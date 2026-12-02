@@ -42,6 +42,17 @@ for target in aarch64-apple-darwin x86_64-apple-darwin; do
 done
 ```
 
+### Optional features in the source package
+
+Fedora 44 WSL2 also cross-checked the package at `fb3fcff10570366940a2c11df1e96aa9d13703fc` (156 members, SHA-256 `cf2166525e2f2cce0defc54ef089cb8019be77a4a696473ea178568f349d026a`). For both Apple targets the external date-locale example compiled its UI against the extracted package. The library itself passed `cargo check --locked --all-features`, including the optional file chooser, host preferences and date/zone adapter. Both checks used Rust 1.96.0 and stopped before linking.
+
+To repeat, extract `examples/date-locale-consumer` from that revision into the staging directory in the example above, beside the unpacked crate. Change both of its Chrovelleaf path dependencies to `../../chrovelleaf-0.1.0`. For each target, run the following commands.
+
+```sh
+cargo +1.96.0 check --locked --target "$target" --manifest-path "$stage/examples/date-locale-consumer/Cargo.toml"
+cargo +1.96.0 check --locked --all-features --target "$target" --manifest-path "$stage/chrovelleaf-0.1.0/Cargo.toml"
+```
+
 ## Available runtime hosts
 
 The project can run local Windows 11 and Fedora 44 WSL2 clients. WSLg Wayland, WSLg XWayland, independent Weston headless and standalone X.Org Xvfb each have their own evidence. No Mac or physical Linux graphical desktop was available for the current verification cycle. Keep their runtime cells untested until an actual local run is available. [Isolated Fedora servers](linux-servers.md) · [Linux accessibility](linux-accessibility.md)
