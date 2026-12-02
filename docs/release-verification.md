@@ -8,6 +8,10 @@ A separate application compiled its build and runtime paths against the extracte
 
 An independent first-window application resolved the same public Git revision through Cargo. Windows UI Automation identified the application window by process and title, then a foreground Space press changed its button label from **Save** to **Saved**. The Wayland-only and X11-only Fedora builds both exposed the button to AT-SPI and changed the label after its native activation action.
 
+The Windows host passed all 68 applicable local CI checks on the clean revision. These included the native Windows drag-source contracts and the external transfer consumer built from the crate with that feature. Fedora verified all 18 generators that read the pinned gzip archives through standard input with GNU tar. [Local checks at this revision](https://github.com/recelilious/chrovelleaf/blob/a6b1005cde71ebf3f9bf841d8c6f897b844121af/project/local-ci.json)
+
+From the same extracted package, Fedora also type-checked the external public API and native-preferences examples, then the library with all features, for both `aarch64-apple-darwin` and `x86_64-apple-darwin`. These checks ended before linking. macOS runtime and physical Linux desktop observations are outstanding.
+
 ## Reproducible source preview
 
 The release draft `v0.1.0-preview.2` contains the audited source crate, SHA256SUMS and source-audit.json. The remote size and SHA-256 of all three assets matched their local files. The Windows host passed all 66 local CI checks configured for this revision. The package at `e31f5ecc637c246e644d73a7a521e2edbd7c3a38` has SHA-256 `6c21657235872b46f61b95132cdb80a2d9de5ef575c3042c1ded2d294da1274e`. Windows and Fedora produced identical archives from independent checkouts. A Windows registry dry run verified the same bytes. [Source reproducibility and commands](distribution.md#reproduce-the-same-source-archive-on-windows-and-fedora)
