@@ -1,0 +1,378 @@
+import { ChrovelleafTheme } from "../theme.slint";
+import { TransferTokens as T } from "../generated/transfer.slint";
+
+export enum DragPreviewOverflow { truncate, wrap }
+export enum DropZoneSize { s, m, l }
+export enum DropOperation { cancel, copy, move, link }
+export enum TransferKind { text, path, directory, uri }
+export struct DragPreviewItem { key: string, label: string }
+export struct TransferItem { key: string, kind: TransferKind, mime-type: string, data: string }
+
+export component DragPreview inherits Rectangle {
+    in property <[DragPreviewItem]> items;
+    in property <string> label: items.length > 0 ? items[0].label : "";
+    in property <string> description;
+    in property <DragPreviewOverflow> overflow: DragPreviewOverflow.truncate;
+    in property <bool> has-graphic;
+    in property <bool> dark: ChrovelleafTheme.dark;
+    in property <bool> coarse-input: ChrovelleafTheme.coarse-input;
+    in property <bool> right-to-left;
+
+    private property <float> scale: coarse-input ? T.scale-coarse : T.scale-fine;
+    private property <length> card-width: T.preview-width * scale;
+    private property <length> card-height: max(T.preview-height * scale,
+        content-height + (T.preview-padding + T.preview-border-width) * 2);
+    private property <color> card-color: dark ? T.card-dark : T.card-light;
+    private property <color> edge-color: dark ? T.preview-border-dark : T.preview-border-light;
+    private property <color> text-color: dark ? T.preview-label-dark : T.preview-label-light;
+    private property <bool> multiple: items.length > 1;
+    private property <length> line-height: coarse-input ? T.line-coarse : T.line-fine;
+    private property <length> small-line: coarse-input ? T.small-line-coarse : T.small-line-fine;
+    private property <length> label-height: overflow == DragPreviewOverflow.wrap
+        ? max(line-height, primary.preferred-height) : line-height;
+    private property <length> details-height: description == "" ? 0px
+        : overflow == DragPreviewOverflow.wrap ? max(small-line, details.preferred-height) : small-line;
+    private property <length> content-height: max(label-height + details-height,
+        multiple ? small-line + 4px : 0px);
+    private property <length> content-start: T.preview-border-width + 12px * scale
+        + (has-graphic ? line-height + 6px * scale : 0px);
+    private property <length> content-end: T.preview-border-width + 10px * scale
+        + (multiple ? badge-text.preferred-width + 16px : 0px);
+
+    preferred-width: card-width + (multiple ? T.preview-offset : 0px);
+    preferred-height: card-height + (multiple ? T.preview-offset : 0px);
+    accessible-role: none;
+
+    if multiple: Rectangle {
+        x: T.preview-offset;
+        y: T.preview-offset;
+        width: root.card-width;
+        height: root.card-height;
+        border-radius: T.card-radius;
+        border-width: T.preview-border-width;
+        border-color: root.edge-color;
+        background: root.card-color;
+    }
+
+    front := Rectangle {
+        x: 0px;
+        y: 0px;
+        width: root.card-width;
+        height: root.card-height;
+        border-radius: T.card-radius;
+        border-width: T.preview-border-width;
+        border-color: root.edge-color;
+        background: root.card-color;
+
+        Rectangle {
+            visible: root.has-graphic;
+            x: root.right-to-left ? front.width - self.width - T.preview-border-width - 12px * root.scale
+                : T.preview-border-width + 12px * root.scale;
+            y: (front.height - self.height) / 2;
+            width: root.line-height;
+            height: self.width;
+            @children
+        }
+        primary := Text {
+            x: root.right-to-left ? root.content-end : root.content-start;
+            y: (front.height - root.label-height - root.details-height) / 2;
+            width: max(0px, front.width - root.content-start - root.content-end);
+            height: root.label-height;
+            text: root.label;
+            font-family: ChrovelleafTheme.font-family;
+            font-size: root.coarse-input ? T.font-coarse : T.font-fine;
+            color: root.text-color;
+            horizontal-alignment: root.right-to-left ? right : left;
+            vertical-alignment: center;
+            wrap: root.overflow == DragPreviewOverflow.wrap ? word-wrap : no-wrap;
+            overflow: elide;
+        }
+        details := Text {
+            x: primary.x;
+            y: primary.y + primary.height;
+            width: primary.width;
+            height: root.details-height;
+            text: root.description;
+            visible: root.description != "";
+            font-family: ChrovelleafTheme.font-family;
+            font-size: root.coarse-input ? T.small-font-coarse : T.small-font-fine;
+            color: root.dark ? T.preview-description-dark : T.preview-description-light;
+            horizontal-alignment: root.right-to-left ? right : left;
+            vertical-alignment: center;
+            wrap: primary.wrap;
+            overflow: elide;
+        }
+        badge := Rectangle {
+            visible: root.multiple;
+            x: root.right-to-left ? T.preview-border-width + 6px * root.scale
+                : parent.width - self.width - T.preview-border-width - 6px * root.scale;
+            y: (parent.height - self.height) / 2;
+            width: badge-text.preferred-width + 16px;
+            height: root.small-line + 4px;
+            border-radius: T.badge-radius;
+            background: root.edge-color;
+            badge-text := Text {
+                text: root.items.length;
+                font-family: ChrovelleafTheme.font-family;
+                font-size: root.coarse-input ? T.small-font-coarse : T.small-font-fine;
+                font-weight: 700;
+                color: white;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+    }
+}
+
+// Arrange straight dashes within the border's rounded, clipped perimeter.
+component TransferDashedBorder inherits Rectangle {
+    in property <color> ink;
+
+    private property <length> horizontal-run: max(0px, self.width - 2 * T.zone-radius);
+    private property <length> vertical-run: max(0px, self.height - 2 * T.zone-radius);
+    private property <int> columns: max(1, round(horizontal-run / 10px));
+    private property <int> rows: max(1, round(vertical-run / 10px));
+
+    border-radius: T.zone-radius;
+    clip: true;
+    for i in columns: Rectangle {
+        x: T.zone-radius + root.horizontal-run * (i + 0.2) / root.columns;
+        width: root.horizontal-run * 0.6 / root.columns;
+        Rectangle { width: 100%; height: T.zone-border-width; background: root.ink; }
+        Rectangle { y: parent.height - self.height; width: 100%; height: T.zone-border-width; background: root.ink; }
+    }
+    for i in rows: Rectangle {
+        y: T.zone-radius + root.vertical-run * (i + 0.2) / root.rows;
+        height: root.vertical-run * 0.6 / root.rows;
+        Rectangle { width: T.zone-border-width; height: 100%; background: root.ink; }
+        Rectangle { x: parent.width - self.width; width: T.zone-border-width; height: 100%; background: root.ink; }
+    }
+    for i in 4: Path {
+        x: mod(i, 2) == 0 ? 0px : parent.width - self.width;
+        y: i < 2 ? 0px : parent.height - self.height;
+        width: T.zone-radius;
+        height: T.zone-radius;
+        viewbox-width: 10;
+        viewbox-height: 10;
+        stroke: root.ink;
+        stroke-width: T.zone-border-width;
+        commands: i == 0 ? "M 2 6 A 9 9 0 0 1 6 2" : i == 1 ? "M 4 2 A 9 9 0 0 1 8 6"
+            : i == 2 ? "M 6 8 A 9 9 0 0 1 2 4" : "M 8 4 A 9 9 0 0 1 4 8";
+    }
+}
+
+export component DropZone inherits Rectangle {
+    in property <DropZoneSize> size: DropZoneSize.m;
+    in property <bool> filled;
+    in property <string> replace-message: "Drop file to replace";
+    in property <string> accessible-name: "Drop zone";
+    in property <bool> enabled: true;
+    in property <bool> dark: ChrovelleafTheme.dark;
+    in property <bool> coarse-input: ChrovelleafTheme.coarse-input;
+    in property <[string]> accepted-types;
+    in property <[DropOperation]> accepted-operations: [DropOperation.copy];
+    out property <DropOperation> operation: DropOperation.cancel;
+    out property <bool> drop-target: operation != DropOperation.cancel;
+    out property <bool> focus-visible: focus-scope.has-focus && keyboard-focus;
+    out property <length> drop-x;
+    out property <length> drop-y;
+    callback drop-entered(DropOperation, length, length);
+    callback drop-moved(length, length);
+    callback drop-activated(length, length);
+    callback drop-exited();
+    callback dropped([TransferItem], DropOperation);
+    callback drop-requested();
+    callback cancel-requested();
+    callback navigate-drop(bool);
+
+    private property <bool> keyboard-focus: true;
+    private property <bool> committing;
+    private property <bool> enter-armed;
+    private property <bool> alt-enter;
+    private property <float> scale: coarse-input ? T.scale-coarse : T.scale-fine;
+    private property <length> banner-max: (size == DropZoneSize.s ? T.banner-width-s
+        : size == DropZoneSize.l ? T.banner-width-l : T.banner-width-m) * scale;
+    private property <length> banner-min: T.banner-min-height * scale;
+    private property <length> banner-padding: banner-min / 1.5;
+    private property <color> edge: drop-target || focus-visible
+        ? (dark ? T.zone-active-border-dark : T.zone-active-border-light)
+        : (dark ? T.zone-border-dark : T.zone-border-light);
+    forward-focus: focus-scope;
+    min-width: T.zone-padding * 2 + T.zone-border-width * 2;
+    min-height: T.zone-padding * 2 + T.zone-border-width * 2;
+    preferred-width: content.preferred-width + (T.zone-padding + T.zone-border-width) * 2;
+    preferred-height: content.preferred-height + (T.zone-padding + T.zone-border-width) * 2;
+    background: drop-target ? (dark ? T.zone-active-surface-dark : T.zone-active-surface-light) : transparent;
+    border-radius: T.zone-radius;
+    border-width: drop-target ? T.zone-border-width : 0px;
+    border-color: edge;
+
+    public function enter-drop(chosen: DropOperation, x: length, y: length) {
+        if (self.enabled && !self.committing) {
+            if (self.operation != chosen) {
+                self.leave-drop();
+                if (chosen != DropOperation.cancel && self.enabled) {
+                    self.operation = chosen;
+                    self.drop-x = x;
+                    self.drop-y = y;
+                    self.drop-entered(chosen, x, y);
+                }
+            } else {
+                self.move-drop(x, y);
+            }
+        }
+    }
+    public function move-drop(x: length, y: length) {
+        if (self.drop-target && !self.committing && (self.drop-x != x || self.drop-y != y)) {
+            self.drop-x = x;
+            self.drop-y = y;
+            self.drop-moved(x, y);
+        }
+    }
+    public function activate-drop() {
+        if (self.drop-target && !self.committing) {
+            self.drop-activated(self.drop-x, self.drop-y);
+        }
+    }
+    public function leave-drop() {
+        if (self.drop-target && !self.committing) {
+            self.operation = DropOperation.cancel;
+            self.drop-exited();
+        }
+    }
+    public function commit-drop(items: [TransferItem]) {
+        if (self.enabled && self.drop-target && !self.committing && items.length > 0) {
+            self.committing = true;
+            self.dropped(items, self.operation);
+            self.committing = false;
+            self.leave-drop();
+        }
+    }
+    changed enabled => {
+        if (!self.enabled) {
+            self.leave-drop();
+            focus-scope.clear-focus();
+        }
+    }
+
+    if !drop-target: TransferDashedBorder { ink: root.edge; }
+    pointer := TouchArea {
+        width: 100%;
+        height: 100%;
+        enabled: root.enabled;
+        clicked => {
+            focus-scope.focus();
+            root.keyboard-focus = false;
+        }
+    }
+    focus-scope := FocusScope {
+        width: 100%;
+        height: 100%;
+        enabled: root.enabled;
+        accessible-role: button;
+        accessible-label: root.accessible-name;
+        accessible-enabled: root.enabled;
+        accessible-action-default => {
+            if (root.drop-target) { root.drop-requested(); }
+        }
+        focus-gained(reason) => {
+            if (reason != FocusReason.window-activation) {
+                root.keyboard-focus = reason != FocusReason.pointer-click;
+            }
+        }
+        focus-lost(_) => { root.enter-armed = false; }
+        key-pressed(event) => {
+            if (!event.modifiers.control && !event.modifiers.meta && !event.modifiers.alt) {
+                root.keyboard-focus = true;
+            }
+            if (!root.drop-target) { return reject; }
+            if (event.text == Key.Escape) {
+                root.cancel-requested();
+                root.leave-drop();
+                return accept;
+            }
+            if ((event.text == Key.Tab || event.text == Key.Backtab) && !event.modifiers.control
+                && !event.modifiers.meta && !event.modifiers.alt) {
+                root.navigate-drop(event.text == Key.Backtab || event.modifiers.shift);
+                return accept;
+            }
+            if (event.text == Key.Return && !event.modifiers.control && !event.modifiers.meta) {
+                if (!event.repeat) {
+                    root.enter-armed = true;
+                    root.alt-enter = event.modifiers.alt;
+                }
+                return accept;
+            }
+            return reject;
+        }
+        key-released(event) => {
+            if (event.text != Key.Return || !root.enter-armed) { return reject; }
+            root.enter-armed = false;
+            if (root.drop-target) {
+                if (root.alt-enter) { root.activate-drop(); }
+                else { root.drop-requested(); }
+            }
+            return accept;
+        }
+    }
+    content := Rectangle {
+        x: T.zone-border-width + T.zone-padding;
+        y: self.x;
+        width: max(0px, parent.width - self.x * 2);
+        height: max(0px, parent.height - self.y * 2);
+        @children
+    }
+    if filled && drop-target: Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: min(root.banner-max, parent.width, message.preferred-width + root.banner-padding * 2);
+        height: max(root.banner-min, message.preferred-height) + root.banner-padding * 2;
+        border-radius: T.card-radius;
+        background: root.dark ? T.zone-banner-dark : T.zone-banner-light;
+        message := Text {
+            x: root.banner-padding;
+            width: max(0px, parent.width - self.x * 2);
+            text: root.replace-message;
+            font-family: ChrovelleafTheme.font-family;
+            font-size: root.coarse-input ? T.font-coarse : T.font-fine;
+            font-weight: 700;
+            wrap: word-wrap;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            color: white;
+        }
+    }
+}
+
+export component FileTrigger inherits VerticalLayout {
+    in property <bool> enabled: true;
+    in property <[string]> accepted-file-types;
+    in property <bool> allows-multiple;
+    in property <bool> accept-directory;
+    out property <bool> pending;
+    private property <int> current-id;
+
+    callback choose(int);
+    callback restore-focus();
+    callback selected([string]);
+    callback cancelled();
+    spacing: 0px;
+
+    public function open() {
+        if (self.enabled && !self.pending) {
+            self.pending = true;
+            self.current-id += 1;
+            self.choose(self.current-id);
+        }
+    }
+    public function finish(request-id: int, paths: [string]) {
+        if (self.pending && request-id == self.current-id) {
+            self.pending = false;
+            if (self.enabled) { self.restore-focus(); }
+            if (paths.length > 0) { self.selected(paths); }
+            else { self.cancelled(); }
+        }
+    }
+
+    @children
+}

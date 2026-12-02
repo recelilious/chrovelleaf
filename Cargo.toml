@@ -9,6 +9,8 @@ readme = "README.md"
 include = [
     "/src/lib.rs",
     "/src/text_fields.rs",
+    "/src/transfer.rs",
+    "/src/transfer/chooser.rs",
     "/ui/**/*.slint",
     "/ui/generated/licenses/react-spectrum-s2.LICENSE",
     "/ui/generated/licenses/spectrum-artwork.NOTICE",
@@ -20,6 +22,14 @@ include = [
     "/docs/button-contract.md",
     "/docs/divider.md",
     "/docs/content-contract.md",
+    "/docs/transfer-contract.md",
     "/README.md",
     "/LICENSE",
 ]
+
+[features]
+file-dialog = ["dep:raw-window-handle", "dep:rfd"]
+
+[dependencies]
+raw-window-handle = { version = "0.6.2", optional = true }
+rfd = { version = "=0.17.2", optional = true }
