@@ -1,0 +1,145 @@
+import assert from 'node:assert/strict';
+import {once} from 'node:events';
+import {mkdir, readFile, writeFile} from 'node:fs/promises';
+import {createServer} from 'node:http';
+import {basename, join, resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {build} from 'esbuild';
+import {chromium} from 'playwright';
+
+const root = fileURLToPath(new URL('.', import.meta.url));
+const output = resolve(process.argv[2] ?? join(root, 'artifacts', 'indicators'));
+await mkdir(output, {recursive: true});
+const load = async file => JSON.parse(await readFile(join(root, file), 'utf8'));
+const {s2} = await load('../research/upstreams.json');
+const {packages} = await load('package-lock.json');
+assert.equal(packages[`node_modules/${s2.name}`].integrity, s2.integrity);
+assert.equal((await load(`node_modules/${s2.name}/package.json`)).gitHead, s2.commit);
+const {outputFiles} = await build({
+  absWorkingDir: root, entryPoints: ['indicators.jsx'], outdir: output, bundle: true,
+  write: false, format: 'esm', define: {'process.env.NODE_ENV': '"production"'}
+});
+const bundle = new Map(outputFiles.map(file => ['/' + basename(file.path), file.contents]));
+const server = createServer((request, response) => {
+  if (request.url === '/') {
+    response.writeHead(200, {'Content-Type': 'text/html'}).end(`<!doctype html>
+      <html lang="en-US"><meta charset="utf-8"><link rel="icon" href="data:,">
+      <link rel="stylesheet" href="/indicators.css">
+      <style>:root { --s2-font-family-sans: "Segoe UI"; }</style>
+      <main id="app"></main><script type="module" src="/indicators.js"></script></html>`);
+  } else if (bundle.has(request.url)) {
+    response.writeHead(200, {'Content-Type': request.url.endsWith('.css') ? 'text/css' : 'text/javascript'})
+      .end(bundle.get(request.url));
+  } else {
+    response.writeHead(404).end();
+  }
+});
+server.listen(0, '127.0.0.1');
+await once(server, 'listening');
+const origin = `http://127.0.0.1:${server.address().port}`;
+const profiles = {
+  light: {colorScheme: 'light'}, dark: {colorScheme: 'dark'},
+  coarse: {colorScheme: 'light', hasTouch: true}, reduced: {reducedMotion: 'reduce'}
+};
+const phases = [0, 150, 300, 500, 750, 999, 1000, 1300];
+const viewport = {width: 500, height: 1800};
+let browser;
+try {
+  browser = await chromium.launch({args: ['--force-color-profile=srgb', '--disable-gpu']});
+  const evidence = {s2, chromium: browser.version(), viewport, dpr: 1, profiles: {}};
+  for (const [profile, options] of Object.entries(profiles)) {
+    const context = await browser.newContext({viewport, deviceScaleFactor: 1, locale: 'en-US', ...options});
+    await context.route('**/*', route => new URL(route.request().url()).origin === origin
+      ? route.continue() : route.abort());
+    const page = await context.newPage();
+    await page.goto(origin);
+    await page.getByRole('meter').first().waitFor();
+    const report = await page.evaluate(phases => {
+      const cases = {};
+      for (const element of document.querySelectorAll('#app > div > [role]')) {
+        const wrapper = element.parentElement;
+        const bounds = element.getBoundingClientRect();
+        const rect = child => {
+          const {x, y, width, height} = child.getBoundingClientRect();
+          return [x - bounds.x, y - bounds.y, width, height].map(value => +value.toFixed(3));
+        };
+        const svg = element.querySelector('svg');
+        const track = svg ? svg.children[1] : element.lastElementChild;
+        const fill = svg ? svg.children[2] : track.firstElementChild;
+        const animations = fill.getAnimations();
+        for (const animation of animations) animation.pause();
+        const capture = () => ({
+          rect: rect(fill), transform: getComputedStyle(fill).transform,
+          dashOffset: getComputedStyle(fill).strokeDashoffset,
+        });
+        const frames = Object.fromEntries((animations.length ? phases : [0]).map(time => {
+          for (const animation of animations) animation.currentTime = time;
+          return [time, capture()];
+        }));
+        for (const animation of animations) animation.currentTime = 300;
+        const color = child => getComputedStyle(child)[svg ? 'stroke' : 'backgroundColor'];
+        const labels = [...element.children].filter(child => !svg && child !== track);
+        (cases[wrapper.id] ??= []).push({
+          role: element.getAttribute('role'), label: element.getAttribute('aria-label'),
+          min: element.getAttribute('aria-valuemin'), max: element.getAttribute('aria-valuemax'),
+          value: element.getAttribute('aria-valuenow'), valueText: element.getAttribute('aria-valuetext'),
+          origin: [bounds.x, bounds.y], size: rect(element).slice(2),
+          track: rect(track), trackColor: color(track), fillColor: color(fill),
+          radius: svg ? getComputedStyle(track).r : null,
+          stroke: svg ? getComputedStyle(fill).strokeWidth : null,
+          labels: labels.map(label => ({text: label.textContent, rect: rect(label),
+            font: getComputedStyle(label.firstElementChild ?? label).font,
+            color: getComputedStyle(label.firstElementChild ?? label).color})),
+          duration: animations.map(animation => animation.effect.getTiming().duration), frames
+        });
+      }
+      return {pointerFine: matchMedia('(pointer: fine)').matches,
+        reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
+        deviceScaleFactor: devicePixelRatio, cases};
+    }, phases);
+    const {cases} = report;
+    const first = name => cases[name][0];
+    assert.equal(first('default').valueText, '0%');
+    assert.equal(first('bar-top').value, '15');
+    assert.equal(first('bar-top').valueText, '25%');
+    assert(first('bar-top').track[1] > first('bar-top').labels[1].rect[1]);
+    assert(first('bar-side').track[0] > first('bar-side').labels[0].rect[0]);
+    assert(first('bar-side').track[0] < first('bar-side').labels[1].rect[0]);
+    assert(first('bar-side-rtl').track[0] < first('bar-side-rtl').labels[0].rect[0]);
+    assert(first('bar-side-rtl').track[0] > first('bar-side-rtl').labels[1].rect[0]);
+    assert.equal(first('bar-below').value, '0');
+    assert.equal(first('bar-above').value, '100');
+    assert.equal(first('bar-equal').valueText, '0%');
+    assert.equal(first('bar-moving').value, null);
+    assert.equal(first('bar-moving').valueText, null);
+    assert.equal(first('bar-moving').labels.length, 1);
+    assert.deepEqual(first('bar-moving').duration, [1000]);
+    assert.deepEqual(first('circle-moving').duration, [1000, 1000]);
+    assert.deepEqual(first('bar-moving').frames[0], first('bar-moving').frames[1000]);
+    assert.deepEqual(first('circle-moving').frames[300], first('circle-moving').frames[1300]);
+    assert.equal(first('meter-positive').role, 'meter');
+    assert.equal(first('meter-positive').valueText, '7 of 20 GB');
+    assert.equal(first('circle-M-50').frames[0].dashOffset, '50px');
+    assert(await page.getByRole('progressbar', {name: 'Transfer'}).count() > 0);
+    assert(await page.getByRole('progressbar', {name: 'Indexing'}).count() > 0);
+    assert(await page.getByRole('meter', {name: 'Capacity'}).count() > 0);
+    if (profile !== 'coarse') {
+      await page.locator('#before').focus();
+      await page.keyboard.press('Tab');
+      assert.equal(await page.evaluate(() => document.activeElement.id), 'after');
+    }
+    for (const phase of phases) {
+      await page.evaluate(time => {
+        for (const animation of document.getAnimations()) animation.currentTime = time;
+      }, phase);
+      await page.screenshot({path: join(output, `reference-${profile}-${phase}.png`)});
+    }
+    evidence.profiles[profile] = report;
+    await context.close();
+  }
+  await writeFile(join(output, 'reference-indicators.json'), JSON.stringify(evidence, null, 2) + '\n');
+  console.log(`Verified ${Object.keys(profiles).length} Chromium profiles`);
+} finally {
+  await browser?.close();
+  server.close();
+}

@@ -1,0 +1,120 @@
+import { Button } from "std-widgets.slint";
+import { ChrovelleafTheme, ControlSize, StaticColor, ProgressBar, ProgressCircle, Meter,
+    IndicatorDirection, IndicatorLabelPosition, MeterVariant, ProgressCircleSize } from "@chrovelleaf";
+export { ChrovelleafTheme }
+
+export enum IndicatorKind { bar, circle, meter }
+export struct Sample {
+    name: string,
+    kind: IndicatorKind,
+    label: string,
+    value-text: string,
+    minimum: float,
+    maximum: float,
+    value: float,
+    size: ControlSize,
+    circle-size: ProgressCircleSize,
+    side: bool,
+    rtl: bool,
+    indeterminate: bool,
+    variant: MeterVariant,
+    static-color: StaticColor,
+    backdrop: color,
+}
+
+export component IndicatorWindow inherits Window {
+    in property <[Sample]> samples;
+    in property <bool> stop-indeterminate;
+    in property <bool> hide-indeterminate;
+    in property <bool> compact;
+    out property <bool> after-focused: after.has-focus;
+    public function focus-before() { before.focus(); }
+
+    width: compact ? 656px : 872px;
+    height: compact ? 162px : 1160px;
+    title: "Chrovelleaf indicator examples";
+    background: ChrovelleafTheme.dark ? #111 : #fff;
+
+    before := Button { x: 8px; y: 4px; height: 26px; text: "Before"; }
+    for sample[index] in root.samples: Rectangle {
+        x: 8px + mod(index, 4) * 216px;
+        y: 36px + floor(index / 4) * 98px;
+        width: 208px;
+        height: 98px;
+
+        Text {
+            y: 0px;
+            text: sample.name;
+            color: ChrovelleafTheme.dark ? #dbdbdb : #292929;
+            font-size: 11px;
+            accessible-role: none;
+        }
+
+        Rectangle {
+            x: 0px;
+            y: 16px;
+            width: parent.width;
+            height: 80px;
+            background: sample.backdrop;
+            visible: !sample.indeterminate || !root.hide-indeterminate;
+
+            if sample.kind == IndicatorKind.bar: ProgressBar {
+                x: 0px;
+                y: 0px;
+                width: parent.width;
+                height: self.preferred-height;
+                label: sample.label;
+                accessibility-label: sample.label == "" ? "Default progress" : sample.label;
+                accessible-id: sample.name;
+                value-text: sample.value-text;
+                minimum: sample.minimum;
+                maximum: sample.maximum;
+                value: sample.value;
+                size: sample.size;
+                label-position: sample.side ? IndicatorLabelPosition.side : IndicatorLabelPosition.top;
+                direction: sample.rtl ? IndicatorDirection.rtl : IndicatorDirection.ltr;
+                indeterminate: sample.indeterminate && !root.stop-indeterminate;
+                visible: !sample.indeterminate || !root.hide-indeterminate;
+                static-color: sample.static-color;
+                container-color: sample.backdrop;
+            }
+
+            if sample.kind == IndicatorKind.circle: ProgressCircle {
+                x: 0px;
+                y: 0px;
+                width: self.preferred-width;
+                height: self.preferred-height;
+                accessibility-label: sample.label;
+                accessible-id: sample.name;
+                minimum: sample.minimum;
+                maximum: sample.maximum;
+                value: sample.value;
+                size: sample.circle-size;
+                indeterminate: sample.indeterminate && !root.stop-indeterminate;
+                visible: !sample.indeterminate || !root.hide-indeterminate;
+                static-color: sample.static-color;
+                container-color: sample.backdrop;
+            }
+
+            if sample.kind == IndicatorKind.meter: Meter {
+                x: 0px;
+                y: 0px;
+                width: parent.width;
+                height: self.preferred-height;
+                label: sample.label;
+                accessible-id: sample.name;
+                value-text: sample.value-text;
+                minimum: sample.minimum;
+                maximum: sample.maximum;
+                value: sample.value;
+                size: sample.size;
+                label-position: sample.side ? IndicatorLabelPosition.side : IndicatorLabelPosition.top;
+                direction: sample.rtl ? IndicatorDirection.rtl : IndicatorDirection.ltr;
+                variant: sample.variant;
+                static-color: sample.static-color;
+                container-color: sample.backdrop;
+            }
+        }
+    }
+    after := Button { x: 8px; y: root.height - 30px; height: 26px; text: "After"; }
+}
