@@ -304,9 +304,9 @@
         "reference"
       ],
       "status": "implemented-with-gaps",
-      "pr": 49,
+      "pr": 110,
       "acceptance": "Match every upstream divider size, orientation, static color and theme, round ends and native accessibility. Ship documented Slint example, deterministic visual comparison and per-platform records.",
-      "resume": "Existing geometry and stock/extended accessibility evidence is on main. Worktree codex/divider-cap compares rasterized cap samples at multiple scales and updates consumer guidance.",
+      "resume": "PR 110 evaluated five raster profiles and three drawing methods. The guide describes remaining fractional-pixel differences and the extended separator role.",
       "controls": [
         "Divider"
       ]
@@ -615,7 +615,7 @@
       "owner": "overlays",
       "status": "implemented-with-gaps",
       "pr": 67,
-      "resume": "Merged via PR 85. The 76-name integration at 4945df0 passed all 42 configured Windows checks; the same retained source archive rendered on WSLg Wayland and XWayland. Use the family guide for per-control evidence and open differences. Follow-up PR 101 measures Popover arrows and projected displays."
+      "resume": "PR 101 verified the rounded Popover arrow. Continue scoped TooltipTrigger warm-up and handover in codex/tooltip-handover."
     },
     {
       "id": "collections",
@@ -665,7 +665,7 @@
       "owner": "menus",
       "status": "implemented-with-gaps",
       "pr": 74,
-      "resume": "Integrated via PR 91 at f4367c2. Use docs/components.md to find the family example, API, verified platforms and remaining differences."
+      "resume": "PRs 91, 98 and 109 include menus, IME and optional native roles. Continue the measured Picker and ComboBox geometry and layer differences in codex/picker-popup-geometry."
     },
     {
       "id": "navigation",
@@ -799,8 +799,8 @@
       "issue": 39,
       "owner": "transfer",
       "status": "implemented-with-gaps",
-      "pr": 72,
-      "resume": "Integrated via PR 91 at f4367c2. Use docs/components.md to find the family example, API, verified platforms and remaining differences."
+      "pr": 116,
+      "resume": "PR 116 verified chooser completion and focus on Windows and WSLg. Continue the outgoing native system drag source in codex/native-drag-source."
     },
     {
       "id": "tables",
@@ -1066,7 +1066,7 @@
     },
     {
       "owner": "reference",
-      "resume": "PR 113 merged the initial part comparisons. Continue the remaining families in PR 115 and report scoped comparisons per backend.",
+      "resume": "PRs 113 and 115 compared more public parts on three local clients. Continue remaining per-part observables and document exact conditions.",
       "id": "part-comparisons",
       "status": "in-progress",
       "title": "Verify parts with incomplete reference comparisons",
@@ -1090,8 +1090,8 @@
       ],
       "status": "in-progress",
       "acceptance": "Verify initial loading, incremental progress, completion and request rearming against the pinned reference, including an external consumer.",
-      "resume": "Use codex/collection-loading from the published main checkout and the evidence in docs/public-part-comparisons.md.",
-      "pr": null
+      "resume": "PR 124 in review. Verify hidden-parent behavior before merging loading and progress states.",
+      "pr": 124
     },
     {
       "id": "content-flow",
@@ -1101,10 +1101,24 @@
       "needs": [
         "content"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Verify inline children, wrapping and explicit block composition against pinned browser and native fixtures with matched fonts.",
-      "resume": "Use codex/content-flow from the published main checkout and the evidence in docs/public-part-comparisons.md.",
-      "pr": null
+      "resume": "PR 123 measured matched-font child flow and shipped opt-in inline composition with bounds documented.",
+      "pr": 123
+    },
+    {
+      "id": "wayland-ime",
+      "issue": 121,
+      "owner": "linux",
+      "title": "Private text-input-v3 Wayland IME verification",
+      "needs": [
+        "native-ime",
+        "linux-public-consumer"
+      ],
+      "status": "done",
+      "acceptance": "Verify actual winit preedit, cancellation, commit, caret and focus through a private text-input-v3 compositor.",
+      "resume": "PR 125 verified ComboBox and SearchField on private Sway and records the controlled input-method peer and scope.",
+      "pr": 125
     }
   ],
   "reviews": [
