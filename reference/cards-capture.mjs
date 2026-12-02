@@ -70,12 +70,14 @@ async function trace(page, root, role, filename, run) {
   const key = shortcut => page.keyboard.press(shortcut);
   const tabIn = async () => { await page.locator('#before').focus(); await key('Tab'); };
   const log = async (name, id, screenshot) => {
-    state[name] = await root.evaluate((element, role) => ({
-      focus: document.activeElement?.closest(role)?.getAttribute('data-key') ?? '',
-      active: document.activeElement?.getAttribute('aria-label') ?? '',
-      selected: [...element.querySelectorAll(role + '[aria-selected=true]')].map(el => el.dataset.key).sort(),
-      events: window.cardsEvents.slice(),
-    }), role);
+    state[name] = await root.evaluate((element, role) => {
+      const events = window.cardsEvents.slice();
+      const visibleSelected = [...element.querySelectorAll(role + '[aria-selected=true]')].map(el => el.dataset.key).sort();
+      const lastSelection = events.findLast(([kind]) => kind === 'selection')?.[1];
+      return {focus: document.activeElement?.closest(role)?.getAttribute('data-key') ?? '',
+        active: document.activeElement?.getAttribute('aria-label') ?? '',
+        selected: Array.isArray(lastSelection) ? lastSelection : visibleSelected, visibleSelected, events};
+    }, role);
     if (id) state[name].visual = await item(id).evaluate(describe);
     if (screenshot) {
       const png = PNG.sync.read(await root.screenshot({path: join(output, filename + '-' + name + '.png')}));
@@ -137,7 +139,7 @@ try {
       await page.waitForTimeout(180);
       await log('tab', 'a', true);
       await key('ArrowRight'); await log('right');
-      await key('Space'); await log('space', 'c', true);
+      await key('Space'); await page.waitForTimeout(180); await log('space', 'c', true);
       await key('Shift+ArrowDown'); await log('range');
       await key('Home'); await key('e'); await log('typeahead');
       await key('Control+a'); await log('all');

@@ -37,6 +37,8 @@ cargo build --locked --manifest-path examples/cards/Cargo.toml
 npm ci --prefix reference
 node reference/cards-capture.mjs "$local/cards/browser"
 $fixture = "$env:CARGO_TARGET_DIR/debug/chrovelleaf-cards-example.exe"
+& $fixture --headless-trace "$local/cards/headless"
+node reference/cards-compare.mjs "$local/cards/browser" "$local/cards/headless"
 & ./tools/with-desktop.ps1 -Program $fixture -ArgumentList @('--trace', "$local/cards/windows")
 node reference/cards-compare.mjs "$local/cards/browser" "$local/cards/windows"
 & ./tools/with-desktop.ps1 -Program pwsh -ArgumentList @('-NoProfile','-File','tools/check-cards-uia.ps1','-Fixture',$fixture)
@@ -53,9 +55,21 @@ node reference/cards-compare.mjs "$local/cards/browser" "$local/cards/wslg/xwayl
 
 The family generator validates the SHA-512 hashes for both pinned archives. It reads the card dimensions, preview geometry, shadow layers, layout thresholds, option geometry and typography from the component sources and Spectrum token aliases. Generated Slint and Rust files retain their upstream provenance. The shared glyph and token notices cover the checked mark and themed values. The fixture's solid art is generated locally. No fonts or external image assets are distributed. [Upstream lock](../research/upstreams.json) · [Generated token trace](../ui/generated/cards-tokens.slint)
 
+## Platform results
+
+| Target | Observed result on 2 December 2026 |
+| --- | --- |
+| Windows, Slint MinimalSoftwareWindow | The finished directed trace and Chromium 141.0.7390.37 comparison passed in both color schemes at 1280 × 920 and scale 1. This software window runs inside the fixture and uses no desktop focus, OS input, or accessibility bridge. |
+| Windows, winit/software | The example compiled with the collection and identity modules from their review branches. Cargo checked a separate consumer outside the extracted library against an unpublished archive containing those modules. The earlier desktop trace ran before the preview alignment and nested hit-area fixes. The final winit trace and UI Automation probe await the shared desktop lock. |
+| WSLg Wayland and XWayland, Fedora 44 | Both winit feature variants compiled before the host's WSL stall. The earlier Wayland trace ran inside isolated Weston 15.0.1/Pixman and proved top-level configure, shared-memory buffer commit and a compositor frame callback. The finished fixture still needs a run on each WSLg display protocol. |
+| macOS, physical Linux Wayland and physical Linux X11 | Untested. |
+
+The software comparison checked the five preview heights (160, 240, 48, 80 and 241.33 px), product thumbnail and avatar sizes (40 and 64 px), and the 170 × 170 vertical and 368 × 84 horizontal option boxes. CardView widths matched at 280 and 180 px in the 620 and 384 px viewports. The per-channel pixel tolerance was two levels for solid media, idle/hover/pressed/disabled option surfaces, selection strokes and focus rings. The matched input trace checked keyboard entry, disabled skips, search, single and multiple selection, nested and primary action ordering, Shift range, keyed reorder, resize and highlight double click. For a recycled browser row the comparison uses the emitted selected key set and records the current DOM selection separately. The native fixture also checked constant load/failure preview height, collage count changes, lazy load deduplication and rearming, and scrolling to the last waterfall item.
+
 ## Known differences
 
 - Grid uses the supplied uniform row height or the upstream initial square estimate. Spectrum measures each browser row after laying out its content. Waterfall accepts independent host measurements, and reassigns columns when the host rebuilds the layout. Browser WaterfallLayout retains some previously measured placements on resize. The comparator records both row heights.
+- In both themes the wide and narrow browser grid row heights were 264 and 185 px, and the native square estimates were 280 and 180 px. The first two browser waterfall rows were 77 and 56 px with preview content filling the measured box. The native fixture estimated 190.67 and 274.67 px to reserve preview and metadata space from the supplied aspect ratios.
 - The native view uses one keyboard focus scope for the collection and native focusable child buttons. Accessibility exposes List and ListItem plus the card's selection checkbox and independent child button. Slint 1.19.1 lacks the browser's GridList row/cell and ListBox option roles. A standalone card navigation action is a Button and the shared press primitive also accepts Space. A disabled skeleton card can leave a named disabled group or item in the native tree.
 - The native layout supports a fixed action slot and an application-owned bulk action bar. React render callbacks, arbitrary collection row delegates, embedded drag/drop and link navigation are outside the model-backed API. Text clamp, line wrapping and shadows can differ by renderer and font. Pixel checks sample solid media, tile surfaces, selection strokes and focus rings.
 - The example uses the shared default typeahead matcher, which lowercases Unicode. Applications can implement `Model::search` with their own locale-aware matching. CardView's page keys use an estimated count derived from the viewport. Group focus, physical keyboard routing, touch drag, forced colors and full press interruption timing have not been compared for this family.

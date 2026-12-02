@@ -3,3 +3,4 @@
 *.json text eol=lf
 LICENSE text eol=lf
 ui/generated/licenses/spectrum-workflow-icons.LICENSE text eol=lf
+tools/cards-wslg.sh text eol=lf

@@ -427,13 +427,17 @@ fn setup(window: &CardsExample) -> Rc<RefCell<State>> {
 }
 
 fn main() -> Result<(), Box<dyn Error>> {
+    let args: Vec<_> = std::env::args_os().skip(1).collect();
+    if args.first().is_some_and(|arg| arg == "--headless-trace") {
+        let output = args.get(1).ok_or("missing trace output directory")?;
+        return trace::run_headless(output.into());
+    }
     slint::BackendSelector::new()
         .backend_name("winit".into())
         .renderer_name("software".into())
         .select()?;
     let window = CardsExample::new()?;
     let state = setup(&window);
-    let args: Vec<_> = std::env::args_os().skip(1).collect();
     if args.first().is_some_and(|arg| arg == "--trace") {
         let output = args.get(1).ok_or("missing trace output directory")?;
         return trace::run(window, state, output.into());

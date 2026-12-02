@@ -380,6 +380,24 @@ impl Trace {
         self.snapshot("waterfall-load")?;
         Ok(())
     }
+
+    async fn capture_all(&mut self, renderer: &str) -> Result<(), Box<dyn Error>> {
+        fs::create_dir_all(&self.output)?;
+        wait(100).await;
+        let mut themes = Map::new();
+        for (theme, dark) in [("light", false), ("dark", true)] {
+            self.theme = theme;
+            self.window.set_dark(dark);
+            themes.insert(theme.into(), self.scenario().await?);
+        }
+        fs::write(
+            self.output.join("cards-native.json"),
+            serde_json::to_vec_pretty(&json!({
+                "renderer": renderer, "slint": "1.19.1", "viewport": [WIDTH, HEIGHT], "themes": themes,
+            }))?,
+        )?;
+        self.check_additional().await
+    }
 }
 
 async fn wait(milliseconds: u64) {
@@ -408,7 +426,6 @@ pub(super) fn run(
     state: Rc<RefCell<State>>,
     output: PathBuf,
 ) -> Result<(), Box<dyn Error>> {
-    fs::create_dir_all(&output)?;
     let mut trace = Trace {
         window: window.clone_strong(),
         state,
@@ -417,23 +434,55 @@ pub(super) fn run(
     };
     let (sender, receiver) = std::sync::mpsc::channel();
     slint::spawn_local(async move {
-        let result: Result<(), Box<dyn Error>> = async {
-            wait(100).await;
-            let mut themes = Map::new();
-            for (theme, dark) in [("light", false), ("dark", true)] {
-                trace.theme = theme;
-                trace.window.set_dark(dark);
-                themes.insert(theme.into(), trace.scenario().await?);
-            }
-            fs::write(trace.output.join("cards-native.json"), serde_json::to_vec_pretty(&json!({
-                "renderer": "winit-software", "slint": "1.19.1", "viewport": [WIDTH, HEIGHT], "themes": themes,
-            }))?)?;
-            trace.check_additional().await?;
-            Ok(())
-        }.await;
-        sender.send(result).unwrap();
+        sender
+            .send(trace.capture_all("winit-software").await)
+            .unwrap();
         slint::quit_event_loop().unwrap();
     })?;
     window.run()?;
     receiver.recv()?
+}
+
+pub(super) fn run_headless(output: PathBuf) -> Result<(), Box<dyn Error>> {
+    use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
+    use slint::platform::{Platform, WindowAdapter};
+    use std::{
+        future::Future,
+        pin::pin,
+        task::{Context, Waker},
+    };
+
+    struct SnapshotPlatform(Rc<MinimalSoftwareWindow>);
+    impl Platform for SnapshotPlatform {
+        fn create_window_adapter(&self) -> Result<Rc<dyn WindowAdapter>, slint::PlatformError> {
+            Ok(self.0.clone())
+        }
+    }
+
+    let adapter = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
+    slint::platform::set_platform(Box::new(SnapshotPlatform(adapter.clone())))?;
+    let window = CardsExample::new()?;
+    let state = setup(&window);
+    window.show()?;
+    adapter.set_size(slint::PhysicalSize::new(WIDTH, HEIGHT));
+    window
+        .window()
+        .dispatch_event(WindowEvent::WindowActiveChanged(true));
+    let mut trace = Trace {
+        window,
+        state,
+        output,
+        theme: "light",
+    };
+    let mut capture = pin!(trace.capture_all("minimal-software"));
+    let mut context = Context::from_waker(Waker::noop());
+    let start = Instant::now();
+    while start.elapsed() < Duration::from_secs(20) {
+        slint::platform::update_timers_and_animations();
+        if let Poll::Ready(result) = capture.as_mut().poll(&mut context) {
+            return result;
+        }
+        std::thread::sleep(Duration::from_millis(4));
+    }
+    Err("The headless Cards trace timed out".into())
 }

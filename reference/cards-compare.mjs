@@ -62,7 +62,7 @@ for (const theme of ['light', 'dark']) {
     near(actual.single.idle.visual[key], expected.single.idle.visual[key], 1, `${theme}.horizontal option ${key}`);
   }
 
-  sameKeys(actual.cards, expected.cards, ['idle', 'nested', 'primary', 'checkbox', 'focus', 'right', 'range', 'narrow'], theme + '.cards');
+  sameKeys(actual.cards, expected.cards, ['idle', 'nested', 'primary', 'checkbox', 'focus', 'right', 'range', 'reorder', 'narrow'], theme + '.cards');
   sameFocus(actual.cards, expected.cards, ['focus', 'right', 'range'], theme + '.cards');
   for (const step of ['nested', 'primary', 'checkbox', 'range', 'reorder']) {
     assert.deepEqual(actual.cards[step].events, expected.cards[step].events, `${theme}.cards.${step}: callback order`);
