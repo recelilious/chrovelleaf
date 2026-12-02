@@ -6,7 +6,8 @@ param(
     [switch]$SkipOle,
     [switch]$CancelOnly,
     [switch]$AcceptOnly,
-    [switch]$FocusOnly
+    [switch]$FocusOnly,
+    [switch]$SourceOnly
 )
 $ErrorActionPreference = 'Stop'
 if ($CancelOnly -or $AcceptOnly) { $SkipOle = $true }
@@ -26,9 +27,14 @@ public static class TransferInput {
     [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")] public static extern void keybd_event(byte key, byte scan, int flags, UIntPtr extra);
     [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
-    [StructLayout(LayoutKind.Sequential)] private struct Point { public int x, y; }
+    [StructLayout(LayoutKind.Sequential)] public struct Point { public int x, y; }
     [DllImport("user32.dll")] private static extern IntPtr WindowFromPoint(Point point);
     [DllImport("user32.dll")] private static extern IntPtr GetAncestor(IntPtr window, uint flags);
+    [DllImport("user32.dll")] private static extern bool ClientToScreen(IntPtr window, ref Point point);
+    [DllImport("user32.dll")] private static extern IntPtr GetDC(IntPtr window);
+    [DllImport("user32.dll")] private static extern int ReleaseDC(IntPtr window, IntPtr dc);
+    [DllImport("gdi32.dll")] private static extern bool BitBlt(IntPtr dest, int x, int y, int width, int height,
+        IntPtr source, int sourceX, int sourceY, uint mode);
     [DllImport("user32.dll")] public static extern void mouse_event(int flags, int dx, int dy, int data, UIntPtr extra);
     [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int w, int h, uint flags);
     [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr hwnd, uint message, UIntPtr wParam, IntPtr lParam);
@@ -44,6 +50,19 @@ public static class TransferInput {
     public static bool MoveOnto(IntPtr hwnd, int x, int y) {
         var hit = GetAncestor(WindowFromPoint(new Point { x = x, y = y }), 2);
         return hit == hwnd && SetCursorPos(x, y);
+    }
+
+    public static Point ClientPoint(IntPtr window, int x, int y) {
+        var point = new Point { x = x, y = y };
+        if (!ClientToScreen(window, ref point)) throw new InvalidOperationException("Invalid client coordinates");
+        return point;
+    }
+
+    public static bool CaptureLayered(IntPtr dest, int x, int y, int width, int height) {
+        IntPtr screen = GetDC(IntPtr.Zero);
+        if (screen == IntPtr.Zero) return false;
+        try { return BitBlt(dest, 0, 0, width, height, screen, x, y, 0x40cc0020); }
+        finally { ReleaseDC(IntPtr.Zero, screen); }
     }
 
     public static IntPtr Find(string title, uint pid) {
@@ -265,6 +284,131 @@ function Test-ChooserFocus($Button, $File) {
         Write-Output 'The first foreground Enter after each completion reopened the native picker from the focused trigger.'
     } finally { Stop-App $app $source $null }
 }
+
+function Capture-Patch($Point, $Path) {
+    $bitmap = [Drawing.Bitmap]::new(90, 20)
+    $graphics = [Drawing.Graphics]::FromImage($bitmap)
+    try {
+        $dc = $graphics.GetHdc()
+        try {
+            if (![TransferInput]::CaptureLayered($dc, ($Point.x + 74), ($Point.y + 2), $bitmap.Width, $bitmap.Height)) {
+                throw 'Could not capture the fixture target with layered windows.'
+            }
+        } finally { $graphics.ReleaseHdc($dc) }
+        $bitmap.Save($Path)
+    } finally { $graphics.Dispose(); $bitmap.Dispose() }
+}
+
+function Assert-PreviewPatch($BeforePath, $DragPath) {
+    $before = [Drawing.Bitmap]::new($BeforePath)
+    $during = [Drawing.Bitmap]::new($DragPath)
+    try {
+        $changed = 0
+        $card = 0
+        $badge = 0
+        for ($y = 0; $y -lt $before.Height; $y++) {
+            for ($x = 0; $x -lt $before.Width; $x++) {
+                $pixel = $during.GetPixel($x, $y)
+                if ($before.GetPixel($x, $y) -eq $pixel) { continue }
+                $changed++
+                if ($pixel.R -ge 160 -and $pixel.G -ge 160 -and $pixel.B -ge 160) { $card++ }
+                if ($pixel.B -ge 130 -and $pixel.B -gt $pixel.G + 30 -and $pixel.B -gt $pixel.R + 50) { $badge++ }
+            }
+        }
+        if ($card -lt 400 -or $badge -lt 20) {
+            throw "Native target capture missed the preview card or badge (card=$card badge=$badge)."
+        }
+        Write-Output "Native drag preview changed $changed of 1800 pixels (card=$card badge=$badge) beyond the pointer glyph."
+    } finally { $during.Dispose(); $before.Dispose() }
+}
+
+function Test-NativeSource($File) {
+    Add-Type -AssemblyName System.Drawing
+    $sourceLog = Join-Path $Output 'native-source.log'
+    $targetLog = Join-Path $Output 'native-target.log'
+    $targetScript = Join-Path $PSScriptRoot 'native-drag-target.ps1'
+    $receiver = Start-Process powershell.exe -ArgumentList ('-NoProfile -ExecutionPolicy Bypass -Sta -File "{0}"' -f $targetScript) `
+        -PassThru -WindowStyle Hidden -RedirectStandardOutput $targetLog -RedirectStandardError (Join-Path $Output 'native-target-errors.log')
+    $sender = $null
+    try {
+        $sender = Start-Process $Executable -ArgumentList '--native-drag-source' -PassThru -WindowStyle Hidden `
+            -RedirectStandardOutput $sourceLog -RedirectStandardError (Join-Path $Output 'native-source-errors.log')
+        $source = Wait-For 'native drag source window' { Top-Window 'Chrovelleaf Native Drag Source' $sender.Id }
+        $target = Wait-For 'native drop target window' { Top-Window 'Chrovelleaf Native Drop Target' $receiver.Id }
+        Wait-Log $targetLog 'native-target-ready'
+        $sourceHandle = [IntPtr]$source.Current.NativeWindowHandle
+        $targetHandle = [IntPtr]$target.Current.NativeWindowHandle
+        if (![TransferInput]::SetWindowPos($sourceHandle, [IntPtr]::new(-1), 680, 110, 0, 0, 0x11)) {
+            throw 'Could not position the source preview window.'
+        }
+        $press = [TransferInput]::ClientPoint($sourceHandle, 42, 36)
+        $move = [TransferInput]::ClientPoint($sourceHandle, 68, 36)
+        $accept = [TransferInput]::ClientPoint($targetHandle, 125, 87)
+        $reject = [TransferInput]::ClientPoint($targetHandle, 415, 87)
+        $before = Join-Path $Output 'target-before.png'
+        $overlay = Join-Path $Output 'target-preview.png'
+        Capture-Patch $accept $before
+        $attempt = 0
+        foreach ($case in 'Escape','Reject','Copy','Link') {
+            $attempt++
+            if (![TransferInput]::MoveOnto($sourceHandle, $press.x, $press.y)) { throw 'Drag source is obscured.' }
+            [TransferInput]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero)
+            try {
+                if (![TransferInput]::MoveOnto($sourceHandle, $move.x, $move.y)) { throw 'Drag source movement failed.' }
+                [void](Wait-For 'native source drag start' { @((Lines $sourceLog) -match '^native-source-start:').Count -ge $attempt })
+                $effect = switch ($case) { 'Reject' { 0 }; 'Link' { 4 }; default { 1 } }
+                $effectCount = @((Lines $targetLog) -ceq "native-target-effect:$effect").Count + 1
+                $point = if ($case -eq 'Reject') { $reject } else { $accept }
+                if ($case -eq 'Link') {
+                    [TransferInput]::keybd_event(0x11, 0, 0, [UIntPtr]::Zero)
+                    [TransferInput]::keybd_event(0x10, 0, 0, [UIntPtr]::Zero)
+                }
+                if (![TransferInput]::MoveOnto($targetHandle, $point.x, $point.y)) { throw 'Native drop target is obscured.' }
+                Wait-Log $targetLog "native-target-effect:$effect" $effectCount
+                if ($case -eq 'Escape') { Key 0x1b }
+                if ($case -eq 'Copy') {
+                    Start-Sleep -Milliseconds 250
+                    Capture-Patch $accept $overlay
+                }
+            } finally {
+                [TransferInput]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
+                if ($case -eq 'Link') {
+                    [TransferInput]::keybd_event(0x10, 0, 2, [UIntPtr]::Zero)
+                    [TransferInput]::keybd_event(0x11, 0, 2, [UIntPtr]::Zero)
+                }
+            }
+            $completed = if ($case -in 'Escape','Reject') { 'Canceled' } else { "Dropped with $case" }
+            $count = if ($case -eq 'Reject') { 2 } else { 1 }
+            Wait-Log $sourceLog "native-source-result:$completed" $count
+            if ($case -in 'Escape','Reject' -and @((Lines $targetLog) -match '^native-target-drop:').Count) {
+                throw "The native drop target committed a $case drag."
+            }
+        }
+        $fixture = ((Lines $sourceLog) -match '^native-source-fixtures:' | Select-Object -First 1)
+        $outcomes = @((Lines $sourceLog) -match '^native-source-result:')
+        $expected = @('native-source-result:Canceled', 'native-source-result:Canceled',
+            'native-source-result:Dropped with Copy', 'native-source-result:Dropped with Link')
+        if (($outcomes -join [char]10) -cne ($expected -join [char]10)) {
+            throw 'The native source did not report exactly one result for each gesture.'
+        }
+        $parent = $fixture.Substring('native-source-fixtures:'.Length)
+        $files = @((Join-Path $parent $File), (Join-Path $parent 'Second.txt')) | ForEach-Object { [IO.Path]::GetFullPath($_) }
+        $drops = @((Lines $targetLog) -match '^native-target-drop:')
+        if ($drops.Count -ne 2) { throw 'Expected exactly two drops at the cross-process target.' }
+        foreach ($index in 0..1) {
+            $effect = @(1,4)[$index]
+            $prefix = "native-target-drop:${effect}:Chrovelleaf native drag " + [char]0x6587 + ':'
+            if (!$drops[$index].StartsWith($prefix)) { throw 'Unexpected native text or drop effect.' }
+            $actual = $drops[$index].Substring($prefix.Length).Split('|') | ForEach-Object { [IO.Path]::GetFullPath($_) }
+            if (($actual -join '|') -cne ($files -join '|')) { throw 'Unexpected native file-drop paths.' }
+        }
+        Assert-PreviewPatch $before $overlay
+        Write-Output 'Windows native source passed Escape, target rejection, Copy and Link with typed text and two paths.'
+    } finally {
+        if ($sender) { Stop-App $sender $source $null }
+        Stop-App $receiver $target $null
+    }
+}
 function Drag-Files($Sender, $Destination, $LogPath, $SourceLog, [bool]$Cancel, [int]$Count, [int]$Attempt) {
     $senderRect = $Sender.Current.BoundingRectangle
     $targetRect = $Destination.Current.BoundingRectangle
@@ -333,6 +477,10 @@ $file = 'Sample ' + [char]0x6587 + '.txt'
 $folder = 'Sample folder ' + [char]0x6587
 $chooseButton = 'Choose files' + [char]0x2026
 try {
+    if ($SourceOnly) {
+        Test-NativeSource $file
+        return
+    }
     if ($FocusOnly) {
         Test-ChooserFocus $chooseButton $file
         return

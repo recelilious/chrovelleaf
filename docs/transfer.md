@@ -44,6 +44,17 @@ Run the desktop script with `-OleOnly` for an external Windows drag, `-AcceptOnl
 
 Use `-FocusOnly` with the same desktop wrapper to run the visible FileTrigger alone. The script checks the parent HWND and the focused UI Automation element after native Escape and after choosing a fixture file. It then sends the first Enter while the parent is in the foreground and verifies that the trigger opens a new system dialog. The script waits on the fixture's own process and never refocuses the parent between completing the dialog and sending that key.
 
+### Outgoing Windows drag
+
+The standalone transfer example enables the Windows-only `windows-drag-source` feature explicitly. Run the two commands in separate terminals. Drag the preview to the blue area of the second window for Copy, or hold Ctrl+Shift for Link. The red area rejects the offer. Escape cancels an active drag. The source shows the Shell's result, and the target prints the received Unicode text and paths from the same OLE data object.
+
+```powershell
+cargo run --locked --manifest-path examples/transfer/Cargo.toml --features windows-drag-source -- --native-drag-source
+powershell.exe -NoProfile -Sta -File tools/native-drag-target.ps1
+```
+
+After building the feature-enabled example, run `tools/check-transfer-windows.ps1` with `-SourceOnly` in `tools/with-desktop.ps1`. The script drives both windows, asserts the two exact drop effects and checks that Escape and the rejecting area deliver zero drops. It compares small target crops with and without the system preview and looks for both the card background and its blue badge beyond the pointer glyph. The source uses `take_snapshot` from Slint's software renderer to crop the `DragPreview` in physical pixels.
+
 On Fedora WSLg, build the example once for each backend, as in the [WSLg guide](https://github.com/recelilious/chrovelleaf/blob/20205c5a343c07cc048b2b54988c4d20e45e5a24/docs/linux-wslg.md). File chooser builds use `wayland-devel` with the RFD default features. A desktop portal or Zenity supplies the Linux picker. Set `TRANSFER_OUTPUT` to the ignored Linux-visible artifacts directory. Run the following from Fedora. For any foreground-dependent run, invoke the Linux command through the Windows desktop lock.
 
 ```bash
@@ -67,6 +78,8 @@ Run `python3 -B tools/linux/check-transfer-chooser.py <wayland|x11> <output> <bi
 The managed trace dispatches scoped Slint keyboard events to real winit windows. Its assertions cover copy negotiation when the source also allows move, delivery of both text and a Unicode path, destination focus after commit, type rejection, wrapping to the source, Escape and focus reuse. The pointer trace dispatches scoped Slint pointer events and verifies rejected and accepted offers, the bitmap preview input, one committed batch and exit, and the final source action. The chooser trace uses scoped Enter and Space, a stale completion, repeated activation while pending, two selections of the same name, and cancellation. On all three backends, scoped tests verify that disabled controls reject activation and delivery. Disabling an active zone produces exactly one exit. Dismissing a request after disabling its trigger produces exactly one cancellation and leaves focus with the host.
 
 The example built from a locally generated crate archive on Windows and on both WSLg backends. The WSLg archive check also confirmed real rendered windows through each projected socket.
+
+The outgoing source ran on Windows 11 with winit/software at scale 1. A separate WinForms process registered a genuine OLE target and used the Shell drop-target helper to display the source bitmap. The target received exactly one Copy and one Link, each with the Unicode text and two fixture paths. Escape and releasing over the rejecting region each produced cancellation. The 206 × 46 px preview changed the sampled 1,800 target pixels beyond the pointer, including the card and the blue count badge.
 
 | Environment | Window and transfer checks | Chooser checks |
 | --- | --- | --- |
@@ -94,7 +107,9 @@ Measured on the development host on 2026-12-02 using Chromium 141.0.7390.37 and 
 
 ## Known differences
 
-The winit 0.30.13 window event bridge uses window-wide incoming copy-only paths on Windows and X11. Hit testing for that bridge uses the destination center. The separate Slint pointer bridge supports in-window drags, including the live drag image and logical coordinates. Applications need additional integration for outgoing system drag images, external text and non-file URIs, external Wayland drops, desktop clipboard paste into the zone and drag announcements. The standalone trace uses a visible status for announcements.
+The winit 0.30.13 window event bridge uses window-wide incoming copy-only paths on Windows and X11. Hit testing for that bridge uses the destination center. The separate Slint pointer bridge supports in-window drags, including the live drag image and logical coordinates. Applications need additional integration for incoming system text and non-file URIs, external Wayland drops, desktop clipboard paste into the zone and drag announcements. The standalone trace uses a visible status for announcements.
+
+The Windows outgoing adapter sends plain text and existing paths. Touch, pen, high-DPI drag previews, cross-integrity targets and desktop Move were unmeasured. The adapter exposes Move as an allowed effect, and the host decides what to do with a successful Move result. A receiving application's Shell integration determines whether it shows the supplied image. Outgoing system drag on other platforms remains outside this adapter.
 
 The native renderer uses generated corner radii and approximates Chromium's dash placement. Font rasterization and the fit-content banner may produce measurable pixel differences. Forced colors, coarse-input rendering, RTL, native macOS and physical Linux remain untested. The chooser uses extension hints and a set of mapped MIME hints. Unrecognized entries keep all requested files reachable. Directory mode returns directory paths and leaves enumeration to the host. An empty OS response represents dismissal or backend failure.
 

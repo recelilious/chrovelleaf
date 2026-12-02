@@ -1,5 +1,7 @@
 mod pointer;
 mod verify;
+#[cfg(all(windows, feature = "windows-drag-source"))]
+mod windows_drag;
 mod winit_drop;
 
 use chrovelleaf::transfer::{Data, DragSession, DropPolicy, Item, Offer, Operation};
@@ -33,6 +35,17 @@ fn main() -> Result<(), Box<dyn Error>> {
     let target = TransferDestination::new()?;
     let trace = Trace::default();
     let fixtures = FixtureFiles::new()?;
+    if args
+        .first()
+        .is_some_and(|arg| arg == "--native-drag-source")
+    {
+        #[cfg(all(windows, feature = "windows-drag-source"))]
+        return windows_drag::run(&fixtures);
+        #[cfg(not(all(windows, feature = "windows-drag-source")))]
+        return Err(
+            "Native drag source requires Windows and --features windows-drag-source".into(),
+        );
+    }
     if args
         .first()
         .is_some_and(|arg| arg == "--pointer" || arg == "--pointer-verify")
