@@ -3,30 +3,38 @@ import {
   constants, copyFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join, posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { createHash } from 'node:crypto';
 
 const { values } = parseArgs({options: {
-  actions: {type: 'boolean'}, artwork: {type: 'boolean'}, run: {type: 'boolean'},
+  actions: {type: 'boolean'}, artwork: {type: 'boolean'}, content: {type: 'boolean'}, run: {type: 'boolean'},
   wslg: {type: 'boolean'}, 'save-archive': {type: 'string'},
   button: {type: 'boolean'}, 'button-trace': {type: 'boolean'}, 'button-matrix': {type: 'boolean'},
   'button-wslg-output': {type: 'string'},
+  'linux-servers': {type: 'string'}, 'divider-reference': {type: 'string'},
 }});
-const { run: launch, wslg } = values;
-const fixtureName = values.actions ? 'actions' : values.artwork ? 'artwork' : 'consumer';
+const { run: launch, wslg, 'linux-servers': linuxServers, 'divider-reference': dividerReference } = values;
+const fixtureName = values.actions ? 'actions' : values.artwork ? 'artwork' : values.content ? 'content-consumer' : 'consumer';
 const buttonMode = ['button', 'button-trace', 'button-matrix'].filter(mode => values[mode]);
 const buttonWslgOutput = values['button-wslg-output'];
-if (Number(Boolean(launch)) + Number(Boolean(wslg)) + buttonMode.length > 1) {
+if ([launch, wslg, linuxServers, ...buttonMode].filter(Boolean).length > 1) {
   throw new Error('Select one window verification mode.');
 }
 if (buttonWslgOutput && !wslg) throw new Error('--button-wslg-output requires --wslg.');
-if ((values.artwork && values.actions) || (fixtureName !== 'consumer' && (buttonMode.length || buttonWslgOutput))) {
+if ([values.actions, values.artwork, values.content].filter(Boolean).length > 1
+  || (fixtureName !== 'consumer' && (buttonMode.length || buttonWslgOutput))) {
   throw new Error('Select one example to verify.');
 }
-if (wslg && process.platform !== 'linux') {
-  throw new Error('Run --wslg inside the provisioned Linux distribution.');
+if ((wslg || linuxServers) && process.platform !== 'linux') {
+  throw new Error('Run --wslg and --linux-servers inside the provisioned Linux distribution.');
+}
+if (Boolean(linuxServers) !== Boolean(dividerReference)) {
+  throw new Error('--linux-servers ARTIFACTS requires --divider-reference REFERENCE.');
+}
+if (linuxServers && fixtureName !== 'consumer') {
+  throw new Error('--linux-servers exercises the Divider consumer and matrix.');
 }
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -56,11 +64,20 @@ const archiveRoot = `${pkg.name}-${pkg.version}`;
 function inspectArchive(archive) {
   const members = run('tar', ['-tf', archive], root, { capture: true }).trim().split(/\r?\n/);
   const files = members.map((member) => member.replace(`${archiveRoot}/`, ''));
+  const userGuides = ['README.md', 'docs/build.md', 'docs/divider.md', 'docs/content-contract.md', 'docs/actions.md',
+    'docs/button.md', 'docs/button-contract.md'];
   const required = [
-    'Cargo.toml', 'src/lib.rs', 'ui/chrovelleaf.slint', 'README.md', 'LICENSE', 'docs/build.md',
-    'docs/divider.md', 'docs/button.md', 'docs/button-contract.md', 'docs/actions.md', 'ui/generated/tokens.slint',
-    'ui/generated/action-styles.slint', 'ui/controls/action-groups.slint',
-    'ui/button.slint', 'ui/generated/button-styles.slint',
+    'Cargo.toml', 'src/lib.rs', 'ui/chrovelleaf.slint', 'LICENSE', ...userGuides,
+    'ui/generated/tokens.slint',
+    'ui/button.slint',
+    'ui/generated/button-styles.slint',
+    'ui/generated/action-styles.slint',
+    'ui/controls/action-groups.slint',
+    'ui/content/composition.slint',
+    'ui/content/settings.slint',
+    'ui/content/labeled-value.slint',
+    'ui/content/typography.slint',
+    'ui/generated/content-tokens.slint',
     'ui/generated/licenses/react-spectrum-s2.LICENSE',
     'ui/generated/artwork.slint',
     'ui/internal/glyph.slint',
@@ -78,6 +95,17 @@ function inspectArchive(archive) {
       throw new Error(`Unexpected file in crate archive: ${file}`);
     }
   }
+
+  for (const file of userGuides) {
+    const markdown = run('tar', ['-xOf', archive, archiveRoot + '/' + file], root, {capture: true});
+    for (const [, link] of markdown.matchAll(/\]\(([^\s)]+)\)/g)) {
+      if (/^(?:[\w+.-]+:|#|\/\/)/.test(link)) continue;
+      const path = posix.join(posix.dirname(file), decodeURIComponent(link.split('#')[0]));
+      if (!files.includes(path) && !files.some(entry => entry.startsWith(path.replace(/\/$/, '') + '/'))) {
+        throw new Error(`Unresolved package documentation link in ${file}: ${link}`);
+      }
+    }
+  }
 }
 
 const scratch = mkdtempSync(join(tmpdir(), 'chrovelleaf-consumer-'));
@@ -92,7 +120,9 @@ try {
   const consumer = join(scratch, 'consumer');
   mkdirSync(consumer);
   const fixture = join(root, 'examples', fixtureName);
-  for (const file of ['Cargo.toml', 'Cargo.lock', 'build.rs', 'src', 'ui']) {
+  const fixtureFiles = ['Cargo.toml', 'Cargo.lock', 'build.rs', 'src', 'ui'];
+  if (linuxServers) fixtureFiles.push('examples');
+  for (const file of fixtureFiles) {
     cpSync(join(fixture, file), join(consumer, file), { recursive: true });
   }
 
@@ -106,14 +136,32 @@ try {
     `chrovelleaf = { path = "../${archiveRoot}" }`));
 
   console.log(`Building the standalone ${fixtureName} example from ${archiveRoot}.crate`);
-  if (wslg) {
+  if (linuxServers) {
+    const artifacts = resolve(linuxServers);
+    const isolated = join(root, 'tools/linux/isolated.py');
+    mkdirSync(artifacts);
+    for (const protocol of ['wayland', 'x11']) {
+      run('cargo', ['build', '--locked', '--no-default-features', '--features', protocol,
+        '--bins', '--example', 'divider-matrix'], consumer);
+      const output = join(artifacts, protocol);
+      run('python3', ['-B', isolated, '--logs', join(output, 'consumer'), '--require-exit',
+        protocol, '--', join(target, 'debug/chrovelleaf-consumer')],
+      root, { extraEnv: { SLINT_SCALE_FACTOR: '1' } });
+      run('python3', ['-B', isolated, '--logs', join(output, 'matrix'), '--require-exit',
+        protocol, '--', join(target, 'debug/examples/divider-matrix'), '--smoke', output],
+      root, { extraEnv: { SLINT_SCALE_FACTOR: '2' } });
+      run(process.execPath, [join(root, 'tools/compare-divider.mjs'), resolve(dividerReference),
+        output], root);
+    }
+  } else if (wslg) {
     for (const protocol of ['wayland', 'x11']) {
       run('cargo', ['build', '--locked', '--no-default-features', '--features', protocol], consumer);
       const executable = join(target, 'debug', `chrovelleaf-${fixtureName}`);
       if (buttonWslgOutput) {
         run('python3', ['-B', join(root, 'tools/linux/capture-button.py'), protocol, resolve(buttonWslgOutput), executable], consumer);
       } else {
-        run('python3', [join(root, 'tools/linux/smoke.py'), protocol, '--', executable], consumer);
+        run('python3', [join(root, 'tools/linux/smoke.py'), protocol, '--', executable,
+          ...(values.content && protocol === 'wayland' ? ['--frameless'] : [])], consumer);
       }
     }
   } else {

@@ -70,9 +70,17 @@ fn main() -> Result<(), Box<dyn Error>> {
         .backend_name("winit".into())
         .renderer_name("software".into())
         .select()?;
-    let output = std::env::args_os()
-        .nth(1)
-        .ok_or("pass an output directory or --probe")?;
+    let mut args = std::env::args_os().skip(1);
+    let output = args
+        .next()
+        .ok_or("pass an output directory, --smoke DIR, or --probe")?;
+    let smoke = output == "--smoke";
+    let output = if smoke {
+        args.next()
+            .ok_or("pass an output directory after --smoke")?
+    } else {
+        output
+    };
     let matrix = DividerMatrix::new()?;
     if output == "--probe" {
         slint::Timer::single_shot(Duration::from_secs(20), || {
@@ -88,8 +96,16 @@ fn main() -> Result<(), Box<dyn Error>> {
     slint::Timer::single_shot(Duration::from_millis(100), move || {
         let window = weak.unwrap();
         let result = capture(&window, &output).and_then(|()| Ok(verify_tab_order(&window)?));
+        let captured = result.is_ok();
         sender.send(result).expect("send capture result");
-        slint::quit_event_loop().expect("quit the native capture");
+        if smoke && captured {
+            // Keep the rendered window mapped for the protocol probe.
+            slint::Timer::single_shot(Duration::from_secs(3), || {
+                slint::quit_event_loop().expect("quit the matrix smoke")
+            });
+        } else {
+            slint::quit_event_loop().expect("quit the native capture");
+        }
     });
     matrix.run()?;
     receiver.recv()?
