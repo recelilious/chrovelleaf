@@ -9,23 +9,79 @@
   {
     "name": "Generated theme and token provenance",
     "program": "node",
-    "args": ["tools/generate-tokens.mjs", "--check"]
+    "args": [
+      "tools/generate-tokens.mjs",
+      "--check"
+    ]
+  },
+  {
+    "name": "Generated Spectrum glyphs and source licenses",
+    "program": "node",
+    "args": [
+      "tools/generate-artwork.mjs",
+      "--check"
+    ]
   },
   {
     "name": "Quota threshold and cooperative recovery fixtures",
     "platform": "win32",
     "program": "node",
-    "args": ["--test", "tools/quota/quota.test.mjs"]
+    "args": [
+      "--test",
+      "tools/quota/quota.test.mjs"
+    ]
   },
   {
     "name": "Packaged external Slint application",
     "program": "node",
-    "args": ["tools/check-consumer-package.mjs"]
+    "args": [
+      "tools/check-consumer-package.mjs"
+    ]
   },
   {
     "name": "Pinned Windows browser pixels and input traces",
     "platform": "win32",
     "program": "node",
-    "args": ["reference/capture.mjs", "--verify"]
+    "args": [
+      "reference/capture.mjs",
+      "--verify",
+      "--press-trace"
+    ]
+  },
+  {
+    "name": "Packaged Spectrum glyph example",
+    "program": "node",
+    "args": [
+      "tools/check-consumer-package.mjs",
+      "--artwork"
+    ]
+  },
+  {
+    "name": "Spectrum glyph geometry and rendering comparison",
+    "platform": "win32",
+    "program": "node",
+    "args": [
+      "reference/artwork.mjs",
+      "--verify"
+    ]
+  },
+  {
+    "name": "Native Pressable event trace against the locked Button",
+    "platform": "win32",
+    "program": "node",
+    "args": [
+      "tools/compare-press.mjs",
+      "--ci"
+    ]
+  },
+  {
+    "name": "Windows Divider pixels, keyboard traversal and UI Automation tree",
+    "platform": "win32",
+    "program": "pwsh",
+    "args": [
+      "-NoProfile",
+      "-Command",
+      "& ./tools/with-desktop.ps1 -Program pwsh -ArgumentList @('-NoProfile','-File','tools/check-divider-windows.ps1')"
+    ]
   }
 ]

@@ -9,6 +9,7 @@ import {build} from 'esbuild';
 import {chromium} from 'playwright';
 import {captureButton} from './button.mjs';
 import {captureDividers} from './dividers.mjs';
+import {capturePressScenarios} from './press.mjs';
 import {browserOptions, themes, viewport} from './profiles.mjs';
 
 const fixtureDir = fileURLToPath(new URL('.', import.meta.url));
@@ -27,6 +28,12 @@ assert.equal(lockedPackage.integrity, s2.integrity);
 const installedPackage = await readJson('node_modules/' + s2.name + '/package.json');
 assert.equal(installedPackage.version, s2.version);
 assert.equal(installedPackage.gitHead, s2.commit);
+for (const [name, version] of [['react-aria', '3.53.1'], ['react-aria-components', '1.22.1']]) {
+  assert.equal(dependencies.packages['node_modules/' + name].version, version);
+  const installed = await readJson('node_modules/' + name + '/package.json');
+  assert.equal(installed.version, version);
+  assert.equal(installed.gitHead, '740c6c5c4a717ca8c82fc4d15d199f6166cd42dc');
+}
 
 const {outputFiles} = await build({
   absWorkingDir: fixtureDir,
@@ -134,6 +141,10 @@ try {
       manifest.font = {familyOverride: 'Arial', buttonLabel: 'Reference button', rendered: button.fonts};
       data.button = button.baseline;
       await writeJson('button', {trace: button.trace, animation: button.animation});
+      if (process.argv.includes('--press-trace')) {
+        manifest.artifacts.press = 'press.json';
+        await writeJson('press', await capturePressScenarios(page, origin));
+      }
     }
     await context.close();
   }

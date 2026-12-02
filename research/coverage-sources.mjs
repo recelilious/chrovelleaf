@@ -437,6 +437,8 @@ add({
     theme: context('const panelStyles', 'Uses body typography and a height transition that honors reduced motion.')
   }),
   Divider: {
+    verification: Object.fromEntries(['windows-winit', 'linux-wslg-wayland', 'linux-wslg-xwayland'].map(target =>
+      [target, {status: 'compared', evidence: ['docs/divider.md#local-platform-evidence', 'docs/divider.md#release-gaps']}])),
     size: 'DividerSpectrumProps.size', options: opts('DividerSpectrumProps.orientation DividerSpectrumProps.staticColor'),
     interaction: passive('Separates content along the configured axis. S, M and L are 1, 2 and 4 CSS pixels on the minor axis.', "default: '[2px]'"),
     delegates: [['react-aria-components/Separator', 'Accessible role and orientation mapping, especially the vertical separator.', '<RACSeparator']],

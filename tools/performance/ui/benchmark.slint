@@ -1,0 +1,69 @@
+import { Divider } from "@chrovelleaf";
+
+export component BenchmarkWindow inherits Window {
+    width: 1000px;
+    height: 640px;
+    title: "Chrovelleaf performance benchmark";
+    background: #e5e5e5;
+
+    in property <int> population-count;
+    in property <int> pool-size;
+    in property <int> first-row;
+    in property <length> row-offset;
+    in property <bool> phase;
+
+    for unused[index] in root.population-count: Divider {
+        x: 20px + mod(index, 64) * 15px;
+        y: 24px + floor(index / 64) * 4px;
+        width: 12px;
+        height: 2px;
+        dark: root.phase;
+    }
+
+    for unused[slot] in root.pool-size: Rectangle {
+        x: 20px;
+        y: slot * 16px - root.row-offset;
+        width: parent.width - 40px;
+        height: 16px;
+
+        Text {
+            y: 0;
+            height: 14px;
+            font-size: 11px;
+            color: #292929;
+            text: "Row " + (root.first-row + slot + 1);
+        }
+
+        Divider {
+            y: parent.height - self.height;
+            width: parent.width;
+            height: 2px;
+        }
+    }
+}
+
+export component InputProbeWindow inherits Window {
+    width: 600px;
+    height: 300px;
+    title: "Chrovelleaf input and display benchmark";
+    background: #e5e5e5;
+
+    in property <color> marker-color;
+    in property <bool> phase;
+
+    Rectangle {
+        x: 20px;
+        y: 20px;
+        width: 48px;
+        height: 48px;
+        background: root.marker-color;
+    }
+
+    Divider {
+        x: 20px;
+        y: 84px;
+        width: parent.width - 40px;
+        height: 2px;
+        dark: root.phase;
+    }
+}

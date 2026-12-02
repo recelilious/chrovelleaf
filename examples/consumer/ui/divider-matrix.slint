@@ -1,0 +1,162 @@
+import { Button } from "std-widgets.slint";
+import { ChrovelleafTheme, Divider, DividerOrientation, DividerSize, StaticColor } from "@chrovelleaf";
+
+component Sample inherits Rectangle {
+    in property <DividerSize> size;
+    in property <bool> vertical;
+    in property <StaticColor> static-color;
+    in property <color> surface;
+
+    width: 140px;
+    height: 74px;
+    background: surface;
+
+    if vertical : HorizontalLayout {
+        x: 4px;
+        y: 4px;
+        width: 4px;
+        height: 64px;
+        alignment: start;
+
+        Divider {
+            size: root.size;
+            orientation: DividerOrientation.vertical;
+            static-color: root.static-color;
+            container-color: root.surface;
+        }
+    }
+
+    if !vertical : VerticalLayout {
+        x: 4px;
+        y: 4px;
+        width: 128px;
+        height: 4px;
+        alignment: start;
+
+        Divider {
+            size: root.size;
+            static-color: root.static-color;
+            container-color: root.surface;
+        }
+    }
+}
+
+export component DividerMatrix inherits Window {
+    title: "Chrovelleaf Divider matrix";
+    width: 900px;
+    height: 680px;
+    background: surface;
+
+    out property <bool> before-focused: before.has-focus;
+    out property <bool> after-focused: after.has-focus;
+    public function focus-before() { before.focus(); }
+
+    private property <color> surface: ChrovelleafTheme.dark ? #111111 : #ffffff;
+    private property <[DividerSize]> sizes: [DividerSize.s, DividerSize.m, DividerSize.l, DividerSize.s, DividerSize.m, DividerSize.l];
+    private property <[{ surface: color, static-color: StaticColor }]> swatches: [
+        { surface: root.surface, static-color: StaticColor.none },
+        { surface: #1e3250, static-color: StaticColor.white },
+        { surface: #f5dcaa, static-color: StaticColor.black },
+        { surface: root.surface, static-color: StaticColor.auto },
+        { surface: #f5dcaa, static-color: StaticColor.auto },
+        { surface: #1e3250, static-color: StaticColor.auto },
+    ];
+    private property <[{ surface: color, static-color: StaticColor }]> auto-cases: [
+        { surface: #757575, static-color: StaticColor.auto },
+        { surface: #767676, static-color: StaticColor.auto },
+        { surface: #ff0000, static-color: StaticColor.auto },
+        { surface: #0000ff, static-color: StaticColor.auto },
+        { surface: #000000, static-color: StaticColor.auto },
+        { surface: #ffffff, static-color: StaticColor.auto },
+    ];
+
+    for swatch[row] in swatches : Rectangle {
+        x: 12px;
+        y: 8px + row * 78px;
+        width: parent.width - 2 * self.x;
+        height: 74px;
+
+        for size[column] in root.sizes : Sample {
+            x: column * 146px;
+            y: 0px;
+            size: size;
+            vertical: column >= 3;
+            static-color: swatch.static-color;
+            surface: swatch.surface;
+        }
+    }
+
+    for swatch[column] in auto-cases : Sample {
+        x: 12px + column * 146px;
+        y: 8px + 6 * 78px;
+        size: DividerSize.l;
+        static-color: swatch.static-color;
+        surface: swatch.surface;
+    }
+
+    Sample {
+        x: 12px + 4 * 146px;
+        y: 8px + 7 * 78px;
+        size: DividerSize.m;
+        static-color: StaticColor.white;
+        surface: #f5dcaa;
+    }
+
+    Sample {
+        x: 12px + 5 * 146px;
+        y: 8px + 7 * 78px;
+        size: DividerSize.m;
+        static-color: StaticColor.black;
+        surface: #1e3250;
+    }
+
+    VerticalLayout {
+        x: 16px;
+        y: 12px + 7 * 78px;
+        width: 128px;
+        height: 4px;
+        alignment: start;
+        Divider {}
+    }
+
+    VerticalLayout {
+        x: 16px + 146px;
+        y: 12px + 7 * 78px;
+        width: 128px;
+        height: 4px;
+        alignment: start;
+        Divider { static-color: StaticColor.auto; }
+    }
+
+    VerticalLayout {
+        x: 16px + 2 * 146px;
+        y: 12px + 7 * 78px;
+        width: 128px;
+        height: 4px;
+        alignment: start;
+        Divider { dark: !ChrovelleafTheme.dark; }
+    }
+
+    before := Button {
+        x: 16px;
+        y: 616px;
+        width: 160px;
+        height: 32px;
+        text: "Before Divider";
+    }
+
+    Divider {
+        x: 148px;
+        y: 664px;
+        width: 64px;
+        height: 2px;
+    }
+
+    after := Button {
+        x: 184px;
+        y: 616px;
+        width: 160px;
+        height: 32px;
+        text: "After Divider";
+    }
+}
