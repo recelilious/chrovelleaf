@@ -1,0 +1,11 @@
+//! Named Slint library paths for use in a consumer's Cargo build script.
+
+use std::{collections::HashMap, path::PathBuf};
+
+/// Maps the Slint import `"@chrovelleaf"` to the library's packaged entry file.
+///
+/// Pass the map to `slint_build::CompilerConfiguration::with_library_paths`.
+pub fn library_paths() -> HashMap<String, PathBuf> {
+    let entry = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("ui/chrovelleaf.slint");
+    HashMap::from([(String::from("chrovelleaf"), entry)])
+}
