@@ -50,6 +50,15 @@ test('license declarations cannot remove required upstream texts or make them op
   }
 });
 
+test('date locale data must retain its pinned revision and CLDR origin', () => {
+  const revised = inventory();
+  revised.origins['unicode-cldr'].commit = '0'.repeat(40);
+  assert.throws(() => checkProvenance(revised, root), /Inventory source disagrees.*unicode-cldr/);
+  const detached = inventory();
+  detached.files['src/date_locale/data.rs'].origins = ['chrovelleaf'];
+  assert.throws(() => checkProvenance(detached, root), /Missing CLDR origin/);
+});
+
 test('component artwork cannot silently follow a different source revision', () => {
   for (const reference of ['spectrum-2-list-view', 'notification-spectrum-2-styles', 'notification-spectrum-design-data']) {
     for (const field of ['commit', 'version', 'repository']) {

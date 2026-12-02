@@ -106,9 +106,11 @@ export function checkProvenance(inventory, root) {
   }
   const cldr = inventory.origins['unicode-cldr'];
   if (cldr.license !== 'Unicode-3.0' ||
-      !cldr.licenseFiles?.includes('ui/generated/licenses/unicode-cldr.LICENSE') ||
-      !inventory.files['src/date_locale/data.rs']?.origins.includes('unicode-cldr')) {
-    throw new Error('Missing required license or source declaration for the generated CLDR subset.');
+      !cldr.licenseFiles?.includes('ui/generated/licenses/unicode-cldr.LICENSE')) {
+    throw new Error('Missing required license declaration for unicode-cldr');
+  }
+  if (!inventory.files['src/date_locale/data.rs']?.origins.includes('unicode-cldr')) {
+    throw new Error('Missing CLDR origin for the generated date locale subset.');
   }
   for (const [path, entry] of Object.entries(inventory.files)) {
     const derived = entry.kind.startsWith('derived-') || /^ui\/generated\/.+\.slint$/.test(path);
