@@ -10,10 +10,13 @@ include = [
     "/src/lib.rs",
     "/ui/**/*.slint",
     "/ui/generated/licenses/react-spectrum-s2.LICENSE",
+    "/ui/generated/licenses/spectrum-artwork.NOTICE",
+    "/ui/generated/licenses/spectrum-workflow-icons.LICENSE",
     "/ui/generated/licenses/spectrum-tokens.LICENSE",
     "/ui/generated/licenses/spectrum-tokens.COPYRIGHT",
     "/docs/build.md",
     "/docs/divider.md",
+    "/docs/content-contract.md",
     "/README.md",
     "/LICENSE",
 ]
