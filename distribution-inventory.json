@@ -176,6 +176,12 @@
         "chrovelleaf"
       ]
     },
+    "src/text_fields.rs": {
+      "kind": "rust",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
     "ui/button.slint": {
       "kind": "slint",
       "origins": [
@@ -216,6 +222,24 @@
       "kind": "slint",
       "origins": [
         "chrovelleaf"
+      ]
+    },
+    "ui/controls/form.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ],
+      "references": [
+        "spectrum-text-field-recipes"
+      ]
+    },
+    "ui/controls/text-fields.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ],
+      "references": [
+        "spectrum-text-field-recipes"
       ]
     },
     "ui/generated/artwork.slint": {
@@ -323,6 +347,19 @@
         "spectrum-tokens"
       ],
       "textSha256": "0c06ad9754bcba2436dda2e92312fd6373a7e0218678c91025d49b54977a07fe"
+    },
+    "ui/generated/text-field-tokens.slint": {
+      "kind": "derived-design-data",
+      "origins": [
+        "chrovelleaf",
+        "react-spectrum-s2",
+        "spectrum-tokens"
+      ],
+      "references": [
+        "spectrum-text-field-recipes",
+        "spectrum-text-field-design-tokens"
+      ],
+      "textSha256": "ceb1234a21834c825a35b8ec6feaf185a6fcd1912ce4207efe2f8990eb50f735"
     },
     "ui/generated/tokens.slint": {
       "kind": "derived-design-data",
@@ -572,6 +609,29 @@
       "sources": [
         "src/color-aliases.json",
         "src/color-palette.json"
+      ]
+    },
+    "spectrum-text-field-recipes": {
+      "origin": "react-spectrum-s2",
+      "sources": [
+        "src/Field.tsx",
+        "src/TextField.tsx",
+        "src/SearchField.tsx",
+        "src/ClearButton.tsx",
+        "src/Form.tsx",
+        "src/style-utils.ts",
+        "style/index.ts",
+        "style/spectrum-theme.ts",
+        "dist/private/Field.css"
+      ]
+    },
+    "spectrum-text-field-design-tokens": {
+      "origin": "spectrum-tokens",
+      "sources": [
+        "src/color-aliases.json",
+        "src/color-palette.json",
+        "src/semantic-color-palette.json",
+        "src/layout.json"
       ]
     }
   },

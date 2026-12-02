@@ -17,3 +17,4 @@ pub fn library_paths() -> HashMap<String, PathBuf> {
     let entry = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("ui/chrovelleaf.slint");
     HashMap::from([(String::from("chrovelleaf"), entry)])
 }
+pub mod text_fields;

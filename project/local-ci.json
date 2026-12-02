@@ -155,6 +155,16 @@
     ]
   },
   {
+    "name": "Generated text field tokens and provenance",
+    "program": "node",
+    "args": ["tools/generate-text-field-tokens.mjs", "--check"]
+  },
+  {
+    "name": "Packaged text fields and form example",
+    "program": "node",
+    "args": ["tools/check-consumer-package.mjs", "--fixture", "text-fields"]
+  },
+  {
     "name": "Packaged selection example",
     "program": "node",
     "args": ["tools/check-consumer-package.mjs", "--fixture", "selection"]
