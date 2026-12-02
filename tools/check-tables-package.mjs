@@ -2,11 +2,12 @@ import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
-import {join, resolve} from 'node:path';
+import {dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const stage = mkdtempSync(join(tmpdir(), 'chrovelleaf-tables-'));
+assert.equal(dirname(resolve(stage)), resolve(tmpdir()));
 const target = resolve(process.env.CARGO_TARGET_DIR ?? join(root, 'target'));
 const env = {...process.env, CARGO_TARGET_DIR: target};
 const run = (program, args, cwd = root, capture = false) => execFileSync(program, args, {
