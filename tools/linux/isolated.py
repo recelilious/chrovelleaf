@@ -12,7 +12,8 @@ import sys
 import tempfile
 import time
 
-from smoke import client_environment, query, smoke, stop_process_group, xwayland_extension
+from smoke import client_environment, query, smoke, xwayland_extension
+from smoke import stop_client as stop_process_group
 
 
 def server_command(protocol, env, runtime):

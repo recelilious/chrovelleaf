@@ -34,7 +34,8 @@ def client_environment(protocol, env):
     return env
 
 
-def wslg_endpoint(protocol, env):
+def session(protocol):
+    env = client_environment(protocol, os.environ)
     if protocol == "wayland":
         display = Path(env["WAYLAND_DISPLAY"])
         if not display.is_absolute():
@@ -49,7 +50,7 @@ def wslg_endpoint(protocol, env):
     projected = endpoint.resolve()
     if not projected.is_relative_to(WSLG) or not projected.is_socket():
         raise ValueError(f"{endpoint} does not resolve to a WSLg socket")
-    return endpoint
+    return env, endpoint, projected
 
 
 def query(env, *command):
@@ -110,7 +111,7 @@ def wayland_toplevel_frame(log, require_callback=False):
     return None
 
 
-def stop_process_group(client):
+def stop_client(client):
     with suppress(ProcessLookupError):
         os.killpg(client.pid, signal.SIGTERM)
     try:
@@ -176,7 +177,7 @@ def smoke(protocol, command, timeout, logs, env, endpoint, server, *,
                 if evidence and require_exit:
                     raise RuntimeError("timed out waiting for the client to exit successfully")
         finally:
-            stop_process_group(client)
+            stop_client(client)
 
     if not evidence:
         missing = [label for label, observed in (
@@ -216,8 +217,7 @@ def main():
     failed = False
     for protocol in protocols:
         try:
-            env = client_environment(protocol, os.environ)
-            endpoint = wslg_endpoint(protocol, env)
+            env, endpoint, _ = session(protocol)
             if protocol == "x11" and not xwayland_extension(query(env, "xdpyinfo", "-queryExtensions")):
                 raise RuntimeError("the X server did not advertise XWAYLAND")
             server = "WSLg XWayland" if protocol == "x11" else "WSLg"
