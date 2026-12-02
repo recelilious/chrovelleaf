@@ -1,0 +1,47 @@
+{
+  "workflow": {
+    "repository": "adobe/spectrum-css-workflow-icons",
+    "commit": "37db6450fdc3fa8bb45b27cf6541e5e51dd946f8",
+    "license": "cb6d59d02bcf0fe0f699737d990c07a20dfa073f",
+    "files": {
+      "Search": "db112b196e81fd4a518a6177da3fe373c656fd02",
+      "AlertTriangle": "c3d38d9b456d64980dd845d64611961e17eeee98"
+    }
+  },
+  "ui": {
+    "license": "e3af6041dce3ff35457db0cfded595ec7421300e",
+    "wrappers": {
+      "Asterisk": "8b5a1e4888ff1597edc6af556c89265efea0243e",
+      "Checkmark": "942458b36e8e9055b16e793a4301866a77c6db2c",
+      "Cross": "ba9603482c1154a994db68e4de435073ffa6987d",
+      "Dash": "e1b66c88eec85329ac447d05e068a9f7eee3fd16"
+    },
+    "files": {
+      "S2_AsteriskSize100.svg": "3b49b38d4fda03f5049ac42e63e4d3f16e55c880",
+      "S2_AsteriskSize200.svg": "f5a208e8f70fdef69685f3bcd5f577e01856364a",
+      "S2_AsteriskSize300.svg": "ffced7558c58a5ae128e6b9f4b4e5e2fbf7524e3",
+      "S2_CheckmarkSize50.svg": "174eef53f934697a864af22801572dfdd4d128ee",
+      "S2_CheckmarkSize75.svg": "ab2979b1432ed33c22db66c332b840c8e177d34b",
+      "S2_CheckmarkSize100.svg": "3b109617cddb75443c9ab4d24e8f6f72112e084f",
+      "S2_CheckmarkSize200.svg": "aba855c566286bef1afbb5ffeb1044b56e89d683",
+      "S2_CheckmarkSize300.svg": "0dd2e1d984cbdb0d866ac2fbb96caeb98db26695",
+      "S2_CheckmarkSize400.svg": "c9e8a4485c97a72f63811255624bce2a30d2eed5",
+      "S2_CrossSize75.svg": "88fc585b476c4b6608c3e400b1be768a37681079",
+      "S2_CrossSize100.svg": "90ec9507fea0e75fbd76773ebef6f3ac20151147",
+      "S2_CrossSize200.svg": "230c2d794f2fb5539e79461d363083dedf7a3460",
+      "S2_CrossSize300.svg": "7450b3f633284f83d7addd4c40dbeaa0af6a9037",
+      "S2_CrossSize400.svg": "37d09069aa1b0f5db5378a6e2cd9083e04b3d6e4",
+      "S2_CrossSize500.svg": "6ba49186e4244717bd108f2e8ed8dfb962fba149",
+      "S2_CrossSize600.svg": "90309719a575d2fe769ea07be6de688b6bc9dde7",
+      "S2_DashSize50.svg": "7be25219ee3567e9362dfb3824e182c486430d55",
+      "S2_DashSize75.svg": "a2b1494ee842263a9a547eea951647f6c534f1f7",
+      "S2_DashSize100.svg": "c3aadead7aa17f4269111a8437e2539e6f92c276",
+      "S2_DashSize200.svg": "c430e7759d4f2e0af1fb59de7c0ea1a026ea6603",
+      "S2_DashSize300.svg": "47cdc5441abc7d9ad2c44fa735a2642b370bd022"
+    }
+  },
+  "typography": {
+    "file": "packages/tokens/src/typography.json",
+    "blob": "ecdff563b438e380709375bbc22bd8a4a0affbcf"
+  }
+}

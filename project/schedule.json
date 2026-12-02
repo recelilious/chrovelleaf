@@ -104,6 +104,30 @@
       "parent": "root",
       "model": "gpt-6.2-sol",
       "effort": "high"
+    },
+    {
+      "alias": "identity",
+      "parent": "root",
+      "model": "gpt-6.2-sol",
+      "effort": "high"
+    },
+    {
+      "alias": "disclosure",
+      "parent": "root",
+      "model": "gpt-6.2-sol",
+      "effort": "high"
+    },
+    {
+      "alias": "overlays",
+      "parent": "root",
+      "model": "gpt-6.2-sol",
+      "effort": "high"
+    },
+    {
+      "alias": "collections",
+      "parent": "root",
+      "model": "gpt-6.2-sol",
+      "effort": "high"
     }
   ],
   "tasks": [
@@ -430,10 +454,10 @@
       ],
       "acceptance": "Sizing, semantic and named colors, loading, fallback, overflow, group layout, reduced motion and asset provenance.",
       "issue": 28,
-      "owner": "root",
-      "status": "queued",
+      "owner": "identity",
+      "status": "in-progress",
       "pr": null,
-      "resume": "Review pinned family inputs and agree a native contract before dispatch."
+      "resume": "Start from docs/composition-contracts.md in worktree codex/identity. Validate independently and integrate shared dependencies before merge."
     },
     {
       "id": "actions",
@@ -487,10 +511,10 @@
       ],
       "acceptance": "Selection/expansion, roving focus, Home/End and arrows, disabled behavior, panel identity, transitions and relationships.",
       "issue": 30,
-      "owner": "root",
-      "status": "queued",
+      "owner": "disclosure",
+      "status": "in-progress",
       "pr": null,
-      "resume": "Review pinned family inputs and agree a native contract before dispatch."
+      "resume": "Start from docs/composition-contracts.md in worktree codex/disclosure. Validate independently and integrate shared dependencies before merge."
     },
     {
       "id": "overlays",
@@ -514,10 +538,10 @@
       ],
       "acceptance": "Anchors, collision flips, outside/Escape dismissal, nested focus scopes, initial focus, restoration and reduced motion.",
       "issue": 31,
-      "owner": "root",
-      "status": "queued",
+      "owner": "overlays",
+      "status": "in-progress",
       "pr": null,
-      "resume": "Review pinned family inputs and agree a native contract before dispatch."
+      "resume": "Start from docs/composition-contracts.md in worktree codex/overlays. Validate independently and integrate shared dependencies before merge."
     },
     {
       "id": "collections",
@@ -533,10 +557,10 @@
       ],
       "acceptance": "Stable item identities, multi-selection, typeahead, virtualization and scroll-to-focus.",
       "issue": 32,
-      "owner": "root",
-      "status": "queued",
+      "owner": "collections",
+      "status": "in-progress",
       "pr": null,
-      "resume": "Review pinned family inputs and agree a native contract before dispatch."
+      "resume": "Start from docs/composition-contracts.md in worktree codex/collections. Validate independently and integrate shared dependencies before merge."
     },
     {
       "id": "menus",

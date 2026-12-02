@@ -15,6 +15,14 @@
     ]
   },
   {
+    "name": "Generated Spectrum glyphs and source licenses",
+    "program": "node",
+    "args": [
+      "tools/generate-artwork.mjs",
+      "--check"
+    ]
+  },
+  {
     "name": "Quota threshold and cooperative recovery fixtures",
     "platform": "win32",
     "program": "node",
@@ -43,6 +51,23 @@
       "reference/capture.mjs",
       "--verify",
       "--press-trace"
+    ]
+  },
+  {
+    "name": "Packaged Spectrum glyph example",
+    "program": "node",
+    "args": [
+      "tools/check-consumer-package.mjs",
+      "--artwork"
+    ]
+  },
+  {
+    "name": "Spectrum glyph geometry and rendering comparison",
+    "platform": "win32",
+    "program": "node",
+    "args": [
+      "reference/artwork.mjs",
+      "--verify"
     ]
   },
   {
