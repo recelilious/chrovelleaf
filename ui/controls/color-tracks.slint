@@ -1,0 +1,436 @@
+import { ContentDefaults, ContentDirection, ContentSettings } from "../content/settings.slint";
+import { ColorTokens } from "../generated/colors-tokens.slint";
+import { ColorModel, ColorSpace, ColorChannel, ColorValue } from "../internal/color-model.slint";
+import { AccessibleColorAxis, ColorChecker, ColorGesture, ColorHandle, ColorLoupe } from "../internal/color-parts.slint";
+
+component ColorTrack inherits Rectangle {
+    in property <ContentSettings> settings: ContentDefaults.settings;
+    in property <bool> dark: settings.dark;
+    in property <bool> rtl: settings.direction == ContentDirection.rtl;
+    in property <string> locale: settings.locale;
+    in property <bool> enabled: true;
+    in property <bool> reduced-motion: settings.reduced-motion;
+    in property <string> name;
+    in property <color> outline: (root.dark ? ColorTokens.track-outline-dark : ColorTokens.track-outline-light).with-alpha(0.1);
+    in property <color> disabled-fill: root.dark ? ColorTokens.disabled-dark : ColorTokens.disabled-light;
+    in-out property <ColorValue> value;
+    callback changed(ColorValue);
+    callback change-ended(ColorValue);
+
+    in property <length> handle-x;
+    in property <length> handle-y;
+    in property <color> sample;
+    in property <bool> focus-visible;
+    in property <bool> dragging;
+
+    public function apply(next: ColorValue, working: ColorValue) {
+        if root.enabled && !ColorModel.same(working, next) {
+            root.value = next;
+            root.changed(next);
+        }
+    }
+
+    @children
+    thumb := ColorHandle {
+        x: root.handle-x - self.width / 2;
+        y: root.handle-y - self.height / 2;
+        enabled: root.enabled;
+        focus-visible: root.focus-visible;
+        disabled-color: root.disabled-fill;
+        sample: root.sample;
+        reduced-motion: root.reduced-motion;
+    }
+    loupe := ColorLoupe {
+        x: root.handle-x - self.width / 2;
+        y: root.handle-y - self.height - ColorTokens.thumb / 2 - ColorTokens.loupe-offset + self.rise;
+        dragging: root.dragging;
+        sample: root.sample;
+        reduced-motion: root.reduced-motion;
+    }
+}
+
+export component ColorArea inherits ColorTrack {
+    in property <ColorSpace> color-space: root.value.space;
+    in property <ColorChannel> x-channel;
+    in property <ColorChannel> y-channel;
+    in property <string> x-name;
+    in property <string> y-name;
+    value: ColorModel.white;
+    preferred-width: ColorTokens.area-size;
+    preferred-height: ColorTokens.area-size;
+    min-width: ColorTokens.area-minimum;
+    min-height: ColorTokens.area-minimum;
+
+    private property <ColorValue> working: ColorModel.convert(root.value, root.color-space);
+    private property <ColorChannel> first: ColorModel.primary(root.color-space);
+    private property <ColorChannel> second: ColorModel.secondary(root.color-space);
+    private property <ColorChannel> third: ColorModel.tertiary(root.color-space);
+    private property <ColorChannel> axis-x: ColorModel.available(root.color-space, root.x-channel) ? root.x-channel
+        : root.y-channel == root.first ? root.second : root.first;
+    private property <ColorChannel> axis-y: ColorModel.available(root.color-space, root.y-channel) && root.y-channel != root.axis-x
+        ? root.y-channel : root.axis-x == root.first ? root.second : root.first;
+    private property <float> x-maximum: ColorModel.maximum(root.axis-x);
+    private property <float> y-maximum: ColorModel.maximum(root.axis-y);
+    private property <float> x-value: ColorModel.channel(root.working, root.axis-x);
+    private property <float> y-value: ColorModel.channel(root.working, root.axis-y);
+    private property <bool> keyboard-focus: true;
+    private property <int> bands: 64;
+
+    forward-focus: x-access;
+    focus-visible: (x-access.has-focus || y-access.has-focus) && root.keyboard-focus;
+    dragging: pointer.dragging;
+    handle-x: (root.rtl ? 1 - root.x-value / root.x-maximum : root.x-value / root.x-maximum) * self.width;
+    handle-y: (1 - root.y-value / root.y-maximum) * self.height;
+    sample: ColorModel.display(ColorModel.opaque(root.working));
+    accessible-role: groupbox;
+    accessible-label: root.name == "" ? "Color Picker" : root.name;
+    accessible-enabled: root.enabled;
+
+    pure function sample-at(x: float, y: float) -> color {
+        let next-x = ColorModel.with-channel(root.working, root.axis-x, root.x-maximum * x);
+        let next = ColorModel.with-channel(next-x, root.axis-y, root.y-maximum * y);
+        return ColorModel.display(ColorModel.opaque(next));
+    }
+
+    function adjust(channel: ColorChannel, amount: float) {
+        root.apply(ColorModel.with-channel(root.working, channel, ColorModel.snap(channel, amount)), root.working);
+    }
+
+    function point(x: length, y: length) {
+        let px = clamp(x / max(1px, root.width), 0, 1);
+        let py = clamp(y / max(1px, root.height), 0, 1);
+        let next-x = ColorModel.with-channel(root.working, root.axis-x,
+            ColorModel.snap(root.axis-x, root.x-maximum * (root.rtl ? 1 - px : px)));
+        let next = ColorModel.with-channel(next-x, root.axis-y, ColorModel.snap(root.axis-y, root.y-maximum * (1 - py)));
+        root.apply(next, root.working);
+    }
+
+    Rectangle {
+        width: root.width;
+        height: root.height;
+        border-radius: ColorTokens.track-radius;
+        clip: true;
+        background: root.enabled ? root.sample-at(0, 0) : root.disabled-fill;
+        if root.enabled: Rectangle {
+            for band in root.bands: Rectangle {
+                property <float> level: 1 - (band + 0.5) / root.bands;
+                y: floor(root.height / 1px * band / root.bands) * 1px;
+                width: root.width;
+                height: floor(root.height / 1px * (band + 1) / root.bands) * 1px - self.y;
+                background: @linear-gradient(root.rtl ? 270deg : 90deg,
+                    root.sample-at(0, level) 0%, root.sample-at(1 / 6, level) 16.6667%,
+                    root.sample-at(2 / 6, level) 33.3333%, root.sample-at(0.5, level) 50%,
+                    root.sample-at(4 / 6, level) 66.6667%, root.sample-at(5 / 6, level) 83.3333%,
+                    root.sample-at(1, level) 100%);
+            }
+        }
+    }
+    if root.enabled: Rectangle {
+        border-width: 1px;
+        border-color: root.outline;
+        border-radius: ColorTokens.track-radius;
+    }
+    function handle-key(event: KeyEvent) -> EventResult {
+        if event.modifiers.alt || event.modifiers.control || event.modifiers.meta { return reject; }
+        let key = event.text;
+        let horizontal = key == Key.LeftArrow || key == Key.RightArrow || key == Key.Home || key == Key.End;
+        let vertical = key == Key.UpArrow || key == Key.DownArrow || key == Key.PageUp || key == Key.PageDown;
+        if !horizontal && !vertical { return reject; }
+        if vertical { y-access.focus(); } else { x-access.focus(); }
+        root.keyboard-focus = true;
+        let channel = horizontal ? root.axis-x : root.axis-y;
+        let page = event.modifiers.shift || key == Key.Home || key == Key.End || key == Key.PageUp || key == Key.PageDown;
+        let plus = horizontal ? (key == Key.RightArrow || key == Key.End) != root.rtl
+            : key == Key.UpArrow || key == Key.PageUp;
+        root.adjust(channel, ColorModel.channel(root.working, channel) +
+            (plus ? 1 : -1) * (page ? ColorModel.page(channel) : ColorModel.step(channel)));
+        root.change-ended(root.value);
+        return accept;
+    }
+    x-access := AccessibleColorAxis {
+        focus-on-tab-navigation: !y-access.has-focus;
+        enabled: root.enabled;
+        name: root.x-name == "" ? ColorModel.name(root.axis-x, root.locale) : root.x-name;
+        value: root.x-value;
+        value-text: ColorModel.formatted(root.axis-x, root.x-value, root.locale);
+        maximum: root.x-maximum;
+        step: ColorModel.step(root.axis-x);
+        adjust(value) => { root.adjust(root.axis-x, value); }
+        focus-gained(reason) => {
+            if reason != FocusReason.window-activation { root.keyboard-focus = reason != FocusReason.pointer-click; }
+        }
+        key-pressed(event) => { root.handle-key(event) }
+    }
+    y-access := AccessibleColorAxis {
+        focus-on-tab-navigation: false;
+        enabled: root.enabled;
+        orientation: vertical;
+        name: root.y-name == "" ? ColorModel.name(root.axis-y, root.locale) : root.y-name;
+        value: root.y-value;
+        value-text: ColorModel.formatted(root.axis-y, root.y-value, root.locale);
+        maximum: root.y-maximum;
+        step: ColorModel.step(root.axis-y);
+        adjust(value) => { root.adjust(root.axis-y, value); }
+        key-pressed(event) => { root.handle-key(event) }
+    }
+    pointer := ColorGesture {
+        enabled: root.enabled;
+        start(x, y) => {
+            x-access.focus();
+            root.keyboard-focus = false;
+            root.point(x, y);
+            return root.enabled;
+        }
+        track(x, y) => { root.point(x, y); }
+        finish => { root.change-ended(root.value); }
+    }
+}
+
+export component ColorSlider inherits ColorTrack {
+    in property <ColorSpace> color-space: root.value.space;
+    in property <ColorChannel> channel;
+    in property <Orientation> orientation: horizontal;
+    in property <string> label;
+    in property <bool> show-label: root.name == "" || root.label != "";
+    in property <string> value-label: ColorModel.formatted(root.active-channel, root.amount, root.locale);
+    value: ColorModel.white;
+    preferred-width: root.vertical ? ColorTokens.slider-track : ColorTokens.slider-length;
+    preferred-height: root.vertical ? ColorTokens.slider-length : root.track-top + ColorTokens.slider-track;
+    min-height: root.vertical ? ColorTokens.slider-track : root.track-top + ColorTokens.slider-track;
+
+    private property <bool> vertical: root.orientation == Orientation.vertical;
+    private property <ColorValue> working: ColorModel.convert(root.value, root.color-space);
+    private property <ColorChannel> active-channel: root.channel == ColorChannel.alpha || ColorModel.available(root.color-space, root.channel)
+        ? root.channel : ColorModel.primary(root.color-space);
+    private property <float> amount: ColorModel.channel(root.working, root.active-channel);
+    private property <float> maximum: ColorModel.maximum(root.active-channel);
+    private property <float> position: root.amount / root.maximum;
+    private property <bool> keyboard-focus: true;
+    private property <length> label-height: root.settings.coarse-input ? 22px : 18px;
+    private property <length> track-top: root.vertical ? 0px : root.label-height + ColorTokens.slider-gap;
+    private property <color> ink: root.enabled ? root.dark ? ColorTokens.label-dark : ColorTokens.label-light
+        : root.dark ? ColorTokens.disabled-text-dark : ColorTokens.disabled-text-light;
+    private property <string> channel-label: root.label == "" ? ColorModel.name(root.active-channel, root.locale) : root.label;
+    private property <bool> hue: root.active-channel == ColorChannel.hue;
+    private property <bool> midpoint: root.active-channel == ColorChannel.lightness;
+    private property <color> start-color: root.paint(0);
+    private property <color> mid-color: root.paint(0.5);
+    private property <color> end-color: root.paint(1);
+    private property <angle> track-angle: root.vertical ? 0deg : root.rtl ? 270deg : 90deg;
+
+    forward-focus: axis;
+    focus-visible: axis.has-focus && root.keyboard-focus;
+    dragging: pointer.dragging;
+    handle-x: root.vertical ? self.width / 2 : (root.rtl ? 1 - root.position : root.position) * self.width;
+    handle-y: root.vertical ? (1 - root.position) * self.height : root.track-top + ColorTokens.slider-track / 2;
+    sample: root.paint(root.position);
+
+    pure function paint(fraction: float) -> color {
+        let amount = fraction * root.maximum;
+        if root.hue { return ColorModel.display(ColorModel.with-channel(ColorModel.red-hsl, ColorChannel.hue, amount)); }
+        let color-value = ColorModel.with-channel(root.working, root.active-channel, amount);
+        return ColorModel.display(root.active-channel == ColorChannel.alpha ? color-value : ColorModel.opaque(color-value));
+    }
+    function adjust(amount: float) {
+        root.apply(ColorModel.with-channel(root.working, root.active-channel, ColorModel.snap(root.active-channel, amount)), root.working);
+    }
+    function point(x: length, y: length) {
+        let fraction = root.vertical ? 1 - y / max(1px, root.height) : x / max(1px, root.width);
+        root.adjust(root.maximum * (root.rtl && !root.vertical ? 1 - fraction : fraction));
+    }
+
+    if !root.vertical: Text {
+        height: root.label-height;
+        text: root.show-label ? root.channel-label : "";
+        font-size: root.settings.coarse-input ? 17px : 14px;
+        font-family: root.settings.font-family;
+        color: root.ink;
+        horizontal-alignment: root.rtl ? right : left;
+        vertical-alignment: center;
+        width: root.width;
+        accessible-role: none;
+    }
+    if !root.vertical: Text {
+        height: root.label-height;
+        text: root.value-label;
+        font-size: root.settings.coarse-input ? 17px : 14px;
+        font-family: root.settings.font-family;
+        color: root.ink;
+        horizontal-alignment: root.rtl ? left : right;
+        vertical-alignment: center;
+        width: root.width;
+        accessible-role: none;
+    }
+    track := Rectangle {
+        y: root.track-top;
+        width: root.width;
+        height: root.vertical ? root.height : ColorTokens.slider-track;
+        border-radius: ColorTokens.track-radius;
+        clip: true;
+        background: root.enabled ? transparent : root.disabled-fill;
+        if root.enabled && root.active-channel == ColorChannel.alpha: ColorChecker {}
+        if root.enabled: Rectangle {
+            background: root.hue ? @linear-gradient(root.track-angle, #f00 0%, #ff0 16.6667%, #0f0 33.3333%, #0ff 50%, #00f 66.6667%, #f0f 83.3333%, #f00 100%)
+                : root.midpoint ? @linear-gradient(root.track-angle, root.start-color 0%, root.mid-color 50%, root.end-color 100%)
+                : @linear-gradient(root.track-angle, root.start-color 0%, root.end-color 100%);
+        }
+        if root.enabled: Rectangle { border-width: 1px; border-color: root.outline; border-radius: ColorTokens.track-radius; }
+    }
+    axis := AccessibleColorAxis {
+        y: track.y;
+        width: track.width;
+        height: track.height;
+        enabled: root.enabled;
+        name: root.name == "" ? root.channel-label : root.name;
+        value: root.amount;
+        value-text: root.value-label;
+        maximum: root.maximum;
+        orientation: root.orientation;
+        step: ColorModel.step(root.active-channel);
+        adjust(value) => { root.adjust(value); }
+        focus-gained(reason) => {
+            if reason != FocusReason.window-activation { root.keyboard-focus = reason != FocusReason.pointer-click; }
+        }
+        key-pressed(event) => {
+            if event.modifiers.alt || event.modifiers.control || event.modifiers.meta { return reject; }
+            let key = event.text;
+            let horizontal = key == Key.LeftArrow || key == Key.RightArrow;
+            let plus = key == Key.PageUp || key == Key.UpArrow || (horizontal && ((key == Key.RightArrow) != root.rtl));
+            let minus = key == Key.PageDown || key == Key.DownArrow || (horizontal && !plus);
+            if !plus && !minus && key != Key.Home && key != Key.End { return reject; }
+            root.keyboard-focus = true;
+            let step = event.modifiers.shift || key == Key.PageUp || key == Key.PageDown
+                ? ColorModel.page(root.active-channel) : ColorModel.step(root.active-channel);
+            root.adjust(key == Key.Home ? 0 : key == Key.End ? root.maximum : root.amount + (plus ? step : -step));
+            root.change-ended(root.value);
+            return accept;
+        }
+    }
+    pointer := ColorGesture {
+        y: track.y;
+        width: track.width;
+        height: track.height;
+        enabled: root.enabled;
+        start(x, y) => {
+            axis.focus();
+            root.keyboard-focus = false;
+            root.point(x, y);
+            return root.enabled;
+        }
+        track(x, y) => { root.point(x, y); }
+        finish => { root.change-ended(root.value); }
+    }
+}
+
+export component ColorWheel inherits ColorTrack {
+    in property <length> size: ColorTokens.wheel-size;
+    in property <string> value-label: ColorModel.formatted(ColorChannel.hue, root.hue, root.locale);
+    value: ColorModel.red-hsl;
+    preferred-width: max(root.size, ColorTokens.wheel-minimum);
+    min-width: self.preferred-width;
+    max-width: self.preferred-width;
+    preferred-height: self.preferred-width;
+    min-height: self.preferred-height;
+    max-height: self.preferred-height;
+    private property <ColorValue> working: ColorModel.convert(root.value, root.value.space == ColorSpace.hsb ? ColorSpace.hsb : ColorSpace.hsl);
+    private property <float> hue: root.working.first;
+    private property <length> radius: min(self.width, self.height) / 2;
+    private property <length> inner: root.radius - ColorTokens.wheel-track;
+    private property <length> mid: (root.radius + root.inner) / 2;
+    private property <bool> keyboard-focus: true;
+
+    forward-focus: axis;
+    focus-visible: axis.has-focus && root.keyboard-focus;
+    dragging: pointer.dragging;
+    handle-x: root.radius + cos(root.hue * 1deg) * root.mid;
+    handle-y: root.radius + sin(root.hue * 1deg) * root.mid;
+    sample: ColorModel.display(ColorModel.with-channel(ColorModel.red-hsl, ColorChannel.hue, root.hue));
+
+    function adjust(amount: float) {
+        let hue = Math.mod(round(amount) + 360, 360);
+        root.apply(ColorModel.with-channel(root.working, ColorChannel.hue, hue), root.working);
+    }
+    function point(x: length, y: length) {
+        if x != root.radius || y != root.radius {
+            root.adjust(atan2((y - root.radius) / 1px, (x - root.radius) / 1px) / 1deg);
+        }
+    }
+
+    if !root.enabled: Rectangle {
+        border-radius: root.radius;
+        border-width: ColorTokens.wheel-track;
+        border-color: root.disabled-fill;
+    }
+    if root.enabled: Rectangle {
+        for segment in 120: Path {
+            property <angle> start: (segment * 3 - 0.25) * 1deg;
+            property <angle> end: (segment * 3 + 3.25) * 1deg;
+            property <float> r: root.radius / 1px;
+            property <float> inner-r: root.inner / 1px;
+            width: root.width;
+            height: root.height;
+            viewbox-width: root.width / 1px;
+            viewbox-height: root.height / 1px;
+            fill: ColorModel.display(ColorModel.with-channel(ColorModel.red-hsl, ColorChannel.hue, segment * 3 + 1.5));
+            MoveTo { x: r + cos(start) * r; y: r + sin(start) * r; }
+            LineTo { x: r + cos(end) * r; y: r + sin(end) * r; }
+            LineTo { x: r + cos(end) * inner-r; y: r + sin(end) * inner-r; }
+            LineTo { x: r + cos(start) * inner-r; y: r + sin(start) * inner-r; }
+            Close {}
+        }
+        Rectangle { border-radius: root.radius; border-width: 1px; border-color: root.outline; }
+        Rectangle {
+            x: ColorTokens.wheel-track;
+            y: self.x;
+            width: 2 * root.inner;
+            height: self.width;
+            border-radius: root.inner;
+            border-width: 1px;
+            border-color: root.outline;
+        }
+    }
+
+    axis := AccessibleColorAxis {
+        enabled: root.enabled;
+        name: root.name == "" ? ColorModel.name(ColorChannel.hue, root.locale) : root.name;
+        value: root.hue;
+        value-text: root.value-label;
+        maximum: 360;
+        step: 1;
+        adjust(value) => { root.adjust(value); }
+        focus-gained(reason) => {
+            if reason != FocusReason.window-activation { root.keyboard-focus = reason != FocusReason.pointer-click; }
+        }
+        key-pressed(event) => {
+            if event.modifiers.alt || event.modifiers.control || event.modifiers.meta { return reject; }
+            let key = event.text;
+            let plus = key == Key.RightArrow || key == Key.UpArrow || key == Key.PageUp;
+            let minus = key == Key.LeftArrow || key == Key.DownArrow || key == Key.PageDown;
+            if !plus && !minus { return reject; }
+            root.keyboard-focus = true;
+            let step = event.modifiers.shift || key == Key.PageUp || key == Key.PageDown ? 15 : 1;
+            let target = root.hue + (plus ? step : -step);
+            root.adjust(plus && target >= 360 ? 0 : round(target / step) * step);
+            root.change-ended(root.value);
+            return accept;
+        }
+    }
+    pointer := ColorGesture {
+        enabled: root.enabled;
+        start(x, y) => {
+            let px = (x - root.radius) / 1px;
+            let py = (y - root.radius) / 1px;
+            let hdx = (x - root.handle-x) / 1px;
+            let hdy = (y - root.handle-y) / 1px;
+            let distance = sqrt(px * px + py * py) * 1px;
+            let hits-handle = sqrt(hdx * hdx + hdy * hdy) * 1px <= (root.focus-visible ? ColorTokens.thumb-focused : ColorTokens.thumb) / 2;
+            if !hits-handle && (distance < root.inner || distance > root.radius) { return false; }
+            axis.focus();
+            root.keyboard-focus = false;
+            root.point(x, y);
+            return root.enabled;
+        }
+        track(x, y) => { root.point(x, y); }
+        finish => { root.change-ended(root.value); }
+    }
+}

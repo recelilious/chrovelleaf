@@ -1,0 +1,138 @@
+import {
+    ChrovelleafTheme, ColorArea, ColorChannel, ColorField, ColorModel, ColorSlider,
+    ColorSpace, ColorSwatch, ColorSwatchItem, ColorSwatchPicker, ColorValue, ColorWheel,
+} from "@chrovelleaf";
+
+export { ColorModel, ColorSpace, ColorValue }
+
+export component ColorsWindow inherits Window {
+    width: 624px;
+    height: 470px;
+    title: "Chrovelleaf color controls";
+    default-font-family: "Arial";
+    background: root.dark ? #111 : #fff;
+    in property <bool> dark;
+    in property <bool> rtl;
+    in property <bool> controls-enabled: true;
+    in property <bool> reduced-motion;
+    in property <[ColorSwatchItem]> swatches: [
+        { key: "first", label: "First blue", value: { first: 40, second: 100, third: 220, alpha: 1 } },
+        { key: "skip", label: "Disabled green", disabled: true, value: { first: 40, second: 210, third: 100, alpha: 1 } },
+        { key: "duplicate", label: "Another blue", value: { first: 40, second: 100, third: 220, alpha: 1 } },
+        { key: "purple", label: "Translucent purple", value: { first: 120, second: 30, third: 160, alpha: 0.5 } },
+        { key: "transparent", label: "Transparent", value: { alpha: 0 } }
+    ];
+    in-out property <ColorValue> area-value: { first: 40, second: 80, third: 100, alpha: 0.4 };
+    in-out property <ColorSpace> area-space: ColorSpace.rgb;
+    in-out property <ColorChannel> area-x: ColorChannel.red;
+    in-out property <ColorChannel> area-y: ColorChannel.green;
+    in-out property <ColorValue> slider-value: { first: 200, second: 30, third: 60, alpha: 0.5 };
+    in-out property <ColorValue> wheel-value: { space: hsb, first: 30, second: 55, third: 90, alpha: 0.7 };
+    in-out property <ColorValue> field-value: { first: 0, second: 0, third: 255, alpha: 1 };
+    in-out property <ColorValue> channel-value: { space: hsl, first: 200, second: 65, third: 42, alpha: 0.7 };
+    in-out property <bool> field-has-value: true;
+    in-out property <bool> channel-has-value: true;
+    in-out property <string> selected-key: "first";
+    out property <string> focused-key: picker.focused-key;
+    out property <string> draft: field.draft-text;
+    out property <string> channel-draft: channel-field.draft-text;
+    callback changed(string, ColorValue);
+    callback ended(string, ColorValue);
+    callback selected(string);
+
+    public function focus-field() { field.focus-editor(); field.select-all(); }
+    public function focus-channel() { channel-field.focus-editor(); channel-field.select-all(); }
+
+    area := ColorArea {
+        x: 24px; y: 32px; width: 192px; height: 192px;
+        value <=> root.area-value;
+        color-space: root.area-space;
+        x-channel: root.area-x;
+        y-channel: root.area-y;
+        dark: root.dark;
+        rtl: root.rtl;
+        reduced-motion: root.reduced-motion;
+        enabled: root.controls-enabled;
+        name: "Color area";
+        changed(value) => { root.changed("area", value); }
+        change-ended(value) => { root.ended("area", value); }
+    }
+    wheel := ColorWheel {
+        x: 254px; y: 32px; width: 192px; height: 192px;
+        value <=> root.wheel-value;
+        dark: root.dark;
+        rtl: root.rtl;
+        reduced-motion: root.reduced-motion;
+        enabled: root.controls-enabled;
+        name: "Color wheel";
+        changed(value) => { root.changed("wheel", value); }
+        change-ended(value) => { root.ended("wheel", value); }
+    }
+    slider := ColorSlider {
+        x: 24px; y: 258px; width: 192px; height: 46px;
+        value <=> root.slider-value;
+        channel: alpha;
+        dark: root.dark;
+        rtl: root.rtl;
+        reduced-motion: root.reduced-motion;
+        enabled: root.controls-enabled;
+        changed(value) => { root.changed("slider", value); }
+        change-ended(value) => { root.ended("slider", value); }
+    }
+    ColorSlider {
+        x: 488px; y: 32px; width: 24px; height: 192px;
+        value <=> root.channel-value;
+        channel: lightness;
+        orientation: vertical;
+        label: "Lightness";
+        dark: root.dark;
+        rtl: root.rtl;
+        reduced-motion: root.reduced-motion;
+        enabled: root.controls-enabled;
+        changed(value) => { root.changed("vertical", value); }
+        change-ended(value) => { root.ended("vertical", value); }
+    }
+    field := ColorField {
+        x: 24px; y: 334px; width: 192px;
+        value <=> root.field-value;
+        has-value <=> root.field-has-value;
+        label: "Hex";
+        dark: root.dark;
+        rtl: root.rtl;
+        enabled: root.controls-enabled;
+        changed(value) => { root.changed("field", value); }
+    }
+    channel-field := ColorField {
+        x: 254px; y: 334px; width: 192px;
+        value <=> root.channel-value;
+        has-value <=> root.channel-has-value;
+        label: "Saturation";
+        channel: saturation;
+        locale: "de-DE";
+        dark: root.dark;
+        rtl: root.rtl;
+        enabled: root.controls-enabled;
+        changed(value) => { root.changed("channel", value); }
+    }
+    ColorSwatch {
+        x: 254px; y: 280px; width: 32px; height: 32px;
+        dark: root.dark;
+        rounding: none;
+        value: { first: 120, second: 30, third: 160, alpha: 0.5 };
+        label: "Transparent purple";
+    }
+    ColorSwatch {
+        x: 300px; y: 280px; width: 32px; height: 32px;
+        dark: root.dark;
+        rounding: full;
+    }
+    picker := ColorSwatchPicker {
+        x: 488px; y: 280px; width: 104px; height: 68px;
+        items: root.swatches;
+        dark: root.dark;
+        rtl: root.rtl;
+        enabled: root.controls-enabled;
+        selected-key <=> root.selected-key;
+        selection-changed(key) => { root.selected(key); }
+    }
+}
