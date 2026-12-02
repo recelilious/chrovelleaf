@@ -9,13 +9,16 @@ import { parseArgs } from 'node:util';
 import { createHash } from 'node:crypto';
 
 const { values } = parseArgs({options: {
-  run: {type: 'boolean'}, wslg: {type: 'boolean'}, preferences: {type: 'boolean'},
+  artwork: {type: 'boolean'}, run: {type: 'boolean'}, wslg: {type: 'boolean'},
+  preferences: {type: 'boolean'},
   'save-archive': {type: 'string'}
 }});
-const { run: launch, wslg, preferences } = values;
+const { artwork, run: launch, wslg, preferences } = values;
+const fixtureName = artwork ? 'artwork' : 'consumer';
 if ([launch, wslg, preferences].filter(Boolean).length > 1) {
   throw new Error('Select one window verification mode.');
 }
+if (artwork && preferences) throw new Error('The artwork and preferences fixtures run separately.');
 if (wslg && process.platform !== 'linux') {
   throw new Error('Run --wslg inside the provisioned Linux distribution.');
 }
@@ -53,6 +56,10 @@ function inspectArchive(archive) {
     'src/preferences/mod.rs', 'src/preferences/mundy_settings.rs', 'src/preferences/system_colors.rs',
     'src/preferences/windows.rs', 'ui/generated/preference-colors.slint', 'ui/preferences.slint',
     'ui/generated/licenses/react-spectrum-s2.LICENSE',
+    'ui/generated/artwork.slint',
+    'ui/internal/glyph.slint',
+    'ui/generated/licenses/spectrum-artwork.NOTICE',
+    'ui/generated/licenses/spectrum-workflow-icons.LICENSE',
     'ui/generated/licenses/spectrum-tokens.LICENSE',
     'ui/generated/licenses/spectrum-tokens.COPYRIGHT',
   ];
@@ -78,8 +85,10 @@ try {
   run('tar', ['-xf', archive, '-C', scratch], root);
   const consumer = join(scratch, 'consumer');
   mkdirSync(consumer);
-  const fixture = join(root, 'examples', 'consumer');
-  for (const file of ['Cargo.toml', 'Cargo.lock', 'build.rs', 'src', 'ui', 'examples']) {
+  const fixture = join(root, 'examples', fixtureName);
+  const files = ['Cargo.toml', 'Cargo.lock', 'build.rs', 'src', 'ui'];
+  if (fixtureName === 'consumer') files.push('examples');
+  for (const file of files) {
     cpSync(join(fixture, file), join(consumer, file), { recursive: true });
   }
 
@@ -92,12 +101,12 @@ try {
   writeFileSync(manifestFile, manifest.replaceAll(checkoutDependency,
     `chrovelleaf = { path = "../${archiveRoot}"`));
 
-  console.log(`Building a standalone consumer from ${archiveRoot}.crate`);
+  console.log(`Building the standalone ${fixtureName} example from ${archiveRoot}.crate`);
   if (wslg) {
     for (const protocol of ['wayland', 'x11']) {
       run('cargo', ['build', '--locked', '--no-default-features', '--features', protocol], consumer);
       run('python3', [join(root, 'tools/linux/smoke.py'), protocol, '--',
-        join(target, 'debug', 'chrovelleaf-consumer')], consumer);
+        join(target, 'debug', `chrovelleaf-${fixtureName}`)], consumer);
     }
   } else if (preferences) {
     run('cargo', ['run', '--locked', '--features', 'native-preferences', '--example',
