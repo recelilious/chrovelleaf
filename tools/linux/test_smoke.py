@@ -2,7 +2,10 @@
 
 import unittest
 
-from smoke import RENDERED_FRAME, client_environment, wayland_toplevel_frame, xwayland_extension
+from smoke import (
+    RENDERED, RENDERED_FRAME, SOFTWARE, client_environment, slint_diagnostics,
+    wayland_toplevel_frame, xwayland_extension,
+)
 
 
 WAYLAND_COMMIT = """
@@ -17,6 +20,20 @@ WAYLAND_COMMIT = """
 
 
 class SmokeEvidenceTests(unittest.TestCase):
+    def test_protocol_timestamps_do_not_split_renderer_evidence(self):
+        for timestamp in ("[  7268.085]", "[06:47:55.270878]"):
+            with self.subTest(timestamp=timestamp):
+                event = f"{timestamp} wl_registry#20.global(1, \"wl_compositor\", 4)\n"
+                log = (
+                    event + "Slint: Build config: " + event + "debug" + event
+                    + "; Backend: " + event + "software" + event + "\n"
+                    + "average frames per second: 28 details from last frame\n"
+                )
+                diagnostics = slint_diagnostics(log)
+                self.assertIsNotNone(SOFTWARE.search(diagnostics))
+                self.assertIsNotNone(RENDERED.search(diagnostics))
+                self.assertNotIn("wl_registry", diagnostics)
+
     def test_wayland_frame_callback_matches_the_committed_surface(self):
         pending = WAYLAND_COMMIT + "wl_callback#44.done(33)\n"
         self.assertIsNone(wayland_toplevel_frame(pending, require_callback=True))
