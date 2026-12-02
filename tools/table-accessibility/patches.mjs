@@ -1,5 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
 
+// AccessKit's Click action activates the item. These private IDs let platform selection
+// providers send the requested selection explicitly and retain Click for row activation.
+const select = -12901;
+const deselect = -12902;
+const selectionDispatch = indent => [
+  `let custom_id = if selected { ${select} } else { ${deselect} };`,
+  'let data = node.data().custom_actions().iter().any(|action| action.id == custom_id)',
+  '    .then_some(ActionData::CustomAction(custom_id));',
+].map(line => ' '.repeat(indent) + line).join('\n');
+
 export const adapters = {
   'i-slint-compiler': [
     ['typeregister.rs', '        ("accessible-active-option", Type::Bool),',
@@ -10,13 +20,26 @@ export const adapters = {
         ("accessible-column-count", Type::Int32),
         ("accessible-row-index", Type::Int32),
         ("accessible-column-index", Type::Int32),
-        ("accessible-sort-direction", Type::Int32),`],
+        ("accessible-sort-direction", Type::Int32),
+        ("accessible-action-select-row", noarg_callback_type()),
+        ("accessible-action-deselect-row", noarg_callback_type()),`],
   ],
   'i-slint-core': [
     ['accessibility.rs', '    ActiveOption,\n}',
       '    ActiveOption,\n    TableRole,\n    TreeLevel,\n    RowCount,\n    ColumnCount,\n    RowIndex,\n    ColumnIndex,\n    SortDirection,\n}'],
+    ['accessibility.rs', '    Collapse,\n    /// This is currently unused',
+      '    Collapse,\n    SelectRow,\n    DeselectRow,\n    /// This is currently unused'],
+    ['accessibility.rs', '        const Collapse = 1 << 7;',
+      '        const Collapse = 1 << 7;\n        const SelectRow = 1 << 8;\n        const DeselectRow = 1 << 9;'],
   ],
   'i-slint-backend-winit': [
+    ['accesskit.rs', '            Action::Click => AccessibilityAction::Default,',
+      `            Action::Click => AccessibilityAction::Default,
+            Action::CustomAction => match request.data {
+                Some(accesskit::ActionData::CustomAction(${select})) => AccessibilityAction::SelectRow,
+                Some(accesskit::ActionData::CustomAction(${deselect})) => AccessibilityAction::DeselectRow,
+                _ => return None,
+            },`],
     ['accesskit.rs', '        let mut node = Node::new(role);',
       `        let index = |property| {
             item.accessible_string_property(property)
@@ -69,8 +92,27 @@ export const adapters = {
       `        if supported.contains(SupportedAccessibilityAction::Collapse)
             && (role != Role::TreeItem || has_expand_state)
         {`],
+    ['accesskit.rs', '        let supported = item.supported_accessibility_actions();',
+      `        let supported = item.supported_accessibility_actions();
+        if node.is_selected().is_some() {
+            for (flag, id, description) in [
+                (SupportedAccessibilityAction::SelectRow, ${select}, "Select row"),
+                (SupportedAccessibilityAction::DeselectRow, ${deselect}, "Deselect row"),
+            ] {
+                if supported.contains(flag) {
+                    node.push_custom_action(accesskit::CustomAction { id, description: description.into() });
+                }
+            }
+        }`],
   ],
   accesskit_windows: [
+    ['src/node.rs', '        if let Some(level) = self.node.level() {',
+      `        let exposed_level = if self.node.role() == Role::TreeItem {
+            self.node.level().and_then(|level| level.checked_add(1))
+        } else {
+            self.node.level()
+        };
+        if let Some(level) = exposed_level {`],
     ['src/node.rs', '        if let Some(rowindextext) = self.node.row_index_text() {',
       `        let data = self.node.data();
         for (name, value) in [
@@ -87,8 +129,73 @@ export const adapters = {
         if let Some(rowindextext) = self.node.row_index_text() {`],
     ['src/node.rs', '            | Role::TreeItem => self.node.is_selected().is_some(),',
       '            | Role::TreeItem\n            | Role::Row => self.node.is_selected().is_some(),'],
+    ['src/node.rs', `            if selected == wrapper.is_selected() {
+                return Ok(None);
+            }
+            Ok(Some(ActionRequest {
+                action: Action::Click,
+                target_tree,
+                target_node,
+                data: None,
+            }))`,
+      `            if selected == wrapper.is_selected() {
+                return Ok(None);
+            }
+${selectionDispatch(12)}
+            Ok(Some(ActionRequest {
+                action: if data.is_some() { Action::CustomAction } else { Action::Click },
+                target_tree,
+                target_node,
+                data,
+            }))`],
   ],
   accesskit_atspi_common: [
+    ['src/node.rs', "impl NodeWrapper<'_> {",
+      `fn selection_request(node: &NodeRef<'_>, target_node: NodeId, target_tree: TreeId, selected: bool) -> ActionRequest {
+${selectionDispatch(4)}
+    ActionRequest {
+        action: if data.is_some() { Action::CustomAction } else { Action::Click },
+        target_tree,
+        target_node,
+        data,
+    }
+}
+
+impl NodeWrapper<'_> {`],
+    ...[true, false].map(selected => ['src/node.rs', `                if let Some(${selected}) = child.is_selected() {
+                    Ok(true)
+                } else if child.is_selectable() && child.is_clickable(&filter) {
+                    let (target_node, target_tree) =
+                        tree.state().locate_node(child.id()).ok_or(Error::Defunct)?;
+                    context.do_action(ActionRequest {
+                        action: Action::Click,
+                        target_tree,
+                        target_node,
+                        data: None,
+                    });`,
+      `                if let Some(${selected}) = child.is_selected() {
+                    Ok(true)
+                } else if child.is_selectable() && child.is_clickable(&filter) {
+                    let (target_node, target_tree) =
+                        tree.state().locate_node(child.id()).ok_or(Error::Defunct)?;
+                    context.do_action(selection_request(&child, target_node, target_tree, ${selected}));`]),
+    ['src/node.rs', `                .nth(selected_child_index)
+            {
+                if child.is_clickable(&filter) {
+                    let (target_node, target_tree) =
+                        tree.state().locate_node(child.id()).ok_or(Error::Defunct)?;
+                    context.do_action(ActionRequest {
+                        action: Action::Click,
+                        target_tree,
+                        target_node,
+                        data: None,
+                    });`,
+      `                .nth(selected_child_index)
+            {
+                if child.is_clickable(&filter) {
+                    let (target_node, target_tree) =
+                        tree.state().locate_node(child.id()).ok_or(Error::Defunct)?;
+                    context.do_action(selection_request(&child, target_node, target_tree, false));`],
     ['src/node.rs', '        if self.0.role() == Role::Heading {',
       `        let data = self.0.data();
         for (name, value) in [
@@ -115,6 +222,12 @@ export const adapters = {
 export const controls = [
   ['ui/controls/tree-view.slint', '    accessible-expandable: item.has-children;',
     `    accessible-tree-level: max(1, item.level);
+    accessible-action-select-row => {
+        if (root.enabled && root.selectable && !root.selected) { root.toggle-selection(); }
+    }
+    accessible-action-deselect-row => {
+        if (root.enabled && root.selectable && root.selected) { root.toggle-selection(); }
+    }
     accessible-action-collapse => {
         if (root.enabled && root.item.has-children && root.item.expanded) { root.toggle-expansion(); }
     }
@@ -126,6 +239,15 @@ export const controls = [
   ['ui/controls/table-view.slint', '            footer: self.row-index >= root.rows.length;',
     `            accessible-table-role: 1;
             accessible-row-index: self.row-index + 1;
+            accessible-action-select-row => { self.set-native-selected(true); }
+            accessible-action-deselect-row => { self.set-native-selected(false); }
+            function set-native-selected(selected: bool) {
+                if (self.enabled && !self.footer && self.selectable && self.selected != selected) {
+                    root.focus-header = false;
+                    root.point-focus();
+                    root.send(CollectionIntent.checkbox, self.row-index, self.row-data.key, "", {});
+                }
+            }
             footer: self.row-index >= root.rows.length;`],
   ['ui/controls/table-view.slint', '                row-header: column.row-header;',
     `                row-header: column.row-header;
