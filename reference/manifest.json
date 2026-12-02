@@ -1,0 +1,99 @@
+{
+  "schemaVersion": 1,
+  "upstream": {
+    "name": "@react-spectrum/s2",
+    "version": "1.8.2",
+    "repository": "https://github.com/adobe/react-spectrum",
+    "commit": "064154814f6de5cd96968947b982431f8e6ff605",
+    "tarball": "https://registry.npmjs.org/@react-spectrum/s2/-/s2-1.8.2.tgz",
+    "integrity": "sha512-mr136V8BTUxGKd1lLK4PAf9CMuo4Ak5+Sj9LIUDjcExWzylC7vnUU7CigVM2Gl0Yg5iSDmegyfDWhlqzA7/eOw=="
+  },
+  "runtime": {
+    "node": "24.19.0",
+    "os": "win32",
+    "arch": "x64",
+    "release": "10.0.26200",
+    "browser": "Playwright Chromium headless shell",
+    "browserVersion": "141.0.7390.37",
+    "playwright": "1.56.1",
+    "colorProfile": "sRGB",
+    "browserArgs": [
+      "--force-color-profile=srgb",
+      "--disable-gpu"
+    ]
+  },
+  "viewportCssPx": {
+    "width": 1120,
+    "height": 780
+  },
+  "dpr": 2,
+  "input": [
+    "mouse",
+    "keyboard"
+  ],
+  "contexts": {
+    "light": {
+      "locale": "en-US",
+      "viewport": {
+        "width": 1120,
+        "height": 780
+      },
+      "dpr": 2,
+      "colorScheme": "light dark",
+      "pointer": "fine",
+      "hover": true,
+      "touchPoints": 10,
+      "forcedColors": false,
+      "reducedMotion": false,
+      "s2Scale": "1",
+      "s2FontSizeBase": "14",
+      "preferredColorScheme": "light"
+    },
+    "dark": {
+      "locale": "en-US",
+      "viewport": {
+        "width": 1120,
+        "height": 780
+      },
+      "dpr": 2,
+      "colorScheme": "light dark",
+      "pointer": "fine",
+      "hover": true,
+      "touchPoints": 10,
+      "forcedColors": false,
+      "reducedMotion": false,
+      "s2Scale": "1",
+      "s2FontSizeBase": "14",
+      "preferredColorScheme": "dark"
+    }
+  },
+  "artifacts": {
+    "divider": [
+      "divider-light.png",
+      "divider-dark.png",
+      "divider-light.json",
+      "divider-dark.json"
+    ],
+    "button": [
+      "button.json",
+      "button-idle.png",
+      "button-mouse-down.png",
+      "button-interrupt-down-at-50ms.png",
+      "button-interrupt-up.png",
+      "button-tab-focus.png"
+    ],
+    "baseline": "observed.json"
+  },
+  "font": {
+    "familyOverride": "Arial",
+    "buttonLabel": "Reference button",
+    "rendered": [
+      {
+        "familyName": "Arial",
+        "postScriptName": "Arial-BoldMT",
+        "isCustomFont": false,
+        "glyphCount": 16
+      }
+    ]
+  }
+}

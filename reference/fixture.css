@@ -1,0 +1,46 @@
+:root {
+  --s2-font-family-sans: Arial;
+  font-family: Arial, sans-serif;
+}
+
+body {
+  margin: 24px;
+}
+
+.matrix {
+  align-items: center;
+  display: grid;
+  gap: 8px;
+  grid-template-columns: 120px repeat(6, 144px);
+  text-align: center;
+}
+
+.swatch {
+  align-items: start;
+  display: grid;
+  height: 88px;
+  justify-items: start;
+  padding: 8px;
+  box-sizing: border-box;
+}
+
+.track {
+  display: flex;
+}
+
+.track.horizontal {
+  flex-direction: column;
+  width: 128px;
+}
+
+.track.vertical {
+  flex-direction: row;
+  height: 64px;
+}
+
+.button-fixture {
+  align-items: center;
+  display: flex;
+  gap: 24px;
+  margin: 60px 40px;
+}
