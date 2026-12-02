@@ -53,7 +53,7 @@ The grouped fixtures put an ungrouped option before the first header, include a 
 
 ## Package and generated files
 
-Both local Rust model tests, the shared Button press regression and all six coverage tests passed. The menu token generator reproduced the committed Slint and Markdown files from the two pinned archives. The unified package runner audited the archive and built an isolated external consumer against the extracted crate. The archive retained the Slint imports and Spectrum license. The JavaScript browser fixture remains in the checkout.
+All 27 Rust library tests and six coverage tests passed. The menu token generator reproduced the committed Slint and Markdown files from the two pinned archives. The unified package runner audited the archive and built an isolated external consumer against the extracted crate. The archive retained the Slint imports and Spectrum license. The JavaScript browser fixture remains in the checkout.
 
 ```powershell
 node tools/check-consumer-package.mjs --audit
@@ -62,7 +62,7 @@ node tools/check-consumer-package.mjs --fixture menus-consumer
 
 ## Windows winit
 
-The Windows 11 build 26200 winit/software run passed all four profiles after previewing the latest shared overlay changes. It opened the root menu, skipped a disabled row, traversed both descendant levels, restored focus on Escape, activated the overflow menu by pointer, committed Maple in Picker and ComboBox, and activated an inline Autocomplete option. It also verified the composition guard and moved focus to the first enabled root row after the host disabled an open branch. The comparison matched the corresponding offscreen geometry and color deltas below. The separate Microsoft Pinyin run exercised real candidates, commit, cancellation and insertion anchoring. [Native input method verification](native-ime-verification.md#windows-microsoft-pinyin)
+The Windows 11 build 26200 winit/software run passed all four profiles. It opened the root menu, skipped a disabled row, traversed both descendant levels, restored focus on Escape, activated the overflow menu by pointer, committed Maple in Picker and ComboBox, and activated an inline Autocomplete option. It also verified the composition guard and moved focus to the first enabled root row after the host disabled an open branch. The exact popup geometry and sampled colors matched Chromium. The separate Microsoft Pinyin run exercised real candidates, commit, cancellation and insertion anchoring. [Native input method verification](native-ime-verification.md#windows-microsoft-pinyin)
 
 The review regression run verifies that entering `a`, moving to Apple, then entering `p` clears the active option. Enter restores the empty value without emitting a selection, and one Tab reaches the following input. The ComboBox arrow closes the popup on pointer down and it remains closed on release. Typing `a` from Apple keeps that row focused. Typing `save ` focuses Save as and leaves the menu open without emitting an action. A separate 20-row model fixture moves its focused final row to the front and checks that the row is visible at the top of the viewport.
 
@@ -74,7 +74,9 @@ The settled comparison checks exact root Menu, Picker and ComboBox bounds and sa
 
 ## Fedora WSLg
 
-Fedora 44 built and ran the dedicated Wayland and X11 consumers with winit/software. All four profiles passed in a frameless Wayland window and a decorated XWayland window, including the review traces and model reorder. Each platform matched the Windows geometry and sampled-pixel deltas. The Wayland build excludes X11 and runs without `DISPLAY`. The X11 build excludes Wayland and runs without `WAYLAND_DISPLAY`. An earlier decorated Wayland window disconnected with `Broken pipe`. [Host and compositor](linux-wslg.md)
+Fedora 44 built and ran the dedicated Wayland and X11 consumers with winit/software. All four profiles passed in a frameless Wayland window and a decorated XWayland window. Both matched Chromium's exact popup bounds and sampled popup, divider and backdrop colors. The runs include focus restoration, the constrained scroll test and the existing keyboard and model-reorder regressions. The Wayland build excludes X11 and runs without `DISPLAY`. The X11 build excludes Wayland and runs without `WAYLAND_DISPLAY`. An earlier decorated Wayland window disconnected with `Broken pipe`. [Host and compositor](linux-wslg.md)
+
+The stock UI Automation probe on Windows and stock AT-SPI probes on both WSLg protocols passed again with this revision. They checked the role, name, activation, selection, value and focus of the native controls. This rerun covered the stock adapter. [Native accessibility reproduction](menus-accessibility.md)
 
 ## Known differences
 
