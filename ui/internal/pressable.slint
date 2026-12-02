@@ -1,0 +1,155 @@
+// SPDX-License-Identifier: Apache-2.0
+
+export component Pressable inherits Rectangle {
+    in property <bool> enabled: true;
+    in property <bool> pending;
+    in property <string> accessible-name;
+
+    out property <bool> pressed: accepts-press && (armed-key != ""
+        || (pointer-armed && native-pointer-pressed && pointer-inside));
+    out property <bool> hovered: accepts-press && pointer-is-mouse && pointer-inside && !hover-requires-reentry;
+    out property <bool> focus-visible: enabled && focus-scope.has-focus && keyboard-focus;
+
+    callback activated();
+
+    private property <bool> accepts-press: enabled && !pending;
+    private property <string> armed-key;
+    private property <bool> space-started-pending;
+    private property <bool> pointer-armed;
+    private property <int> armed-pointer;
+    private property <bool> pointer-is-mouse: true;
+    private property <bool> hover-requires-reentry;
+    private property <bool> keyboard-focus: true;
+    private property <bool> native-pointer-pressed: pointer.pressed;
+    // TouchArea reports hover for the pointer grab, including moves outside its bounds.
+    private property <bool> pointer-inside: pointer.has-hover
+        && pointer.mouse-x >= 0px && pointer.mouse-x < pointer.width
+        && pointer.mouse-y >= 0px && pointer.mouse-y < pointer.height;
+
+    forward-focus: focus-scope;
+
+    function cancel-press() {
+        armed-key = "";
+        space-started-pending = false;
+        pointer-armed = false;
+    }
+
+    changed accepts-press => {
+        if (!self.accepts-press) {
+            root.hover-requires-reentry = root.pointer-inside;
+        }
+    }
+
+    changed pointer-inside => {
+        root.hover-requires-reentry = self.pointer-inside && !root.accepts-press;
+    }
+
+    changed enabled => {
+        if (!self.enabled) {
+            root.cancel-press();
+            focus-scope.clear-focus();
+        }
+    }
+
+    // Slint can drop its grab on a secondary release, then receive an exit
+    // without a Cancel event. Disarm when the underlying primary press clears.
+    changed native-pointer-pressed => {
+        if (!self.native-pointer-pressed) {
+            root.pointer-armed = false;
+        }
+    }
+
+    focus-scope := FocusScope {
+        width: 100%;
+        height: 100%;
+        enabled: root.enabled;
+
+        accessible-role: button;
+        accessible-label: root.accessible-name;
+        accessible-enabled: root.accepts-press;
+        accessible-action-default => {
+            if (root.accepts-press) {
+                root.cancel-press();
+                root.activated();
+            }
+        }
+
+        focus-gained(reason) => {
+            if (reason != FocusReason.window-activation) {
+                root.keyboard-focus = reason != FocusReason.pointer-click;
+            }
+        }
+
+        focus-lost(_) => { root.cancel-press(); }
+
+        key-pressed(event) => {
+            if (!self.has-focus || !root.enabled) {
+                return reject;
+            }
+            if (!event.modifiers.control && !event.modifiers.meta && !event.modifiers.alt
+                && event.text != Key.Control && event.text != Key.Shift && event.text != Key.Meta
+                && event.text != Key.Alt && event.text != Key.AltGr) {
+                root.keyboard-focus = true;
+            }
+            if (event.text != Key.Space && event.text != Key.Return) {
+                return reject;
+            }
+            if (!event.repeat && root.armed-key == "" && !root.pointer-armed) {
+                if (root.accepts-press) {
+                    root.armed-key = event.text;
+                } else if (event.text == Key.Space) {
+                    // Chromium can produce a virtual click on Space release once pending clears.
+                    root.space-started-pending = true;
+                }
+            }
+            return accept;
+        }
+
+        key-released(event) => {
+            if (!self.has-focus || !root.enabled || (event.text != Key.Space && event.text != Key.Return)) {
+                return reject;
+            }
+            if (event.text == root.armed-key) {
+                // The pinned React Button keeps the pre-pending keyup listener.
+                root.armed-key = "";
+                root.activated();
+            } else if (event.text == Key.Space && root.space-started-pending) {
+                root.space-started-pending = false;
+                if (root.accepts-press && root.armed-key == "" && !root.pointer-armed) {
+                    root.activated();
+                }
+            }
+            return accept;
+        }
+
+        pointer := TouchArea {
+            width: 100%;
+            height: 100%;
+            enabled: root.enabled;
+
+            pointer-event(event) => {
+                if (event.kind == PointerEventKind.cancel) {
+                    root.pointer-armed = false;
+                } else if (event.kind == PointerEventKind.move) {
+                    root.pointer-is-mouse = event.touch-finger-id == 0;
+                } else if (event.button == PointerEventButton.left) {
+                    root.pointer-is-mouse = event.touch-finger-id == 0;
+                    if (event.kind == PointerEventKind.down && root.pointer-inside) {
+                        focus-scope.focus();
+                        root.keyboard-focus = false;
+                        if (root.accepts-press && !root.pointer-armed && root.armed-key == "") {
+                            root.pointer-armed = true;
+                            root.armed-pointer = event.touch-finger-id;
+                        }
+                    } else if (event.kind == PointerEventKind.up && root.pointer-armed
+                        && event.touch-finger-id == root.armed-pointer) {
+                        root.pointer-armed = false;
+                        if (root.accepts-press && root.pointer-inside) {
+                            root.activated();
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
