@@ -154,7 +154,11 @@ export component DisclosurePanel inherits Rectangle {
     in property <bool> reduced-motion: ChrovelleafTheme.reduced-motion;
     private property <float> reveal;
     private property <duration> reveal-duration: 0ms;
-    private property <length> visible-height: reveal * content.preferred-height;
+    private property <length> visible-height: reduced-motion
+        ? (expanded ? content.preferred-height : 0px)
+        : reveal * content.preferred-height;
+    // Keep the same children in the shrinking clip so paint, hits and reversal share its bounds.
+    private property <bool> content-present: expanded || visible-height > 0px;
     animate reveal {
         duration: root.reveal-duration;
         easing: Tokens.disclosure-easing;
@@ -167,11 +171,17 @@ export component DisclosurePanel inherits Rectangle {
         reveal-duration = reduced-motion ? 0ms : Tokens.disclosure-duration * abs(target - reveal);
         reveal = target;
     }
+    changed reduced-motion => {
+        if (reduced-motion) {
+            reveal-duration = 0ms;
+            reveal = expanded ? 1 : 0;
+        }
+    }
 
     min-height: visible-height;
     preferred-height: visible-height;
     max-height: visible-height;
-    min-width: expanded ? content.min-width : 0px;
+    min-width: content-present ? content.min-width : 0px;
     vertical-stretch: 0;
     clip: true;
 
@@ -183,7 +193,7 @@ export component DisclosurePanel inherits Rectangle {
         y: 0px;
         width: root.width;
         height: self.preferred-height;
-        visible: root.expanded;
+        visible: root.content-present;
         accessible-role: groupbox;
         accessible-label: root.accessible-name;
         padding-top: Tokens.panel-top;
