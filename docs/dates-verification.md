@@ -27,11 +27,12 @@ node reference/compare-dates.mjs "$artifacts/browser" "$artifacts/windows" "$art
     'tools/check-dates-uia.ps1','-Fixture',"$env:CARGO_TARGET_DIR/debug/chrovelleaf-dates-consumer.exe")
 
 foreach ($protocol in 'wayland', 'x11') {
-    wsl.exe -d FedoraLinux-44 -- bash tools/check-dates-wslg.sh build $protocol
+    $prepare = 'export CARGO_TARGET_DIR="$HOME/.cache/chrovelleaf/linux-smoke"; bash tools/check-dates-wslg.sh build '
+    & "$project/tools/with-linux.ps1" -Worktree (Get-Location).Path -Command ($prepare + $protocol)
     if ($LASTEXITCODE -ne 0) { break }
-    & "$project/tools/with-desktop.ps1" -Program wsl.exe -ArgumentList @(
-        '-d', 'FedoraLinux-44', '--', 'bash', 'tools/check-dates-wslg.sh', 'capture', $protocol,
-        "/mnt/e/Dev/chrovelleaf/.project-local/dates/$protocol")
+    $capture = 'export CARGO_TARGET_DIR="$HOME/.cache/chrovelleaf/linux-smoke"; bash tools/check-dates-wslg.sh capture '
+    & "$project/tools/with-linux.ps1" -Worktree (Get-Location).Path -Desktop `
+        -Command ($capture + "$protocol /mnt/e/Dev/chrovelleaf/.project-local/dates/$protocol")
     if ($LASTEXITCODE -ne 0) { break }
     node reference/compare-dates.mjs "$artifacts/browser" "$artifacts/$protocol" "$artifacts/$protocol-comparison.json"
 }
@@ -41,11 +42,13 @@ The Rust fixture sends `WindowEvent` keyboard and pointer input to its own windo
 
 The fixture pairs February 28, February 29 unavailable, and March 1 for keyboard reachability and commit. It checks press release outside a single-date cell and the following release inside, provisional range selection and cancellation, sorted endpoints, typed leap day, time stepping, picker Escape and commitment, host-controlled assignments, and read-only or disabled edits. It also checks 24-hour display, the Buddhist year and RTL ArrowRight. The zoned case compares noon March 9 and 10, 2024 in America/New_York. Chromium computes the offset from its zone data. The native fixture supplies the expected offset through the resolver while independently asserting the civil date, preserved hour and zone.
 
+The segment regression compares Page Up and Page Down by two months and two hours, live H24 → H12 → H24 with a filled 13:30 and a blank field, and Hour Up into the New York spring-forward gap. The resolver returns 03:30 EDT from the draft 02:30. The native visual segment, exposed accessible value and committed value all use the resolved hour. The reference uses the pinned `react-stately` `dist/private/datepicker/useDateFieldState.mjs` page steps and its hour-cycle refresh behavior.
+
 ## Windows results
 
 Windows 11 25H2 build 26200.8655 ran the isolated fixture and the real winit software renderer with directed events. Chromium 141.0.7390.37 and the native window used a 720 × 650 viewport, Arial, DPR 1 and reduced motion. Seven compared commit outputs agreed. Escape restored the original date segment. Unavailable-date activation and canceling a provisional range emitted no commit. Native-only assertions covered year rollover, the 1900 and 2000 leap rules, minimum and maximum date navigation, and noncontiguous range selection. [Comparison record](../research/dates-windows-comparison.json)
 
-Windows UI Automation exposed the two calendar groups, the date and time spinners, the separately named range endpoints, and the calendar trigger. The probe invoked the previous-month button and expanded the date picker. It observed numeric range actions on filled segments and a string value on empty segments. [UI Automation record](../research/dates-windows-uia.json)
+Windows UI Automation exposed the two calendar groups, the date and time spinners, the separately named range endpoints, and the calendar trigger. The probe invoked the previous-month button and expanded the date picker. Filled segments exposed the RangeValue pattern. Empty segments exposed string values. [UI Automation record](../research/dates-windows-uia.json)
 
 | Control | Compared states | Fraction of overlapping pixels with an RGB channel difference above 10 |
 | --- | --- | ---: |
@@ -58,7 +61,7 @@ Windows UI Automation exposed the two calendar groups, the date and time spinner
 
 Idle Calendar and RangeCalendar measured 272 × 262 in both renderers. DateField, TimeField and DatePicker measured 208 × 58. The native DateRangePicker preferred width was 223.25 px to show both draft endpoints while the S2 field stayed at 208 px. The outer open popovers measured 600 × 346 and 304 × 310 in both fixtures. The native range preview inherited a taller row from the adjacent calendar after that calendar moved to March. The comparison record preserves both sizes.
 
-To verify the archive, run `cargo package --locked`, extract the `.crate`, copy `examples/dates-consumer` to a sibling directory and point its `chrovelleaf` build dependency at the extracted package. Run `cargo check --locked` on the copied manifest. The Windows check found all five date implementation sources in the archive, and compiled the copied example with the named import. The archive excluded the reference fixtures, generators and examples.
+To verify the archive, run `node tools/check-consumer-package.mjs --audit` and `node tools/check-consumer-package.mjs --fixture dates-consumer` from the worktree. The audit checks exact membership and the generated date token digest. The fixture extracts the package and builds the independent example with the named import. [Distribution inventory](../distribution-inventory.json)
 
 The local Windows CI suite also passed the repository scope, generated artifacts, package and existing native and browser checks.
 

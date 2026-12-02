@@ -15,6 +15,7 @@ export component DatesExample inherits Window {
     in property <bool> invalid;
     in property <ControlSize> field-size: ControlSize.m;
     in property <DateGranularity> picker-granularity;
+    in property <DateGranularity> date-field-granularity;
     in property <bool> non-contiguous;
     in property <CalendarDate> calendar-min;
     in property <CalendarDate> calendar-max;
@@ -87,9 +88,11 @@ export component DatesExample inherits Window {
             date-field := DateField {
                 value <=> root.field-value;
                 locale: root.locale; label: "Date";
+                granularity: root.date-field-granularity;
                 size: root.field-size; enabled: !root.disabled; read-only: root.read-only; invalid: root.invalid;
                 error-message: "Enter a valid date";
                 value-changed(_) => { root.trace("date-field:changed"); }
+                resolve-zoned-value(value) => { return root.resolve-zone(value); }
             }
             time-field := TimeField {
                 value <=> root.time-value;

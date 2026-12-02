@@ -30,6 +30,8 @@ for (const [trace, value] of Object.entries(expected)) {
   assert.notEqual(value, undefined, trace);
   assert.deepEqual(native.traces[trace], value, trace);
 }
+assert(browser.traces.segmentRegression, 'Capture the browser segment regressions.');
+assert.deepEqual(native.traces.segmentRegression, browser.traces.segmentRegression);
 
 const round = value => Math.round(value * 1000) / 1000;
 const images = {};
@@ -60,6 +62,7 @@ const results = {browser: browser.browser, upstream: browser.upstream,
   font: browser.font, scale: native.scale, platform: native.platform, backend: native.backend,
   viewport: browser.viewport, timezoneId: browser.timezoneId, fixedTime: browser.fixedTime,
   commits: expected, focusRestoredToSegment: true, unavailableCommit: false, canceledRangeCommit: false,
+  segmentRegression: native.traces.segmentRegression,
   nativeExtended: {calendarBounds: native.traces.calendarBounds, locale: native.traces.locale,
     nonContiguousRange: native.traces.nonContiguousRange},
   nativeBounds: native.cases, browserBounds: browser.cases, images};

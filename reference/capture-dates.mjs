@@ -42,7 +42,7 @@ const diagnostics = [];
 await mkdir(output, {recursive: true});
 let browser;
 
-async function open({theme = 'light', locale = 'en-US', dpr = 1, coarse = false, zoned = false} = {}) {
+async function open({theme = 'light', locale = 'en-US', dpr = 1, coarse = false, zoned = false, segmentRegression = false} = {}) {
   const context = await browser.newContext({viewport, timezoneId, colorScheme: theme, deviceScaleFactor: dpr,
     reducedMotion: 'reduce', hasTouch: coarse, isMobile: coarse});
   const page = await context.newPage();
@@ -52,6 +52,7 @@ async function open({theme = 'light', locale = 'en-US', dpr = 1, coarse = false,
   await page.clock.setFixedTime(new Date(fixedTime));
   const query = new URLSearchParams({theme, locale});
   if (zoned) query.set('zoned', '1');
+  if (segmentRegression) query.set('segment-regression', '1');
   await page.goto(`${base}/?${query}`);
   await page.locator('#range-calendar [role="grid"]').waitFor();
   return {page, context};
@@ -71,6 +72,62 @@ const state = page => page.evaluate(() => {
     focusedText: active.getAttribute('aria-label') ?? active.textContent.trim().slice(0, 60),
     dialog: !!document.querySelector('[role="dialog"]'), events: window.dateEvents};
 });
+
+async function verifySegmentRegression() {
+  const {page, context} = await open({segmentRegression: true});
+  try {
+    const segment = (id, type) => page.locator(`#${id} [data-type="${type}"]`);
+    const last = name => page.evaluate(event => window.dateEvents.findLast(([key]) => key === event)?.[1], name);
+    const month = segment('date-field', 'month');
+    const hour = segment('time-field', 'hour');
+    const period = segment('time-field', 'dayPeriod');
+    await month.focus();
+    await page.keyboard.press('PageUp');
+    const monthUp = await last('date-field:changed');
+    await page.keyboard.press('PageDown');
+    const monthDown = await last('date-field:changed');
+    await hour.focus();
+    await page.keyboard.press('PageUp');
+    const hourUp = await last('time-field:changed');
+    await page.keyboard.press('PageDown');
+    const hourDown = await last('time-field:changed');
+
+    const eventCount = () => page.evaluate(() => window.dateEvents.length);
+    const count = await eventCount();
+    await page.evaluate(() => window.setDatesHourCycle(12));
+    await period.waitFor();
+    assert.equal((await period.innerText()).trim(), 'PM');
+    assert.equal((await hour.innerText()).trim(), '1');
+    assert.equal(await eventCount(), count);
+    assert.equal(await last('empty-time:changed'), undefined);
+    await hour.focus();
+    await page.keyboard.press('ArrowUp');
+    const h12Up = await last('time-field:changed');
+    await page.evaluate(() => window.setDatesHourCycle(24));
+    await period.waitFor({state: 'detached'});
+    assert.equal((await hour.innerText()).trim(), '14');
+    await hour.focus();
+    await page.keyboard.press('ArrowDown');
+    const h24Down = await last('time-field:changed');
+    assert.equal(await last('empty-time:changed'), undefined);
+    assert.equal(await segment('regression-empty', 'dayPeriod').count(), 0);
+
+    const zoned = segment('regression-zoned', 'hour');
+    await zoned.focus();
+    await page.keyboard.press('ArrowUp');
+    const dstGap = await last('zoned-field:changed');
+    assert.equal((await zoned.innerText()).trim(), '03');
+    assert.equal(await zoned.getAttribute('aria-valuenow'), '3');
+    const results = {monthUp, monthDown, hourUp, hourDown, h12Up, h24Down, dstGap,
+      period: 'PM', zonedHour: '03', emptyStayedEmpty: true};
+    assert.deepEqual(results, {monthUp: '2024-03-15', monthDown: '2024-01-15',
+      hourUp: '15:30:00', hourDown: '13:30:00', h12Up: '14:30:00', h24Down: '13:30:00',
+      dstGap: '2024-03-10T03:30:00-04:00[America/New_York]', period: 'PM', zonedHour: '03', emptyStayedEmpty: true});
+    return results;
+  } finally {
+    await context.close();
+  }
+}
 
 try {
   browser = await chromium.launch({headless: true, args: ['--force-color-profile=srgb', '--disable-gpu']});
@@ -158,6 +215,7 @@ try {
   await grid(page).waitFor({state: 'hidden'});
   result.traces.dst = await state(page);
   await context.close();
+  result.traces.segmentRegression = await verifySegmentRegression();
   assert.deepEqual(diagnostics, []);
   const lastCommit = (trace, name) => result.traces[trace].events.findLast(([event]) => event === name)?.[1];
   assert.equal(lastCommit('unavailable', 'calendar:changed'), undefined);

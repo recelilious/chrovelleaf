@@ -126,13 +126,14 @@ export component SegmentedDateInput inherits HorizontalLayout {
 
     horizontal-stretch: 0;
     resolve-zoned-value(next) => { return next; }
-    init => { root.reset-draft(); }
+    init => { root.reset-draft(root.value); }
     changed value => {
-        if (!root.has-echo || !DateMath.value-equals(root.value, root.echoed)) { root.reset-draft(); }
+        if (!root.has-echo || !DateMath.value-equals(root.value, root.echoed)) { root.reset-draft(root.value); }
         root.has-echo = false;
     }
-    changed granularity => { root.reset-draft(); }
-    changed placeholder-value => { if (root.presence == 0) { root.reset-draft(); } }
+    changed granularity => { root.reset-draft(root.value); }
+    changed period-visible => { root.reset-draft(root.value); }
+    changed placeholder-value => { if (root.presence == 0) { root.reset-draft(root.value); } }
 
     public function focus-first() { root.focus-at(0); }
     public function focus-last() { root.focus-at(root.final-editable); }
@@ -147,10 +148,10 @@ export component SegmentedDateInput inherits HorizontalLayout {
         }
     }
 
-    function reset-draft() {
-        let has-date = DateMath.serial(root.value.date) != 0;
-        let filled-time = root.value.time.valid;
-        let template = has-date || filled-time ? root.value : root.placeholder-value;
+    function reset-draft(value: DateValue) {
+        let has-date = DateMath.serial(value.date) != 0;
+        let filled-time = value.time.valid;
+        let template = has-date || filled-time ? value : root.placeholder-value;
         let seed-date = DateMath.serial(template.date) != 0 ? template.date : { year: 1970, month: 1, day: 1 };
         let seed-time = template.time.valid ? template.time : { valid: true };
         root.draft = { date: seed-date, time: seed-time, kind: template.kind == DateValueKind.zoned ? DateValueKind.zoned
@@ -261,6 +262,7 @@ export component SegmentedDateInput inherits HorizontalLayout {
 
     function publish(value: DateValue) {
         let next = value.kind == DateValueKind.zoned && DateMath.serial(value.date) > 0 ? root.resolve-zoned-value(value) : value;
+        if (!DateMath.value-equals(next, value)) { root.reset-draft(next); }
         if (!DateMath.value-equals(next, root.value)) {
             root.echoed = next;
             root.has-echo = true;
@@ -334,7 +336,7 @@ export component SegmentedDateInput inherits HorizontalLayout {
         }
         if (root.read-only) { return reject; }
         if (text == Key.UpArrow || text == Key.DownArrow || text == Key.PageUp || text == Key.PageDown) {
-            let leap = kind == SegmentKind.year ? 5 : kind == SegmentKind.month ? 3
+            let leap = kind == SegmentKind.year ? 5 : kind == SegmentKind.month || kind == SegmentKind.hour ? 2
                 : kind == SegmentKind.day ? 7 : kind == SegmentKind.minute || kind == SegmentKind.second ? 15 : 1;
             let delta = text == Key.PageUp ? leap : text == Key.PageDown ? -leap : text == Key.UpArrow ? 1 : -1;
             root.step(kind, delta);

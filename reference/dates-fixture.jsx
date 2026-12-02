@@ -18,6 +18,9 @@ const record = name => value => {
 function App() {
   const locale = options.get('locale') ?? 'en-US';
   const zoned = options.has('zoned');
+  const segmentRegression = options.has('segment-regression');
+  const [hourCycle, setHourCycle] = React.useState(segmentRegression ? 24 : undefined);
+  window.setDatesHourCycle = setHourCycle;
   const pickerValue = zoned ? parseZonedDateTime('2024-03-09T12:00:00-05:00[America/New_York]') : today;
   return <Provider locale={locale} colorScheme={options.get('theme') ?? 'light'}>
     <main aria-label="Dates fixture">
@@ -28,10 +31,19 @@ function App() {
           isDateUnavailable={unavailable} onChange={record('range-calendar:changed')}/></div>
       </section>
       <section>
-        <div id="date-field"><DateField label="Date" onChange={record('date-field:changed')}/></div>
-        <div id="time-field"><TimeField label="Time" defaultValue={new Time(23, 59)}
+        <div id="date-field"><DateField label="Date" onChange={record('date-field:changed')}
+          defaultValue={segmentRegression ? new CalendarDate(2024, 1, 15) : undefined}/></div>
+        <div id="time-field"><TimeField label="Time" defaultValue={segmentRegression ? new Time(13, 30) : new Time(23, 59)}
+          hourCycle={hourCycle}
           onChange={record('time-field:changed')}/></div>
       </section>
+      {segmentRegression && <section>
+        <div id="regression-empty"><TimeField label="Empty time" hourCycle={hourCycle}
+          onChange={record('empty-time:changed')}/></div>
+        <div id="regression-zoned"><DateField label="Zoned date" hourCycle={24} granularity="minute"
+          defaultValue={parseZonedDateTime('2024-03-10T01:30:00-05:00[America/New_York]')}
+          onChange={record('zoned-field:changed')}/></div>
+      </section>}
       <section>
         <div id="date-picker"><DatePicker label="Pick a date" defaultValue={pickerValue}
           granularity={zoned ? 'minute' : 'day'} maxVisibleMonths={2} shouldCloseOnSelect isDateUnavailable={unavailable}

@@ -370,6 +370,10 @@ pub fn verify(app: &DatesExample, output: Option<&Path>, isolated: bool) {
         "nonContiguousRange".into(),
         json!(["2024-02-28", "2024-03-01"]),
     );
+    results.insert(
+        "segmentRegression".into(),
+        verify_segment_regression(app, &event_log),
+    );
 
     let (logical_width, logical_height) = (window.size().width, window.size().height);
     let evidence = json!({"platform": std::env::consts::OS, "backend": if isolated { "testing-software" } else { "winit-software" },
@@ -383,6 +387,145 @@ pub fn verify(app: &DatesExample, output: Option<&Path>, isolated: bool) {
         .unwrap();
     }
     println!("{}", serde_json::to_string(&evidence).unwrap());
+}
+
+fn verify_segment_regression(app: &DatesExample, events: &RefCell<Vec<String>>) -> Value {
+    let window = app.window();
+    let h24 = DateLocale {
+        hour_cycle: DateHourCycle::H24,
+        ..Default::default()
+    };
+    app.set_locale(h24.clone());
+    app.set_field_value(DateValue {
+        date: date(2024, 1, 15),
+        ..Default::default()
+    });
+    app.set_time_value(ClockTime {
+        valid: true,
+        hour: 13,
+        minute: 30,
+        second: 0,
+    });
+    settle();
+    app.invoke_focus_date_field();
+    settle();
+    key(window, Key::PageUp);
+    let month_up = date_json(app.get_field_value().date);
+    key(window, Key::PageDown);
+    let month_down = date_json(app.get_field_value().date);
+    app.invoke_focus_time_field();
+    settle();
+    key(window, Key::PageUp);
+    let hour_up = time_json(app.get_time_value());
+    key(window, Key::PageDown);
+    let hour_down = time_json(app.get_time_value());
+
+    let count = events.borrow().len();
+    app.set_locale(DateLocale::default());
+    settle();
+    assert_eq!(
+        node(app, "Time, Hour").accessible_value().as_deref(),
+        Some("1")
+    );
+    assert_eq!(
+        node(app, "Time, AM or PM").accessible_value().as_deref(),
+        Some("PM")
+    );
+    assert_eq!(events.borrow().len(), count);
+    app.invoke_focus_time_field();
+    settle();
+    key(window, Key::UpArrow);
+    let h12_up = time_json(app.get_time_value());
+    app.set_locale(h24.clone());
+    settle();
+    assert_eq!(
+        node(app, "Time, Hour").accessible_value().as_deref(),
+        Some("14")
+    );
+    app.invoke_focus_time_field();
+    settle();
+    key(window, Key::DownArrow);
+    let h24_down = time_json(app.get_time_value());
+
+    app.set_time_value(ClockTime::default());
+    settle();
+    let count = events.borrow().len();
+    app.set_locale(DateLocale::default());
+    settle();
+    assert!(!app.get_time_value().valid);
+    assert_eq!(
+        node(app, "Time, Hour").accessible_value().as_deref(),
+        Some("––")
+    );
+    assert!(
+        ElementHandle::find_by_accessible_label(app, "Time, AM or PM")
+            .next()
+            .is_some()
+    );
+    app.set_locale(h24);
+    settle();
+    assert!(!app.get_time_value().valid);
+    assert!(
+        ElementHandle::find_by_accessible_label(app, "Time, AM or PM")
+            .next()
+            .is_none()
+    );
+    assert_eq!(events.borrow().len(), count);
+
+    app.set_date_field_granularity(DateGranularity::Minute);
+    app.set_field_value(DateValue {
+        date: date(2024, 3, 10),
+        kind: DateValueKind::Zoned,
+        time: ClockTime {
+            valid: true,
+            hour: 1,
+            minute: 30,
+            second: 0,
+        },
+        time_zone: "America/New_York".into(),
+        offset_minutes: -300,
+        ..Default::default()
+    });
+    app.on_resolve_zone(|value| {
+        assert_eq!(value.date, date(2024, 3, 10));
+        assert_eq!(value.time.hour, 2);
+        DateValue {
+            time: ClockTime {
+                hour: 3,
+                ..value.time.clone()
+            },
+            offset_minutes: -240,
+            ..value
+        }
+    });
+    settle();
+    app.invoke_focus_date_field();
+    settle();
+    for _ in 0..3 {
+        key(window, Key::RightArrow);
+    }
+    key(window, Key::UpArrow);
+    let value = app.get_field_value();
+    assert_eq!(value.time.hour, 3);
+    assert_eq!(value.time.minute, 30);
+    assert_eq!(value.offset_minutes, -240);
+    assert_eq!(value.time_zone, "America/New_York");
+    assert_eq!(
+        node(app, "Date, Hour").accessible_value().as_deref(),
+        Some("03")
+    );
+    let results = json!({"monthUp": month_up, "monthDown": month_down, "hourUp": hour_up,
+        "hourDown": hour_down, "h12Up": h12_up, "h24Down": h24_down,
+        "dstGap": "2024-03-10T03:30:00-04:00[America/New_York]", "period": "PM", "zonedHour": "03",
+        "emptyStayedEmpty": true});
+    assert_eq!(
+        results,
+        json!({"monthUp":"2024-03-15", "monthDown":"2024-01-15",
+        "hourUp":"15:30:00", "hourDown":"13:30:00", "h12Up":"14:30:00", "h24Down":"13:30:00",
+        "dstGap":"2024-03-10T03:30:00-04:00[America/New_York]", "period":"PM", "zonedHour":"03",
+        "emptyStayedEmpty":true})
+    );
+    results
 }
 
 fn settle() {

@@ -32,6 +32,18 @@
   "focusRestoredToSegment": true,
   "unavailableCommit": false,
   "canceledRangeCommit": false,
+  "segmentRegression": {
+    "dstGap": "2024-03-10T03:30:00-04:00[America/New_York]",
+    "emptyStayedEmpty": true,
+    "h12Up": "14:30:00",
+    "h24Down": "13:30:00",
+    "hourDown": "13:30:00",
+    "hourUp": "15:30:00",
+    "monthDown": "2024-01-15",
+    "monthUp": "2024-03-15",
+    "period": "PM",
+    "zonedHour": "03"
+  },
   "nativeExtended": {
     "calendarBounds": [
       "1900-03-01",
@@ -211,8 +223,8 @@
         272,
         262
       ],
-      "percentPixelsOver10": 4.34,
-      "meanAbsoluteRgb": 2.14
+      "percentPixelsOver10": 5.328,
+      "meanAbsoluteRgb": 2.4
     },
     "dark-date-field": {
       "browser": [
@@ -307,8 +319,8 @@
         272,
         262
       ],
-      "percentPixelsOver10": 4.271,
-      "meanAbsoluteRgb": 1.882
+      "percentPixelsOver10": 5.292,
+      "meanAbsoluteRgb": 2.109
     },
     "light-calendar": {
       "browser": [
@@ -323,8 +335,8 @@
         272,
         262
       ],
-      "percentPixelsOver10": 4.168,
-      "meanAbsoluteRgb": 1.865
+      "percentPixelsOver10": 5.188,
+      "meanAbsoluteRgb": 2.092
     },
     "light-date-field-edit": {
       "browser": [
