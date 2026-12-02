@@ -2,7 +2,7 @@
 
 ## Cargo source package
 
-The crate contains the Rust build helper, Slint sources, package guides and the corresponding license and attribution files. The default build helper has no Cargo dependencies. Hosts can opt in to the native-preferences runtime feature. The generated Slint modules include Spectrum design values and ported SVG geometries. System fonts and host-provided images come from the application environment.
+The crate contains the Rust build helper, Slint sources, package guides and the corresponding license and attribution files. The default build helper has no Cargo dependencies. Hosts can opt in to the native-preferences and file-dialog runtime features. The generated Slint modules include Spectrum design values and ported SVG geometries. System fonts and host-provided images come from the application environment.
 
 | Provenance | Contents | Packaged license or attribution |
 | --- | --- | --- |
@@ -33,6 +33,8 @@ Use the inspected archive to build or run an independent example. [Consumer buil
 ## Application binaries
 
 The optional `native-preferences` feature resolves Slint 1.19.1 and a platform adapter. It uses mundy 0.2.3 (Apache-2.0) on Linux and macOS, and windows-sys 0.61.2 (MIT OR Apache-2.0) on Windows. The inventory records these reviewed direct dependency declarations. Include the adapter and its resolved dependencies in the binary review for the chosen platform. [Mundy package](https://docs.rs/crate/mundy/0.2.3) · [Windows bindings package](https://docs.rs/crate/windows-sys/0.61.2)
+
+The optional `file-dialog` feature uses RFD for platform pickers, raw-window-handle to associate the picker with a host window, and mime_guess for extension hints. The inventory lists the reviewed versions and licenses. [Transfer guide](transfer.md)
 
 The binary distributor chooses the Slint license for the linked application. Slint 1.19.1 identifies three options in its Cargo metadata.
 

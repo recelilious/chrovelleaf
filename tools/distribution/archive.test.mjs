@@ -14,7 +14,7 @@ const cli = join(root, 'tools/check-consumer-package.mjs');
 const artwork = 'ui/generated/artwork.slint';
 const designTokens = 'ui/generated/tokens.slint';
 
-test('audit rejects altered generated content in real crate archives', async () => {
+test('audit rejects broken packaged links and altered generated content in real crate archives', async () => {
   const scratch = await mkdtemp(join(tmpdir(), 'chrovelleaf-archive-audit-'));
   try {
     const stage = join(scratch, 'cargo');
@@ -35,6 +35,13 @@ test('audit rejects altered generated content in real crate archives', async () 
     const audit = path => run(process.execPath, [cli, '--audit', '--archive', path], {cwd: root, env});
 
     const originalReport = JSON.parse((await audit(original)).stdout);
+    const transferGuide = join(packageDir, 'docs/transfer.md');
+    const guideText = await readFile(transferGuide, 'utf8');
+    await writeFile(transferGuide, guideText + '\n[Unpackaged example](../examples/transfer)\n');
+    await repack();
+    await assert.rejects(audit(rebuilt), /Missing packaged link from docs\/transfer\.md: \.\.\/examples\/transfer/);
+    await writeFile(transferGuide, guideText);
+
     const artworkFile = join(packageDir, artwork);
     const svgText = await readFile(artworkFile, 'utf8');
     const lf = svgText.replaceAll('\r\n', '\n');
