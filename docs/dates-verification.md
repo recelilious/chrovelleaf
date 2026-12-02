@@ -73,6 +73,8 @@ Fedora Linux 44 ran separate winit software clients with the Wayland and X11 fea
 
 Both WSLg runs produced byte-identical native PNGs for all 17 states. Their independent Chromium comparison reports had identical SHA-256 `4d1fd4f6b8ae5907542d315edacf485fd36c9287c449ca74ab19dc23163ee7d3`. The comparison ranges under these conditions agree with the Windows table. [WSLg comparison record](../research/dates-wslg-comparison.json)
 
+After the shared `4945df0` integration, both WSLg clients again passed the directed input sequence, reproduced the tracked comparison byte for byte, and produced 17 byte-identical PNG pairs across protocols.
+
 The WSLg fixtures exercised Slint's internal accessibility values. External AT-SPI clients, native IME, macOS, and native Linux Wayland and X11 remain unverified for this family.
 
 ## Known differences
