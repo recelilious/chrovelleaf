@@ -101,6 +101,12 @@ for (const [name, key, mode] of [
   assert.match(value, /^\d+px$/);
   add(name, 'length', value, trace);
 }
+const rowFine = tokenValue('list-item-minimum-height', 'desktop').value.slice(0, -2);
+const rowCoarse = tokenValue('list-item-minimum-height', 'mobile').value.slice(0, -2);
+assert(source.includes("let rowHeight = scale === 'large' ? " + rowCoarse + ' : ' + rowFine));
+assert(source.includes('default: ' + rowFine + ',\n    scale: {\n      large: ' + rowCoarse));
+assert.equal(Number(/--root-drop-radius: ([\d.]+)rem/.exec(css)?.[1]) * 16 + 'px',
+  tokenValue('corner-radius-medium-default').value);
 
 for (const [name, pattern, location] of [
   ['minimum-width', /minWidth: (\d+),/, 'listViewWrapper'],

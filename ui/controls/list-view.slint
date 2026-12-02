@@ -73,8 +73,13 @@ export component ListViewItem inherits Rectangle {
     private property <color> highlight-ink: dark ? CollectionsTokens.highlight-border-dark : CollectionsTokens.highlight-border-light;
 
     out property <length> checkbox-left: right-to-left ? self.width - start-inset - mark-size : start-inset;
-    out property <length> checkbox-right: checkbox-left + mark-size;
     out property <length> action-x: right-to-left ? end-inset : self.width - end-inset - action-width;
+    private property <length> checkbox-top: (self.height - mark-size) / 2;
+
+    public pure function checkbox-hit(x: length, y: length) -> bool {
+        return show-checkbox && active-row && x >= checkbox-left && x < checkbox-left + mark-size
+            && y >= checkbox-top && y < checkbox-top + mark-size;
+    }
 
     preferred-height: coarse-input ? CollectionsTokens.row-coarse : CollectionsTokens.row-fine;
     accessible-role: list-item;
@@ -132,7 +137,7 @@ export component ListViewItem inherits Rectangle {
 
     if show-checkbox && active-row: Rectangle {
         x: root.checkbox-left;
-        y: (root.height - self.height) / 2;
+        y: root.checkbox-top;
         width: root.mark-size;
         height: self.width;
         border-radius: 3px;
@@ -393,8 +398,7 @@ export component ListView inherits Rectangle {
                 pointer-event(event) => {
                     if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
                         self.pressed-key = parent.row-data.key;
-                        self.checkbox-origin = parent.selectable && parent.selection-style == CollectionSelectionStyle.checkbox
-                            && self.mouse-x >= parent.checkbox-left && self.mouse-x <= parent.checkbox-right;
+                        self.checkbox-origin = parent.checkbox-hit(self.mouse-x, self.mouse-y);
                         root.pointer-focus-row();
                         if (!self.checkbox-origin) {
                             root.emit-input(CollectionIntent.pointer-down, parent.row-index, self.pressed-key, "", event.modifiers);
@@ -406,7 +410,8 @@ export component ListView inherits Rectangle {
                     }
                 }
                 clicked => {
-                    if (self.pressed-key != "" && self.pressed-key == parent.row-data.key) {
+                    if (self.pressed-key != "" && self.pressed-key == parent.row-data.key
+                        && (!self.checkbox-origin || parent.checkbox-hit(self.mouse-x, self.mouse-y))) {
                         root.emit-input(self.checkbox-origin ? CollectionIntent.checkbox : CollectionIntent.pointer-up,
                             parent.row-index, self.pressed-key, "", {});
                     } else {

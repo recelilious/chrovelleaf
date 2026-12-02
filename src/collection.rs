@@ -76,6 +76,8 @@ impl Default for Selection {
 }
 
 impl Selection {
+    /// Tests membership for an existing, enabled row. Check the model before
+    /// querying keys that may be stale or point to disabled rows.
     pub fn contains(&self, key: &str) -> bool {
         match self {
             Self::Keys(keys) => keys.contains(key),
