@@ -1,0 +1,18 @@
+{
+  "s2": {
+    "name": "@react-spectrum/s2",
+    "version": "1.8.2",
+    "repository": "https://github.com/adobe/react-spectrum",
+    "commit": "064154814f6de5cd96968947b982431f8e6ff605",
+    "tarball": "https://registry.npmjs.org/@react-spectrum/s2/-/s2-1.8.2.tgz",
+    "integrity": "sha512-mr136V8BTUxGKd1lLK4PAf9CMuo4Ak5+Sj9LIUDjcExWzylC7vnUU7CigVM2Gl0Yg5iSDmegyfDWhlqzA7/eOw=="
+  },
+  "tokens": {
+    "name": "@adobe/spectrum-tokens",
+    "version": "15.9.1",
+    "repository": "https://github.com/adobe/spectrum-design-data",
+    "commit": "a7c33c00c13b543ab75f71e0bd0360a1fed394a3",
+    "tarball": "https://registry.npmjs.org/@adobe/spectrum-tokens/-/spectrum-tokens-15.9.1.tgz",
+    "integrity": "sha512-Kbvm6X+IoioeO47W9T2SaHJXzEjdcdmyc/zmOzgDFT4cc1LuzJDabE4SEWnF+mFywYjC/PDWSZmQo1xk/hJXRA=="
+  }
+}

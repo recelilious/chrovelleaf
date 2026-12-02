@@ -1,0 +1,23 @@
+import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+
+const locks = JSON.parse(await readFile('research/upstreams.json', 'utf8'));
+for (const [key, pin] of Object.entries(locks)) {
+  const dir = resolve('.project-local', key);
+  await mkdir(dir, {recursive: true});
+  const archive = resolve(dir, pin.tarball.split('/').pop());
+  let bytes;
+  try { bytes = await readFile(archive); } catch (err) { if (err.code !== 'ENOENT') throw err; }
+  if (!bytes) {
+    const response = await fetch(pin.tarball);
+    if (!response.ok) throw new Error(pin.name + ' HTTP ' + response.status);
+    bytes = Buffer.from(await response.arrayBuffer());
+  }
+  const actual = 'sha512-' + createHash('sha512').update(bytes).digest('base64');
+  if (actual !== pin.integrity) throw new Error('Archive digest mismatch for ' + pin.name);
+  await writeFile(archive, bytes);
+  execFileSync('tar', ['-xf', archive, '-C', dir]);
+  console.log(pin.name, pin.version, 'verified');
+}
