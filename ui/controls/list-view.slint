@@ -54,9 +54,13 @@ component RowTextMeasure inherits Rectangle {
     private property <length> desc-line: coarse ? CollectionsTokens.description-line-coarse : CollectionsTokens.description-line-fine;
     out property <float> label-line-factor: max(1, label-line / max(1px, label-single.preferred-height));
     out property <float> description-line-factor: max(1, desc-line / max(1px, desc-single.preferred-height));
-    out property <length> text-height: (wraps ? height-for(label.preferred-height, label-single.preferred-height, label-line) : label-line)
+    out property <length> text-height: (wraps
+            ? height-for(label.preferred-height, label-single.preferred-height, label-line)
+            : max(label-line, label-single.preferred-height))
         + (row-data.description == "" ? 0px : CollectionsTokens.description-gap
-            + (wraps ? height-for(desc.preferred-height, desc-single.preferred-height, desc-line) : desc-line));
+            + (wraps
+                ? height-for(desc.preferred-height, desc-single.preferred-height, desc-line)
+                : max(desc-line, desc-single.preferred-height)));
 
     visible: false;
     height: 0px;

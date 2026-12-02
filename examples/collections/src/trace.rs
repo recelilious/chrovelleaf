@@ -504,6 +504,7 @@ impl Trace {
         }
 
         self.check_measured_paging().await;
+        self.check_single_line_measurement()?;
         self.check_bounded_geometry()?;
         fs::write(
             self.output.join("collections-row-heights-native.tsv"),
@@ -539,6 +540,50 @@ impl Trace {
         assert_eq!(self.state.borrow().controller.focused_key(), Some("a"));
         assert_eq!(self.window.get_scroll_offset(), 0.0);
         wait(20).await;
+    }
+
+    fn check_single_line_measurement(&self) -> Result<(), Box<dyn Error>> {
+        let old_width = self.window.get_list_width();
+        let old_font = self.window.get_font_family();
+        let old_overflow = self.window.get_overflow_mode();
+        let fonts: &[&str] = if cfg!(target_os = "windows") {
+            &["Gabriola", "Segoe UI"]
+        } else {
+            &["Arial"]
+        };
+        let short = row(4, false);
+        let long = ListViewRow {
+            label: "A title with enough content to wrap in the list. "
+                .repeat(4)
+                .into(),
+            description: "A long secondary description for the document. "
+                .repeat(4)
+                .into(),
+            ..short.clone()
+        };
+        self.window.set_list_width(320.0);
+        for &font in fonts {
+            self.window.set_font_family(font.into());
+            self.window.set_overflow_mode(ListViewOverflow::Wrap);
+            let natural = self.window.invoke_measure_row(short.clone(), true);
+            let wrapped = self.window.invoke_measure_row(long.clone(), true);
+            self.window.set_overflow_mode(ListViewOverflow::Truncate);
+            let truncated = self.window.invoke_measure_row(short.clone(), true);
+            assert_eq!(truncated, natural, "{font} must fit both native text slots");
+            assert_eq!(
+                self.window.invoke_measure_row(long.clone(), true),
+                truncated
+            );
+            assert!(wrapped > truncated, "{font} repeated text must wrap");
+            println!("{font} row at 320 px: one line per slot {truncated} px, repeated text wrapped {wrapped} px");
+        }
+        self.window.set_font_family(fonts[0].into());
+        self.replace_measured(vec![long]);
+        self.snapshot("truncate-font")?;
+        self.window.set_font_family(old_font);
+        self.window.set_list_width(old_width);
+        self.window.set_overflow_mode(old_overflow);
+        Ok(())
     }
 
     fn check_bounded_geometry(&mut self) -> Result<(), Box<dyn Error>> {
