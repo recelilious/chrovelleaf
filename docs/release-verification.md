@@ -20,6 +20,8 @@ The last command exits unsuccessfully while any public surface is missing. A pub
 
 Build the candidate with its pinned inputs, generate the browser captures and run the local verification suite on that exact revision. Retain the `.crate` and SHA-256 after exercising an unpacked standalone application. Run the backend-specific comparisons and check the contents and attribution notices of the actual archive. Native macOS and Linux desktop observations belong in their corresponding platform records. WSLg and isolated virtual displays supply distinct evidence. [Build and archive commands](build.md) · [Local checks](local-ci.md) · [Coverage matrix](../research/coverage.json) · [Project release task](https://github.com/recelilious/chrovelleaf/issues/11)
 
+For an executable or installer, retain the build-specific license inventory and notices with the release evidence. [Native application license inventory](release-licenses.md)
+
 ## Downstream public API smoke
 
 The public consumer imports all 137 names from the locked upstream scope through
