@@ -6,11 +6,16 @@ publish = false
 
 [features]
 public-api = []
+divider-caps = ["slint/software-renderer-path"]
 default = ["winit"]
 winit = ["slint/backend-winit"]
 wayland = ["slint/backend-winit-wayland"]
 x11 = ["slint/backend-winit-x11"]
 native-preferences = ["dep:chrovelleaf", "chrovelleaf/native-preferences"]
+
+[[example]]
+name = "divider-caps"
+required-features = ["divider-caps"]
 
 [[example]]
 name = "public-api"

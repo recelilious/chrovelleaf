@@ -8,6 +8,7 @@ import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 import {chromium} from 'playwright';
 import {captureButton} from './button.mjs';
+import {captureDividerCaps} from './divider-caps.mjs';
 import {captureDividers} from './dividers.mjs';
 import {capturePressScenarios} from './press.mjs';
 import {browserOptions, themes, viewport} from './profiles.mjs';
@@ -155,6 +156,12 @@ try {
   if (process.argv.includes('--verify')) {
     assert.deepEqual(data, await readJson('expected.json'));
     console.log('Verified Divider pixels and geometry and Button behavior against expected.json.');
+  }
+  const capArgument = process.argv.indexOf('--divider-caps');
+  if (capArgument >= 0) {
+    const destination = process.argv[capArgument + 1];
+    assert(destination && !destination.startsWith('--'), 'Pass an output directory after --divider-caps');
+    await captureDividerCaps(browser, origin, destination, s2);
   }
   console.log('Reference captures written to reference/artifacts/.');
 } finally {

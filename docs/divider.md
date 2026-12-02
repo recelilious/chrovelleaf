@@ -22,9 +22,9 @@ static colors are independent of the theme and container.
 
 The separator has no slots, callbacks, focus target, press states or
 transitions. Tab traversal follows the surrounding controls. The React
-reference exposes a separator with the given orientation. Slint 1.19.1 has no
-separator role. The native Divider leaves its visual element out of the
-accessibility tree pending support for that role. The upstream browser also
+reference exposes a separator with the given orientation. See
+[Accessibility modes](#accessibility-modes) for the stock and extended
+native configurations. The upstream browser also
 uses its system `ButtonBorder` color under CSS forced colors. The native
 Divider follows `ChrovelleafTheme.button-border` while
 `ChrovelleafTheme.forced-colors` is active, including for static overlays.
@@ -41,7 +41,7 @@ a Button-specific override. [Native host preferences](preferences.md)
 | S2 `style/tokens.ts` | Overlay alpha and D50 LCH threshold |
 | S2 `page.css` | Base surfaces, color scheme and density |
 | Spectrum tokens `src/divider.json`, `src/layout-component.json`, `src/layout.json`, `src/color-palette.json` | Design data and replacements traced in the generated token mapping |
-| Slint `internal/common/enums.rs` | Native accessibility roles available in 1.19.1 |
+| Slint `internal/common/enums.rs` | Native accessibility roles available in stock 1.19.1 |
 
 [S2 1.8.2](https://github.com/adobe/react-spectrum/tree/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2) ·
 [Spectrum tokens 15.9.1](https://github.com/adobe/spectrum-design-data/tree/a7c33c00c13b543ab75f71e0bd0360a1fed394a3) ·
@@ -171,14 +171,77 @@ software. Tab and Shift+Tab skipped Divider in all five native matrices.
 | Physical Linux desktops (Wayland and X11) | Untested. |
 | macOS | Untested. |
 
+## Accessibility modes
+
+| Consumer setup | Native semantics |
+| --- | --- |
+| Stock Slint 1.19.1 | Divider stays out of Tab order. The stock UIA and AT-SPI probes found zero separator nodes. A Divider with an author ID can appear as a custom UIA node with unspecified orientation. |
+| Opt-in native semantics overlay | The existing winit/AccessKit tree exposes an unnamed, non-focusable separator with horizontal or vertical orientation. The external consumer preserved author IDs and verified both orientations on Windows UIA and WSLg AT-SPI on Wayland and XWayland. |
+
+Both setups use the same `@chrovelleaf` import. The extended mode requires the
+prepared Chrovelleaf source copy and the pinned Cargo overrides in the consumer
+workspace. [Opt-in setup, licensing and evidence](https://github.com/recelilious/chrovelleaf/blob/main/docs/native-semantics.md) · [PR #78](https://github.com/recelilious/chrovelleaf/pull/78)
+
 ## Release gaps
 
-- Slint 1.19.1 cannot expose a native separator node or its orientation.
-  Exposing the equivalent of the reference accessibility tree requires a
-  Slint role and an adapter mapping for the platform accessibility APIs.
-- The Windows, WSLg, isolated Fedora and browser comparisons use software rendering at scale factor
-  2 and record client pixels. Physical Linux desktops and macOS, fractional display
-  scales, physical display presentation and assistive technology behavior
-  outside the tested UI Automation and AT-SPI trees remain unverified.
+Live fractional display scaling, physical display presentation, physical
+Linux desktop and macOS rendering, and assistive technology behavior outside
+the tested UI Automation and AT-SPI trees remain unverified. The offscreen
+cap comparison below covers synthetic fractional scale changes.
 
-The AT-SPI probes on WSLg Wayland and XWayland found both positive button controls and zero separator nodes. [Linux AT-SPI verification](https://github.com/recelilious/chrovelleaf/blob/main/docs/linux-accessibility.md)
+## Rounded-cap rasterization
+
+The shipped Divider uses Slint's rounded Rectangle. The experiment compared
+that primitive with a filled Path using four quarter arcs and a round-capped
+Path stroke. All three use the same logical capsule bounds and one paint
+operation. The renderer is Slint 1.19.1 software, hosted in a
+`MinimalSoftwareWindow` on Windows 11 x64 build 26200.8655. The reference is
+the pinned S2 1.8.2 Divider in Chromium 141.0.7390.37 at a 352 × 200 logical-pixel
+viewport and sRGB output. [Slint rectangle and path rasterizer](https://github.com/slint-ui/slint/blob/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/internal/renderers/software/lib.rs)
+
+The experiment covers 1, 1.25, 1.5, 2 and 3 device pixels per logical pixel.
+At each scale it captures both themes, all three sizes, both orientations
+and all six normal and static color swatches. Each combination has an
+aligned origin, an origin shifted by 0.5 logical px in both axes, and a
+shifted 2.75 px short variant. This yields 1,080 swatches per
+method. The long extent is 44 px horizontally and 20 px vertically. For
+each geometry and drawing method the same live Slint component goes from
+1× to 3× through all five scales and back to 1×. The final 1× buffer must
+equal the first. The aligned 2× test also checks that all three methods
+keep the maximum straight-region color error within one sRGB channel value.
+
+The table reports maximum and mean absolute sRGB channel differences
+against Chromium on the cap pixels, using the same pixels for all three
+methods. The report also counts exact pixels, straight-region differences
+and missing or spilled coverage, grouped by DPI, theme, position, size,
+orientation and paint mode.
+
+| Profile | Rounded Rectangle | Filled Path | Round stroke |
+| --- | ---: | ---: | ---: |
+| All, max / mean | 217 / 22.01 | 217 / 26.48 | 217 / 26.59 |
+| Aligned 1.25× light, max / mean | 59 / 11.36 | 34 / 4.39 | 34 / 4.70 |
+| Aligned 2× light, max / mean | 24 / 4.73 | 38 / 5.87 | 46 / 8.25 |
+| Aligned 2× dark, max / mean | 23 / 4.66 | 37 / 5.72 | 44 / 8.12 |
+| Shifted long, all scales, mean | 27.80 | 40.03 | 40.44 |
+| S size, all scales and positions, mean | 13.30 | 11.43 | 11.46 |
+
+At aligned 2× the solid regions agree within one channel value, and the
+round ends account for the 24 and 23 maxima. With a shifted origin, the
+straight region can reach a 216-channel difference as well. The 2× light
+L cross-section in the report shows Chromium painting eight rows one device
+pixel below all three Slint methods. The higher shifted maxima therefore
+include pixel placement as well as edge coverage. The paths improve some
+aligned and S-size cap samples, while their higher shifted errors and
+higher aligned 2× cap errors favor retaining the rounded Rectangle across
+the tested profiles. The path examples enable Slint's optional software
+path renderer only for the experiment.
+
+To reproduce from a checkout after [installing the reference
+dependencies](https://github.com/recelilious/chrovelleaf/blob/main/docs/reference.md):
+
+```powershell
+$out = Join-Path (Resolve-Path .project-local) divider-cap
+node reference/capture.mjs --verify --divider-caps "$out/browser"
+cargo run --locked --manifest-path examples/consumer/Cargo.toml --features divider-caps --example divider-caps -- "$out/native"
+node tools/compare-divider-caps.mjs "$out/browser" "$out/native" "$out/report.json"
+```
