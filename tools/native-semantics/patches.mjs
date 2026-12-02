@@ -1,0 +1,123 @@
+// SPDX-License-Identifier: Apache-2.0
+
+import assert from 'node:assert/strict';
+import {readFileSync, writeFileSync} from 'node:fs';
+import {join} from 'node:path';
+
+const slintCommit = '5d235f5fbf237c74d18c1c6af4dd1821fe46acd0';
+const accessKitCommit = 'f3026222559c7f5f46d8f25cb7404de68eb149f0';
+const slint = (sha256, changes) => ({version: '1.19.1', commit: slintCommit, sha256, changes});
+
+export const upstream = {
+  'i-slint-common': slint('676891b286d16a92564780d48b8890f2eca3a49f02b5ecdaa0201e84cb9c10b0', [
+    ['enums.rs', '                Search,\n            }\n\n            /// This enum represents the different values of the `accessible-live-region` property.',
+      '                Search,\n                /// A non-interactive visual separator.\n                Separator,\n                /// A structural heading.\n                Heading,\n                /// A read-only measurement with a bounded range.\n                Meter,\n            }\n\n            /// This enum represents the different values of the `accessible-live-region` property.']
+  ]),
+  'i-slint-compiler': slint('1667da24d1930e9f28e41a987e74611c6c923598d7c67a338ed585ad8b43a900', [
+    ['typeregister.rs',
+      '        ("accessible-checked", Type::Bool),',
+      '        ("accessible-checked", Type::Bool),\n        ("accessible-heading-level", Type::Int32),\n        ("accessible-indeterminate", Type::Bool),']
+  ]),
+  'i-slint-core': slint('8764dedbc051cd5813c320dfe91e0c5be99169f171e1385c6fc183ae7e1b90ba', [
+    ['accessibility.rs', '    ValueStep,\n}', '    ValueStep,\n    HeadingLevel,\n    Indeterminate,\n}']
+  ]),
+  'i-slint-backend-winit': slint('2d170c0918bd38f3afd3dcced2056f8741b8652867ab2554d58a47ad870eab09', [
+    ['accesskit.rs',
+      '                    i_slint_core::items::AccessibleRole::Search => Role::Search,',
+      '                    i_slint_core::items::AccessibleRole::Search => Role::Search,\n                    i_slint_core::items::AccessibleRole::Separator => Role::Splitter,\n                    i_slint_core::items::AccessibleRole::Heading => Role::Heading,\n                    i_slint_core::items::AccessibleRole::Meter => Role::Meter,'],
+    ['accesskit.rs',
+      '            node.set_toggled(if is_checked { Toggled::True } else { Toggled::False });',
+      `            let toggled = if role == Role::CheckBox
+                && item
+                    .accessible_string_property(AccessibleStringProperty::Indeterminate)
+                    .is_some_and(|x| x == "true")
+            {
+                Toggled::Mixed
+            } else if is_checked {
+                Toggled::True
+            } else {
+                Toggled::False
+            };
+            node.set_toggled(toggled);`],
+    ['accesskit.rs',
+      '        if let Some(live) = item',
+      `        if role == Role::Heading
+            && let Some(level) = item
+                .accessible_string_property(AccessibleStringProperty::HeadingLevel)
+                .and_then(|level| level.parse::<usize>().ok())
+                .and_then(|level| level.checked_sub(1))
+        {
+            node.set_level(level);
+        }
+
+        if let Some(live) = item`]
+  ]),
+  accesskit_atspi_common: {
+    version: '0.21.1',
+    commit: accessKitCommit,
+    sha256: '24f5baf62e34a4a6c30e3d697e4782f821a7337049c44c3b40576a27dfbb580d',
+    changes: [
+      ['src/node.rs', '        if let Some(html_id) = self.html_id() {',
+        `        if self.0.role() == Role::Heading {
+            if let Some(level) = self.0.level().and_then(|level| level.checked_add(1)) {
+                attributes.insert("level", level.to_string());
+            }
+        }
+        if let Some(html_id) = self.html_id() {`]
+    ]
+  },
+  accesskit_windows: {
+    version: '0.35.2',
+    commit: accessKitCommit,
+    sha256: '498668b90da9995302a0055aaecad4756932333da2ddef6baee1c00844c430fc',
+    changes: [
+      ['src/node.rs', '    fn is_selection_pattern_supported(&self) -> bool {',
+        `    fn heading_level(&self) -> Option<i32> {
+        if self.node.role() != Role::Heading {
+            return None;
+        }
+        self.level()
+            .filter(|level| (1..=9).contains(level))
+            .map(|level| HeadingLevel1.0 + level - 1)
+    }
+
+    fn is_selection_pattern_supported(&self) -> bool {`],
+      ['src/node.rs', '    (UIA_LevelPropertyId, level),',
+        '    (UIA_LevelPropertyId, level),\n    (UIA_HeadingLevelPropertyId, heading_level),']
+    ]
+  }
+};
+
+export function applyChanges(root, changes) {
+  for (const [file, original, replacement] of changes) {
+    const path = join(root, file);
+    const contents = readFileSync(path, 'utf8').replaceAll('\r\n', '\n');
+    assert.equal(contents.split(original).length, 2, 'Patch must match exactly once in ' + file);
+    writeFileSync(path, contents.replace(original, () => replacement));
+  }
+}
+
+const textSemantics = (role, level = '', qualifier = 'self.') => `    if !${qualifier}hidden && !${qualifier}skeleton: Rectangle {
+        width: root.width;
+        height: root.height;
+        accessible-role: ${role};
+        accessible-label: root.text;${level}
+    }
+`;
+
+export const widgets = [
+  ['ui/controls/divider.slint',
+    '    // Slint 1.19.1 cannot expose a separator or its orientation (docs/divider.md).\n    accessible-role: none;',
+    '    accessible-role: separator;\n    accessible-orientation: vertical ? Orientation.vertical : Orientation.horizontal;'],
+  ['ui/content/typography.slint', textSemantics('AccessibleRole.text', '', '') + '\n', ''],
+  ['ui/content/typography.slint', 'export component SpectrumText inherits TextAppearance {}',
+    'export component SpectrumText inherits TextAppearance {\n' + textSemantics('text') + '}'],
+  ['ui/content/typography.slint', '    font-weight: 700;\n}',
+    '    font-weight: 700;\n' + textSemantics('heading', '\n        accessible-heading-level: root.normalized-level;') + '}'],
+  ['ui/content/typography.slint', '    font-family: self.settings.font-family == "" ? "monospace" : self.settings.font-family;\n}',
+    '    font-family: self.settings.font-family == "" ? "monospace" : self.settings.font-family;\n' + textSemantics('text') + '}'],
+  ['ui/indicators.slint', 'export component Meter inherits LinearIndicator {',
+    'export component Meter inherits LinearIndicator {\n    accessible-role: meter;'],
+  ['ui/selection.slint', '    accessible-role: checkbox;',
+    '    accessible-role: checkbox;\n    accessible-indeterminate: mixed;\n    accessible-description: root.state-description;']
+];
