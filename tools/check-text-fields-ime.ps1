@@ -1,7 +1,8 @@
 [CmdletBinding()]
 param (
     [Parameter(Mandatory)][string]$Fixture,
-    [Parameter(Mandatory)][string]$Output
+    [Parameter(Mandatory)][string]$Output,
+    [switch]$ComboBox
 )
 
 $ErrorActionPreference = 'Stop'
@@ -124,6 +125,13 @@ function Get-NamedElement($Window, [string]$Name) {
     $condition = [System.Windows.Automation.PropertyCondition]::new(
         [System.Windows.Automation.AutomationElement]::NameProperty, $Name
     )
+    if ($ComboBox -and $Name -eq 'Search materials') {
+        $edit = [System.Windows.Automation.PropertyCondition]::new(
+            [System.Windows.Automation.AutomationElement]::ControlTypeProperty,
+            [System.Windows.Automation.ControlType]::Edit
+        )
+        $condition = [System.Windows.Automation.AndCondition]::new($condition, $edit)
+    }
     $Window.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $condition)
 }
 
@@ -159,9 +167,43 @@ function Get-Rect($Rect) {
 }
 
 function Read-FixtureState {
+    if ($ComboBox) {
+        try { return Get-Content -Raw -LiteralPath $statePath | ConvertFrom-Json }
+        catch { return }
+    }
     $lines = @(Get-Content -LiteralPath $statePath -ErrorAction SilentlyContinue)
     if ($lines.Count -eq 3 -and $lines[1] -match '^\d+$' -and $lines[2] -in @('true', 'false')) {
         return @{ value = $lines[0]; eventCount = [int]$lines[1]; focused = $lines[2] -eq 'true' }
+    }
+}
+
+function Read-Preedit([string]$Pattern) {
+    if (!$ComboBox) {
+        $display = $value.Current.Value
+        if ($display -match $Pattern) { return $display }
+        return
+    }
+    $line = Get-Content -LiteralPath "$artifactBase.events.jsonl" -ErrorAction SilentlyContinue |
+        Where-Object { $_ -like '*Preedit*' } | Select-Object -Last 1
+    if ($line) {
+        $event = $line | ConvertFrom-Json
+        if ($event.ime -match '^Preedit\("([^"]+)"') {
+            $preedit = $Matches[1]
+            if ($preedit -match $Pattern) { return $preedit }
+        }
+    }
+}
+
+function Assert-UnchangedCombo($Before, [string]$Step, [switch]$AfterCommit) {
+    if (!$ComboBox) { return }
+    $after = Read-FixtureState
+    if (!$after -or !$after.focused -or !$after.open -or $after.selected -ne $Before.selected -or
+        $after.selections -ne $Before.selections -or $after.accepts -ne $Before.accepts) {
+        throw "$Step moved focus, closed the option popup or committed an option. State: $($after | ConvertTo-Json -Compress)"
+    }
+    if (!$AfterCommit -and ($after.value -ne $Before.value -or $after.eventCount -ne $Before.eventCount -or
+        $after.highlight -ne $Before.highlight)) {
+        throw "$Step navigated ComboBox options or edited the committed query. State: $($after | ConvertTo-Json -Compress)"
     }
 }
 
@@ -206,6 +248,10 @@ $result = [ordered]@{
     screenCoordinates = 'physical pixels'
     fixtureScale = 1
 }
+if ($ComboBox) {
+    $result.control = 'ComboBox'
+    $result.preeditObservation = 'winit WindowEvent::Ime from the operating system'
+}
 $start = [System.Diagnostics.ProcessStartInfo]::new((Resolve-Path -LiteralPath $Fixture).Path)
 $outputPath = [IO.Path]::GetFullPath($Output)
 $artifactBase = Join-Path ([IO.Path]::GetDirectoryName($outputPath)) ([IO.Path]::GetFileNameWithoutExtension($outputPath))
@@ -234,8 +280,10 @@ try {
     $result.immIsIme = [FieldImeWindows]::ImmIsIME($layout)
 
     $window = [System.Windows.Automation.AutomationElement]::FromHandle($testWindow)
-    $search = Wait-For { Get-NamedElement $window 'Search' } 'UI Automation did not find Search.'
-    $notes = Wait-For { Get-NamedElement $window 'Notes' } 'UI Automation did not find Notes.'
+    $editorName = if ($ComboBox) { 'Search materials' } else { 'Search' }
+    $otherName = if ($ComboBox) { 'Autocomplete' } else { 'Notes' }
+    $search = Wait-For { Get-NamedElement $window $editorName } "UI Automation did not find $editorName."
+    $notes = Wait-For { Get-NamedElement $window $otherName } "UI Automation did not find $otherName."
     $result.fixtureBefore = Get-Rect $window.Current.BoundingRectangle
     $search.SetFocus()
     $null = [FieldImeWindows]::SetForegroundWindow($testWindow)
@@ -250,17 +298,22 @@ try {
     $result.insertion = @($result.editor[0], [Math]::Round(($result.editor[1] + $result.editor[3]) / 2, 1))
     $result.insertionMethod = 'Empty, left-aligned editor leading edge and vertical center from the UIA Edit rectangle'
 
+    if ($ComboBox) {
+        [FieldImeWindows]::Press($testWindow, 0x28)
+        $result.beforeComposition = Wait-For {
+            $state = Read-FixtureState
+            if ($state -and $state.open -and $state.highlight -eq 'granite') { $state }
+        } 'Down before composition did not open the ComboBox and highlight its first item.'
+    }
+
     $baseline = Wait-For {
         $state = Read-FixtureState
         if ($state -and $state.focused -and $state.value -eq '') { $state }
     } 'The application did not report the initial empty, focused search field.'
     $result.capture = Capture-Fixture 'baseline'
     Enter-Phonetic 'nihao'
-    $preedit = Wait-For {
-        $display = $value.Current.Value
-        if ($display -match "^ni'?hao$") { $display }
-    } 'Windows UI Automation did not expose the Pinyin preedit.'
-    $result.uiaPreedit = $preedit
+    $preedit = Wait-For { Read-Preedit "^ni'?hao$" } 'The test did not observe the Pinyin preedit.'
+    if ($ComboBox) { $result.winitPreedit = $preedit } else { $result.uiaPreedit = $preedit }
     $state = Read-FixtureState
     if (!$state -or $state.value -ne '' -or $state.eventCount -ne $baseline.eventCount) {
         throw 'Preedit changed the committed application value or emitted an edit.'
@@ -277,6 +330,18 @@ try {
         )
     }
 
+    if ($ComboBox) {
+        Assert-UnchangedCombo $baseline 'Preedit'
+        foreach ($arrow in @(@{key=0x26; name='Up'}, @{key=0x28; name='Down'})) {
+            [FieldImeWindows]::Press($testWindow, $arrow.key)
+            Start-Sleep -Milliseconds 150
+            $null = Wait-For { Read-Preedit "^ni'?hao$" } "$($arrow.name) did not leave Pinyin preedit active."
+            Assert-UnchangedCombo $baseline $arrow.name
+            $null = Capture-Fixture "candidate-$($arrow.name.ToLowerInvariant())"
+        }
+        $result.arrowKeysPreservedOptions = $true
+    }
+
     [FieldImeWindows]::Press($testWindow, 0x31)
     $committed = Wait-For {
         $state = Read-FixtureState
@@ -285,6 +350,7 @@ try {
     $result.committed = $committed.value
     $result.commitEvents = $committed.eventCount - $baseline.eventCount
     if ($result.commitEvents -ne 1) { throw 'Selection did not emit exactly one edit.' }
+    Assert-UnchangedCombo $baseline 'Candidate selection' -AfterCommit
     $null = Capture-Fixture 'post-selection'
 
     $value.SetValue('')
@@ -293,10 +359,7 @@ try {
         if ($state -and $state.focused -and $state.value -eq '') { $state }
     } 'Search did not reset for the cancel test.'
     Enter-Phonetic 'shijie'
-    $result.cancelPreedit = Wait-For {
-        $display = $value.Current.Value
-        if ($display -match "^shi'?jie$") { $display }
-    } 'Windows UI Automation did not expose the cancel sequence preedit.'
+    $result.cancelPreedit = Wait-For { Read-Preedit "^shi'?jie$" } 'The test did not observe the cancel sequence preedit.'
     $null = Capture-Fixture 'cancel-preedit'
     [FieldImeWindows]::Press($testWindow, 0x1B)
     $null = Wait-For { $value.Current.Value -eq '' -and $search.Current.HasKeyboardFocus } 'Escape did not dismiss preedit and keep editor focus.'
@@ -304,8 +367,32 @@ try {
     if (!$state -or $state.value -ne '' -or $state.eventCount -ne $baseline.eventCount) {
         throw 'Cancel changed the committed application value or emitted an edit.'
     }
+    if ($ComboBox) {
+        $null = Wait-For {
+            $event = Get-Content -LiteralPath "$artifactBase.events.jsonl" |
+                Where-Object { $_ -like '*Preedit*' } | Select-Object -Last 1 | ConvertFrom-Json
+            $event.ime -eq 'Preedit("", None)'
+        } 'winit did not report empty preedit after Escape.'
+        Assert-UnchangedCombo $baseline 'Escape during preedit'
+    }
     $result.canceledValue = $state.value
     $null = Capture-Fixture 'post-cancel'
+    if ($ComboBox) {
+        Enter-Phonetic 'nihao'
+        $null = Wait-For { Read-Preedit "^ni'?hao$" } 'The test did not observe preedit before Enter.'
+        [FieldImeWindows]::Press($testWindow, 0x0D)
+        $entered = Wait-For {
+            $state = Read-FixtureState
+            if ($state -and $state.value -ne '' -and $state.eventCount -eq ($baseline.eventCount + 1)) { $state }
+        } 'Enter during preedit did not commit IME text.'
+        Assert-UnchangedCombo $baseline 'Enter during preedit' -AfterCommit
+        $result.enterCommitted = $entered.value
+        [FieldImeWindows]::Press($testWindow, 0x1B)
+        $result.afterPlainEscape = Wait-For {
+            $state = Read-FixtureState
+            if ($state -and !$state.open -and $state.focused -and $state.value -eq '' -and $state.selections -eq 0) { $state }
+        } 'Escape after composition did not dismiss the ComboBox and retain focus.'
+    }
     $notes.SetFocus()
     $null = Wait-For { $notes.Current.HasKeyboardFocus } 'The temporary focus move to Notes failed.'
     $search.SetFocus()

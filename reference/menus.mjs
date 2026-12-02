@@ -149,6 +149,22 @@ try {
         });
         assert.equal(await activeOption.jsonValue(), 'Apple');
         await activeOption.dispose();
+        // Dispatch composing DOM keys to test the locked React Aria shortcut guard.
+        // This sequence does not use the browser's or the host's input method.
+        const composingKeys = await reviewCombo.evaluate(el => {
+          const observed = [];
+          for (const key of ['ArrowUp', 'ArrowDown', 'Enter', 'Escape']) {
+            el.dispatchEvent(new KeyboardEvent('keydown', {key, bubbles: true, cancelable: true, isComposing: true}));
+            observed.push({key, value: el.value, focused: el === document.activeElement,
+              expanded: el.getAttribute('aria-expanded'),
+              option: document.getElementById(el.getAttribute('aria-activedescendant'))?.textContent.trim()});
+          }
+          return observed;
+        });
+        assert.deepEqual(composingKeys, ['ArrowUp', 'ArrowDown', 'Enter', 'Escape'].map(key => ({
+          key, value: 'a', focused: true, expanded: 'true', option: 'Apple',
+        })));
+        assert.deepEqual(await page.evaluate(() => window.menuTrace), []);
         await page.keyboard.type('p');
         assert.equal(await reviewCombo.inputValue(), 'ap');
         await page.waitForFunction(el => !el.getAttribute('aria-activedescendant'), reviewInput, {timeout: 3000});
@@ -181,7 +197,7 @@ try {
         assert.deepEqual(await page.evaluate(() => window.menuTrace), []);
         await reviewInput.dispose();
         assert.deepEqual(errors, []);
-        report.profiles[name] = {menu, submenu, picker: pickerPanel, combo: comboPanel, trace, review: 'passed'};
+        report.profiles[name] = {menu, submenu, picker: pickerPanel, combo: comboPanel, trace, review: 'passed', composingKeys};
       } finally {
         await context.close();
       }

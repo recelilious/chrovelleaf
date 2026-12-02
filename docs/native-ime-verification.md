@@ -1,0 +1,47 @@
+# Native input methods in ComboBox
+
+This verification extends [the menu contract](menus-contract.md), [menu results](menus-verification.md) and [text-field results](text-fields-verification.md) for [issue #93](https://github.com/recelilious/chrovelleaf/issues/93). It uses the integrated external menu consumer and keeps the default application input backend and library API.
+
+## Pinned reference and directed tests
+
+S2 1.8.2 delegates the editor in `src/ComboBox.tsx` to React Aria Components. In locked React Aria 3.53.1, `dist/private/combobox/useComboBox.mjs` registers the popup shortcuts and `dist/private/interactions/useKeyboard.mjs` skips them when `nativeEvent.isComposing` is true. The 141.0.7390.37 Chromium fixture dispatched DOM Up, Down, Enter and Escape events with `isComposing: true` while Apple was active. Across four light/dark and fine/coarse profiles, the expanded popup, active option, editor focus and value `a` remained stable. No selection callback ran. These are synthetic DOM events.
+
+The offscreen Slint fixture set the host `composing` property and dispatched the four keys to its own window. The open popup, virtual option focus, query, editor focus and callback counts remained stable. The subsequent ordinary Down and Enter committed Maple. This covers all four profiles using directed Slint events. The native desktop probe leaves the host `composing` property unset and records actual winit keyboard and IME events before allowing Slint to process them.
+
+## Windows Microsoft Pinyin
+
+Windows 11 build 26200, Slint 1.19.1, winit 0.30.13, software renderer, 640 × 470 logical pixels, scale 1, Arial for the Latin editor text. The probe used `WM_INPUTLANGCHANGEREQUEST` on the fixture HWND to select the loaded zh-CN layout `08040804`. It sent Win32 `SendInput` keystrokes while the fixture owned the foreground. No text or preedit was injected through Slint.
+
+| Step | Observed result |
+| --- | --- |
+| Down before composing | Opened the ComboBox and highlighted Granite. Keyboard focus stayed in the editor. |
+| Type `nihao` | winit reported preedit `ni'hao`. Windows displayed a Pinyin candidate strip above the ComboBox list. The committed query stayed empty. |
+| Up and Down while composing | winit reported the presses as `Process` and the releases as arrows. Up at the first Pinyin candidate left it first. Down moved the Pinyin highlight from `你好` to `你号` in the captured frames. Granite remained the active ComboBox option. No application edit, acceptance or selection occurred. |
+| Press `1` | Microsoft Pinyin committed `你好` to the query, emitting one edit with zero ComboBox accepts or selections. Focus and the ComboBox popup stayed open. |
+| Type `shijie` and press Escape | winit reported `shi'jie`, then empty preedit and an empty commit. The query stayed empty and the popup and focus were preserved, with zero edit, acceptance or selection events for cancellation. |
+| Type `nihao` and press Enter | Microsoft Pinyin committed raw `nihao` with one edit. No ComboBox option was selected or accepted. The popup and editor focus stayed in place. |
+| Press Escape with no preedit, then move focus away and back | Escape closed the ComboBox, restored the empty query and retained editor focus. UI Automation moved focus to Autocomplete and back to the ComboBox. |
+
+The empty editor's UI Automation bounds were `(519, 146)–(665, 178)` in physical screen pixels. The leading edge and vertical center put the insertion estimate at `(519, 162)`. In the captured Windows frame the visible candidate strip began at approximately `(520, 171)`, an offset of about `(1, 9)` pixels. The strip extended past the fixture's right edge, so this measures its visible upper-left corner. `ImmGetCandidateWindow` did not return an anchor and the UI Automation candidate lookup returned no rectangle in this run. The position and candidate highlight come from the screen captures. The run restored the fixture layout and prior foreground window. The original foreground thread's layout and the clipboard sequence were unchanged.
+
+### Reproduce on Windows
+
+Run from the checkout under test in PowerShell 7 with Microsoft Pinyin already enabled. Put captures and traces under the main checkout's ignored `.project-local` directory.
+
+```powershell
+$project = 'E:/Dev/chrovelleaf'
+$local = "$project/.project-local/native-ime"
+$env:CARGO_TARGET_DIR = "$project/.project-local/cargo-target"
+New-Item -ItemType Directory -Force $local | Out-Null
+cargo build -j2 --locked --manifest-path examples/menus-consumer/Cargo.toml --features ime-probe
+$fixture = "$local/menus-ime-fixture.exe"
+Copy-Item -LiteralPath "$env:CARGO_TARGET_DIR/debug/chrovelleaf-menus-consumer.exe" -Destination $fixture
+& $fixture "$local/offscreen" --offscreen
+& "$project/tools/with-desktop.ps1" -Program (Get-Command pwsh).Source -ArgumentList @(
+    '-NoProfile', '-File', 'tools/check-text-fields-ime.ps1', '-Fixture', $fixture,
+    '-Output', "$local/combo-pinyin.json", '-ComboBox'
+)
+node reference/menus.mjs "$project/reference" "$local/browser"
+```
+
+The first command using the fixture runs the window-directed checks. The desktop command runs the OS-level IME sequence. The JSON report, winit event trace and fixture-only captures are local artifacts.
