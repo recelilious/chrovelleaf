@@ -358,7 +358,8 @@
         "linux-servers",
         "distribution",
         "atspi",
-        "native-semantics"
+        "native-semantics",
+        "component-index"
       ],
       "status": "queued",
       "pr": null,
@@ -926,6 +927,20 @@
       "pr": 78,
       "acceptance": "Reproduce native separator orientation, heading levels, meter and mixed states in a fresh external client with a single platform accessibility tree. Document upstream and optional modes and licenses.",
       "resume": "Optional native adapter tested on Windows UIA and WSLg AT-SPI; see docs/native-semantics.md."
+    },
+    {
+      "acceptance": "Every public upstream name has reachable API, example and evidence links. The packaged guide and README pass the archive checks.",
+      "id": "component-index",
+      "title": "Consumer index of components, examples and verification",
+      "status": "in-progress",
+      "pr": null,
+      "owner": "coverage",
+      "needs": [
+        "coverage",
+        "distribution"
+      ],
+      "resume": "Worktree codex/component-index, based on the integrated family set in PR 85.",
+      "issue": 86
     }
   ],
   "reviews": [
