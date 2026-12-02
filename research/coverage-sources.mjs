@@ -47,6 +47,18 @@ const contentVerification = (windows, wslg, observation, windowsOnly) => ({
   }
 });
 
+const textFieldVerification = (status, observation, windowsOnly = []) => {
+  const records = ['docs/text-fields-verification.md#results', 'docs/text-fields-contract.md', observation];
+  const pixels = status === 'compared' ? ['research/text-fields-comparison.json'] : [];
+  return {
+    'windows-winit': {status, evidence: [...records, ...pixels, 'research/text-fields-browser.json', ...windowsOnly]},
+    'linux-wslg-wayland': {status, evidence: [...records, ...pixels,
+      'Directed input and software-rendered captures passed. One rerun reported a compositor disconnect on exit.']},
+    'linux-wslg-xwayland': {status, evidence: [...records, ...pixels,
+      'The separate X11 build ran on the WSLg server advertising XWAYLAND.']}
+  };
+};
+
 add({
   Accordion: {
     size: 'AccordionProps.size', options: opts('AccordionProps.density AccordionProps.isQuiet AccordionProps.allowsMultipleExpanded'),
@@ -508,6 +520,7 @@ add({
 
 add({
   Form: {
+    verification: textFieldVerification('behavior-tested', 'First-invalid routing, ordered named values with duplicates, ARIA submission and reset were exercised in the external consumer.'),
     size: 'FormStyleProps.size', options: opts('FormStyleProps.isDisabled FormStyleProps.isEmphasized'),
     states: states('isDisabled isRequired isSkeleton'),
     interaction: action('#FormContext', 'Provides field label, size, validation presentation and disabled/emphasized context to compatible inputs.'),
@@ -745,6 +758,7 @@ add({
     theme: context('#SliderBase', 'Shares size, track, thumb and emphasis styling with the slider primitives.')
   },
   SearchField: {
+    verification: textFieldVerification('compared', 'The pill field and read-only decoration were sampled. Clear order, focus and marked-text delivery were checked.', ['Directed and browser fixtures checked all delivered modifier combinations for Enter and Escape. Windows UI Automation invoked the clear button. Microsoft Pinyin candidate selection, cancellation, focus and popup bounds were observed on the desktop.', 'docs/text-fields-verification.md#windows-microsoft-pinyin-desktop-check']),
     size: 'SearchFieldProps.size', states: states('isDisabled isInvalid isEmpty isRequired isReadOnly'),
     interaction: action('#isEmpty', 'Combines a search input and a clear affordance with visual treatment that depends on emptiness and read-only state.'),
     uses: ['ClearButton', 'Form'],
@@ -974,6 +988,7 @@ add({
     theme: spectrum('#isSelected', 'Uses selected, pressed, disabled and focus treatments, with contextual removal styles.')
   }),
   TextField: {
+    verification: textFieldVerification('compared', 'Sampled idle, focus, invalid, disabled and size states. Directed caret, selection, clipboard and error/help checks passed.', ['Windows UI Automation exposed the label and placeholder. Held Enter submitted a valid form twice in the directed and browser fixtures.']),
     size: 'TextFieldProps.size', states: states('isDisabled isInvalid isRequired'),
     interaction: action('#prefix', 'Composes a single-line input with optional prefix, field label and validation messages.'),
     uses: ['Form'],
@@ -981,6 +996,7 @@ add({
     theme: spectrum('#isInvalid', 'Uses shared input, focus, invalid and disabled roles.')
   },
   TextArea: {
+    verification: textFieldVerification('compared', 'Sampled multiline height and field paint. Directed capped wheel and caret scrolling, line breaks and CJK editing were exercised.'),
     size: 'TextFieldProps.size', states: states('isDisabled isInvalid isRequired'),
     interaction: action('#isFirefox', 'Composes the multiline editor with field semantics, label and validation and applies browser-specific textarea sizing treatment.'),
     uses: ['Form'],

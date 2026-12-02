@@ -9,6 +9,7 @@ readme = "README.md"
 include = [
     "/distribution-inventory.json",
     "/src/lib.rs",
+    "/src/text_fields.rs",
     "/src/preferences/*.rs",
     "/ui/**/*.slint",
     "/ui/generated/licenses/react-spectrum-s2.LICENSE",

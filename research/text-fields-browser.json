@@ -1,0 +1,976 @@
+{
+  "upstream": "064154814f6de5cd96968947b982431f8e6ff605",
+  "browser": "141.0.7390.37",
+  "platform": "win32",
+  "release": "10.0.26200",
+  "logicalViewport": [800,680],
+  "scale": 2,
+  "observations": {
+    "light": {
+      "title": {
+        "box": [24,49,336,32],
+        "radius": "8px",
+        "surface": "rgb(255, 255, 255)",
+        "border": "rgb(218, 218, 218)",
+        "outlineWidth": "0px",
+        "outlineStyle": "none",
+        "font": "Arial, adobe-clean-variable, adobe-clean, ui-sans-serif, system-ui, sans-serif",
+        "fontSize": "14px",
+        "lineHeight": "normal",
+        "placeholder": "Add a title",
+        "disabled": false,
+        "readOnly": false,
+        "required": true,
+        "invalid": false,
+        "description": ["Shown in your library"]
+      },
+      "notes": {
+        "box": [24,155,336,54],
+        "radius": "8px",
+        "surface": "rgb(255, 255, 255)",
+        "border": "rgb(218, 218, 218)",
+        "outlineWidth": "0px",
+        "outlineStyle": "none",
+        "font": "Arial, adobe-clean-variable, adobe-clean, ui-sans-serif, system-ui, sans-serif",
+        "fontSize": "14px",
+        "lineHeight": "18px",
+        "placeholder": "Add notes",
+        "disabled": false,
+        "readOnly": false,
+        "required": false,
+        "invalid": false,
+        "description": []
+      },
+      "search": {
+        "box": [24,258,336,32],
+        "radius": "9999px",
+        "surface": "rgb(255, 255, 255)",
+        "border": "rgb(218, 218, 218)",
+        "outlineWidth": "0px",
+        "outlineStyle": "none",
+        "font": "Arial, adobe-clean-variable, adobe-clean, ui-sans-serif, system-ui, sans-serif",
+        "fontSize": "14px",
+        "lineHeight": "normal",
+        "placeholder": "Search places",
+        "disabled": false,
+        "readOnly": false,
+        "required": false,
+        "invalid": false,
+        "description": ["Search by place."]
+      },
+      "matrix": {
+        "S": {
+          "box": [548,24,228,24],
+          "radius": "7px",
+          "surface": "rgb(255, 255, 255)",
+          "border": "rgb(218, 218, 218)",
+          "outlineWidth": "0px",
+          "outlineStyle": "none",
+          "font": "Arial, adobe-clean-variable, adobe-clean, ui-sans-serif, system-ui, sans-serif",
+          "fontSize": "12px",
+          "lineHeight": "normal",
+          "placeholder": "Enter an account",
+          "disabled": false,
+          "readOnly": false,
+          "required": false,
+          "invalid": false,
+          "description": ["Help text."]
+        },
+        "M": {
+          "box": [548,86,228,32],
+          "radius": "8px",
+          "surface": "rgb(255, 255, 255)",
+          "border": "rgb(218, 218, 218)",
+          "outlineWidth": "0px",
+          "outlineStyle": "none",
+          "font": "Arial, adobe-clean-variable, adobe-clean, ui-sans-serif, system-ui, sans-serif",
+          "fontSize": "14px",
+          "lineHeight": "normal",
+          "placeholder": "Enter an account",
+          "disabled": false,
+          "readOnly": false,
+          "required": true,
+          "invalid": false,
+          "description": ["Help text."]
+        },
+        "L": {
+          "box": [548,161,228,40],
+          "radius": "9px",
+          "surface": "rgb(255, 255, 255)",
+          "border": "rgb(215, 50, 32)",
+          "outlineWidth": "0px",
+          "outlineStyle": "none",
+          "font": "Arial, adobe-clean-variable, adobe-clean, ui-sans-serif, system-ui, sans-serif",
+          "fontSize": "16px",
+          "lineHeight": "normal",
+          "placeholder": "Enter an account",
+          "disabled": false,
+          "readOnly": false,
+          "required": true,
+          "invalid": true,
+          "description": ["Error text."]
+        },
+        "XL": {
+          "box": [548,249,228,48],
+          "radius": "10px",
+          "surface": "rgb(255, 255, 255)",
+          "border": "rgb(218, 218, 218)",
+          "outlineWidth": "0px",
+          "outlineStyle": "none",
+          "font": "Arial, adobe-clean-variable, adobe-clean, ui-sans-serif, system-ui, sans-serif",
+          "fontSize": "18px",
+          "lineHeight": "normal",
+          "placeholder": "Enter an account",
+          "disabled": true,
+          "readOnly": false,
+          "required": true,
+          "invalid": false,
+          "description": ["Help text."]
+        }
+      },
+      "invalid-top": {
+        "S": {
+          "box": [400,44,376,24],
+          "radius": "7px",
+          "surface": "rgb(255, 255, 255)",
+          "border": "rgb(215, 50, 32)",
+          "outlineWidth": "0px",
+          "outlineStyle": "none",
+          "font": "Arial, adobe-clean-variable, adobe-clean, ui-sans-serif, system-ui, sans-serif",
+          "fontSize": "12px",
+          "lineHeight": "normal",
+          "placeholder": "Enter an account",
+          "disabled": false,
+          "readOnly": false,
+          "required": true,
+          "invalid": true,
+          "description": ["Error text."]
+        },
+        "M": {
+          "box": [400,131,376,32],
+          "radius": "8px",
+          "surface": "rgb(255, 255, 255)",
+          "border": "rgb(215, 50, 32)",
+          "outlineWidth": "0px",
+          "outlineStyle": "none",
+          "font": "Arial, adobe-clean-variable, adobe-clean, ui-sans-serif, system-ui, sans-serif",
+          "fontSize": "14px",
+          "lineHeight": "normal",
+          "placeholder": "Enter an account",
+          "disabled": false,
+          "readOnly": false,
+          "required": true,
+          "invalid": true,
+          "description": ["Error text."]
+        },
+        "L": {
+          "box": [400,236,376,40],
+          "radius": "9px",
+          "surface": "rgb(255, 255, 255)",
+          "border": "rgb(215, 50, 32)",
+          "outlineWidth": "0px",
+          "outlineStyle": "none",
+          "font": "Arial, adobe-clean-variable, adobe-clean, ui-sans-serif, system-ui, sans-serif",
+          "fontSize": "16px",
+          "lineHeight": "normal",
+          "placeholder": "Enter an account",
+          "disabled": false,
+          "readOnly": false,
+          "required": true,
+          "invalid": true,
+          "description": ["Error text."]
+        },
+        "XL": {
+          "box": [400,359,376,48],
+          "radius": "10px",
+          "surface": "rgb(255, 255, 255)",
+          "border": "rgb(215, 50, 32)",
+          "outlineWidth": "0px",
+          "outlineStyle": "none",
+          "font": "Arial, adobe-clean-variable, adobe-clean, ui-sans-serif, system-ui, sans-serif",
+          "fontSize": "18px",
+          "lineHeight": "normal",
+          "placeholder": "Enter an account",
+          "disabled": false,
+          "readOnly": false,
+          "required": true,
+          "invalid": true,
+          "description": ["Error text."]
+        }
+      },
+      "disabled-side": {
+        "S": {
+          "box": [548,24,228,24],
+          "radius": "7px",
+          "surface": "rgb(255, 255, 255)",
+          "border": "rgb(218, 218, 218)",
+          "outlineWidth": "0px",
+          "outlineStyle": "none",
+          "font": "Arial, adobe-clean-variable, adobe-clean, ui-sans-serif, system-ui, sans-serif",
+          "fontSize": "12px",
+          "lineHeight": "normal",
+          "placeholder": "Enter an account",
+          "disabled": true,
+          "readOnly": false,
+          "required": false,
+          "invalid": false,
+          "description": ["Help text."]
+        },
+        "M": {
+          "box": [548,86,228,32],
+          "radius": "8px",
+          "surface": "rgb(255, 255, 255)",
+          "border": "rgb(218, 218, 218)",
+          "outlineWidth": "0px",
+          "outlineStyle": "none",
+          "font": "Arial, adobe-clean-variable, adobe-clean, ui-sans-serif, system-ui, sans-serif",
+          "fontSize": "14px",
+          "lineHeight": "normal",
+          "placeholder": "Enter an account",
+          "disabled": true,
+          "readOnly": false,
+          "required": true,
+          "invalid": false,
+          "description": ["Help text."]
+        },
+        "L": {
+          "box": [548,161,228,40],
+          "radius": "9px",
+          "surface": "rgb(255, 255, 255)",
+          "border": "rgb(218, 218, 218)",
+          "outlineWidth": "0px",
+          "outlineStyle": "none",
+          "font": "Arial, adobe-clean-variable, adobe-clean, ui-sans-serif, system-ui, sans-serif",
+          "fontSize": "16px",
+          "lineHeight": "normal",
+          "placeholder": "Enter an account",
+          "disabled": true,
+          "readOnly": false,
+          "required": true,
+          "invalid": false,
+          "description": ["Help text."]
+        },
+        "XL": {
+          "box": [548,249,228,48],
+          "radius": "10px",
+          "surface": "rgb(255, 255, 255)",
+          "border": "rgb(218, 218, 218)",
+          "outlineWidth": "0px",
+          "outlineStyle": "none",
+          "font": "Arial, adobe-clean-variable, adobe-clean, ui-sans-serif, system-ui, sans-serif",
+          "fontSize": "18px",
+          "lineHeight": "normal",
+          "placeholder": "Enter an account",
+          "disabled": true,
+          "readOnly": false,
+          "required": true,
+          "invalid": false,
+          "description": ["Help text."]
+        }
+      },
+      "searchReadOnly": {
+        "box": [24,258,336,32],
+        "radius": "9999px",
+        "surface": "rgb(255, 255, 255)",
+        "border": "rgb(218, 218, 218)",
+        "outlineWidth": "0px",
+        "outlineStyle": "none",
+        "font": "Arial, adobe-clean-variable, adobe-clean, ui-sans-serif, system-ui, sans-serif",
+        "fontSize": "14px",
+        "lineHeight": "normal",
+        "placeholder": "Search places",
+        "disabled": false,
+        "readOnly": true,
+        "required": false,
+        "invalid": false,
+        "description": ["Search by place."]
+      },
+      "hover": {
+        "box": [24,49,336,32],
+        "radius": "8px",
+        "surface": "rgb(255, 255, 255)",
+        "border": "rgb(198, 198, 198)",
+        "outlineWidth": "0px",
+        "outlineStyle": "none",
+        "font": "Arial, adobe-clean-variable, adobe-clean, ui-sans-serif, system-ui, sans-serif",
+        "fontSize": "14px",
+        "lineHeight": "normal",
+        "placeholder": "Add a title",
+        "disabled": false,
+        "readOnly": false,
+        "required": true,
+        "invalid": false,
+        "description": ["Shown in your library"]
+      },
+      "keyboardFocus": {
+        "box": [24,49,336,32],
+        "radius": "8px",
+        "surface": "rgb(255, 255, 255)",
+        "border": "rgb(19, 19, 19)",
+        "outlineWidth": "2px",
+        "outlineStyle": "solid",
+        "font": "Arial, adobe-clean-variable, adobe-clean, ui-sans-serif, system-ui, sans-serif",
+        "fontSize": "14px",
+        "lineHeight": "normal",
+        "placeholder": "Add a title",
+        "disabled": false,
+        "readOnly": false,
+        "required": true,
+        "invalid": false,
+        "description": ["Shown in your library"]
+      },
+      "validation": {
+        "box": [24,49,336,32],
+        "radius": "8px",
+        "surface": "rgb(255, 255, 255)",
+        "border": "rgb(183, 40, 24)",
+        "outlineWidth": "2px",
+        "outlineStyle": "solid",
+        "font": "Arial, adobe-clean-variable, adobe-clean, ui-sans-serif, system-ui, sans-serif",
+        "fontSize": "14px",
+        "lineHeight": "normal",
+        "placeholder": "Add a title",
+        "disabled": false,
+        "readOnly": false,
+        "required": true,
+        "invalid": true,
+        "description": ["Enter a title."]
+      },
+      "wordSelection": [6,10,"Alpha Beta"],
+      "dragSelection": [0,10,"Alpha Beta Beta"],
+      "titleEnterEvents": ["form-submit","form-submit"],
+      "areaScrolls": true,
+      "searchModifiers": {
+        "Shift+Enter": {
+          "value": "maps",
+          "events": ["form-submit"]
+        },
+        "Shift+Escape": {
+          "value": "",
+          "events": ["search-edit"]
+        },
+        "Control+Enter": {
+          "value": "maps",
+          "events": []
+        },
+        "Control+Escape": {
+          "value": "",
+          "events": ["search-edit"]
+        },
+        "Alt+Enter": {
+          "value": "maps",
+          "events": []
+        },
+        "Alt+Escape": {
+          "value": "",
+          "events": ["search-edit"]
+        },
+        "Meta+Enter": {
+          "value": "maps",
+          "events": []
+        },
+        "Meta+Escape": {
+          "value": "",
+          "events": ["search-edit"]
+        },
+        "Control+Shift+Enter": {
+          "value": "maps",
+          "events": []
+        },
+        "Control+Shift+Escape": {
+          "value": "",
+          "events": ["search-edit"]
+        },
+        "Alt+Shift+Enter": {
+          "value": "maps",
+          "events": []
+        },
+        "Alt+Shift+Escape": {
+          "value": "",
+          "events": ["search-edit"]
+        },
+        "Meta+Shift+Enter": {
+          "value": "maps",
+          "events": []
+        },
+        "Meta+Shift+Escape": {
+          "value": "",
+          "events": ["search-edit"]
+        },
+        "Control+Alt+Enter": {
+          "value": "maps",
+          "events": []
+        },
+        "Control+Alt+Escape": {
+          "value": "",
+          "events": ["search-edit"]
+        },
+        "Control+Meta+Enter": {
+          "value": "maps",
+          "events": []
+        },
+        "Control+Meta+Escape": {
+          "value": "",
+          "events": ["search-edit"]
+        },
+        "Alt+Meta+Enter": {
+          "value": "maps",
+          "events": []
+        },
+        "Alt+Meta+Escape": {
+          "value": "",
+          "events": ["search-edit"]
+        },
+        "Control+Alt+Shift+Enter": {
+          "value": "maps",
+          "events": []
+        },
+        "Control+Alt+Shift+Escape": {
+          "value": "",
+          "events": ["search-edit"]
+        },
+        "Control+Meta+Shift+Enter": {
+          "value": "maps",
+          "events": []
+        },
+        "Control+Meta+Shift+Escape": {
+          "value": "",
+          "events": ["search-edit"]
+        },
+        "Alt+Meta+Shift+Enter": {
+          "value": "maps",
+          "events": []
+        },
+        "Alt+Meta+Shift+Escape": {
+          "value": "",
+          "events": ["search-edit"]
+        },
+        "Control+Alt+Meta+Enter": {
+          "value": "maps",
+          "events": []
+        },
+        "Control+Alt+Meta+Escape": {
+          "value": "",
+          "events": ["search-edit"]
+        },
+        "Control+Alt+Meta+Shift+Enter": {
+          "value": "maps",
+          "events": []
+        },
+        "Control+Alt+Meta+Shift+Escape": {
+          "value": "",
+          "events": ["search-edit"]
+        }
+      },
+      "readOnlyEvents": ["form-submit"],
+      "readOnly": {
+        "box": [24,286,336,32],
+        "radius": "9999px",
+        "surface": "rgb(255, 255, 255)",
+        "border": "rgb(19, 19, 19)",
+        "outlineWidth": "2px",
+        "outlineStyle": "solid",
+        "font": "Arial, adobe-clean-variable, adobe-clean, ui-sans-serif, system-ui, sans-serif",
+        "fontSize": "14px",
+        "lineHeight": "normal",
+        "placeholder": "Search places",
+        "disabled": false,
+        "readOnly": true,
+        "required": false,
+        "invalid": false,
+        "description": ["Search by place."]
+      },
+      "referencePreedit": {
+        "visibleValue": "にほん",
+        "editEvents": [
+          ["search-edit","にほん"]
+        ]
+      },
+      "referenceCompositionEnter": ["form-submit"],
+      "referenceCommit": ["search-edit","日本"]
+    },
+    "dark": {
+      "title": {
+        "box": [24,49,336,32],
+        "radius": "8px",
+        "surface": "rgb(17, 17, 17)",
+        "border": "rgb(57, 57, 57)",
+        "outlineWidth": "0px",
+        "outlineStyle": "none",
+        "font": "Arial, adobe-clean-variable, adobe-clean, ui-sans-serif, system-ui, sans-serif",
+        "fontSize": "14px",
+        "lineHeight": "normal",
+        "placeholder": "Add a title",
+        "disabled": false,
+        "readOnly": false,
+        "required": true,
+        "invalid": false,
+        "description": ["Shown in your library"]
+      },
+      "notes": {
+        "box": [24,155,336,54],
+        "radius": "8px",
+        "surface": "rgb(17, 17, 17)",
+        "border": "rgb(57, 57, 57)",
+        "outlineWidth": "0px",
+        "outlineStyle": "none",
+        "font": "Arial, adobe-clean-variable, adobe-clean, ui-sans-serif, system-ui, sans-serif",
+        "fontSize": "14px",
+        "lineHeight": "18px",
+        "placeholder": "Add notes",
+        "disabled": false,
+        "readOnly": false,
+        "required": false,
+        "invalid": false,
+        "description": []
+      },
+      "search": {
+        "box": [24,258,336,32],
+        "radius": "9999px",
+        "surface": "rgb(17, 17, 17)",
+        "border": "rgb(57, 57, 57)",
+        "outlineWidth": "0px",
+        "outlineStyle": "none",
+        "font": "Arial, adobe-clean-variable, adobe-clean, ui-sans-serif, system-ui, sans-serif",
+        "fontSize": "14px",
+        "lineHeight": "normal",
+        "placeholder": "Search places",
+        "disabled": false,
+        "readOnly": false,
+        "required": false,
+        "invalid": false,
+        "description": ["Search by place."]
+      },
+      "matrix": {
+        "S": {
+          "box": [548,24,228,24],
+          "radius": "7px",
+          "surface": "rgb(17, 17, 17)",
+          "border": "rgb(57, 57, 57)",
+          "outlineWidth": "0px",
+          "outlineStyle": "none",
+          "font": "Arial, adobe-clean-variable, adobe-clean, ui-sans-serif, system-ui, sans-serif",
+          "fontSize": "12px",
+          "lineHeight": "normal",
+          "placeholder": "Enter an account",
+          "disabled": false,
+          "readOnly": false,
+          "required": false,
+          "invalid": false,
+          "description": ["Help text."]
+        },
+        "M": {
+          "box": [548,86,228,32],
+          "radius": "8px",
+          "surface": "rgb(17, 17, 17)",
+          "border": "rgb(57, 57, 57)",
+          "outlineWidth": "0px",
+          "outlineStyle": "none",
+          "font": "Arial, adobe-clean-variable, adobe-clean, ui-sans-serif, system-ui, sans-serif",
+          "fontSize": "14px",
+          "lineHeight": "normal",
+          "placeholder": "Enter an account",
+          "disabled": false,
+          "readOnly": false,
+          "required": true,
+          "invalid": false,
+          "description": ["Help text."]
+        },
+        "L": {
+          "box": [548,161,228,40],
+          "radius": "9px",
+          "surface": "rgb(17, 17, 17)",
+          "border": "rgb(252, 67, 46)",
+          "outlineWidth": "0px",
+          "outlineStyle": "none",
+          "font": "Arial, adobe-clean-variable, adobe-clean, ui-sans-serif, system-ui, sans-serif",
+          "fontSize": "16px",
+          "lineHeight": "normal",
+          "placeholder": "Enter an account",
+          "disabled": false,
+          "readOnly": false,
+          "required": true,
+          "invalid": true,
+          "description": ["Error text."]
+        },
+        "XL": {
+          "box": [548,249,228,48],
+          "radius": "10px",
+          "surface": "rgb(17, 17, 17)",
+          "border": "rgb(57, 57, 57)",
+          "outlineWidth": "0px",
+          "outlineStyle": "none",
+          "font": "Arial, adobe-clean-variable, adobe-clean, ui-sans-serif, system-ui, sans-serif",
+          "fontSize": "18px",
+          "lineHeight": "normal",
+          "placeholder": "Enter an account",
+          "disabled": true,
+          "readOnly": false,
+          "required": true,
+          "invalid": false,
+          "description": ["Help text."]
+        }
+      },
+      "invalid-top": {
+        "S": {
+          "box": [400,44,376,24],
+          "radius": "7px",
+          "surface": "rgb(17, 17, 17)",
+          "border": "rgb(252, 67, 46)",
+          "outlineWidth": "0px",
+          "outlineStyle": "none",
+          "font": "Arial, adobe-clean-variable, adobe-clean, ui-sans-serif, system-ui, sans-serif",
+          "fontSize": "12px",
+          "lineHeight": "normal",
+          "placeholder": "Enter an account",
+          "disabled": false,
+          "readOnly": false,
+          "required": true,
+          "invalid": true,
+          "description": ["Error text."]
+        },
+        "M": {
+          "box": [400,131,376,32],
+          "radius": "8px",
+          "surface": "rgb(17, 17, 17)",
+          "border": "rgb(252, 67, 46)",
+          "outlineWidth": "0px",
+          "outlineStyle": "none",
+          "font": "Arial, adobe-clean-variable, adobe-clean, ui-sans-serif, system-ui, sans-serif",
+          "fontSize": "14px",
+          "lineHeight": "normal",
+          "placeholder": "Enter an account",
+          "disabled": false,
+          "readOnly": false,
+          "required": true,
+          "invalid": true,
+          "description": ["Error text."]
+        },
+        "L": {
+          "box": [400,236,376,40],
+          "radius": "9px",
+          "surface": "rgb(17, 17, 17)",
+          "border": "rgb(252, 67, 46)",
+          "outlineWidth": "0px",
+          "outlineStyle": "none",
+          "font": "Arial, adobe-clean-variable, adobe-clean, ui-sans-serif, system-ui, sans-serif",
+          "fontSize": "16px",
+          "lineHeight": "normal",
+          "placeholder": "Enter an account",
+          "disabled": false,
+          "readOnly": false,
+          "required": true,
+          "invalid": true,
+          "description": ["Error text."]
+        },
+        "XL": {
+          "box": [400,359,376,48],
+          "radius": "10px",
+          "surface": "rgb(17, 17, 17)",
+          "border": "rgb(252, 67, 46)",
+          "outlineWidth": "0px",
+          "outlineStyle": "none",
+          "font": "Arial, adobe-clean-variable, adobe-clean, ui-sans-serif, system-ui, sans-serif",
+          "fontSize": "18px",
+          "lineHeight": "normal",
+          "placeholder": "Enter an account",
+          "disabled": false,
+          "readOnly": false,
+          "required": true,
+          "invalid": true,
+          "description": ["Error text."]
+        }
+      },
+      "disabled-side": {
+        "S": {
+          "box": [548,24,228,24],
+          "radius": "7px",
+          "surface": "rgb(17, 17, 17)",
+          "border": "rgb(57, 57, 57)",
+          "outlineWidth": "0px",
+          "outlineStyle": "none",
+          "font": "Arial, adobe-clean-variable, adobe-clean, ui-sans-serif, system-ui, sans-serif",
+          "fontSize": "12px",
+          "lineHeight": "normal",
+          "placeholder": "Enter an account",
+          "disabled": true,
+          "readOnly": false,
+          "required": false,
+          "invalid": false,
+          "description": ["Help text."]
+        },
+        "M": {
+          "box": [548,86,228,32],
+          "radius": "8px",
+          "surface": "rgb(17, 17, 17)",
+          "border": "rgb(57, 57, 57)",
+          "outlineWidth": "0px",
+          "outlineStyle": "none",
+          "font": "Arial, adobe-clean-variable, adobe-clean, ui-sans-serif, system-ui, sans-serif",
+          "fontSize": "14px",
+          "lineHeight": "normal",
+          "placeholder": "Enter an account",
+          "disabled": true,
+          "readOnly": false,
+          "required": true,
+          "invalid": false,
+          "description": ["Help text."]
+        },
+        "L": {
+          "box": [548,161,228,40],
+          "radius": "9px",
+          "surface": "rgb(17, 17, 17)",
+          "border": "rgb(57, 57, 57)",
+          "outlineWidth": "0px",
+          "outlineStyle": "none",
+          "font": "Arial, adobe-clean-variable, adobe-clean, ui-sans-serif, system-ui, sans-serif",
+          "fontSize": "16px",
+          "lineHeight": "normal",
+          "placeholder": "Enter an account",
+          "disabled": true,
+          "readOnly": false,
+          "required": true,
+          "invalid": false,
+          "description": ["Help text."]
+        },
+        "XL": {
+          "box": [548,249,228,48],
+          "radius": "10px",
+          "surface": "rgb(17, 17, 17)",
+          "border": "rgb(57, 57, 57)",
+          "outlineWidth": "0px",
+          "outlineStyle": "none",
+          "font": "Arial, adobe-clean-variable, adobe-clean, ui-sans-serif, system-ui, sans-serif",
+          "fontSize": "18px",
+          "lineHeight": "normal",
+          "placeholder": "Enter an account",
+          "disabled": true,
+          "readOnly": false,
+          "required": true,
+          "invalid": false,
+          "description": ["Help text."]
+        }
+      },
+      "searchReadOnly": {
+        "box": [24,258,336,32],
+        "radius": "9999px",
+        "surface": "rgb(17, 17, 17)",
+        "border": "rgb(57, 57, 57)",
+        "outlineWidth": "0px",
+        "outlineStyle": "none",
+        "font": "Arial, adobe-clean-variable, adobe-clean, ui-sans-serif, system-ui, sans-serif",
+        "fontSize": "14px",
+        "lineHeight": "normal",
+        "placeholder": "Search places",
+        "disabled": false,
+        "readOnly": true,
+        "required": false,
+        "invalid": false,
+        "description": ["Search by place."]
+      },
+      "hover": {
+        "box": [24,49,336,32],
+        "radius": "8px",
+        "surface": "rgb(17, 17, 17)",
+        "border": "rgb(68, 68, 68)",
+        "outlineWidth": "0px",
+        "outlineStyle": "none",
+        "font": "Arial, adobe-clean-variable, adobe-clean, ui-sans-serif, system-ui, sans-serif",
+        "fontSize": "14px",
+        "lineHeight": "normal",
+        "placeholder": "Add a title",
+        "disabled": false,
+        "readOnly": false,
+        "required": true,
+        "invalid": false,
+        "description": ["Shown in your library"]
+      },
+      "keyboardFocus": {
+        "box": [24,49,336,32],
+        "radius": "8px",
+        "surface": "rgb(17, 17, 17)",
+        "border": "rgb(242, 242, 242)",
+        "outlineWidth": "2px",
+        "outlineStyle": "solid",
+        "font": "Arial, adobe-clean-variable, adobe-clean, ui-sans-serif, system-ui, sans-serif",
+        "fontSize": "14px",
+        "lineHeight": "normal",
+        "placeholder": "Add a title",
+        "disabled": false,
+        "readOnly": false,
+        "required": true,
+        "invalid": false,
+        "description": ["Shown in your library"]
+      },
+      "validation": {
+        "box": [24,49,336,32],
+        "radius": "8px",
+        "surface": "rgb(17, 17, 17)",
+        "border": "rgb(255, 103, 86)",
+        "outlineWidth": "2px",
+        "outlineStyle": "solid",
+        "font": "Arial, adobe-clean-variable, adobe-clean, ui-sans-serif, system-ui, sans-serif",
+        "fontSize": "14px",
+        "lineHeight": "normal",
+        "placeholder": "Add a title",
+        "disabled": false,
+        "readOnly": false,
+        "required": true,
+        "invalid": true,
+        "description": ["Enter a title."]
+      },
+      "wordSelection": [6,10,"Alpha Beta"],
+      "dragSelection": [0,10,"Alpha Beta Beta"],
+      "titleEnterEvents": ["form-submit","form-submit"],
+      "areaScrolls": true,
+      "searchModifiers": {
+        "Shift+Enter": {
+          "value": "maps",
+          "events": ["form-submit"]
+        },
+        "Shift+Escape": {
+          "value": "",
+          "events": ["search-edit"]
+        },
+        "Control+Enter": {
+          "value": "maps",
+          "events": []
+        },
+        "Control+Escape": {
+          "value": "",
+          "events": ["search-edit"]
+        },
+        "Alt+Enter": {
+          "value": "maps",
+          "events": []
+        },
+        "Alt+Escape": {
+          "value": "",
+          "events": ["search-edit"]
+        },
+        "Meta+Enter": {
+          "value": "maps",
+          "events": []
+        },
+        "Meta+Escape": {
+          "value": "",
+          "events": ["search-edit"]
+        },
+        "Control+Shift+Enter": {
+          "value": "maps",
+          "events": []
+        },
+        "Control+Shift+Escape": {
+          "value": "",
+          "events": ["search-edit"]
+        },
+        "Alt+Shift+Enter": {
+          "value": "maps",
+          "events": []
+        },
+        "Alt+Shift+Escape": {
+          "value": "",
+          "events": ["search-edit"]
+        },
+        "Meta+Shift+Enter": {
+          "value": "maps",
+          "events": []
+        },
+        "Meta+Shift+Escape": {
+          "value": "",
+          "events": ["search-edit"]
+        },
+        "Control+Alt+Enter": {
+          "value": "maps",
+          "events": []
+        },
+        "Control+Alt+Escape": {
+          "value": "",
+          "events": ["search-edit"]
+        },
+        "Control+Meta+Enter": {
+          "value": "maps",
+          "events": []
+        },
+        "Control+Meta+Escape": {
+          "value": "",
+          "events": ["search-edit"]
+        },
+        "Alt+Meta+Enter": {
+          "value": "maps",
+          "events": []
+        },
+        "Alt+Meta+Escape": {
+          "value": "",
+          "events": ["search-edit"]
+        },
+        "Control+Alt+Shift+Enter": {
+          "value": "maps",
+          "events": []
+        },
+        "Control+Alt+Shift+Escape": {
+          "value": "",
+          "events": ["search-edit"]
+        },
+        "Control+Meta+Shift+Enter": {
+          "value": "maps",
+          "events": []
+        },
+        "Control+Meta+Shift+Escape": {
+          "value": "",
+          "events": ["search-edit"]
+        },
+        "Alt+Meta+Shift+Enter": {
+          "value": "maps",
+          "events": []
+        },
+        "Alt+Meta+Shift+Escape": {
+          "value": "",
+          "events": ["search-edit"]
+        },
+        "Control+Alt+Meta+Enter": {
+          "value": "maps",
+          "events": []
+        },
+        "Control+Alt+Meta+Escape": {
+          "value": "",
+          "events": ["search-edit"]
+        },
+        "Control+Alt+Meta+Shift+Enter": {
+          "value": "maps",
+          "events": []
+        },
+        "Control+Alt+Meta+Shift+Escape": {
+          "value": "",
+          "events": ["search-edit"]
+        }
+      },
+      "readOnlyEvents": ["form-submit"],
+      "readOnly": {
+        "box": [24,286,336,32],
+        "radius": "9999px",
+        "surface": "rgb(17, 17, 17)",
+        "border": "rgb(242, 242, 242)",
+        "outlineWidth": "2px",
+        "outlineStyle": "solid",
+        "font": "Arial, adobe-clean-variable, adobe-clean, ui-sans-serif, system-ui, sans-serif",
+        "fontSize": "14px",
+        "lineHeight": "normal",
+        "placeholder": "Search places",
+        "disabled": false,
+        "readOnly": true,
+        "required": false,
+        "invalid": false,
+        "description": ["Search by place."]
+      },
+      "referencePreedit": {
+        "visibleValue": "にほん",
+        "editEvents": [
+          ["search-edit","にほん"]
+        ]
+      },
+      "referenceCompositionEnter": ["form-submit"],
+      "referenceCommit": ["search-edit","日本"]
+    }
+  }
+}
