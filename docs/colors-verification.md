@@ -12,7 +12,9 @@ $dependencies = 'E:/Dev/chrovelleaf/reference'
 $artifacts = "$shared/colors"
 $env:CARGO_TARGET_DIR = "$shared/cargo-target"
 node tools/generate-colors-tokens.mjs --check $shared
-node tools/check-consumer-package.mjs --colors
+$releaseAudit = "$artifacts/distribution/$(git rev-parse HEAD)"
+node tools/check-consumer-package.mjs --audit --save-archive $releaseAudit
+node tools/check-consumer-package.mjs --fixture colors-consumer --archive "$releaseAudit/chrovelleaf-0.1.0.crate"
 cargo run --locked --manifest-path examples/colors-consumer/Cargo.toml
 node reference/colors.mjs $dependencies "$artifacts/browser"
 cargo build --locked --manifest-path examples/colors-consumer/Cargo.toml
