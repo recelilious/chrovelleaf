@@ -1,5 +1,6 @@
 use slint::platform::{update_timers_and_animations, Key, PointerEventButton, WindowEvent};
 use slint::{ComponentHandle, LogicalPosition, Model, SharedString, VecModel};
+use std::fmt::Write as _;
 use std::path::Path;
 
 use crate::SelectionBehavior;
@@ -172,12 +173,9 @@ pub fn run(artifact: Option<&Path>) -> Result<(), slint::PlatformError> {
     assert_eq!(view.get_radio_focused(), "d");
     let radio_selected_entry = view.get_radio_focused();
     view.set_read_only(true);
-    let before_read_only = view.get_selected_value();
     driver.key(Key::DownArrow);
     assert_eq!(view.get_radio_focused(), "a");
     assert_eq!(view.get_selected_value(), "d");
-    let radio_read_only = view.get_radio_focused();
-    let read_only_unchanged = view.get_selected_value() == before_read_only;
     view.set_read_only(false);
 
     view.set_selected_value("".into());
@@ -189,6 +187,40 @@ pub fn run(artifact: Option<&Path>) -> Result<(), slint::PlatformError> {
     driver.key(Key::Tab);
     assert!(view.get_after_focused());
 
+    let mut radio_read_only = String::new();
+    for (direction, rtl) in [("ltr", false), ("rtl", true)] {
+        for (orientation, horizontal) in [("vertical", false), ("horizontal", true)] {
+            view.set_horizontal(horizontal);
+            view.set_right_to_left(rtl);
+            view.set_selected_value("d".into());
+            view.invoke_focus_after();
+            driver.back_tab();
+            view.set_read_only(true);
+            let before = view.get_selected_value();
+            let start = view.get_radio_focused();
+            driver.key(Key::DownArrow);
+            let focus = view.get_radio_focused();
+            let after = view.get_selected_value();
+            assert_eq!(
+                [
+                    before.as_str(),
+                    start.as_str(),
+                    focus.as_str(),
+                    after.as_str()
+                ],
+                ["d", "d", "a", "d"],
+                "{direction}-{orientation}"
+            );
+            writeln!(
+                radio_read_only,
+                "RadioReadOnly/{direction}-{orientation}\t{before}\t{start}\t{focus}\t{after}"
+            )
+            .unwrap();
+            view.set_read_only(false);
+        }
+    }
+    view.set_selected_value("".into());
+    view.invoke_focus_after();
     view.set_horizontal(true);
     view.set_right_to_left(true);
     driver.back_tab();
@@ -255,7 +287,7 @@ pub fn run(artifact: Option<&Path>) -> Result<(), slint::PlatformError> {
         std::fs::write(
             artifact,
             format!(
-                "CheckboxGroup\t{first_boxes}\t{second_boxes}\nRadioGroup\t{radio_entry}\t{}\t{radio_selected_entry}\t{radio_reverse_entry}\t{radio_read_only}\t{read_only_unchanged}\n",
+                "CheckboxGroup\t{first_boxes}\t{second_boxes}\nRadioGroup\t{radio_entry}\t{}\t{radio_selected_entry}\t{radio_reverse_entry}\n{radio_read_only}",
                 radio_arrows.join(",")
             ),
         )

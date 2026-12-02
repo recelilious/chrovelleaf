@@ -77,6 +77,7 @@ const selection = input => input.evaluate(el => [el.selectionStart, el.selection
 const readEvents = page => page.evaluate(() => window.fieldEvents.slice());
 const settle = page => page.waitForTimeout(180);
 const observations = {};
+const form = {};
 let browser;
 try {
   browser = await chromium.launch({headless: true, args: ['--force-color-profile=srgb', '--disable-gpu']});
@@ -146,6 +147,11 @@ try {
     assert(result.validation.invalid);
     assert.deepEqual(result.validation.description, ['Enter a title.']);
     assert.equal(await title.evaluate(el => el === document.activeElement), true);
+    form[theme] = {
+      invalid: result.validation.invalid,
+      focused: await title.evaluate(el => el === document.activeElement ? el.name : ''),
+      emptySubmissions: (await readEvents(page)).filter(([event]) => event === 'form-submit').length,
+    };
     await page.screenshot({path: join(output, 'browser-' + theme + '-invalid.png')});
 
     await title.fill('Alpha Beta');
@@ -182,6 +188,7 @@ try {
     const titleEnterEvents = (await readEvents(page)).slice(beforeTitleEnter);
     assert.deepEqual(titleEnterEvents, [formSubmission, formSubmission]);
     result.titleEnterEvents = titleEnterEvents.map(([event]) => event);
+    form[theme].submissions = titleEnterEvents.map(([, data]) => data);
     await notes.focus();
     await page.keyboard.press('Control+End');
     await page.keyboard.press('Enter');
@@ -270,6 +277,7 @@ try {
     await page.getByRole('button', {name: 'Reset'}).click();
     assert.equal(await query.inputValue(), 'maps');
     assert.equal(await title.inputValue(), '');
+    form[theme].reset = [await title.inputValue(), await query.inputValue()];
     assert.deepEqual(errors, []);
     observations[theme] = result;
     await context.close();
@@ -282,7 +290,8 @@ try {
     release: release(),
     logicalViewport: [800, 680],
     scale: 2,
-    observations
+    observations,
+    form
   };
   await writeFile(join(output, 'browser.json'), JSON.stringify(record, null, 2) + '\n');
   if (verify) {

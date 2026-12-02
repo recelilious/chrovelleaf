@@ -12,7 +12,7 @@ const {behavior} = JSON.parse(read(join(browserDirectory, 'reference.json')));
 const checkboxes = behavior['ltr-horizontal'].changes.filter(([group]) => group === 'checkboxes');
 const radio = behavior['ltr-vertical'];
 assert.deepEqual(checkboxes.map(([, keys]) => keys), [['a'], ['a', 'c']]);
-assert.equal(radio.readOnlyUnchanged, true);
+const readOnlyProfiles = ['ltr-vertical', 'ltr-horizontal', 'rtl-vertical', 'rtl-horizontal'];
 
 for (const file of nativeFiles) {
   const records = Object.fromEntries(read(file).trim().split(/\r?\n/).map(line => {
@@ -22,7 +22,12 @@ for (const file of nativeFiles) {
   assert.deepEqual(records.CheckboxGroup, checkboxes.map(([, keys]) => keys.join(',')), file + ' checkbox group');
   assert.deepEqual(records.RadioGroup, [
     radio.forwardEntry, radio.arrows.join(','), radio.selectedEntry, radio.reverseEntry,
-    radio.readOnlyArrow, String(radio.readOnlyUnchanged),
   ], file + ' radio group');
+  for (const profile of readOnlyProfiles) {
+    const {readOnlyBefore, readOnlyStartFocus, readOnlyArrow, readOnlyAfter} = behavior[profile];
+    const browserTrace = [readOnlyBefore, readOnlyStartFocus, readOnlyArrow, readOnlyAfter];
+    assert.deepEqual(browserTrace, ['d', 'd', 'a', 'd'], profile + ' browser read-only radio');
+    assert.deepEqual(records['RadioReadOnly/' + profile], browserTrace, file + ' ' + profile + ' read-only radio');
+  }
 }
 console.log(`Compared CheckboxGroup and RadioGroup on ${nativeFiles.length} native targets.`);

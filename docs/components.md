@@ -219,7 +219,7 @@ cargo run --locked --manifest-path examples/consumer/Cargo.toml --example identi
 | `ImageCoordinator` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `NotificationBadge` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `Skeleton` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
-| `SkeletonCollection` | Component | Behavior tested | Untested | Behavior tested | Behavior tested | Untested | Untested |
+| `SkeletonCollection` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `StatusLight` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 
 ## Progress indicators and meters
@@ -277,9 +277,9 @@ cargo run --locked --manifest-path examples/navigation/Cargo.toml
 | `SideNavHeader` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `SideNavItem` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `SideNavItemContent` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
-| `SideNavItemLink` | Component | Behavior tested | Untested | Behavior tested | Behavior tested | Untested | Untested |
+| `SideNavItemLink` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `SideNavPanel` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
-| `SideNavSection` | Component | Behavior tested | Untested | Behavior tested | Behavior tested | Untested | Untested |
+| `SideNavSection` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `Tag` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `TagGroup` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 
@@ -365,13 +365,13 @@ cargo run --locked --manifest-path examples/tables/Cargo.toml
 | `EditableCell` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `Row` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `TableBody` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
-| `TableFooter` | Component | Behavior tested | Untested | Behavior tested | Behavior tested | Untested | Untested |
+| `TableFooter` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `TableHeader` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `TableView` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `TreeView` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `TreeViewItem` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `TreeViewItemContent` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
-| `TreeViewLoadMoreItem` | Component | Behavior tested | Untested | Behavior tested | Behavior tested | Untested | Untested |
+| `TreeViewLoadMoreItem` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 
 ## Text fields and forms
 
@@ -383,7 +383,7 @@ cargo run --locked --manifest-path examples/text-fields/Cargo.toml
 
 | Import | Slint API | Windows | macOS | WSLg Wayland | WSLg XWayland | Native Linux Wayland | Native Linux X11 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `Form` | Component | Behavior tested | Untested | Behavior tested | Behavior tested | Untested | Untested |
+| `Form` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `SearchField` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `TextArea` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `TextField` | Component | Compared | Untested | Compared | Compared | Untested | Untested |

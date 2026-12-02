@@ -50,6 +50,12 @@ export component NavigationExample inherits Window {
     out property <length> tags-top: tag-group.y;
     out property <length> standalone-link-x: standalone-link.absolute-position.x + standalone-link.width / 2;
     out property <length> standalone-link-y: standalone-link.absolute-position.y + standalone-link.height / 2;
+    out property <length> standalone-link-height: standalone-link.height;
+    out property <[string]> standalone-labels: [part-header.label, part-content.item.label, standalone-link.label, part-item.item.label];
+    out property <[length]> standalone-positions: [
+        part-header.absolute-position.y, part-content.absolute-position.y,
+        standalone-link.absolute-position.y, part-item.absolute-position.y,
+    ];
     public function focus-nav() { nav.focus-nav(); }
     public function focus-tags() { tag-group.focus-tags(); }
     public function reset-tags() { tag-group.expanded = false; }
@@ -117,13 +123,13 @@ export component NavigationExample inherits Window {
         width: 230px; height: 146px;
         accessible-name: "Standalone navigation parts";
         settings: root.environment;
-        SideNavHeader { settings: root.environment; label: "Standalone parts"; }
-        SideNavItemContent { settings: root.environment; item: { label: "Content" }; height: 32px; }
+        part-header := SideNavHeader { settings: root.environment; label: "Standalone parts"; }
+        part-content := SideNavItemContent { settings: root.environment; item: { label: "Content" }; height: 32px; }
         standalone-link := SideNavItemLink {
             settings: root.environment; label: "Activity"; target: "#activity"; height: 32px;
             navigate(target) => { root.route = target; }
         }
-        SideNavItem { settings: root.environment; item: { key: "item", label: "Auxiliary item" }; }
+        part-item := SideNavItem { settings: root.environment; item: { key: "item", label: "Auxiliary item" }; }
     }
     if show-parts: Breadcrumb {
         x: root.rtl ? 30px : 390px; y: 500px;

@@ -6,6 +6,7 @@ use i_slint_core::window::WindowInner;
 use slint::platform::{Key, PointerEventButton, WindowEvent};
 use slint::{ComponentHandle, LogicalPosition, Model, SharedString, Window};
 use std::fs::File;
+use std::io::Write;
 use std::path::Path;
 use std::time::Duration;
 
@@ -360,7 +361,57 @@ pub fn capture(app: &FieldWindow, output: &Path) {
         app.set_title_value("Alpha Beta Beta".into());
         title.set_accessible_selection_offsets(0, 10);
         snapshot(app, output, name, "selection");
+        capture_form(app, output, name);
     }
+}
+
+fn capture_form(app: &FieldWindow, output: &Path, theme: &str) {
+    let mut report = File::create(output.join(format!("form-{theme}.tsv"))).unwrap();
+    app.invoke_reset_form();
+    app.set_events(slint::ModelRc::new(slint::VecModel::default()));
+    app.invoke_focus_title();
+    key(app.window(), Key::Return);
+    let event_log = events(app);
+    let invalid = event_log.iter().any(|event| event == "invalid:title");
+    let focused = if app.get_title_focused() { "title" } else { "" };
+    let empty_submissions = event_log
+        .iter()
+        .filter(|event| *event == "form-submit")
+        .count();
+    writeln!(report, "invalid\t{invalid}\t{focused}\t{empty_submissions}").unwrap();
+    app.set_title_value("Alpha Beta Beta".into());
+
+    for event in [
+        WindowEvent::KeyPressed {
+            text: Key::Return.into(),
+        },
+        WindowEvent::KeyPressRepeated {
+            text: Key::Return.into(),
+        },
+    ] {
+        let before = events(app).len();
+        app.window().dispatch_event(event);
+        assert_eq!(events(app)[before..], ["form-submit"]);
+        write!(report, "submit").unwrap();
+        for (name, value) in submission(app) {
+            write!(report, "\t{name}=").unwrap();
+            for byte in value.bytes() {
+                write!(report, "{byte:02x}").unwrap();
+            }
+        }
+        writeln!(report).unwrap();
+    }
+    app.window().dispatch_event(WindowEvent::KeyReleased {
+        text: Key::Return.into(),
+    });
+    app.invoke_reset_form();
+    writeln!(
+        report,
+        "reset\t{}\t{}",
+        app.get_title_value(),
+        app.get_search_value()
+    )
+    .unwrap();
 }
 
 fn snapshot(app: &FieldWindow, output: &Path, theme: &str, state: &str) {

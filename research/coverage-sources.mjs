@@ -98,9 +98,10 @@ const menuVerification = (status, observation, additionalEvidence = {}) => ({
   'linux-wslg-xwayland': {status, evidence: ['docs/menus-verification.md#fedora-wslg', observation, ...additionalEvidence['linux-wslg-xwayland'] ?? []]},
 });
 
-const publicPartEvidence = (verification, anchor) => Object.fromEntries(
+const publicPartEvidence = (verification, anchor, status) => Object.fromEntries(
   Object.entries(verification).map(([target, cell]) => [target, {
     ...cell,
+    status: status ?? cell.status,
     evidence: [...cell.evidence, 'docs/public-part-comparisons.md#' + anchor]
   }])
 );
@@ -745,7 +746,7 @@ add({
 
 add({
   Form: {
-    verification: textFieldVerification('behavior-tested', 'First-invalid routing, ordered named values with duplicates, ARIA submission and reset were exercised in the external consumer.'),
+    verification: publicPartEvidence(textFieldVerification('behavior-tested', 'Compared first-invalid focus, both ordered submissions with duplicate names, and reset. The native fixture also exercises ARIA submission.'), 'form', 'compared'),
     size: 'FormStyleProps.size', options: opts('FormStyleProps.isDisabled FormStyleProps.isEmphasized'),
     states: states('isDisabled isRequired isSkeleton'),
     interaction: action('#FormContext', 'Provides field label, size, validation presentation and disabled/emphasized context to compatible inputs.'),
@@ -969,7 +970,7 @@ add({
     theme: ['provider', 'export type ColorScheme', 'Explicit light and dark schemes or automatic page defaults. Provides base, layer-1 and layer-2 backgrounds.']
   }),
   RadioGroup: {
-    verification: publicPartEvidence(selectionEvidence('compared'), 'action-and-selection-groups'),
+    verification: publicPartEvidence(selectionEvidence('compared', ['Down moves focus from selected D to A and preserves D in all four read-only direction and orientation profiles.']), 'action-and-selection-groups'),
     size: 'RadioGroupProps.size', options: opts('RadioGroupProps.orientation RadioGroupProps.isEmphasized'),
     states: states('isDisabled isInvalid isRequired'),
     interaction: action('<FormContext.Provider', 'Associates group labels and validation with the radios, and supplies orientation, disabled and styling context.'),
@@ -1072,14 +1073,14 @@ add({
     theme: context('#SideNavItemContentProps', 'Inherits item text and layout.')
   }),
   SideNavItemLink: part('SideNavItem', {
-    verification: navigationVerification(true),
+    verification: publicPartEvidence(navigationVerification(true), 'side-navigation-table-and-tree-parts', 'compared'),
     interaction: action('#SideNavItemLinkProps', 'Supplies the content of the item’s navigation link.'),
     uses: ['SideNavItem'],
     delegates: [['react-aria-components/NavigationTree', 'Link destination, keyboard activation and interaction between link and expand affordance.']],
     theme: context('#SideNavItemLinkProps', 'Inherits link treatment from the owning nav item.')
   }),
   SideNavSection: part('SideNav', {
-    verification: navigationVerification(true),
+    verification: publicPartEvidence(navigationVerification(true), 'side-navigation-table-and-tree-parts', 'compared'),
     interaction: passive('Registers a named navigation group with the shared tree.'),
     uses: ['SideNav', 'SideNavHeader'],
     theme: context('#SideNavSectionProps', 'Uses nav section spacing and section labels.')
@@ -1105,7 +1106,7 @@ add({
     theme: spectrum('#useLoadingAnimation', 'Uses a shared skeleton shimmer and placeholder treatment when supported by descendants.')
   }),
   SkeletonCollection: helper({
-    verification: identityVerification('behavior-tested', 'The native placeholder model keeps its row sizes and excludes loading children from keyboard and pointer input.'),
+    verification: publicPartEvidence(identityVerification('compared', 'Compared the absence of a focusable or activatable pending child and the live action receiving Tab and one click.'), 'skeleton-collection'),
     states: states('isLoading'), interaction: passive('Registers and caches loading placeholders as collection content.'),
     uses: ['Skeleton'],
     delegates: [['react-aria/CollectionBuilder', 'Collection placeholder identity and how placeholders affect focus and semantics.']],
@@ -1165,7 +1166,7 @@ add({
     theme: context('#RACTableBody', 'The table owns row spacing, empty and loading styling.')
   }),
   TableFooter: part('TableView', {
-    verification: tablesVerification('behavior-tested', 'The native fixture scrolls through the footer in the same viewport as data and saves a tail capture.'),
+    verification: publicPartEvidence(tablesVerification('compared', 'Compared the Summary cell content and 40 px height. The native fixture also scrolls through the table footer.'), 'side-navigation-table-and-tree-parts'),
     size: contextualSize('<FooterContext.Provider', 'Summary rows use the table’s column layout and footer context.'),
     interaction: passive('Registers optional footer rows and provides footer context for their cells.'),
     uses: ['TableView', 'Row'],
@@ -1367,7 +1368,7 @@ add({
     theme: context('#TreeViewItemContentProps', 'Inherits text, geometry and accessory roles from the owning row.')
   }),
   TreeViewLoadMoreItem: part('TreeView', {
-    verification: tablesVerification('behavior-tested', 'The native loader remained pending until completion and then emitted one request for the current generation.'),
+    verification: publicPartEvidence(tablesVerification('compared', 'Compared accepted load requests and the replacement child. The browser sentinel calls its host while pending, and the native model suppresses pending callbacks.'), 'side-navigation-table-and-tree-parts'),
     options: opts('TreeViewLoadMoreItemProps.loadingState'),
     states: states('isLoading isIndeterminate'),
     interaction: action('#onLoadMore', 'Registers an asynchronous load-more row and displays a progress indicator while loading.'),

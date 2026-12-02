@@ -1,7 +1,7 @@
 import React, {useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {ActionButton, Cell, Column, EditableCell, Provider, Row, TableBody, TableFooter, TableHeader,
-  TableView, TextField, TreeView, TreeViewItem, TreeViewItemContent} from '@react-spectrum/s2';
+  TableView, TextField, TreeView, TreeViewItem, TreeViewItemContent, TreeViewLoadMoreItem} from '@react-spectrum/s2';
 import '@react-spectrum/s2/page.css';
 import './tables-fixture.css';
 
@@ -16,6 +16,9 @@ function Fixture() {
   const [expanded, setExpanded] = useState(new Set(['photos']));
   const [widths, setWidths] = useState(new Map([['c0', 144]]));
   const [sort, setSort] = useState(null);
+  const [loadingTree, setLoadingTree] = useState(true);
+  const [loadedTree, setLoadedTree] = useState(false);
+  window.finishTreeLoad = () => setLoadingTree(false);
   const events = window.fixtureEvents;
   const handleSort = descriptor => {
     events.push(['sort', descriptor.column, descriptor.direction]);
@@ -64,6 +67,15 @@ function Fixture() {
           for (const key of new Set([...expanded, ...keys])) if (keys.has(key) !== expanded.has(key)) events.push(['expand', key, keys.has(key)]);
           setExpanded(keys);
         }}>
+        {params.has('parts') && !loadedTree &&
+          <TreeViewLoadMoreItem loadingState={loadingTree ? 'loadingMore' : 'idle'}
+            onLoadMore={() => {
+              if (loadingTree) { events.push(['tree-pending-sentinel']); return; }
+              events.push(['tree-load']);
+              setLoadedTree(true);
+            }} />}
+        {params.has('parts') && loadedTree &&
+          <TreeViewItem id="loaded" textValue="Loaded item"><TreeViewItemContent>Loaded item</TreeViewItemContent></TreeViewItem>}
         <TreeViewItem id="docs" textValue="Documents"><TreeViewItemContent>Documents</TreeViewItemContent>
           <TreeViewItem id="reports" textValue="Reports"><TreeViewItemContent>Reports</TreeViewItemContent>
             <TreeViewItem id="year" textValue="Year 2026"><TreeViewItemContent>Year 2026</TreeViewItemContent></TreeViewItem>

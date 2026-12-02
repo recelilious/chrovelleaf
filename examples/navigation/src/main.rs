@@ -375,6 +375,14 @@ fn trace(window: &NavigationExample, out: &Path, events: &RefCell<Vec<Value>>) -
     let tag_keys = trace_tag_keys(window, events);
 
     window.set_show_parts(true);
+    let positions: Vec<_> = window.get_standalone_positions().iter().collect();
+    let mut labels: Vec<_> = window
+        .get_standalone_labels()
+        .iter()
+        .zip(positions)
+        .collect();
+    labels.sort_by(|first, second| first.1.total_cmp(&second.1));
+    let labels: Vec<_> = labels.iter().map(|(label, _)| label.as_str()).collect();
     click(
         window,
         window.get_standalone_link_x(),
@@ -385,9 +393,12 @@ fn trace(window: &NavigationExample, out: &Path, events: &RefCell<Vec<Value>>) -
         "#activity",
         "standalone section contains a working routing link"
     );
+    let side_parts = json!({"labels": labels, "height": window.get_standalone_link_height(),
+        "routes": [window.get_route().as_str()]});
+    save(window, out, "narrow-side-parts");
     window.set_show_parts(false);
     json!({"expanded": expanded, "rail": rail, "selected": selected, "removed": removed,
-        "events": shared_events, "tagKeys": tag_keys})
+        "events": shared_events, "tagKeys": tag_keys, "sideParts": side_parts})
 }
 
 #[derive(Clone, Copy)]

@@ -106,7 +106,7 @@ async function traceTagKeys(page, query) {
 
 try {
   browser = await chromium.launch({headless: true, args: ['--force-color-profile=srgb', '--disable-gpu']});
-  const report = {version: browser.version(), dpr: 1, viewport: [640, 560], profiles: {}};
+  const report = {upstream: pins.s2, version: browser.version(), dpr: 1, viewport: [640, 560], profiles: {}};
   for (const [name, query, colorScheme, size, hasTouch] of profiles) {
     const context = await browser.newContext({viewport: {width: 640, height: 560}, deviceScaleFactor: 1,
       locale: 'en-US', colorScheme, reducedMotion: 'reduce', hasTouch});
@@ -163,6 +163,27 @@ try {
         assert(trace.removed.events.some(([kind, keys]) => kind === 'removed' && keys.includes('Beta')));
         await page.screenshot({path: join(output, 'narrow-removed.png')});
         trace.tagKeys = await traceTagKeys(page, `${query}&size=${size}`);
+        await page.goto(`${origin}/?${query}&size=${size}&parts`, {waitUntil: 'networkidle'});
+        const section = page.getByRole('treegrid', {name: 'Workspace', exact: true});
+        await page.screenshot({path: join(output, 'narrow-side-parts.png')});
+        const labelOrder = [];
+        for (const label of ['Standalone parts', 'Content', 'Activity', 'Auxiliary item']) {
+          const child = section.getByText(label, {exact: true});
+          await child.waitFor();
+          const measured = await child.evaluate(element => {
+            const textRange = document.createRange();
+            textRange.selectNodeContents(element);
+            const {y, height} = textRange.getBoundingClientRect();
+            return {label: element.textContent, y, height};
+          });
+          assert(measured.height > 0, label + ' has a visible line box');
+          labelOrder.push(measured);
+        }
+        const link = section.getByRole('link', {name: 'Activity', exact: true});
+        const {height} = await link.boundingBox();
+        await link.click();
+        const routes = await page.evaluate(() => window.navigationEvents.filter(([kind]) => kind === 'route').map(([, target]) => target));
+        trace.sideParts = {labels: labelOrder.sort((a, b) => a.y - b.y).map(({label}) => label), height, routes};
       }
       assert.deepEqual(errors, []);
       report.profiles[name] = trace;

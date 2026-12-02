@@ -8,6 +8,8 @@ assert(browserDir && nativeDir && platform && output,
   'Usage: node reference/tables-compare.mjs <browser-dir> <native-dir> <platform> <report.json>');
 const readJson = async (dir, file) => JSON.parse(await readFile(join(dir, file)));
 const browser = await readJson(browserDir, 'browser.json');
+const {s2} = JSON.parse(await readFile(new URL('../research/upstreams.json', import.meta.url)));
+assert.deepEqual(browser.upstream, s2);
 const native = await readJson(nativeDir, 'native.json');
 const regions = {table: [20, 20, 440, 260], tree: [480, 20, 240, 260]};
 
@@ -59,7 +61,18 @@ for (const action of browserActions) {
     action[0] === 'sort' && index === 2 ? value.toLowerCase() : value)) === JSON.stringify(normalized)),
   'Missing equivalent native action ' + JSON.stringify(action));
 }
-const report = {platform, chromium: browser.chromium, profiles, interaction: {
+const browserParts = browser.parts;
+const nativeParts = native.interaction.parts;
+assert.equal(browserParts.footer.text, 'Summary');
+assert.equal(nativeParts.footer.text, browserParts.footer.text);
+const footerHeights = [browserParts.footer.height, nativeParts.footer.height];
+assert.deepEqual(footerHeights, [40, 40]);
+assert.deepEqual(browserParts.treeLoader, {pendingRequests: 0, requests: 1, loaded: 'Loaded item'});
+assert.deepEqual(nativeParts.treeLoader, browserParts.treeLoader);
+assert.equal(browserParts.pendingSentinelObserved, true);
+const report = {platform, chromium: browser.chromium, profiles,
+  parts: {footer: {text: nativeParts.footer.text, heights: footerHeights}, treeLoader: nativeParts.treeLoader,
+    browserPendingSentinelObserved: browserParts.pendingSentinelObserved}, interaction: {
   sorted: await pixelDifference('sort-input', 'sorted'), editing: await pixelDifference('editing', 'editing'),
   browserActions, nativeActions,
 }, virtualization: {tableReads: native.large.tableReads, treeReads: native.large.treeReads,

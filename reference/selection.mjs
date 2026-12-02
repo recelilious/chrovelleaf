@@ -138,15 +138,18 @@ async function behavior(page, direction, orientation) {
   await page.waitForFunction(() => !document.querySelector('input[type=radio]:checked'));
   await page.keyboard.press('Shift+Tab');
   trace.reverseEntry = await focused();
+  await page.evaluate(() => window.setRadio('d'));
+  await page.waitForFunction(() => document.querySelector('input[type=radio]:checked')?.value === 'd');
   await page.evaluate(() => window.setReadOnly(true));
   await page.waitForFunction(() => document.querySelector('[role=radiogroup]')
     .getAttribute('aria-readonly') === 'true');
   const checkedRadio = () => page.evaluate(() => document.querySelector('input[type=radio]:checked')?.value);
-  const beforeReadOnly = await checkedRadio();
   await d.focus();
+  trace.readOnlyBefore = await checkedRadio();
+  trace.readOnlyStartFocus = await focused();
   await page.keyboard.press('ArrowDown');
   trace.readOnlyArrow = await focused();
-  trace.readOnlyUnchanged = (await checkedRadio()) === beforeReadOnly;
+  trace.readOnlyAfter = await checkedRadio();
   trace.changes = await changes();
   trace.accessibility = await page.locator('#app').ariaSnapshot();
   assert.deepEqual(trace.mixedInitial.slice(0, 2), [false, true]);
@@ -164,7 +167,8 @@ async function behavior(page, direction, orientation) {
     ? ['d', 'a', 'd', 'a', 'd'] : ['c', 'd', 'c', 'a', 'd']);
   assert.equal(trace.selectedEntry, 'd');
   assert.equal(trace.reverseEntry, 'd');
-  assert.equal(trace.readOnlyArrow, 'a');
+  assert.deepEqual([trace.readOnlyBefore, trace.readOnlyStartFocus, trace.readOnlyArrow, trace.readOnlyAfter],
+    ['d', 'd', 'a', 'd']);
   assert.equal(trace.changes.length, 11);
   return trace;
 }
