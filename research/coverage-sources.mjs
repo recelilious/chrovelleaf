@@ -88,6 +88,20 @@ const menuVerification = (status, observation) => ({
   'linux-wslg-xwayland': {status, evidence: ['docs/menus-verification.md#fedora-wslg', observation]},
 });
 
+const cardsVerification = observation => ({
+  'windows-winit': {
+    status: 'compared',
+    evidence: ['docs/cards.md#platform-results', `The Windows winit/software comparison checked ${observation}.`]
+  },
+  'linux-wslg-wayland': {
+    status: 'compared',
+    evidence: ['docs/cards.md#platform-results', `The frameless WSLg Wayland winit/software fixture checked ${observation}.`]
+  },
+  'linux-wslg-xwayland': {
+    status: 'compared',
+    evidence: ['docs/cards.md#platform-results', `The WSLg XWayland winit/software fixture checked ${observation}.`]
+  }
+});
 const numericVerification = observation => Object.fromEntries(Object.entries({
   'windows-winit': 'windows-winit',
   'linux-wslg-wayland': 'wslg-wayland',
@@ -328,6 +342,7 @@ add({
     theme: spectrum('#selectionBackgroundStyles', 'Distinguishes selection fill, disabled text, focus and range boundaries.')
   },
   Card: {
+    verification: cardsVerification('standard preview geometry and pixels, selection stroke, focus ring and separate primary and nested callbacks'),
     size: 'CardProps.size', options: opts('CardProps.variant CardProps.density'),
     states: states('isHovered isFocusVisible isSelected isPressed isDisabled isSkeleton'),
     interaction: action('#isCardView', 'Changes card presentation inside CardView and offers a selection indicator in selectable collections.'),
@@ -336,6 +351,7 @@ add({
     theme: spectrum('#isQuiet', 'Uses card surface variants with selection, hover, disabled and focus styling.')
   },
   AssetCard: {
+    verification: cardsVerification('the square contained preview and letterbox fill'),
     size: 'CardProps.size', options: opts('CardProps.variant'),
     states: states('isHovered isFocusVisible isSelected isDisabled'),
     interaction: action('#AssetCardProps', 'Specializes card slots and layout for asset imagery while retaining Card behavior.'),
@@ -344,6 +360,7 @@ add({
     theme: context('#AssetCardProps', 'Uses the Card palette with asset preview treatment.')
   },
   UserCard: {
+    verification: cardsVerification('the 3:1 banner and overlapping 64 px avatar'),
     size: 'CardProps.size', options: opts('UserCardProps.variant'),
     states: states('isHovered isFocusVisible isSelected isDisabled'),
     interaction: action('#UserCardProps', 'Specializes Card presentation for an avatar, preview and user content.'),
@@ -352,6 +369,7 @@ add({
     theme: context('#UserCardProps', 'Uses Card presentation with the primary, secondary and tertiary variants.')
   },
   ProductCard: {
+    verification: cardsVerification('the 5:1 banner and overlapping 40 px thumbnail'),
     size: 'CardProps.size', options: opts('ProductCardProps.variant'),
     states: states('isHovered isFocusVisible isSelected isDisabled'),
     interaction: action('#ProductCardProps', 'Specializes Card layout around a product preview and thumbnail.'),
@@ -360,6 +378,7 @@ add({
     theme: context('#ProductCardProps', 'Uses Card presentation with the primary, secondary and tertiary variants.')
   },
   CardPreview: part('Card', {
+    verification: cardsVerification('preview height through loading and failure'),
     size: contextualSize('preview({size, isQuiet', 'Derives clipping and preview geometry from Card size.'),
     states: states('isQuiet isHovered isFocusVisible isSelected isPressed isCheckboxSelection'),
     interaction: action('isQuiet && <SelectionIndicator', 'Clips card media and renders selected and press treatments on a quiet card preview. Includes the selection checkbox when applicable.'),
@@ -367,12 +386,14 @@ add({
     theme: context('#CardPreviewProps', 'Preview geometry follows card treatment and its supplied content.')
   }),
   CollectionCardPreview: part('Card', {
+    verification: cardsVerification('the four-image lead cell and height changes with three and five images'),
     size: contextualSize('collection({size})', 'The card size sets gap in the preview image grid.'),
     interaction: passive('Arranges preview children as a collection preview in a card.'),
     uses: ['Card', 'CardPreview'],
     theme: context('#CollectionCardPreview', 'Uses preview layout and the parent card surface.')
   }),
   CardView: {
+    verification: cardsVerification('responsive widths, keyboard range, stable selection on reorder and resize, and load-more deduplication'),
     size: 'CardViewProps.size', options: opts('CardViewProps.layout CardViewProps.density CardViewProps.variant CardViewProps.selectionStyle'),
     states: states('isLoading loadingState isEmpty isFocusVisible'),
     interaction: action('#renderActionBar', 'Lays out responsive grid or waterfall cards and connects lazy loading and an optional selection action bar.'),
@@ -942,6 +963,7 @@ add({
     theme: spectrum('#isSelected', 'Selection and focus styling depend on the owning group and item state.')
   }),
   SelectBoxGroup: {
+    verification: cardsVerification('single and multiple selection, disabled skips, Space, Enter, typeahead and select-all'),
     options: opts('SelectBoxGroupProps.orientation SelectBoxGroupProps.selectionMode'),
     states: states('isDisabled'),
     interaction: action('<ListBox', 'Uses listbox selection with single or multiple modes and configurable layout orientation.'),
@@ -950,6 +972,7 @@ add({
     theme: context('<ListBox', 'Layout depends on the chosen orientation, with visible selection styled by SelectBox items.')
   },
   SelectBox: part('SelectBoxGroup', {
+    verification: cardsVerification('vertical and horizontal geometry, pressed and disabled surfaces, selected border and focus ring'),
     states: states('isSelected isHovered isDisabled isFocusVisible'),
     interaction: action('<ListBoxItem', 'Renders a selectable box and adds a checkbox affordance for enabled rows in multiple selection mode.'),
     uses: ['SelectBoxGroup', 'ListBoxItem'],

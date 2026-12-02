@@ -264,6 +264,18 @@ impl Collection {
     }
 
     pub fn apply(&mut self, model: &impl Model, input: Input<'_>, now: Instant) -> Change {
+        self.apply_with_range(model, input, now, |_, _| None)
+    }
+
+    /// Apply an input using the inclusive range supplied by a spatial layout.
+    /// Return `None` to keep the model-order range between the two indices.
+    pub fn apply_with_range(
+        &mut self,
+        model: &impl Model,
+        input: Input<'_>,
+        now: Instant,
+        selection_range: impl Fn(usize, usize) -> Option<Vec<usize>>,
+    ) -> Change {
         let mut result = Change {
             handled: true,
             ..Change::default()
@@ -297,7 +309,7 @@ impl Collection {
                     }
                     self.focused = Some((index, key.clone()));
                     result.selection_changed = if self.options.mode == Mode::Multiple && extend {
-                        self.extend(model, index, &key)
+                        self.extend(model, index, &key, &selection_range)
                     } else {
                         replace && self.replace(index, &key)
                     };
@@ -320,7 +332,8 @@ impl Collection {
             }
             Input::SelectKey(modifiers) => {
                 if let Some((index, key)) = self.focused.clone() {
-                    result.selection_changed = self.select(model, index, &key, modifiers);
+                    result.selection_changed =
+                        self.select(model, index, &key, modifiers, &selection_range);
                 }
             }
             Input::EnterDown(modifiers) => {
@@ -333,7 +346,8 @@ impl Collection {
                                 self.enter_action = Some(key);
                             }
                         } else {
-                            result.selection_changed = self.select(model, index, &key, modifiers);
+                            result.selection_changed =
+                                self.select(model, index, &key, modifiers, &selection_range);
                         }
                     }
                 }
@@ -355,7 +369,8 @@ impl Collection {
                     if self.has_primary(model, &row) {
                         self.pointer_action = Some(row.key);
                     } else {
-                        result.selection_changed = self.select(model, index, key, modifiers);
+                        result.selection_changed =
+                            self.select(model, index, key, modifiers, &selection_range);
                     }
                 }
             }
@@ -511,11 +526,12 @@ impl Collection {
         index: usize,
         key: &str,
         modifiers: Modifiers,
+        selection_range: &impl Fn(usize, usize) -> Option<Vec<usize>>,
     ) -> bool {
         match self.options.mode {
             Mode::None => false,
             Mode::Single => self.toggle(model, index, key),
-            Mode::Multiple if modifiers.extend => self.extend(model, index, key),
+            Mode::Multiple if modifiers.extend => self.extend(model, index, key, selection_range),
             Mode::Multiple if self.options.style == Style::Checkbox || modifiers.toggle => {
                 self.toggle(model, index, key)
             }
@@ -570,40 +586,70 @@ impl Collection {
         true
     }
 
-    fn extend(&mut self, model: &impl Model, index: usize, key: &str) -> bool {
+    fn extend(
+        &mut self,
+        model: &impl Model,
+        index: usize,
+        key: &str,
+        selection_range: &impl Fn(usize, usize) -> Option<Vec<usize>>,
+    ) -> bool {
         if matches!(self.selected, Selection::AllExcept(_)) {
             return self.replace(index, key);
         }
         let position = |(hint, key): &(usize, String)| index_for(model, key, Some(*hint));
         let prior_anchor = self.anchor.as_ref().and_then(position);
         let anchor = prior_anchor.unwrap_or(index);
-        let previous = prior_anchor
-            .and_then(|anchor| {
-                self.range_end
-                    .as_ref()
-                    .and_then(position)
-                    .map(|end| covered_range(anchor, end))
-            })
-            .unwrap_or(0..0);
+        let previous = prior_anchor.zip(self.range_end.as_ref().and_then(position));
         if let Some((hint, _)) = self.anchor.as_mut().filter(|_| prior_anchor.is_some()) {
             *hint = anchor;
         } else {
             self.anchor = Some((index, key.to_owned()));
         }
-        let next = covered_range(anchor, index);
         let Selection::Keys(keys) = &mut self.selected else {
             unreachable!()
         };
-        let mut changed = false;
-        for (_, key) in outside(&previous, &next).filter_map(|i| enabled(model, i)) {
-            changed |= keys.remove(&key);
-        }
-        for (_, key) in outside(&next, &previous).filter_map(|i| enabled(model, i)) {
-            changed |= keys.insert(key);
-        }
+        let changed = if let Some(next) = selection_range(anchor, index) {
+            let next: HashSet<_> = next.into_iter().collect();
+            let previous: HashSet<_> = previous
+                .and_then(|(from, to)| selection_range(from, to))
+                .into_iter()
+                .flatten()
+                .collect();
+            update_range(
+                model,
+                keys,
+                previous.difference(&next).copied(),
+                next.difference(&previous).copied(),
+            )
+        } else {
+            let previous = previous.map_or(0..0, |(from, to)| covered_range(from, to));
+            let next = covered_range(anchor, index);
+            update_range(
+                model,
+                keys,
+                outside(&previous, &next),
+                outside(&next, &previous),
+            )
+        };
         self.range_end = Some((index, key.to_owned()));
         changed
     }
+}
+
+fn update_range(
+    model: &impl Model,
+    keys: &mut HashSet<String>,
+    remove: impl Iterator<Item = usize>,
+    insert: impl Iterator<Item = usize>,
+) -> bool {
+    let mut changed = false;
+    for (_, key) in remove.filter_map(|i| enabled(model, i)) {
+        changed |= keys.remove(&key);
+    }
+    for (_, key) in insert.filter_map(|i| enabled(model, i)) {
+        changed |= keys.insert(key);
+    }
+    changed
 }
 
 fn index_for(model: &impl Model, key: &str, hint: Option<usize>) -> Option<usize> {

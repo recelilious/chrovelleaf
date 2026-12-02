@@ -1,0 +1,171 @@
+import { ContentDefaults, ContentDirection, ContentSettings } from "../content/settings.slint";
+import { CardsTokens } from "../generated/cards-tokens.slint";
+import { ButtonPressMotion } from "../internal/button-motion.slint";
+import { CardElevation, CardFocusRing, CardMetrics, CardSize, CardVariant } from "card-paint.slint";
+import { IdentityImage, ImageLoadState } from "identity-loading.slint";
+
+export struct CardImage {
+    source: image,
+    alt: string,
+    load-state: ImageLoadState,
+    request-id: int,
+    aspect-ratio: float,
+}
+
+// Set by Card as well as by detached preview parts. The quiet state moves all
+// exterior decoration to the preview while keeping the reserved media height.
+component PreviewFrame inherits Rectangle {
+    in property <ContentSettings> settings: ContentDefaults.settings;
+    in property <CardSize> size: CardSize.m;
+    in property <CardVariant> variant: CardVariant.primary;
+    in property <bool> selected;
+    in property <bool> hovered;
+    in property <bool> pressed;
+    in property <bool> focus-visible;
+    in property <bool> checkbox-selection;
+    private property <bool> quiet: variant == CardVariant.quiet;
+    private property <length> radius: quiet ? CardMetrics.radius(size) : 0px;
+    private property <color> fallback: settings.dark ? CardsTokens.tertiary-dark : CardsTokens.tertiary-light;
+
+    motion := ButtonPressMotion {
+        pressed: root.quiet && root.pressed;
+        reduced-motion: root.settings.reduced-motion;
+        duration: CardsTokens.motion-time;
+        perspective: max(root.height / 1px, root.width / 3px);
+    }
+
+    Rectangle {
+        x: (root.width - self.width) / 2;
+        y: (root.height - self.height) / 2;
+        width: root.width * motion.scale;
+        height: root.height * motion.scale;
+
+        if root.quiet && (root.hovered || root.selected || root.focus-visible): CardElevation {
+            width: parent.width;
+            height: parent.height;
+            settings: root.settings;
+            radius: root.radius;
+            elevated: true;
+            surface: root.fallback;
+        }
+
+        Rectangle {
+            width: parent.width;
+            height: parent.height;
+            border-radius: root.radius;
+            clip: true;
+            background: root.fallback;
+            @children
+        }
+
+        if root.quiet: Rectangle {
+            width: parent.width;
+            height: parent.height;
+            border-radius: root.radius;
+            border-width: CardsTokens.border;
+            border-color: root.settings.dark ? CardsTokens.selected-card-dark : CardsTokens.selected-card-light;
+            opacity: root.selected ? 1 : 0;
+            animate opacity {
+                duration: root.settings.reduced-motion ? 0ms : CardsTokens.motion-time;
+                easing: CardsTokens.motion-curve;
+            }
+
+            if !root.checkbox-selection: Rectangle {
+                x: CardsTokens.border;
+                y: self.x;
+                width: parent.width - self.x * 2;
+                height: parent.height - self.y * 2;
+                border-radius: max(0px, root.radius - self.x);
+                border-width: CardsTokens.border;
+                border-color: root.settings.dark ? CardsTokens.over-image-dark : CardsTokens.over-image-light;
+            }
+        }
+
+        if root.quiet && root.focus-visible: CardFocusRing {
+            settings: root.settings;
+            radius: root.radius;
+            target-width: parent.width;
+            target-height: parent.height;
+        }
+    }
+}
+
+/// A reserved, clipped preview with optional arbitrary content or a failed-image fallback.
+export component CardPreview inherits PreviewFrame {
+    in property <CardImage> media;
+    in property <float> aspect-ratio: media.aspect-ratio > 0 ? media.aspect-ratio : 1.5;
+    in property <ImageFit> image-fit: cover;
+    in property <bool> coordinated-reveal: true;
+    in property <bool> skeleton;
+    in property <bool> custom-content;
+    in property <image> fallback-image;
+    in property <bool> illustration-fallback;
+    out property <bool> image-failed: media.load-state == ImageLoadState.failed;
+    preferred-height: self.width / max(0.01, aspect-ratio);
+
+    if !custom-content: IdentityImage {
+        width: parent.width;
+        height: parent.height;
+        settings: root.settings;
+        source: root.media.source;
+        alt: root.media.alt;
+        load-state: root.media.load-state;
+        request-id: root.media.request-id;
+        coordinated-reveal: root.coordinated-reveal;
+        skeleton: root.skeleton;
+        image-fit: root.image-fit;
+    }
+
+    if illustration-fallback && !skeleton && (image-failed || media.load-state == ImageLoadState.empty
+        || (media.load-state == ImageLoadState.automatic && media.source.width <= 0)): Image {
+        width: min(160px, parent.width / 2);
+        height: min(parent.height, self.width);
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        source: root.fallback-image;
+        image-fit: contain;
+        accessible-role: none;
+    }
+
+    Rectangle {
+        width: parent.width;
+        height: parent.height;
+        visible: root.custom-content || (root.image-failed && !root.skeleton);
+        @children
+    }
+}
+
+/// Three-column preview mosaic. Exactly four images give the first image a full-width lead cell.
+export component CollectionCardPreview inherits PreviewFrame {
+    in property <[CardImage]> images;
+    in property <bool> coordinated-reveal: true;
+    in property <bool> skeleton;
+    private property <bool> wide-first: images.length == 4;
+    private property <length> gap: (self.size == CardSize.xs || self.size == CardSize.s ? 2px : 4px)
+        * (self.settings.coarse-input ? CardsTokens.coarse-scale : 1);
+    private property <bool> rtl: self.settings.direction == ContentDirection.rtl;
+    private property <int> square-rows: wide-first ? 1 : ceil(images.length / 3);
+    private property <length> tile: max(0px, (self.width - 2 * gap) / 3);
+    preferred-height: (wide-first ? 2 * self.width / 3 + gap : 0px)
+        + square-rows * tile + max(0, square-rows - 1) * gap;
+
+    for media[index] in images: IdentityImage {
+        private property <bool> lead: root.wide-first && index == 0;
+        private property <int> slot-index: root.wide-first ? index - 1 : index;
+        private property <length> step: max(0px, (parent.width - 2 * root.gap) / 3) + root.gap;
+        private property <length> start: mod(slot-index, 3) * step;
+        width: lead ? parent.width : max(0px, step - root.gap);
+        height: lead ? 2 * parent.width / 3 : self.width;
+        x: lead ? 0px : root.rtl ? parent.width - self.width - start : start;
+        y: lead ? 0px : (root.wide-first ? 2 * parent.width / 3 + root.gap : 0px)
+            + floor(slot-index / 3) * step;
+        settings: root.settings;
+        source: media.source;
+        alt: media.alt;
+        load-state: media.load-state;
+        request-id: media.request-id;
+        coordinated-reveal: root.coordinated-reveal;
+        skeleton: root.skeleton;
+        image-fit: cover;
+    }
+}
