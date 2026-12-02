@@ -17,7 +17,11 @@ for (const [key, pin] of Object.entries(locks)) {
   }
   const actual = 'sha512-' + createHash('sha512').update(bytes).digest('base64');
   if (actual !== pin.integrity) throw new Error('Archive digest mismatch for ' + pin.name);
-  await writeFile(archive, bytes);
-  execFileSync('tar', ['-xf', archive, '-C', dir]);
+  await writeFile(archive, bytes, {flag: 'wx'}).catch(err => {
+    if (err.code !== 'EEXIST') throw err;
+  });
+  if (!process.argv.includes('--archives-only')) {
+    execFileSync('tar', ['-xf', archive, '-C', dir]);
+  }
   console.log(pin.name, pin.version, 'verified');
 }
