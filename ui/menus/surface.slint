@@ -50,6 +50,7 @@ export component MenuSurface inherits Popover {
     }
     public function take-focus(key: string, move: MenuMovement, keyboard: bool) { view.take-focus(key, move, keyboard); }
     public function move-focus(move: MenuMovement) { view.move-focus(move); }
+    public function clear-highlight() { view.clear-highlight(); }
     public function commit-focus(keyboard-key: string) { view.commit-focus(keyboard-key); }
 
     Rectangle {

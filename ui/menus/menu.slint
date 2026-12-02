@@ -15,7 +15,6 @@ export component Menu inherits MenuStyle {
     in property <string> accessible-name;
     in property <bool> interactive: true;
     in property <bool> virtual-focus;
-    in property <bool> option-list;
     in property <bool> padded;
     in property <bool> loading;
     in property <string> empty-label: @tr("No results");
@@ -83,6 +82,8 @@ export component Menu inherits MenuStyle {
     public function move-focus(move: MenuMovement) {
         root.take-focus(root.focused-key, move, true);
     }
+
+    public function clear-highlight() { root.focused-key = ""; }
 
     public function commit-focus(keyboard-key: string) {
         if (root.focused-key != "") { root.activate-key(root.focused-key, keyboard-key); }

@@ -66,6 +66,7 @@ struct Trace {
     result: Value,
     step: usize,
     profile: usize,
+    backend: &'static str,
 }
 
 impl Trace {
@@ -183,19 +184,26 @@ impl Trace {
                 assert!(!window.get_combo_open());
                 self.result[profile]["selectionCount"] = json!(window.get_selection_count());
                 window.invoke_focus_search();
+            }
+            7 => {
+                assert!(
+                    window.get_search_trigger_focus(),
+                    "Autocomplete should keep editor focus"
+                );
                 key(window, Key::DownArrow);
+                assert_eq!(window.get_search_focus(), "granite");
                 key(window, Key::Return);
                 assert_eq!(window.get_last_action(), "granite");
             }
             _ => unreachable!(),
         }
         self.step += 1;
-        if self.step == 7 {
+        if self.step == 8 {
             println!("{profile}: keyboard, directed pointer and software snapshot passed");
             self.step = 0;
             self.profile += 1;
             if self.profile == 4 {
-                let report = json!({"input": "Slint WindowEvent", "platform": std::env::consts::OS, "profiles": self.result});
+                let report = json!({"input": "Slint WindowEvent", "platform": std::env::consts::OS, "backend": self.backend, "profiles": self.result});
                 fs::write(
                     self.directory.join("observed.json"),
                     serde_json::to_vec_pretty(&report).unwrap(),
@@ -230,6 +238,50 @@ pub fn run(window: &MenuWindow, directory: PathBuf) {
             result: json!({}),
             step: 0,
             profile: 0,
+            backend: "winit/software",
         })),
     );
+}
+
+struct Offscreen(Rc<slint::platform::software_renderer::MinimalSoftwareWindow>);
+
+impl slint::platform::Platform for Offscreen {
+    fn create_window_adapter(
+        &self,
+    ) -> Result<Rc<dyn slint::platform::WindowAdapter>, slint::PlatformError> {
+        Ok(self.0.clone())
+    }
+}
+
+pub fn run_offscreen(directory: PathBuf) -> Result<(), slint::PlatformError> {
+    use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
+
+    let surface = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
+    slint::platform::set_platform(Box::new(Offscreen(surface.clone())))
+        .expect("set the offscreen Slint backend");
+    let window = MenuWindow::new()?;
+    crate::install_menu_logic(&window);
+    window.show()?;
+    surface.set_size(slint::PhysicalSize::new(640, 470));
+    window
+        .window()
+        .dispatch_event(WindowEvent::WindowActiveChanged(true));
+    fs::create_dir_all(&directory).unwrap();
+    let mut trace = Trace {
+        directory,
+        result: json!({}),
+        step: 0,
+        profile: 0,
+        backend: "minimal/software",
+    };
+    loop {
+        for _ in 0..3 {
+            slint::platform::update_timers_and_animations();
+            std::thread::sleep(Duration::from_millis(8));
+        }
+        if !trace.advance(&window) {
+            break;
+        }
+    }
+    Ok(())
 }

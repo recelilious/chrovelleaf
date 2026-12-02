@@ -10,6 +10,7 @@ export component MenuWindow inherits Window {
     in property <bool> coarse;
     in property <bool> composition;
     in property <bool> loading;
+    in property <bool> frameless;
     in property <string> font-family: "Arial";
     in-out property <string> last-action;
     in-out property <int> selection-count;
@@ -23,6 +24,8 @@ export component MenuWindow inherits Window {
     out property <string> combo-key: combo.selected-key;
     out property <string> combo-query: combo.query;
     out property <string> search-query: search.query;
+    out property <string> search-focus: search.focused-key;
+    out property <bool> search-trigger-focus: search.trigger-focused;
     out property <bool> combo-trigger-focus: combo.trigger-focused;
     out property <bool> menu-trigger-focus: menu-trigger.trigger-focused;
     out property <length> menu-popup-x: menu-trigger.popup-bounds.x;
@@ -43,6 +46,7 @@ export component MenuWindow inherits Window {
     height: 470px;
     background: root.dark ? #222222 : white;
     title: "Chrovelleaf menu and picker consumer";
+    no-frame: root.frameless;
 
     private property <[MenuRow]> commands: [
         { key: "edit", label: "Edit", shortcut: "Ctrl+E", enabled: true },
@@ -72,6 +76,8 @@ export component MenuWindow inherits Window {
         ChrovelleafTheme.font-family = root.font-family;
         ChrovelleafTheme.reduced-motion = true;
     }
+    changed dark => { ChrovelleafTheme.dark = root.dark; }
+    changed coarse => { ChrovelleafTheme.coarse-input = root.coarse; }
 
     public function focus-menu() { menu-trigger.focus-trigger(); }
     public function focus-picker() { picker.focus-trigger(); }

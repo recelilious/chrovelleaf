@@ -65,13 +65,20 @@ fn install_menu_logic(window: &MenuWindow) {
 }
 
 fn main() -> Result<(), slint::PlatformError> {
+    let mut options = std::env::args_os().skip(1);
+    let directory = options.next();
+    let flags: Vec<_> = options.collect();
+    if flags.iter().any(|argument| argument == "--offscreen") {
+        return verify::run_offscreen(directory.expect("artifact directory").into());
+    }
     slint::BackendSelector::new()
         .backend_name("winit".into())
         .renderer_name("software".into())
         .select()?;
     let window = MenuWindow::new()?;
     install_menu_logic(&window);
-    if let Some(directory) = std::env::args_os().nth(1) {
+    if let Some(directory) = directory {
+        window.set_frameless(flags.iter().any(|argument| argument == "--frameless"));
         verify::run(&window, directory.into());
     }
     window.run()

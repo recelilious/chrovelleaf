@@ -37,7 +37,8 @@ export component MenuTrigger inherits MenuStyle {
     in-out property <bool> open;
     out property <OverlayAnchor> popup-bounds: main.surface-bounds;
     out property <OverlayAnchor> submenu-bounds: second.open ? second.surface-bounds : first.surface-bounds;
-    out property <string> focused-key: second.open ? second.focused-key : first.open ? first.focused-key : main.focused-key;
+    out property <string> focused-key: self.inline ? suggestions.focused-key
+        : second.open ? second.focused-key : first.open ? first.focused-key : main.focused-key;
     out property <bool> trigger-focused: editor.has-focus || button.focus-visible;
     callback open-changed(bool);
     callback action(string);
@@ -142,7 +143,11 @@ export component MenuTrigger inherits MenuStyle {
 
     function finalize(key: string, input: string) {
         if (root.editable) {
-            if (!root.inline) { root.query = root.lookup-label(key); }
+            let label = root.lookup-label(key);
+            if (!root.inline && root.query != label) {
+                root.query = label;
+                root.edited(root.query);
+            }
             root.accepted(root.query);
         }
         if (root.close-on-select == MenuClosePolicy.always
@@ -248,7 +253,8 @@ export component MenuTrigger inherits MenuStyle {
         running: root.focus-pending && root.open;
         triggered => {
             root.focus-pending = false;
-            main.take-focus(root.option-trigger ? root.selected-key : "", root.opening-move, root.keyboard-open);
+            if (root.editable && !root.keyboard-open) { main.clear-highlight(); }
+            else { main.take-focus(root.option-trigger ? root.selected-key : "", root.opening-move, root.keyboard-open); }
         }
     }
     submenu-focus := Timer {
@@ -342,25 +348,6 @@ export component MenuTrigger inherits MenuStyle {
         focus-on-tab-navigation: false;
         focus-on-click: false;
 
-        key-pressed(event) => {
-            if (root.composing || !editor.preedit-text.is-empty
-                || event.modifiers.control || event.modifiers.alt || event.modifiers.meta) { return reject; }
-            if (event.text == Key.DownArrow || event.text == Key.UpArrow) {
-                let down = event.text == Key.DownArrow;
-                let move = down ? MenuMovement.next : MenuMovement.previous;
-                if (root.inline) { suggestions.move-focus(move); }
-                else if (root.open) { main.move-focus(move); }
-                else { root.open-with(down ? MenuMovement.first : MenuMovement.last, true); }
-                return accept;
-            }
-            if (event.text == Key.Escape && root.open) { if (!event.repeat) { root.close-menu(false, true); } return accept; }
-            if ((event.text == Key.Tab || event.text == Key.Backtab) && root.open) {
-                if (main.focused-key != "") { main.commit-focus(Key.Return); }
-                else { root.commit-custom(); }
-            }
-            return reject;
-        }
-
         placeholder-text := Text {
             visible: root.query == "" && editor.preedit-text.is-empty;
             x: editor.x;
@@ -395,6 +382,29 @@ export component MenuTrigger inherits MenuStyle {
             accessible-enabled: root.enabled;
             accessible-value: root.query;
 
+            key-pressed(event) => {
+                if (root.composing || !self.preedit-text.is-empty
+                    || event.modifiers.control || event.modifiers.alt || event.modifiers.meta) { return reject; }
+                if (event.text == Key.Return && event.repeat) { return accept; }
+                if (event.text == Key.DownArrow || event.text == Key.UpArrow) {
+                    let down = event.text == Key.DownArrow;
+                    let move = down ? MenuMovement.next : MenuMovement.previous;
+                    if (root.inline) { suggestions.move-focus(move); }
+                    else if (root.open) { main.move-focus(move); }
+                    else { root.open-with(down ? MenuMovement.first : MenuMovement.last, true); }
+                    return accept;
+                }
+                if (event.text == Key.Escape && root.open) {
+                    if (!event.repeat) { root.close-menu(false, true); }
+                    return accept;
+                }
+                if ((event.text == Key.Tab || event.text == Key.Backtab) && root.open) {
+                    if (main.focused-key != "") { main.commit-focus(Key.Return); }
+                    else { root.commit-custom(); }
+                }
+                return reject;
+            }
+
             edited => {
                 root.edited(root.query);
                 if (root.loading && !root.show-loading) { loading-delay.restart(); }
@@ -411,6 +421,7 @@ export component MenuTrigger inherits MenuStyle {
             changed has-focus => {
                 if (self.has-focus && root.open-mode == ComboBoxOpenMode.focus) { root.open-with(MenuMovement.keep, false); }
                 if (!self.has-focus && root.editable && root.open) { root.input-blur-pending = true; }
+                if (!self.has-focus && root.inline) { suggestions.clear-highlight(); }
             }
         }
     }

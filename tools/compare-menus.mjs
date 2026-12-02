@@ -39,4 +39,4 @@ for (const profile of profiles) {
     };
   }
 }
-console.log(JSON.stringify({browser: reference.browser, platform: native.platform, profiles: result}, null, 2));
+console.log(JSON.stringify({browser: reference.browser, platform: native.platform, backend: native.backend, profiles: result}, null, 2));

@@ -4,3 +4,4 @@
 LICENSE text eol=lf
 ui/generated/licenses/spectrum-workflow-icons.LICENSE text eol=lf
 tools/check-overlays-wslg.sh text eol=lf
+tools/check-menus-wslg.sh text eol=lf
