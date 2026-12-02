@@ -1,6 +1,14 @@
 # Release verification
 
-## Source preview from main
+## Reproducible source preview
+
+The release draft `v0.1.0-preview.2` contains the audited source crate, SHA256SUMS and source-audit.json. The remote size and SHA-256 of all three assets matched their local files. All 66 configured local checks passed for this revision. The package at `e31f5ecc637c246e644d73a7a521e2edbd7c3a38` has SHA-256 `6c21657235872b46f61b95132cdb80a2d9de5ef575c3042c1ded2d294da1274e`. Windows and Fedora produced identical archives from independent checkouts. A Windows registry dry run verified the same bytes. [Source reproducibility and commands](distribution.md#reproduce-the-same-source-archive-on-windows-and-fedora)
+
+The external application built from this archive visited all 20 pages, mounted every one of the 136 components and checked the Collection model. The Windows winit/software client completed the assertions. The WSLg Wayland client configured a top-level and committed a shared-memory buffer, and the WSLg XWayland client mapped a viewable window. The same Fedora binaries completed the assertions on Weston 15.0.1 headless/Pixman and standalone X.Org Xvfb 21.1.26.
+
+The external public API and native-preferences examples also passed Rust 1.96.0 target checks for both Apple architectures from this exact package, as did `cargo check --locked --all-features` on the extracted library. These checks stop before linking. macOS and physical Linux runtime evidence remains outstanding. [Apple target commands](platform-gaps.md#target-checks-from-the-public-api-archive) · [Private Fedora displays](linux-public-consumer.md)
+
+## Earlier source preview
 
 The 2 December 2026 release draft `v0.1.0-preview.1` stages the 150-file source crate from `f4367c23c69b1cbace5324b953cb1b6e194dc253`, its SHA-256 checksum file and the per-file source audit. The crate SHA-256 is `ff891f637c3c41651019f08333b045fa9ac6c90d8769486259f6e8d1a6c909e4`. GitHub reported the same digest after upload. The crate has no registry release at this checkpoint.
 
