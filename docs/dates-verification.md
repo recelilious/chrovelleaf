@@ -61,15 +61,19 @@ Windows UI Automation exposed the two calendar groups, the date and time spinner
 
 Idle Calendar and RangeCalendar measured 272 × 262 in both renderers. DateField, TimeField and DatePicker measured 208 × 58. The native DateRangePicker preferred width was 223.25 px to show both draft endpoints while the S2 field stayed at 208 px. The outer open popovers measured 600 × 346 and 304 × 310 in both fixtures. The native range preview inherited a taller row from the adjacent calendar after that calendar moved to March. The comparison record preserves both sizes.
 
-To verify the archive, run `node tools/check-consumer-package.mjs --audit` and `node tools/check-consumer-package.mjs --fixture dates-consumer` from the worktree. The audit checked all 66 members and the generated date token digest. The fixture built the independent example with the named import against the same retained archive from `b3648b6`, SHA-256 `87d91a9180e983b39f706f5b833c703a6a01d1248ddeb4b298e504a63f976358`. [Distribution inventory](../distribution-inventory.json)
+To verify the archive, run `node tools/check-consumer-package.mjs --audit` and `node tools/check-consumer-package.mjs --fixture dates-consumer` from the worktree. The audit checked all 102 members and the generated date token digest after integrating `4945df0`. The fixture built the independent example with the named import against the same retained archive from `ee9ad24`, SHA-256 `3dcc8abf27466fbbbc71aa646829b42cbfb8761ee7e921a3521829b050e514b7`. [Distribution inventory](../distribution-inventory.json)
 
 The local Windows CI suite also passed the repository scope, generated artifacts, package and existing native and browser checks.
+
+On the shared `4945df0` integration, the Windows winit rerun reproduced the tracked Chromium comparison byte for byte. The UI Automation probe again invoked month paging and expanded the date picker using the integrated press primitive and overlay.
 
 ## WSLg results
 
 Fedora Linux 44 ran separate winit software clients with the Wayland and X11 features. The Wayland client connected to `wayland-0` with `DISPLAY` unset. The X11 client used `:0` with Wayland variables unset. `xdpyinfo -queryExtensions` reported `XWAYLAND`. Both clients used Arial at scale 1 in the same viewport and passed the full directed input sequence, including the new segment regressions.
 
 Both WSLg runs produced byte-identical native PNGs for all 17 states. Their independent Chromium comparison reports had identical SHA-256 `4d1fd4f6b8ae5907542d315edacf485fd36c9287c449ca74ab19dc23163ee7d3`. The comparison ranges under these conditions agree with the Windows table. [WSLg comparison record](../research/dates-wslg-comparison.json)
+
+After the shared `4945df0` integration, both WSLg clients again passed the directed input sequence, reproduced the tracked comparison byte for byte, and produced 17 byte-identical PNG pairs across protocols.
 
 The WSLg fixtures exercised Slint's internal accessibility values. External AT-SPI clients, native IME, macOS, and native Linux Wayland and X11 remain unverified for this family.
 
