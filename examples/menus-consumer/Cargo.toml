@@ -1,0 +1,23 @@
+[package]
+name = "chrovelleaf-menus-consumer"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[features]
+default = ["winit"]
+winit = ["slint/backend-winit"]
+wayland = ["slint/backend-winit-wayland"]
+x11 = ["slint/backend-winit-x11"]
+
+[dependencies]
+chrovelleaf = { path = "../.." }
+png = "=0.18.1"
+serde_json = "=1.0.154"
+slint = { version = "=1.19.1", default-features = false, features = [
+    "accessibility", "compat-1-2", "renderer-software", "software-renderer-systemfonts", "std",
+] }
+
+[build-dependencies]
+chrovelleaf = { path = "../.." }
+slint-build = "=1.19.1"

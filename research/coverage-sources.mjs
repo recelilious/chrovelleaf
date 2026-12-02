@@ -82,6 +82,12 @@ const indicatorVerification = Object.fromEntries(Object.entries({
   evidence: [`docs/indicators-verification.md#${section}`, 'docs/indicators-verification.md#known-differences']
 }]));
 
+const menuVerification = (status, observation) => ({
+  'windows-winit': {status, evidence: ['docs/menus-verification.md#windows-winit', observation]},
+  'linux-wslg-wayland': {status, evidence: ['docs/menus-verification.md#fedora-wslg', observation]},
+  'linux-wslg-xwayland': {status, evidence: ['docs/menus-verification.md#fedora-wslg', observation]},
+});
+
 const numericVerification = observation => Object.fromEntries(Object.entries({
   'windows-winit': 'windows-winit',
   'linux-wslg-wayland': 'wslg-wayland',
@@ -223,6 +229,7 @@ add({
     theme: context('ActionButtonGroupContext.Provider', 'Group presentation is applied through child density, quiet mode and static colors.')
   },
   ActionMenu: {
+    verification: menuVerification('behavior-tested', 'The overflow trigger opened by directed pointer and emitted the keyed Edit action.'),
     size: 'ActionButton:ActionButtonStyleProps.size',
     options: opts('ActionMenuProps.menuSize Menu:MenuTriggerProps.align Menu:MenuTriggerProps.direction Menu:MenuTriggerProps.shouldFlip ActionButton:ActionButtonStyleProps.isQuiet'),
     states: states('isOpen isDisabled disabledKeys'),
@@ -455,6 +462,7 @@ add({
     theme: spectrum('#isDisabled', 'Hue gradient uses a separate treatment while disabled.')
   },
   ComboBox: {
+    verification: menuVerification('compared', 'The editor filtered a substring and committed the Maple key. Filtered popup bounds and a representative pixel were compared.'),
     size: 'ComboboxStyleProps.size', options: opts('ComboBoxProps.direction ComboBoxProps.align ComboBoxProps.menuWidth'),
     states: states('isOpen isFocused isDisabled isInvalid isRequired isLoadingOrFiltering isLoading'),
     interaction: action('#isLoadingOrFiltering', 'Combines editable input, trigger, popover and async option loading. The input stays visible while options load or filter.'),
@@ -463,6 +471,7 @@ add({
     theme: spectrum('#isInvalid', 'Field and trigger have input, focus, validation and disabled treatments. The list uses the overlay palette.')
   },
   ComboBoxItem: part('ComboBox', {
+    verification: menuVerification('launched', 'The external window renders the disabled option delegate.'),
     size: contextualSize('#ListBoxItem', 'The item uses the shared listbox size supplied by the ComboBox.'),
     interaction: delegated('#ListBoxItem', 'Registers an option with the shared listbox implementation.'),
     uses: ['ComboBox', 'ListBoxItem'],
@@ -470,6 +479,7 @@ add({
     theme: context('#ListBoxItem', 'Option palette and content slots use the shared ListBoxItem.')
   }),
   ComboBoxSection: part('ComboBox', {
+    verification: menuVerification('launched', 'The external window renders a named option section delegate.'),
     size: contextualSize('#ListBoxSection', 'The shared listbox section uses ComboBox sizing for section chrome.'),
     interaction: passive('Groups options in a named section through the shared listbox section.'),
     uses: ['ComboBox', 'ListBoxSection'],
@@ -738,6 +748,7 @@ add({
     verification: collectionVerification('compared')
   }),
   Menu: {
+    verification: menuVerification('compared', 'Directed Down skipped Archive and traversal entered two descendant panels. Root popup bounds and a representative pixel matched.'),
     size: 'MenuProps.size', options: opts('MenuProps.isVirtualized MenuProps.hideLinkOutIcon'),
     states: states('isPopover isLoading isParentVirtualized isFocused'),
     interaction: action('#isVirtualized', 'Renders a scrollable menu with optional virtualization and lazy loading, within a popover when a trigger supplies one.'),
@@ -746,6 +757,7 @@ add({
     theme: spectrum('#isPopover', 'Uses menu, scroll area and popover styling in the relevant context.')
   },
   MenuItem: part('Menu', {
+    verification: menuVerification('behavior-tested', 'Shared rows skipped a disabled item and accepted a directed primary click on an enabled item.'),
     size: contextualSize('#MenuItemProps', 'Item typography and spacing follow Menu size.'),
     states: states('isDisabled isSelected isHovered isFocusVisible isSubmenu isLinkOut'),
     interaction: action('#isSubmenu', 'Displays selection, submenu and outbound-link affordances based on the menu item state and slots.'),
@@ -754,12 +766,14 @@ add({
     theme: spectrum('#isSelected', 'Uses selected, hover, disabled and focus roles for the option and its accessory icons.')
   }),
   MenuSection: part('Menu', {
+    verification: menuVerification('launched', 'The external window renders the named heading and menu separator.'),
     size: contextualSize('#MenuSectionProps', 'Uses the enclosing menu size for collection content.'),
     interaction: passive('Groups items with a section heading and separator treatment.'),
     uses: ['Menu', 'MenuItem', ['Header', '#HeaderContext']],
     theme: context('#MenuSectionProps', 'Gets heading typography and separators from the menu.')
   }),
   MenuTrigger: helper({
+    verification: menuVerification('behavior-tested', 'Down opened at the first row and Escape restored focus to the trigger.'),
     options: opts('MenuTriggerProps.align MenuTriggerProps.direction MenuTriggerProps.shouldFlip'),
     states: states('isOpen'),
     interaction: action('#shouldFlip', 'Provides menu popup positioning and open state to the backing trigger and overlay.'),
@@ -768,6 +782,7 @@ add({
     theme: context('#MenuTrigger', 'Trigger and Menu descendants provide visible chrome.')
   }),
   SubmenuTrigger: part('Menu', {
+    verification: menuVerification('behavior-tested', 'Right opened two nested levels and Escape restored each parent row.'),
     states: states('isSubmenu'),
     interaction: action('#AriaSubmenuTrigger', 'Connects a menu item to a nested menu and supplies Spectrum submenu positioning behavior.'),
     uses: ['Menu', 'MenuItem', 'Popover'],
@@ -775,6 +790,7 @@ add({
     theme: context('#AriaSubmenuTrigger', 'Nested Menu and the submenu item apply their own styling.')
   }),
   UnavailableMenuItemTrigger: part('MenuItem', {
+    verification: menuVerification('launched', 'The external window displays the unavailable row and its branch affordance.'),
     options: opts('UnavailableMenuItemTriggerProps.isUnavailable'),
     states: states('isUnavailable'),
     interaction: action('#isUnavailable', 'Provides an explanation overlay for an unavailable item through its trigger wrapper.'),
@@ -807,6 +823,7 @@ add({
     theme: spectrum('#isStepperHidden', 'Uses input and stepper roles for focus, hover, press, disabled and invalid states.')
   },
   Picker: {
+    verification: menuVerification('compared', 'Selecting Maple committed its key and closed the popup. Popup bounds and a representative pixel were compared.'),
     size: 'PickerStyleProps.size', options: opts('PickerStyleProps.isQuiet PickerProps.direction PickerProps.align PickerProps.menuWidth'),
     states: states('isDisabled isOpen isLoading isInvalid isRequired isFocusVisible isPressed'),
     interaction: action('#renderValue', 'Uses a trigger to select from a popup list, supports custom selected value rendering and async loading.'),
@@ -815,6 +832,7 @@ add({
     theme: spectrum('#isQuiet', 'Applies quiet or filled field treatment, focus and invalid state styling, and popover chrome.')
   },
   PickerItem: part('Picker', {
+    verification: menuVerification('launched', 'The external window renders the selected option delegate.'),
     size: contextualSize('#ListBoxItem', 'The item inherits the Picker listbox size.'),
     interaction: delegated('#ListBoxItem', 'Creates an option using the shared listbox item.'),
     uses: ['Picker', 'ListBoxItem'],
@@ -822,6 +840,7 @@ add({
     theme: context('#ListBoxItem', 'Uses shared listbox option and selection roles.')
   }),
   PickerSection: part('Picker', {
+    verification: menuVerification('launched', 'The external window renders a named picker section delegate.'),
     size: contextualSize('#ListBoxSection', 'The shared listbox section uses the Picker sizing.'),
     interaction: passive('Supplies a named section of picker options through the shared ListBoxSection.'),
     uses: ['Picker', 'ListBoxSection'],
@@ -1251,6 +1270,7 @@ add({
     theme: context('#ProgressCircle', 'Loading affordance uses the progress indicator within the tree layout.')
   }),
   Autocomplete: helper({
+    verification: menuVerification('behavior-tested', 'The inline search editor kept focus during arrow traversal and activated its focused option.'),
     interaction: delegated(null, 'S2 re-exports React Aria Autocomplete.'),
     delegates: [['react-aria-components/Autocomplete', 'Local options, collection filtering, keyboard focus/active-descendant behavior, text composition, selection and announcements.']],
     theme: unstyled('The S2 re-export supplies no styling. Child styling and any delegated theme behavior need review.')

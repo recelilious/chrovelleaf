@@ -167,6 +167,16 @@
     ]
   },
   {
+    "name": "Generated menu token provenance",
+    "program": "node",
+    "args": ["tools/generate-menus-tokens.mjs", "--check"]
+  },
+  {
+    "name": "Packaged menus consumer",
+    "program": "node",
+    "args": ["tools/check-consumer-package.mjs", "--fixture", "menus-consumer"]
+  },
+  {
     "name": "Pinned Windows browser pixels and input traces",
     "platform": "win32",
     "program": "node",

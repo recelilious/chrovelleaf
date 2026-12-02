@@ -47,6 +47,13 @@
         "source": "packages/@react-spectrum/s2/ui-icons/S2_ChevronSize300.svg",
         "blob": "d73f848a1e7d3387ba9dd8a771584ace5c706b2d"
       }
+    ],
+    "ui/menus/trigger.slint": [
+      {
+        "origin": "react-spectrum-s2",
+        "source": "packages/@react-spectrum/s2/s2wf-icons/S2_Icon_More_20_N.svg",
+        "blob": "239ac78a6d97d1e1c74baa4fe30f8436ebc28214"
+      }
     ]
   }
 }

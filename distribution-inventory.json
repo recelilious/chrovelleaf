@@ -160,11 +160,15 @@
     },
     "docs/transfer-contract.md": {
       "kind": "documentation",
-      "origins": ["chrovelleaf"]
+      "origins": [
+        "chrovelleaf"
+      ]
     },
     "docs/transfer.md": {
       "kind": "documentation",
-      "origins": ["chrovelleaf"]
+      "origins": [
+        "chrovelleaf"
+      ]
     },
     "src/lib.rs": {
       "kind": "rust",
@@ -208,11 +212,15 @@
     },
     "src/transfer.rs": {
       "kind": "rust",
-      "origins": ["chrovelleaf"]
+      "origins": [
+        "chrovelleaf"
+      ]
     },
     "src/transfer/chooser.rs": {
       "kind": "rust",
-      "origins": ["chrovelleaf"]
+      "origins": [
+        "chrovelleaf"
+      ]
     },
     "ui/button.slint": {
       "kind": "slint",
@@ -276,7 +284,9 @@
     },
     "ui/controls/transfer.slint": {
       "kind": "slint",
-      "origins": ["chrovelleaf"]
+      "origins": [
+        "chrovelleaf"
+      ]
     },
     "ui/generated/artwork.slint": {
       "kind": "derived-artwork",
@@ -395,8 +405,14 @@
     },
     "ui/generated/transfer.slint": {
       "kind": "derived-design-data",
-      "origins": ["chrovelleaf", "react-spectrum-s2", "spectrum-tokens"],
-      "references": ["spectrum-transfer-styles"],
+      "origins": [
+        "chrovelleaf",
+        "react-spectrum-s2",
+        "spectrum-tokens"
+      ],
+      "references": [
+        "spectrum-transfer-styles"
+      ],
       "textSha256": "6185fb19b2bd44a2a895d426c82c8c6679e1b2f7c184e19715d7c92729471a96"
     },
     "ui/generated/tokens.slint": {
@@ -791,6 +807,88 @@
       "origins": [
         "chrovelleaf"
       ]
+    },
+    "docs/menus-contract.md": {
+      "kind": "documentation",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "docs/menus-tokens.md": {
+      "kind": "documentation",
+      "origins": [
+        "chrovelleaf",
+        "react-spectrum-s2",
+        "spectrum-tokens"
+      ],
+      "references": [
+        "menus-design-sources"
+      ],
+      "textSha256": "f0d8685b7f2b4007c901ca0b08835f3d439de791c1a83980e6ba6ce1227047e2"
+    },
+    "docs/menus.md": {
+      "kind": "documentation",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "src/menus.rs": {
+      "kind": "rust",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/generated/menus-tokens.slint": {
+      "kind": "derived-design-data",
+      "origins": [
+        "chrovelleaf",
+        "react-spectrum-s2",
+        "spectrum-tokens"
+      ],
+      "references": [
+        "menus-design-sources"
+      ],
+      "textSha256": "8bcca6e76b9af6437be3af8c55c82cfb9ae0217e14d6c944331f962f65828510"
+    },
+    "ui/menus/items.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/menus/menu.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/menus/metrics.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/menus/model.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/menus/surface.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/menus/trigger.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf",
+        "react-spectrum-s2"
+      ],
+      "references": [
+        "menus-overflow-artwork"
+      ]
     }
   },
   "embeddedArtwork": {
@@ -976,6 +1074,13 @@
         "source": "packages/@react-spectrum/s2/ui-icons/S2_ChevronSize300.svg",
         "blob": "d73f848a1e7d3387ba9dd8a771584ace5c706b2d"
       }
+    ],
+    "ui/menus/trigger.slint": [
+      {
+        "origin": "react-spectrum-s2",
+        "source": "packages/@react-spectrum/s2/s2wf-icons/S2_Icon_More_20_N.svg",
+        "blob": "239ac78a6d97d1e1c74baa4fe30f8436ebc28214"
+      }
     ]
   },
   "referenceInputs": {
@@ -1125,13 +1230,76 @@
         "src/color-aliases.json",
         "src/color-palette.json"
       ]
+    },
+    "menus-design-sources": {
+      "sources": [
+        {
+          "origin": "react-spectrum-s2",
+          "path": "src/Menu.tsx"
+        },
+        {
+          "origin": "react-spectrum-s2",
+          "path": "src/ComboBox.tsx"
+        },
+        {
+          "origin": "react-spectrum-s2",
+          "path": "src/Picker.tsx"
+        },
+        {
+          "origin": "react-spectrum-s2",
+          "path": "src/style-utils.ts"
+        },
+        {
+          "origin": "react-spectrum-s2",
+          "path": "page.css"
+        },
+        {
+          "origin": "react-spectrum-s2",
+          "path": "dist/private/intl/en-US.mjs"
+        },
+        {
+          "origin": "spectrum-tokens",
+          "path": "src/color-palette.json"
+        },
+        {
+          "origin": "spectrum-tokens",
+          "path": "src/typography.json"
+        }
+      ]
+    },
+    "menus-overflow-artwork": {
+      "sources": [
+        {
+          "origin": "react-spectrum-s2",
+          "path": "src/ActionMenu.tsx"
+        },
+        {
+          "origin": "react-spectrum-s2",
+          "path": "icons/More.mjs"
+        }
+      ]
     }
   },
   "runtimeFeatures": {
     "file-dialog": [
-      {"name": "mime_guess", "version": "2.0.5", "target": null, "license": "MIT"},
-      {"name": "raw-window-handle", "version": "0.6.2", "target": null, "license": "MIT OR Apache-2.0 OR Zlib"},
-      {"name": "rfd", "version": "0.17.2", "target": null, "license": "MIT"}
+      {
+        "name": "mime_guess",
+        "version": "2.0.5",
+        "target": null,
+        "license": "MIT"
+      },
+      {
+        "name": "raw-window-handle",
+        "version": "0.6.2",
+        "target": null,
+        "license": "MIT OR Apache-2.0 OR Zlib"
+      },
+      {
+        "name": "rfd",
+        "version": "0.17.2",
+        "target": null,
+        "license": "MIT"
+      }
     ],
     "native-preferences": [
       {

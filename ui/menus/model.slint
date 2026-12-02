@@ -1,0 +1,30 @@
+// SPDX-License-Identifier: Apache-2.0
+
+export enum MenuRowKind { item, section, submenu, unavailable }
+export enum MenuSelectionMode { none, single, multiple }
+export enum MenuClosePolicy { automatic, always, never }
+export enum MenuMovement { first, last, next, previous, keep, search }
+export enum MenuLabelPosition { top, side }
+export enum ComboBoxOpenMode { input, focus, manual }
+export enum ActionMenuSize { xs, s, m, l, xl }
+
+export struct MenuRow {
+    key: string,
+    parent-key: string,
+    label: string,
+    search-text: string,
+    description: string,
+    shortcut: string,
+    enabled: bool,
+    kind: MenuRowKind,
+    icon: image,
+}
+
+/// Bind these callbacks once on the external Window. See the menu consumer.
+export global MenuLogic {
+    pure callback visible-rows([MenuRow], string, string) -> [MenuRow];
+    pure callback index-of([MenuRow], string) -> int;
+    pure callback navigate([MenuRow], string, MenuMovement, string, bool) -> string;
+    pure callback contains-key([string], string) -> bool;
+    pure callback toggle-key([string], string) -> [string];
+}
