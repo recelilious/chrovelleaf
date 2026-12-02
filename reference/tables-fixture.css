@@ -1,0 +1,6 @@
+body { margin: 0; }
+#app, #app * { font-family: Arial, "Liberation Sans", sans-serif !important; }
+#fixture-table, #fixture-tree { position: absolute; top: 20px; height: 260px; }
+#fixture-table { left: 20px; width: 440px; }
+#fixture-tree { left: 480px; width: 240px; }
+#fixture-table > div, #fixture-tree > div { width: 100%; height: 100%; }

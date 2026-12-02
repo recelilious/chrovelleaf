@@ -1,0 +1,22 @@
+:root, * {
+  --s2-font-family-sans: Arial, sans-serif !important;
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  box-sizing: border-box;
+  min-height: 100vh;
+  padding: 24px;
+  display: grid;
+  gap: 24px;
+  align-content: start;
+}
+
+section {
+  display: flex;
+  align-items: flex-start;
+  gap: 24px;
+}

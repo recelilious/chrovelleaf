@@ -1,0 +1,147 @@
+import { Calendar, RangeCalendar, DateField, TimeField, DatePicker, DatePickerPopover, DateRangePicker,
+    DateRangePickerPopover, DateGranularity, DateHourCycle, DateLocale, DateRange, DateValue, CalendarDate,
+    ClockTime, ChrovelleafTheme, ControlSize, OverlayAnchor } from "@chrovelleaf";
+
+export component DatesExample inherits Window {
+    width: 720px;
+    height: 650px;
+    background: root.dark ? #111111 : white;
+    title: "Chrovelleaf dates consumer";
+    in property <bool> dark;
+    in property <bool> coarse;
+    in property <bool> motion;
+    in property <bool> disabled;
+    in property <bool> read-only;
+    in property <bool> invalid;
+    in property <ControlSize> field-size: ControlSize.m;
+    in property <DateGranularity> picker-granularity;
+    in property <DateGranularity> date-field-granularity;
+    in property <bool> non-contiguous;
+    in property <CalendarDate> calendar-min;
+    in property <CalendarDate> calendar-max;
+    in property <DateLocale> locale;
+    in property <CalendarDate> fixed-today: { year: 2024, month: 2, day: 28 };
+    in property <[CalendarDate]> unavailable: [{ year: 2024, month: 2, day: 29 }];
+    in-out property <DateValue> calendar-value: { date: root.fixed-today };
+    in-out property <DateRange> range-value;
+    in-out property <DateValue> field-value;
+    in-out property <ClockTime> time-value: { valid: true, hour: 23, minute: 59 };
+    in-out property <DateValue> picker-value: { date: root.fixed-today };
+    in-out property <DateRange> range-picker-value;
+    in-out property <CalendarDate> calendar-focus <=> calendar.focused-date;
+    out property <CalendarDate> anchor-date: range-calendar.anchor-date;
+    out property <CalendarDate> preview-date: range-calendar.preview-date;
+    out property <bool> field-focused: date-field.segment-focused;
+    out property <bool> time-focused: time-field.segment-focused;
+    out property <bool> picker-field-focused: picker.segment-focused;
+    in-out property <bool> picker-open <=> picker.open;
+    in-out property <bool> range-picker-open <=> range-picker.open;
+    out property <float> picker-opacity: picker-panel.surface-opacity;
+    out property <OverlayAnchor> picker-surface: picker-panel.surface-bounds;
+    out property <OverlayAnchor> range-picker-surface: range-panel.surface-bounds;
+    callback trace(string);
+    callback resolve-zone(DateValue) -> DateValue;
+    resolve-zone(value) => { return value; }
+
+    public function focus-calendar() { calendar.focus-grid(); }
+    public function focus-range-calendar() { range-calendar.focus-grid(); }
+    public function focus-date-field() { date-field.focus-segments(); }
+    public function focus-time-field() { time-field.focus-segments(); }
+    public function focus-picker-field() { picker.focus-segments(); }
+    public function focus-picker-button() { picker.focus-calendar-button(); }
+    public function focus-range-picker-button() { range-picker.focus-calendar-button(); }
+
+    init => {
+        ChrovelleafTheme.dark = root.dark;
+        ChrovelleafTheme.coarse-input = root.coarse;
+        ChrovelleafTheme.reduced-motion = !root.motion;
+        ChrovelleafTheme.font-family = "Arial";
+    }
+    changed dark => { ChrovelleafTheme.dark = root.dark; }
+    changed coarse => { ChrovelleafTheme.coarse-input = root.coarse; }
+    changed motion => { ChrovelleafTheme.reduced-motion = !root.motion; }
+
+    VerticalLayout {
+        padding: 24px;
+        spacing: 24px;
+        HorizontalLayout {
+            spacing: 24px;
+            alignment: start;
+            calendar := Calendar {
+                value <=> root.calendar-value;
+                today: root.fixed-today; locale: root.locale; unavailable-dates: root.unavailable;
+                min-date: root.calendar-min; max-date: root.calendar-max;
+                label: "One date";
+                value-changed(_) => { root.trace("calendar:changed"); }
+            }
+            range-calendar := RangeCalendar {
+                value <=> root.range-value;
+                today: root.fixed-today; locale: root.locale; unavailable-dates: root.unavailable;
+                allows-non-contiguous-ranges: root.non-contiguous;
+                label: "Date range";
+                value-changed(_) => { root.trace("range-calendar:changed"); }
+            }
+        }
+        HorizontalLayout {
+            spacing: 24px;
+            alignment: start;
+            date-field := DateField {
+                value <=> root.field-value;
+                locale: root.locale; label: "Date";
+                granularity: root.date-field-granularity;
+                size: root.field-size; enabled: !root.disabled; read-only: root.read-only; invalid: root.invalid;
+                error-message: "Enter a valid date";
+                value-changed(_) => { root.trace("date-field:changed"); }
+                resolve-zoned-value(value) => { return root.resolve-zone(value); }
+            }
+            time-field := TimeField {
+                value <=> root.time-value;
+                locale: root.locale; label: "Time";
+                size: root.field-size; enabled: !root.disabled; read-only: root.read-only; invalid: root.invalid;
+                value-changed(_) => { root.trace("time-field:changed"); }
+            }
+        }
+        HorizontalLayout {
+            spacing: 24px;
+            alignment: start;
+            picker := DatePicker {
+                label: "Pick a date";
+                value <=> root.picker-value;
+                today: root.fixed-today; locale: root.locale; unavailable-dates: root.unavailable;
+                size: root.field-size; enabled: !root.disabled; read-only: root.read-only; invalid: root.invalid;
+                granularity: root.picker-granularity;
+                max-visible-months: 2;
+                value-changed(_) => { root.trace("date-picker:changed"); }
+                open-changed(open) => { root.trace(open ? "date-picker:open" : "date-picker:close"); }
+                resolve-zoned-value(value) => { return root.resolve-zone(value); }
+            }
+            range-picker := DateRangePicker {
+                label: "Pick a range";
+                value <=> root.range-picker-value;
+                today: root.fixed-today; locale: root.locale; unavailable-dates: root.unavailable;
+                size: root.field-size; enabled: !root.disabled; read-only: root.read-only; invalid: root.invalid;
+                value-changed(_) => { root.trace("date-range-picker:changed"); }
+                open-changed(open) => { root.trace(open ? "date-range-picker:open" : "date-range-picker:close"); }
+            }
+        }
+        Rectangle { vertical-stretch: 1; }
+    }
+    picker-panel := DatePickerPopover {
+        open <=> picker.open;
+        anchor: picker.anchor;
+        settings: picker.calendar-settings;
+        value: picker.value;
+        date-selected(value) => { picker.accept-calendar(value); }
+        restore-focus => { picker.restore-calendar-focus(); }
+        open-changed(open) => { picker.open-changed(open); }
+    }
+    range-panel := DateRangePickerPopover {
+        open <=> range-picker.open;
+        anchor: range-picker.anchor;
+        settings: range-picker.calendar-settings;
+        value: range-picker.value;
+        range-selected(value) => { range-picker.accept-calendar(value); }
+        restore-focus => { range-picker.restore-calendar-focus(); }
+        open-changed(open) => { range-picker.open-changed(open); }
+    }
+}

@@ -1,0 +1,407 @@
+// SPDX-License-Identifier: Apache-2.0
+import { ChrovelleafTheme } from "../theme.slint";
+import { DateTokens } from "../generated/date-tokens.slint";
+import { CalendarDate, ClockTime, DateGranularity, DateHourCycle, DateLocale, DateMath, DateOrder,
+    DateValue, DateValueKind } from "model.slint";
+
+enum SegmentKind { year, month, day, hour, minute, second, period, date-divider, time-divider, space, zone }
+
+component SegmentPiece inherits Rectangle {
+    in property <string> text;
+    in property <string> label;
+    in property <string> help;
+    in property <length> font-size;
+    in property <float> scale;
+    in property <color> ink;
+    in property <color> highlight;
+    in property <bool> editable;
+    in property <bool> enabled;
+    in property <bool> read-only;
+    in property <int> numeric-minimum;
+    in property <int> numeric-maximum;
+    in property <bool> wants-focus;
+    in property <int> focus-request;
+    callback focus-change(bool);
+    callback key(KeyEvent) -> EventResult;
+    callback step(int);
+    callback input(string);
+
+    private property <length> inset: root.editable ? DateTokens.segment-inline-padding * root.scale : 0px;
+    private property <length> block: DateTokens.segment-block-padding * root.scale;
+    private property <bool> focused;
+    preferred-width: label.preferred-width + 2 * root.inset;
+    preferred-height: label.preferred-height + 2 * root.block;
+    vertical-stretch: 0;
+    horizontal-stretch: 0;
+    border-radius: DateTokens.segment-radius;
+    background: root.focused ? root.highlight : transparent;
+
+    if root.editable: FocusScope {
+        private property <int> requested: root.focus-request;
+        width: 100%; height: 100%;
+        enabled: root.enabled;
+        changed requested => { if (root.wants-focus && self.enabled) { self.focus(); } }
+        changed enabled => { if (!self.enabled && self.has-focus) { self.clear-focus(); } }
+        key-pressed(event) => { return root.key(event); }
+        focus-gained(_) => { root.focused = true; root.focus-change(true); }
+        focus-lost(_) => { root.focused = false; root.focus-change(false); }
+        accessible-role: spinbox;
+        accessible-label: root.label;
+        accessible-description: root.help;
+        accessible-value: root.text;
+        accessible-value-minimum: root.numeric-minimum;
+        accessible-value-maximum: root.numeric-maximum;
+        accessible-value-step: 1;
+        accessible-enabled: root.enabled;
+        accessible-read-only: root.read-only;
+        accessible-action-increment => { if (root.enabled && !root.read-only) { root.step(1); } }
+        accessible-action-decrement => { if (root.enabled && !root.read-only) { root.step(-1); } }
+        accessible-action-set-value(value) => { if (root.enabled && !root.read-only) { root.input(value); } }
+        TouchArea {
+            width: 100%; height: 100%; enabled: root.enabled;
+            pointer-event(event) => {
+                if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) { parent.focus(); }
+            }
+        }
+    }
+
+    label := Text {
+        x: root.inset; width: max(0px, root.width - 2 * root.inset); height: 100%;
+        text: root.text;
+        font-family: ChrovelleafTheme.font-family;
+        font-size: root.font-size;
+        vertical-alignment: center;
+        horizontal-alignment: center;
+        color: root.focused ? white : root.ink;
+        accessible-role: none;
+    }
+}
+
+export component SegmentedDateInput inherits HorizontalLayout {
+    in-out property <DateValue> value;
+    in property <DateValue> placeholder-value;
+    in property <DateLocale> locale;
+    in property <DateGranularity> granularity;
+    in property <bool> time-only;
+    in property <bool> hide-time-zone;
+    in property <bool> enabled: true;
+    in property <bool> read-only;
+    in property <bool> dark;
+    in property <length> font-size: 14px;
+    in property <string> label;
+    in property <string> help;
+    in property <bool> has-trigger;
+    out property <bool> has-segment-focus: root.active-slot >= 0;
+    out property <bool> incomplete: root.presence != 0 && !root.complete();
+    callback value-changed(DateValue);
+    callback picker-shortcut();
+    callback crossed-edge(int);
+    callback resolve-zoned-value(DateValue) -> DateValue;
+
+    private property <bool> date-visible: !root.time-only;
+    private property <bool> time-visible: root.time-only || root.granularity != DateGranularity.day;
+    private property <bool> minute-visible: root.time-visible && root.granularity != DateGranularity.hour;
+    private property <bool> second-visible: root.time-visible && root.granularity == DateGranularity.second;
+    private property <bool> period-visible: root.time-visible && root.locale.hour-cycle == DateHourCycle.h12;
+    private property <bool> zone-visible: !root.hide-time-zone && root.time-visible
+        && (root.value.kind == DateValueKind.zoned || root.placeholder-value.kind == DateValueKind.zoned);
+    private property <int> time-units: root.second-visible ? 3 : root.minute-visible ? 2 : 1;
+    private property <int> date-slots: root.date-visible ? 5 : 0;
+    private property <int> clock-start: root.date-slots + (root.date-visible && root.time-visible ? 1 : 0);
+    private property <int> clock-end: root.clock-start + (root.time-visible ? 2 * root.time-units - 1 : 0);
+    private property <int> slots: root.clock-end + (root.period-visible ? 2 : 0) + (root.zone-visible ? 2 : 0);
+    private property <int> final-editable: root.clock-end + (root.period-visible ? 2 : 0) - 1;
+    private property <int> active-slot: -1;
+    private property <int> remembered-slot;
+    private property <int> target-slot: -1;
+    private property <int> request;
+    private property <int> presence;
+    private property <int> typed-length;
+    private property <int> typed-number;
+    private property <bool> pending-blur;
+    private property <DateValue> draft;
+    private property <DateValue> echoed;
+    private property <bool> has-echo;
+    private property <float> scale: ChrovelleafTheme.coarse-input ? DateTokens.coarse-scale : 1;
+
+    horizontal-stretch: 0;
+    resolve-zoned-value(next) => { return next; }
+    init => { root.reset-draft(root.value); }
+    changed value => {
+        if (!root.has-echo || !DateMath.value-equals(root.value, root.echoed)) { root.reset-draft(root.value); }
+        root.has-echo = false;
+    }
+    changed granularity => { root.reset-draft(root.value); }
+    changed period-visible => { root.reset-draft(root.value); }
+    changed placeholder-value => { if (root.presence == 0) { root.reset-draft(root.value); } }
+
+    public function focus-first() { root.focus-at(0); }
+    public function focus-last() { root.focus-at(root.final-editable); }
+    public function focus-previous-segment() { root.focus-at(min(root.remembered-slot, root.final-editable)); }
+    public function finish-edit() {
+        if (root.complete() && !root.time-only && DateMath.serial(root.draft.date) == 0) {
+            let date = root.draft.date;
+            let value = DateMath.with-date(root.draft, { year: date.year, month: date.month,
+                day: min(date.day, DateMath.month-days(date.year, date.month)) });
+            root.draft = value;
+            root.publish(!root.time-visible ? DateMath.with-time(value, root.value.time) : value);
+        }
+    }
+
+    function reset-draft(value: DateValue) {
+        let has-date = DateMath.serial(value.date) != 0;
+        let filled-time = value.time.valid;
+        let template = has-date || filled-time ? value : root.placeholder-value;
+        let seed-date = DateMath.serial(template.date) != 0 ? template.date : { year: 1970, month: 1, day: 1 };
+        let seed-time = template.time.valid ? template.time : { valid: true };
+        root.draft = { date: seed-date, time: seed-time, kind: template.kind == DateValueKind.zoned ? DateValueKind.zoned
+            : root.time-visible ? DateValueKind.date-time : template.kind, calendar: template.calendar, time-zone: template.time-zone,
+            offset-minutes: template.offset-minutes };
+        let time-mask = (root.time-visible ? 8 : 0) + (root.minute-visible ? 16 : 0)
+            + (root.second-visible ? 32 : 0) + (root.period-visible ? 64 : 0);
+        root.presence = (has-date && root.date-visible ? 7 : 0) + (filled-time ? time-mask : 0);
+        root.typed-length = 0;
+    }
+
+    pure function kind(slot: int) -> SegmentKind {
+        if (slot < root.date-slots) {
+            if (mod(slot, 2) == 1) { return SegmentKind.date-divider; }
+            if (root.locale.order == DateOrder.year-month-day) { return slot == 0 ? SegmentKind.year : slot == 2 ? SegmentKind.month : SegmentKind.day; }
+            if (root.locale.order == DateOrder.day-month-year) { return slot == 0 ? SegmentKind.day : slot == 2 ? SegmentKind.month : SegmentKind.year; }
+            return slot == 0 ? SegmentKind.month : slot == 2 ? SegmentKind.day : SegmentKind.year;
+        }
+        if (slot < root.clock-start) { return SegmentKind.space; }
+        if (slot < root.clock-end) {
+            let index = slot - root.clock-start;
+            if (mod(index, 2) == 1) { return SegmentKind.time-divider; }
+            return index == 0 ? SegmentKind.hour : index == 2 ? SegmentKind.minute : SegmentKind.second;
+        }
+        return mod(slot - root.clock-end, 2) == 0 ? SegmentKind.space
+            : root.period-visible && slot == root.clock-end + 1 ? SegmentKind.period : SegmentKind.zone;
+    }
+
+    pure function bit(kind: SegmentKind) -> int {
+        return kind == SegmentKind.year ? 1 : kind == SegmentKind.month ? 2 : kind == SegmentKind.day ? 4
+            : kind == SegmentKind.hour ? 8 : kind == SegmentKind.minute ? 16 : kind == SegmentKind.second ? 32
+            : kind == SegmentKind.period ? 64 : 0;
+    }
+
+    pure function has(kind: SegmentKind) -> bool {
+        let marker = root.bit(kind);
+        return marker > 0 && mod(floor(root.presence / marker), 2) == 1;
+    }
+
+    pure function complete() -> bool {
+        return (!root.date-visible || (root.has(SegmentKind.year) && root.has(SegmentKind.month) && root.has(SegmentKind.day)))
+            && (!root.time-visible || root.has(SegmentKind.hour)) && (!root.minute-visible || root.has(SegmentKind.minute))
+            && (!root.second-visible || root.has(SegmentKind.second)) && (!root.period-visible || root.has(SegmentKind.period));
+    }
+
+    pure function minimum(kind: SegmentKind) -> int {
+        return kind == SegmentKind.year ? DateMath.display-year(1, root.locale.calendar)
+            : kind == SegmentKind.day || kind == SegmentKind.month || (kind == SegmentKind.hour && root.period-visible) ? 1 : 0;
+    }
+
+    pure function maximum(kind: SegmentKind) -> int {
+        return kind == SegmentKind.year ? DateMath.display-year(9999, root.locale.calendar)
+            : kind == SegmentKind.month ? 12 : kind == SegmentKind.day ? DateMath.month-days(root.draft.date.year, root.draft.date.month)
+            : kind == SegmentKind.hour ? (root.period-visible ? 12 : 23) : kind == SegmentKind.period ? 1 : 59;
+    }
+
+    pure function number(kind: SegmentKind) -> int {
+        let hour = root.draft.time.hour;
+        return kind == SegmentKind.year ? DateMath.display-year(root.draft.date.year, root.locale.calendar)
+            : kind == SegmentKind.month ? root.draft.date.month : kind == SegmentKind.day ? root.draft.date.day
+            : kind == SegmentKind.hour ? (root.period-visible ? mod(hour + 11, 12) + 1 : hour)
+            : kind == SegmentKind.minute ? root.draft.time.minute : kind == SegmentKind.second ? root.draft.time.second
+            : floor(hour / 12);
+    }
+
+    pure function name(kind: SegmentKind) -> string {
+        return kind == SegmentKind.year ? @tr("Year") : kind == SegmentKind.month ? @tr("Month")
+            : kind == SegmentKind.day ? @tr("Day") : kind == SegmentKind.hour ? @tr("Hour")
+            : kind == SegmentKind.minute ? @tr("Minute") : kind == SegmentKind.second ? @tr("Second") : @tr("AM or PM");
+    }
+
+    pure function period(am: bool) -> string {
+        return am ? (root.locale.am == "" ? @tr("AM") : root.locale.am) : (root.locale.pm == "" ? @tr("PM") : root.locale.pm);
+    }
+
+    pure function display(kind: SegmentKind, slot: int) -> string {
+        if (kind == SegmentKind.date-divider) { return root.locale.date-separator == "" ? "/" : root.locale.date-separator; }
+        if (kind == SegmentKind.time-divider) { return root.locale.time-separator == "" ? ":" : root.locale.time-separator; }
+        if (kind == SegmentKind.space) { return " "; }
+        if (kind == SegmentKind.zone) { return root.draft.time-zone; }
+        if (root.active-slot == slot && root.typed-length > 0 && kind != SegmentKind.period) {
+            return DateMath.digits(root.typed-number, root.typed-length > 1 && kind != SegmentKind.year, root.locale);
+        }
+        if (kind == SegmentKind.period) { return root.period(!root.has(kind) || root.number(kind) == 0); }
+        if (!root.has(kind)) {
+            return kind == SegmentKind.year ? @tr("yyyy") : kind == SegmentKind.month ? @tr("mm")
+                : kind == SegmentKind.day ? @tr("dd") : "––";
+        }
+        let padded = kind == SegmentKind.minute || kind == SegmentKind.second || (kind == SegmentKind.hour && !root.period-visible)
+            || ((kind == SegmentKind.day || kind == SegmentKind.month) && root.locale.order != DateOrder.month-day-year);
+        return DateMath.digits(root.number(kind), padded, root.locale);
+    }
+
+    function focus-at(slot: int) {
+        if (root.enabled && slot >= 0 && slot <= root.final-editable && root.bit(root.kind(slot)) > 0) {
+            root.target-slot = slot;
+            root.request += 1;
+        }
+    }
+
+    function adjacent(slot: int, direction: int) {
+        let neighbor = slot + direction;
+        let next = neighbor >= 0 && neighbor <= root.final-editable && root.bit(root.kind(neighbor)) == 0
+            ? neighbor + direction : neighbor;
+        if (next >= 0 && next <= root.final-editable) { root.focus-at(next); }
+        else { root.crossed-edge(direction); }
+    }
+
+    function publish(value: DateValue) {
+        let next = value.kind == DateValueKind.zoned && DateMath.serial(value.date) > 0 ? root.resolve-zoned-value(value) : value;
+        if (!DateMath.value-equals(next, value)) { root.reset-draft(next); }
+        if (!DateMath.value-equals(next, root.value)) {
+            root.echoed = next;
+            root.has-echo = true;
+            root.value = next;
+            root.value-changed(next);
+        }
+    }
+
+    function set-part(kind: SegmentKind, number: int, filled: bool) {
+        let date = root.draft.date;
+        let time = root.draft.time;
+        let offset = DateMath.display-year(0, root.locale.calendar);
+        let with-year = kind == SegmentKind.year ? number - offset : date.year;
+        let with-month = kind == SegmentKind.month ? number : date.month;
+        let with-day = kind == SegmentKind.day ? number : date.day;
+        let with-hour = kind == SegmentKind.hour ? (root.period-visible ? 12 * floor(time.hour / 12) + mod(number, 12) : number)
+            : kind == SegmentKind.period ? mod(time.hour, 12) + 12 * number : time.hour;
+        root.draft = { date: { year: with-year, month: with-month, day: with-day },
+            time: { valid: true, hour: with-hour, minute: kind == SegmentKind.minute ? number : time.minute,
+                second: kind == SegmentKind.second ? number : time.second },
+            kind: root.draft.kind, calendar: root.draft.calendar, time-zone: root.draft.time-zone, offset-minutes: root.draft.offset-minutes };
+        let marker = root.bit(kind);
+        if (filled != root.has(kind)) { root.presence += filled ? marker : -marker; }
+        if (root.complete() && (root.time-only || DateMath.serial(root.draft.date) != 0)) {
+            let next = root.time-only ? DateMath.with-date(root.draft, {}) : root.draft;
+            root.publish(!root.time-visible ? DateMath.with-time(next, root.value.time) : next);
+        } else if ((root.date-visible && mod(root.presence, 8) == 0 && !root.time-visible)
+            || (root.time-only && floor(root.presence / 8) == 0) || root.presence == 0) {
+            root.publish({ kind: root.draft.kind, calendar: root.draft.calendar,
+                time-zone: root.draft.time-zone, offset-minutes: root.draft.offset-minutes });
+        }
+    }
+
+    function step(kind: SegmentKind, delta: int) {
+        root.typed-length = 0;
+        let low = root.minimum(kind);
+        let high = root.maximum(kind);
+        let current = max(low, min(high, root.number(kind)));
+        let width = high + 1 - low;
+        root.set-part(kind, root.has(kind) ? low + mod(mod(current - low + delta, width) + width, width) : current, true);
+    }
+
+    function type-digit(kind: SegmentKind, slot: int, digit: int) {
+        let low = root.minimum(kind);
+        let high = kind == SegmentKind.day ? 31 : root.maximum(kind);
+        let composed = (root.typed-length == 0 ? 0 : root.typed-number * 10) + digit;
+        let extend = composed <= high;
+        let number = extend ? composed : digit;
+        let count = extend ? root.typed-length + 1 : 1;
+        let width = kind == SegmentKind.year ? (high > 9999 ? 5 : 4) : 2;
+        root.typed-number = number;
+        root.typed-length = count;
+        if (number >= low && number <= high) { root.set-part(kind, number, true); }
+        if (count >= width || number * 10 > high) {
+            if (number >= low && number <= high) { root.adjacent(slot, 1); }
+            root.typed-length = 0;
+        }
+    }
+
+    function key-at(event: KeyEvent, slot: int) -> EventResult {
+        let kind = root.kind(slot);
+        let text = event.text;
+        if (event.modifiers.alt && (text == Key.UpArrow || text == Key.DownArrow)) {
+            if (root.has-trigger && !root.read-only) { root.picker-shortcut(); return accept; }
+            return reject;
+        }
+        if (event.modifiers.control || event.modifiers.meta || event.modifiers.alt) { return reject; }
+        if (text == Key.LeftArrow || text == Key.RightArrow) {
+            root.adjacent(slot, (text == Key.RightArrow) != root.locale.rtl ? 1 : -1);
+            return accept;
+        }
+        if (root.read-only) { return reject; }
+        if (text == Key.UpArrow || text == Key.DownArrow || text == Key.PageUp || text == Key.PageDown) {
+            let leap = kind == SegmentKind.year ? 5 : kind == SegmentKind.month || kind == SegmentKind.hour ? 2
+                : kind == SegmentKind.day ? 7 : kind == SegmentKind.minute || kind == SegmentKind.second ? 15 : 1;
+            let delta = text == Key.PageUp ? leap : text == Key.PageDown ? -leap : text == Key.UpArrow ? 1 : -1;
+            root.step(kind, delta);
+        } else if (text == Key.Home || text == Key.End) {
+            root.typed-length = 0;
+            root.set-part(kind, text == Key.Home ? root.minimum(kind) : root.maximum(kind), true);
+        } else if (text == Key.Backspace || text == Key.Delete) {
+            if (root.typed-length > 1) {
+                root.typed-length -= 1;
+                root.typed-number = floor(root.typed-number / 10);
+                if (root.typed-number >= root.minimum(kind)) { root.set-part(kind, root.typed-number, true); }
+            } else {
+                root.typed-length = 0;
+                root.set-part(kind, root.number(kind), false);
+            }
+        } else if (kind == SegmentKind.period) {
+            let key = text.to-lowercase();
+            if (key == "" || (!root.period(true).to-lowercase().starts-with(key) && !root.period(false).to-lowercase().starts-with(key))) { return reject; }
+            root.set-part(kind, root.period(true).to-lowercase().starts-with(key) ? 0 : 1, true);
+            root.adjacent(slot, 1);
+        } else {
+            let digit = DateMath.digit(text, root.locale);
+            if (digit < 0) { return reject; }
+            root.type-digit(kind, slot, digit);
+        }
+        return accept;
+    }
+
+    for index in root.slots: SegmentPiece {
+        private property <int> slot: root.locale.rtl ? root.slots - 1 - index : index;
+        private property <SegmentKind> kind: root.kind(self.slot);
+        text: root.display(self.kind, self.slot);
+        label: root.label == "" ? root.name(self.kind) : root.label + ", " + root.name(self.kind);
+        help: root.help;
+        font-size: root.font-size;
+        scale: root.scale;
+        editable: root.bit(self.kind) > 0;
+        enabled: root.enabled;
+        read-only: root.read-only;
+        numeric-minimum: root.minimum(self.kind);
+        numeric-maximum: root.maximum(self.kind);
+        wants-focus: root.target-slot == self.slot;
+        focus-request: root.request;
+        ink: !root.enabled ? (root.dark ? DateTokens.disabled-dark : DateTokens.disabled-light)
+            : self.editable && !root.has(self.kind) ? (root.dark ? DateTokens.subdued-dark : DateTokens.subdued-light)
+            : root.dark ? DateTokens.text-dark : DateTokens.text-light;
+        highlight: root.dark ? DateTokens.focus-dark : DateTokens.focus-light;
+        focus-change(focused) => {
+            root.typed-length = 0;
+            if (focused) { root.active-slot = self.slot; root.remembered-slot = self.slot; root.pending-blur = false; }
+            else if (root.active-slot == self.slot) { root.active-slot = -1; root.pending-blur = true; }
+        }
+        key(event) => { return root.key-at(event, self.slot); }
+        step(delta) => { root.step(self.kind, delta); }
+        input(value) => {
+            if (value.is-float()) {
+                let parsed = floor(value.to-float());
+                if (parsed >= root.minimum(self.kind) && parsed <= root.maximum(self.kind)) { root.set-part(self.kind, parsed, true); }
+            }
+        }
+    }
+
+    Timer {
+        interval: 1ms;
+        running: root.pending-blur;
+        triggered => { root.pending-blur = false; root.finish-edit(); }
+    }
+}

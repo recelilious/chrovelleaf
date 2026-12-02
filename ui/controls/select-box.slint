@@ -1,0 +1,191 @@
+import { ContentDefaults, ContentDirection, ContentSettings } from "../content/settings.slint";
+import { CardsTokens } from "../generated/cards-tokens.slint";
+import { ButtonPressMotion } from "../internal/button-motion.slint";
+import { Pressable } from "../internal/pressable.slint";
+import { CardCheck, CardElevation, CardFocusRing, CardMetrics, SelectBoxOrientation } from "card-paint.slint";
+
+/// A native option with a decorative supporting image or child illustration.
+export component SelectBox inherits Rectangle {
+    in property <ContentSettings> settings: ContentDefaults.settings;
+    in property <SelectBoxOrientation> orientation: SelectBoxOrientation.vertical;
+    in property <string> label;
+    in property <string> description;
+    in property <string> label-override;
+    in property <image> illustration;
+    in property <bool> custom-illustration;
+    in property <bool> enabled: true;
+    in property <bool> selected;
+    in property <bool> multiple;
+    in property <bool> managed;
+    in property <int> item-index;
+    in property <bool> focus-visible;
+    out property <bool> hovered: enabled && !settings.coarse-input && (standalone.hovered || (managed && input.has-hover && pointer-inside));
+    out property <bool> pressed: enabled && (standalone.pressed || (managed && input.pressed && pointer-inside));
+    callback activated();
+    callback item-pointer(PointerEvent, bool);
+
+    private property <bool> horizontal: orientation == SelectBoxOrientation.horizontal;
+    private property <bool> pointer-inside: input.mouse-x >= 0px && input.mouse-x < input.width
+        && input.mouse-y >= 0px && input.mouse-y < input.height;
+    private property <bool> rtl: settings.direction == ContentDirection.rtl;
+    private property <bool> has-media: illustration.width > 0 || custom-illustration;
+    private property <float> scale: settings.coarse-input ? CardsTokens.coarse-scale : 1;
+    private property <length> media: has-media ? CardsTokens.box-media * scale : 0px;
+    private property <length> font: settings.coarse-input ? CardsTokens.box-font-mobile : CardsTokens.box-font-desktop;
+    private property <length> line: CardMetrics.text-line(font);
+    private property <length> start: CardsTokens.border + (horizontal ? CardsTokens.box-inline-start * scale : 0px);
+    private property <length> end: CardsTokens.border + (horizontal ? CardsTokens.box-inline-end * scale : 0px);
+    private property <length> media-gap: (horizontal ? CardsTokens.box-media-gap : 8px) * scale;
+    private property <length> picture-column: has-media && horizontal ? media + media-gap : 0px;
+    private property <length> caption-width: max(0px, self.width - start - end - picture-column);
+    private property <length> description-height: horizontal && description != "" ? max(line, measure.preferred-height) : 0px;
+    private property <length> cell: horizontal ? max(media, line + (description-height > 0px ? 2px + description-height : 0px))
+        : media + (has-media && label != "" ? media-gap : 0px) + (label != "" ? line : 0px);
+    private property <color> paper: !enabled ? (settings.dark ? CardsTokens.option-disabled-dark : CardsTokens.option-disabled-light)
+        : settings.dark ? CardsTokens.option-surface-dark : CardsTokens.option-surface-light;
+    private property <color> ink: !enabled ? (settings.dark ? CardsTokens.ink-disabled-dark : CardsTokens.ink-disabled-light)
+        : settings.dark ? CardsTokens.ink-dark : CardsTokens.ink-light;
+    private property <color> selected-ink: settings.dark ? CardsTokens.selected-option-dark : CardsTokens.selected-option-light;
+
+    preferred-width: (horizontal ? CardsTokens.box-width-horizontal : CardsTokens.box-width-vertical) * scale;
+    preferred-height: horizontal ? clamp(cell + 2 * (CardsTokens.box-horizontal-padding * scale + CardsTokens.border),
+        CardsTokens.box-height-horizontal * scale, 240px * scale) : CardsTokens.box-height-vertical * scale;
+    forward-focus: standalone;
+    accessible-role: list-item;
+    accessible-label: label-override == "" ? label : label-override;
+    accessible-description: horizontal ? description : "";
+    accessible-enabled: enabled;
+    accessible-item-index: item-index;
+    accessible-item-selectable: enabled;
+    accessible-item-selected: selected;
+    accessible-action-default => { if (enabled) { activated(); } }
+
+    measure := Text {
+        width: root.caption-width;
+        visible: false;
+        accessible-role: none;
+        text: root.description;
+        font-family: root.settings.font-family;
+        font-size: root.font;
+        wrap: word-wrap;
+    }
+
+    standalone := Pressable {
+        width: root.width;
+        height: root.height;
+        enabled: root.enabled && !root.managed;
+        accessible-role: none;
+        activated => { root.activated(); }
+    }
+    input := TouchArea {
+        width: root.width;
+        height: root.height;
+        enabled: root.enabled && root.managed;
+        pointer-event(event) => {
+            root.item-pointer(event, root.pointer-inside);
+        }
+    }
+    motion := ButtonPressMotion {
+        pressed: root.pressed;
+        reduced-motion: root.settings.reduced-motion;
+        duration: CardsTokens.motion-time;
+        perspective: max(root.height / 1px, root.width / 3px);
+    }
+
+    Rectangle {
+        x: (root.width - self.width) / 2;
+        y: (root.height - self.height) / 2;
+        width: root.width * motion.scale;
+        height: root.height * motion.scale;
+        border-radius: CardsTokens.radius-l;
+        background: root.paper;
+
+        if root.enabled: CardElevation {
+            width: parent.width;
+            height: parent.height;
+            settings: root.settings;
+            radius: parent.border-radius;
+            elevated: root.hovered || root.selected;
+            surface: root.paper;
+        }
+
+        Rectangle {
+            width: parent.width;
+            height: parent.height;
+            border-radius: parent.border-radius;
+            clip: true;
+            border-width: CardsTokens.border;
+            border-color: root.enabled && root.selected ? root.selected-ink : transparent;
+            animate border-color {
+                duration: root.settings.reduced-motion ? 0ms : CardsTokens.motion-time;
+                easing: CardsTokens.motion-curve;
+            }
+
+            if root.multiple && root.enabled: CardCheck {
+                x: root.rtl ? parent.width - self.width - self.y : self.y;
+                y: CardsTokens.box-mark-inset * root.scale;
+                settings: root.settings;
+                checked: root.selected;
+                active: root.hovered;
+            }
+
+            Rectangle {
+                visible: root.has-media;
+                x: !root.horizontal ? (parent.width - self.width) / 2
+                    : root.rtl ? parent.width - (root.start + root.media) * motion.scale : root.start * motion.scale;
+                y: root.horizontal ? (parent.height - self.height) / 2
+                    : (parent.height - root.cell * motion.scale) / 2;
+                width: root.media * motion.scale;
+                height: self.width;
+                if !root.custom-illustration: Image {
+                    width: parent.width;
+                    height: parent.height;
+                    source: root.illustration;
+                    image-fit: contain;
+                    accessible-role: none;
+                    opacity: root.enabled ? 1 : 0.45;
+                }
+                @children
+            }
+
+            if root.label != "": Text {
+                x: (root.rtl ? root.end : root.start + root.picture-column) * motion.scale;
+                y: root.horizontal ? (parent.height - (root.line + (root.description-height > 0px ? 2px + root.description-height : 0px)) * motion.scale) / 2
+                    : (parent.height - root.cell * motion.scale) / 2 + (root.has-media ? root.media + root.media-gap : 0px) * motion.scale;
+                width: root.caption-width * motion.scale;
+                height: root.line * motion.scale;
+                text: root.label;
+                font-family: root.settings.font-family;
+                font-size: root.font * motion.scale;
+                font-weight: root.horizontal ? 700 : 400;
+                color: root.ink;
+                horizontal-alignment: !root.horizontal ? center : root.rtl ? right : left;
+                vertical-alignment: center;
+                overflow: elide;
+                accessible-role: none;
+            }
+            if root.description-height > 0px: Text {
+                x: (root.rtl ? root.end : root.start + root.picture-column) * motion.scale;
+                y: (parent.height + (root.line + 2px - root.description-height) * motion.scale) / 2;
+                width: root.caption-width * motion.scale;
+                height: root.description-height * motion.scale;
+                text: root.description;
+                font-family: root.settings.font-family;
+                font-size: root.font * motion.scale;
+                color: root.ink;
+                horizontal-alignment: root.rtl ? right : left;
+                vertical-alignment: top;
+                wrap: word-wrap;
+                overflow: elide;
+                accessible-role: none;
+            }
+        }
+
+        if root.enabled && (root.focus-visible || standalone.focus-visible): CardFocusRing {
+            settings: root.settings;
+            radius: CardsTokens.radius-l;
+            target-width: parent.width;
+            target-height: parent.height;
+        }
+    }
+}

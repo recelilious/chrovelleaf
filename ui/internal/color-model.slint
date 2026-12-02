@@ -1,0 +1,200 @@
+import { NumberFormat, NumericFormatStyle } from "number-format.slint";
+
+export enum ColorSpace { rgb, hsl, hsb }
+export enum ColorChannel { automatic, red, green, blue, hue, saturation, lightness, brightness, alpha }
+export struct ColorValue { space: ColorSpace, first: float, second: float, third: float, alpha: float }
+export struct ColorSwatchItem { key: string, value: ColorValue, label: string, disabled: bool }
+export enum ColorSwatchSize { xs, s, m, l }
+export enum ColorSwatchRounding { none, rounded, full }
+export enum ColorSwatchDensity { compact, regular, spacious }
+
+export global ColorModel {
+    out property <ColorValue> white: { first: 255, second: 255, third: 255, alpha: 1 };
+    out property <ColorValue> black: { alpha: 1 };
+    out property <ColorValue> red-hsl: { space: hsl, second: 100, third: 50, alpha: 1 };
+    out property <ColorValue> transparent-white: { first: 255, second: 255, third: 255 };
+
+    public pure function from-color(paint: color) -> ColorValue {
+        return { first: paint.red, second: paint.green, third: paint.blue, alpha: paint.alpha / 255 };
+    }
+
+    public pure function convert(value: ColorValue, space: ColorSpace) -> ColorValue {
+        let v = root.bounded(value);
+        if v.space == space { return v; }
+        let cylindrical = v.space != ColorSpace.rgb;
+        let old-hue = v.first;
+        let lightness = v.third / 100;
+        let saturation = v.second / 100;
+        let chroma = v.space == ColorSpace.hsl ? (1 - abs(2 * lightness - 1)) * saturation : lightness * saturation;
+        let hue-sector = old-hue / 60;
+        let between = chroma * (1 - abs(Math.mod(hue-sector, 2) - 1));
+        let offset = v.space == ColorSpace.hsl ? lightness - chroma / 2 : lightness - chroma;
+        let red = cylindrical ? offset + (hue-sector < 1 || hue-sector >= 5 ? chroma
+            : hue-sector < 2 || hue-sector >= 4 ? between : 0) : v.first;
+        let green = cylindrical ? offset + (hue-sector >= 1 && hue-sector < 3 ? chroma
+            : hue-sector < 1 || (hue-sector < 4 && hue-sector >= 3) ? between : 0) : v.second;
+        let blue = cylindrical ? offset + (hue-sector >= 3 && hue-sector < 5 ? chroma
+            : (hue-sector >= 2 && hue-sector < 3) || hue-sector >= 5 ? between : 0) : v.third;
+        if space == ColorSpace.rgb {
+            return root.bounded({ first: red * 255, second: green * 255, third: blue * 255, alpha: v.alpha });
+        }
+        let high = max(red, max(green, blue));
+        let low = min(red, min(green, blue));
+        let difference = high - low;
+        // Compare RGB channels in their original domain. Slint float equality
+        // can treat nonzero chroma or a close secondary channel as a tie.
+        let hue = cylindrical ? old-hue : difference <= 0 ? 0 : red >= green && red >= blue
+            ? 60 * Math.mod((green - blue) / difference + 6, 6)
+            : green >= blue ? 60 * ((blue - red) / difference + 2) : 60 * ((red - green) / difference + 4);
+        let unit = cylindrical ? 1 : 255;
+        let mid = (high + low) / 2;
+        let divisor = space == ColorSpace.hsb ? high : unit - abs(2 * mid - unit);
+        return root.bounded({
+            space: space, first: hue, second: divisor <= 0 ? 0 : 100 * difference / divisor,
+            third: (space == ColorSpace.hsb ? high : mid) / unit * 100, alpha: v.alpha,
+        });
+    }
+
+    public pure function display(value: ColorValue) -> color {
+        let v = root.convert(value, ColorSpace.rgb);
+        return rgba(round(v.first), round(v.second), round(v.third), round(v.alpha * 255) / 255);
+    }
+
+    public pure function with-channel(value: ColorValue, channel: ColorChannel, amount: float) -> ColorValue {
+        let first = root.primary(value.space);
+        let second = root.secondary(value.space);
+        let third = root.tertiary(value.space);
+        return root.bounded({
+            space: value.space,
+            first: channel == first ? amount : value.first,
+            second: channel == second ? amount : value.second,
+            third: channel == third ? amount : value.third,
+            alpha: channel == ColorChannel.alpha ? amount : value.alpha,
+        });
+    }
+
+    public pure function channel(value: ColorValue, channel: ColorChannel) -> float {
+        return channel == root.primary(value.space) ? value.first : channel == root.secondary(value.space) ? value.second
+            : channel == root.tertiary(value.space) ? value.third : channel == ColorChannel.alpha ? value.alpha : 0;
+    }
+
+    public pure function hex(value: ColorValue) -> string {
+        let rgb = root.convert(value, ColorSpace.rgb);
+        return "#" + root.hex-byte(round(rgb.first)) + root.hex-byte(round(rgb.second)) + root.hex-byte(round(rgb.third));
+    }
+
+    public pure function primary(space: ColorSpace) -> ColorChannel {
+        return space == ColorSpace.rgb ? ColorChannel.red : ColorChannel.hue;
+    }
+    public pure function secondary(space: ColorSpace) -> ColorChannel {
+        return space == ColorSpace.rgb ? ColorChannel.green : ColorChannel.saturation;
+    }
+    public pure function tertiary(space: ColorSpace) -> ColorChannel {
+        return space == ColorSpace.rgb ? ColorChannel.blue
+            : space == ColorSpace.hsl ? ColorChannel.lightness : ColorChannel.brightness;
+    }
+    public pure function available(space: ColorSpace, channel: ColorChannel) -> bool {
+        return channel == root.primary(space) || channel == root.secondary(space) || channel == root.tertiary(space);
+    }
+    public pure function maximum(channel: ColorChannel) -> float {
+        return channel == ColorChannel.alpha ? 1 : channel == ColorChannel.hue ? 360
+            : root.percent(channel) ? 100 : 255;
+    }
+    public pure function step(channel: ColorChannel) -> float {
+        return channel == ColorChannel.alpha ? 0.01 : 1;
+    }
+    public pure function page(channel: ColorChannel) -> float {
+        return channel == ColorChannel.alpha ? 0.1 : channel == ColorChannel.hue ? 15
+            : root.percent(channel) ? 10 : 17;
+    }
+    public pure function percent(channel: ColorChannel) -> bool {
+        return channel == ColorChannel.saturation || channel == ColorChannel.lightness
+            || channel == ColorChannel.brightness || channel == ColorChannel.alpha;
+    }
+    public pure function snap(channel: ColorChannel, amount: float) -> float {
+        return NumberFormat.snap(amount, 0, 0, root.maximum(channel), root.step(channel));
+    }
+    public pure function name(channel: ColorChannel, locale: string) -> string {
+        let de = locale == "de" || locale.starts-with("de-");
+        let fr = locale == "fr" || locale.starts-with("fr-");
+        return channel == ColorChannel.red ? de ? "Rot" : fr ? "Rouge" : "Red"
+            : channel == ColorChannel.green ? de ? "Grün" : fr ? "Vert" : "Green"
+            : channel == ColorChannel.blue ? de ? "Blau" : fr ? "Bleu" : "Blue"
+            : channel == ColorChannel.hue ? de ? "Farbton" : fr ? "Teinte" : "Hue"
+            : channel == ColorChannel.saturation ? de ? "Sättigung" : "Saturation"
+            : channel == ColorChannel.lightness ? de ? "Helligkeit" : fr ? "Luminosité" : "Lightness"
+            : channel == ColorChannel.brightness ? de ? "Helligkeit" : fr ? "Luminosité" : "Brightness"
+            : channel == ColorChannel.alpha ? de ? "Deckkraft" : fr ? "Opacité" : "Alpha" : "Color";
+    }
+    public pure function formatted(channel: ColorChannel, amount: float, locale: string) -> string {
+        let as-percent = root.percent(channel);
+        let scale = as-percent && channel != ColorChannel.alpha ? 100 : 1;
+        let formatted = NumberFormat.format(amount / scale, {
+            style: as-percent ? NumericFormatStyle.percent : NumericFormatStyle.decimal,
+            minimum-fraction-digits: 0, maximum-fraction-digits: 0
+        }, locale);
+        return channel == ColorChannel.hue ? formatted + "°" : formatted;
+    }
+    public pure function bounded(value: ColorValue) -> ColorValue {
+        return {
+            space: value.space,
+            first: clamp(value.first, 0, root.maximum(root.primary(value.space))),
+            second: clamp(value.second, 0, root.maximum(root.secondary(value.space))),
+            third: clamp(value.third, 0, root.maximum(root.tertiary(value.space))),
+            alpha: clamp(value.alpha, 0, 1),
+        };
+    }
+    public pure function same(a: ColorValue, b: ColorValue) -> bool {
+        return a.space == b.space && a.first == b.first && a.second == b.second && a.third == b.third && a.alpha == b.alpha;
+    }
+    public pure function opaque(value: ColorValue) -> ColorValue {
+        return root.with-channel(value, ColorChannel.alpha, 1);
+    }
+    public pure function packed(value: ColorValue) -> float {
+        let rgb = root.convert(value, ColorSpace.rgb);
+        return round(rgb.first) * 65536 + round(rgb.second) * 256 + round(rgb.third);
+    }
+    public pure function from-packed(value: float) -> ColorValue {
+        let v = clamp(value, 0, 16777215);
+        return { first: floor(v / 65536), second: Math.mod(floor(v / 256), 256), third: Math.mod(v, 256), alpha: 1 };
+    }
+    public pure function valid-hex-draft(text: string) -> bool {
+        let body = text.to-uppercase().replace-all("#", "");
+        let hashes = text.character-count - body.character-count;
+        return body.character-count <= 6 && (hashes == 0 || (hashes == 1 && text.starts-with("#")))
+            && root.hex-high(body).replace-all("0", "").replace-all("1", "").is-empty;
+    }
+    public pure function parse-hex(text: string) -> float {
+        let body = text.to-uppercase().replace-all("#", "");
+        if !root.valid-hex-draft(text) || (body.character-count != 3 && body.character-count != 6) { return -1; }
+        let low = body.replace-all("A", "0").replace-all("B", "1").replace-all("C", "2")
+            .replace-all("D", "3").replace-all("E", "4").replace-all("F", "5").to-float();
+        let high = root.hex-high(body).to-float();
+        // Slint strings lack indexed access. Two exactly representable decimal
+        // masks encode the low part of each digit and whether it exceeds nine.
+        let red-low = root.decimal-digit(low, 100) + 10 * root.decimal-digit(high, 100);
+        let green-low = root.decimal-digit(low, 10) + 10 * root.decimal-digit(high, 10);
+        let blue-low = Math.mod(low, 10) + 10 * Math.mod(high, 10);
+        if body.character-count == 3 { return 17 * (red-low * 65536 + green-low * 256 + blue-low); }
+        let red-high = root.decimal-digit(low, 100000) + 10 * root.decimal-digit(high, 100000);
+        let green-high = root.decimal-digit(low, 10000) + 10 * root.decimal-digit(high, 10000);
+        let blue-high = root.decimal-digit(low, 1000) + 10 * root.decimal-digit(high, 1000);
+        return ((16 * red-high + green-high) * 256 + 16 * blue-high + red-low) * 256 + 16 * green-low + blue-low;
+    }
+    pure function decimal-digit(amount: float, place: float) -> float {
+        return Math.mod(floor(amount / place), 10);
+    }
+    pure function hex-high(text: string) -> string {
+        return text.replace-all("1", "0").replace-all("2", "0").replace-all("3", "0").replace-all("4", "0")
+            .replace-all("5", "0").replace-all("6", "0").replace-all("7", "0").replace-all("8", "0").replace-all("9", "0")
+            .replace-all("A", "1").replace-all("B", "1").replace-all("C", "1")
+            .replace-all("D", "1").replace-all("E", "1").replace-all("F", "1");
+    }
+    pure function hex-digit(amount: float) -> string {
+        return amount < 10 ? "" + amount : amount == 10 ? "A" : amount == 11 ? "B"
+            : amount == 12 ? "C" : amount == 13 ? "D" : amount == 14 ? "E" : "F";
+    }
+    pure function hex-byte(amount: float) -> string {
+        return root.hex-digit(floor(amount / 16)) + root.hex-digit(Math.mod(amount, 16));
+    }
+}

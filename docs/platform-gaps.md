@@ -23,6 +23,25 @@ for target in aarch64-apple-darwin x86_64-apple-darwin; do
 done
 ```
 
+### Target checks from the public API archive
+
+On December 2 the complete public consumer and optional preferences consumer passed Rust 1.96.0 target checks for both `aarch64-apple-darwin` and `x86_64-apple-darwin` in Fedora 44 WSL2. The source artifact was the 150-file archive at `2e668893f10d90a67a88286c564cce9bc050896c`, SHA-256 `0902266bedcf6674c428805056f6723b396c6da0b3542b21143019e38fcc81b7`. Cargo resolved both the build and optional runtime dependencies to its extracted directory. The generated public UI contains 136 components and binds Collection as data. Both checks finished before linking. No macOS application was launched.
+
+To reproduce with that retained archive, set `archive` to its absolute path and run from a checkout containing the revision.
+
+```sh
+set -e
+revision=2e668893f10d90a67a88286c564cce9bc050896c
+stage=$(mktemp -d)
+git archive "$revision" examples/consumer | tar -x -C "$stage"
+tar -xf "$archive" -C "$stage"
+sed -i 's|path = "\.\./\.\."|path = "../../chrovelleaf-0.1.0"|g' "$stage/examples/consumer/Cargo.toml"
+for target in aarch64-apple-darwin x86_64-apple-darwin; do
+  cargo +1.96.0 check --locked --manifest-path "$stage/examples/consumer/Cargo.toml" \
+    --features public-api,native-preferences --example public-api --example native-preferences --target "$target"
+done
+```
+
 ## Available runtime hosts
 
 The project can run local Windows 11 and Fedora 44 WSL2 clients. WSLg Wayland, WSLg XWayland, independent Weston headless and standalone X.Org Xvfb each have their own evidence. No Mac or physical Linux graphical desktop was available for the current verification cycle. Keep their runtime cells untested until an actual local run is available. [Isolated Fedora servers](linux-servers.md) · [Linux accessibility](linux-accessibility.md)

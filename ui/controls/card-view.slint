@@ -1,0 +1,344 @@
+import { Button, ButtonVariant } from "../button.slint";
+import { ContentDefaults, ContentDirection, ContentSettings } from "../content/settings.slint";
+import { CardsTokens } from "../generated/cards-tokens.slint";
+import { Card } from "card.slint";
+import { CardDensity, CardLayout, CardRecipe, CardSize, CardVariant, SelectBoxOrientation } from "card-paint.slint";
+import { CardImage } from "card-preview.slint";
+import { CollectionIntent, CollectionSelectionMode, CollectionSelectionStyle } from "list-view.slint";
+import { SelectBox } from "select-box.slint";
+
+export struct CardRow {
+    key: string,
+    title: string,
+    description: string,
+    accessible-label: string,
+    text-value: string,
+    footer: string,
+    media: CardImage,
+    media-tiles: [CardImage],
+    preview-visible: bool,
+    illustration: image,
+    thumbnail: image,
+    thumbnail-alt: string,
+    recipe: CardRecipe,
+    disabled: bool,
+    skeleton: bool,
+    has-action: bool,
+    action-label: string,
+}
+
+export struct CardPlacement {
+    row: CardRow,
+    index: int,
+    x: length,
+    y: length,
+    width: length,
+    height: length,
+}
+
+export enum CardArrow { no-arrow, start, end, up, down }
+
+export struct CardViewEvent {
+    intent: CollectionIntent,
+    arrow: CardArrow,
+    key: string,
+    index: int,
+    text: string,
+    page-size: int,
+    extend: bool,
+    toggle: bool,
+}
+
+export struct CardViewport {
+    width: length,
+    height: length,
+    scroll-top: length,
+    layout: CardLayout,
+    requested-size: CardSize,
+    density: CardDensity,
+    orientation: SelectBoxOrientation,
+    coarse-input: bool,
+}
+
+component CardCollectionSurface inherits Rectangle {
+    in property <ContentSettings> settings: ContentDefaults.settings;
+    in property <bool> enabled: true;
+    in property <bool> use-meta-key;
+    in property <string> label;
+    in property <[CardPlacement]> visible-items;
+    in property <int> item-count;
+    in property <length> content-height;
+    in property <CardSize> requested-size: CardSize.m;
+    in property <CardSize> effective-size: requested-size;
+    in property <CardDensity> density: CardDensity.regular;
+    in property <CardVariant> variant: CardVariant.primary;
+    in property <CardLayout> layout: CardLayout.grid;
+    in property <CollectionSelectionMode> selection-mode: CollectionSelectionMode.none;
+    in property <CollectionSelectionStyle> selection-style: CollectionSelectionStyle.checkbox;
+    in property <SelectBoxOrientation> orientation: SelectBoxOrientation.vertical;
+    in property <int> focused-index: -1;
+    in property <int> selection-revision;
+    in property <int> page-size: 1;
+    in property <bool> loading;
+    in property <bool> loading-more;
+    in property <bool> has-more;
+    in property <int> load-generation;
+    in property <string> empty-label: @tr("No items");
+    in property <string> loading-label: @tr("Loading…");
+    in property <bool> custom-status;
+    in property <bool> coordinated-reveal: true;
+    in property <bool> tile-options;
+    out property <length> scroll-offset: -flick.content-y;
+    out property <int> realized-count: visible-items.length;
+    out property <bool> keyboard-focused: keyboard-focus && keys.has-focus;
+    callback viewport-changed(CardViewport);
+    callback item-event(CardViewEvent) -> bool;
+    pure callback selected(string, int) -> bool;
+    callback secondary-action(string);
+    callback load-more();
+
+    private property <bool> rtl: settings.direction == ContentDirection.rtl;
+    private property <bool> keyboard-focus: true;
+    private property <bool> pointer-focusing;
+    private property <int> last-count: -1;
+    private property <int> last-generation: -1;
+    private property <bool> initial-status: item-count == 0;
+    private property <bool> near-end: scroll-offset + self.height * 1.5 >= content-height;
+    private property <bool> ready-to-load: has-more && !loading && !loading-more && near-end;
+
+    forward-focus: keys;
+    accessible-role: list;
+    accessible-label: label;
+    accessible-enabled: enabled;
+    accessible-item-count: item-count;
+    accessible-item-selectable: selection-mode != CollectionSelectionMode.none;
+
+    public function scroll-to(offset: length) {
+        flick.content-y = -clamp(offset, 0px, max(0px, content-height - flick.height));
+    }
+
+    public function refresh() {
+        viewport-changed({width: flick.width, height: flick.height, scroll-top: scroll-offset,
+            layout: layout, requested-size: requested-size, density: density, orientation: orientation,
+            coarse-input: settings.coarse-input});
+        maybe-load();
+    }
+
+    public function grab-focus() { keys.focus(); }
+
+    function maybe-load() {
+        if (ready-to-load && (last-count != item-count || last-generation != load-generation)) {
+            last-count = item-count;
+            last-generation = load-generation;
+            load-more();
+        }
+    }
+
+    changed width => { refresh(); }
+    changed height => { refresh(); }
+    changed content-height => { scroll-to(scroll-offset); }
+    changed settings => { refresh(); }
+    changed scroll-offset => { refresh(); }
+    changed layout => { refresh(); }
+    changed density => { refresh(); }
+    changed requested-size => { refresh(); }
+    changed orientation => { refresh(); }
+    changed item-count => { maybe-load(); }
+    changed ready-to-load => { maybe-load(); }
+    changed load-generation => { maybe-load(); }
+
+    pure function modifier(mods: KeyboardModifiers) -> bool {
+        return use-meta-key ? mods.meta : mods.control;
+    }
+
+    function send(intent: CollectionIntent, arrow: CardArrow, index: int, key: string,
+                  text: string, mods: KeyboardModifiers) -> bool {
+        return item-event({intent: intent, arrow: arrow, key: key, index: index, text: text,
+            page-size: page-size, extend: mods.shift, toggle: modifier(mods)});
+    }
+
+    function simple(intent: CollectionIntent) -> bool {
+        return send(intent, CardArrow.no-arrow, focused-index, "", "", {});
+    }
+
+    function focus-pointer() {
+        pointer-focusing = true;
+        keyboard-focus = false;
+        keys.focus();
+        pointer-focusing = false;
+    }
+
+    function pointer-input(event: PointerEvent, inside: bool, placement: CardPlacement) {
+        if (event.kind == PointerEventKind.cancel) {
+            simple(CollectionIntent.pointer-cancel);
+        } else if (event.button == PointerEventButton.left) {
+            if (event.kind == PointerEventKind.down && inside) {
+                focus-pointer();
+                send(CollectionIntent.pointer-down, CardArrow.no-arrow, placement.index, placement.row.key, "", event.modifiers);
+            } else if (event.kind == PointerEventKind.up) {
+                send(inside ? CollectionIntent.pointer-up : CollectionIntent.pointer-cancel, CardArrow.no-arrow,
+                    placement.index, placement.row.key, "", event.modifiers);
+            }
+        }
+    }
+
+    function action(intent: CollectionIntent, placement: CardPlacement) {
+        send(intent, CardArrow.no-arrow, placement.index, placement.row.key, "", {});
+    }
+
+    keys := FocusScope {
+        enabled: root.enabled && !root.loading;
+        focus-on-click: false;
+        focus-gained(reason) => {
+            if (!root.pointer-focusing && reason != FocusReason.window-activation) {
+                root.keyboard-focus = true;
+                root.simple(CollectionIntent.enter-view);
+            }
+        }
+        focus-lost(_) => { root.simple(CollectionIntent.leave-view); }
+        key-pressed(event) => {
+            let key = event.text;
+            if (key == Key.Tab || key == Key.Backtab || key == Key.Shift || key == Key.Control
+                || key == Key.Meta || key == Key.Alt || key == Key.AltGr) { return reject; }
+            root.keyboard-focus = true;
+            if (event.repeat && (key == Key.Space || key == Key.Return)) { return accept; }
+            let arrow = key == Key.UpArrow ? CardArrow.up : key == Key.DownArrow ? CardArrow.down
+                : key == Key.LeftArrow ? (root.rtl ? CardArrow.end : CardArrow.start)
+                : key == Key.RightArrow ? (root.rtl ? CardArrow.start : CardArrow.end) : CardArrow.no-arrow;
+            if (arrow != CardArrow.no-arrow) {
+                return root.send(CollectionIntent.next, arrow, root.focused-index, "", key, event.modifiers) ? accept : reject;
+            }
+            let intent = key == Key.Home ? CollectionIntent.first : key == Key.End ? CollectionIntent.last
+                : key == Key.PageUp ? CollectionIntent.page-up : key == Key.PageDown ? CollectionIntent.page-down
+                : key == Key.Escape ? CollectionIntent.clear : key == Key.Return ? CollectionIntent.enter-down
+                : (key == "a" || key == "A") && root.modifier(event.modifiers) ? CollectionIntent.select-all
+                : CollectionIntent.search;
+            if (intent != CollectionIntent.search || !(event.modifiers.control || event.modifiers.meta || event.modifiers.alt)) {
+                if (root.send(intent, CardArrow.no-arrow, root.focused-index, "", key, event.modifiers)) { return accept; }
+            }
+            if (key == Key.Space && root.send(CollectionIntent.space, CardArrow.no-arrow, root.focused-index, "", key, event.modifiers)) {
+                return accept;
+            }
+            return reject;
+        }
+        key-released(event) => {
+            if (event.text == Key.Return) {
+                root.simple(CollectionIntent.enter-up);
+                return accept;
+            }
+            return reject;
+        }
+    }
+
+    flick := Flickable {
+        width: root.width;
+        height: root.height;
+        content-width: self.width;
+        content-height: root.content-height;
+        interactive: root.enabled && !root.loading;
+
+        for cell in (root.tile-options ? [] : root.visible-items): Card {
+            x: root.rtl ? flick.width - cell.x - cell.width : cell.x;
+            y: cell.y;
+            width: cell.width;
+            height: cell.height;
+            settings: root.settings;
+            accessible-role: list-item;
+            size: root.effective-size;
+            density: root.density;
+            variant: root.variant;
+            layout: root.layout;
+            recipe: cell.row.recipe;
+            title: cell.row.title;
+            description: cell.row.description;
+            label: cell.row.accessible-label == "" ? cell.row.title : cell.row.accessible-label;
+            footer: cell.row.footer;
+            media: cell.row.media;
+            media-tiles: cell.row.media-tiles;
+            preview-visible: cell.row.preview-visible || cell.row.media.source.width > 0
+                || cell.row.media-tiles.length > 0 || cell.row.illustration.width > 0;
+            illustration: cell.row.illustration;
+            thumbnail: cell.row.thumbnail;
+            thumbnail-alt: cell.row.thumbnail-alt;
+            enabled: root.enabled && !root.loading && !cell.row.disabled;
+            skeleton: cell.row.skeleton;
+            coordinated-reveal: root.coordinated-reveal;
+            managed: true;
+            has-action: cell.row.has-action;
+            item-index: cell.index;
+            selectable: root.selection-mode != CollectionSelectionMode.none;
+            checkbox-selection: root.selection-style == CollectionSelectionStyle.checkbox;
+            selected: root.selected(cell.row.key, root.selection-revision);
+            focus-visible: root.keyboard-focused && root.focused-index == cell.index;
+            action-width: cell.row.action-label == "" ? 0px : min(self.width / 3, 96px);
+            action-height: cell.row.action-label == "" ? 0px : 28px;
+            activated => { root.action(CollectionIntent.accessible-default, cell); }
+            checked => { root.focus-pointer(); root.action(CollectionIntent.checkbox, cell); }
+            double-clicked => { root.action(CollectionIntent.double-click, cell); }
+            item-pointer(event, inside) => { root.pointer-input(event, inside, cell); }
+
+            if cell.row.action-label != "" && root.enabled && !cell.row.disabled && !cell.row.skeleton: Button {
+                width: min(cell.width / 3, 96px);
+                height: 28px;
+                x: 0px;
+                y: 0px;
+                text: cell.row.action-label;
+                variant: ButtonVariant.secondary;
+                dark: root.settings.dark;
+                reduced-motion: root.settings.reduced-motion;
+                font-family: root.settings.font-family;
+                activated => { root.secondary-action(cell.row.key); }
+            }
+        }
+
+        for cell in (root.tile-options ? root.visible-items : []): SelectBox {
+            x: root.rtl ? flick.width - cell.x - cell.width : cell.x;
+            y: cell.y;
+            width: cell.width;
+            height: cell.height;
+            settings: root.settings;
+            orientation: root.orientation;
+            label: cell.row.title;
+            label-override: cell.row.accessible-label;
+            description: cell.row.description;
+            illustration: cell.row.illustration;
+            enabled: root.enabled && !root.loading && !cell.row.disabled;
+            managed: true;
+            item-index: cell.index;
+            multiple: root.selection-mode == CollectionSelectionMode.multiple;
+            selected: root.selected(cell.row.key, root.selection-revision);
+            focus-visible: root.keyboard-focused && root.focused-index == cell.index;
+            activated => { root.action(CollectionIntent.accessible-default, cell); }
+            item-pointer(event, inside) => { root.pointer-input(event, inside, cell); }
+        }
+    }
+
+    if (root.initial-status && !root.custom-status) || root.loading-more: Text {
+        y: root.initial-status ? 0px : max(0px, root.height - 24px);
+        width: root.width;
+        height: root.initial-status ? root.height : 24px;
+        text: root.loading || root.loading-more ? root.loading-label : root.empty-label;
+        color: root.settings.dark ? CardsTokens.ink-dark : CardsTokens.ink-light;
+        font-family: root.settings.font-family;
+        vertical-alignment: center;
+        horizontal-alignment: center;
+        accessible-role: text;
+        accessible-label: self.text;
+    }
+
+    Rectangle {
+        width: root.width;
+        height: root.height;
+        visible: root.initial-status && root.custom-status;
+        @children
+    }
+}
+
+/// A viewport over the host's positioned keyed card model.
+export component CardView inherits CardCollectionSurface { }
+
+/// A single or multiple selection viewport over the host's positioned keyed options.
+export component SelectBoxGroup inherits CardCollectionSurface {
+    tile-options: true;
+    selection-mode: CollectionSelectionMode.single;
+}

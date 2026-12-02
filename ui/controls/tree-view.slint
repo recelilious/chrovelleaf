@@ -1,0 +1,371 @@
+import { TablesTokens, TablesChevron } from "../generated/tables-tokens.slint";
+import { CollectionIntent, CollectionSelectionMode, CollectionSelectionStyle } from "list-view.slint";
+import { Row, TableDropPosition, TablesCheckbox, TablesLoading, TablesSurface } from "table-parts.slint";
+import { TableDragHandle, TablesInteraction } from "tables-interaction.slint";
+
+export struct TreeRowData {
+    key: string,
+    parent-key: string,
+    label: string,
+    text-value: string,
+    accessible-label: string,
+    level: int,
+    disabled: bool,
+    has-children: bool,
+    expanded: bool,
+    draggable: bool,
+    loader: bool,
+    loading: bool,
+    load-generation: int,
+    load-requested: bool,
+}
+
+export component TreeViewItemContent inherits TablesSurface {
+    in property <string> text;
+    in property <image> icon;
+    in property <color> ink: self.subdued;
+    in property <length> end-reserve;
+    in property <bool> custom-content;
+    clip: true;
+    private property <length> icon-size: icon.width > 0 ? root.font-size + 4px : 0px;
+    private property <length> icon-space: icon-size > 0px ? icon-size + 5px * self.scale : 0px;
+
+    if icon-size > 0px: Image {
+        x: root.right-to-left ? parent.width - self.width : 0px;
+        width: root.icon-size;
+        height: self.width;
+        y: (parent.height - self.height) / 2;
+        source: root.icon;
+        image-fit: contain;
+    }
+    if !custom-content: Text {
+        x: root.right-to-left ? root.end-reserve : root.icon-space;
+        width: max(0px, parent.width - root.icon-space - root.end-reserve);
+        height: parent.height;
+        text: root.text;
+        color: root.ink;
+        font-size: root.font-size;
+        font-family: root.font-family;
+        horizontal-alignment: root.right-to-left ? right : left;
+        vertical-alignment: center;
+        overflow: elide;
+        accessible-role: none;
+    }
+    @children
+}
+
+export component TreeViewItem inherits Row {
+    in property <TreeRowData> item;
+    in property <bool> checkbox;
+    in property <bool> drag-affordance;
+    in property <string> expand-label: @tr("Expand");
+    in property <string> collapse-label: @tr("Collapse");
+    in property <bool> custom-content;
+    callback toggle-expansion();
+    callback toggle-selection();
+    callback drag();
+    callback move-drag-pointer(length, length);
+    callback release-drag-pointer(bool);
+
+    out property <length> leading: 4px * self.scale;
+    out property <length> handle-width: drag-affordance ? 10px * self.scale : 0px;
+    out property <length> check-width: checkbox ? (TablesTokens.tree-checkbox-inset + 16px) * self.scale : 0px;
+    out property <length> chevron-width: TablesTokens.tree-chevron * self.scale;
+    out property <length> chevron-start: leading + handle-width + check-width
+        + max(0, item.level - 1) * TablesTokens.tree-indent * self.scale;
+    private property <length> text-start: chevron-start + chevron-width;
+    private property <color> ink: !self.enabled ? self.disabled-ink : self.selected ? self.foreground : self.subdued;
+
+    row-data: {key: item.key, text-value: item.text-value == "" ? item.label : item.text-value,
+        accessible-label: item.accessible-label == "" ? item.label : item.accessible-label,
+        disabled: item.disabled, draggable: item.draggable};
+    show-rule: false;
+    tint-focus: true;
+    border-radius: 4px * self.scale;
+    accessible-description: item.has-children
+        ? (item.expanded ? @tr("Expanded") : @tr("Collapsed")) : "";
+
+    TreeViewItemContent {
+        x: root.right-to-left ? root.leading : root.text-start;
+        width: max(0px, parent.width - root.text-start - root.leading);
+        height: parent.height;
+        settings: root.settings;
+        text: root.item.label;
+        ink: root.ink;
+        custom-content: root.custom-content;
+    }
+    if checkbox && self.enabled: TablesCheckbox {
+        x: root.right-to-left ? parent.width - root.leading - root.handle-width - root.check-width
+            : root.leading + root.handle-width + TablesTokens.tree-checkbox-inset * root.scale;
+        width: 16px * root.scale;
+        height: parent.height;
+        settings: root.settings;
+        checked: root.selected;
+        label: root.accessible-label;
+        toggle => { root.toggle-selection(); }
+    }
+    if drag-affordance && item.draggable && self.enabled: TableDragHandle {
+        x: root.right-to-left ? parent.width - root.leading - self.width : root.leading;
+        width: root.handle-width;
+        height: parent.height;
+        foreground: root.ink;
+        drag => { root.drag(); }
+        move-pointer(x, y) => { root.move-drag-pointer(x, y); }
+        release-pointer(commit) => { root.release-drag-pointer(commit); }
+    }
+    if item.has-children: Rectangle {
+        x: root.right-to-left ? parent.width - root.chevron-start - self.width : root.chevron-start;
+        width: root.chevron-width;
+        height: parent.height;
+        accessible-role: button;
+        accessible-label: (root.item.expanded ? root.collapse-label : root.expand-label) + " " + root.accessible-label;
+        accessible-enabled: root.enabled;
+        accessible-action-default => { if (root.enabled) { root.toggle-expansion(); } }
+
+        TablesChevron {
+            width: 10px * root.scale;
+            height: self.width;
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            angle: root.item.expanded ? 90deg : root.right-to-left ? 180deg : 0deg;
+            animate angle {
+                duration: root.reduced-motion ? 0ms : TablesTokens.chevron-motion;
+                easing: cubic-bezier(0.45, 0, 0.4, 1);
+            }
+            fill: root.ink;
+        }
+    }
+    @children
+}
+
+export component TreeViewLoadMoreItem inherits TablesSurface {
+    in property <bool> loading;
+    in property <string> loading-label: @tr("Loading more");
+    preferred-height: self.coarse-input ? TablesTokens.tree-coarse : TablesTokens.tree-fine;
+    if loading: TablesLoading {
+        width: parent.width;
+        height: parent.height;
+        settings: root.settings;
+        loading-label: root.loading-label;
+    }
+}
+
+export component TreeView inherits TablesInteraction {
+    in property <[TreeRowData]> items;
+    in property <string> accessible-name;
+    in property <string> empty-text;
+    in property <string> loading-label: @tr("Loading more");
+    in property <bool> loading;
+    in property <length> row-height: self.coarse-input ? TablesTokens.tree-coarse : TablesTokens.tree-fine;
+    out property <int> realized-items: realized;
+    out property <length> scroll-offset: -viewport.content-y;
+    pure callback locate-item(string) -> int;
+    callback expand-request(string, bool);
+    callback focus-request(string);
+    callback load-more(string, int);
+
+    private property <length> step: max(1px, row-height);
+    private property <length> content-length: max(viewport.height, step * items.length);
+    private property <int> first: max(0, min(items.length, floor(scroll-offset / step) - 1));
+    private property <int> realized: max(0, min(items.length - first, ceil(viewport.height / step) + 2));
+    private property <bool> checkboxes: self.selection-mode != CollectionSelectionMode.none && self.selection-style == CollectionSelectionStyle.checkbox;
+    private property <TreeRowData> current: self.focused-index >= 0 && self.focused-index < items.length ? items[self.focused-index] : {};
+
+    min-width: 120px * self.scale;
+    preferred-height: 4 * step;
+    clip: true;
+    accessible-role: tree;
+    accessible-label: accessible-name;
+    accessible-enabled: self.enabled;
+    accessible-item-count: items.length;
+    page-size: max(1, floor(viewport.height / step));
+    row-key(index) => { return index >= 0 && index < items.length && !items[index].loader ? items[index].key : ""; }
+    reveal-focused => { scroll-to(self.focused-index); }
+    changed focused-index => { scroll-to(self.focused-index); }
+    changed content-length => { viewport.content-y = max(viewport.content-y, viewport.height - content-length); }
+
+    public function scroll-to(index: int) {
+        if (index >= 0 && index < items.length) {
+            let top = index * step;
+            if (top < scroll-offset) { viewport.content-y = -top; }
+            else if (top + step > scroll-offset + viewport.height) {
+                viewport.content-y = -min(content-length - viewport.height, max(0px, top + step - viewport.height));
+            }
+        }
+    }
+
+    function request-expansion(item: TreeRowData) {
+        if (self.enabled && item.key != "" && !item.disabled && !item.loader && item.has-children) {
+            expand-request(item.key, !item.expanded);
+        }
+    }
+
+    function target-pointer(x: length, y: length) {
+        let local-x = x - viewport.absolute-position.x;
+        let local-y = y - viewport.absolute-position.y;
+        let offset = scroll-offset + local-y;
+        let index = floor(offset / step);
+        if (local-x < 0px || local-x >= viewport.width || local-y < 0px || local-y >= viewport.height
+            || index >= items.length || items[index].loader || items[index].disabled) {
+            self.target-drag("", TableDropPosition.on);
+        } else {
+            self.target-drag(items[index].key, self.drop-position(offset - index * step, step));
+        }
+    }
+
+    special-key(event) => {
+        if (current.key == "" || current.disabled || current.loader) { return false; }
+        let key = event.text;
+        if (key != Key.LeftArrow && key != Key.RightArrow) { return false; }
+        let expand = (key == Key.RightArrow) != self.right-to-left;
+        if (current.has-children && current.expanded != expand) {
+            request-expansion(current);
+            return true;
+        }
+        if (!expand && current.parent-key != "") {
+            let index = locate-item(current.parent-key);
+            if (index >= 0 && index < items.length && items[index].key == current.parent-key && !items[index].disabled) {
+                focus-request(current.parent-key);
+            }
+            return true;
+        }
+        return false;
+    }
+
+    viewport := Flickable {
+        width: parent.width;
+        height: parent.height;
+        content-width: self.width;
+        content-height: root.content-length;
+        interactive: root.enabled;
+        mouse-drag-pan-enabled: false;
+
+        for slot in root.realized: Rectangle {
+            in property <int> at: root.first + slot;
+            in property <TreeRowData> data: root.items[at];
+            y: at * root.step;
+            width: viewport.width;
+            height: root.step;
+            in property <bool> load-visible: root.enabled && data.loader && !data.loading && !data.load-requested
+                && self.y + self.height >= root.scroll-offset - root.step
+                && self.y <= root.scroll-offset + viewport.height + root.step;
+            private property <string> last-loader;
+            private property <int> last-generation: -1;
+
+            function request-if-needed() {
+                if (self.load-visible && (self.last-loader != self.data.key || self.last-generation != self.data.load-generation)) {
+                    self.last-loader = self.data.key;
+                    self.last-generation = self.data.load-generation;
+                    root.load-more(self.data.key, self.data.load-generation);
+                }
+            }
+            init => { self.request-if-needed(); }
+            changed load-visible => { self.request-if-needed(); }
+            changed data => { self.request-if-needed(); }
+
+            if self.data.loader: TreeViewLoadMoreItem {
+                width: parent.width;
+                height: parent.height;
+                settings: root.settings;
+                loading: parent.data.loading;
+                loading-label: root.loading-label;
+            }
+
+            if !self.data.loader: TreeViewItem {
+                width: parent.width;
+                height: parent.height;
+                item: parent.data;
+                row-index: parent.at;
+                settings: root.settings;
+                enabled: root.enabled && !self.item.disabled;
+                checkbox: root.checkboxes;
+                drag-affordance: root.drag-enabled;
+                selectable: root.selection-mode != CollectionSelectionMode.none;
+                selected: self.selectable && self.enabled && root.is-selected(self.item.key, root.selection-revision);
+                highlighted: root.selection-style == CollectionSelectionStyle.highlight;
+                hovered: pointer.inside && self.enabled && !root.coarse-input;
+                pressed: self.hovered && pointer.pressed && pointer.pressed-key == self.item.key;
+                focused: root.keyboard-focus-visible && root.focused-index == self.row-index;
+                drop-target: root.dragging && root.drag-target-key == self.item.key && root.drag-position == TableDropPosition.on;
+                toggle-expansion => { root.point-focus(); root.focus-request(self.item.key); root.request-expansion(self.item); }
+                toggle-selection => { root.point-focus(); root.send(CollectionIntent.checkbox, self.row-index, self.item.key, "", {}); }
+                default-action => { root.point-focus(); root.send(CollectionIntent.accessible-default, self.row-index, self.item.key, "", {}); }
+                drag => { root.focus-request(self.item.key); root.begin-drag(self.item.key); }
+                move-drag-pointer(x, y) => { root.target-pointer(x, y); }
+                release-drag-pointer(commit) => { root.end-drag(commit && root.drag-target-key != ""); }
+
+                pointer := TouchArea {
+                    x: root.right-to-left ? 0px : parent.leading + parent.handle-width;
+                    width: parent.width - parent.leading - parent.handle-width;
+                    height: parent.height;
+                    enabled: parent.enabled;
+                    property <string> pressed-key;
+                    property <int> part;
+                    property <bool> inside: self.has-hover && self.mouse-x >= 0px && self.mouse-x < self.width
+                        && self.mouse-y >= 0px && self.mouse-y < self.height;
+                    function hit() -> int {
+                        let offset = root.right-to-left ? self.width - self.mouse-x + parent.leading + parent.handle-width
+                            : self.mouse-x + parent.leading + parent.handle-width;
+                        if (parent.checkbox && offset < parent.leading + parent.handle-width + parent.check-width) { return 1; }
+                        if (parent.item.has-children && offset >= parent.chevron-start && offset < parent.chevron-start + parent.chevron-width) { return 2; }
+                        return 0;
+                    }
+                    pointer-event(event) => {
+                        if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                            self.pressed-key = parent.item.key;
+                            self.part = self.hit();
+                            root.point-focus();
+                            if (self.part == 0 && !root.dragging) {
+                                root.send(CollectionIntent.pointer-down, parent.row-index, self.pressed-key, "", event.modifiers);
+                            }
+                        }
+                        if (event.kind == PointerEventKind.cancel || (event.kind == PointerEventKind.up && !self.inside)) {
+                            self.pressed-key = "";
+                            root.send(CollectionIntent.pointer-cancel, parent.row-index, "", "", {});
+                        }
+                    }
+                    moved => {
+                        if (root.dragging && self.inside) {
+                            root.target-drag(parent.item.key, root.drop-position(self.mouse-y, self.height));
+                        }
+                    }
+                    clicked => {
+                        if (root.dragging) { root.end-drag(true); }
+                        else if (self.pressed-key == parent.item.key && self.part == self.hit()) {
+                            if (self.part == 2) { parent.toggle-expansion(); }
+                            else { root.send(self.part == 1 ? CollectionIntent.checkbox : CollectionIntent.pointer-up,
+                                parent.row-index, self.pressed-key, "", {}); }
+                        }
+                    }
+                    double-clicked => {
+                        if (self.part == 0 && self.pressed-key == parent.item.key) {
+                            root.send(CollectionIntent.double-click, parent.row-index, self.pressed-key, "", {});
+                        }
+                    }
+                }
+            }
+            if root.dragging && root.drag-target-key == self.data.key && root.drag-position != TableDropPosition.on: Rectangle {
+                width: parent.width;
+                height: 2px;
+                y: root.drag-position == TableDropPosition.before ? 0px : parent.height - self.height;
+                background: root.drop-ink;
+            }
+        }
+    }
+    if items.length == 0 && loading: TablesLoading {
+        width: parent.width;
+        height: parent.height;
+        settings: root.settings;
+        loading-label: root.loading-label;
+    }
+    if items.length == 0 && !loading && empty-text != "": Text {
+        width: parent.width;
+        height: parent.height;
+        text: root.empty-text;
+        color: root.subdued;
+        font-family: root.font-family;
+        font-size: root.font-size;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}

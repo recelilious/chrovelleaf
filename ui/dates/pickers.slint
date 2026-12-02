@@ -1,0 +1,314 @@
+// SPDX-License-Identifier: Apache-2.0
+import { ChrovelleafTheme } from "../theme.slint";
+import { ControlSize } from "../types.slint";
+import { DateTokens } from "../generated/date-tokens.slint";
+import { Pressable } from "../internal/pressable.slint";
+import { Popover } from "../overlays/popovers.slint";
+import { OverlayAlignment, OverlayDismissReason } from "../overlays/layer.slint";
+import { Calendar, RangeCalendar } from "calendar.slint";
+import { DateFieldFrame, DateInvalidMark } from "fields.slint";
+import { SegmentedDateInput } from "segments.slint";
+import { CalendarDate, DateGranularity, DateLocale, DateMath, DateRange, DateValue, DateValueKind,
+    RangeCommitBehavior } from "model.slint";
+
+export struct DatePickerSettings {
+    min-date: CalendarDate, max-date: CalendarDate, today: CalendarDate,
+    locale: DateLocale, first-weekday: int, max-visible-months: int, unavailable-dates: [CalendarDate],
+    should-flip: bool, dark: bool, reduced-motion: bool, label: string, invalid: bool,
+    allows-non-contiguous-ranges: bool, commit-behavior: RangeCommitBehavior,
+}
+
+component DatePickerFrame inherits DateFieldFrame {
+    in-out property <bool> open;
+    in property <DateGranularity> granularity;
+    in property <[CalendarDate]> unavailable-dates;
+    in property <CalendarDate> min-date;
+    in property <CalendarDate> max-date;
+    in property <CalendarDate> today;
+    in property <int> first-weekday: -1;
+    in property <int> max-visible-months: 1;
+    in property <bool> should-flip: true;
+    in property <bool> should-close-on-select: true;
+    in property <bool> hide-time-zone;
+    in property <string> calendar-button-label: @tr("Calendar");
+    in property <bool> allows-non-contiguous-ranges;
+    in property <RangeCommitBehavior> commit-behavior;
+    out property <DatePickerSettings> calendar-settings: {
+        min-date: root.min-date, max-date: root.max-date, today: root.today,
+        locale: root.locale, first-weekday: root.first-weekday, max-visible-months: root.max-visible-months,
+        unavailable-dates: root.unavailable-dates, should-flip: root.should-flip, dark: root.dark,
+        reduced-motion: root.reduced-motion, label: root.field-name, invalid: root.showing-invalid,
+        allows-non-contiguous-ranges: root.allows-non-contiguous-ranges, commit-behavior: root.commit-behavior,
+    };
+    callback open-changed(bool);
+    callback restore-segment();
+    callback restore-fallback();
+    callback resolve-zoned-value(DateValue) -> DateValue;
+
+    private property <bool> opened-from-segment;
+    end-padding: (root.size == ControlSize.s ? 2px : root.size == ControlSize.m ? 4px : 6px) * root.scale;
+    resolve-zoned-value(value) => { return value; }
+
+    changed enabled => { if (!root.enabled) { root.open = false; } }
+    changed read-only => { if (root.read-only) { root.open = false; } }
+
+    public function restore-calendar-focus() {
+        if (!root.enabled) { root.restore-fallback(); }
+        else if (root.opened-from-segment || root.read-only) { root.restore-segment(); }
+        else { trigger.focus(); }
+    }
+
+    public function focus-calendar-button() { if (trigger.enabled) { trigger.focus(); } }
+
+    public function request-open(from-segment: bool) {
+        if (trigger.enabled && !root.open) {
+            root.opened-from-segment = from-segment;
+            root.open = true;
+            root.open-changed(true);
+        }
+    }
+
+    public function close-after-selection() {
+        if (root.open && root.should-close-on-select) {
+            root.open = false;
+            root.open-changed(false);
+        }
+    }
+
+    public pure function invalid-day(date: CalendarDate) -> bool {
+        let serial = DateMath.serial(date);
+        let max-day = DateMath.serial(root.max-date);
+        return serial > 0 && (serial < DateMath.serial(root.min-date) || (max-day > 0 && serial > max-day)
+            || DateMath.includes(root.unavailable-dates, serial));
+    }
+
+    @children
+    trigger-column := VerticalLayout {
+        alignment: center;
+        horizontal-stretch: 0;
+        trigger := Pressable {
+            width: root.scale * (root.size == ControlSize.s ? DateTokens.trigger-size-s : root.size == ControlSize.l
+                ? DateTokens.trigger-size-l : root.size == ControlSize.xl ? DateTokens.trigger-size-xl : DateTokens.trigger-size-m);
+            height: self.width;
+            accessible-name: root.calendar-button-label;
+            accessible-expandable: true;
+            accessible-expanded: root.open;
+            accessible-action-expand => { root.request-open(false); }
+            enabled: root.enabled && !root.read-only;
+            activated => { root.request-open(false); }
+            Rectangle {
+                width: 100%; height: 100%; border-radius: max(2px, root.field-radius - 2px);
+                border-width: trigger.focus-visible ? DateTokens.focus-width : 0px;
+                border-color: root.dark ? DateTokens.focus-dark : DateTokens.focus-light;
+                background: !trigger.enabled ? (root.dark ? DateTokens.hover-dark : DateTokens.hover-light)
+                    : trigger.pressed ? (root.dark ? DateTokens.trigger-pressed-dark : DateTokens.trigger-pressed-light)
+                    : root.open || trigger.hovered ? (root.dark ? DateTokens.trigger-open-dark : DateTokens.trigger-open-light)
+                    : root.dark ? DateTokens.hover-dark : DateTokens.hover-light;
+                animate background { duration: root.reduced-motion ? 0ms : DateTokens.cell-transition; easing: DateTokens.cell-easing; }
+            }
+            Path {
+                x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2;
+                width: root.font-size; height: self.width;
+                viewbox-width: 14; viewbox-height: 14;
+                commands: "M 2 3 L 12 3 Q 13 3 13 4 L 13 12 Q 13 13 12 13 L 2 13 Q 1 13 1 12 L 1 4 Q 1 3 2 3 Z M 1 6 L 13 6 M 4 1 L 4 4 M 10 1 L 10 4";
+                stroke-width: 1.25px;
+                stroke: !trigger.enabled ? (root.dark ? DateTokens.disabled-dark : DateTokens.disabled-light) : root.foreground;
+            }
+        }
+    }
+}
+
+export component DatePicker inherits DatePickerFrame {
+    in-out property <DateValue> value <=> editor.value;
+    in property <DateValue> placeholder-value;
+    callback value-changed(DateValue);
+
+    segment-focused: editor.has-segment-focus;
+    model-invalid: root.invalid-day(root.value.date);
+    focus-field => { root.focus-segments(); }
+    restore-segment => { editor.focus-previous-segment(); }
+    public function focus-segments() { editor.focus-first(); }
+
+    public function accept-calendar(value: DateValue) {
+        if (root.enabled && !root.read-only && root.open && !root.invalid-day(value.date)) {
+            let day = DateMath.serial(value.date);
+            if (day > 0 && day != DateMath.serial(root.value.date)) {
+                let seed = DateMath.serial(root.value.date) > 0 || root.value.kind != DateValueKind.date
+                    || root.value.time.valid ? root.value : root.placeholder-value;
+                let dated = DateMath.with-date(seed, value.date);
+                let prepared = root.granularity == DateGranularity.day ? dated : DateMath.date-time(dated);
+                let next = prepared.kind == DateValueKind.zoned ? root.resolve-zoned-value(prepared) : prepared;
+                root.value = next;
+                root.value-changed(next);
+            }
+            root.close-after-selection();
+        }
+    }
+
+    editor := SegmentedDateInput {
+        placeholder-value: root.placeholder-value;
+        locale: root.locale; granularity: root.granularity; hide-time-zone: root.hide-time-zone;
+        label: root.field-name; help: root.field-help;
+        font-size: root.font-size; enabled: root.enabled; read-only: root.read-only; dark: root.dark;
+        has-trigger: true;
+        picker-shortcut => { root.request-open(true); }
+        value-changed(value) => { root.value-changed(value); }
+        resolve-zoned-value(value) => { return root.resolve-zoned-value(value); }
+    }
+    Rectangle { horizontal-stretch: 1; }
+    DateInvalidMark { shown: root.showing-invalid && root.enabled; size: root.size; dark: root.dark; }
+}
+
+export component DateRangePicker inherits DatePickerFrame {
+    in-out property <DateRange> value;
+    in property <DateRange> placeholder-value;
+    in property <string> start-label: @tr("Start date");
+    in property <string> end-label: @tr("End date");
+    callback value-changed(DateRange);
+
+    private property <bool> last-was-start: true;
+    segment-focused: start.has-segment-focus || end.has-segment-focus;
+    model-invalid: root.invalid-day(root.value.start.date) || root.invalid-day(root.value.end.date)
+        || (DateMath.serial(root.value.end.date) > 0 && DateMath.serial(root.value.start.date) > DateMath.serial(root.value.end.date));
+    init => { root.sync-range(); }
+    changed value => { root.sync-range(); }
+    restore-segment => { if (root.last-was-start) { start.focus-previous-segment(); } else { end.focus-previous-segment(); } }
+    focus-field => { root.focus-segments(); }
+    public function focus-segments() { start.focus-first(); }
+
+    function sync-range() {
+        if (!DateMath.value-equals(root.value.start, start.value)) { start.value = root.value.start; }
+        if (!DateMath.value-equals(root.value.end, end.value)) { end.value = root.value.end; }
+    }
+
+    function commit-edits() {
+        let has-start = DateMath.serial(start.value.date) > 0;
+        let has-end = DateMath.serial(end.value.date) > 0;
+        if (has-start == has-end && (!DateMath.value-equals(root.value.start, start.value) || !DateMath.value-equals(root.value.end, end.value))) {
+            root.value = { start: start.value, end: end.value };
+            root.value-changed(root.value);
+        }
+    }
+
+    function calendar-part(existing: DateValue, placeholder: DateValue, date: CalendarDate) -> DateValue {
+        let seed = DateMath.serial(existing.date) > 0 || existing.kind != DateValueKind.date || existing.time.valid ? existing : placeholder;
+        let dated = DateMath.with-date(seed, date);
+        let next = root.granularity == DateGranularity.day ? dated : DateMath.date-time(dated);
+        return next.kind == DateValueKind.zoned ? root.resolve-zoned-value(next) : next;
+    }
+
+    public function accept-calendar(value: DateRange) {
+        if (!root.enabled || root.read-only || root.invalid-day(value.start.date) || root.invalid-day(value.end.date)) { return; }
+        let next = DateMath.serial(value.start.date) == 0 ? value : {
+            start: root.calendar-part(root.value.start, root.placeholder-value.start, value.start.date),
+            end: root.calendar-part(root.value.end, root.placeholder-value.end, value.end.date),
+        };
+        if (!DateMath.value-equals(root.value.start, next.start) || !DateMath.value-equals(root.value.end, next.end)) {
+            root.value = next;
+            root.value-changed(next);
+        }
+        root.close-after-selection();
+    }
+
+    start := SegmentedDateInput {
+        placeholder-value: root.placeholder-value.start;
+        locale: root.locale; granularity: root.granularity; hide-time-zone: root.hide-time-zone;
+        label: root.field-name == "" ? root.start-label : root.field-name + ", " + root.start-label;
+        help: root.field-help;
+        font-size: root.font-size; enabled: root.enabled; read-only: root.read-only; dark: root.dark;
+        has-trigger: true;
+        picker-shortcut => { root.last-was-start = true; root.request-open(true); }
+        crossed-edge(direction) => { if (direction > 0) { end.focus-first(); } }
+        value-changed(_) => { root.commit-edits(); }
+        resolve-zoned-value(value) => { return root.resolve-zoned-value(value); }
+    }
+    Text {
+        text: " – "; font-size: root.font-size; font-family: ChrovelleafTheme.font-family;
+        vertical-alignment: center; color: root.foreground; accessible-role: none;
+    }
+    end := SegmentedDateInput {
+        placeholder-value: root.placeholder-value.end;
+        locale: root.locale; granularity: root.granularity; hide-time-zone: root.hide-time-zone;
+        label: root.field-name == "" ? root.end-label : root.field-name + ", " + root.end-label;
+        help: root.field-help;
+        font-size: root.font-size; enabled: root.enabled; read-only: root.read-only; dark: root.dark;
+        has-trigger: true;
+        picker-shortcut => { root.last-was-start = false; root.request-open(true); }
+        crossed-edge(direction) => { if (direction < 0) { start.focus-last(); } }
+        value-changed(_) => { root.commit-edits(); }
+        resolve-zoned-value(value) => { return root.resolve-zoned-value(value); }
+    }
+    Rectangle { horizontal-stretch: 1; }
+    DateInvalidMark { shown: root.showing-invalid && root.enabled; size: root.size; dark: root.dark; }
+}
+
+component DatePopover inherits Popover {
+    in property <DatePickerSettings> settings: { should-flip: true, first-weekday: -1, max-visible-months: 1 };
+    out property <int> months: max(1, min(root.settings.max-visible-months,
+        floor((root.width - 2 * root.container-padding - 2 * root.panel-padding + root.month-gap) / (root.month-width + root.month-gap))));
+    private property <float> scale: ChrovelleafTheme.coarse-input ? DateTokens.coarse-scale : 1;
+    private property <length> month-width: root.scale * (7 * DateTokens.cell-size + 12 * DateTokens.cell-inline-padding);
+    private property <length> month-gap: root.scale * DateTokens.calendar-gap;
+
+    rtl: root.settings.locale.rtl;
+    dark: root.settings.dark;
+    reduced-motion: root.settings.reduced-motion;
+    should-flip: root.settings.should-flip;
+    accessible-name: root.settings.label == "" ? @tr("Calendar") : root.settings.label;
+    alignment: OverlayAlignment.start;
+    hide-arrow: true;
+    panel-padding: DateTokens.popup-inline-padding * root.scale;
+    panel-block-padding: DateTokens.popup-block-padding * root.scale;
+    requested-width: root.months * root.month-width + (root.months - 1) * root.month-gap + 2 * root.panel-padding;
+}
+
+export component DatePickerPopover inherits DatePopover {
+    in property <DateValue> value;
+    callback date-selected(DateValue);
+
+    init => { calendar.value = root.value; }
+    changed value => { calendar.value = root.value; }
+    changed open => { if (root.open) { calendar.reset-grid-focus(); } }
+    initial-focus => { calendar.focus-grid(); }
+    first-focus => { calendar.focus-first(); }
+    last-focus => { calendar.focus-last(); }
+
+    calendar := Calendar {
+        label: root.accessible-name;
+        min-date: root.settings.min-date; max-date: root.settings.max-date; today: root.settings.today;
+        locale: root.settings.locale; first-weekday: root.settings.first-weekday; unavailable-dates: root.settings.unavailable-dates;
+        visible-months: root.months;
+        enabled: root.interactive;
+        dark: root.dark; reduced-motion: root.reduced-motion;
+        day-activated(value) => { root.date-selected(value); }
+    }
+}
+
+export component DateRangePickerPopover inherits DatePopover {
+    in property <DateRange> value;
+    callback range-selected(DateRange);
+
+    init => { calendar.value = root.value; }
+    changed value => { calendar.value = root.value; }
+    changed open => { if (root.open) { calendar.reset-grid-focus(); } }
+    initial-focus => { calendar.focus-grid(); }
+    first-focus => { calendar.focus-first(); }
+    last-focus => { calendar.focus-last(); }
+    closed(reason) => {
+        if (reason == OverlayDismissReason.outside) { calendar.finish-selection(); }
+        else { calendar.cancel-selection(); }
+    }
+
+    calendar := RangeCalendar {
+        label: root.accessible-name;
+        min-date: root.settings.min-date; max-date: root.settings.max-date; today: root.settings.today;
+        locale: root.settings.locale; first-weekday: root.settings.first-weekday; unavailable-dates: root.settings.unavailable-dates;
+        visible-months: root.months;
+        commit-behavior: root.settings.commit-behavior;
+        defer-tab-commit: true;
+        allows-non-contiguous-ranges: root.settings.allows-non-contiguous-ranges;
+        enabled: root.interactive;
+        dark: root.dark; reduced-motion: root.reduced-motion;
+        range-activated(value) => { root.range-selected(value); }
+    }
+}

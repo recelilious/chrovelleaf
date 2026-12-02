@@ -1,0 +1,230 @@
+import { ContentDefaults, ContentDirection, ContentSettings } from "../content/settings.slint";
+import { ColorTokens } from "../generated/colors-tokens.slint";
+import { ColorSwatchSearch } from "../generated/colors-swatch-search.slint";
+import { ColorModel, ColorSwatchDensity, ColorSwatchItem, ColorSwatchRounding, ColorSwatchSize, ColorValue } from "../internal/color-model.slint";
+import { ColorChecker, ColorGesture } from "../internal/color-parts.slint";
+
+component ColorSwatchVisual inherits Rectangle {
+    in property <ContentSettings> settings: ContentDefaults.settings;
+    in property <bool> dark: settings.dark;
+    in property <ColorValue> value: ColorModel.transparent-white;
+    in property <ColorSwatchSize> size: m;
+    in property <ColorSwatchRounding> rounding: rounded;
+    out property <length> diameter: root.size == ColorSwatchSize.xs ? ColorTokens.swatch-xs : root.size == ColorSwatchSize.s
+        ? ColorTokens.swatch-s : root.size == ColorSwatchSize.l ? ColorTokens.swatch-l : ColorTokens.swatch-m;
+    out property <length> radius: root.rounding == ColorSwatchRounding.full ? min(self.width, self.height) / 2
+        : root.rounding == ColorSwatchRounding.rounded ? ColorTokens.swatch-radius : 0px;
+    private property <color> paint: ColorModel.display(root.value);
+    private property <color> slash: root.dark ? ColorTokens.slash-dark : ColorTokens.slash-light;
+    preferred-width: root.diameter;
+    preferred-height: root.diameter;
+    border-radius: root.radius;
+    clip: true;
+
+    if root.value.alpha > 0 && root.value.alpha < 1: ColorChecker {
+        anchor-left: true;
+        shade: #e6e6e6;
+    }
+    if root.value.alpha > 0: Rectangle { background: root.paint; border-radius: root.radius; }
+    if root.value.alpha <= 0: Path {
+        width: root.width;
+        height: root.height;
+        viewbox-width: root.width / 1px;
+        viewbox-height: root.height / 1px;
+        stroke: root.slash;
+        stroke-width: 4px;
+        MoveTo { x: 0; y: 0; }
+        LineTo { x: root.width / 1px; y: root.height / 1px; }
+    }
+    Rectangle {
+        border-width: 1px;
+        border-radius: root.radius;
+        border-color: (root.dark ? ColorTokens.track-outline-dark : ColorTokens.track-outline-light).with-alpha(0.42);
+    }
+}
+
+export component ColorSwatch inherits ColorSwatchVisual {
+    in property <string> label;
+    accessible-role: image;
+    accessible-label: root.label != "" ? root.label : root.value.alpha <= 0 ? @tr("Transparent") : ColorModel.hex(root.value);
+}
+
+export component ColorSwatchPicker inherits Rectangle {
+    in property <ContentSettings> settings: ContentDefaults.settings;
+    in property <bool> dark: settings.dark;
+    in property <bool> rtl: settings.direction == ContentDirection.rtl;
+    in property <bool> enabled: true;
+    in property <string> name;
+    in property <[ColorSwatchItem]> items;
+    in property <ColorSwatchSize> size: m;
+    in property <ColorSwatchRounding> rounding: none;
+    in property <ColorSwatchDensity> density: regular;
+    in-out property <string> selected-key;
+    out property <string> focused-key: root.lookup(root.focus-key) < 0 ? "" : root.focus-key;
+    callback selection-changed(string);
+    forward-focus: focus;
+
+    private property <length> item-size: root.size == ColorSwatchSize.xs ? ColorTokens.swatch-xs : root.size == ColorSwatchSize.s
+        ? ColorTokens.swatch-s : root.size == ColorSwatchSize.l ? ColorTokens.swatch-l : ColorTokens.swatch-m;
+    private property <length> gap: root.density == ColorSwatchDensity.regular ? ColorTokens.picker-regular
+        : (root.settings.coarse-input ? 1.25 : 1) *
+            (root.density == ColorSwatchDensity.compact ? ColorTokens.picker-compact : ColorTokens.picker-spacious);
+    private property <int> columns: max(1, floor((root.width + root.gap) / (root.item-size + root.gap)));
+    private property <int> rows: ceil(root.items.length / root.columns);
+    private property <bool> keyboard-focus: true;
+    private property <string> focus-key;
+    private property <string> armed-key;
+
+    preferred-width: max(root.item-size, root.items.length * (root.item-size + root.gap) - root.gap);
+    min-width: root.item-size;
+    preferred-height: max(0px, root.rows * (root.item-size + root.gap) - root.gap);
+    min-height: root.preferred-height;
+    accessible-role: list;
+    accessible-label: root.name == "" ? @tr("Color Swatches") : root.name;
+    accessible-enabled: root.enabled;
+
+    pure function enabled-at(index: int) -> bool {
+        if index < 0 || index >= root.items.length { return false; }
+        let entry = root.items[index];
+        return entry.key != "" && !entry.disabled;
+    }
+    pure function lookup(key: string) -> int {
+        return key == "" ? -1 : ColorSwatchSearch.first(root.items, 0, root.items.length, 1, key);
+    }
+    pure function range(start: int, length: int, stride: int) -> int {
+        return ColorSwatchSearch.first(root.items, start, length, stride, "");
+    }
+    function enter() {
+        let selected = root.lookup(root.selected-key);
+        root.move-focus(selected >= 0 ? selected : root.range(0, root.items.length, 1));
+    }
+    function move-focus(index: int) {
+        root.focus-key = root.enabled-at(index) ? root.items[index].key : "";
+        root.armed-key = "";
+    }
+    function select(index: int) {
+        if root.enabled && root.enabled-at(index) {
+            let key = root.items[index].key;
+            root.move-focus(index);
+            if root.selected-key != key {
+                root.selected-key = key;
+                root.selection-changed(key);
+            }
+        }
+    }
+
+    // Items retain a default action outside the single roving keyboard focus node.
+    focus := FocusScope {
+        enabled: root.enabled && root.items.length > 0;
+        focus-gained(reason) => {
+            if reason != FocusReason.window-activation && reason != FocusReason.pointer-click {
+                root.keyboard-focus = true;
+                root.enter();
+            }
+        }
+        focus-lost(reason) => {
+            root.armed-key = "";
+            if reason != FocusReason.window-activation { root.focus-key = ""; }
+        }
+        key-pressed(event) => {
+            if event.modifiers.alt || event.modifiers.control || event.modifiers.meta { return reject; }
+            let key = event.text;
+            let current = root.lookup(root.focused-key);
+            if key == Key.Space || key == Key.Return {
+                root.keyboard-focus = true;
+                if !event.repeat && current >= 0 { root.armed-key = root.focused-key; }
+                return accept;
+            }
+            let horizontal = key == Key.RightArrow || key == Key.LeftArrow;
+            let vertical = key == Key.UpArrow || key == Key.DownArrow;
+            if !horizontal && !vertical && key != Key.Home && key != Key.End { return reject; }
+            root.keyboard-focus = true;
+            if current < 0 && (vertical || horizontal) { root.enter(); return accept; }
+            let down = key == Key.DownArrow;
+            let forward = horizontal ? (key == Key.RightArrow) != root.rtl : down;
+            let stride = vertical ? root.columns : 1;
+            let distance = forward ? root.items.length - 1 - current : current;
+            let index = key == Key.Home ? root.range(0, root.items.length, 1)
+                : key == Key.End ? root.range(root.items.length - 1, root.items.length, -1)
+                : root.range(current + (forward ? stride : -stride), floor(distance / stride), forward ? stride : -stride);
+            if index >= 0 { root.move-focus(index); }
+            return accept;
+        }
+        key-released(event) => {
+            if event.text != Key.Space && event.text != Key.Return { return reject; }
+            let selected = root.lookup(root.armed-key);
+            root.armed-key = "";
+            if selected >= 0 { root.select(selected); }
+            return accept;
+        }
+    }
+
+    for entry[index] in root.items: Rectangle {
+        x: root.rtl ? root.width - root.item-size - local-x : local-x;
+        y: floor(index / root.columns) * (root.item-size + root.gap);
+        width: root.item-size;
+        height: root.item-size;
+        property <length> local-x: Math.mod(index, root.columns) * (root.item-size + root.gap);
+        property <bool> item-enabled: root.enabled && !entry.disabled && entry.key != "";
+        property <bool> chosen: entry.key != "" && root.selected-key == entry.key;
+        property <string> pressed-key;
+        accessible-role: list-item;
+        accessible-label: entry.label != "" ? entry.label : entry.value.alpha <= 0 ? @tr("Transparent") : ColorModel.hex(entry.value);
+        accessible-item-index: index;
+        accessible-item-selectable: item-enabled;
+        accessible-item-selected: chosen;
+        accessible-enabled: item-enabled;
+        accessible-action-default => { root.select(index); }
+
+        swatch := ColorSwatchVisual {
+            settings: root.settings;
+            dark: root.dark;
+            value: entry.value;
+            size: root.size;
+            rounding: root.rounding;
+            opacity: item-enabled ? 1 : 0.45;
+        }
+
+        if chosen: Rectangle {
+            border-radius: swatch.radius;
+            border-width: 2px;
+            border-color: root.dark ? ColorTokens.selected-dark : ColorTokens.selected-light;
+            Rectangle {
+                x: 2px;
+                y: 2px;
+                width: parent.width - 4px;
+                height: parent.height - 4px;
+                border-radius: max(0px, swatch.radius - 2px);
+                border-width: 2px;
+                border-color: root.dark ? ColorTokens.selected-contrast-dark : ColorTokens.selected-contrast-light;
+            }
+        }
+
+        if focus.has-focus && root.keyboard-focus && item-enabled && root.focused-key == entry.key: Rectangle {
+            x: -4px;
+            y: -4px;
+            width: parent.width + 8px;
+            height: parent.height + 8px;
+            border-radius: swatch.radius + 4px;
+            border-width: 2px;
+            border-color: root.dark ? ColorTokens.focus-dark : ColorTokens.focus-light;
+        }
+
+        pointer := ColorGesture {
+            enabled: item-enabled;
+            start(_, _) => {
+                parent.pressed-key = entry.key;
+                focus.focus();
+                root.keyboard-focus = false;
+                root.move-focus(index);
+                return item-enabled;
+            }
+            finish => {
+                if parent.pressed-key == entry.key && self.mouse-x >= 0px && self.mouse-x < self.width
+                    && self.mouse-y >= 0px && self.mouse-y < self.height {
+                    root.select(index);
+                }
+            }
+        }
+    }
+}

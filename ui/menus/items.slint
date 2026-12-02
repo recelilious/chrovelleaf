@@ -1,0 +1,144 @@
+// SPDX-License-Identifier: Apache-2.0
+import { SpectrumMenuTokens as T } from "../generated/menus-tokens.slint";
+import { SpectrumGlyph, SpectrumGlyphKind } from "../internal/glyph.slint";
+import { ChrovelleafTheme } from "../theme.slint";
+import { MenuStyle, MenuChevron } from "metrics.slint";
+import { MenuRow, MenuRowKind } from "model.slint";
+
+export component MenuItem inherits MenuStyle {
+    in property <MenuRow> row-data: { enabled: true };
+    in property <bool> active;
+    in property <bool> focus-visible;
+    in property <bool> selected;
+    in property <bool> selectable;
+    in property <bool> expanded;
+    in property <bool> interactive: true;
+    in property <bool> branch: row-data.kind == MenuRowKind.submenu || row-data.kind == MenuRowKind.unavailable;
+    in property <bool> unavailable: row-data.kind == MenuRowKind.unavailable;
+    out property <bool> hovered: hit.has-hover;
+    callback activated();
+    callback hover-changed(bool);
+
+    min-height: root.control-height;
+    border-radius: 4px;
+    background: root.row-data.enabled && (root.active || root.expanded || hit.has-hover)
+        ? (hit.pressed ? root.active-color : root.resting-color) : transparent;
+    accessible-role: list-item;
+    accessible-label: root.row-data.label;
+    accessible-description: root.unavailable ? T.unavailable : root.row-data.description;
+    accessible-enabled: root.interactive && root.row-data.enabled;
+    accessible-item-selectable: root.selectable;
+    accessible-item-selected: root.selected;
+    accessible-action-default => { if (root.interactive && root.row-data.enabled) { root.activated(); } }
+
+    if root.focus-visible: Rectangle {
+        border-radius: root.border-radius;
+        border-color: root.outline-color;
+        border-width: 2px;
+    }
+
+    private property <length> inset: root.control-height * 3 / 8 - 1px;
+    private property <length> indicator-space: root.selectable ? 16px : 0px;
+    private property <length> icon-space: root.row-data.icon.width > 0 ? root.font-size + 6px : 0px;
+    private property <length> trailing: root.branch ? 16px : root.row-data.shortcut.is-empty ? 0px : shortcut.preferred-width + 8px;
+    private property <color> item-color: root.row-data.enabled ? root.foreground : root.disabled-color;
+
+    if root.selected: SpectrumGlyph {
+        kind: SpectrumGlyphKind.checkmark;
+        size: root.size;
+        extent: min(14px, root.font-size);
+        foreground: root.outline-color;
+        x: root.rtl ? root.width - root.inset - self.width : root.inset;
+        y: (root.height - self.height) / 2;
+    }
+
+    if root.icon-space > 0px: Image {
+        source: root.row-data.icon;
+        width: root.font-size;
+        height: root.font-size;
+        image-fit: contain;
+        x: root.rtl ? root.width - root.inset - root.indicator-space - self.width : root.inset + root.indicator-space;
+        y: (root.height - self.height) / 2;
+        accessible-role: none;
+    }
+
+    VerticalLayout {
+        x: root.rtl ? root.inset + root.trailing : root.inset + root.indicator-space + root.icon-space;
+        width: max(0px, root.width - 2 * root.inset - root.indicator-space - root.icon-space - root.trailing);
+        alignment: center;
+        Text {
+            text: root.row-data.label;
+            font-family: ChrovelleafTheme.font-family;
+            font-size: root.font-size;
+            color: root.item-color;
+            horizontal-alignment: root.rtl ? right : left;
+            overflow: elide;
+            accessible-role: none;
+            vertical-stretch: 0;
+        }
+        if !root.row-data.description.is-empty: Text {
+            text: root.row-data.description;
+            font-family: ChrovelleafTheme.font-family;
+            font-size: max(10px, root.font-size - 2px);
+            color: root.row-data.enabled ? root.subdued : root.disabled-color;
+            horizontal-alignment: root.rtl ? right : left;
+            overflow: elide;
+            accessible-role: none;
+            vertical-stretch: 0;
+        }
+    }
+
+    shortcut := Text {
+        visible: !root.branch && !root.row-data.shortcut.is-empty;
+        x: root.rtl ? root.inset : root.width - root.inset - self.width;
+        y: (root.height - self.height) / 2;
+        text: root.row-data.shortcut;
+        font-family: ChrovelleafTheme.font-family;
+        font-size: root.font-size;
+        color: root.item-color;
+        accessible-role: none;
+    }
+    if root.branch: MenuChevron {
+        x: root.rtl ? root.inset : root.width - root.inset - self.width;
+        y: (root.height - self.height) / 2;
+        angle: root.rtl ? 90deg : -90deg;
+        foreground: root.item-color;
+    }
+
+    hit := TouchArea {
+        enabled: root.interactive && root.row-data.enabled;
+        clicked => { root.activated(); }
+        changed has-hover => { root.hover-changed(self.has-hover); }
+    }
+}
+
+export component PickerItem inherits MenuItem { selectable: true; }
+export component ComboBoxItem inherits PickerItem { }
+export component SubmenuTrigger inherits MenuItem { branch: true; accessible-expanded: self.expanded; }
+export component UnavailableMenuItemTrigger inherits SubmenuTrigger { unavailable: false; branch: self.unavailable; }
+
+export component MenuSection inherits MenuStyle {
+    in property <string> label;
+    in property <bool> separated;
+    min-height: root.control-height;
+    accessible-role: groupbox;
+    accessible-label: root.label;
+
+    if root.separated: Rectangle { y: 0px; height: 1px; background: root.active-color; }
+    Text {
+        x: root.control-height * 3 / 8 - 1px;
+        width: max(0px, parent.width - 2 * self.x);
+        text: root.label;
+        font-family: ChrovelleafTheme.font-family;
+        font-size: root.font-size;
+        font-weight: 700;
+        color: root.foreground;
+        horizontal-alignment: root.rtl ? right : left;
+        vertical-alignment: center;
+        overflow: elide;
+        accessible-role: none;
+    }
+}
+
+export component PickerSection inherits MenuSection { }
+export component ComboBoxSection inherits MenuSection { }

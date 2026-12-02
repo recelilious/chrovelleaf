@@ -1,0 +1,182 @@
+import { Button, TableView, TreeView, Cell, Column, EditableCell, Row, TableBody, TableFooter, TableHeader,
+    TreeViewItem, TreeViewItemContent, TreeViewLoadMoreItem, TableColumnData, TableRowData, TreeRowData,
+    CollectionEvent, CollectionSelectionMode, TableSort, TableDrag, ContentSettings, ContentDirection,
+    TableDensity, TableOverflow } from "@chrovelleaf";
+
+export { TableColumnData, TableRowData, TreeRowData, CollectionEvent, TableSort, TableDrag }
+
+export component TablesDemo inherits Window {
+    title: "Chrovelleaf table and tree views";
+    preferred-width: 740px;
+    preferred-height: 470px;
+    in property <bool> fixture;
+    in property <bool> dark;
+    in property <bool> coarse;
+    in property <bool> rtl;
+    in property <string> fixture-font: "Arial";
+    in property <[TableColumnData]> columns;
+    in property <[TableRowData]> rows;
+    in property <[TableRowData]> footer;
+    in property <[TreeRowData]> tree-items;
+    in property <TableSort> sorting;
+    in property <int> table-index: -1;
+    in property <int> tree-index: -1;
+    in property <int> table-selection-revision;
+    in property <int> tree-selection-revision;
+    in property <bool> all-selected;
+    in property <bool> partial-selection;
+    in property <bool> table-loading;
+    in property <bool> more-loading;
+    in property <bool> tree-loading;
+    in property <bool> has-more;
+    in property <bool> measured-rows;
+    in property <bool> drag-enabled: true;
+    in property <TableDensity> density;
+
+    out property <int> realized-table-rows: table.realized-rows;
+    out property <int> realized-columns: table.realized-columns;
+    out property <int> realized-tree-items: tree.realized-items;
+    out property <length> table-scroll-x: table.scroll-x;
+    out property <length> table-scroll-y: table.scroll-y;
+    out property <length> tree-scroll: tree.scroll-offset;
+    out property <bool> editing: table.editing;
+    out property <int> focused-column: table.focused-column;
+    out property <bool> table-dragging: table.dragging;
+    out property <bool> tree-dragging: tree.dragging;
+    out property <length> header-size: table.header-height;
+    out property <length> table-row-size: table.row-height;
+    out property <length> tree-row-size: tree.row-height;
+
+    pure callback table-selected(string, int) -> bool;
+    pure callback tree-selected(string, int) -> bool;
+    pure callback column-at(length) -> int;
+    pure callback row-at(string) -> int;
+    pure callback row-offset-at(length) -> int;
+    pure callback column-key-at(string) -> int;
+    pure callback tree-at(string) -> int;
+    callback table-event(CollectionEvent) -> bool;
+    callback tree-event(CollectionEvent) -> bool;
+    callback sort-request(TableSort);
+    callback resize-start(string, length);
+    callback resize-change(string, length);
+    callback resize-end(string, length, bool);
+    callback edit-opened(string, string);
+    callback edit-submitted(string, string, string);
+    callback edit-canceled(string, string);
+    callback focus-table-row(string);
+    callback table-load();
+    callback tree-load(string, int);
+    callback expand(string, bool);
+    callback focus-node(string);
+    callback table-drag(TableDrag);
+    callback tree-drag(TableDrag);
+
+    private property <ContentSettings> ui-settings: {dark: root.dark, coarse-input: root.coarse,
+        reduced-motion: root.fixture, direction: root.rtl ? ContentDirection.rtl : ContentDirection.ltr,
+        locale: "en-US", font-family: root.fixture-font,
+        backdrop: root.dark ? #111111 : #ffffff};
+
+    background: ui-settings.backdrop;
+    no-frame: fixture;
+
+    public function focus-table() { table.grab-focus(); }
+    public function focus-tree() { tree.grab-focus(); }
+    public function table-jump(row: int, column: int) { table.scroll-to-cell(row, column); }
+    public function tree-jump(row: int) { tree.scroll-to(row); }
+    public function open-editor(row: int, column: int) { table.begin-edit(row, column); }
+    public function begin-table-drag(key: string) { table.begin-drag(key); }
+    public function begin-tree-drag(key: string) { tree.begin-drag(key); }
+
+    table := TableView {
+        x: 20px;
+        y: 20px;
+        width: 440px;
+        height: 260px;
+        settings: root.ui-settings;
+        accessible-name: "Inventory";
+        empty-text: "No records";
+        columns: root.columns;
+        rows: root.rows;
+        measured-rows: root.measured-rows;
+        overflow-mode: root.measured-rows ? TableOverflow.wrap : TableOverflow.truncate;
+        footer-rows: root.footer;
+        selection-mode: CollectionSelectionMode.multiple;
+        density: root.density;
+        focused-index: root.table-index;
+        selection-revision: root.table-selection-revision;
+        all-selected: root.all-selected;
+        partially-selected: root.partial-selection;
+        drag-enabled: root.drag-enabled;
+        sort: root.sorting;
+        loading: root.table-loading;
+        loading-more: root.more-loading;
+        has-more: root.has-more;
+        is-selected(key, rev) => { return root.table-selected(key, rev); }
+        item-event(event) => { return root.table-event(event); }
+        column-at-offset(offset) => { return root.column-at(offset); }
+        locate-row(key) => { return root.row-at(key); }
+        row-at-offset(offset) => { return root.row-offset-at(offset); }
+        locate-column(key) => { return root.column-key-at(key); }
+        sort-request(sort) => { root.sort-request(sort); }
+        resize-start(key, width) => { root.resize-start(key, width); }
+        resize-change(key, width) => { root.resize-change(key, width); }
+        resize-end(key, width, canceled) => { root.resize-end(key, width, canceled); }
+        edit-opened(row, col) => { root.edit-opened(row, col); }
+        edit-submitted(row, col, value) => { root.edit-submitted(row, col, value); }
+        edit-canceled(row, col) => { root.edit-canceled(row, col); }
+        focus-row-request(key) => { root.focus-table-row(key); }
+        load-more => { root.table-load(); }
+        drag-event(event) => { root.table-drag(event); }
+    }
+
+    tree := TreeView {
+        x: table.x + table.width + 20px;
+        y: table.y;
+        width: 240px;
+        height: table.height;
+        settings: root.ui-settings;
+        accessible-name: "Folders";
+        empty-text: "No folders";
+        items: root.tree-items;
+        selection-mode: CollectionSelectionMode.multiple;
+        focused-index: root.tree-index;
+        selection-revision: root.tree-selection-revision;
+        drag-enabled: root.drag-enabled;
+        loading: root.tree-loading;
+        is-selected(key, rev) => { return root.tree-selected(key, rev); }
+        item-event(event) => { return root.tree-event(event); }
+        locate-item(key) => { return root.tree-at(key); }
+        focus-request(key) => { root.focus-node(key); }
+        expand-request(key, expanded) => { root.expand(key, expanded); }
+        load-more(key, generation) => { root.tree-load(key, generation); }
+        drag-event(event) => { root.tree-drag(event); }
+    }
+
+    if !fixture: HorizontalLayout {
+        x: 20px;
+        y: 298px;
+        width: 700px;
+        height: 96px;
+        spacing: 8px;
+        VerticalLayout {
+            TableHeader {
+                settings: root.ui-settings;
+                Column { column-data: {title: "Standalone column"}; settings: root.ui-settings; }
+            }
+            TableBody {
+                height: 32px;
+                Row { Cell { cell-data: {text: "Standalone cell"}; } }
+            }
+            TableFooter { Cell { cell-data: {text: "Standalone footer"}; } }
+        }
+        VerticalLayout {
+            TreeViewItem { item: {label: "Standalone branch", level: 1, has-children: true}; }
+            TreeViewItemContent { text: "Standalone item content"; }
+            TreeViewLoadMoreItem { loading: true; }
+        }
+        VerticalLayout {
+            Button { text: "Open standalone editor"; activated => { standalone.open(); } }
+            standalone := EditableCell { value: "Editable cell"; height: 84px; }
+        }
+    }
+}

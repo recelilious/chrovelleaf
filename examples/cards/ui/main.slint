@@ -1,0 +1,168 @@
+import { AssetCard, Button, Card, CardArrow, CardDensity, CardImage, CardLayout, CardPlacement, CardPreview,
+    CardRecipe, CardRow, CardSize, CardVariant, CardView, CardViewport, CardViewEvent, CollectionCardPreview,
+    CollectionIntent, CollectionSelectionMode, CollectionSelectionStyle, ContentDirection, ContentSettings,
+    ImageLoadState, ProductCard, SelectBox, SelectBoxGroup, SelectBoxOrientation, UserCard } from "@chrovelleaf";
+
+export { CardArrow, CardDensity, CardImage, CardLayout, CardPlacement, CardRecipe, CardRow, CardSize, CardVariant,
+    CardViewport, CardViewEvent, CollectionIntent, CollectionSelectionMode, CollectionSelectionStyle, ImageLoadState, SelectBoxOrientation }
+
+export enum Scene { matrix, cards, options }
+
+export component CardsExample inherits Window {
+    title: "Chrovelleaf Cards";
+    in property <bool> frameless;
+    no-frame: frameless;
+    width: 1280px;
+    height: 920px;
+    background: root.settings.backdrop;
+    in-out property <Scene> scene: Scene.matrix;
+    in-out property <bool> dark;
+    in property <bool> rtl;
+    in-out property <CardLayout> layout;
+    in property <CardSize> requested-size: CardSize.m;
+    in property <CardVariant> variant: CardVariant.primary;
+    in property <CardDensity> density: CardDensity.regular;
+    in-out property <SelectBoxOrientation> orientation: SelectBoxOrientation.vertical;
+    in-out property <CollectionSelectionMode> mode: CollectionSelectionMode.multiple;
+    in-out property <CollectionSelectionStyle> selection-style: CollectionSelectionStyle.checkbox;
+    in property <bool> use-meta-key;
+    in property <bool> reduced-motion;
+    in property <bool> enabled: true;
+    in property <bool> loading;
+    in property <bool> loading-more;
+    in property <bool> has-more;
+    in property <int> load-generation;
+    in property <[CardImage]> pictures;
+    in property <CardImage> changing-preview: pictures[0];
+    in property <int> picture-count: 4;
+    in property <[CardPlacement]> visible-items;
+    in property <int> item-count;
+    in property <length> content-height;
+    in property <CardSize> effective-size: CardSize.m;
+    in property <int> selection-revision;
+    in property <int> focused-index: -1;
+    in property <int> page-size: 2;
+    in property <length> view-width: 620px;
+    out property <bool> view-focused: cards.keyboard-focused || options.keyboard-focused;
+    out property <int> realized-count: scene == Scene.cards ? cards.realized-count : options.realized-count;
+    out property <length> scroll-offset: scene == Scene.cards ? cards.scroll-offset : options.scroll-offset;
+    out property <[length]> previews: [sample.preview-height, asset.preview-height,
+        product.preview-height, user.preview-height, mosaic.preferred-height];
+    out property <[length]> supporting-images: [product.supporting-image-size, user.supporting-image-size];
+    out property <bool> detached-failed: preview.image-failed;
+    out property <length> detached-height: preview.preferred-height;
+    callback viewport(CardViewport);
+    callback item-event(CardViewEvent) -> bool;
+    pure callback selected(string, int) -> bool;
+    callback details(string);
+    callback load-more();
+    callback open-sample();
+
+    private property <ContentSettings> settings: {dark: root.dark, locale: "en-US", font-family: "Arial",
+        reduced-motion: root.reduced-motion, direction: root.rtl ? ContentDirection.rtl : ContentDirection.ltr,
+        backdrop: root.dark ? #111111 : #f8f8f8};
+
+    public function focus-before() { before.focus(); }
+    public function refresh() {
+        if scene == Scene.cards { cards.refresh(); }
+        if scene == Scene.options { options.refresh(); }
+    }
+    public function scroll-to(offset: length) {
+        if scene == Scene.cards { cards.scroll-to(offset); }
+        if scene == Scene.options { options.scroll-to(offset); }
+    }
+
+    before := Button { x: 8px; y: 0px; height: 24px; text: "Before"; dark: root.dark; }
+
+    matrix := Rectangle {
+        x: 16px;
+        y: 37px;
+        width: 1240px;
+        height: 620px;
+        visible: root.scene == Scene.matrix;
+        sample := Card {
+            x: 0px; y: 0px; width: 240px; height: 296px; settings: root.settings;
+            title: "Amber"; media: root.changing-preview; preview-visible: true;
+        }
+        asset := AssetCard {
+            x: 248px; y: 0px; width: 240px; height: 296px; settings: root.settings;
+            title: "Asset"; media: root.pictures[1];
+        }
+        product := ProductCard {
+            x: 496px; y: 0px; width: 240px; height: 296px; settings: root.settings;
+            title: "Product"; footer: "Metadata"; media: root.pictures[2]; thumbnail: root.pictures[3].source;
+        }
+        user := UserCard {
+            x: 744px; y: 0px; width: 240px; height: 296px; settings: root.settings;
+            title: "User"; media: root.pictures[3]; thumbnail: root.pictures[4].source; thumbnail-alt: "Profile";
+        }
+        Card {
+            x: 992px; y: 0px; width: 240px; height: 296px; settings: root.settings;
+        }
+        mosaic := CollectionCardPreview {
+            x: 992px; y: 0px; width: 240px; height: self.preferred-height; settings: root.settings;
+            images: root.picture-count == 3 ? [root.pictures[0], root.pictures[1], root.pictures[2]]
+                : root.picture-count == 5 ? root.pictures : [root.pictures[0], root.pictures[1], root.pictures[2], root.pictures[3]];
+        }
+        preview := CardPreview {
+            x: 0px; y: 330px; width: 240px; height: self.preferred-height;
+            settings: root.settings; media: root.changing-preview;
+            Text { text: "Image unavailable"; color: root.dark ? white : black; horizontal-alignment: center; }
+        }
+        SelectBox {
+            x: 270px; y: 330px; width: 170px; height: 170px; settings: root.settings;
+            label: "Standalone option"; illustration: root.pictures[2].source;
+            activated => { root.open-sample(); }
+        }
+    }
+
+    cards := CardView {
+        x: 8px; y: 29px; width: root.view-width; height: 355px;
+        visible: root.scene == Scene.cards;
+        settings: root.settings; enabled: root.enabled && self.visible; label: "Cards";
+        visible-items: self.visible ? root.visible-items : [];
+        item-count: root.item-count; content-height: root.content-height;
+        effective-size: root.effective-size; requested-size: root.requested-size;
+        layout: root.layout; variant: root.variant; density: root.density;
+        selection-mode: root.mode; selection-style: root.selection-style;
+        selection-revision: root.selection-revision; focused-index: root.focused-index;
+        page-size: root.page-size; use-meta-key: root.use-meta-key;
+        loading: root.loading; loading-more: root.loading-more; has-more: self.visible && root.has-more;
+        load-generation: root.load-generation;
+        viewport-changed(view) => { if (self.visible) { root.viewport(view); } }
+        item-event(event) => { return self.visible && root.item-event(event); }
+        selected(key, revision) => { return root.selected(key, revision); }
+        secondary-action(key) => { root.details(key); }
+        load-more => { root.load-more(); }
+    }
+
+    options := SelectBoxGroup {
+        x: 8px; y: 29px; width: root.view-width; height: 600px;
+        visible: root.scene == Scene.options;
+        settings: root.settings; enabled: root.enabled && self.visible; label: "Options";
+        visible-items: self.visible ? root.visible-items : [];
+        item-count: root.item-count; content-height: root.content-height;
+        orientation: root.orientation; selection-mode: root.mode; selection-revision: root.selection-revision;
+        focused-index: root.focused-index; page-size: root.page-size; use-meta-key: root.use-meta-key;
+        viewport-changed(view) => { if (self.visible) { root.viewport(view); } }
+        item-event(event) => { return self.visible && root.item-event(event); }
+        selected(key, revision) => { return root.selected(key, revision); }
+    }
+
+    Button { x: 8px; y: 650px; text: "Recipes"; dark: root.dark; activated => { root.scene = Scene.matrix; } }
+    Button { x: 100px; y: 650px; text: "Card view"; dark: root.dark; activated => { root.scene = Scene.cards; } }
+    Button { x: 220px; y: 650px; text: "Select boxes"; dark: root.dark; activated => { root.scene = Scene.options; } }
+    Button {
+        x: 350px; y: 650px; text: "Switch layout"; dark: root.dark;
+        activated => {
+            if (root.scene == Scene.cards) {
+                root.layout = root.layout == CardLayout.grid ? CardLayout.waterfall : CardLayout.grid;
+            } else if (root.scene == Scene.options) {
+                root.orientation = root.orientation == SelectBoxOrientation.vertical
+                    ? SelectBoxOrientation.horizontal : SelectBoxOrientation.vertical;
+            }
+        }
+    }
+    Button { x: 500px; y: 650px; text: "Theme"; dark: root.dark; activated => { root.dark = !root.dark; } }
+    changed scene => { root.refresh(); }
+}

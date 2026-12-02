@@ -1,0 +1,58 @@
+// SPDX-License-Identifier: Apache-2.0
+import { ControlSize } from "../types.slint";
+import { ChrovelleafTheme } from "../theme.slint";
+import { SpectrumMenuTokens as T } from "../generated/menus-tokens.slint";
+
+export global MenuMetrics {
+    public pure function control-height(size: ControlSize, coarse: bool) -> length {
+        return coarse
+            ? (size == ControlSize.s ? T.height-s-coarse : size == ControlSize.m ? T.height-m-coarse
+                : size == ControlSize.l ? T.height-l-coarse : T.height-xl-coarse)
+            : (size == ControlSize.s ? T.height-s-fine : size == ControlSize.m ? T.height-m-fine
+                : size == ControlSize.l ? T.height-l-fine : T.height-xl-fine);
+    }
+
+    public pure function font-size(size: ControlSize, coarse: bool) -> length {
+        return coarse
+            ? (size == ControlSize.s ? T.font-s-coarse : size == ControlSize.m ? T.font-m-coarse
+                : size == ControlSize.l ? T.font-l-coarse : T.font-xl-coarse)
+            : (size == ControlSize.s ? T.font-s-fine : size == ControlSize.m ? T.font-m-fine
+                : size == ControlSize.l ? T.font-l-fine : T.font-xl-fine);
+    }
+
+    public pure function option-offset(size: ControlSize) -> length {
+        return size == ControlSize.s ? T.option-offset-s : size == ControlSize.m ? T.option-offset-m
+            : size == ControlSize.l ? T.option-offset-l : T.option-offset-xl;
+    }
+}
+
+export component MenuStyle inherits Rectangle {
+    in property <ControlSize> size: ControlSize.m;
+    in property <bool> dark: ChrovelleafTheme.dark;
+    in property <bool> coarse-input: ChrovelleafTheme.coarse-input;
+    in property <bool> reduced-motion: ChrovelleafTheme.reduced-motion;
+    in property <bool> rtl;
+    out property <length> control-height: MenuMetrics.control-height(root.size, root.coarse-input);
+    out property <length> font-size: MenuMetrics.font-size(root.size, root.coarse-input);
+    out property <color> foreground: root.dark ? T.foreground-dark : T.foreground-light;
+    out property <color> subdued: root.dark ? T.subdued-dark : T.subdued-light;
+    out property <color> disabled-color: root.dark ? T.disabled-dark : T.disabled-light;
+    out property <color> outline-color: root.dark ? T.outline-dark : T.outline-light;
+    out property <color> resting-color: root.dark ? T.resting-dark : T.resting-light;
+    out property <color> active-color: root.dark ? T.active-dark : T.active-light;
+    out property <color> invalid-color: root.dark ? T.invalid-dark : T.invalid-light;
+    out property <color> border-color-token: root.dark ? T.border-dark : T.border-light;
+}
+
+export component MenuChevron inherits Path {
+    in property <color> foreground;
+    in property <angle> angle: 0deg;
+    width: 10px;
+    height: 10px;
+    viewbox-width: 10;
+    viewbox-height: 10;
+    stroke: self.foreground;
+    stroke-width: 1.5px;
+    commands: self.angle == 90deg ? "M 6 2 L 3 5 L 6 8"
+        : self.angle == -90deg ? "M 4 2 L 7 5 L 4 8" : "M 2 4 L 5 7 L 8 4";
+}

@@ -1,0 +1,719 @@
+// SPDX-License-Identifier: Apache-2.0
+import { ChrovelleafTheme } from "../theme.slint";
+import { ControlSize } from "../types.slint";
+import { Pressable } from "../internal/pressable.slint";
+import { OverlayAlignment, OverlayAnchor, OverlayPlacement } from "../overlays/layer.slint";
+import { SpectrumMenuTokens as T } from "../generated/menus-tokens.slint";
+import { MenuChevron, MenuMetrics, MenuStyle } from "metrics.slint";
+import { Menu } from "menu.slint";
+import { MenuSurface } from "surface.slint";
+import { ActionMenuSize, ComboBoxOpenMode, MenuClosePolicy, MenuLabelPosition, MenuLogic, MenuMovement,
+    MenuRow, MenuRowKind, MenuSelectionMode } from "model.slint";
+
+export component MenuTrigger inherits MenuStyle {
+    in property <[MenuRow]> rows;
+    in property <string> trigger-text;
+    in property <string> accessible-name: self.trigger-text;
+    in property <string> empty-label: @tr("No results");
+    in property <string> loading-label: @tr("Loading…");
+    in property <bool> loading;
+    in property <bool> enabled: true;
+    in property <bool> quiet;
+    in property <length> trigger-x;
+    in property <length> trigger-y;
+    in property <length> trigger-width: self.control-height;
+    in property <length> trigger-height: self.control-height;
+    in property <length> menu-width: 192px;
+    in property <length> max-menu-height: 320px;
+    in property <ControlSize> menu-size: self.size;
+    in property <OverlayAlignment> alignment: OverlayAlignment.start;
+    in property <OverlayPlacement> placement: OverlayPlacement.bottom;
+    in property <bool> should-flip: true;
+    in property <length> gap: T.menu-offset;
+    in property <MenuClosePolicy> close-on-select;
+    in property <MenuSelectionMode> selection-mode;
+    in-out property <string> selected-key;
+    in-out property <[string]> selected-keys;
+    in-out property <bool> open;
+    out property <OverlayAnchor> popup-bounds: main.surface-bounds;
+    out property <OverlayAnchor> submenu-bounds: second.open ? second.surface-bounds : first.surface-bounds;
+    out property <string> focused-key: self.inline ? suggestions.focused-key
+        : second.open ? second.focused-key : first.open ? first.focused-key : main.focused-key;
+    out property <bool> trigger-focused: editor.has-focus || button.focus-visible;
+    callback open-changed(bool);
+    callback action(string);
+    callback selection-changed();
+    callback restore-fallback();
+
+    // These modes share the same collection, focus and overlay wiring.
+    in property <bool> overflow-glyph;
+    in property <bool> option-trigger;
+    in property <bool> editable;
+    in property <bool> inline;
+    in property <bool> required;
+    in property <bool> invalid;
+    in property <string> label;
+    in property <string> description;
+    in property <string> error-message;
+    in property <string> placeholder;
+    in property <MenuLabelPosition> label-position;
+    in property <ComboBoxOpenMode> open-mode;
+    in property <bool> allows-custom-value;
+    in property <bool> disable-auto-focus-first;
+    in property <bool> composing;
+    in-out property <string> query;
+    callback edited(string);
+    callback accepted(string);
+
+    private property <string> first-key;
+    private property <string> second-key;
+    private property <string> pending-branch;
+    private property <int> hover-level;
+    private property <int> focus-level;
+    private property <bool> focus-pending;
+    private property <MenuMovement> opening-move: MenuMovement.keep;
+    private property <bool> keyboard-open;
+    private property <bool> outside-armed;
+    private property <bool> show-loading;
+    private property <bool> input-blur-pending;
+    private property <bool> picker-search-active;
+    private property <string> picker-search;
+    private property <bool> side-label: self.label-position == MenuLabelPosition.side && self.label != "";
+    private property <length> field-x: self.trigger-x + (self.side-label && !self.rtl ? field-label.width + 12px : 0px);
+    private property <length> field-y: self.trigger-y + (self.label != "" && !self.side-label ? field-label.height + 4px : 0px);
+    private property <length> field-width: self.trigger-width;
+    private property <string> field-name: self.accessible-name == "" ? self.label : self.accessible-name;
+    private property <string> help: self.invalid && self.error-message != "" ? self.error-message : self.description;
+    private property <string> committed-label: self.lookup-label(self.selected-key);
+    private property <OverlayAnchor> anchor: {
+        x: self.absolute-position.x + self.field-x, y: self.absolute-position.y + self.field-y,
+        width: self.field-width, height: self.trigger-height
+    };
+
+    x: 0px;
+    y: 0px;
+    width: 100%;
+    height: 100%;
+    z: self.open ? 1 : 0;
+    forward-focus: button;
+
+    pure function lookup-label(key: string) -> string {
+        let index = MenuLogic.index-of(root.rows, key);
+        return index < 0 ? "" : root.rows[index].label;
+    }
+
+    public function focus-trigger() {
+        if (!root.enabled) { root.restore-fallback(); }
+        else if (root.editable) { editor.focus(); }
+        else { button.focus(); }
+    }
+
+    public function show() { root.open-with(MenuMovement.keep, true); }
+
+    public function dismiss() { root.close-menu(true, true); }
+
+    function open-with(move: MenuMovement, keyboard: bool) {
+        if (root.enabled && !root.open && !root.inline) {
+            root.opening-move = move;
+            root.keyboard-open = keyboard;
+            root.open = true;
+            root.focus-pending = true;
+            root.open-changed(true);
+        }
+    }
+
+    function reset-branches() {
+        root.first-key = "";
+        root.second-key = "";
+        root.pending-branch = "";
+        root.focus-level = 0;
+    }
+
+    function revert-query() {
+        if (root.editable && !root.inline && !root.allows-custom-value) { root.query = root.committed-label; }
+    }
+
+    function close-menu(restore: bool, revert: bool) {
+        if (!root.open) { return; }
+        if (revert) { root.revert-query(); }
+        root.open = false;
+        root.reset-branches();
+        if (restore) { root.focus-trigger(); }
+        root.open-changed(false);
+    }
+
+    function finalize(key: string, input: string) {
+        if (root.editable) {
+            let label = root.lookup-label(key);
+            if (!root.inline && root.query != label) {
+                root.query = label;
+                root.edited(root.query);
+            }
+            root.accepted(root.query);
+        }
+        if (root.close-on-select == MenuClosePolicy.always
+            || (root.close-on-select == MenuClosePolicy.automatic
+                && (input == Key.Return || root.selection-mode == MenuSelectionMode.none
+                    || (input == "" && root.selection-mode != MenuSelectionMode.multiple)))) {
+            root.close-menu(true, false);
+        }
+    }
+
+    pure function valid-branch(key: string, parent-key: string) -> bool {
+        let index = MenuLogic.index-of(root.rows, key);
+        if (key == "" || index < 0) { return false; }
+        let row = root.rows[index];
+        return row.enabled && row.parent-key == parent-key
+            && (row.kind == MenuRowKind.submenu || row.kind == MenuRowKind.unavailable);
+    }
+
+    function open-branch(level: int, key: string, keyboard: bool) {
+        root.pending-branch = "";
+        if (!root.open || !root.valid-branch(key, level == 0 ? "" : root.first-key)) { return; }
+        root.focus-level = keyboard ? level + 1 : 0;
+        if (level == 0) {
+            root.first-key = key;
+            root.second-key = "";
+        } else { root.second-key = key; }
+        if (keyboard) { submenu-focus.restart(); }
+    }
+
+    function hover-branch(level: int, key: string) {
+        root.pending-branch = "";
+        if (key == "") {
+            if (level == 0) { root.reset-branches(); }
+            else {
+                root.second-key = "";
+                if (root.focus-level == 2) { root.focus-level = 0; }
+            }
+        } else if (key != (level == 0 ? root.first-key : root.second-key)) {
+            root.hover-level = level;
+            root.pending-branch = key;
+            submenu-hover.restart();
+        }
+    }
+
+    function close-branch(level: int) {
+        root.pending-branch = "";
+        root.focus-level = 0;
+        if (level == 2) {
+            let key = root.second-key;
+            root.second-key = "";
+            first.take-focus(key, MenuMovement.keep, true);
+        } else {
+            let key = root.first-key;
+            root.reset-branches();
+            main.take-focus(key, MenuMovement.keep, true);
+        }
+    }
+
+    function commit-custom() {
+        if (root.allows-custom-value) {
+            if (root.selected-key != "" && root.committed-label != root.query) {
+                root.selected-key = "";
+                root.selection-changed();
+            }
+            root.accepted(root.query);
+            root.close-menu(false, false);
+        } else { root.close-menu(false, true); }
+    }
+
+    function select-closed(move: MenuMovement, text: string) {
+        let options = MenuLogic.visible-rows(root.rows, "", "");
+        let key = MenuLogic.navigate(options, root.selected-key, move, text, false);
+        if (key != "" && key != root.selected-key) {
+            root.selected-key = key;
+            root.selection-changed();
+        }
+    }
+
+    changed open => {
+        if (root.open) { root.focus-pending = true; }
+        else { root.reset-branches(); }
+    }
+    changed enabled => {
+        if (!root.enabled) {
+            if (root.open) { root.open = false; root.restore-fallback(); }
+            editor.clear-focus();
+        }
+    }
+    changed rows => {
+        if (root.pending-branch != "" && !root.valid-branch(root.pending-branch, root.hover-level == 0 ? "" : root.first-key)) {
+            root.pending-branch = "";
+        }
+        if (root.first-key != "" && !root.valid-branch(root.first-key, "")) {
+            root.close-branch(1);
+        } else if (root.second-key != "" && !root.valid-branch(root.second-key, root.first-key)) {
+            root.close-branch(2);
+        }
+    }
+    changed committed-label => {
+        if (root.editable && !root.inline && !root.open && !(root.allows-custom-value && root.selected-key == "")) {
+            root.query = root.committed-label;
+        }
+    }
+    changed loading => {
+        root.show-loading = root.loading && !root.editable;
+        if (root.loading && root.editable) { loading-delay.restart(); }
+    }
+    init => {
+        root.focus-pending = root.open;
+        if (root.editable && !root.inline && root.query == "") { root.query = root.committed-label; }
+    }
+
+    Timer {
+        interval: 1ms;
+        running: root.focus-pending && root.open;
+        triggered => {
+            root.focus-pending = false;
+            if (root.editable && !root.keyboard-open) { main.clear-highlight(); }
+            else { main.take-focus(root.option-trigger ? root.selected-key : "", root.opening-move, root.keyboard-open); }
+        }
+    }
+    submenu-focus := Timer {
+        interval: 1ms;
+        running: root.focus-level != 0;
+        triggered => {
+            let level = root.focus-level;
+            root.focus-level = 0;
+            if (level == 1 && first.open) { first.take-focus("", MenuMovement.first, true); }
+            else if (level == 2 && second.open) { second.take-focus("", MenuMovement.first, true); }
+        }
+    }
+    submenu-hover := Timer {
+        interval: 200ms;
+        running: root.open && root.pending-branch != "";
+        triggered => { root.open-branch(root.hover-level, root.pending-branch, false); }
+    }
+    loading-delay := Timer {
+        interval: T.loading-delay;
+        running: root.loading && root.editable && !root.show-loading;
+        triggered => { root.show-loading = true; }
+    }
+    Timer {
+        interval: 1ms;
+        running: root.input-blur-pending;
+        triggered => {
+            root.input-blur-pending = false;
+            if (!editor.has-focus && !root.inline && root.open && !root.composing) { root.commit-custom(); }
+        }
+    }
+    picker-search-expiry := Timer {
+        interval: 1000ms;
+        running: root.picker-search-active;
+        triggered => { root.picker-search-active = false; }
+    }
+
+    TouchArea {
+        enabled: root.open;
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.cancel) { root.outside-armed = false; }
+            else if (event.button == PointerEventButton.left) {
+                if (event.kind == PointerEventKind.down) { root.outside-armed = true; }
+                else if (event.kind == PointerEventKind.up && root.outside-armed) {
+                    root.outside-armed = false;
+                    root.close-menu(true, true);
+                }
+            }
+        }
+    }
+
+    field-label := Text {
+        visible: root.label != "";
+        x: root.trigger-x + (root.side-label && root.rtl ? root.field-width + 12px : 0px);
+        y: root.trigger-y + (root.side-label ? (root.trigger-height - self.height) / 2 : 0px);
+        text: root.label + (root.required && root.label != "" ? " *" : "");
+        font-family: ChrovelleafTheme.font-family;
+        font-size: root.font-size;
+        color: root.enabled ? root.subdued : root.disabled-color;
+        accessible-role: none;
+    }
+
+    Text {
+        visible: root.help != "";
+        x: root.field-x;
+        y: root.field-y + root.trigger-height + 4px;
+        text: root.help;
+        font-family: ChrovelleafTheme.font-family;
+        font-size: max(10px, root.font-size - 2px);
+        color: root.invalid ? root.invalid-color : root.subdued;
+        accessible-role: none;
+    }
+
+    editor-frame := Rectangle {
+        visible: root.editable;
+        x: root.field-x;
+        y: root.field-y;
+        width: root.field-width;
+        height: root.trigger-height;
+        background: root.dark ? #222222 : white;
+        border-radius: 5px;
+        border-width: editor.has-focus ? 2px : 1px;
+        border-color: root.invalid ? root.invalid-color : editor.has-focus ? root.outline-color : root.border-color-token;
+    }
+
+    editor-scope := FocusScope {
+        x: root.field-x;
+        y: root.field-y;
+        width: root.field-width;
+        height: root.trigger-height;
+        visible: root.editable;
+        enabled: root.enabled && root.editable;
+        focus-on-tab-navigation: false;
+        focus-on-click: false;
+
+        placeholder-text := Text {
+            visible: root.query == "" && editor.preedit-text.is-empty;
+            x: editor.x;
+            width: editor.width;
+            height: editor.height;
+            text: root.placeholder;
+            color: root.subdued;
+            font-family: ChrovelleafTheme.font-family;
+            font-size: root.font-size;
+            horizontal-alignment: root.rtl ? right : left;
+            vertical-alignment: center;
+            accessible-role: none;
+        }
+
+        editor := TextInput {
+            x: root.rtl && !root.inline ? root.trigger-height + 4px : 10px;
+            width: max(0px, parent.width - (root.inline ? 20px : root.trigger-height + 14px));
+            height: 100%;
+            single-line: true;
+            enabled: root.enabled && root.editable;
+            font-family: ChrovelleafTheme.font-family;
+            font-size: root.font-size;
+            color: root.enabled ? root.foreground : root.disabled-color;
+            text <=> root.query;
+            horizontal-alignment: root.rtl ? right : left;
+            vertical-alignment: center;
+            accessible-role: AccessibleRole.text-input;
+            accessible-label: root.field-name;
+            accessible-description: root.help;
+            accessible-placeholder-text: root.placeholder;
+            accessible-expanded: root.open;
+            accessible-enabled: root.enabled;
+            accessible-value: root.query;
+
+            key-pressed(event) => {
+                if (root.composing || !self.preedit-text.is-empty
+                    || event.modifiers.control || event.modifiers.alt || event.modifiers.meta) { return reject; }
+                if (event.text == Key.Return && event.repeat) { return accept; }
+                if (event.text == Key.DownArrow || event.text == Key.UpArrow) {
+                    let down = event.text == Key.DownArrow;
+                    let move = down ? MenuMovement.next : MenuMovement.previous;
+                    if (root.inline) { suggestions.move-focus(move); }
+                    else if (root.open) { main.move-focus(move); }
+                    else { root.open-with(down ? MenuMovement.first : MenuMovement.last, true); }
+                    return accept;
+                }
+                if (event.text == Key.Escape && root.open) {
+                    if (!event.repeat) { root.close-menu(false, true); }
+                    return accept;
+                }
+                if ((event.text == Key.Tab || event.text == Key.Backtab) && root.open) {
+                    if (main.focused-key != "") { main.commit-focus(Key.Return); }
+                    else { root.commit-custom(); }
+                }
+                return reject;
+            }
+
+            edited => {
+                if (!root.inline) { main.clear-highlight(); }
+                root.edited(root.query);
+                if (root.loading && !root.show-loading) { loading-delay.restart(); }
+                if (root.inline && !root.disable-auto-focus-first) { suggestions.move-focus(MenuMovement.first); }
+                else if (!root.inline && root.open-mode != ComboBoxOpenMode.manual) { root.open-with(MenuMovement.keep, false); }
+            }
+            accepted => {
+                if (!root.composing && self.preedit-text.is-empty) {
+                    if (root.inline) { suggestions.commit-focus(Key.Return); }
+                    else if (root.open && main.focused-key != "") { main.commit-focus(Key.Return); }
+                    else { root.commit-custom(); }
+                }
+            }
+            changed has-focus => {
+                if (self.has-focus && root.open-mode == ComboBoxOpenMode.focus) { root.open-with(MenuMovement.keep, false); }
+                if (!self.has-focus && root.editable && root.open) { root.input-blur-pending = true; }
+                if (!self.has-focus && root.inline) { suggestions.clear-highlight(); }
+            }
+        }
+    }
+
+    button-keys := FocusScope {
+        x: root.editable && !root.rtl ? root.field-x + root.field-width - root.trigger-height : root.field-x;
+        y: root.field-y;
+        width: root.editable ? root.trigger-height : root.field-width;
+        height: root.trigger-height;
+        enabled: root.enabled && !root.inline;
+        visible: !root.inline;
+        focus-on-tab-navigation: false;
+        focus-on-click: false;
+        key-pressed(event) => {
+            if (!root.open && root.option-trigger && !root.editable && root.selection-mode == MenuSelectionMode.single
+                && !event.modifiers.alt && !event.modifiers.meta && !event.modifiers.control) {
+                if (event.text == Key.LeftArrow || event.text == Key.RightArrow) {
+                    root.select-closed(root.selected-key == "" ? MenuMovement.first
+                        : event.text == Key.LeftArrow ? MenuMovement.previous : MenuMovement.next, "");
+                    return accept;
+                }
+                if (event.text.character-count == 1 && event.text > " ") {
+                    root.picker-search = root.picker-search-active ? root.picker-search + event.text : event.text;
+                    root.select-closed(MenuMovement.search, root.picker-search);
+                    root.picker-search-active = true;
+                    picker-search-expiry.restart();
+                    return accept;
+                }
+            }
+            if (!event.repeat && (event.text == Key.DownArrow || event.text == Key.UpArrow)) {
+                let direction = root.option-trigger ? MenuMovement.keep
+                    : event.text == Key.DownArrow ? MenuMovement.first : MenuMovement.last;
+                root.open-with(direction, true);
+                if (root.editable) { editor.focus(); }
+                return accept;
+            }
+            return reject;
+        }
+
+        button := Pressable {
+            x: 0px;
+            y: 0px;
+            width: parent.width;
+            height: parent.height;
+            enabled: root.enabled && !root.inline;
+            tab-stop: !root.editable;
+            mouse-start-activated: root.editable;
+            accessible-name: root.editable ? @tr("Show suggestions") : root.field-name;
+            accessible-description: root.editable ? "" : root.help;
+            accessible-expanded: root.open;
+            accessible-role: AccessibleRole.button;
+            accessible-value: root.option-trigger && !root.editable ? root.committed-label : "";
+            activated => {
+                if (root.open) { root.close-menu(true, true); }
+                else {
+                    root.open-with(MenuMovement.keep, self.focus-visible);
+                    if (root.editable) { editor.focus(); }
+                }
+            }
+
+            Rectangle {
+                border-radius: root.editable ? self.height / 2 : 5px;
+                width: root.editable ? self.height : parent.width;
+                height: root.editable ? parent.height * 5 / 8 : parent.height;
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                background: !root.enabled ? (root.quiet ? transparent : root.resting-color)
+                    : button.pressed || root.open || button.hovered ? root.active-color
+                    : root.quiet ? transparent : root.resting-color;
+                border-width: button.focus-visible || (root.invalid && !root.editable) ? 2px : 0px;
+                border-color: root.invalid ? root.invalid-color : root.outline-color;
+            }
+
+            if root.overflow-glyph: Rectangle {
+                width: 20px;
+                height: 20px;
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                for dot in [4, 10, 16]: Rectangle {
+                    x: dot * 1px - self.width / 2;
+                    y: 10px - self.height / 2;
+                    width: 3px;
+                    height: 3px;
+                    border-radius: 1.5px;
+                    background: root.enabled ? root.foreground : root.disabled-color;
+                }
+            }
+
+            if !root.editable && !root.overflow-glyph: Text {
+                x: root.rtl && root.option-trigger ? 28px : 10px;
+                y: 0px;
+                width: max(0px, parent.width - (root.option-trigger ? 38px : 20px));
+                height: parent.height;
+                text: root.option-trigger ? (root.committed-label == "" ? root.placeholder : root.committed-label) : root.trigger-text;
+                font-family: ChrovelleafTheme.font-family;
+                font-size: root.font-size;
+                color: !root.enabled ? root.disabled-color
+                    : root.option-trigger && root.committed-label == "" ? root.subdued : root.foreground;
+                vertical-alignment: center;
+                horizontal-alignment: root.rtl ? right : left;
+                overflow: elide;
+                accessible-role: none;
+            }
+
+            if root.option-trigger: MenuChevron {
+                x: root.editable ? (parent.width - self.width) / 2 : root.rtl ? 10px : parent.width - self.width - 10px;
+                y: (parent.height - self.height) / 2;
+                foreground: root.enabled ? root.foreground : root.disabled-color;
+            }
+            @children
+        }
+    }
+
+    main := MenuSurface {
+        open: root.open && !root.inline;
+        anchor: root.anchor;
+        placement: root.placement;
+        alignment: root.alignment;
+        should-flip: root.should-flip;
+        gap-offset: root.gap;
+        cross-offset: root.option-trigger && root.quiet ? (root.rtl ? 12px : -12px) : 0px;
+        requested-width: root.option-trigger ? root.menu-width : min(T.maximum-menu-width, root.menu-width);
+        max-menu-height: root.max-menu-height;
+        rows: root.rows;
+        branch-key: root.first-key;
+        query: root.editable ? root.query : "";
+        accessible-name: root.field-name;
+        empty-label: root.empty-label;
+        loading-label: root.loading-label;
+        loading: root.show-loading;
+        dark: root.dark;
+        coarse-input: root.coarse-input;
+        reduced-motion: root.reduced-motion;
+        rtl: root.rtl;
+        menu-size: root.menu-size;
+        virtual-focus: root.editable;
+        selected-key <=> root.selected-key;
+        selected-keys <=> root.selected-keys;
+        selection-mode: root.selection-mode;
+        action(key) => { root.action(key); }
+        committed(key, input) => { root.finalize(key, input); }
+        selection-changed => { root.selection-changed(); }
+        branch-requested(key, keyboard) => { root.open-branch(0, key, keyboard); }
+        branch-hovered(key) => { root.hover-branch(0, key); }
+        cancel-hover(key) => { if (root.pending-branch == key) { root.pending-branch = ""; } }
+        close-requested => {
+            if (second.open) { root.close-branch(2); }
+            else if (first.open) { root.close-branch(1); }
+            else { root.close-menu(true, true); }
+        }
+        back-requested => { if (first.open) { root.close-branch(1); } }
+        tab-requested => { root.close-menu(true, true); }
+    }
+
+    first := MenuSurface {
+        open: root.open && root.first-key != "";
+        submenu: true;
+        anchor: main.item-anchor(root.first-key);
+        placement: OverlayPlacement.end;
+        alignment: OverlayAlignment.start;
+        should-flip: root.should-flip;
+        gap-offset: T.submenu-offset;
+        cross-offset: T.submenu-cross-offset;
+        requested-width: min(T.maximum-menu-width, root.menu-width);
+        max-menu-height: root.max-menu-height;
+        rows: root.rows;
+        parent-key: root.first-key;
+        branch-key: root.second-key;
+        accessible-name: root.lookup-label(root.first-key);
+        empty-label: root.empty-label;
+        dark: root.dark;
+        coarse-input: root.coarse-input;
+        reduced-motion: root.reduced-motion;
+        rtl: root.rtl;
+        menu-size: root.menu-size;
+        selected-key <=> root.selected-key;
+        selected-keys <=> root.selected-keys;
+        selection-mode: root.selection-mode;
+        action(key) => { root.action(key); }
+        committed(key, input) => { root.finalize(key, input); }
+        selection-changed => { root.selection-changed(); }
+        branch-requested(key, keyboard) => { root.open-branch(1, key, keyboard); }
+        branch-hovered(key) => { root.hover-branch(1, key); }
+        cancel-hover(key) => { if (root.pending-branch == key) { root.pending-branch = ""; } }
+        close-requested => { root.close-branch(1); }
+        back-requested => { root.close-branch(1); }
+        tab-requested => { root.close-menu(true, true); }
+    }
+
+    second := MenuSurface {
+        open: first.open && root.second-key != "";
+        submenu: true;
+        anchor: first.item-anchor(root.second-key);
+        placement: OverlayPlacement.end;
+        alignment: OverlayAlignment.start;
+        should-flip: root.should-flip;
+        gap-offset: T.submenu-offset;
+        cross-offset: T.submenu-cross-offset;
+        requested-width: min(T.maximum-menu-width, root.menu-width);
+        max-menu-height: root.max-menu-height;
+        rows: root.rows;
+        parent-key: root.second-key;
+        accessible-name: root.lookup-label(root.second-key);
+        empty-label: root.empty-label;
+        dark: root.dark;
+        coarse-input: root.coarse-input;
+        reduced-motion: root.reduced-motion;
+        rtl: root.rtl;
+        menu-size: root.menu-size;
+        selected-key <=> root.selected-key;
+        selected-keys <=> root.selected-keys;
+        selection-mode: root.selection-mode;
+        action(key) => { root.action(key); }
+        committed(key, input) => { root.finalize(key, input); }
+        selection-changed => { root.selection-changed(); }
+        close-requested => { root.close-branch(2); }
+        back-requested => { root.close-branch(2); }
+        tab-requested => { root.close-menu(true, true); }
+    }
+
+    suggestions := Menu {
+        visible: root.inline;
+        interactive: root.inline && root.enabled;
+        virtual-focus: true;
+        x: root.field-x;
+        y: root.field-y + root.trigger-height + MenuMetrics.option-offset(root.size) + (root.help == "" ? 0px : root.control-height);
+        width: root.field-width;
+        height: min(root.max-menu-height, self.rows-height);
+        rows: root.rows;
+        query: root.query;
+        accessible-name: root.field-name;
+        dark: root.dark;
+        coarse-input: root.coarse-input;
+        size: root.menu-size;
+        rtl: root.rtl;
+        empty-label: root.empty-label;
+        loading-label: root.loading-label;
+        loading: root.show-loading;
+        action(key) => { root.action(key); }
+        committed(key, input) => { root.finalize(key, input); }
+    }
+}
+
+export component ActionMenu inherits MenuTrigger {
+    in property <ActionMenuSize> trigger-size: ActionMenuSize.m;
+    overflow-glyph: true;
+    accessible-name: @tr("More actions");
+    size: self.trigger-size == ActionMenuSize.s ? ControlSize.s : self.trigger-size == ActionMenuSize.l ? ControlSize.l
+        : self.trigger-size == ActionMenuSize.xl ? ControlSize.xl : ControlSize.m;
+    menu-size: ControlSize.m;
+    trigger-height: self.trigger-size == ActionMenuSize.xs ? (self.coarse-input ? T.height-xs-coarse : T.height-xs-fine) : self.control-height;
+    trigger-width: self.trigger-height;
+}
+
+export component Picker inherits MenuTrigger {
+    option-trigger: true;
+    trigger-width: 192px;
+    menu-width: self.quiet ? max(192px, self.trigger-width - 24px) : self.trigger-width;
+    gap: MenuMetrics.option-offset(self.size);
+    selection-mode: MenuSelectionMode.single;
+    close-on-select: self.selection-mode == MenuSelectionMode.single ? MenuClosePolicy.always : MenuClosePolicy.automatic;
+    placeholder: @tr("Select…");
+}
+
+export component ComboBox inherits Picker {
+    editable: true;
+    placeholder: "";
+    accessible-role: AccessibleRole.combobox;
+    accessible-label: self.accessible-name == "" ? self.label : self.accessible-name;
+    accessible-value: self.query;
+    accessible-expanded: self.open;
+    accessible-enabled: self.enabled;
+}
+
+export component Autocomplete inherits ComboBox {
+    inline: true;
+    option-trigger: false;
+    selection-mode: MenuSelectionMode.none;
+    accessible-role: AccessibleRole.none;
+}
