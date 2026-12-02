@@ -6,4 +6,13 @@ description = "Import Adobe Spectrum 2 controls into a native Slint application"
 license = "Apache-2.0"
 repository = "https://github.com/recelilious/chrovelleaf"
 readme = "README.md"
-include = ["/src/lib.rs", "/ui/**/*.slint", "/docs/build.md", "/README.md", "/LICENSE"]
+include = [
+    "/src/lib.rs",
+    "/ui/**/*.slint",
+    "/ui/generated/licenses/react-spectrum-s2.LICENSE",
+    "/ui/generated/licenses/spectrum-tokens.LICENSE",
+    "/ui/generated/licenses/spectrum-tokens.COPYRIGHT",
+    "/docs/build.md",
+    "/README.md",
+    "/LICENSE",
+]
