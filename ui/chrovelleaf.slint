@@ -3,11 +3,40 @@ export { ChrovelleafSystemColors, ChrovelleafSystemPreferences, SystemColorSchem
 export { ControlSize, StaticColor } from "types.slint";
 export { Button, ButtonVariant, ButtonFillStyle, ButtonForcedColors } from "button.slint";
 export { Divider, DividerOrientation, DividerSize } from "controls/divider.slint";
+export { Accordion, AccordionItem, AccordionItemHeader, AccordionItemPanel, AccordionItemTitle,
+    Disclosure, DisclosureDensity, DisclosureHeader, DisclosureKeys, DisclosurePanel, DisclosureTitle } from "controls/disclosure.slint";
+export { Tab, TabEntry, TabList, TabPanel, Tabs, TabsActivation, TabsDensity, TabsLabels } from "controls/tabs.slint";
 export { SpectrumGlyph, SpectrumGlyphKind, SpectrumGlyphSize } from "internal/glyph.slint";
+export { TextField, TextArea, SearchField, TextFieldContext, FieldLabelPosition, FieldLabelAlignment,
+    FieldNecessityIndicator, FormValidation, FormField, FormValue } from "controls/text-fields.slint";
+export { Form, FormSupport, FormEvaluation } from "controls/form.slint";
+export { InlineAlert, InlineAlertFillStyle, InlineAlertVariant } from "controls/inline-alert.slint";
+export { ToastContainer, ToastDismissReason, ToastEntry, ToastPlacement, ToastVariant } from "controls/toast.slint";
 export { Checkbox, CheckboxGroup, Switch, Radio, RadioGroup, SelectionOption, SelectionOrientation } from "selection.slint";
 export { CenterBaseline, Content, Footer, Header, Provider } from "content/composition.slint";
 export { ContentDirection, ContentSettings, ProviderSurface } from "content/settings.slint";
 export { LabeledValue, ValueFormat, ValueLabelAlign, ValueLabelPosition } from "content/labeled-value.slint";
 export { Heading, Keyboard, SpectrumText as Text } from "content/typography.slint";
+export { Collection, CollectionEvent, CollectionIntent, CollectionSelectionMode, CollectionSelectionStyle,
+    ListView, ListViewItem, ListViewOverflow, ListViewRow } from "controls/list-view.slint";
+export { Avatar, AvatarEntry, AvatarGroup, Badge, BadgeFillStyle, BadgeOverflowMode,
+    IllustratedMessage, IllustratedMessageOrientation, IllustratedMessageSize, StatusLight } from "controls/identity-display.slint";
+export { IdentityImage as Image, ImageCoordinator, ImageLoadState, Skeleton, SkeletonCollection,
+    SkeletonPlaceholder } from "controls/identity-loading.slint";
+export { NotificationBadge } from "controls/identity-notification.slint";
+export { BadgeVariant, StatusLightVariant } from "generated/identity-tokens.slint";
+export { DialogContainer, DialogTrigger, TooltipTrigger } from "overlays/controls.slint";
+export { AlertDialog, AlertDialogFocus, AlertDialogVariant, CustomDialog, Dialog, FullscreenDialog, FullscreenDialogVariant } from "overlays/dialogs.slint";
+export { ContextualHelp, ContextualHelpPopover, ContextualHelpSize, ContextualHelpVariant, Popover, PopoverSize, Tooltip } from "overlays/popovers.slint";
+export { OverlayAlignment, OverlayAnchor, OverlayDismissReason, OverlayPlacement } from "overlays/layer.slint";
+export { OverlayFocusBackground, OverlayFocusHost, OverlayFocusRequest } from "overlays/focus-host.slint";
 export { ProgressBar, ProgressCircle, Meter, IndicatorLabelPosition, IndicatorDirection, MeterVariant, ProgressCircleSize } from "indicators.slint";
 export { DragPreview, DragPreviewItem, DragPreviewOverflow, DropZone, DropZoneSize, DropOperation, FileTrigger, TransferItem, TransferKind } from "controls/transfer.slint";
+export { ActionButton, ActionDensity, ActionOrientation, ActionSize, CloseButton, SegmentedControlItem, ToggleButton } from "controls/action-buttons.slint";
+export { Link, LinkButton, LinkVariant } from "controls/action-links.slint";
+export { ActionButtonGroup, ActionItem, ActionSelectionMode, SegmentedControl, ToggleButtonGroup } from "controls/action-groups.slint";
+export { ActionBar } from "controls/action-bar.slint";
+export { ButtonGroup, ButtonGroupAlign, ButtonGroupItem } from "controls/button-group.slint";
+export { NumberField, NumericCommitBehavior } from "controls/number-field.slint";
+export { RangeSlider, Slider, SliderThumbStyle, SliderTrackStyle } from "controls/sliders.slint";
+export { NumericFormat, NumericFormatStyle, NumericLabelPosition, NumericParse, NumericRange, NumericValue } from "internal/number-format.slint";

@@ -1,0 +1,141 @@
+import { ChrovelleafTheme } from "../theme.slint";
+import { NotificationTokens as N, NotificationGlyphKind, NotificationGlyph } from "../generated/notification-tokens.slint";
+import { SpectrumGlyph, SpectrumGlyphKind } from "../internal/glyph.slint";
+
+export enum InlineAlertVariant { neutral, informative, positive, notice, negative }
+export enum InlineAlertFillStyle { border, subtle-fill, bold-fill }
+
+component AlertGlyph inherits Rectangle {
+    in property <InlineAlertVariant> variant;
+    in property <color> foreground;
+    width: 20px;
+    height: 20px;
+    vertical-stretch: 0;
+
+    if root.variant == InlineAlertVariant.negative: SpectrumGlyph {
+        kind: SpectrumGlyphKind.alert-triangle;
+        foreground: root.foreground;
+    }
+    if root.variant != InlineAlertVariant.negative: NotificationGlyph {
+        kind: root.variant == InlineAlertVariant.informative ? NotificationGlyphKind.info-circle
+            : root.variant == InlineAlertVariant.positive ? NotificationGlyphKind.checkmark-circle
+            : NotificationGlyphKind.alert-diamond;
+        foreground: root.foreground;
+    }
+}
+
+export component InlineAlert inherits Rectangle {
+    in property <InlineAlertVariant> variant;
+    in property <InlineAlertFillStyle> fill-style;
+    in property <string> heading;
+    in property <string> description;
+    in property <string> label-override: "";
+    in property <string> severity-label: root.variant == InlineAlertVariant.informative ? "Information"
+        : root.variant == InlineAlertVariant.positive ? "Success"
+        : root.variant == InlineAlertVariant.notice ? "Notice"
+        : root.variant == InlineAlertVariant.negative ? "Error" : "";
+    in property <bool> auto-focus;
+    in property <bool> right-to-left;
+    in property <bool> dark: ChrovelleafTheme.dark;
+    in property <bool> coarse-input: ChrovelleafTheme.coarse-input;
+    in property <string> font-family: ChrovelleafTheme.font-family;
+
+    out property <bool> has-focus: focus-target.has-focus;
+
+    private property <bool> neutral: root.variant == InlineAlertVariant.neutral;
+    private property <bool> info: root.variant == InlineAlertVariant.informative;
+    private property <bool> positive: root.variant == InlineAlertVariant.positive;
+    private property <bool> notice: root.variant == InlineAlertVariant.notice;
+    private property <bool> negative: root.variant == InlineAlertVariant.negative;
+    private property <bool> bold: root.fill-style == InlineAlertFillStyle.bold-fill;
+    private property <bool> subtle: root.fill-style == InlineAlertFillStyle.subtle-fill;
+    private property <length> pad: N.alert-padding + N.alert-border;
+    private property <length> type-size: root.coarse-input ? N.font-coarse : N.font-fine;
+    private property <color> bold-ink: root.notice ? #000000 : #ffffff;
+    private property <color> icon-ink: root.bold ? root.bold-ink : root.info ? N.icon-info(root.dark)
+        : root.positive ? N.icon-positive(root.dark) : root.notice && !root.subtle ? N.icon-notice(root.dark)
+        : N.icon-negative(root.dark);
+
+    border-radius: N.radius;
+    border-width: N.alert-border;
+    border-color: root.fill-style != InlineAlertFillStyle.border ? transparent
+        : root.info ? N.border-info(root.dark) : root.positive ? N.border-positive(root.dark)
+        : root.notice ? N.border-notice(root.dark) : root.negative ? N.border-negative(root.dark)
+        : N.border-neutral(root.dark);
+    background: root.bold
+        ? (root.info ? N.bold-info(root.dark) : root.positive ? N.bold-positive(root.dark)
+            : root.notice ? N.bold-notice(root.dark) : root.negative ? N.bold-negative(root.dark) : N.bold-neutral(root.dark))
+        : root.subtle
+            ? (root.info ? N.subtle-info(root.dark) : root.positive ? N.subtle-positive(root.dark)
+                : root.notice ? N.subtle-notice(root.dark) : root.negative ? N.subtle-negative(root.dark) : N.subtle-neutral(root.dark))
+            : N.surface(root.dark);
+
+    accessible-role: groupbox;
+    accessible-live-region: assertive;
+    accessible-label: root.label-override != "" ? root.label-override
+        : (root.severity-label == "" ? "" : root.severity-label + ". ")
+            + root.heading + (root.heading != "" && root.description != "" ? ". " : "") + root.description;
+
+    init => {
+        if (root.auto-focus) {
+            focus-target.focus();
+        }
+    }
+
+    focus-target := FocusScope {
+        width: 100%; height: 100%;
+        focus-on-click: false;
+        focus-on-tab-navigation: false;
+    }
+
+    if root.has-focus: Rectangle {
+        x: -(N.focus-width + N.focus-offset); y: self.x;
+        width: root.width - 2 * self.x; height: root.height - 2 * self.y;
+        border-radius: N.radius + N.focus-width + N.focus-offset;
+        border-color: N.focus-ring(root.dark);
+        border-width: N.focus-width;
+    }
+
+    VerticalLayout {
+        padding: root.pad;
+        HorizontalLayout {
+            spacing: root.neutral ? 0px : N.toast-content-gap;
+            if root.right-to-left && !root.neutral: AlertGlyph {
+                variant: root.variant;
+                foreground: root.icon-ink;
+            }
+            VerticalLayout {
+                alignment: start;
+                spacing: root.heading != "" && root.description != "" ? root.type-size : 0px;
+                if root.heading != "": Text {
+                    text: root.heading;
+                    font-family: root.font-family;
+                    font-size: root.type-size;
+                    font-weight: 700;
+                    min-height: root.coarse-input ? 22px : 18px;
+                    color: root.bold ? root.bold-ink : N.title(root.dark);
+                    wrap: word-wrap;
+                    horizontal-alignment: root.right-to-left ? right : left;
+                    vertical-alignment: center;
+                    accessible-role: none;
+                }
+                if root.description != "": Text {
+                    text: root.description;
+                    font-family: root.font-family;
+                    font-size: root.type-size;
+                    min-height: root.coarse-input ? 26px : 21px;
+                    color: root.bold ? root.bold-ink : N.body(root.dark);
+                    wrap: word-wrap;
+                    horizontal-alignment: root.right-to-left ? right : left;
+                    vertical-alignment: center;
+                    accessible-role: none;
+                }
+            }
+            if !root.right-to-left && !root.neutral: AlertGlyph {
+                variant: root.variant;
+                foreground: root.icon-ink;
+            }
+        }
+        @children
+    }
+}
