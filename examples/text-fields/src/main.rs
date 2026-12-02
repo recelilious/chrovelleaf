@@ -1,0 +1,86 @@
+use chrovelleaf::text_fields;
+use slint::{ComponentHandle, Model, ModelRc, VecModel};
+
+slint::include_modules!();
+
+#[cfg(feature = "fixture")]
+mod fixture;
+
+fn main() -> Result<(), slint::PlatformError> {
+    #[cfg(feature = "fixture")]
+    let mut args = std::env::args_os().skip(1);
+    #[cfg(feature = "fixture")]
+    let mode = args.next();
+    #[cfg(feature = "fixture")]
+    if mode.as_deref().is_some_and(|arg| arg == "--isolated") {
+        i_slint_backend_testing::init_no_event_loop();
+        let app = application()?;
+        app.show()?;
+        fixture::verify(&app, true);
+        return Ok(());
+    }
+
+    let app = application()?;
+    #[cfg(feature = "fixture")]
+    if mode.as_deref().is_some_and(|arg| arg == "--capture") {
+        return fixture::run_windowed_fixture(app, args.next().expect("capture directory").into());
+    }
+    #[cfg(all(feature = "fixture", target_os = "windows"))]
+    if mode.as_deref().is_some_and(|arg| arg == "--ime-observe") {
+        let output = args.next().expect("IME state file");
+        let timer = slint::Timer::default();
+        let weak = app.as_weak();
+        timer.start(
+            slint::TimerMode::Repeated,
+            std::time::Duration::from_millis(75),
+            move || {
+                let Some(app) = weak.upgrade() else {
+                    return;
+                };
+                let state = format!(
+                    "{}\n{}\n{}\n",
+                    app.get_search_value(),
+                    app.get_events().row_count(),
+                    app.get_search_focused()
+                );
+                std::fs::write(&output, state).expect("write the IME fixture state");
+            },
+        );
+        return app.run();
+    }
+    app.run()
+}
+
+fn application() -> Result<FieldWindow, slint::PlatformError> {
+    let app = FieldWindow::new()?;
+    app.global::<FormSupport>().on_evaluate(evaluate_form);
+    Ok(app)
+}
+
+fn evaluate_form(fields: ModelRc<FormField>, mode: FormValidation) -> FormEvaluation {
+    let fields = fields.iter().map(|field| text_fields::Field {
+        name: field.name,
+        value: field.value,
+        enabled: field.enabled,
+        read_only: field.read_only,
+        required: field.required,
+        invalid: field.invalid,
+    });
+    match text_fields::evaluate(fields, mode == FormValidation::Native) {
+        Ok(entries) => FormEvaluation {
+            ready: true,
+            invalid_index: -1,
+            values: ModelRc::new(VecModel::from(
+                entries
+                    .into_iter()
+                    .map(|(name, value)| FormValue { name, value })
+                    .collect::<Vec<_>>(),
+            )),
+        },
+        Err(index) => FormEvaluation {
+            ready: true,
+            invalid_index: index as i32,
+            values: ModelRc::default(),
+        },
+    }
+}
