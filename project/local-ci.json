@@ -23,6 +23,11 @@
     ]
   },
   {
+    "name": "Generated indicator tokens and provenance",
+    "program": "node",
+    "args": ["tools/generate-indicator-tokens.mjs", "--check"]
+  },
+  {
     "name": "Generated action geometry and appearance tokens",
     "program": "node",
     "args": ["tools/generate-action-styles.mjs", "--check"]
@@ -80,6 +85,11 @@
       "tools/check-consumer-package.mjs",
       "--artwork"
     ]
+  },
+  {
+    "name": "Packaged progress indicators and Meter example",
+    "program": "node",
+    "args": ["tools/check-consumer-package.mjs", "--indicators"]
   },
   {
     "name": "Spectrum glyph geometry and rendering comparison",
