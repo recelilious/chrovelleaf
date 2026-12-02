@@ -70,14 +70,23 @@ UI Automation exposed a list named Files and four visible ListItems in the 10,00
 
 Fedora Linux 44 on WSL2 kernel 6.6.114.1, WSLg 1.0.73, Rust 1.96.0, Slint 1.19.1 winit/software and locally installed Arial. The separate Wayland binary connected to `/run/user/1000/wayland-0` and configured an xdg_toplevel that committed a shared-memory frame. The separate X11 binary connected to `/tmp/.X11-unix/X0` and mapped an XWayland window. Both ran the same directed input and software snapshots as Windows. WSLg accessibility was not measured.
 
+Each WSLg protocol matched 62 behavioral states and 126 pixel samples. Across the 18 full-image comparisons, 431–2,758 pixels differed per image on Wayland and 431–2,754 pixels differed on XWayland, out of 51,200 pixels per image. Both preserve focus and selected keys through reorder, move focus to Alpha when Charlie is removed, and leave selection unchanged when the pointer leaves the checkbox before release. The archived standalone consumer was also built on Fedora.
+
 ## Virtualization evidence
 
 The native trace runs a lazy model with 10,000 and 1,000,000 rows on each backend. At 160 logical px and 40 px rows, it realizes six delegates at the top and five after End. It asserts the final focus, subsequent scroll back to the first row and survival of the first selected key through recycling. The trace prints the actual number of model reads between End and the returned software-renderer snapshot. That interval includes a synchronous 420 × 240 snapshot and is reported separately from presentation latency. macOS, standalone Linux Wayland/X11, high-refresh presentation and physical input latency were not tested.
 
+| WSLg target | Row reads for End at either size | One snapshot after End across sizes and themes |
+| --- | ---: | ---: |
+| Wayland | 24 | 11.1–13.4 ms |
+| XWayland | 24 | 10.9–13.4 ms |
+
 ## Known differences
 
 - The visible index is computed from a uniform, host-configurable row height. Upstream grows each row independently with its content. The description in the browser fixture adds 12 px to the list's scroll range. At the same viewport height, the native list scrolls 82 px to the last of six rows, and the browser scrolls 94 px. Wrapping can use a taller host-selected row height shared by all rows.
+- The 40-million-pixel native extent at one million rows rounds the scroll position to four-pixel steps. The final End offset in the fixture is 39,999,840 px, within two logical pixels of the unrounded offset.
 - The default loading presentation supplies localized text. Spectrum uses an indeterminate progress circle. A caller can supply its own initial loading content. The trailing load area uses the same text and triggers one request per row count or host generation while in range.
 - The controller's default prefix match uses Unicode lowercase. A host can implement locale-aware prefix matching through `Model::search`. The React reference uses an internationalized collator. Initial reverse Tab uses the first eligible native row when the list has no remembered focus. Native scope focus does not carry the adjacent control's location.
 - The row model covers a single primary action. The reference also supports link routing, per-row menus, an action bar, drag and drop, and multiple independently focusable cell controls. These are outside the native model surface. Pointer long press and the reference's touch selection-mode switching have not been implemented.
 - The viewport scrolls by touch and wheel through Slint Flickable. Native persistent scrollbar geometry, the browser's exact CSS line metrics, forced colors, and physical touch and trackpad sequences are unverified.
+- Row surfaces change synchronously. The shared Checkbox supplies its own motion and reduced-motion behavior. Description color transition timing was not compared.
