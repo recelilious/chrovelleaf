@@ -66,13 +66,30 @@ node reference/capture-accordion-parts.mjs (Join-Path $parts 's2')
 node reference/compare-accordion-parts.mjs (Join-Path $parts 's2') (Join-Path $parts 'windows')
 ```
 
+On Fedora, build the same fixture with both winit protocols and launch it separately on each WSLg socket. The smoke runner waits for a rendered native window and a successful fixture exit. `--accordion-parts` sends input only to its own window.
+
+```powershell
+$worktree = (Get-Location).Path
+$helper = Join-Path $project 'tools/with-linux.ps1'
+& $helper -Worktree $worktree -Command 'export CARGO_TARGET_DIR="$HOME/.cache/chrovelleaf/linux-smoke"; cargo build --locked -j2 --manifest-path examples/disclosure/Cargo.toml'
+$trace = @'
+parts=/mnt/e/Dev/chrovelleaf/.project-local/disclosure/accordion-parts
+fixture="$HOME/.cache/chrovelleaf/linux-smoke/debug/chrovelleaf-disclosure-example"
+python3 tools/linux/smoke.py --require-exit wayland -- "$fixture" --accordion-parts "$parts/wslg-wayland"
+python3 tools/linux/smoke.py --require-exit x11 -- "$fixture" --accordion-parts "$parts/wslg-xwayland"
+'@
+& $helper -Worktree $worktree -Desktop -Command $trace
+node reference/compare-accordion-parts.mjs (Join-Path $parts 's2') (Join-Path $parts 'wslg-wayland')
+node reference/compare-accordion-parts.mjs (Join-Path $parts 's2') (Join-Path $parts 'wslg-xwayland')
+```
+
 The comparator checks 19 checkpoints. It compares layout bounds and solid-pixel extents, confirms that the keyboard focus outline and disabled ink are painted, and compares Tab traversal, activation and callback counts. Enter opens the row, Space closes and reverses it, keyboard activation on the accessory leaves the panel open, and the open body receives input. A disabled title is skipped and ignores pointer input, while an enabled accessory and a host-opened body remain operable. Reduced motion snaps both directions on pointer activation. The browser seeks the height transition at 65ms and the reversed transition at 33ms. The native trace samples at those nominal delays on the real event loop. The comparator checks the direction, anchor and clip during motion. Native capture overhead and compositor frames affect the sampling times.
 
 | Platform | Result on 2026-12-02 |
 | --- | --- |
 | Windows 11 x64 winit/software | All 19 checkpoints passed against locked Chromium. Header and title heights were 32px. The 40 × 20px accessory was centered with a 6px top offset and a 4px gap. The panel was 0px closed and 64px open, and resizing its open body added 20px in the same update. Its body remained anchored 8px below the panel top during motion. The focus outline used `#4b75ff` and the disabled ink used `#c6c6c6` on both. |
 
-On the Windows baseline the accessory had a 0px top offset, the 64px panel's content began approximately 8px above its top during opening, and open content growth started from the previous 64px height. The follow-up corrected the centering, top anchor and live resize. The simulated clock regression checks that a 60ms opening interrupted for 25ms has already moved more than a quarter of its distance back to zero. The 65ms Chromium collapse sample reversed with a CSS duration of approximately 72ms. The native reversal uses the fraction of height left to travel and both traces settled at 84px after reopening.
+On the Windows baseline the accessory had a 0px top offset, the 64px panel's content began approximately 8px above its top during opening, and open content growth started from the previous 64px height. The follow-up corrected the centering, top anchor and live resize. The simulated clock sampled 30.13px after 60ms of opening and 17.23px after 25ms of reversal. The 65ms Chromium collapse sample reversed with a CSS duration of approximately 72ms. The native reversal uses the fraction of height left to travel and both traces settled at 84px after reopening. The distribution audit and the existing standalone family test from the extracted archive passed at `881ecf2`.
 
 Chromium still painted clipped content and accepted a pointer press on its exposed portion as it collapsed, even with `aria-hidden=true`. Slint 1.19.1 uses the same `visible` state for paint and accessibility exposure and hides the native children at the start of collapse. The panel geometry still transitions. The comparator exercises the pointer difference and verifies closed-state focus exclusion. It also records Chromium clearing focus on a click outside an enabled control and Slint preserving accessory focus. This focused comparison leaves dark, RTL, other sizes, touch, forced colors, native assistive technology and macOS untested.
 
