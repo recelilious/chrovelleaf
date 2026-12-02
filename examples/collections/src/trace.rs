@@ -377,8 +377,8 @@ impl Trace {
                 .map_or(-1, |index| index as i32)
         };
         self.window.set_collection(Collection { rows: items });
-        measure_rows(&self.window, &self.state);
         self.window.set_focused_index(index);
+        measure_rows(&self.window, &self.state);
     }
 
     fn record_height(&mut self, case: &str, step: &str) {
