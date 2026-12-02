@@ -10,10 +10,10 @@ The example is a separate Rust application with a pinned Slint 1.19.1 build depe
 cargo run --locked --manifest-path examples/content-consumer/Cargo.toml
 ```
 
-Run the crate-archive smoke check with an ignored output directory. It extracts the package, checks that the content Slint modules and tokens are included and the development fixtures are absent, then compiles the example against the extracted crate.
+Run the crate-archive smoke check from the repository root. It compiles the content example against the extracted package and checks the archive contents and documentation links.
 
 ```powershell
-node tools/check-content-package.mjs .project-local/content
+node tools/check-consumer-package.mjs --content
 ```
 
 ## Reference and Windows comparison

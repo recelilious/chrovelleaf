@@ -1,6 +1,6 @@
 # Content and provider contract
 
-The public entry point exports CenterBaseline, Content, Footer, Header, Heading, Keyboard, LabeledValue, Text, and Provider. Import Text as `SpectrumText` when the file also uses Slint's built-in Text. Spectrum 2 1.8.2 and Spectrum Tokens 15.9.1 are pinned in [the upstream lock](../research/upstreams.json). References to React Aria Components (RAC) use 1.22.1 from the reference lock.
+The public entry point exports CenterBaseline, Content, Footer, Header, Heading, Keyboard, LabeledValue, Text, and Provider. Import Text as `SpectrumText` when the file also uses Slint's built-in Text. Spectrum 2 1.8.2 and Spectrum Tokens 15.9.1 are pinned in [the upstream lock](https://github.com/recelilious/chrovelleaf/blob/main/research/upstreams.json). References to React Aria Components (RAC) use 1.22.1 from the reference lock.
 
 | Control | Pinned source | Public native contract and acceptance case |
 | --- | --- | --- |
@@ -17,3 +17,30 @@ The public entry point exports CenterBaseline, Content, Footer, Header, Heading,
 Text and slots have no focus stops, pointer or keyboard action, or callback on a property update. Slint composes one insertion point per wrapper and the host places slots explicitly. Slot names are metadata, since Slint has no DOM slot lookup or automatic context. When exact removal is needed (including parent layout spacing and the focus of arbitrary descendants), use `if !hidden: Content { ... }` at the owner so the branch is unmounted. Provider settings have lexical bindings and never mutate the global defaults. Hosts set locale and direction together from their OS preferences. Font selection uses the host-installed font and native fallback, without redistributing or loading Adobe fonts.
 
 The paired fixtures use the same text and local font where available, compare the reference DOM and accessibility tree with Slint geometry and semantics, and sample opaque surface and graphic pixels. Measurements list renderer, DPI, font and platform. Heading levels in platform accessibility, exact browser line-box metrics and OS font rasterization are tracked separately from the native text values.
+
+## Use content in a Slint application
+
+Register the library as shown in the [build guide](build.md). Bind the output
+of a Provider to the settings of its children, and pass the same output to
+`parent-settings` on nested Providers.
+
+```slint
+import { Heading, LabeledValue, Provider, Text as SpectrumText } from "@chrovelleaf";
+
+summary := Provider {
+    surface: base;
+    locale: "en-AU";
+    content-padding: 12px;
+
+    Heading { text: "Order summary"; level: 2; settings: summary.settings; }
+    SpectrumText { text: "Ready to review"; settings: summary.settings; }
+    LabeledValue { label: "Total"; value: "$42.00"; settings: summary.settings; }
+}
+```
+
+The standalone example shows nested locale and theme settings, wrapping and
+elision, and host number formatting. [Standalone content example](https://github.com/recelilious/chrovelleaf/tree/main/examples/content-consumer)
+
+The project records token derivation and the scope of each platform test.
+[Generated token mapping](https://github.com/recelilious/chrovelleaf/blob/main/docs/content-tokens.md) ·
+[Verification and platform differences](https://github.com/recelilious/chrovelleaf/blob/main/docs/content-verification.md)
