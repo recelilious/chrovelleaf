@@ -9,10 +9,16 @@ const browser = JSON.parse(readFileSync(join(browserDir, 'collections-browser.js
 const parseKeys = keys => keys ? keys.split(',') : [];
 const native = new Map();
 const metrics = [];
+const selectAllReads = [];
 for (const line of readFileSync(join(nativeDir, 'collections-native.tsv'), 'utf8').trim().split(/\r?\n/)) {
   const [theme, group, step, focus, selected, actions, scroll, realized] = line.split('\t');
   if (theme === 'metric') {
     metrics.push({theme: group, rows: +step, modelReads: +focus, snapshotMicroseconds: +selected});
+  } else if (theme === 'select-all') {
+    const first = Number(focus);
+    const repeat = Number(selected);
+    assert(first >= 0 && first <= 8 && repeat >= 0 && repeat <= 8, line);
+    selectAllReads.push({theme: group, rows: +step, first, repeat});
   } else {
     native.set([theme, group, step].join('-'), {
       focus, selected: parseKeys(selected), actions: parseKeys(actions), scrollTop: +scroll, realized: +realized
@@ -75,4 +81,5 @@ for (const [theme, groups] of Object.entries(browser.themes)) {
   }
 }
 assert.equal(metrics.length, 4);
-console.log(JSON.stringify({behavior, samples, scrollDifferences, pixels, metrics}, null, 2));
+assert.equal(selectAllReads.length, 4);
+console.log(JSON.stringify({behavior, samples, scrollDifferences, pixels, metrics, selectAllReads}, null, 2));

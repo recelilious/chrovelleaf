@@ -7,6 +7,17 @@
     ]
   },
   {
+    "name": "Native collection key and selection regressions",
+    "program": "cargo",
+    "args": ["test", "--locked", "--lib"]
+  },
+  {
+    "name": "ListView reference trace and bounded model access",
+    "platform": "win32",
+    "program": "node",
+    "args": ["reference/check-collections.mjs"]
+  },
+  {
     "name": "Generated theme and token provenance",
     "program": "node",
     "args": [
