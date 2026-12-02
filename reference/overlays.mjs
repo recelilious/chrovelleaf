@@ -1,0 +1,213 @@
+import assert from 'node:assert/strict';
+import {once} from 'node:events';
+import {mkdir, readFile, writeFile} from 'node:fs/promises';
+import {createServer} from 'node:http';
+import {basename, join} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {build} from 'esbuild';
+import {chromium} from 'playwright';
+
+const dir = fileURLToPath(new URL('.', import.meta.url));
+const output = process.argv[2] ?? join(dir, 'artifacts', 'overlays');
+const read = async path => JSON.parse(await readFile(join(dir, path), 'utf8'));
+const {s2} = await read('../research/upstreams.json');
+const {packages} = await read('package-lock.json');
+for (const [name, version, commit] of [
+  [s2.name, s2.version, s2.commit],
+  ['react-aria-components', '1.22.1', '740c6c5c4a717ca8c82fc4d15d199f6166cd42dc'],
+  ['react-aria', '3.53.1', '740c6c5c4a717ca8c82fc4d15d199f6166cd42dc'],
+  ['react-stately', '3.51.0', '1abc52dd5ad238143f168912963ff3ad932547a4']
+]) {
+  const path = 'node_modules/' + name;
+  assert.equal(packages[path].version, version);
+  const installed = await read(path + '/package.json');
+  assert.equal(installed.version, version);
+  assert.equal(installed.gitHead, commit);
+}
+assert.equal(packages['node_modules/' + s2.name].integrity, s2.integrity);
+const assets = await build({
+  absWorkingDir: dir, entryPoints: ['overlays-fixture.jsx'], bundle: true,
+  outdir: output, write: false, format: 'esm', define: {'process.env.NODE_ENV': '"production"'}
+});
+const files = new Map(assets.outputFiles.map(file => ['/' + basename(file.path), file.contents]));
+const html = '<!doctype html><html lang="en-US"><meta charset="utf-8"><style>body{margin:0}</style><link rel="stylesheet" href="/overlays-fixture.css"><div id="app"></div><script type="module" src="/overlays-fixture.js"></script>';
+const server = createServer((request, response) => {
+  if (files.has(request.url)) {
+    const type = request.url.endsWith('.css') ? 'text/css' : 'text/javascript';
+    response.writeHead(200, {'Content-Type': type}).end(files.get(request.url));
+  } else if (request.url.split('?')[0] === '/') {
+    response.writeHead(200, {'Content-Type': 'text/html'}).end(html);
+  } else {
+    response.writeHead(404).end();
+  }
+});
+await mkdir(output, {recursive: true});
+server.listen(0, '127.0.0.1');
+await once(server, 'listening');
+const base = 'http://127.0.0.1:' + server.address().port;
+const viewport = {width: 640, height: 440};
+let browser;
+const getSurface = page => page.locator('#surface, [role="dialog"], [role="alertdialog"], [role="tooltip"]').last();
+
+async function inspect(page) {
+  return page.evaluate(() => {
+    const surface = [...document.querySelectorAll('#surface, [role="dialog"], [role="alertdialog"], [role="tooltip"]')].at(-1);
+    const visual = surface?.closest('[data-placement]')
+      ?? (surface?.parentElement?.hasAttribute('data-rac') ? surface.parentElement : surface);
+    const anchor = document.querySelector('#origin, #anchor button');
+    const geometry = element => {
+      if (!element) return null;
+      const {x, y, width, height} = element.getBoundingClientRect();
+      return [x, y, width, height];
+    };
+    const computed = visual && getComputedStyle(visual);
+    const active = document.activeElement;
+    return {
+      surface: geometry(visual), anchor: geometry(anchor), placement: visual?.getAttribute('data-placement'),
+      role: surface?.getAttribute('role'), label: surface?.getAttribute('aria-label'),
+      labelled: surface?.hasAttribute('aria-labelledby'), described: anchor?.hasAttribute('aria-describedby'),
+      focused: active.getAttribute('data-testid') ?? active.getAttribute('role')
+        ?? (active.id && !active.id.startsWith('react-aria') ? active.id : active.textContent.trim().slice(0, 36)),
+      style: computed && {
+        fill: computed.backgroundColor, radius: computed.borderTopLeftRadius, opacity: computed.opacity,
+        duration: computed.transitionDuration, delay: computed.transitionDelay, easing: computed.transitionTimingFunction,
+        fontFamily: computed.fontFamily, fontSize: computed.fontSize
+      },
+      events: window.overlayTrace
+    };
+  });
+}
+
+async function shown(page) {
+  await getSurface(page).waitFor();
+  await page.locator('[data-entering]').first().waitFor({state: 'hidden'});
+  await page.waitForFunction(() => {
+    const surface = [...document.querySelectorAll('#surface, [role="dialog"], [role="alertdialog"], [role="tooltip"]')].at(-1);
+    const visual = surface?.closest('[data-placement]')
+      ?? (surface?.parentElement?.hasAttribute('data-rac') ? surface.parentElement : surface);
+    if (!visual) return false;
+    const {opacity, translate} = getComputedStyle(visual);
+    return opacity === '1' && (translate === 'none' || /^0px(?: 0px)*$/.test(translate));
+  });
+  await getSurface(page).evaluate(async element => {
+    await new Promise(requestAnimationFrame);
+    const modal = element.closest('[data-entering]') ?? element.parentElement;
+    const animations = (modal ?? element).getAnimations({subtree: true});
+    await Promise.allSettled(animations.map(animation => animation.finished));
+  });
+}
+
+const diagnostics = [];
+async function openCase(context, options, keyboard = false) {
+  const page = await context.newPage();
+  page.on('pageerror', error => diagnostics.push(error.message));
+  await page.route('**/*', route => {
+    if (new URL(route.request().url()).origin === base) return route.continue();
+    return route.abort();
+  });
+  await page.goto(base + '/?' + new URLSearchParams(options));
+  const trigger = page.locator('#anchor button').first();
+  if (options.scenario === 'tooltip' || keyboard) {
+    await page.locator('#before').focus();
+    await page.keyboard.press('Tab');
+    if (keyboard && options.scenario !== 'tooltip') await page.keyboard.press('Enter');
+  } else {
+    await trigger.click();
+  }
+  await shown(page);
+  return page;
+}
+
+try {
+  browser = await chromium.launch({headless: true, args: ['--force-color-profile=srgb', '--disable-gpu']});
+  const result = {browser: browser.version(), viewport, locale: 'en-US', cases: {}, traces: {}};
+  for (const dpr of process.argv.includes("--traces-only") ? [] : [1, 2]) {
+    for (const theme of ['light', 'dark']) {
+      const context = await browser.newContext({viewport, deviceScaleFactor: dpr, colorScheme: theme});
+      for (const options of [
+        ...['dialog', 'alert', 'custom', 'container', 'popover', 'help', 'help-popover', 'tooltip', 'fullscreen'].map(scenario => ({scenario})),
+        {scenario: 'fullscreen', variant: 'fullscreenTakeover'},
+        {scenario: 'popover', placement: 'top', y: 12},
+        {scenario: 'popover', placement: 'bottom', y: 395},
+        {scenario: 'popover', placement: 'left', x: 12},
+        {scenario: 'popover', placement: 'right', x: 568},
+        {scenario: 'popover', placement: 'bottom start', rtl: '1', noArrow: '1'}
+      ]) {
+        const page = await openCase(context, {...options, theme});
+        const details = Object.values(options).join('-').replaceAll(' ', '-');
+        const id = [theme, dpr, details].join('-');
+        result.cases[id] = await inspect(page);
+        await page.screenshot({path: join(output, id + '.png'), animations: 'disabled'});
+        await page.close();
+      }
+      await context.close();
+    }
+  }
+  const context = await browser.newContext({viewport, reducedMotion: 'reduce'});
+  const dialog = await openCase(context, {scenario: 'dialog'}, true);
+  result.traces.dialog = [await inspect(dialog)];
+  for (const key of ['Tab', 'Tab', 'Tab', 'Shift+Tab', 'Escape']) {
+    await dialog.keyboard.press(key);
+    result.traces.dialog.push(await inspect(dialog));
+  }
+  assert.equal(result.traces.dialog[1].focused, 'first');
+  assert.equal(result.traces.dialog[3].focused, 'first');
+  assert.equal(result.traces.dialog[4].focused, 'last');
+  await getSurface(dialog).waitFor({state: 'hidden'});
+  result.traces.dialog.push(await inspect(dialog));
+  const alert = await openCase(context, {scenario: 'alert', variant: 'destructive'});
+  await alert.keyboard.press('Enter');
+  result.traces.alertAction = await inspect(alert);
+  assert.deepEqual(result.traces.alertAction.events, [['open', true], ['open', false], ['action', 'primary']]);
+  const nested = await openCase(context, {scenario: 'nested'});
+  await nested.locator('#nested-origin').click();
+  await shown(nested);
+  result.traces.nested = [await inspect(nested)];
+  for (let level = 0; level < 2; ++level) {
+    await nested.keyboard.press('Escape');
+    await nested.getByRole('dialog', {name: level === 0 ? 'Nested' : 'Overlay'}).waitFor({state: 'hidden'});
+    if (level === 0) await nested.waitForFunction(() => document.activeElement.id === 'nested-origin');
+    result.traces.nested.push(await inspect(nested));
+  }
+  assert.deepEqual(result.traces.nested[2].events, [['open', true], ['nested', true], ['nested', false], ['open', false]]);
+  const outside = await openCase(context, {scenario: 'dialog', dismissible: '1'});
+  result.traces.outside = [await inspect(outside)];
+  await outside.mouse.move(4, 4);
+  await outside.mouse.down();
+  result.traces.outside.push(await inspect(outside));
+  await outside.mouse.up();
+  result.traces.outside.push(await inspect(outside));
+  assert.deepEqual(result.traces.outside[1].events, [['open', true]]);
+  assert.deepEqual(result.traces.outside[2].events, [['open', true], ['open', false]]);
+  for (const origin of ['disabled', 'removed']) {
+    const page = await openCase(context, {scenario: 'dialog'});
+    await page.evaluate(mode => window.overlaySetOrigin(mode), origin);
+    await page.keyboard.press('Escape');
+    await getSurface(page).waitFor({state: 'hidden'});
+    result.traces[origin] = await inspect(page);
+    await page.close();
+  }
+  const hover = await context.newPage();
+  await hover.goto(base + '/?scenario=tooltip');
+  await hover.mouse.move(5, 5);
+  await hover.locator('#origin').hover();
+  await hover.mouse.move(290, 206);
+  await hover.waitForTimeout(700);
+  result.traces.hover = [await inspect(hover)];
+  assert.equal(result.traces.hover[0].surface, null);
+  await shown(hover);
+  result.traces.hover.push(await inspect(hover));
+  await hover.mouse.move(5, 5);
+  await hover.waitForTimeout(200);
+  result.traces.hover.push(await inspect(hover));
+  assert.ok(result.traces.hover[2].surface);
+  await getSurface(hover).waitFor({state: 'hidden'});
+  result.traces.hover.push(await inspect(hover));
+  await context.close();
+  assert.deepEqual(diagnostics, []);
+  await writeFile(join(output, 'browser.json'), JSON.stringify(result, null, 2) + '\n');
+  console.log(JSON.stringify({output, cases: Object.keys(result.cases).length, traces: Object.keys(result.traces)}));
+} finally {
+  await browser?.close();
+  server.close();
+}

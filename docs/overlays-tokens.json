@@ -1,0 +1,521 @@
+{
+  "upstreams": {
+    "s2": {
+      "name": "@react-spectrum/s2",
+      "version": "1.8.2",
+      "repository": "https://github.com/adobe/react-spectrum",
+      "commit": "064154814f6de5cd96968947b982431f8e6ff605",
+      "tarball": "https://registry.npmjs.org/@react-spectrum/s2/-/s2-1.8.2.tgz",
+      "integrity": "sha512-mr136V8BTUxGKd1lLK4PAf9CMuo4Ak5+Sj9LIUDjcExWzylC7vnUU7CigVM2Gl0Yg5iSDmegyfDWhlqzA7/eOw=="
+    },
+    "tokens": {
+      "name": "@adobe/spectrum-tokens",
+      "version": "15.9.1",
+      "repository": "https://github.com/adobe/spectrum-design-data",
+      "commit": "a7c33c00c13b543ab75f71e0bd0360a1fed394a3",
+      "tarball": "https://registry.npmjs.org/@adobe/spectrum-tokens/-/spectrum-tokens-15.9.1.tgz",
+      "integrity": "sha512-Kbvm6X+IoioeO47W9T2SaHJXzEjdcdmyc/zmOzgDFT4cc1LuzJDabE4SEWnF+mFywYjC/PDWSZmQo1xk/hJXRA=="
+    }
+  },
+  "rows": [
+    {
+      "property": "tooltip-fill-light",
+      "type": "color",
+      "value": "#292929",
+      "source": [
+        "src/color-aliases.json#neutral-background-color-default",
+        "src/color-palette.json#gray-800[light]",
+        "S2 src/Tooltip.tsx#tooltip"
+      ]
+    },
+    {
+      "property": "tooltip-text-light",
+      "type": "color",
+      "value": "#ffffff",
+      "source": [
+        "src/color-palette.json#gray-25[light]",
+        "S2 src/Tooltip.tsx#tooltip"
+      ]
+    },
+    {
+      "property": "popover-outline-light",
+      "type": "color",
+      "value": "#ffffff00",
+      "source": [
+        "src/color-palette.json#transparent-white-25",
+        "S2 src/Popover.tsx#popover"
+      ]
+    },
+    {
+      "property": "tooltip-fill-dark",
+      "type": "color",
+      "value": "#dbdbdb",
+      "source": [
+        "src/color-aliases.json#neutral-background-color-default",
+        "src/color-palette.json#gray-800[dark]",
+        "S2 src/Tooltip.tsx#tooltip"
+      ]
+    },
+    {
+      "property": "tooltip-text-dark",
+      "type": "color",
+      "value": "#111111",
+      "source": [
+        "src/color-palette.json#gray-25[dark]",
+        "S2 src/Tooltip.tsx#tooltip"
+      ]
+    },
+    {
+      "property": "popover-outline-dark",
+      "type": "color",
+      "value": "#323232",
+      "source": [
+        "src/color-palette.json#gray-200[dark]",
+        "S2 src/Popover.tsx#popover"
+      ]
+    },
+    {
+      "property": "backdrop",
+      "type": "color",
+      "value": "#00000070",
+      "source": [
+        "src/color-palette.json#transparent-black-500",
+        "S2 src/Modal.tsx#modalOverlayStyles"
+      ]
+    },
+    {
+      "property": "tooltip-radius",
+      "type": "length",
+      "value": "8px",
+      "source": [
+        "src/layout.json#corner-radius-medium-default",
+        "src/layout.json#corner-radius-500",
+        "S2 style/spectrum-theme.ts#borderRadius"
+      ]
+    },
+    {
+      "property": "popover-radius",
+      "type": "length",
+      "value": "10px",
+      "source": [
+        "src/layout.json#corner-radius-large-default",
+        "src/layout.json#corner-radius-700",
+        "S2 style/spectrum-theme.ts#borderRadius"
+      ]
+    },
+    {
+      "property": "modal-radius",
+      "type": "length",
+      "value": "16px",
+      "source": [
+        "src/layout.json#corner-radius-extra-large-default",
+        "src/layout.json#corner-radius-800",
+        "S2 style/spectrum-theme.ts#borderRadius"
+      ]
+    },
+    {
+      "property": "popover-width-s",
+      "type": "length",
+      "value": "336px",
+      "source": [
+        "S2 src/Popover.tsx / S: (\\d+),"
+      ]
+    },
+    {
+      "property": "popover-width-m",
+      "type": "length",
+      "value": "416px",
+      "source": [
+        "S2 src/Popover.tsx / M: (\\d+),"
+      ]
+    },
+    {
+      "property": "popover-width-l",
+      "type": "length",
+      "value": "576px",
+      "source": [
+        "S2 src/Popover.tsx / L: (\\d+)\\s*\\}"
+      ]
+    },
+    {
+      "property": "popover-padding",
+      "type": "length",
+      "value": "8px",
+      "source": [
+        "S2 src/Popover.tsx / default: (\\d+),\\s*none: 0"
+      ]
+    },
+    {
+      "property": "popover-arrow-width",
+      "type": "length",
+      "value": "18px",
+      "source": [
+        "S2 src/Popover.tsx / width: (\\d+),\\s*height: \\d+,\\s*rotate:"
+      ]
+    },
+    {
+      "property": "popover-arrow-height",
+      "type": "length",
+      "value": "9px",
+      "source": [
+        "S2 src/Popover.tsx / height: (\\d+),\\s*rotate:"
+      ]
+    },
+    {
+      "property": "popover-offset",
+      "type": "length",
+      "value": "8px",
+      "source": [
+        "S2 src/Popover.tsx / props.offset \\?\\? (\\d+)"
+      ]
+    },
+    {
+      "property": "popover-arrow-offset",
+      "type": "length",
+      "value": "8px",
+      "source": [
+        "S2 src/Popover.tsx / hideArrow \\? 0 : (\\d+)"
+      ]
+    },
+    {
+      "property": "anchor-slide",
+      "type": "length",
+      "value": "4px",
+      "source": [
+        "S2 src/Popover.tsx / isEntering: (4),"
+      ]
+    },
+    {
+      "property": "anchor-duration",
+      "type": "duration",
+      "value": "200ms",
+      "source": [
+        "S2 src/Popover.tsx / transitionDuration: (\\d+),"
+      ]
+    },
+    {
+      "property": "tooltip-max-width",
+      "type": "length",
+      "value": "160px",
+      "source": [
+        "S2 src/Tooltip.tsx / maxWidth: (\\d+)"
+      ]
+    },
+    {
+      "property": "tooltip-min-height",
+      "type": "length",
+      "value": "24px",
+      "source": [
+        "S2 src/Tooltip.tsx / minHeight: (\\d+)"
+      ]
+    },
+    {
+      "property": "tooltip-arrow-width",
+      "type": "length",
+      "value": "10px",
+      "source": [
+        "S2 src/Tooltip.tsx / width: (\\d+),\\s*height: \\d+,\\s*rotate:"
+      ]
+    },
+    {
+      "property": "tooltip-arrow-height",
+      "type": "length",
+      "value": "5px",
+      "source": [
+        "S2 src/Tooltip.tsx / height: (\\d+),\\s*rotate:"
+      ]
+    },
+    {
+      "property": "tooltip-offset",
+      "type": "length",
+      "value": "4px",
+      "source": [
+        "S2 src/Tooltip.tsx / offset=\\{4 \\+ 5\\} \\/\\/ (4)px offset"
+      ]
+    },
+    {
+      "property": "modal-width-s",
+      "type": "length",
+      "value": "400px",
+      "source": [
+        "S2 src/Modal.tsx / S: (\\d+),"
+      ]
+    },
+    {
+      "property": "modal-width-m",
+      "type": "length",
+      "value": "480px",
+      "source": [
+        "S2 src/Modal.tsx / M: (\\d+),"
+      ]
+    },
+    {
+      "property": "modal-width-l",
+      "type": "length",
+      "value": "640px",
+      "source": [
+        "S2 src/Modal.tsx / L: (\\d+),"
+      ]
+    },
+    {
+      "property": "modal-width-xl",
+      "type": "length",
+      "value": "960px",
+      "source": [
+        "S2 src/Modal.tsx / XL: (\\d+),"
+      ]
+    },
+    {
+      "property": "fullscreen-total-inset",
+      "type": "length",
+      "value": "40px",
+      "source": [
+        "S2 src/Modal.tsx / fullscreen: 'calc\\(100% - (\\d+)px\\)'"
+      ]
+    },
+    {
+      "property": "modal-slide",
+      "type": "length",
+      "value": "20px",
+      "source": [
+        "S2 src/Modal.tsx / isEntering: (\\d+)\\s*\\}\\s*,\\s*transition: '\\[opacity, translate\\]'"
+      ]
+    },
+    {
+      "property": "modal-enter",
+      "type": "duration",
+      "value": "250ms",
+      "source": [
+        "S2 src/Modal.tsx / transitionDuration: \\{\\s*default: (\\d+)"
+      ]
+    },
+    {
+      "property": "modal-exit",
+      "type": "duration",
+      "value": "130ms",
+      "source": [
+        "S2 src/Modal.tsx / transitionDuration: \\{\\s*default: \\d+,\\s*isExiting: (\\d+)"
+      ]
+    },
+    {
+      "property": "modal-delay",
+      "type": "duration",
+      "value": "160ms",
+      "source": [
+        "S2 src/Modal.tsx / transitionDelay: \\{\\s*default: (\\d+)"
+      ]
+    },
+    {
+      "property": "dialog-padding",
+      "type": "length",
+      "value": "32px",
+      "source": [
+        "S2 src/Dialog.tsx / paddingX: \\{\\s*default: (\\d+)"
+      ]
+    },
+    {
+      "property": "dialog-title-gap",
+      "type": "length",
+      "value": "16px",
+      "source": [
+        "S2 src/Dialog.tsx / marginBottom: \\{\\s*default: (\\d+)"
+      ]
+    },
+    {
+      "property": "custom-padding-fine",
+      "type": "length",
+      "value": "24px",
+      "source": [
+        "S2 src/CustomDialog.tsx / default: \\{\\s*default: (\\d+)"
+      ]
+    },
+    {
+      "property": "custom-padding-wide",
+      "type": "length",
+      "value": "32px",
+      "source": [
+        "S2 src/CustomDialog.tsx / default: \\{\\s*default: \\d+,\\s*sm: (\\d+)"
+      ]
+    },
+    {
+      "property": "fullscreen-padding",
+      "type": "length",
+      "value": "24px",
+      "source": [
+        "S2 src/FullscreenDialog.tsx / padding: \\{\\s*default: (\\d+)"
+      ]
+    },
+    {
+      "property": "help-width",
+      "type": "length",
+      "value": "268px",
+      "source": [
+        "S2 src/ContextualHelp.tsx / width: (\\d+),\\s*padding:"
+      ]
+    },
+    {
+      "property": "help-padding",
+      "type": "length",
+      "value": "24px",
+      "source": [
+        "S2 src/ContextualHelp.tsx / width: \\d+,\\s*padding: (\\d+)"
+      ]
+    },
+    {
+      "property": "help-title-gap",
+      "type": "length",
+      "value": "8px",
+      "source": [
+        "S2 src/ContextualHelp.tsx / marginBottom: space\\((\\d+)\\)"
+      ]
+    },
+    {
+      "property": "ease-exit",
+      "type": "easing",
+      "value": "cubic-bezier(0.5, 0, 1, 1)",
+      "source": [
+        "S2 style/spectrum-theme.ts / in: '(cubic-bezier\\(0\\.5, 0, 1, 1\\))'"
+      ]
+    },
+    {
+      "property": "ease-modal",
+      "type": "easing",
+      "value": "cubic-bezier(0.45, 0, 0.4, 1)",
+      "source": [
+        "S2 style/spectrum-theme.ts / default: '(cubic-bezier\\(0\\.45, 0, 0\\.4, 1\\))'"
+      ]
+    },
+    {
+      "property": "popover-shadow-0-y",
+      "type": "length",
+      "value": "4px",
+      "source": [
+        "S2 dist/private/Popover.css#box-shadow[0]"
+      ]
+    },
+    {
+      "property": "popover-shadow-0-blur",
+      "type": "length",
+      "value": "12px",
+      "source": [
+        "S2 dist/private/Popover.css#box-shadow[0]"
+      ]
+    },
+    {
+      "property": "popover-shadow-0-light",
+      "type": "color",
+      "value": "#00000014",
+      "source": [
+        "S2 dist/private/Popover.css#box-shadow[0]"
+      ]
+    },
+    {
+      "property": "popover-shadow-0-dark",
+      "type": "color",
+      "value": "#0000003d",
+      "source": [
+        "S2 dist/private/Popover.css#box-shadow[0]"
+      ]
+    },
+    {
+      "property": "popover-shadow-1-y",
+      "type": "length",
+      "value": "2px",
+      "source": [
+        "S2 dist/private/Popover.css#box-shadow[1]"
+      ]
+    },
+    {
+      "property": "popover-shadow-1-blur",
+      "type": "length",
+      "value": "6px",
+      "source": [
+        "S2 dist/private/Popover.css#box-shadow[1]"
+      ]
+    },
+    {
+      "property": "popover-shadow-1-light",
+      "type": "color",
+      "value": "#0000000a",
+      "source": [
+        "S2 dist/private/Popover.css#box-shadow[1]"
+      ]
+    },
+    {
+      "property": "popover-shadow-1-dark",
+      "type": "color",
+      "value": "#0000001f",
+      "source": [
+        "S2 dist/private/Popover.css#box-shadow[1]"
+      ]
+    },
+    {
+      "property": "popover-shadow-2-y",
+      "type": "length",
+      "value": "0px",
+      "source": [
+        "S2 dist/private/Popover.css#box-shadow[2]"
+      ]
+    },
+    {
+      "property": "popover-shadow-2-blur",
+      "type": "length",
+      "value": "2px",
+      "source": [
+        "S2 dist/private/Popover.css#box-shadow[2]"
+      ]
+    },
+    {
+      "property": "popover-shadow-2-light",
+      "type": "color",
+      "value": "#0000001f",
+      "source": [
+        "S2 dist/private/Popover.css#box-shadow[2]"
+      ]
+    },
+    {
+      "property": "popover-shadow-2-dark",
+      "type": "color",
+      "value": "#0000005c",
+      "source": [
+        "S2 dist/private/Popover.css#box-shadow[2]"
+      ]
+    },
+    {
+      "property": "alert-error-light",
+      "type": "color",
+      "value": "#f03823",
+      "source": [
+        "S2 src/AlertDialog.tsx#icon",
+        "S2 dist/private/AlertDialog.css"
+      ]
+    },
+    {
+      "property": "alert-error-dark",
+      "type": "color",
+      "value": "#fc432e",
+      "source": [
+        "S2 src/AlertDialog.tsx#icon",
+        "S2 dist/private/AlertDialog.css"
+      ]
+    },
+    {
+      "property": "alert-warning-light",
+      "type": "color",
+      "value": "#d45b00",
+      "source": [
+        "S2 src/AlertDialog.tsx#icon",
+        "S2 dist/private/AlertDialog.css"
+      ]
+    },
+    {
+      "property": "alert-warning-dark",
+      "type": "color",
+      "value": "#e06400",
+      "source": [
+        "S2 src/AlertDialog.tsx#icon",
+        "S2 dist/private/AlertDialog.css"
+      ]
+    }
+  ]
+}
