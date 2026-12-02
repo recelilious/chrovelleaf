@@ -12,6 +12,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let window = PublicApiWindow::new()?;
     assert_eq!(window.get_collection_key(), "smoke-row");
     let pages = window.get_pages();
+    assert_eq!(pages.row_count(), 20, "all public API pages");
     let visited = Rc::new(RefCell::new(BTreeSet::new()));
     let timer = Rc::new(Timer::default());
     let weak_window = window.as_weak();
@@ -57,7 +58,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             window.set_active_page(next as i32);
         } else {
             weak_timer.upgrade().expect("active test timer").stop();
-            // Keep a drawable top-level for the WSLg protocol harness and Slint's frame report.
+            // Keep a drawable top-level for the protocol smoke harness and Slint's frame report.
             Timer::single_shot(Duration::from_secs(2), || slint::quit_event_loop().unwrap());
         }
     });
