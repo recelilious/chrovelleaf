@@ -1,0 +1,192 @@
+import {
+    CenterBaseline, Content, Footer, Header, Heading, Keyboard, LabeledValue, Provider,
+    ContentSettings, ValueFormat, Text as SpectrumText,
+} from "@chrovelleaf";
+
+export struct SamplePoint { x: length, y: length }
+
+export component ContentWindow inherits Window {
+    title: "Chrovelleaf content";
+    width: 640px;
+    height: 820px;
+    in property <bool> dark;
+    in property <bool> coarse-input;
+    in property <bool> hide-slots;
+    in property <int> probe-heading-level: 3;
+    in property <string> body-font: "Arial";
+    in property <string> display-font: "Georgia";
+    out property <string> navigation;
+    out property <ContentSettings> main-settings: outer.settings;
+    out property <ContentSettings> nested-settings: nested.settings;
+    out property <ContentSettings> transparent-settings: overlay.settings;
+    out property <ContentSettings> sibling-settings: sibling.settings;
+    out property <ContentSettings> rtl-settings: mirrored.settings;
+    out property <string> formatted-euro: euros.formatted-value;
+    out property <string> plain-number: plain.formatted-value;
+    out property <string> formatted-side: dollars.formatted-value;
+    out property <string> scoped-arabic: reading-order.formatted-value;
+    out property <string> body-slot: content-slot.slot;
+    out property <int> heading-level: default-heading.normalized-level;
+    out property <length> level-font-size: default-heading.font-size;
+    out property <length> heading-size: heading.font-size;
+    out property <length> content-inset: heading.absolute-position.x - outer.absolute-position.x;
+    out property <length> short-text-gap: short-text.absolute-position.x - short-icon.absolute-position.x - short-icon.width;
+    out property <length> wrapped-height: wrapped.height;
+    out property <length> elided-height: elided.height;
+    out property <length> hidden-height: hidden-text.height;
+    out property <length> hidden-header-height: header.height;
+    out property <length> hidden-content-height: content-slot.height;
+    out property <length> hidden-footer-height: footer.height;
+    out property <[length]> field-heights: [small.height, medium.height, large.height, extra-large.height];
+    out property <length> bare-value-height: no-label.height;
+    out property <length> in-form-height: form-value.height;
+    out property <length> short-graphic-offset: short-icon.absolute-position.y - short-row.absolute-position.y;
+    out property <length> tall-graphic-offset: tall-icon.absolute-position.y - tall-row.absolute-position.y;
+    out property <[length]> baseline-heights: [short-row.height, tall-row.height];
+    out property <[length]> baseline-offsets: [short-row.baseline, tall-row.baseline];
+    out property <[SamplePoint]> surface-origins: [
+        outer.absolute-position, nested.absolute-position, sibling.absolute-position, mirrored.absolute-position,
+    ];
+    out property <[SamplePoint]> graphic-origins: [short-icon.absolute-position, tall-icon.absolute-position];
+    out property <SamplePoint> skeleton-origin: pending.absolute-position;
+    out property <length> skeleton-height: pending.height;
+
+    public function try-navigation() {
+        nested.navigate("/details/42");
+    }
+
+    outer := Provider {
+        surface: base;
+        dark: root.dark;
+        coarse-input: root.coarse-input;
+        reduced-motion: true;
+        locale: "en-US";
+        font-family: root.body-font;
+        content-padding: 16px;
+        spacing: 5px;
+        navigation-requested(path) => { root.navigation = path; }
+
+        header := Header {
+            hidden: root.hide-slots;
+            landmark-label: "Document header";
+            heading := Heading { text: "Content and typography"; level: 2; settings: outer.settings; font-size: 21px; }
+        }
+
+        content-slot := Content {
+            slot: "body";
+            hidden: root.hide-slots;
+            SpectrumText { text: "First child"; settings: outer.settings; }
+            SpectrumText { text: "Second child"; settings: outer.settings; }
+        }
+
+        wrapped := SpectrumText {
+            text: "A narrow text column wraps naturally.";
+            width: 120px;
+            font-size: 14px;
+            settings: outer.settings;
+        }
+        elided := SpectrumText {
+            text: "A narrow text column shows a single-line ellipsis.";
+            width: 120px;
+            font-size: 14px;
+            wrap: no-wrap;
+            overflow: elide;
+            settings: outer.settings;
+        }
+        hidden-text := SpectrumText { text: "Hidden body copy"; hidden: true; settings: outer.settings; }
+        Keyboard { text: "Ctrl + S"; settings: outer.settings; }
+        Keyboard { text: "Hidden shortcut"; hidden: true; settings: outer.settings; }
+        pending := SpectrumText { text: "A pending message"; skeleton: true; settings: outer.settings; }
+        default-heading := Heading { text: "Default heading"; settings: outer.settings; level: root.probe-heading-level; }
+        Heading { text: "Hidden heading"; hidden: true; settings: outer.settings; }
+        Header {
+            accessible-role: none;
+            SpectrumText { text: "Section header"; settings: outer.settings; }
+        }
+        Footer {
+            accessible-role: none;
+            SpectrumText { text: "Section footer"; settings: outer.settings; }
+        }
+
+        HorizontalLayout {
+            alignment: start;
+            spacing: 5px;
+            short-row := CenterBaseline {
+                line-height: 18px;
+                baseline-offset: 14px;
+                short-icon := Rectangle { width: 8px; height: 8px; background: #20a080; }
+            }
+            short-text := SpectrumText { text: "Ready"; settings: outer.settings; font-size: 14px; height: 18px; vertical-alignment: center; }
+        }
+        HorizontalLayout {
+            alignment: start;
+            spacing: 5px;
+            tall-row := CenterBaseline {
+                line-height: 24px;
+                baseline-offset: 19px;
+                tall-icon := Rectangle { width: 8px; height: 32px; background: #20a080; }
+            }
+            SpectrumText { text: "Ready"; settings: outer.settings; font-family: root.display-font; font-size: 20px; vertical-alignment: center; }
+        }
+
+        small := LabeledValue { size: s; label: "Total"; value: "1,234.5"; settings: outer.settings; }
+        medium := LabeledValue { size: m; label: "Total"; value: "1,234.5"; settings: outer.settings; }
+        large := LabeledValue { size: l; label: "Total"; value: "1,234.5"; settings: outer.settings; }
+        extra-large := LabeledValue { size: xl; label: "Total"; value: "1,234.5"; settings: outer.settings; }
+        no-label := LabeledValue { value: "No label"; settings: outer.settings; }
+        form-value := LabeledValue { label: "In a form"; value: "Read only"; settings: outer.settings; in-form: true; label-position: side; }
+        plain := LabeledValue { value-format: number; number-value: 42.5; settings: outer.settings; }
+
+        HorizontalLayout {
+            spacing: 6px;
+            nested := Provider {
+                parent-settings: outer.settings;
+                dark: !outer.dark;
+                surface: layer-1;
+                locale: "fr-FR";
+                content-padding: 8px;
+                navigation-requested(path) => { outer.navigate(path); }
+                euros := LabeledValue {
+                    label: "Total";
+                    value-format: number;
+                    number-value: 1234.5;
+                    settings: nested.settings;
+                    format-number(locale, value) => { return root.demo-currency(locale, value); }
+                }
+                overlay := Provider {
+                    parent-settings: nested.settings;
+                    SpectrumText { text: "Transparent child"; settings: overlay.settings; }
+                }
+            }
+            sibling := Provider {
+                parent-settings: outer.settings;
+                surface: layer-2;
+                content-padding: 8px;
+                dollars := LabeledValue { label: "Total"; value: "$1,234.50"; settings: sibling.settings; label-position: side; }
+            }
+            mirrored := Provider {
+                parent-settings: outer.settings;
+                surface: base;
+                locale: "ar";
+                direction: rtl;
+                content-padding: 8px;
+                reading-order := LabeledValue {
+                    label: "Total";
+                    value-format: number;
+                    number-value: 12;
+                    settings: mirrored.settings;
+                    label-position: side;
+                    label-align: end;
+                }
+            }
+        }
+
+        footer := Footer {
+            hidden: root.hide-slots;
+            landmark-label: "Document footer";
+            SpectrumText { text: "Read-only summary"; settings: outer.settings; }
+        }
+    }
+
+    pure callback demo-currency(string, float) -> string;
+}
