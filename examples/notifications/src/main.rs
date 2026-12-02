@@ -408,8 +408,15 @@ fn exercise(ui: &NotificationsWindow, state: &State) -> Rc<std::cell::Cell<bool>
                 assert!(!ui.get_toast_expanded());
                 assert_eq!(ui.get_toasts().row_count(), 0);
                 assert_eq!(&state.borrow().trace, &["action 2", "close 2 action", "clear"]);
+                ui.invoke_focus_outside();
+                ui.invoke_post("timed".into());
+            }
+            15..=23 => {}
+            24 => {
+                assert_eq!(ui.get_toasts().row_count(), 0, "the resumed window timer expires");
+                assert_eq!(&state.borrow().trace, &["action 2", "close 2 action", "clear", "close 4 timeout"]);
                 verdict.set(true);
-                println!("fixture: notifications autofocus, hover/focus timer pause, F6, expand, Escape, action-before-close, scrim, clear");
+                println!("fixture: notifications autofocus, hover/focus timer pause, F6, expand, Escape, action-before-close, scrim, clear, timed expiry");
                 stop.stop();
                 slint::quit_event_loop().unwrap();
             }
@@ -433,6 +440,14 @@ fn main() -> Result<(), Box<dyn Error>> {
         [] => ui.set_reduced(false),
         [mode] if mode == "--exercise" => exercise_status = Some(exercise(&ui, &state)),
         [mode, output] if mode == "--capture" => render_captures(&ui, output.into()),
+        [mode, announcement] if mode == "--accessibility" && (announcement == "assertive" || announcement == "polite") => {
+            ui.set_capture_mode(true);
+            ui.set_polite(announcement == "polite");
+            ui.set_toasts(Rc::new(VecModel::from(vec![ToastEntry {
+                key: "a11y".into(), message: "Document archived".into(), action_label: "Undo".into(),
+                ..Default::default()
+            }])).into());
+        }
         _ => {
             return Err(
                 "usage: chrovelleaf-notifications [--exercise | --capture DIRECTORY | --accessibility assertive|polite]".into(),

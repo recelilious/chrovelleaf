@@ -3,7 +3,11 @@ param([Parameter(Mandatory)][string]$Executable)
 
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
-$liveSetting = [System.Windows.Automation.AutomationProperty]::LookupById(30135)
+# Read the newer native property through UIAutomationCore. The managed schema omits LiveSetting.
+$automation = [System.Windows.Automation.AutomationElement]
+$handleField = $automation.GetField('_hnode', [Reflection.BindingFlags]'Instance, NonPublic')
+$native = $automation.Assembly.GetType('MS.Internal.Automation.UiaCoreApi')
+$getProperty = $native.GetMethod('UiaGetPropertyValue', [Reflection.BindingFlags]'Static, Public, NonPublic')
 $env:SLINT_BACKEND = 'winit-software'
 
 function Read-NotificationTree([string]$Mode) {
@@ -19,7 +23,9 @@ function Read-NotificationTree([string]$Mode) {
                     [System.Windows.Automation.TreeScope]::Descendants,
                     [System.Windows.Automation.Condition]::TrueCondition
                 ) | ForEach-Object {
-                    $live = $_.GetCurrentPropertyValue($liveSetting)
+                    $params = [object[]]@($handleField.GetValue($_), 30135, $null)
+                    [void]$getProperty.Invoke($null, $params)
+                    $live = if ($params[2] -is [int]) { $params[2] } else { 0 }
                     [PSCustomObject]@{
                         name = $_.Current.Name
                         role = $_.Current.ControlType.ProgrammaticName

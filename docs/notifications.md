@@ -1,6 +1,6 @@
 # Native notifications
 
-Import `InlineAlert` and `ToastContainer` from `@chrovelleaf`. The [contract](notifications-contract.md) records defaults, upstream paths and queue transitions. The [external example](../examples/notifications) imports only through the public library entry and sets up the window, timer, model and callbacks.
+Import `InlineAlert` and `ToastContainer` from `@chrovelleaf`. The [contract](notifications-contract.md) records defaults, upstream paths and queue transitions. The [external example](https://github.com/recelilious/chrovelleaf/tree/main/examples/notifications) imports only through the public library entry and sets up the window, timer, model and callbacks.
 
 ## Running the example
 
@@ -19,7 +19,7 @@ Rust applications can use `chrovelleaf::notifications::ToastQueue`. Call `advanc
 
 Regenerate with `node tools/generate-notification-tokens.mjs <upstreams-directory>` after fetching the locked archives. Add `--check` before the directory to compare the generated file byte for byte. The check verifies archive integrity, compiled light/dark styles, the corresponding stable palette samples, the live S2 size formulas and exact workflow glyph blobs.
 
-InfoCircle, CheckmarkCircle, AlertDiamond and ChevronDown are the four 20-unit Spectrum 2 workflow SVGs used by the pinned implementation. The generator verifies that each file at the S2 pin is byte-identical to the Adobe workflow source at revision `37db6450fdc3fa8bb45b27cf6541e5e51dd946f8` before emitting Slint path commands. AlertTriangle and Cross reuse the project-wide traced artwork. The workflow files use Apache-2.0. The corresponding notices and workflow/S2 licenses ship under [generated licenses](../ui/generated/licenses). [Artwork pins](../research/notifications-artwork.json) · [Workflow license](https://github.com/adobe/spectrum-css-workflow-icons/blob/37db6450fdc3fa8bb45b27cf6541e5e51dd946f8/LICENSE)
+InfoCircle, CheckmarkCircle, AlertDiamond and ChevronDown are the four 20-unit Spectrum 2 workflow SVGs used by the pinned implementation. The generator verifies that each file at the S2 pin is byte-identical to the Adobe workflow source at revision `37db6450fdc3fa8bb45b27cf6541e5e51dd946f8` before emitting Slint path commands. AlertTriangle and Cross reuse the project-wide traced artwork. The workflow files use Apache-2.0. The package includes the [workflow icon license](../ui/generated/licenses/spectrum-workflow-icons.LICENSE). [Artwork pins](https://github.com/recelilious/chrovelleaf/blob/main/research/notifications-artwork.json) · [Workflow license](https://github.com/adobe/spectrum-css-workflow-icons/blob/37db6450fdc3fa8bb45b27cf6541e5e51dd946f8/LICENSE)
 
 ## Comparison commands
 

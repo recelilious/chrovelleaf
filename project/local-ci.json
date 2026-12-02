@@ -23,6 +23,27 @@
     ]
   },
   {
+    "name": "Generated notification tokens and workflow artwork",
+    "program": "node",
+    "args": ["tools/generate-notification-tokens.mjs", "--check"]
+  },
+  {
+    "name": "Native toast queue clock and lifecycle",
+    "program": "cargo",
+    "args": ["test", "--locked", "--lib", "notifications::tests"]
+  },
+  {
+    "name": "Packaged external notification example",
+    "program": "node",
+    "args": ["tools/check-consumer-package.mjs", "--notifications"]
+  },
+  {
+    "name": "Pinned notification placement and browser input traces",
+    "platform": "win32",
+    "program": "node",
+    "args": ["reference/notifications.mjs"]
+  },
+  {
     "name": "Quota threshold and cooperative recovery fixtures",
     "platform": "win32",
     "program": "node",
