@@ -89,6 +89,7 @@ component NumberStepper inherits Rectangle {
 
     delay := Timer {
         interval: 400ms;
+        running: false;
         triggered => {
             self.stop();
             if hit.pressed && hit.has-hover && root.enabled {
@@ -100,6 +101,7 @@ component NumberStepper inherits Rectangle {
 
     repeat := Timer {
         interval: 60ms;
+        running: false;
         triggered => {
             if hit.pressed && hit.has-hover && root.enabled { root.activate(); }
             else { self.stop(); }

@@ -28,6 +28,28 @@ function pixel(image, x, y, scale) {
   return '#' + image.data.subarray(position, position + 3).toString('hex');
 }
 
+function interactiveChecks(theme, controls) {
+  const result = {};
+  for (const [index, kind, target] of [[0, 'number', 2], [1, 'slider', 3], [2, 'range', 3]]) {
+    const {parts} = controls[index];
+    const [body] = parts;
+    const part = parts[target];
+    for (const state of ['hover', 'focus', 'pressed']) {
+      const filename = `${theme}-1-${kind}-${state}.png`;
+      const upstream = PNG.sync.read(readFileSync(join(browser, filename)));
+      const surface = PNG.sync.read(readFileSync(join(native, 'native-' + filename)));
+      const x = state === 'focus' && kind === 'number' ? body.x + 72
+        : kind === 'number' ? part.x + 4 : part.x + part.width / 2;
+      const y = state === 'focus' ? (kind === 'number' ? body.y : part.y) - 3
+        : kind === 'number' ? part.y + part.height / 2 : part.y + 1;
+      const expected = pixel(upstream, x, y, 1);
+      const actual = pixel(surface, x, y, 1);
+      result[`${kind}-${state}`] = {x, y, browser: expected, native: actual, equal: expected === actual};
+    }
+  }
+  return result;
+}
+
 function pixelChecks(controls) {
   const checks = [];
   for (const [index, {parts}] of controls.entries()) {
@@ -55,6 +77,7 @@ function pixelChecks(controls) {
 }
 
 const paint = {};
+const interactive = {};
 for (const scaleText of scales.length ? scales : ['1', '2']) {
   const scale = Number(scaleText);
   for (const theme of ['light', 'dark']) {
@@ -80,13 +103,17 @@ for (const scaleText of scales.length ? scales : ['1', '2']) {
       assert(equal > total * 0.8, `${profile} ${state} sample agreement ${equal}/${total}`);
       paint[profile][state] = {equal, total, mismatches};
     }
+    if (scale === 1) interactive[theme] = interactiveChecks(theme, reference.matrix[profile].idle[1].controls);
   }
 }
 
 const result = {reference: reference.reference, comparedCallbackSequences: Object.keys(behavior).length,
-  behavior, nativeOnly: Object.fromEntries(Object.entries(observed).filter(([name]) => !(name in behavior))), paint};
+  behavior, nativeOnly: Object.fromEntries(Object.entries(observed).filter(([name]) => !(name in behavior))), paint, interactive};
 writeFileSync(join(native, 'comparison.json'), JSON.stringify(result, null, 2) + '\n');
 for (const [profile, states] of Object.entries(paint)) {
   console.log(profile, Object.entries(states).map(([name, {equal, total}]) => `${name} ${equal}/${total}`).join(', '));
+}
+for (const [theme, states] of Object.entries(interactive)) {
+  console.log(`${theme}-1 interactions ${Object.values(states).filter(state => state.equal).length}/${Object.keys(states).length}`);
 }
 console.log(`Matched ${result.comparedCallbackSequences} browser callback sequences`);

@@ -114,7 +114,7 @@ async function behavior() {
   await page.mouse.move(735, 30);
   await page.mouse.up();
   await state('stepper-release-outside');
-  await page.evaluate(() => window.setNumericNumber(9));
+  await page.evaluate(() => window.setNumericNumber(11));
   await state('host-update');
   await page.evaluate(() => window.setNumericReadOnly(true));
   await amount.press('ArrowUp');
@@ -185,6 +185,26 @@ async function matrix(theme, dpr) {
       });
       return {size: row.dataset.size, controls};
     }));
+  }
+  if (dpr === 1) {
+    const row = page.locator('.row[data-size="M"]');
+    for (const [index, kind, target] of [[0, 'number', 2], [1, 'slider', 3], [2, 'range', 3]]) {
+      const part = states.idle[1].controls[index].parts[target];
+      for (const state of ['hover', 'focus', 'pressed']) {
+        await page.reload();
+        await row.locator('input').first().waitFor({state: 'attached'});
+        await page.mouse.move(748, 540);
+        if (state === 'focus') {
+          if (kind === 'number') await row.locator('.number input:not([type=hidden])').click();
+          else await row.locator(`.${kind} label`).click();
+        } else {
+          await page.mouse.move(part.x + part.width / 2, part.y + part.height / 2);
+          if (state === 'pressed') await page.mouse.down();
+        }
+        await page.screenshot({path: join(output, `${theme}-1-${kind}-${state}.png`), animations: 'disabled'});
+        if (state === 'pressed') await page.mouse.up();
+      }
+    }
   }
   await page.context().close();
   return states;

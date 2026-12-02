@@ -5,6 +5,8 @@ export { NumericBehavior, NumericMatrix } from "fixture.slint";
 
 export component NumbersExample inherits Window {
     title: "Chrovelleaf numeric inputs";
+    in property <bool> frameless;
+    no-frame: root.frameless;
     preferred-width: 608px;
     preferred-height: 410px;
     background: #f8f8f8;

@@ -2,7 +2,7 @@ use crate::{NumericBehavior, NumericMatrix, NumericRange, NumericValue};
 use i_slint_backend_testing::{AccessibleRole, ElementHandle, Orientation};
 use i_slint_core::input::{InternalKeyEvent, KeyEventType};
 use slint::platform::{update_timers_and_animations, Key, PointerEventButton, WindowEvent};
-use slint::{ComponentHandle, LogicalPosition, LogicalSize, SharedString, Window};
+use slint::{ComponentHandle, LogicalPosition, LogicalSize, PhysicalSize, SharedString, Window};
 use std::cell::RefCell;
 use std::fs::{self, File};
 use std::path::{Path, PathBuf};
@@ -30,7 +30,7 @@ fn pair(value: NumericRange) -> String {
     format!("{},{}", value.start, value.end)
 }
 
-fn verify(app: &NumericBehavior, output: &Path) -> Result {
+fn verify(app: &NumericBehavior, output: &Path, isolated: bool) -> Result {
     let events: Events = Default::default();
     let mut trace = String::new();
     macro_rules! connect {
@@ -114,12 +114,22 @@ fn verify(app: &NumericBehavior, output: &Path) -> Result {
     let increment = center(&inc);
     press(w, increment);
     check("stepper-down", &["number=5"]);
-    for _ in 0..2 {
-        let target_count = events.borrow().len() + 1;
-        let deadline = std::time::Instant::now() + Duration::from_millis(650);
-        while events.borrow().len() < target_count && std::time::Instant::now() < deadline {
-            std::thread::sleep(Duration::from_millis(8));
-            update_timers_and_animations();
+    if isolated {
+        i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(399));
+        assert!(events.borrow().is_empty());
+        i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(1));
+        assert_eq!(events.borrow().len(), 1);
+        i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(59));
+        assert_eq!(events.borrow().len(), 1);
+        i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(1));
+    } else {
+        for _ in 0..2 {
+            let target_count = events.borrow().len() + 1;
+            let deadline = std::time::Instant::now() + Duration::from_millis(650);
+            while events.borrow().len() < target_count && std::time::Instant::now() < deadline {
+                std::thread::sleep(Duration::from_millis(8));
+                update_timers_and_animations();
+            }
         }
     }
     check("stepper-repeat", &["number=7", "number=9"]);
@@ -132,6 +142,7 @@ fn verify(app: &NumericBehavior, output: &Path) -> Result {
         has_value: true,
         value: 11.,
     });
+    update_timers_and_animations();
     assert_eq!(app.get_draft(), "11");
     assert!(app.get_number_focused());
     check("host-update", &[]);
@@ -340,6 +351,10 @@ fn wheel(w: &Window, position: LogicalPosition, delta_y: f32) {
 fn setup(w: &Window, scale: Option<f32>) {
     if let Some(scale_factor) = scale {
         w.dispatch_event(WindowEvent::ScaleFactorChanged { scale_factor });
+        w.set_size(PhysicalSize::new(
+            (760. * scale_factor).round() as u32,
+            (580. * scale_factor).round() as u32,
+        ));
         w.dispatch_event(WindowEvent::Resized {
             size: LogicalSize::new(760., 580.),
         });
@@ -348,28 +363,79 @@ fn setup(w: &Window, scale: Option<f32>) {
     update_timers_and_animations();
 }
 
-fn capture(matrix: &NumericMatrix, output: &Path) -> Result {
+fn capture(matrix: &NumericMatrix, output: &Path, isolated: bool) -> Result {
     let w = matrix.window();
     let scale = w.scale_factor();
     for (theme, dark) in [("light", false), ("dark", true)] {
         matrix.set_dark(dark);
         for (mode, label) in [(0, "idle"), (1, "variant"), (2, "disabled")] {
             matrix.set_mode(mode);
-            for _ in 0..22 {
-                std::thread::sleep(Duration::from_millis(8));
-                update_timers_and_animations();
-            }
-            let snapshot = w.take_snapshot()?;
-            assert_eq!(snapshot.width(), (760. * scale).round() as u32);
-            assert_eq!(snapshot.height(), (580. * scale).round() as u32);
             let path = output.join(format!("native-{theme}-{scale}-{label}.png"));
-            let mut png =
-                png::Encoder::new(File::create(path)?, snapshot.width(), snapshot.height());
-            png.set_color(png::ColorType::Rgba);
-            png.write_header()?.write_image_data(snapshot.as_bytes())?;
+            snapshot(w, &path, isolated)?;
+        }
+        if scale == 1. {
+            matrix.set_mode(0);
+            update_timers_and_animations();
+            for (kind, name, focus_x) in [
+                ("number", "Increase Copies", 32.),
+                ("slider", "Opacity", 270.),
+                ("range", "Interval Minimum", 525.),
+            ] {
+                let target = ElementHandle::find_by_accessible_label(matrix, name)
+                    .nth(1)
+                    .unwrap_or_else(|| panic!("missing medium {name} after matrix reset"));
+                let position = center(&target);
+                for state in ["hover", "focus", "pressed"] {
+                    matrix.invoke_reset_focus();
+                    move_to(w, LogicalPosition::new(748., 540.));
+                    if state == "focus" {
+                        let point = LogicalPosition::new(
+                            focus_x,
+                            if kind == "number" {
+                                position.y
+                            } else {
+                                position.y - 25.
+                            },
+                        );
+                        press(w, point);
+                        release(w, point);
+                    } else if state == "pressed" {
+                        press(w, position);
+                    } else {
+                        move_to(w, position);
+                    }
+                    let path = output.join(format!("native-{theme}-1-{kind}-{state}.png"));
+                    snapshot(w, &path, isolated)?;
+                    if state == "pressed" {
+                        release(w, position);
+                    }
+                }
+            }
+            matrix.invoke_reset_focus();
+            move_to(w, LogicalPosition::new(748., 540.));
         }
     }
     println!("Numeric state snapshots at {scale}× scale");
+    Ok(())
+}
+
+fn snapshot(w: &Window, path: &Path, isolated: bool) -> Result {
+    w.take_snapshot()?;
+    if isolated {
+        i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(170));
+    } else {
+        for _ in 0..22 {
+            std::thread::sleep(Duration::from_millis(8));
+            update_timers_and_animations();
+        }
+    }
+    let pixels = w.take_snapshot()?;
+    let scale = w.scale_factor();
+    assert_eq!(pixels.width(), (760. * scale).round() as u32);
+    assert_eq!(pixels.height(), (580. * scale).round() as u32);
+    let mut png = png::Encoder::new(File::create(path)?, pixels.width(), pixels.height());
+    png.set_color(png::ColorType::Rgba);
+    png.write_header()?.write_image_data(pixels.as_bytes())?;
     Ok(())
 }
 
@@ -379,32 +445,34 @@ pub fn isolated(output: PathBuf) -> Result {
     app.invoke_configure();
     app.show()?;
     setup(app.window(), Some(1.));
-    verify(&app, &output)?;
+    verify(&app, &output, true)?;
     app.hide()?;
     let matrix = NumericMatrix::new()?;
     matrix.invoke_configure();
     matrix.show()?;
     for scale in [1., 2.] {
         setup(matrix.window(), Some(scale));
-        capture(&matrix, &output)?;
+        capture(&matrix, &output, true)?;
     }
     Ok(())
 }
 
-pub fn windowed(output: PathBuf) -> Result {
+pub fn windowed(output: PathBuf, frameless: bool) -> Result {
     fs::create_dir_all(&output)?;
     let app = NumericBehavior::new()?;
     app.invoke_configure();
+    app.set_frameless(frameless);
     app.show()?;
     slint::Timer::single_shot(Duration::from_millis(250), move || {
         setup(app.window(), None);
-        verify(&app, &output).unwrap();
+        verify(&app, &output, false).unwrap();
         app.hide().unwrap();
         let matrix = NumericMatrix::new().unwrap();
         matrix.invoke_configure();
+        matrix.set_frameless(frameless);
         matrix.show().unwrap();
         slint::Timer::single_shot(Duration::from_millis(250), move || {
-            capture(&matrix, &output).unwrap();
+            capture(&matrix, &output, false).unwrap();
             slint::quit_event_loop().unwrap();
         });
     });

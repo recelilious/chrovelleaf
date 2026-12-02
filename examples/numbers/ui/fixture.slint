@@ -5,6 +5,8 @@ export component NumericBehavior inherits Window {
     width: 760px;
     height: 580px;
     title: "Chrovelleaf numeric behavior fixture";
+    in property <bool> frameless;
+    no-frame: root.frameless;
     in-out property <NumericValue> number: { has-value: true, value: 3 };
     in-out property <NumericRange> interval: { start: 25, end: 75 };
     in-out property <float> level: 40;
@@ -177,11 +179,16 @@ export component NumericMatrix inherits Window {
     width: 760px;
     height: 580px;
     title: "Chrovelleaf numeric comparison fixture";
+    in property <bool> frameless;
+    no-frame: root.frameless;
     in property <bool> dark;
     in property <int> mode;
     background: root.dark ? #111111 : #ffffff;
     public function configure() { ChrovelleafTheme.font-family = "Arial"; }
+    public function reset-focus() { before.focus(); }
     changed dark => { ChrovelleafTheme.dark = root.dark; }
+
+    before := FocusScope { x: 0px; y: 0px; width: 1px; height: 1px; }
 
     VerticalLayout {
         padding: 16px;
