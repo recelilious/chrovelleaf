@@ -1,0 +1,317 @@
+import { ChrovelleafTheme } from "theme.slint";
+import { ControlSize, StaticColor } from "types.slint";
+import { SpectrumTokens } from "generated/tokens.slint";
+import { IndicatorTokens } from "generated/indicator-tokens.slint";
+
+export enum IndicatorLabelPosition { top, side }
+export enum IndicatorDirection { ltr, rtl }
+export enum MeterVariant { informative, positive, notice, negative }
+export enum ProgressCircleSize { s, m, l }
+
+component IndicatorRange inherits Rectangle {
+    in property <float> minimum: 0;
+    in property <float> maximum: 100;
+    in property <float> value: 0;
+    in property <string> accessibility-label;
+    in property <StaticColor> static-color: StaticColor.none;
+    in property <color> container-color: dark ? SpectrumTokens.background-base-color-dark : SpectrumTokens.background-base-color-light;
+    in property <bool> dark: ChrovelleafTheme.dark;
+    in property <bool> coarse-input: ChrovelleafTheme.coarse-input;
+    out property <float> fraction: normalized-value();
+    out property <string> percent-text: "\{round(fraction * 100)}%";
+    out property <float> bounded-value: min(upper, max(lower, value == value ? value : lower));
+    out property <float> density: coarse-input ? SpectrumTokens.density-scale-coarse : SpectrumTokens.density-scale-fine;
+    out property <color> track-color: static-color == StaticColor.none
+        ? (dark ? IndicatorTokens.track-dark : IndicatorTokens.track-light)
+        : (white-overlay ? IndicatorTokens.static-track-white : IndicatorTokens.static-track-black);
+    out property <color> overlay-fill: white-overlay ? IndicatorTokens.static-fill-white : IndicatorTokens.static-fill-black;
+    out property <color> label-color: static-color == StaticColor.none
+        ? (dark ? IndicatorTokens.label-dark : IndicatorTokens.label-light)
+        : (white-overlay ? IndicatorTokens.static-label-white : IndicatorTokens.static-label-black);
+
+    private property <bool> white-overlay: static-color == StaticColor.white
+        || (static-color == StaticColor.auto && SpectrumTokens.static-overlay-prefers-white(container-color));
+    private property <float> lower: minimum - minimum == 0 ? minimum : 0;
+    private property <float> upper: maximum - maximum == 0 ? maximum : lower;
+
+    pure function normalized-value() -> float {
+        let span = upper - lower;
+        if (span == 0) { return 0; }
+        if (upper < lower) { return 1; }
+        if (span - span == 0) { return (bounded-value - lower) / span; }
+        // Divide before subtraction when finite endpoints span more than a float can hold.
+        return (bounded-value / 2 - lower / 2) / (upper / 2 - lower / 2);
+    }
+
+    accessible-role: progress-indicator;
+    accessible-label: accessibility-label;
+    accessible-value-minimum: lower;
+    accessible-value-maximum: upper;
+    accessible-value: "\{bounded-value}";
+    accessible-description: percent-text;
+    accessible-read-only: true;
+}
+
+component IndicatorClock {
+    in property <bool> active;
+    out property <float> phase: active ? mod(animation-tick() - epoch, 1s) / 1s : 0;
+    private property <duration> epoch;
+
+    init => { epoch = animation-tick(); }
+    changed active => {
+        if (active) { epoch = animation-tick(); }
+    }
+
+    pure function cubic(t: float, a: float, b: float) -> float {
+        let u = 1 - t;
+        return 3 * u * u * t * a + 3 * u * t * t * b + t * t * t;
+    }
+
+    pure function refine(t: float, x: float, a: float, b: float) -> float {
+        let u = 1 - t;
+        let slope = 3 * (a * u * u + 2 * (b - a) * u * t + (1 - b) * t * t);
+        return clamp(t - (cubic(t, a, b) - x) / slope, 0, 1);
+    }
+
+    public pure function ease(x: float, x1: float, y1: float, x2: float, y2: float) -> float {
+        let t1 = refine(x, x, x1, x2);
+        let t2 = refine(t1, x, x1, x2);
+        let t3 = refine(t2, x, x1, x2);
+        let t4 = refine(t3, x, x1, x2);
+        return cubic(refine(t4, x, x1, x2), y1, y2);
+    }
+}
+
+component IndicatorText inherits Text {
+    font-family: ChrovelleafTheme.font-family;
+    font-weight: 400;
+    vertical-alignment: center;
+    overflow: elide;
+    accessible-role: none;
+}
+
+component LinearIndicator inherits IndicatorRange {
+    in property <ControlSize> size: ControlSize.m;
+    in property <string> label;
+    in property <string> value-text;
+    in property <IndicatorLabelPosition> label-position: IndicatorLabelPosition.top;
+    in property <IndicatorDirection> direction: IndicatorDirection.ltr;
+    // Bindings supplied by ProgressBar and Meter.
+    in property <bool> animated;
+    in property <bool> motion-reduced;
+    in property <color> normal-fill;
+    in property <bool> wrap-side-value;
+
+    accessibility-label: label;
+    accessible-value: animated ? "" : "\{self.bounded-value}";
+    accessible-description: animated ? "" : formatted-value;
+
+    private property <string> formatted-value: value-text != "" ? value-text : self.percent-text;
+    private property <bool> labeled: label != "";
+    private property <bool> show-value: labeled && !animated;
+    private property <bool> side: labeled && label-position == IndicatorLabelPosition.side;
+    private property <bool> wrap-value: side && wrap-side-value && show-value;
+    private property <bool> rtl: direction == IndicatorDirection.rtl;
+    private property <length> minimum-track-width: field-height * self.density;
+    private property <length> gap: IndicatorTokens.column-gap;
+    private property <length> side-gaps: gap * (show-value ? 2 : 1);
+    private property <length> available-label-width: max(0px, self.width - minimum-track-width - side-gaps);
+    private property <length> end-width: !show-value ? 0px : !side
+        ? min(value-label.preferred-width, max(0px, self.width - gap))
+        : wrap-value
+        ? min(value-label.preferred-width, max(0px, available-label-width - main-label.preferred-width))
+        : min(value-label.preferred-width, max(available-label-width / 2, available-label-width - main-label.preferred-width));
+    private property <length> start-width: side
+        ? min(main-label.preferred-width, available-label-width - end-width)
+        : max(0px, self.width - end-width - (show-value ? gap : 0px));
+    private property <length> track-start: side ? start-width + gap : 0px;
+    private property <length> track-width: side
+        ? max(0px, self.width - start-width - end-width - side-gaps) : self.width;
+
+    private property <length> field-height: size == ControlSize.s ? IndicatorTokens.field-height-s
+        : size == ControlSize.l ? IndicatorTokens.field-height-l
+        : size == ControlSize.xl ? IndicatorTokens.field-height-xl : IndicatorTokens.field-height-m;
+    private property <length> natural-width: size == ControlSize.s ? IndicatorTokens.bar-width-s
+        : size == ControlSize.l ? IndicatorTokens.bar-width-l
+        : size == ControlSize.xl ? IndicatorTokens.bar-width-xl : IndicatorTokens.bar-width-m;
+    private property <length> track-height: self.density * (size == ControlSize.s ? IndicatorTokens.track-thickness-s
+        : size == ControlSize.l ? IndicatorTokens.track-thickness-l
+        : size == ControlSize.xl ? IndicatorTokens.track-thickness-xl : IndicatorTokens.track-thickness-m);
+    private property <float> font-scale: size == ControlSize.s ? IndicatorTokens.font-scale-s
+        : size == ControlSize.l ? IndicatorTokens.font-scale-l
+        : size == ControlSize.xl ? IndicatorTokens.font-scale-xl : IndicatorTokens.font-scale-m;
+    private property <length> unrounded-font-size: font-scale * (self.coarse-input
+        ? SpectrumTokens.font-size-100-mobile : SpectrumTokens.font-size-100-desktop);
+    private property <length> label-font-size: round(unrounded-font-size / 1px) * 1px;
+    private property <length> line-height: round(label-font-size / 2px
+        * (1.3 - (min(32, unrounded-font-size / 1px) - 10) / 22 * 0.15)) * 2px;
+    private property <length> baseline: round((line-height / 2 + label-font-size * 0.35) / 1px) * 1px;
+    private property <length> top-track-y: (line-height + self.density * (field-height + IndicatorTokens.track-to-label)) / 2;
+    private property <length> value-height: wrap-value && end-width > 0px
+        ? max(line-height, value-label.preferred-height) : line-height;
+    private property <length> natural-height: labeled ? (side ? value-height : top-track-y + track-height) : track-height;
+
+    horizontal-stretch: 1;
+    vertical-stretch: 0;
+    min-width: IndicatorTokens.bar-min-width * self.density;
+    max-width: IndicatorTokens.bar-max-width * self.density;
+    preferred-width: natural-width * self.density;
+    preferred-height: natural-height;
+    min-height: natural-height;
+
+    main-label := IndicatorText {
+        visible: root.labeled;
+        x: root.rtl ? root.width - self.width : 0px;
+        y: 0px;
+        width: root.start-width;
+        height: root.line-height;
+        text: root.label;
+        color: root.label-color;
+        font-size: root.label-font-size;
+        horizontal-alignment: root.rtl ? right : left;
+    }
+
+    value-label := IndicatorText {
+        visible: root.show-value;
+        x: root.rtl ? 0px : root.width - self.width;
+        y: !root.side && root.size == ControlSize.s && !root.coarse-input ? 2px : 0px;
+        width: root.end-width;
+        height: root.value-height;
+        text: root.formatted-value;
+        color: root.label-color;
+        font-size: root.label-font-size;
+        wrap: root.wrap-value ? word-wrap : no-wrap;
+        horizontal-alignment: root.rtl ? left : right;
+    }
+
+    track := Rectangle {
+        x: root.rtl ? root.width - root.track-start - self.width : root.track-start;
+        y: !root.labeled ? 0px : root.side ? max(0px, root.baseline - self.height) : root.top-track-y;
+        width: root.track-width;
+        height: root.track-height;
+        background: root.track-color;
+        border-radius: self.height / 2;
+        clip: true;
+
+        fill := Rectangle {
+            private property <float> travel: clock.ease(clock.phase, 0.45, 0, 0.4, 1);
+            private property <length> displacement: parent.width * (1.7 * travel - 0.7);
+            width: parent.width * (root.animated ? 0.7 : root.fraction);
+            height: parent.height;
+            x: !root.animated ? (root.rtl ? parent.width - self.width : 0px)
+                : root.motion-reduced ? (parent.width - self.width) / 2
+                : root.rtl ? parent.width - self.width - displacement : displacement;
+            y: 0px;
+            background: root.static-color == StaticColor.none ? root.normal-fill : root.overlay-fill;
+            border-radius: self.height / 2;
+        }
+    }
+
+    clock := IndicatorClock { active: root.visible && root.animated && !root.motion-reduced; }
+}
+
+export component ProgressBar inherits LinearIndicator {
+    in property <bool> indeterminate: false;
+    in property <bool> reduced-motion: ChrovelleafTheme.reduced-motion;
+
+    animated: indeterminate;
+    motion-reduced: reduced-motion;
+    normal-fill: self.dark ? IndicatorTokens.bar-fill-dark : IndicatorTokens.bar-fill-light;
+}
+
+export component Meter inherits LinearIndicator {
+    in property <MeterVariant> variant: MeterVariant.informative;
+
+    wrap-side-value: true;
+    normal-fill: variant == MeterVariant.positive
+        ? (self.dark ? IndicatorTokens.meter-positive-dark : IndicatorTokens.meter-positive-light)
+        : variant == MeterVariant.notice
+        ? (self.dark ? IndicatorTokens.meter-notice-dark : IndicatorTokens.meter-notice-light)
+        : variant == MeterVariant.negative
+        ? (self.dark ? IndicatorTokens.meter-negative-dark : IndicatorTokens.meter-negative-light)
+        : (self.dark ? IndicatorTokens.meter-informative-dark : IndicatorTokens.meter-informative-light);
+}
+
+component IndicatorArc inherits Path {
+    in property <length> thickness;
+    in property <float> start;
+    in property <float> portion;
+
+    private property <float> center: self.width / 2px;
+    private property <float> radius: max(0, center - thickness / 2px);
+    private property <angle> start-angle: start * 360deg;
+    private property <angle> mid-angle: (start + portion / 2) * 360deg;
+    private property <angle> end-angle: (start + portion) * 360deg;
+
+    fit: preserve;
+    stroke-width: thickness;
+    stroke-line-cap: round;
+    visible: portion > 0 && radius > 0;
+
+    MoveTo {
+        x: root.center + root.radius * sin(root.start-angle);
+        y: root.center - root.radius * cos(root.start-angle);
+    }
+    ArcTo {
+        radius-x: root.radius;
+        radius-y: root.radius;
+        x: root.center + root.radius * sin(root.mid-angle);
+        y: root.center - root.radius * cos(root.mid-angle);
+        sweep: true;
+    }
+    ArcTo {
+        radius-x: root.radius;
+        radius-y: root.radius;
+        x: root.center + root.radius * sin(root.end-angle);
+        y: root.center - root.radius * cos(root.end-angle);
+        sweep: true;
+    }
+}
+
+export component ProgressCircle inherits IndicatorRange {
+    in property <ProgressCircleSize> size: ProgressCircleSize.m;
+    in property <bool> indeterminate: false;
+    in property <bool> reduced-motion: ChrovelleafTheme.reduced-motion;
+
+    private property <length> diameter: self.density * (size == ProgressCircleSize.s ? IndicatorTokens.circle-size-s
+        : size == ProgressCircleSize.l ? IndicatorTokens.circle-size-l : IndicatorTokens.circle-size-m);
+    private property <length> thickness: size == ProgressCircleSize.s ? IndicatorTokens.circle-stroke-s
+        : size == ProgressCircleSize.l ? IndicatorTokens.circle-stroke-l : IndicatorTokens.circle-stroke-m;
+    private property <length> render-size: min(self.width, self.height);
+
+    preferred-width: diameter;
+    preferred-height: diameter;
+    horizontal-stretch: 0;
+    vertical-stretch: 0;
+    accessible-value: indeterminate ? "" : "\{self.bounded-value}";
+    accessible-description: indeterminate ? "" : self.percent-text;
+
+    IndicatorArc {
+        width: root.render-size;
+        height: self.width;
+        x: (root.width - self.width) / 2;
+        y: (root.height - self.height) / 2;
+        thickness: root.thickness;
+        stroke: root.track-color;
+        portion: 1;
+    }
+
+    IndicatorArc {
+        private property <float> phase: clock.phase;
+        private property <float> dash-progress: phase < 0.3
+            ? clock.ease(phase / 0.3, 0.25, 0.1, 0.25, 1.3)
+            : 1 - clock.ease((phase - 0.3) / 0.7, 0.25, 0.1, 0.25, 1.3);
+
+        width: root.render-size;
+        height: self.width;
+        x: (root.width - self.width) / 2;
+        y: (root.height - self.height) / 2;
+        thickness: root.thickness;
+        stroke: root.static-color != StaticColor.none ? root.overlay-fill
+            : root.dark ? IndicatorTokens.circle-fill-dark : IndicatorTokens.circle-fill-light;
+        start: root.indeterminate && !root.reduced-motion ? clock.ease(phase, 0.6, 0.1, 0.3, 0.9) : 0;
+        portion: !root.indeterminate ? root.fraction : 0.25 + 0.55 * dash-progress;
+    }
+
+    clock := IndicatorClock { active: root.visible && root.indeterminate && !root.reduced-motion; }
+}
