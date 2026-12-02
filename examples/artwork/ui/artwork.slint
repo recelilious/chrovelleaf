@@ -1,0 +1,47 @@
+import { ControlSize, SpectrumGlyph, SpectrumGlyphKind, SpectrumGlyphSize } from "@chrovelleaf";
+
+export struct Swatch {
+    kind: SpectrumGlyphKind,
+    size: ControlSize,
+    glyph-size: SpectrumGlyphSize,
+    extent: length,
+    foreground: color,
+    left: length,
+    top: length,
+    caption: string,
+}
+
+export component ArtworkWindow inherits Window {
+    title: "Spectrum glyphs";
+    in property <[Swatch]> swatches;
+    in property <color> backdrop: #ffffff;
+    background: root.backdrop;
+
+    for swatch in root.swatches: Rectangle {
+        x: swatch.left;
+        y: swatch.top;
+        width: 108px;
+        height: 40px;
+
+        SpectrumGlyph {
+            x: 0px;
+            y: 0px;
+            kind: swatch.kind;
+            size: swatch.size;
+            glyph-size: swatch.glyph-size;
+            extent: swatch.extent;
+            foreground: swatch.foreground;
+        }
+
+        if swatch.caption != "": Text {
+            x: 30px;
+            y: 0px;
+            width: 80px;
+            height: 22px;
+            text: swatch.caption;
+            color: swatch.foreground;
+            font-size: 11px;
+            vertical-alignment: center;
+        }
+    }
+}
