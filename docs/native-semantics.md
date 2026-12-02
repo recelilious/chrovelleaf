@@ -1,0 +1,91 @@
+# Optional native accessibility semantics
+
+Chrovelleaf's standard Cargo archive uses stock Slint 1.19.1. Its `@chrovelleaf` import and `chrovelleaf::library_paths()` stay the same in both modes. The optional source overlay prepares an external consumer from that archive and adds semantic properties to the existing Slint winit accessibility tree. The consumer owns backend selection and uses `slint` and `slint-build` at the same version.
+
+## Why an overlay
+
+Stock Slint 1.19.1 has `accessible-orientation` and Boolean `accessible-checked`. Its role enumeration omits separator, heading and meter. Its compiler has no property for heading level or indeterminate checked state. Its public window API has no hook to transform the winit AccessKit tree. The unstable winit window accessor exposes the window and events, while Slint's backend retains ownership of the tree, node IDs, actions, focus and updates. A separate AccessKit provider would require ownership of those responsibilities. [Pinned Slint role definitions](https://github.com/slint-ui/slint/blob/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/internal/common/enums.rs) · [Pinned compiler properties](https://github.com/slint-ui/slint/blob/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/internal/compiler/typeregister.rs) · [Pinned winit adapter](https://github.com/slint-ui/slint/blob/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/internal/backends/winit/accesskit.rs)
+
+The extended compiler accepts `accessible-role: separator`, `heading` and `meter`, `accessible-heading-level: int` with a positive one-based level, and `accessible-indeterminate: bool` for checkable checkboxes. It reuses `accessible-orientation: Orientation` and the existing label, ID and value properties. A mixed checkbox exposes one of three toggle states. Mixed takes precedence over the checked Boolean for its accessible state. The adapter converts heading levels to AccessKit's zero-based representation and restores one-based levels in the platform properties.
+
+The overlay touches the Slint common role enum, compiler type register, core property enum and winit adapter. AccessKit translates roles, orientations and toggle states. Its Windows adapter additionally exposes the UIA HeadingLevel property for levels 1–9, and its AT-SPI adapter exposes the heading's `level` object attribute. Chrovelleaf Heading clamps its public level to 1–6. [Pinned AccessKit Windows adapter](https://github.com/AccessKit/accesskit/blob/f3026222559c7f5f46d8f25cb7404de68eb149f0/adapters/windows/src/node.rs) · [Pinned AccessKit AT-SPI adapter](https://github.com/AccessKit/accesskit/blob/f3026222559c7f5f46d8f25cb7404de68eb149f0/adapters/atspi-common/src/node.rs)
+
+S2 1.8.2 delegates these semantics to React Aria. The relevant S2 sources are `src/Divider.tsx`, `src/Content.tsx` for Heading, `src/Meter.tsx` and `src/Checkbox.tsx`. [Pinned S2 sources](https://github.com/adobe/react-spectrum/tree/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2/src)
+
+## Prepare a fresh consumer
+
+Use Node.js, Cargo and `tar` from the project checkout. Fetch the locked Windows and Linux dependencies once to make all six patch inputs available in Cargo's registry archive cache. The installer works offline using those archives. It checks each archive's SHA-256 and recorded Git revision, and every change must match exactly one source location. It creates a new directory and leaves the Cargo cache and input Chrovelleaf archive intact.
+
+```sh
+cargo fetch --locked --manifest-path examples/consumer/Cargo.toml --target x86_64-pc-windows-msvc
+cargo fetch --locked --manifest-path examples/consumer/Cargo.toml --target x86_64-unknown-linux-gnu
+cargo package --locked --no-verify
+node tools/native-semantics/prepare.mjs stock target/package/chrovelleaf-0.1.0.crate /tmp/chrovelleaf-stock
+node tools/native-semantics/prepare.mjs extended target/package/chrovelleaf-0.1.0.crate /tmp/chrovelleaf-extended
+cargo build --offline --manifest-path /tmp/chrovelleaf-stock/consumer/Cargo.toml
+cargo build --offline --manifest-path /tmp/chrovelleaf-extended/consumer/Cargo.toml
+```
+
+On Windows substitute absolute scratch paths. If `CARGO_TARGET_DIR` is set, use its `package/` directory for the archive. Use a separate target directory per mode or save the first executable before building the second. Each mode generates an independent lockfile from the project's locked consumer dependency set. After the initial build resolves the path overrides, subsequent builds can use `--offline --locked`. The sample emits `chrovelleaf-native-semantics` on Linux and `chrovelleaf-native-semantics.exe` on Windows. The fixture imports public Divider, Heading, Meter and Checkbox from the archive. Stock mode uses the original archive. Extended mode applies widget changes to the extracted copy and adds Cargo path overrides to the example application's manifest.
+
+To adopt this overlay in another application, use its patched source directories from the application's top-level Cargo manifest and set the Chrovelleaf build dependency to the prepared Chrovelleaf directory. Use the sample's `build.rs` and regular import path. Cargo applies `[patch.crates-io]` at the workspace root. Keep the resulting application lockfile and source preparation instructions together. [Cargo patch reference](https://doc.rust-lang.org/cargo/reference/overriding-dependencies.html#the-patch-section)
+
+## Probe the existing native tree
+
+On Windows, use a Visual Studio x64 Developer PowerShell. This sequence prepares and builds both consumers, saves the two executables before reusing Cargo's output path, and runs each fixture under the project's desktop mutex. Choose a fresh output directory if the consumer directories already exist.
+
+```powershell
+$out = 'E:/Dev/chrovelleaf/.project-local/native-semantics'
+$env:CARGO_TARGET_DIR = 'E:/Dev/chrovelleaf/.project-local/cargo-target'
+New-Item -ItemType Directory -Path $out -Force | Out-Null
+cargo package --locked --no-verify
+if ($LASTEXITCODE) { throw 'Failed to create the Chrovelleaf archive' }
+$archive = Join-Path $env:CARGO_TARGET_DIR 'package/chrovelleaf-0.1.0.crate'
+foreach ($mode in @('stock', 'extended')) {
+    $dir = Join-Path $out "win-$mode"
+    node tools/native-semantics/prepare.mjs $mode $archive $dir
+    if ($LASTEXITCODE) { throw "Could not prepare $mode consumer" }
+    cargo build --offline --manifest-path "$dir/consumer/Cargo.toml"
+    if ($LASTEXITCODE) { throw "Could not build $mode consumer" }
+    Copy-Item -LiteralPath "$env:CARGO_TARGET_DIR/debug/chrovelleaf-native-semantics.exe" -Destination "$out/$mode-client.exe"
+}
+cl /nologo /std:c++17 /EHsc /W4 tools/native-semantics/uia.cpp "/Fo$out/uia.obj" "/Fe$out/uia.exe" /link Ole32.lib OleAut32.lib Uiautomationcore.lib User32.lib
+if ($LASTEXITCODE) { throw 'Could not build the UIA probe' }
+foreach ($mode in @('stock', 'extended')) {
+    & ./tools/with-desktop.ps1 -Program pwsh -ArgumentList @(
+        '-NoProfile', '-File', 'tools/native-semantics/probe-uia.ps1',
+        '-Client', "$out/$mode-client.exe", '-Probe', "$out/uia.exe", '-Mode', $mode
+    )
+    if ($LASTEXITCODE) { throw "$mode UIA probe failed" }
+}
+```
+
+The probe finds the fixture window by process ID and title. It re-resolves the UIA root until the known ordinary Button appears or its 15-second readiness deadline expires. After that it checks the exact node counts, real UIA control types, orientations, author IDs, heading level, meter range, and checkbox state transitions through TogglePattern.
+
+On Fedora WSLg, use the system Python and [AT-SPI probe prerequisites](linux-accessibility.md). Each run starts a private D-Bus accessibility service and attaches by PID. Build a dedicated executable per protocol using `--no-default-features --features wayland` or `--no-default-features --features x11`. Preserve each executable before building the next. The fixture uses a frameless window and winit/software.
+
+```sh
+for protocol in wayland x11; do
+  /usr/bin/python3 tools/native-semantics/probe-atspi.py stock "$protocol" "/path/to/stock-client-$protocol"
+  /usr/bin/python3 tools/native-semantics/probe-atspi.py extended "$protocol" "/path/to/extended-client-$protocol"
+done
+```
+
+## Observations
+
+On December 2, 2026, the host ran stock and extended external consumers on Windows 11 build 26200.8655 and Fedora 44 WSL2 with WSLg 1.0.73 and AT-SPI 2.60.6. The Cargo archive used source tree `fddbd2f444aedb43587514ebed4a362d67777f7b`, the tree merged in Chrovelleaf `fba888e`.
+
+| Control | Stock | Extended UIA | Extended AT-SPI on Wayland and XWayland |
+| --- | --- | --- | --- |
+| Divider | Zero separators. Both test author IDs appear on custom UIA nodes with unspecified orientation. | Two unnamed, non-focusable Separator controls with horizontal and vertical orientation. The author IDs remain intact. | Two unnamed, non-focusable separators with horizontal and vertical states. |
+| Heading | Labeled text with no heading level. | One Text control with ARIA role `heading` and HeadingLevel4. | One heading with the `level=4` object attribute. |
+| Meter | A progress indicator. | ARIA role `meter` on the UIA ProgressBar control type, with read-only range `10…90` and value `42`. | Role `level-bar`, range `10…90` and value `42`. AT-SPI acknowledges a set-value request, but the value remains `42`. |
+| Checkbox | Checked or unchecked. It starts unchecked with the mixed input set. | Initial ToggleState Indeterminate, then On and Off through native actions. | Initial indeterminate, then checked and unchecked through native actions. |
+
+Hidden and skeleton headings are absent from both trees. Each probe checks the original ordinary Button and a single instance of each named element. Three fresh Windows launches per mode passed. A separate fixture with the ordinary Button renamed reached the readiness timeout and exited with code 1. The AT-SPI probe also checks one application node for the fixture PID. macOS, native Linux outside WSLg, screen-reader speech, braille output and other Slint backends were untested.
+
+## Source and distribution
+
+The runtime Cargo archive contains the stock Apache-2.0 Chrovelleaf sources and its existing notices. This repository holds the opt-in installer and source changes. Cargo retrieves the exact Slint 1.19.1 archives from commit `5d235f5fbf237c74d18c1c6af4dd1821fe46acd0` and AccessKit adapter archives from commit `f3026222559c7f5f46d8f25cb7404de68eb149f0`. The installer retains the source headers and Slint license files, and supplies the AccessKit Apache, MIT and Chromium license texts from the pinned revision. [Slint source license](https://github.com/slint-ui/slint/blob/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/LICENSE.md) · [AccessKit source licenses](https://github.com/AccessKit/accesskit/tree/f3026222559c7f5f46d8f25cb7404de68eb149f0)
+
+For distributing an extended binary under Slint's GPL-3.0-only option, provide the corresponding source, including the pinned source archives, changes, notices and build instructions. An application using a different Slint license needs to satisfy its chosen terms, including the terms governing modified Slint sources and attribution. The overlay has no independently published third-party fork or replacement toolkit crate.

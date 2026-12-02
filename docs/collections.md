@@ -50,14 +50,17 @@ $fixture = "$env:CARGO_TARGET_DIR/debug/chrovelleaf-collections-example.exe"
 & ./tools/with-desktop.ps1 -Program $fixture -ArgumentList @('--trace', "$collectionsLocal/windows")
 node reference/collections-compare.mjs "$collectionsLocal/browser" "$collectionsLocal/windows"
 & ./tools/with-desktop.ps1 -Program pwsh -ArgumentList @('-NoProfile','-File','tools/check-collections-uia.ps1','-Fixture',$fixture)
-node tools/check-collections-package.mjs "$collectionsLocal/package-windows"
+$distribution = Join-Path $collectionsLocal "distribution-$(git rev-parse HEAD)"
+node tools/check-consumer-package.mjs --audit --save-archive $distribution
+node tools/check-consumer-package.mjs --fixture collections --archive (Join-Path $distribution 'chrovelleaf-0.1.0.crate')
 ```
 
-From the same checkout in Fedora WSL, run the preparation command below. Run the trace command through the Windows desktop wrapper. Pass each protocol's trace folder to `reference/collections-compare.mjs` with the same browser baseline.
+Use the local Fedora queue to build both clients and collect their traces. The trace command also acquires the Windows desktop mutex. Pass each protocol's trace folder to `reference/collections-compare.mjs` with the same browser baseline.
 
-```bash
-bash tools/collections-wslg.sh --build /mnt/e/Dev/chrovelleaf/.project-local/collections/wslg
-bash tools/collections-wslg.sh --trace /mnt/e/Dev/chrovelleaf/.project-local/collections/wslg
+```powershell
+$worktree = (Get-Location).Path
+& ./tools/with-linux.ps1 -Worktree $worktree -Command 'export CARGO_TARGET_DIR="$HOME/.cache/chrovelleaf/linux-smoke"; bash tools/collections-wslg.sh --build /mnt/e/Dev/chrovelleaf/.project-local/collections/wslg'
+& ./tools/with-linux.ps1 -Worktree $worktree -Desktop -Command 'export CARGO_TARGET_DIR="$HOME/.cache/chrovelleaf/linux-smoke"; bash tools/collections-wslg.sh --trace /mnt/e/Dev/chrovelleaf/.project-local/collections/wslg'
 ```
 
 The family token generator validates both archive hashes. It checks the theme colors against compiled `dist/private/ListView.css`, verifies the original sRGB mix rules and records each dimension and color lookup in `ui/generated/collections-tokens.slint`. Selection and content dependencies carry their existing upstream attribution. No fonts are shipped by this family.
