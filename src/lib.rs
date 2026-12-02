@@ -1,4 +1,6 @@
-//! Named Slint library paths for use in a consumer's Cargo build script.
+//! Named Slint library paths and reusable native collection state.
+
+pub mod collection;
 
 use std::{collections::HashMap, path::PathBuf};
 

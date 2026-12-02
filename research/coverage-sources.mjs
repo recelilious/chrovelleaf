@@ -14,6 +14,24 @@ const contextualSize = (anchor, detail) => ['inherited', anchor, detail];
 const intrinsicSize = (anchor, detail) => ['intrinsic', anchor, detail];
 const part = (parent, data) => ({kind: 'part', parent, ...data});
 const helper = data => ({kind: 'helper', ...data});
+const selectionEvidence = (status, extra = []) => Object.fromEntries(
+  ['windows-winit', 'linux-wslg-wayland', 'linux-wslg-xwayland'].map(target => [target, {
+    status,
+    evidence: ['docs/selection-verification.md#observed-on-2026-12-02',
+      ...(status === 'compared' ? ['docs/selection-verification.md#indicator-regression-check'] : []),
+      ...extra]
+  }])
+);
+
+const collectionVerification = status => Object.fromEntries([
+  ['windows-winit', 'windows-evidence'],
+  ['linux-wslg-wayland', 'wslg-evidence'],
+  ['linux-wslg-xwayland', 'wslg-evidence']
+].map(([target, platform]) => [target, {
+  status,
+  evidence: ['docs/collections.md#' + platform, 'docs/collections.md#virtualization-evidence',
+    'docs/collections.md#known-differences']
+}]));
 
 const contentVerification = (windows, wslg, observation, windowsOnly) => ({
   'windows-winit': {
@@ -253,6 +271,7 @@ add({
     theme: unstyled('Layout helper with no palette of its own.')
   }),
   Checkbox: {
+    verification: selectionEvidence('compared'),
     size: 'CheckboxStyleProps.size', options: opts('CheckboxStyleProps.isEmphasized'),
     states: states('isSelected isDisabled isInvalid isIndeterminate isNoVisibleLabel'),
     interaction: action('#isIndeterminate', 'Renders separate check and indeterminate marks and connects label, validation and help text.'),
@@ -261,6 +280,7 @@ add({
     theme: spectrum('#isEmphasized', 'Uses checkmark and selection roles, emphasized accent, disabled and invalid treatments.')
   },
   CheckboxGroup: {
+    verification: selectionEvidence('behavior-tested'),
     size: 'CheckboxGroupProps.size', options: opts('CheckboxGroupProps.orientation CheckboxGroupProps.isEmphasized'),
     states: states('isDisabled isInvalid isRequired'),
     interaction: action('#CheckboxContext', 'Propagates shared size and emphasis to the children and associates label and validation text with the group.'),
@@ -571,7 +591,8 @@ add({
     interaction: action('#renderActionBar', 'Provides a scrolling collection with an optional selection action bar, drag/drop and asynchronous loading.'),
     uses: ['ListViewItem', 'Collection', 'ActionBar', 'DragPreview', 'ProgressCircle'],
     delegates: [['react-aria-components/GridList', 'Arrow navigation, selection and drag/drop semantics.'], ['react-aria-components/Virtualizer', 'Scrolling, realization and load-more timing.']],
-    theme: spectrum('#isQuiet', 'Quiet treatment changes separators and surface styling, with collection focus and drop treatment.')
+    theme: spectrum('#isQuiet', 'Quiet treatment changes separators and surface styling, with collection focus and drop treatment.'),
+    verification: collectionVerification('compared')
   },
   ListViewItem: part('ListView', {
     size: contextualSize('#overflowMode', 'Row geometry derives from ListView layout and its overflow setting.'),
@@ -580,7 +601,8 @@ add({
     interaction: action('#hasChildItems', 'Renders row content, selection affordance, drag state and optional link or child indication.'),
     uses: ['ListView', 'Checkbox', 'ActionButtonGroup', 'Text'],
     delegates: [['react-aria-components/GridList', 'Row action vs selection, focus changes and pointer/keyboard drag.']],
-    theme: spectrum('#isNextSelected', 'Uses list row surface and state colors, with contiguous selected rows sharing boundaries.')
+    theme: spectrum('#isNextSelected', 'Uses list row surface and state colors, with contiguous selected rows sharing boundaries.'),
+    verification: collectionVerification('compared')
   }),
   Menu: {
     size: 'MenuProps.size', options: opts('MenuProps.isVirtualized MenuProps.hideLinkOutIcon'),
@@ -699,6 +721,7 @@ add({
     theme: ['provider', 'export type ColorScheme', 'Explicit light and dark schemes or automatic page defaults. Provides base, layer-1 and layer-2 backgrounds.']
   }),
   RadioGroup: {
+    verification: selectionEvidence('behavior-tested'),
     size: 'RadioGroupProps.size', options: opts('RadioGroupProps.orientation RadioGroupProps.isEmphasized'),
     states: states('isDisabled isInvalid isRequired'),
     interaction: action('<FormContext.Provider', 'Associates group labels and validation with the radios, and supplies orientation, disabled and styling context.'),
@@ -707,6 +730,7 @@ add({
     theme: context('<FormContext.Provider', 'Supplies radio size and emphasis and renders shared label and help text styling.')
   },
   Radio: part('RadioGroup', {
+    verification: selectionEvidence('compared'),
     size: contextualSize('#ContextProps', 'Size is supplied through RadioGroup context.'),
     states: states('isSelected isDisabled isInvalid isNoVisibleLabel'),
     interaction: action('#isSelected', 'Displays an option and selected indicator and accepts optional descriptive text.'),
@@ -840,6 +864,7 @@ add({
     theme: spectrum('#variant', 'Maps semantic and named status variants to dot and text roles.')
   },
   Switch: {
+    verification: selectionEvidence('compared', ['docs/selection-verification.md#switch-motion']),
     size: 'SwitchStyleProps.size', options: opts('SwitchStyleProps.isEmphasized'),
     states: states('isSelected isDisabled isInvalid isNoVisibleLabel'),
     interaction: action('#isSelected', 'Provides an on/off indicator with label, help text and form state treatment.'),
@@ -1063,7 +1088,8 @@ add({
   Collection: helper({
     interaction: delegated(null, 'S2 re-exports the React Aria collection builder for collection children.'),
     delegates: [['react-aria/Collection', 'Item identity, dynamic rebuild and caching, child relationships and how collection consumers observe changes.']],
-    theme: unstyled('The S2 re-export supplies no palette. Collection consumers render their items.')
+    theme: unstyled('The S2 re-export supplies no palette. Collection consumers render their items.'),
+    verification: collectionVerification('behavior-tested')
   }),
   FileTrigger: helper({
     interaction: delegated(null, 'S2 re-exports the React Aria file trigger.'),

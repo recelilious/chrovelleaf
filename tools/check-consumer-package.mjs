@@ -86,7 +86,8 @@ function inspectArchive(archive) {
     'ui/generated/licenses/spectrum-tokens.LICENSE',
     'ui/generated/licenses/spectrum-tokens.COPYRIGHT',
   ];
-  const allowed = new Set([...required, '.cargo_vcs_info.json', 'Cargo.lock', 'Cargo.toml.orig']);
+  const allowed = new Set([...required, '.cargo_vcs_info.json', 'Cargo.lock', 'Cargo.toml.orig',
+    'src/collection.rs', 'docs/collections.md']);
   for (const file of required) {
     if (!files.includes(file)) throw new Error(`Missing from crate archive: ${file}`);
   }
