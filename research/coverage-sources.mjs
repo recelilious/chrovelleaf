@@ -14,6 +14,22 @@ const contextualSize = (anchor, detail) => ['inherited', anchor, detail];
 const intrinsicSize = (anchor, detail) => ['intrinsic', anchor, detail];
 const part = (parent, data) => ({kind: 'part', parent, ...data});
 const helper = data => ({kind: 'helper', ...data});
+const selectionEvidence = (status, extra = []) => Object.fromEntries(
+  ['windows-winit', 'linux-wslg-wayland', 'linux-wslg-xwayland'].map(target => [target, {
+    status,
+    evidence: ['docs/selection-verification.md#observed-on-2026-12-02',
+      ...(status === 'compared' ? ['docs/selection-verification.md#indicator-regression-check'] : []),
+      ...extra]
+  }])
+);
+const indicatorVerification = Object.fromEntries(Object.entries({
+  'windows-winit': 'windows',
+  'linux-wslg-wayland': 'wslg-wayland',
+  'linux-wslg-xwayland': 'wslg-xwayland'
+}).map(([target, section]) => [target, {
+  status: 'compared',
+  evidence: [`docs/indicators-verification.md#${section}`, 'docs/indicators-verification.md#known-differences']
+}]));
 
 const contentVerification = (windows, wslg, observation, windowsOnly) => ({
   'windows-winit': {
@@ -253,6 +269,7 @@ add({
     theme: unstyled('Layout helper with no palette of its own.')
   }),
   Checkbox: {
+    verification: selectionEvidence('compared'),
     size: 'CheckboxStyleProps.size', options: opts('CheckboxStyleProps.isEmphasized'),
     states: states('isSelected isDisabled isInvalid isIndeterminate isNoVisibleLabel'),
     interaction: action('#isIndeterminate', 'Renders separate check and indeterminate marks and connects label, validation and help text.'),
@@ -261,6 +278,7 @@ add({
     theme: spectrum('#isEmphasized', 'Uses checkmark and selection roles, emphasized accent, disabled and invalid treatments.')
   },
   CheckboxGroup: {
+    verification: selectionEvidence('behavior-tested'),
     size: 'CheckboxGroupProps.size', options: opts('CheckboxGroupProps.orientation CheckboxGroupProps.isEmphasized'),
     states: states('isDisabled isInvalid isRequired'),
     interaction: action('#CheckboxContext', 'Propagates shared size and emphasis to the children and associates label and validation text with the group.'),
@@ -628,6 +646,7 @@ add({
     theme: context('#isUnavailable', 'Inherits MenuItem and explanatory overlay presentation.')
   }),
   Meter: {
+    verification: indicatorVerification,
     size: 'MeterStyleProps.size', options: opts('MeterStyleProps.variant MeterStyleProps.staticColor MeterStyleProps.labelPosition'),
     interaction: passive('Displays a bounded measurement and optional formatted value or label.'),
     uses: ['Skeleton'],
@@ -677,6 +696,7 @@ add({
     theme: spectrum('#isArrowShown', 'Uses popover surface, border and shadow roles, with arrow and transition styling.')
   },
   ProgressBar: {
+    verification: indicatorVerification,
     size: 'ProgressBarStyleProps.size', options: opts('ProgressBarStyleProps.staticColor ProgressBarStyleProps.labelPosition'),
     states: states('isIndeterminate'),
     interaction: passive('Displays determinate progress or animates the indeterminate indicator with optional label and value text.'),
@@ -684,6 +704,7 @@ add({
     theme: spectrum('#isStaticColor', 'Uses progress track and fill, with optional static overlay colors.')
   },
   ProgressCircle: {
+    verification: indicatorVerification,
     size: 'ProgressCircleStyleProps.size', options: opts('ProgressCircleStyleProps.staticColor'),
     states: states('isIndeterminate'),
     interaction: passive('Displays a circular value indicator or indeterminate motion.'),
@@ -699,6 +720,7 @@ add({
     theme: ['provider', 'export type ColorScheme', 'Explicit light and dark schemes or automatic page defaults. Provides base, layer-1 and layer-2 backgrounds.']
   }),
   RadioGroup: {
+    verification: selectionEvidence('behavior-tested'),
     size: 'RadioGroupProps.size', options: opts('RadioGroupProps.orientation RadioGroupProps.isEmphasized'),
     states: states('isDisabled isInvalid isRequired'),
     interaction: action('<FormContext.Provider', 'Associates group labels and validation with the radios, and supplies orientation, disabled and styling context.'),
@@ -707,6 +729,7 @@ add({
     theme: context('<FormContext.Provider', 'Supplies radio size and emphasis and renders shared label and help text styling.')
   },
   Radio: part('RadioGroup', {
+    verification: selectionEvidence('compared'),
     size: contextualSize('#ContextProps', 'Size is supplied through RadioGroup context.'),
     states: states('isSelected isDisabled isInvalid isNoVisibleLabel'),
     interaction: action('#isSelected', 'Displays an option and selected indicator and accepts optional descriptive text.'),
@@ -840,6 +863,7 @@ add({
     theme: spectrum('#variant', 'Maps semantic and named status variants to dot and text roles.')
   },
   Switch: {
+    verification: selectionEvidence('compared', ['docs/selection-verification.md#switch-motion']),
     size: 'SwitchStyleProps.size', options: opts('SwitchStyleProps.isEmphasized'),
     states: states('isSelected isDisabled isInvalid isNoVisibleLabel'),
     interaction: action('#isSelected', 'Provides an on/off indicator with label, help text and form state treatment.'),
