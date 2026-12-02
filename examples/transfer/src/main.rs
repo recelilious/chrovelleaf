@@ -1,0 +1,384 @@
+mod verify;
+mod winit_drop;
+
+use chrovelleaf::transfer::{Data, DragSession, DropPolicy, Item, Offer, Operation};
+use slint::winit_030::WinitWindowAccessor;
+use slint::{ComponentHandle, Model, ModelRc, SharedString};
+use std::{cell::RefCell, error::Error, fs, path::PathBuf, rc::Rc};
+
+slint::include_modules!();
+
+type Trace = Rc<RefCell<Vec<String>>>;
+
+fn log(trace: &Trace, event: impl Into<String>) {
+    let event = event.into();
+    println!("{event}");
+    trace.borrow_mut().push(event);
+}
+
+fn main() -> Result<(), Box<dyn Error>> {
+    let args: Vec<_> = std::env::args_os().skip(1).collect();
+    slint::BackendSelector::new()
+        .backend_name("winit".into())
+        .renderer_name("software".into())
+        .select()?;
+    if let [mode, theme, font, directory] = args.as_slice() {
+        if mode == "--visuals" {
+            return verify::visuals(theme == "dark", &font.to_string_lossy(), directory.into());
+        }
+    }
+
+    let source = TransferSource::new()?;
+    let target = TransferDestination::new()?;
+    let trace = Trace::default();
+    let fixtures = FixtureFiles::new()?;
+    if args.first().is_some_and(|arg| arg == "--chooser-directory") {
+        source.set_directory(true);
+    }
+    if args.first().is_some_and(|arg| arg == "--chooser-multiple") {
+        source.set_multiple(true);
+    }
+    connect_managed_drag(&source, &target, &fixtures, &trace);
+    connect_chooser(&source, fixtures.directory.clone(), &trace);
+
+    if args.first().is_some_and(|arg| arg == "--verify") {
+        verify::run(&source, &target, trace)?;
+        return Ok(());
+    }
+
+    let weak = target.as_weak();
+    target.on_entered({
+        let trace = trace.clone();
+        move |zone| log(&trace, format!("enter:{zone}"))
+    });
+    target.on_exited({
+        let trace = trace.clone();
+        move |zone| log(&trace, format!("exit:{zone}"))
+    });
+    target.on_dropped(move |zone, items, operation| {
+        log_drop(&trace, zone, &items, operation);
+        if let Some(target) = weak.upgrade() {
+            target.set_filled(true);
+            target.set_status(
+                format!(
+                    "Received {} representation(s) by {operation:?}.",
+                    items.row_count()
+                )
+                .into(),
+            );
+        }
+    });
+    source.show()?;
+    target.show()?;
+    winit_drop::connect(&target);
+    slint::run_event_loop()?;
+    Ok(())
+}
+
+struct FixtureFiles {
+    directory: PathBuf,
+    file: PathBuf,
+}
+
+impl FixtureFiles {
+    fn new() -> std::io::Result<Self> {
+        let unique = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_nanos();
+        let directory = std::env::temp_dir().join(format!(
+            "chrovelleaf-transfer-{}-{unique}",
+            std::process::id()
+        ));
+        fs::create_dir(&directory)?;
+        let files = Self {
+            file: directory.join("Sample 文.txt"),
+            directory,
+        };
+        fs::write(&files.file, "Chrovelleaf fixture\n")?;
+        fs::write(
+            files.directory.join("Second.txt"),
+            "Second Chrovelleaf fixture\n",
+        )?;
+        fs::create_dir(files.directory.join("Sample folder 文"))?;
+        Ok(files)
+    }
+}
+
+impl Drop for FixtureFiles {
+    fn drop(&mut self) {
+        let _ = fs::remove_file(&self.file);
+        let _ = fs::remove_file(self.directory.join("Second.txt"));
+        let _ = fs::remove_dir(self.directory.join("Sample folder 文"));
+        let _ = fs::remove_dir(&self.directory);
+    }
+}
+
+fn connect_managed_drag(
+    source: &TransferSource,
+    target: &TransferDestination,
+    fixtures: &FixtureFiles,
+    trace: &Trace,
+) {
+    let session = Rc::new(RefCell::new(DragSession::default()));
+    let source_ref = source.as_weak();
+    let target_ref = target.as_weak();
+    let offer = Offer {
+        items: vec![
+            Item::text("caption", "Transfer text"),
+            Item::path("file", fixtures.file.clone(), "application/octet-stream"),
+        ],
+        operations: vec![Operation::Move, Operation::Copy],
+    };
+    source.set_preview_items(
+        vec![
+            DragPreviewItem {
+                key: "caption".into(),
+                label: "Transfer text".into(),
+            },
+            DragPreviewItem {
+                key: "file".into(),
+                label: "Sample 文.txt".into(),
+            },
+        ]
+        .as_slice()
+        .into(),
+    );
+    source.on_offer({
+        let (session, source, target, trace) = (
+            session.clone(),
+            source_ref.clone(),
+            target_ref.clone(),
+            trace.clone(),
+        );
+        move || {
+            let (Some(source), Some(target)) = (source.upgrade(), target.upgrade()) else {
+                return;
+            };
+            if session.borrow_mut().begin(offer.clone()) {
+                log(&trace, "start");
+                source.set_dragging(true);
+                source
+                    .set_status("Drag started. Switch to the destination window if needed.".into());
+                focus_next(&target, &session.borrow(), 0, false);
+            }
+        }
+    });
+    target.on_navigate({
+        let (session, target) = (session.clone(), target_ref.clone());
+        move |index, backwards| {
+            if let Some(target) = target.upgrade() {
+                focus_next(&target, &session.borrow(), (index + 1) % 2, backwards);
+            }
+        }
+    });
+    let cancel = {
+        let (session, source, target, trace) = (
+            session.clone(),
+            source_ref.clone(),
+            target_ref.clone(),
+            trace.clone(),
+        );
+        move || {
+            let (Some(source), Some(target)) = (source.upgrade(), target.upgrade()) else {
+                return;
+            };
+            if session.borrow_mut().cancel() {
+                target.invoke_clear();
+                source.set_dragging(false);
+                source.set_status("Transfer canceled.".into());
+                source.invoke_focus_source();
+                source
+                    .window()
+                    .with_winit_window(|window| window.focus_window());
+                log(&trace, "cancel");
+            }
+        }
+    };
+    source.on_cancel(cancel.clone());
+    target.on_cancel(cancel);
+    target.on_request(move |index| {
+        let (Some(source), Some(target)) = (source_ref.upgrade(), target_ref.upgrade()) else {
+            return;
+        };
+        let result = session.borrow_mut().commit(&policy(&target, index));
+        if let Some(result) = result {
+            source.set_dragging(false);
+            source.set_status("Transfer complete.".into());
+            let model = transfer_rows(result.items);
+            target.invoke_target(index, slint_operation(result.operation));
+            target.invoke_deliver(index, model);
+        } else {
+            target.invoke_clear();
+        }
+    });
+}
+
+fn policy(target: &TransferDestination, index: i32) -> DropPolicy {
+    let types = if index == 0 {
+        target.get_first_types()
+    } else {
+        target.get_second_types()
+    };
+    DropPolicy {
+        accepted_types: types.iter().map(|entry| entry.to_string()).collect(),
+        ..DropPolicy::default()
+    }
+}
+
+fn focus_next(target: &TransferDestination, session: &DragSession, start: i32, backwards: bool) {
+    let Some(offer) = session.offer() else { return };
+    let chosen = (0..2).find_map(|offset| {
+        let index = (start + if backwards { -offset } else { offset }).rem_euclid(2);
+        policy(target, index)
+            .negotiate(offer)
+            .map(|operation| (index, operation))
+    });
+    let Some((index, operation)) = chosen else {
+        target.invoke_clear();
+        return;
+    };
+    if !target.invoke_is_active(index) {
+        target.invoke_clear();
+        target.invoke_target(index, slint_operation(operation));
+    }
+    target.invoke_focus_destination(index);
+    target
+        .window()
+        .with_winit_window(|window| window.focus_window());
+}
+
+fn slint_operation(operation: Operation) -> DropOperation {
+    match operation {
+        Operation::Copy => DropOperation::Copy,
+        Operation::Move => DropOperation::Move,
+        Operation::Link => DropOperation::Link,
+    }
+}
+
+fn transfer_rows(items: Vec<Item>) -> ModelRc<TransferItem> {
+    let mut rows = Vec::new();
+    for item in items {
+        for representation in item.representations {
+            let (kind, data) = match representation.data {
+                Data::Text(data) => (TransferKind::Text, Some(data)),
+                Data::Path(data) => (TransferKind::Path, data.into_os_string().into_string().ok()),
+                Data::Directory(data) => (
+                    TransferKind::Directory,
+                    data.into_os_string().into_string().ok(),
+                ),
+                Data::Uri(data) => (TransferKind::Uri, Some(data)),
+            };
+            if let Some(data) = data {
+                rows.push(TransferItem {
+                    key: item.key.as_str().into(),
+                    kind,
+                    mime_type: representation.mime_type.into(),
+                    data: data.into(),
+                });
+            }
+        }
+    }
+    rows.as_slice().into()
+}
+
+fn log_drop(trace: &Trace, index: i32, items: &ModelRc<TransferItem>, operation: DropOperation) {
+    let items = items
+        .iter()
+        .map(|item| match item.kind {
+            TransferKind::Text => format!("text={}", item.data),
+            kind => format!(
+                "{kind:?}={}",
+                std::path::Path::new(item.data.as_str())
+                    .file_name()
+                    .unwrap_or_default()
+                    .to_string_lossy()
+            ),
+        })
+        .collect::<Vec<_>>()
+        .join(",");
+    log(trace, format!("drop:{index}:{operation:?}:{items}"));
+}
+
+fn connect_chooser(source: &TransferSource, directory: PathBuf, trace: &Trace) {
+    log(trace, format!("fixtures:{}", directory.display()));
+    let weak = source.as_weak();
+    source.on_choose({
+        let trace = trace.clone();
+        move |id| {
+            log(&trace, format!("choose:{id}"));
+            let Some(source) = weak.upgrade() else { return };
+            #[cfg(feature = "chooser")]
+            {
+                use chrovelleaf::transfer::{choose_paths, FileDialogOptions};
+                let weak = weak.clone();
+                let options = FileDialogOptions {
+                    title: Some("Chrovelleaf Choose Transfer Files".into()),
+                    start_directory: Some(directory.clone()),
+                    accepted_file_types: source
+                        .get_accepted_file_types()
+                        .iter()
+                        .map(|ty| ty.to_string())
+                        .collect(),
+                    allows_multiple: source.get_multiple(),
+                    accept_directory: source.get_directory(),
+                };
+                slint::spawn_local(async move {
+                    let Ok(parent) = source.window().winit_window().await else {
+                        source.invoke_finish(id, Default::default());
+                        return;
+                    };
+                    drop(source);
+                    let paths = choose_paths(&*parent, options).await;
+                    if let Some(source) = weak.upgrade() {
+                        let paths: Vec<SharedString> = paths
+                            .into_iter()
+                            .filter_map(|path| {
+                                path.into_os_string().into_string().ok().map(Into::into)
+                            })
+                            .collect();
+                        source.invoke_finish(id, paths.as_slice().into());
+                    }
+                })
+                .expect("schedule native file chooser");
+            }
+            #[cfg(not(feature = "chooser"))]
+            {
+                let _ = &directory;
+                source.invoke_finish(id, Default::default());
+                source.set_status(
+                    "Build the example with --features chooser to open the OS chooser.".into(),
+                );
+            }
+        }
+    });
+    source.on_restored({
+        let trace = trace.clone();
+        move || log(&trace, "restore-chooser")
+    });
+    source.on_cancelled({
+        let trace = trace.clone();
+        move || log(&trace, "cancel-chooser")
+    });
+    source.on_selected({
+        let trace = trace.clone();
+        let weak = source.as_weak();
+        move |paths: ModelRc<SharedString>| {
+            let names = paths
+                .iter()
+                .map(|path| {
+                    std::path::Path::new(path.as_str())
+                        .file_name()
+                        .unwrap_or_default()
+                        .to_string_lossy()
+                        .into_owned()
+                })
+                .collect::<Vec<_>>()
+                .join(",");
+            log(&trace, format!("selected:{names}"));
+            if let Some(source) = weak.upgrade() {
+                source.set_status(format!("Selected {names}").into());
+            }
+        }
+    });
+}

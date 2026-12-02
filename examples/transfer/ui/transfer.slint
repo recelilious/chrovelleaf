@@ -1,0 +1,191 @@
+import { ChrovelleafTheme, DragPreview, DragPreviewItem, DragPreviewOverflow, DropZone, DropZoneSize, DropOperation, FileTrigger, TransferItem, TransferKind } from "@chrovelleaf";
+import { Button, CheckBox } from "std-widgets.slint";
+
+export { ChrovelleafTheme, DragPreviewItem, DragPreviewOverflow, DropZoneSize, DropOperation, TransferItem, TransferKind }
+
+export component TransferSource inherits Window {
+    title: "Chrovelleaf Transfer Source";
+    width: 400px;
+    height: 300px;
+    in property <string> status: "Activate the drag button with Enter.";
+    in property <[DragPreviewItem]> preview-items;
+    in property <bool> dragging;
+    in property <[string]> accepted-file-types: [".txt"];
+    in-out property <bool> multiple <=> multiple-box.checked;
+    in-out property <bool> directory <=> directory-box.checked;
+    callback offer();
+    callback cancel();
+    callback choose(int);
+    callback selected([string]);
+    callback cancelled();
+    callback restored();
+    public function finish(id: int, files: [string]) { trigger.finish(id, files); }
+    public function focus-source() { source.focus(); }
+    public function focus-chooser() { choose-button.focus(); }
+    public function request-chooser() { trigger.open(); }
+
+    VerticalLayout {
+        padding: 16px;
+        spacing: 10px;
+        alignment: start;
+        source := Button {
+            text: "Start transfer";
+            clicked => { root.offer(); }
+        }
+        Button {
+            text: "Cancel transfer";
+            enabled: root.dragging;
+            clicked => { root.cancel(); }
+        }
+        HorizontalLayout {
+            spacing: 10px;
+            multiple-box := CheckBox { text: "Multiple"; }
+            directory-box := CheckBox { text: "Directory"; }
+        }
+        trigger := FileTrigger {
+            accepted-file-types: root.accepted-file-types;
+            allows-multiple: root.multiple;
+            accept-directory: root.directory;
+            choose(id) => { root.choose(id); }
+            restore-focus => {
+                choose-button.focus();
+                root.restored();
+            }
+            selected(paths) => { root.selected(paths); }
+            cancelled => { root.cancelled(); }
+            choose-button := Button {
+                text: "Choose files…";
+                clicked => { trigger.open(); }
+            }
+        }
+        if root.dragging: DragPreview { items: root.preview-items; }
+        Text { text: root.status; wrap: word-wrap; }
+    }
+}
+
+export component TransferDestination inherits Window {
+    title: "Chrovelleaf Transfer Destination";
+    width: 400px;
+    height: 360px;
+    in property <string> status: "Waiting for an offer.";
+    in property <bool> filled;
+    in-out property <[string]> first-types <=> first.accepted-types;
+    in-out property <[string]> second-types <=> second.accepted-types;
+    callback request(int);
+    callback navigate(int, bool);
+    callback cancel();
+    callback dropped(int, [TransferItem], DropOperation);
+    callback entered(int);
+    callback exited(int);
+    callback moved(int);
+    callback activated(int);
+
+    public function target(index: int, operation: DropOperation) {
+        if (index == 0) { first.enter-drop(operation, first.width / 2, first.height / 2); }
+        if (index == 1) { second.enter-drop(operation, second.width / 2, second.height / 2); }
+    }
+    public function clear() {
+        first.leave-drop();
+        second.leave-drop();
+    }
+    public function focus-destination(index: int) {
+        if (index == 0) { first.focus(); }
+        if (index == 1) { second.focus(); }
+    }
+    public function deliver(index: int, items: [TransferItem]) {
+        if (index == 0) { first.commit-drop(items); }
+        if (index == 1) { second.commit-drop(items); }
+    }
+    public function is-active(index: int) -> bool {
+        return index == 0 ? first.drop-target : second.drop-target;
+    }
+    public function is-focused(index: int) -> bool {
+        return index == 0 ? first.focus-visible : second.focus-visible;
+    }
+
+    VerticalLayout {
+        padding: 16px;
+        spacing: 12px;
+        first := DropZone {
+            accessible-name: "Text and file destination";
+            filled: root.filled;
+            drop-entered(_, _, _) => { root.entered(0); }
+            drop-exited => { root.exited(0); }
+            drop-moved(_, _) => { root.moved(0); }
+            drop-activated(_, _) => { root.activated(0); }
+            drop-requested => { root.request(0); }
+            cancel-requested => { root.cancel(); }
+            navigate-drop(backwards) => { root.navigate(0, backwards); }
+            dropped(items, operation) => { root.dropped(0, items, operation); }
+            Text { text: "Text and file destination"; horizontal-alignment: center; }
+        }
+        second := DropZone {
+            accessible-name: "Text-only destination";
+            accepted-types: ["text/plain"];
+            drop-entered(_, _, _) => { root.entered(1); }
+            drop-exited => { root.exited(1); }
+            drop-moved(_, _) => { root.moved(1); }
+            drop-activated(_, _) => { root.activated(1); }
+            drop-requested => { root.request(1); }
+            cancel-requested => { root.cancel(); }
+            navigate-drop(backwards) => { root.navigate(1, backwards); }
+            dropped(items, operation) => { root.dropped(1, items, operation); }
+            Text { text: "Text-only destination"; horizontal-alignment: center; }
+        }
+        Text { text: root.status; wrap: word-wrap; }
+    }
+}
+
+export component TransferVisuals inherits Window {
+    title: "Chrovelleaf Transfer Matrix";
+    width: 640px;
+    height: 440px;
+    background: ChrovelleafTheme.dark ? #1b1b1b : #f8f8f8;
+    public function prepare() {
+        focus.focus();
+        accepted.enter-drop(DropOperation.copy, 100px, 55px);
+        replacement.enter-drop(DropOperation.copy, 100px, 55px);
+        rejected.enter-drop(DropOperation.cancel, 100px, 55px);
+    }
+    DragPreview { x: 16px; y: 16px; }
+    DragPreview {
+        x: 16px;
+        y: 72px;
+        items: [{ key: "one", label: "Transfer sample.txt" }];
+    }
+    DragPreview {
+        x: 16px;
+        y: 128px;
+        items: [{ key: "one", label: "Transfer sample.txt" }, { key: "two", label: "Photo.png" }];
+        description: "2 selected documents";
+    }
+    DragPreview {
+        x: 16px;
+        y: 204px;
+        items: [{ key: "one", label: "A descriptive source label with more than one line" }];
+        overflow: DragPreviewOverflow.wrap;
+    }
+    DragPreview {
+        x: 16px;
+        y: 294px;
+        items: [{ key: "one", label: "A descriptive source label with more than one line" }];
+    }
+    DropZone { x: 252px; y: 16px; width: 176px; height: 112px; }
+    accepted := DropZone { x: 444px; y: 16px; width: 176px; height: 112px; }
+    focus := DropZone { x: 252px; y: 144px; width: 176px; height: 112px; }
+    rejected := DropZone { x: 444px; y: 144px; width: 176px; height: 112px; }
+    replacement := DropZone {
+        x: 252px;
+        y: 272px;
+        width: 368px;
+        height: 112px;
+        filled: true;
+    }
+    FileTrigger {
+        x: 252px;
+        y: 400px;
+        width: 176px;
+        height: 24px;
+        Rectangle { background: #496570; }
+    }
+}
