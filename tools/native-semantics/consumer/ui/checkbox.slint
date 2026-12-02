@@ -1,0 +1,15 @@
+// SPDX-License-Identifier: Apache-2.0
+
+import { Checkbox } from "@chrovelleaf";
+
+export component CheckboxProbe inherits Rectangle {
+    private property <bool> mixed: true;
+    Checkbox {
+        width: parent.width;
+        height: parent.height;
+        label: "Apply to all";
+        accessible-id: "apply-all";
+        mixed: root.mixed;
+        toggled(_) => { root.mixed = false; }
+    }
+}

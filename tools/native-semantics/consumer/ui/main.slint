@@ -1,0 +1,52 @@
+// SPDX-License-Identifier: Apache-2.0
+
+import { Button, Divider, DividerOrientation, Heading, Meter } from "@chrovelleaf";
+import { CheckboxProbe } from "checkbox.slint";
+
+export component NativeSemantics inherits Window {
+    title: "Chrovelleaf native semantics";
+    no-frame: true;
+    width: 420px;
+    height: 240px;
+
+    Heading { x: 12px; y: 10px; text: "Semantics heading"; level: 4; }
+    Heading { x: 12px; y: 34px; text: "Hidden heading"; level: 2; hidden: true; }
+    Heading { x: 12px; y: 34px; text: "Skeleton heading"; level: 2; skeleton: true; }
+
+    Divider {
+        x: 12px;
+        y: 60px;
+        width: 200px;
+        height: 2px;
+        accessible-id: "horizontal-rule";
+    }
+    Divider {
+        x: 218px;
+        y: 60px;
+        width: 2px;
+        height: 80px;
+        orientation: DividerOrientation.vertical;
+        accessible-id: "vertical-rule";
+    }
+
+    Meter {
+        x: 12px;
+        y: 75px;
+        width: 150px;
+        height: 24px;
+        accessibility-label: "Capacity";
+        accessible-id: "capacity-value";
+        minimum: 10;
+        maximum: 90;
+        value: 42;
+    }
+
+    CheckboxProbe {
+        x: 12px;
+        y: 110px;
+        width: 150px;
+        height: 24px;
+    }
+
+    Button { x: 12px; y: 156px; width: 140px; text: "Ordinary button"; }
+}
