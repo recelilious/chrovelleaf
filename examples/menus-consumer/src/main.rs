@@ -1,6 +1,8 @@
 use chrovelleaf::menus::{self, Kind, Movement, Row};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
+#[cfg(feature = "ime-probe")]
+mod ime_probe;
 mod verify;
 
 slint::include_modules!();
@@ -67,6 +69,11 @@ fn install_menu_logic(window: &MenuWindow) {
 fn main() -> Result<(), slint::PlatformError> {
     let mut options = std::env::args_os().skip(1);
     let directory = options.next();
+    #[cfg(feature = "ime-probe")]
+    if directory.as_deref() == Some(std::ffi::OsStr::new("--ime-observe")) {
+        let state = options.next().expect("IME probe state file");
+        return ime_probe::run(state.into(), options.any(|option| option == "--frameless"));
+    }
     let flags: Vec<_> = options.collect();
     if flags.iter().any(|argument| argument == "--offscreen") {
         return verify::run_offscreen(directory.expect("artifact directory").into());
