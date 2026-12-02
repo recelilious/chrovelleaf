@@ -1,0 +1,28 @@
+{
+  "archive": {
+    "sourceRevision": "c97977e30b3c175cc504c36f785b40412d8e37db",
+    "sha256": "de58f1b544b785b0157cee38261e15259118cde6fc490085c322ab8e3f810890"
+  },
+  "application": {
+    "binary": "chrovelleaf-transfer",
+    "sha256": "19f4eb97b8beb7ee7ecc85417142335562a21d57b63d867b1fcec51cf60b4363",
+    "targetKind": "bin"
+  },
+  "target": "x86_64-unknown-linux-gnu",
+  "library": "libwayland-client.so.0",
+  "resolvedFilename": "libwayland-client.so.0.26.0",
+  "sha256": "cb517c02f6e808257932a4b3f1a4bd1232ce415cdd8e41a854ff0f0e918b51c9",
+  "directNeeded": false,
+  "dynamicallyLoaded": true,
+  "rpm": {
+    "name": "libwayland-client",
+    "version": "1.26.0-1.fc44",
+    "license": "MIT",
+    "files": [
+      {
+        "path": "/usr/share/licenses/libwayland-client/COPYING",
+        "sha256": "6eefcb023622a463168a5c20add95fd24a38c7482622a9254a23b99b7c153061"
+      }
+    ]
+  }
+}

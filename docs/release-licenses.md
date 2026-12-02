@@ -142,3 +142,36 @@ The archived package's default graph resolved Chrovelleaf alone with zero depend
 The `windows` runtime binding came from revision `32c3144490c016fe496a0aed769bce60987a2e9d` and declared `MIT OR Apache-2.0`. The audit retained `license-mit` and `license-apache-2.0` from its checksum-verified registry archive. The repeatable receipt records the entire compiled graph, notice hashes, OS imports and five legacy manifest entries that still require manual review. [Windows drag license receipt](../research/release-licenses-windows-drag-158bb4d.json) · [Pinned MIT text](https://raw.githubusercontent.com/microsoft/windows-rs/32c3144490c016fe496a0aed769bce60987a2e9d/license-mit) · [Packaged Apache text](https://docs.rs/crate/windows/0.62.2/source/license-apache-2.0)
 
 The source preview consists of the `.crate`. The executable and extracted notices remain local audit evidence. The check covers archive contents, compilation and PE imports. The desktop drag observations are recorded separately. [Windows drag behavior](transfer.md#outgoing-windows-drag)
+
+## Wayland file drop follow-up
+
+This audit uses the source archive from main at `c97977e30b3c175cc504c36f785b40412d8e37db`, after the Wayland file drop integration. The locked package contained 158 members and had SHA-256 `de58f1b544b785b0157cee38261e15259118cde6fc490085c322ab8e3f810890`. The external Transfer build enables `wayland,wayland-file-drop` on Fedora. [Wayland file drop integration](https://github.com/recelilious/chrovelleaf/pull/137)
+
+Run the offline build in the Fedora build slot and the loader probe in the session slot. The probe runs the archived executable in the existing private Weston fixture. It uses the process loader trace to identify system libwayland, then records the installed RPM and copies the RPM's license files into the local evidence directory. The Cargo receipt continues to record the direct ELF `DT_NEEDED` list.
+
+```powershell
+$main = '<main-checkout>'
+$worktree = '<audit-tools-worktree>'
+$paths = @'
+set -e
+proof="<Linux path to the local candidate proof directory>"
+archive="<Linux path to the retained .crate>"
+candidate="<Linux path to the matching checkout>"
+'@
+$build = @'
+node tools/release-licenses/build.mjs --archive "$archive" --checkout "$candidate" \
+  --output "$proof/fedora-wayland-drop" --profile wayland-file-drop --backend wayland
+node tools/release-licenses/inventory.mjs --output "$proof/fedora-inventory" "$proof/fedora-wayland-drop"
+node tools/release-licenses/record.mjs --output "$proof/fedora-record.json" "$proof/fedora-inventory/inventory.json"
+'@
+& "$main/tools/with-linux.ps1" -BuildOnly -Worktree $worktree -Command ("$paths`n$build")
+if ($LASTEXITCODE) { throw 'Fedora build or inventory failed' }
+$probe = 'node tools/release-licenses/wayland-drop-evidence.mjs "$proof/fedora-wayland-drop" "$proof/native-loader"'
+& "$main/tools/with-linux.ps1" -Worktree $worktree -Command ("$paths`n$probe")
+```
+
+The archived crate's default Fedora graph resolved Chrovelleaf with zero dependency edges. The external development build contained 339 compiled packages, of which 260 had a runtime role. Its archived Chrovelleaf dependency enabled `wayland-file-drop` and resolved `wayland-client` 0.31.15 as its sole direct runtime dependency. The compiled binding had the `system` and `dlopen` features. The registry crate from revision `05196740da57e41b60a9e9f8e35079e9bd29b89a` declared MIT and contained the verified `LICENSE.txt`. The portable Cargo receipt includes the compiled package roles, notice hashes and direct ELF imports. [Wayland drop Cargo receipt](../research/release-licenses-wayland-drop-c97977e.json)
+
+On Fedora 44, the archived example's recipient ran on the private Weston/Pixman display and copied two unique file paths from the GTK source. Its loader trace recorded `libwayland-client.so.0` loading at runtime. The library was absent from the executable's direct ELF `DT_NEEDED` list. The installed MIT-licensed `libwayland-client-1.26.0-1.fc44` RPM supplied `libwayland-client.so.0.26.0` and its `COPYING` file. The native receipt identifies the same executable digest as the Cargo receipt and records the installed library and notice digests. [Native loader receipt](../research/release-licenses-wayland-drop-native-c97977e.json)
+
+The source preview consists of the `.crate`. The development executable, loader traces and installed RPM notice bytes remain local evidence. The loader check covers this Fedora installation and the private compositor. The projected WSLg display and other desktop compositors require separate evidence. [Wayland file drop verification](transfer.md#incoming-wayland-files)
