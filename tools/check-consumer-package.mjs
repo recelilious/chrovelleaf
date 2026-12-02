@@ -3,18 +3,29 @@ import {
   constants, copyFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join, posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { createHash } from 'node:crypto';
 
 const { values } = parseArgs({options: {
-  artwork: {type: 'boolean'}, notifications: {type: 'boolean'}, run: {type: 'boolean'}, wslg: {type: 'boolean'}, 'save-archive': {type: 'string'}
+  artwork: {type: 'boolean'}, content: {type: 'boolean'}, notifications: {type: 'boolean'}, run: {type: 'boolean'},
+  wslg: {type: 'boolean'}, 'save-archive': {type: 'string'},
+  button: {type: 'boolean'}, 'button-trace': {type: 'boolean'}, 'button-matrix': {type: 'boolean'},
+  'button-wslg-output': {type: 'string'},
 }});
 const { run: launch, wslg } = values;
-if (values.artwork && values.notifications) throw new Error('Select one fixture.');
-const fixtureName = values.notifications ? 'notifications' : values.artwork ? 'artwork' : 'consumer';
-if (launch && wslg) throw new Error('Select one window verification mode.');
+const requestedFixtures = ['artwork', 'content', 'notifications'].filter(name => values[name]);
+const fixtureName = values.notifications ? 'notifications' : values.artwork ? 'artwork' : values.content ? 'content-consumer' : 'consumer';
+const buttonMode = ['button', 'button-trace', 'button-matrix'].filter(mode => values[mode]);
+const buttonWslgOutput = values['button-wslg-output'];
+if (Number(Boolean(launch)) + Number(Boolean(wslg)) + buttonMode.length > 1) {
+  throw new Error('Select one window verification mode.');
+}
+if (buttonWslgOutput && !wslg) throw new Error('--button-wslg-output requires --wslg.');
+if (requestedFixtures.length > 1 || (requestedFixtures.length && (buttonMode.length || buttonWslgOutput))) {
+  throw new Error('Select one example to verify.');
+}
 if (wslg && process.platform !== 'linux') {
   throw new Error('Run --wslg inside the provisioned Linux distribution.');
 }
@@ -46,9 +57,19 @@ const archiveRoot = `${pkg.name}-${pkg.version}`;
 function inspectArchive(archive) {
   const members = run('tar', ['-tf', archive], root, { capture: true }).trim().split(/\r?\n/);
   const files = members.map((member) => member.replace(`${archiveRoot}/`, ''));
+  const userGuides = ['README.md', 'docs/build.md', 'docs/divider.md', 'docs/content-contract.md',
+    'docs/button.md', 'docs/button-contract.md', 'docs/notifications.md', 'docs/notifications-contract.md'];
   const required = [
-    'Cargo.toml', 'src/lib.rs', 'ui/chrovelleaf.slint', 'README.md', 'LICENSE', 'docs/build.md',
-    'docs/divider.md', 'docs/notifications.md', 'src/notifications.rs', 'ui/generated/tokens.slint',
+    'Cargo.toml', 'src/lib.rs', 'ui/chrovelleaf.slint', 'LICENSE', ...userGuides,
+    'src/notifications.rs', 'ui/controls/inline-alert.slint', 'ui/controls/toast.slint',
+    'ui/generated/notification-tokens.slint', 'ui/generated/tokens.slint',
+    'ui/button.slint',
+    'ui/generated/button-styles.slint',
+    'ui/content/composition.slint',
+    'ui/content/settings.slint',
+    'ui/content/labeled-value.slint',
+    'ui/content/typography.slint',
+    'ui/generated/content-tokens.slint',
     'ui/generated/licenses/react-spectrum-s2.LICENSE',
     'ui/generated/artwork.slint',
     'ui/internal/glyph.slint',
@@ -64,6 +85,17 @@ function inspectArchive(archive) {
   for (const file of files) {
     if (!allowed.has(file) && !/^ui\/.+\.slint$/.test(file)) {
       throw new Error(`Unexpected file in crate archive: ${file}`);
+    }
+  }
+
+  for (const file of userGuides) {
+    const markdown = run('tar', ['-xOf', archive, archiveRoot + '/' + file], root, {capture: true});
+    for (const [, link] of markdown.matchAll(/\]\(([^\s)]+)\)/g)) {
+      if (/^(?:[\w+.-]+:|#|\/\/)/.test(link)) continue;
+      const path = posix.join(posix.dirname(file), decodeURIComponent(link.split('#')[0]));
+      if (!files.includes(path) && !files.some(entry => entry.startsWith(path.replace(/\/$/, '') + '/'))) {
+        throw new Error(`Unresolved package documentation link in ${file}: ${link}`);
+      }
     }
   }
 }
@@ -97,12 +129,20 @@ try {
   if (wslg) {
     for (const protocol of ['wayland', 'x11']) {
       run('cargo', ['build', '--locked', '--no-default-features', '--features', protocol], consumer);
-      run('python3', [join(root, 'tools/linux/smoke.py'), protocol, '--',
-        join(target, 'debug', `chrovelleaf-${fixtureName}`)], consumer);
+      const executable = join(target, 'debug', `chrovelleaf-${fixtureName}`);
+      if (buttonWslgOutput) {
+        run('python3', ['-B', join(root, 'tools/linux/capture-button.py'), protocol, resolve(buttonWslgOutput), executable], consumer);
+      } else {
+        run('python3', [join(root, 'tools/linux/smoke.py'), protocol, '--', executable,
+          ...(values.content && protocol === 'wayland' ? ['--frameless'] : [])], consumer);
+      }
     }
   } else {
-    run('cargo', [launch ? 'run' : 'build', '--locked'], consumer, {
-      extraEnv: launch ? { SLINT_BACKEND: 'winit-software' } : {},
+    const launchApp = launch || buttonMode.length > 0;
+    const cargoArgs = [launchApp ? 'run' : 'build', '--locked'];
+    if (buttonMode.length) cargoArgs.push('--', '--' + buttonMode[0]);
+    run('cargo', cargoArgs, consumer, {
+      extraEnv: launchApp ? { SLINT_BACKEND: 'winit-software' } : {},
     });
   }
   if (saving) {

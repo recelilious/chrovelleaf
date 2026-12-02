@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
-export component Pressable inherits Rectangle {
+export component Pressable {
     in property <bool> enabled: true;
     in property <bool> pending;
     in property <string> accessible-name;
@@ -28,6 +28,18 @@ export component Pressable inherits Rectangle {
         && pointer.mouse-y >= 0px && pointer.mouse-y < pointer.height;
 
     forward-focus: focus-scope;
+    @children
+
+    // The widget root owns accessibility while the FocusScope handles input.
+    accessible-role: button;
+    accessible-label: root.accessible-name;
+    accessible-enabled: root.accepts-press;
+    accessible-action-default => {
+        if (root.accepts-press) {
+            root.cancel-press();
+            root.activated();
+        }
+    }
 
     function cancel-press() {
         armed-key = "";
@@ -64,16 +76,6 @@ export component Pressable inherits Rectangle {
         width: 100%;
         height: 100%;
         enabled: root.enabled;
-
-        accessible-role: button;
-        accessible-label: root.accessible-name;
-        accessible-enabled: root.accepts-press;
-        accessible-action-default => {
-            if (root.accepts-press) {
-                root.cancel-press();
-                root.activated();
-            }
-        }
 
         focus-gained(reason) => {
             if (reason != FocusReason.window-activation) {

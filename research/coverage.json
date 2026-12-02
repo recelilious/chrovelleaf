@@ -311,7 +311,7 @@
       "dependencies": [{"name":"ProgressCircle","public":true,"source":{"file":"src/Button.tsx","line":35,"anchor":"ProgressCircle"}},{"name":"pressScale","public":false,"source":{"file":"src/Button.tsx","line":34,"anchor":"pressScale"}}],
       "inheritedBehavior": [{"status":"unresolved","module":"react-aria-components/Button","packageVersion":"1.22.1","behavior":"Pointer cancellation and keyboard or virtual press ordering, pending suppression and accessibility announcements.","sources":[{"file":"src/Button.tsx","line":18,"anchor":"'react-aria-components/Button'"}]}],
       "theme": {"status":"spectrum","schemes":["light","dark"],"detail":"Variant and fill style define button colors. A static overlay palette can be opted in.","source":{"file":"src/Button.tsx","line":105,"anchor":"isStaticColor"}},
-      "verification": {"windows-winit":{"status":"untested","evidence":[]},"macos-winit":{"status":"untested","evidence":[]},"linux-wslg-wayland":{"status":"untested","evidence":[]},"linux-wslg-xwayland":{"status":"untested","evidence":[]},"linux-native-wayland":{"status":"untested","evidence":[]},"linux-native-x11":{"status":"untested","evidence":[]}}
+      "verification": {"windows-winit":{"status":"compared","evidence":["docs/button.md#windows-verification","docs/button.md#known-differences"]},"macos-winit":{"status":"untested","evidence":[]},"linux-wslg-wayland":{"status":"compared","evidence":["docs/button.md#wslg-verification","docs/button.md#known-differences"]},"linux-wslg-xwayland":{"status":"compared","evidence":["docs/button.md#wslg-verification","docs/button.md#known-differences"]},"linux-native-wayland":{"status":"untested","evidence":[]},"linux-native-x11":{"status":"untested","evidence":[]}}
     },
     {
       "name": "ButtonGroup",
@@ -418,7 +418,7 @@
       "dependencies": [],
       "inheritedBehavior": [],
       "theme": {"status":"none","schemes":[],"detail":"Layout helper with no palette of its own.","source":{"file":"src/CenterBaseline.tsx","line":50,"anchor":"CenterBaseline"}},
-      "verification": {"windows-winit":{"status":"untested","evidence":[]},"macos-winit":{"status":"untested","evidence":[]},"linux-wslg-wayland":{"status":"untested","evidence":[]},"linux-wslg-xwayland":{"status":"untested","evidence":[]},"linux-native-wayland":{"status":"untested","evidence":[]},"linux-native-x11":{"status":"untested","evidence":[]}}
+      "verification": {"windows-winit":{"status":"compared","evidence":["docs/content-verification.md#reference-and-windows-comparison","Short and tall graphic row geometry, graphic pixels and baseline-offset probes matched."]},"macos-winit":{"status":"untested","evidence":[]},"linux-wslg-wayland":{"status":"compared","evidence":["docs/content-verification.md#fedora-wslg","docs/content-verification.md#differences-and-platform-evidence","The frameless example launched. The decorated window repeatedly disconnected.","Short and tall graphic row geometry, graphic pixels and baseline-offset probes matched."]},"linux-wslg-xwayland":{"status":"compared","evidence":["docs/content-verification.md#fedora-wslg","docs/content-verification.md#differences-and-platform-evidence","Short and tall graphic row geometry, graphic pixels and baseline-offset probes matched."]},"linux-native-wayland":{"status":"untested","evidence":[]},"linux-native-x11":{"status":"untested","evidence":[]}}
     },
     {
       "name": "Checkbox",
@@ -662,7 +662,7 @@
       "dependencies": [],
       "inheritedBehavior": [],
       "theme": {"status":"inherited","schemes":["light","dark"],"detail":"Uses layout and text styles supplied by the owning component.","source":{"file":"src/Content.tsx","line":92,"anchor":"ContentContext"}},
-      "verification": {"windows-winit":{"status":"untested","evidence":[]},"macos-winit":{"status":"untested","evidence":[]},"linux-wslg-wayland":{"status":"untested","evidence":[]},"linux-wslg-xwayland":{"status":"untested","evidence":[]},"linux-native-wayland":{"status":"untested","evidence":[]},"linux-native-x11":{"status":"untested","evidence":[]}}
+      "verification": {"windows-winit":{"status":"behavior-tested","evidence":["docs/content-verification.md#reference-and-windows-comparison","The named slot and live hidden-height change passed.","Windows UI Automation verified child order and hidden child removal."]},"macos-winit":{"status":"untested","evidence":[]},"linux-wslg-wayland":{"status":"behavior-tested","evidence":["docs/content-verification.md#fedora-wslg","docs/content-verification.md#differences-and-platform-evidence","The frameless example launched. The decorated window repeatedly disconnected.","The named slot and live hidden-height change passed."]},"linux-wslg-xwayland":{"status":"behavior-tested","evidence":["docs/content-verification.md#fedora-wslg","docs/content-verification.md#differences-and-platform-evidence","The named slot and live hidden-height change passed."]},"linux-native-wayland":{"status":"untested","evidence":[]},"linux-native-x11":{"status":"untested","evidence":[]}}
     },
     {
       "name": "ContextualHelp",
@@ -952,7 +952,7 @@
       "dependencies": [],
       "inheritedBehavior": [],
       "theme": {"status":"inherited","schemes":["light","dark"],"detail":"Uses the owning component’s footer layout and text color.","source":{"file":"src/Content.tsx","line":178,"anchor":"FooterContext"}},
-      "verification": {"windows-winit":{"status":"untested","evidence":[]},"macos-winit":{"status":"untested","evidence":[]},"linux-wslg-wayland":{"status":"untested","evidence":[]},"linux-wslg-xwayland":{"status":"untested","evidence":[]},"linux-native-wayland":{"status":"untested","evidence":[]},"linux-native-x11":{"status":"untested","evidence":[]}}
+      "verification": {"windows-winit":{"status":"behavior-tested","evidence":["docs/content-verification.md#reference-and-windows-comparison","Live hidden-height change passed.","Windows UI Automation exposed the named group and excluded it when hidden."]},"macos-winit":{"status":"untested","evidence":[]},"linux-wslg-wayland":{"status":"behavior-tested","evidence":["docs/content-verification.md#fedora-wslg","docs/content-verification.md#differences-and-platform-evidence","The frameless example launched. The decorated window repeatedly disconnected.","Live hidden-height change passed."]},"linux-wslg-xwayland":{"status":"behavior-tested","evidence":["docs/content-verification.md#fedora-wslg","docs/content-verification.md#differences-and-platform-evidence","Live hidden-height change passed."]},"linux-native-wayland":{"status":"untested","evidence":[]},"linux-native-x11":{"status":"untested","evidence":[]}}
     },
     {
       "name": "Form",
@@ -997,7 +997,7 @@
       "dependencies": [],
       "inheritedBehavior": [],
       "theme": {"status":"inherited","schemes":["light","dark"],"detail":"Uses header slot layout and inherited content color.","source":{"file":"src/Content.tsx","line":70,"anchor":"HeaderContext"}},
-      "verification": {"windows-winit":{"status":"untested","evidence":[]},"macos-winit":{"status":"untested","evidence":[]},"linux-wslg-wayland":{"status":"untested","evidence":[]},"linux-wslg-xwayland":{"status":"untested","evidence":[]},"linux-native-wayland":{"status":"untested","evidence":[]},"linux-native-x11":{"status":"untested","evidence":[]}}
+      "verification": {"windows-winit":{"status":"behavior-tested","evidence":["docs/content-verification.md#reference-and-windows-comparison","Live hidden-height change passed.","Windows UI Automation exposed the named group and excluded it when hidden."]},"macos-winit":{"status":"untested","evidence":[]},"linux-wslg-wayland":{"status":"behavior-tested","evidence":["docs/content-verification.md#fedora-wslg","docs/content-verification.md#differences-and-platform-evidence","The frameless example launched. The decorated window repeatedly disconnected.","Live hidden-height change passed."]},"linux-wslg-xwayland":{"status":"behavior-tested","evidence":["docs/content-verification.md#fedora-wslg","docs/content-verification.md#differences-and-platform-evidence","Live hidden-height change passed."]},"linux-native-wayland":{"status":"untested","evidence":[]},"linux-native-x11":{"status":"untested","evidence":[]}}
     },
     {
       "name": "Heading",
@@ -1012,7 +1012,7 @@
       "dependencies": [],
       "inheritedBehavior": [],
       "theme": {"status":"inherited","schemes":["light","dark"],"detail":"Typography is provided through the applicable heading slot and styles.","source":{"file":"src/Content.tsx","line":45,"anchor":"HeadingContext"}},
-      "verification": {"windows-winit":{"status":"untested","evidence":[]},"macos-winit":{"status":"untested","evidence":[]},"linux-wslg-wayland":{"status":"untested","evidence":[]},"linux-wslg-xwayland":{"status":"untested","evidence":[]},"linux-native-wayland":{"status":"untested","evidence":[]},"linux-native-x11":{"status":"untested","evidence":[]}}
+      "verification": {"windows-winit":{"status":"compared","evidence":["docs/content-verification.md#reference-and-windows-comparison","The six font sizes matched the pinned fixture. Slint exposes a text node without heading-level semantics."]},"macos-winit":{"status":"untested","evidence":[]},"linux-wslg-wayland":{"status":"compared","evidence":["docs/content-verification.md#fedora-wslg","docs/content-verification.md#differences-and-platform-evidence","The frameless example launched. The decorated window repeatedly disconnected.","The six font sizes matched the pinned fixture. Slint exposes a text node without heading-level semantics."]},"linux-wslg-xwayland":{"status":"compared","evidence":["docs/content-verification.md#fedora-wslg","docs/content-verification.md#differences-and-platform-evidence","The six font sizes matched the pinned fixture. Slint exposes a text node without heading-level semantics."]},"linux-native-wayland":{"status":"untested","evidence":[]},"linux-native-x11":{"status":"untested","evidence":[]}}
     },
     {
       "name": "IllustratedMessage",
@@ -1087,7 +1087,7 @@
       "dependencies": [],
       "inheritedBehavior": [],
       "theme": {"status":"inherited","schemes":["light","dark"],"detail":"Inherits shortcut typography and layout from the slot owner.","source":{"file":"src/Content.tsx","line":158,"anchor":"KeyboardContext"}},
-      "verification": {"windows-winit":{"status":"untested","evidence":[]},"macos-winit":{"status":"untested","evidence":[]},"linux-wslg-wayland":{"status":"untested","evidence":[]},"linux-wslg-xwayland":{"status":"untested","evidence":[]},"linux-native-wayland":{"status":"untested","evidence":[]},"linux-native-x11":{"status":"untested","evidence":[]}}
+      "verification": {"windows-winit":{"status":"behavior-tested","evidence":["docs/content-verification.md#reference-and-windows-comparison","The shortcut was shown in the native fixture.","Windows UI Automation checked the passive label and excluded the hidden shortcut."]},"macos-winit":{"status":"untested","evidence":[]},"linux-wslg-wayland":{"status":"launched","evidence":["docs/content-verification.md#fedora-wslg","docs/content-verification.md#differences-and-platform-evidence","The frameless example launched. The decorated window repeatedly disconnected.","The shortcut was shown in the native fixture."]},"linux-wslg-xwayland":{"status":"launched","evidence":["docs/content-verification.md#fedora-wslg","docs/content-verification.md#differences-and-platform-evidence","The shortcut was shown in the native fixture."]},"linux-native-wayland":{"status":"untested","evidence":[]},"linux-native-x11":{"status":"untested","evidence":[]}}
     },
     {
       "name": "LabeledValue",
@@ -1102,7 +1102,7 @@
       "dependencies": [{"name":"Form","public":true,"source":{"file":"src/LabeledValue.tsx","line":41,"anchor":"Form"}},{"name":"FieldLabel","public":false,"source":{"file":"src/LabeledValue.tsx","line":39,"anchor":"FieldLabel"}}],
       "inheritedBehavior": [],
       "theme": {"status":"spectrum","schemes":["light","dark"],"detail":"Applies label and value typography, using field context alignment and sizing.","source":{"file":"src/LabeledValue.tsx","line":89,"anchor":"LabeledValueStyleProps"}},
-      "verification": {"windows-winit":{"status":"untested","evidence":[]},"macos-winit":{"status":"untested","evidence":[]},"linux-wslg-wayland":{"status":"untested","evidence":[]},"linux-wslg-xwayland":{"status":"untested","evidence":[]},"linux-native-wayland":{"status":"untested","evidence":[]},"linux-native-x11":{"status":"untested","evidence":[]}}
+      "verification": {"windows-winit":{"status":"compared","evidence":["docs/content-verification.md#reference-and-windows-comparison","Field heights for all sizes and densities and the nested formatted value matched.","Windows UI Automation checked side-label geometry and reading order."]},"macos-winit":{"status":"untested","evidence":[]},"linux-wslg-wayland":{"status":"compared","evidence":["docs/content-verification.md#fedora-wslg","docs/content-verification.md#differences-and-platform-evidence","The frameless example launched. The decorated window repeatedly disconnected.","Field heights for all sizes and densities and the nested formatted value matched."]},"linux-wslg-xwayland":{"status":"compared","evidence":["docs/content-verification.md#fedora-wslg","docs/content-verification.md#differences-and-platform-evidence","Field heights for all sizes and densities and the nested formatted value matched."]},"linux-native-wayland":{"status":"untested","evidence":[]},"linux-native-x11":{"status":"untested","evidence":[]}}
     },
     {
       "name": "Link",
@@ -1392,7 +1392,7 @@
       "dependencies": [{"name":"Fonts","public":false,"source":{"file":"src/Provider.tsx","line":16,"anchor":"Fonts"}}],
       "inheritedBehavior": [{"status":"unresolved","module":"react-aria/private/utils/openLink","packageVersion":"3.53.1","behavior":"Routing integration for links and modifier-dependent navigation.","sources":[{"file":"src/Provider.tsx","line":20,"anchor":"'react-aria/private/utils/openLink'"}]}],
       "theme": {"status":"provider","schemes":["light","dark"],"detail":"Explicit light and dark schemes or automatic page defaults. Provides base, layer-1 and layer-2 backgrounds.","source":{"file":"src/Provider.tsx","line":25,"anchor":"export type ColorScheme"}},
-      "verification": {"windows-winit":{"status":"untested","evidence":[]},"macos-winit":{"status":"untested","evidence":[]},"linux-wslg-wayland":{"status":"untested","evidence":[]},"linux-wslg-xwayland":{"status":"untested","evidence":[]},"linux-native-wayland":{"status":"untested","evidence":[]},"linux-native-x11":{"status":"untested","evidence":[]}}
+      "verification": {"windows-winit":{"status":"compared","evidence":["docs/content-verification.md#reference-and-windows-comparison","Both schemes matched surface pixels. Nested locale, transparent backdrop, sibling scope and host routing were exercised."]},"macos-winit":{"status":"untested","evidence":[]},"linux-wslg-wayland":{"status":"compared","evidence":["docs/content-verification.md#fedora-wslg","docs/content-verification.md#differences-and-platform-evidence","The frameless example launched. The decorated window repeatedly disconnected.","Both schemes matched surface pixels. Nested locale, transparent backdrop, sibling scope and host routing were exercised."]},"linux-wslg-xwayland":{"status":"compared","evidence":["docs/content-verification.md#fedora-wslg","docs/content-verification.md#differences-and-platform-evidence","Both schemes matched surface pixels. Nested locale, transparent backdrop, sibling scope and host routing were exercised."]},"linux-native-wayland":{"status":"untested","evidence":[]},"linux-native-x11":{"status":"untested","evidence":[]}}
     },
     {
       "name": "Radio",
@@ -1919,7 +1919,7 @@
       "dependencies": [{"name":"Skeleton","public":true,"source":{"file":"src/Content.tsx","line":25,"anchor":"Skeleton"}}],
       "inheritedBehavior": [],
       "theme": {"status":"inherited","schemes":["light","dark"],"detail":"Uses inherited slot typography and optional skeleton treatment.","source":{"file":"src/Content.tsx","line":21,"anchor":"TextContext"}},
-      "verification": {"windows-winit":{"status":"untested","evidence":[]},"macos-winit":{"status":"untested","evidence":[]},"linux-wslg-wayland":{"status":"untested","evidence":[]},"linux-wslg-xwayland":{"status":"untested","evidence":[]},"linux-native-wayland":{"status":"untested","evidence":[]},"linux-native-x11":{"status":"untested","evidence":[]}}
+      "verification": {"windows-winit":{"status":"compared","evidence":["docs/content-verification.md#reference-and-windows-comparison","Wrap and elision heights were compared. The native skeleton is a static bar.","The skeleton and hidden text were excluded by Windows UI Automation."]},"macos-winit":{"status":"untested","evidence":[]},"linux-wslg-wayland":{"status":"compared","evidence":["docs/content-verification.md#fedora-wslg","docs/content-verification.md#differences-and-platform-evidence","The frameless example launched. The decorated window repeatedly disconnected.","Wrap and elision heights were compared. The native skeleton is a static bar."]},"linux-wslg-xwayland":{"status":"compared","evidence":["docs/content-verification.md#fedora-wslg","docs/content-verification.md#differences-and-platform-evidence","Wrap and elision heights were compared. The native skeleton is a static bar."]},"linux-native-wayland":{"status":"untested","evidence":[]},"linux-native-x11":{"status":"untested","evidence":[]}}
     },
     {
       "name": "TextArea",
