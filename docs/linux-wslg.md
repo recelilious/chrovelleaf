@@ -1,0 +1,70 @@
+# Fedora WSLg protocol smoke
+
+This check exercises a Slint window through both WSLg client transports. The standalone fixture in [tools/linux/fixture](../tools/linux/fixture) pins Slint 1.19.1, winit 0.30.13 and softbuffer 0.4.8 through its Cargo lock. It selects the winit backend and the Slint software renderer and enables system fonts and accessibility support.
+
+## Provision Fedora
+
+From Windows PowerShell, confirm the existing `FedoraLinux-44` distribution is WSL2 and that WSLg is installed. Open the distribution from an interactive Windows desktop session.
+
+```powershell
+wsl --list --verbose
+wsl --version
+wsl --distribution FedoraLinux-44
+```
+
+Use the repository root inside Fedora. Install [rustup](https://rustup.rs/) first if it is missing. The provisioning script uses sudo for Fedora RPMs and installs the Rust 1.96.0 toolchain as the current user. The font is DejaVu Sans from Fedora.
+
+```bash
+bash tools/linux/provision-fedora.sh
+```
+
+## Reproduce both runs
+
+Use the WSLg-provided `DISPLAY`, `WAYLAND_DISPLAY` and `XDG_RUNTIME_DIR`. When Slint 1.19.1 detects WSL with both winit protocols compiled in, it forces X11 even if `DISPLAY` is unset. Build the same fixture once per protocol to exercise both paths. [Slint winit source](https://github.com/slint-ui/slint/blob/v1.19.1/internal/backends/winit/lib.rs#L509-L528)
+
+```bash
+export CARGO_TARGET_DIR="$HOME/.cache/chrovelleaf/linux-smoke"
+(
+    set -e
+    for protocol in wayland x11; do
+        cargo +1.96.0 build --locked --features "$protocol" \
+            --manifest-path tools/linux/fixture/Cargo.toml
+        python3 tools/linux/smoke.py "$protocol" -- "$CARGO_TARGET_DIR/debug/chrovelleaf-wslg-fixture"
+    done
+)
+```
+
+The harness unsets the other protocol's display variables for each launch. It requires a successful Unix-domain `connect` to the selected WSLg-projected socket and evidence of a drawable top-level window.
+
+- For **Wayland**, the client must acknowledge configuration on the `xdg_surface` for the toplevel and attach and commit a `wl_shm` buffer on the corresponding `wl_surface`.
+- For **X11**, the server must advertise the `XWAYLAND` extension. `xprop` and `xwininfo` must identify an `IsViewable` window owned by the traced client PID.
+- On **both paths**, Slint itself must report `Backend: software` and emit a frame report. The diagnostic starts reporting after the first frame and uses lazy refresh. [Slint software renderer](https://github.com/slint-ui/slint/blob/v1.19.1/internal/renderers/software/api.rs#L210-L217) · [Slint rendering metrics](https://github.com/slint-ui/slint/blob/v1.19.1/internal/core/graphics/rendering_metrics_collector.rs#L117-L134)
+
+The harness closes the client after collecting evidence or reaching the timeout. It prints a private local directory for the connection trace and client output. Check these logs for missing-library or display errors. The smoke run sends no mouse or keyboard input.
+
+## Run an external consumer
+
+Pass a built Linux executable directly, followed by any arguments. The app should leave a top-level window open long enough for Slint's frame report and use Slint 1.19.1's winit/software configuration. For a consumer pinned to Slint 1.19.1, build the Wayland variant with Slint default features disabled and only the Wayland winit feature enabled. Cargo feature unification can re-enable X11 through another dependency. Use `both` with a client that can honor each isolated environment from the same executable.
+
+```bash
+python3 tools/linux/smoke.py --timeout 20 wayland -- /path/to/consumer-wayland [args...]
+python3 tools/linux/smoke.py --timeout 20 x11 -- /path/to/consumer-x11 [args...]
+```
+
+## Local evidence
+
+To verify a standalone application from the distribution archive on both protocols, run the command below from the repository root in Fedora with Node.js installed. It packages the crate, validates its contents, extracts it outside the checkout and compiles the example against those files for each protocol. Both resulting winit/software clients passed the socket and drawable-window checks on the launch host with the theme-only consumer on 2026-12-02.
+
+```bash
+export CARGO_TARGET_DIR="$HOME/.cache/chrovelleaf/linux-smoke"
+node tools/check-consumer-package.mjs --wslg
+```
+
+On 2026-12-02, the Fedora provisioning script completed on Fedora 44 x86-64 with Rust 1.96.0, GCC 16.0.1 and Fontconfig 2.17.0. The host ran Windows 11 build 26200.8655, WSL 2.7.3.0, kernel `6.6.114.1-microsoft-standard-WSL2` and WSLg 1.0.73. WSLg used Weston 9.0.0 with its RDP backend. The X server advertised `XWAYLAND` and reported X.Org 24.1.6 with a 4480×1440, 96 DPI X screen. [WSLg architecture](https://github.com/microsoft/wslg#wslg-architecture-overview)
+
+| Path | Observed protocol evidence | Slint render evidence |
+| --- | --- | --- |
+| Wayland | `wayland-0` resolved to `/mnt/wslg/runtime-dir/wayland-0`. The traced client connected and committed a 320×160 shared-memory buffer on its configured top-level surface. | Debug build reported software and a rendered frame. |
+| X11 | `DISPLAY=:0` resolved through `/tmp/.X11-unix/X0` to `/mnt/wslg/.X11-unix/X0`. The traced client connected and its own X11 window reached `IsViewable`. | Debug build reported software and a rendered frame. |
+
+The fixture reported scale factor 1 and 320×160 physical pixels on both paths. It requested DejaVu Sans Regular with `C.UTF-8` set by the harness. These runs cover window startup, protocol, and client-side rendering. Host presentation timing, native Linux compositor behavior, input, clipboard, popup placement, IME, accessibility behavior, and component parity remain unmeasured here.

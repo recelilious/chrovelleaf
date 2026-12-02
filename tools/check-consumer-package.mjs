@@ -8,8 +8,12 @@ import { fileURLToPath } from 'node:url';
 
 const args = process.argv.slice(2);
 const launch = args.length === 1 && args[0] === '--run';
-if (args.length > 0 && !launch) {
-  throw new Error('Usage: node tools/check-consumer-package.mjs [--run]');
+const wslg = args.length === 1 && args[0] === '--wslg';
+if (args.length > 0 && !launch && !wslg) {
+  throw new Error('Usage: node tools/check-consumer-package.mjs [--run | --wslg]');
+}
+if (wslg && process.platform !== 'linux') {
+  throw new Error('Run --wslg inside the provisioned Linux distribution.');
 }
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -42,6 +46,10 @@ const members = run('tar', ['-tf', archive], root, { capture: true }).trim().spl
 const files = members.map((member) => member.replace(`${archiveRoot}/`, ''));
 const required = [
   'Cargo.toml', 'src/lib.rs', 'ui/chrovelleaf.slint', 'README.md', 'LICENSE', 'docs/build.md',
+  'ui/generated/tokens.slint',
+  'ui/generated/licenses/react-spectrum-s2.LICENSE',
+  'ui/generated/licenses/spectrum-tokens.LICENSE',
+  'ui/generated/licenses/spectrum-tokens.COPYRIGHT',
 ];
 const allowed = new Set([...required, '.cargo_vcs_info.json', 'Cargo.lock', 'Cargo.toml.orig']);
 for (const file of required) {
@@ -73,9 +81,17 @@ try {
     `chrovelleaf = { path = "../${archiveRoot}" }`));
 
   console.log(`Building a standalone consumer from ${archiveRoot}.crate`);
-  run('cargo', [launch ? 'run' : 'build', '--locked'], consumer, {
-    extraEnv: launch ? { SLINT_BACKEND: 'winit-software' } : {},
-  });
+  if (wslg) {
+    for (const protocol of ['wayland', 'x11']) {
+      run('cargo', ['build', '--locked', '--no-default-features', '--features', protocol], consumer);
+      run('python3', [join(root, 'tools/linux/smoke.py'), protocol, '--',
+        join(target, 'debug', 'chrovelleaf-consumer')], consumer);
+    }
+  } else {
+    run('cargo', [launch ? 'run' : 'build', '--locked'], consumer, {
+      extraEnv: launch ? { SLINT_BACKEND: 'winit-software' } : {},
+    });
+  }
 } finally {
   rmSync(scratch, { recursive: true, force: true });
 }

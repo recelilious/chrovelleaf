@@ -36,6 +36,10 @@ if (reporting) requireCleanCommit();
 report('pending', 'Running reviewed checks on the local host');
 try {
   for (const check of checks) {
+    if (check.platform && check.platform !== process.platform) {
+      evidence.checks.push({name: check.name, result: 'other-platform', platform: check.platform});
+      continue;
+    }
     checkGate();
     const start = Date.now();
     const record = {name: check.name, result: 'failed'};
