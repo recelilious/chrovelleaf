@@ -43,15 +43,15 @@ cargo run --locked --manifest-path examples/actions/Cargo.toml
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `ActionBar` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `ActionButton` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
-| `ActionButtonGroup` | Component | Behavior tested | Untested | Behavior tested | Behavior tested | Untested | Untested |
+| `ActionButtonGroup` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `ButtonGroup` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `CloseButton` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `Link` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `LinkButton` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `SegmentedControl` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
-| `SegmentedControlItem` | Component | Behavior tested | Untested | Behavior tested | Behavior tested | Untested | Untested |
+| `SegmentedControlItem` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `ToggleButton` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
-| `ToggleButtonGroup` | Component | Behavior tested | Untested | Behavior tested | Behavior tested | Untested | Untested |
+| `ToggleButtonGroup` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 
 ## Spectrum artwork
 
@@ -120,7 +120,7 @@ cargo run --locked --manifest-path examples/colors-consumer/Cargo.toml
 | Import | Slint API | Windows | macOS | WSLg Wayland | WSLg XWayland | Native Linux Wayland | Native Linux X11 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `ColorArea` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
-| `ColorField` | Component | Behavior tested | Untested | Behavior tested | Behavior tested | Untested | Untested |
+| `ColorField` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `ColorSlider` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `ColorSwatch` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `ColorSwatchPicker` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
@@ -345,9 +345,9 @@ cargo run --locked --manifest-path examples/selection/Cargo.toml
 | Import | Slint API | Windows | macOS | WSLg Wayland | WSLg XWayland | Native Linux Wayland | Native Linux X11 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `Checkbox` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
-| `CheckboxGroup` | Component | Behavior tested | Untested | Behavior tested | Behavior tested | Untested | Untested |
+| `CheckboxGroup` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `Radio` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
-| `RadioGroup` | Component | Behavior tested | Untested | Behavior tested | Behavior tested | Untested | Untested |
+| `RadioGroup` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `Switch` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 
 ## Table and tree views

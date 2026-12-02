@@ -277,7 +277,7 @@ add({
     theme: spectrum('isStaticColor:', 'Regular and quiet treatments use neutral roles with static black, white or auto overlays.')
   },
   ActionButtonGroup: {
-    verification: actionVerification('ActionButtonGroup'),
+    verification: publicPartEvidence(actionVerification('ActionButtonGroup'), 'action-and-selection-groups'),
     size: 'ActionButtonGroupProps.size', options: opts('ActionButtonGroupProps.density ActionButtonGroupProps.isQuiet ActionButtonGroupProps.isJustified ActionButtonGroupProps.staticColor ActionButtonGroupProps.orientation'),
     states: states('isDisabled'),
     interaction: action('ActionButtonGroupContext.Provider', 'Supplies layout, size and disabled context to child action buttons. Their ordinary press behavior remains on the child controls.'),
@@ -459,7 +459,7 @@ add({
     theme: spectrum('#isEmphasized', 'Uses checkmark and selection roles, emphasized accent, disabled and invalid treatments.')
   },
   CheckboxGroup: {
-    verification: selectionEvidence('behavior-tested'),
+    verification: publicPartEvidence(selectionEvidence('compared'), 'action-and-selection-groups'),
     size: 'CheckboxGroupProps.size', options: opts('CheckboxGroupProps.orientation CheckboxGroupProps.isEmphasized'),
     states: states('isDisabled isInvalid isRequired'),
     interaction: action('#CheckboxContext', 'Propagates shared size and emphasis to the children and associates label and validation text with the group.'),
@@ -500,7 +500,7 @@ add({
     theme: spectrum('#isDisabled', 'Color gradient represents the edited color and has a disabled treatment.')
   },
   ColorField: {
-    verification: colorEvidence('behavior-tested'),
+    verification: publicPartEvidence(colorEvidence('compared'), 'color-field'),
     size: 'ColorFieldProps.size', states: states('isDisabled isInvalid isRequired'),
     interaction: delegated('<AriaColorField', 'Provides an input with prefix, label and validation treatment for color values.'),
     uses: ['Form'],
@@ -969,7 +969,7 @@ add({
     theme: ['provider', 'export type ColorScheme', 'Explicit light and dark schemes or automatic page defaults. Provides base, layer-1 and layer-2 backgrounds.']
   }),
   RadioGroup: {
-    verification: selectionEvidence('behavior-tested'),
+    verification: publicPartEvidence(selectionEvidence('compared'), 'action-and-selection-groups'),
     size: 'RadioGroupProps.size', options: opts('RadioGroupProps.orientation RadioGroupProps.isEmphasized'),
     states: states('isDisabled isInvalid isRequired'),
     interaction: action('<FormContext.Provider', 'Associates group labels and validation with the radios, and supplies orientation, disabled and styling context.'),
@@ -1025,7 +1025,7 @@ add({
     theme: spectrum('#isSelected', 'Styles the group track and uses a distinct selection indicator.')
   },
   SegmentedControlItem: part('SegmentedControl', {
-    verification: actionVerification('SegmentedControlItem'),
+    verification: publicPartEvidence(actionVerification('SegmentedControlItem'), 'action-and-selection-groups'),
     states: states('isDisabled isSelected isPressed'),
     interaction: action('#isPressed', 'Displays a labelled segment with selected and pressed treatments and reports selection through the group.'),
     uses: ['SegmentedControl'],
@@ -1317,7 +1317,7 @@ add({
     theme: spectrum('#isStaticColor', 'Shares regular, quiet, emphasized and static overlay treatment with action buttons.')
   },
   ToggleButtonGroup: {
-    verification: actionVerification('ToggleButtonGroup'),
+    verification: publicPartEvidence(actionVerification('ToggleButtonGroup'), 'action-and-selection-groups'),
     size: 'ActionButtonGroup:ActionButtonGroupProps.size',
     options: opts('ToggleButtonGroupProps.isEmphasized ActionButtonGroup:ActionButtonGroupProps.orientation ActionButtonGroup:ActionButtonGroupProps.density ActionButtonGroup:ActionButtonGroupProps.isJustified ActionButtonGroup:ActionButtonGroupProps.isQuiet ActionButtonGroup:ActionButtonGroupProps.staticColor'),
     states: states('isEmphasized isJustified'),

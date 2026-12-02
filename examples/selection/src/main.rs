@@ -18,7 +18,7 @@ fn main() -> Result<(), slint::PlatformError> {
         .as_deref()
         .and_then(std::ffi::OsStr::to_str)
     {
-        Some("--verify") => behavior::run(),
+        Some("--verify") => behavior::run(arguments.next().as_deref().map(std::path::Path::new)),
         Some("--capture") => {
             let directory = arguments.next().expect("output directory");
             capture::run(std::path::Path::new(&directory))

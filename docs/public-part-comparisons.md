@@ -56,3 +56,26 @@ Use the collection consumer and `reference/collections-compare.mjs` to check the
 | Remove Charlie | a, b, d, e, f | a | a |
 
 The collection key, focus and selection checks passed in both themes on Windows and on both WSLg protocols. The Fedora smoke command confirmed the Wayland socket and a committed shared-memory frame, and an IsViewable window on the XWayland server. The comparison exercised a six-row model through the fixture's ListView consumer. [Collection platform profiles](collections.md#wslg-evidence)
+
+## Action and selection groups
+
+Run the action family capture and use `tools/compare-action-parts.mjs` with its `browser.json` and the native output directories. The pinned Chromium fixture uses a 1000 × 680 CSS px viewport, DPR 2, Arial, fine input and both themes. The native fixtures use directed WindowEvents and the same keyed sample children. The existing pixel comparator also passed all 132 probes across the three native targets. [Action capture commands and platform profiles](actions.md#external-example-and-verification)
+
+| Part | Compared result |
+| --- | --- |
+| ActionButtonGroup | Tab enters First. Two Right events leave focus on Last, skipping the disabled middle item. Tab exits and Shift+Tab returns to Last. In horizontal RTL, Left from First reaches Last. |
+| ToggleButtonGroup | The three clicks produce selected keys One, One and Two, then Two. |
+| SegmentedControlItem | Space on More items commits `many` and emits one selection event. The existing segment indicator probe covers the selected item. |
+
+Capture selection behavior with `node reference/selection.mjs --behavior-only --output=<browser-directory>`. Build the selection example and run `--verify <native-tsv>` in each protocol with scale 1. Pass the browser directory and each TSV to `node tools/compare-selection-parts.mjs`. The browser uses its 1600 × 1040, DPR 1 and Arial profile. Use LTR with the horizontal CheckboxGroup and vertical RadioGroup for the paired states. [Selection capture and platform profiles](selection-verification.md#observed-on-2026-12-02) · [Pinned CheckboxGroup](https://github.com/adobe/react-spectrum/blob/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2/src/CheckboxGroup.tsx) · [Pinned RadioGroup](https://github.com/adobe/react-spectrum/blob/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2/src/RadioGroup.tsx)
+
+| Part | Compared result |
+| --- | --- |
+| CheckboxGroup | Tab and Space activate A then C across disabled B, producing `[a]` then `[a,c]`. |
+| RadioGroup | Entry focuses A. Right, Down, Up, Left and Up focus C, D, C, A and D. Returning with a selection or entering backwards without one focuses D. Down in read-only mode shifts focus to A and preserves selection. |
+
+The five parts passed on Windows and both WSLg protocols. This evidence covers the listed states and inputs.
+
+## Color field
+
+The color family comparator requires each named ColorField transition in the enabled light, dark and RTL profiles. Hex carry yields `#000100`. Enter expands shorthand to `#AA33FF`, and blurring the incomplete edit restores `#AA33FF`. The saturation edit commits `72 %` with a nonbreaking space. The verifier uses the pinned browser manifest and compares the native values exactly. The disabled profile omits these edit sequences. The comparison used a fresh Chromium capture and the existing Windows, Wayland and XWayland native captures. [Color capture commands and profiles](colors-verification.md#reproduce) · [Pinned S2 ColorField](https://github.com/adobe/react-spectrum/blob/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2/src/ColorField.tsx)

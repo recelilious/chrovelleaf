@@ -161,7 +161,7 @@ export component ActionsWindow inherits Window {
     }
     private property <bool> filter-one;
     private property <bool> filter-two;
-    private property <[string]> filters: filter-one && filter-two ? ["one", "two"]
+    out property <[string]> filters: filter-one && filter-two ? ["one", "two"]
         : filter-one ? ["one"] : filter-two ? ["two"] : [];
     after := ActionButton {
         x: 20px; y: 215px;
