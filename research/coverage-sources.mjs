@@ -527,6 +527,10 @@ add({
     verification: menuVerification('compared', 'The editor filtered a substring and committed the Maple key. Filtered popup bounds and a representative pixel were compared.', {
       'windows-winit': ['docs/native-ime-verification.md#windows-microsoft-pinyin',
         'Microsoft Pinyin delivered marked text and commits without activating a ComboBox option. The native candidate position, cancellation and focus were observed.'],
+      'linux-wslg-wayland': ['docs/native-ime-verification.md#fedora-wslg-wayland-protocol',
+        'The local compositor registry exposed text-input v1. Winit requires text-input v3 for native composition events.'],
+      'linux-wslg-xwayland': ['docs/native-ime-verification.md#fedora-wslg-x11-protocol',
+        'The projected X11 display had no registered XIM service.'],
     }),
     size: 'ComboboxStyleProps.size', options: opts('ComboBoxProps.direction ComboBoxProps.align ComboBoxProps.menuWidth'),
     states: states('isOpen isFocused isDisabled isInvalid isRequired isLoadingOrFiltering isLoading'),
