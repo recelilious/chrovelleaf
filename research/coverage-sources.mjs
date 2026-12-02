@@ -903,7 +903,7 @@ add({
     theme: spectrum('#isQuiet', 'Quiet or regular table surface with separators, selection, drop and focus styling.')
   },
   TableHeader: part('TableView', {
-    verification: tablesVerification('compared', 'Header geometry, header fill and the selection gutter appear in the native and browser captures.'),
+    verification: tablesVerification('compared', 'Compared header geometry, fill and the selection gutter. The native fixture verifies logical select-all and mixed states, including disabled rows and an empty model.'),
     size: contextualSize('width={scale ===', 'Column layout follows TableView. The extra drag and selection columns have scale-specific widths.'),
     states: states('allowsDragging isFocusVisible selectionMode'),
     interaction: action('<Checkbox styles={selectAllCheckbox}', 'Registers columns and supplies header selection controls based on the table mode, including select all for checkbox multiselection.'),

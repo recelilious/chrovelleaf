@@ -306,7 +306,29 @@
         "photos",
         "On"
       ]
-    ]
+    ],
+    "headerSelection": {
+      "stateFields": [
+        "all-selected",
+        "partially-selected"
+      ],
+      "transitions": [
+        ["initial",false,false],
+        ["disabled row ignored",false,false],
+        ["first explicit selection",false,true],
+        ["all enabled rows selected individually",true,false],
+        ["header clears explicit full selection",false,false],
+        ["header selects all",true,false],
+        ["first exclusion",false,true],
+        ["all enabled rows excluded individually",false,false],
+        ["header restores full selection",true,false],
+        ["disabled exclusion does not affect full selection",true,false],
+        ["re-enabled exclusion restores mixed state",false,true],
+        ["all rows disabled",false,false],
+        ["empty model",false,false]
+      ],
+      "lazyRowReads": 0
+    }
   },
   "linux-wslg-wayland": {
     "date": "2026-12-02",
@@ -602,7 +624,29 @@
       {"profile":"dark-coarse","state":"pressed","heights":[40,50,50],"table":[73.99,12.615],"tree":[94.88,5.123]},
       {"profile":"dark-coarse","state":"selected","heights":[40,50,50],"table":[90.81,8.632],"tree":[94.88,5.123]},
       {"profile":"dark-coarse","state":"expanded","heights":[40,50,50],"table":[90.81,8.632],"tree":[92.3,8.002]}
-    ]
+    ],
+    "headerSelection": {
+      "stateFields": [
+        "all-selected",
+        "partially-selected"
+      ],
+      "transitions": [
+        ["initial",false,false],
+        ["disabled row ignored",false,false],
+        ["first explicit selection",false,true],
+        ["all enabled rows selected individually",true,false],
+        ["header clears explicit full selection",false,false],
+        ["header selects all",true,false],
+        ["first exclusion",false,true],
+        ["all enabled rows excluded individually",false,false],
+        ["header restores full selection",true,false],
+        ["disabled exclusion does not affect full selection",true,false],
+        ["re-enabled exclusion restores mixed state",false,true],
+        ["all rows disabled",false,false],
+        ["empty model",false,false]
+      ],
+      "lazyRowReads": 0
+    }
   },
   "linux-wslg-xwayland": {
     "date": "2026-12-02",
@@ -898,6 +942,28 @@
       {"profile":"dark-coarse","state":"pressed","heights":[40,50,50],"table":[73.99,12.615],"tree":[94.88,5.123]},
       {"profile":"dark-coarse","state":"selected","heights":[40,50,50],"table":[90.81,8.632],"tree":[94.88,5.123]},
       {"profile":"dark-coarse","state":"expanded","heights":[40,50,50],"table":[90.81,8.632],"tree":[92.3,8.002]}
-    ]
+    ],
+    "headerSelection": {
+      "stateFields": [
+        "all-selected",
+        "partially-selected"
+      ],
+      "transitions": [
+        ["initial",false,false],
+        ["disabled row ignored",false,false],
+        ["first explicit selection",false,true],
+        ["all enabled rows selected individually",true,false],
+        ["header clears explicit full selection",false,false],
+        ["header selects all",true,false],
+        ["first exclusion",false,true],
+        ["all enabled rows excluded individually",false,false],
+        ["header restores full selection",true,false],
+        ["disabled exclusion does not affect full selection",true,false],
+        ["re-enabled exclusion restores mixed state",false,true],
+        ["all rows disabled",false,false],
+        ["empty model",false,false]
+      ],
+      "lazyRowReads": 0
+    }
   }
 }

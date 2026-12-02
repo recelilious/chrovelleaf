@@ -8,6 +8,8 @@ mod verify;
 
 slint::include_modules!();
 
+const DISABLED_TABLE_INDEX: usize = 1;
+
 trait Selectable {
     fn collection_row(self) -> Row;
 }
@@ -74,6 +76,7 @@ impl<T> Default for Rows<T> {
 struct State {
     columns: Vec<TableColumnData>,
     table_model: Rows<TableRowData>,
+    table_disabled_keys: HashSet<String>,
     tree_model: Rows<TreeRowData>,
     records: Vec<TableRowData>,
     tree_nodes: Vec<TreeRowData>,
@@ -89,6 +92,7 @@ impl Default for State {
         Self {
             columns: vec![],
             table_model: Rows::default(),
+            table_disabled_keys: HashSet::new(),
             tree_model: Rows::default(),
             records: vec![],
             tree_nodes: vec![],
@@ -104,6 +108,29 @@ impl Default for State {
             }),
             events: vec![],
         }
+    }
+}
+
+impl State {
+    fn table_selectable_count(&self) -> usize {
+        self.table_model.len() - self.table_disabled_keys.len()
+    }
+
+    fn table_header_selection(&self) -> (bool, bool) {
+        let selectable = self.table_selectable_count();
+        let selected = match self.table.selection() {
+            // The collection reconciles explicit selections against enabled rows on publication.
+            Selection::Keys(keys) => keys.len(),
+            Selection::AllExcept(keys) => {
+                // Preserve exclusions for rows that might be re-enabled after publication.
+                let disabled_exclusions = keys.intersection(&self.table_disabled_keys).count();
+                selectable - (keys.len() - disabled_exclusions)
+            }
+        };
+        (
+            selectable > 0 && selected == selectable,
+            selected > 0 && selected < selectable,
+        )
     }
 }
 
@@ -140,25 +167,20 @@ fn input(event: &CollectionEvent) -> Input<'_> {
 }
 
 fn update_indices(window: &TablesDemo, state: &Rc<RefCell<State>>) {
-    let (table_index, tree_index, all, partial) = {
+    let (table_index, tree_index) = {
         let state = state.borrow();
-        let (all, partial) = match state.table.selection() {
-            Selection::Keys(keys) => (false, !keys.is_empty()),
-            Selection::AllExcept(keys) => (keys.is_empty(), !keys.is_empty()),
-        };
-        (
-            state.table.focused_index(),
-            state.tree.focused_index(),
-            all,
-            partial,
-        )
+        (state.table.focused_index(), state.tree.focused_index())
     };
     window.set_table_index(table_index.map_or(-1, |index| index as i32));
     window.set_tree_index(tree_index.map_or(-1, |index| index as i32));
-    window.set_all_selected(all);
-    window.set_partial_selection(partial);
     window.set_table_selection_revision(window.get_table_selection_revision().wrapping_add(1));
     window.set_tree_selection_revision(window.get_tree_selection_revision().wrapping_add(1));
+}
+
+fn update_table_selection(window: &TablesDemo, state: &Rc<RefCell<State>>) {
+    let (all, partial) = state.borrow().table_header_selection();
+    window.set_all_selected(all);
+    window.set_partial_selection(partial);
 }
 
 fn connect(window: &TablesDemo) -> Rc<RefCell<State>> {
@@ -210,6 +232,9 @@ fn connect(window: &TablesDemo) -> Rc<RefCell<State>> {
     window.on_table_event(move |event| {
         let change = {
             let mut state = shared.borrow_mut();
+            if event.intent == CollectionIntent::SelectAll && state.table_selectable_count() == 0 {
+                return true;
+            }
             let State {
                 table,
                 table_model,
@@ -223,6 +248,9 @@ fn connect(window: &TablesDemo) -> Rc<RefCell<State>> {
             change
         };
         if let Some(window) = weak.upgrade() {
+            if change.selection_changed {
+                update_table_selection(&window, &shared);
+            }
             update_indices(&window, &shared);
         }
         change.handled
@@ -486,14 +514,21 @@ fn publish_table(window: &TablesDemo, shared: &Rc<RefCell<State>>) {
         let State {
             table,
             table_model,
+            table_disabled_keys,
             records,
             ..
         } = &mut *state;
+        *table_disabled_keys = records
+            .iter()
+            .filter(|row| row.disabled)
+            .map(|row| row.key.to_string())
+            .collect();
         table_model.items = model(records.clone());
         table.reconcile(table_model);
         table_model.items.clone()
     };
     window.set_rows(rows);
+    update_table_selection(window, shared);
     update_indices(window, shared);
 }
 
@@ -648,7 +683,7 @@ fn table_record(index: usize, width: usize) -> TableRowData {
     TableRowData {
         key: format!("r{index}").into(),
         text_value: label.clone(),
-        disabled: index == 1,
+        disabled: index == DISABLED_TABLE_INDEX,
         draggable: true,
         cells: ModelRc::new(CellColumns {
             index,

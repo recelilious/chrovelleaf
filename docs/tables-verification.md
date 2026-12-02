@@ -4,6 +4,8 @@ Use the existing `chrovelleaf::library_paths()` entry and import from `@chrovell
 
 Supply ordered column offsets and widths. `column-at-offset` can use a binary search and should return the index preceding or equal to the offset. The default lookup is suitable for uniformly sized columns. Keep `locate-row` and `locate-column` current when replacing a model, especially when the editor can stay open across reorder. Text editing uses Chrovelleaf's native `TextField`. For measured wrapping, set `measured-rows`, populate each data row's `offset` and `height`, and resolve `row-at-offset`. Heights are clamped to the density's configured base `row-height`. Footer rows use that base height.
 
+Bind the header's `all-selected` and `partially-selected` flags to the selection of enabled body rows. An empty or fully disabled table has both flags clear. The example records disabled keys when publishing the model and refreshes the header after selection or model changes. It counts enabled exclusions for select-all state by intersecting the excluded and disabled key sets. This also preserves exclusions when a disabled row becomes enabled again. Lazy hosts can supply their existing eligibility metadata and keep header updates independent of the number of rows in the viewport or model.
+
 Tree items are a visible depth-first projection with a one-based `level`. Supply the key of a visible parent for horizontal ancestor navigation. For lazy loading, bind a loader key, `load-generation` and its pending or requested state. A host that recycles loader rows should latch `load-requested` when it handles a generation and replace the loader or advance the generation on retry. The example keeps hidden selected keys outside the visible projection and validates drag moves before replacing either model. For a sparse large tree, maintain the projection in an indexed host model.
 
 ## Reproduce on the development host
@@ -65,6 +67,10 @@ On December 2, 2026, the Wayland-only build ran on Fedora 44 under WSL2 kernel 6
 ## WSLg XWayland evidence
 
 The X11-only build connected to `/tmp/.X11-unix/X0`, queried the server's XWayland extension and mapped a viewable window. The directed-input fixture and all 20 shared Chromium state comparisons passed on the same Fedora host. Both WSLg runs matched the reference's fine and coarse header and row heights and observed the same sort and edit callbacks. Each realized 9 table rows, 6 columns and 9 tree items in the million-row probe. The earlier isolated Xvfb run also passed. [State-by-state evidence](../research/tables-evidence.json)
+
+## Header selection regression
+
+The directed-input regression passed on Windows, WSLg Wayland and WSLg XWayland. It uses two selectable rows, one disabled row and a footer. Selecting the two rows individually changes the header from unchecked to mixed to checked. After clearing via the header and using select-all, deselecting each row independently produces the reverse sequence. The fixture also checks an excluded row that is disabled and re-enabled, a fully disabled table and an empty table. In the million-row fixture, computing header state after an explicit selection, select-all and an exclusion performs zero lazy row reads. [Regression traces](../research/tables-evidence.json)
 
 ## Known differences
 

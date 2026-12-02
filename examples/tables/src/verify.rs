@@ -317,6 +317,65 @@ fn interaction(
     )
 }
 
+fn header_selection(window: &TablesDemo, shared: &Rc<RefCell<State>>) -> Value {
+    configure(window, shared);
+    window.set_coarse(false);
+    window.set_rtl(false);
+    window.set_drag_enabled(false);
+    shared.borrow_mut().records.truncate(3);
+    publish_table(window, shared);
+    window.invoke_table_jump(0, 0);
+
+    let mut trace = Vec::new();
+    let mut check = |step: &str, expected| {
+        let flags = (window.get_all_selected(), window.get_partial_selection());
+        assert_eq!(flags, expected, "{step}");
+        trace.push(json!([step, flags.0, flags.1]));
+    };
+    let off = (false, false);
+    let mixed = (false, true);
+    let on = (true, false);
+    let check_x = 41.0;
+    let header_y = 36.0;
+
+    check("initial", off);
+    click(window, check_x, 113.0);
+    check("disabled row ignored", off);
+    click(window, check_x, 73.0);
+    check("first explicit selection", mixed);
+    click(window, check_x, 153.0);
+    check("all enabled rows selected individually", on);
+    click(window, check_x, header_y);
+    check("header clears explicit full selection", off);
+    click(window, check_x, header_y);
+    check("header selects all", on);
+    click(window, check_x, 73.0);
+    check("first exclusion", mixed);
+    click(window, check_x, 153.0);
+    check("all enabled rows excluded individually", off);
+    click(window, check_x, header_y);
+    check("header restores full selection", on);
+
+    click(window, check_x, 73.0);
+    shared.borrow_mut().records[0].disabled = true;
+    publish_table(window, shared);
+    check("disabled exclusion does not affect full selection", on);
+    shared.borrow_mut().records[0].disabled = false;
+    publish_table(window, shared);
+    check("re-enabled exclusion restores mixed state", mixed);
+    for row in &mut shared.borrow_mut().records {
+        row.disabled = true;
+    }
+    publish_table(window, shared);
+    click(window, check_x, header_y);
+    check("all rows disabled", off);
+    shared.borrow_mut().records.clear();
+    publish_table(window, shared);
+    click(window, check_x, header_y);
+    check("empty model", off);
+    json!(trace)
+}
+
 fn large(
     window: &TablesDemo,
     shared: &Rc<RefCell<State>>,
@@ -349,6 +408,7 @@ fn large(
             items: ModelRc::from(rows.clone()),
             lazy_prefix: Some("r"),
         };
+        state.table_disabled_keys = HashSet::from([format!("r{DISABLED_TABLE_INDEX}")]);
         state.tree_model = Rows {
             items: ModelRc::from(nodes.clone()),
             lazy_prefix: Some("node"),
@@ -362,6 +422,7 @@ fn large(
     window.set_columns(columns);
     window.set_rows(table);
     window.set_tree_items(tree);
+    update_table_selection(window, shared);
     window.invoke_table_jump(100_002, 450);
     window.invoke_tree_jump(100_008);
     let captured = capture(window, output, "large")?;
@@ -377,8 +438,32 @@ fn large(
         rows.reads.get(),
         nodes.reads.get()
     );
+    let table_reads = rows.reads.get();
+    for (event, expected) in [
+        (Input::Checkbox(0, "r0"), (false, true)),
+        (Input::SelectAll, (true, false)),
+        (Input::Checkbox(0, "r0"), (false, true)),
+    ] {
+        let mut state = shared.borrow_mut();
+        let State {
+            table, table_model, ..
+        } = &mut *state;
+        assert!(
+            table
+                .apply(table_model, event, Instant::now())
+                .selection_changed
+        );
+        let reads_before_header = rows.reads.get();
+        assert_eq!(state.table_header_selection(), expected);
+        assert_eq!(
+            rows.reads.get(),
+            reads_before_header,
+            "header visited a lazy table row"
+        );
+    }
     Ok(
-        json!({"capture": captured, "tableReads": rows.reads.get(), "treeReads": nodes.reads.get(),
+        json!({"capture": captured, "tableReads": table_reads, "treeReads": nodes.reads.get(),
+        "headerSelectionRowReads": 0,
         "scroll": [window.get_table_scroll_x(), window.get_table_scroll_y(), window.get_tree_scroll()]}),
     )
 }
@@ -459,6 +544,7 @@ fn work(
         );
     }
     report.insert("interaction".into(), interaction(window, shared, output)?);
+    report.insert("headerSelection".into(), header_selection(window, shared));
     report.insert("pointerDrag".into(), pointer_drag(window, shared));
     report.insert("wrap".into(), measured_rows(window, shared, output)?);
     report.insert("large".into(), large(window, shared, output)?);
