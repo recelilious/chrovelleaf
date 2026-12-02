@@ -10,6 +10,7 @@ use slint::{ComponentHandle, Timer, TimerMode};
 
 #[cfg(windows)]
 mod input_probe;
+mod listview;
 mod metrics;
 #[cfg(windows)]
 mod windows;
@@ -53,7 +54,7 @@ impl Config {
             Some("population") => Workload::Population,
             Some("scroll") => Workload::Scroll,
             Some("idle") => Workload::Idle,
-            _ => return Err("usage: chrovelleaf-performance {population|scroll|idle} COUNT [SECONDS=8] [TICK_MS=6], or input [KEYS=180] [INTERVAL_MS=8] (Windows)".into()),
+            _ => return Err("usage: chrovelleaf-performance {population|scroll|idle} COUNT [SECONDS=8] [TICK_MS=6], input [KEYS=180] [INTERVAL_MS=8] (Windows), or listview {scroll|end|idle} ROWS ...".into()),
         };
         let limit = if matches!(workload, Workload::Scroll) {
             1_000_000
@@ -273,7 +274,10 @@ fn main() -> Result<(), Box<dyn Error>> {
     if std::env::var_os("SLINT_LINE_BY_LINE").is_some() {
         return Err("unset SLINT_LINE_BY_LINE to measure the regular software renderer".into());
     }
-    let report = if std::env::args().nth(1).as_deref() == Some("input") {
+    let mode = std::env::args().nth(1);
+    let report = if mode.as_deref() == Some("listview") {
+        listview::run(std::env::args().skip(2))?
+    } else if mode.as_deref() == Some("input") {
         #[cfg(windows)]
         {
             input_probe::run(std::env::args().skip(2))?
