@@ -42,6 +42,8 @@ On 2026-12-02, Windows 11 x64 build 26200 with Rust 1.96.0 and Slint 1.19.1 wini
 
 Fedora Linux 44 under WSL2 kernel 6.6.114.1 built separate Wayland-only and X11-only winit/software clients with Rust 1.96.0. The isolated Weston 15.0.1 headless/Pixman run committed a shared-memory buffer and received a compositor frame callback. The isolated X.Org Xvfb 21.1.26 run mapped a viewable window. Both clients exited successfully after the targeted Slint trace and passed the same 51 behavior checkpoints, title/underline geometry and chevron image checks against the reference.
 
+Live WSLg presentation remains unverified. The Wayland smoke exited before registering a rendered frame on the shared desktop. A follow-up timed out after 150 seconds waiting for the shared desktop mutex. The XWayland run did not reach verified presentation. The isolated results above exercise the same respective winit backends on private display servers.
+
 ## Known differences
 
 - Horizontal Tabs retain the tab strip at narrow widths. The reference replaces the strip with a picker. The reference fixture captures the picker at 110 CSS px.
