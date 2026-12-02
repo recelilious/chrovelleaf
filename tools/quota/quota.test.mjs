@@ -106,11 +106,57 @@ test('deduplicates across reads, retries failed delivery, and alerts again for a
   }, time);
   const notify = alert => delivered.push(alert.tag);
   await observe(local, undefined, notify, time);
+  assert.deepEqual(delivered, []);
+  await observe(local, reading(82, reset + 1), notify, time);
   assert.deepEqual(delivered, failures);
   await observe(local, reading(92), notify, time);
   assert.equal(delivered.length, 2);
   await observe(local, reading(81, reset + 18_000), notify, time);
   assert.equal(new Set(delivered).size, 4);
+});
+
+test('rollover recovery drops both failed alerts without sending them after the gate reopens', async t => {
+  const rollover = new Date((reset + 60) * 1000);
+  for (const bucket of ['codex', 'replacement']) {
+    const local = await fixture(t);
+    const ledger = join(local, 'quota', 'alerts.json');
+    const fail = () => { throw new Error('Windows refused the notification'); };
+    assert.equal((await observe(local, reading(86), fail, time)).paused, true);
+    assert.equal(Object.keys((await readJson(ledger)).pending).length, 2);
+
+    const sent = [];
+    const current = accountWindows({ rateLimitsByLimitId: { [bucket]: { primary: window(1, reset + 18_000) } } });
+    const recovered = await observe(local, current, alert => sent.push(alert), rollover);
+    assert.equal(recovered.paused, false);
+    assert.equal(recovered.quotaRecovery.recoveredAt, rollover.toISOString());
+    assert.deepEqual(sent, []);
+    const saved = await readJson(ledger);
+    assert.deepEqual(saved.pending, {});
+    assert.deepEqual(saved.held, {});
+  }
+});
+
+test('only the current highest window can retry and each retry must still exceed its own threshold', async t => {
+  const local = await fixture(t);
+  const failed = [];
+  await observe(local, reading(86), alert => {
+    failed.push(alert);
+    throw new Error('Simulated failure after notification submission');
+  }, time);
+  const sent = [];
+  const notify = alert => sent.push(alert);
+  const sample = (initial, highest) => accountWindows({ rateLimitsByLimitId: {
+    codex: { primary: window(initial, reset + 1) }, new: { primary: window(highest, reset) },
+  } });
+  await observe(local, sample(86, 87), notify, time);
+  assert.equal(sent.length, 2);
+  assert.ok(sent.every(alert => alert.window.startsWith('new ')));
+
+  sent.length = 0;
+  await observe(local, sample(80, 20), notify, time);
+  assert.deepEqual(sent.map(({ tag, usedPercent }) => [tag, usedPercent]), [[failed[1].tag, 80]]);
+  await observe(local, sample(81, 20), notify, time);
+  assert.deepEqual(sent.map(({ tag, usedPercent }) => [tag, usedPercent]), [[failed[1].tag, 80], [failed[0].tag, 81]]);
 });
 
 test('reset jitter across a minute preserves the pending crash tag and distinct escalation', async t => {

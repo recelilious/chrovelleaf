@@ -61,50 +61,88 @@ function withinResetWindow(observedReset, savedReset, now) {
     : anchor >= now.getTime() - resetJitterMs;
 }
 
+function savedReset(stored) {
+  if (!stored || typeof stored !== 'object') return stored;
+  return stored.windowKey ? stored.windowResetAt : stored.resetAt;
+}
+
+function windowScope(accountKey, window, threshold) {
+  return { accountKey, windowKey: digest([window.id, window.slot, threshold]) };
+}
+
+function matchesScope(tag, stored, window, threshold, scope) {
+  if (stored?.windowKey) {
+    return stored.windowKey === scope.windowKey && (stored.accountKey == null || stored.accountKey === scope.accountKey);
+  }
+  // Legacy delivered entries only contain the reset timestamp (or null). Check each
+  // key against its own saved reset and the candidate identity before claiming it.
+  return tag === digest([window.id, window.slot, savedReset(stored), threshold]).slice(0, 16);
+}
+
 function matchingEntries(entries, window, threshold, scope, now) {
   return Object.entries(entries).flatMap(([tag, stored]) => {
-    const anchor = stored && typeof stored === 'object'
-      ? stored.windowKey ? stored.windowResetAt : stored.resetAt
-      : stored;
-    // Legacy delivered entries only contain the reset timestamp (or null). Check each
-    // key against its own saved reset and the candidate identity before claiming it.
-    const matches = stored?.windowKey
-      ? stored.windowKey === scope.windowKey && (stored.accountKey == null || stored.accountKey === scope.accountKey)
-      : tag === digest([window.id, window.slot, anchor, threshold]).slice(0, 16);
-    if (!matches || !withinResetWindow(window.resetAt, anchor, now)) return [];
+    const anchor = savedReset(stored);
+    if (!matchesScope(tag, stored, window, threshold, scope) || !withinResetWindow(window.resetAt, anchor, now)) return [];
     return [[tag, { ...scope, windowResetAt: anchor ?? window.resetAt }]];
   });
+}
+
+function expirePending(ledger, windows, winner, now) {
+  for (const [tag, alert] of Object.entries({ ...ledger.held, ...ledger.pending })) {
+    const { threshold } = alert;
+    const window = windows.find(candidate => matchesScope(tag, alert, candidate, threshold,
+      windowScope(ledger.accountKey, candidate, threshold)));
+    const anchor = savedReset(alert);
+    const expired = window ? !withinResetWindow(window.resetAt, anchor, now)
+      : winner.usedPercent <= threshold || Date.parse(anchor) < now.getTime() - resetJitterMs;
+    if (expired || (alert.accountKey != null && alert.accountKey !== ledger.accountKey)) {
+      delete ledger.pending[tag];
+      delete ledger.held[tag];
+    } else if (window?.usedPercent <= threshold) {
+      // A later breach in this same cycle can reuse the tag if Windows already saw it.
+      ledger.held[tag] = alert;
+      delete ledger.pending[tag];
+    }
+  }
 }
 
 function stageWindowAlerts(ledger, accountKey, window, now) {
   const { id, slot, minutes, usedPercent, resetAt } = window;
   const activeReceipts = new Set();
+  const eligible = [];
   for (const threshold of thresholds) {
-    const scope = { accountKey, windowKey: digest([id, slot, threshold]) };
+    const scope = windowScope(accountKey, window, threshold);
     const delivered = matchingEntries(ledger.delivered, window, threshold, scope, now);
-    const pending = matchingEntries(ledger.pending, window, threshold, scope, now);
+    const pending = matchingEntries({ ...ledger.pending, ...ledger.held }, window, threshold, scope, now);
     for (const [tag, record] of delivered) {
       ledger.delivered[tag] = record;
       activeReceipts.add(tag);
     }
 
-    if (pending.length && !delivered.length) {
+    if (!delivered.length && usedPercent <= threshold) continue;
+    if (!delivered.length) {
       // Keep the first persisted tag, which Windows may have received before a crash.
-      const [tag, record] = pending.shift();
-      Object.assign(ledger.pending[tag], record);
-    } else if (!pending.length && !delivered.length && usedPercent > threshold) {
+      const [savedTag, identity] = pending.shift() ?? [];
+      const prior = savedTag ? ledger.pending[savedTag] ?? ledger.held[savedTag] : null;
+      let tag = savedTag;
       let salt = 0;
-      let tag;
-      do {
+      while (!tag) {
         tag = digest([accountKey, scope.windowKey, resetAt, salt++]).slice(0, 16);
-      } while (Object.hasOwn(ledger.pending, tag) || Object.hasOwn(ledger.delivered, tag));
+        if (Object.hasOwn(ledger.pending, tag) || Object.hasOwn(ledger.delivered, tag)
+            || Object.hasOwn(ledger.held, tag)) tag = null;
+      }
       const duration = minutes == null ? `${slot} window` : `${slot} window (${minutes} min)`;
-      ledger.pending[tag] = { tag, threshold, usedPercent, window: `${id} ${duration}`, resetAt,
-        ...scope, windowResetAt: resetAt };
+      ledger.pending[tag] = { tag, threshold, usedPercent, window: `${id} ${duration}`,
+        resetAt: prior?.resetAt ?? resetAt, ...scope, windowResetAt: identity?.windowResetAt ?? resetAt };
+      delete ledger.held[tag];
+      eligible.push(tag);
     }
-    for (const [tag] of pending) delete ledger.pending[tag];
+    for (const [tag] of pending) {
+      delete ledger.pending[tag];
+      delete ledger.held[tag];
+    }
   }
-  return activeReceipts;
+  return { activeReceipts, eligible };
 }
 
 export async function readJson(file) {
@@ -164,24 +202,23 @@ export async function observe(local, reading, notify, now = new Date()) {
       `# Project quota checkpoint\n\n${state}\n\nResume each project chat from its checkpoint in this directory.\n`);
   }
 
-  const savedLedger = await readJson(alertsFile);
-  if (!savedLedger && !reading) return gate;
-  const ledger = savedLedger ?? { delivered: {}, pending: {} };
-  ledger.accountKey = reading?.accountKey ?? ledger.accountKey ?? null;
-  const activeReceipts = winner ? stageWindowAlerts(ledger, ledger.accountKey, winner, now) : new Set();
+  if (!winner) return gate;
+  const ledger = await readJson(alertsFile) ?? { delivered: {}, pending: {} };
+  ledger.held ??= {};
+  ledger.accountKey = reading.accountKey ?? ledger.accountKey ?? null;
+  expirePending(ledger, reading.windows, winner, now);
+  const { activeReceipts, eligible } = stageWindowAlerts(ledger, ledger.accountKey, winner, now);
   const retentionCutoff = now.getTime() - 30 * 24 * 60 * 60 * 1000;
   for (const [tag, record] of Object.entries(ledger.delivered)) {
-    const reset = record?.windowKey ? record.windowResetAt : record;
-    if (Date.parse(reset) < retentionCutoff && !activeReceipts.has(tag)) delete ledger.delivered[tag];
+    if (Date.parse(savedReset(record)) < retentionCutoff && !activeReceipts.has(tag)) delete ledger.delivered[tag];
   }
   await writeJson(alertsFile, ledger);
-  for (const [tag, alert] of Object.entries(ledger.pending)) {
-    // An unscoped legacy alert awaits a matching reading before it can be retried.
-    if (!alert.windowKey || (alert.accountKey != null && alert.accountKey !== ledger.accountKey)) continue;
+  for (const tag of eligible) {
+    const alert = ledger.pending[tag];
     try {
       await notify(alert);
     } catch {
-      // Retain the original alert and retry on the next successful quota read.
+      // Retain the tag for the next qualifying reading of this window.
       continue;
     }
     const { accountKey, windowKey, windowResetAt } = alert;
