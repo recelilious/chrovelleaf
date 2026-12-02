@@ -410,6 +410,49 @@
       "origins": [
         "chrovelleaf"
       ]
+    },
+    "docs/collections.md": {
+      "kind": "documentation",
+      "origins": [
+        "chrovelleaf"
+      ],
+      "references": [
+        "react-aria-collections",
+        "react-stately-selection",
+        "spectrum-2-list-view"
+      ]
+    },
+    "src/collection.rs": {
+      "kind": "rust",
+      "origins": [
+        "chrovelleaf"
+      ],
+      "references": [
+        "react-aria-collections",
+        "react-stately-selection"
+      ]
+    },
+    "ui/controls/list-view.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ],
+      "references": [
+        "react-aria-collections",
+        "spectrum-2-list-view"
+      ]
+    },
+    "ui/generated/collections-tokens.slint": {
+      "kind": "derived-design-data",
+      "origins": [
+        "chrovelleaf",
+        "react-spectrum-s2",
+        "spectrum-tokens"
+      ],
+      "references": [
+        "spectrum-2-list-view"
+      ],
+      "textSha256": "9318c34019a0a07af3ff7ff1baaa2e0104391323bb4866f05b0dfc30afffb676"
     }
   },
   "embeddedArtwork": {
@@ -562,6 +605,36 @@
         "src/color-palette.json",
         "src/semantic-color-palette.json",
         "src/layout.json"
+      ]
+    },
+    "react-aria-collections": {
+      "repository": "https://github.com/adobe/react-spectrum",
+      "version": "3.53.1",
+      "commit": "740c6c5c4a717ca8c82fc4d15d199f6166cd42dc",
+      "sources": [
+        "packages/react-aria/src/gridlist/useGridListItem.ts",
+        "packages/react-aria/src/selection/ListKeyboardDelegate.ts",
+        "packages/react-aria/src/selection/useSelectableCollection.ts",
+        "packages/react-aria/src/selection/useSelectableItem.ts",
+        "packages/react-aria/src/selection/useTypeSelect.ts"
+      ]
+    },
+    "react-stately-selection": {
+      "repository": "https://github.com/adobe/react-spectrum",
+      "version": "3.51.0",
+      "commit": "1abc52dd5ad238143f168912963ff3ad932547a4",
+      "sources": [
+        "packages/react-stately/src/selection/SelectionManager.ts"
+      ]
+    },
+    "spectrum-2-list-view": {
+      "repository": "https://github.com/adobe/react-spectrum",
+      "version": "1.8.2",
+      "commit": "064154814f6de5cd96968947b982431f8e6ff605",
+      "sources": [
+        "packages/@react-spectrum/s2/exports/ActionMenu.ts",
+        "packages/@react-spectrum/s2/src/DragPreview.tsx",
+        "packages/@react-spectrum/s2/src/ListView.tsx"
       ]
     }
   },

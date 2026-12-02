@@ -1,4 +1,6 @@
-//! Named Slint library paths and opt-in native settings for Slint hosts.
+//! Named Slint library paths, reusable collection state, and opt-in native settings.
+
+pub mod collection;
 
 #[cfg(all(
     feature = "native-preferences",
