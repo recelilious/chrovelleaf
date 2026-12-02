@@ -1,0 +1,172 @@
+import assert from 'node:assert/strict';
+import {once} from 'node:events';
+import {mkdir, readFile, writeFile} from 'node:fs/promises';
+import {createServer} from 'node:http';
+import {basename, join, resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {build} from 'esbuild';
+import {chromium} from 'playwright';
+
+const root = fileURLToPath(new URL('.', import.meta.url));
+const output = resolve(process.argv[2] ?? join(root, 'artifacts/tabs-overflow'));
+const json = async name => JSON.parse(await readFile(join(root, name), 'utf8'));
+const {s2} = await json('../research/upstreams.json');
+const {packages} = await json('package-lock.json');
+const locked = packages['node_modules/' + s2.name];
+assert.deepEqual([locked.version, locked.resolved, locked.integrity], [s2.version, s2.tarball, s2.integrity]);
+assert.equal((await json('node_modules/' + s2.name + '/package.json')).gitHead, s2.commit);
+const {outputFiles} = await build({absWorkingDir: root, entryPoints: ['tabs-overflow-fixture.jsx'],
+  outdir: output, bundle: true, write: false, format: 'esm', define: {'process.env.NODE_ENV': '"production"'}});
+const assets = new Map(outputFiles.map(file => ['/' + basename(file.path), file.contents]));
+const html = `<!doctype html><html lang="en-US"><meta charset="utf-8"><link rel="stylesheet" href="/tabs-overflow-fixture.css">
+<style>:root{--s2-font-family-sans:Arial;font-family:Arial,sans-serif}body{margin:24px}</style><div id="root"></div>
+<script type="module" src="/tabs-overflow-fixture.js"></script></html>`;
+const server = createServer((request, response) => {
+  const url = new URL(request.url, 'http://localhost');
+  if (url.pathname === '/') return response.writeHead(200, {'Content-Type': 'text/html; charset=utf-8'}).end(html);
+  const asset = assets.get(url.pathname);
+  if (!asset) return response.writeHead(404).end();
+  response.writeHead(200, {'Content-Type': url.pathname.endsWith('.css') ? 'text/css' : 'text/javascript'}).end(asset);
+});
+server.listen(0, '127.0.0.1');
+await once(server, 'listening');
+
+async function settle(page) {
+  await page.evaluate(async () => {
+    for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
+  });
+}
+
+async function resize(page, width) {
+  await page.evaluate(width => window.fixture.resize(width), width);
+  await settle(page);
+}
+
+async function sample(page) {
+  return page.evaluate(() => {
+    const area = document.querySelector('#tabs');
+    const list = area.querySelector('[role=tablist]');
+    const picker = area.querySelector('button[aria-haspopup]');
+    const options = [...document.querySelectorAll('[role=option]')];
+    const active = document.activeElement;
+    const hidden = [...area.querySelectorAll('[data-hidden-tab]')];
+    const labels = hidden.map(tab => tab.getBoundingClientRect());
+    const bounds = picker?.getBoundingClientRect();
+    return {
+      mode: list ? 'strip' : picker ? 'picker' : 'none',
+      width: area.getBoundingClientRect().width,
+      required: labels.length ? Math.max(...labels.map(rect => rect.right)) - Math.min(...labels.map(rect => rect.left)) : null,
+      trigger: bounds ? [bounds.width, bounds.height] : null,
+      triggerDisabled: picker?.disabled ?? false,
+      value: picker?.textContent.trim() ?? '',
+      key: window.fixture.selected,
+      panel: area.querySelector('[data-body]')?.dataset.body ?? '',
+      focus: active === document.body ? 'none' : active === picker ? 'picker' :
+        active.id === 'before' || active.id === 'after' ? active.id : active.textContent.trim(),
+      menu: options.map(option => [option.textContent.trim(), option.getAttribute('aria-disabled') === 'true']),
+      commits: window.fixture.events
+    };
+  });
+}
+
+async function boundary(page) {
+  let low = 20;
+  let high = 500;
+  while (high - low > 1) {
+    const width = Math.floor((low + high) / 2);
+    await resize(page, width);
+    if ((await sample(page)).mode === 'strip') high = width;
+    else low = width;
+  }
+  await resize(page, low);
+  const below = await sample(page);
+  await resize(page, high);
+  return {below, fits: await sample(page)};
+}
+
+async function flow(page, activation) {
+  const steps = {};
+  const record = async name => { await settle(page); steps[name] = await sample(page); };
+  const key = name => page.keyboard.press(name);
+  await page.getByRole('tab', {name: 'Overview'}).focus();
+  await key('ArrowRight');
+  await record('wide-arrow');
+  await resize(page, 110);
+  await record('narrow-from-strip');
+  await page.locator('#before').focus();
+  await key('Tab');
+  await record('narrow-tab');
+  await key('ArrowDown');
+  await record('open');
+  await key('Home');
+  await key('ArrowDown');
+  await record('skip-disabled');
+  if (activation === 'automatic') await key('Home');
+  await key('Enter');
+  await page.evaluate(() => Promise.all(document.getAnimations().map(animation => animation.finished.catch(() => {}))));
+  await record('commit');
+  await key('Escape');
+  await record('menu-closed');
+  await page.evaluate(() => window.fixture.select('a'));
+  await record('host-selection');
+  await key('ArrowRight');
+  await record('closed-arrow');
+  await key('ArrowDown');
+  await record('reopen');
+  await resize(page, 320);
+  await record('wide-from-open');
+  await page.locator('#before').focus();
+  await key('Tab');
+  await record('wide-tab');
+  await resize(page, 110);
+  await page.locator('#before').focus();
+  await key('Tab');
+  await key('ArrowDown');
+  await page.getByRole('option', {name: 'Overview'}).click();
+  await page.evaluate(() => Promise.all(document.getAnimations().map(animation => animation.finished.catch(() => {}))));
+  await record('pointer-commit');
+  await key('Escape');
+  await page.evaluate(() => window.fixture.disableAll(true));
+  await page.locator('#before').focus();
+  await key('Tab');
+  await record('all-disabled');
+  return steps;
+}
+
+let browser;
+try {
+  await mkdir(output, {recursive: true});
+  browser = await chromium.launch({args: ['--force-color-profile=srgb']});
+  const origin = 'http://127.0.0.1:' + server.address().port;
+  async function init(profile) {
+    const page = await browser.newPage({viewport: {width: 640, height: 400}, deviceScaleFactor: 1, reducedMotion: 'reduce'});
+    await page.goto(origin + profile);
+    await page.locator('#tabs').waitFor();
+    await settle(page);
+    return page;
+  }
+  const result = {s2, browser: browser.version(), boundaries: {}, profiles: {}};
+  for (const [name, query] of Object.entries({regular: '', compact: '?compact', rtl: '?rtl'})) {
+    const page = await init(query);
+    result.boundaries[name] = await boundary(page);
+    await page.close();
+  }
+  const changed = await init('');
+  await changed.evaluate(() => window.fixture.long(true));
+  result.boundaries.long = await boundary(changed);
+  await changed.evaluate(() => window.fixture.count(1));
+  result.boundaries.single = await boundary(changed);
+  await changed.close();
+  for (const [name, query] of Object.entries({automatic: '', manual: '?manual'})) {
+    const page = await init(query);
+    result.profiles[name] = await flow(page, name);
+    await page.close();
+  }
+  const vertical = await init('?vertical');
+  await resize(vertical, 110);
+  result.profiles.vertical = await sample(vertical);
+  await writeFile(join(output, 'trace.json'), JSON.stringify(result, null, 2) + '\n');
+} finally {
+  await browser?.close();
+  server.close();
+}
