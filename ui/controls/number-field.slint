@@ -1,0 +1,476 @@
+import { NumberTokens } from "../generated/number-tokens.slint";
+import { NumberFormat, NumericFormat, NumericFormatStyle, NumericLabelPosition, NumericParse, NumericValue } from "../internal/number-format.slint";
+import { SpectrumGlyph, SpectrumGlyphKind, SpectrumGlyphSize } from "../internal/glyph.slint";
+import { ChrovelleafTheme } from "../theme.slint";
+import { ControlSize } from "../types.slint";
+
+export enum NumericCommitBehavior { snap, validate }
+
+component NumberStepper inherits Rectangle {
+    in property <bool> enabled;
+    in property <bool> increase;
+    in property <bool> dark;
+    in property <ControlSize> size;
+    in property <string> name;
+    in property <length> radius;
+    callback activate();
+
+    accessible-role: button;
+    accessible-label: root.name;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { if root.enabled { root.activate(); } }
+
+    private property <color> ink: !root.enabled ? (root.dark ? NumberTokens.disabled-content-dark : NumberTokens.disabled-content-light)
+        : root.dark ? NumberTokens.foreground-dark : NumberTokens.foreground-light;
+    private property <duration> transition-time: ChrovelleafTheme.reduced-motion ? 0ms : NumberTokens.transition-time;
+
+    function stop-repeat() {
+        delay.stop();
+        repeat.stop();
+    }
+
+    changed enabled => { if !root.enabled { root.stop-repeat(); } }
+
+    face := Rectangle {
+        property <float> perspective: max(root.height / 1px, 24);
+        property <float> scale: root.enabled && hit.pressed && hit.has-hover && !ChrovelleafTheme.reduced-motion
+            ? self.perspective / (self.perspective + 2) : 1;
+        width: root.width * self.scale;
+        height: root.height * self.scale;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        border-radius: root.radius * self.scale;
+        background: !root.enabled ? (root.dark ? NumberTokens.disabled-background-dark : NumberTokens.disabled-background-light)
+            : hit.has-hover ? (root.dark ? NumberTokens.stepper-hover-dark : NumberTokens.stepper-hover-light)
+            : (root.dark ? NumberTokens.stepper-background-dark : NumberTokens.stepper-background-light);
+        animate background, scale {
+            duration: root.transition-time;
+            easing: NumberTokens.transition-curve;
+        }
+
+        if root.increase: Path {
+            property <float> extent: root.size == ControlSize.s ? NumberTokens.add-viewbox-s : root.size == ControlSize.m
+                ? NumberTokens.add-viewbox-m : root.size == ControlSize.l ? NumberTokens.add-viewbox-l : NumberTokens.add-viewbox-xl;
+            width: parent.scale * (root.size == ControlSize.s ? NumberTokens.add-extent-s : root.size == ControlSize.m
+                ? NumberTokens.add-extent-m : root.size == ControlSize.l ? NumberTokens.add-extent-l : NumberTokens.add-extent-xl);
+            height: self.width;
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            viewbox-width: self.extent;
+            viewbox-height: self.extent;
+            fill: root.ink;
+            commands: root.size == ControlSize.s ? NumberTokens.add-path-s : root.size == ControlSize.m
+                ? NumberTokens.add-path-m : root.size == ControlSize.l ? NumberTokens.add-path-l : NumberTokens.add-path-xl;
+        }
+
+        if !root.increase: SpectrumGlyph {
+            kind: SpectrumGlyphKind.dash;
+            glyph-size: root.size == ControlSize.s ? SpectrumGlyphSize.s : root.size == ControlSize.m
+                ? SpectrumGlyphSize.m : root.size == ControlSize.l ? SpectrumGlyphSize.l : SpectrumGlyphSize.xl;
+            extent: parent.scale * (root.size == ControlSize.s ? NumberTokens.add-extent-s : root.size == ControlSize.m
+                ? NumberTokens.add-extent-m : root.size == ControlSize.l ? NumberTokens.add-extent-l : NumberTokens.add-extent-xl);
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            foreground: root.ink;
+        }
+    }
+
+    hit := TouchArea {
+        enabled: root.enabled;
+        changed has-hover => { if !self.has-hover { root.stop-repeat(); } }
+        pointer-event(event) => {
+            if event.kind == PointerEventKind.cancel || (event.kind == PointerEventKind.up && event.button == PointerEventButton.left) {
+                root.stop-repeat();
+            } else if event.kind == PointerEventKind.down && event.button == PointerEventButton.left
+                && !event.modifiers.alt && !event.modifiers.control && !event.modifiers.meta {
+                root.activate();
+                if root.enabled { delay.start(); }
+            }
+        }
+    }
+
+    delay := Timer {
+        interval: 400ms;
+        running: false;
+        triggered => {
+            self.stop();
+            if hit.pressed && hit.has-hover && root.enabled {
+                root.activate();
+                if root.enabled { repeat.start(); }
+            }
+        }
+    }
+
+    repeat := Timer {
+        interval: 60ms;
+        running: false;
+        triggered => {
+            if hit.pressed && hit.has-hover && root.enabled { root.activate(); }
+            else { self.stop(); }
+        }
+    }
+}
+
+export component NumberField inherits Rectangle {
+    in-out property <NumericValue> value;
+    in property <float> minimum: -NumberFormat.finite-bound;
+    in property <float> maximum: NumberFormat.finite-bound;
+    in property <float> step;
+    in property <NumericCommitBehavior> commit-behavior: NumericCommitBehavior.snap;
+    in property <string> label;
+    in property <string> name;
+    in property <string> placeholder;
+    in property <string> prefix;
+    in property <string> description;
+    in property <string> error-message;
+    in property <string> increment-label;
+    in property <string> decrement-label;
+    in property <ControlSize> size: ControlSize.m;
+    in property <bool> enabled: true;
+    in property <bool> read-only;
+    in property <bool> required;
+    in property <bool> invalid;
+    in property <bool> hide-stepper;
+    in property <bool> wheel-disabled;
+    in property <bool> dark: ChrovelleafTheme.dark;
+    in property <string> font-family: ChrovelleafTheme.font-family;
+    in property <bool> rtl;
+    in property <NumericLabelPosition> label-position: NumericLabelPosition.top;
+    in property <string> locale: "en-US";
+    in property <NumericFormat> format-options: NumberFormat.defaults;
+    out property <bool> has-focus: editor.has-focus;
+    out property <string> draft-text: editor.text;
+    out property <bool> value-invalid: root.invalid || (root.validated && root.validation-failed);
+    callback changed(NumericValue);
+    pure callback format-number(float) -> string;
+    pure callback parse-number(string) -> NumericParse;
+    format-number(amount) => { NumberFormat.format(amount, root.format-options, root.locale) }
+    parse-number(text) => { NumberFormat.parse(text, root.format-options, root.locale) }
+
+    forward-focus: editor;
+    public function focus-editor() { if root.enabled { editor.focus(); } }
+    public function select-all() { if root.enabled { editor.select-all(); } }
+
+    preferred-width: root.field-width + (root.side ? label-text.preferred-width + 12px : 0px);
+    preferred-height: root.field-top + root.band + root.help-height;
+    min-height: self.preferred-height;
+
+    private property <bool> bounded-minimum: root.minimum > -NumberFormat.finite-bound;
+    private property <bool> bounded-maximum: root.maximum < NumberFormat.finite-bound;
+    private property <float> upper: max(root.minimum, root.maximum);
+    private property <float> origin: root.bounded-minimum ? root.minimum : 0;
+    private property <float> increment: root.step > 0 ? root.step : root.format-options.style == NumericFormatStyle.percent ? 0.01 : 1;
+    private property <bool> editable: root.enabled && !root.read-only;
+    private property <bool> validated;
+    private property <bool> validation-failed: !root.value.has-value ? root.required
+        : root.commit-behavior == NumericCommitBehavior.validate && (root.value.value < root.minimum || root.value.value > root.upper
+            || (root.step > 0 && abs(NumberFormat.snap(root.value.value, root.origin, root.minimum, root.upper, root.step) - root.value.value)
+                > root.step * 0.00001));
+    private property <NumericParse> parsed: root.parse-number(root.draft-text);
+    private property <string> written-text: root.value.has-value ? root.format-number(root.commit-behavior == NumericCommitBehavior.snap
+        ? NumberFormat.snap(root.value.value, root.origin, root.minimum, root.upper, root.step) : root.value.value) : "";
+    private property <string> last-valid: root.written-text;
+    private property <bool> side: root.label-position == NumericLabelPosition.side && !root.label.is-empty;
+    private property <bool> has-invalid-icon: root.value-invalid && root.enabled;
+    private property <bool> show-focus-ring: root.enabled && root.has-focus && !root.stepper-focus;
+    private property <bool> stepper-focus;
+    private property <string> input-name: root.accessible-label.is-empty ? root.label : root.accessible-label;
+    private property <string> help: root.value-invalid ? root.error-message : root.description;
+
+    private property <length> band: root.size == ControlSize.s ? NumberTokens.band-s : root.size == ControlSize.m
+        ? NumberTokens.band-m : root.size == ControlSize.l ? NumberTokens.band-l : NumberTokens.band-xl;
+    private property <length> field-width: root.size == ControlSize.s ? NumberTokens.width-s : root.size == ControlSize.m
+        ? NumberTokens.width-m : root.size == ControlSize.l ? NumberTokens.width-l : NumberTokens.width-xl;
+    private property <length> font-size: root.size == ControlSize.s ? NumberTokens.font-s : root.size == ControlSize.m
+        ? NumberTokens.font-m : root.size == ControlSize.l ? NumberTokens.font-l : NumberTokens.font-xl;
+    private property <length> line: root.size == ControlSize.s ? NumberTokens.line-s : root.size == ControlSize.m
+        ? NumberTokens.line-m : root.size == ControlSize.l ? NumberTokens.line-l : NumberTokens.line-xl;
+    private property <length> header: root.size == ControlSize.s ? NumberTokens.number-label-s : root.size == ControlSize.m
+        ? NumberTokens.number-label-m : root.size == ControlSize.l ? NumberTokens.number-label-l : NumberTokens.number-label-xl;
+    private property <length> radius: root.size == ControlSize.s ? NumberTokens.field-radius-s : root.size == ControlSize.m
+        ? NumberTokens.field-radius-m : root.size == ControlSize.l ? NumberTokens.field-radius-l : NumberTokens.field-radius-xl;
+    private property <length> stepper-size: root.size == ControlSize.s ? NumberTokens.stepper-s : root.size == ControlSize.m
+        ? NumberTokens.stepper-m : root.size == ControlSize.l ? NumberTokens.stepper-l : NumberTokens.stepper-xl;
+    private property <length> stepper-radius: root.size == ControlSize.s ? NumberTokens.stepper-radius-s : root.size == ControlSize.m
+        ? NumberTokens.stepper-radius-m : root.size == ControlSize.l ? NumberTokens.stepper-radius-l : NumberTokens.stepper-radius-xl;
+    private property <length> stepper-gap: root.size == ControlSize.s ? NumberTokens.stepper-gap-s : root.size == ControlSize.m
+        ? NumberTokens.stepper-gap-m : root.size == ControlSize.l ? NumberTokens.stepper-gap-l : NumberTokens.stepper-gap-xl;
+    private property <length> stepper-inset: root.size == ControlSize.s ? NumberTokens.stepper-inset-s : root.size == ControlSize.m
+        ? NumberTokens.stepper-inset-m : root.size == ControlSize.l ? NumberTokens.stepper-inset-l : NumberTokens.stepper-inset-xl;
+    private property <length> field-top: root.side || root.label.is-empty ? 0px : root.header;
+    private property <length> side-inset: root.side ? min(root.width / 3, label-text.preferred-width) + 12px : 0px;
+    private property <length> help-height: root.help.is-empty ? (root.has-invalid-icon ? max(0px, root.header - root.line) : 0px)
+        : root.header;
+    private property <length> leading-inset: NumberTokens.input-border + root.band * 3 / 8;
+    private property <length> trailing-inset: root.hide-stepper ? root.leading-inset
+        : root.stepper-inset + 2 * root.stepper-size + root.stepper-gap + root.font-size * 6 / 14;
+    private property <length> invalid-inset: root.has-invalid-icon ? root.line + root.font-size * 6 / 14 : 0px;
+    private property <length> prefix-width: root.prefix.is-empty ? 0px
+        : min(prefix-text.preferred-width + root.font-size * 6 / 14, max(0px, body.width / 3 - root.leading-inset));
+
+    private property <color> foreground: !root.enabled ? (root.dark ? NumberTokens.disabled-content-dark : NumberTokens.disabled-content-light)
+        : root.dark ? NumberTokens.foreground-dark : NumberTokens.foreground-light;
+    private property <color> subdued: root.enabled ? (root.dark ? NumberTokens.subdued-dark : NumberTokens.subdued-light) : root.foreground;
+    private property <color> surface: root.dark ? NumberTokens.surface-dark : NumberTokens.surface-light;
+    private property <color> focus-color: root.dark ? NumberTokens.focus-dark : NumberTokens.focus-light;
+    private property <color> invalid-color: root.dark ? NumberTokens.invalid-border-dark : NumberTokens.invalid-border-light;
+
+    function sync-editor() {
+        if editor.text != root.written-text { editor.text = root.written-text; }
+        root.last-valid = editor.text;
+    }
+
+    changed written-text => { root.sync-editor(); }
+    changed value => { root.sync-editor(); }
+    changed locale => { root.sync-editor(); }
+    changed format-options => { root.sync-editor(); }
+    changed has-focus => {
+        if !root.has-focus {
+            root.commit();
+            root.stepper-focus = false;
+        }
+    }
+
+    function set-value(present: bool, amount: float) {
+        let changed = root.value.has-value != present || (present && root.value.value != amount);
+        if changed { root.value = { has-value: present, value: amount }; }
+        root.validated = true;
+        root.sync-editor();
+        if changed { root.changed(root.value); }
+    }
+
+    function commit() {
+        if !root.editable { return; }
+        if editor.text.is-empty {
+            root.set-value(false, 0);
+        } else if root.parsed.has-value {
+            let candidate = root.commit-behavior == NumericCommitBehavior.snap
+                ? NumberFormat.snap(root.parsed.value, root.origin, root.minimum, root.upper, root.step) : root.parsed.value;
+            let rounded = root.parse-number(root.format-number(candidate));
+            root.set-value(true, rounded.has-value ? rounded.value : candidate);
+        } else {
+            root.sync-editor();
+        }
+    }
+
+    pure function next-step(direction: float) -> float {
+        if !root.parsed.has-value {
+            let starting = direction > 0 ? (root.bounded-minimum ? root.minimum : 0) : (root.bounded-maximum ? root.upper : 0);
+            return NumberFormat.snap(starting, root.origin, root.minimum, root.upper, root.increment);
+        }
+        let current = root.parsed.value;
+        let nearest = NumberFormat.snap(current, root.origin, root.minimum, root.upper, root.increment);
+        let aligned = NumberFormat.same-step-value(nearest, current, root.increment);
+        if !aligned && (nearest - current) * direction > 0 { return nearest; }
+        return NumberFormat.snap((aligned ? nearest : current) + direction * root.increment,
+            root.origin, root.minimum, root.upper, root.increment);
+    }
+
+    pure function can-step(direction: float) -> bool {
+        if !root.editable { return false; }
+        if !root.parsed.has-value { return true; }
+        let next = root.next-step(direction);
+        return (next - root.parsed.value) * direction > 0 &&
+            !NumberFormat.same-step-value(next, root.parsed.value, root.increment);
+    }
+
+    function nudge(direction: float) {
+        if root.editable { root.set-value(true, root.next-step(direction)); }
+    }
+
+    function stepper(direction: float) {
+        root.stepper-focus = !editor.has-focus || root.stepper-focus;
+        editor.focus();
+        root.nudge(direction);
+    }
+
+    label-text := Text {
+        x: root.rtl ? root.width - self.width : 0px;
+        y: 0px;
+        width: root.side ? max(0px, root.side-inset - 12px) : root.width;
+        height: root.side ? root.band : root.label.is-empty ? 0px : root.line;
+        text: root.label + (root.required && !root.label.is-empty ? " *" : "");
+        font-family: root.font-family;
+        font-size: root.font-size;
+        color: root.subdued;
+        horizontal-alignment: root.rtl ? right : left;
+        vertical-alignment: center;
+        overflow: elide;
+        accessible-role: none;
+
+        TouchArea { enabled: root.enabled; clicked => { root.focus-editor(); } }
+    }
+
+    body := Rectangle {
+        x: root.rtl ? 0px : root.side-inset;
+        y: root.field-top;
+        width: max(0px, root.width - root.side-inset);
+        height: root.band;
+        border-width: NumberTokens.input-border;
+        border-radius: root.radius;
+        background: root.surface;
+        border-color: !root.enabled ? (root.dark ? NumberTokens.disabled-border-dark : NumberTokens.disabled-border-light)
+            : root.value-invalid ? (root.has-focus || backing.has-hover
+                ? (root.dark ? NumberTokens.invalid-active-dark : NumberTokens.invalid-active-light) : root.invalid-color)
+            : root.has-focus ? (root.dark ? NumberTokens.strong-foreground-dark : NumberTokens.strong-foreground-light)
+            : backing.has-hover ? (root.dark ? NumberTokens.hover-border-dark : NumberTokens.hover-border-light)
+            : (root.dark ? NumberTokens.track-background-dark : NumberTokens.track-background-light);
+        animate border-color {
+            duration: ChrovelleafTheme.reduced-motion ? 0ms : NumberTokens.transition-time;
+            easing: NumberTokens.transition-curve;
+        }
+
+        if root.show-focus-ring: Rectangle {
+            x: -(NumberTokens.ring-gap + NumberTokens.ring-width);
+            y: self.x;
+            width: parent.width - 2 * self.x;
+            height: parent.height - 2 * self.y;
+            border-radius: root.radius - self.x;
+            border-width: NumberTokens.ring-width;
+            border-color: root.focus-color;
+        }
+
+        backing := TouchArea {
+            enabled: root.enabled;
+            mouse-cursor: MouseCursor.text;
+            pointer-event(event) => {
+                if event.kind == PointerEventKind.down && event.button == PointerEventButton.left {
+                    root.stepper-focus = false;
+                    editor.focus();
+                }
+            }
+            scroll-event(event) => {
+                if root.editable && root.has-focus && !root.wheel-disabled && abs(event.delta-y) > abs(event.delta-x) {
+                    root.nudge(event.delta-y > 0px ? -1 : 1);
+                    return accept;
+                }
+                return reject;
+            }
+        }
+
+        prefix-text := Text {
+            x: root.rtl ? parent.width - root.leading-inset - self.width : root.leading-inset;
+            width: max(0px, root.prefix-width - root.font-size * 6 / 14);
+            height: parent.height;
+            horizontal-alignment: root.rtl ? right : left;
+            vertical-alignment: center;
+            font-family: root.font-family;
+            font-size: root.font-size;
+            color: root.subdued;
+            overflow: elide;
+            text: root.prefix;
+            accessible-role: none;
+        }
+
+        if root.has-invalid-icon: SpectrumGlyph {
+            kind: SpectrumGlyphKind.alert-triangle;
+            size: root.size;
+            x: root.rtl ? root.trailing-inset : parent.width - root.trailing-inset - self.width;
+            y: (parent.height - self.height) / 2;
+            foreground: root.invalid-color;
+        }
+
+        placeholder-text := Text {
+            x: editor.x;
+            y: editor.y;
+            width: editor.width;
+            height: editor.height;
+            visible: editor.text.is-empty;
+            font-family: root.font-family;
+            font-size: root.font-size;
+            color: root.enabled ? (root.dark ? NumberTokens.placeholder-dark : NumberTokens.placeholder-light) : root.foreground;
+            horizontal-alignment: root.rtl ? right : left;
+            vertical-alignment: center;
+            overflow: elide;
+            text: root.placeholder;
+            accessible-role: none;
+        }
+
+        editor := TextInput {
+            x: root.rtl ? root.trailing-inset + root.invalid-inset : root.leading-inset + root.prefix-width;
+            y: NumberTokens.input-border;
+            width: max(0px, parent.width - root.leading-inset - root.prefix-width - root.trailing-inset - root.invalid-inset);
+            height: parent.height - 2 * self.y;
+            text: root.written-text;
+            enabled: root.enabled;
+            read-only: root.read-only;
+            single-line: true;
+            font-family: root.font-family;
+            font-size: root.font-size;
+            color: root.foreground;
+            horizontal-alignment: root.rtl ? right : left;
+            vertical-alignment: center;
+            accessible-label: root.prefix.is-empty ? root.input-name : root.input-name + " " + root.prefix;
+            accessible-placeholder-text: root.placeholder;
+            accessible-description: (root.required ? @tr("Required") : "") +
+                (root.value-invalid ? " " + @tr("Invalid") : "") + (root.help.is-empty ? "" : " " + root.help);
+            accessible-read-only: root.read-only;
+            accessible-enabled: root.enabled;
+            accessible-action-set-value(text) => {
+                if root.editable && root.parse-number(text).valid-partial {
+                    self.text = text;
+                    root.commit();
+                }
+            }
+            edited => {
+                if root.parsed.valid-partial { root.last-valid = self.text; }
+                else { self.text = root.last-valid; }
+            }
+            accepted => { root.commit(); }
+            key-pressed(event) => {
+                if !root.editable || event.modifiers.alt || event.modifiers.control || event.modifiers.meta { return reject; }
+                root.stepper-focus = false;
+                if event.text == Key.UpArrow || event.text == Key.PageUp { root.nudge(1); }
+                else if event.text == Key.DownArrow || event.text == Key.PageDown { root.nudge(-1); }
+                else if event.text == Key.Home && root.bounded-minimum && !event.modifiers.shift { root.set-value(true, root.minimum); }
+                else if event.text == Key.End && root.bounded-maximum && !event.modifiers.shift {
+                    root.set-value(true, NumberFormat.snap(root.upper, root.origin, root.minimum, root.upper, root.increment));
+                } else { return reject; }
+                return accept;
+            }
+        }
+
+        if !root.hide-stepper: NumberStepper {
+            x: root.rtl ? root.stepper-inset + root.stepper-size + root.stepper-gap
+                : body.width - root.stepper-inset - 2 * root.stepper-size - root.stepper-gap;
+            y: (body.height - self.height) / 2;
+            width: root.stepper-size;
+            height: self.width;
+            radius: root.stepper-radius;
+            size: root.size;
+            dark: root.dark;
+            name: root.decrement-label.is-empty ? @tr("Decrease {}", root.input-name) : root.decrement-label;
+            enabled: root.can-step(-1);
+            activate => { root.stepper(-1); }
+        }
+
+        if !root.hide-stepper: NumberStepper {
+            x: root.rtl ? root.stepper-inset : body.width - root.stepper-inset - root.stepper-size;
+            y: (body.height - self.height) / 2;
+            width: root.stepper-size;
+            height: self.width;
+            radius: root.stepper-radius;
+            size: root.size;
+            dark: root.dark;
+            increase: true;
+            name: root.increment-label.is-empty ? @tr("Increase {}", root.input-name) : root.increment-label;
+            enabled: root.can-step(1);
+            activate => { root.stepper(1); }
+        }
+    }
+
+    Text {
+        x: body.x;
+        y: body.y + body.height + (root.header - root.line);
+        width: body.width;
+        height: root.line;
+        visible: !root.help.is-empty;
+        text: root.help;
+        color: root.has-invalid-icon ? root.invalid-color : root.subdued;
+        font-family: root.font-family;
+        font-size: root.font-size;
+        horizontal-alignment: root.rtl ? right : left;
+        overflow: elide;
+        accessible-role: none;
+    }
+}

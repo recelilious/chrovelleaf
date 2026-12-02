@@ -101,19 +101,19 @@ component FieldBase inherits FieldMetrics {
     in property <string> clear-label: @tr("Clear search");
     callback accept-text(string);
     callback clear-search();
-    callback accept-read-only-search(string);
+    callback accept-search-form(string);
 
     public function select-all() {
         if root.enabled { editor.select-all(); }
     }
 
-    function clear-current-search() {
+    function clear-current-search(notify-clear: bool) {
         if root.enabled && !root.read-only && !root.text.is-empty && editor.preedit-text.is-empty {
             editor.focus();
             root.text = "";
             editor.set-selection-offsets(0, 0);
             root.edited("");
-            root.clear-search();
+            if notify-clear { root.clear-search(); }
         }
     }
 
@@ -394,14 +394,20 @@ component FieldBase inherits FieldMetrics {
                             } else if root.multiline ||
                                 (event.text == Key.Escape && (root.text.is-empty || root.read-only)) {
                                 reject
+                            } else if !root.search {
+                                root.accept-text(self.text);
+                                accept
                             } else {
                                 if !event.repeat {
+                                    let command-modifier = event.modifiers.control || event.modifiers.alt || event.modifiers.meta;
                                     if event.text == Key.Escape {
-                                        root.clear-current-search();
-                                    } else if root.search && root.read-only {
-                                        root.accept-read-only-search(self.text);
-                                    } else {
-                                        root.accept-text(self.text);
+                                        root.clear-current-search(!event.modifiers.shift && !command-modifier);
+                                    } else if !command-modifier {
+                                        if event.modifiers.shift || root.read-only {
+                                            root.accept-search-form(self.text);
+                                        } else {
+                                            root.accept-text(self.text);
+                                        }
                                     }
                                 }
                                 accept
@@ -442,7 +448,7 @@ component FieldBase inherits FieldMetrics {
                 accessible-role: button;
                 accessible-label: root.clear-label;
                 accessible-enabled: root.enabled;
-                accessible-action-default => { root.clear-current-search(); }
+                accessible-action-default => { root.clear-current-search(true); }
 
                 clear-hit := TouchArea {
                     enabled: root.enabled;
@@ -452,7 +458,7 @@ component FieldBase inherits FieldMetrics {
                             editor.focus();
                         }
                     }
-                    clicked => { root.clear-current-search(); }
+                    clicked => { root.clear-current-search(true); }
                 }
                 SpectrumGlyph {
                     kind: SpectrumGlyphKind.cross;
@@ -502,6 +508,6 @@ export component SearchField inherits FieldBase {
     search: true;
     clear-label: root.clear-accessible-label;
     accept-text(value) => { root.submitted(value); }
-    accept-read-only-search(value) => { root.form-accepted(value); }
+    accept-search-form(value) => { root.form-accepted(value); }
     clear-search => { root.cleared(); }
 }

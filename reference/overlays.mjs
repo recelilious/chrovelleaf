@@ -118,95 +118,164 @@ async function openCase(context, options, keyboard = false) {
   return page;
 }
 
+async function captureHorizontal(browser) {
+  const cases = [
+    ['right', 282, true, 'right', 368, 272],
+    ['left', 288, true, 'left', -64, 272],
+    ['left', 282, true, 'right', 368, 272],
+    ['right', 288, true, 'left', -64, 272],
+    ['right', 282, false, 'right', 368, 272],
+    ['left', 282, false, 'left', -70, 266],
+    ['right', 541, false, 'right', 627, 13],
+    ['left', 29, false, 'left', -323, 13],
+    ['right', 542, false, 'right', 628, 12],
+    ['left', 28, false, 'left', -324, 12],
+    ['right', 553, false, 'right', 639, 1],
+    ['left', 17, false, 'left', -335, 1],
+    ['right', 568, false, 'right', 654, 0],
+    ['left', 12, false, 'left', -340, 0],
+  ];
+  const context = await browser.newContext({viewport, colorScheme: 'dark', deviceScaleFactor: 1});
+  const results = [];
+  for (const [placement, x, flip, expectedPlacement, expectedX, expectedVisible] of cases) {
+    const id = [placement, x, flip ? 'flip' : 'no-flip'].join('-');
+    const page = await openCase(context, {
+      scenario: 'popover', horizontal: '1', theme: 'dark', placement, x, ...(!flip && {noFlip: '1'})
+    });
+    const details = await inspect(page);
+    assert.deepEqual(details.anchor, [x, 196, 70, 32], id);
+    assert.equal(details.placement, expectedPlacement, id);
+    assert.deepEqual(details.surface, [expectedX, 178, 336, 68], id);
+    const visibleWidth = await page.evaluate(() => {
+      const surface = document.querySelector('#surface');
+      const y = surface.getBoundingClientRect().top + 12.5;
+      let width = 0;
+      for (let x = 0.5; x < innerWidth; x++) {
+        if (surface.contains(document.elementFromPoint(x, y))) width++;
+      }
+      return width;
+    });
+    assert.equal(visibleWidth, expectedVisible, id);
+    results.push({id, anchor: details.anchor, surface: details.surface, placement: details.placement, visibleWidth});
+    await page.screenshot({path: join(output, 'horizontal-' + id + '.png'), animations: 'disabled'});
+    await page.close();
+  }
+  await context.close();
+  return results;
+}
+
 try {
   browser = await chromium.launch({headless: true, args: ['--force-color-profile=srgb', '--disable-gpu']});
   const result = {browser: browser.version(), viewport, locale: 'en-US', cases: {}, traces: {}};
-  for (const dpr of process.argv.includes("--traces-only") ? [] : [1, 2]) {
-    for (const theme of ['light', 'dark']) {
-      const context = await browser.newContext({viewport, deviceScaleFactor: dpr, colorScheme: theme});
-      for (const options of [
-        ...['dialog', 'alert', 'custom', 'container', 'popover', 'help', 'help-popover', 'tooltip', 'fullscreen'].map(scenario => ({scenario})),
-        {scenario: 'fullscreen', variant: 'fullscreenTakeover'},
-        {scenario: 'popover', placement: 'top', y: 12},
-        {scenario: 'popover', placement: 'bottom', y: 395},
-        {scenario: 'popover', placement: 'left', x: 12},
-        {scenario: 'popover', placement: 'right', x: 568},
-        {scenario: 'popover', placement: 'bottom start', rtl: '1', noArrow: '1'}
-      ]) {
-        const page = await openCase(context, {...options, theme});
-        const details = Object.values(options).join('-').replaceAll(' ', '-');
-        const id = [theme, dpr, details].join('-');
-        result.cases[id] = await inspect(page);
-        await page.screenshot({path: join(output, id + '.png'), animations: 'disabled'});
-        await page.close();
+  if (!process.argv.includes('--traces-only')) {
+    result.horizontal = await captureHorizontal(browser);
+    await writeFile(join(output, 'horizontal.json'), JSON.stringify(result.horizontal, null, 2) + '\n');
+  }
+  if (!process.argv.includes('--horizontal-only')) {
+    for (const dpr of process.argv.includes("--traces-only") ? [] : [1, 2]) {
+      for (const theme of ['light', 'dark']) {
+        const context = await browser.newContext({viewport, deviceScaleFactor: dpr, colorScheme: theme});
+        for (const options of [
+          ...['dialog', 'alert', 'custom', 'container', 'popover', 'help', 'help-popover', 'tooltip', 'fullscreen'].map(scenario => ({scenario})),
+          {scenario: 'fullscreen', variant: 'fullscreenTakeover'},
+          {scenario: 'popover', placement: 'top', y: 12},
+          {scenario: 'popover', placement: 'bottom', y: 395},
+          {scenario: 'popover', placement: 'left', x: 12},
+          {scenario: 'popover', placement: 'right', x: 568},
+          {scenario: 'popover', placement: 'bottom start', rtl: '1', noArrow: '1'}
+        ]) {
+          const page = await openCase(context, {...options, theme});
+          const details = Object.values(options).join('-').replaceAll(' ', '-');
+          const id = [theme, dpr, details].join('-');
+          result.cases[id] = await inspect(page);
+          await page.screenshot({path: join(output, id + '.png'), animations: 'disabled'});
+          await page.close();
+        }
+        await context.close();
       }
-      await context.close();
     }
-  }
-  const context = await browser.newContext({viewport, reducedMotion: 'reduce'});
-  const dialog = await openCase(context, {scenario: 'dialog'}, true);
-  result.traces.dialog = [await inspect(dialog)];
-  for (const key of ['Tab', 'Tab', 'Tab', 'Shift+Tab', 'Escape']) {
-    await dialog.keyboard.press(key);
+    const context = await browser.newContext({viewport, reducedMotion: 'reduce'});
+    const dialog = await openCase(context, {scenario: 'dialog'}, true);
+    result.traces.dialog = [await inspect(dialog)];
+    for (const key of ['Tab', 'Tab', 'Tab', 'Shift+Tab', 'Escape']) {
+      await dialog.keyboard.press(key);
+      result.traces.dialog.push(await inspect(dialog));
+    }
+    assert.equal(result.traces.dialog[1].focused, 'first');
+    assert.equal(result.traces.dialog[3].focused, 'first');
+    assert.equal(result.traces.dialog[4].focused, 'last');
+    await getSurface(dialog).waitFor({state: 'hidden'});
     result.traces.dialog.push(await inspect(dialog));
+    const lostFocus = await openCase(context, {scenario: 'dialog'}, true);
+    await lostFocus.locator('#first').focus();
+    await lostFocus.locator('#last').evaluate(button => button.remove());
+    await lostFocus.locator('#first').evaluate(button => { button.disabled = true; });
+    result.traces.disabledOnlyAction = [];
+    for (const key of [null, 'Tab', 'Escape']) {
+      if (key) await lostFocus.keyboard.press(key);
+      result.traces.disabledOnlyAction.push(await lostFocus.evaluate(() => ({
+        target: document.activeElement.tagName,
+        open: document.querySelector('[role="dialog"]') !== null,
+        events: window.overlayTrace
+      })));
+    }
+    assert.deepEqual(result.traces.disabledOnlyAction, Array.from({length: 3}, () => ({
+      target: 'BODY', open: true, events: [['open', true]]
+    })));
+    await lostFocus.close();
+    const alert = await openCase(context, {scenario: 'alert', variant: 'destructive'});
+    await alert.keyboard.press('Enter');
+    result.traces.alertAction = await inspect(alert);
+    assert.deepEqual(result.traces.alertAction.events, [['open', true], ['open', false], ['action', 'primary']]);
+    const nested = await openCase(context, {scenario: 'nested'});
+    await nested.locator('#nested-origin').click();
+    await shown(nested);
+    result.traces.nested = [await inspect(nested)];
+    for (let level = 0; level < 2; ++level) {
+      await nested.keyboard.press('Escape');
+      await nested.getByRole('dialog', {name: level === 0 ? 'Nested' : 'Overlay'}).waitFor({state: 'hidden'});
+      if (level === 0) await nested.waitForFunction(() => document.activeElement.id === 'nested-origin');
+      result.traces.nested.push(await inspect(nested));
+    }
+    assert.deepEqual(result.traces.nested[2].events, [['open', true], ['nested', true], ['nested', false], ['open', false]]);
+    const outside = await openCase(context, {scenario: 'dialog', dismissible: '1'});
+    result.traces.outside = [await inspect(outside)];
+    await outside.mouse.move(4, 4);
+    await outside.mouse.down();
+    result.traces.outside.push(await inspect(outside));
+    await outside.mouse.up();
+    result.traces.outside.push(await inspect(outside));
+    assert.deepEqual(result.traces.outside[1].events, [['open', true]]);
+    assert.deepEqual(result.traces.outside[2].events, [['open', true], ['open', false]]);
+    for (const origin of ['disabled', 'removed']) {
+      const page = await openCase(context, {scenario: 'dialog'});
+      await page.evaluate(mode => window.overlaySetOrigin(mode), origin);
+      await page.keyboard.press('Escape');
+      await getSurface(page).waitFor({state: 'hidden'});
+      result.traces[origin] = await inspect(page);
+      await page.close();
+    }
+    const hover = await context.newPage();
+    await hover.goto(base + '/?scenario=tooltip');
+    await hover.mouse.move(5, 5);
+    await hover.locator('#origin').hover();
+    await hover.mouse.move(290, 206);
+    await hover.waitForTimeout(700);
+    result.traces.hover = [await inspect(hover)];
+    assert.equal(result.traces.hover[0].surface, null);
+    await shown(hover);
+    result.traces.hover.push(await inspect(hover));
+    await hover.mouse.move(5, 5);
+    await hover.waitForTimeout(200);
+    result.traces.hover.push(await inspect(hover));
+    assert.ok(result.traces.hover[2].surface);
+    await getSurface(hover).waitFor({state: 'hidden'});
+    result.traces.hover.push(await inspect(hover));
+    await context.close();
   }
-  assert.equal(result.traces.dialog[1].focused, 'first');
-  assert.equal(result.traces.dialog[3].focused, 'first');
-  assert.equal(result.traces.dialog[4].focused, 'last');
-  await getSurface(dialog).waitFor({state: 'hidden'});
-  result.traces.dialog.push(await inspect(dialog));
-  const alert = await openCase(context, {scenario: 'alert', variant: 'destructive'});
-  await alert.keyboard.press('Enter');
-  result.traces.alertAction = await inspect(alert);
-  assert.deepEqual(result.traces.alertAction.events, [['open', true], ['open', false], ['action', 'primary']]);
-  const nested = await openCase(context, {scenario: 'nested'});
-  await nested.locator('#nested-origin').click();
-  await shown(nested);
-  result.traces.nested = [await inspect(nested)];
-  for (let level = 0; level < 2; ++level) {
-    await nested.keyboard.press('Escape');
-    await nested.getByRole('dialog', {name: level === 0 ? 'Nested' : 'Overlay'}).waitFor({state: 'hidden'});
-    if (level === 0) await nested.waitForFunction(() => document.activeElement.id === 'nested-origin');
-    result.traces.nested.push(await inspect(nested));
-  }
-  assert.deepEqual(result.traces.nested[2].events, [['open', true], ['nested', true], ['nested', false], ['open', false]]);
-  const outside = await openCase(context, {scenario: 'dialog', dismissible: '1'});
-  result.traces.outside = [await inspect(outside)];
-  await outside.mouse.move(4, 4);
-  await outside.mouse.down();
-  result.traces.outside.push(await inspect(outside));
-  await outside.mouse.up();
-  result.traces.outside.push(await inspect(outside));
-  assert.deepEqual(result.traces.outside[1].events, [['open', true]]);
-  assert.deepEqual(result.traces.outside[2].events, [['open', true], ['open', false]]);
-  for (const origin of ['disabled', 'removed']) {
-    const page = await openCase(context, {scenario: 'dialog'});
-    await page.evaluate(mode => window.overlaySetOrigin(mode), origin);
-    await page.keyboard.press('Escape');
-    await getSurface(page).waitFor({state: 'hidden'});
-    result.traces[origin] = await inspect(page);
-    await page.close();
-  }
-  const hover = await context.newPage();
-  await hover.goto(base + '/?scenario=tooltip');
-  await hover.mouse.move(5, 5);
-  await hover.locator('#origin').hover();
-  await hover.mouse.move(290, 206);
-  await hover.waitForTimeout(700);
-  result.traces.hover = [await inspect(hover)];
-  assert.equal(result.traces.hover[0].surface, null);
-  await shown(hover);
-  result.traces.hover.push(await inspect(hover));
-  await hover.mouse.move(5, 5);
-  await hover.waitForTimeout(200);
-  result.traces.hover.push(await inspect(hover));
-  assert.ok(result.traces.hover[2].surface);
-  await getSurface(hover).waitFor({state: 'hidden'});
-  result.traces.hover.push(await inspect(hover));
-  await context.close();
   assert.deepEqual(diagnostics, []);
   await writeFile(join(output, 'browser.json'), JSON.stringify(result, null, 2) + '\n');
-  console.log(JSON.stringify({output, cases: Object.keys(result.cases).length, traces: Object.keys(result.traces)}));
+  console.log(JSON.stringify({output, cases: Object.keys(result.cases).length, horizontal: result.horizontal?.length ?? 0, traces: Object.keys(result.traces)}));
 } finally {
   await browser?.close();
   server.close();

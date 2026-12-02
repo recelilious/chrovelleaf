@@ -38,10 +38,15 @@ try {
     if ($groups.Count -ne 1 -or $actions.Count -ne 2) {
         throw 'UI Automation did not expose the named group and both buttons.'
     }
+    $background = @($elements | Where-Object { $_.Current.Name -eq 'Before' })
+    if (@($background | Where-Object { $_.Current.IsEnabled }).Count -gt 0) {
+        throw 'UI Automation exposed an enabled background button during the modal.'
+    }
     [pscustomobject]@{
         group = $groups[0].Current.Name
         buttons = @($actions | ForEach-Object { $_.Current.Name })
-        backgroundButtonVisible = @($elements | Where-Object { $_.Current.Name -eq 'Before' }).Count -gt 0
+        backgroundButtonVisible = $background.Count -gt 0
+        backgroundButtonEnabled = @($background | Where-Object { $_.Current.IsEnabled }).Count -gt 0
     } | ConvertTo-Json -Compress
 } finally {
     if (!$client.HasExited) {

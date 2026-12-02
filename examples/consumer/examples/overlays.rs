@@ -58,7 +58,80 @@ fn pointer(ui: &OverlaysFixture, x: f32, y: f32, event: Option<bool>, button: Po
     ui.window().dispatch_event(event);
 }
 
-async fn verify(ui: &OverlaysFixture) {
+async fn verify_horizontal_placement(ui: &OverlaysFixture, sample_pixels: bool) {
+    use OverlayPlacement::{Left, Right};
+
+    ui.set_scenario(4);
+    ui.global::<ChrovelleafTheme>().set_reduced_motion(true);
+
+    ui.global::<ChrovelleafTheme>().set_dark(true);
+    ui.set_tall_popover(true);
+    ui.set_anchor_y(196.0);
+    ui.invoke_show_case();
+    wait(30).await;
+    for (requested, anchor_x, flip, side, left, visible) in [
+        (Right, 282.0, true, Right, 368.0, 272.0),
+        (Left, 288.0, true, Left, -64.0, 272.0),
+        (Left, 282.0, true, Right, 368.0, 272.0),
+        (Right, 288.0, true, Left, -64.0, 272.0),
+        (Right, 282.0, false, Right, 368.0, 272.0),
+        (Left, 282.0, false, Left, -70.0, 266.0),
+        (Right, 541.0, false, Right, 627.0, 13.0),
+        (Left, 29.0, false, Left, -323.0, 13.0),
+        (Right, 542.0, false, Right, 628.0, 12.0),
+        (Left, 28.0, false, Left, -324.0, 12.0),
+        (Right, 553.0, false, Right, 639.0, 1.0),
+        (Left, 17.0, false, Left, -335.0, 1.0),
+        (Right, 568.0, false, Right, 654.0, 0.0),
+        (Left, 12.0, false, Left, -340.0, 0.0),
+    ] {
+        ui.set_placement(requested);
+        ui.set_anchor_x(anchor_x);
+        ui.set_flip(flip);
+        let case = format!("{requested:?} at {anchor_x}, flip={flip}");
+        assert_eq!(ui.get_actual_placement(), side, "{case}");
+        let bounds = ui.get_surface_bounds();
+        assert_eq!(
+            (bounds.x, bounds.y, bounds.width, bounds.height),
+            (left, 178.0, 336.0, 68.0),
+            "{case}"
+        );
+
+        let clipped = ((bounds.x + bounds.width).min(640.0) - bounds.x.max(0.0)).max(0.0);
+        assert_eq!(clipped, visible, "{case} viewport intersection");
+
+        if sample_pixels {
+            // Sample below the rounded corners and away from the arrow and trigger.
+            let image = ui
+                .window()
+                .take_snapshot()
+                .expect("horizontal overlay snapshot");
+            let scale = ui.window().scale_factor();
+            let stride = image.width() as usize * 4;
+            let row = ((bounds.y + 12.5) * scale) as usize * stride;
+            let fill_pixels = image.as_bytes()[row..row + stride]
+                .chunks_exact(4)
+                .filter(|pixel| pixel[..3] == [0x22, 0x22, 0x22])
+                .count();
+            assert_eq!(
+                fill_pixels,
+                (visible * scale).round() as usize,
+                "{case} viewport clipping"
+            );
+        }
+    }
+    ui.global::<ChrovelleafTheme>().set_dark(false);
+    ui.set_tall_popover(false);
+    ui.set_popover_open(false);
+    let measured = if sample_pixels {
+        "clipped fill widths"
+    } else {
+        "viewport intersections"
+    };
+    println!("popover: 14 horizontal rectangles and {measured}");
+}
+
+async fn verify_focus(ui: &OverlaysFixture) {
     use PointerEventButton::{Left, Right};
 
     ui.global::<ChrovelleafTheme>().set_reduced_motion(true);
@@ -90,6 +163,71 @@ async fn verify(ui: &OverlaysFixture) {
     assert!(!ui.get_dialog_open() && ui.get_origin_focused());
     assert_eq!(ui.get_trace(), "open close closed ");
     println!("dialog: initial, forward/reverse wrap, Escape policy and return focus");
+
+    ui.invoke_show_case();
+    wait(25).await;
+    key(ui, Key::Tab, false);
+    assert!(ui.get_first_focused());
+    ui.set_first_enabled(false);
+    wait(20).await;
+    key(ui, Key::Tab, false);
+    wait(20).await;
+    assert!(ui.get_last_focused() && !ui.get_fallback_focused() && !ui.get_origin_focused());
+    key(ui, Key::Escape, false);
+    assert!(!ui.get_dialog_open() && ui.get_origin_focused());
+    ui.set_first_enabled(true);
+
+    ui.set_last_enabled(false);
+    ui.invoke_show_case();
+    wait(25).await;
+    key(ui, Key::Tab, false);
+    assert!(ui.get_first_focused());
+    ui.set_first_enabled(false);
+    wait(20).await;
+    key(ui, Key::Tab, false);
+    wait(20).await;
+    assert!(ui.get_dialog_focused() && !ui.get_fallback_focused());
+    key(ui, Key::Escape, false);
+    assert!(!ui.get_dialog_open() && ui.get_origin_focused());
+    ui.set_first_enabled(true);
+    ui.set_last_enabled(true);
+
+    ui.invoke_show_case();
+    wait(25).await;
+    ui.set_temporary_action(true);
+    pointer(ui, 0.0, 0.0, None, Left);
+    wait(20).await;
+    assert!(ui.get_temporary_focused());
+    ui.set_temporary_action(false);
+    pointer(ui, 0.0, 0.0, None, Left);
+    wait(20).await;
+    key(ui, Key::Tab, false);
+    wait(20).await;
+    assert!(ui.get_first_focused() && !ui.get_fallback_focused());
+    key(ui, Key::Escape, false);
+    assert!(!ui.get_dialog_open() && ui.get_origin_focused());
+
+    ui.invoke_show_case();
+    wait(25).await;
+    ui.invoke_focus_before();
+    assert!(!ui.get_fallback_focused() && !ui.get_origin_focused());
+    key(ui, Key::Tab, true);
+    wait(20).await;
+    assert!(ui.get_dialog_focused() || ui.get_last_focused() || ui.get_first_focused());
+    assert!(!ui.get_fallback_focused());
+    key(ui, Key::Escape, false);
+    assert!(!ui.get_dialog_open() && ui.get_origin_focused());
+    ui.invoke_show_case();
+    wait(25).await;
+    ui.invoke_focus_unmanaged();
+    assert!(ui.get_unmanaged_focused());
+    key(ui, Key::Return, false);
+    assert_eq!(ui.get_background_activations(), 0);
+    key(ui, Key::Tab, false);
+    assert!(ui.get_first_focused() && !ui.get_unmanaged_focused());
+    key(ui, Key::Escape, false);
+    assert!(!ui.get_dialog_open() && ui.get_origin_focused());
+    println!("modal focus host: disabled and removed descendants, outside focus attempts, Tab then Escape");
 
     ui.set_dismissible(true);
     ui.invoke_show_case();
@@ -128,6 +266,21 @@ async fn verify(ui: &OverlaysFixture) {
     key(ui, Key::Return, false);
     wait(25).await;
     assert!(ui.get_nested_open() && ui.get_nested_focused() && ui.get_dialog_open());
+    ui.invoke_focus_nested_origin();
+    assert!(!ui.get_nested_origin_focused() && !ui.get_fallback_focused());
+    key(ui, Key::Tab, false);
+    wait(20).await;
+    assert!(ui.get_nested_focused() && !ui.get_nested_origin_focused());
+    ui.set_temporary_action(true);
+    pointer(ui, 0.0, 0.0, None, Left);
+    wait(20).await;
+    assert!(ui.get_temporary_focused());
+    ui.set_temporary_action(false);
+    pointer(ui, 0.0, 0.0, None, Left);
+    wait(20).await;
+    key(ui, Key::Tab, false);
+    wait(20).await;
+    assert!(ui.get_nested_focused() && !ui.get_nested_origin_focused());
     ui.window().dispatch_event(WindowEvent::KeyPressed {
         text: Key::Escape.into(),
     });
@@ -172,6 +325,12 @@ async fn verify(ui: &OverlaysFixture) {
     assert!(!ui.get_alert_open());
     assert!(ui.get_trace().ends_with("open close closed primary "));
     println!("alert: primary autofocus and close before action");
+}
+
+async fn verify(ui: &OverlaysFixture) {
+    use PointerEventButton::Left;
+
+    verify_focus(ui).await;
 
     ui.set_scenario(4);
     ui.invoke_show_case();
@@ -215,8 +374,14 @@ async fn verify(ui: &OverlaysFixture) {
     ui.set_rtl(false);
     ui.set_aligned_start(false);
     ui.set_no_arrow(false);
+    wait(25).await;
     ui.global::<ChrovelleafTheme>().set_reduced_motion(false);
+    wait(20).await;
     ui.set_popover_open(true);
+    assert!(
+        ui.get_popover_opacity() < 1.0,
+        "entrance starts before full opacity"
+    );
     wait(85).await;
     let entrance = ui.get_popover_opacity();
     assert!(
@@ -288,6 +453,8 @@ async fn verify(ui: &OverlaysFixture) {
                 .ends_with("container-open container-dismissed ")
     );
     println!("contextual help and dialog container: committed opening and Escape dismissal");
+
+    verify_horizontal_placement(ui, true).await;
 }
 
 async fn capture(ui: &OverlaysFixture, output: &Path) -> Result<(), Box<dyn Error>> {
@@ -476,13 +643,17 @@ async fn capture(ui: &OverlaysFixture, output: &Path) -> Result<(), Box<dyn Erro
 }
 
 fn main() -> Result<(), Box<dyn Error>> {
-    slint::BackendSelector::new()
-        .backend_name("winit".into())
-        .renderer_name("software".into())
-        .select()?;
-    let ui = OverlaysFixture::new()?;
     let mut args = std::env::args().skip(1);
     let mode = args.next();
+    if mode.as_deref() == Some("--verify-headless") {
+        i_slint_backend_testing::init_integration_test_with_system_time();
+    } else {
+        slint::BackendSelector::new()
+            .backend_name("winit".into())
+            .renderer_name("software".into())
+            .select()?;
+    }
+    let ui = OverlaysFixture::new()?;
     if mode.as_deref() == Some("--probe") {
         ui.global::<ChrovelleafTheme>().set_reduced_motion(true);
         ui.set_dialog_open(true);
@@ -516,10 +687,14 @@ fn main() -> Result<(), Box<dyn Error>> {
         wait(160).await;
         match mode.as_deref() {
             Some("--verify") => verify(&ui).await,
+            Some("--verify-headless") => {
+                verify_focus(&ui).await;
+                verify_horizontal_placement(&ui, false).await;
+            }
             Some("--capture") => capture(&ui, Path::new(&args.next().expect("capture directory")))
                 .await
                 .expect("capture overlay fixture"),
-            _ => panic!("expected --probe, --verify or --capture <directory>"),
+            _ => panic!("expected --probe, --verify, --verify-headless or --capture <directory>"),
         }
         slint::quit_event_loop().expect("quit overlay fixture");
     })?;

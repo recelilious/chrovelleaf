@@ -14,7 +14,8 @@
       "license": "Apache-2.0",
       "licenseFiles": [
         "ui/generated/licenses/react-spectrum-s2.LICENSE",
-        "ui/generated/licenses/spectrum-artwork.NOTICE"
+        "ui/generated/licenses/spectrum-artwork.NOTICE",
+        "ui/generated/licenses/spectrum-number-artwork.NOTICE"
       ]
     },
     "spectrum-tokens": {
@@ -130,6 +131,27 @@
         "chrovelleaf"
       ]
     },
+    "docs/overlays-contract.md": {
+      "kind": "documentation",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "docs/overlays-tokens.json": {
+      "kind": "derived-design-data",
+      "origins": [
+        "chrovelleaf",
+        "react-spectrum-s2",
+        "spectrum-tokens"
+      ],
+      "textSha256": "6997de65ce79d87740a3d133f7045f64068e220d0a64b75d73c847cf7046c9a1"
+    },
+    "docs/overlays.md": {
+      "kind": "documentation",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
     "docs/preferences.md": {
       "kind": "documentation",
       "origins": [
@@ -172,7 +194,9 @@
     },
     "src/text_fields.rs": {
       "kind": "rust",
-      "origins": ["chrovelleaf"]
+      "origins": [
+        "chrovelleaf"
+      ]
     },
     "ui/button.slint": {
       "kind": "slint",
@@ -218,35 +242,64 @@
     },
     "ui/controls/form.slint": {
       "kind": "slint",
-      "origins": ["chrovelleaf"]
+      "origins": [
+        "chrovelleaf"
+      ],
+      "references": [
+        "spectrum-text-field-recipes"
+      ]
     },
     "ui/controls/text-fields.slint": {
       "kind": "slint",
-      "origins": ["chrovelleaf"]
+      "origins": [
+        "chrovelleaf"
+      ],
+      "references": [
+        "spectrum-text-field-recipes"
+      ]
     },
     "ui/dates/calendar.slint": {
       "kind": "slint",
-      "origins": ["chrovelleaf"],
-      "references": ["react-spectrum-s2-dates"]
+      "origins": [
+        "chrovelleaf"
+      ],
+      "references": [
+        "react-spectrum-s2-dates"
+      ]
     },
     "ui/dates/fields.slint": {
       "kind": "slint",
-      "origins": ["chrovelleaf"],
-      "references": ["react-spectrum-s2-dates"]
+      "origins": [
+        "chrovelleaf"
+      ],
+      "references": [
+        "react-spectrum-s2-dates"
+      ]
     },
     "ui/dates/model.slint": {
       "kind": "slint",
-      "origins": ["chrovelleaf"]
+      "origins": [
+        "chrovelleaf"
+      ]
     },
     "ui/dates/pickers.slint": {
       "kind": "slint",
-      "origins": ["chrovelleaf"],
-      "references": ["react-spectrum-s2-dates"]
+      "origins": [
+        "chrovelleaf"
+      ],
+      "references": [
+        "react-spectrum-s2-dates"
+      ]
     },
     "ui/dates/segments.slint": {
       "kind": "slint",
-      "origins": ["chrovelleaf"],
-      "references": ["react-spectrum-s2-dates", "react-stately-date-segments"]
+      "origins": [
+        "chrovelleaf"
+      ],
+      "references": [
+        "react-spectrum-s2-dates",
+        "react-stately-date-segments"
+      ]
     },
     "ui/generated/artwork.slint": {
       "kind": "derived-artwork",
@@ -278,8 +331,15 @@
     },
     "ui/generated/date-tokens.slint": {
       "kind": "derived-design-data",
-      "origins": ["chrovelleaf", "react-spectrum-s2", "spectrum-tokens"],
-      "references": ["react-spectrum-s2-dates", "spectrum-date-design-data"],
+      "origins": [
+        "chrovelleaf",
+        "react-spectrum-s2",
+        "spectrum-tokens"
+      ],
+      "references": [
+        "react-spectrum-s2-dates",
+        "spectrum-date-design-data"
+      ],
       "textSha256": "328971f3d81d7ff54023513928dcd0590c7a47efbb6291526c371bc1bde292ae"
     },
     "ui/generated/indicator-tokens.slint": {
@@ -330,7 +390,11 @@
     },
     "ui/generated/overlay-tokens.slint": {
       "kind": "derived-design-data",
-      "origins": ["chrovelleaf", "react-spectrum-s2", "spectrum-tokens"],
+      "origins": [
+        "chrovelleaf",
+        "react-spectrum-s2",
+        "spectrum-tokens"
+      ],
       "textSha256": "87bad374508d93dbbf45ecb7753ed8199b4ee0f86803096b6e6b2c3a6cde5053"
     },
     "ui/generated/preference-colors.slint": {
@@ -354,7 +418,15 @@
     },
     "ui/generated/text-field-tokens.slint": {
       "kind": "derived-design-data",
-      "origins": ["chrovelleaf", "react-spectrum-s2", "spectrum-tokens"],
+      "origins": [
+        "chrovelleaf",
+        "react-spectrum-s2",
+        "spectrum-tokens"
+      ],
+      "references": [
+        "spectrum-text-field-recipes",
+        "spectrum-text-field-design-tokens"
+      ],
       "textSha256": "ceb1234a21834c825a35b8ec6feaf185a6fcd1912ce4207efe2f8990eb50f735"
     },
     "ui/generated/tokens.slint": {
@@ -404,23 +476,39 @@
     },
     "ui/overlays/anchored.slint": {
       "kind": "slint",
-      "origins": ["chrovelleaf"]
+      "origins": [
+        "chrovelleaf"
+      ]
     },
     "ui/overlays/controls.slint": {
       "kind": "slint",
-      "origins": ["chrovelleaf"]
+      "origins": [
+        "chrovelleaf"
+      ]
     },
     "ui/overlays/dialogs.slint": {
       "kind": "slint",
-      "origins": ["chrovelleaf"]
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/overlays/focus-host.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
     },
     "ui/overlays/layer.slint": {
       "kind": "slint",
-      "origins": ["chrovelleaf"]
+      "origins": [
+        "chrovelleaf"
+      ]
     },
     "ui/overlays/popovers.slint": {
       "kind": "slint",
-      "origins": ["chrovelleaf"]
+      "origins": [
+        "chrovelleaf"
+      ]
     },
     "ui/preferences.slint": {
       "kind": "slint",
@@ -445,6 +533,245 @@
       "origins": [
         "chrovelleaf"
       ]
+    },
+    "docs/collections.md": {
+      "kind": "documentation",
+      "origins": [
+        "chrovelleaf"
+      ],
+      "references": [
+        "react-aria-collections",
+        "react-stately-selection",
+        "spectrum-2-list-view"
+      ]
+    },
+    "src/collection.rs": {
+      "kind": "rust",
+      "origins": [
+        "chrovelleaf"
+      ],
+      "references": [
+        "react-aria-collections",
+        "react-stately-selection"
+      ]
+    },
+    "ui/controls/list-view.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ],
+      "references": [
+        "react-aria-collections",
+        "spectrum-2-list-view"
+      ]
+    },
+    "ui/generated/collections-tokens.slint": {
+      "kind": "derived-design-data",
+      "origins": [
+        "chrovelleaf",
+        "react-spectrum-s2",
+        "spectrum-tokens"
+      ],
+      "references": [
+        "spectrum-2-list-view"
+      ],
+      "textSha256": "9318c34019a0a07af3ff7ff1baaa2e0104391323bb4866f05b0dfc30afffb676"
+    },
+    "ui/controls/identity-display.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/controls/identity-loading.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/controls/identity-notification.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/generated/identity-tokens.slint": {
+      "kind": "derived-design-data",
+      "origins": [
+        "chrovelleaf",
+        "react-spectrum-s2",
+        "spectrum-tokens"
+      ],
+      "textSha256": "c9152ebca194479fb0012a9ee34f8d2f8f802c328d1dc91d07fbcf2ad064e522"
+    },
+    "ui/internal/skeleton-surface.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "docs/actions.md": {
+      "kind": "documentation",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/controls/action-bar.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/controls/action-buttons.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/controls/action-groups.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/controls/action-links.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/controls/button-group.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/generated/action-styles.slint": {
+      "kind": "derived-design-data",
+      "origins": [
+        "chrovelleaf",
+        "react-spectrum-s2",
+        "spectrum-tokens"
+      ],
+      "references": [
+        "spectrum-action-styles"
+      ],
+      "textSha256": "0408dec665042ca681ef1ebef5966a3dc812fb1f71066aa06f0a257ea4fedcc2"
+    },
+    "docs/numbers-contract.md": {
+      "kind": "documentation",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/controls/number-field.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/controls/sliders.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/generated/licenses/spectrum-number-artwork.NOTICE": {
+      "kind": "notice",
+      "origins": [
+        "chrovelleaf",
+        "react-spectrum-s2"
+      ],
+      "textSha256": "357d154a015b4f6da8413efe5a7c7fd6f52d369e5cbcd96edc78a301e4115e1c"
+    },
+    "ui/generated/number-tokens.slint": {
+      "kind": "derived-design-data",
+      "origins": [
+        "chrovelleaf",
+        "react-spectrum-s2",
+        "spectrum-tokens"
+      ],
+      "textSha256": "86d28bd56e3d93df04999a50f622079c17e4d85a3a76cd6336fe88cdd170f4c9"
+    },
+    "ui/internal/number-format.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "docs/notifications-contract.md": {
+      "kind": "documentation",
+      "origins": [
+        "chrovelleaf"
+      ],
+      "references": [
+        "notification-spectrum-2-styles"
+      ]
+    },
+    "docs/notifications.md": {
+      "kind": "documentation",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "src/notifications.rs": {
+      "kind": "rust",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/controls/inline-alert.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/controls/toast.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/generated/notification-tokens.slint": {
+      "kind": "derived-artwork",
+      "origins": [
+        "chrovelleaf",
+        "react-spectrum-s2",
+        "spectrum-tokens",
+        "workflow-icons"
+      ],
+      "references": [
+        "notification-spectrum-2-styles",
+        "notification-spectrum-design-data"
+      ],
+      "textSha256": "d469f548e166641b0f66fe703dce99aa862b452c8d8a7a96df49997252893dfc"
+    },
+    "docs/disclosure-contract.md": {
+      "kind": "documentation",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/controls/disclosure.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/controls/tabs.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/generated/disclosure-tokens.slint": {
+      "kind": "derived-artwork",
+      "origins": [
+        "chrovelleaf",
+        "react-spectrum-s2",
+        "spectrum-tokens"
+      ],
+      "textSha256": "71d2edb2721cba4572967fe645b672540924285a1762f899e5a0a04a41238bbb"
     }
   },
   "embeddedArtwork": {
@@ -564,6 +891,72 @@
         "source": "packages/@react-spectrum/s2/ui-icons/S2_DashSize300.svg",
         "blob": "47cdc5441abc7d9ad2c44fa735a2642b370bd022"
       }
+    ],
+    "ui/generated/number-tokens.slint": [
+      {
+        "origin": "react-spectrum-s2",
+        "source": "packages/@react-spectrum/s2/ui-icons/S2_AddSize75.svg",
+        "blob": "067597a89d77ab3ac58389af072758d59891b5c3"
+      },
+      {
+        "origin": "react-spectrum-s2",
+        "source": "packages/@react-spectrum/s2/ui-icons/S2_AddSize100.svg",
+        "blob": "27b06740ef382c35f7d8821eb120275f7b1d750a"
+      },
+      {
+        "origin": "react-spectrum-s2",
+        "source": "packages/@react-spectrum/s2/ui-icons/S2_AddSize200.svg",
+        "blob": "96b36057053661b12baa623977813120907c0640"
+      },
+      {
+        "origin": "react-spectrum-s2",
+        "source": "packages/@react-spectrum/s2/ui-icons/S2_AddSize300.svg",
+        "blob": "0aa527dd2ee7e3a8cfac54cf846357611e98345a"
+      }
+    ],
+    "ui/generated/notification-tokens.slint": [
+      {
+        "origin": "workflow-icons",
+        "source": "icons/assets/svg/S2_Icon_InfoCircle_20_N.svg",
+        "blob": "f436c057ca6a5d03ea0af45f0f8cd1de670bcefc"
+      },
+      {
+        "origin": "workflow-icons",
+        "source": "icons/assets/svg/S2_Icon_CheckmarkCircle_20_N.svg",
+        "blob": "56fc538ac2112bcb3e7f1478ab447d2717daada3"
+      },
+      {
+        "origin": "workflow-icons",
+        "source": "icons/assets/svg/S2_Icon_AlertDiamond_20_N.svg",
+        "blob": "a2afdfc3862637707478cded18857e6675493c4a"
+      },
+      {
+        "origin": "workflow-icons",
+        "source": "icons/assets/svg/S2_Icon_ChevronDown_20_N.svg",
+        "blob": "fdd0ec27a1c6be97b33edaff094a32539b965475"
+      }
+    ],
+    "ui/generated/disclosure-tokens.slint": [
+      {
+        "origin": "react-spectrum-s2",
+        "source": "packages/@react-spectrum/s2/ui-icons/S2_ChevronSize75.svg",
+        "blob": "ab538918da1d1b1007c0146800e269ed67f0171a"
+      },
+      {
+        "origin": "react-spectrum-s2",
+        "source": "packages/@react-spectrum/s2/ui-icons/S2_ChevronSize100.svg",
+        "blob": "2c9651d4a76a46968f2b279141ef4ea1977c6763"
+      },
+      {
+        "origin": "react-spectrum-s2",
+        "source": "packages/@react-spectrum/s2/ui-icons/S2_ChevronSize200.svg",
+        "blob": "432a261200a93a4390fd77eabdb35ee12039c9de"
+      },
+      {
+        "origin": "react-spectrum-s2",
+        "source": "packages/@react-spectrum/s2/ui-icons/S2_ChevronSize300.svg",
+        "blob": "d73f848a1e7d3387ba9dd8a771584ace5c706b2d"
+      }
     ]
   },
   "referenceInputs": {
@@ -574,6 +967,107 @@
         "third_party/blink/renderer/core/layout/layout_theme.cc",
         "ui/color/win/css_system_color_mixer_win.cc",
         "ui/color/win/native_color_mixers_win.cc"
+      ]
+    },
+    "spectrum-text-field-recipes": {
+      "origin": "react-spectrum-s2",
+      "sources": [
+        "src/Field.tsx",
+        "src/TextField.tsx",
+        "src/SearchField.tsx",
+        "src/ClearButton.tsx",
+        "src/Form.tsx",
+        "src/style-utils.ts",
+        "style/index.ts",
+        "style/spectrum-theme.ts",
+        "dist/private/Field.css"
+      ]
+    },
+    "spectrum-text-field-design-tokens": {
+      "origin": "spectrum-tokens",
+      "sources": [
+        "src/color-aliases.json",
+        "src/color-palette.json",
+        "src/semantic-color-palette.json",
+        "src/layout.json"
+      ]
+    },
+    "react-aria-collections": {
+      "repository": "https://github.com/adobe/react-spectrum",
+      "version": "3.53.1",
+      "commit": "740c6c5c4a717ca8c82fc4d15d199f6166cd42dc",
+      "sources": [
+        "packages/react-aria/src/gridlist/useGridListItem.ts",
+        "packages/react-aria/src/selection/ListKeyboardDelegate.ts",
+        "packages/react-aria/src/selection/useSelectableCollection.ts",
+        "packages/react-aria/src/selection/useSelectableItem.ts",
+        "packages/react-aria/src/selection/useTypeSelect.ts"
+      ]
+    },
+    "react-stately-selection": {
+      "repository": "https://github.com/adobe/react-spectrum",
+      "version": "3.51.0",
+      "commit": "1abc52dd5ad238143f168912963ff3ad932547a4",
+      "sources": [
+        "packages/react-stately/src/selection/SelectionManager.ts"
+      ]
+    },
+    "spectrum-2-list-view": {
+      "repository": "https://github.com/adobe/react-spectrum",
+      "version": "1.8.2",
+      "commit": "064154814f6de5cd96968947b982431f8e6ff605",
+      "sources": [
+        "packages/@react-spectrum/s2/exports/ActionMenu.ts",
+        "packages/@react-spectrum/s2/src/DragPreview.tsx",
+        "packages/@react-spectrum/s2/src/ListView.tsx"
+      ]
+    },
+    "spectrum-action-styles": {
+      "lock": "research/upstreams.json",
+      "generator": "tools/generate-action-styles.mjs",
+      "archiveMembers": {
+        "react-spectrum-s2": [
+          "dist/private/ActionButton.css",
+          "page.css",
+          "src/ActionBar.tsx",
+          "src/ActionButton.tsx",
+          "src/ActionButtonGroup.tsx",
+          "src/Button.tsx",
+          "src/ButtonGroup.tsx",
+          "src/CloseButton.tsx",
+          "src/Link.tsx",
+          "src/SegmentedControl.tsx",
+          "src/style-utils.ts",
+          "style/spectrum-theme.ts"
+        ],
+        "spectrum-tokens": [
+          "src/color-aliases.json",
+          "src/color-palette.json",
+          "src/semantic-color-palette.json"
+        ]
+      }
+    },
+    "notification-spectrum-2-styles": {
+      "repository": "https://github.com/adobe/react-spectrum",
+      "commit": "064154814f6de5cd96968947b982431f8e6ff605",
+      "version": "1.8.2",
+      "sources": [
+        "src/InlineAlert.tsx",
+        "src/Toast.tsx",
+        "src/Toast.module.css",
+        "dist/private/InlineAlert.css",
+        "dist/private/Toast.css",
+        "page.css"
+      ]
+    },
+    "notification-spectrum-design-data": {
+      "repository": "https://github.com/adobe/spectrum-design-data",
+      "commit": "a7c33c00c13b543ab75f71e0bd0360a1fed394a3",
+      "version": "15.9.1",
+      "sources": [
+        "src/color-palette.json",
+        "src/layout.json",
+        "src/toast.json"
       ]
     },
     "react-spectrum-s2-dates": {
@@ -595,13 +1089,20 @@
       "repository": "https://github.com/adobe/react-spectrum",
       "commit": "1abc52dd5ad238143f168912963ff3ad932547a4",
       "version": "3.51.0",
-      "sources": ["dist/private/datepicker/useDateFieldState.mjs in the react-stately npm archive"]
+      "sources": [
+        "dist/private/datepicker/useDateFieldState.mjs in the react-stately npm archive"
+      ]
     },
     "spectrum-date-design-data": {
       "repository": "https://github.com/adobe/spectrum-design-data",
       "commit": "a7c33c00c13b543ab75f71e0bd0360a1fed394a3",
       "version": "15.9.1",
-      "sources": ["src/color-aliases.json", "src/color-palette.json", "src/title.json", "src/typography.json"]
+      "sources": [
+        "src/color-aliases.json",
+        "src/color-palette.json",
+        "src/title.json",
+        "src/typography.json"
+      ]
     }
   },
   "runtimeFeatures": {

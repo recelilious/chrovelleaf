@@ -170,12 +170,18 @@ try {
     const drag = await selection(title);
     assert(drag[1] > drag[0]);
     result.dragSelection = drag;
+    await settle(page);
     await page.screenshot({path: join(output, 'browser-' + theme + '-selection.png')});
-    await page.keyboard.press('Enter');
-    assert.deepEqual((await readEvents(page)).at(-1), ['form-submit', [
+    const beforeTitleEnter = (await readEvents(page)).length;
+    await page.keyboard.down('Enter');
+    await page.keyboard.down('Enter');
+    await page.keyboard.up('Enter');
+    const formSubmission = ['form-submit', [
       ['title', 'Alpha Beta Beta'], ['notes', 'First line\nSecond line'], ['query', 'maps'], ['title', 'original']
-    ]]);
-
+    ]];
+    const titleEnterEvents = (await readEvents(page)).slice(beforeTitleEnter);
+    assert.deepEqual(titleEnterEvents, [formSubmission, formSubmission]);
+    result.titleEnterEvents = titleEnterEvents.map(([event]) => event);
     await notes.focus();
     await page.keyboard.press('Control+End');
     await page.keyboard.press('Enter');
@@ -189,6 +195,29 @@ try {
     await query.focus();
     await page.keyboard.press('Enter');
     assert.deepEqual((await readEvents(page)).at(-1), ['search-submit', 'maps']);
+    result.searchModifiers = {};
+    for (const withKeys of [
+      'Shift', 'Control', 'Alt', 'Meta',
+      'Control+Shift', 'Alt+Shift', 'Meta+Shift', 'Control+Alt', 'Control+Meta', 'Alt+Meta',
+      'Control+Alt+Shift', 'Control+Meta+Shift', 'Alt+Meta+Shift', 'Control+Alt+Meta',
+      'Control+Alt+Meta+Shift'
+    ]) {
+      for (const key of ['Enter', 'Escape']) {
+        const chord = withKeys + '+' + key;
+        await query.fill('maps');
+        const beforeChord = (await readEvents(page)).length;
+        await page.keyboard.press(chord);
+        result.searchModifiers[chord] = {
+          value: await query.inputValue(),
+          events: (await readEvents(page)).slice(beforeChord).map(([event]) => event)
+        };
+        assert.deepEqual(result.searchModifiers[chord], key === 'Escape'
+          ? {value: '', events: ['search-edit']}
+          : {value: 'maps', events: withKeys === 'Shift' ? ['form-submit'] : []}, chord);
+      }
+    }
+    await query.fill('maps');
+
     const button = await clear.boundingBox();
     await page.mouse.move(button.x + button.width / 2, button.y + button.height / 2);
     await page.mouse.down();

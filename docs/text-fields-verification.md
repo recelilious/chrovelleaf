@@ -6,7 +6,7 @@ Issue #25 adds the native field family. The [API contract](text-fields-contract.
 
 ```sh
 cargo run --locked --manifest-path examples/text-fields/Cargo.toml
-node tools/check-consumer-package.mjs --text-fields
+node tools/check-consumer-package.mjs --fixture text-fields
 ```
 
 The example imports all four components from `@chrovelleaf`. Try navigating by Tab, selecting and replacing text, submitting an empty title, entering a query, clicking its clear button and resetting the form. The browser and standalone native applications use Arial from the host. The example shows how to bind the fields, wire the Rust Form evaluator and focus the first rejected field.
@@ -32,7 +32,7 @@ $env:SLINT_SCALE_FACTOR = '2'
 & "$main/tools/with-desktop.ps1" -Program $app -ArgumentList @('--capture', $artifacts)
 node reference/compare-text-fields.mjs --verify $artifacts
 & "$main/tools/with-desktop.ps1" -Program pwsh -ArgumentList @('-NoProfile', '-File', 'tools/check-text-fields-uia.ps1', '-Fixture', $app)
-node tools/check-consumer-package.mjs --text-fields
+node tools/check-consumer-package.mjs --fixture text-fields
 ```
 
 The browser fixture requires Playwright's Chromium headless shell from the locked `reference` dependencies. Use `npx playwright install chromium` from `reference` if needed. Omitting `--verify` writes new observations for inspection. The native fixture's isolated backend supplies an in-memory clipboard. The windowed fixture uses directed Slint input and captures software-renderer pixels after the window launches. Clipboard shortcuts are exercised with the isolated backend. The native snapshots use the host's reduced-motion setting for immediate state capture. The browser allows the pinned 150 ms color transition to settle before each corresponding measurement.
@@ -51,7 +51,7 @@ On WSLg, build the same example with `--no-default-features --features fixture,w
 | Form spacing | `Form.tsx` supplies the per-size gaps. Native siblings use the shared `side-label-width` binding to align a field column. |
 | Artwork | Search, AlertTriangle, Cross and Asterisk use the shared `SpectrumGlyph` module from #43. The [artwork contract](artwork-contract.md) records source paths, immutable revisions and bundled Apache-2.0 licenses. |
 
-The checked-in generated module identifies individual design data aliases and inferred S2 recipe properties. The packaged Adobe license and notices cover the referenced design values.
+The checked-in generated module identifies individual design data aliases and inferred S2 recipe properties. The [distribution inventory](../distribution-inventory.json) records the package-relative source paths and normalized SHA-256 for the generated module. The packaged Adobe license and notices cover the referenced design values.
 
 ## Results
 
@@ -69,4 +69,42 @@ The Windows samples agree on border and fill colors and on the 24/32/40/48 px si
 
 Native undo restores a selection replacement in two steps. Chromium groups it as one edit. Chromium's injected marked-text update produced an intermediate search edit and candidate Enter produced a form submission. Slint consumes search Enter/Escape during preedit and emits the edit only on commitment. Both fixtures verify clear action ordering, focus after clearing, the absence of a clear tab stop, and hidden clear affordances on empty and read-only values. In the native API, a host can route read-only search Enter to the form using `form-accepted`.
 
-The recorded native accessibility tree exposes text input name, value, enabled and read-only state, placeholder and description, and a clear button action. Required/error states share the description channel. The reference DOM uses native/ARIA state and an ID relationship. Slint's winit adapter source carries multiline and form roles, and the native search field has the ordinary text-input role. The Windows adapter maps the placeholder to HelpText and the description to FullDescription. System screen-reader announcements, physical IME candidate placement, host clipboard interoperability, forced colors, RTL layout and presentation timing remain unmeasured in this profile.
+The Windows Chromium fixture and directed Slint fixture exercise Enter and Escape with all 15 nonempty combinations of Shift, Control, Alt and Meta. Among the modified chords, only Shift+Enter takes the form route. Enter chords containing Control, Alt or Meta perform no field action. Modified Escape clears an editable search through `edited` only. Bare Escape and the clear button still emit `cleared` after `edited`. The valid TextField form test holds Enter for one repetition and receives two submissions. The Windows directed fixture supplies winit's unmodified named-key text to distinguish Control+Alt from AltGr. The full chord matrix verifies delivered input and does not exercise OS-reserved global shortcuts.
+
+The recorded native accessibility tree exposes text input name, value, enabled and read-only state, placeholder and description, and a clear button action. Required/error states share the description channel. The reference DOM uses native/ARIA state and an ID relationship. Slint's winit adapter source carries multiline and form roles, and the native search field has the ordinary text-input role. The Windows adapter maps the placeholder to HelpText and the description to FullDescription. System screen-reader announcements, host clipboard interoperability, forced colors, RTL layout and presentation timing remain unmeasured in this profile. The separate desktop check below covers Microsoft Pinyin on Windows.
+
+## Windows Microsoft Pinyin desktop check
+
+The isolated fixture dispatches Slint composition events and verifies committed text separately from preedit. The desktop probe uses the installed Microsoft Pinyin profile and exercises Windows delivery to the fixture instead. It starts a fresh winit/software consumer at scale 1 and uses temporary phonetic input in Search. It posts `WM_INPUTLANGCHANGEREQUEST` to the test window and calls `SendInput` only when that window owns foreground input. The probe checks the original window, its keyboard layout and the clipboard sequence after cleanup. [Windows input locale message](https://learn.microsoft.com/en-us/windows/win32/winmsg/wm-inputlangchangerequest) · [Windows foreground rules](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setforegroundwindow)
+
+The probe focuses Search through Windows UI Automation, then looks for the `IME_Candidate_Window` Automation ID. The empty editor's leading edge and vertical center provide the UI Automation insertion estimate. The probe also uses GDI `CopyFromScreen` on the foreground fixture's client rectangle so a popup drawn over that rectangle can be measured independently. When available, `ImmGetCandidateWindow` records the configured caret anchor independently. The Slint 1.19.1 winit adapter supplies the editor cursor rectangle in `winitwindowadapter.rs`. Winit 0.30.13 uses `ImmSetCompositionWindow` and `ImmSetCandidateWindow` in `src/platform_impl/windows/ime.rs`. [Windows IME accessibility requirements](https://learn.microsoft.com/en-us/windows/apps/develop/input/input-method-editor-requirements)
+
+Run this foreground-dependent check through the desktop lock, using the same rebuilt fixture and the ignored artifacts directory.
+
+```powershell
+& "$main/tools/with-desktop.ps1" -Program pwsh -ArgumentList @(
+    '-NoProfile', '-File', 'tools/check-text-fields-ime.ps1',
+    '-Fixture', $app, '-Output', "$artifacts/pinyin-desktop.json"
+)
+node reference/measure-text-fields-ime.mjs "$artifacts/pinyin-desktop.json"
+```
+Observed on Windows 11 x64 build 26200.8655, Slint 1.19.1 winit/software at scale 1 and Microsoft Pinyin zh-CN (`ChsIME.exe` 10.0.26100.8328). `GetKeyboardLayoutList` returned `08040804` and `04090409`. The Simplified Chinese handle passed `ImmIsIME`. Two setup attempts stopped before sending keyboard input when Windows denied foreground activation or the fixture had no unobstructed hit target. Focusing the Search editor with UI Automation before activating its window allowed the measured run.
+
+| Sequence | Observed result |
+| --- | --- |
+| Type `nihao` | Windows UI Automation exposed `ni'hao` while the application's committed value stayed empty and its edit count stayed unchanged. |
+| Press `1` | The first visible candidate, `你好`, became the committed value. The application emitted one edit and Search retained keyboard focus. |
+| Reset to empty, type `shijie`, press Escape | The candidate popup closed, the committed value stayed empty, no edit was emitted and Search retained keyboard focus. |
+| Focus Notes, then Search | UI Automation observed the move and return. Cleanup restored the original foreground window and both layout checks passed. The clipboard sequence number stayed unchanged. |
+
+The visible candidate panel was absent from the UI Automation query, and reading the fixture's candidate form across processes returned no anchor. The client captures nonetheless showed the panel in both preedit states. The measurement uses changed dark panel pixels relative to the baseline and excludes the shadow. Bounds below are left, top, right and bottom in physical screen pixels, with right and bottom excluded.
+
+| Object | Screen coordinates |
+| --- | --- |
+| Empty Search edit rectangle from UI Automation | `[202, 420, 496, 448]` |
+| Empty Search insertion estimate | `(202, 434)` |
+| Visible caret in the baseline capture | `[202, 426, 203, 442]` |
+| Candidate panel before selection | `[202, 443, 842, 477]` |
+| Candidate panel before cancellation | `[202, 443, 780, 477]` |
+
+Both candidate panels aligned to the caret's left edge. Their top was 9 px below the insertion estimate and 1 px below the visible caret bounds. This sample covers the Windows Microsoft Pinyin SearchField path. TextField and TextArea share the same editor. Physical candidate placement for those controls and other IMEs remains untested.

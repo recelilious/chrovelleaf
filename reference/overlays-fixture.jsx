@@ -13,6 +13,8 @@ const scenario = params.get('scenario');
 const placement = params.get('placement') ?? undefined;
 const variant = params.get('variant') ?? undefined;
 const trace = [];
+const horizontal = params.has('horizontal');
+if (horizontal) document.documentElement.style.overflow = 'clip';
 window.overlayTrace = trace;
 
 function Fixture() {
@@ -26,7 +28,7 @@ function Fixture() {
   };
   const body = <Content><div style={{width: 120, height: 36}} /></Content>;
   const title = <Heading slot="title">Overlay</Heading>;
-  const trigger = <Button id="origin" isDisabled={origin === 'disabled'}>Open</Button>;
+  const trigger = <Button id="origin" UNSAFE_style={horizontal ? {width: 70} : undefined} isDisabled={origin === 'disabled'}>Open</Button>;
   const visibleTrigger = origin === 'removed' ? <span /> : trigger;
   const actions = close => <ButtonGroup><Button id="first" variant="secondary" onPress={close}>Done</Button><Button id="last" variant="accent" onPress={close}>Continue</Button></ButtonGroup>;
   let subject;
@@ -47,7 +49,7 @@ function Fixture() {
     </>;
   } else {
     const surface = scenario === 'popover'
-      ? <Popover id="surface" size="S" placement={placement} hideArrow={params.has('noArrow')} shouldFlip={!params.has('noFlip')}><div style={{width: 120, height: 36}} /></Popover>
+      ? <Popover id="surface" size="S" placement={placement} hideArrow={params.has('noArrow')} shouldFlip={!params.has('noFlip')}><div style={{width: 120, height: horizontal ? 52 : 36}} /></Popover>
       : scenario === 'help-popover'
       ? <ContextualHelpPopover id="surface" placement={placement ?? 'bottom start'}>{title}{body}</ContextualHelpPopover>
       : scenario === 'custom'
