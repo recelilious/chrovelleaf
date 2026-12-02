@@ -5,11 +5,16 @@ edition = "2021"
 publish = false
 
 [features]
+public-api = []
 default = ["winit"]
 winit = ["slint/backend-winit"]
 wayland = ["slint/backend-winit-wayland"]
 x11 = ["slint/backend-winit-x11"]
 native-preferences = ["dep:chrovelleaf", "chrovelleaf/native-preferences"]
+
+[[example]]
+name = "public-api"
+required-features = ["public-api"]
 
 [[example]]
 name = "native-preferences"
