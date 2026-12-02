@@ -48,6 +48,10 @@ Use the same comparator for the resulting `wayland` and `xwayland` directories. 
 
 The comparator checked 73 pixel probes for each backend. The maximum channel delta was 6 on all three backends. Channel values and change/end event order matched for the common area, slider and wheel transitions. The wheel trace compares HSB channels to the upstream Color object, independent of its CSS serialization.
 
+## Fractional channel regressions
+
+The native fixture checks that RGB (128, 128, 128.0001) converts to hue 240° with positive saturation. The enabled profiles assert that Left from 0.5° and Page Down from 7.5° both land at 0° and retain the wheel's other channels. With a hue of 12.5°, the fixture checks that the slider axis receives `12.5°` as its accessible description and that ColorField displays `13°`. Two consecutive Down events in an alpha field starting at 15% produce 14% and 13%, including the corresponding localized draft and typed values. These cases passed on Windows, WSLg Wayland and WSLg XWayland.
+
 ## Windows verification
 
 Windows 11 build 26200, Rust 1.96.0, Slint 1.19.1 winit/software, Chromium 141.0.7390.37. The native four-profile capture and pinned browser comparison passed on 2026-12-02. Window input used targeted Slint events.

@@ -29,15 +29,19 @@ export component ColorsWindow inherits Window {
     in-out property <ColorChannel> area-x: ColorChannel.red;
     in-out property <ColorChannel> area-y: ColorChannel.green;
     in-out property <ColorValue> slider-value: { first: 200, second: 30, third: 60, alpha: 0.5 };
+    in property <ColorChannel> slider-channel: alpha;
     in-out property <ColorValue> wheel-value: { space: hsb, first: 30, second: 55, third: 90, alpha: 0.7 };
     in-out property <ColorValue> field-value: { first: 0, second: 0, third: 255, alpha: 1 };
+    in property <ColorChannel> field-channel: automatic;
     in-out property <ColorValue> channel-value: { space: hsl, first: 200, second: 65, third: 42, alpha: 0.7 };
+    in property <ColorChannel> channel-field-channel: saturation;
     in-out property <bool> field-has-value: true;
     in-out property <bool> channel-has-value: true;
     in-out property <string> selected-key: "first";
     out property <string> focused-key: picker.focused-key;
     out property <string> draft: field.draft-text;
     out property <string> channel-draft: channel-field.draft-text;
+    out property <string> slider-value-label: slider.value-label;
     callback changed(string, ColorValue);
     callback ended(string, ColorValue);
     callback selected(string);
@@ -73,7 +77,7 @@ export component ColorsWindow inherits Window {
     slider := ColorSlider {
         x: 24px; y: 258px; width: 192px; height: 46px;
         value <=> root.slider-value;
-        channel: alpha;
+        channel: root.slider-channel;
         dark: root.dark;
         rtl: root.rtl;
         reduced-motion: root.reduced-motion;
@@ -98,6 +102,7 @@ export component ColorsWindow inherits Window {
         x: 24px; y: 334px; width: 192px;
         value <=> root.field-value;
         has-value <=> root.field-has-value;
+        channel: root.field-channel;
         label: "Hex";
         dark: root.dark;
         rtl: root.rtl;
@@ -109,7 +114,7 @@ export component ColorsWindow inherits Window {
         value <=> root.channel-value;
         has-value <=> root.channel-has-value;
         label: "Saturation";
-        channel: saturation;
+        channel: root.channel-field-channel;
         locale: "de-DE";
         dark: root.dark;
         rtl: root.rtl;

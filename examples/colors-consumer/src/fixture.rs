@@ -1,4 +1,4 @@
-use crate::{ColorModel, ColorSpace, ColorValue, ColorsWindow};
+use crate::{ColorChannel, ColorModel, ColorSpace, ColorValue, ColorsWindow};
 use serde_json::{json, Map, Value};
 use slint::platform::{Key, PointerEventButton, WindowEvent};
 use slint::{ComponentHandle, LogicalPosition, ModelRc, SharedString, VecModel, Window};
@@ -153,6 +153,18 @@ fn verify_color_model(window: &ColorsWindow) {
     );
     assert_eq!(gray.first, 244.);
     assert_eq!(gray.alpha, 0.3);
+    let near_gray = model.invoke_convert(
+        ColorValue {
+            first: 128.,
+            second: 128.,
+            third: 128.0001,
+            alpha: 1.,
+            ..Default::default()
+        },
+        ColorSpace::Hsl,
+    );
+    assert_eq!(near_gray.first, 240.);
+    assert!(near_gray.second > 0.);
     let bounded = model.invoke_convert(
         ColorValue {
             first: -8.,
@@ -263,6 +275,56 @@ pub fn verify_field_host_update(window: &ColorsWindow) {
     assert_eq!(window.get_draft().as_str(), "#FA9DB4");
     key(native, Key::DownArrow);
     assert_eq!(window.get_draft().as_str(), "#FA9DB3");
+}
+
+pub fn prepare_fractional_regressions(window: &ColorsWindow) {
+    let hue = ColorValue {
+        space: ColorSpace::Hsl,
+        first: 12.5,
+        second: 100.,
+        third: 50.,
+        alpha: 1.,
+    };
+    window.set_slider_channel(ColorChannel::Hue);
+    window.set_slider_value(hue.clone());
+    window.set_field_channel(ColorChannel::Hue);
+    window.set_field_value(hue);
+    window.set_channel_field_channel(ColorChannel::Alpha);
+    window.set_channel_value(ColorValue {
+        alpha: 0.15,
+        ..window.get_channel_value()
+    });
+}
+
+pub fn verify_fractional_regressions(window: &ColorsWindow) {
+    let native = window.window();
+    // This property feeds the slider axis's accessible description.
+    assert_eq!(window.get_slider_value_label().as_str(), "12.5°");
+    assert_eq!(window.get_draft().as_str(), "13°");
+    assert_eq!(window.get_channel_draft().as_str(), "15\u{a0}%");
+    window.invoke_focus_channel();
+    for (expected, text) in [(0.14, "14\u{a0}%"), (0.13, "13\u{a0}%")] {
+        key(native, Key::DownArrow);
+        assert_eq!(window.get_channel_value().alpha, expected);
+        assert_eq!(window.get_channel_draft().as_str(), text);
+    }
+
+    click(native, 350., 212.);
+    for (start, previous) in [(0.5, Key::LeftArrow), (7.5, Key::PageDown)] {
+        let before = ColorValue {
+            first: start,
+            ..window.get_wheel_value()
+        };
+        window.set_wheel_value(before.clone());
+        key(native, previous);
+        assert_eq!(
+            window.get_wheel_value(),
+            ColorValue {
+                first: 0.,
+                ..before
+            }
+        );
+    }
 }
 
 fn verify_other_tracks(window: &ColorsWindow, trace: &mut Trace, rtl: bool) {

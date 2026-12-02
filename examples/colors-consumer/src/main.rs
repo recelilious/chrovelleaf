@@ -45,8 +45,15 @@ fn main() -> Result<(), slint::PlatformError> {
             } else {
                 let next = window.as_weak();
                 slint::Timer::single_shot(Duration::from_millis(40), move || {
-                    fixture::verify_field_host_update(&next.upgrade().unwrap());
-                    slint::quit_event_loop().unwrap();
+                    let window = next.upgrade().unwrap();
+                    fixture::verify_field_host_update(&window);
+                    fixture::prepare_fractional_regressions(&window);
+                    let fractional = window.as_weak();
+                    slint::Timer::single_shot(Duration::from_millis(40), move || {
+                        fixture::verify_fractional_regressions(&fractional.upgrade().unwrap());
+                        println!("fixture: color fractional regressions passed");
+                        slint::quit_event_loop().unwrap();
+                    });
                 });
             }
         });

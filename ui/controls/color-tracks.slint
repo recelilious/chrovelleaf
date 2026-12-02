@@ -2,6 +2,7 @@ import { ContentDefaults, ContentDirection, ContentSettings } from "../content/s
 import { ColorTokens } from "../generated/colors-tokens.slint";
 import { ColorModel, ColorSpace, ColorChannel, ColorValue } from "../internal/color-model.slint";
 import { AccessibleColorAxis, ColorChecker, ColorGesture, ColorHandle, ColorLoupe } from "../internal/color-parts.slint";
+import { NumberFormat } from "../internal/number-format.slint";
 
 component ColorTrack inherits Rectangle {
     in property <ContentSettings> settings: ContentDefaults.settings;
@@ -192,7 +193,9 @@ export component ColorSlider inherits ColorTrack {
     in property <Orientation> orientation: horizontal;
     in property <string> label;
     in property <bool> show-label: root.name == "" || root.label != "";
-    in property <string> value-label: ColorModel.formatted(root.active-channel, root.amount, root.locale);
+    in property <string> value-label: root.hue ? NumberFormat.format(root.amount, {
+        minimum-fraction-digits: 0, maximum-fraction-digits: 3,
+    }, root.locale) + "°" : ColorModel.formatted(root.active-channel, root.amount, root.locale);
     value: ColorModel.white;
     preferred-width: root.vertical ? ColorTokens.slider-track : ColorTokens.slider-length;
     preferred-height: root.vertical ? ColorTokens.slider-length : root.track-top + ColorTokens.slider-track;
@@ -346,8 +349,12 @@ export component ColorWheel inherits ColorTrack {
     handle-y: root.radius + sin(root.hue * 1deg) * root.mid;
     sample: ColorModel.display(ColorModel.with-channel(ColorModel.red-hsl, ColorChannel.hue, root.hue));
 
+    pure function wrap(amount: float) -> float {
+        let remainder = Math.mod(amount, 360);
+        return remainder < 0 ? remainder + 360 : remainder;
+    }
     function adjust(amount: float) {
-        let hue = Math.mod(round(amount) + 360, 360);
+        let hue = round(root.wrap(amount > 360 ? 0 : amount));
         root.apply(ColorModel.with-channel(root.working, ColorChannel.hue, hue), root.working);
     }
     function point(x: length, y: length) {
@@ -410,7 +417,8 @@ export component ColorWheel inherits ColorTrack {
             root.keyboard-focus = true;
             let step = event.modifiers.shift || key == Key.PageUp || key == Key.PageDown ? 15 : 1;
             let target = root.hue + (plus ? step : -step);
-            root.adjust(plus && target >= 360 ? 0 : round(target / step) * step);
+            let wrapped = plus && target >= 360 ? 0 : root.wrap(target);
+            root.adjust(round(wrapped / step) * step);
             root.change-ended(root.value);
             return accept;
         }

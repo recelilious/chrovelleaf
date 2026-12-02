@@ -30,25 +30,28 @@ export global ColorModel {
         let between = chroma * (1 - abs(Math.mod(hue-sector, 2) - 1));
         let offset = v.space == ColorSpace.hsl ? lightness - chroma / 2 : lightness - chroma;
         let red = cylindrical ? offset + (hue-sector < 1 || hue-sector >= 5 ? chroma
-            : hue-sector < 2 || hue-sector >= 4 ? between : 0) : v.first / 255;
+            : hue-sector < 2 || hue-sector >= 4 ? between : 0) : v.first;
         let green = cylindrical ? offset + (hue-sector >= 1 && hue-sector < 3 ? chroma
-            : hue-sector < 1 || (hue-sector < 4 && hue-sector >= 3) ? between : 0) : v.second / 255;
+            : hue-sector < 1 || (hue-sector < 4 && hue-sector >= 3) ? between : 0) : v.second;
         let blue = cylindrical ? offset + (hue-sector >= 3 && hue-sector < 5 ? chroma
-            : (hue-sector >= 2 && hue-sector < 3) || hue-sector >= 5 ? between : 0) : v.third / 255;
+            : (hue-sector >= 2 && hue-sector < 3) || hue-sector >= 5 ? between : 0) : v.third;
         if space == ColorSpace.rgb {
             return root.bounded({ first: red * 255, second: green * 255, third: blue * 255, alpha: v.alpha });
         }
         let high = max(red, max(green, blue));
         let low = min(red, min(green, blue));
         let difference = high - low;
-        let hue = cylindrical ? old-hue : difference < 0.000001 ? 0 : high == red
+        // Compare RGB channels in their original domain. Slint float equality
+        // can treat nonzero chroma or a close secondary channel as a tie.
+        let hue = cylindrical ? old-hue : difference <= 0 ? 0 : red >= green && red >= blue
             ? 60 * Math.mod((green - blue) / difference + 6, 6)
-            : high == green ? 60 * ((blue - red) / difference + 2) : 60 * ((red - green) / difference + 4);
+            : green >= blue ? 60 * ((blue - red) / difference + 2) : 60 * ((red - green) / difference + 4);
+        let unit = cylindrical ? 1 : 255;
         let mid = (high + low) / 2;
-        let divisor = space == ColorSpace.hsb ? high : 1 - abs(2 * mid - 1);
+        let divisor = space == ColorSpace.hsb ? high : unit - abs(2 * mid - unit);
         return root.bounded({
-            space: space, first: hue, second: divisor < 0.000001 ? 0 : 100 * difference / divisor,
-            third: (space == ColorSpace.hsb ? high : mid) * 100, alpha: v.alpha,
+            space: space, first: hue, second: divisor <= 0 ? 0 : 100 * difference / divisor,
+            third: (space == ColorSpace.hsb ? high : mid) / unit * 100, alpha: v.alpha,
         });
     }
 
