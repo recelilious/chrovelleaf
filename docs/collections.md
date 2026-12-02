@@ -89,7 +89,15 @@ The Windows CI trace also runs the content-height fixture. For a standalone repe
 | 320 px, wrap | 68 px | 268 px | 110 px | 2 |
 | 220 px, wrap | 84 px | 284 px | 126 px | 3 |
 
-Windows and Chromium agreed on these measurements. The 320 px native fixed path retained the 82 px End offset and performed no geometry callbacks. The comparison checks keyed focus after reorder, filter and replacement, and the native trace moves the focused key to a different index and filters it out. It checks pointer selection inside the newly exposed row area, Page Up with variable rows, Page Down on a row taller than the viewport, disabled-row navigation, and bounded access when jumping to End. In the million-row Windows trace, fixed heights realized five delegates after End with 24 model reads and zero geometry lookups. The 40/80 px measured projection realized four delegates with 19 model reads and 13 geometry lookups. These counts cover the End event and one software snapshot after the geometry table was built.
+Windows, WSLg Wayland and WSLg XWayland matched Chromium in all three cases. The 320 px native fixed path retained the 82 px End offset and performed no geometry callbacks. The comparison checks keyed focus after reorder, filter and replacement, and the native trace moves the focused key to a different index and filters it out. It checks pointer selection inside the newly exposed row area, Page Up with variable rows, Page Down on a row taller than the viewport, disabled-row navigation, and bounded access when jumping to End.
+
+| Native renderer | Uniform delegates, model reads, geometry lookups | Measured delegates, model reads, geometry lookups |
+| --- | ---: | ---: |
+| Windows winit software | 5, 24, 0 | 4, 19, 13 |
+| WSLg Wayland winit software | 5, 24, 0 | 4, 19, 13 |
+| WSLg XWayland winit software | 5, 24, 0 | 4, 19, 13 |
+
+The model has one million rows. Uniform rows are 40 px and the measured projection alternates between 40 px and 80 px. The counts cover the End event and one software snapshot after the geometry table was built. Both Linux traces used Fedora 44 on WSL2 kernel 6.6.114.1 with locally installed Arial and Rust 1.96.0. The measured path was not run on standalone Linux or macOS.
 
 With two browser animation frames after input, Page Up from Foxtrot focuses Charlie at 320 px and Delta at 220 px in both implementations. Chromium was observed retaining offsets of 94, 110 and 126 px. Native revealed the complete target at 80, 80 and 120 px. Reordering Echo to the top retained Foxtrot focus. Filtering Echo out reduced the extent to 200 px. Chromium reported offsets of 0 or 42 px after filtering Echo out and restoring it across fixture runs. Native revealed Foxtrot at 42 px after the filter and at the new End after restoring the model.
 
