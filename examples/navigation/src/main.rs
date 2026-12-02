@@ -445,11 +445,13 @@ fn capture_profiles(
 fn main() -> Result<(), Box<dyn Error>> {
     let mut args = env::args_os().skip(1);
     let capture = args.next().as_deref() == Some("--capture".as_ref());
-    slint::BackendSelector::new()
+    let backend = slint::BackendSelector::new()
         .backend_name("winit".into())
-        .renderer_name("software".into())
-        .with_winit_window_attributes_hook(move |attributes| attributes.with_active(!capture))
-        .select()?;
+        .renderer_name("software".into());
+    #[cfg(windows)]
+    let backend = backend
+        .with_winit_window_attributes_hook(move |attributes| attributes.with_active(!capture));
+    backend.select()?;
     let window = NavigationExample::new()?;
     chrovelleaf::install_navigation_model!(window.global::<NavigationModel>());
     let events = watch(&window);

@@ -20,8 +20,11 @@ slint = { version = "=1.19.1", default-features = false, features = [
     "renderer-software",
     "software-renderer-systemfonts",
     "std",
-    "unstable-winit-030",
 ] }
+
+[target.'cfg(windows)'.dependencies]
+# The nonactivating capture hook selects both winit protocols when enabled on Linux.
+slint = { version = "=1.19.1", default-features = false, features = ["unstable-winit-030"] }
 
 [build-dependencies]
 chrovelleaf = { path = "../.." }

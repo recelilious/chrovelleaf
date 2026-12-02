@@ -28,26 +28,49 @@ On 2026-12-02, Windows 11 build 26200 passed the model tests, built the consumer
 
 ## WSLg verification
 
-In Fedora 44 WSL2, use Arial at scale factor 1. Build Wayland-only and X11-only clients independently so winit cannot silently switch protocols. The `smoke.py` probe validates the socket and top-level surface. The evidence directory can be passed to the same comparison command on Windows.
+In Fedora 44 WSL2, use Arial at scale factor 1. Build the Wayland and X11 variants independently. Check the `i-slint-backend-winit` feature tree for the selected protocol. The `unstable-winit-030` feature enables both protocols, so the example uses it only for the nonactivating Windows capture window. Slint 1.19.1 chooses X11 on WSL when both protocols are enabled.
 
-```bash
-shared=/mnt/e/Dev/chrovelleaf
+```powershell
+$queue = 'E:/Dev/chrovelleaf/tools/with-linux.ps1'
+$worktree = 'E:/Dev/chrovelleaf-work/navigation'
+$build = @'
+set -eu
 export CARGO_TARGET_DIR="$HOME/.cache/chrovelleaf/linux-smoke"
-export SLINT_SCALE_FACTOR=1
 for protocol in wayland x11; do
-    node "$shared/tools/quota/quota.mjs" gate "$shared" || break
-    cargo build --locked --no-default-features --features "$protocol" \
-        --manifest-path examples/navigation/Cargo.toml || break
-    executable="$CARGO_TARGET_DIR/debug/chrovelleaf-navigation-example"
-    python3 tools/linux/smoke.py "$protocol" -- "$executable" || break
-    if [ "$protocol" = wayland ]; then
-        for profile in wide narrow dark-rtl coarse disabled; do
-            env -u DISPLAY "$executable" --capture "$shared/.project-local/navigation/wayland" "$profile" || break
-        done
-    else
-        env -u WAYLAND_DISPLAY "$executable" --capture "$shared/.project-local/navigation/x11"
-    fi
+    cargo tree --locked --no-default-features --features "$protocol" \
+        --manifest-path examples/navigation/Cargo.toml -e features -i i-slint-backend-winit
+    cargo build -j 2 --locked --no-default-features --features "$protocol" \
+        --manifest-path examples/navigation/Cargo.toml
+    cp "$CARGO_TARGET_DIR/debug/chrovelleaf-navigation-example" \
+        "$CARGO_TARGET_DIR/debug/chrovelleaf-navigation-$protocol"
 done
+'@
+& $queue -Worktree $worktree -Command $build
+```
+
+Run the directed interactions through the desktop lock, with one Wayland process per profile. `strace` records the selected display socket. `WAYLAND_DEBUG` supplies the configured surface, shared-memory commit and compositor callback on Wayland. `xdpyinfo` confirms the X server advertises `XWAYLAND`.
+
+```powershell
+$capture = @'
+set -eu
+export SLINT_SCALE_FACTOR=1 SLINT_DEBUG_PERFORMANCE=refresh_lazy,console
+bin="$HOME/.cache/chrovelleaf/linux-smoke/debug"
+out=/mnt/e/Dev/chrovelleaf/.project-local/navigation
+mkdir -p "$out/wslg-final-x11" "$out/wslg-final-wayland"
+xdpyinfo -queryExtensions | grep XWAYLAND
+strace -f -qq -s 256 -e trace=connect -o "$out/wslg-final-x11/client.connect" \
+    timeout 20s env -u WAYLAND_DISPLAY "$bin/chrovelleaf-navigation-x11" \
+    --capture "$out/wslg-final-x11" >"$out/wslg-final-x11/client.log" 2>&1
+for profile in wide narrow dark-rtl coarse disabled; do
+    strace -f -qq -s 256 -e trace=connect -o "$out/wslg-final-wayland/$profile.connect" \
+        timeout 15s env -u DISPLAY WAYLAND_DEBUG=client "$bin/chrovelleaf-navigation-wayland" \
+        --capture "$out/wslg-final-wayland" "$profile" >"$out/wslg-final-wayland/$profile.log" 2>&1
+done
+'@
+& $queue -Worktree $worktree -Desktop -Command $capture
+foreach ($protocol in 'x11', 'wayland') {
+    node tools/compare-navigation.mjs "$evidence/reference" "$evidence/wslg-final-$protocol" "$shared/reference"
+}
 ```
 
 On 2026-12-02, the Wayland fixture compiled, connected to `wayland-0` and committed a 640 × 560 shared-memory buffer. A single-process run produced the expanded, rail, selected and removed screenshots before WSLg Weston terminated with signal 11. The Fedora instance then stopped responding to new maintenance commands, including `uptime`. A complete Wayland comparison is pending. The XWayland-only build, with `WAYLAND_DISPLAY` unset, completed directed input at DPR 1 on the earlier fixture. Its trace verified opening and dismissal, route focus and the disabled row, rail restore, selecting Beta and moving focus to Delta after removal. The corrected fixture resets properties between the five profiles. A final XWayland rerun is pending on a responsive instance.
