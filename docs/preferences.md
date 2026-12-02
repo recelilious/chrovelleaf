@@ -1,0 +1,25 @@
+# Native host preferences
+
+Chrovelleaf's default build dependency provides `library_paths()` without dependencies. An application can also opt in to the `native-preferences` Cargo feature in its runtime dependencies. The application owns the Slint backend, windows and event loop.
+
+## Public API
+
+On Windows, macOS and Linux, `chrovelleaf::preferences::watch(callback)` creates a `PreferenceSubscription` on the Slint UI thread. Keep it for as long as updates are needed. The first available snapshot and subsequent changes are delivered to the callback on the UI thread. Use weak Slint handles in the callback when the subscription can outlive a window. Dropping the subscription stops delivery, including callbacks still waiting in the event queue.
+
+`SystemPreferences` carries an optional `ColorScheme`, optional reduced-motion flag, and optional `ForcedColors`. `ForcedColors::Active` includes the effective `SystemColors`. `ForcedColors::Inactive` is a known inactive setting. Missing values mean the source is unavailable or gives no preference. On Windows, `read_windows_preferences()` also provides a synchronous snapshot. The integration only reads preferences.
+
+`ChrovelleafTheme.system-preferences` takes one `ChrovelleafSystemPreferences` value. Its `color-scheme`, `motion` and `forced-color-mode` fields use `SystemColorScheme` (unknown, light, dark), `SystemMotionPreference` (unknown, full, reduced) and `SystemForcedColorMode` (unknown, inactive, active). Its `colors` field contains the `ChrovelleafSystemColors` palette from an active snapshot. Rust hosts map the snapshot to the consumer's generated Slint types.
+
+The theme defaults `dark`, `reduced-motion`, `forced-colors` and the system color properties from that input. Missing data preserves light, full animation preference and ordinary token colors as the effective defaults. The application can override any effective property by setting it or supplying a binding. Later system snapshots affect only properties still following their defaults. Applications that force the mode active can supply their own palette. An unavailable palette has transparent placeholders.
+
+Slint 1.19.1 can independently suppress native property animations. Chrovelleaf's `reduced-motion` binding also informs components that implement their own motion. Setting the binding to false does not re-enable animations the Slint backend suppresses. See `internal/backends/winit/windows_settings.rs` and `internal/compiler/llr/lower_expression.rs` in the [Slint 1.19.1 source](https://github.com/slint-ui/slint/tree/v1.19.1).
+
+## Source contract
+
+The Spectrum 2 lock is `@react-spectrum/s2` 1.8.2. The source inventory records `src/Provider.tsx` and `page.css` for the system color scheme. The forced-color roles come from `src/Button.tsx`, `src/Checkbox.tsx`, `src/Divider.tsx`, `src/Field.tsx`, `src/Link.tsx` and related controls. Components choose motion independently, for example `src/Disclosure.tsx` and `src/Skeleton.tsx`. Preferences themselves add no controls, geometry, keyboard behavior or focus stops. [Pinned Spectrum 2 source](https://github.com/adobe/react-spectrum/tree/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2)
+
+The project reference uses Chromium 141.0.7390.37. Blink maps both `ButtonBorder` and `ButtonText` to `kColorCssSystemBtnText`. On Windows, the CSS mixer maps that role to `kColorNativeBtnText` and the native mixer reads `GetSysColor(COLOR_BTNTEXT)`. `Field` and `FieldText` alias `Canvas` and `CanvasText`. `LinkText`, `ActiveText` and `VisitedText` use `COLOR_HOTLIGHT`. Blink supplies yellow `Mark` and black `MarkText` itself. [Blink keyword resolution](https://chromium.googlesource.com/chromium/src/+/refs/tags/141.0.7390.37/third_party/blink/renderer/core/layout/layout_theme.cc#722) · [Windows CSS mixer](https://chromium.googlesource.com/chromium/src/+/refs/tags/141.0.7390.37/ui/color/win/css_system_color_mixer_win.cc#12) · [Win32 palette](https://chromium.googlesource.com/chromium/src/+/refs/tags/141.0.7390.37/ui/color/win/native_color_mixers_win.cc#28)
+
+Windows reads `AppsUseLightTheme`, `SPI_GETCLIENTAREAANIMATION`, and `SPI_GETHIGHCONTRAST`. An active contrast palette takes precedence over the personal light/dark setting in the native snapshot. Like the pinned Windows browser, a relative Canvas luminance below 0.33 selects dark. Slint refreshes the snapshot on its UI thread every 500 ms and delivers changed snapshots. [Windows forced-color scheme](https://chromium.googlesource.com/chromium/src/+/refs/tags/141.0.7390.37/ui/native_theme/native_theme_win.cc#687)
+
+On macOS and Linux the optional reader uses mundy 0.2.3 (Apache-2.0). macOS uses AppKit's effective application appearance and the NSWorkspace accessibility display setting. Linux uses the XDG desktop portal Settings interface, including its GNOME animation key fallback. Mundy's motion value `NoPreference` also represents unavailable data, so these paths only report a known value when reduced motion is requested. They leave Windows-style forced colors unknown. [Pinned mundy source](https://docs.rs/crate/mundy/0.2.3/source/src/)
