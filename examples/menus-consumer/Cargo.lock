@@ -697,10 +697,13 @@ name = "chrovelleaf-menus-consumer"
 version = "0.1.0"
 dependencies = [
  "chrovelleaf",
+ "i-slint-backend-winit",
  "png",
  "serde_json",
  "slint",
  "slint-build",
+ "wayland-client",
+ "wayland-protocols-misc",
 ]
 
 [[package]]
