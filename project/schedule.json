@@ -98,6 +98,12 @@
       "parent": "root",
       "model": "gpt-6.2-sol",
       "effort": "high"
+    },
+    {
+      "alias": "preferences",
+      "parent": "root",
+      "model": "gpt-6.2-sol",
+      "effort": "high"
     }
   ],
   "tasks": [
@@ -213,10 +219,10 @@
         "consumer",
         "reference"
       ],
-      "status": "in-progress",
-      "pr": null,
+      "status": "implemented-with-gaps",
+      "pr": 49,
       "acceptance": "Match every upstream divider size, orientation, static color and theme, round ends and native accessibility. Ship documented Slint example, deterministic visual comparison and per-platform records.",
-      "resume": "Implement against the published token and consumer interfaces. Rerun reference comparisons on merged prerequisites.",
+      "resume": "PR 49 merged. See docs/divider.md for three compared backends. Track forced colors in #47, native separator semantics in #9, and physical platforms in #11.",
       "controls": [
         "Divider"
       ]
@@ -263,7 +269,8 @@
       "needs": [
         "families",
         "linux",
-        "artwork"
+        "artwork",
+        "preferences"
       ],
       "status": "queued",
       "pr": null,
@@ -279,10 +286,10 @@
         "coordination",
         "consumer"
       ],
-      "status": "in-progress",
-      "pr": null,
+      "status": "done",
+      "pr": 44,
       "acceptance": "Document the contract, deliver reusable internal Slint press handling with focus and accessibility activation, cancellation, re-entry, repeats and pending state. Run deterministic event traces against the pinned React Button and check a real Windows winit client.",
-      "resume": "Continue on codex/press and compare the integrated implementation before acceptance."
+      "resume": "Merged in b141bc3; run tools/compare-press.mjs after capturing the pinned browser press trace."
     },
     {
       "id": "button",
@@ -295,7 +302,7 @@
         "reference"
       ],
       "status": "in-progress",
-      "pr": null,
+      "pr": 48,
       "acceptance": "Deliver public Button with all six variants, two fills, four sizes, static colors, text and host icon content, pending display, focus, interrupted motion and native semantics. Generate style mappings, run an external native example and compare against pinned reference fixtures.",
       "resume": "Continue on codex/button and compare the integrated implementation before acceptance.",
       "controls": [
@@ -312,7 +319,7 @@
         "divider"
       ],
       "status": "in-progress",
-      "pr": null,
+      "pr": 46,
       "acceptance": "Provide a repeatable native winit benchmark with a real imported control, growing populations, virtualized long-list scrolling, idle CPU/memory and measured frame intervals. Label measurement endpoints; collect actual Windows display timing where available and avoid equating render submission with photon latency.",
       "resume": "Continue on codex/performance and compare the integrated implementation before acceptance."
     },
@@ -757,6 +764,20 @@
       "pr": null,
       "acceptance": "Trace and license the specific workflow and UI icons, regenerate exact geometry for each size, verify the rendered native glyphs and audit the packaged files.",
       "resume": "Continue on codex/artwork. Integrate SpectrumGlyph from ui/internal/glyph.slint."
+    },
+    {
+      "id": "preferences",
+      "issue": 47,
+      "title": "Native appearance and accessibility preferences",
+      "owner": "preferences",
+      "needs": [
+        "consumer",
+        "divider"
+      ],
+      "status": "in-progress",
+      "pr": null,
+      "acceptance": "Implement an optional native preference bridge and a forced-colors Divider. Verify system palette, preference updates and reduced-motion behavior with documented platform evidence.",
+      "resume": "Worktree codex/preferences; coordinate public theme properties with root."
     }
   ]
 }
