@@ -82,7 +82,15 @@ async function run(page, query, theme, name, body) {
     await page.locator('#before').focus();
     await key('Tab');
   };
-  await body({root, grid, row, key, record, capture, tabIn});
+  const waitForRowInView = async id => page.waitForFunction(key => {
+    const list = document.querySelector('#subject [role=grid]');
+    const row = [...list.querySelectorAll('[role=row][data-key]')].find(row => row.dataset.key === key);
+    if (!row) return false;
+    const start = list.getBoundingClientRect().top + list.clientTop;
+    const bounds = row.getBoundingClientRect();
+    return bounds.top >= start - 0.25 && bounds.bottom <= start + list.clientHeight + 0.25;
+  }, id);
+  await body({root, grid, row, key, record, capture, tabIn, waitForRowInView});
   return trace;
 }
 
@@ -96,7 +104,7 @@ try {
     page.setDefaultTimeout(8000);
     await page.route('**/*', route => new URL(route.request().url()).origin === origin
       ? route.continue() : route.abort());
-    const checkbox = await run(page, 'action', theme, 'checkbox', async ({grid, row, key, record, capture, tabIn}) => {
+    const checkbox = await run(page, 'action', theme, 'checkbox', async ({row, key, record, capture, tabIn, waitForRowInView}) => {
       await page.mouse.move(400, 230);
       await capture('idle');
       await row('a').hover({position: {x: 130, y: 20}});
@@ -132,17 +140,16 @@ try {
       await key('Space');
       await record('space');
       await key('Shift+ArrowDown');
+      await waitForRowInView('d');
       await record('keyboard-range');
       await key('Control+a');
       await record('select-all');
       await key('Escape');
       await key('e');
-      await page.waitForFunction(() => document.querySelector('#subject [role=grid]').scrollTop > 30);
+      await waitForRowInView('e');
       await record('typeahead');
       await key('End');
-      await grid.evaluate(element => {
-        if (element.scrollTop === 0) throw new Error('End did not scroll the grid');
-      });
+      await waitForRowInView('f');
       await record('end');
       await key('Tab');
       await record('tab-out');
@@ -183,10 +190,11 @@ try {
       await row('c').waitFor({state: 'detached'});
       await record('removed');
     });
-    const large = await run(page, 'count=10000', theme, 'large', async ({key, record, tabIn}) => {
+    const large = await run(page, 'count=10000', theme, 'large', async ({key, record, tabIn, waitForRowInView}) => {
       await tabIn();
       await record('first');
       await key('End');
+      await waitForRowInView('row-9999');
       await record('last');
     });
     const empty = await run(page, 'count=0', theme, 'empty', async ({grid, capture}) => {

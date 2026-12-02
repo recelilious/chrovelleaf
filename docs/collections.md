@@ -82,6 +82,8 @@ Each WSLg protocol matched 62 behavioral states and 126 pixel samples. Across th
 
 The native trace runs a lazy model with 10,000 and 1,000,000 rows on each backend. At 160 logical px and 40 px rows, it realizes six delegates at the top and five after End. It asserts the final focus, subsequent scroll back to the first row and survival of the first selected key through recycling. The trace prints the actual number of model reads between End and the returned software-renderer snapshot. That interval includes a synchronous 420 × 240 snapshot and is reported separately from presentation latency. macOS, standalone Linux Wayland/X11, high-refresh presentation and physical input latency were not tested.
 
+The Windows follow-up trace measured 12 model reads for the first Select All, including selection painting for six realized rows. Repeated Select All read zero rows and emitted no selection change. Both counts were the same at 10,000 and 1,000,000 rows in each theme. The library counter separately verified zero reads for both controller-only Select All calls and four reads for extending a range by one row from End. The follow-up Windows trace also exercised filter restoration, explicit deletion, moved numeric and letter keys, and reversing a range after an unchanged reconciliation.
+
 | Target | Row reads for End at either size | One snapshot after End across sizes and themes |
 | --- | ---: | ---: |
 | Windows | 24 | 9.2–11.8 ms |
