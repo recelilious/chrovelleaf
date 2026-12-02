@@ -1,4 +1,4 @@
-import { Divider } from "@chrovelleaf";
+import { Collection, CollectionEvent, CollectionSelectionMode, Divider, ListView } from "@chrovelleaf";
 
 export component BenchmarkWindow inherits Window {
     width: 1000px;
@@ -65,5 +65,45 @@ export component InputProbeWindow inherits Window {
         width: parent.width - 40px;
         height: 2px;
         dark: root.phase;
+    }
+}
+
+export component ListViewProbeWindow inherits Window {
+    width: 800px;
+    height: 640px;
+    title: "Chrovelleaf packaged ListView benchmark";
+    background: #e5e5e5;
+    in property <color> marker-color;
+    in property <Collection> collection;
+    in property <int> focused-index: -1;
+    in property <int> selection-revision;
+    out property <length> scroll-offset: list.scroll-offset;
+    out property <int> first-realized: list.first-realized;
+    out property <int> realized-count: list.realized-count;
+    callback item-event(CollectionEvent) -> bool;
+    pure callback is-selected(string, int) -> bool;
+    public function focus-list() { list.grab-focus(); }
+    public function prepare-scroll(index: int) { list.scroll-to(index); }
+
+    Rectangle {
+        x: 20px;
+        y: 20px;
+        width: 48px;
+        height: 48px;
+        background: root.marker-color;
+    }
+
+    list := ListView {
+        x: 20px;
+        y: 84px;
+        width: parent.width - 40px;
+        height: parent.height - 104px;
+        collection: root.collection;
+        accessible-name: "Benchmark files";
+        selection-mode: CollectionSelectionMode.multiple;
+        focused-index: root.focused-index;
+        selection-revision: root.selection-revision;
+        is-selected(key, revision) => { root.is-selected(key, revision) }
+        item-event(event) => { root.item-event(event) }
     }
 }

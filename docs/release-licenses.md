@@ -1,0 +1,95 @@
+# Native application license inventory
+
+Use the exact `.crate`, application fixture, lockfile, features, target and build profile for the candidate. Keep the archive, build evidence and notice bytes in the main checkout's ignored `.project-local/release-licenses` directory. The inventory commands work on Windows and Fedora and use Cargo's cached archives. They require Node.js, Cargo, Rust and `tar`. Windows also requires `dumpbin` from the Visual Studio C++ tools. Fedora requires `readelf`, `ldconfig` and `rpm`.
+
+## Source crate
+
+The `.crate` is the Apache-2.0 Chrovelleaf source distribution. Its verified member inventory includes the source and pinned notices for the Spectrum tokens, the Spectrum 2 styles and SVG geometries, and the Spectrum workflow artwork. Keep the root `LICENSE` and the six files under `ui/generated/licenses/` with the source. The default helper has no Cargo dependencies. Optional dependencies appear in the manifest as a means to build downstream integrations. The `source-audit.json` from each run records the actual source members, origins and file digests. [Source archive inventory and license files](distribution.md)
+
+```sh
+node tools/check-consumer-package.mjs --audit --archive <retained-crate>
+```
+
+## Reproduce a binary inventory
+
+Run the commands from the checkout containing the audit tools. Point `--checkout` at the Git revision from which the archive was packaged. Omit it when both checkouts are the same. Populate Cargo's cache with `cargo fetch --locked --manifest-path <candidate-checkout>/examples/consumer/Cargo.toml`, and use the matching Transfer fixture's manifest as well when the candidate includes the chooser. Build with `--release` when auditing binaries built with the release profile. For a Windows development shell, `dumpbin.exe` can come from `PATH` or from `--dumpbin <path-to-dumpbin.exe>`.
+
+```powershell
+$archive = '<retained-crate>'
+$candidate = '<candidate-checkout>'
+$proof = '<main-checkout>/.project-local/release-licenses/<candidate>'
+New-Item -ItemType Directory -Force $proof | Out-Null
+node tools/release-licenses/build.mjs --archive $archive --checkout $candidate --output "$proof/windows-consumer" --profile consumer
+node tools/release-licenses/build.mjs --archive $archive --checkout $candidate --output "$proof/windows-preferences" --profile preferences
+node tools/release-licenses/build.mjs --archive $archive --checkout $candidate --output "$proof/windows-overlay" --profile overlay
+node tools/release-licenses/build.mjs --archive $archive --checkout $candidate --output "$proof/windows-file-dialog" --profile file-dialog
+node tools/release-licenses/inventory.mjs --output "$proof/windows-inventory" `
+  "$proof/windows-consumer" "$proof/windows-preferences" "$proof/windows-overlay" "$proof/windows-file-dialog"
+```
+
+On the project Fedora host, run build and inventory commands through `tools/with-linux.ps1`. Use `--backend wayland` for the WSLg Wayland build or `--backend x11` for an XWayland-specific build. Collect each platform's build directories on its host so that the native library names resolve against the observed system. For `--profile file-dialog`, use a retained archive from a candidate with `file-dialog` and the matching `examples/transfer/Cargo.lock`. The audit builds the Transfer binary with `chooser` enabled. For earlier candidates, omit that profile from the examples.
+
+```powershell
+$main = '<main-checkout>'
+$worktree = '<audit-tools-worktree>'
+$paths = @'
+  set -e
+  archive="<retained-crate-linux-path>"
+  candidate="<candidate-checkout-linux-path>"
+  proof="<main-checkout-linux-path>/.project-local/release-licenses/<candidate>"
+  mkdir -p "$proof"
+'@
+$build = 'node tools/release-licenses/build.mjs --archive "$archive" --checkout "$candidate" --output "$proof/fedora-$profile" --profile "$profile" --backend wayland'
+foreach ($auditProfile in 'consumer', 'preferences', 'overlay', 'file-dialog') {
+  & "$main/tools/with-linux.ps1" -Worktree $worktree -Command ("profile=$auditProfile`n$paths`n$build")
+  if ($LASTEXITCODE) { throw "Fedora build failed for $auditProfile" }
+}
+$inventory = @'
+  node tools/release-licenses/inventory.mjs --output "$proof/fedora-inventory" \
+    "$proof/fedora-consumer" "$proof/fedora-preferences" "$proof/fedora-overlay" "$proof/fedora-file-dialog"
+'@
+& "$main/tools/with-linux.ps1" -Worktree $worktree -Command ("$paths`n$inventory")
+```
+
+The build command audits the archive, stages an external fixture against the unpacked package, runs offline locked `cargo metadata` and `cargo build`, and records the executable, its SHA-256 and PE or ELF imports. The overlay stages its verified Slint and AccessKit source changes and permits the pinned path overrides in a derived lockfile. It then builds with `--locked`. The inventory checks the executable, archive and effective lock digests. It copies license and attribution files from checksum-verified Cargo registry archives and from the staged project sources. It also verifies supplemental notices against their pinned upstream source when the registry archive omits them. The `notices/` directory contains the captured files, and `inventory.json` maps each copy back to its source with a SHA-256. Each output command uses a new directory. To reuse Cargo artifacts from a previous audit, pass its build directory as `--cache`. The cache is exclusive for the duration of the audit build. [Cargo metadata](https://doc.rust-lang.org/cargo/commands/cargo-metadata.html) · [Cargo compiler-artifact messages](https://doc.rust-lang.org/cargo/reference/external-tools.html#json-messages) · [Pinned AccessKit notices](https://github.com/AccessKit/accesskit/tree/f3026222559c7f5f46d8f25cb7404de68eb149f0) · [Additional notice pins](../tools/release-licenses/notices/sources.json)
+
+`runtime` denotes compiled target packages reachable along normal Cargo edges. `build` includes host libraries, proc macros and packages that use build scripts. `example-dev` denotes compiled target dependencies reached through the application's example-only dependencies. A package can have several roles. The inventory gives a conservative set of candidate runtime material. For example, Cargo can compile a target dependency for an example that the linker drops. `unclassified` rows need individual review. Use the final package or installer contents to determine the files and code that are distributed. Review build output incorporated in the application and any build tools shipped separately. [Rust linkage](https://doc.rust-lang.org/reference/linkage.html)
+
+Combine inventory JSON from the native hosts into a portable report for review. Each package row includes its precise version, source, revision or archive pin, declared expression, notices, any unresolved review and its roles by build index.
+
+```sh
+node tools/release-licenses/record.mjs --output <new-record.json> \
+  <windows-inventory>/inventory.json <fedora-inventory>/inventory.json
+```
+
+## Executables and host libraries
+
+- Carry the Chrovelleaf and Spectrum license and notice files with an application that embeds the Slint or artwork. Review the Rust target-side entries and any other bundled assets, libraries, executables and license files against the actual distribution layout.
+- On Windows, the recorded imports include Windows API sets and DLLs supplied by the OS. For a package that ships `VCRUNTIME140.dll` or a Visual C++ runtime installer, review Microsoft's redistributable list and the terms of the corresponding toolset. [Microsoft runtime deployment and redistribution](https://learn.microsoft.com/cpp/windows/redistributing-visual-cpp-files)
+- On Fedora, the inventory records the installed RPM and declared license when the direct ELF import can be matched. Linux host libraries and services include the desktop session, look-and-feel settings, accessibility services and, with the chooser enabled, the selected XDG portal backend. Inspect any copies shipped in the final package, including the corresponding distribution license texts. `readelf -d` covers direct `DT_NEEDED` entries. Libraries loaded at runtime and service processes need separate verification. [XDG file chooser interface](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.FileChooser.html)
+- `rustc -vV` identifies the compiler and standard libraries. When the matching Rust documentation is installed, the inventory retains `COPYRIGHT-library.html` and the distribution's `licenses/` files. Review native compiler runtimes, optional debug artifacts, fonts and resources furnished by the host or downstream application when they are incorporated or shipped.
+
+## Slint and the optional overlay
+
+The distributor documents its applicable Slint 1.19.1 path. For GPL-3.0-only, review the complete application's terms and corresponding source obligations. For the Slint Royalty-free Desktop, Mobile, and Web Applications License 2.0, review the permitted uses and required attribution, including the stated AboutSlint widget or public badge route as applicable. For Slint Software License 3.0, verify the purchased agreement and its applicable scope. The expressions reported by Cargo identify the offered terms. [Pinned Slint license paths](https://github.com/slint-ui/slint/blob/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/LICENSE.md)
+
+The overlay modifies Slint and AccessKit source. Preserve the exact modified source, change notices, upstream license files, Cargo lock and build instructions when reviewing redistribution of an overlay app. Confirm the selected Slint terms cover the application and any separately shipped modified source or tools. The Slint license option and the overlay's AccessKit license and copyright requirements apply independently. [Overlay provenance and source redistribution](native-semantics.md)
+
+## Integrated candidate evidence
+
+The archive for `8fb8fb918dff1109aec75fe8c7dc6d5edfa11e55` contained 149 members. Both a fresh Windows package and an independent repack of `chrovelleaf-0.1.0.crate` produced SHA-256 `306e27141aae8d3df5c8b05496115bdbf9e7c1565424e66f1f1c8bf14dd3e7d8`. The source audit verified the Chrovelleaf license, all six Spectrum license, copyright and notice files, and the provenance and reviewed bytes for the generated resources. Locked metadata resolved only Chrovelleaf for the default archived crate. The candidate passed the export count at 137 of 137. [Integration PR](https://github.com/recelilious/chrovelleaf/pull/91) · [Candidate source inventory](https://github.com/recelilious/chrovelleaf/blob/8fb8fb918dff1109aec75fe8c7dc6d5edfa11e55/distribution-inventory.json)
+
+Windows winit and Fedora WSLg Wayland development previews compiled with the software renderer and Rust/Cargo 1.96.0. All eight archive audits agreed byte for byte. The portable record identifies the executable digests, the locks, the PE or ELF imports, the package sets and each notice digest. [Candidate binary license record](../research/release-licenses-8fb8fb9.json)
+
+| Preview fixture | Windows compiled packages | Fedora WSLg Wayland compiled packages |
+| --- | ---: | ---: |
+| Default consumer | 248 | 339 |
+| Native preferences | 249 | 342 |
+| Native accessibility overlay | 248 | 339 |
+| Transfer with chooser | 251 | 343 |
+
+Native preferences resolved `windows-sys` 0.61.2 on Windows and `mundy` 0.2.3 on Fedora. The Transfer preview used `rfd` 0.17.2 and `mime_guess` 2.0.5 and retained the main `rfd` license and its nested XDG window-identifier license. The overlay used Slint 1.19.1 and the Windows or AT-SPI adapter from the pinned AccessKit revision. On Fedora, the observed direct ELF imports were supplied by the `glibc`, `fontconfig` and `libgcc` RPMs.
+
+Both the registry and overlay source records for `i-slint-common` 1.19.1 include `sharedfontique/Inter-VariableFont.ttf.license`. The file records the Inter font's copyright and `OFL-1.1-RFN` identifier. Cargo artifacts identify compiled packages and PE or ELF imports identify direct native dependencies. Inclusion of the Inter font in the preview executables remains unverified. Check the final executable and installer for embedded or shipped fonts and include the applicable license texts and notices. [Pinned source notice](https://github.com/slint-ui/slint/blob/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/internal/common/sharedfontique/Inter-VariableFont.ttf.license) · [Pinned license text](https://github.com/slint-ui/slint/blob/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/LICENSES/OFL-1.1-RFN.txt)
+
+The `review` field covers manifest and notice issues in the package source. The eight package records flagged for review use legacy slash-separated license expressions and their license files are retained. The final distributor still needs to document the chosen Slint terms, the exact installer contents and any bundled system components, toolchain material or downstream resources. Release-profile binaries, a combined optional-feature build, XWayland, native Linux outside WSLg and macOS need their own inventory if distributed. The checks for this candidate covered app compilation and executable inspection. Opening GUI dialogs and inspecting services loaded at runtime require separate evidence.

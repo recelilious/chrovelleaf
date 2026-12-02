@@ -24,12 +24,17 @@ impl Trace<'_> {
     }
 
     fn advance(&self, millis: u64) {
+        self.update();
         let duration = Duration::from_millis(millis);
         if self.simulated {
             i_slint_backend_testing::mock_elapsed_time(duration);
         } else if millis > 0 {
             std::thread::sleep(duration);
         }
+        self.update();
+    }
+
+    fn update(&self) {
         // Changed callbacks, layout and animation reads can schedule another zero-delay update.
         for _ in 0..4 {
             slint::platform::update_timers_and_animations();
@@ -273,8 +278,8 @@ fn disclosure(t: &Trace<'_>) {
             "intermediate panel height {opening}"
         );
         assert!(
-            reversing > 0. && reversing < opening,
-            "reversed panel height {reversing}"
+            reversing > 0. && reversing < opening * 0.75,
+            "shortened reversal from {opening} to {reversing}"
         );
     }
     t.advance(170);

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {readFileSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {menuExtensions, menuWidgets} from './menu-patches.mjs';
@@ -8,6 +9,20 @@ import {menuExtensions, menuWidgets} from './menu-patches.mjs';
 const slintCommit = '5d235f5fbf237c74d18c1c6af4dd1821fe46acd0';
 const accessKitCommit = 'f3026222559c7f5f46d8f25cb7404de68eb149f0';
 const slint = (sha256, changes) => ({version: '1.19.1', commit: slintCommit, sha256, changes});
+
+export function accessKitLicenses() {
+  const pins = {
+    'LICENSE-APACHE': '62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a',
+    'LICENSE-MIT': '23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3',
+    'LICENSE.chromium': '845022e0c1db1abb41a6ba4cd3c4b674ec290f3359d9d3c78ae558d4c0ed9308',
+  };
+  return Object.entries(pins).map(([file, sha256]) => {
+    const bytes = Buffer.from(readFileSync(new URL('licenses/' + file, import.meta.url), 'latin1')
+      .replaceAll('\r\n', '\n'), 'latin1');
+    assert.equal(createHash('sha256').update(bytes).digest('hex'), sha256, 'AccessKit license digest differs for ' + file);
+    return {file, bytes, upstream: 'https://github.com/AccessKit/accesskit/blob/' + accessKitCommit + '/' + file};
+  });
+}
 
 export const upstream = {
   'i-slint-common': slint('676891b286d16a92564780d48b8890f2eca3a49f02b5ecdaa0201e84cb9c10b0', [

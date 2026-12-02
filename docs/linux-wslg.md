@@ -73,7 +73,7 @@ Use the [isolated Fedora display server procedure](linux-servers.md) to test Wes
 
 ## Queue tests from Windows
 
-Run `tools/with-linux.ps1` from PowerShell 7. Concurrent worktrees share one Fedora slot. Waiting jobs check the local quota gate before starting. Build outside the desktop input lock. Add `-Desktop` only for the command that takes keyboard or pointer control.
+Run `tools/with-linux.ps1` from PowerShell 7. Worktrees share a Fedora session slot for builds that prepare a live fixture and for window tests. An additional `-BuildOnly` slot can run an independent compilation while the session slot is occupied. It sets `CARGO_TARGET_DIR` to a separate user cache at `$HOME/.cache/chrovelleaf/build-only`, and supports one build at a time. Use this slot for work such as `cargo check` that finishes without launching a client or writing into another running job's output. Both slots check the local quota gate while waiting. Add `-Desktop` only for the command that takes keyboard or pointer control.
 
 ```powershell
 & ./tools/with-linux.ps1 -Worktree $PWD -Command 'export CARGO_TARGET_DIR="$HOME/.cache/chrovelleaf/linux-smoke"; node tools/check-consumer-package.mjs --wslg'
