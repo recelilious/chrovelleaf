@@ -248,8 +248,9 @@ export component Menu inherits MenuStyle {
 
                 function register-section() {
                     // Reused delegates can temporarily carry rows from the previous model.
+                    let current = root.displayed[index];
                     if (self.section-identity != "" && self.section-identity != self.reported-section
-                        && root.displayed[index].key == row.key) {
+                        && current.key == row.key && current.kind == MenuRowKind.section) {
                         self.reported-section = self.section-identity;
                         root.report-section(index);
                     }
