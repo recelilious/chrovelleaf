@@ -32,7 +32,7 @@ Use the inspected archive to build or run an independent example. [Consumer buil
 
 ## Reproduce the same source archive on Windows and Fedora
 
-At `e31f5ecc637c246e644d73a7a521e2edbd7c3a38`, Cargo 1.96.0 produced the same 362,295-byte archive in a fresh Windows checkout and a separate Fedora 44 WSL2 checkout on the Linux filesystem. Both archives contained 156 members and had SHA-256 `6c21657235872b46f61b95132cdb80a2d9de5ef575c3042c1ded2d294da1274e`. The complete source-audit JSON reports were byte-identical as well.
+At `e31f5ecc637c246e644d73a7a521e2edbd7c3a38`, Cargo 1.96.0 produced the same 362,295-byte archive in a fresh Windows checkout and a separate Fedora 44 WSL2 checkout on the Linux filesystem. Both archives contained 156 members and had SHA-256 `6c21657235872b46f61b95132cdb80a2d9de5ef575c3042c1ded2d294da1274e`. The complete source-audit JSON reports were byte-identical as well. On Windows, `cargo publish --locked --dry-run --registry crates-io` verified the package and produced a third archive with the same SHA-256. The dry run stopped before publishing.
 
 Check out the same Git commit on both systems. On Fedora, place the checkout under your Linux home or another native Linux filesystem. Use an absolute path for the output directory and run this command within each checkout. The verifier creates the destination directory.
 
