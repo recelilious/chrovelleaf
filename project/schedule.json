@@ -152,6 +152,42 @@
       "parent": "root",
       "model": "gpt-6.2-sol",
       "effort": "high"
+    },
+    {
+      "alias": "menus",
+      "parent": "root",
+      "model": "gpt-6.2-sol",
+      "effort": "high"
+    },
+    {
+      "alias": "navigation",
+      "parent": "root",
+      "model": "gpt-6.2-sol",
+      "effort": "high"
+    },
+    {
+      "alias": "colors",
+      "parent": "root",
+      "model": "gpt-6.2-sol",
+      "effort": "high"
+    },
+    {
+      "alias": "dates",
+      "parent": "root",
+      "model": "gpt-6.2-sol",
+      "effort": "high"
+    },
+    {
+      "alias": "cards",
+      "parent": "root",
+      "model": "gpt-6.2-sol",
+      "effort": "high"
+    },
+    {
+      "alias": "tables",
+      "parent": "root",
+      "model": "gpt-6.2-sol",
+      "effort": "high"
     }
   ],
   "tasks": [
@@ -615,10 +651,10 @@
       ],
       "acceptance": "Open/close, disabled item skipping, nested keyboard navigation, popover layout, filtering, IME and focus restoration.",
       "issue": 33,
-      "owner": "root",
-      "status": "queued",
+      "owner": "menus",
+      "status": "in-progress",
       "pr": null,
-      "resume": "Review pinned family inputs and agree a native contract before dispatch."
+      "resume": "Implement against docs/model-families.md in worktree codex/menus. Verify with established dependencies before merge."
     },
     {
       "id": "navigation",
@@ -642,10 +678,10 @@
       ],
       "acceptance": "Breadcrumb collapse, navigation selection, nested groups, tag removal, host routing and keyboard traversal.",
       "issue": 34,
-      "owner": "root",
-      "status": "queued",
+      "owner": "navigation",
+      "status": "in-progress",
       "pr": null,
-      "resume": "Review pinned family inputs and agree a native contract before dispatch."
+      "resume": "Implement against docs/model-families.md in worktree codex/navigation. Verify with established dependencies before merge."
     },
     {
       "id": "numbers",
@@ -683,10 +719,10 @@
       ],
       "acceptance": "Color-domain conversions and gamut, pointer and keyboard selection, color labels, channel ranges and RTL.",
       "issue": 36,
-      "owner": "root",
-      "status": "queued",
+      "owner": "colors",
+      "status": "in-progress",
       "pr": null,
-      "resume": "Review pinned family inputs and agree a native contract before dispatch."
+      "resume": "Implement against docs/model-families.md in worktree codex/colors. Verify with established dependencies before merge."
     },
     {
       "id": "dates",
@@ -705,10 +741,10 @@
       ],
       "acceptance": "Locale-sensitive segments and ordering, calendar arithmetic, ranges, disabled dates, popover focus and keyboard actions.",
       "issue": 37,
-      "owner": "root",
-      "status": "queued",
+      "owner": "dates",
+      "status": "in-progress",
       "pr": null,
-      "resume": "Review pinned family inputs and agree a native contract before dispatch."
+      "resume": "Implement against docs/model-families.md in worktree codex/dates. Verify with established dependencies before merge."
     },
     {
       "id": "cards",
@@ -731,10 +767,10 @@
       ],
       "acceptance": "Preview geometry, card slots, item selection, range navigation, image fallback and collection behavior.",
       "issue": 38,
-      "owner": "root",
-      "status": "queued",
+      "owner": "cards",
+      "status": "in-progress",
       "pr": null,
-      "resume": "Review pinned family inputs and agree a native contract before dispatch."
+      "resume": "Implement against docs/model-families.md in worktree codex/cards. Verify with established dependencies before merge."
     },
     {
       "id": "transfer",
@@ -779,10 +815,10 @@
       ],
       "acceptance": "Virtualized row and column navigation, expansion, sorting, editing, selection preservation, lazy loads and drag/drop.",
       "issue": 40,
-      "owner": "root",
-      "status": "queued",
+      "owner": "tables",
+      "status": "in-progress",
       "pr": null,
-      "resume": "Review pinned family inputs and agree a native contract before dispatch."
+      "resume": "Implement against docs/model-families.md in worktree codex/tables. Verify with established dependencies before merge."
     },
     {
       "id": "notifications",
