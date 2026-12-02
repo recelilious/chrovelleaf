@@ -186,7 +186,7 @@ async fn verify(ui: &OverlaysFixture) {
         (OverlayPlacement::Left, 12.0, 196.0, OverlayPlacement::Right),
         (
             OverlayPlacement::Right,
-            574.0,
+            568.0,
             196.0,
             OverlayPlacement::Left,
         ),
@@ -251,7 +251,43 @@ async fn verify(ui: &OverlaysFixture) {
     assert!(ui.get_origin_focused() && ui.get_tooltip_open());
     key(ui, Key::Escape, false);
     assert!(!ui.get_tooltip_open() && ui.get_origin_focused());
-    println!("tooltip: cold hover, leave delay, immediate keyboard focus, Escape");
+    ui.invoke_focus_before();
+    pointer(ui, 290.0, 206.0, None, Left);
+    wait(1550).await;
+    assert!(ui.get_tooltip_open());
+    pointer(ui, 290.0, 206.0, Some(true), Left);
+    wait(20).await;
+    assert!(
+        !ui.get_tooltip_open(),
+        "pointer press dismisses showing tooltip"
+    );
+    pointer(ui, 290.0, 206.0, Some(false), Left);
+    println!(
+        "tooltip: cold hover, leave delay, immediate keyboard focus, Escape and pointer press"
+    );
+
+    ui.set_scenario(6);
+    pointer(ui, 290.0, 204.0, None, Left);
+    pointer(ui, 290.0, 204.0, Some(true), Left);
+    assert!(!ui.get_help_open());
+    pointer(ui, 290.0, 204.0, Some(false), Left);
+    wait(25).await;
+    assert!(ui.get_help_open());
+    key(ui, Key::Escape, false);
+    assert!(!ui.get_help_open());
+
+    ui.set_scenario(7);
+    ui.invoke_show_case();
+    wait(25).await;
+    assert!(ui.get_container_open());
+    key(ui, Key::Escape, false);
+    assert!(
+        !ui.get_container_open()
+            && ui
+                .get_trace()
+                .ends_with("container-open container-dismissed ")
+    );
+    println!("contextual help and dialog container: committed opening and Escape dismissal");
 }
 
 async fn capture(ui: &OverlaysFixture, output: &Path) -> Result<(), Box<dyn Error>> {
@@ -380,10 +416,10 @@ async fn capture(ui: &OverlaysFixture, output: &Path) -> Result<(), Box<dyn Erro
                 false,
             ),
             (
-                "popover-right-574",
+                "popover-right-568",
                 4,
                 OverlayPlacement::Right,
-                574.0,
+                568.0,
                 196.0,
                 false,
                 false,
@@ -448,7 +484,27 @@ fn main() -> Result<(), Box<dyn Error>> {
     let mut args = std::env::args().skip(1);
     let mode = args.next();
     if mode.as_deref() == Some("--probe") {
+        ui.global::<ChrovelleafTheme>().set_reduced_motion(true);
         ui.set_dialog_open(true);
+        return Ok(ui.run()?);
+    }
+    if mode.as_deref() == Some("--demo") {
+        let name = args.next().ok_or("pass an overlay demo name")?;
+        let number = match name.as_str() {
+            "dialog" => 0,
+            "alert" => 1,
+            "custom" => 2,
+            "fullscreen" | "takeover" => 3,
+            "popover" => 4,
+            "help-popover" => 5,
+            "help" => 6,
+            "container" => 7,
+            "tooltip" => 8,
+            "nested" => 9,
+            _ => return Err(format!("unknown overlay demo {name}").into()),
+        };
+        ui.set_scenario(number);
+        ui.set_takeover(name == "takeover");
         return Ok(ui.run()?);
     }
     if mode.is_none() {

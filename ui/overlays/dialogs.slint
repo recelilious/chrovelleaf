@@ -44,6 +44,10 @@ export component Dialog inherits ModalSurface {
     in property <string> heading;
     in property <string> close-label: "Close";
     in property <bool> dismissible;
+    in property <bool> error-glyph;
+    in property <bool> warning-glyph;
+    in property <string> alert-glyph-label: @tr("Alert");
+    private property <length> glyph-space: self.error-glyph || self.warning-glyph ? 26px : 0px;
     callback focus-content-first();
     callback focus-content-last();
 
@@ -54,7 +58,10 @@ export component Dialog inherits ModalSurface {
         if (root.dismissible) { close-control.focus(); }
         else { root.focus-content-first(); }
     }
-    last-focus => { root.focus-content-last(); }
+    last-focus => {
+        root.focus-close-button();
+        root.focus-content-last();
+    }
 
     public function focus-close-button() { if (root.dismissible && root.interactive) { close-control.focus(); } }
     header := Rectangle {
@@ -64,14 +71,36 @@ export component Dialog inherits ModalSurface {
         vertical-stretch: 0;
 
         title := OverlayHeading {
-            x: root.rtl && root.dismissible ? 28px : 0px;
+            x: root.rtl ? (root.dismissible ? 28px : 0px) : root.glyph-space;
             y: 0px;
-            width: max(0px, parent.width - (root.dismissible ? 28px : 0px));
+            width: max(0px, parent.width - (root.dismissible ? 28px : 0px) - root.glyph-space);
             height: self.preferred-height;
             visible: root.heading != "";
             text: root.heading;
             dark: root.dark;
             rtl: root.rtl;
+        }
+        if root.error-glyph || root.warning-glyph: Rectangle {
+            x: root.rtl ? parent.width - self.width : 0px;
+            y: max(0px, (title.height - self.height) / 2);
+            width: 18px;
+            height: 18px;
+            accessible-role: image;
+            accessible-label: root.alert-glyph-label;
+
+            if root.error-glyph: SpectrumGlyph {
+                kind: SpectrumGlyphKind.alert-triangle;
+                extent: 18px;
+                foreground: root.dark ? SpectrumOverlayTokens.alert-error-dark : SpectrumOverlayTokens.alert-error-light;
+            }
+            if root.warning-glyph: Rectangle {
+                width: 15px;
+                height: 15px;
+                border-radius: 3px;
+                background: root.dark ? SpectrumOverlayTokens.alert-warning-dark : SpectrumOverlayTokens.alert-warning-light;
+                Rectangle { x: 7px; y: 3px; width: 1px; height: 6px; background: white; }
+                Rectangle { x: 7px; y: 10px; width: 1px; height: 2px; background: white; }
+            }
         }
         close-control := OverlayAction {
             x: root.rtl ? -16px : parent.width - self.width + 16px;
@@ -124,6 +153,8 @@ export component AlertDialog inherits Dialog {
     callback cancel();
 
     dismissible: false;
+    error-glyph: self.variant == AlertDialogVariant.error;
+    warning-glyph: self.variant == AlertDialogVariant.warning;
     description: self.message;
 
     initial-focus => {

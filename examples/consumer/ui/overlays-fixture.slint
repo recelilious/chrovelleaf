@@ -98,6 +98,7 @@ export component OverlaysFixture inherits Window {
         hovered: root.scenario == 8 && origin.hovered;
         focus-visible: root.scenario == 8 && origin.focus-visible;
         trigger-enabled: origin.enabled;
+        pressed: root.scenario == 8 && origin.pressed;
         open <=> root.tooltip-open;
         origin := DialogTrigger {
             x: 0px;

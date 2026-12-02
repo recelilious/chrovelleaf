@@ -16,6 +16,7 @@ export component Popover inherits AnchoredOverlay {
     in property <length> gap-offset: SpectrumOverlayTokens.popover-offset;
 
     dismiss-on-outside: true;
+    elevated: true;
     offset: self.gap-offset + (self.hide-arrow ? 0px : SpectrumOverlayTokens.popover-arrow-offset);
     arrow-width: self.hide-arrow ? 0px : SpectrumOverlayTokens.popover-arrow-width;
     arrow-height: self.hide-arrow ? 0px : SpectrumOverlayTokens.popover-arrow-height;

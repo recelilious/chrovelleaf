@@ -26,6 +26,7 @@ export component OverlayLayer inherits Rectangle {
 
     in property <bool> modal;
     in property <bool> passive;
+    in property <bool> elevated;
     in property <length> panel-x;
     in property <length> panel-y;
     in property <length> panel-width;
@@ -225,7 +226,24 @@ export component OverlayLayer inherits Rectangle {
         visible: root.open || root.progress > 0;
         opacity: root.progress;
 
-        // Anchored components add the arrow as a sibling below the panel.
+        // Layer the three Spectrum shadow lobes below the anchored surface.
+        for shadow in [
+            { y: SpectrumOverlayTokens.popover-shadow-0-y, blur: SpectrumOverlayTokens.popover-shadow-0-blur,
+              color: root.dark ? SpectrumOverlayTokens.popover-shadow-0-dark : SpectrumOverlayTokens.popover-shadow-0-light },
+            { y: SpectrumOverlayTokens.popover-shadow-1-y, blur: SpectrumOverlayTokens.popover-shadow-1-blur,
+              color: root.dark ? SpectrumOverlayTokens.popover-shadow-1-dark : SpectrumOverlayTokens.popover-shadow-1-light },
+            { y: SpectrumOverlayTokens.popover-shadow-2-y, blur: SpectrumOverlayTokens.popover-shadow-2-blur,
+              color: root.dark ? SpectrumOverlayTokens.popover-shadow-2-dark : SpectrumOverlayTokens.popover-shadow-2-light }
+        ]: Rectangle {
+            width: parent.width;
+            height: parent.height;
+            visible: root.elevated;
+            background: root.panel-color;
+            border-radius: root.panel-radius;
+            drop-shadow-offset-y: shadow.y;
+            drop-shadow-blur: shadow.blur;
+            drop-shadow-color: shadow.color;
+        }
         Rectangle {
             x: -root.outline-width;
             y: -root.outline-width;

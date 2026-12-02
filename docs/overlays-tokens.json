@@ -384,6 +384,138 @@
       "source": [
         "S2 style/spectrum-theme.ts / default: '(cubic-bezier\\(0\\.45, 0, 0\\.4, 1\\))'"
       ]
+    },
+    {
+      "property": "popover-shadow-0-y",
+      "type": "length",
+      "value": "4px",
+      "source": [
+        "S2 dist/private/Popover.css#box-shadow[0]"
+      ]
+    },
+    {
+      "property": "popover-shadow-0-blur",
+      "type": "length",
+      "value": "12px",
+      "source": [
+        "S2 dist/private/Popover.css#box-shadow[0]"
+      ]
+    },
+    {
+      "property": "popover-shadow-0-light",
+      "type": "color",
+      "value": "#00000014",
+      "source": [
+        "S2 dist/private/Popover.css#box-shadow[0]"
+      ]
+    },
+    {
+      "property": "popover-shadow-0-dark",
+      "type": "color",
+      "value": "#0000003d",
+      "source": [
+        "S2 dist/private/Popover.css#box-shadow[0]"
+      ]
+    },
+    {
+      "property": "popover-shadow-1-y",
+      "type": "length",
+      "value": "2px",
+      "source": [
+        "S2 dist/private/Popover.css#box-shadow[1]"
+      ]
+    },
+    {
+      "property": "popover-shadow-1-blur",
+      "type": "length",
+      "value": "6px",
+      "source": [
+        "S2 dist/private/Popover.css#box-shadow[1]"
+      ]
+    },
+    {
+      "property": "popover-shadow-1-light",
+      "type": "color",
+      "value": "#0000000a",
+      "source": [
+        "S2 dist/private/Popover.css#box-shadow[1]"
+      ]
+    },
+    {
+      "property": "popover-shadow-1-dark",
+      "type": "color",
+      "value": "#0000001f",
+      "source": [
+        "S2 dist/private/Popover.css#box-shadow[1]"
+      ]
+    },
+    {
+      "property": "popover-shadow-2-y",
+      "type": "length",
+      "value": "0px",
+      "source": [
+        "S2 dist/private/Popover.css#box-shadow[2]"
+      ]
+    },
+    {
+      "property": "popover-shadow-2-blur",
+      "type": "length",
+      "value": "2px",
+      "source": [
+        "S2 dist/private/Popover.css#box-shadow[2]"
+      ]
+    },
+    {
+      "property": "popover-shadow-2-light",
+      "type": "color",
+      "value": "#0000001f",
+      "source": [
+        "S2 dist/private/Popover.css#box-shadow[2]"
+      ]
+    },
+    {
+      "property": "popover-shadow-2-dark",
+      "type": "color",
+      "value": "#0000005c",
+      "source": [
+        "S2 dist/private/Popover.css#box-shadow[2]"
+      ]
+    },
+    {
+      "property": "alert-error-light",
+      "type": "color",
+      "value": "#f03823",
+      "source": [
+        "S2 src/AlertDialog.tsx#icon",
+        "S2 dist/private/AlertDialog.css"
+      ]
+    },
+    {
+      "property": "alert-error-dark",
+      "type": "color",
+      "value": "#fc432e",
+      "source": [
+        "S2 src/AlertDialog.tsx#icon",
+        "S2 dist/private/AlertDialog.css"
+      ]
+    },
+    {
+      "property": "alert-warning-light",
+      "type": "color",
+      "value": "#d45b00",
+      "source": [
+        "S2 src/AlertDialog.tsx#icon",
+        "S2 dist/private/AlertDialog.css"
+      ]
+    },
+    {
+      "property": "alert-warning-dark",
+      "type": "color",
+      "value": "#e06400",
+      "source": [
+        "S2 src/AlertDialog.tsx#icon",
+        "S2 dist/private/AlertDialog.css"
+      ]
     }
   ]
 }

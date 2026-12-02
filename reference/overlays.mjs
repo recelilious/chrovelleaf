@@ -70,7 +70,8 @@ async function inspect(page) {
         ?? (active.id && !active.id.startsWith('react-aria') ? active.id : active.textContent.trim().slice(0, 36)),
       style: computed && {
         fill: computed.backgroundColor, radius: computed.borderTopLeftRadius, opacity: computed.opacity,
-        duration: computed.transitionDuration, delay: computed.transitionDelay, easing: computed.transitionTimingFunction
+        duration: computed.transitionDuration, delay: computed.transitionDelay, easing: computed.transitionTimingFunction,
+        fontFamily: computed.fontFamily, fontSize: computed.fontSize
       },
       events: window.overlayTrace
     };
@@ -80,6 +81,14 @@ async function inspect(page) {
 async function shown(page) {
   await getSurface(page).waitFor();
   await page.locator('[data-entering]').first().waitFor({state: 'hidden'});
+  await page.waitForFunction(() => {
+    const surface = [...document.querySelectorAll('#surface, [role="dialog"], [role="alertdialog"], [role="tooltip"]')].at(-1);
+    const visual = surface?.closest('[data-placement]')
+      ?? (surface?.parentElement?.hasAttribute('data-rac') ? surface.parentElement : surface);
+    if (!visual) return false;
+    const {opacity, translate} = getComputedStyle(visual);
+    return opacity === '1' && (translate === 'none' || /^0px(?: 0px)*$/.test(translate));
+  });
   await getSurface(page).evaluate(async element => {
     await new Promise(requestAnimationFrame);
     const modal = element.closest('[data-entering]') ?? element.parentElement;
@@ -121,7 +130,7 @@ try {
         {scenario: 'popover', placement: 'top', y: 12},
         {scenario: 'popover', placement: 'bottom', y: 395},
         {scenario: 'popover', placement: 'left', x: 12},
-        {scenario: 'popover', placement: 'right', x: 574},
+        {scenario: 'popover', placement: 'right', x: 568},
         {scenario: 'popover', placement: 'bottom start', rtl: '1', noArrow: '1'}
       ]) {
         const page = await openCase(context, {...options, theme});

@@ -3,6 +3,7 @@ import { ChrovelleafTheme } from "../theme.slint";
 import { SpectrumTokens } from "../generated/tokens.slint";
 import { SpectrumOverlayTokens } from "../generated/overlay-tokens.slint";
 import { Button } from "../button.slint";
+import { Heading } from "../content/typography.slint";
 import { Pressable } from "../internal/pressable.slint";
 import { OverlayAnchor } from "layer.slint";
 
@@ -37,27 +38,16 @@ export component OverlayAction inherits Pressable {
     @children
 }
 
-export component OverlayHeading inherits Rectangle {
-    in property <string> text;
+export component OverlayHeading inherits Heading {
     in property <bool> dark: ChrovelleafTheme.dark;
     in property <bool> rtl;
-    in property <length> font-size: 24px;
 
-    min-height: label.min-height;
-    preferred-height: label.preferred-height;
-    vertical-stretch: 0;
-    label := Text {
-        width: 100%;
-        height: 100%;
-        text: root.text;
-        font-family: ChrovelleafTheme.font-family;
-        font-size: root.font-size;
-        font-weight: 800;
-        wrap: word-wrap;
-        horizontal-alignment: root.rtl ? right : left;
-        color: root.dark ? SpectrumTokens.neutral-content-color-default-dark
+    level: 2;
+    font-size: 24px;
+    font-weight: 800;
+    horizontal-alignment: self.rtl ? right : left;
+    foreground: self.dark ? SpectrumTokens.neutral-content-color-default-dark
                          : SpectrumTokens.neutral-content-color-default-light;
-    }
 }
 
 export component DialogContainer inherits Rectangle {
@@ -117,6 +107,7 @@ export component TooltipTrigger inherits FocusScope {
     in property <bool> hovered;
     in property <bool> focus-visible;
     in property <bool> focus-only;
+    in property <bool> pressed;
     in property <bool> close-on-press: true;
     in property <duration> delay: 1500ms;
     in property <duration> close-delay: 500ms;
@@ -153,6 +144,7 @@ export component TooltipTrigger inherits FocusScope {
         return reject;
     }
 
+    changed pressed => { if (root.pressed) { root.trigger-pressed(); } }
     changed trigger-enabled => { if (!root.trigger-enabled) { root.dismiss(); } }
     changed focus-visible => { root.set-open(root.trigger-enabled && root.focus-visible); }
     changed hovered => {
@@ -162,7 +154,7 @@ export component TooltipTrigger inherits FocusScope {
                 else if (!root.open) { root.waiting-to-open = true; }
             } else {
                 root.waiting-to-open = false;
-                if (root.open && !root.focus-visible) {
+                if (root.open) {
                     if (root.close-delay <= 0ms) { root.dismiss(); }
                     else { root.waiting-to-close = true; }
                 }
