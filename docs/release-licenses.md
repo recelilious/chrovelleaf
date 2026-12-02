@@ -105,10 +105,12 @@ node tools/release-licenses/record.mjs --output "$proof/date-locale-record.json"
   "$proof/windows-inventory/inventory.json" "$proof/fedora-inventory/inventory.json"
 node tools/native-semantics/prepare.mjs extended $archive "$proof/windows-menu-overlay" $candidate --menus
 $tzdb = '<Cargo cache path to jiff-tzdb-1.0.0.crate>'
-node tools/release-licenses/date-locale-evidence.mjs --output "$proof/date-locale-receipt.json" `
+node tools/release-licenses/date-locale-evidence.mjs --verify-candidate --output "$proof/date-locale-receipt.json" `
   --record "$proof/date-locale-record.json" --tzdb $tzdb --overlay "$proof/windows-menu-overlay" `
   "$proof/windows-date-locale" "$proof/fedora-date-locale"
 ```
+
+`--verify-candidate` requires one Windows x64 MSVC/winit build and one Linux x64/Wayland build. If either executable lacks the complete TZif payload or the CLDR sample label, the command names the affected build and exits unsuccessfully before writing the receipt. Omit the flag to generate a report of the supplied builds and their observed assets. The native inventory command remains available for general dependency and license reporting.
 
 The receipt records the CLDR 48.2.0 subset and its Unicode-3.0 notice from the verified Chrovelleaf archive, including raw and line-ending-normalized SHA-256 values. The Windows-packaged subset has 6,979 bytes including CRLF line endings. Jiff 1.1.0, Jiff Core 1.1.0 and Jiff TZDB 1.0.0 appeared as runtime dependencies in both builds and each provided `COPYING`, `LICENSE-MIT` and `UNLICENSE`. The receipt checks the Jiff TZDB archive against the lock pin and reads its IANA release from `tzname.rs`. The IANA 2026f notice covers the public-domain data and identifies BSD-licensed files outside the bundled data. Keep the Unicode notice and applicable Jiff license files with a distribution using these assets. [Feature receipt](../research/release-licenses-date-locale-e07cde6.json) · [CLDR source and data contract](date-locale-contract.md#source-and-evidence) · [Jiff TZDB source](https://github.com/BurntSushi/jiff/blob/3b1bdf9d787e23ae840cf32e765caac32b7ad8ee/crates/jiff-tzdb/lib.rs) · [Pinned IANA notice](../tools/release-licenses/notices/iana-tzdb-2026f/LICENSE)
 

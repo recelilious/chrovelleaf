@@ -17,9 +17,10 @@ const ianaNoticeSha256 = '0613408568889f5739e5ae252b722a2659c02002839ad970a63dc5
 
 const {values, positionals} = parseArgs({allowPositionals: true, options: {
   output: {type: 'string'}, record: {type: 'string'}, tzdb: {type: 'string'}, overlay: {type: 'string'},
+  'verify-candidate': {type: 'boolean'},
 }});
 assert(values.output && values.record && values.tzdb && values.overlay && positionals.length,
-  'Usage: node tools/release-licenses/date-locale-evidence.mjs --output NEW_FILE --record RECORD_JSON --tzdb JIFF_TZDB_CRATE --overlay PREPARED_MENU_OVERLAY BUILD_EVIDENCE...');
+  'Usage: node tools/release-licenses/date-locale-evidence.mjs --output NEW_FILE --record RECORD_JSON --tzdb JIFF_TZDB_CRATE --overlay PREPARED_MENU_OVERLAY [--verify-candidate] BUILD_EVIDENCE...');
 const record = readJson(values.record);
 const datePackages = record.packages.filter(pkg => ['jiff', 'jiff-core', 'jiff-tzdb'].includes(pkg.name));
 assert.equal(datePackages.length, 3, 'Expected the three compiled Jiff packages');
@@ -105,6 +106,18 @@ function menuNotices(dir, sourceRevision) {
 
 const builds = positionals.map(localeEvidence);
 assert(builds.every(build => build.archive.sha256 === builds[0].archive.sha256), 'Use one source archive per receipt');
+if (values['verify-candidate']) {
+  for (const [target, backend] of [['x86_64-pc-windows-msvc', 'winit'], ['x86_64-unknown-linux-gnu', 'wayland']]) {
+    const profile = `date-locale/${backend} (${target})`;
+    const matches = builds.filter(build => build.target === target && build.backend === backend);
+    assert.equal(matches.length, 1, `Candidate verification requires exactly one ${profile} build`);
+    const [build] = matches;
+    const missing = [];
+    if (!build.tzifPresent) missing.push('the complete TZif payload');
+    if (!build.cldr.sampleLabel.present) missing.push(`the CLDR sample label ${build.cldr.sampleLabel.text}`);
+    assert(!missing.length, `${profile} executable is missing ${missing.join(' and ')}`);
+  }
+}
 const receipt = {
   builds,
   datePackages,
