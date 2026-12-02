@@ -1,0 +1,521 @@
+import { ChrovelleafTheme } from "theme.slint";
+import { ControlSize } from "types.slint";
+import { TextFieldTokens } from "generated/text-field-tokens.slint";
+
+export enum FieldLabelPosition { top, side }
+export enum FieldLabelAlignment { start, end }
+export enum FieldNecessityIndicator { icon, label }
+export enum FormValidation { native, aria }
+
+export struct TextFieldContext {
+    size: ControlSize,
+    enabled: bool,
+    required: bool,
+    label-position: FieldLabelPosition,
+    label-alignment: FieldLabelAlignment,
+    necessity-indicator: FieldNecessityIndicator,
+    side-label-width: length,
+}
+
+export struct FormField {
+    name: string,
+    value: string,
+    enabled: bool,
+    read-only: bool,
+    required: bool,
+    invalid: bool,
+}
+
+export struct FormValue { name: string, value: string }
+
+component FieldMetrics inherits Rectangle {
+    in property <ControlSize> size: ControlSize.m;
+    in property <string> font-family: ChrovelleafTheme.font-family;
+
+    private property <float> coarse-scale: ChrovelleafTheme.coarse-input ? 1.25 : 1;
+    private property <length> font-base: ChrovelleafTheme.coarse-input ? 17px : TextFieldTokens.font-base;
+    private property <float> size-step: TextFieldTokens.size-step;
+    private property <length> unrounded-font-size: root.font-base * (
+        root.size == ControlSize.s ? 1 / root.size-step :
+        root.size == ControlSize.l ? root.size-step :
+        root.size == ControlSize.xl ? root.size-step * root.size-step : 1);
+    private property <float> unrounded-font-px: root.unrounded-font-size / 1px;
+
+    out property <length> field-height: root.coarse-scale * (
+        root.size == ControlSize.s ? TextFieldTokens.height-s :
+        root.size == ControlSize.l ? TextFieldTokens.height-l :
+        root.size == ControlSize.xl ? TextFieldTokens.height-xl : TextFieldTokens.height-m);
+    out property <length> field-width: root.coarse-scale * (
+        root.size == ControlSize.s ? TextFieldTokens.width-s :
+        root.size == ControlSize.l ? TextFieldTokens.width-l :
+        root.size == ControlSize.xl ? TextFieldTokens.width-xl : TextFieldTokens.width-m);
+    out property <length> field-radius: (
+        root.size == ControlSize.s ? TextFieldTokens.radius-s :
+        root.size == ControlSize.l ? TextFieldTokens.radius-l :
+        root.size == ControlSize.xl ? TextFieldTokens.radius-xl : TextFieldTokens.radius-m);
+    out property <length> font-size: round(root.unrounded-font-px) * 1px;
+    out property <length> line-height: 2px * round(root.font-size / 2px *
+        (1.15 + (1 - (min(32, root.unrounded-font-px) - 10) / 22) * 0.15));
+    out property <length> text-gap: root.font-size * (ChrovelleafTheme.coarse-input ? 8 / 17 : 6 / 14);
+    out property <length> field-gap: (root.field-height - root.line-height) / 2;
+}
+
+// Field artwork uses simple native paths until the shared Spectrum glyph module is integrated.
+component FieldMark inherits Path {
+    in property <string> outline;
+    in property <color> foreground;
+    viewbox-x: 0;
+    viewbox-y: 0;
+    viewbox-width: 20;
+    viewbox-height: 20;
+    commands: root.outline;
+    fill: transparent;
+    stroke: root.foreground;
+    stroke-width: 1.6px;
+    stroke-line-cap: round;
+    stroke-line-join: round;
+}
+
+component FieldBase inherits FieldMetrics {
+    in-out property <string> text <=> editor.text;
+    in property <string> name;
+    in property <bool> enabled: root.form-context.enabled;
+    in property <bool> read-only;
+    in property <bool> required: root.form-context.required;
+    in property <bool> invalid;
+    in property <string> label;
+    accessible-role: none;
+    in property <string> placeholder;
+    in property <string> prefix;
+    in property <string> description;
+    in property <string> error-message;
+    in property <FieldLabelPosition> label-position: root.form-context.label-position;
+    in property <FieldLabelAlignment> label-alignment: root.form-context.label-alignment;
+    in property <FieldNecessityIndicator> necessity-indicator: root.form-context.necessity-indicator;
+    in property <TextFieldContext> form-context: { size: ControlSize.m, enabled: true };
+    in property <length> side-label-width: root.form-context.side-label-width;
+    in property <bool> dark: ChrovelleafTheme.dark;
+    in property <string> required-label: @tr("Required");
+    in property <string> optional-label: @tr("Optional");
+    in property <string> invalid-label: @tr("Invalid");
+    out property <bool> has-focus: editor.has-focus;
+    out property <FormField> form-field: {
+        name: root.name,
+        value: root.text,
+        enabled: root.enabled,
+        read-only: root.read-only,
+        required: root.required,
+        invalid: root.invalid,
+    };
+    callback edited(string);
+
+    // Mode and events shared by the three public controls.
+    in property <bool> multiline;
+    in property <bool> search;
+    in property <string> clear-label: @tr("Clear search");
+    callback accept-text(string);
+    callback clear-search();
+    callback accept-read-only-search(string);
+
+    public function select-all() {
+        if root.enabled { editor.select-all(); }
+    }
+
+    function clear-current-search() {
+        if root.enabled && !root.read-only && !root.text.is-empty && editor.preedit-text.is-empty {
+            editor.focus();
+            root.text = "";
+            editor.set-selection-offsets(0, 0);
+            root.edited("");
+            root.clear-search();
+        }
+    }
+
+    size: root.form-context.size;
+    forward-focus: editor;
+
+    private property <bool> has-label: !root.label.is-empty;
+    private property <bool> side-label: root.has-label && root.label-position == FieldLabelPosition.side;
+    private property <bool> show-required-mark: root.has-label && root.required &&
+        root.necessity-indicator == FieldNecessityIndicator.icon;
+    private property <bool> show-clear: root.search && !root.read-only && !root.text.is-empty;
+    private property <bool> show-error-mark: !root.search && root.invalid && root.enabled;
+    private property <string> help: root.invalid ? root.error-message : root.description;
+    private property <string> editor-name: root.accessible-label.is-empty
+        ? (root.required ? root.label : label-text.text) : root.accessible-label;
+    private property <string> editor-status: root.required && root.invalid
+        ? root.required-label + ". " + root.invalid-label
+        : root.required ? root.required-label : root.invalid ? root.invalid-label : "";
+    private property <color> foreground: !root.enabled
+        ? (root.dark ? TextFieldTokens.disabled-dark : TextFieldTokens.disabled-light)
+        : root.has-focus
+            ? (root.dark ? TextFieldTokens.strong-foreground-dark : TextFieldTokens.strong-foreground-light)
+            : (root.dark ? TextFieldTokens.foreground-dark : TextFieldTokens.foreground-light);
+    private property <color> subdued: !root.enabled ? root.foreground
+        : root.dark ? TextFieldTokens.subdued-dark : TextFieldTokens.subdued-light;
+    private property <color> placeholder-color: root.dark
+        ? TextFieldTokens.placeholder-dark : TextFieldTokens.placeholder-light;
+    private property <color> negative: root.dark ? TextFieldTokens.negative-dark : TextFieldTokens.negative-light;
+    private property <color> focus-color: root.dark ? TextFieldTokens.outline-dark : TextFieldTokens.outline-light;
+
+    private property <length> label-height: root.has-label ? max(root.line-height, label-text.preferred-height) : 0px;
+    private property <length> label-natural-width: label-probe.preferred-width +
+        (root.show-required-mark ? root.font-size + root.font-size / 4 : 0px);
+    private property <length> label-width: root.side-label ? min(
+        root.side-label-width > 0px ? root.side-label-width : root.label-natural-width,
+        max(0px, root.width - root.field-height - TextFieldTokens.label-gap)) : root.width;
+    private property <length> leading: root.side-label ? root.label-width + TextFieldTokens.label-gap : 0px;
+    private property <length> top: root.has-label && !root.side-label ? root.label-height + root.field-gap : 0px;
+    private property <length> area-padding: root.field-gap + TextFieldTokens.border-width;
+    private property <length> bottom: root.help.is-empty ? 0px : root.field-gap + help-text.height;
+
+    min-width: root.field-height;
+    preferred-width: root.field-width + (root.side-label
+        ? (root.side-label-width > 0px ? root.side-label-width : root.label-natural-width) + TextFieldTokens.label-gap
+        : 0px);
+    min-height: max(root.label-height, root.top + root.field-height + root.bottom);
+    preferred-height: root.multiline
+        ? max(root.min-height, root.top + 2 * root.area-padding + editor.preferred-height + root.bottom)
+        : root.min-height;
+    vertical-stretch: root.multiline ? 1 : 0;
+
+    line-probe := Text {
+        visible: false;
+        text: "M";
+        font-family: root.font-family;
+        font-size: root.font-size;
+        accessible-role: none;
+    }
+
+    label-probe := Text {
+        visible: false;
+        text: label-text.text;
+        font-family: root.font-family;
+        font-size: root.font-size;
+        accessible-role: none;
+    }
+
+    label-box := Rectangle {
+        y: root.side-label ? root.field-gap : 0px;
+        width: root.label-width;
+        height: root.label-height;
+        visible: root.has-label;
+
+        label-hit := TouchArea {
+            enabled: root.enabled;
+            clicked => { editor.focus(); }
+        }
+        label-text := Text {
+            width: max(0px, parent.width - (root.show-required-mark ? root.font-size * 1.25 : 0px));
+            height: parent.height;
+            text: root.label.is-empty || root.necessity-indicator != FieldNecessityIndicator.label
+                ? root.label : root.label + " (" + (root.required ? root.required-label : root.optional-label) + ")";
+            font-family: root.font-family;
+            font-size: root.font-size;
+            color: root.subdued;
+            overflow: elide;
+            horizontal-alignment: root.label-alignment == FieldLabelAlignment.end ? right : left;
+            vertical-alignment: center;
+            accessible-role: none;
+        }
+        if root.show-required-mark: FieldMark {
+            x: min(parent.width - self.width, root.label-alignment == FieldLabelAlignment.end
+                ? label-text.width + root.font-size / 4
+                : root.label-natural-width - self.width);
+            width: root.font-size;
+            height: self.width;
+            y: (parent.height - self.height) / 2;
+            foreground: root.subdued;
+            outline: "M10 5 L10 15 M5.67 7.5 L14.33 12.5 M5.67 12.5 L14.33 7.5";
+        }
+    }
+
+    body := Rectangle {
+        x: root.leading;
+        y: root.top;
+        width: max(0px, root.width - self.x);
+        height: root.multiline ? max(root.field-height, root.height - root.top - root.bottom) : root.field-height;
+        background: root.dark ? TextFieldTokens.surface-dark : TextFieldTokens.surface-light;
+        border-width: TextFieldTokens.border-width;
+        border-radius: root.search ? self.height / 2 : root.field-radius;
+        border-color: !root.enabled
+            ? (root.dark ? TextFieldTokens.disabled-border-dark : TextFieldTokens.disabled-border-light)
+            : root.has-focus
+                ? (root.invalid
+                    ? (root.dark ? TextFieldTokens.invalid-focus-border-dark : TextFieldTokens.invalid-focus-border-light)
+                    : (root.dark ? TextFieldTokens.focus-border-dark : TextFieldTokens.focus-border-light))
+                : root.invalid
+                    ? (field-hit.has-hover
+                        ? (root.dark ? TextFieldTokens.invalid-focus-border-dark : TextFieldTokens.invalid-focus-border-light)
+                        : (root.dark ? TextFieldTokens.invalid-border-dark : TextFieldTokens.invalid-border-light))
+                    : field-hit.has-hover
+                        ? (root.dark ? TextFieldTokens.hover-border-dark : TextFieldTokens.hover-border-light)
+                        : (root.dark ? TextFieldTokens.border-dark : TextFieldTokens.border-light);
+        animate border-color {
+            duration: ChrovelleafTheme.reduced-motion ? 0ms : TextFieldTokens.transition-time;
+            easing: TextFieldTokens.transition-curve;
+        }
+
+        if root.has-focus: Rectangle {
+            x: -(TextFieldTokens.ring-offset + TextFieldTokens.ring-width);
+            y: self.x;
+            width: parent.width - 2 * self.x;
+            height: parent.height - 2 * self.y;
+            border-width: TextFieldTokens.ring-width;
+            border-color: root.focus-color;
+            border-radius: body.border-radius - self.x;
+        }
+
+        private property <length> start-padding: self.border-width +
+            (root.search ? root.field-height / 2 : root.field-height * 3 / 8);
+        private property <length> leading-icon-width: root.search ? root.line-height + root.text-gap - 2 * root.font-size / 14 : 0px;
+        private property <length> prefix-width: root.prefix.is-empty ? 0px :
+            min(prefix-text.preferred-width + root.text-gap, max(0px, body.width / 2 - body.start-padding));
+        private property <length> end-padding: self.border-width + (root.search
+            ? (root.show-clear ? root.field-height : 0px)
+            : root.field-height * 3 / 8 +
+                (root.show-error-mark ? root.line-height + root.text-gap - 2 * root.font-size / 14 : 0px));
+
+        field-hit := TouchArea {
+            enabled: root.enabled;
+            mouse-cursor: MouseCursor.text;
+            pointer-event(event) => {
+                if event.kind == PointerEventKind.down && event.button == PointerEventButton.left {
+                    editor.focus();
+                }
+            }
+
+            if root.search: FieldMark {
+                x: body.start-padding - 2 * root.font-size / 14;
+                y: root.field-gap;
+                width: root.line-height;
+                height: self.width;
+                foreground: root.foreground;
+                outline: "M14 8.5 A5.5 5.5 0 1 1 3 8.5 A5.5 5.5 0 1 1 14 8.5 M12.4 12.4 L17 17";
+            }
+            prefix-text := Text {
+                x: body.start-padding + body.leading-icon-width;
+                y: root.field-gap;
+                width: max(0px, body.prefix-width - root.text-gap);
+                height: root.line-height;
+                text: root.prefix;
+                font-family: root.font-family;
+                font-size: root.font-size;
+                color: root.placeholder-color;
+                overflow: elide;
+                vertical-alignment: center;
+                accessible-role: none;
+            }
+            if root.show-error-mark: FieldMark {
+                x: parent.width - body.end-padding + root.text-gap;
+                y: root.field-gap;
+                width: root.line-height;
+                height: self.width;
+                foreground: root.negative;
+                outline: "M10 2.8 L18.2 17 H1.8 Z M10 7.2 V11.8 M10 14.4 V14.8";
+            }
+
+            editing-area := ContextMenuArea {
+                x: body.start-padding + body.leading-icon-width + body.prefix-width;
+                y: root.multiline ? root.area-padding : body.border-width;
+                width: max(0px, body.width - self.x - body.end-padding);
+                height: max(0px, body.height - 2 * self.y);
+                enabled: root.enabled;
+
+                Menu {
+                    if !root.read-only: MenuItem {
+                        title: @tr("Undo");
+                        activated => { editor.undo(); }
+                    }
+                    if !root.read-only: MenuItem {
+                        title: @tr("Redo");
+                        activated => { editor.redo(); }
+                    }
+                    if !root.read-only: MenuSeparator {}
+                    if !root.read-only: MenuItem {
+                        title: @tr("Cut");
+                        enabled: editor.has-selection;
+                        activated => { editor.cut(); }
+                    }
+                    MenuItem {
+                        title: @tr("Copy");
+                        enabled: editor.has-selection;
+                        activated => { editor.copy(); }
+                    }
+                    if !root.read-only: MenuItem {
+                        title: @tr("Paste");
+                        activated => { editor.paste(); }
+                    }
+                    MenuItem {
+                        title: @tr("Select All");
+                        enabled: !root.text.is-empty;
+                        activated => { editor.select-all(); }
+                    }
+                }
+
+                clipper := Flickable {
+                    x: 0px;
+                    y: 0px;
+                    width: parent.width;
+                    height: parent.height;
+                    interactive: root.enabled && root.multiline;
+                    mouse-drag-pan-enabled: false;
+                    content-width: root.multiline ? self.width : max(self.width, editor.preferred-width + editor.text-cursor-width);
+                    content-height: root.multiline ? max(self.height, editor.preferred-height) : self.height;
+
+                    editor := TextInput {
+                        x: 0;
+                        y: 0;
+                        width: clipper.content-width;
+                        height: clipper.content-height;
+                        page-height: clipper.height;
+                        enabled: root.enabled;
+                        read-only: root.read-only;
+                        single-line: !root.multiline;
+                        wrap: root.multiline ? word-wrap : no-wrap;
+                        vertical-alignment: root.multiline ? TextVerticalAlignment.top : TextVerticalAlignment.center;
+                        font-family: root.font-family;
+                        font-size: root.font-size;
+                        line-height-factor: root.multiline ? root.line-height /
+                            max(1px, line-probe.preferred-height) : 1;
+                        color: root.foreground;
+                        accessible-label: root.prefix.is-empty ? root.editor-name
+                            : root.editor-name.is-empty ? root.prefix : root.editor-name + " " + root.prefix;
+                        accessible-description: root.editor-status.is-empty ? root.help
+                            : root.help.is-empty ? root.editor-status : root.editor-status + ". " + root.help;
+                        accessible-placeholder-text: root.placeholder;
+                        accessible-action-set-value(value) => {
+                            if root.enabled && !root.read-only && value != self.text {
+                                self.text = value;
+                                root.edited(value);
+                            }
+                        }
+
+                        changed preferred-width => {
+                            clipper.content-x = min(0px, max(clipper.width - clipper.content-width, clipper.content-x));
+                        }
+                        changed preferred-height => {
+                            clipper.content-y = min(0px, max(clipper.height - clipper.content-height, clipper.content-y));
+                        }
+
+                        edited => { root.edited(self.text); }
+                        key-pressed(event) => {
+                            if event.text != Key.Return && (event.text != Key.Escape || !root.search) {
+                                reject
+                            } else if !self.preedit-text.is-empty {
+                                // The backend owns marked text. Do not turn a candidate keystroke into an action.
+                                accept
+                            } else if root.multiline ||
+                                (event.text == Key.Escape && (root.text.is-empty || root.read-only)) {
+                                reject
+                            } else {
+                                if !event.repeat {
+                                    if event.text == Key.Escape {
+                                        root.clear-current-search();
+                                    } else if root.search && root.read-only {
+                                        root.accept-read-only-search(self.text);
+                                    } else {
+                                        root.accept-text(self.text);
+                                    }
+                                }
+                                accept
+                            }
+                        }
+                        cursor-position-changed(position) => {
+                            if root.multiline {
+                                clipper.content-y = min(0px, max(clipper.height - clipper.content-height,
+                                    min(-position.y, max(clipper.content-y, clipper.height - position.y - root.line-height))));
+                            } else {
+                                clipper.content-x = min(0px, max(clipper.width - clipper.content-width,
+                                    min(-position.x, max(clipper.content-x, clipper.width - position.x - self.text-cursor-width))));
+                            }
+                        }
+                    }
+                }
+            }
+
+            Text {
+                x: editing-area.x;
+                y: editing-area.y;
+                width: clipper.width;
+                height: root.multiline ? root.line-height : clipper.height;
+                text: root.text.is-empty && editor.preedit-text.is-empty ? root.placeholder : "";
+                font-family: root.font-family;
+                font-size: root.font-size;
+                color: root.placeholder-color;
+                overflow: elide;
+                vertical-alignment: center;
+                accessible-role: none;
+            }
+
+            if root.show-clear: Rectangle {
+                x: parent.width - body.end-padding;
+                y: body.border-width;
+                width: root.field-height;
+                height: parent.height - 2 * body.border-width;
+                accessible-role: button;
+                accessible-label: root.clear-label;
+                accessible-enabled: root.enabled;
+                accessible-action-default => { root.clear-current-search(); }
+
+                clear-hit := TouchArea {
+                    enabled: root.enabled;
+                    mouse-cursor: pointer;
+                    pointer-event(event) => {
+                        if event.kind == PointerEventKind.down && event.button == PointerEventButton.left {
+                            editor.focus();
+                        }
+                    }
+                    clicked => { root.clear-current-search(); }
+                }
+                FieldMark {
+                    private property <float> press-scale: clear-hit.pressed && clear-hit.has-hover &&
+                        !ChrovelleafTheme.reduced-motion ? max(parent.height, 24px) / (max(parent.height, 24px) + 2px) : 1;
+                    private property <length> icon-size: root.size == ControlSize.xl ? 20px :
+                        root.size == ControlSize.l ? 18px : 16px;
+                    width: self.icon-size * self.press-scale;
+                    height: self.width;
+                    x: (parent.width - self.width) / 2;
+                    y: (parent.height - self.height) / 2;
+                    foreground: root.foreground;
+                    outline: "M5.5 5.5 L14.5 14.5 M14.5 5.5 L5.5 14.5";
+                }
+            }
+        }
+    }
+
+    help-text := Text {
+        x: body.x;
+        y: body.y + body.height + root.field-gap;
+        width: body.width;
+        height: root.help.is-empty ? 0px : max(root.line-height, self.preferred-height);
+        text: root.help;
+        font-family: root.font-family;
+        font-size: root.font-size;
+        color: !root.enabled ? root.foreground : root.invalid ? root.negative : root.subdued;
+        wrap: word-wrap;
+        accessible-role: none;
+    }
+}
+
+export component TextField inherits FieldBase {
+    callback accepted(string);
+    accept-text(value) => { root.accepted(value); }
+}
+
+export component TextArea inherits FieldBase {
+    multiline: true;
+}
+
+export component SearchField inherits FieldBase {
+    in property <string> clear-accessible-label: @tr("Clear search");
+    callback submitted(string);
+    callback form-accepted(string);
+    callback cleared();
+
+    search: true;
+    clear-label: root.clear-accessible-label;
+    accept-text(value) => { root.submitted(value); }
+    accept-read-only-search(value) => { root.form-accepted(value); }
+    clear-search => { root.cleared(); }
+}

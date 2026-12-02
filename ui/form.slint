@@ -1,0 +1,63 @@
+import { ControlSize } from "types.slint";
+import { TextFieldContext, FieldLabelPosition, FieldLabelAlignment, FieldNecessityIndicator,
+    FormValidation, FormField, FormValue } from "text-fields.slint";
+import { TextFieldTokens } from "generated/text-field-tokens.slint";
+
+export struct FormEvaluation {
+    ready: bool,
+    invalid-index: int,
+    values: [FormValue],
+}
+
+// Slint 1.19 has no stable model traversal in functions. Connect this to the
+// host's model evaluator once per top-level component that contains forms.
+export global FormSupport {
+    pure callback evaluate([FormField], FormValidation) -> FormEvaluation;
+}
+
+export component Form inherits VerticalLayout {
+    in property <[FormField]> fields;
+    in property <bool> enabled: true;
+    in property <bool> required;
+    in property <ControlSize> size: ControlSize.m;
+    in property <FieldLabelPosition> label-position: FieldLabelPosition.top;
+    in property <FieldLabelAlignment> label-alignment: FieldLabelAlignment.start;
+    in property <FieldNecessityIndicator> necessity-indicator: FieldNecessityIndicator.icon;
+    in property <length> side-label-width;
+    in property <FormValidation> validation: FormValidation.native;
+    out property <TextFieldContext> field-context: {
+        enabled: root.enabled,
+        required: root.required,
+        size: root.size,
+        label-position: root.label-position,
+        label-alignment: root.label-alignment,
+        necessity-indicator: root.necessity-indicator,
+        side-label-width: root.side-label-width,
+    };
+
+    callback submitted([FormValue]);
+    callback reset-requested();
+    callback invalid-field(int, string);
+
+    public function submit() {
+        let fields = root.fields;
+        let result = FormSupport.evaluate(fields, root.validation);
+        if result.ready {
+            if result.invalid-index >= 0 && result.invalid-index < fields.length {
+                root.invalid-field(result.invalid-index, fields[result.invalid-index].name);
+            } else if result.invalid-index == -1 {
+                root.submitted(result.values);
+            }
+        }
+    }
+
+    public function reset() {
+        root.reset-requested();
+    }
+
+    spacing: root.size == ControlSize.s ? TextFieldTokens.form-gap-s :
+        root.size == ControlSize.l ? TextFieldTokens.form-gap-l :
+        root.size == ControlSize.xl ? TextFieldTokens.form-gap-xl : TextFieldTokens.form-gap-m;
+    accessible-role: form;
+    @children
+}
