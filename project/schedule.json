@@ -363,7 +363,8 @@
         "listview-performance",
         "release-licenses",
         "public-consumer",
-        "native-ime"
+        "native-ime",
+        "listview-row-height"
       ],
       "status": "queued",
       "pr": null,
@@ -936,14 +937,14 @@
       "acceptance": "Every public upstream name has reachable API, example and evidence links. The packaged guide and README pass the archive checks.",
       "id": "component-index",
       "title": "Consumer index of components, examples and verification",
-      "status": "in-progress",
+      "status": "done",
       "pr": 89,
       "owner": "coverage",
       "needs": [
         "coverage",
         "distribution"
       ],
-      "resume": "PR 89 targets the full catalog in PR 91. Regenerate from the integrated public entry and matrix.",
+      "resume": "Merged in PR 89. Reproduce docs/components.md using tools/component-index.mjs.",
       "issue": 86
     },
     {
@@ -985,10 +986,10 @@
       ],
       "title": "Exercise every public upstream name in an external application",
       "issue": 90,
-      "pr": null,
+      "pr": 94,
       "owner": "content",
       "id": "public-consumer",
-      "resume": "Worktree codex/public-consumer, started at 8fb8fb9."
+      "resume": "PR 94 added the 20-page archived consumer. Windows ran every public component and the Collection binding. Track WSLg runs and any follow-up in issue 90."
     },
     {
       "status": "in-progress",
@@ -1003,6 +1004,20 @@
       "owner": "text-fields",
       "id": "native-ime",
       "resume": "Worktree codex/native-ime, based on the complete-exports candidate."
+    },
+    {
+      "owner": "collections",
+      "resume": "Worktree codex/listview-row-height, from the indexed full library.",
+      "id": "listview-row-height",
+      "acceptance": "Description and wrapped rows match measured scroll extents at multiple widths; keyed focus, End and bounded realization work for variable and fixed heights.",
+      "issue": 95,
+      "title": "Measure and virtualize rows of different heights",
+      "needs": [
+        "collections",
+        "listview-performance"
+      ],
+      "status": "in-progress",
+      "pr": null
     }
   ],
   "reviews": [
