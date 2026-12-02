@@ -356,7 +356,8 @@
         "artwork",
         "preferences",
         "linux-servers",
-        "distribution"
+        "distribution",
+        "atspi"
       ],
       "status": "queued",
       "pr": null,
@@ -387,10 +388,10 @@
         "tokens",
         "reference"
       ],
-      "status": "in-progress",
+      "status": "done",
       "pr": 48,
       "acceptance": "Deliver public Button with all six variants, two fills, four sizes, static colors, text and host icon content, pending display, focus, interrupted motion and native semantics. Generate style mappings, run an external native example and compare against pinned reference fixtures.",
-      "resume": "Continue on codex/button and compare the integrated implementation before acceptance.",
+      "resume": "Merged in cc7f96c. See docs/button.md for native behavior, pixel evidence and remaining platform limits.",
       "controls": [
         "Button"
       ]
@@ -446,7 +447,7 @@
       "issue": 25,
       "owner": "text-fields",
       "status": "in-progress",
-      "pr": null,
+      "pr": 61,
       "resume": "Follow docs/foundation-families.md and document the family-specific native and reference evidence."
     },
     {
@@ -468,7 +469,7 @@
       "issue": 26,
       "owner": "selection",
       "status": "in-progress",
-      "pr": null,
+      "pr": 58,
       "resume": "Follow docs/foundation-families.md and document the family-specific native and reference evidence."
     },
     {
@@ -492,9 +493,9 @@
       "acceptance": "Composable content, semantic roles, font metrics, baseline, slots, nested theme and locale, wrapping and truncation.",
       "issue": 27,
       "owner": "content",
-      "status": "in-progress",
+      "status": "done",
       "pr": 54,
-      "resume": "Follow docs/foundation-families.md and document the family-specific native and reference evidence."
+      "resume": "Merged in 6ff89f9. See docs/content-verification.md for compared platforms and heading/placeholder gaps."
     },
     {
       "id": "identity",
@@ -861,7 +862,7 @@
         "divider"
       ],
       "status": "in-progress",
-      "pr": null,
+      "pr": 59,
       "acceptance": "Implement an optional native preference bridge and a forced-colors Divider. Verify system palette, preference updates and reduced-motion behavior with documented platform evidence.",
       "resume": "Worktree codex/preferences; coordinate public theme properties with root."
     },
@@ -875,7 +876,7 @@
         "divider"
       ],
       "status": "in-progress",
-      "pr": null,
+      "pr": 60,
       "acceptance": "Independent Fedora Weston and X.Org connections, verified packaged app, reproducible Divider comparison and explicit WSL2 virtual display limitations.",
       "resume": "Worktree codex/linux-servers."
     },
@@ -889,9 +890,23 @@
         "artwork"
       ],
       "status": "in-progress",
-      "pr": null,
+      "pr": 62,
       "acceptance": "Repeatable isolated package testing across family applications, retained files and notices, documented downstream Slint attribution obligations.",
       "resume": "Worktree codex/distribution. Preserve existing CLI shortcuts when integrating family PRs."
+    },
+    {
+      "id": "atspi",
+      "issue": 63,
+      "title": "Inspect the Linux AT-SPI tree and invoke the public Button",
+      "owner": "root",
+      "needs": [
+        "button",
+        "linux"
+      ],
+      "status": "in-progress",
+      "pr": null,
+      "acceptance": "Observe Divider positive controls, enabled, pending and disabled Button semantics and accessible activation on both WSLg protocols, isolated from the desktop session.",
+      "resume": "Root worktree codex/atspi. Reproduce with docs/linux-accessibility.md."
     }
   ]
 }
