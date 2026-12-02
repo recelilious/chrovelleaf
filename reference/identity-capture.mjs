@@ -100,7 +100,7 @@ async function capture(theme, {locale = 'en-US', reducedMotion = 'no-preference'
   const loaded = name => img(name).evaluate(el => el.complete && el.naturalWidth > 0);
   const decoded = name => expectPoll(() => loaded(name));
   const fade = name => img(name).evaluate(el => getComputedStyle(el).transitionProperty);
-  const motion = () => page.evaluate(() => [...document.querySelectorAll('[data-case^="skeleton-"] > span')].map(
+  const motion = () => page.evaluate(() => [...document.querySelectorAll('[data-case="skeleton-first"] > span, [data-case="skeleton-second"] > span')].map(
     el => el.getAnimations().map(a => ({duration: a.effect.getTiming().duration, phase: a.startTime, inert: el.inert}))));
   let trace;
   try {
@@ -110,6 +110,9 @@ async function capture(theme, {locale = 'en-US', reducedMotion = 'no-preference'
     assert.equal(await fade('image-fast'), 'none');
     assert.equal(await opacity('image-first'), 0);
     const initialMotion = await motion();
+    await page.locator(selector('skeleton-collection') + ' [inert]').first().waitFor({state: 'attached'});
+    const collectionRenders = await page.evaluate(() => window.identityCollectionRenders);
+    assert(collectionRenders > 0);
     if (reducedMotion === 'reduce') {
       assert.deepEqual(initialMotion, [[], []]);
     } else {
@@ -157,6 +160,7 @@ async function capture(theme, {locale = 'en-US', reducedMotion = 'no-preference'
     await page.evaluate(() => window.identityFixture.setLoading(false));
     await expectPoll(() => page.locator(selector('skeleton-first') + ' [inert]').count().then(n => n === 0));
     const settledMotion = await motion();
+    assert.equal(await page.evaluate(() => window.identityCollectionRenders), collectionRenders);
     await page.evaluate(() => window.identityFixture.setLoading(true));
     await page.locator(selector('skeleton-first') + ' [inert]').waitFor({state: 'attached'});
     assert.deepEqual(await motion(), initialMotion);
@@ -165,7 +169,7 @@ async function capture(theme, {locale = 'en-US', reducedMotion = 'no-preference'
     assert.equal(await page.evaluate(() => document.activeElement.id), 'after');
     await page.locator('#after').blur();
     trace = {allReady: true, failedFallback: true, cancelledUnblocks: true, lateOpacity,
-      fadeSamples: first, initialMotion, settledMotion, tabSkipsPassiveControls: true};
+      fadeSamples: first, initialMotion, settledMotion, collectionRenders, tabSkipsPassiveControls: true};
     const cases = await collect(page);
     assert.equal(cases.avatar.root.width, 24);
     assert.equal(cases['avatar-large'].root.outlineWidth, '2px');

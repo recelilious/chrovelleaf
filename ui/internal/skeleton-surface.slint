@@ -22,7 +22,9 @@ export global IdentityMotion {
 export component SkeletonSurface inherits Rectangle {
     in property <bool> dark;
     in property <bool> reduced-motion;
+    in property <length> radius;
     background: SpectrumIdentityTokens.placeholder(dark);
+    border-radius: radius;
     clip: true;
     accessible-role: none;
 

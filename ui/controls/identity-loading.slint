@@ -14,6 +14,7 @@ export component IdentityImage inherits Rectangle {
     in property <bool> coordinated-reveal: true;
     in property <bool> skeleton;
     in property <ImageFit> image-fit: fill;
+    in property <length> corner-radius;
     out property <float> reveal-opacity: picture.opacity;
     out property <bool> pending: load-state == ImageLoadState.loading;
     out property <bool> failed: load-state == ImageLoadState.failed;
@@ -65,6 +66,7 @@ export component IdentityImage inherits Rectangle {
     preferred-width: source.width * 1px;
     preferred-height: source.height * 1px;
     background: SpectrumIdentityTokens.placeholder(settings.dark);
+    border-radius: corner-radius;
     clip: true;
 
     if use-placeholder: SkeletonSurface {
@@ -150,7 +152,7 @@ export component Skeleton inherits Rectangle {
     if root.loading: SkeletonSurface {
         width: root.width;
         height: root.height;
-        border-radius: root.border-radius;
+        radius: root.border-radius;
         dark: root.settings.dark;
         reduced-motion: root.settings.reduced-motion;
     }
@@ -183,14 +185,19 @@ export component SkeletonCollection inherits Rectangle {
     rows := VerticalLayout {
         spacing: root.spacing;
         alignment: start;
-        for item in root.loading ? root.placeholders : []: SkeletonSurface {
+        visible: root.loading;
+        for item in root.placeholders: Rectangle {
             min-width: 0px;
             preferred-width: max(0px, item.width);
             max-width: item.width > 0px ? item.width : 2147483647px;
             height: max(0px, item.height);
-            border-radius: max(0px, item.corner-radius);
-            dark: root.settings.dark;
-            reduced-motion: root.settings.reduced-motion;
+            if root.loading: SkeletonSurface {
+                width: parent.width;
+                height: parent.height;
+                radius: max(0px, item.corner-radius);
+                dark: root.settings.dark;
+                reduced-motion: root.settings.reduced-motion;
+            }
         }
     }
 }

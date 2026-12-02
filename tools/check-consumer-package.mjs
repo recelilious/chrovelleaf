@@ -9,12 +9,12 @@ import { parseArgs } from 'node:util';
 import { createHash } from 'node:crypto';
 
 const { values } = parseArgs({options: {
-  artwork: {type: 'boolean'}, content: {type: 'boolean'}, run: {type: 'boolean'},
+  artwork: {type: 'boolean'}, content: {type: 'boolean'}, identity: {type: 'boolean'}, run: {type: 'boolean'},
   wslg: {type: 'boolean'}, 'save-archive': {type: 'string'},
   button: {type: 'boolean'}, 'button-trace': {type: 'boolean'}, 'button-matrix': {type: 'boolean'},
   'button-wslg-output': {type: 'string'},
 }});
-const { run: launch, wslg } = values;
+const { run: launch, wslg, identity } = values;
 const fixtureName = values.artwork ? 'artwork' : values.content ? 'content-consumer' : 'consumer';
 const buttonMode = ['button', 'button-trace', 'button-matrix'].filter(mode => values[mode]);
 const buttonWslgOutput = values['button-wslg-output'];
@@ -23,6 +23,9 @@ if (Number(Boolean(launch)) + Number(Boolean(wslg)) + buttonMode.length > 1) {
 }
 if (buttonWslgOutput && !wslg) throw new Error('--button-wslg-output requires --wslg.');
 if ((values.artwork && values.content) || ((values.artwork || values.content) && (buttonMode.length || buttonWslgOutput))) {
+  throw new Error('Select one example to verify.');
+}
+if (identity && (values.artwork || values.content || launch || buttonMode.length || buttonWslgOutput)) {
   throw new Error('Select one example to verify.');
 }
 if (wslg && process.platform !== 'linux') {
@@ -68,6 +71,11 @@ function inspectArchive(archive) {
     'ui/content/labeled-value.slint',
     'ui/content/typography.slint',
     'ui/generated/content-tokens.slint',
+    'ui/generated/identity-tokens.slint',
+    'ui/controls/identity-display.slint',
+    'ui/controls/identity-loading.slint',
+    'ui/controls/identity-notification.slint',
+    'ui/internal/skeleton-surface.slint',
     'ui/generated/licenses/react-spectrum-s2.LICENSE',
     'ui/generated/artwork.slint',
     'ui/internal/glyph.slint',
@@ -114,6 +122,11 @@ try {
     cpSync(join(fixture, file), join(consumer, file), { recursive: true });
   }
 
+  if (identity) {
+    mkdirSync(join(consumer, 'examples'));
+    copyFileSync(join(fixture, 'examples/identity-matrix.rs'), join(consumer, 'examples/identity-matrix.rs'));
+  }
+
   const manifestFile = join(consumer, 'Cargo.toml');
   const manifest = readFileSync(manifestFile, 'utf8');
   const checkoutDependency = 'chrovelleaf = { path = "../.." }';
@@ -123,18 +136,22 @@ try {
   writeFileSync(manifestFile, manifest.replace(checkoutDependency,
     `chrovelleaf = { path = "../${archiveRoot}" }`));
 
-  console.log(`Building the standalone ${fixtureName} example from ${archiveRoot}.crate`);
+  console.log(`Building the standalone ${identity ? 'identity-matrix' : fixtureName} example from ${archiveRoot}.crate`);
+  const exampleArgs = identity ? ['--example', 'identity-matrix'] : [];
   if (wslg) {
     for (const protocol of ['wayland', 'x11']) {
-      run('cargo', ['build', '--locked', '--no-default-features', '--features', protocol], consumer);
-      const executable = join(target, 'debug', `chrovelleaf-${fixtureName}`);
+      run('cargo', ['build', '--locked', '--no-default-features', '--features', protocol, ...exampleArgs], consumer);
+      const executable = identity ? join(target, 'debug', 'examples', 'identity-matrix')
+        : join(target, 'debug', `chrovelleaf-${fixtureName}`);
       if (buttonWslgOutput) {
         run('python3', ['-B', join(root, 'tools/linux/capture-button.py'), protocol, resolve(buttonWslgOutput), executable], consumer);
       } else {
         run('python3', [join(root, 'tools/linux/smoke.py'), protocol, '--', executable,
-          ...(values.content && protocol === 'wayland' ? ['--frameless'] : [])], consumer);
+          ...(values.content && protocol === 'wayland' ? ['--frameless'] : []), ...(identity ? ['--probe'] : [])], consumer);
       }
     }
+  } else if (identity) {
+    run('cargo', ['run', '--locked', ...exampleArgs, '--', '--verify'], consumer);
   } else {
     const launchApp = launch || buttonMode.length > 0;
     const cargoArgs = [launchApp ? 'run' : 'build', '--locked'];

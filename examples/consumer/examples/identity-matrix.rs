@@ -4,7 +4,9 @@ use std::{
     time::Duration,
 };
 
-use i_slint_backend_testing::{mock_elapsed_time, AccessibleRole, ElementHandle};
+use i_slint_backend_testing::{
+    mock_elapsed_time, AccessibleLiveness, AccessibleRole, ElementHandle,
+};
 use slint::{
     platform::{Key, PointerEventButton, WindowEvent},
     ComponentHandle, Image, LogicalPosition, SharedPixelBuffer, Timer,
@@ -149,10 +151,12 @@ fn verify() {
             .and_then(|item| item.accessible_role()),
         Some(AccessibleRole::Groupbox),
     );
-    assert_eq!(
-        ElementHandle::find_by_accessible_label(&ui, "Active").count(),
-        4
-    );
+    let statuses: Vec<_> = ElementHandle::find_by_accessible_label(&ui, "Active").collect();
+    assert_eq!(statuses.len(), 4);
+    assert!(statuses.iter().all(|status| {
+        status.accessible_role() == Some(AccessibleRole::Text)
+            && status.accessible_live_region() == Some(AccessibleLiveness::Polite)
+    }));
     assert_eq!(
         ElementHandle::find_by_accessible_label(&ui, "نشاط جديد")
             .next()
@@ -179,6 +183,19 @@ fn verify() {
         ui.get_collection_height(),
         30.,
         "same placeholder model on restart"
+    );
+    ui.set_show_message_action(true);
+    flush(1);
+    ui.invoke_focus_before();
+    tab(&ui);
+    ui.window()
+        .dispatch_event(WindowEvent::KeyPressed { text: " ".into() });
+    ui.window()
+        .dispatch_event(WindowEvent::KeyReleased { text: " ".into() });
+    assert_eq!(
+        ui.get_message_activations(),
+        1,
+        "caller action stays keyboard operable"
     );
     println!("identity behavior verified; reveal at 0/125/250/375/500 ms: {fade:?}");
 }

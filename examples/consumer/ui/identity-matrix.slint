@@ -24,6 +24,7 @@ export component IdentityMatrix inherits Window {
     in property <bool> include-cancel: true;
     in property <int> first-request;
     in property <bool> timed-batch;
+    in property <bool> show-message-action;
     in property <ImageLoadState> late-state: ImageLoadState.loading;
 
     out property <bool> first-visible: first.revealed;
@@ -43,6 +44,7 @@ export component IdentityMatrix inherits Window {
     out property <bool> after-focused: after.has-focus;
     out property <bool> skeleton-focused: extra-button.has-focus;
     out property <int> activations;
+    out property <int> message-activations;
 
     public function focus-before() { before.focus(); }
 
@@ -172,6 +174,10 @@ export component IdentityMatrix inherits Window {
         x: 190px; y: 420px; width: self.preferred-width; height: self.preferred-height;
         settings: theme.settings; orientation: horizontal; size: s; heading: "Empty"; text: "Try again later.";
         illustration: root.green; illustration-width: 48px; illustration-height: 30px;
+        if root.show-message-action: Button {
+            text: "Retry";
+            clicked => { root.message-activations += 1; }
+        }
     }
     for x-offset in [416px, 555px]: Skeleton {
         x: x-offset; y: 420px; width: 61px; height: 24px;

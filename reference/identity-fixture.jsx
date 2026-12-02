@@ -1,8 +1,8 @@
 import React, {useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {
-  ActionButton, Avatar, AvatarGroup, Badge, Content, Heading, Image, ImageCoordinator,
-  IllustratedMessage, NotificationBadge, Provider, Skeleton, StatusLight
+  ActionButton, Avatar, AvatarGroup, Badge, CardView, Content, Heading, Image, ImageCoordinator,
+  IllustratedMessage, NotificationBadge, Provider, Skeleton, SkeletonCollection, StatusLight
 } from '@react-spectrum/s2';
 import '@react-spectrum/s2/page.css';
 
@@ -37,6 +37,12 @@ function Message({orientation, size}) {
   </IllustratedMessage>;
 }
 
+function placeholderCards() {
+  window.identityCollectionRenders += 1;
+  return <Badge>Collection placeholder</Badge>;
+}
+window.identityCollectionRenders = 0;
+
 function Fixture() {
   const [loading, setLoading] = useState(true);
   const [showCancelled, setShowCancelled] = useState(true);
@@ -47,7 +53,7 @@ function Fixture() {
     <Avatar key="three" alt="C"/>];
   const theme = new URLSearchParams(location.search).get('theme') ?? 'light';
   const locale = new URLSearchParams(location.search).get('locale') ?? 'en-US';
-  return <Provider colorScheme={theme} locale={locale} UNSAFE_style={{minHeight: 550, fontFamily: 'Arial', '--s2-font-family-sans': 'Arial'}}>
+  return <Provider colorScheme={theme} locale={locale} UNSAFE_style={{minHeight: 550, direction: 'ltr', fontFamily: 'Arial', '--s2-font-family-sans': 'Arial'}}>
     <button id="before" style={{position: 'absolute', top: 515, left: 20}}>Before</button>
     <Cell name="avatar" x={20} y={20}><Avatar alt="Portrait" src={portrait('red')}/></Cell>
     <Cell name="avatar-empty" x={70} y={20}><Avatar alt="Missing portrait"/></Cell>
@@ -103,6 +109,11 @@ function Fixture() {
       <Skeleton isLoading={loading}><Badge>Loading</Badge></Skeleton>
     </Cell>
     <button id="after" style={{position: 'absolute', top: 515, left: 90}}>After</button>
+    <Cell name="skeleton-collection" x={416} y={465} width={255}>
+      <CardView size="XS" aria-label="Loading cards" UNSAFE_style={{width: 255, height: 44}}>
+        <SkeletonCollection>{placeholderCards}</SkeletonCollection>
+      </CardView>
+    </Cell>
   </Provider>;
 }
 

@@ -98,5 +98,15 @@
       "-Command",
       "& ./tools/with-desktop.ps1 -Program pwsh -ArgumentList @('-NoProfile','-File','tools/check-divider-windows.ps1')"
     ]
+  },
+  {
+    "name": "Generated identity token provenance",
+    "program": "node",
+    "args": ["tools/generate-identity-tokens.mjs", "--check"]
+  },
+  {
+    "name": "Packaged identity controls and deterministic behavior",
+    "program": "node",
+    "args": ["tools/check-consumer-package.mjs", "--identity"]
   }
 ]
