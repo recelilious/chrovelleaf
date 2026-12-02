@@ -82,6 +82,7 @@ impl Trace {
                 window.set_dark(dark);
                 window.set_coarse(coarse);
                 window.set_rtl(false);
+                window.set_move_command_enabled(true);
                 window.set_last_action("".into());
                 window.set_selection_count(0);
                 window.invoke_set_combo_choice("".into());
@@ -194,11 +195,29 @@ impl Trace {
                 assert_eq!(window.get_search_focus(), "granite");
                 key(window, Key::Return);
                 assert_eq!(window.get_last_action(), "granite");
+                window.invoke_focus_menu();
+                key(window, Key::DownArrow);
+            }
+            8 => {
+                assert_eq!(window.get_menu_focus(), "edit");
+                key(window, Key::DownArrow);
+                key(window, Key::RightArrow);
+            }
+            9 => {
+                assert_eq!(window.get_menu_focus(), "folder");
+                window.set_move_command_enabled(false);
+            }
+            10 => {
+                assert!(window.get_menu_open());
+                assert_eq!(window.get_menu_focus(), "edit");
+                assert_eq!(window.get_last_action(), "granite");
+                key(window, Key::Escape);
+                assert!(!window.get_menu_open());
             }
             _ => unreachable!(),
         }
         self.step += 1;
-        if self.step == 8 {
+        if self.step == 11 {
             println!("{profile}: keyboard, directed pointer and software snapshot passed");
             self.step = 0;
             self.profile += 1;

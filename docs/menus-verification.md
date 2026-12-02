@@ -20,11 +20,16 @@ node tools/compare-menus.mjs "$artifacts/reference" "$artifacts/windows"
 
 The same executable accepts an artifact directory followed by `--offscreen` for software-renderer traces without opening a desktop window. The results identify this backend as `minimal/software` and the desktop run as `winit/software`.
 
-From the Windows shell, run these WSLg checks with the desktop mutex. The Linux example is compiled separately for each winit feature. The Wayland variant uses a frameless window. The artifact directory is in the main checkout's ignored storage.
+Build each Linux protocol through the shared WSL queue. Each build retains a separate binary. Acquire the desktop mutex only for the run. The Wayland variant uses a frameless window and both write artifacts in the main checkout's ignored storage.
+
+```bash
+bash tools/check-menus-wslg.sh build wayland
+bash tools/check-menus-wslg.sh build x11
+```
 
 ```powershell
-& ./tools/with-desktop.ps1 -Program wsl.exe -ArgumentList @('-d','FedoraLinux-44','--','bash','tools/check-menus-wslg.sh','wayland','/mnt/e/Dev/chrovelleaf/.project-local/menus/wslg-wayland')
-& ./tools/with-desktop.ps1 -Program wsl.exe -ArgumentList @('-d','FedoraLinux-44','--','bash','tools/check-menus-wslg.sh','x11','/mnt/e/Dev/chrovelleaf/.project-local/menus/wslg-xwayland')
+& ./tools/with-desktop.ps1 -Program wsl.exe -ArgumentList @('-d','FedoraLinux-44','--','bash','tools/check-menus-wslg.sh','run','wayland','/mnt/e/Dev/chrovelleaf/.project-local/menus/wslg-wayland')
+& ./tools/with-desktop.ps1 -Program wsl.exe -ArgumentList @('-d','FedoraLinux-44','--','bash','tools/check-menus-wslg.sh','run','x11','/mnt/e/Dev/chrovelleaf/.project-local/menus/wslg-xwayland')
 ```
 
 ## Browser reference
@@ -41,7 +46,7 @@ On Windows 11 build 26200, the first light/fine winit pass opened the root menu,
 
 ## Offscreen software renderer
 
-The Windows offscreen run passed the four profiles after the input correction. It also exercised inline Autocomplete keyboard traversal and activation, and verified that the synthetic composition guard suppresses ComboBox row movement. The directed tests had no OS focus or native IME candidate window.
+The Windows offscreen run passed all four profiles. It exercised inline Autocomplete keyboard traversal and activation, the synthetic composition guard, and host-driven disabling of an open submenu. Disabling the branch closed its child overlay and focused the first enabled root row without dispatching an action. The trace used directed input to the software renderer. OS focus and native IME candidate windows remain untested.
 
 The settled browser-to-offscreen comparison matched the root Menu position, size and sampled surface pixel in all four profiles. Picker and ComboBox matched x and width. Their native popups were 4 px higher at fine density and 8 px higher at coarse density. Picker was 12 px shorter at fine density and 15 px shorter at coarse density, consistent with the pinned `ComboBox.tsx#separatorWrapper` spacing between sections. ComboBox heights matched in the filtered one-section fixture. The dark ComboBox sample was RGB 34/34/34 in Slint and 17/17/17 in Chromium. The other sampled surface pixels matched.
 

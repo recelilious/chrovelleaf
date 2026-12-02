@@ -10,6 +10,7 @@ export component MenuWindow inherits Window {
     in property <bool> coarse;
     in property <bool> composition;
     in property <bool> loading;
+    in property <bool> move-command-enabled: true;
     in property <bool> frameless;
     in property <string> font-family: "Arial";
     in-out property <string> last-action;
@@ -51,7 +52,7 @@ export component MenuWindow inherits Window {
     private property <[MenuRow]> commands: [
         { key: "edit", label: "Edit", shortcut: "Ctrl+E", enabled: true },
         { key: "archive", label: "Archive" },
-        { key: "more", label: "Move to", kind: MenuRowKind.submenu, enabled: true },
+        { key: "more", label: "Move to", kind: MenuRowKind.submenu, enabled: root.move-command-enabled },
         { key: "folder", parent-key: "more", label: "Folder", kind: MenuRowKind.submenu, enabled: true },
         { key: "local", parent-key: "folder", label: "Local", enabled: true },
         { key: "cloud", parent-key: "more", label: "Cloud", enabled: true },

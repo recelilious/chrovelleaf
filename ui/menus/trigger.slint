@@ -8,7 +8,7 @@ import { MenuChevron, MenuMetrics, MenuStyle } from "metrics.slint";
 import { Menu } from "menu.slint";
 import { MenuSurface } from "surface.slint";
 import { ActionMenuSize, ComboBoxOpenMode, MenuClosePolicy, MenuLabelPosition, MenuLogic, MenuMovement,
-    MenuRow, MenuSelectionMode } from "model.slint";
+    MenuRow, MenuRowKind, MenuSelectionMode } from "model.slint";
 
 export component MenuTrigger inherits MenuStyle {
     in property <[MenuRow]> rows;
@@ -68,8 +68,8 @@ export component MenuTrigger inherits MenuStyle {
     private property <string> first-key;
     private property <string> second-key;
     private property <string> pending-branch;
-    private property <int> pending-level;
-    private property <bool> pending-keyboard;
+    private property <int> hover-level;
+    private property <int> focus-level;
     private property <bool> focus-pending;
     private property <MenuMovement> opening-move: MenuMovement.keep;
     private property <bool> keyboard-open;
@@ -126,6 +126,7 @@ export component MenuTrigger inherits MenuStyle {
         root.first-key = "";
         root.second-key = "";
         root.pending-branch = "";
+        root.focus-level = 0;
     }
 
     function revert-query() {
@@ -158,26 +159,35 @@ export component MenuTrigger inherits MenuStyle {
         }
     }
 
+    pure function valid-branch(key: string, parent-key: string) -> bool {
+        let index = MenuLogic.index-of(root.rows, key);
+        if (key == "" || index < 0) { return false; }
+        let row = root.rows[index];
+        return row.enabled && row.parent-key == parent-key
+            && (row.kind == MenuRowKind.submenu || row.kind == MenuRowKind.unavailable);
+    }
+
     function open-branch(level: int, key: string, keyboard: bool) {
         root.pending-branch = "";
+        if (!root.open || !root.valid-branch(key, level == 0 ? "" : root.first-key)) { return; }
+        root.focus-level = keyboard ? level + 1 : 0;
         if (level == 0) {
             root.first-key = key;
             root.second-key = "";
         } else { root.second-key = key; }
-        if (keyboard) {
-            root.pending-level = level + 1;
-            root.pending-keyboard = true;
-            submenu-focus.restart();
-        }
+        if (keyboard) { submenu-focus.restart(); }
     }
 
     function hover-branch(level: int, key: string) {
         root.pending-branch = "";
         if (key == "") {
             if (level == 0) { root.reset-branches(); }
-            else { root.second-key = ""; }
+            else {
+                root.second-key = "";
+                if (root.focus-level == 2) { root.focus-level = 0; }
+            }
         } else if (key != (level == 0 ? root.first-key : root.second-key)) {
-            root.pending-level = level;
+            root.hover-level = level;
             root.pending-branch = key;
             submenu-hover.restart();
         }
@@ -185,6 +195,7 @@ export component MenuTrigger inherits MenuStyle {
 
     function close-branch(level: int) {
         root.pending-branch = "";
+        root.focus-level = 0;
         if (level == 2) {
             let key = root.second-key;
             root.second-key = "";
@@ -227,10 +238,12 @@ export component MenuTrigger inherits MenuStyle {
         }
     }
     changed rows => {
-        if (root.first-key != "" && MenuLogic.index-of(root.rows, root.first-key) < 0) {
-            root.reset-branches();
-            if (root.open && !root.editable) { root.focus-pending = true; }
-        } else if (root.second-key != "" && MenuLogic.index-of(root.rows, root.second-key) < 0) {
+        if (root.pending-branch != "" && !root.valid-branch(root.pending-branch, root.hover-level == 0 ? "" : root.first-key)) {
+            root.pending-branch = "";
+        }
+        if (root.first-key != "" && !root.valid-branch(root.first-key, "")) {
+            root.close-branch(1);
+        } else if (root.second-key != "" && !root.valid-branch(root.second-key, root.first-key)) {
             root.close-branch(2);
         }
     }
@@ -259,17 +272,18 @@ export component MenuTrigger inherits MenuStyle {
     }
     submenu-focus := Timer {
         interval: 1ms;
-        running: root.pending-keyboard;
+        running: root.focus-level != 0;
         triggered => {
-            root.pending-keyboard = false;
-            if (root.pending-level == 1 && first.open) { first.take-focus("", MenuMovement.first, true); }
-            else if (root.pending-level == 2 && second.open) { second.take-focus("", MenuMovement.first, true); }
+            let level = root.focus-level;
+            root.focus-level = 0;
+            if (level == 1 && first.open) { first.take-focus("", MenuMovement.first, true); }
+            else if (level == 2 && second.open) { second.take-focus("", MenuMovement.first, true); }
         }
     }
     submenu-hover := Timer {
         interval: 200ms;
         running: root.open && root.pending-branch != "";
-        triggered => { root.open-branch(root.pending-level, root.pending-branch, false); }
+        triggered => { root.open-branch(root.hover-level, root.pending-branch, false); }
     }
     loading-delay := Timer {
         interval: T.loading-delay;
