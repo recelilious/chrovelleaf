@@ -6,7 +6,11 @@ mod fixture;
 slint::include_modules!();
 
 fn main() -> Result<(), slint::PlatformError> {
-    let mut arguments = env::args().skip(1);
+    let mut arguments = env::args().skip(1).peekable();
+    let frameless = arguments.peek().is_some_and(|arg| arg == "--frameless");
+    if frameless {
+        arguments.next();
+    }
     let capture = match arguments.next().as_deref() {
         Some("--capture") => Some((
             PathBuf::from(arguments.next().expect("capture output directory")),
@@ -21,6 +25,7 @@ fn main() -> Result<(), slint::PlatformError> {
         env::set_var("SLINT_BACKEND", "winit-software");
     }
     let window = ColorsWindow::new()?;
+    window.set_frameless(frameless);
     if let Some((directory, profile)) = capture {
         assert!(matches!(
             profile.as_str(),

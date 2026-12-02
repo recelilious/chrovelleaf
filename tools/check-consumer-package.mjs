@@ -9,15 +9,16 @@ import { parseArgs } from 'node:util';
 import { createHash } from 'node:crypto';
 
 const { values } = parseArgs({options: {
-  artwork: {type: 'boolean'}, content: {type: 'boolean'}, indicators: {type: 'boolean'}, run: {type: 'boolean'},
+  artwork: {type: 'boolean'}, content: {type: 'boolean'}, indicators: {type: 'boolean'},
+  colors: {type: 'boolean'}, run: {type: 'boolean'},
   wslg: {type: 'boolean'}, 'save-archive': {type: 'string'},
   button: {type: 'boolean'}, 'button-trace': {type: 'boolean'}, 'button-matrix': {type: 'boolean'},
   'button-wslg-output': {type: 'string'},
   'linux-servers': {type: 'string'}, 'divider-reference': {type: 'string'},
 }});
 const { run: launch, wslg, 'linux-servers': linuxServers, 'divider-reference': dividerReference } = values;
-const fixtureOptions = ['artwork', 'content', 'indicators'].filter(mode => values[mode]);
-const fixtureName = values.content ? 'content-consumer' : fixtureOptions[0] ?? 'consumer';
+const fixtureOptions = ['artwork', 'content', 'indicators', 'colors'].filter(mode => values[mode]);
+const fixtureName = values.content ? 'content-consumer' : values.colors ? 'colors-consumer' : fixtureOptions[0] ?? 'consumer';
 const binary = values.indicators ? 'chrovelleaf-indicators-example' : `chrovelleaf-${fixtureName}`;
 const buttonMode = ['button', 'button-trace', 'button-matrix'].filter(mode => values[mode]);
 const buttonWslgOutput = values['button-wslg-output'];
@@ -66,7 +67,8 @@ function inspectArchive(archive) {
   const members = run('tar', ['-tf', archive], root, { capture: true }).trim().split(/\r?\n/);
   const files = members.map((member) => member.replace(`${archiveRoot}/`, ''));
   const userGuides = ['README.md', 'docs/build.md', 'docs/divider.md', 'docs/content-contract.md',
-    'docs/button.md', 'docs/button-contract.md', 'docs/indicators-contract.md', 'docs/indicators-verification.md'];
+    'docs/button.md', 'docs/button-contract.md', 'docs/indicators-contract.md', 'docs/indicators-verification.md',
+    'docs/colors-contract.md'];
   const required = [
     'Cargo.toml', 'src/lib.rs', 'ui/chrovelleaf.slint', 'LICENSE', ...userGuides,
     'ui/generated/tokens.slint',
@@ -87,7 +89,8 @@ function inspectArchive(archive) {
     'ui/generated/licenses/spectrum-tokens.LICENSE',
     'ui/generated/licenses/spectrum-tokens.COPYRIGHT',
   ];
-  const allowed = new Set([...required, '.cargo_vcs_info.json', 'Cargo.lock', 'Cargo.toml.orig']);
+  const allowed = new Set([...required, '.cargo_vcs_info.json', 'Cargo.lock', 'Cargo.toml.orig',
+    'docs/numbers-contract.md', 'ui/generated/licenses/spectrum-number-artwork.NOTICE']);
   for (const file of required) {
     if (!files.includes(file)) throw new Error(`Missing from crate archive: ${file}`);
   }
@@ -161,7 +164,8 @@ try {
       if (buttonWslgOutput) {
         run('python3', ['-B', join(root, 'tools/linux/capture-button.py'), protocol, resolve(buttonWslgOutput), executable], consumer);
       } else {
-        const args = values.indicators ? ['--smoke'] : values.content && protocol === 'wayland' ? ['--frameless'] : [];
+        const args = values.indicators ? ['--smoke']
+          : (values.content || values.colors) && protocol === 'wayland' ? ['--frameless'] : [];
         run('python3', [join(root, 'tools/linux/smoke.py'), protocol, '--', executable, ...args], consumer);
       }
     }

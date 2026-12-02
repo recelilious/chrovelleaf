@@ -26,6 +26,16 @@ function maximumDifference(first, second) {
 function tags(events) {
   return (events ?? []).map(({type, id}) => type + ':' + id);
 }
+async function readImage(directory, name) {
+  return PNG.sync.read(await readFile(join(directory, name + '.png')));
+}
+function comparePixel(report, name, x, y, upstream, native, tolerance) {
+  const fromBrowser = pixel(upstream, x, y);
+  const fromNative = pixel(native, x, y);
+  const delta = maximumDifference(fromBrowser, fromNative);
+  assert(delta <= tolerance, name + ' ' + JSON.stringify({fromBrowser, fromNative, delta, tolerance}));
+  report[name] = {x, y, upstream: fromBrowser, native: fromNative, delta, tolerance};
+}
 
 const groups = {
   'area-outside': 'ColorArea', 'area-keys': 'ColorArea', 'area-host': 'ColorArea',
@@ -65,8 +75,8 @@ for (const profile of profiles) {
     assert.deepEqual(tags(native.events['picker-selected']), tags(upstream.events.fields));
   }
 
-  const upstreamImage = PNG.sync.read(await readFile(join(browserDirectory, profile + '.png')));
-  const nativeImage = PNG.sync.read(await readFile(join(nativeDirectory, profile + '.png')));
+  const upstreamImage = await readImage(browserDirectory, profile);
+  const nativeImage = await readImage(nativeDirectory, profile);
   assert.deepEqual([nativeImage.width, nativeImage.height], [upstreamImage.width, upstreamImage.height]);
   const samples = [
     ['area upper quarter', 72, 80, 4], ['area center', 120, 128, 4], ['area lower quarter', 168, 176, 4],
@@ -81,11 +91,17 @@ for (const profile of profiles) {
     samples.push(['selected outline', 489, 281, 2], ['selected swatch fill', 505, 296, 2]);
   }
   for (const [name, x, y, tolerance] of samples) {
-    const fromBrowser = pixel(upstreamImage, x, y);
-    const fromNative = pixel(nativeImage, x, y);
-    const delta = maximumDifference(fromBrowser, fromNative);
-    assert(delta <= tolerance, profile + ' ' + name + ' ' + JSON.stringify({fromBrowser, fromNative, delta, tolerance}));
-    testResult.pixels[name] = {x, y, upstream: fromBrowser, native: fromNative, delta, tolerance};
+    comparePixel(testResult.pixels, name, x, y, upstreamImage, nativeImage, tolerance);
+  }
+  if (profile !== 'disabled') {
+    const upstreamDrag = await readImage(browserDirectory, profile + '-drag');
+    const nativeDrag = await readImage(nativeDirectory, profile + '-drag');
+    comparePixel(testResult.pixels, 'area drag thumb interior', 72, 80, upstreamDrag, nativeDrag, 2);
+    comparePixel(testResult.pixels, 'area drag loupe interior', 72, 35, upstreamDrag, nativeDrag, 2);
+    const upstreamKeys = await readImage(browserDirectory, profile + '-keyboard');
+    const nativeKeys = await readImage(nativeDirectory, profile + '-keyboard');
+    const maximumX = profile === 'rtl' ? 24 : 216;
+    comparePixel(testResult.pixels, 'alpha keyboard thumb interior', maximumX, 292, upstreamKeys, nativeKeys, 2);
   }
 }
 await mkdir(nativeDirectory, {recursive: true});

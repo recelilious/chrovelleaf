@@ -15,6 +15,8 @@ export component ColorsWindow inherits Window {
     in property <bool> rtl;
     in property <bool> controls-enabled: true;
     in property <bool> reduced-motion;
+    in property <bool> frameless;
+    no-frame: root.frameless;
     in property <[ColorSwatchItem]> swatches: [
         { key: "first", label: "First blue", value: { first: 40, second: 100, third: 220, alpha: 1 } },
         { key: "skip", label: "Disabled green", disabled: true, value: { first: 40, second: 210, third: 100, alpha: 1 } },
