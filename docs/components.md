@@ -148,6 +148,8 @@ cargo run --locked --manifest-path examples/content-consumer/Cargo.toml
 
 ## Calendars and date or time fields
 
+[Native Rust locale and time-zone adapter](date-locale.md)
+
 [Family API](https://github.com/recelilious/chrovelleaf/blob/8fb8fb918dff1109aec75fe8c7dc6d5edfa11e55/docs/dates-contract.md) · [Verification guide](https://github.com/recelilious/chrovelleaf/blob/8fb8fb918dff1109aec75fe8c7dc6d5edfa11e55/docs/dates-verification.md#reproduction) · [Known differences](https://github.com/recelilious/chrovelleaf/blob/8fb8fb918dff1109aec75fe8c7dc6d5edfa11e55/docs/dates-verification.md#known-differences) · [Example source](https://github.com/recelilious/chrovelleaf/tree/8fb8fb918dff1109aec75fe8c7dc6d5edfa11e55/examples/dates-consumer)
 
 ```sh

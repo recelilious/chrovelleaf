@@ -1,0 +1,64 @@
+{
+  "zones": [
+    {
+      "zone": "America/New_York", "wall": [2024, 3, 10, 2, 30, 0], "kind": "gap",
+      "earlier": [[2024, 3, 10, 1, 30, 0], -18000, 1710052200],
+      "later": [[2024, 3, 10, 3, 30, 0], -14400, 1710055800]
+    },
+    {
+      "zone": "America/New_York", "wall": [2024, 11, 3, 1, 30, 0], "kind": "overlap",
+      "earlier": [[2024, 11, 3, 1, 30, 0], -14400, 1730611800],
+      "later": [[2024, 11, 3, 1, 30, 0], -18000, 1730615400]
+    },
+    {
+      "zone": "Australia/Lord_Howe", "wall": [2024, 10, 6, 2, 15, 0], "kind": "gap",
+      "earlier": [[2024, 10, 6, 1, 45, 0], 37800, 1728141300],
+      "later": [[2024, 10, 6, 2, 45, 0], 39600, 1728143100]
+    },
+    {
+      "zone": "Australia/Lord_Howe", "wall": [2024, 4, 7, 1, 45, 0], "kind": "overlap",
+      "earlier": [[2024, 4, 7, 1, 45, 0], 39600, 1712414700],
+      "later": [[2024, 4, 7, 1, 45, 0], 37800, 1712416500]
+    },
+    {
+      "zone": "Pacific/Apia", "wall": [2011, 12, 30, 10, 0, 0], "kind": "gap",
+      "earlier": [[2011, 12, 29, 10, 0, 0], -36000, 1325188800],
+      "later": [[2011, 12, 31, 10, 0, 0], 50400, 1325275200]
+    },
+    {
+      "zone": "Asia/Kathmandu", "wall": [2024, 1, 1, 0, 0, 0], "kind": "ordinary",
+      "earlier": [[2024, 1, 1, 0, 0, 0], 20700, 1704046500],
+      "later": [[2024, 1, 1, 0, 0, 0], 20700, 1704046500]
+    }
+  ],
+  "dates": [
+    {"iso": [79, 3, 22], "indian": [1, 1, 1], "buddhist": [622, 3, 22]},
+    {"iso": [1900, 3, 21], "indian": [1821, 12, 30], "buddhist": [2443, 3, 21]},
+    {"iso": [2000, 3, 21], "indian": [1922, 1, 1], "buddhist": [2543, 3, 21]},
+    {"iso": [2023, 3, 21], "indian": [1944, 12, 30], "buddhist": [2566, 3, 21]},
+    {"iso": [2023, 3, 22], "indian": [1945, 1, 1], "buddhist": [2566, 3, 22]},
+    {"iso": [2024, 3, 20], "indian": [1945, 12, 30], "buddhist": [2567, 3, 20]},
+    {"iso": [2024, 3, 21], "indian": [1946, 1, 1], "buddhist": [2567, 3, 21]},
+    {"iso": [2024, 4, 20], "indian": [1946, 1, 31], "buddhist": [2567, 4, 20]},
+    {"iso": [2024, 4, 21], "indian": [1946, 2, 1], "buddhist": [2567, 4, 21]},
+    {"iso": [9998, 3, 21], "indian": [9919, 12, 30], "buddhist": [10541, 3, 21]}
+  ],
+  "locales": [
+    {"tag": "en-US", "calendar": "gregory", "order": "mdy", "cycle": "h12",
+      "week": [0, 1], "digits": "0123456789", "monthIndex": 3, "month": "March", "periods": ["AM", "PM"]},
+    {"tag": "en-GB", "calendar": "gregory", "order": "dmy", "cycle": "h23",
+      "week": [1, 4], "digits": "0123456789", "monthIndex": 3, "month": "March", "periods": ["am", "pm"]},
+    {"tag": "fr-FR", "calendar": "gregory", "order": "dmy", "cycle": "h23",
+      "week": [1, 4], "digits": "0123456789", "monthIndex": 3, "month": "mars", "periods": ["AM", "PM"]},
+    {"tag": "ja-JP", "calendar": "gregory", "order": "ymd", "cycle": "h23",
+      "week": [0, 1], "digits": "0123456789", "monthIndex": 3, "month": "3月", "periods": ["午前", "午後"]},
+    {"tag": "ar-EG", "calendar": "gregory", "order": "dmy", "cycle": "h12",
+      "week": [6, 1], "digits": "٠١٢٣٤٥٦٧٨٩", "monthIndex": 3, "month": "مارس", "periods": ["ص", "م"], "rtl": true},
+    {"tag": "hi-IN", "calendar": "gregory", "order": "dmy", "cycle": "h12",
+      "week": [0, 1], "digits": "0123456789", "monthIndex": 3, "month": "मार्च", "periods": ["am", "pm"]},
+    {"tag": "hi-IN-u-ca-indian-hc-h23-nu-deva", "calendar": "indian", "order": "dmy", "cycle": "h23",
+      "week": [0, 1], "digits": "०१२३४५६७८९", "monthIndex": 1, "month": "चैत्र", "periods": ["am", "pm"]},
+    {"tag": "th-TH-u-nu-thai", "calendar": "buddhist", "order": "dmy", "cycle": "h23",
+      "week": [0, 1], "digits": "๐๑๒๓๔๕๖๗๘๙", "monthIndex": 3, "month": "มีนาคม", "periods": ["ก่อนเที่ยง", "หลังเที่ยง"]}
+  ]
+}

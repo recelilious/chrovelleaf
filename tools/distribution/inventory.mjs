@@ -40,7 +40,9 @@ export function checkProvenance(inventory, root) {
   if (chromium.version !== preferences.chromium || !isDeepStrictEqual(chromium.sources, preferences.sources)) {
     throw new Error('Preference color sources disagree with the pinned browser mapping.');
   }
-  for (const [origin, lock] of [['react-spectrum-s2', locks.s2], ['spectrum-tokens', locks.tokens]]) {
+  for (const [origin, lock] of [
+    ['react-spectrum-s2', locks.s2], ['spectrum-tokens', locks.tokens], ['unicode-cldr', locks.cldr],
+  ]) {
     const source = inventory.origins[origin];
     if (source.repository !== lock.repository || source.commit !== lock.commit || source.version !== lock.version) {
       throw new Error(`Inventory source disagrees with research/upstreams.json for ${origin}`);
@@ -101,6 +103,12 @@ export function checkProvenance(inventory, root) {
     if (source?.license !== 'Apache-2.0' || files.some(file => !source.licenseFiles?.includes(file))) {
       throw new Error(`Missing required license declaration for ${origin}`);
     }
+  }
+  const cldr = inventory.origins['unicode-cldr'];
+  if (cldr.license !== 'Unicode-3.0' ||
+      !cldr.licenseFiles?.includes('ui/generated/licenses/unicode-cldr.LICENSE') ||
+      !inventory.files['src/date_locale/data.rs']?.origins.includes('unicode-cldr')) {
+    throw new Error('Missing required license or source declaration for the generated CLDR subset.');
   }
   for (const [path, entry] of Object.entries(inventory.files)) {
     const derived = entry.kind.startsWith('derived-') || /^ui\/generated\/.+\.slint$/.test(path);

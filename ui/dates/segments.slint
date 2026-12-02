@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { ChrovelleafTheme } from "../theme.slint";
 import { DateTokens } from "../generated/date-tokens.slint";
-import { CalendarDate, ClockTime, DateGranularity, DateHourCycle, DateLocale, DateMath, DateOrder,
+import { CalendarDate, ClockTime, DateCalendar, DateGranularity, DateHourCycle, DateLocale, DateMath, DateOrder,
     DateValue, DateValueKind } from "model.slint";
 
 enum SegmentKind { year, month, day, hour, minute, second, period, date-divider, time-divider, space, zone }
@@ -103,6 +103,7 @@ export component SegmentedDateInput inherits HorizontalLayout {
     private property <bool> minute-visible: root.time-visible && root.granularity != DateGranularity.hour;
     private property <bool> second-visible: root.time-visible && root.granularity == DateGranularity.second;
     private property <bool> period-visible: root.time-visible && root.locale.hour-cycle == DateHourCycle.h12;
+    private property <DateCalendar> calendar-system: root.locale.calendar;
     private property <bool> zone-visible: !root.hide-time-zone && root.time-visible
         && (root.value.kind == DateValueKind.zoned || root.placeholder-value.kind == DateValueKind.zoned);
     private property <int> time-units: root.second-visible ? 3 : root.minute-visible ? 2 : 1;
@@ -120,6 +121,7 @@ export component SegmentedDateInput inherits HorizontalLayout {
     private property <int> typed-number;
     private property <bool> pending-blur;
     private property <DateValue> draft;
+    private property <CalendarDate> draft-date;
     private property <DateValue> echoed;
     private property <bool> has-echo;
     private property <float> scale: ChrovelleafTheme.coarse-input ? DateTokens.coarse-scale : 1;
@@ -133,28 +135,31 @@ export component SegmentedDateInput inherits HorizontalLayout {
     }
     changed granularity => { root.reset-draft(root.value); }
     changed period-visible => { root.reset-draft(root.value); }
+    changed calendar-system => { root.reset-draft(root.value); }
     changed placeholder-value => { if (root.presence == 0) { root.reset-draft(root.value); } }
 
     public function focus-first() { root.focus-at(0); }
     public function focus-last() { root.focus-at(root.final-editable); }
     public function focus-previous-segment() { root.focus-at(min(root.remembered-slot, root.final-editable)); }
     public function finish-edit() {
-        if (root.complete() && !root.time-only && DateMath.serial(root.draft.date) == 0) {
-            let date = root.draft.date;
-            let value = DateMath.with-date(root.draft, { year: date.year, month: date.month,
-                day: min(date.day, DateMath.month-days(date.year, date.month)) });
-            root.draft = value;
-            root.publish(!root.time-visible ? DateMath.with-time(value, root.value.time) : value);
+        if (root.complete() && !root.time-only && DateMath.calendar-serial(root.draft-date, root.calendar-system) == 0) {
+            let date = root.draft-date;
+            root.draft-date = { year: date.year, month: date.month,
+                day: min(date.day, DateMath.calendar-month-days(date.year, date.month, root.calendar-system)) };
+            root.publish-draft(DateMath.calendar-serial(root.draft-date, root.calendar-system));
         }
     }
 
     function reset-draft(value: DateValue) {
-        let has-date = DateMath.serial(value.date) != 0;
+        let selected = DateMath.serial(value.date);
+        let has-date = DateMath.calendar-date(selected, root.calendar-system).year > 0;
         let filled-time = value.time.valid;
-        let template = has-date || filled-time ? value : root.placeholder-value;
-        let seed-date = DateMath.serial(template.date) != 0 ? template.date : { year: 1970, month: 1, day: 1 };
+        let template = selected > 0 || filled-time ? value : root.placeholder-value;
+        let template-day = DateMath.serial(template.date);
+        let seed-day = DateMath.clamp-day(template-day > 0 ? template-day : 719163, root.calendar-system);
         let seed-time = template.time.valid ? template.time : { valid: true };
-        root.draft = { date: seed-date, time: seed-time, kind: template.kind == DateValueKind.zoned ? DateValueKind.zoned
+        root.draft-date = DateMath.calendar-date(seed-day, root.calendar-system);
+        root.draft = { time: seed-time, kind: template.kind == DateValueKind.zoned ? DateValueKind.zoned
             : root.time-visible ? DateValueKind.date-time : template.kind, calendar: template.calendar, time-zone: template.time-zone,
             offset-minutes: template.offset-minutes };
         let time-mask = (root.time-visible ? 8 : 0) + (root.minute-visible ? 16 : 0)
@@ -198,20 +203,21 @@ export component SegmentedDateInput inherits HorizontalLayout {
     }
 
     pure function minimum(kind: SegmentKind) -> int {
-        return kind == SegmentKind.year ? DateMath.display-year(1, root.locale.calendar)
+        return kind == SegmentKind.year ? DateMath.first-year(root.calendar-system)
             : kind == SegmentKind.day || kind == SegmentKind.month || (kind == SegmentKind.hour && root.period-visible) ? 1 : 0;
     }
 
     pure function maximum(kind: SegmentKind) -> int {
-        return kind == SegmentKind.year ? DateMath.display-year(9999, root.locale.calendar)
-            : kind == SegmentKind.month ? 12 : kind == SegmentKind.day ? DateMath.month-days(root.draft.date.year, root.draft.date.month)
+        return kind == SegmentKind.year ? DateMath.last-year(root.calendar-system)
+            : kind == SegmentKind.month ? 12 : kind == SegmentKind.day
+                ? DateMath.calendar-month-days(root.draft-date.year, root.draft-date.month, root.calendar-system)
             : kind == SegmentKind.hour ? (root.period-visible ? 12 : 23) : kind == SegmentKind.period ? 1 : 59;
     }
 
     pure function number(kind: SegmentKind) -> int {
         let hour = root.draft.time.hour;
-        return kind == SegmentKind.year ? DateMath.display-year(root.draft.date.year, root.locale.calendar)
-            : kind == SegmentKind.month ? root.draft.date.month : kind == SegmentKind.day ? root.draft.date.day
+        return kind == SegmentKind.year ? root.draft-date.year
+            : kind == SegmentKind.month ? root.draft-date.month : kind == SegmentKind.day ? root.draft-date.day
             : kind == SegmentKind.hour ? (root.period-visible ? mod(hour + 11, 12) + 1 : hour)
             : kind == SegmentKind.minute ? root.draft.time.minute : kind == SegmentKind.second ? root.draft.time.second
             : floor(hour / 12);
@@ -271,24 +277,26 @@ export component SegmentedDateInput inherits HorizontalLayout {
         }
     }
 
+    function publish-draft(day: int) {
+        let value = DateMath.with-date(root.draft, DateMath.from-serial(day));
+        root.publish(!root.time-visible ? DateMath.with-time(value, root.value.time) : value);
+    }
+
     function set-part(kind: SegmentKind, number: int, filled: bool) {
-        let date = root.draft.date;
+        let date = root.draft-date;
         let time = root.draft.time;
-        let offset = DateMath.display-year(0, root.locale.calendar);
-        let with-year = kind == SegmentKind.year ? number - offset : date.year;
-        let with-month = kind == SegmentKind.month ? number : date.month;
-        let with-day = kind == SegmentKind.day ? number : date.day;
+        root.draft-date = { year: kind == SegmentKind.year ? number : date.year,
+            month: kind == SegmentKind.month ? number : date.month, day: kind == SegmentKind.day ? number : date.day };
         let with-hour = kind == SegmentKind.hour ? (root.period-visible ? 12 * floor(time.hour / 12) + mod(number, 12) : number)
             : kind == SegmentKind.period ? mod(time.hour, 12) + 12 * number : time.hour;
-        root.draft = { date: { year: with-year, month: with-month, day: with-day },
-            time: { valid: true, hour: with-hour, minute: kind == SegmentKind.minute ? number : time.minute,
-                second: kind == SegmentKind.second ? number : time.second },
-            kind: root.draft.kind, calendar: root.draft.calendar, time-zone: root.draft.time-zone, offset-minutes: root.draft.offset-minutes };
+        root.draft = DateMath.with-time(root.draft, { valid: true, hour: with-hour,
+            minute: kind == SegmentKind.minute ? number : time.minute,
+            second: kind == SegmentKind.second ? number : time.second });
         let marker = root.bit(kind);
         if (filled != root.has(kind)) { root.presence += filled ? marker : -marker; }
-        if (root.complete() && (root.time-only || DateMath.serial(root.draft.date) != 0)) {
-            let next = root.time-only ? DateMath.with-date(root.draft, {}) : root.draft;
-            root.publish(!root.time-visible ? DateMath.with-time(next, root.value.time) : next);
+        let day = root.time-only ? 0 : DateMath.calendar-serial(root.draft-date, root.calendar-system);
+        if (root.complete() && (root.time-only || day != 0)) {
+            root.publish-draft(day);
         } else if ((root.date-visible && mod(root.presence, 8) == 0 && !root.time-visible)
             || (root.time-only && floor(root.presence / 8) == 0) || root.presence == 0) {
             root.publish({ kind: root.draft.kind, calendar: root.draft.calendar,
