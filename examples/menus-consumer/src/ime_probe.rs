@@ -1,9 +1,6 @@
 use crate::{install_menu_logic, MenuWindow};
 use serde_json::json;
-use slint::winit_030::{winit::event::WindowEvent, EventResult, WinitWindowAccessor};
 use slint::{ComponentHandle, Timer, TimerMode};
-use std::fs::File;
-use std::io::Write;
 use std::path::PathBuf;
 use std::time::Duration;
 
@@ -18,19 +15,8 @@ pub fn run(path: PathBuf, frameless: bool) -> Result<(), slint::PlatformError> {
     window.show()?;
     window.invoke_focus_combo();
 
-    let mut events = File::create(path.with_extension("events.jsonl")).expect("create IME trace");
-    window.window().on_winit_window_event(move |_window, event| {
-        match event {
-            WindowEvent::Ime(event) => {
-                writeln!(events, "{}", json!({"ime": format!("{event:?}")})).expect("write IME trace");
-            }
-            WindowEvent::KeyboardInput { event, .. } => {
-                writeln!(events, "{}", json!({"key": format!("{:?}", event.logical_key), "state": format!("{:?}", event.state)})).expect("write keyboard trace");
-            }
-            _ => {}
-        }
-        EventResult::Propagate
-    });
+    #[cfg(feature = "ime-winit-trace")]
+    record_events(&window, &path);
 
     let timer = Timer::default();
     let weak = window.as_weak();
@@ -54,4 +40,27 @@ pub fn run(path: PathBuf, frameless: bool) -> Result<(), slint::PlatformError> {
         }
     });
     slint::run_event_loop()
+}
+
+#[cfg(feature = "ime-winit-trace")]
+fn record_events(window: &MenuWindow, path: &std::path::Path) {
+    use slint::winit_030::{winit::event::WindowEvent, EventResult, WinitWindowAccessor};
+    use std::io::Write;
+
+    let mut events =
+        std::fs::File::create(path.with_extension("events.jsonl")).expect("create IME trace");
+    window
+        .window()
+        .on_winit_window_event(move |_window, event| {
+            let record = match event {
+                WindowEvent::Ime(event) => json!({"ime": format!("{event:?}")}),
+                WindowEvent::KeyboardInput { event, .. } => json!({
+                    "key": format!("{:?}", event.logical_key),
+                    "state": format!("{:?}", event.state),
+                }),
+                _ => return EventResult::Propagate,
+            };
+            writeln!(events, "{record}").expect("write winit trace");
+            EventResult::Propagate
+        });
 }

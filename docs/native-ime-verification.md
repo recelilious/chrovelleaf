@@ -35,7 +35,7 @@ $project = 'E:/Dev/chrovelleaf'
 $local = "$project/.project-local/native-ime"
 $env:CARGO_TARGET_DIR = "$project/.project-local/cargo-target"
 New-Item -ItemType Directory -Force $local | Out-Null
-cargo build -j2 --locked --manifest-path examples/menus-consumer/Cargo.toml --features ime-probe
+cargo build -j2 --locked --manifest-path examples/menus-consumer/Cargo.toml --features ime-winit-trace
 $fixture = "$local/menus-ime-fixture.exe"
 Copy-Item -LiteralPath "$env:CARGO_TARGET_DIR/debug/chrovelleaf-menus-consumer.exe" -Destination $fixture
 & $fixture "$local/offscreen" --offscreen
@@ -50,10 +50,24 @@ The first command using the fixture runs the window-directed checks. The desktop
 
 ## Fedora WSLg Wayland protocol
 
-The local WSLg `wayland-0` registry trace advertised `zwp_text_input_manager_v1` and `zwp_input_method_v1`. No `zwp_text_input_manager_v3` global appeared. Winit 0.30.13 binds the v3 text-input manager in `src/platform_impl/linux/wayland/seat/text_input/mod.rs`. It produces preedit and commit events from a v3 text-input transaction and sends the cursor rectangle through the same protocol. The v1 registry on this host leaves the ComboBox editor without that transport. A private D-Bus session does not supply the compositor's missing global. [Pinned winit Wayland text-input source](https://docs.rs/crate/winit/0.30.13/source/src/platform_impl/linux/wayland/seat/text_input/mod.rs)
+The Wayland-only consumer connected to WSLg `wayland-0` in a private D-Bus session. At scale 1 the frameless window acknowledged `xdg_surface` configuration, attached a shared-memory buffer and reported focus in the ComboBox editor. The wire trace and a separate registry query both showed `zwp_text_input_manager_v1` and `zwp_input_method_v1`. Winit 0.30.13 requires the absent `zwp_text_input_manager_v3` to receive preedit and commits and to send cursor rectangles. The client made no text-input bind. No Wayland preedit, commit or candidate position was observable on this host. The fixture uses a Wayland-only Slint build because Slint 1.19.1 prefers X11 on WSL when both backends are compiled. [Pinned winit Wayland text-input source](https://docs.rs/crate/winit/0.30.13/source/src/platform_impl/linux/wayland/seat/text_input/mod.rs) · [Pinned Slint event-loop source](https://docs.rs/crate/i-slint-backend-winit/1.19.1/source/lib.rs)
 
 ## Fedora WSLg X11 protocol
 
 The pinned winit X11 backend opens an XIM context through `XOpenIM`, prefers the preedit-callback style, and reads commits through `Xutf8LookupString`. A generic text edit or successful XWayland launch does not establish that XIM delivered preedit or commit events. [Pinned winit X11 input-method source](https://docs.rs/crate/winit/0.30.13/source/src/platform_impl/linux/x11/ime/input_method.rs)
 
-On Fedora 44 with WSL2 kernel `6.6.114.1-microsoft-standard-WSL2`, the ordinary Fedora user queried WSLg XWayland display `:0`. `xprop -root XIM_SERVERS` returned `not found`. The local package inventory showed neither IBus nor Fcitx. X11 startup and ordinary key editing are covered by [the menu verification](menus-verification.md#fedora-wslg). macOS, physical Linux desktops and other input-method services remain untested by this check.
+On Fedora 44 with WSL2 kernel `6.6.114.1-microsoft-standard-WSL2`, the ordinary Fedora user found the `XIM_SERVERS` property absent on WSLg XWayland display `:0`. IBus and Fcitx were absent from the local package inventory. The test ran a temporary `@server=chrovelleaf-probe` XIM service through a private D-Bus session. Only the owned fixture used `XMODIFIERS=@im=chrovelleaf-probe`. The runner verified the window PID and `IsViewable` state and checked X11 focus before sending each key to its XID. The successful run used `xdotool key --window`, which directed X11 key events through the server. XTEST keys failed to reach the winit client on this XWayland host. Closing the test removed the temporary XIM registration and restored the originally absent property.
+
+The fixture opened the native list and highlighted Granite. The test service sent preedit `ni`, canceled it on Escape, then sent another preedit and committed `你好` on Enter. The first preedit and cancellation preserved the empty query, Granite highlight and focused editor. The commit resulted in one edit, zero accepts and zero selections, with the popup and editor focus preserved. The winit trace included `Preedit("ni", Some((2, 2)))`, empty preedit for cancellation and `Commit("你好")`. The XIM server saw preedit-callback style `0x402` and caret spots `(433, 45)` before input and `(461, 45)` after the commit, in client coordinates. The same composition, cancellation and commit assertions also passed with XTEST on an isolated Xvfb 21.1.26 server in the Fedora distro. Both are protocol tests with a small test service. Linux candidate rendering with a desktop input method, macOS and physical Linux desktops remain untested.
+
+### Reproduce on Fedora WSLg
+
+Build before taking the desktop lock. Run from the checkout under test with `xdotool`, `xdpyinfo`, `xwininfo`, `xprop`, `dbus-run-session`, Python 3, GCC and XCB development headers available. The XIM server uses xcb-imdkit 1.0.9 and xcb-util 0.4.1. The verified host extracted these Fedora RPM libraries and headers into an ignored test-only sysroot. With installed development packages, omit `NATIVE_IME_SYSROOT` and the runner uses `pkg-config`. [Fedora xcb-imdkit package](https://packages.fedoraproject.org/pkgs/xcb-imdkit/xcb-imdkit/) · [Fedora xcb-util package](https://packages.fedoraproject.org/pkgs/xcb-util/xcb-util/)
+
+```powershell
+$linux = 'E:/Dev/chrovelleaf/tools/with-linux.ps1'
+$artifacts = '/mnt/e/Dev/chrovelleaf/.project-local/native-ime'
+& $linux -Worktree $PWD.Path -Command "mkdir -p '$artifacts' && bash tools/check-native-ime-wslg.sh build-wayland '$artifacts' && bash tools/check-native-ime-wslg.sh build-x11 '$artifacts'"
+& $linux -Worktree $PWD.Path -Desktop -Command "bash tools/check-native-ime-wslg.sh wayland '$artifacts'"
+& $linux -Worktree $PWD.Path -Desktop -Command "NATIVE_IME_SYSROOT='$artifacts/xim-rpm' bash tools/check-native-ime-wslg.sh xwayland '$artifacts'"
+```
