@@ -1,0 +1,44 @@
+import {
+    ChrovelleafTheme, ChrovelleafSystemColors, ChrovelleafSystemPreferences, Divider, DividerSize,
+    DividerOrientation, StaticColor, SystemColorScheme, SystemForcedColorMode, SystemMotionPreference
+} from "@chrovelleaf";
+export {
+    ChrovelleafTheme, ChrovelleafSystemColors, ChrovelleafSystemPreferences,
+    SystemColorScheme, SystemForcedColorMode, SystemMotionPreference
+}
+
+export component PreferencesWindow inherits Window {
+    in property <string> status: "Waiting for the system preferences";
+    title: "Chrovelleaf native preferences";
+    width: 360px;
+    height: 180px;
+    background: ChrovelleafTheme.forced-colors ? ChrovelleafTheme.canvas
+        : ChrovelleafTheme.dark ? #111111 : #ffffff;
+
+    Text {
+        x: 24px;
+        y: 24px;
+        width: 312px;
+        text: root.status;
+        wrap: word-wrap;
+        color: ChrovelleafTheme.forced-colors ? ChrovelleafTheme.canvas-text
+            : ChrovelleafTheme.dark ? #ffffff : #202022;
+    }
+
+    Divider { x: 24px; y: 90px; width: 312px; height: 2px; }
+    Divider {
+        x: 24px; y: 110px; width: 312px; height: 4px;
+        size: DividerSize.l;
+        static-color: StaticColor.white;
+    }
+    Divider {
+        x: 24px; y: 130px; width: 312px; height: 1px;
+        size: DividerSize.s;
+        static-color: StaticColor.black;
+    }
+    Divider {
+        x: 180px; y: 146px; width: 2px; height: 24px;
+        orientation: DividerOrientation.vertical;
+        static-color: StaticColor.auto;
+    }
+}

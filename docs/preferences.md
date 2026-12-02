@@ -23,3 +23,74 @@ The project reference uses Chromium 141.0.7390.37. Blink maps both `ButtonBorder
 Windows reads `AppsUseLightTheme`, `SPI_GETCLIENTAREAANIMATION`, and `SPI_GETHIGHCONTRAST`. An active contrast palette takes precedence over the personal light/dark setting in the native snapshot. Like the pinned Windows browser, a relative Canvas luminance below 0.33 selects dark. Slint refreshes the snapshot on its UI thread every 500 ms and delivers changed snapshots. [Windows forced-color scheme](https://chromium.googlesource.com/chromium/src/+/refs/tags/141.0.7390.37/ui/native_theme/native_theme_win.cc#687)
 
 On macOS and Linux the optional reader uses mundy 0.2.3 (Apache-2.0). macOS uses AppKit's effective application appearance and the NSWorkspace accessibility display setting. Linux uses the XDG desktop portal Settings interface, including its GNOME animation key fallback. Mundy's motion value `NoPreference` also represents unavailable data, so these paths only report a known value when reduced motion is requested. They leave Windows-style forced colors unknown. [Pinned mundy source](https://docs.rs/crate/mundy/0.2.3/source/src/)
+
+## Run the downstream example
+
+Add `chrovelleaf = { path = "../chrovelleaf", features = ["native-preferences"] }`
+in the application's runtime dependencies. Keep the existing build dependency
+and its call to `library_paths()`. The [example consumer](https://github.com/recelilious/chrovelleaf/tree/main/examples/consumer)
+demonstrates the snapshot conversions and keeping the subscription with the
+window. The optional module is available on Windows, macOS and Linux.
+
+```sh
+cargo run --locked --manifest-path examples/consumer/Cargo.toml \
+  --features native-preferences --example native-preferences
+```
+
+Pass `-- --smoke` to print the observed snapshot and close the window
+automatically. On Windows use the desktop wrapper with
+`node tools/check-consumer-package.mjs --preferences` to run that smoke test
+with the packaged crate. The default `cargo tree --locked --no-default-features
+-e normal,build` contains only Chrovelleaf.
+
+## Local verification
+
+The mapping manifest is `research/preferences-system-colors.json`.
+Run `node tools/generate-preference-colors.mjs` to regenerate the Rust and
+Slint outputs. Use `--check` to test reproducibility. The generator uses
+the manifest and the locked browser version without needing a browser.
+
+With the locked reference dependencies and Chromium installed, run the
+comparison from PowerShell:
+
+```powershell
+& ./tools/with-desktop.ps1 -Program node -ArgumentList @('reference/preferences.mjs')
+cargo test --locked --features native-preferences
+```
+
+The comparison uses the pinned Chromium 141 headless shell, a 360×180 CSS
+viewport, DPR 1 and sRGB. Windows runs Slint 1.19.1 winit/software at scale
+factor 1. It compares resolved CSS background colors to fully covered pixels
+inside the native Divider. The cases exercise application-local states. The
+comparison sends no system input and reads no desktop screenshots.
+
+| State | Comparison |
+| --- | --- |
+| Unknown | No native data. Effective light, ordinary motion and ordinary Divider color `#e1e1e1`. |
+| Light / full | Regular Divider `#e1e1e1`. |
+| Dark / reduced | Regular Divider `#323232`. |
+| Forced light / full | All four Divider samples use `ButtonBorder` `#000000`. |
+| Forced dark / reduced | All four Divider samples use `ButtonBorder` `#ffffff`. |
+| Host overrides | Explicit light, full motion, mode and custom `#12ef90` border survive snapshot changes. The custom border paints every sample when the host enables it. |
+
+The forced-color cases sample ordinary M, static-white L, static-black S and
+static-auto vertical Divider. The Windows unit tests separately inject distinct
+Win32 color indices to distinguish the button border from button shadow and
+canvas text. They exercise missing, inactive and active states, contrast
+luminance and the palette aliases. The browser fixture checks alias equality
+in both isolated palettes.
+
+| Environment | Observed on 2026-12-02 |
+| --- | --- |
+| Windows 11 build 26200.8655 x64 | Packaged consumer launched. The UI-thread callback reported Dark, full motion and forced colors inactive. The registry and .NET high-contrast read agreed with the appearance and contrast results. Isolated comparison and unit tests passed. |
+| Fedora 44 x64, WSLg 1.0.73 Wayland | Built and launched using winit/software. The WSLg harness observed a configured top-level surface and committed shared-memory buffer. |
+| Fedora 44 x64, WSLg 1.0.73 XWayland | Built and launched using winit/software. The WSLg harness observed an `IsViewable` XWayland window owned by the test client. |
+| Native Linux Wayland and X11 | Untested. |
+| macOS | AppKit access paths inspected. Build and runtime untested. |
+
+The Windows run preserved the desktop settings. An active Windows contrast
+theme and an actual Windows settings change remain untested on the production
+reader. The two Chromium forced palettes and the synthetic Win32 palette cover
+those branches in isolation. The optional integration watches preferences
+while its guard is alive. It does not take over the renderer or animate controls
+that have no motion of their own.

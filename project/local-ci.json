@@ -12,6 +12,17 @@
     "args": ["tools/generate-tokens.mjs", "--check"]
   },
   {
+    "name": "Generated native system color mappings",
+    "program": "node",
+    "args": ["tools/generate-preference-colors.mjs", "--check"]
+  },
+  {
+    "name": "Native Windows preference contracts",
+    "platform": "win32",
+    "program": "cargo",
+    "args": ["test", "--locked", "--features", "native-preferences"]
+  },
+  {
     "name": "Quota threshold and cooperative recovery fixtures",
     "platform": "win32",
     "program": "node",
@@ -33,5 +44,12 @@
     "platform": "win32",
     "program": "node",
     "args": ["tools/compare-press.mjs", "--ci"]
+  },
+  {
+    "name": "Native preference states against the locked browser",
+    "platform": "win32",
+    "program": "pwsh",
+    "args": ["-NoProfile", "-File", "tools/with-desktop.ps1", "-Program", "node", "-ArgumentList",
+      "reference/preferences.mjs"]
   }
 ]

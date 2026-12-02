@@ -38,6 +38,10 @@ Use `slint::include_modules!()` in the consumer's Rust application. The applicat
 
 Check which [Slint license](https://slint.dev/pricing) applies to your application before distributing the binary. Chrovelleaf's own source uses Apache-2.0.
 
+Hosts can enable optional native appearance and accessibility sources in the
+runtime dependency. The build dependency keeps its existing configuration. See
+[native host preferences](preferences.md) for setup and platform behavior.
+
 ## Verify the package archive
 
 Run from a checkout with Rust and Cargo, Node.js, and `tar` on `PATH`:
@@ -45,6 +49,7 @@ Run from a checkout with Rust and Cargo, Node.js, and `tar` on `PATH`:
 ```sh
 node tools/check-consumer-package.mjs
 node tools/check-consumer-package.mjs --run
+node tools/check-consumer-package.mjs --preferences
 ```
 
 The first command packages the current working tree, checks the archive contents, and uses the archive as the path dependency of a standalone consumer in a temporary directory. Cargo builds with the example's lockfile. An existing Cargo cache may be reused through `CARGO_TARGET_DIR`. The second command also opens the native example window on a graphical desktop using `SLINT_BACKEND=winit-software`. The window should display “Chrovelleaf” and “Dark theme” on a dark background, show horizontal and vertical lines, and exit automatically after eight seconds.

@@ -9,8 +9,9 @@ import { fileURLToPath } from 'node:url';
 const args = process.argv.slice(2);
 const launch = args.length === 1 && args[0] === '--run';
 const wslg = args.length === 1 && args[0] === '--wslg';
-if (args.length > 0 && !launch && !wslg) {
-  throw new Error('Usage: node tools/check-consumer-package.mjs [--run | --wslg]');
+const preferences = args.length === 1 && args[0] === '--preferences';
+if (args.length > 0 && !launch && !wslg && !preferences) {
+  throw new Error('Usage: node tools/check-consumer-package.mjs [--run | --wslg | --preferences]');
 }
 if (wslg && process.platform !== 'linux') {
   throw new Error('Run --wslg inside the provisioned Linux distribution.');
@@ -46,6 +47,8 @@ const members = run('tar', ['-tf', archive], root, { capture: true }).trim().spl
 const files = members.map((member) => member.replace(`${archiveRoot}/`, ''));
 const required = [
   'Cargo.toml', 'src/lib.rs', 'ui/chrovelleaf.slint', 'README.md', 'LICENSE', 'docs/build.md',
+  'docs/preferences.md', 'src/preferences/mod.rs', 'src/preferences/mundy_settings.rs',
+  'src/preferences/system_colors.rs', 'src/preferences/windows.rs',
   'ui/generated/tokens.slint',
   'ui/generated/licenses/react-spectrum-s2.LICENSE',
   'ui/generated/licenses/spectrum-tokens.LICENSE',
@@ -67,18 +70,18 @@ try {
   const consumer = join(scratch, 'consumer');
   mkdirSync(consumer);
   const fixture = join(root, 'examples', 'consumer');
-  for (const file of ['Cargo.toml', 'Cargo.lock', 'build.rs', 'src', 'ui']) {
+  for (const file of ['Cargo.toml', 'Cargo.lock', 'build.rs', 'src', 'ui', 'examples']) {
     cpSync(join(fixture, file), join(consumer, file), { recursive: true });
   }
 
   const manifestFile = join(consumer, 'Cargo.toml');
   const manifest = readFileSync(manifestFile, 'utf8');
-  const checkoutDependency = 'chrovelleaf = { path = "../.." }';
+  const checkoutDependency = 'chrovelleaf = { path = "../.."';
   if (!manifest.includes(checkoutDependency)) {
     throw new Error('The consumer fixture no longer uses the expected checkout path');
   }
-  writeFileSync(manifestFile, manifest.replace(checkoutDependency,
-    `chrovelleaf = { path = "../${archiveRoot}" }`));
+  writeFileSync(manifestFile, manifest.replaceAll(checkoutDependency,
+    `chrovelleaf = { path = "../${archiveRoot}"`));
 
   console.log(`Building a standalone consumer from ${archiveRoot}.crate`);
   if (wslg) {
@@ -87,6 +90,11 @@ try {
       run('python3', [join(root, 'tools/linux/smoke.py'), protocol, '--',
         join(target, 'debug', 'chrovelleaf-consumer')], consumer);
     }
+  } else if (preferences) {
+    run('cargo', ['run', '--locked', '--features', 'native-preferences', '--example',
+      'native-preferences', '--', '--smoke'], consumer, {
+      extraEnv: { SLINT_BACKEND: 'winit-software' },
+    });
   } else {
     run('cargo', [launch ? 'run' : 'build', '--locked'], consumer, {
       extraEnv: launch ? { SLINT_BACKEND: 'winit-software' } : {},

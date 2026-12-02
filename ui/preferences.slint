@@ -1,0 +1,14 @@
+import { ChrovelleafSystemColors } from "generated/preference-colors.slint";
+export { ChrovelleafSystemColors }
+
+export enum SystemColorScheme { unknown, light, dark }
+export enum SystemMotionPreference { unknown, full, reduced }
+export enum SystemForcedColorMode { unknown, inactive, active }
+
+/// A single native snapshot. The unknown defaults preserve ordinary theme behavior.
+export struct ChrovelleafSystemPreferences {
+    color-scheme: SystemColorScheme,
+    motion: SystemMotionPreference,
+    forced-color-mode: SystemForcedColorMode,
+    colors: ChrovelleafSystemColors,
+}

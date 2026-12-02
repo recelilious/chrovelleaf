@@ -25,8 +25,10 @@ transitions. Tab traversal follows the surrounding controls. The React
 reference exposes a separator with the given orientation. Slint 1.19.1 has no
 separator role. The native Divider leaves its visual element out of the
 accessibility tree pending support for that role. The upstream browser also
-uses its system `ButtonBorder` color under CSS forced colors. The native API
-currently covers the regular and static palettes in light and dark themes.
+uses its system `ButtonBorder` color under CSS forced colors. The native
+Divider follows `ChrovelleafTheme.button-border` while
+`ChrovelleafTheme.forced-colors` is active, including for static overlays.
+See [native host preferences](preferences.md).
 
 ## Pinned sources
 
@@ -168,8 +170,6 @@ software. Tab and Shift+Tab skipped Divider in all three native matrices.
 - Slint 1.19.1 cannot expose a native separator node or its orientation.
   Exposing the equivalent of the reference accessibility tree requires a
   Slint role and an adapter mapping for the platform accessibility APIs.
-- The browser's forced-colors `ButtonBorder` behavior has no native Divider
-  mapping in this release.
 - The Windows, WSLg and browser runs use software rendering at scale factor
   2 and record client pixels. Native Linux and macOS, fractional display
   scales, physical display presentation and assistive technology behavior
