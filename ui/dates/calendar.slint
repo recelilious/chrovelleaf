@@ -93,11 +93,13 @@ component CalendarSurface inherits Rectangle {
         * (root.month-count == 1 ? root.weeks(root.page) : 6) - 2 * root.block-gap;
     private property <string> visible-title: DateMath.title(DateMath.from-serial(max(1, root.page)), root.locale);
     private property <color> text-color: root.dark ? DateTokens.text-dark : DateTokens.text-light;
+    private property <color> heading-color: root.dark ? DateTokens.heading-dark : DateTokens.heading-light;
     private property <color> focus-color: root.dark ? DateTokens.focus-dark : DateTokens.focus-light;
     private property <color> error-color: root.dark ? DateTokens.invalid-dark : DateTokens.invalid-light;
 
     preferred-width: root.intrinsic-month-width * root.month-count + root.month-gap * (root.month-count - 1);
     preferred-height: root.grid-top + root.grid-height + (root.invalid ? root.month-gap + error.preferred-height : 0px);
+    vertical-stretch: 0;
     forward-focus: grid;
     accessible-role: groupbox;
     accessible-label: root.label + ", " + root.visible-title;
@@ -224,9 +226,9 @@ component CalendarSurface inherits Rectangle {
             + (root.month-count == 1 ? root.header-height : 0px);
         y: 0px; width: root.month-width - (root.month-count == 1 ? 2 * root.header-height : 0px); height: root.header-height;
         text: DateMath.title(DateMath.from-serial(root.month-at(month-index)), root.locale);
-        color: root.text-color;
+        color: root.heading-color;
         font-family: ChrovelleafTheme.font-family;
-        font-size: 22px * root.scale;
+        font-size: ChrovelleafTheme.coarse-input ? DateTokens.heading-font-coarse : DateTokens.heading-font-fine;
         font-weight: 700;
         horizontal-alignment: center;
         vertical-alignment: center;
@@ -283,9 +285,9 @@ component CalendarSurface inherits Rectangle {
                 horizontal-alignment: center;
                 vertical-alignment: center;
                 font-family: ChrovelleafTheme.font-family;
-                font-size: 14px * root.scale;
+                font-size: ChrovelleafTheme.coarse-input ? DateTokens.weekday-font-coarse : DateTokens.weekday-font-fine;
                 font-weight: 700;
-                color: root.text-color;
+                color: root.heading-color;
             }
 
             for index in 42: Rectangle {

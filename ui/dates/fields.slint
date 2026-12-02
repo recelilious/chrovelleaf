@@ -56,8 +56,11 @@ export component DateFieldFrame inherits Rectangle {
     private property <length> mark-space: root.show-marker ? marker.width + 4px : 0px;
     private property <length> label-extent: root.side ? min(root.width / 2, label-text.preferred-width + root.mark-space) : root.width;
     private property <length> side-space: root.side ? root.label-extent + TextFieldTokens.label-gap : 0px;
-    private property <length> label-height: root.label == "" ? 0px : label-text.preferred-height;
-    private property <length> top-space: root.label == "" || root.side ? 0px : root.label-height + root.edge-padding;
+    private property <length> label-line: round(root.font-size / 2px *
+        (1.15 + (1 - (min(32, root.font-size / 1px) - 10) / 22) * 0.15)) * 2px;
+    private property <length> label-height: root.label == "" ? 0px : max(label-text.preferred-height, root.label-line);
+    private property <length> block-gap: max(0px, (root.field-height - 16px * root.scale) / 2);
+    private property <length> top-space: root.label == "" || root.side ? 0px : root.label-height + root.block-gap;
 
     accessible-role: groupbox;
     accessible-label: root.label;

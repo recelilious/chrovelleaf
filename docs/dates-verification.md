@@ -25,15 +25,17 @@ $env:SLINT_SCALE_FACTOR = '1'
 node reference/compare-dates.mjs "$artifacts/browser" "$artifacts/windows" "$artifacts/windows-comparison.json"
 
 foreach ($protocol in 'wayland', 'x11') {
+    wsl.exe -d FedoraLinux-44 -- bash tools/check-dates-wslg.sh build $protocol
+    if ($LASTEXITCODE -ne 0) { break }
     & "$project/tools/with-desktop.ps1" -Program wsl.exe -ArgumentList @(
-        '-d', 'FedoraLinux-44', '--', 'bash', 'tools/check-dates-wslg.sh', $protocol,
+        '-d', 'FedoraLinux-44', '--', 'bash', 'tools/check-dates-wslg.sh', 'capture', $protocol,
         "/mnt/e/Dev/chrovelleaf/.project-local/dates/$protocol")
     if ($LASTEXITCODE -ne 0) { break }
     node reference/compare-dates.mjs "$artifacts/browser" "$artifacts/$protocol" "$artifacts/$protocol-comparison.json"
 }
 ```
 
-The Rust fixture sends `WindowEvent` keyboard and pointer input to its own window. The isolated mode advances Slint's test clock. The winit mode uses real windows and captures the Slint software-rendered client surface at scale 1. These modes do not move the system pointer. Playwright runs on a dedicated headless Chromium page, fixes the clock and zone, forces sRGB, disables GPU compositing and uses reduced motion. Interaction states are sampled after the layout settles. Pixel comparisons report the overlapping raster, both sizes and channel error. The test applies no acceptance threshold for pixel identity.
+The Rust fixture sends `WindowEvent` keyboard and pointer input to its own window. The isolated mode advances Slint's test clock and accepts an output directory to capture offscreen software pixels. The winit mode uses real windows and captures the Slint software-rendered client surface at scale 1. These modes leave the system pointer in place. Build the WSL binaries before acquiring the desktop lock. Playwright runs on a dedicated headless Chromium page, fixes the clock and zone, forces sRGB, disables GPU compositing and uses reduced motion. Interaction states are sampled after the layout settles. Pixel comparisons report the overlapping raster, both sizes and channel error. The test applies no acceptance threshold for pixel identity.
 
 The fixture pairs February 28, February 29 unavailable, and March 1 for keyboard reachability and commit. It checks press release outside a single-date cell and the following release inside, provisional range selection and cancellation, sorted endpoints, typed leap day, time stepping, picker Escape and commitment, host-controlled assignments, and read-only or disabled edits. It also checks 24-hour display, the Buddhist year and RTL ArrowRight. The zoned case compares noon March 9 and 10, 2024 in America/New_York. Chromium computes the offset from its zone data. The native fixture supplies the expected offset through the resolver while independently asserting the civil date, preserved hour and zone.
 

@@ -117,8 +117,8 @@ try {
       await page.locator('#date-picker [contenteditable]').first().focus();
       await page.keyboard.press('Alt+ArrowDown');
       await waitForPopupFocus(page);
-      const dialog = page.locator('[role="dialog"]');
-      await dialog.screenshot({path: join(output, 'browser-light-date-picker-open.png'), animations: 'disabled'});
+      const popover = page.locator('[data-placement]').filter({has: page.locator('[role="dialog"]')}).last();
+      await popover.screenshot({path: join(output, 'browser-light-date-picker-open.png'), animations: 'disabled'});
       await page.keyboard.press('Escape');
       await grid(page).waitFor({state: 'hidden'});
       result.traces.pickerEscape = await state(page);
@@ -133,7 +133,7 @@ try {
       await waitForPopupFocus(page);
       await page.keyboard.press('Enter');
       await page.keyboard.press('ArrowLeft');
-      await page.locator('[role="dialog"]').screenshot({path: join(output, 'browser-light-date-range-picker-open.png'), animations: 'disabled'});
+      await popover.screenshot({path: join(output, 'browser-light-date-range-picker-open.png'), animations: 'disabled'});
       await page.keyboard.press('Enter');
       await grid(page).waitFor({state: 'hidden'});
       result.traces.rangePicker = await state(page);

@@ -21,10 +21,22 @@ Color mappings follow `cellInnerStyles`, `todayStyles`, `dateSegment` and the sh
 | `segment-block-padding` | `2px` | S2 DateField.tsx dateSegment |
 | `popup-inline-padding` | `16px` | S2 DatePicker.tsx CalendarPopover |
 | `popup-block-padding` | `24px` | S2 DatePicker.tsx CalendarPopover |
+| `trigger-size-s` | `16px` | S2 DatePicker.tsx inputButton |
+| `trigger-size-m` | `20px` | S2 DatePicker.tsx inputButton |
+| `trigger-size-l` | `24px` | S2 DatePicker.tsx inputButton |
+| `trigger-size-xl` | `32px` | S2 DatePicker.tsx inputButton |
+| `heading-font-fine` | `18px` | S2 Calendar.tsx; Spectrum Tokens title-size-l → font-size-300 (desktop) |
+| `heading-font-coarse` | `22px` | S2 Calendar.tsx; Spectrum Tokens title-size-l → font-size-300 (mobile) |
+| `weekday-font-fine` | `14px` | S2 Calendar.tsx; Spectrum Tokens title-size-s → font-size-100 (desktop) |
+| `weekday-font-coarse` | `17px` | S2 Calendar.tsx; Spectrum Tokens title-size-s → font-size-100 (mobile) |
 | `focus-light` | `#4b75ff` | Spectrum Tokens blue-800 → blue-800 (light) |
 | `focus-dark` | `#4069fd` | Spectrum Tokens blue-800 → blue-800 (dark) |
 | `hover-light` | `#e9e9e9` | Spectrum Tokens gray-100 → gray-100 (light) |
 | `hover-dark` | `#2c2c2c` | Spectrum Tokens gray-100 → gray-100 (dark) |
+| `trigger-open-light` | `#e1e1e1` | Spectrum Tokens gray-200 → gray-200 (light) |
+| `trigger-open-dark` | `#323232` | Spectrum Tokens gray-200 → gray-200 (dark) |
+| `trigger-pressed-light` | `#dadada` | Spectrum Tokens gray-300 → gray-300 (light) |
+| `trigger-pressed-dark` | `#393939` | Spectrum Tokens gray-300 → gray-300 (dark) |
 | `selected-light` | `#3b63fb` | Spectrum Tokens blue-900 → blue-900 (light) |
 | `selected-dark` | `#345bf8` | Spectrum Tokens blue-700 → blue-700 (dark) |
 | `selected-hot-light` | `#274dea` | Spectrum Tokens blue-1000 → blue-1000 (light) |
@@ -41,6 +53,8 @@ Color mappings follow `cellInnerStyles`, `todayStyles`, `dateSegment` and the sh
 | `invalid-range-dark` | `#571107` | Spectrum Tokens red-subtle-background-color-default → red-300 (dark) |
 | `text-light` | `#292929` | Spectrum Tokens neutral-content-color-default → gray-800 (light) |
 | `text-dark` | `#dbdbdb` | Spectrum Tokens neutral-content-color-default → gray-800 (dark) |
+| `heading-light` | `#131313` | Spectrum Tokens gray-900 → gray-900 (light) |
+| `heading-dark` | `#f2f2f2` | Spectrum Tokens gray-900 → gray-900 (dark) |
 | `subdued-light` | `#505050` | Spectrum Tokens neutral-subdued-content-color-default → gray-700 (light) |
 | `subdued-dark` | `#afafaf` | Spectrum Tokens neutral-subdued-content-color-default → gray-700 (dark) |
 | `disabled-light` | `#c6c6c6` | Spectrum Tokens disabled-content-color → gray-400 (light) |

@@ -87,7 +87,8 @@ component DatePickerFrame inherits DateFieldFrame {
         alignment: center;
         horizontal-stretch: 0;
         trigger := Pressable {
-            width: max(16px, root.field-height - 2 * root.end-padding);
+            width: root.scale * (root.size == ControlSize.s ? DateTokens.trigger-size-s : root.size == ControlSize.l
+                ? DateTokens.trigger-size-l : root.size == ControlSize.xl ? DateTokens.trigger-size-xl : DateTokens.trigger-size-m);
             height: self.width;
             accessible-name: root.calendar-button-label;
             accessible-expandable: true;
@@ -98,7 +99,10 @@ component DatePickerFrame inherits DateFieldFrame {
                 width: 100%; height: 100%; border-radius: max(2px, root.field-radius - 2px);
                 border-width: trigger.focus-visible ? DateTokens.focus-width : 0px;
                 border-color: root.dark ? DateTokens.focus-dark : DateTokens.focus-light;
-                background: root.open || trigger.hovered || trigger.pressed ? (root.dark ? DateTokens.hover-dark : DateTokens.hover-light) : transparent;
+                background: !trigger.enabled ? (root.dark ? DateTokens.hover-dark : DateTokens.hover-light)
+                    : trigger.pressed ? (root.dark ? DateTokens.trigger-pressed-dark : DateTokens.trigger-pressed-light)
+                    : root.open || trigger.hovered ? (root.dark ? DateTokens.trigger-open-dark : DateTokens.trigger-open-light)
+                    : root.dark ? DateTokens.hover-dark : DateTokens.hover-light;
                 animate background { duration: root.reduced-motion ? 0ms : DateTokens.cell-transition; easing: DateTokens.cell-easing; }
             }
             Path {
