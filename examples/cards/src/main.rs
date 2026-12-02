@@ -56,6 +56,7 @@ struct State {
     style: Style,
     mode: Mode,
     layout: Option<Layout>,
+    waterfall_heights: Option<[f32; 4]>,
     viewport: Option<CardViewport>,
     events: Vec<serde_json::Value>,
     load_requests: usize,
@@ -189,7 +190,12 @@ fn make_layout(state: &State, viewport: &CardViewport) -> Layout {
     };
     if viewport.layout == CardLayout::Waterfall {
         Layout::waterfall(geometry, |index, width, _| {
-            width / state.rows.0[index].media.aspect_ratio + 60.
+            state
+                .waterfall_heights
+                .as_ref()
+                .and_then(|heights| heights.get(index))
+                .copied()
+                .unwrap_or_else(|| width / state.rows.0[index].media.aspect_ratio + 60.)
         })
     } else {
         Layout::grid(geometry, None)
@@ -325,7 +331,7 @@ fn handle(window: &CardsExample, state: &RefCell<State>, event: CardViewEvent) -
                 CollectionIntent::DoubleClick => Input::DoubleClick(index, &event.key),
                 CollectionIntent::AccessibleDefault => Input::AccessibleDefault(index, &event.key),
             };
-            controller.apply(rows, input, now)
+            layout.apply(controller, rows, input, now)
         };
         let focus = controller.focused_index();
         let scroll = (arrow.is_some()
@@ -389,6 +395,7 @@ fn setup(window: &CardsExample) -> Rc<RefCell<State>> {
         style: Style::Checkbox,
         mode: Mode::None,
         layout: None,
+        waterfall_heights: None,
         viewport: None,
         events: Vec::new(),
         load_requests: 0,

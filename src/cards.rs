@@ -48,6 +48,10 @@ pub struct Rect {
 }
 
 impl Rect {
+    fn right(self) -> f32 {
+        self.x + self.width
+    }
+
     fn bottom(self) -> f32 {
         self.y + self.height
     }
@@ -266,6 +270,74 @@ impl Layout {
         }
     }
 
+    /// Apply an input with this layout's range selection policy. Use this for keyboard
+    /// and pointer selection so both share the same anchor and previous range.
+    pub fn apply(
+        &self,
+        state: &mut Collection,
+        model: &impl Model,
+        input: Input<'_>,
+        now: Instant,
+    ) -> Change {
+        state.apply_with_range(model, input, now, |from, to| {
+            let Placement::Waterfall { rects, .. } = &self.placement else {
+                return None;
+            };
+            let (from, to) = (*rects.get(from)?, *rects.get(to)?);
+            let left = from.x.min(to.x);
+            let right = from.right().max(to.right());
+            let top = from.y.min(to.y);
+            let bottom = from.bottom().max(to.bottom());
+            Some(
+                self.visible(top, bottom - top, 0.)
+                    .into_iter()
+                    .filter(|&index| {
+                        let rect = rects[index];
+                        let width = (right.min(rect.right()) - left.max(rect.x)).max(0.);
+                        let height = (bottom.min(rect.bottom()) - top.max(rect.y)).max(0.);
+                        width * height > rect.width * rect.height / 2.
+                    })
+                    .collect(),
+            )
+        })
+    }
+
+    fn waterfall_side(
+        &self,
+        rects: &[Rect],
+        mut index: usize,
+        forward: bool,
+        enabled: impl Fn(usize) -> bool,
+    ) -> Option<usize> {
+        loop {
+            let origin = rects[index];
+            let (target, _) = self
+                .visible(origin.y, origin.height, 0.)
+                .into_iter()
+                .filter_map(|candidate| {
+                    if candidate == index {
+                        return None;
+                    }
+                    let rect = rects[candidate];
+                    let distance = if forward {
+                        rect.x - origin.right()
+                    } else {
+                        origin.x - rect.right()
+                    };
+                    let overlap = origin.bottom().min(rect.bottom()) - origin.y.max(rect.y);
+                    (distance >= 0.).then_some((candidate, distance - overlap))
+                })
+                .min_by(|(a, distance_a), (b, distance_b)| {
+                    distance_a.total_cmp(distance_b).then(a.cmp(b))
+                })?;
+            if enabled(target) {
+                return Some(target);
+            }
+            // Continue from a disabled neighbor in the same direction, as the list delegate does.
+            index = target;
+        }
+    }
+
     /// Apply a spatial arrow through ListView's shared focus and selection policy.
     /// Mirror start/end in the Slint presenter for right-to-left content.
     pub fn navigate(
@@ -278,7 +350,12 @@ impl Layout {
     ) -> Change {
         let enabled = |index| model.row(index).is_some_and(|row| !row.disabled);
         let Some(index) = state.focused_index().filter(|&i| i < self.count) else {
-            return state.apply(model, Input::Navigate(Direction::First, modifiers), now);
+            return self.apply(
+                state,
+                model,
+                Input::Navigate(Direction::First, modifiers),
+                now,
+            );
         };
         let forward = matches!(arrow, Arrow::End | Arrow::Down);
         let adjacent = || {
@@ -292,6 +369,9 @@ impl Layout {
             (_, Arrow::Up | Arrow::Down, Some(Orientation::Horizontal)) => adjacent(),
             (_, Arrow::Start | Arrow::End, Some(Orientation::Horizontal)) => {
                 adjacent().filter(|&i| i / self.columns == index / self.columns)
+            }
+            (Placement::Waterfall { rects, .. }, Arrow::Start | Arrow::End, _) => {
+                self.waterfall_side(rects, index, forward, enabled)
             }
             (_, Arrow::Start | Arrow::End, _) => adjacent(),
             (Placement::Uniform(_), _, _) => {
@@ -330,7 +410,7 @@ impl Layout {
         } else {
             Direction::PageDown(distance)
         };
-        state.apply(model, Input::Navigate(direction, modifiers), now)
+        self.apply(state, model, Input::Navigate(direction, modifiers), now)
     }
 
     fn x(&self, column: usize) -> f32 {
@@ -409,7 +489,7 @@ mod tests {
         }));
     }
 
-    struct Rows(Vec<&'static str>);
+    struct Rows(Vec<&'static str>, Option<&'static str>);
 
     impl Model for Rows {
         fn len(&self) -> usize {
@@ -418,7 +498,7 @@ mod tests {
         fn row(&self, index: usize) -> Option<Row> {
             let key = self.0.get(index)?.to_string();
             Some(Row {
-                disabled: key == "b",
+                disabled: Some(key.as_str()) == self.1,
                 search_text: key.clone(),
                 key,
                 has_action: false,
@@ -429,7 +509,7 @@ mod tests {
     #[test]
     fn arrows_and_range_share_the_collection_key_state() {
         let now = Instant::now();
-        let mut rows = Rows(vec!["a", "b", "c", "d", "e", "f"]);
+        let mut rows = Rows(vec!["a", "b", "c", "d", "e", "f"], Some("b"));
         let layout = Layout::grid(geometry(rows.len(), 620.), None);
         let mut state = Collection::new(Options {
             mode: Mode::Multiple,
@@ -459,5 +539,40 @@ mod tests {
         state.reconcile(&rows);
         assert_eq!(state.focused_index(), Some(0));
         assert!(state.selection().contains("a"));
+    }
+
+    #[test]
+    fn waterfall_arrows_and_range_follow_rectangles() {
+        use crate::collection::Selection;
+
+        let now = Instant::now();
+        let rows = Rows(vec!["a", "b", "c", "d"], None);
+        let layout = Layout::waterfall(geometry(4, 620.), |index, _, _| {
+            [100., 300., 100., 100.][index]
+        });
+        let mut state = Collection::new(Options {
+            mode: Mode::Multiple,
+            ..Options::default()
+        });
+        let plain = Modifiers::default();
+        let shift = Modifiers {
+            extend: true,
+            ..plain
+        };
+        let keys =
+            |keys: &[&str]| Selection::Keys(keys.iter().map(|key| key.to_string()).collect());
+
+        assert_eq!(layout.rect(2).unwrap().x, layout.rect(3).unwrap().x);
+        assert!(state.focus_key(&rows, "a"));
+        layout.apply(&mut state, &rows, Input::SelectKey(plain), now);
+        layout.navigate(&mut state, &rows, Arrow::Down, shift, now);
+        assert_eq!(state.focused_key(), Some("c"));
+        assert_eq!(*state.selection(), keys(&["a", "c"]));
+        layout.navigate(&mut state, &rows, Arrow::Up, shift, now);
+        assert_eq!(*state.selection(), keys(&["a"]));
+        layout.navigate(&mut state, &rows, Arrow::Down, shift, now);
+        layout.navigate(&mut state, &rows, Arrow::End, plain, now);
+        assert_eq!(state.focused_key(), Some("b"));
+        assert_eq!(*state.selection(), keys(&["a", "c"]));
     }
 }

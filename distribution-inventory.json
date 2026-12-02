@@ -163,6 +163,9 @@
       "kind": "rust",
       "origins": [
         "chrovelleaf"
+      ],
+      "references": [
+        "react-stately-waterfall"
       ]
     },
     "src/cards_tokens.rs": {
@@ -630,6 +633,14 @@
       "commit": "1abc52dd5ad238143f168912963ff3ad932547a4",
       "sources": [
         "packages/react-stately/src/selection/SelectionManager.ts"
+      ]
+    },
+    "react-stately-waterfall": {
+      "repository": "https://github.com/adobe/react-spectrum",
+      "version": "3.51.0",
+      "commit": "1abc52dd5ad238143f168912963ff3ad932547a4",
+      "sources": [
+        "packages/react-stately/src/layout/WaterfallLayout.ts"
       ]
     },
     "spectrum-2-list-view": {

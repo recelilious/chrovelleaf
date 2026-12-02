@@ -183,6 +183,36 @@ try {
       await log('second', 'b');
       await tabIn(); await key('End'); await log('end', 'h');
     });
+    const spatial = await load(page, 'scene=spatial-waterfall');
+    const waterfallSpatial = await trace(page, spatial, '[role=row]', theme + '-waterfall-spatial', async (item, key, tabIn, log) => {
+      const expected = {a: [0, 0, 100], b: [300, 0, 300], c: [0, 116, 100], d: [0, 232, 100]};
+      const waitForGeometry = async keys => page.waitForFunction(({keys, expected}) => {
+        const first = document.querySelector('[data-key="a"]')?.getBoundingClientRect();
+        return first && keys.every(id => {
+          const rect = document.querySelector(`[data-key="${id}"]`)?.getBoundingClientRect();
+          const [x, y, height] = expected[id];
+          return rect && Math.round(rect.x - first.x) === x && Math.round(rect.y - first.y) === y &&
+            Math.round(rect.height) === height && Math.round(rect.width) === 280;
+        });
+      }, {keys, expected});
+      await waitForGeometry(['a', 'b', 'c']);
+      // Append d after measurement so the virtualizer places it in the already-shorter column.
+      await page.evaluate(() => window.appendWaterfallCard());
+      await waitForGeometry(Object.keys(expected));
+      for (const id of Object.keys(expected)) await log(id, id);
+      await tabIn(); await key('Space'); await log('anchor');
+      await key('Shift+ArrowDown'); await log('range');
+      await key('Shift+ArrowUp'); await log('contract');
+      await key('Shift+ArrowDown'); await key('ArrowRight'); await log('right');
+      await key('ArrowLeft'); await log('left');
+    });
+    for (const [step, focus, selected] of [
+      ['anchor', 'a', ['a']], ['range', 'c', ['a', 'c']], ['contract', 'a', ['a']],
+      ['right', 'b', ['a', 'c']], ['left', 'a', ['a', 'c']],
+    ]) {
+      assert.equal(waterfallSpatial[step].focus, focus, `spatial waterfall ${step} focus`);
+      assert.deepEqual(waterfallSpatial[step].selected, selected, `spatial waterfall ${step} selection`);
+    }
     await page.emulateMedia({reducedMotion: 'reduce'});
     const reduced = await trace(page, await load(page, 'scene=boxes&multiple'), '[role=option]',
       theme + '-reduced', async (item, key, tabIn, log) => {
@@ -191,7 +221,7 @@ try {
         await page.waitForTimeout(180); await log('press', 'a');
         await page.mouse.up();
       });
-    results.themes[theme] = {recipes, recipePixels, options, single, cards, highlight, waterfalls, reduced};
+    results.themes[theme] = {recipes, recipePixels, options, single, cards, highlight, waterfalls, waterfallSpatial, reduced};
     await page.close();
   }
   await writeFile(join(output, 'cards-browser.json'), JSON.stringify(results, null, 2) + '\n');

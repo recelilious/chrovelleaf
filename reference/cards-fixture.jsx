@@ -1,5 +1,7 @@
 import React, {useState} from 'react';
 import {createRoot} from 'react-dom/client';
+import {GridList, GridListItem} from 'react-aria-components/GridList';
+import {Size, Virtualizer, WaterfallLayout} from 'react-aria-components/Virtualizer';
 import {
   AssetCard, Avatar, Card, CardPreview, CardView, CollectionCardPreview, Content, Footer,
   Image, ProductCard, Provider, SelectBox, SelectBoxGroup, Text, UserCard,
@@ -56,12 +58,31 @@ function Grid({waterfall, highlight}) {
   </CardView>;
 }
 
+function SpatialWaterfall() {
+  const [count, setCount] = useState(3);
+  window.appendWaterfallCard = () => setCount(4);
+  // The same pinned layout delegate and M/regular bounds used by CardView.
+  // Use four real rows here, without CardView's trailing load sentinel.
+  const layoutOptions = {minSpace: new Size(16, 16), minItemSize: new Size(200, 200), maxItemSize: new Size(280, 280)};
+  return <Virtualizer layout={WaterfallLayout} layoutOptions={layoutOptions}>
+    <GridList aria-label="Spatial waterfall" layout="grid" selectionMode="multiple"
+      selectionBehavior="toggle" onSelectionChange={keys => record('selection', [...keys].sort())}
+      style={{height: 355, overflow: 'auto'}}>
+      {choices.slice(0, count).map(([id, name], i) => {
+        const height = i === 1 ? 300 : 100;
+        return <GridListItem key={id} id={id} aria-label={name} textValue={name}
+          style={{height, minHeight: height, maxHeight: height}}>{name}</GridListItem>;
+      })}
+    </GridList>
+  </Virtualizer>;
+}
+
 const query = new URLSearchParams(location.search);
 const scene = query.get('scene');
 createRoot(document.getElementById('app')).render(<Provider locale="en-US" background="base">
   <button id="before">Before</button>
   <div id="subject" style={{width: scene === 'matrix' ? 1240 : 620}}>
-    {scene === 'matrix' ? <Matrix/> : scene === 'boxes' ?
+    {scene === 'matrix' ? <Matrix/> : scene === 'spatial-waterfall' ? <SpatialWaterfall/> : scene === 'boxes' ?
       <Options horizontal={query.has('horizontal')} multiple={query.has('multiple')}/> :
       <Grid waterfall={query.has('waterfall')} highlight={query.has('highlight')}/>}
   </div>

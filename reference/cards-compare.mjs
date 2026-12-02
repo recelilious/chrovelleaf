@@ -82,6 +82,15 @@ for (const theme of ['light', 'dark']) {
     near(actual.waterfalls[step].visual.width, expected.waterfalls[step].visual.width, 0, `${theme}.waterfall ${step} width`);
     differences.push([theme, 'waterfall', step, expected.waterfalls[step].visual.height, actual.waterfalls[step].visual.height]);
   }
+  const spatialSteps = ['anchor', 'range', 'contract', 'right', 'left'];
+  sameFocus(actual.waterfallSpatial, expected.waterfallSpatial, spatialSteps, theme + '.waterfallSpatial');
+  sameKeys(actual.waterfallSpatial, expected.waterfallSpatial, spatialSteps, theme + '.waterfallSpatial');
+  for (const id of ['a', 'b', 'c', 'd']) {
+    for (const dimension of ['x', 'y', 'width', 'height']) {
+      near(actual.waterfallSpatial[id].visual[dimension], expected.waterfallSpatial[id].visual[dimension], 0,
+        `${theme}.waterfallSpatial.${id} ${dimension}`);
+    }
+  }
   assert.equal(actual.reduced.press.selected[0], expected.reduced.press.selected[0], `${theme}.reduced-motion selection`);
   dimensions[theme] = {previews: actual.previews, firstOptions: [actual.options.idle.visual.width, actual.options.idle.visual.height],
     gridWidths: [actual.cards.idle.visual.width, actual.cards.narrow.visual.width]};

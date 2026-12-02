@@ -315,6 +315,43 @@ impl Trace {
         self.key(Key::End);
         self.record(&mut waterfalls, "end", "h");
 
+        let mut waterfall_spatial = Map::new();
+        self.reset(
+            Scene::Cards,
+            SelectBoxOrientation::Vertical,
+            CollectionSelectionMode::Multiple,
+        );
+        {
+            let mut state = self.state.borrow_mut();
+            state.rows.0.truncate(4);
+            for row in &mut state.rows.0 {
+                row.disabled = false;
+                row.has_action = false;
+                row.action_label = "".into();
+            }
+            state.layout = None;
+            state.waterfall_heights = Some([100., 300., 100., 100.]);
+        }
+        self.window.set_layout(CardLayout::Waterfall);
+        self.window.invoke_refresh();
+        wait(40).await;
+        for id in ["a", "b", "c", "d"] {
+            self.record(&mut waterfall_spatial, id, id);
+        }
+        self.tab_in();
+        self.key(Key::Space);
+        self.record(&mut waterfall_spatial, "anchor", "");
+        self.with(Key::Shift, Key::DownArrow);
+        self.record(&mut waterfall_spatial, "range", "");
+        self.with(Key::Shift, Key::UpArrow);
+        self.record(&mut waterfall_spatial, "contract", "");
+        self.with(Key::Shift, Key::DownArrow);
+        self.key(Key::RightArrow);
+        self.record(&mut waterfall_spatial, "right", "");
+        self.key(Key::LeftArrow);
+        self.record(&mut waterfall_spatial, "left", "");
+        self.state.borrow_mut().waterfall_heights = None;
+
         let mut reduced = Map::new();
         self.window.set_reduced_motion(true);
         self.reset(
@@ -331,7 +368,7 @@ impl Trace {
         Ok(
             json!({"previews": preview, "supporting": emblems, "recipePixels": recipe_pixels,
             "options": options, "single": single, "cards": cards, "highlight": highlight,
-            "waterfalls": waterfalls, "reduced": reduced}),
+            "waterfalls": waterfalls, "waterfallSpatial": waterfall_spatial, "reduced": reduced}),
         )
     }
 
