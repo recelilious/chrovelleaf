@@ -1,0 +1,199 @@
+// SPDX-License-Identifier: Apache-2.0
+import { ChrovelleafTheme } from "../theme.slint";
+import { SpectrumTokens } from "../generated/tokens.slint";
+import { SpectrumOverlayTokens } from "../generated/overlay-tokens.slint";
+import { Pressable } from "../internal/pressable.slint";
+import { OverlayAnchor } from "layer.slint";
+
+export component OverlayAction inherits Pressable {
+    in property <string> label;
+    in property <bool> dark: ChrovelleafTheme.dark;
+    in property <length> control-height: 32px;
+    in property <bool> icon-only;
+    in property <bool> quiet;
+    in property <color> accent;
+
+    accessible-name: self.label;
+    preferred-height: self.control-height;
+    preferred-width: self.icon-only ? self.control-height : max(self.control-height, text.preferred-width + 24px);
+    private property <color> ink: self.dark ? SpectrumTokens.gray-800-dark : SpectrumTokens.gray-800-light;
+    private property <color> neutral-fill: self.dark ? SpectrumTokens.gray-200-dark : SpectrumTokens.gray-200-light;
+    private property <bool> accented: self.accent.alpha > 0;
+
+    background: !self.enabled ? self.neutral-fill :
+        self.accented ? self.accent.darker(self.pressed ? 22% : self.hovered ? 12% : 0%)
+        : self.quiet || (!self.pressed && !self.hovered) ? transparent : self.neutral-fill;
+    border-radius: self.control-height / (self.quiet ? 4 : 2);
+    border-width: self.quiet || self.accented ? 0px : 2px;
+    border-color: self.enabled ? self.ink : self.neutral-fill;
+
+    Rectangle {
+        x: -3px;
+        y: -3px;
+        width: parent.width + 6px;
+        height: parent.height + 6px;
+        border-radius: root.border-radius + 3px;
+        border-width: root.focus-visible ? 2px : 0px;
+        border-color: #378ef0;
+    }
+
+    text := Text {
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        font-family: ChrovelleafTheme.font-family;
+        font-size: root.icon-only ? 16px : 14px;
+        font-weight: 700;
+        color: root.accented && root.enabled ? white : root.ink;
+        opacity: root.enabled ? 1 : 0.55;
+        text: root.label;
+        visible: !root.icon-only;
+        accessible-role: none;
+    }
+
+    @children
+}
+
+export component OverlayHeading inherits Rectangle {
+    in property <string> text;
+    in property <bool> dark: ChrovelleafTheme.dark;
+    in property <bool> rtl;
+    in property <length> font-size: 24px;
+
+    min-height: label.min-height;
+    preferred-height: label.preferred-height;
+    vertical-stretch: 0;
+    label := Text {
+        width: 100%;
+        height: 100%;
+        text: root.text;
+        font-family: ChrovelleafTheme.font-family;
+        font-size: root.font-size;
+        font-weight: 800;
+        wrap: word-wrap;
+        horizontal-alignment: root.rtl ? right : left;
+        color: root.dark ? SpectrumTokens.neutral-content-color-default-dark
+                         : SpectrumTokens.neutral-content-color-default-light;
+    }
+}
+
+export component DialogContainer inherits Rectangle {
+    in-out property <bool> open;
+    callback open-changed(bool);
+    callback dismissed();
+
+    public function show() {
+        if (!root.open) {
+            root.open = true;
+            root.open-changed(true);
+        }
+    }
+
+    public function dismiss() {
+        if (root.open) {
+            root.open = false;
+            root.open-changed(false);
+            root.dismissed();
+        }
+    }
+
+    @children
+}
+
+export component DialogTrigger inherits OverlayAction {
+    in-out property <bool> open;
+    out property <OverlayAnchor> anchor: {
+        x: self.absolute-position.x, y: self.absolute-position.y, width: self.width, height: self.height
+    };
+    callback open-changed(bool);
+
+    public function show() {
+        if (root.enabled && !root.open) {
+            root.open = true;
+            root.open-changed(true);
+        }
+    }
+
+    public function dismiss() {
+        if (root.open) {
+            root.open = false;
+            root.open-changed(false);
+        }
+    }
+
+    public function restore-focus() { if (root.enabled && root.visible) { root.focus(); } }
+
+    activated => { root.show(); }
+}
+
+export component TooltipTrigger inherits FocusScope {
+    in-out property <bool> open;
+    in property <bool> trigger-enabled: true;
+    in property <bool> hovered;
+    in property <bool> focus-visible;
+    in property <bool> focus-only;
+    in property <bool> close-on-press: true;
+    in property <duration> delay: 1500ms;
+    in property <duration> close-delay: 500ms;
+    callback open-changed(bool);
+
+    private property <bool> waiting-to-open;
+    private property <bool> waiting-to-close;
+
+    // The actual trigger owns focus. This scope can receive its key events.
+    enabled: false;
+    focus-on-click: false;
+    focus-on-tab-navigation: false;
+
+    function set-open(value: bool) {
+        root.waiting-to-open = false;
+        root.waiting-to-close = false;
+        if (value != root.open) {
+            root.open = value;
+            root.open-changed(value);
+        }
+    }
+
+    public function dismiss() { root.set-open(false); }
+    public function trigger-pressed() { if (root.close-on-press) { root.dismiss(); } }
+
+    capture-key-pressed(event) => {
+        if (event.text == Key.Escape && (root.open || root.waiting-to-open)) {
+            root.dismiss();
+            return accept;
+        }
+        if (event.text != Key.Shift && event.text != Key.Control && event.text != Key.Alt && event.text != Key.Meta) {
+            root.trigger-pressed();
+        }
+        return reject;
+    }
+
+    changed trigger-enabled => { if (!root.trigger-enabled) { root.dismiss(); } }
+    changed focus-visible => { root.set-open(root.trigger-enabled && root.focus-visible); }
+    changed hovered => {
+        if (root.trigger-enabled && !root.focus-only) {
+            if (root.hovered) {
+                if (root.waiting-to-close || root.delay <= 0ms) { root.set-open(true); }
+                else if (!root.open) { root.waiting-to-open = true; }
+            } else {
+                root.waiting-to-open = false;
+                if (root.open && !root.focus-visible) {
+                    if (root.close-delay <= 0ms) { root.dismiss(); }
+                    else { root.waiting-to-close = true; }
+                }
+            }
+        }
+    }
+
+    Timer {
+        interval: max(1ms, root.delay);
+        running: root.waiting-to-open;
+        triggered => { root.set-open(root.trigger-enabled && root.hovered); }
+    }
+    Timer {
+        interval: max(1ms, root.close-delay);
+        running: root.waiting-to-close;
+        triggered => { root.dismiss(); }
+    }
+
+    @children
+}
