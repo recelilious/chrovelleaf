@@ -10,6 +10,8 @@ export enum Scene { matrix, cards, options }
 
 export component CardsExample inherits Window {
     title: "Chrovelleaf Cards";
+    in property <bool> frameless;
+    no-frame: frameless;
     width: 1280px;
     height: 920px;
     background: root.settings.backdrop;

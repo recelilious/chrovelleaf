@@ -349,6 +349,7 @@ export component Card inherits Rectangle {
         accessible-role: checkbox;
         accessible-label: @tr("Select {}", root.label);
         accessible-enabled: root.active;
+        accessible-checkable: true;
         accessible-checked: root.selected;
         accessible-action-default => { if (root.active) { root.checked(); } }
         check := CardCheck {

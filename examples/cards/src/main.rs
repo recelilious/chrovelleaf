@@ -427,7 +427,11 @@ fn setup(window: &CardsExample) -> Rc<RefCell<State>> {
 }
 
 fn main() -> Result<(), Box<dyn Error>> {
-    let args: Vec<_> = std::env::args_os().skip(1).collect();
+    let mut args: Vec<_> = std::env::args_os().skip(1).collect();
+    let frameless = args.first().is_some_and(|arg| arg == "--frameless");
+    if frameless {
+        args.remove(0);
+    }
     if args.first().is_some_and(|arg| arg == "--headless-trace") {
         let output = args.get(1).ok_or("missing trace output directory")?;
         return trace::run_headless(output.into());
@@ -437,6 +441,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         .renderer_name("software".into())
         .select()?;
     let window = CardsExample::new()?;
+    window.set_frameless(frameless);
     let state = setup(&window);
     if args.first().is_some_and(|arg| arg == "--trace") {
         let output = args.get(1).ok_or("missing trace output directory")?;
@@ -462,7 +467,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         window.set_selection_revision(1);
     }
     if args.first().is_some_and(|arg| arg == "--probe") {
-        slint::Timer::single_shot(std::time::Duration::from_millis(700), || {
+        slint::Timer::single_shot(std::time::Duration::from_secs(3), || {
             slint::quit_event_loop().unwrap();
         });
     }

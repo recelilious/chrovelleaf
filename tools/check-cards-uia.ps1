@@ -48,10 +48,10 @@ foreach ($case in @(@{ argument = 'cards'; name = 'Cards' }, @{ argument = 'boxe
         $check = $nested | Where-Object { $_.Current.ControlType -eq $checkType } | Select-Object -First 1
         $toggle = $null
         if ($case.argument -eq 'cards') {
-            if (!$action -or !$check -or !$check.TryGetCurrentPattern($toggleType, [ref]$toggle) -or
-                $toggle.Current.ToggleState -ne [System.Windows.Automation.ToggleState]::On) {
-                throw 'The Cards item lost its nested action or selected checkbox.'
-            }
+            if (!$action) { throw 'The Cards item lost its nested Details button.' }
+            if (!$check) { throw 'The Cards item lost its checkbox.' }
+            if (!$check.TryGetCurrentPattern($toggleType, [ref]$toggle)) { throw 'The Cards checkbox lacks a Toggle pattern.' }
+            if ($toggle.Current.ToggleState -ne [System.Windows.Automation.ToggleState]::On) { throw 'The selected Cards checkbox was not On.' }
             $toggle.Toggle()
             $deadline = [datetime]::UtcNow.AddSeconds(2)
             do {
