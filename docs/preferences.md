@@ -1,0 +1,123 @@
+# Native host preferences
+
+Chrovelleaf's default build dependency provides `library_paths()` without dependencies. An application can also opt in to the `native-preferences` Cargo feature in its runtime dependencies. The application owns the Slint backend, windows and event loop.
+
+## Public API
+
+On Windows, macOS and Linux, `chrovelleaf::preferences::watch(callback)` creates a `PreferenceSubscription` on the Slint UI thread. Keep it for as long as updates are needed. The first available snapshot and subsequent changes are delivered to the callback on the UI thread. Use weak Slint handles in the callback when the subscription can outlive a window. Dropping the subscription stops delivery, including callbacks still waiting in the event queue.
+
+`SystemPreferences` carries an optional `ColorScheme`, optional reduced-motion flag, and optional `ForcedColors`. `ForcedColors::Active` includes the effective `SystemColors`. `ForcedColors::Inactive` is a known inactive setting. Missing values mean the source is unavailable or gives no preference. On Windows, `read_windows_preferences()` also provides a synchronous snapshot. The integration only reads preferences.
+
+`ChrovelleafTheme.system-preferences` takes one `ChrovelleafSystemPreferences` value. Its `color-scheme`, `motion` and `forced-color-mode` fields use `SystemColorScheme` (unknown, light, dark), `SystemMotionPreference` (unknown, full, reduced) and `SystemForcedColorMode` (unknown, inactive, active). Its `colors` field contains the `ChrovelleafSystemColors` palette from an active snapshot. Rust hosts map the snapshot to the consumer's generated Slint types.
+
+The theme defaults `dark`, `reduced-motion`, `forced-colors` and the system color properties from that input. Missing data preserves light, full animation preference and ordinary token colors as the effective defaults. The application can override any effective property by setting it or supplying a binding. Later system snapshots affect only properties still following their defaults. Applications that force the mode active can supply their own palette. An unavailable palette has transparent placeholders.
+
+Divider uses the shared `ButtonBorder`. Button inherits the mode and the
+corresponding shared palette roles. Its `forced-colors` and
+`forced-color-palette` inputs also accept explicit per-control overrides.
+A temporary Slint state restores the default binding when the state ends.
+
+Slint 1.19.1 can independently suppress native property animations. Chrovelleaf's `reduced-motion` binding also informs components that implement their own motion. Setting the binding to false does not re-enable animations the Slint backend suppresses. See `internal/backends/winit/windows_settings.rs` and `internal/compiler/llr/lower_expression.rs` in the [Slint 1.19.1 source](https://github.com/slint-ui/slint/tree/v1.19.1).
+
+## Source contract
+
+The Spectrum 2 lock is `@react-spectrum/s2` 1.8.2. The source inventory records `src/Provider.tsx` and `page.css` for the system color scheme. The forced-color roles come from `src/Button.tsx`, `src/Checkbox.tsx`, `src/Divider.tsx`, `src/Field.tsx`, `src/Link.tsx` and related controls. Components choose motion independently, for example `src/Disclosure.tsx` and `src/Skeleton.tsx`. Preferences themselves add no controls, geometry, keyboard behavior or focus stops. [Pinned Spectrum 2 source](https://github.com/adobe/react-spectrum/tree/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2)
+
+The project reference uses Chromium 141.0.7390.37. Blink maps both `ButtonBorder` and `ButtonText` to `kColorCssSystemBtnText`. On Windows, the CSS mixer maps that role to `kColorNativeBtnText` and the native mixer reads `GetSysColor(COLOR_BTNTEXT)`. `Field` and `FieldText` alias `Canvas` and `CanvasText`. `LinkText`, `ActiveText` and `VisitedText` use `COLOR_HOTLIGHT`. Blink supplies yellow `Mark` and black `MarkText` itself. [Blink keyword resolution](https://chromium.googlesource.com/chromium/src/+/refs/tags/141.0.7390.37/third_party/blink/renderer/core/layout/layout_theme.cc#722) · [Windows CSS mixer](https://chromium.googlesource.com/chromium/src/+/refs/tags/141.0.7390.37/ui/color/win/css_system_color_mixer_win.cc#12) · [Win32 palette](https://chromium.googlesource.com/chromium/src/+/refs/tags/141.0.7390.37/ui/color/win/native_color_mixers_win.cc#28)
+
+Windows reads `AppsUseLightTheme`, `SPI_GETCLIENTAREAANIMATION`, and `SPI_GETHIGHCONTRAST`. An active contrast palette takes precedence over the personal light/dark setting in the native snapshot. Like the pinned Windows browser, a relative Canvas luminance below 0.33 selects dark. Slint refreshes the snapshot on its UI thread every 500 ms and delivers changed snapshots. [Windows forced-color scheme](https://chromium.googlesource.com/chromium/src/+/refs/tags/141.0.7390.37/ui/native_theme/native_theme_win.cc#687)
+
+On macOS and Linux the optional reader uses mundy 0.2.3 (Apache-2.0). macOS uses AppKit's effective application appearance and the NSWorkspace accessibility display setting. Linux uses the XDG desktop portal Settings interface, including its GNOME animation key fallback. Mundy's motion value `NoPreference` also represents unavailable data, so these paths only report a known value when reduced motion is requested. They leave Windows-style forced colors unknown. [Pinned mundy source](https://docs.rs/crate/mundy/0.2.3/source/src/)
+
+## Run the downstream example
+
+Add `chrovelleaf = { path = "../chrovelleaf", features = ["native-preferences"] }`
+in the application's runtime dependencies. Keep the existing build dependency
+and its call to `library_paths()`. The [example consumer](https://github.com/recelilious/chrovelleaf/tree/main/examples/consumer)
+demonstrates the snapshot conversions and keeping the subscription with the
+window. The optional module is available on Windows, macOS and Linux.
+
+```sh
+cargo run --locked --manifest-path examples/consumer/Cargo.toml \
+  --features native-preferences --example native-preferences
+```
+
+Pass `-- --smoke` to print the observed snapshot and close the window
+automatically. On Windows use the desktop wrapper with
+`node tools/check-consumer-package.mjs --preferences` to run that smoke test
+with the packaged crate. The default `cargo tree --locked --no-default-features
+-e normal,build` contains only Chrovelleaf.
+
+## Local verification
+
+The mapping manifest is `research/preferences-system-colors.json`.
+Run `node tools/generate-preference-colors.mjs` to regenerate the Rust and
+Slint outputs. Use `--check` to test reproducibility. The generator uses
+the manifest and the locked browser version without needing a browser.
+
+With the locked reference dependencies and Chromium installed, run the
+comparison from PowerShell:
+
+```powershell
+& ./tools/with-desktop.ps1 -Program node -ArgumentList @('reference/preferences.mjs')
+cargo test --locked --features native-preferences
+```
+
+The comparison uses the pinned Chromium 141 headless shell, a 360×180 CSS
+viewport, DPR 1 and sRGB. Windows runs Slint 1.19.1 winit/software at scale
+factor 1. It compares resolved CSS colors to fully covered control pixels inside
+the native application window. The cases exercise application-local states and
+use Slint window dispatch to clear pointer hover.
+
+| State | Comparison |
+| --- | --- |
+| Unknown | No native data. Effective light, ordinary motion and ordinary Divider color `#e1e1e1`. |
+| Light / full | Regular Divider `#e1e1e1`. |
+| Dark / reduced | Regular Divider `#323232`. |
+| Forced light / full | The four Divider samples and the outlined Button border use `ButtonBorder` `#000000`. The Button face uses `#ffffff`. |
+| Forced dark / reduced | The four Divider samples and the outlined Button border use `ButtonBorder` `#ffffff`. The Button face uses `#000000`. |
+| Global host overrides | Explicit light, full motion, mode, custom `#12ef90` border and custom Button face survive snapshot changes. |
+| Temporary Button overrides | The local palette and opt-out affect Button while Divider follows the current snapshot. Clearing each override rejoins the shared palette. Clearing the snapshot restores both controls' regular light appearance. The original standalone Button palette is also checked. |
+
+The Windows motion probe starts a 500 ms transition from 0 to 100 logical
+pixels. The first read with full motion requested reports 0. After requesting
+reduced motion, both target changes immediately read their destination.
+
+The forced-color cases sample ordinary M, static-white L, static-black S and
+static-auto vertical Divider. The Windows unit tests separately inject distinct
+Win32 color indices to distinguish the button border from button shadow and
+canvas text. They exercise missing, inactive and active states, contrast
+luminance and the palette aliases. The browser fixture checks alias equality
+in both isolated palettes.
+
+The same window-level Button and Divider assertions passed on Fedora 44 WSLg
+with separate Wayland and XWayland builds at Slint scale 1. Both runs reused
+the pinned Chromium palettes as test inputs and exercised override removal.
+
+| Environment | Observed on 2026-12-02 |
+| --- | --- |
+| Windows 11 build 26200.8655 x64 | Packaged consumer launched. The UI-thread callback reported Dark, full motion and forced colors inactive. The registry and .NET high-contrast read agreed with the appearance and contrast results. Isolated comparison and unit tests passed. |
+| Fedora 44 x64, WSLg 1.0.73 Wayland | Built and launched using winit/software. The WSLg harness observed a configured top-level surface and committed shared-memory buffer. |
+| Fedora 44 x64, WSLg 1.0.73 XWayland | Built and launched using winit/software. The WSLg harness observed an `IsViewable` XWayland window owned by the test client. |
+| Native Linux Wayland and X11 | Untested. |
+| macOS | AppKit access paths inspected. Build and runtime untested. |
+
+The Windows run used read-only queries and isolated preferences. An active Windows contrast
+theme and an actual Windows settings change remain untested on the production
+reader. The two Chromium forced palettes and the synthetic Win32 palette cover
+those branches in isolation. The application owns the renderer and animation
+implementation. Windows subscriptions share the same UI-thread polling interval
+and each reads a snapshot, so a host with several windows can use one subscription
+and distribute the results.
+
+The Fedora reference used a disposable D-Bus on XWayland. It observed the
+initial light snapshot, a change to dark, a reduced-motion request and a return
+to an unspecified motion preference. The native callback asserted its UI thread
+on every delivery. The system portal service was unavailable on this WSLg
+installation. With `dbus-daemon` and `uv` installed, reproduce the isolated test
+with the Linux example built for either window protocol:
+
+```sh
+uv run --no-project --with dbus-next==0.2.3 python3 \
+  tools/linux/preferences-portal.py /path/to/native-preferences
+```

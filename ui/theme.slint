@@ -1,7 +1,27 @@
+import { ChrovelleafSystemPreferences, SystemColorScheme, SystemForcedColorMode, SystemMotionPreference } from "preferences.slint";
+
 /// Application defaults. A widget may override these for a nested themed surface.
 export global ChrovelleafTheme {
-    in property <bool> dark: false;
+    in property <ChrovelleafSystemPreferences> system-preferences;
+    in property <bool> dark: system-preferences.color-scheme == SystemColorScheme.dark;
     in property <bool> coarse-input: false;
-    in property <bool> reduced-motion: false;
+    in property <bool> reduced-motion: system-preferences.motion == SystemMotionPreference.reduced;
     in property <string> font-family;
+
+    in property <bool> forced-colors: system-preferences.forced-color-mode == SystemForcedColorMode.active;
+    in property <color> button-border: system-preferences.colors.button-border;
+    in property <color> button-face: system-preferences.colors.button-face;
+    in property <color> button-text: system-preferences.colors.button-text;
+    in property <color> canvas: system-preferences.colors.canvas;
+    in property <color> canvas-text: system-preferences.colors.canvas-text;
+    in property <color> field: system-preferences.colors.field;
+    in property <color> field-text: system-preferences.colors.field-text;
+    in property <color> gray-text: system-preferences.colors.gray-text;
+    in property <color> highlight: system-preferences.colors.highlight;
+    in property <color> highlight-text: system-preferences.colors.highlight-text;
+    in property <color> link-text: system-preferences.colors.link-text;
+    in property <color> active-text: system-preferences.colors.active-text;
+    in property <color> visited-text: system-preferences.colors.visited-text;
+    in property <color> mark: system-preferences.colors.mark;
+    in property <color> mark-text: system-preferences.colors.mark-text;
 }

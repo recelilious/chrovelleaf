@@ -10,22 +10,25 @@ import { createHash } from 'node:crypto';
 
 const { values } = parseArgs({options: {
   artwork: {type: 'boolean'}, content: {type: 'boolean'}, indicators: {type: 'boolean'}, notifications: {type: 'boolean'}, run: {type: 'boolean'},
-  wslg: {type: 'boolean'}, 'save-archive': {type: 'string'},
+  wslg: {type: 'boolean'}, preferences: {type: 'boolean'}, 'save-archive': {type: 'string'},
   button: {type: 'boolean'}, 'button-trace': {type: 'boolean'}, 'button-matrix': {type: 'boolean'},
   'button-wslg-output': {type: 'string'},
   'linux-servers': {type: 'string'}, 'divider-reference': {type: 'string'},
 }});
-const { run: launch, wslg, 'linux-servers': linuxServers, 'divider-reference': dividerReference } = values;
+const {
+  run: launch, wslg, preferences,
+  'linux-servers': linuxServers, 'divider-reference': dividerReference,
+} = values;
 const fixtureOptions = ['artwork', 'content', 'indicators', 'notifications'].filter(mode => values[mode]);
 const fixtureName = values.content ? 'content-consumer' : fixtureOptions[0] ?? 'consumer';
 const binary = values.indicators ? 'chrovelleaf-indicators-example' : `chrovelleaf-${fixtureName}`;
 const buttonMode = ['button', 'button-trace', 'button-matrix'].filter(mode => values[mode]);
 const buttonWslgOutput = values['button-wslg-output'];
-if ([launch, wslg, linuxServers, ...buttonMode].filter(Boolean).length > 1) {
+if ([launch, wslg, preferences, linuxServers, ...buttonMode].filter(Boolean).length > 1) {
   throw new Error('Select one window verification mode.');
 }
 if (buttonWslgOutput && !wslg) throw new Error('--button-wslg-output requires --wslg.');
-if (fixtureOptions.length > 1 || (fixtureOptions.length && (buttonMode.length || buttonWslgOutput))) {
+if (fixtureOptions.length > 1 || (fixtureOptions.length && (preferences || buttonMode.length || buttonWslgOutput))) {
   throw new Error('Select one example to verify.');
 }
 if ((wslg || linuxServers) && process.platform !== 'linux') {
@@ -66,8 +69,8 @@ function inspectArchive(archive) {
   const members = run('tar', ['-tf', archive], root, { capture: true }).trim().split(/\r?\n/);
   const files = members.map((member) => member.replace(`${archiveRoot}/`, ''));
   const userGuides = ['README.md', 'docs/build.md', 'docs/divider.md', 'docs/content-contract.md',
-    'docs/button.md', 'docs/button-contract.md', 'docs/indicators-contract.md', 'docs/indicators-verification.md',
-    'docs/notifications.md', 'docs/notifications-contract.md'];
+    'docs/button.md', 'docs/button-contract.md', 'docs/indicators-contract.md',
+    'docs/indicators-verification.md', 'docs/preferences.md', 'docs/notifications.md', 'docs/notifications-contract.md'];
   const required = [
     'Cargo.toml', 'src/lib.rs', 'ui/chrovelleaf.slint', 'LICENSE', ...userGuides,
     'src/notifications.rs', 'ui/controls/inline-alert.slint', 'ui/controls/toast.slint',
@@ -79,6 +82,8 @@ function inspectArchive(archive) {
     'ui/content/labeled-value.slint',
     'ui/content/typography.slint',
     'ui/generated/content-tokens.slint',
+    'src/preferences/mod.rs', 'src/preferences/mundy_settings.rs', 'src/preferences/system_colors.rs',
+    'src/preferences/windows.rs', 'ui/generated/preference-colors.slint', 'ui/preferences.slint',
     'ui/indicators.slint',
     'ui/generated/indicator-tokens.slint',
     'ui/generated/licenses/react-spectrum-s2.LICENSE',
@@ -124,19 +129,19 @@ try {
   mkdirSync(consumer);
   const fixture = join(root, 'examples', fixtureName);
   const fixtureFiles = ['Cargo.toml', 'Cargo.lock', 'build.rs', 'src', 'ui'];
-  if (linuxServers) fixtureFiles.push('examples');
+  if (fixtureName === 'consumer') fixtureFiles.push('examples');
   for (const file of fixtureFiles) {
     cpSync(join(fixture, file), join(consumer, file), { recursive: true });
   }
 
   const manifestFile = join(consumer, 'Cargo.toml');
   const manifest = readFileSync(manifestFile, 'utf8');
-  const checkoutDependency = 'chrovelleaf = { path = "../.." }';
+  const checkoutDependency = 'chrovelleaf = { path = "../.."';
   if (!manifest.includes(checkoutDependency)) {
     throw new Error('The consumer fixture no longer uses the expected checkout path');
   }
   writeFileSync(manifestFile, manifest.replaceAll(checkoutDependency,
-    `chrovelleaf = { path = "../${archiveRoot}" }`));
+    `chrovelleaf = { path = "../${archiveRoot}"`));
 
   console.log(`Building the standalone ${fixtureName} example from ${archiveRoot}.crate`);
   if (linuxServers) {
@@ -167,6 +172,11 @@ try {
         run('python3', [join(root, 'tools/linux/smoke.py'), protocol, '--', executable, ...args], consumer);
       }
     }
+  } else if (preferences) {
+    run('cargo', ['run', '--locked', '--features', 'native-preferences', '--example',
+      'native-preferences', '--', '--smoke'], consumer, {
+      extraEnv: { SLINT_BACKEND: 'winit-software' },
+    });
   } else {
     const launchApp = launch || buttonMode.length > 0;
     const cargoArgs = [launchApp ? 'run' : 'build', '--locked'];
