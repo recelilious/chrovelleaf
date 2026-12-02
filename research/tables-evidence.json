@@ -307,5 +307,597 @@
         "On"
       ]
     ]
+  },
+  "linux-wslg-wayland": {
+    "date": "2026-12-02",
+    "system": "Fedora 44, WSL2 6.6.114.1, winit software, Liberation Sans",
+    "chromium": "141.0.7390.37",
+    "viewport": [
+      740,
+      470
+    ],
+    "scale": 1,
+    "protocol": "xdg_toplevel and wl_shm through /run/user/1000/wayland-0",
+    "heightsFields": [
+      "header",
+      "table row",
+      "tree row"
+    ],
+    "pixelFields": [
+      "exact RGB percentage",
+      "mean absolute channel error"
+    ],
+    "interaction": {
+      "sorted": {
+        "table": {
+          "exactPercent": 76.24,
+          "meanChannelError": 12.836
+        },
+        "tree": {
+          "exactPercent": 95.78,
+          "meanChannelError": 4.429
+        }
+      },
+      "editing": {
+        "table": {
+          "exactPercent": 82.98,
+          "meanChannelError": 15.37
+        },
+        "tree": {
+          "exactPercent": 95.78,
+          "meanChannelError": 4.429
+        }
+      },
+      "browserActions": [
+        [
+          "sort",
+          "c0",
+          "descending"
+        ],
+        [
+          "edit-submit",
+          "r7",
+          "c1",
+          "9"
+        ]
+      ],
+      "nativeActions": [
+        [
+          "sort",
+          "c0",
+          "Ascending"
+        ],
+        [
+          "sort",
+          "c0",
+          "Descending"
+        ],
+        [
+          "edit-cancel",
+          "r7",
+          "c1"
+        ],
+        [
+          "edit-submit",
+          "r7",
+          "c1",
+          "9"
+        ]
+      ]
+    },
+    "nativeEvents": [
+      [
+        "sort",
+        "c0",
+        "Ascending"
+      ],
+      [
+        "sort",
+        "c0",
+        "Descending"
+      ],
+      [
+        "resize-start",
+        "c0",
+        144
+      ],
+      [
+        "resize-change",
+        "c0",
+        220
+      ],
+      [
+        "resize-end",
+        "c0",
+        220,
+        false
+      ],
+      [
+        "resize-start",
+        "c0",
+        220
+      ],
+      [
+        "resize-change",
+        "c0",
+        210
+      ],
+      [
+        "resize-change",
+        "c0",
+        220
+      ],
+      [
+        "resize-end",
+        "c0",
+        220,
+        true
+      ],
+      [
+        "edit-open",
+        "r7",
+        "c1"
+      ],
+      [
+        "edit-cancel",
+        "r7",
+        "c1"
+      ],
+      [
+        "edit-open",
+        "r7",
+        "c1"
+      ],
+      [
+        "edit-submit",
+        "r7",
+        "c1",
+        "9"
+      ],
+      [
+        "table-drag",
+        "Start",
+        "r7",
+        "",
+        "On"
+      ],
+      [
+        "table-drag",
+        "Cancel",
+        "r7",
+        "",
+        "On"
+      ],
+      [
+        "expand",
+        "docs",
+        true
+      ],
+      [
+        "expand",
+        "docs",
+        false
+      ],
+      [
+        "tree-drag",
+        "Start",
+        "docs",
+        "",
+        "On"
+      ],
+      [
+        "tree-drag",
+        "Target",
+        "docs",
+        "travel",
+        "On"
+      ],
+      [
+        "tree-drag",
+        "Target",
+        "docs",
+        "travel",
+        "After"
+      ],
+      [
+        "tree-drag",
+        "Commit",
+        "docs",
+        "travel",
+        "After"
+      ],
+      [
+        "table-load"
+      ],
+      [
+        "tree-load",
+        "root-loader",
+        2
+      ]
+    ],
+    "pointerDrag": [
+      [
+        "table-drag",
+        "Start",
+        "r0",
+        "",
+        "On"
+      ],
+      [
+        "table-drag",
+        "Target",
+        "r0",
+        "r3",
+        "After"
+      ],
+      [
+        "table-drag",
+        "Commit",
+        "r0",
+        "r3",
+        "After"
+      ],
+      [
+        "table-drag",
+        "Start",
+        "r2",
+        "",
+        "On"
+      ],
+      [
+        "table-drag",
+        "Cancel",
+        "r2",
+        "",
+        "On"
+      ],
+      [
+        "tree-drag",
+        "Start",
+        "docs",
+        "",
+        "On"
+      ],
+      [
+        "tree-drag",
+        "Target",
+        "docs",
+        "photos",
+        "On"
+      ],
+      [
+        "tree-drag",
+        "Commit",
+        "docs",
+        "photos",
+        "On"
+      ]
+    ],
+    "virtualization": {
+      "tableReads": 13,
+      "treeReads": 9,
+      "rows": 9,
+      "columns": 6,
+      "tree": 9
+    },
+    "measuredWrapRows": 6,
+    "profiles": [
+      {"profile":"light-fine","state":"idle","heights":[32,40,40],"table":[92.06,5.652],"tree":[97.2,1.738]},
+      {"profile":"light-fine","state":"hovered","heights":[32,40,40],"table":[91.83,5.833],"tree":[97.2,1.738]},
+      {"profile":"light-fine","state":"pressed","heights":[32,40,40],"table":[91.83,5.796],"tree":[97.2,1.738]},
+      {"profile":"light-fine","state":"selected","heights":[32,40,40],"table":[92.09,5.61],"tree":[97.2,1.738]},
+      {"profile":"light-fine","state":"expanded","heights":[32,40,40],"table":[92.09,5.61],"tree":[94.41,3.873]},
+      {"profile":"light-coarse","state":"idle","heights":[40,50,50],"table":[90.77,8.815],"tree":[94.99,5.518]},
+      {"profile":"light-coarse","state":"hovered","heights":[40,50,50],"table":[73.97,11.727],"tree":[94.99,5.518]},
+      {"profile":"light-coarse","state":"pressed","heights":[40,50,50],"table":[73.97,12.893],"tree":[94.99,5.518]},
+      {"profile":"light-coarse","state":"selected","heights":[40,50,50],"table":[90.78,8.741],"tree":[94.99,5.518]},
+      {"profile":"light-coarse","state":"expanded","heights":[40,50,50],"table":[90.78,8.741],"tree":[92.42,8.317]},
+      {"profile":"dark-fine","state":"idle","heights":[32,40,40],"table":[92.11,5.646],"tree":[97.09,1.626]},
+      {"profile":"dark-fine","state":"hovered","heights":[32,40,40],"table":[91.88,5.892],"tree":[97.09,1.626]},
+      {"profile":"dark-fine","state":"pressed","heights":[32,40,40],"table":[91.88,5.851],"tree":[97.09,1.626]},
+      {"profile":"dark-fine","state":"selected","heights":[32,40,40],"table":[92.13,5.622],"tree":[97.09,1.626]},
+      {"profile":"dark-fine","state":"expanded","heights":[32,40,40],"table":[92.13,5.622],"tree":[94.28,3.868]},
+      {"profile":"dark-coarse","state":"idle","heights":[40,50,50],"table":[90.79,8.656],"tree":[94.88,5.123]},
+      {"profile":"dark-coarse","state":"hovered","heights":[40,50,50],"table":[73.99,11.451],"tree":[94.88,5.123]},
+      {"profile":"dark-coarse","state":"pressed","heights":[40,50,50],"table":[73.99,12.615],"tree":[94.88,5.123]},
+      {"profile":"dark-coarse","state":"selected","heights":[40,50,50],"table":[90.81,8.632],"tree":[94.88,5.123]},
+      {"profile":"dark-coarse","state":"expanded","heights":[40,50,50],"table":[90.81,8.632],"tree":[92.3,8.002]}
+    ]
+  },
+  "linux-wslg-xwayland": {
+    "date": "2026-12-02",
+    "system": "Fedora 44, WSL2 6.6.114.1, winit software, Liberation Sans",
+    "chromium": "141.0.7390.37",
+    "viewport": [
+      740,
+      470
+    ],
+    "scale": 1,
+    "protocol": "mapped WSLg XWayland window through /tmp/.X11-unix/X0",
+    "heightsFields": [
+      "header",
+      "table row",
+      "tree row"
+    ],
+    "pixelFields": [
+      "exact RGB percentage",
+      "mean absolute channel error"
+    ],
+    "interaction": {
+      "sorted": {
+        "table": {
+          "exactPercent": 76.24,
+          "meanChannelError": 12.836
+        },
+        "tree": {
+          "exactPercent": 95.78,
+          "meanChannelError": 4.429
+        }
+      },
+      "editing": {
+        "table": {
+          "exactPercent": 82.98,
+          "meanChannelError": 15.37
+        },
+        "tree": {
+          "exactPercent": 95.78,
+          "meanChannelError": 4.429
+        }
+      },
+      "browserActions": [
+        [
+          "sort",
+          "c0",
+          "descending"
+        ],
+        [
+          "edit-submit",
+          "r7",
+          "c1",
+          "9"
+        ]
+      ],
+      "nativeActions": [
+        [
+          "sort",
+          "c0",
+          "Ascending"
+        ],
+        [
+          "sort",
+          "c0",
+          "Descending"
+        ],
+        [
+          "edit-cancel",
+          "r7",
+          "c1"
+        ],
+        [
+          "edit-submit",
+          "r7",
+          "c1",
+          "9"
+        ]
+      ]
+    },
+    "nativeEvents": [
+      [
+        "sort",
+        "c0",
+        "Ascending"
+      ],
+      [
+        "sort",
+        "c0",
+        "Descending"
+      ],
+      [
+        "resize-start",
+        "c0",
+        144
+      ],
+      [
+        "resize-change",
+        "c0",
+        220
+      ],
+      [
+        "resize-end",
+        "c0",
+        220,
+        false
+      ],
+      [
+        "resize-start",
+        "c0",
+        220
+      ],
+      [
+        "resize-change",
+        "c0",
+        210
+      ],
+      [
+        "resize-change",
+        "c0",
+        220
+      ],
+      [
+        "resize-end",
+        "c0",
+        220,
+        true
+      ],
+      [
+        "edit-open",
+        "r7",
+        "c1"
+      ],
+      [
+        "edit-cancel",
+        "r7",
+        "c1"
+      ],
+      [
+        "edit-open",
+        "r7",
+        "c1"
+      ],
+      [
+        "edit-submit",
+        "r7",
+        "c1",
+        "9"
+      ],
+      [
+        "table-drag",
+        "Start",
+        "r7",
+        "",
+        "On"
+      ],
+      [
+        "table-drag",
+        "Cancel",
+        "r7",
+        "",
+        "On"
+      ],
+      [
+        "expand",
+        "docs",
+        true
+      ],
+      [
+        "expand",
+        "docs",
+        false
+      ],
+      [
+        "tree-drag",
+        "Start",
+        "docs",
+        "",
+        "On"
+      ],
+      [
+        "tree-drag",
+        "Target",
+        "docs",
+        "travel",
+        "On"
+      ],
+      [
+        "tree-drag",
+        "Target",
+        "docs",
+        "travel",
+        "After"
+      ],
+      [
+        "tree-drag",
+        "Commit",
+        "docs",
+        "travel",
+        "After"
+      ],
+      [
+        "table-load"
+      ],
+      [
+        "tree-load",
+        "root-loader",
+        2
+      ]
+    ],
+    "pointerDrag": [
+      [
+        "table-drag",
+        "Start",
+        "r0",
+        "",
+        "On"
+      ],
+      [
+        "table-drag",
+        "Target",
+        "r0",
+        "r3",
+        "After"
+      ],
+      [
+        "table-drag",
+        "Commit",
+        "r0",
+        "r3",
+        "After"
+      ],
+      [
+        "table-drag",
+        "Start",
+        "r2",
+        "",
+        "On"
+      ],
+      [
+        "table-drag",
+        "Cancel",
+        "r2",
+        "",
+        "On"
+      ],
+      [
+        "tree-drag",
+        "Start",
+        "docs",
+        "",
+        "On"
+      ],
+      [
+        "tree-drag",
+        "Target",
+        "docs",
+        "photos",
+        "On"
+      ],
+      [
+        "tree-drag",
+        "Commit",
+        "docs",
+        "photos",
+        "On"
+      ]
+    ],
+    "virtualization": {
+      "tableReads": 13,
+      "treeReads": 9,
+      "rows": 9,
+      "columns": 6,
+      "tree": 9
+    },
+    "measuredWrapRows": 6,
+    "profiles": [
+      {"profile":"light-fine","state":"idle","heights":[32,40,40],"table":[92.06,5.652],"tree":[97.2,1.738]},
+      {"profile":"light-fine","state":"hovered","heights":[32,40,40],"table":[91.83,5.833],"tree":[97.2,1.738]},
+      {"profile":"light-fine","state":"pressed","heights":[32,40,40],"table":[91.83,5.796],"tree":[97.2,1.738]},
+      {"profile":"light-fine","state":"selected","heights":[32,40,40],"table":[92.09,5.61],"tree":[97.2,1.738]},
+      {"profile":"light-fine","state":"expanded","heights":[32,40,40],"table":[92.09,5.61],"tree":[94.41,3.873]},
+      {"profile":"light-coarse","state":"idle","heights":[40,50,50],"table":[90.77,8.815],"tree":[94.99,5.518]},
+      {"profile":"light-coarse","state":"hovered","heights":[40,50,50],"table":[73.97,11.727],"tree":[94.99,5.518]},
+      {"profile":"light-coarse","state":"pressed","heights":[40,50,50],"table":[73.97,12.893],"tree":[94.99,5.518]},
+      {"profile":"light-coarse","state":"selected","heights":[40,50,50],"table":[90.78,8.741],"tree":[94.99,5.518]},
+      {"profile":"light-coarse","state":"expanded","heights":[40,50,50],"table":[90.78,8.741],"tree":[92.42,8.317]},
+      {"profile":"dark-fine","state":"idle","heights":[32,40,40],"table":[92.11,5.646],"tree":[97.09,1.626]},
+      {"profile":"dark-fine","state":"hovered","heights":[32,40,40],"table":[91.88,5.892],"tree":[97.09,1.626]},
+      {"profile":"dark-fine","state":"pressed","heights":[32,40,40],"table":[91.88,5.851],"tree":[97.09,1.626]},
+      {"profile":"dark-fine","state":"selected","heights":[32,40,40],"table":[92.13,5.622],"tree":[97.09,1.626]},
+      {"profile":"dark-fine","state":"expanded","heights":[32,40,40],"table":[92.13,5.622],"tree":[94.28,3.868]},
+      {"profile":"dark-coarse","state":"idle","heights":[40,50,50],"table":[90.79,8.656],"tree":[94.88,5.123]},
+      {"profile":"dark-coarse","state":"hovered","heights":[40,50,50],"table":[73.99,11.451],"tree":[94.88,5.123]},
+      {"profile":"dark-coarse","state":"pressed","heights":[40,50,50],"table":[73.99,12.615],"tree":[94.88,5.123]},
+      {"profile":"dark-coarse","state":"selected","heights":[40,50,50],"table":[90.81,8.632],"tree":[94.88,5.123]},
+      {"profile":"dark-coarse","state":"expanded","heights":[40,50,50],"table":[90.81,8.632],"tree":[92.3,8.002]}
+    ]
   }
 }

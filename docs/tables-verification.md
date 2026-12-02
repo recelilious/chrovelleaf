@@ -29,11 +29,12 @@ node reference/tables-compare.mjs "$artifacts/browser" "$artifacts/windows" wind
 
 Run the example with redirected capture output outside the tracked worktree. The browser requires Node from the development host and dependencies locked in `reference/package-lock.json`. The package check compiles a clean downstream example with the freshly extracted `.crate` archive and checks that the reference tooling is absent from the archive.
 
-From PowerShell in the tables checkout, build the Linux example and run both WSLg display paths as one serialized sequence.
+From PowerShell in the tables checkout, build the Linux example and run both WSLg display paths as one serialized sequence. The runner builds a binary per protocol because Slint 1.19.1 selects X11 under WSL when both protocols are available in the same binary. [WSLg backend notes](linux-wslg.md)
 
 ```powershell
-wsl -d FedoraLinux-44 -- bash tools/tables-wslg.sh --build
-& ./tools/with-desktop.ps1 -Program wsl -ArgumentList @('-d','FedoraLinux-44','--','bash','tools/tables-wslg.sh','--verify','/mnt/e/Dev/chrovelleaf/.project-local/tables/wslg')
+$worktree = (Get-Location).Path
+& "$root/tools/with-linux.ps1" -Worktree $worktree -Command 'export CARGO_TARGET_DIR="$HOME/.cache/chrovelleaf/linux-smoke"; bash tools/tables-wslg.sh --build'
+& "$root/tools/with-linux.ps1" -Worktree $worktree -Desktop -Command 'export CARGO_TARGET_DIR="$HOME/.cache/chrovelleaf/linux-smoke"; bash tools/tables-wslg.sh --verify /mnt/e/Dev/chrovelleaf/.project-local/tables/wslg'
 node reference/tables-compare.mjs "$artifacts/browser" "$artifacts/wslg/wayland" linux-wslg-wayland "$artifacts/wayland-comparison.json"
 node reference/tables-compare.mjs "$artifacts/browser" "$artifacts/wslg/xwayland" linux-wslg-xwayland "$artifacts/xwayland-comparison.json"
 ```
@@ -56,9 +57,13 @@ Directed pointer input moved Alpha after Delta, canceled a table drag released o
 
 Windows UI Automation exposed Inventory as `Table` and Folders as `Tree`. Bravo and Archive were disabled `ListItem` nodes. Invoking the Alpha checkbox via `TogglePattern` selected its row. The Documents expander exposed `InvokePattern` and opening it exposed the Reports item. Re-query virtualized elements after a model change. The probe observed a recycled UI Automation element take a different model item's name after expansion.
 
-## Fedora evidence
+## WSLg Wayland evidence
 
-An earlier fixture revision built on Fedora 44 under WSL2 and passed in an isolated Xvfb X11 session. WSLg Wayland and XWayland behavior and pixels remain pending while the coordinating chat recovers the shared Fedora execution queue. The coverage matrix leaves both WSLg paths untested at this checkpoint.
+On December 2, 2026, the Wayland-only build ran on Fedora 44 under WSL2 kernel 6.6.114.1. The native probe connected to `/run/user/1000/wayland-0`, configured an `xdg_toplevel` and committed a shared-memory buffer. The directed-input fixture and all 20 shared Chromium state comparisons passed. Exact RGB percentage ranged from 73.97% to 92.13% in the table and from 92.30% to 97.20% in the tree. [State-by-state evidence](../research/tables-evidence.json)
+
+## WSLg XWayland evidence
+
+The X11-only build connected to `/tmp/.X11-unix/X0`, queried the server's XWayland extension and mapped a viewable window. The directed-input fixture and all 20 shared Chromium state comparisons passed on the same Fedora host. Both WSLg runs matched the reference's fine and coarse header and row heights and observed the same sort and edit callbacks. Each realized 9 table rows, 6 columns and 9 tree items in the million-row probe. The earlier isolated Xvfb run also passed. [State-by-state evidence](../research/tables-evidence.json)
 
 ## Known differences
 
@@ -68,5 +73,5 @@ An earlier fixture revision built on Fedora 44 under WSL2 and passed in an isola
 | Editor | Native uses a text-specific in-window form with `TextField`, Save and Cancel at both pointer scales. The reference uses a fine-pointer popover with quiet icon actions and a coarse-pointer dialog. Fine-pointer Escape closed the reference overlay without `onCancel` in the captured trace. Native Escape emits the keyed cancel notification. Custom editors and full modal focus containment remain open. |
 | Scroll and drag | Fixed or host-measured rows and resolved columns use bounded delegates. In-view moves report before, on and after positions. Custom drag previews, row group payloads, automatic expansion on drag-over, scrollbar painting and native negotiation across windows remain open. Native resize can be entered by F2 and dragged with a pointer. The reference's resize menu and keyboard gesture timing need separate traces. |
 | Layout and motion | The software renderer paints the generated chevron path with animated coordinates. Captures use reduced motion. Interruption, duration at high refresh, tab-through-grid behavior and exact adjacency borders between highlighted selections need further comparison. |
-| Accessibility | Slint exposes accessible names, enabled state, selection state, actions and realized item indices as the available roles permit. Native row and column grid relationships, explicit tree level and expanded semantics, and a native sort state are open. The role image from a browser is insufficient to infer UI Automation or AT-SPI output. |
+| Accessibility | Slint exposes accessible names, enabled state, selection state, actions and realized item indices as the available roles permit. Native row and column grid relationships, explicit tree level and expanded semantics, and a native sort state are open. Windows UI Automation has a dedicated probe. Linux AT-SPI inspection remains open. |
 | Platform | Host option flags model coarse input. Actual touch sequences, screen-reader commands, IME candidate placement, macOS, native Linux Wayland and native Linux X11 remain untested for this family. |

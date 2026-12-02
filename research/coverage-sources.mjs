@@ -14,13 +14,15 @@ const contextualSize = (anchor, detail) => ['inherited', anchor, detail];
 const intrinsicSize = (anchor, detail) => ['intrinsic', anchor, detail];
 const part = (parent, data) => ({kind: 'part', parent, ...data});
 const helper = data => ({kind: 'helper', ...data});
-const tablesVerification = (status, observation) => ({
-  'windows-winit': {
+const tablesVerification = (status, observation) => Object.fromEntries([
+  ['windows-winit', 'windows-evidence'],
+  ['linux-wslg-wayland', 'wslg-wayland-evidence'],
+  ['linux-wslg-xwayland', 'wslg-xwayland-evidence']
+].map(([target, anchor]) => [target, {
     status,
-    evidence: ['docs/tables-verification.md#windows-evidence', 'research/tables-evidence.json',
+    evidence: ['docs/tables-verification.md#' + anchor, 'research/tables-evidence.json',
       'docs/tables-verification.md#known-differences', observation]
-  }
-});
+}]));
 const selectionEvidence = (status, extra = []) => Object.fromEntries(
   ['windows-winit', 'linux-wslg-wayland', 'linux-wslg-xwayland'].map(target => [target, {
     status,
