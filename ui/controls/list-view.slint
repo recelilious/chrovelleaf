@@ -265,8 +265,7 @@ component CollectionProgress inherits ProgressCircle {
 }
 
 // Keeping a distinct component name avoids Slint's built-in ListView child restriction.
-export { CollectionListView as ListView }
-component CollectionListView inherits Rectangle {
+export component CollectionListView inherits Rectangle {
     in property <Collection> collection;
     in property <CollectionSelectionMode> selection-mode;
     in property <CollectionSelectionStyle> selection-style;
