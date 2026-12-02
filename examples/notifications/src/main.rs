@@ -275,9 +275,10 @@ fn apply_case(ui: &NotificationsWindow, case: &VisualCase) {
     if case.expanded {
         ui.invoke_open_notifications();
     }
+    ui.window().request_redraw();
 }
 
-fn render_captures(ui: &NotificationsWindow, output: PathBuf) {
+fn render_captures(ui: &NotificationsWindow, output: PathBuf) -> Rc<std::cell::Cell<bool>> {
     fs::create_dir_all(&output).unwrap();
     ui.set_capture_mode(true);
     let cases = visual_cases();
@@ -286,9 +287,23 @@ fn render_captures(ui: &NotificationsWindow, output: PathBuf) {
     let timer = Rc::new(Timer::default());
     let stop = timer.clone();
     let step = std::cell::Cell::new(0);
+    let settling_checks = std::cell::Cell::new(0);
+    let passed = Rc::new(std::cell::Cell::new(false));
+    let verdict = passed.clone();
     timer.start(TimerMode::Repeated, Duration::from_millis(550), move || {
         let ui = weak.unwrap();
         let index = step.get();
+        if ui.window().has_active_animations() {
+            settling_checks.set(settling_checks.get() + 1);
+            if settling_checks.get() < 8 {
+                return;
+            }
+            eprintln!("animations did not settle for {}", cases[index].name);
+            stop.stop();
+            slint::quit_event_loop().unwrap();
+            return;
+        }
+        settling_checks.set(0);
         if index == 0 {
             println!(
                 "fixture: winit notifications, scale {}",
@@ -299,11 +314,13 @@ fn render_captures(ui: &NotificationsWindow, output: PathBuf) {
         if let Some(next) = cases.get(index + 1) {
             apply_case(&ui, next);
         } else {
+            verdict.set(true);
             stop.stop();
             slint::quit_event_loop().unwrap();
         }
         step.set(index + 1);
     });
+    passed
 }
 fn key(ui: &NotificationsWindow, text: impl Into<slint::SharedString>) {
     let text = text.into();
@@ -435,11 +452,13 @@ fn main() -> Result<(), Box<dyn Error>> {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
     let ui = NotificationsWindow::new()?;
     let state = connect(&ui);
-    let mut exercise_status = None;
+    let mut fixture_status = None;
     match args.as_slice() {
         [] => ui.set_reduced(false),
-        [mode] if mode == "--exercise" => exercise_status = Some(exercise(&ui, &state)),
-        [mode, output] if mode == "--capture" => render_captures(&ui, output.into()),
+        [mode] if mode == "--exercise" => fixture_status = Some(exercise(&ui, &state)),
+        [mode, output] if mode == "--capture" => {
+            fixture_status = Some(render_captures(&ui, output.into()))
+        }
         [mode, announcement] if mode == "--accessibility" && (announcement == "assertive" || announcement == "polite") => {
             ui.set_capture_mode(true);
             ui.set_polite(announcement == "polite");
@@ -455,8 +474,8 @@ fn main() -> Result<(), Box<dyn Error>> {
         }
     }
     ui.run()?;
-    if exercise_status.is_some_and(|status| !status.get()) {
-        return Err("notification exercise did not pass".into());
+    if fixture_status.is_some_and(|status| !status.get()) {
+        return Err("notification fixture did not pass".into());
     }
     Ok(())
 }

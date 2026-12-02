@@ -26,7 +26,8 @@ InfoCircle, CheckmarkCircle, AlertDiamond and ChevronDown are the four 20-unit S
 ```powershell
 cargo test --locked
 cargo test --locked --manifest-path examples/notifications/Cargo.toml external_models
-node tools/check-consumer-package.mjs --notifications
+node tools/check-consumer-package.mjs --audit
+node tools/check-consumer-package.mjs --fixture notifications
 node reference/notifications.mjs
 ```
 
@@ -67,7 +68,7 @@ WSLg 1.0.73, Fedora 44, Rust 1.96.0, Slint 1.19.1 and scale factor 1. The smoke 
 
 The Slint testing backend exercises host model replacement, an in-place removal, retention of an exposed key after its row moves, timer resumption after focus leaves and one restoration after the focused queue empties. Host model changes produce zero dismissal requests in this trace.
 
-The browser fixture observed separate alert nodes after two distinct keys posted identical text. The Windows UI Automation fixture invoked the application's Post actionable button twice and received two `LiveRegionChanged` events for “Document archived” from distinct runtime IDs. Screen reader speech remains untested. The follow-up used Windows and the Slint testing backend. The WSLg results above describe the initial platform comparison.
+The browser fixture observed separate alert nodes after two distinct keys posted identical text. The Windows UI Automation fixture invoked the application's Post actionable button twice and received two `LiveRegionChanged` events for “Document archived” from distinct runtime IDs. The Fedora testing backend passed the host-model regression. Both WSLg window protocols also passed the directed notification trace after the theme and Button integration. [Follow-up review evidence](https://github.com/recelilious/chrovelleaf/pull/75)
 
 ## Known differences
 

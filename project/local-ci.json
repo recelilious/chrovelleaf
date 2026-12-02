@@ -56,7 +56,7 @@
   {
     "name": "Packaged external notification example",
     "program": "node",
-    "args": ["tools/check-consumer-package.mjs", "--notifications"]
+    "args": ["tools/check-consumer-package.mjs", "--fixture", "notifications"]
   },
   {
     "name": "Pinned notification placement and browser input traces",
