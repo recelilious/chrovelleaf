@@ -51,3 +51,9 @@ body {
   min-height: 90px;
   padding: 8px;
 }
+
+#flow-probes {
+  position: absolute;
+  top: 0;
+  left: -10000px;
+}

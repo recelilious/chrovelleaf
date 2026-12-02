@@ -84,3 +84,60 @@ On 2 December 2026, the launch host produced the following evidence. The browser
 | Fedora 44 WSLg XWayland, winit/software | All four profiles passed with the same sampled colors and geometry as Windows. The smoke harness traced the X11 socket, confirmed an IsViewable top-level on an XWAYLAND server, and received Slint software frame evidence. Platform accessibility was untested. |
 | Fedora 44 WSLg Wayland, winit/software | All four profiles passed using the example's `--frameless` option. The smoke harness traced the Wayland socket, a configured top-level and a committed 640 × 820 shared-memory buffer. Slint reported a software-rendered frame. With window decorations enabled, the compositor connection repeatedly reset before the full sequence completed. The library leaves window decorations to the host. Platform accessibility was untested. |
 | macOS winit, native Linux Wayland, native Linux X11 | Untested. |
+
+## Matched content flow
+
+The earlier [public-part comparisons](public-part-comparisons.md#compositions-and-collection)
+reported browser/native Content heights of 16/34 px at fine density and
+16/40 px at coarse density. The browser placed two S2 Text spans on the
+same line and inherited 14 px Arial from the fixture in both profiles.
+Native Content stacked two child boxes and selected 14 or 17 px Arial from
+the density. [Content flow issue](https://github.com/recelilious/chrovelleaf/issues/119)
+
+The matched probe uses installed Arial Regular in both engines and sets the
+same 14 or 17 px font size, slot width and scale factor 1. Chromium reports
+the ArialMT platform face. The Windows and Fedora Arial Regular files had
+the same SHA-256, `b3658eadae55e682b5f69eb64c439c1ecc8f196c0bb8d4756d145d13bc86476a`.
+The files are supplied by the host. No font is bundled.
+
+| Geometry | 14 px browser/native | 17 px browser/native |
+| --- | --- | --- |
+| One line or two siblings in a 220 px inline slot | 16/17 px | 20/20 px |
+| Two whole child boxes wrapping at 110 px | 32/34 px | 40/40 px |
+| One child with a word break at 48 px | 32/33 px | 40/40 px |
+| Two explicit block children at 220 px | 32/34 px | 40/40 px |
+
+The original fine delta therefore consists of a 1 px single-line
+difference and a second 17 px native row. The original coarse delta
+includes 4 px from the unmatched browser size and a second 20 px native
+row. The comparator checks width, child order, horizontal bounds and row
+positions, using each engine's own single-line probe to compare rows.
+At 110 px the unstyled spans fragment across siblings. That browser case
+uses two lines at 14 px and three lines at 17 px. The matched wrapped-box
+case supplies `display: inline-block` to S2 Text. [Native layout contract](content-contract.md#inline-child-flow)
+
+The focused probe passed on Windows 11 build 26200 and Fedora 44 WSLg
+Wayland and XWayland, using Slint 1.19.1 with winit and the software
+renderer. The native fixture captures both sizes once. The comparator
+checks those captures against all four pinned Chromium profiles and
+includes an RTL row. The existing Windows content comparator also passed
+all four profiles and its hidden-slot assertions. macOS, native Linux and
+pixel-level text parity remain untested by the focused probe.
+
+Use the reference capture and content consumer build commands above.
+Then run the geometry probe without injecting any input.
+
+```powershell
+& $client --flow "$captures/windows-flow.json"
+node tools/compare-content-flow.mjs "$captures/reference" "$captures/windows-flow.json"
+```
+
+For WSLg, build each protocol as above and run the passive probe within
+the Fedora queue. Replace `protocol` with `wayland` or `x11` and use the
+matching binary. The helper waits for a software frame and clean exit.
+
+```bash
+export SLINT_SCALE_FACTOR=1
+python3 tools/linux/smoke.py --require-exit "$protocol" -- "$client" --flow "$capture_root/$protocol-flow.json"
+node tools/compare-content-flow.mjs "$capture_root/reference" "$capture_root/$protocol-flow.json"
+```

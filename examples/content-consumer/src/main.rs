@@ -1,3 +1,5 @@
+mod flow;
+
 use serde_json::json;
 use slint::{ComponentHandle, Model};
 use std::{
@@ -182,6 +184,16 @@ fn main() -> Result<(), slint::PlatformError> {
         .backend_name("winit".into())
         .renderer_name("software".into())
         .select()?;
+    let mut args = env::args_os().skip(1).peekable();
+    if args.peek().is_some_and(|arg| arg == "--flow") {
+        args.next();
+        let path = args.next().expect("--flow requires a JSON output path");
+        let font = args
+            .next()
+            .map(|arg| arg.to_string_lossy().into_owned())
+            .unwrap_or_else(|| "Arial".into());
+        return flow::run(PathBuf::from(path), font.into());
+    }
     let window = ContentWindow::new()?;
     if cfg!(target_os = "linux") {
         window.set_body_font("DejaVu Sans".into());
@@ -197,7 +209,6 @@ fn main() -> Result<(), slint::PlatformError> {
         }
     });
     window.invoke_try_navigation();
-    let mut args = env::args_os().skip(1).peekable();
     if args.peek().is_some_and(|arg| arg == "--frameless") {
         args.next();
         window.set_frameless(true);

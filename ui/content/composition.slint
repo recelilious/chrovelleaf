@@ -24,6 +24,18 @@ component ContentSlot inherits Rectangle {
 
 export component Content inherits ContentSlot {}
 
+/// Opt-in, box-based inline flow inside a content slot.
+export component InlineContent inherits FlexboxLayout {
+    in property <ContentDirection> direction: ltr;
+    flex-direction: direction == ContentDirection.rtl ? row-reverse : row;
+    flex-wrap: wrap;
+    alignment: start;
+    cross-axis-alignment: start;
+    cross-axis-line-alignment: start;
+    min-width: 0px;
+    horizontal-stretch: 1;
+}
+
 export component Header inherits ContentSlot {
     in property <string> landmark-label;
     accessible-role: banner;

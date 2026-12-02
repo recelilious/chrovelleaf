@@ -57,18 +57,21 @@ visibility, padding and accessibility landmarks.
 S2 Content renders a div with the surrounding or supplied CSS. Its Text
 delegate renders a span by default, so adjacent text fragments can share a line
 and can split inside a span. The native helper wraps whole child boxes and
-leaves each text control's word wrapping to Slint. A single Text gives Slint
-control of word breaks across the whole string. Explicit block stacking
-continues to use direct children of Content. [S2 Content source](https://github.com/adobe/react-spectrum/blob/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2/src/Content.tsx) · [React Aria Text delegate](https://github.com/adobe/react-spectrum/blob/740c6c5c4a717ca8c82fc4d15d199f6166cd42dc/packages/react-aria-components/src/Text.tsx)
+leaves each text control's word wrapping to Slint. Use `InlineText` for a text
+box whose height follows its allocated width. It uses the same theme font,
+size and foreground defaults as Text. The existing Text wrapper continues
+to serve block composition, including hidden and skeleton states. A single
+text box gives Slint control of word breaks across the whole string.
+Explicit block stacking continues to use direct children of Content. [S2 Content source](https://github.com/adobe/react-spectrum/blob/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2/src/Content.tsx) · [React Aria Text delegate](https://github.com/adobe/react-spectrum/blob/740c6c5c4a717ca8c82fc4d15d199f6166cd42dc/packages/react-aria-components/src/Text.tsx)
 
 ```slint
-import { Content, InlineContent, Text as SpectrumText } from "@chrovelleaf";
+import { Content, InlineContent, InlineText } from "@chrovelleaf";
 
 Content {
     width: 110px;
     InlineContent {
-        SpectrumText { text: "First child"; }
-        SpectrumText { text: "Second child"; }
+        InlineText { text: "First child"; }
+        InlineText { text: "Second child"; }
     }
 }
 ```
