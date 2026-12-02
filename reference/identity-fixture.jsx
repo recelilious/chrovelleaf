@@ -47,7 +47,9 @@ function Fixture() {
   const [loading, setLoading] = useState(true);
   const [showCancelled, setShowCancelled] = useState(true);
   const [isTimedBatch, setTimedBatch] = useState(false);
-  window.identityFixture = {setLoading, setShowCancelled, setTimedBatch};
+  const [showMaskedImage, setShowMaskedImage] = useState(false);
+  const [maskImage, setMaskImage] = useState(true);
+  window.identityFixture = {setLoading, setShowCancelled, setTimedBatch, setShowMaskedImage, setMaskImage};
   const members = [<Avatar key="one" alt="A" src={portrait('red')}/>,
     <Avatar key="two" alt="B" src={portrait('green')}/>,
     <Avatar key="three" alt="C"/>];
@@ -99,6 +101,9 @@ function Fixture() {
       <ImageCoordinator timeout={230}>
         {image('Timed ready', 'timed-ready')}{image('Timed late', 'timed-late')}
       </ImageCoordinator>
+    </Cell>}
+    {showMaskedImage && <Cell name="image-masked" x={610} y={322}>
+      <Skeleton isLoading={maskImage}>{image('Masked', 'masked')}</Skeleton>
     </Cell>}
     <Cell name="message-default" x={20} y={420} width={150}><Message/></Cell>
     <Cell name="message-horizontal" x={190} y={420} width={184}><Message orientation="horizontal" size="S"/></Cell>

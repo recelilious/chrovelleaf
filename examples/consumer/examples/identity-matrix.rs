@@ -1,6 +1,8 @@
 use std::{
-    env, fs,
+    env, fs, io,
     path::{Path, PathBuf},
+    sync::mpsc,
+    thread,
     time::Duration,
 };
 
@@ -48,8 +50,7 @@ fn tab(ui: &IdentityMatrix) {
     });
 }
 
-fn press_collection(ui: &IdentityMatrix) {
-    let position = LogicalPosition::new(440., 470.);
+fn click(ui: &IdentityMatrix, position: LogicalPosition) {
     ui.window()
         .dispatch_event(WindowEvent::PointerMoved { position });
     ui.window().dispatch_event(WindowEvent::PointerPressed {
@@ -62,6 +63,193 @@ fn press_collection(ui: &IdentityMatrix) {
     });
 }
 
+fn verify_skeleton_fade(ui: &IdentityMatrix) {
+    ui.set_first_skeleton(true);
+    ui.set_first_request(ui.get_first_request() + 1);
+    ui.set_first_state(ImageLoadState::Loading);
+    flush(1);
+    flush(240);
+    ui.set_first_state(ImageLoadState::Loaded);
+    flush(0);
+    flush(525);
+    assert!(!ui.get_first_visible());
+    assert_eq!(ui.get_first_opacity(), 0.);
+
+    ui.set_first_skeleton(false);
+    flush(0);
+    assert!(ui.get_first_visible());
+    assert_eq!(ui.get_first_opacity(), 0., "clear starts the full fade");
+    flush(125);
+    assert!((ui.get_first_opacity() - 0.140577).abs() < 0.025);
+
+    ui.set_first_skeleton(true);
+    flush(0);
+    assert!(!ui.get_first_visible());
+    assert_eq!(
+        ui.get_first_opacity(),
+        0.,
+        "skeleton immediately reverses the reveal"
+    );
+    flush(125);
+
+    ui.set_first_skeleton(false);
+    flush(0);
+    assert_eq!(ui.get_first_opacity(), 0., "reopening starts a new fade");
+    flush(250);
+    assert!(
+        (ui.get_first_opacity() - 0.613687).abs() < 0.025,
+        "the interrupted fade's deadline must not finish the new fade"
+    );
+    flush(250);
+    assert_eq!(ui.get_first_opacity(), 1.);
+
+    ui.set_first_request(ui.get_first_request() + 1);
+    ui.set_first_skeleton(true);
+    ui.set_first_state(ImageLoadState::Loading);
+    flush(1);
+    ui.set_first_state(ImageLoadState::Loaded);
+    flush(1);
+    flush(525);
+    ui.set_first_skeleton(false);
+    flush(0);
+    assert_eq!(
+        ui.get_first_opacity(),
+        1.,
+        "a fast decode remains fast under a long-lived skeleton"
+    );
+}
+
+fn begin_file_request(ui: &IdentityMatrix) -> i32 {
+    let request = ui.get_first_request() + 1;
+    ui.set_first_request(request);
+    ui.set_first_state(ImageLoadState::Loading);
+    ui.set_first_source(Image::default());
+    flush(1);
+    request
+}
+
+fn finish_file_request(
+    ui: &IdentityMatrix,
+    request: i32,
+    path: &Path,
+    contents: io::Result<Vec<u8>>,
+) -> bool {
+    if request != ui.get_first_request() {
+        return false;
+    }
+    let format = path.extension().and_then(|extension| extension.to_str());
+    match contents
+        .ok()
+        .and_then(|bytes| Image::load_from_data(&bytes, format).ok())
+    {
+        Some(image) => {
+            ui.set_first_source(image);
+            ui.set_first_state(ImageLoadState::Loaded);
+        }
+        None => {
+            ui.set_first_source(Image::default());
+            ui.set_first_state(ImageLoadState::Failed);
+        }
+    }
+    flush(0);
+    true
+}
+
+fn read_file(path: &Path) -> thread::JoinHandle<io::Result<Vec<u8>>> {
+    let path = path.to_owned();
+    thread::spawn(move || fs::read(path))
+}
+
+fn assert_image(ui: &IdentityMatrix, width: u32, height: u32, rgb: [u8; 3], tolerance: u8) {
+    assert!(ui.get_first_visible());
+    assert!(!ui.get_first_failed());
+    let image = ui.get_first_source();
+    let pixels = image.to_rgba8().expect("decode image into pixels");
+    assert_eq!((pixels.width(), pixels.height()), (width, height));
+    for (actual, expected) in pixels.as_bytes()[..3].iter().zip(rgb) {
+        assert!(actual.abs_diff(expected) <= tolerance);
+    }
+    assert_eq!(pixels.as_bytes()[3], 255);
+}
+
+fn verify_file_requests(ui: &IdentityMatrix) {
+    let directory = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/identity-assets");
+    for (name, width, height, rgb, tolerance) in [
+        ("red.png", 2, 3, [189, 65, 84], 0),
+        ("green.jpg", 4, 2, [39, 165, 135], 3),
+        ("violet.svg", 5, 3, [117, 93, 195], 0),
+    ] {
+        let path = directory.join(name);
+        let request = begin_file_request(ui);
+        let contents = read_file(&path).join().expect("image reader thread");
+        assert!(finish_file_request(ui, request, &path, contents));
+        assert_image(ui, width, height, rgb, tolerance);
+    }
+
+    let fallback_position = LogicalPosition::new(240., 334.);
+    click(ui, fallback_position);
+    assert_eq!(ui.get_fallback_activations(), 0);
+    let invalid = directory.join("invalid.png");
+    let request = begin_file_request(ui);
+    let contents = read_file(&invalid)
+        .join()
+        .expect("invalid image reader thread");
+    assert!(
+        contents.is_ok(),
+        "the file is readable and its decoder must reject it"
+    );
+    assert!(finish_file_request(ui, request, &invalid, contents));
+    assert!(ui.get_first_failed() && !ui.get_first_visible());
+    click(ui, fallback_position);
+    assert_eq!(
+        ui.get_fallback_activations(),
+        1,
+        "failure exposes the caller's fallback"
+    );
+
+    let old_path = directory.join("red.png");
+    let old_request = begin_file_request(ui);
+    let (deliver, wait) = mpsc::channel();
+    let old_read = {
+        let path = old_path.clone();
+        thread::spawn(move || {
+            let contents = fs::read(path);
+            wait.recv().expect("release the stale completion");
+            contents
+        })
+    };
+    let current_path = directory.join("violet.svg");
+    let current_request = begin_file_request(ui);
+    let contents = read_file(&current_path)
+        .join()
+        .expect("current image reader thread");
+    assert!(finish_file_request(
+        ui,
+        current_request,
+        &current_path,
+        contents
+    ));
+
+    deliver
+        .send(())
+        .expect("complete the old read after the new request");
+    let stale_contents = old_read.join().expect("old image reader thread");
+    assert!(stale_contents.is_ok());
+    assert!(!finish_file_request(
+        ui,
+        old_request,
+        &old_path,
+        stale_contents
+    ));
+    assert_image(ui, 5, 3, [117, 93, 195], 0);
+    click(ui, fallback_position);
+    assert_eq!(
+        ui.get_fallback_activations(),
+        1,
+        "success hides the old fallback"
+    );
+    println!("PNG, JPEG, SVG, invalid fallback and stale asynchronous completion verified");
+}
 fn verify() {
     i_slint_backend_testing::init_integration_test_with_mock_time();
     let ui = prepare();
@@ -123,6 +311,9 @@ fn verify() {
         "a fast replacement reveals immediately"
     );
 
+    verify_skeleton_fade(&ui);
+    verify_file_requests(&ui);
+
     ui.set_timed_batch(true);
     flush(1);
     assert!(!ui.get_timed_first_visible() && !ui.get_late_visible());
@@ -180,7 +371,7 @@ fn verify() {
     ui.invoke_focus_before();
     tab(&ui);
     assert!(ui.get_after_focused(), "Tab must skip loading content");
-    press_collection(&ui);
+    click(&ui, LogicalPosition::new(440., 470.));
     assert_eq!(ui.get_activations(), 0);
     ui.set_loading(false);
     flush(1);
@@ -190,7 +381,7 @@ fn verify() {
         ui.get_skeleton_focused(),
         "settled collection returns its child to tab order"
     );
-    press_collection(&ui);
+    click(&ui, LogicalPosition::new(440., 470.));
     assert_eq!(ui.get_activations(), 1);
     ui.set_loading(true);
     assert_eq!(

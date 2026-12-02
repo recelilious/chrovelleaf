@@ -23,7 +23,7 @@ node reference/identity-capture.mjs "$artifacts/reference"
 ```
 
 The browser runner verifies the image release gate with controlled requests
-and records five opacity samples, response cancellation, fallback and timeout.
+and records five opacity samples, response cancellation, fallback and timeout. A slow decode completes beneath an active skeleton for more than 500 ms. The fixture samples the first reveal, reapplies the skeleton mid-fade, and samples the full restart.
 It checks the two synchronized shimmer instances, reduced motion, loading
 settlement, cached placeholder factories inside CardView and focus traversal.
 The ARIA snapshot and computed geometry cover both group directions, the
@@ -38,11 +38,11 @@ cargo run --locked --manifest-path examples/consumer/Cargo.toml --example identi
 ```
 
 The first command runs a simulated clock with Slint's testing backend.
-It covers 0/125/250/375/500 ms fade samples, fast replacement, the
+It covers 0/125/250/375/500 ms fade samples, slow and fast completion under a persistent skeleton, fade restart after a mid-fade mask, fast replacement, and the
 coordinator's timeout and reuse, mid-fade replacement, absent/invalid/overflow count semantics,
 Arabic digits, wrapping, the active status's polite liveness and group and image
 roles. Directed Tab and pointer events exercise loading and live collection
-content. The example draws synthetic solid RGB pixels. The packaged test copies
+content. The screenshot matrix uses synthetic solid RGB pixels. The file fixture reads a 2 × 3 PNG, 4 × 2 JPEG, 5 × 3 SVG, and an invalid PNG on worker threads. It decodes the current file with Slint, checks decoded colors and dimensions, verifies fallback input after decode failure, and delivers an obsolete PNG completion after the newer SVG. The project created these fixture images and distributes them under its Apache-2.0 license. The packaged test copies
 the consumer to a clean directory, links the extracted crate through
 `library_paths()`, and runs the same trace. The last command launches an
 interactive visual example.

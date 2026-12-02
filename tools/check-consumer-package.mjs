@@ -139,6 +139,7 @@ try {
   if (identity) {
     mkdirSync(join(consumer, 'examples'));
     copyFileSync(join(fixture, 'examples/identity-matrix.rs'), join(consumer, 'examples/identity-matrix.rs'));
+    cpSync(join(fixture, 'examples/identity-assets'), join(consumer, 'examples/identity-assets'), {recursive: true});
   }
 
   const manifestFile = join(consumer, 'Cargo.toml');

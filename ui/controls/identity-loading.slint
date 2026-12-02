@@ -29,6 +29,8 @@ export component IdentityImage inherits Rectangle {
     private property <bool> use-placeholder: skeleton || pending || (ready && !released);
     private property <bool> tracking;
     private property <duration> request-start;
+    private property <bool> was-released;
+    private property <bool> slow-release;
     private property <bool> paint-image;
     private property <bool> fading;
     private property <duration> fade-start;
@@ -38,18 +40,29 @@ export component IdentityImage inherits Rectangle {
         tracking = true;
     }
 
-    function update-paint() {
-        fading = released && tracking
-            && animation-tick() - request-start > SpectrumIdentityTokens.image-instant-threshold;
-        if (fading) { fade-start = animation-tick(); }
-        paint-image = released;
-        if (released || failed) { tracking = false; }
+    function update-reveal() {
+        // Classify the request when the group releases it, even under a skeleton.
+        if (released != was-released) {
+            was-released = released;
+            if (released) {
+                slow-release = tracking
+                    && animation-tick() - request-start > SpectrumIdentityTokens.image-instant-threshold;
+                tracking = false;
+            }
+        }
+
+        // The entrance belongs to the painted reveal. A skeleton hides it immediately.
+        if (revealed != paint-image) {
+            paint-image = revealed;
+            fading = revealed && slow-release;
+            if (fading) { fade-start = animation-tick(); }
+        }
     }
 
     init => {
         if (pending || (ready && !coordinated-reveal)) { begin-request(); }
         release-latched = can-release;
-        update-paint();
+        update-reveal();
     }
     changed pending => {
         if (pending) { begin-request(); }
@@ -60,7 +73,8 @@ export component IdentityImage inherits Rectangle {
     }
     changed can-release => { if (can-release) { release-latched = true; } }
     changed ready => { if (!ready) { release-latched = false; } }
-    changed released => { update-paint(); }
+    changed released => { update-reveal(); }
+    changed revealed => { update-reveal(); }
     changed failed => { if (failed) { tracking = false; } }
 
     preferred-width: source.width * 1px;
@@ -87,8 +101,8 @@ export component IdentityImage inherits Rectangle {
         height: root.height;
         source: root.source;
         image-fit: root.image-fit;
-        visible: root.paint-image && !root.skeleton;
-        opacity: !root.paint-image || root.skeleton ? 0 : !root.fading ? 1
+        visible: root.paint-image && root.revealed;
+        opacity: !root.paint-image || !root.revealed ? 0 : !root.fading ? 1
             : IdentityMotion.ease(clamp((animation-tick() - root.fade-start) / SpectrumIdentityTokens.image-duration, 0, 1),
                 SpectrumIdentityTokens.image-ease-start, SpectrumIdentityTokens.image-ease-end);
         accessible-role: none;

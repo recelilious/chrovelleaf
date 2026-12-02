@@ -23,6 +23,8 @@ export component IdentityMatrix inherits Window {
     in property <ImageLoadState> third-state: ImageLoadState.loading;
     in property <bool> include-cancel: true;
     in property <int> first-request;
+    in property <image> first-source: root.green;
+    in property <bool> first-skeleton;
     in property <bool> timed-batch;
     in property <bool> show-message-action;
     in property <ImageLoadState> late-state: ImageLoadState.loading;
@@ -35,6 +37,8 @@ export component IdentityMatrix inherits Window {
     out property <bool> timed-loaded-all: timed.loaded-all;
     out property <bool> error-visible: failed.failed;
     out property <float> first-opacity: first.reveal-opacity;
+    out property <bool> first-failed: first.failed;
+    out property <int> fallback-activations;
     out property <bool> zero-valid: zero.valid-value;
     out property <length> zero-width: zero.width;
     out property <string> notice-count: overflow.display-text;
@@ -133,8 +137,14 @@ export component IdentityMatrix inherits Window {
     }
     first := SpectrumImage {
         x: 220px; y: 322px; width: 80px; height: 40px;
-        source: root.green; alt: "First"; settings: theme.settings;
+        source: root.first-source; alt: "First"; settings: theme.settings;
         load-state: root.first-state; coordinated-reveal: coordinator.reveal-all; request-id: root.first-request;
+        skeleton: root.first-skeleton;
+        Rectangle {
+            height: 40px;
+            background: #a44064;
+            TouchArea { clicked => { root.fallback-activations += 1; } }
+        }
     }
     second := SpectrumImage {
         x: 320px; y: 322px; width: 80px; height: 40px;

@@ -71,7 +71,7 @@ async function capture(theme, {locale = 'en-US', reducedMotion = 'no-preference'
   const page = await context.newPage();
   page.setDefaultTimeout(4500);
   const routes = new Map();
-  const held = new Set(['first', 'second', 'error', 'cancelled', 'timed-ready', 'timed-late']);
+  const held = new Set(['first', 'second', 'error', 'cancelled', 'timed-ready', 'timed-late', 'masked']);
   await page.route('**/identity-image/*', route => {
     const name = route.request().url().split('/').at(-1);
     if (!held.has(name)) return route.continue();
@@ -100,6 +100,23 @@ async function capture(theme, {locale = 'en-US', reducedMotion = 'no-preference'
   const loaded = name => img(name).evaluate(el => el.complete && el.naturalWidth > 0);
   const decoded = name => expectPoll(() => loaded(name));
   const fade = name => img(name).evaluate(el => getComputedStyle(el).transitionProperty);
+  const fadeSamples = (name, times, finish = true) => img(name).evaluate(async (el, options) => {
+    let animation;
+    for (let i = 0; i < 30 && !animation; i++) {
+      await new Promise(requestAnimationFrame);
+      animation = el.getAnimations().find(item => item.transitionProperty === 'opacity');
+    }
+    if (!animation) return [];
+    animation.pause();
+    await animation.ready;
+    const values = [];
+    for (const time of options.times) {
+      animation.currentTime = time;
+      values.push(Number(getComputedStyle(el).opacity));
+    }
+    if (options.finish) animation.finish();
+    return values;
+  }, {times, finish});
   const motion = () => page.evaluate(() => [...document.querySelectorAll('[data-case="skeleton-first"] > span, [data-case="skeleton-second"] > span')].map(
     el => el.getAnimations().map(a => ({duration: a.effect.getTiming().duration, phase: a.startTime, inert: el.inert}))));
   let trace;
@@ -128,23 +145,8 @@ async function capture(theme, {locale = 'en-US', reducedMotion = 'no-preference'
     assert.equal(await opacity('image-first'), 0);
     await page.waitForTimeout(240);
     await respond('second');
-    const first = await img('image-first').evaluate(async el => {
-      let animation;
-      for (let i = 0; i < 30 && !animation; i++) {
-        await new Promise(requestAnimationFrame);
-        animation = el.getAnimations().find(item => item.transitionProperty === 'opacity');
-      }
-      if (!animation) return [];
-      animation.pause();
-      await animation.ready;
-      const values = [];
-      for (const time of [0, 125, 250, 375, 500]) {
-        animation.currentTime = time;
-        values.push(Number(getComputedStyle(el).opacity));
-      }
-      animation.finish();
-      return values;
-    });
+    const offsets = [0, 125, 250, 375, 500];
+    const first = await fadeSamples('image-first', offsets);
     assert(first.length === 5 && first[0] === 0 && first[4] === 1 && first[2] > .5 && first[2] < 1,
       'Expected the pinned CSS opacity transition, including under reduced motion');
     await expectPoll(() => opacity('image-second').then(value => value === 1));
@@ -157,6 +159,27 @@ async function capture(theme, {locale = 'en-US', reducedMotion = 'no-preference'
     await respond('timed-late');
     await expectPoll(() => page.locator(selector('image-timeout') + ' img').nth(1)
       .evaluate(el => Number(getComputedStyle(el).opacity) === 1));
+    await page.evaluate(() => window.identityFixture.setShowMaskedImage(true));
+    await expectPoll(() => routes.has('masked'));
+    await page.waitForTimeout(240);
+    await respond('masked');
+    await decoded('image-masked');
+    await page.waitForTimeout(525);
+    assert.equal(await opacity('image-masked'), 0);
+    assert.equal(await fade('image-masked'), 'none');
+
+    await page.evaluate(() => window.identityFixture.setMaskImage(false));
+    const firstMaskFade = await fadeSamples('image-masked', [0, 125], false);
+    assert.deepEqual(firstMaskFade, first.slice(0, 2), 'clearing a long-lived mask starts the fade');
+
+    await page.evaluate(() => window.identityFixture.setMaskImage(true));
+    await expectPoll(() => opacity('image-masked').then(value => value === 0));
+    assert.equal(await fade('image-masked'), 'none', 'reapplying the mask cancels opacity animation');
+    await page.evaluate(() => window.identityFixture.setMaskImage(false));
+    const restartedMaskFade = await fadeSamples('image-masked', offsets);
+    assert.deepEqual(restartedMaskFade, first, 'reopening restarts the full fade');
+    await page.evaluate(() => window.identityFixture.setShowMaskedImage(false));
+    await page.locator(selector('image-masked')).waitFor({state: 'detached'});
     await page.evaluate(() => window.identityFixture.setLoading(false));
     await expectPoll(() => page.locator(selector('skeleton-first') + ' [inert]').count().then(n => n === 0));
     const settledMotion = await motion();
@@ -169,7 +192,7 @@ async function capture(theme, {locale = 'en-US', reducedMotion = 'no-preference'
     assert.equal(await page.evaluate(() => document.activeElement.id), 'after');
     await page.locator('#after').blur();
     trace = {allReady: true, failedFallback: true, cancelledUnblocks: true, lateOpacity,
-      fadeSamples: first, initialMotion, settledMotion, collectionRenders, tabSkipsPassiveControls: true};
+      fadeSamples: first, firstMaskFade, restartedMaskFade, initialMotion, settledMotion, collectionRenders, tabSkipsPassiveControls: true};
     const cases = await collect(page);
     assert.equal(cases.avatar.root.width, 24);
     assert.equal(cases['avatar-large'].root.outlineWidth, '2px');
