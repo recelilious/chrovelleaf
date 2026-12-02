@@ -15,6 +15,7 @@ export component NumericBehavior inherits Window {
     in-out property <bool> disabled;
     in-out property <bool> read-only;
     in-out property <bool> wheel-disabled;
+    in-out property <string> ungrouped-locale: "en-US";
     out property <string> draft: amount.draft-text;
     out property <string> currency-draft: price.draft-text;
     out property <string> percent-draft: ratio.draft-text;
@@ -22,6 +23,13 @@ export component NumericBehavior inherits Window {
     out property <string> range-text: interval.display-text;
     out property <bool> number-focused: amount.has-focus;
     out property <bool> invalid: validation.value-invalid;
+    out property <string> fractional-draft: fractional-number.draft-text;
+    out property <NumericValue> fractional-value: fractional-number.value;
+    out property <float> fractional-level: fractional-slider.value;
+    out property <NumericRange> fractional-interval: fractional-range.value;
+    out property <string> ungrouped-draft: ungrouped.draft-text;
+    out property <NumericValue> ungrouped-value: ungrouped.value;
+    out property <NumericValue> negative-value: negative.value;
 
     callback number-event(NumericValue);
     callback price-event(NumericValue);
@@ -44,6 +52,11 @@ export component NumericBehavior inherits Window {
     public function focus-slider() { level.focus(); }
     public function focus-rtl() { rtl.focus(); }
     public function focus-vertical() { vertical.focus(); }
+    public function focus-fractional-number() { fractional-number.focus-editor(); }
+    public function focus-fractional-slider() { fractional-slider.focus(); }
+    public function focus-fractional-range() { fractional-range.focus(); }
+    public function edit-ungrouped() { ungrouped.focus-editor(); ungrouped.select-all(); }
+    public function edit-negative() { negative.focus-editor(); negative.select-all(); }
     public function configure() { ChrovelleafTheme.font-family = "Arial"; }
 
     before := FocusScope { x: 16px; y: 8px; width: 20px; height: 20px; }
@@ -134,6 +147,41 @@ export component NumericBehavior inherits Window {
         required: true;
         commit-behavior: NumericCommitBehavior.validate;
         error-message: "Enter an odd value from 1 to 5.";
+    }
+
+    fractional-number := NumberField {
+        x: 508px; y: 40px; width: 216px;
+        label: "Fractional field";
+        minimum: 0.15; maximum: 1.15; step: 0.1;
+        value: { has-value: true, value: 0.15 };
+    }
+
+    fractional-slider := Slider {
+        x: 508px; y: 110px; width: 216px;
+        label: "Fractional RTL slider";
+        minimum: 0.15; maximum: 1.15; step: 0.1;
+        rtl: true;
+    }
+
+    fractional-range := RangeSlider {
+        x: 508px; y: 172px; width: 216px;
+        label: "Fractional range";
+        minimum: 0.15; maximum: 1.15; step: 0.1;
+    }
+
+    ungrouped := NumberField {
+        x: 508px; y: 242px; width: 216px;
+        label: "Ungrouped field";
+        locale: root.ungrouped-locale;
+        value: { has-value: true, value: 12 };
+        format-options: { use-grouping: false, minimum-fraction-digits: -1, maximum-fraction-digits: -1 };
+    }
+
+    negative := NumberField {
+        x: 508px; y: 312px; width: 216px;
+        label: "Negative tie field";
+        step: 1;
+        hide-stepper: true;
     }
 }
 

@@ -260,12 +260,18 @@ export component NumberField inherits Rectangle {
         }
         let current = root.parsed.value;
         let nearest = NumberFormat.snap(current, root.origin, root.minimum, root.upper, root.increment);
-        return (nearest - current) * direction > root.increment * 0.000001 ? nearest
-            : NumberFormat.snap(current + direction * root.increment, root.origin, root.minimum, root.upper, root.increment);
+        let aligned = NumberFormat.same-step-value(nearest, current, root.increment);
+        if !aligned && (nearest - current) * direction > 0 { return nearest; }
+        return NumberFormat.snap((aligned ? nearest : current) + direction * root.increment,
+            root.origin, root.minimum, root.upper, root.increment);
     }
 
     pure function can-step(direction: float) -> bool {
-        return root.editable && (!root.parsed.has-value || (root.next-step(direction) - root.parsed.value) * direction > root.increment * 0.000001);
+        if !root.editable { return false; }
+        if !root.parsed.has-value { return true; }
+        let next = root.next-step(direction);
+        return (next - root.parsed.value) * direction > 0 &&
+            !NumberFormat.same-step-value(next, root.parsed.value, root.increment);
     }
 
     function nudge(direction: float) {

@@ -87,6 +87,12 @@ The browser harness runs the locked S2 build in headless Chromium 141.0.7390.37 
 
 The [retained comparison](../research/numbers-comparison.json) records the Windows isolated probe coordinates and colors, the common event trace and the additional native assertions.
 
+### Fractional stepping and localized input
+
+The review fixture exercises a 0.15–1.15 grid with step 0.1. Ten keys reach the opposite endpoint in both directions for NumberField, the RTL Slider and each RangeSlider thumb. The NumberField disables its corresponding stepper at each endpoint. A NumberField with no minimum and explicit step 1 commits `-0.5` as `-1`. The Chromium fixture checks the same transitions against the pinned S2 controls.
+
+The parser fixture probes `@internationalized/number` 3.6.9 with grouping disabled in en-US, de-DE, fr-FR and ar-EG. The native fixture also checks that Arabic keyboard commas U+002C and U+060C commit `١٢,٥` and `١٢،٥` as `12.5` and preserve the ability to enter `12.5` with Latin digits.
+
 ## Known differences
 
 - Pressed Slider and RangeSlider thumb edges account for all four interactive pixel differences. Chromium uses a CSS perspective transform with subpixel sampling. The native software renderer uses contracted geometry and produces a solid stroke at the probe point. The rest of each thumb's pressed color follows the captured reference.

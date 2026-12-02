@@ -79,6 +79,84 @@
     ],
     "disabled-click": []
   },
+  "regressions": {
+    "fractionalGrid": {
+      "minimum": 0.15,
+      "maximum": 1.15,
+      "step": 0.1,
+      "keysPerDirection": 10
+    },
+    "negativeHalfStep": {
+      "step": 1,
+      "input": -0.5,
+      "committed": -1
+    },
+    "parserCases": [
+      {
+        "locale": "en-US",
+        "useGrouping": false,
+        "input": "1,234",
+        "validPartial": false,
+        "value": null
+      },
+      {
+        "locale": "de-DE",
+        "useGrouping": false,
+        "input": "1.234,5",
+        "validPartial": false,
+        "value": null
+      },
+      {
+        "locale": "fr-FR",
+        "useGrouping": false,
+        "input": "1 234,5",
+        "validPartial": true,
+        "value": 1234.5
+      },
+      {
+        "locale": "ar-EG",
+        "useGrouping": false,
+        "input": "١٬٢٣٤٫٥",
+        "validPartial": false,
+        "value": null
+      },
+      {
+        "locale": "ar-EG",
+        "useGrouping": true,
+        "input": "١٢,٥",
+        "validPartial": true,
+        "value": 12.5
+      },
+      {
+        "locale": "ar-EG",
+        "useGrouping": true,
+        "input": "١٢،٥",
+        "validPartial": true,
+        "value": 12.5
+      },
+      {
+        "locale": "ar-EG",
+        "useGrouping": true,
+        "input": "١٢٫٥",
+        "validPartial": true,
+        "value": 12.5
+      },
+      {
+        "locale": "ar-EG",
+        "useGrouping": true,
+        "input": "12.5",
+        "validPartial": true,
+        "value": 12.5
+      },
+      {
+        "locale": "ar-EG",
+        "useGrouping": true,
+        "input": "١.٢٣٤,٥",
+        "validPartial": true,
+        "value": 1234.5
+      }
+    ]
+  },
   "nativeOnly": {
     "wheel-disabled": [],
     "slider-repeat": [
@@ -121,7 +199,8 @@
       "vertical=1.10",
       "vertical-end=1.10"
     ],
-    "range-localized-display": []
+    "range-localized-display": [],
+    "fractional-grid-and-locale": []
   },
   "paint": {
     "light-1": {

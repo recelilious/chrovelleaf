@@ -27,8 +27,15 @@ export global NumberFormat {
         }
         let lower = ceil((minimum - origin) / step - 0.000001);
         let upper = floor((maximum - origin) / step + 0.000001);
-        let candidate = floor((clamp(value, minimum, maximum) - origin) / step + 0.5);
+        let position = (clamp(value, minimum, maximum) - origin) / step;
+        let candidate = position < 0 ? ceil(position - 0.5) : floor(position + 0.5);
         return clamp(origin + clamp(candidate, lower, max(lower, upper)) * step, minimum, maximum);
+    }
+
+    public pure function same-step-value(first: float, second: float, step: float) -> bool {
+        // Formatting then parsing a snapped value can move it by a few representable values. The
+        // magnitude-relative tolerance stays smaller than the distance to the next grid point.
+        return abs(first - second) <= min(step / 4, max(abs(first), abs(second)) * 0.00000024);
     }
 
     pure function arabic(locale: string) -> bool {
@@ -88,6 +95,12 @@ export global NumberFormat {
         return text.replace-all("٠", "0").replace-all("١", "1").replace-all("٢", "2")
             .replace-all("٣", "3").replace-all("٤", "4").replace-all("٥", "5").replace-all("٦", "6")
             .replace-all("٧", "7").replace-all("٨", "8").replace-all("٩", "9");
+    }
+
+    pure function without-ascii-digits(text: string) -> string {
+        return text.replace-all("0", "").replace-all("1", "").replace-all("2", "")
+            .replace-all("3", "").replace-all("4", "").replace-all("5", "").replace-all("6", "")
+            .replace-all("7", "").replace-all("8", "").replace-all("9", "");
     }
 
     public pure function format(value: float, options: NumericFormat, locale: string) -> string {
@@ -151,18 +164,30 @@ export global NumberFormat {
     }
 
     public pure function parse(text: string, options: NumericFormat, locale: string) -> NumericParse {
-        let cleaned = root.ascii-digits(text).replace-all("−", "-").replace-all("؜", "")
+        let normalized-digits = root.ascii-digits(text);
+        let has-arabic-digits = normalized-digits != text;
+        let has-ascii-digits = root.without-ascii-digits(text) != text;
+        let arabic-input = has-arabic-digits || (root.arabic(locale) && !has-ascii-digits);
+        let numeral-locale = arabic-input ? "ar" : root.arabic(locale) ? "en-US" : locale;
+        let cleaned = normalized-digits.replace-all("−", "-").replace-all("؜", "")
             .replace-all("‏", "").replace-all("‎", "").replace-all(" ", "").replace-all(" ", "").replace-all(" ", "");
         let currency = options.style == NumericFormatStyle.currency;
         let percent = options.style == NumericFormatStyle.percent;
-        let symbol = currency ? root.currency-symbol(options, locale) : percent ? (root.arabic(locale) ? "٪" : "%") : "";
+        let symbol = currency ? root.currency-symbol(options, locale) : percent ? (arabic-input ? "٪" : "%") : "";
         let plain = symbol.is-empty ? cleaned : cleaned.replace-all(symbol, "");
         let had-affix = !symbol.is-empty && cleaned.character-count - plain.character-count == symbol.character-count &&
             (cleaned.ends-with(symbol) || cleaned.starts-with(symbol) || cleaned.starts-with("-" + symbol) || cleaned.starts-with("+" + symbol));
-        let value = (had-affix ? plain : cleaned).replace-all(root.group(locale), "").replace-all(root.decimal(locale), ".");
-        let rest = value.replace-all("0", "").replace-all("1", "").replace-all("2", "").replace-all("3", "")
-            .replace-all("4", "").replace-all("5", "").replace-all("6", "").replace-all("7", "")
-            .replace-all("8", "").replace-all("9", "");
+        let body = had-affix ? plain : cleaned;
+        let grouped = arabic-input && options.use-grouping ? body.replace-all(".", "٬") : body;
+        let without-group = grouped.replace-all(root.group(numeral-locale), "");
+        let decimal = root.decimal(numeral-locale);
+        if (has-arabic-digits && has-ascii-digits) || (!options.use-grouping && grouped != without-group)
+            || (decimal != "." && without-group.replace-all(".", "") != without-group) {
+            return { valid-partial: false, has-value: false, value: 0 };
+        }
+        let keyboard-decimal = arabic-input ? without-group.replace-all(",", "٫").replace-all("،", "٫") : without-group;
+        let value = keyboard-decimal.replace-all(decimal, ".");
+        let rest = root.without-ascii-digits(value);
         let partial = value == "" || value == "-" || value == "+" || value == "." || value == "-." || value == "+.";
         let valid = !partial && (rest == "" || rest == "." || rest == "+" || rest == "-" || rest == "+." || rest == "-.") && value.is-float();
         let numeric = valid ? value.to-float() / (percent ? 100 : 1) : 0;

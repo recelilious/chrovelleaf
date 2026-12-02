@@ -126,7 +126,8 @@ for (const scaleText of scales.length ? scales : ['1', '2']) {
 }
 
 const result = {reference: reference.reference, comparedCallbackSequences: Object.keys(behavior).length,
-  behavior, nativeOnly: Object.fromEntries(Object.entries(observed).filter(([name]) => !(name in behavior))), paint, interactive};
+  behavior, regressions: reference.regressions,
+  nativeOnly: Object.fromEntries(Object.entries(observed).filter(([name]) => !(name in behavior))), paint, interactive};
 writeFileSync(join(native, 'comparison.json'), JSON.stringify(result, null, 2) + '\n');
 for (const [profile, states] of Object.entries(paint)) {
   console.log(profile, Object.entries(states).map(([name, {equal, total}]) => `${name} ${equal}/${total}`).join(', '));

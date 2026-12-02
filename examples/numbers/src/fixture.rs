@@ -286,9 +286,169 @@ fn verify(app: &NumericBehavior, output: &Path, isolated: bool) -> Result {
     app.set_range_locale("ar-EG".into());
     assert_eq!(app.get_range_text(), "\u{200f}٢٥٫٠٠–٧٥٫٠٠\u{a0}€");
     check("range-localized-display", &[]);
+    verify_fractional_inputs(app);
+    check("fractional-grid-and-locale", &[]);
     fs::write(output.join("native-events.tsv"), trace)?;
     println!("Numeric input behavior and accessible actions passed");
     Ok(())
+}
+
+fn verify_fractional_inputs(app: &NumericBehavior) {
+    let window = app.window();
+    let minimum = 0.15;
+    let maximum = 1.15;
+    let step = |from: f32, direction: f32, index: i32| from + direction * 0.1 * index as f32;
+    let run_keys = |command: Key, from: f32, direction, value: &dyn Fn() -> f32, name| {
+        for index in 1..=10 {
+            key(window, command);
+            let expected = step(from, direction, index);
+            let actual = value();
+            assert!(
+                (actual - expected).abs() < 0.000001,
+                "{name} step {index}: {actual} versus {expected}"
+            );
+        }
+    };
+
+    app.invoke_focus_fractional_number();
+    run_keys(
+        Key::UpArrow,
+        minimum,
+        1.,
+        &|| app.get_fractional_value().value,
+        "field up",
+    );
+    assert_eq!(app.get_fractional_value().value, maximum);
+    assert_eq!(app.get_fractional_draft(), "1.15");
+    assert_eq!(
+        node(app, "Increase Fractional field").accessible_enabled(),
+        Some(false)
+    );
+    key(window, Key::UpArrow);
+    assert_eq!(app.get_fractional_value().value, maximum);
+    run_keys(
+        Key::DownArrow,
+        maximum,
+        -1.,
+        &|| app.get_fractional_value().value,
+        "field down",
+    );
+    assert_eq!(app.get_fractional_value().value, minimum);
+    assert_eq!(app.get_fractional_draft(), "0.15");
+    assert_eq!(
+        node(app, "Decrease Fractional field").accessible_enabled(),
+        Some(false)
+    );
+    key(window, Key::DownArrow);
+    assert_eq!(app.get_fractional_value().value, minimum);
+
+    app.invoke_focus_fractional_slider();
+    run_keys(
+        Key::LeftArrow,
+        minimum,
+        1.,
+        &|| app.get_fractional_level(),
+        "RTL slider left",
+    );
+    assert_eq!(app.get_fractional_level(), maximum);
+    run_keys(
+        Key::RightArrow,
+        maximum,
+        -1.,
+        &|| app.get_fractional_level(),
+        "RTL slider right",
+    );
+    assert_eq!(app.get_fractional_level(), minimum);
+
+    app.invoke_focus_fractional_range();
+    run_keys(
+        Key::UpArrow,
+        minimum,
+        1.,
+        &|| app.get_fractional_interval().start,
+        "lower thumb up",
+    );
+    assert_eq!(app.get_fractional_interval().start, maximum);
+    assert_eq!(app.get_fractional_interval().end, maximum);
+    run_keys(
+        Key::DownArrow,
+        maximum,
+        -1.,
+        &|| app.get_fractional_interval().start,
+        "lower thumb down",
+    );
+    assert_eq!(app.get_fractional_interval().start, minimum);
+    key(window, Key::Tab);
+    run_keys(
+        Key::DownArrow,
+        maximum,
+        -1.,
+        &|| app.get_fractional_interval().end,
+        "upper thumb down",
+    );
+    assert_eq!(app.get_fractional_interval().start, minimum);
+    assert_eq!(app.get_fractional_interval().end, minimum);
+    run_keys(
+        Key::UpArrow,
+        minimum,
+        1.,
+        &|| app.get_fractional_interval().end,
+        "upper thumb up",
+    );
+    assert_eq!(app.get_fractional_interval().end, maximum);
+
+    app.invoke_edit_ungrouped();
+    key(window, "1,234.5");
+    key(window, Key::Return);
+    assert_eq!(app.get_ungrouped_value().value, 12.);
+    assert_eq!(app.get_ungrouped_draft(), "12");
+    app.invoke_edit_ungrouped();
+    key(window, "1234.5");
+    key(window, Key::Return);
+    assert_eq!(app.get_ungrouped_value().value, 1234.5);
+    assert_eq!(app.get_ungrouped_draft(), "1234.5");
+
+    app.set_ungrouped_locale("de-DE".into());
+    update_timers_and_animations();
+    app.invoke_edit_ungrouped();
+    key(window, "1.900,5");
+    key(window, Key::Return);
+    assert_eq!(app.get_ungrouped_draft(), "1234,5");
+
+    app.set_ungrouped_locale("fr-FR".into());
+    update_timers_and_animations();
+    app.invoke_edit_ungrouped();
+    key(window, "1\u{202f}900,5");
+    key(window, Key::Return);
+    assert_eq!(app.get_ungrouped_draft(), "1900,5");
+
+    app.set_ungrouped_locale("ar-EG".into());
+    update_timers_and_animations();
+    app.invoke_edit_ungrouped();
+    key(window, "١٬٢٣٤٫٥");
+    key(window, Key::Return);
+    assert_eq!(app.get_ungrouped_draft(), "١٩٠٠٫٥");
+    app.invoke_edit_ungrouped();
+    key(window, "١٢,٥");
+    key(window, Key::Return);
+    assert_eq!(app.get_ungrouped_draft(), "١٢٫٥");
+
+    app.invoke_edit_negative();
+    key(window, "-0.5");
+    key(window, Key::Return);
+    assert_eq!(app.get_negative_value().value, -1.);
+
+    for input in ["١٢,٥", "١٢،٥", "١٢٫٥", "12.5"] {
+        app.invoke_edit_arabic();
+        key(window, input);
+        assert_eq!(app.get_arabic_draft(), input);
+        key(window, Key::Return);
+        assert_eq!(app.get_arabic_draft(), "١٢٫٥");
+    }
+    app.invoke_edit_arabic();
+    key(window, "١.٢٣٤,٥");
+    key(window, Key::Return);
+    assert_eq!(app.get_arabic_draft(), "١٬٢٣٤٫٥");
 }
 
 fn node(app: &NumericBehavior, label: &str) -> ElementHandle {
