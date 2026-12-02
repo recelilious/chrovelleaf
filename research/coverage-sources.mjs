@@ -181,13 +181,17 @@ const disclosureVerification = (status, observation, {wayland = 'launched', wind
   }
 });
 
-const accordionPartsVerification = (observation, previousLinux) => ({
-  ...previousLinux,
-  'windows-winit': {
+const accordionPartsVerification = (observation, previousLinux) => {
+  const comparison = {
     status: 'compared',
     evidence: ['docs/disclosure-verification.md#accordion-header-and-panel-comparison', observation]
-  }
-});
+  };
+  return {
+    ...previousLinux,
+    'windows-winit': comparison,
+    'linux-wslg-xwayland': comparison
+  };
+};
 
 const dateVerification = observation => ({
   'windows-winit': {
