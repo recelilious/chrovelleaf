@@ -1,4 +1,4 @@
-import { Checkbox, CheckboxGroup, ControlSize, Radio, RadioGroup, Switch, SelectionOrientation, ChrovelleafTheme } from "@chrovelleaf";
+import { Checkbox, CheckboxGroup, ControlSize, Heading, Radio, RadioGroup, Switch, SelectionOrientation, ChrovelleafTheme } from "@chrovelleaf";
 import { SelectionBehavior } from "behavior.slint";
 import { SelectionSample } from "sample.slint";
 export { SelectionBehavior, SelectionSample, ControlSize }
@@ -13,10 +13,9 @@ export component SelectionExample inherits Window {
         padding: 24px;
         spacing: 12px;
         alignment: start;
-        Text {
+        Heading {
             text: "Notification preferences";
-            font-size: 20px;
-            color: ChrovelleafTheme.dark ? #dbdbdb : #292929;
+            level: 2;
         }
         Checkbox {
             label: "Use preferences on every device";

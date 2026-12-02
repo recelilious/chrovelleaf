@@ -1,6 +1,6 @@
 # Selection verification
 
-The selection example imports all five controls through `@chrovelleaf`. The fixture also compiles from an extracted crate archive using the same `chrovelleaf::library_paths()` call. Browser tooling and reference captures live outside the runtime package.
+The selection example imports all five controls and the content `Heading` through `@chrovelleaf`. The fixture also compiles from an extracted crate archive using the same `chrovelleaf::library_paths()` call. Browser tooling and reference captures live outside the runtime package.
 
 ## Reproduce
 
