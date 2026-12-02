@@ -325,3 +325,46 @@ export component TransferSystemSource inherits Window {
     }
     Text { x: 16px; y: 80px; text: root.status; }
 }
+
+export component TransferWaylandTarget inherits Window {
+    title: "Chrovelleaf Wayland File Drop";
+    width: 330px;
+    height: 190px;
+    no-frame: true;
+    background: #27816f;
+    in property <bool> enabled: true;
+    callback received([TransferItem]);
+    public function hit(x: length, y: length) -> bool {
+        return zone.enabled && x >= zone.x && x < zone.x + zone.width
+            && y >= zone.y && y < zone.y + zone.height;
+    }
+    public function enter(x: length, y: length) { zone.enter-drop(DropOperation.copy, x - zone.x, y - zone.y); }
+    public function motion(x: length, y: length) { zone.move-drop(x - zone.x, y - zone.y); }
+    public function leave() { zone.leave-drop(); }
+    public function commit(paths: [TransferItem]) { zone.commit-drop(paths); }
+    zone := DropZone {
+        x: 20px;
+        y: 28px;
+        width: 290px;
+        height: 122px;
+        enabled: root.enabled;
+        dropped(paths, _) => { root.received(paths); }
+        drop-exited => { debug("wayland-exit"); }
+        Text { text: "Drop files here"; color: white; horizontal-alignment: center; }
+    }
+    Rectangle {
+        x: 20px;
+        y: 158px;
+        width: 290px;
+        height: 26px;
+        background: #8ac65c;
+        TextInput {
+            x: 12px;
+            width: parent.width - 24px;
+            height: parent.height;
+            edited => {
+                if self.text == "Private transfer clipboard" { debug("wayland-clipboard-pasted"); }
+            }
+        }
+    }
+}

@@ -71,6 +71,12 @@ Compare each pair of Linux captures using `node reference/transfer.mjs --capture
 
 Run `python3 -B tools/linux/check-transfer-x11.py <x11-binary> <output>` for the cross-client XDND trace. The script uses Python Xlib to create a separate source window, negotiate with the winit destination and serve the actual X selection. It sends scoped X11 protocol events and never moves the system pointer.
 
+### Incoming Wayland files
+
+Run `cargo run --locked --manifest-path examples/transfer/Cargo.toml --no-default-features --features wayland,wayland-file-drop -- --wayland-file-drop` in a native Wayland session. The example attaches the recipient to a live Slint/winit surface and routes surface coordinates to a `DropZone`. Keep the native window alive until the adapter stops. Copy an existing file into the zone from a Wayland file manager or another client that offers `text/uri-list` and Copy.
+
+For a repeatable local check, build the feature-enabled example and run `python3 -B tools/linux/check-wayland-file-drop.py <absolute-executable> <new-output-dir>`. The script requires Fedora's Weston X11 backend, Xvfb, Xauth, Xdotool, bubblewrap, Python Xlib, and GTK 3 with PyGObject and Cairo. It creates a private nested Weston/Pixman display, sends input only to its private Xvfb server and uses two distinct native Wayland client processes. Fixture files and input stay in the private session. The logs record the negotiated Wayland events and the native `DropZone` callbacks.
+
 Run `python3 -B tools/linux/check-transfer-chooser.py <wayland|x11> <output> <binary> --mode <cancel|file|directory>` using the foreground Linux desktop wrapper. The test starts a private D-Bus session, enables accessibility there and acts only on the named GTK picker. It checks one `restore-focus` callback before the native outcome, then waits up to three seconds for the parent to regain winit focus and for AT-SPI to report the trigger as focused.
 
 ## Local platform evidence
@@ -80,6 +86,8 @@ The managed trace dispatches scoped Slint keyboard events to real winit windows.
 The example built from a locally generated crate archive on Windows and on both WSLg backends. The WSLg archive check also confirmed real rendered windows through each projected socket.
 
 The outgoing source ran on Windows 11 with winit/software at scale 1. A separate WinForms process registered a genuine OLE target and used the Shell drop-target helper to display the source bitmap. The target received exactly one Copy and one Link, each with the Unicode text and two fixture paths. Escape and releasing over the rejecting region each produced cancellation. The 206 × 46 px preview changed the sampled 1,800 target pixels beyond the pointer, including the card and the blue count badge.
+
+On Fedora 44, Weston 15.0.1 and GTK 3 delivered a genuine external Copy to the Slint receiver. The destination rejected plain text and Move-only URI offers. Leaving the zone within its surface and leaving the surface entirely each cleared the hover and delivered zero drops. The recipient logged an enter at `(35, 36)` and motion to `(59, 44)` before committing one batch of two unique paths. The GTK offer also included one duplicate, a comment, and non-local entries. In the same session, the stock Slint clipboard pasted text from the GTK client with the adapter enabled.
 
 | Environment | Window and transfer checks | Chooser checks |
 | --- | --- | --- |
@@ -107,7 +115,9 @@ Measured on the development host on 2026-12-02 using Chromium 141.0.7390.37 and 
 
 ## Known differences
 
-The winit 0.30.13 window event bridge uses window-wide incoming copy-only paths on Windows and X11. Hit testing for that bridge uses the destination center. The separate Slint pointer bridge supports in-window drags, including the live drag image and logical coordinates. Applications need additional integration for incoming system text and non-file URIs, external Wayland drops, desktop clipboard paste into the zone and drag announcements. The standalone trace uses a visible status for announcements.
+The winit 0.30.13 window event bridge uses window-wide incoming copy-only paths on Windows and X11. Hit testing for that bridge uses the destination center. The separate Slint pointer bridge supports in-window drags, including the live drag image and logical coordinates. Applications need additional integration for incoming system text and non-file URIs, desktop clipboard paste into the zone and drag announcements. The standalone trace uses a visible status for announcements.
+
+The Wayland adapter covers one surface and the initial seat. It allows Copy from a local URI list. Delivery relies on the compositor routing drag events to the adapter's data device alongside Slint's clipboard device. The measured run used private Fedora Weston. Projected WSLg, KWin, other compositors, seat changes and outgoing Wayland drags remain unverified by this fixture. The Rust adapter preserves native path bytes. The Slint sample requires UTF-8 when building its string model.
 
 The Windows outgoing adapter sends plain text and existing paths. Touch, pen, high-DPI drag previews, cross-integrity targets and desktop Move were unmeasured. The adapter exposes Move as an allowed effect, and the host decides what to do with a successful Move result. A receiving application's Shell integration determines whether it shows the supplied image. Outgoing system drag on other platforms remains outside this adapter.
 
