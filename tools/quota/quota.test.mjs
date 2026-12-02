@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -29,6 +30,7 @@ test('maps all reported windows from the multi-bucket account view without dupli
     rateLimitsByLimitId: {
       base: { primary: window(12), secondary: { usedPercent: 27 } },
       additional: { primary: window(88) },
+      invalid: { primary: window(-1), secondary: { usedPercent: '100' } },
     },
   });
   assert.deepEqual(windows.map(({ id, slot, usedPercent }) => [id, slot, usedPercent]), [
@@ -36,8 +38,24 @@ test('maps all reported windows from the multi-bucket account view without dupli
   ]);
   assert.equal(windows[1].minutes, null);
   assert.equal(windows[1].resetAt, null);
-  assert.throws(() => accountWindows({ rateLimits: { primary: window(-1) } }), /Invalid/);
-  assert.throws(() => accountWindows({ rateLimits: {} }), /No app-server quota windows/);
+  assert.throws(() => accountWindows({ rateLimits: { primary: window(-1) } }), /No valid app-server quota windows/);
+  assert.throws(() => accountWindows({ rateLimits: {} }), /No valid app-server quota windows/);
+});
+
+test('the gate and both thresholds use the same highest window with deterministic ties', async t => {
+  const first = ['alpha', { secondary: window(86), primary: window(86) }];
+  const second = ['beta', { primary: window(86), secondary: window(85) }];
+  for (const buckets of [[first, second], [second, first]]) {
+    const local = await fixture(t);
+    const notifications = [];
+    const limits = accountWindows({ rateLimitsByLimitId: Object.fromEntries(buckets) });
+    const gate = await observe(local, limits, alert => notifications.push(alert), time);
+    assert.equal(gate.maxUsedPercent, 86);
+    assert.equal(gate.paused, true);
+    assert.deepEqual(notifications.map(({ threshold, window }) => [threshold, window]), [
+      [80, 'alpha primary window (300 min)'], [60, 'alpha primary window (300 min)'],
+    ]);
+  }
 });
 
 test('applies strict thresholds, checkpoints cooperatively, and reopens on recovery', async t => {
@@ -88,11 +106,130 @@ test('deduplicates across reads, retries failed delivery, and alerts again for a
   }, time);
   const notify = alert => delivered.push(alert.tag);
   await observe(local, undefined, notify, time);
+  assert.deepEqual(delivered, []);
+  await observe(local, reading(82, reset + 1), notify, time);
   assert.deepEqual(delivered, failures);
   await observe(local, reading(92), notify, time);
   assert.equal(delivered.length, 2);
   await observe(local, reading(81, reset + 18_000), notify, time);
   assert.equal(new Set(delivered).size, 4);
+});
+
+test('rollover recovery drops both failed alerts without sending them after the gate reopens', async t => {
+  const rollover = new Date((reset + 60) * 1000);
+  for (const bucket of ['codex', 'replacement']) {
+    const local = await fixture(t);
+    const ledger = join(local, 'quota', 'alerts.json');
+    const fail = () => { throw new Error('Windows refused the notification'); };
+    assert.equal((await observe(local, reading(86), fail, time)).paused, true);
+    assert.equal(Object.keys((await readJson(ledger)).pending).length, 2);
+
+    const sent = [];
+    const current = accountWindows({ rateLimitsByLimitId: { [bucket]: { primary: window(1, reset + 18_000) } } });
+    const recovered = await observe(local, current, alert => sent.push(alert), rollover);
+    assert.equal(recovered.paused, false);
+    assert.equal(recovered.quotaRecovery.recoveredAt, rollover.toISOString());
+    assert.deepEqual(sent, []);
+    const saved = await readJson(ledger);
+    assert.deepEqual(saved.pending, {});
+    assert.deepEqual(saved.held, {});
+  }
+});
+
+test('only the current highest window can retry and each retry must still exceed its own threshold', async t => {
+  const local = await fixture(t);
+  const failed = [];
+  await observe(local, reading(86), alert => {
+    failed.push(alert);
+    throw new Error('Simulated failure after notification submission');
+  }, time);
+  const sent = [];
+  const notify = alert => sent.push(alert);
+  const sample = (initial, highest) => accountWindows({ rateLimitsByLimitId: {
+    codex: { primary: window(initial, reset + 1) }, new: { primary: window(highest, reset) },
+  } });
+  await observe(local, sample(86, 87), notify, time);
+  assert.equal(sent.length, 2);
+  assert.ok(sent.every(alert => alert.window.startsWith('new ')));
+
+  sent.length = 0;
+  await observe(local, sample(80, 20), notify, time);
+  assert.deepEqual(sent.map(({ tag, usedPercent }) => [tag, usedPercent]), [[failed[1].tag, 80]]);
+  await observe(local, sample(81, 20), notify, time);
+  assert.deepEqual(sent.map(({ tag, usedPercent }) => [tag, usedPercent]), [[failed[1].tag, 80], [failed[0].tag, 81]]);
+});
+
+test('reset jitter across a minute preserves the pending crash tag and distinct escalation', async t => {
+  const local = await fixture(t);
+  let pendingTag;
+  await observe(local, reading(75, reset - 1), alert => {
+    pendingTag = alert.tag;
+    throw new Error('Windows accepted the toast before the receipt was saved');
+  }, time);
+  const sent = [];
+  const notify = alert => sent.push(alert);
+  await observe(local, reading(75, reset + 1), notify, time);
+  assert.deepEqual(sent.map(alert => alert.tag), [pendingTag]);
+  assert.equal(sent[0].resetAt, new Date((reset - 1) * 1000).toISOString());
+  assert.equal((await observe(local, reading(80, reset + 1), notify, time)).paused, false);
+  assert.equal((await observe(local, reading(81, reset + 1), notify, time)).paused, true);
+  assert.deepEqual(sent.map(alert => alert.threshold), [60, 80]);
+  assert.notEqual(sent[1].tag, pendingTag);
+  await observe(local, reading(77, reset + 20), notify, time);
+  await observe(local, reading(77, reset + 40), notify, time);
+  assert.deepEqual(sent.map(alert => alert.threshold), [60, 80, 60]);
+});
+
+const isoReset = seconds => new Date(seconds * 1000).toISOString();
+const legacyTag = (id, slot, resetAt, threshold) => createHash('sha256')
+  .update(JSON.stringify([id, slot, resetAt, threshold])).digest('hex').slice(0, 16);
+
+test('migrates matching legacy receipts without claiming unrelated bucket, slot or threshold hashes', async t => {
+  const local = await fixture(t);
+  const alerts = join(local, 'quota', 'alerts.json');
+  const migrated = [isoReset(reset - 1), isoReset(reset + 1)];
+  const receipts = Object.fromEntries(migrated.map(instant => [legacyTag('first', 'primary', instant, 60), instant]));
+  for (const [bucket, slot] of [['other', 'primary'], ['first', 'secondary']]) {
+    const instant = isoReset(reset);
+    receipts[legacyTag(bucket, slot, instant, 80)] = instant;
+  }
+  const oldPendingTag = legacyTag('first', 'primary', isoReset(reset), 60);
+  const oldPending = { tag: oldPendingTag, threshold: 60, usedPercent: 72,
+    window: 'first primary window (300 min)', resetAt: isoReset(reset) };
+  await writeJson(alerts, { delivered: receipts, pending: { [oldPendingTag]: oldPending } });
+  const sample = (accountId, id = 'first', used = 81) => accountWindows({ accountId,
+    rateLimitsByLimitId: { [id]: { primary: window(used) } } });
+  const sent = [];
+  const notify = alert => sent.push(alert);
+  await observe(local, sample('fixture account A'), notify, time);
+  assert.deepEqual(sent.map(({ threshold }) => threshold), [80]);
+  const ledger = await readJson(alerts);
+  for (const instant of migrated) assert.equal(ledger.delivered[legacyTag('first', 'primary', instant, 60)].windowResetAt, instant);
+  assert.equal(Object.values(ledger.delivered).filter(value => typeof value === 'string').length, 2);
+  assert.deepEqual(ledger.pending, {});
+  assert.doesNotMatch(await readFile(alerts, 'utf8'), /fixture account/);
+
+  await observe(local, sample('fixture account B'), notify, time);
+  assert.deepEqual(sent.map(({ threshold }) => threshold), [80, 80, 60]);
+  await observe(local, sample('fixture account B', 'new-bucket', 71), notify, time);
+  assert.deepEqual(sent.map(({ threshold }) => threshold), [80, 80, 60, 60]);
+  assert.equal(new Set(sent.map(alert => alert.tag)).size, 4);
+});
+
+test('adopts a legacy pending tag with an unknown reset, then permits a later rollover', async t => {
+  const local = await fixture(t);
+  const tag = legacyTag('codex', 'primary', null, 60);
+  const legacyAlert = { tag, threshold: 60, usedPercent: 74, window: 'codex primary window (300 min)', resetAt: null };
+  await writeJson(join(local, 'quota', 'alerts.json'), { delivered: {}, pending: { [tag]: legacyAlert } });
+  const sent = [];
+  const notify = alert => sent.push(alert);
+  await observe(local, reading(75, null), notify, time);
+  await observe(local, reading(75, reset), notify, time);
+  await observe(local, reading(75, null), notify, time);
+  assert.deepEqual(sent.map(alert => alert.tag), [tag]);
+  await observe(local, reading(75, reset + 18_000), notify, time);
+  assert.equal(sent.length, 2);
+  assert.notEqual(sent[1].tag, tag);
 });
 
 test('the app-server client sends only the handshake and one read-only quota request', async t => {
