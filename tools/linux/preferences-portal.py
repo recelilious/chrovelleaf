@@ -7,6 +7,7 @@ import os
 
 from dbus_next import Message, MessageType, Variant
 from dbus_next.aio import MessageBus
+from dbus_next.constants import RequestNameReply
 from dbus_next.service import ServiceInterface, method, signal
 
 
@@ -59,11 +60,14 @@ async def main(binary):
     )
     try:
         address = (await asyncio.wait_for(bus.stdout.readline(), 5)).decode().strip()
+        if not address.startswith("unix:"):
+            raise RuntimeError("The private D-Bus did not provide a Unix address")
         portal = await MessageBus(bus_address=address).connect()
         settings = Settings()
         portal.add_message_handler(settings.reject_missing_setting)
         portal.export(PORTAL_PATH, settings)
-        await portal.request_name("org.freedesktop.portal.Desktop")
+        if await portal.request_name("org.freedesktop.portal.Desktop") != RequestNameReply.PRIMARY_OWNER:
+            raise RuntimeError("Could not own the portal name on the private D-Bus")
         env = {**os.environ, "DBUS_SESSION_BUS_ADDRESS": address, "SLINT_BACKEND": "winit-software"}
         client = await asyncio.create_subprocess_exec(
             binary, "--smoke", env=env, stdout=asyncio.subprocess.PIPE,
