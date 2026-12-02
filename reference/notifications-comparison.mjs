@@ -106,5 +106,25 @@ for (const [theme, states] of Object.entries(reference.themes)) {
       ...difference(captures, root)};
   }
 }
+for (const [id, observation] of Object.entries(reference.profiles ?? {})) {
+  if (id === 'interruption') continue;
+  const captures = await pair('toast-' + id);
+  if (observation.box) {
+    const box = observation.box;
+    const x = Math.floor(box.x + box.width / 2);
+    const y = Math.floor(box.y + 8);
+    const fill = compareProbe(captures, id, x, y);
+    const run = horizontalRun(captures.native, (x + 0.5) * captures.sx, (y + 0.5) * captures.sy);
+    const end = id.endsWith('end');
+    const margin = id.startsWith('rtl') ? run.left / captures.sx
+      : captures.browser.width - run.right / captures.sx;
+    if (end) assert(Math.abs(margin - 16) <= 3, id + ' logical-end margin');
+    results.cases['toast/profile/' + id] = {fill, browserBounds: box,
+      ...difference(captures, box)};
+  } else {
+    results.cases['toast/profile/' + id] = {reference: observation,
+      ...difference(captures, {x: 0, y: 0, width: captures.browser.width, height: captures.browser.height})};
+  }
+}
 await writeFile(join(nativeDir, 'comparison.json'), JSON.stringify(results, null, 2) + '\n');
 console.log('Compared ' + Object.keys(results.cases).length + ' notification states.');

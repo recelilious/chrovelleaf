@@ -203,20 +203,89 @@ fn toast_entry(key: &str, variant: ToastVariant) -> ToastEntry {
     }
 }
 
+#[derive(Default)]
+struct VisualCase {
+    name: String,
+    dark: bool,
+    rtl: bool,
+    placement: ToastPlacement,
+    entries: Vec<ToastEntry>,
+    expanded: bool,
+}
+
+fn visual_cases() -> Vec<VisualCase> {
+    let variants = [
+        ("neutral", ToastVariant::Neutral),
+        ("info", ToastVariant::Info),
+        ("positive", ToastVariant::Positive),
+        ("negative", ToastVariant::Negative),
+    ];
+    let mut cases = Vec::new();
+    for (scheme, dark) in [("light", false), ("dark", true)] {
+        cases.push(VisualCase {
+            name: format!("alerts-{scheme}"),
+            dark,
+            ..Default::default()
+        });
+        cases.extend(variants.map(|(id, variant)| VisualCase {
+            name: format!("toast-{id}-{scheme}"),
+            dark,
+            entries: vec![toast_entry(id, variant)],
+            ..Default::default()
+        }));
+    }
+    for (id, placement, rtl) in [
+        ("top", ToastPlacement::Top, false),
+        ("top-end", ToastPlacement::TopEnd, false),
+        ("bottom-end", ToastPlacement::BottomEnd, false),
+        ("rtl-bottom-end", ToastPlacement::BottomEnd, true),
+    ] {
+        cases.push(VisualCase {
+            name: format!("toast-{id}"),
+            placement,
+            rtl,
+            entries: vec![toast_entry(id, ToastVariant::Info)],
+            ..Default::default()
+        });
+    }
+    let entries = vec![
+        toast_entry("lead", ToastVariant::Info),
+        toast_entry("middle", ToastVariant::Neutral),
+        toast_entry("old", ToastVariant::Negative),
+    ];
+    cases.push(VisualCase {
+        name: "toast-stack".into(),
+        entries: entries.clone(),
+        ..Default::default()
+    });
+    cases.push(VisualCase {
+        name: "toast-expanded".into(),
+        entries,
+        expanded: true,
+        ..Default::default()
+    });
+    cases
+}
+
+fn apply_case(ui: &NotificationsWindow, case: &VisualCase) {
+    ui.set_dark(case.dark);
+    ui.set_rtl(case.rtl);
+    ui.set_placement(case.placement);
+    ui.set_toasts(Rc::new(VecModel::from(case.entries.clone())).into());
+    if case.expanded {
+        ui.invoke_open_notifications();
+    }
+}
+
 fn render_captures(ui: &NotificationsWindow, output: PathBuf) {
     fs::create_dir_all(&output).unwrap();
     ui.set_capture_mode(true);
+    let cases = visual_cases();
+    apply_case(ui, &cases[0]);
     let weak = ui.as_weak();
     let timer = Rc::new(Timer::default());
     let stop = timer.clone();
-    let step = std::cell::Cell::new(0usize);
-    let variants = [
-        ToastVariant::Neutral,
-        ToastVariant::Info,
-        ToastVariant::Positive,
-        ToastVariant::Negative,
-    ];
-    let cases = ["neutral", "info", "positive", "negative"];
+    let step = std::cell::Cell::new(0);
     timer.start(TimerMode::Repeated, Duration::from_millis(550), move || {
         let ui = weak.unwrap();
         let index = step.get();
@@ -225,39 +294,17 @@ fn render_captures(ui: &NotificationsWindow, output: PathBuf) {
                 "fixture: winit notifications, scale {}",
                 ui.window().scale_factor()
             );
-            capture(&ui, &output, "alerts-light");
-        } else {
-            let before = index - 1;
-            let theme = if before < 5 { "light" } else { "dark" };
-            let case = before % 5;
-            if case < 4 {
-                capture(&ui, &output, &format!("toast-{}-{theme}", cases[case]));
-            } else if before < 5 {
-                capture(&ui, &output, "alerts-dark");
-            }
         }
-        if index == 9 {
+        capture(&ui, &output, &cases[index].name);
+        if let Some(next) = cases.get(index + 1) {
+            apply_case(&ui, next);
+        } else {
             stop.stop();
             slint::quit_event_loop().unwrap();
-            return;
-        }
-        if index == 4 {
-            ui.set_dark(true);
-            ui.set_toasts(Default::default());
-        } else {
-            let slot = if index < 4 { index } else { index - 5 };
-            ui.set_toasts(
-                Rc::new(VecModel::from(vec![toast_entry(
-                    cases[slot],
-                    variants[slot],
-                )]))
-                .into(),
-            );
         }
         step.set(index + 1);
     });
 }
-
 fn key(ui: &NotificationsWindow, text: impl Into<slint::SharedString>) {
     let text = text.into();
     ui.window()
@@ -284,19 +331,21 @@ fn click(ui: &NotificationsWindow, x: f32, y: f32) {
     });
 }
 
-fn exercise(ui: &NotificationsWindow, state: &State) {
+fn exercise(ui: &NotificationsWindow, state: &State) -> Rc<std::cell::Cell<bool>> {
     let weak = ui.as_weak();
     let state = state.clone();
     let timer = Rc::new(Timer::default());
     let stop = timer.clone();
     let step = std::cell::Cell::new(0);
+    let passed = Rc::new(std::cell::Cell::new(false));
+    let verdict = passed.clone();
     timer.start(TimerMode::Repeated, Duration::from_millis(550), move || {
         let ui = weak.unwrap();
         let window = ui.window();
         let position = window.size().to_logical(window.scale_factor());
         let mx = position.width / 2.0;
         let my = position.height - 46.0;
-        match step.get() {
+        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| match step.get() {
             0 => {
                 assert!(ui.get_inline_focused(), "inline alert receives its requested initial focus");
                 key(&ui, Key::Tab);
@@ -359,30 +408,40 @@ fn exercise(ui: &NotificationsWindow, state: &State) {
                 assert!(!ui.get_toast_expanded());
                 assert_eq!(ui.get_toasts().row_count(), 0);
                 assert_eq!(&state.borrow().trace, &["action 2", "close 2 action", "clear"]);
+                verdict.set(true);
                 println!("fixture: notifications autofocus, hover/focus timer pause, F6, expand, Escape, action-before-close, scrim, clear");
                 stop.stop();
                 slint::quit_event_loop().unwrap();
             }
             _ => unreachable!(),
+        }));
+        if result.is_err() {
+            stop.stop();
+            slint::quit_event_loop().unwrap();
         }
         step.set(step.get() + 1);
     });
+    passed
 }
 
 fn main() -> Result<(), Box<dyn Error>> {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
     let ui = NotificationsWindow::new()?;
     let state = connect(&ui);
+    let mut exercise_status = None;
     match args.as_slice() {
         [] => ui.set_reduced(false),
-        [mode] if mode == "--exercise" => exercise(&ui, &state),
+        [mode] if mode == "--exercise" => exercise_status = Some(exercise(&ui, &state)),
         [mode, output] if mode == "--capture" => render_captures(&ui, output.into()),
         _ => {
             return Err(
-                "usage: chrovelleaf-notifications [--exercise | --capture DIRECTORY]".into(),
+                "usage: chrovelleaf-notifications [--exercise | --capture DIRECTORY | --accessibility assertive|polite]".into(),
             )
         }
     }
     ui.run()?;
+    if exercise_status.is_some_and(|status| !status.get()) {
+        return Err("notification exercise did not pass".into());
+    }
     Ok(())
 }

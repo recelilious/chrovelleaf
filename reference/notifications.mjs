@@ -32,9 +32,9 @@ main { display: grid; padding: 16px; gap: 12px; grid-template-columns: repeat(5,
 [data-alert] > div { width: 100% }</style>
 <div id="app"></div><script type="module" src="/notifications.js"></script></html>`;
 
-async function openPage(browser, scheme, query = '', behavior = false) {
+async function openPage(browser, scheme, query = '', behavior = false, reducedMotion = 'reduce') {
   const context = await browser.newContext({colorScheme: scheme, viewport: {width: 1320, height: 600},
-    deviceScaleFactor: 1, locale: 'en-US', reducedMotion: 'reduce'});
+    deviceScaleFactor: 1, locale: 'en-US', reducedMotion});
   await context.route('**/*', route => {
     const url = new URL(route.request().url());
     if (url.origin === origin && url.pathname === '/') {
@@ -78,8 +78,8 @@ async function paint(locator) {
     }
     return elements.map(element => ({id: element.parentElement.dataset.alert ?? element.querySelector('[role=alert]')?.textContent,
       root: metrics(element), title: element.querySelector('h3, [role=alert]') &&
-        metrics(element.querySelector('h3, [role=alert]')), description: element.querySelector('section') &&
-        metrics(element.querySelector('section')), icon: element.querySelector('svg path') &&
+        metrics(element.querySelector('h3, [role=alert]')), description: element.querySelector('[slot=content]') &&
+        metrics(element.querySelector('[slot=content]')), icon: element.querySelector('svg path') &&
         metrics(element.querySelector('svg path'))}));
   });
 }
@@ -110,6 +110,57 @@ try {
     assert.deepEqual(errors, []);
     await context.close();
   }
+
+  observed.profiles = {};
+  for (const [name, query] of [
+    ['top', 'placement=top'], ['top-end', 'placement=top+end'],
+    ['bottom-end', 'placement=bottom+end'], ['rtl-bottom-end', 'placement=bottom+end&rtl=1']
+  ]) {
+    const {page, context, errors} = await openPage(browser, 'light', '?' + query);
+    await add(page, name, 'info', 'Changes saved');
+    const toast = page.getByRole('alertdialog');
+    await toast.waitFor();
+    await settle(page);
+    const box = await toast.boundingBox();
+    const atTop = name.startsWith('top');
+    const isEnd = name.endsWith('end');
+    assert.equal(Math.round(atTop ? box.y : 600 - box.y - box.height), 16);
+    if (isEnd) {
+      assert.equal(Math.round(name.startsWith('rtl') ? box.x : 1320 - box.x - box.width), 16);
+    } else {
+      assert.equal(Math.round(box.x + box.width / 2), 660);
+    }
+    observed.profiles[name] = {box};
+    await page.screenshot({path: join(output, 'toast-' + name + '.png')});
+    assert.deepEqual(errors, []);
+    await context.close();
+  }
+
+  const stackPage = await openPage(browser, 'light', '', false, 'no-preference');
+  const stack = stackPage.page;
+  for (const [id, variant] of [['old', 'negative'], ['middle', 'neutral'], ['lead', 'info']]) {
+    await add(stack, id, variant, 'Changes saved');
+    await stack.getByRole('alertdialog').first().waitFor();
+    await settle(stack);
+  }
+  assert.equal(await messages(stack), 1);
+  const decorated = await stack.getByRole('region').locator('[role=presentation] > [role=presentation]').count();
+  observed.profiles.stack = {interactive: 1, decorativeDescendants: decorated};
+  await stack.screenshot({path: join(output, 'toast-stack.png')});
+  await stack.getByRole('button', {name: 'Show all'}).click();
+  await stack.getByRole('alertdialog').nth(2).waitFor();
+  await settle(stack);
+  observed.profiles.expanded = {interactive: await messages(stack)};
+  await stack.screenshot({path: join(output, 'toast-expanded.png')});
+  // A second transition can interrupt collapse and the pending removal of the lead.
+  await stack.keyboard.press('Escape');
+  await stack.evaluate(() => window.notificationFixture.close('lead'));
+  await settle(stack);
+  assert.equal(await messages(stack), 1);
+  assert.equal(await stack.getByRole('button', {name: 'Show all'}).count(), 1);
+  observed.profiles.interruption = 'Escape followed immediately by a programmatic close retains a collapsed lead';
+  assert.deepEqual(stackPage.errors, []);
+  await stackPage.context.close();
 
   const {page, context, errors} = await openPage(browser, 'light', '?behavior=1', true);
   const behavior = observed.behavior;

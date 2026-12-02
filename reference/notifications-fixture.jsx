@@ -1,6 +1,7 @@
 import React from 'react';
 import {createRoot} from 'react-dom/client';
 import {Button} from '@react-spectrum/s2/Button';
+import {Provider} from '@react-spectrum/s2/Provider';
 import {InlineAlert, Heading, Content} from '@react-spectrum/s2/InlineAlert';
 import {ToastContainer, ToastQueue} from '@react-spectrum/s2/Toast';
 import '@react-spectrum/s2/page.css';
@@ -27,7 +28,8 @@ window.notificationFixture = {
 function Fixture() {
   const params = new URLSearchParams(location.search);
   const placement = params.get('placement') || 'bottom';
-  if (params.get('rtl')) document.documentElement.dir = 'rtl';
+  const rtl = params.has('rtl');
+  if (rtl) document.documentElement.dir = 'rtl';
   if (params.get('behavior')) {
     delete Document.prototype.startViewTransition;
     return <>
@@ -50,7 +52,8 @@ function Fixture() {
         </InlineAlert>
       </div>))}
     </main>}
-    <ToastContainer placement={placement} />
+    {rtl ? <Provider locale="ar-AE"><ToastContainer placement={placement} /></Provider>
+      : <ToastContainer placement={placement} />}
   </>;
 }
 

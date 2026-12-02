@@ -17,6 +17,7 @@ export component NotificationsWindow inherits Window {
     in property <bool> coarse;
     in property <bool> reduced: true;
     in property <bool> capture-mode;
+    in property <bool> polite;
     in property <[ToastEntry]> toasts;
     in property <ToastPlacement> placement;
     out property <bool> toast-hovered: notifications.hovered;
@@ -111,6 +112,7 @@ export component NotificationsWindow inherits Window {
             font-family: "Arial";
             right-to-left: root.rtl;
             reduced-motion: root.reduced;
+            announcement-mode: root.polite ? AccessibleLiveness.polite : AccessibleLiveness.assertive;
             placement: root.placement;
             dismiss(key, reason) => { root.dismiss(key, reason); }
             action(key) => { root.action(key); }

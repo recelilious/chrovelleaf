@@ -2,6 +2,8 @@ import { ScrollView } from "std-widgets.slint";
 import { ChrovelleafTheme } from "../theme.slint";
 import { NotificationTokens as N, NotificationGlyph, NotificationGlyphKind } from "../generated/notification-tokens.slint";
 import { SpectrumGlyph, SpectrumGlyphKind } from "../internal/glyph.slint";
+import { Button, ButtonVariant, ButtonFillStyle } from "../button.slint";
+import { StaticColor } from "../types.slint";
 import { Pressable } from "../internal/pressable.slint";
 
 export enum ToastVariant { neutral, info, positive, negative }
@@ -31,7 +33,7 @@ component ToastButton inherits Pressable {
     in property <bool> close-icon;
     in property <bool> chevron;
     in property <bool> flip-chevron;
-    in property <bool> outline;
+
     in property <bool> on-scrim;
     in property <bool> rtl;
     private property <color> ink: root.on-scrim ? #292929 : #ffffff;
@@ -40,16 +42,18 @@ component ToastButton inherits Pressable {
     min-width: root.close-icon ? root.control-height : caption.preferred-width + (root.chevron ? 42px : 24px);
     preferred-width: self.min-width;
     height: root.control-height;
-    border-radius: root.close-icon || root.outline ? self.height / 2 : 8px;
-    border-width: root.outline ? 2px : 0px;
-    border-color: root.ink;
-    background: root.on-scrim ? (root.pressed || root.hovered ? #e9e9e9 : #f8f8f8)
-        : root.pressed || root.hovered || root.focus-visible ? #ffffff26 : transparent;
+    face := Rectangle {
+        width: 100%;
+        height: 100%;
+        border-radius: root.close-icon ? self.height / 2 : 8px;
+        background: root.on-scrim ? (root.pressed || root.hovered ? #e9e9e9 : #f8f8f8)
+            : root.pressed || root.hovered || root.focus-visible ? #ffffff26 : transparent;
+    }
 
     if root.focus-visible: Rectangle {
         x: -(N.focus-width + N.focus-offset); y: self.x;
         width: root.width - 2 * self.x; height: root.height - 2 * self.y;
-        border-radius: root.border-radius + N.focus-width + N.focus-offset;
+        border-radius: face.border-radius + N.focus-width + N.focus-offset;
         border-color: #ffffff;
         border-width: N.focus-width;
     }
@@ -68,7 +72,7 @@ component ToastButton inherits Pressable {
         text: root.label;
         font-family: root.family;
         font-size: root.type-size;
-        font-weight: root.outline ? 700 : 400;
+
         color: root.ink;
         vertical-alignment: center;
         overflow: elide;
@@ -100,7 +104,7 @@ component ToastCard inherits Rectangle {
     in property <int> focus-command;
     in property <string> focus-key;
     callback show-all();
-    callback action();
+    callback action(bool);
     callback close(bool);
     callback report-focus(int, bool);
 
@@ -138,6 +142,11 @@ component ToastCard inherits Rectangle {
     drop-shadow-offset-y: 3px;
     drop-shadow-blur: 8px;
 
+    init => {
+        if (root.interactive && root.focus-command != 0 && root.focus-key == root.entry.key) {
+            keyboard.focus();
+        }
+    }
     changed focus-command => {
         if (root.interactive && root.focus-key == root.entry.key) {
             keyboard.focus();
@@ -219,18 +228,25 @@ component ToastCard inherits Rectangle {
         activated => { root.show-all(); }
         changed has-focus => { root.report-focus(2, self.has-focus); }
     }
-    action-button := ToastButton {
+    action-button := Button {
         visible: root.has-action && root.interactive;
         enabled: self.visible && root.interactive;
-        label: root.entry.action-label;
-        family: root.family;
-        type-size: root.type-size;
-        control-height: root.button-height;
-        outline: true;
+        text: root.entry.action-label;
+        font-family: root.family;
+        coarse-input: root.coarse;
+        right-to-left: root.rtl;
+        dark: root.dark;
+        variant: ButtonVariant.secondary;
+        fill-style: ButtonFillStyle.outline;
+        static-color: StaticColor.white;
+        height: root.button-height;
         width: root.stacked ? min(root.available / 2, root.action-extent) : root.action-extent;
         x: root.rtl ? root.start-x : root.start-x + root.available - self.width;
         y: root.second-row ? (root.height + root.body-height) / 2 - self.height : (root.height - self.height) / 2;
-        activated => { root.action(); }
+        activated => {
+            if (self.has-focus) { root.report-focus(3, true); }
+            root.action(!self.focus-visible);
+        }
         changed has-focus => { root.report-focus(3, self.has-focus); }
     }
     close-button := ToastButton {
@@ -242,7 +258,10 @@ component ToastCard inherits Rectangle {
         label: root.close-label;
         control-height: root.button-height;
         enabled: root.interactive;
-        activated => { root.close(!self.focus-visible); }
+        activated => {
+            if (self.has-focus) { root.report-focus(4, true); }
+            root.close(!self.focus-visible);
+        }
         changed has-focus => { root.report-focus(4, self.has-focus); }
     }
 }
@@ -272,6 +291,8 @@ export component ToastContainer inherits Rectangle {
     callback restore-focus();
 
     private property <bool> open;
+    private property <float> expanded-opacity: root.open ? 1 : 0;
+    animate expanded-opacity { duration: N.transition-duration; easing: ease; }
     private property <bool> top: root.placement == ToastPlacement.top || root.placement == ToastPlacement.top-end;
     private property <bool> at-end: root.placement == ToastPlacement.top-end || root.placement == ToastPlacement.bottom-end;
     private property <length> cap: min(root.width * 0.9, root.coarse-input ? N.toast-max-width-coarse : N.toast-max-width-fine);
@@ -304,7 +325,7 @@ export component ToastContainer inherits Rectangle {
     public function show-all() {
         if (!root.open && root.entries.length > 1) {
             root.open = true;
-            root.focus-toast(root.lead.key);
+            enter-expanded.restart();
         }
     }
 
@@ -325,29 +346,31 @@ export component ToastContainer inherits Rectangle {
         }
     }
 
+    function request-restore-focus() {
+        root.focus-part = 0;
+        root.focused-key = "";
+        root.restore-focus();
+    }
+
     function remove(key: string, index: int, pointer: bool, reason: ToastDismissReason) {
         let was-focused = root.focus-within && root.focused-key == key;
         let previous = root.entries.length;
         root.dismiss(key, reason);
         if (was-focused && root.entries.length < previous) {
             if (pointer || root.entries.length == 0) {
-                root.restore-focus();
+                root.request-restore-focus();
             } else {
                 root.focus-toast(root.open ? root.entries[max(0, index - 1)].key : root.lead.key);
             }
         }
     }
 
-    function activate(entry: ToastEntry, index: int) {
-        let count = root.entries.length;
+    function activate(entry: ToastEntry, index: int, pointer: bool) {
         root.action(entry.key);
-        if (entry.close-on-action && index < root.entries.length && root.entries[index].key == entry.key) {
-            root.remove(entry.key, index, false, ToastDismissReason.action);
-        } else if (root.entries.length == 0 && count > 0 && root.focused-key == entry.key) {
-            root.restore-focus();
+        if (entry.close-on-action) {
+            root.remove(entry.key, index, pointer, ToastDismissReason.action);
         }
     }
-
     changed lead-key => {
         if (root.previous-lead.key != "" && !root.open) {
             root.retiring = root.previous-lead;
@@ -363,8 +386,15 @@ export component ToastContainer inherits Rectangle {
         if (root.lead-key == "") {
             root.open = false;
             if (root.focus-within) {
-                root.restore-focus();
+                root.request-restore-focus();
             }
+        }
+    }
+    enter-expanded := Timer {
+        running: false; interval: 20ms;
+        triggered => {
+            self.stop();
+            if (root.open) { root.focus-toast(root.lead.key); }
         }
     }
     begin-enter := Timer {
@@ -413,13 +443,14 @@ export component ToastContainer inherits Rectangle {
 
         region-pointer := TouchArea {
             enabled: root.open;
-            visible: root.open;
+            visible: root.open || root.expanded-opacity > 0;
             width: parent.width; height: parent.height;
             clicked => { root.collapse(); }
-            Rectangle { background: N.scrim; }
+            Rectangle { background: N.scrim; opacity: root.expanded-opacity; }
         }
 
         if root.open: Rectangle {
+            opacity: root.expanded-opacity;
             x: root.at-end ? (root.right-to-left ? N.edge : root.width - self.width - N.edge) : (root.width - self.width) / 2;
             width: root.cap;
             y: root.top ? 0px : root.height - self.height;
@@ -450,9 +481,20 @@ export component ToastContainer inherits Rectangle {
                         close-label: root.close-label;
                         focus-command: root.focus-command;
                         focus-key: root.focus-key;
-                        action => { root.activate(self.entry, self.index); }
+                        action(pointer) => { root.activate(self.entry, self.index, pointer); }
                         close(pointer) => { root.remove(self.entry.key, self.index, pointer, ToastDismissReason.close-button); }
-                        report-focus(part, value) => { root.note-focus(self.entry.key, part, value); }
+                        report-focus(part, value) => {
+                            root.note-focus(self.entry.key, part, value);
+                            if (value) {
+                                let top = self.y + expanded-list.content-y;
+                                let bottom = top + self.height;
+                                if (top < 0px) {
+                                    expanded-list.content-y -= top;
+                                } else if (bottom > expanded-list.height) {
+                                    expanded-list.content-y -= bottom - expanded-list.height;
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -547,7 +589,7 @@ export component ToastContainer inherits Rectangle {
                 ? (root.top ? -1 : 1) * (self.height + N.slide-inset) : 0px);
             animate x, y, opacity { duration: root.entering ? 0ms : N.transition-duration; easing: ease; }
             show-all => { root.show-all(); }
-            action => { root.activate(self.entry, 0); }
+            action(pointer) => { root.activate(self.entry, 0, pointer); }
             close(pointer) => { root.remove(self.entry.key, 0, pointer, ToastDismissReason.close-button); }
             report-focus(part, value) => { root.note-focus(self.entry.key, part, value); }
         }
