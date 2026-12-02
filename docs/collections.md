@@ -64,7 +64,9 @@ The family token generator validates both archive hashes. It checks the theme co
 
 Windows build 10.0.26200, Rust 1.96.0, Slint 1.19.1, winit/software, 420 × 240 logical px, scale 1, Arial. The reference was headless Chromium 141.0.7390.37 at DPR 1 with en-US and sRGB. The traces compare logical focus keys, selected keys, row actions and scroll offsets in both color schemes. Surface, border, separator, focus and row-state colors are sampled at deterministic coordinates. The tool also reports every mismatched pixel over the full 320 × 160 image. The native-only tests cover repeated keys, wheel scrolling, same-count model reorder, focus fallback after deletion, RTL checkbox hit testing, load-generation gating and a coarse quiet/wrapped viewport.
 
-UI Automation exposed a list named Files and four visible ListItems in the 10,000-row fixture. It reported Bravo disabled and Alpha selected through SelectionItemPattern. The row did not expose InvokePattern. The browser exposed a grid with labeled rows, gridcells and selection checkboxes. The native view uses a single focus scope and updates a logical focus index; moving that index does not expose a gridcell active descendant.
+Windows matched 62 behavioral states and 126 pixel samples. Between 431 and 2,751 pixels differed per full-image comparison out of 51,200. The external consumer built from the generated Cargo archive. The archive contained the collection Rust module and Slint controls, with reference and tooling files excluded.
+
+UI Automation exposed a list named Files and four visible ListItems in the 10,000-row fixture. It reported Bravo disabled and Alpha selected through SelectionItemPattern. Invoking TogglePattern on the nested shared Checkbox named Select Alpha unchecked it and cleared the row selection. The ListItem did not expose InvokePattern. The browser exposed a grid with labeled rows, gridcells and selection checkboxes. The native view uses a single focus scope and updates a logical focus index. Moving that index does not expose a gridcell active descendant.
 
 ## WSLg evidence
 
@@ -76,8 +78,9 @@ Each WSLg protocol matched 62 behavioral states and 126 pixel samples. Across th
 
 The native trace runs a lazy model with 10,000 and 1,000,000 rows on each backend. At 160 logical px and 40 px rows, it realizes six delegates at the top and five after End. It asserts the final focus, subsequent scroll back to the first row and survival of the first selected key through recycling. The trace prints the actual number of model reads between End and the returned software-renderer snapshot. That interval includes a synchronous 420 × 240 snapshot and is reported separately from presentation latency. macOS, standalone Linux Wayland/X11, high-refresh presentation and physical input latency were not tested.
 
-| WSLg target | Row reads for End at either size | One snapshot after End across sizes and themes |
+| Target | Row reads for End at either size | One snapshot after End across sizes and themes |
 | --- | ---: | ---: |
+| Windows | 24 | 9.2–11.8 ms |
 | Wayland | 24 | 11.1–13.4 ms |
 | XWayland | 24 | 10.9–13.4 ms |
 
