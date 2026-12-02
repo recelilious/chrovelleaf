@@ -62,11 +62,14 @@ The 2 December 2026 run used the crate made from `590d807` with SHA-256
 `e5928d6583600775dc26b90fe154cdae798dc5d7c3ff05e59e4c254f64f703d3`.
 The verifier audited 149 archive members. A separate Cargo project took its
 Chrovelleaf build dependency from the extracted archive. The probe used
-Slint 1.19.1, winit and the software renderer at scale factor 1.
+Slint 1.19.1, winit and the software renderer at scale factor 1. Each run
+completed all 20 pages, mounted 136 components and checked the Collection
+row. The WSLg probes required successful client exit after observing the
+corresponding window protocol and an actual software frame.
 
 | Environment | Result |
 | --- | --- |
-| Windows 11 build 26200 | All 20 pages passed, covering 136 mounted components and the Collection row binding. |
-| Fedora 44 WSLg Wayland | Pending the shared Fedora queue. Compilation and launch have yet to be observed. |
-| Fedora 44 WSLg XWayland | Pending the shared Fedora queue. Compilation and launch have yet to be observed. |
+| Windows 11 build 26200 | Built from the audited archive and completed the native run. |
+| Fedora 44 WSLg Wayland | Built separately for Wayland from the same archive. Connected to the Wayland socket, configured a top-level and committed a shared-memory buffer. |
+| Fedora 44 WSLg XWayland | Built separately for X11 from the same archive. Connected to the X11 socket, verified the XWAYLAND extension and observed a viewable client window. |
 | macOS and native Linux desktops | Untested in this check. |
