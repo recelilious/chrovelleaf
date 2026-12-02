@@ -116,6 +116,7 @@ impl Fixture<'_> {
         assert_eq!(ui.get_selected_segment(), "disabled", "first registration");
         assert!(ui.get_bar_visible());
         assert!(!ui.get_stacked());
+        self.dispatch(WindowEvent::PointerExited);
         self.snapshot("idle")?;
 
         self.move_to(55., 36.);
@@ -359,7 +360,8 @@ fn main() -> Result<(), Box<dyn Error>> {
             .expect("action fixture failed");
             slint::quit_event_loop().expect("quit the action fixture");
         });
-    } else if args.is_empty() {
+    } else if args.is_empty() || args == ["--accessibility"] {
+        ui.set_probe(!args.is_empty());
         let timer = slint::Timer::default();
         timer.start(
             slint::TimerMode::Repeated,
@@ -373,7 +375,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         return Ok(ui.run()?);
     } else {
         return Err(
-            "usage: chrovelleaf-actions [--verify|--offscreen light|dark directory]".into(),
+            "usage: chrovelleaf-actions [--accessibility | --verify/--offscreen light|dark directory]".into(),
         );
     }
     Ok(ui.run()?)

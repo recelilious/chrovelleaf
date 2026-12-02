@@ -1,4 +1,6 @@
 // Curated observations over the locked S2 package. The generator resolves these anchors.
+import actionEvidence from './actions-platforms.json' with {type: 'json'};
+
 export const entries = [];
 
 const add = records => entries.push(...Object.entries(records));
@@ -14,6 +16,14 @@ const contextualSize = (anchor, detail) => ['inherited', anchor, detail];
 const intrinsicSize = (anchor, detail) => ['intrinsic', anchor, detail];
 const part = (parent, data) => ({kind: 'part', parent, ...data});
 const helper = data => ({kind: 'helper', ...data});
+const actionVerification = name => {
+  const {status, observation} = actionEvidence.controls[name];
+  return Object.fromEntries(Object.entries(actionEvidence.platforms).filter(([, data]) => data.evidence)
+    .map(([target, data]) => [target, {
+      status,
+      evidence: [data.evidence, 'docs/actions.md#known-differences', observation]
+    }]));
+};
 const indicatorVerification = Object.fromEntries(Object.entries({
   'windows-winit': 'windows',
   'linux-wslg-wayland': 'wslg-wayland',
@@ -80,12 +90,14 @@ add({
     theme: context('return <DisclosureTitle', 'Inherits the heading, focus ring and chevron styling from DisclosureTitle.')
   }),
   ActionBar: {
+    verification: actionVerification('ActionBar'),
     options: opts('ActionBarProps.isEmphasized'), states: states('selectedItemCount isEntering isExiting isOpen'),
     interaction: action('onClearSelection?.()', 'Shows contextual actions while the selection has items. The clear control calls onClearSelection and the previous selection count remains available during dismissal.'),
     uses: ['ActionButtonGroup', 'CloseButton'],
     theme: spectrum('#isEmphasized', 'Selection bar uses emphasized or regular surfaces with transition styles.')
   },
   ActionButton: {
+    verification: actionVerification('ActionButton'),
     size: 'ActionButtonStyleProps.size', options: opts('ActionButtonStyleProps.staticColor ActionButtonStyleProps.isQuiet'),
     states: states('isHovered isPressed isFocusVisible isDisabled isPending isProgressVisible'),
     interaction: action('#usePendingState', 'Renders a press transform and shows progress after one second continuously pending.'),
@@ -94,6 +106,7 @@ add({
     theme: spectrum('isStaticColor:', 'Regular and quiet treatments use neutral roles with static black, white or auto overlays.')
   },
   ActionButtonGroup: {
+    verification: actionVerification('ActionButtonGroup'),
     size: 'ActionButtonGroupProps.size', options: opts('ActionButtonGroupProps.density ActionButtonGroupProps.isQuiet ActionButtonGroupProps.isJustified ActionButtonGroupProps.staticColor ActionButtonGroupProps.orientation'),
     states: states('isDisabled'),
     interaction: action('ActionButtonGroupContext.Provider', 'Supplies layout, size and disabled context to child action buttons. Their ordinary press behavior remains on the child controls.'),
@@ -167,6 +180,7 @@ add({
     theme: spectrum('#isStaticColor', 'Variant and fill style define button colors. A static overlay palette can be opted in.')
   },
   LinkButton: {
+    verification: actionVerification('LinkButton'),
     size: 'ButtonStyleProps.size', options: opts('ButtonStyleProps.variant ButtonStyleProps.fillStyle ButtonStyleProps.staticColor'),
     states: [['isHovered', '#isHovered'], ['isPressed', '#isPressed'], ['isFocusVisible', '#isFocusVisible']],
     interaction: action('#LinkButtonProps', 'Uses button presentation with link behavior and an href supplied through the link props.'),
@@ -175,6 +189,7 @@ add({
     theme: spectrum('#ButtonStyleProps', 'Shares button variant, fill style and static overlay palettes.')
   },
   ButtonGroup: {
+    verification: actionVerification('ButtonGroup'),
     size: 'ButtonGroupStyleProps.size', options: opts('ButtonGroupStyleProps.orientation ButtonGroupStyleProps.align'),
     states: states('isDisabled isHidden'),
     interaction: action('#useResizeObserver', 'Provides shared disabled and size settings and switches horizontal layout when available width is insufficient.'),
@@ -265,6 +280,7 @@ add({
     theme: context('#CheckboxContext', 'Checkbox styling follows shared group context and field label styles.')
   },
   CloseButton: {
+    verification: actionVerification('CloseButton'),
     size: 'CloseButtonProps.size', options: opts('CloseButtonProps.staticColor'),
     states: states('isDisabled isHovered isFocusVisible isPressed'),
     interaction: action('#onPress', 'Displays a close icon with a localized accessible label and exposes onPress.'),
@@ -552,6 +568,7 @@ add({
     theme: spectrum('#LabeledValueStyleProps', 'Applies label and value typography, using field context alignment and sizing.')
   },
   Link: {
+    verification: actionVerification('Link'),
     options: opts('LinkStyleProps.variant LinkStyleProps.staticColor LinkStyleProps.isStandalone LinkStyleProps.isQuiet'),
     states: states('isHovered isFocusVisible isSkeleton'),
     interaction: action('#isStandalone', 'Provides inline or standalone link styling and switches to inert text in a skeleton.'),
@@ -740,6 +757,7 @@ add({
     theme: spectrum('#isInvalid', 'Uses field focus and validation roles with search and clear accessory treatments.')
   },
   SegmentedControl: {
+    verification: actionVerification('SegmentedControl'),
     options: opts('SegmentedControlProps.isJustified'), states: states('isDisabled isSelected isRegistered'),
     interaction: action('onSelectionChange(firstKey)', 'Registers segment IDs and selects the first when appropriate. Synchronizes the selection indicator with the selected segment.'),
     uses: ['SegmentedControlItem'],
@@ -747,6 +765,7 @@ add({
     theme: spectrum('#isSelected', 'Styles the group track and uses a distinct selection indicator.')
   },
   SegmentedControlItem: part('SegmentedControl', {
+    verification: actionVerification('SegmentedControlItem'),
     states: states('isDisabled isSelected isPressed'),
     interaction: action('#isPressed', 'Displays a labelled segment with selected and pressed treatments and reports selection through the group.'),
     uses: ['SegmentedControl'],
@@ -990,6 +1009,7 @@ add({
     theme: spectrum('#isExpanded', 'Uses toast surface, severity icons, stack chrome and enter/exit treatment.')
   },
   ToggleButton: {
+    verification: actionVerification('ToggleButton'),
     size: 'ActionButton:ActionButtonStyleProps.size',
     options: opts('ToggleButtonProps.isEmphasized ActionButton:ActionButtonStyleProps.isQuiet ActionButton:ActionButtonStyleProps.staticColor'),
     states: states('isDisabled isPending isInGroup'),
@@ -999,6 +1019,7 @@ add({
     theme: spectrum('#isStaticColor', 'Shares regular, quiet, emphasized and static overlay treatment with action buttons.')
   },
   ToggleButtonGroup: {
+    verification: actionVerification('ToggleButtonGroup'),
     size: 'ActionButtonGroup:ActionButtonGroupProps.size',
     options: opts('ToggleButtonGroupProps.isEmphasized ActionButtonGroup:ActionButtonGroupProps.orientation ActionButtonGroup:ActionButtonGroupProps.density ActionButtonGroup:ActionButtonGroupProps.isJustified ActionButtonGroup:ActionButtonGroupProps.isQuiet ActionButtonGroup:ActionButtonGroupProps.staticColor'),
     states: states('isEmphasized isJustified'),

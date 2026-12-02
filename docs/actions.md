@@ -53,6 +53,8 @@ node tools/check-consumer-package.mjs --actions
 
 The native fixture dispatches actions to its own Slint window. It exercises keyboard repeats, pointer release outside, pending and disabled activation, both link presentations, grouped focus with RTL, vertical orientation, reorder and removal, multiple selection, segment registration and selection, ButtonGroup reflow, and ActionBar dismissal and focus restoration. The comparison samples flat fills, one focus ring and control foregrounds across light and dark schemes. The comparison allows a maximum error of three byte values per channel. Cross foreground checks use the packaged Cross art and verify an opaque foreground pixel in each expected glyph region.
 
+All 132 probes passed on December 2, 2026. Each backend contributed 44 probes across its two schemes, with a maximum observed channel delta of 1.
+
 ```powershell
 $projectRoot = 'E:/Dev/chrovelleaf'
 $env:CARGO_TARGET_DIR = "$projectRoot/.project-local/cargo-target"
@@ -65,22 +67,35 @@ cargo build --locked --manifest-path examples/actions/Cargo.toml
 )
 ```
 
-In Fedora WSL build with Wayland and X11 enabled. Run each capture from the Windows desktop wrapper, passing the WSL checkout and artifact paths to the capture script. The capture script saves the successful endpoint connection, verifies the Wayland toplevel framebuffer or mapped XWayland window, and checks the Slint software renderer and action assertions.
+In Fedora WSL build separately for Wayland and X11. Run each capture from the Windows desktop wrapper, passing the WSL checkout and artifact paths to the capture script. The capture script saves the successful endpoint connection, verifies the Wayland toplevel framebuffer or mapped XWayland window, and checks the Slint software renderer and action assertions.
 
 ```sh
 export CARGO_TARGET_DIR="$HOME/.cache/chrovelleaf/linux-smoke"
-cargo build --locked --manifest-path examples/actions/Cargo.toml --features wayland,x11
-python3 -B tools/linux/capture-actions.py wayland "$ARTIFACTS/wayland" "$CARGO_TARGET_DIR/debug/chrovelleaf-actions"
-python3 -B tools/linux/capture-actions.py x11 "$ARTIFACTS/x11" "$CARGO_TARGET_DIR/debug/chrovelleaf-actions"
+for protocol in wayland x11; do
+  cargo build --locked --manifest-path examples/actions/Cargo.toml --no-default-features --features "$protocol" || exit
+  executable="$CARGO_TARGET_DIR/debug/chrovelleaf-actions"
+  python3 -B tools/linux/capture-actions.py "$protocol" "$ARTIFACTS/$protocol" "$executable" || exit
+  /usr/bin/python3 -B tools/linux/atspi.py "$protocol" tools/linux/atspi/actions.json -- "$executable" --accessibility || exit
+done
 ```
 
 ```powershell
 node tools/compare-actions.mjs "$artifacts/browser/browser.json" "$artifacts/windows" "$artifacts/wayland" "$artifacts/x11"
 ```
 
+### Windows
+
+Windows 11 build 26200 ran both schemes in the Slint 1.19.1 winit software renderer, with a 710×395 logical client and DPR 2. The Windows UI Automation probe observed one Tools group, one View group, a radio item, four named Dismiss buttons, two enabled Route buttons and one disabled Route button. Both Pin controls exposed TogglePattern. Invoking the inline Route through InvokePattern issued the expected host route. Run `tools/check-actions-uia.ps1` via the same desktop wrapper with the fixture and output-directory arguments to reproduce.
+
+### WSLg
+
+Fedora 44 on WSL2 kernel 6.6.114.1 and WSLg 1.0.73 ran the real Slint 1.19.1 winit software client on each projected socket. Wayland configured an xdg toplevel and committed a shared-memory buffer through `/run/user/1000/wayland-0`. XWayland exposed a mapped window owned by the fixture PID through `/tmp/.X11-unix/X0`. Both used the same 710×395 logical viewport, DPR 2, Arial, and light and dark probes as Windows.
+
+The isolated AT-SPI probe passed seven name, role, count and enabled-state assertions on each protocol. The adapter exposed the Tools and View groups as panels, the disabled initial Off segment as a checked radio, and both Pin controls as toggle buttons. The selected Pin reported the pressed state. Link and LinkButton used the button fallback and the disabled Route node lacked the enabled state.
+
 ## Known differences
 
 - Locally matched states use Arial where available. Glyph antialiasing, fractional label positions, ActionBar's layered web shadow, forced colors, coarse input and interrupted segment motion have no parity claim from these probes.
 - ActionBar embedding owns scroll placement, entrance and exit, and focus references. The browser-only live announcement and automatic DOM focus history have no matching portable implementation. The restore callback lets the host choose a fallback when a trigger has been removed.
 - Link and LinkButton rely on the host for target disposition, browser-style context menus, navigation history and middle-button behavior. Single and multiple ToggleButtonGroup containers share Slint's Groupbox grouping. The runnable example uses keyed item models and image slots. Arbitrary rich React children, nested toolbars and independent avatar and badge slots have no native equivalent here.
-- No macOS, physical Linux and physical input timing run is implied by these Windows and WSLg checks. The native fixture directs input to the test window through Slint instead of sending system keyboard or mouse events.
+- macOS, physical Linux, screen-reader speech and physical input timing remain untested. The native fixture directs input to the test window through Slint.

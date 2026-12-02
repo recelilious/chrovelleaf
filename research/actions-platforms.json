@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "issue": 29,
+  "checkedOn": "2026-12-02",
+  "browser": {
+    "fixture": "reference/actions.mjs",
+    "engine": "Chromium 141.0.7390.37",
+    "spectrum": "1.8.2",
+    "widthCssPx": 1000,
+    "heightCssPx": 680,
+    "devicePixelRatio": 2,
+    "colorProfile": "sRGB",
+    "font": "Arial",
+    "schemes": [
+      "light",
+      "dark"
+    ],
+    "locale": "en-US",
+    "rtlLocale": "ar"
+  },
+  "native": {
+    "fixture": "examples/actions",
+    "input": "Directed Slint WindowEvent dispatch",
+    "slint": "1.19.1",
+    "renderer": "winit/software",
+    "viewportLogicalPx": [
+      710,
+      395
+    ],
+    "devicePixelRatio": 2,
+    "font": "Arial",
+    "schemes": [
+      "light",
+      "dark"
+    ],
+    "maxAllowedChannelDelta": 3
+  },
+  "platforms": {
+    "windows-winit": {
+      "windowSystem": "Win32",
+      "host": "Windows 11 build 26200",
+      "passedPixelProbes": 44,
+      "maxObservedChannelDelta": 1,
+      "accessibility": "UI Automation names and roles, disabled state, TogglePattern and route InvokePattern",
+      "evidence": "docs/actions.md#windows"
+    },
+    "linux-wslg-wayland": {
+      "windowSystem": "WSLg Wayland",
+      "host": "Fedora 44 WSL2, kernel 6.6.114.1, WSLg 1.0.73",
+      "passedPixelProbes": 44,
+      "maxObservedChannelDelta": 1,
+      "accessibility": "7 isolated AT-SPI assertions",
+      "evidence": "docs/actions.md#wslg"
+    },
+    "linux-wslg-xwayland": {
+      "windowSystem": "WSLg XWayland",
+      "host": "Fedora 44 WSL2, kernel 6.6.114.1, WSLg 1.0.73",
+      "passedPixelProbes": 44,
+      "maxObservedChannelDelta": 1,
+      "accessibility": "7 isolated AT-SPI assertions",
+      "evidence": "docs/actions.md#wslg"
+    },
+    "macos-winit": {
+      "status": "untested"
+    },
+    "linux-native-wayland": {
+      "status": "untested"
+    },
+    "linux-native-x11": {
+      "status": "untested"
+    }
+  },
+  "controls": {
+    "ActionBar": {"source": "src/ActionBar.tsx", "status": "compared", "observation": "Numeric and all-selected background, action activation, Escape and Close clearing, and focus restoration including a removed trigger."},
+    "ActionButton": {"source": "src/ActionButton.tsx", "status": "compared", "observation": "Idle, hover, pressed, focus, disabled, delayed pending and static white. Release outside and keyboard repeat."},
+    "ActionButtonGroup": {"source": "src/ActionButtonGroup.tsx", "status": "behavior-tested", "observation": "Tab entry and return, nonwrapping arrows, disabled skips, horizontal RTL, vertical navigation, reorder and removal."},
+    "ButtonGroup": {"source": "src/ButtonGroup.tsx", "status": "compared", "observation": "Horizontal and stacked native button pixels, 240 px and 120 px container behavior, activation and routing."},
+    "CloseButton": {"source": "src/CloseButton.tsx", "status": "compared", "observation": "The S–XL Cross foreground regions and one release-inside activation."},
+    "Link": {"source": "src/Link.tsx", "status": "compared", "observation": "Primary link foreground, Enter, ignored Space, Control modifier, pointer routing and named accessibility fallback."},
+    "LinkButton": {"source": "src/Button.tsx#LinkButton", "status": "compared", "observation": "Default and disabled fills, Enter, ignored Space and host target."},
+    "SegmentedControl": {"source": "src/SegmentedControl.tsx#SegmentedControl", "status": "compared", "observation": "Selected indicator fill, first registration with a disabled row, key-only focus movement, user selection and silent host changes."},
+    "SegmentedControlItem": {"source": "src/SegmentedControl.tsx#SegmentedControlItem", "status": "behavior-tested", "observation": "Named standalone activation and radio selection within the group."},
+    "ToggleButton": {"source": "src/ToggleButton.tsx", "status": "compared", "observation": "Idle, selected and emphasized fills, commit order and silent host updates."},
+    "ToggleButtonGroup": {"source": "src/ToggleButtonGroup.tsx", "status": "behavior-tested", "observation": "Multiple keyed selection and deselection with immediate host updates."}
+  }
+}

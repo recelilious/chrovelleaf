@@ -59,6 +59,11 @@ try {
         @($names | Where-Object { $_ -eq 'Route' }).Count -ne 3) {
         throw 'Unexpected duplicate or missing action accessibility nodes.'
     }
+    if (@($rows | Where-Object { $_.Name -eq 'Pin' -and $_.Toggle }).Count -ne 2 -or
+        @($rows | Where-Object { $_.Name -eq 'Few' -and $_.Role -eq 'ControlType.RadioButton' }).Count -ne 1 -or
+        @($rows | Where-Object { $_.Name -eq 'Route' -and !$_.Enabled }).Count -ne 1) {
+        throw 'Unexpected toggle, radio, or disabled link state.'
+    }
     $route = @(Find-ByName $window 'Route') | Where-Object { $_.Current.IsEnabled } |
         Sort-Object { $_.Current.BoundingRectangle.X } | Select-Object -First 1
     if ($route.Current.ControlType -ne [System.Windows.Automation.ControlType]::Button) {

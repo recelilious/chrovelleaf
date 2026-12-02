@@ -6,6 +6,8 @@ The library is in development. Build the local Cargo package and import its Slin
 
 See the [Button guide](docs/button.md) for its Slint API, example, and browser-to-native verification.
 
+The [actions guide](docs/actions.md) covers action and toggle buttons, links, grouped selection, and the external example.
+
 `ProgressBar`, `ProgressCircle` and `Meter` are available through the same Slint import. [Indicator API](docs/indicators-contract.md) · [Example and platform verification](docs/indicators-verification.md)
 
 ## License and attribution
