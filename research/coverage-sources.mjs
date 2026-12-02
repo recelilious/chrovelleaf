@@ -74,12 +74,13 @@ const overlayVerification = (status, moreEvidence = []) => ({
       'docs/overlays.md#horizontal-overflow-and-focus-recovery', ...moreEvidence]
   },
   'linux-wslg-wayland': {
-    status: 'compiled',
-    evidence: ['docs/overlays.md#local-platform-evidence', 'The follow-up returned Broken pipe on the projected Wayland connection.']
+    status,
+    evidence: ['docs/overlays.md#local-platform-evidence', 'docs/overlays.md#projected-wslg-diagnosis',
+      'The frameless WSLg Wayland fixture passed. Decorated runs coincided with a Weston/RDP process crash.', ...moreEvidence]
   },
   'linux-wslg-xwayland': {
-    status: 'compiled',
-    evidence: ['docs/overlays.md#local-platform-evidence', 'The baseline ran on XWayland. The follow-up could not open the projected X server connection.']
+    status,
+    evidence: ['docs/overlays.md#local-platform-evidence', 'docs/overlays.md#projected-wslg-diagnosis', ...moreEvidence]
   }
 });
 const indicatorVerification = Object.fromEntries(Object.entries({

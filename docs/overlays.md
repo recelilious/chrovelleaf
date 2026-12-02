@@ -124,17 +124,21 @@ The source and captures were checked on 2026-12-02. The browser ran Playwright C
 | Platform | Observed result |
 | --- | --- |
 | Windows 11 build 26200.8655 | Built and ran the external example. Passed directed focus, pointer, collision, motion and tooltip tests. The comparator passed 60 panel-fill and sampled modal-backdrop cases at scales 1 and 2. The updated Popover passed the 24-state [arrow comparison](#popover-arrow-comparison). |
-| Fedora 44 in WSL2, isolated Weston 15.0.1/Pixman | The Wayland software client committed a shared-memory buffer to its configured top-level surface and received a compositor frame callback. The directed follow-up, 14 horizontal raster cases and 60 panel-fill and sampled backdrop comparisons passed. |
-| Fedora 44 in WSL2, isolated X.Org Xvfb 21.1.26 | The X11 software client connected to the private socket and mapped an `IsViewable` window. The directed follow-up, 14 horizontal raster cases and 60 panel-fill and sampled backdrop comparisons passed. |
-| Fedora 44 in WSL2, WSLg projected Wayland | The archived #67 build mapped and rendered a decorated 640 × 440 window. The directed run lost the connection after compositor callbacks. See [projected WSLg diagnosis](#projected-wslg-diagnosis). |
-| Fedora 44 in WSL2, WSLg 1.0.73 XWayland | The archived #67 build mapped an `IsViewable` window. The directed suite and both capture processes exited successfully, and all 60 comparisons passed. |
+| Fedora 44 in WSL2, isolated Weston 15.0.1/Pixman | The #67 Wayland software client committed a shared-memory buffer to its configured top-level surface and received a compositor frame callback. Its directed suite, 14 horizontal raster cases and 60 panel-fill and sampled backdrop comparisons passed. |
+| Fedora 44 in WSL2, isolated X.Org Xvfb 21.1.26 | The #67 X11 software client connected to the private socket and mapped an `IsViewable` window. Its directed suite, 14 horizontal raster cases and 60 panel-fill and sampled backdrop comparisons passed. |
+| Fedora 44 in WSL2, WSLg projected Wayland | The updated frameless host window passed the directed suite with successful exit and passed the 60 panel and 24 arrow comparisons at scales 1 and 2. WSLGd reported Weston/RDP terminated with signal 11 during both the cached and updated decorated runs. See [projected WSLg diagnosis](#projected-wslg-diagnosis). |
+| Fedora 44 in WSL2, WSLg 1.0.73 XWayland | Both the cached #67 and updated clients mapped an `IsViewable` window, passed the directed suite with a successful exit and passed all 60 comparisons at scales 1 and 2. The updated client also passed the 24-state arrow comparison. |
 | Physical Linux hardware, macOS, other targets | Untested for this family. Native assistive technology on Linux, system IME, high-refresh presentation and input latency are unmeasured. |
 
 ### Projected WSLg diagnosis
 
 The first retest reused the two existing protocol-specific #67 binaries on the current Fedora project launcher. On projected Wayland, the decorated `--probe` connected and reported a drawable software window. The decorated `--verify` client acknowledged its top-level configuration, committed 640 × 440 shared-memory buffers and received two compositor frame callbacks. A subsequent commit was followed by `Broken pipe (os error 32)` before the first completed dialog assertion and before client teardown. The next two Wayland processes reported `Could not find wayland compositor` at startup. The first connection and frames establish that the dedicated Wayland build and the 640 × 440 buffer worked initially. The connection loss occurred during the run.
 
-The fixture supports `--frameless` as its first executable argument. Pass it as the fourth argument to `tools/check-overlays-wslg.sh` to isolate window decorations while keeping the same protocol, content size and directed tests.
+WSLGd's `/mnt/wslg/stderr.log` recorded its Weston process with the RDP backend terminating with signal 11 during both decorated runs (20:25:51 and 20:32:05 Sydney time). `/mnt/wslg/weston.log` recorded new compositor startup after both incidents. The updated decorated client also exited with status 1. The server restart accounts for the pipe error and temporarily missing socket. The logs establish a compositor process crash. They contain no crash stack that identifies the failing Weston function.
+
+With `--frameless`, the updated Wayland client used the same dedicated feature, 640 × 440 logical content and directed test. It connected to the projected socket, configured an xdg toplevel, committed a shared-memory buffer and exited successfully after the test. The scale-2 captures contain 1280 × 880 physical pixels. Those captures and the decorated client’s initial 640 × 440 buffers establish that those buffer sizes can render on this host. The successful frameless runs isolate the observed failure to the decorated window condition. The host application owns window decorations.
+
+Pass `--frameless` as the fourth argument to `tools/check-overlays-wslg.sh` for the projected Wayland verification. For the separate arrow comparison, run the executable as `overlays --frameless --capture-arrows <output>` at each scale. Run the projected XWayland fixture with its default decorations.
 
 ### Isolated display servers
 
@@ -224,5 +228,6 @@ The comparator aligns each crop to the panel edge and reference arrow center. It
 | Mean tip reach, logical px | 8.25 | 7.38 |
 
 All 20 visible-arrow cases matched Chromium's sampled tip reach and had at most 2 logical px² of silhouette disagreement. The four arrow-hidden cases returned equal metrics before and after the change.
+Projected XWayland and frameless Wayland returned the same arrow metrics as Windows.
 
 Slint's box shadows cast from rectangles. The native implementation converts the three visible-arrow filter standard deviations into box shadow blur lengths. Chromium applies the three filters to the alpha of the painted panel and rounded arrow together. Between 9 and 12 px out from the panel edge, the Chromium tip shadow darkened the center relative to the flanks by a mean 2.02 RGB values. The native mean was 0.31. This difference measures the remaining shadow contribution around the arrow.
