@@ -456,6 +456,13 @@ impl Trace {
             );
             drop(state);
             assert!(self.window.get_realized_count() <= 6);
+            if width == 220.0 {
+                self.click(100.0, 89.0);
+                assert_eq!(self.state.borrow().controller.focused_key(), Some("e"));
+                assert!(self.state.borrow().controller.selection().contains("e"));
+                self.key(Key::Escape);
+                self.key(Key::End);
+            }
             self.key(Key::PageUp);
             self.record_height(&kind, "page-up");
             assert_eq!(
