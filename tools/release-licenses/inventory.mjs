@@ -36,8 +36,9 @@ function registryLock(lock) {
   return pins;
 }
 
-function isNotice(path) {
-  return path.split('/').some(part =>
+export function isNotice(path) {
+  const parts = path.split('/');
+  return /\.license$/i.test(parts.at(-1)) || parts.some(part =>
     /^(?:licen[cs]es?|notices?|copying|copyrights?|unlicense|ofl|third[._-]party[._-]notices?)(?:$|[._-])/i.test(part));
 }
 
