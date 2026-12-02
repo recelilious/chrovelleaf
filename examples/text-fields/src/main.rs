@@ -25,6 +25,29 @@ fn main() -> Result<(), slint::PlatformError> {
     if mode.as_deref().is_some_and(|arg| arg == "--capture") {
         return fixture::run_windowed_fixture(app, args.next().expect("capture directory").into());
     }
+    #[cfg(all(feature = "fixture", target_os = "windows"))]
+    if mode.as_deref().is_some_and(|arg| arg == "--ime-observe") {
+        let output = args.next().expect("IME state file");
+        let timer = slint::Timer::default();
+        let weak = app.as_weak();
+        timer.start(
+            slint::TimerMode::Repeated,
+            std::time::Duration::from_millis(75),
+            move || {
+                let Some(app) = weak.upgrade() else {
+                    return;
+                };
+                let state = format!(
+                    "{}\n{}\n{}\n",
+                    app.get_search_value(),
+                    app.get_events().row_count(),
+                    app.get_search_focused()
+                );
+                std::fs::write(&output, state).expect("write the IME fixture state");
+            },
+        );
+        return app.run();
+    }
     app.run()
 }
 

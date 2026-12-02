@@ -735,7 +735,7 @@ add({
     theme: context('#SliderBase', 'Shares size, track, thumb and emphasis styling with the slider primitives.')
   },
   SearchField: {
-    verification: textFieldVerification('compared', 'The pill field and read-only decoration were sampled. Clear order, focus and marked-text delivery were checked.', ['Windows UI Automation invoked the clear button.']),
+    verification: textFieldVerification('compared', 'The pill field and read-only decoration were sampled. Clear order, focus and marked-text delivery were checked.', ['Windows UI Automation invoked the clear button. Microsoft Pinyin candidate selection, cancellation, focus and popup bounds were observed on the desktop.', 'docs/text-fields-verification.md#windows-microsoft-pinyin-desktop-check']),
     size: 'SearchFieldProps.size', states: states('isDisabled isInvalid isEmpty isRequired isReadOnly'),
     interaction: action('#isEmpty', 'Combines a search input and a clear affordance with visual treatment that depends on emptiness and read-only state.'),
     uses: ['ClearButton', 'Form'],
