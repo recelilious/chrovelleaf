@@ -88,7 +88,7 @@ $artifacts = Join-Path $private divider/windows
 cargo run --locked --manifest-path examples/consumer/Cargo.toml --example divider-matrix -- $artifacts
 node tools/compare-divider.mjs reference/artifacts $artifacts
 pwsh -NoProfile -File tools/check-divider-uia.ps1 -Fixture "$env:CARGO_TARGET_DIR/debug/examples/divider-matrix.exe"
-node tools/check-consumer-package.mjs --run
+& ./tools/with-desktop.ps1 -Program node -ArgumentList @('tools/check-consumer-package.mjs', '--run')
 ```
 
 The matrix runs in a native winit window and captures the Slint software
@@ -113,12 +113,11 @@ Separately, the native fixture injects Tab and Shift+Tab into its own window
 and asserts that focus moves between the two buttons, skipping the Divider.
 
 On Fedora WSLg, use the [protocol setup](linux-wslg.md). Build the matrix
-once per backend and collect a protocol trace before each comparison.
+once per backend and collect protocol evidence for each comparison.
 With `private` set to the absolute path of the main checkout's ignored
 project-local directory and the browser capture available:
 
 ```bash
-export SLINT_SCALE_FACTOR=2
 export CARGO_TARGET_DIR="$HOME/.cache/chrovelleaf/linux-smoke"
 for protocol in wayland x11; do
   artifacts="$private/divider/$protocol"
@@ -126,9 +125,14 @@ for protocol in wayland x11; do
   cargo build --locked --no-default-features --features "$protocol" \
     --manifest-path examples/consumer/Cargo.toml --example divider-matrix
   fixture="$CARGO_TARGET_DIR/debug/examples/divider-matrix"
-  TMPDIR="$artifacts/tmp" python3 tools/linux/smoke.py "$protocol" -- "$fixture" --probe
-  if [[ "$protocol" == wayland ]]; then other=DISPLAY; else other=WAYLAND_DISPLAY; fi
-  env -u "$other" LC_ALL=C.UTF-8 "$fixture" "$artifacts"
+  if [[ "$protocol" == wayland ]]; then
+    env -u DISPLAY LC_ALL=C.UTF-8 WAYLAND_DEBUG=client SLINT_SCALE_FACTOR=2 \
+      SLINT_DEBUG_PERFORMANCE=console strace -e connect -o "$artifacts/capture.connect" \
+      "$fixture" "$artifacts" >"$artifacts/capture.log" 2>&1
+  else
+    SLINT_SCALE_FACTOR=1 TMPDIR="$artifacts/tmp" python3 tools/linux/smoke.py x11 -- "$fixture" --probe
+    env -u WAYLAND_DISPLAY LC_ALL=C.UTF-8 SLINT_SCALE_FACTOR=2 "$fixture" "$artifacts"
+  fi
   node tools/compare-divider.mjs reference/artifacts "$artifacts"
 done
 ```
@@ -138,6 +142,26 @@ directory. The winit matrix and Chromium fixture are development tools
 outside the published Cargo archive. The archive carries the generated
 token data, its upstream copyright and license notices, and the Slint
 control.
+
+## Local platform evidence
+
+Recorded on 2026-12-02 with Rust 1.96.0 and Slint 1.19.1. All three
+native matrices passed the 74 Chromium comparisons and the 20 additional
+native cases. On each, regular solid pixels matched exactly. Static
+overlay solid pixels differed by at most 1 per sRGB channel. Of 1,024 cap
+pixels per theme, 148 matched exactly. Maximum cap channel deltas were
+24 in light and 23 in dark. The maximum normalized edge coverage
+differences were 0.167 and 0.182, respectively. Rounded-rectangle edge
+sampling and 8-bit overlay blending differ between Chromium and Slint
+software. Tab and Shift+Tab skipped Divider in all three native matrices.
+
+| Target | Observed result |
+| --- | --- |
+| Windows 11 x64 build 26200.8655 | winit/software matrix compared. The unpacked Cargo archive built and launched a standalone consumer. UI Automation exposed two neighboring button controls and zero separator nodes. |
+| Fedora 44 WSLg Wayland | Wayland-only build compared. The capture connected to the WSLg Wayland socket, acknowledged its top-level configure and committed a 1800 × 1360 shared-memory buffer. The separate long-running lazy-refresh probe disconnected before its frame report. |
+| Fedora 44 WSLg XWayland | X11-only build compared. A scale-1 smoke run connected to the WSLg X11 socket, identified an IsViewable window on XWayland and reported a software-rendered frame. The comparison used scale 2. |
+| Native Linux Wayland and X11 | Untested. |
+| macOS | Untested. |
 
 ## Release gaps
 
