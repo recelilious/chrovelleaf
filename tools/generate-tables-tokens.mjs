@@ -19,7 +19,7 @@ function reader(folder) {
   const name = new URL(pin.tarball).pathname.split('/').at(-1);
   const input = readFileSync(join(archives, folder, name));
   assert.equal('sha512-' + createHash('sha512').update(input).digest('base64'), pin.integrity, name);
-  return path => execFileSync('tar', ['-xOf', '-', 'package/' + path], {
+  return path => execFileSync('tar', ['-xzOf', '-', 'package/' + path], {
     input, encoding: 'utf8', windowsHide: true,
   }).replaceAll('\r\n', '\n');
 }

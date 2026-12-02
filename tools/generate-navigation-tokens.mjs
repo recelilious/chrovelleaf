@@ -21,7 +21,7 @@ function openArchive(kind) {
   const name = new URL(pin.tarball).pathname.split('/').at(-1);
   const input = readFileSync(join(archiveDir, kind, name));
   assert.equal('sha512-' + createHash('sha512').update(input).digest('base64'), pin.integrity, name);
-  return file => execFileSync('tar', ['-xOf', '-', 'package/' + file],
+  return file => execFileSync('tar', ['-xzOf', '-', 'package/' + file],
     {input, encoding: 'utf8', windowsHide: true}).replaceAll('\r\n', '\n');
 }
 

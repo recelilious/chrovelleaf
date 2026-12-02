@@ -18,7 +18,7 @@ function openPin(key) {
   const pin = pins[key];
   const archive = readFileSync(join(local, key, new URL(pin.tarball).pathname.split('/').at(-1)));
   assert.equal('sha512-' + createHash('sha512').update(archive).digest('base64'), pin.integrity);
-  return file => execFileSync('tar', ['-xOf', '-', 'package/' + file],
+  return file => execFileSync('tar', ['-xzOf', '-', 'package/' + file],
     {input: archive, encoding: 'utf8', windowsHide: true}).replaceAll('\r\n', '\n');
 }
 
