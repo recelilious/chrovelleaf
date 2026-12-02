@@ -1,0 +1,9 @@
+[package]
+name = "chrovelleaf"
+version = "0.1.0"
+edition = "2021"
+description = "Import Adobe Spectrum 2 controls into a native Slint application"
+license = "Apache-2.0"
+repository = "https://github.com/recelilious/chrovelleaf"
+readme = "README.md"
+include = ["/src/lib.rs", "/ui/**/*.slint", "/docs/build.md", "/README.md", "/LICENSE"]

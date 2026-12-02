@@ -1,0 +1,50 @@
+# Build a Chrovelleaf consumer
+
+Add Chrovelleaf as a Cargo build dependency. When working from a checkout or an unpacked `.crate`, set its path relative to the consumer's `Cargo.toml`:
+
+```toml
+[dependencies]
+slint = { version = "=1.19.1", default-features = false, features = [
+    "accessibility",
+    "backend-winit",
+    "compat-1-2",
+    "renderer-software",
+    "software-renderer-systemfonts",
+    "std",
+] }
+
+[build-dependencies]
+chrovelleaf = { path = "../chrovelleaf" }
+slint-build = "=1.19.1"
+```
+
+In the consumer's `build.rs`, register the packaged Slint entry file:
+
+```rust
+fn main() {
+    let config =
+        slint_build::CompilerConfiguration::new().with_library_paths(chrovelleaf::library_paths());
+    slint_build::compile_with_config("ui/main.slint", config).expect("compile the consumer UI");
+}
+```
+
+Import the theme global in `ui/main.slint`. The host can set `ChrovelleafTheme.dark`, which defaults to `false`.
+
+```slint
+import { ChrovelleafTheme } from "@chrovelleaf";
+```
+
+Use `slint::include_modules!()` in the consumer's Rust application. The application owns the top-level window and event loop and selects the backend and renderer. The [example consumer](https://github.com/recelilious/chrovelleaf/tree/main/examples/consumer) sets the dark theme and uses it for its own window colors.
+
+Check which [Slint license](https://slint.dev/pricing) applies to your application before distributing the binary. Chrovelleaf's own source uses Apache-2.0.
+
+## Verify the package archive
+
+Run from a checkout with Rust and Cargo, Node.js, and `tar` on `PATH`:
+
+```sh
+node tools/check-consumer-package.mjs
+node tools/check-consumer-package.mjs --run
+```
+
+The first command packages the current working tree, checks the archive contents, and uses the archive as the path dependency of a standalone consumer in a temporary directory. Cargo builds with the example's lockfile. An existing Cargo cache may be reused through `CARGO_TARGET_DIR`. The second command also opens the native example window on a graphical desktop using `SLINT_BACKEND=winit-software`. The window should display “Chrovelleaf” and “Dark theme” on a dark background and exit automatically after eight seconds.
