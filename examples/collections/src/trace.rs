@@ -297,7 +297,7 @@ impl Trace {
         self.click(20.0, 133.0);
         assert_eq!(self.window.get_focused_index(), 2);
         let update = |order: &[usize]| {
-            rows.set_vec(order.iter().map(|&i| row(i, false)).collect());
+            rows.set_vec(order.iter().map(|&i| row(i, false)).collect::<Vec<_>>());
             let focused = {
                 let mut state = self.state.borrow_mut();
                 let State {
