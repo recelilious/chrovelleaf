@@ -1,5 +1,7 @@
 use slint::platform::{update_timers_and_animations, Key, PointerEventButton, WindowEvent};
 use slint::{ComponentHandle, LogicalPosition, Model, SharedString, VecModel};
+use std::fmt::Write as _;
+use std::path::Path;
 
 use crate::SelectionBehavior;
 
@@ -56,7 +58,7 @@ impl Driver {
     }
 }
 
-pub fn run() -> Result<(), slint::PlatformError> {
+pub fn run(artifact: Option<&Path>) -> Result<(), slint::PlatformError> {
     let driver = Driver {
         view: SelectionBehavior::new()?,
     };
@@ -94,6 +96,13 @@ pub fn run() -> Result<(), slint::PlatformError> {
     assert!(!view.get_checked());
 
     view.invoke_focus_switch();
+    let selected_boxes = || {
+        view.get_checked_values()
+            .iter()
+            .map(|value| value.to_string())
+            .collect::<Vec<_>>()
+            .join(",")
+    };
     assert!(view.get_switch_focused());
     driver.key(Key::Return);
     assert!(!view.get_switched());
@@ -124,9 +133,11 @@ pub fn run() -> Result<(), slint::PlatformError> {
     driver.key(Key::RightArrow);
     driver.key(" ");
     driver.checked_values(&["a"]);
+    let first_boxes = selected_boxes();
     driver.key(Key::Tab);
     driver.key(" ");
     driver.checked_values(&["a", "c"]);
+    let second_boxes = selected_boxes();
     driver.key(" ");
     driver.checked_values(&["a"]);
     driver.key(Key::Tab);
@@ -136,12 +147,22 @@ pub fn run() -> Result<(), slint::PlatformError> {
 
     driver.key(Key::Tab);
     assert_eq!(view.get_radio_focused(), "a");
+    let radio_entry = view.get_radio_focused();
     driver.key(Key::Return);
     assert_eq!(view.get_selected_value(), "a");
     driver.key(" ");
     assert_eq!(view.get_radio_changes(), 1);
-    driver.arrow(Key::RightArrow, "c");
-    driver.arrow(Key::DownArrow, "d");
+    let mut radio_arrows = Vec::new();
+    for (key, expected) in [
+        (Key::RightArrow, "c"),
+        (Key::DownArrow, "d"),
+        (Key::UpArrow, "c"),
+        (Key::LeftArrow, "a"),
+        (Key::UpArrow, "d"),
+    ] {
+        driver.arrow(key, expected);
+        radio_arrows.push(view.get_radio_focused().to_string());
+    }
     driver.arrow(Key::DownArrow, "a");
     driver.arrow(Key::UpArrow, "d");
     driver.key(Key::Home);
@@ -150,6 +171,7 @@ pub fn run() -> Result<(), slint::PlatformError> {
     assert!(view.get_after_focused());
     driver.back_tab();
     assert_eq!(view.get_radio_focused(), "d");
+    let radio_selected_entry = view.get_radio_focused();
     view.set_read_only(true);
     driver.key(Key::DownArrow);
     assert_eq!(view.get_radio_focused(), "a");
@@ -161,9 +183,44 @@ pub fn run() -> Result<(), slint::PlatformError> {
     update_timers_and_animations();
     driver.back_tab();
     assert_eq!(view.get_radio_focused(), "d");
+    let radio_reverse_entry = view.get_radio_focused();
     driver.key(Key::Tab);
     assert!(view.get_after_focused());
 
+    let mut radio_read_only = String::new();
+    for (direction, rtl) in [("ltr", false), ("rtl", true)] {
+        for (orientation, horizontal) in [("vertical", false), ("horizontal", true)] {
+            view.set_horizontal(horizontal);
+            view.set_right_to_left(rtl);
+            view.set_selected_value("d".into());
+            view.invoke_focus_after();
+            driver.back_tab();
+            view.set_read_only(true);
+            let before = view.get_selected_value();
+            let start = view.get_radio_focused();
+            driver.key(Key::DownArrow);
+            let focus = view.get_radio_focused();
+            let after = view.get_selected_value();
+            assert_eq!(
+                [
+                    before.as_str(),
+                    start.as_str(),
+                    focus.as_str(),
+                    after.as_str()
+                ],
+                ["d", "d", "a", "d"],
+                "{direction}-{orientation}"
+            );
+            writeln!(
+                radio_read_only,
+                "RadioReadOnly/{direction}-{orientation}\t{before}\t{start}\t{focus}\t{after}"
+            )
+            .unwrap();
+            view.set_read_only(false);
+        }
+    }
+    view.set_selected_value("".into());
+    view.invoke_focus_after();
     view.set_horizontal(true);
     view.set_right_to_left(true);
     driver.back_tab();
@@ -226,6 +283,16 @@ pub fn run() -> Result<(), slint::PlatformError> {
     assert_eq!(view.get_selected_value(), "");
     driver.checked_values(&["a", "c"]);
     view.hide()?;
+    if let Some(artifact) = artifact {
+        std::fs::write(
+            artifact,
+            format!(
+                "CheckboxGroup\t{first_boxes}\t{second_boxes}\nRadioGroup\t{radio_entry}\t{}\t{radio_selected_entry}\t{radio_reverse_entry}\n{radio_read_only}",
+                radio_arrows.join(",")
+            ),
+        )
+        .map_err(|error| error.to_string())?;
+    }
     println!("Selection behavior passed on winit with the software renderer.");
     Ok(())
 }

@@ -12,6 +12,9 @@ import {PNG} from 'pngjs';
 const fixtureDir = fileURLToPath(new URL('.', import.meta.url));
 const output = resolve(process.argv.find(arg => arg.startsWith('--output='))?.slice(9)
   ?? join(fixtureDir, 'artifacts', 'selection'));
+const behaviorOnly = process.argv.includes('--behavior-only');
+assert(!behaviorOnly || (!process.argv.includes('--motion-only') && !process.argv.includes('--verify')),
+  'Use --behavior-only without motion options');
 const readJson = async name => JSON.parse(await readFile(join(fixtureDir, name), 'utf8'));
 const lock = (await readJson('../research/upstreams.json')).s2;
 const npmLock = (await readJson('package-lock.json')).packages;
@@ -135,12 +138,18 @@ async function behavior(page, direction, orientation) {
   await page.waitForFunction(() => !document.querySelector('input[type=radio]:checked'));
   await page.keyboard.press('Shift+Tab');
   trace.reverseEntry = await focused();
+  await page.evaluate(() => window.setRadio('d'));
+  await page.waitForFunction(() => document.querySelector('input[type=radio]:checked')?.value === 'd');
   await page.evaluate(() => window.setReadOnly(true));
   await page.waitForFunction(() => document.querySelector('[role=radiogroup]')
     .getAttribute('aria-readonly') === 'true');
+  const checkedRadio = () => page.evaluate(() => document.querySelector('input[type=radio]:checked')?.value);
   await d.focus();
+  trace.readOnlyBefore = await checkedRadio();
+  trace.readOnlyStartFocus = await focused();
   await page.keyboard.press('ArrowDown');
   trace.readOnlyArrow = await focused();
+  trace.readOnlyAfter = await checkedRadio();
   trace.changes = await changes();
   trace.accessibility = await page.locator('#app').ariaSnapshot();
   assert.deepEqual(trace.mixedInitial.slice(0, 2), [false, true]);
@@ -158,7 +167,8 @@ async function behavior(page, direction, orientation) {
     ? ['d', 'a', 'd', 'a', 'd'] : ['c', 'd', 'c', 'a', 'd']);
   assert.equal(trace.selectedEntry, 'd');
   assert.equal(trace.reverseEntry, 'd');
-  assert.equal(trace.readOnlyArrow, 'a');
+  assert.deepEqual([trace.readOnlyBefore, trace.readOnlyStartFocus, trace.readOnlyArrow, trace.readOnlyAfter],
+    ['d', 'd', 'a', 'd']);
   assert.equal(trace.changes.length, 11);
   return trace;
 }
@@ -329,6 +339,8 @@ try {
         observed.behavior[`${direction}-${orientation}`] = await behavior(page, direction, orientation);
       }
     }
+  }
+  if (!behaviorOnly && !process.argv.includes('--motion-only')) {
     for (const theme of ['light', 'dark']) {
       for (const direction of ['ltr', 'rtl']) {
         await page.emulateMedia({colorScheme: theme});
@@ -337,18 +349,20 @@ try {
       }
     }
   }
-  for (const direction of ['ltr', 'rtl']) {
-    for (const preference of ['no-preference', 'reduce']) {
-      observed.motion[`${direction}-${preference}`] = await motion(page, 'light', direction, preference);
+  if (!behaviorOnly) {
+    for (const direction of ['ltr', 'rtl']) {
+      for (const preference of ['no-preference', 'reduce']) {
+        observed.motion[`${direction}-${preference}`] = await motion(page, 'light', direction, preference);
+      }
+    }
+    const observedMotion = motionTable(observed.motion);
+    await writeFile(join(output, 'motion.tsv'), observedMotion);
+    if (process.argv.includes('--verify')) {
+      const expectedMotion = (await readFile(join(fixtureDir, 'selection-motion.tsv'), 'utf8')).replaceAll('\r\n', '\n');
+      assert.equal(observedMotion, expectedMotion, 'Chromium Switch motion changed');
     }
   }
   assert.deepEqual(errors, []);
-  const observedMotion = motionTable(observed.motion);
-  await writeFile(join(output, 'motion.tsv'), observedMotion);
-  if (process.argv.includes('--verify')) {
-    const expectedMotion = (await readFile(join(fixtureDir, 'selection-motion.tsv'), 'utf8')).replaceAll('\r\n', '\n');
-    assert.equal(observedMotion, expectedMotion, 'Chromium Switch motion changed');
-  }
   await writeFile(join(output, 'reference.json'), JSON.stringify(observed, null, 2) + '\n');
   await writeFile(join(output, 'environment.json'), JSON.stringify({lock,
     runtime: {node: process.versions.node, os: platform(), arch: arch(), release: release(),

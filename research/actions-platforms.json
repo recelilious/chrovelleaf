@@ -82,14 +82,14 @@
   "controls": {
     "ActionBar": {"source": "src/ActionBar.tsx", "status": "compared", "observation": "Numeric and all-selected background, action activation, Escape and Close clearing, and focus restoration including a removed trigger."},
     "ActionButton": {"source": "src/ActionButton.tsx", "status": "compared", "observation": "Idle, hover, pressed, focus, disabled, delayed pending and static white. Release outside and keyboard repeat."},
-    "ActionButtonGroup": {"source": "src/ActionButtonGroup.tsx", "status": "behavior-tested", "observation": "Tab entry and return, nonwrapping arrows, disabled skips, horizontal RTL, vertical navigation, reorder and removal. An immediate arrow works after disabling or removing the focused row."},
+    "ActionButtonGroup": {"source": "src/ActionButtonGroup.tsx", "status": "compared", "observation": "Tab entry and return, nonwrapping arrows, disabled skips and horizontal RTL matched. The native fixture also checks vertical navigation, model mutation and the next arrow."},
     "ButtonGroup": {"source": "src/ButtonGroup.tsx", "status": "compared", "observation": "Horizontal and stacked native button pixels, 240 px and 120 px container behavior, activation and routing."},
     "CloseButton": {"source": "src/CloseButton.tsx", "status": "compared", "observation": "The S–XL Cross foreground regions and one release-inside activation."},
     "Link": {"source": "src/Link.tsx", "status": "compared", "observation": "Primary link foreground, Enter, ignored Space, Control modifier, pointer routing and named accessibility fallback."},
     "LinkButton": {"source": "src/Button.tsx#LinkButton", "status": "compared", "observation": "Default and disabled fills, Enter, ignored Space and host target."},
     "SegmentedControl": {"source": "src/SegmentedControl.tsx#SegmentedControl", "status": "compared", "observation": "Selected indicator fill, first registration with a disabled row, key-only focus movement, user selection and silent host changes."},
-    "SegmentedControlItem": {"source": "src/SegmentedControl.tsx#SegmentedControlItem", "status": "behavior-tested", "observation": "Named standalone activation and radio selection within the group."},
+    "SegmentedControlItem": {"source": "src/SegmentedControl.tsx#SegmentedControlItem", "status": "compared", "observation": "Space committed the Many item once and its selected indicator was sampled. The native fixture also checks standalone activation."},
     "ToggleButton": {"source": "src/ToggleButton.tsx", "status": "compared", "observation": "Idle, selected and emphasized fills, commit order and silent host updates."},
-    "ToggleButtonGroup": {"source": "src/ToggleButtonGroup.tsx", "status": "behavior-tested", "observation": "Multiple keyed selection and deselection with immediate host updates."}
+    "ToggleButtonGroup": {"source": "src/ToggleButtonGroup.tsx", "status": "compared", "observation": "Compared the ordered selected-key outcomes of selecting One and Two and then deselecting One."}
   }
 }

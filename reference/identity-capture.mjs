@@ -211,14 +211,53 @@ async function capture(theme, {locale = 'en-US', reducedMotion = 'no-preference'
   }
 }
 
+async function captureCollection() {
+  const page = await browser.newPage({viewport, deviceScaleFactor: 2, locale: 'en-US',
+    colorScheme: 'light', reducedMotion: 'reduce'});
+  try {
+    await page.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+    await page.goto(origin + '/?collection-only');
+    await page.locator(selector('skeleton-collection') + ' [inert]').first().waitFor({state: 'attached'});
+    const action = page.getByRole('button', {name: 'Loaded action', exact: true});
+    const tabFromBefore = async () => {
+      await page.locator('#before').focus();
+      await page.keyboard.press('Tab');
+    };
+    await tabFromBefore();
+    const focusedDuringPending = await page.evaluate(() =>
+      document.activeElement.getAttribute('role') ?? document.activeElement.id);
+    const skipped = await action.count() === 0;
+    await page.mouse.click(440, 475);
+    const pendingActivations = await page.evaluate(() => window.identityCollectionActivations);
+    await page.screenshot({path: resolve(output, 'collection-pending.png')});
+    await page.evaluate(() => window.readyIdentityCollection());
+    await action.waitFor();
+    await tabFromBefore();
+    const readyFocus = await action.evaluate(element => element === document.activeElement);
+    await action.click();
+    const readyActivations = await page.evaluate(() => window.identityCollectionActivations);
+    await page.screenshot({path: resolve(output, 'collection-ready.png')});
+    await writeFile(resolve(output, 'skeleton-collection.json'), JSON.stringify({
+      s2, browser: browser.version(), viewport, dpr: 2, focusedDuringPending,
+      collection: {skipped, pendingActivations, readyFocus, readyActivations},
+    }, null, 2) + '\n');
+  } finally {
+    await page.close();
+  }
+}
+
 try {
   browser = await chromium.launch({headless: true, args: ['--force-color-profile=srgb', '--disable-gpu']});
-  const report = {s2, browser: browser.version(), dpr: 2, viewport, results: {}};
-  report.results.light = await capture('light');
-  report.results.dark = await capture('dark', {reducedMotion: 'reduce'});
-  report.results.arabic = await capture('light', {locale: 'ar-EG', reducedMotion: 'reduce'});
-  await writeFile(resolve(output, 'identity-reference.json'), JSON.stringify(report, null, 2) + '\n');
-  console.log('Pinned reference identity cases verified in three browser profiles');
+  if (process.argv.includes('--collection-only')) {
+    await captureCollection();
+  } else {
+    const report = {s2, browser: browser.version(), dpr: 2, viewport, results: {}};
+    report.results.light = await capture('light');
+    report.results.dark = await capture('dark', {reducedMotion: 'reduce'});
+    report.results.arabic = await capture('light', {locale: 'ar-EG', reducedMotion: 'reduce'});
+    await writeFile(resolve(output, 'identity-reference.json'), JSON.stringify(report, null, 2) + '\n');
+    console.log('Pinned reference identity cases verified in three browser profiles');
+  }
 } finally {
   await browser?.close();
   await new Promise(resolve => server.close(resolve));

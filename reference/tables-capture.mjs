@@ -47,13 +47,13 @@ await once(server, 'listening');
 const origin = 'http://127.0.0.1:' + server.address().port;
 let browser;
 
-async function open(theme, coarse) {
+async function open(theme, coarse, query = '') {
   const page = await browser.newPage({viewport: {width: 740, height: 470}, deviceScaleFactor: 1,
     colorScheme: theme, reducedMotion: 'reduce', locale: 'en-US', hasTouch: coarse, isMobile: coarse});
   page.setDefaultTimeout(4500);
   await page.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
   page.on('pageerror', error => console.error(error));
-  await page.goto(origin + '/?theme=' + theme);
+  await page.goto(origin + '/?theme=' + theme + query);
   const grid = page.getByRole('grid', {name: 'Inventory'});
   const tree = page.getByRole('treegrid', {name: 'Folders'});
   await grid.getByRole('row').filter({hasText: 'Alpha'}).waitFor();
@@ -147,14 +147,55 @@ async function interactions() {
   return {sorted, editing, selection, events};
 }
 
+async function parts() {
+  const {page, grid, tree} = await open('light', false, '&parts');
+  try {
+    const summary = grid.getByText('Summary', {exact: true});
+    await summary.scrollIntoViewIfNeeded();
+    assert(await summary.isVisible());
+    const cellSelector = '[role="gridcell"], [role="rowheader"], td, th';
+    const index = await summary.evaluate((element, selector) => {
+      const cell = element.closest(selector);
+      return [...cell.closest('[role="row"], tr').querySelectorAll(selector)].indexOf(cell);
+    }, cellSelector);
+    assert(index >= 0, 'Summary is inside a footer cell');
+    const cell = logicalRow(grid, 'footer').locator(cellSelector).nth(index);
+    const bounds = () => cell.evaluate(element => {
+      const {x, y, width, height} = element.getBoundingClientRect();
+      return [x, y, width, height];
+    });
+    const footer = {text: await cell.innerText(), bounds: await bounds()};
+    await capture(page, 'table-footer-part', false);
+    await page.evaluate(() => window.setFooterText(''));
+    await summary.waitFor({state: 'detached'});
+    assert.deepEqual(await bounds(), footer.bounds);
+    await capture(page, 'table-footer-empty', false);
+    const progress = tree.getByRole('progressbar', {includeHidden: true});
+    await progress.waitFor({state: 'visible'});
+    await page.waitForFunction(() => window.fixtureEvents.some(([kind]) => kind === 'tree-pending-sentinel'));
+    const requests = () => page.evaluate(() => window.fixtureEvents.filter(([kind]) => kind === 'tree-load').length);
+    const pendingRequests = await requests();
+    await capture(page, 'tree-loader-part', false);
+    await page.evaluate(() => window.finishTreeLoad());
+    const loaded = logicalRow(tree, 'loaded');
+    await loaded.waitFor();
+    return {footer, treeLoader: {
+      pendingRequests, requests: await requests(), loaded: await loaded.textContent(),
+    }, pendingSentinelObserved: await page.evaluate(() =>
+      window.fixtureEvents.some(([kind]) => kind === 'tree-pending-sentinel'))};
+  } finally {
+    await page.close();
+  }
+}
+
 try {
   browser = await chromium.launch({headless: true, args: ['--force-color-profile=srgb', '--disable-gpu']});
   const profiles = {};
   for (const theme of ['light', 'dark']) {
     for (const coarse of [false, true]) profiles[theme + '-' + (coarse ? 'coarse' : 'fine')] = await profile(theme, coarse);
   }
-  await writeFile(join(output, 'browser.json'), JSON.stringify({chromium: browser.version(), profiles,
-    interaction: await interactions()}, null, 2) + '\n');
+  await writeFile(join(output, 'browser.json'), JSON.stringify({upstream: s2, chromium: browser.version(), profiles,
+    interaction: await interactions(), parts: await parts()}, null, 2) + '\n');
   console.log('Pinned table and tree reference assertions passed');
 } finally {
   await browser?.close();
