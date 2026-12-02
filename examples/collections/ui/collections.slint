@@ -27,6 +27,7 @@ export component CollectionsExample inherits Window {
     in property <bool> use-meta-key;
     in property <bool> coarse;
     in property <bool> quiet;
+    in property <bool> right-to-left;
     in property <ListViewOverflow> overflow-mode;
     in property <string> font-family: "Arial";
     in property <length> row-height: coarse ? 50px : 40px;
@@ -69,6 +70,7 @@ export component CollectionsExample inherits Window {
         selection-style: root.style;
         overflow-mode: root.overflow-mode;
         quiet: root.quiet;
+        right-to-left: root.right-to-left;
         dark: root.dark;
         coarse-input: root.coarse;
         font-family: root.font-family;
