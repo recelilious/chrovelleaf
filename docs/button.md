@@ -98,4 +98,6 @@ Per protocol, 332 opaque or transparent body samples matched exactly. Maximum 8-
 
 ## Known differences
 
-Font shaping, line rounding, pill-edge antialiasing and arc rasterization can differ between Chromium and the native renderer. The native spinner uses round segments so it can render with the default software backend. Physical presentation timing, global desktop input and accessibility adapters on WSLg, Adobe Clean, operating-system high-contrast settings, screen reader announcement timing, macOS, and native Linux are untested for this control.
+Font shaping, line rounding, pill-edge antialiasing and arc rasterization can differ between Chromium and the native renderer. The native spinner uses round segments so it can render with the default software backend. Physical presentation timing, global desktop input on WSLg, Adobe Clean, operating-system high-contrast settings, screen reader announcement timing, macOS, and native Linux are untested for this control.
+
+Both WSLg protocols exposed the named button through AT-SPI. Invoking the enabled button changed the activation counter to one. The pending and disabled buttons lost their enabled and sensitive states. [Linux AT-SPI verification](https://github.com/recelilious/chrovelleaf/blob/main/docs/linux-accessibility.md)
