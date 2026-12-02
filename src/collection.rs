@@ -61,10 +61,12 @@ impl RowOffsets {
     pub fn from_heights(heights: impl IntoIterator<Item = f32>) -> Option<Self> {
         let heights = heights.into_iter();
         let mut edges = Vec::with_capacity(heights.size_hint().0.saturating_add(1));
+        let mut total = 0.0_f64;
         let mut offset = 0.0_f32;
         edges.push(offset);
         for height in heights {
-            let next = offset + height;
+            total += f64::from(height);
+            let next = total as f32;
             if !next.is_finite() || height < 1.0 || next <= offset {
                 return None;
             }

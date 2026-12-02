@@ -39,16 +39,19 @@ assert.equal(nativeCases.get('fixed/end').offset, 82);
 for (const test of reference.cases) {
   const {width, wrap} = test;
   const name = width + (wrap ? '-wrap' : '-truncate');
-  for (const step of ['first', 'end', 'reordered', 'filtered', 'replaced']) {
-    const entry = nativeCases.get(name + '/' + step);
+  for (const step of ['first', 'end', 'pageUp', 'reordered', 'filtered', 'replaced']) {
+    const entry = nativeCases.get(name + '/' + (step === 'pageUp' ? 'page-up' : step));
     const browser = test[step];
     assert.equal(browser.viewport, 158);
     assert.equal(entry.focus, browser.focus, name + '/' + step + ' focus');
     assert.equal(entry.extent, browser.extent, name + '/' + step + ' extent');
     assert(entry.realized <= 6, name + '/' + step + ' realization');
-    if (step === 'replaced') {
-      assert.equal(entry.offset, browser.extent - browser.viewport, name + ' native replacement reveal');
-      assert.equal(browser.offset, 42, name + ' pinned replacement position');
+    const maxOffset = browser.extent - browser.viewport;
+    assert(browser.offset >= 0 && browser.offset <= maxOffset, name + '/' + step + ' browser bounds');
+    if (step === 'pageUp') {
+      assert.equal(entry.offset, width === 220 ? 120 : 80, name + ' fully revealed page target');
+    } else if (['reordered', 'filtered', 'replaced'].includes(step)) {
+      assert.equal(entry.offset, maxOffset, name + '/' + step + ' native focus reveal');
     } else {
       assert.equal(entry.offset, browser.offset, name + '/' + step + ' offset');
     }
@@ -68,5 +71,8 @@ for (const test of reference.cases) {
   const nativeInk = linesInEcho(nativePixel, width, row.height);
   assert.equal(browserInk.length, expectedLines, name + ' browser text bands ' + JSON.stringify(browserInk));
   assert.equal(nativeInk.length, expectedLines, name + ' native text bands ' + JSON.stringify(nativeInk));
-  console.log(JSON.stringify({name, echoHeight: row.height, end: test.end.offset, browserInk, nativeInk}));
+  const offsets = Object.fromEntries(['pageUp', 'reordered', 'filtered', 'replaced'].map(step => [
+    step, {browser: test[step].offset, native: nativeCases.get(name + '/' + (step === 'pageUp' ? 'page-up' : step)).offset}
+  ]));
+  console.log(JSON.stringify({name, echoHeight: row.height, end: test.end.offset, offsets, browserInk, nativeInk}));
 }

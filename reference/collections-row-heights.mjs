@@ -15,24 +15,31 @@ export async function captureRowHeights(browser, origin, output) {
     const grid = subject.getByRole('grid');
     const findRow = key => grid.locator('[role=row][data-key=' + JSON.stringify(key) + ']');
     await findRow('e').waitFor({state: 'attached'});
-    const snapshot = () => grid.evaluate(el => ({
-      viewport: el.clientHeight, extent: el.scrollHeight, offset: el.scrollTop,
-      focus: document.activeElement?.closest('[role=row]')?.dataset.key ?? '',
-      rows: Object.fromEntries([...el.querySelectorAll('[role=row][data-key]')].map(row => [
-        row.dataset.key, {
-          height: row.getBoundingClientRect().height,
-          slots: Object.fromEntries([...row.querySelectorAll('[slot=label],[slot=description]')].map(slot => [
-            slot.slot, {height: slot.getBoundingClientRect().height, lineHeight: getComputedStyle(slot).lineHeight}
-          ]))
-        }
-      ]))
-    }));
+    const snapshot = () => grid.evaluate(async el => {
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      return {
+        viewport: el.clientHeight, extent: el.scrollHeight, offset: el.scrollTop,
+        focus: document.activeElement?.closest('[role=row]')?.dataset.key ?? '',
+        rows: Object.fromEntries([...el.querySelectorAll('[role=row][data-key]')].map(row => [
+          row.dataset.key, {
+            height: row.getBoundingClientRect().height,
+            slots: Object.fromEntries([...row.querySelectorAll('[slot=label],[slot=description]')].map(slot => [
+              slot.slot, {height: slot.getBoundingClientRect().height, lineHeight: getComputedStyle(slot).lineHeight}
+            ]))
+          }
+        ]))
+      };
+    });
     const capture = name => subject.screenshot({path: join(output, kind + '-' + name + '.png')});
     const waitForFocus = id => page.waitForFunction(key =>
       document.activeElement?.closest('[role=row]')?.dataset.key === key, id);
     const waitForIndex = (key, index) => page.waitForFunction(([key, index]) =>
       Number(document.querySelector('[data-key=' + JSON.stringify(key) + ']')?.getAttribute('aria-rowindex')) === index,
     [key, index]);
+    const waitForEnd = () => page.waitForFunction(() => {
+      const el = document.querySelector('#subject [role=grid]');
+      return el.scrollTop === el.scrollHeight - el.clientHeight;
+    });
     await page.locator('#before').focus();
     await page.keyboard.press('Tab');
     await waitForFocus('a');
@@ -40,10 +47,7 @@ export async function captureRowHeights(browser, origin, output) {
     await capture('first');
     await page.keyboard.press('End');
     await waitForFocus('f');
-    await page.waitForFunction(() => {
-      const el = document.querySelector('#subject [role=grid]');
-      return el.scrollTop === el.scrollHeight - el.clientHeight;
-    });
+    await waitForEnd();
     const end = await snapshot();
     await capture('end');
     await page.keyboard.press('PageUp');
@@ -51,6 +55,7 @@ export async function captureRowHeights(browser, origin, output) {
     const pageUp = await snapshot();
     await page.keyboard.press('End');
     await waitForFocus('f');
+    await waitForEnd();
     await page.evaluate(() => window.reorderFixtureRows(['e', 'a', 'b', 'c', 'd', 'f']));
     await waitForIndex('c', 4);
     const reordered = await snapshot();
@@ -60,6 +65,7 @@ export async function captureRowHeights(browser, origin, output) {
     await capture('reordered-home');
     await page.keyboard.press('End');
     await waitForFocus('f');
+    await waitForEnd();
     await page.evaluate(() => window.removeFixtureRow('e'));
     await findRow('e').waitFor({state: 'detached'});
     await waitForIndex('f', 5);

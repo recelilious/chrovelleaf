@@ -28,6 +28,7 @@ run(node, ['tools/generate-collections-tokens.mjs', join(checkout, '.project-loc
 run('cargo', ['build', ...manifest]);
 gate();
 run(node, ['reference/collections-capture.mjs', browser]);
+gate();
 run(node, ['reference/collections-capture.mjs', browser, '--row-heights']);
 gate();
 run('pwsh', ['-NoProfile', '-Command',

@@ -290,7 +290,7 @@ export component ListView inherits Rectangle {
     out property <length> scroll-offset: -view.content-y;
     out property <int> realized-count: measured ? measured-count
         : min(count - first-realized, ceil(view.height / step) + 2);
-    out property <int> first-realized: measured ? max(0, measured-index(scroll-offset) - 1)
+    out property <int> first-realized: measured ? max(0, measured-index(scroll-offset) - (scroll-offset < rows-height ? 1 : 0))
         : max(0, min(count, floor(scroll-offset / step) - 1));
 
     private property <int> count: collection.rows.length;
