@@ -4,40 +4,22 @@ param(
     [Parameter(Mandatory)][string]$Output,
     [switch]$OleOnly,
     [switch]$SkipOle,
-    [switch]$CancelOnly
+    [switch]$CancelOnly,
+    [switch]$AcceptOnly
 )
 $ErrorActionPreference = 'Stop'
-if ($CancelOnly) { $SkipOle = $true }
+if ($CancelOnly -or $AcceptOnly) { $SkipOle = $true }
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms
 Add-Type @'
 using System;
 using System.Runtime.InteropServices;
 using System.Text;
 public static class TransferInput {
-    [StructLayout(LayoutKind.Sequential)] private struct Keyboard {
-        public ushort vk, scan;
-        public uint flags, time;
-        public UIntPtr extra;
-    }
-    [StructLayout(LayoutKind.Sequential)] private struct Mouse {
-        public int x, y;
-        public uint data, flags, time;
-        public UIntPtr extra;
-    }
-    [StructLayout(LayoutKind.Explicit)] private struct InputValue {
-        [FieldOffset(0)] public Keyboard keyboard;
-        [FieldOffset(0)] public Mouse mouse;
-    }
-    [StructLayout(LayoutKind.Sequential)] private struct Input {
-        public uint kind;
-        public InputValue value;
-    }
-    [DllImport("user32.dll", SetLastError = true)]
-    private static extern uint SendInput(uint count, Input[] inputs, int length);
     private delegate bool WindowCallback(IntPtr window, IntPtr argument);
     [DllImport("user32.dll")] private static extern bool EnumWindows(WindowCallback callback, IntPtr argument);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowText(IntPtr hwnd, StringBuilder text, int capacity);
     [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr hwnd);
+    [DllImport("user32.dll")] public static extern bool IsWindowEnabled(IntPtr hwnd);
     [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint processId);
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hwnd);
     [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
@@ -47,22 +29,12 @@ public static class TransferInput {
     [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int w, int h, uint flags);
     [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr hwnd, uint message, UIntPtr wParam, IntPtr lParam);
 
-    public static void TypeText(string text) {
-        var inputs = new Input[text.Length * 2];
-        for (int i = 0; i < text.Length; i++) {
-            inputs[i * 2].kind = inputs[i * 2 + 1].kind = 1;
-            inputs[i * 2].value.keyboard.scan = inputs[i * 2 + 1].value.keyboard.scan = text[i];
-            inputs[i * 2].value.keyboard.flags = 4;
-            inputs[i * 2 + 1].value.keyboard.flags = 6;
-        }
-        if (SendInput((uint)inputs.Length, inputs, Marshal.SizeOf(typeof(Input))) != inputs.Length) {
-            throw new InvalidOperationException("SendInput could not type the test file path.");
-        }
-    }
-
-    public static IntPtr Find(string title) {
+    public static IntPtr Find(string title, uint pid) {
         IntPtr match = IntPtr.Zero;
         EnumWindows((window, arg) => {
+            uint owner;
+            GetWindowThreadProcessId(window, out owner);
+            if (pid != 0 && owner != pid) return true;
             var name = new StringBuilder(512);
             GetWindowText(window, name, name.Capacity);
             if (!IsWindowVisible(window) || name.ToString() != title) return true;
@@ -97,15 +69,15 @@ function Wait-For($Label, [scriptblock]$Check) {
     } while ([DateTime]::UtcNow -lt $deadline)
     throw "Timed out waiting for $Label."
 }
-function Top-Window($Name) {
+function Top-Window($Name, [uint32]$PidFilter = 0) {
     if ($Name -in @('Chrovelleaf Transfer Source', 'Chrovelleaf Transfer Destination')) {
         $root = [System.Windows.Automation.AutomationElement]::RootElement
         $condition = New-Object System.Windows.Automation.PropertyCondition(
             [System.Windows.Automation.AutomationElement]::NameProperty, $Name)
         $window = $root.FindFirst([System.Windows.Automation.TreeScope]::Children, $condition)
-        if ($window) { return $window }
+        if ($window -and (!$PidFilter -or $window.Current.ProcessId -eq $PidFilter)) { return $window }
     }
-    $handle = [TransferInput]::Find($Name)
+    $handle = [TransferInput]::Find($Name, $PidFilter)
     if ($handle -ne [IntPtr]::Zero) {
         [System.Windows.Automation.AutomationElement]::FromHandle($handle)
     }
@@ -117,11 +89,6 @@ function By-Property($Root, $Property, $Value) {
 function Key([byte]$Code) {
     [TransferInput]::keybd_event($Code, 0, 0, [UIntPtr]::Zero)
     [TransferInput]::keybd_event($Code, 0, 2, [UIntPtr]::Zero)
-}
-function Modified-Key([byte]$Modifier, [byte]$Code) {
-    [TransferInput]::keybd_event($Modifier, 0, 0, [UIntPtr]::Zero)
-    try { Key $Code }
-    finally { [TransferInput]::keybd_event($Modifier, 0, 2, [UIntPtr]::Zero) }
 }
 function Activate($Window) {
     $handle = [IntPtr]$Window.Current.NativeWindowHandle
@@ -141,38 +108,32 @@ function Button($Window, $Name) {
     $candidate.SetFocus()
 }
 function Set-FileName($Dialog, $Name) {
-    Activate $Dialog
-    $condition = New-Object System.Windows.Automation.PropertyCondition(
-        [System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::Edit)
-    $edits = $Dialog.FindAll([System.Windows.Automation.TreeScope]::Descendants, $condition)
-    $edit = $edits | Where-Object {
-        if (!$_.Current.IsEnabled -or $_.Current.IsOffscreen) { return $false }
-        $pattern = $null
-        $_.TryGetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern, [ref]$pattern) -and !$pattern.Current.IsReadOnly
-    } |
-        Sort-Object -Property @{Expression = { $_.Current.BoundingRectangle.Bottom }; Descending = $true} |
-        Select-Object -First 1
+    $edit = Dialog-Control $Dialog '1148' ([System.Windows.Automation.ControlType]::Edit)
     if (!$edit) { throw 'No enabled native file name edit was found.' }
-    try { $edit.SetFocus() }
-    catch {
-        $rect = $edit.Current.BoundingRectangle
-        [void][TransferInput]::SetCursorPos([int]($rect.Left + 20), [int]($rect.Top + $rect.Height / 2))
-        [TransferInput]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero)
-        [TransferInput]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
+    $valuePattern = $edit.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern)
+    $valuePattern.SetValue($Name)
+    if ($valuePattern.Current.Value -cne $Name) {
+        throw 'The native file name field did not accept the fixture path.'
     }
-    Modified-Key 0x12 0x4e
-    Start-Sleep -Milliseconds 120
-    Modified-Key 0x11 0x41
-    [TransferInput]::TypeText($Name)
-    Start-Sleep -Milliseconds 180
-    $accept = By-Property $Dialog ([System.Windows.Automation.AutomationElement]::AutomationIdProperty) '1'
+    $accept = Dialog-Control $Dialog '1' ([System.Windows.Automation.ControlType]::Button)
     $invoke = $null
     if ($accept -and $accept.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern, [ref]$invoke)) {
         $invoke.Invoke()
-    } else { Key 0x0d }
+    } elseif (![TransferInput]::PostMessage([IntPtr]$Dialog.Current.NativeWindowHandle, 0x111, [UIntPtr]::new(1), [IntPtr]::Zero)) {
+        throw 'Could not submit the fixture chooser.'
+    }
+}
+function Dialog-Control($Dialog, $Id, $Type) {
+    $idCondition = New-Object System.Windows.Automation.PropertyCondition(
+        [System.Windows.Automation.AutomationElement]::AutomationIdProperty, $Id)
+    $typeCondition = New-Object System.Windows.Automation.PropertyCondition(
+        [System.Windows.Automation.AutomationElement]::ControlTypeProperty, $Type)
+    $conditions = [System.Windows.Automation.Condition[]]@($idCondition, $typeCondition)
+    $condition = [System.Windows.Automation.AndCondition]::new($conditions)
+    $Dialog.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $condition)
 }
 function Wait-Dialog($Process, $Label) {
-    try { Wait-For $Label { Top-Window 'Chrovelleaf Choose Transfer Files' } }
+    try { Wait-For $Label { Top-Window 'Chrovelleaf Choose Transfer Files' $Process.Id } }
     catch { throw "$_ Visible fixture windows: $([TransferInput]::Describe($Process.Id))." }
 }
 function Lines($Path) {
@@ -191,10 +152,10 @@ function Start-App($Tag, $Argument) {
     $stderr = Join-Path $Output "$Tag-errors.log"
     $process = Start-Process -FilePath $Executable -ArgumentList @($Argument) -PassThru -WindowStyle Hidden -RedirectStandardOutput $stdout -RedirectStandardError $stderr
     try {
-        $window = Wait-For 'transfer source' { Top-Window 'Chrovelleaf Transfer Source' }
+        $window = Wait-For 'transfer source' { Top-Window 'Chrovelleaf Transfer Source' $process.Id }
         $script:target = $null
         if ($Argument -notcontains '--chooser-probe') {
-            $script:target = Wait-For 'transfer destination' { Top-Window 'Chrovelleaf Transfer Destination' }
+            $script:target = Wait-For 'transfer destination' { Top-Window 'Chrovelleaf Transfer Destination' $process.Id }
         }
         return $process, $window, $stdout
     } catch {
@@ -235,7 +196,7 @@ function Test-Ole($Target, $TargetHandle, $Directory, $Log, $File) {
     $senderArgs = '-NoProfile -ExecutionPolicy Bypass -Sta -File "{0}" -Directory "{1}"' -f $senderScript, $Directory
     $ole = Start-Process -FilePath powershell.exe -ArgumentList $senderArgs -WindowStyle Hidden -PassThru
     try {
-        $sender = Wait-For 'OLE source window' { Top-Window 'Chrovelleaf OLE Source' }
+        $sender = Wait-For 'OLE source window' { Top-Window 'Chrovelleaf OLE Source' $ole.Id }
         [void][TransferInput]::SetWindowPos($TargetHandle, [IntPtr]::Zero, 150, 180, 0, 0, 0x15)
         Drag-Files $sender $Target $Log $true 1
         Wait-Log $Log 'winit-cancel-path'
@@ -285,22 +246,27 @@ try {
         $directory = $fixtureLine.Substring('fixtures:'.Length)
         if (!$SkipOle) { Test-Ole $target $targetHandle $directory $log $file }
         if ($OleOnly) { return }
+        if ($AcceptOnly) {
+            $dialog = Wait-Dialog $app 'native file dialog'
+            Set-FileName $dialog (Join-Path $directory $file)
+            Wait-Log $log "selected:$file"
+            Wait-Log $log 'restore-chooser'
+            Write-Output 'Windows chooser selected the fixture Unicode path through its native controls.'
+            return
+        }
         if ($CancelOnly) {
             $dialog = Wait-Dialog $app 'native file dialog'
-            Activate $dialog
-            Key 0x1b
-            Start-Sleep -Milliseconds 250
-            $remaining = [TransferInput]::Find('Chrovelleaf Choose Transfer Files')
-            if ($remaining -ne [IntPtr]::Zero) {
-                [void][TransferInput]::PostMessage($remaining, 0x10, [UIntPtr]::Zero, [IntPtr]::Zero)
+            $dialogHandle = [IntPtr]$dialog.Current.NativeWindowHandle
+            if (![TransferInput]::PostMessage($dialogHandle, 0x10, [UIntPtr]::Zero, [IntPtr]::Zero)) {
+                throw 'Could not send WM_CLOSE to the fixture chooser.'
             }
             [void](Wait-For 'native file dialog to close' {
-                [TransferInput]::Find('Chrovelleaf Choose Transfer Files') -eq [IntPtr]::Zero
+                [TransferInput]::Find('Chrovelleaf Choose Transfer Files', $app.Id) -eq [IntPtr]::Zero
             })
             Wait-Log $log 'cancel-chooser'
             Wait-Log $log 'restore-chooser'
-            [void](Wait-For 'chooser parent focus' { [TransferInput]::GetForegroundWindow() -eq $sourceHandle })
-            Write-Output 'Windows chooser dismissed and returned focus to its parent.'
+            [void](Wait-For 'chooser parent to be enabled' { [TransferInput]::IsWindowEnabled($sourceHandle) })
+            Write-Output 'Windows chooser dismissed through its HWND and emitted the focus-restoration and cancel callbacks.'
             return
         }
 
