@@ -801,7 +801,7 @@
       "owner": "transfer",
       "status": "implemented-with-gaps",
       "pr": 137,
-      "resume": "PRs 116 and 126 added chooser focus evidence and Windows outgoing drag. PR 137 added and verified a private Weston incoming file-copy adapter."
+      "resume": "PRs 116, 126 and 137 cover chooser focus, Windows outgoing drag and private Weston incoming file copies. The transfer owner is correcting Windows inbound file targeting for adjacent drop zones using the actual pointer."
     },
     {
       "id": "tables",
