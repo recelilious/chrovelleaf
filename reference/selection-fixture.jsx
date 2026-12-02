@@ -75,12 +75,7 @@ function Matrix() {
 
 function Motion() {
   const [checked, setChecked] = useState(false);
-  window.setMotion = value => {
-    window.motionChangedAt = performance.now();
-    flushSync(() => setChecked(value));
-    // Resolve the new style so the CSS transition starts in this task.
-    document.querySelector('[data-kind=switch] label').getBoundingClientRect();
-  };
+  window.setMotion = value => flushSync(() => setChecked(value));
   return <div style={{margin: 48}} data-kind="switch" data-size="M">
     <Switch isSelected={checked}>Sample</Switch>
   </div>;

@@ -185,8 +185,7 @@ async function geometry(cell) {
         outlineWidth: style.outlineWidth, outlineOffset: style.outlineOffset,
         duration: style.transitionDuration, easing: style.transitionTimingFunction},
       thumb: thumbBounds && {width: thumbBounds.width, height: thumbBounds.height,
-        x: thumbBounds.x - markBounds.x},
-      elapsedMs: window.motionChangedAt == null ? undefined : performance.now() - window.motionChangedAt
+        x: thumbBounds.x - markBounds.x}
     };
   });
 }
@@ -196,23 +195,79 @@ async function motion(page, theme, direction, reducedMotion) {
   await page.goto(`${origin}/?motion&theme=${theme}&dir=${direction}`);
   const cell = page.locator('[data-kind=switch]');
   await cell.waitFor();
-  const off = await geometry(cell);
-  await page.evaluate(() => window.setMotion(true));
-  await page.waitForTimeout(50);
-  const moving = await geometry(cell);
-  await page.evaluate(() => window.setMotion(false));
-  await page.waitForTimeout(50);
-  const reversing = await geometry(cell);
-  await page.waitForTimeout(170);
-  const settled = await geometry(cell);
-  assert(Math.abs(off.thumb.x - settled.thumb.x) < 0.05);
-  return {off, moving, reversing, settled};
+  return cell.evaluate(async node => {
+    const thumb = node.querySelector('label > div:last-of-type > div > div');
+    if (!thumb) throw new Error('Missing Switch handle');
+    const track = thumb.parentElement;
+    const read = () => {
+      const bounds = thumb.getBoundingClientRect();
+      const center = bounds.x + bounds.width / 2 - track.getBoundingClientRect().x;
+      return {center, width: bounds.width};
+    };
+    const settle = () => {
+      read();
+      for (const element of [track, thumb]) {
+        for (const animation of element.getAnimations()) animation.finish();
+      }
+    };
+    const transition = async (checked, time) => {
+      window.setMotion(checked);
+      read();
+      const transform = thumb.getAnimations().find(animation => animation.transitionProperty === 'transform');
+      if (!transform) throw new Error('Expected a Switch transform transition');
+      transform.pause();
+      transform.currentTime = time;
+      await transform.ready;
+      return transform;
+    };
+    const cases = [];
+    for (const initial of [false, true]) {
+      for (const at of [50, 100]) {
+        window.setMotion(initial);
+        settle();
+        const start = read();
+        const forward = await transition(!initial, at);
+        const interrupted = read();
+        const reverse = await transition(initial, 0);
+        const duration = reverse.effect.getTiming().duration;
+        const handoff = read();
+        reverse.currentTime = duration / 2;
+        const midpoint = read();
+        reverse.currentTime = duration;
+        const end = read();
+        if (forward.effect?.getTiming().duration !== 150 || duration <= 0 || duration >= 150
+            || Math.abs(interrupted.center - handoff.center) >= 0.02
+            || Math.abs(interrupted.width - handoff.width) >= 0.02
+            || Math.abs(start.center - end.center) >= 0.02
+            || Math.abs(start.width - end.width) >= 0.02) {
+          throw new Error('Unexpected Switch transition at ' + at + ' ms');
+        }
+        cases.push({initial, at, duration, start, interrupted, handoff, midpoint, end});
+      }
+    }
+    return cases;
+  });
 }
 
 function cropFrom(image, {x, y, width, height}) {
   const crop = new PNG({width, height});
   PNG.bitblt(image, crop, x, y, width, height, 0, 0);
   return PNG.sync.write(crop);
+}
+
+function motionTable(observed) {
+  const lines = ['direction\tinitial\tinterrupt-ms\treverse-ms\tstart-center\tstart-width\tinterrupt-center\tinterrupt-width\thandoff-center\thandoff-width\tmidpoint-center\tmidpoint-width\tend-center\tend-width'];
+  for (const direction of ['ltr', 'rtl']) {
+    const cases = observed[direction + '-no-preference'];
+    assert.deepEqual(observed[direction + '-reduce'], cases,
+      'The pinned Switch uses the same transition with the browser reduced-motion preference');
+    for (const row of cases) {
+      const points = [row.start, row.interrupted, row.handoff, row.midpoint, row.end];
+      lines.push([direction, row.initial, row.at, row.duration.toFixed(3),
+        ...points.flatMap(point => [point.center.toFixed(3), point.width.toFixed(3)])].join('\t'));
+    }
+  }
+  return lines.join('\n') + '\n';
 }
 
 async function matrix(page, theme, direction) {
@@ -268,16 +323,18 @@ try {
   const page = await context.newPage();
   page.on('pageerror', error => errors.push(error.message));
   const observed = {behavior: {}, matrix: {}, motion: {}};
-  for (const direction of ['ltr', 'rtl']) {
-    for (const orientation of ['vertical', 'horizontal']) {
-      observed.behavior[`${direction}-${orientation}`] = await behavior(page, direction, orientation);
-    }
-  }
-  for (const theme of ['light', 'dark']) {
+  if (!process.argv.includes('--motion-only')) {
     for (const direction of ['ltr', 'rtl']) {
-      await page.emulateMedia({colorScheme: theme});
-      const key = `${theme}-${direction}`;
-      observed.matrix[key] = await matrix(page, theme, direction);
+      for (const orientation of ['vertical', 'horizontal']) {
+        observed.behavior[`${direction}-${orientation}`] = await behavior(page, direction, orientation);
+      }
+    }
+    for (const theme of ['light', 'dark']) {
+      for (const direction of ['ltr', 'rtl']) {
+        await page.emulateMedia({colorScheme: theme});
+        const key = `${theme}-${direction}`;
+        observed.matrix[key] = await matrix(page, theme, direction);
+      }
     }
   }
   for (const direction of ['ltr', 'rtl']) {
@@ -286,6 +343,12 @@ try {
     }
   }
   assert.deepEqual(errors, []);
+  const observedMotion = motionTable(observed.motion);
+  await writeFile(join(output, 'motion.tsv'), observedMotion);
+  if (process.argv.includes('--verify')) {
+    const expectedMotion = (await readFile(join(fixtureDir, 'selection-motion.tsv'), 'utf8')).replaceAll('\r\n', '\n');
+    assert.equal(observedMotion, expectedMotion, 'Chromium Switch motion changed');
+  }
   await writeFile(join(output, 'reference.json'), JSON.stringify(observed, null, 2) + '\n');
   await writeFile(join(output, 'environment.json'), JSON.stringify({lock,
     runtime: {node: process.versions.node, os: platform(), arch: arch(), release: release(),
