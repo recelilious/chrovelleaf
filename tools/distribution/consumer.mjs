@@ -123,7 +123,7 @@ export function selectExecutable(pkg, requested) {
   return selection;
 }
 
-function stageFixture(root, name, scratch, archiveRoot) {
+export function stageFixture(root, name, scratch, archiveRoot) {
   if (!/^[a-zA-Z0-9][\w-]*$/.test(name)) throw new Error(`Expected a directory name under examples/: ${name}`);
   const fixture = join(root, 'examples', name);
   const consumer = join(scratch, 'fixture');
