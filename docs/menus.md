@@ -62,6 +62,21 @@ fn main() -> Result<(), slint::PlatformError> {
 }
 ```
 
+If your Slint file renames the exports, pass the generated Rust type names or paths in row, kind and movement order.
+
+```slint
+export { MenuLogic, MenuRow as MaterialRow, MenuRowKind as MaterialKind, MenuMovement as MaterialMovement }
+```
+
+```rust
+chrovelleaf::install_menu_logic!(
+    window.global::<MenuLogic>(),
+    MaterialRow,
+    MaterialKind,
+    MaterialMovement,
+);
+```
+
 The same installer serves `Menu`, `Picker`, `ComboBox` and `Autocomplete`. A handler attached to one of the five public `MenuLogic` callbacks takes precedence whether it is attached before or after installation. For example, use `window.global::<MenuLogic>().on_visible_rows(filter)` to customize filtering while keeping shared collection navigation. The Rust `chrovelleaf::menus::visible_rows_by` helper preserves group handling with a caller-supplied matching function. The application owns its event loop and row data.
 
 From a clean checkout, build and run the independent installer fixture against an audited crate archive.
@@ -71,7 +86,7 @@ node tools/check-consumer-package.mjs --audit --save-archive .project-local/menu
 node tools/check-consumer-package.mjs --fixture menu-model-consumer --archive .project-local/menu-model/chrovelleaf-0.1.0.crate --run
 ```
 
-The fixture sends keys to a ComboBox on Slint's offscreen software backend. It checks that matching groups remain, ArrowDown skips headers and disabled rows, and Enter commits the selected key and display label. It also exercises host filtering overrides in both registration orders.
+The fixture sends keys to a ComboBox on Slint's offscreen software backend. It checks that matching groups remain, ArrowDown skips headers and disabled rows, and Enter commits the selected key and display label. It exercises host filtering overrides in both registration orders and compiles renamed exports with Rust's `deny(deprecated)` lint.
 
 ## Row models and layout
 

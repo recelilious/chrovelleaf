@@ -141,15 +141,21 @@ pub fn navigate<'a>(
 /// Re-export `MenuLogic`, `MenuRow`, `MenuRowKind` and `MenuMovement` from the
 /// application's root Slint file. Bring the generated row and enum types into
 /// scope where you call `chrovelleaf::install_menu_logic!(window.global::<MenuLogic>())`.
+/// If you rename the Slint exports, pass the generated row, kind and movement
+/// types explicitly as the second, third and fourth arguments:
+/// `chrovelleaf::install_menu_logic!(logic, MaterialRow, MaterialKind, MaterialMovement)`.
 /// Install once per window. Handlers on the public callbacks, such as
 /// `on_visible_rows`, take precedence regardless of registration order.
 #[macro_export]
 macro_rules! install_menu_logic {
-    ($global:expr) => {{
+    ($global:expr $(,)?) => {
+        $crate::install_menu_logic!($global, MenuRow, MenuRowKind, MenuMovement)
+    };
+    ($global:expr, $menu_row:ty, $row_kind:ty, $menu_movement:ty $(,)?) => {{
         use ::slint::{Model, ModelRc, SharedString, VecModel};
         use $crate::menus::{self, Kind, Movement, Row};
 
-        fn model_row(row: &MenuRow) -> Row<'_> {
+        fn model_row(row: &$menu_row) -> Row<'_> {
             Row {
                 key: row.key.as_str(),
                 parent_key: row.parent_key.as_str(),
@@ -157,10 +163,10 @@ macro_rules! install_menu_logic {
                 search_text: row.search_text.as_str(),
                 enabled: row.enabled,
                 kind: match row.kind {
-                    MenuRowKind::Item => Kind::Item,
-                    MenuRowKind::Section => Kind::Section,
-                    MenuRowKind::Submenu => Kind::Submenu,
-                    MenuRowKind::Unavailable => Kind::Unavailable,
+                    <$row_kind>::Item => Kind::Item,
+                    <$row_kind>::Section => Kind::Section,
+                    <$row_kind>::Submenu => Kind::Submenu,
+                    <$row_kind>::Unavailable => Kind::Unavailable,
                 },
             }
         }
@@ -186,12 +192,12 @@ macro_rules! install_menu_logic {
             let rows: Vec<_> = model.iter().collect();
             let model: Vec<_> = rows.iter().map(model_row).collect();
             let movement = match movement {
-                MenuMovement::First => Movement::First,
-                MenuMovement::Last => Movement::Last,
-                MenuMovement::Next => Movement::Next,
-                MenuMovement::Previous => Movement::Previous,
-                MenuMovement::Keep => Movement::Keep,
-                MenuMovement::Search => Movement::Search(query.as_str()),
+                <$menu_movement>::First => Movement::First,
+                <$menu_movement>::Last => Movement::Last,
+                <$menu_movement>::Next => Movement::Next,
+                <$menu_movement>::Previous => Movement::Previous,
+                <$menu_movement>::Keep => Movement::Keep,
+                <$menu_movement>::Search => Movement::Search(query.as_str()),
             };
             SharedString::from(
                 menus::navigate(&model, key.as_str(), movement, wrap).unwrap_or_default(),

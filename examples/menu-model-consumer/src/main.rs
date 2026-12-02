@@ -1,3 +1,5 @@
+#![deny(deprecated)]
+
 use slint::{
     platform::{
         software_renderer::{MinimalSoftwareWindow, RepaintBufferType},
@@ -36,12 +38,17 @@ fn check_public_overrides(window: &AppWindow) {
                 .collect::<Vec<_>>(),
         ))
     });
-    chrovelleaf::install_menu_logic!(window.global::<MenuLogic>());
+    chrovelleaf::install_menu_logic!(
+        window.global::<MenuLogic>(),
+        MaterialRow,
+        MaterialKind,
+        MaterialMovement,
+    );
     let rows = logic.invoke_visible_rows(window.get_materials(), "".into(), "native".into());
     assert_eq!(rows.row_count(), 1);
     assert_eq!(rows.row_data(0).unwrap().key, "copper");
     assert_eq!(
-        logic.invoke_navigate(rows, "".into(), MenuMovement::First, "".into(), false),
+        logic.invoke_navigate(rows, "".into(), MaterialMovement::First, "".into(), false),
         "copper"
     );
 
@@ -57,7 +64,12 @@ fn check_public_overrides(window: &AppWindow) {
 fn main() -> Result<(), slint::PlatformError> {
     slint::platform::set_platform(Box::new(Offscreen)).expect("set the platform");
     let window = AppWindow::new()?;
-    chrovelleaf::install_menu_logic!(window.global::<MenuLogic>());
+    chrovelleaf::install_menu_logic!(
+        window.global::<MenuLogic>(),
+        crate::MaterialRow,
+        crate::MaterialKind,
+        crate::MaterialMovement,
+    );
     window.window().set_size(slint::PhysicalSize::new(320, 280));
     window.show()?;
     window
