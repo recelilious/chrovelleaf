@@ -16,7 +16,10 @@ include = [
     "/ui/generated/licenses/spectrum-tokens.LICENSE",
     "/ui/generated/licenses/spectrum-tokens.COPYRIGHT",
     "/docs/build.md",
+    "/docs/button.md",
+    "/docs/button-contract.md",
     "/docs/divider.md",
+    "/docs/content-contract.md",
     "/README.md",
     "/LICENSE",
 ]

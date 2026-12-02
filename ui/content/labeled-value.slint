@@ -1,0 +1,107 @@
+import { ControlSize } from "../types.slint";
+import { SpectrumContentTokens } from "../generated/content-tokens.slint";
+import { SpectrumTokens } from "../generated/tokens.slint";
+import { ContentDefaults, ContentDirection, ContentSettings } from "settings.slint";
+
+export enum ValueLabelPosition { top, side }
+export enum ValueLabelAlign { start, end }
+export enum ValueFormat { text, number }
+
+export component LabeledValue inherits Rectangle {
+    in property <ContentSettings> settings: ContentDefaults.settings;
+    in property <string> label;
+    in property <string> value;
+    in property <ControlSize> size: m;
+    in property <ValueLabelPosition> label-position: top;
+    in property <ValueLabelAlign> label-align: start;
+    in property <ValueFormat> value-format: text;
+    in property <float> number-value;
+    in property <bool> in-form: false;
+    in property <TextWrap> wrap: word-wrap;
+    in property <TextOverflow> overflow: clip;
+    in property <float> line-height-factor: 1;
+
+    pure callback format-number(string, float) -> string;
+    format-number(_, number) => { return "\{number}"; }
+
+    out property <string> formatted-value:
+        value-format == ValueFormat.number ? format-number(settings.locale, number-value) : value;
+
+    pure function by-size(s: length, m: length, l: length, xl: length) -> length {
+        return size == ControlSize.s ? s : size == ControlSize.l ? l : size == ControlSize.xl ? xl : m;
+    }
+
+    private property <length> field-font: settings.coarse-input ?
+        by-size(SpectrumContentTokens.field-font-s-coarse, SpectrumContentTokens.field-font-m-coarse,
+                SpectrumContentTokens.field-font-l-coarse, SpectrumContentTokens.field-font-xl-coarse) :
+        by-size(SpectrumContentTokens.field-font-s-fine, SpectrumContentTokens.field-font-m-fine,
+                SpectrumContentTokens.field-font-l-fine, SpectrumContentTokens.field-font-xl-fine);
+
+    private property <length> field-line: settings.coarse-input ?
+        by-size(SpectrumContentTokens.field-line-s-coarse, SpectrumContentTokens.field-line-m-coarse,
+                SpectrumContentTokens.field-line-l-coarse, SpectrumContentTokens.field-line-xl-coarse) :
+        by-size(SpectrumContentTokens.field-line-s-fine, SpectrumContentTokens.field-line-m-fine,
+                SpectrumContentTokens.field-line-l-fine, SpectrumContentTokens.field-line-xl-fine);
+
+    private property <length> field-height: settings.coarse-input ?
+        by-size(SpectrumContentTokens.field-height-s-coarse, SpectrumContentTokens.field-height-m-coarse,
+                SpectrumContentTokens.field-height-l-coarse, SpectrumContentTokens.field-height-xl-coarse) :
+        by-size(SpectrumContentTokens.field-height-s-fine, SpectrumContentTokens.field-height-m-fine,
+                SpectrumContentTokens.field-height-l-fine, SpectrumContentTokens.field-height-xl-fine);
+
+    private property <length> field-width: settings.coarse-input ?
+        by-size(SpectrumContentTokens.field-width-s-coarse, SpectrumContentTokens.field-width-m-coarse,
+                SpectrumContentTokens.field-width-l-coarse, SpectrumContentTokens.field-width-xl-coarse) :
+        by-size(SpectrumContentTokens.field-width-s-fine, SpectrumContentTokens.field-width-m-fine,
+                SpectrumContentTokens.field-width-l-fine, SpectrumContentTokens.field-width-xl-fine);
+
+    private property <bool> side: label-position == ValueLabelPosition.side;
+    private property <bool> rtl: settings.direction == ContentDirection.rtl;
+    private property <bool> has-label: label != "";
+    private property <length> column-gap: side && has-label ? SpectrumContentTokens.field-column-gap : 0px;
+    private property <length> row-gap: !side && has-label ? max(0px, (field-height - field-line) / 2) : 0px;
+    private property <length> label-width: side ?
+        min(label-text.preferred-width, max(0px, self.width - column-gap - field-height)) : self.width;
+
+    min-width: field-height;
+    preferred-width: field-width + (side && has-label ? label-text.preferred-width + column-gap : 0px);
+    min-height: self.preferred-height;
+    max-height: self.preferred-height;
+    preferred-height: side ? max(label-text.y + label-text.height, value-text.height) : value-text.y + value-text.height;
+
+    label-text := Text {
+        text: root.label;
+        font-family: root.settings.font-family;
+        font-size: root.field-font;
+        font-weight: 400;
+        line-height-factor: root.line-height-factor;
+        color: root.settings.dark ? SpectrumContentTokens.label-dark : SpectrumContentTokens.label-light;
+        wrap: TextWrap.word-wrap;
+        horizontal-alignment: (root.rtl != (root.label-align == ValueLabelAlign.end)) ? right : left;
+        vertical-alignment: center;
+        visible: root.has-label;
+        accessible-role: text;
+        x: root.side && root.rtl ? root.width - self.width : 0px;
+        y: root.side ? max(0px, (value-text.height - max(root.field-line, value-text.preferred-height)) / 2) : 0px;
+        width: root.label-width;
+        height: root.has-label ? max(self.preferred-height, root.field-line) : 0px;
+    }
+
+    value-text := Text {
+        text: root.formatted-value;
+        font-family: root.settings.font-family;
+        font-size: root.field-font;
+        font-weight: 400;
+        line-height-factor: root.line-height-factor;
+        color: root.settings.dark ? SpectrumTokens.neutral-content-color-default-dark
+                                   : SpectrumTokens.neutral-content-color-default-light;
+        wrap: root.wrap;
+        overflow: root.overflow;
+        horizontal-alignment: root.rtl ? right : left;
+        vertical-alignment: center;
+        x: root.side && !root.rtl ? root.label-width + root.column-gap : 0px;
+        y: root.side ? 0px : label-text.height + root.row-gap;
+        width: root.side ? max(0px, root.width - root.label-width - root.column-gap) : root.width;
+        height: max(self.preferred-height, root.in-form ? root.field-height : root.field-line);
+    }
+}
