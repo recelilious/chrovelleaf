@@ -343,7 +343,7 @@
       "status": "in-progress",
       "pr": 91,
       "acceptance": "Split the remaining surface into dependency-ordered family PRs, match public behavior, provide examples and local verification per control; collect frame, latency, scrolling and idle evidence.",
-      "resume": "All 137 upstream names are on main. PR 91 and the per-family histories provide the initial implementation. Review #108 and the tracked platform and behavior follow-ups before concluding parity."
+      "resume": "All 137 upstream entries have scoped comparisons on Windows, WSLg Wayland and WSLg XWayland. PR 141 integrates the index. Continue the family-specific interaction gaps and platform verification."
     },
     {
       "id": "release",
@@ -1142,9 +1142,9 @@
       "needs": [
         "quota"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Suppress duplicate same-window thresholds across reset jitter, preserve legacy ledgers and recognize genuine rollovers using the highest valid window.",
-      "resume": "Use codex/quota-window-dedup. Root reviews and reinstalls the monitor from main, then checks its independent live reads.",
+      "resume": "PR 139 shipped reset-time jitter matching, legacy receipt migration and outage retry validation. The installed Windows task held its notification history across three live reads.",
       "pr": 139
     }
   ],
