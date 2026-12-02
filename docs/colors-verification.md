@@ -24,10 +24,11 @@ foreach ($profile in 'light', 'dark', 'rtl', 'disabled') {
 node reference/compare-colors.mjs "$artifacts/browser" "$artifacts/windows" $dependencies
 ```
 
-Close the interactive consumer when finished. Build the two WSLg variants with separate Cargo feature sets to select the intended protocol. The shell runner checks the visible client protocol and software frame before collecting the same state snapshots. The Wayland test window uses `--frameless` because the decorated WSLg client lost its connection after committing its first shared-memory frame on this host.
+Close the interactive consumer when finished. From PowerShell, run WSLg validation through the project Fedora queue. The runner builds separate Cargo feature sets for the two display protocols and checks each client connection and software frame before capturing the same profiles. The Wayland test window uses `--frameless` because the decorated WSLg client lost its connection after committing its first shared-memory frame on this host.
 
-```bash
-bash tools/check-colors-wslg.sh /mnt/e/Dev/chrovelleaf/.project-local/colors
+```powershell
+& E:/Dev/chrovelleaf/tools/with-linux.ps1 -Worktree (Get-Location).Path `
+  -Command 'export CARGO_TARGET_DIR="$HOME/.cache/chrovelleaf/linux-smoke"; bash tools/check-colors-wslg.sh /mnt/e/Dev/chrovelleaf/.project-local/colors'
 ```
 
 Use the same comparator for the resulting `wayland` and `xwayland` directories. Each `comparison.json` includes its color/pixel samples and event order. Screenshots and raw captures remain in the main checkout's ignored directory. The reference, fixtures and generators stay outside the Cargo archive.
