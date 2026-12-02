@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
-component PressCore inherits Rectangle {
+// An explicit Rectangle base makes controls outside layouts fill their parent.
+// Keep the original Pressable root sizing so intrinsic Button dimensions survive.
+component PressCore {
     in property <bool> enabled: true;
     in property <bool> pending;
     in property <bool> accepts-space: true;
