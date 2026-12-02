@@ -17,8 +17,9 @@ for (const line of readFileSync(join(nativeDir, 'collections-native.tsv'), 'utf8
   } else if (theme === 'select-all') {
     const first = Number(focus);
     const repeat = Number(selected);
-    assert(first >= 0 && first <= 8 && repeat >= 0 && repeat <= 8, line);
-    selectAllReads.push({theme: group, rows: +step, first, repeat});
+    const realized = Number(actions);
+    assert(realized > 0 && realized <= 6 && first >= 0 && first <= 4 * realized && repeat === 0, line);
+    selectAllReads.push({theme: group, rows: +step, first, repeat, realized});
   } else {
     native.set([theme, group, step].join('-'), {
       focus, selected: parseKeys(selected), actions: parseKeys(actions), scrollTop: +scroll, realized: +realized

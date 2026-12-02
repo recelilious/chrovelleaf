@@ -230,12 +230,13 @@ impl Trace {
             assert!(
                 matches!(self.state.borrow().controller.selection(), Selection::AllExcept(keys) if keys.is_empty())
             );
+            let realized = self.window.get_realized_count();
             assert!(
-                first <= 8 && repeat <= 8,
-                "select-all read {first} rows, repeat read {repeat}"
+                realized > 0 && first <= 4 * realized as usize && repeat == 0,
+                "select-all read {first} rows for {realized} delegates, repeat read {repeat}"
             );
             self.lines.push_str(&format!(
-                "select-all\t{}\t{count}\t{first}\t{repeat}\n",
+                "select-all\t{}\t{count}\t{first}\t{repeat}\t{realized}\n",
                 self.theme
             ));
             self.key(Key::Escape);
