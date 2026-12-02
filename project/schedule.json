@@ -588,8 +588,8 @@
       "issue": 30,
       "owner": "disclosure",
       "status": "implemented-with-gaps",
-      "pr": 130,
-      "resume": "PR 130 compared all public parts. Reproduce and fix prematurely hidden content during an interrupted close, including focus and reduced motion. The native semantic relations and narrow-tab picker remain outstanding."
+      "pr": 144,
+      "resume": "PRs 130 and 144 cover all public parts and the clipped body lifetime during collapse and reversal. Track the native accessibility relations, immediate accessibility hiding during exit, and narrow-tab picker."
     },
     {
       "id": "overlays",
@@ -1159,7 +1159,8 @@
       ],
       "status": "in-progress",
       "acceptance": "A packaged consumer registers the default MenuLogic once, filters grouped rows, navigates enabled items and changes selection. Document overrides and retain the default runtime dependency profile.",
-      "resume": "The navigation owner is adapting the existing navigation installer pattern. The menus owner retains the independent context-trigger implementation."
+      "resume": "PR 146 provides the default callbacks. An external packaged consumer verified filtering, selection and overrides. Review the optional type-alias form before merging.",
+      "pr": 146
     }
   ],
   "reviews": [
