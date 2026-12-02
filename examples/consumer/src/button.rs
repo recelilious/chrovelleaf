@@ -41,6 +41,7 @@ pub fn show() -> Result<(), PlatformError> {
 
 pub fn show_uia_probe() -> Result<(), PlatformError> {
     let window = ButtonProbe::new()?;
+    window.set_frameless(std::env::args().any(|arg| arg == "--frameless"));
     window.set_example_icon(circle_icon());
     match std::env::args().nth(2).as_deref() {
         Some("--pending") => window.set_pending(true),
