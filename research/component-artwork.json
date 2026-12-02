@@ -1,0 +1,59 @@
+{
+  "repository": "https://github.com/adobe/react-spectrum",
+  "commit": "064154814f6de5cd96968947b982431f8e6ff605",
+  "version": "1.8.2",
+  "integrity": "sha512-mr136V8BTUxGKd1lLK4PAf9CMuo4Ak5+Sj9LIUDjcExWzylC7vnUU7CigVM2Gl0Yg5iSDmegyfDWhlqzA7/eOw==",
+  "modules": {
+    "ui/generated/number-tokens.slint": [
+      {
+        "origin": "react-spectrum-s2",
+        "source": "packages/@react-spectrum/s2/ui-icons/S2_AddSize75.svg",
+        "blob": "067597a89d77ab3ac58389af072758d59891b5c3"
+      },
+      {
+        "origin": "react-spectrum-s2",
+        "source": "packages/@react-spectrum/s2/ui-icons/S2_AddSize100.svg",
+        "blob": "27b06740ef382c35f7d8821eb120275f7b1d750a"
+      },
+      {
+        "origin": "react-spectrum-s2",
+        "source": "packages/@react-spectrum/s2/ui-icons/S2_AddSize200.svg",
+        "blob": "96b36057053661b12baa623977813120907c0640"
+      },
+      {
+        "origin": "react-spectrum-s2",
+        "source": "packages/@react-spectrum/s2/ui-icons/S2_AddSize300.svg",
+        "blob": "0aa527dd2ee7e3a8cfac54cf846357611e98345a"
+      }
+    ],
+    "ui/generated/disclosure-tokens.slint": [
+      {
+        "origin": "react-spectrum-s2",
+        "source": "packages/@react-spectrum/s2/ui-icons/S2_ChevronSize75.svg",
+        "blob": "ab538918da1d1b1007c0146800e269ed67f0171a"
+      },
+      {
+        "origin": "react-spectrum-s2",
+        "source": "packages/@react-spectrum/s2/ui-icons/S2_ChevronSize100.svg",
+        "blob": "2c9651d4a76a46968f2b279141ef4ea1977c6763"
+      },
+      {
+        "origin": "react-spectrum-s2",
+        "source": "packages/@react-spectrum/s2/ui-icons/S2_ChevronSize200.svg",
+        "blob": "432a261200a93a4390fd77eabdb35ee12039c9de"
+      },
+      {
+        "origin": "react-spectrum-s2",
+        "source": "packages/@react-spectrum/s2/ui-icons/S2_ChevronSize300.svg",
+        "blob": "d73f848a1e7d3387ba9dd8a771584ace5c706b2d"
+      }
+    ],
+    "ui/generated/tables-tokens.slint": [
+      {
+        "origin": "react-spectrum-s2",
+        "source": "packages/@react-spectrum/s2/ui-icons/S2_ChevronSize100.svg",
+        "blob": "2c9651d4a76a46968f2b279141ef4ea1977c6763"
+      }
+    ]
+  }
+}

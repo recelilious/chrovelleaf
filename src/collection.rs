@@ -29,6 +29,16 @@ pub trait Model {
         (0..self.len()).find(|&index| self.row(index).is_some_and(|row| row.key == key))
     }
 
+    /// A filtered model can provide its complete selection universe for select-all.
+    fn unfiltered(&self) -> Option<&dyn Model> {
+        None
+    }
+
+    /// Supply this count when the model maintains it without reading its rows.
+    fn selectable_len(&self) -> Option<usize> {
+        None
+    }
+
     /// Override for locale-specific collation or an indexed search. Start at `start` and wrap.
     fn search(&self, prefix: &str, start: usize) -> Option<usize> {
         let prefix = prefix.to_lowercase();
@@ -132,17 +142,12 @@ pub struct Collection {
     options: Options,
     selected: Selection,
     focused: Option<(usize, String)>,
-    anchor: Option<String>,
-    range: Option<ExtendRange>,
+    anchor: Option<(usize, String)>,
+    range_end: Option<(usize, String)>,
     pointer_action: Option<String>,
     enter_action: Option<String>,
     search: String,
     last_search: Option<Instant>,
-}
-
-struct ExtendRange {
-    anchor: usize,
-    end: Option<usize>,
 }
 
 impl Collection {
@@ -177,50 +182,82 @@ impl Collection {
 
     /// Replace host-controlled options, normalize selection, and retain valid focus.
     pub fn set_options(&mut self, model: &impl Model, options: Options) {
+        let mode_changed = options.mode != self.options.mode;
         self.options = options;
+        if mode_changed {
+            self.anchor = None;
+            self.range_end = None;
+            self.normalize_selection(model);
+        }
         self.reconcile(model);
     }
 
     /// Replace host-controlled selection without returning a user input event.
     pub fn set_selection(&mut self, model: &impl Model, selection: Selection) {
-        self.selected = selection;
+        if self.assign(selection) {
+            self.normalize_selection(model);
+        }
         self.reconcile(model);
     }
 
-    /// Call after the host mutates or replaces the model, including equal-length reorders.
+    /// Reconcile focus after a projection changes, including filtering and equal-length
+    /// reorders. Selection and range endpoints survive by key.
     pub fn reconcile(&mut self, model: &impl Model) {
-        self.range = None;
-        self.anchor = None;
         self.pointer_action = None;
         self.enter_action = None;
         self.search.clear();
         if let Some((index, key)) = self.focused.take() {
-            self.focused = model
-                .index_of(&key)
+            self.focused = index_for(model, &key, Some(index))
                 .and_then(|new_index| enabled(model, new_index))
                 .or_else(|| seek(model, index.min(model.len())..model.len()))
                 .or_else(|| seek(model, (0..index.min(model.len())).rev()));
         }
+    }
 
-        match &mut self.selected {
-            Selection::Keys(keys) => keys.retain(|key| {
-                model
-                    .index_of(key)
-                    .and_then(|index| enabled(model, index))
-                    .is_some()
-            }),
-            Selection::AllExcept(exceptions) => {
-                exceptions.retain(|key| model.index_of(key).is_some())
+    /// Forget permanently deleted keys after updating the host model.
+    /// Use `reconcile` for rows that may reappear when a filter is cleared.
+    pub fn remove_keys<'key>(
+        &mut self,
+        model: &impl Model,
+        deleted: impl IntoIterator<Item = &'key str>,
+    ) {
+        let keys = match &mut self.selected {
+            Selection::Keys(keys) | Selection::AllExcept(keys) => keys,
+        };
+        for key in deleted {
+            keys.remove(key);
+            if self
+                .anchor
+                .as_ref()
+                .is_some_and(|position| position.1 == key)
+            {
+                self.anchor = None;
+                self.range_end = None;
+            } else if self
+                .range_end
+                .as_ref()
+                .is_some_and(|position| position.1 == key)
+            {
+                self.range_end = None;
             }
         }
+        self.reconcile(model);
+    }
+
+    fn normalize_selection(&mut self, model: &impl Model) {
         match self.options.mode {
             Mode::None => self.selected = Selection::default(),
             Mode::Single => {
-                if let Some((_, key)) = self.first_selected(model) {
-                    self.replace(&key);
-                } else {
-                    self.selected = Selection::default();
+                if matches!(&self.selected, Selection::Keys(keys) if keys.len() <= 1) {
+                    return;
                 }
+                let key = self.first_selected(model).map(|(_, key)| key).or_else(|| {
+                    match &self.selected {
+                        Selection::Keys(keys) => keys.iter().min().cloned(),
+                        Selection::AllExcept(_) => None,
+                    }
+                });
+                self.selected = Selection::Keys(key.into_iter().collect());
             }
             Mode::Multiple => {}
         }
@@ -239,8 +276,8 @@ impl Collection {
                         .or_else(|| seek(model, 0..model.len()));
                 }
                 if self.options.style == Style::Highlight && !self.any_selected(model) {
-                    if let Some((_, key)) = self.focused.clone() {
-                        result.selection_changed = self.replace(&key);
+                    if let Some((index, key)) = self.focused.clone() {
+                        result.selection_changed = self.replace(index, &key);
                     }
                 }
             }
@@ -262,7 +299,7 @@ impl Collection {
                     result.selection_changed = if self.options.mode == Mode::Multiple && extend {
                         self.extend(model, index, &key)
                     } else {
-                        replace && self.replace(&key)
+                        replace && self.replace(index, &key)
                     };
                 }
             }
@@ -271,7 +308,7 @@ impl Collection {
             }
             Input::SelectAll => {
                 result.handled = self.options.mode == Mode::Multiple;
-                if result.handled && seek(model, 0..model.len()).is_some() {
+                if result.handled && self.has_unselected(model.unfiltered().unwrap_or(model)) {
                     result.selection_changed = self.assign(Selection::AllExcept(HashSet::new()));
                 }
             }
@@ -338,7 +375,7 @@ impl Collection {
                     {
                         result.action = Some(row.key);
                     } else if self.options.mode != Mode::None {
-                        result.selection_changed = self.toggle(model, &row.key);
+                        result.selection_changed = self.toggle(model, index, &row.key);
                     }
                 }
             }
@@ -360,6 +397,26 @@ impl Collection {
         row.has_action
             && (self.options.mode == Mode::None
                 || (self.options.style == Style::Checkbox && !self.any_selected(model)))
+    }
+
+    fn has_unselected(&self, model: &dyn Model) -> bool {
+        match &self.selected {
+            Selection::Keys(keys) => match model.selectable_len() {
+                Some(0) => false,
+                Some(len) if len > keys.len() => true,
+                _ => (0..model.len()).any(|index| {
+                    model
+                        .row(index)
+                        .is_some_and(|row| !row.disabled && !keys.contains(&row.key))
+                }),
+            },
+            Selection::AllExcept(keys) => keys.iter().any(|key| {
+                model
+                    .index_of(key)
+                    .and_then(|index| model.row(index))
+                    .is_some_and(|row| !row.disabled)
+            }),
+        }
     }
 
     fn any_selected(&self, model: &impl Model) -> bool {
@@ -457,37 +514,39 @@ impl Collection {
     ) -> bool {
         match self.options.mode {
             Mode::None => false,
-            Mode::Single => self.toggle(model, key),
+            Mode::Single => self.toggle(model, index, key),
             Mode::Multiple if modifiers.extend => self.extend(model, index, key),
             Mode::Multiple if self.options.style == Style::Checkbox || modifiers.toggle => {
-                self.toggle(model, key)
+                self.toggle(model, index, key)
             }
-            Mode::Multiple => self.replace(key),
+            Mode::Multiple => self.replace(index, key),
         }
     }
 
     fn assign(&mut self, selection: Selection) -> bool {
-        self.anchor = None;
-        self.range = None;
         if self.selected == selection {
             return false;
         }
+        self.anchor = None;
+        self.range_end = None;
         self.selected = selection;
         true
     }
 
-    fn replace(&mut self, key: &str) -> bool {
+    fn replace(&mut self, index: usize, key: &str) -> bool {
         if self.options.mode == Mode::None {
             return false;
         }
         let changed = self.assign(Selection::Keys(HashSet::from([key.to_owned()])));
-        self.anchor = Some(key.to_owned());
+        if changed {
+            self.anchor = Some((index, key.to_owned()));
+        }
         changed
     }
 
-    fn toggle(&mut self, model: &impl Model, key: &str) -> bool {
+    fn toggle(&mut self, model: &impl Model, index: usize, key: &str) -> bool {
         if self.options.mode == Mode::Single && !self.selected.contains(key) {
-            return self.replace(key);
+            return self.replace(index, key);
         }
         if self.options.disallow_empty && self.selected.contains(key) {
             let has_another = match &self.selected {
@@ -506,27 +565,32 @@ impl Collection {
         if !keys.remove(key) {
             keys.insert(key.to_owned());
         }
-        self.range = None;
-        self.anchor = Some(key.to_owned());
+        self.range_end = None;
+        self.anchor = Some((index, key.to_owned()));
         true
     }
 
     fn extend(&mut self, model: &impl Model, index: usize, key: &str) -> bool {
         if matches!(self.selected, Selection::AllExcept(_)) {
-            return self.replace(key);
+            return self.replace(index, key);
         }
-        let range = self.range.get_or_insert_with(|| ExtendRange {
-            anchor: self
-                .anchor
-                .as_deref()
-                .and_then(|key| model.index_of(key))
-                .unwrap_or(index),
-            end: None,
-        });
-        let next = covered_range(range.anchor, index);
-        let previous = range
-            .end
-            .map_or(0..0, |end| covered_range(range.anchor, end));
+        let position = |(hint, key): &(usize, String)| index_for(model, key, Some(*hint));
+        let prior_anchor = self.anchor.as_ref().and_then(position);
+        let anchor = prior_anchor.unwrap_or(index);
+        let previous = prior_anchor
+            .and_then(|anchor| {
+                self.range_end
+                    .as_ref()
+                    .and_then(position)
+                    .map(|end| covered_range(anchor, end))
+            })
+            .unwrap_or(0..0);
+        if let Some((hint, _)) = self.anchor.as_mut().filter(|_| prior_anchor.is_some()) {
+            *hint = anchor;
+        } else {
+            self.anchor = Some((index, key.to_owned()));
+        }
+        let next = covered_range(anchor, index);
         let Selection::Keys(keys) = &mut self.selected else {
             unreachable!()
         };
@@ -537,9 +601,14 @@ impl Collection {
         for (_, key) in outside(&next, &previous).filter_map(|i| enabled(model, i)) {
             changed |= keys.insert(key);
         }
-        range.end = Some(index);
+        self.range_end = Some((index, key.to_owned()));
         changed
     }
+}
+
+fn index_for(model: &impl Model, key: &str, hint: Option<usize>) -> Option<usize> {
+    hint.filter(|&index| model.row(index).is_some_and(|row| row.key == key))
+        .or_else(|| model.index_of(key))
 }
 
 fn covered_range(anchor: usize, end: usize) -> Range<usize> {
@@ -564,6 +633,7 @@ fn seek(model: &impl Model, mut indices: impl Iterator<Item = usize>) -> Option<
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::cell::Cell;
 
     struct Items(Vec<(&'static str, &'static str, bool, bool)>);
 
@@ -630,12 +700,161 @@ mod tests {
                 .selection_changed
         );
         items.0.remove(0);
-        collection.reconcile(&items);
+        collection.remove_keys(&items, ["c"]);
         assert_eq!(collection.focused_key(), Some("d"));
         keys(&collection, &["a"]);
         items.0[0].2 = true;
         collection.reconcile(&items);
         assert_eq!(collection.focused_key(), Some("e"));
+    }
+
+    #[test]
+    fn filtering_retains_selection_and_only_deletion_forgets_keys() {
+        let (items, mut collection, now) = fixture();
+        let filtered = Items(items.0.iter().skip(1).copied().collect());
+        collection.apply(&items, Input::Checkbox(0, "a"), now);
+        collection.reconcile(&filtered);
+        keys(&collection, &["a"]);
+        collection.reconcile(&items);
+        keys(&collection, &["a"]);
+        collection.remove_keys(&filtered, ["a"]);
+        collection.reconcile(&items);
+        keys(&collection, &[]);
+
+        collection.apply(&items, Input::SelectAll, now);
+        collection.apply(&items, Input::Checkbox(0, "a"), now);
+        collection.reconcile(&filtered);
+        assert!(!collection.selection().contains("a"));
+        collection.reconcile(&items);
+        assert!(!collection.selection().contains("a"));
+        collection.remove_keys(&filtered, ["a"]);
+        assert!(matches!(collection.selection(), Selection::AllExcept(keys) if keys.is_empty()));
+    }
+
+    #[test]
+    fn select_all_with_every_selectable_key_already_selected_keeps_the_set() {
+        let (items, mut collection, now) = fixture();
+        collection.set_selection(
+            &items,
+            Selection::Keys(["a", "c", "d", "e"].map(str::to_owned).into()),
+        );
+        let result = collection.apply(&items, Input::SelectAll, now);
+        assert!(result.handled);
+        assert!(!result.selection_changed);
+        keys(&collection, &["a", "c", "d", "e"]);
+
+        struct Projection<'a>(&'a Items);
+        impl Model for Projection<'_> {
+            fn len(&self) -> usize {
+                1
+            }
+            fn row(&self, index: usize) -> Option<Row> {
+                (index == 0).then(|| self.0.row(0)).flatten()
+            }
+            fn unfiltered(&self) -> Option<&dyn Model> {
+                Some(self.0)
+            }
+        }
+        let filtered = Projection(&items);
+        collection.set_selection(&filtered, Selection::Keys(["a".into()].into()));
+        assert!(
+            collection
+                .apply(&filtered, Input::SelectAll, now)
+                .selection_changed
+        );
+        assert!(collection.selection().contains("e"));
+    }
+
+    #[test]
+    fn reconciliation_preserves_the_anchor_and_the_reversible_range() {
+        let items = Items(vec![
+            ("a", "Alpha", false, false),
+            ("b", "Bravo", false, false),
+            ("c", "Charlie", false, false),
+        ]);
+        let now = Instant::now();
+        let mut collection = Collection::new(Options {
+            mode: Mode::Multiple,
+            ..Options::default()
+        });
+        let extend = Modifiers {
+            extend: true,
+            toggle: false,
+        };
+        collection.apply(&items, Input::Checkbox(0, "a"), now);
+        collection.apply(&items, Input::Navigate(Direction::Next, extend), now);
+        collection.reconcile(&items);
+        collection.apply(&items, Input::Navigate(Direction::Next, extend), now);
+        keys(&collection, &["a", "b", "c"]);
+        assert!(
+            collection
+                .apply(&items, Input::Navigate(Direction::Previous, extend), now)
+                .selection_changed
+        );
+        keys(&collection, &["a", "b"]);
+    }
+
+    #[test]
+    fn million_indexed_rows_keep_select_all_and_unchanged_focus_bounded() {
+        #[derive(Default)]
+        struct Million(Cell<usize>);
+        impl Model for Million {
+            fn len(&self) -> usize {
+                1_000_000
+            }
+            fn row(&self, index: usize) -> Option<Row> {
+                self.0.set(self.0.get() + 1);
+                (index < self.len()).then(|| Row {
+                    key: index.to_string(),
+                    search_text: String::new(),
+                    disabled: false,
+                    has_action: false,
+                })
+            }
+            fn selectable_len(&self) -> Option<usize> {
+                Some(self.len())
+            }
+        }
+        let rows = Million::default();
+        let now = Instant::now();
+        let mut collection = Collection::new(Options {
+            mode: Mode::Multiple,
+            ..Options::default()
+        });
+        collection.apply(
+            &rows,
+            Input::Navigate(Direction::Last, Modifiers::default()),
+            now,
+        );
+        collection.reconcile(&rows);
+        assert_eq!(collection.focused_index(), Some(999_999));
+        assert_eq!(rows.0.get(), 3);
+        assert!(
+            collection
+                .apply(&rows, Input::SelectAll, now)
+                .selection_changed
+        );
+        assert!(
+            !collection
+                .apply(&rows, Input::SelectAll, now)
+                .selection_changed
+        );
+        assert_eq!(rows.0.get(), 3);
+
+        collection.apply(&rows, Input::Clear, now);
+        collection.apply(&rows, Input::SelectKey(Modifiers::default()), now);
+        let before_range = rows.0.get();
+        let extend = Modifiers {
+            extend: true,
+            toggle: false,
+        };
+        assert!(
+            collection
+                .apply(&rows, Input::Navigate(Direction::Previous, extend), now)
+                .selection_changed
+        );
+        keys(&collection, &["999998", "999999"]);
+        assert_eq!(rows.0.get() - before_range, 4);
     }
 
     #[test]

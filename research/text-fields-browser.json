@@ -338,7 +338,130 @@
       },
       "wordSelection": [6,10,"Alpha Beta"],
       "dragSelection": [0,10,"Alpha Beta Beta"],
+      "titleEnterEvents": ["form-submit","form-submit"],
       "areaScrolls": true,
+      "searchModifiers": {
+        "Shift+Enter": {
+          "value": "maps",
+          "events": ["form-submit"]
+        },
+        "Shift+Escape": {
+          "value": "",
+          "events": ["search-edit"]
+        },
+        "Control+Enter": {
+          "value": "maps",
+          "events": []
+        },
+        "Control+Escape": {
+          "value": "",
+          "events": ["search-edit"]
+        },
+        "Alt+Enter": {
+          "value": "maps",
+          "events": []
+        },
+        "Alt+Escape": {
+          "value": "",
+          "events": ["search-edit"]
+        },
+        "Meta+Enter": {
+          "value": "maps",
+          "events": []
+        },
+        "Meta+Escape": {
+          "value": "",
+          "events": ["search-edit"]
+        },
+        "Control+Shift+Enter": {
+          "value": "maps",
+          "events": []
+        },
+        "Control+Shift+Escape": {
+          "value": "",
+          "events": ["search-edit"]
+        },
+        "Alt+Shift+Enter": {
+          "value": "maps",
+          "events": []
+        },
+        "Alt+Shift+Escape": {
+          "value": "",
+          "events": ["search-edit"]
+        },
+        "Meta+Shift+Enter": {
+          "value": "maps",
+          "events": []
+        },
+        "Meta+Shift+Escape": {
+          "value": "",
+          "events": ["search-edit"]
+        },
+        "Control+Alt+Enter": {
+          "value": "maps",
+          "events": []
+        },
+        "Control+Alt+Escape": {
+          "value": "",
+          "events": ["search-edit"]
+        },
+        "Control+Meta+Enter": {
+          "value": "maps",
+          "events": []
+        },
+        "Control+Meta+Escape": {
+          "value": "",
+          "events": ["search-edit"]
+        },
+        "Alt+Meta+Enter": {
+          "value": "maps",
+          "events": []
+        },
+        "Alt+Meta+Escape": {
+          "value": "",
+          "events": ["search-edit"]
+        },
+        "Control+Alt+Shift+Enter": {
+          "value": "maps",
+          "events": []
+        },
+        "Control+Alt+Shift+Escape": {
+          "value": "",
+          "events": ["search-edit"]
+        },
+        "Control+Meta+Shift+Enter": {
+          "value": "maps",
+          "events": []
+        },
+        "Control+Meta+Shift+Escape": {
+          "value": "",
+          "events": ["search-edit"]
+        },
+        "Alt+Meta+Shift+Enter": {
+          "value": "maps",
+          "events": []
+        },
+        "Alt+Meta+Shift+Escape": {
+          "value": "",
+          "events": ["search-edit"]
+        },
+        "Control+Alt+Meta+Enter": {
+          "value": "maps",
+          "events": []
+        },
+        "Control+Alt+Meta+Escape": {
+          "value": "",
+          "events": ["search-edit"]
+        },
+        "Control+Alt+Meta+Shift+Enter": {
+          "value": "maps",
+          "events": []
+        },
+        "Control+Alt+Meta+Shift+Escape": {
+          "value": "",
+          "events": ["search-edit"]
+        }
+      },
       "readOnlyEvents": ["form-submit"],
       "readOnly": {
         "box": [24,286,336,32],
@@ -698,7 +821,130 @@
       },
       "wordSelection": [6,10,"Alpha Beta"],
       "dragSelection": [0,10,"Alpha Beta Beta"],
+      "titleEnterEvents": ["form-submit","form-submit"],
       "areaScrolls": true,
+      "searchModifiers": {
+        "Shift+Enter": {
+          "value": "maps",
+          "events": ["form-submit"]
+        },
+        "Shift+Escape": {
+          "value": "",
+          "events": ["search-edit"]
+        },
+        "Control+Enter": {
+          "value": "maps",
+          "events": []
+        },
+        "Control+Escape": {
+          "value": "",
+          "events": ["search-edit"]
+        },
+        "Alt+Enter": {
+          "value": "maps",
+          "events": []
+        },
+        "Alt+Escape": {
+          "value": "",
+          "events": ["search-edit"]
+        },
+        "Meta+Enter": {
+          "value": "maps",
+          "events": []
+        },
+        "Meta+Escape": {
+          "value": "",
+          "events": ["search-edit"]
+        },
+        "Control+Shift+Enter": {
+          "value": "maps",
+          "events": []
+        },
+        "Control+Shift+Escape": {
+          "value": "",
+          "events": ["search-edit"]
+        },
+        "Alt+Shift+Enter": {
+          "value": "maps",
+          "events": []
+        },
+        "Alt+Shift+Escape": {
+          "value": "",
+          "events": ["search-edit"]
+        },
+        "Meta+Shift+Enter": {
+          "value": "maps",
+          "events": []
+        },
+        "Meta+Shift+Escape": {
+          "value": "",
+          "events": ["search-edit"]
+        },
+        "Control+Alt+Enter": {
+          "value": "maps",
+          "events": []
+        },
+        "Control+Alt+Escape": {
+          "value": "",
+          "events": ["search-edit"]
+        },
+        "Control+Meta+Enter": {
+          "value": "maps",
+          "events": []
+        },
+        "Control+Meta+Escape": {
+          "value": "",
+          "events": ["search-edit"]
+        },
+        "Alt+Meta+Enter": {
+          "value": "maps",
+          "events": []
+        },
+        "Alt+Meta+Escape": {
+          "value": "",
+          "events": ["search-edit"]
+        },
+        "Control+Alt+Shift+Enter": {
+          "value": "maps",
+          "events": []
+        },
+        "Control+Alt+Shift+Escape": {
+          "value": "",
+          "events": ["search-edit"]
+        },
+        "Control+Meta+Shift+Enter": {
+          "value": "maps",
+          "events": []
+        },
+        "Control+Meta+Shift+Escape": {
+          "value": "",
+          "events": ["search-edit"]
+        },
+        "Alt+Meta+Shift+Enter": {
+          "value": "maps",
+          "events": []
+        },
+        "Alt+Meta+Shift+Escape": {
+          "value": "",
+          "events": ["search-edit"]
+        },
+        "Control+Alt+Meta+Enter": {
+          "value": "maps",
+          "events": []
+        },
+        "Control+Alt+Meta+Escape": {
+          "value": "",
+          "events": ["search-edit"]
+        },
+        "Control+Alt+Meta+Shift+Enter": {
+          "value": "maps",
+          "events": []
+        },
+        "Control+Alt+Meta+Shift+Escape": {
+          "value": "",
+          "events": ["search-edit"]
+        }
+      },
       "readOnlyEvents": ["form-submit"],
       "readOnly": {
         "box": [24,286,336,32],

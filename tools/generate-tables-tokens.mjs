@@ -62,7 +62,21 @@ add('selection-fine', s2Value(/minWidth=\{scale === 'medium' \? (40) : \d+\}/, t
 add('selection-coarse', s2Value(/minWidth=\{scale === 'medium' \? 40 : (\d+)\}/, table, 'header selection') + 'px', 'TableView.tsx TableHeader');
 add('chevron-motion', s2Value(/transition-duration: \.(\d+)s/, treeCss, 'chevron transition') * 10 + 'ms', 'TreeView.css transition-duration', 'duration');
 assert(treeCss.includes('cubic-bezier(.45, 0, .4, 1)'));
-const chevron = s2('dist/private/S2_ChevronSize100.mjs');
+const chevronFile = 'dist/private/S2_ChevronSize100.mjs';
+const chevronSvg = 'packages/@react-spectrum/s2/ui-icons/S2_ChevronSize100.svg';
+const chevron = s2(chevronFile);
+const chevronMap = JSON.parse(s2(chevronFile + '.map'));
+assert.deepEqual(chevronMap.sources, [chevronSvg]);
+assert.equal(chevronMap.sourcesContent.length, 1);
+const chevronBytes = Buffer.from(chevronMap.sourcesContent[0], 'utf8');
+const chevronBlob = createHash('sha1').update(`blob ${chevronBytes.length}\0`).update(chevronBytes).digest('hex');
+const artwork = JSON.parse(readFileSync(join(root, 'research/component-artwork.json'), 'utf8'));
+for (const key of ['repository', 'commit', 'version', 'integrity']) {
+  assert.equal(artwork[key], pins.s2[key], 'component artwork ' + key);
+}
+assert.deepEqual(artwork.modules['ui/generated/tables-tokens.slint'], [
+  {origin: 'react-spectrum-s2', source: chevronSvg, blob: chevronBlob},
+]);
 assert(chevron.includes('viewBox: "0 0 10 10"'));
 const chevronPath = /\bd: "([^"]+)"/.exec(chevron)[1];
 

@@ -14,7 +14,9 @@ For a selectable row with an action, an ordinary mouse click acts in checkbox st
 
 Import `Collection`, `ListView`, `ListViewRow`, `ListViewItem` and the collection event and configuration types from `@chrovelleaf`. A `Collection` value contains a model of `ListViewRow` records. Every row has a unique nonempty string `key`, a label, optional description, optional separate typeahead text, optional accessible label, a disabled flag, and an optional primary action indicated by `has-action`. `ListViewItem` is the public presentation delegate with a trailing child slot for direct composition. `ListView` exposes the read model, focused index, selection revision and a selected-by-key query, and emits input intents through a single event. The native Rust `chrovelleaf::collection` controller consumes those intents over a host-provided indexed model. It is independent of Slint and can be reused by other collection presenters. Update the presenter after each event and on programmatic changes. Notify application listeners only for user actions or real user selection changes.
 
-The controller owns stable selection and focus keys. Model edits are reconciled by key with no duplicate callbacks. Retain a focused key through reorder. If it disappears or becomes disabled, focus the nearest enabled row at or after the previous visual index, then search backward. Store only selected keys or select-all exceptions. Expose indexed lookup and prefix matching through the model interface so hosts can index without duplicating the model. Typeahead provides a Unicode lowercase default and a host override for locale-specific matching and indexing.
+The controller owns stable selection and focus keys. Reordering and filtering reconcile focus while retaining selected keys and range endpoints. If the focused key disappears or becomes disabled, focus the nearest enabled row at or after the previous visual index, then search backward. Store only selected keys or select-all exceptions. Repeating Select All preserves an explicit set that already contains all selectable keys and emits no selection change. A filtered model can expose its unfiltered selection universe and supply an indexed selectable count. The reference keeps selection state when switching projections through `withCollection` and checks existing membership in `isSelectAll`. [SelectionManager](https://github.com/adobe/react-spectrum/blob/1abc52dd5ad238143f168912963ff3ad932547a4/packages/react-stately/src/selection/SelectionManager.ts)
+
+Expose indexed lookup and prefix matching through the model interface so hosts can index without duplicating the row data. Typeahead provides a Unicode lowercase default and a host override for locale-specific matching and indexing.
 
 Use one Slint focus scope for keyboard entry and exit. Realize at most the visible fixed-height rows and a small guard band. Logical row indices are computed from the viewport. Scroll a focused row into view before drawing its focus indicator. Expose delegated item count and index without traversing the full model. Allow wrapping in a host-sized row using `row-height` for both mapping and geometry. Empty and loading labels are host supplied, with optional replacement presentation in the empty/loading area. Load-more requests are emitted when the trailing row enters the prefetch band. Rearm on a new model size or host load generation, and suppress while loading. The host indicates whether more items are available.
 
@@ -28,9 +30,9 @@ cargo test --locked
 node tools/generate-collections-tokens.mjs E:/Dev/chrovelleaf/.project-local --check
 ```
 
-The example imports `@chrovelleaf` through `library_paths()` and uses Slint 1.19.1 with winit/software, system fonts and accessibility. Keep the application model in a Slint `ModelRc<ListViewRow>`. Implement `chrovelleaf::collection::Model` over that same model and map `CollectionEvent` to the controller's `Input`. The example includes an observable `VecModel` and a model that calculates rows on demand. Pass `use-meta-key` on macOS. Use a `ContentSettings` value from `Provider` to share direction, fonts, colors and density.
+The example imports `@chrovelleaf` through `library_paths()` and uses Slint 1.19.1 with winit/software, system fonts and accessibility. It uses the crate as both a build dependency for the named import and a runtime dependency for the controller. Keep the application model in a Slint `ModelRc<ListViewRow>`. Implement `chrovelleaf::collection::Model` over that same model and map `CollectionEvent` to the controller's `Input`. The example includes an observable `VecModel` with a key-to-index map and an immutable model that calculates rows on demand. Pass `use-meta-key` on macOS. Use a `ContentSettings` value from `Provider` to share direction, fonts, colors and density.
 
-After applying an event, update `focused-index` using the controller and advance `selection-revision` only when selection changes. The selected-by-key query receives the revision so visible delegates refresh. Forward the returned action key to application logic. After reordering, removing or disabling rows, call `reconcile` and publish the resulting focus and selection state. `focus_key` moves logical focus without a selection event. `scroll-to(index)` scrolls without changing focus, and `grab-focus()` focuses the list's single keyboard entry.
+After applying an event, update `focused-index` using the controller and advance `selection-revision` only when selection changes. The selected-by-key query receives the revision so visible delegates refresh. Forward the returned action key to application logic. After reordering, filtering or disabling rows, refresh the visual index and call `reconcile`. For permanent deletions, call `remove_keys` with the deleted keys after updating the model. Programmatic focus and selection publication does not emit a user event. `focus_key` moves logical focus without a selection event. `scroll-to(index)` scrolls without changing focus, and `grab-focus()` focuses the list's single keyboard entry.
 
 The view supports an optional primary action on model rows. The standalone `ListViewItem` reserves `action-width` for caller-owned trailing children positioned at `action-x`. Set `custom-empty-content` and add children to the ListView to replace default empty or initial loading text. Set `has-more` while another load can run and `loading-more` while it is pending. Increment `load-generation` to rearm a request when a retry or new page has the same row count.
 
@@ -48,36 +50,55 @@ $fixture = "$env:CARGO_TARGET_DIR/debug/chrovelleaf-collections-example.exe"
 & ./tools/with-desktop.ps1 -Program $fixture -ArgumentList @('--trace', "$collectionsLocal/windows")
 node reference/collections-compare.mjs "$collectionsLocal/browser" "$collectionsLocal/windows"
 & ./tools/with-desktop.ps1 -Program pwsh -ArgumentList @('-NoProfile','-File','tools/check-collections-uia.ps1','-Fixture',$fixture)
-node tools/check-collections-package.mjs "$collectionsLocal/package-windows"
+$distribution = Join-Path $collectionsLocal "distribution-$(git rev-parse HEAD)"
+node tools/check-consumer-package.mjs --audit --save-archive $distribution
+node tools/check-consumer-package.mjs --fixture collections --archive (Join-Path $distribution 'chrovelleaf-0.1.0.crate')
 ```
 
-From the same checkout in Fedora WSL, run the preparation command below. Run the trace command through the Windows desktop wrapper. Pass each protocol's trace folder to `reference/collections-compare.mjs` with the same browser baseline.
+Use the local Fedora queue to build both clients and collect their traces. The trace command also acquires the Windows desktop mutex. Pass each protocol's trace folder to `reference/collections-compare.mjs` with the same browser baseline.
 
-```bash
-bash tools/collections-wslg.sh --build /mnt/e/Dev/chrovelleaf/.project-local/collections/wslg
-bash tools/collections-wslg.sh --trace /mnt/e/Dev/chrovelleaf/.project-local/collections/wslg
+```powershell
+$worktree = (Get-Location).Path
+& ./tools/with-linux.ps1 -Worktree $worktree -Command 'export CARGO_TARGET_DIR="$HOME/.cache/chrovelleaf/linux-smoke"; bash tools/collections-wslg.sh --build /mnt/e/Dev/chrovelleaf/.project-local/collections/wslg'
+& ./tools/with-linux.ps1 -Worktree $worktree -Desktop -Command 'export CARGO_TARGET_DIR="$HOME/.cache/chrovelleaf/linux-smoke"; bash tools/collections-wslg.sh --trace /mnt/e/Dev/chrovelleaf/.project-local/collections/wslg'
 ```
 
 The family token generator validates both archive hashes. It checks the theme colors against compiled `dist/private/ListView.css`, verifies the original sRGB mix rules and records each dimension and color lookup in `ui/generated/collections-tokens.slint`. Selection and content dependencies carry their existing upstream attribution. No fonts are shipped by this family.
+
+Local CI includes the library collection tests and the Windows reference trace. The trace runs through `node reference/check-collections.mjs`, which checks tokens and saves its input and output under the main checkout's ignored collections directory.
 
 ## Windows evidence
 
 Windows build 10.0.26200, Rust 1.96.0, Slint 1.19.1, winit/software, 420 × 240 logical px, scale 1, Arial. The reference was headless Chromium 141.0.7390.37 at DPR 1 with en-US and sRGB. The traces compare logical focus keys, selected keys, row actions and scroll offsets in both color schemes. Surface, border, separator, focus and row-state colors are sampled at deterministic coordinates. The tool also reports every mismatched pixel over the full 320 × 160 image. The native-only tests cover repeated keys, wheel scrolling, same-count model reorder, focus fallback after deletion, RTL checkbox hit testing, load-generation gating and a coarse quiet/wrapped viewport.
 
-UI Automation exposed a list named Files and four visible ListItems in the 10,000-row fixture. It reported Bravo disabled and Alpha selected through SelectionItemPattern. The row did not expose InvokePattern. The browser exposed a grid with labeled rows, gridcells and selection checkboxes. The native view uses a single focus scope and updates a logical focus index; moving that index does not expose a gridcell active descendant.
+Windows matched 62 behavioral states and 126 pixel samples. Between 431 and 2,751 pixels differed per full-image comparison out of 51,200. The external consumer built from the generated Cargo archive. The archive contained the collection Rust module and Slint controls, with reference and tooling files excluded.
+
+UI Automation exposed a list named Files and four visible ListItems in the 10,000-row fixture. It reported Bravo disabled and Alpha selected through SelectionItemPattern. Invoking TogglePattern on the nested shared Checkbox named Select Alpha unchecked it and cleared the row selection. The ListItem did not expose InvokePattern. The browser exposed a grid with labeled rows, gridcells and selection checkboxes. The native view uses a single focus scope and updates a logical focus index. Moving that index does not expose a gridcell active descendant.
 
 ## WSLg evidence
 
 Fedora Linux 44 on WSL2 kernel 6.6.114.1, WSLg 1.0.73, Rust 1.96.0, Slint 1.19.1 winit/software and locally installed Arial. The separate Wayland binary connected to `/run/user/1000/wayland-0` and configured an xdg_toplevel that committed a shared-memory frame. The separate X11 binary connected to `/tmp/.X11-unix/X0` and mapped an XWayland window. Both ran the same directed input and software snapshots as Windows. WSLg accessibility was not measured.
 
+Each WSLg protocol matched 62 behavioral states and 126 pixel samples. Across the 18 full-image comparisons, 431–2,758 pixels differed per image on Wayland and 431–2,754 pixels differed on XWayland, out of 51,200 pixels per image. Both preserve focus and selected keys through reorder, move focus to Alpha when Charlie is removed, and leave selection unchanged when the pointer leaves the checkbox before release. The archived standalone consumer was also built on Fedora.
+
 ## Virtualization evidence
 
 The native trace runs a lazy model with 10,000 and 1,000,000 rows on each backend. At 160 logical px and 40 px rows, it realizes six delegates at the top and five after End. It asserts the final focus, subsequent scroll back to the first row and survival of the first selected key through recycling. The trace prints the actual number of model reads between End and the returned software-renderer snapshot. That interval includes a synchronous 420 × 240 snapshot and is reported separately from presentation latency. macOS, standalone Linux Wayland/X11, high-refresh presentation and physical input latency were not tested.
 
+The Windows follow-up trace measured 12 model reads for the first Select All, including selection painting for six realized rows. Repeated Select All read zero rows and emitted no selection change. Both counts were the same at 10,000 and 1,000,000 rows in each theme. The library counter separately verified zero reads for both controller-only Select All calls and four reads for extending a range by one row from End. The follow-up Windows trace also exercised filter restoration, explicit deletion, moved numeric and letter keys, and reversing a range after an unchanged reconciliation.
+
+| Target | Row reads for End at either size | One snapshot after End across sizes and themes |
+| --- | ---: | ---: |
+| Windows | 24 | 9.2–11.8 ms |
+| Wayland | 24 | 11.1–13.4 ms |
+| XWayland | 24 | 10.9–13.4 ms |
+
 ## Known differences
 
 - The visible index is computed from a uniform, host-configurable row height. Upstream grows each row independently with its content. The description in the browser fixture adds 12 px to the list's scroll range. At the same viewport height, the native list scrolls 82 px to the last of six rows, and the browser scrolls 94 px. Wrapping can use a taller host-selected row height shared by all rows.
+- The 40-million-pixel native extent at one million rows rounds the scroll position to four-pixel steps. The final End offset in the fixture is 39,999,840 px, within two logical pixels of the unrounded offset.
 - The default loading presentation supplies localized text. Spectrum uses an indeterminate progress circle. A caller can supply its own initial loading content. The trailing load area uses the same text and triggers one request per row count or host generation while in range.
 - The controller's default prefix match uses Unicode lowercase. A host can implement locale-aware prefix matching through `Model::search`. The React reference uses an internationalized collator. Initial reverse Tab uses the first eligible native row when the list has no remembered focus. Native scope focus does not carry the adjacent control's location.
 - The row model covers a single primary action. The reference also supports link routing, per-row menus, an action bar, drag and drop, and multiple independently focusable cell controls. These are outside the native model surface. Pointer long press and the reference's touch selection-mode switching have not been implemented.
 - The viewport scrolls by touch and wheel through Slint Flickable. Native persistent scrollbar geometry, the browser's exact CSS line metrics, forced colors, and physical touch and trackpad sequences are unverified.
+- Row surfaces change synchronously. The shared Checkbox supplies its own motion and reduced-motion behavior. Description color transition timing was not compared.

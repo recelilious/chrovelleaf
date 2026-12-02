@@ -1,0 +1,81 @@
+// SPDX-License-Identifier: Apache-2.0
+import { Button } from "../button.slint";
+import { ActionSurface, ActionFocusRing } from "action-buttons.slint";
+import { SpectrumActionStyles } from "../generated/action-styles.slint";
+
+export enum LinkVariant { primary, secondary }
+
+export component Link inherits ActionSurface {
+    in property <string> text;
+    in property <string> href;
+    in property <string> target;
+    in property <LinkVariant> variant: LinkVariant.primary;
+    in property <bool> standalone;
+    in property <bool> quiet;
+    in property <length> font-size: 16px;
+    callback navigate(string, string, KeyboardModifiers);
+
+    private property <length> standalone-font: SpectrumActionStyles.metrics[self.coarse-input ? 7 : 2].font;
+    private property <length> standalone-height: SpectrumActionStyles.metrics[self.coarse-input ? 7 : 2].line;
+    private property <color> ink: !self.enabled
+        ? (self.has-static-color ? self.overlay-ink.with-alpha(SpectrumActionStyles.static-disabled) : self.palette.disabled)
+        : self.has-static-color ? self.overlay-ink
+        : variant == LinkVariant.primary ? (self.active ? self.palette.link-active : self.palette.link)
+        : self.active ? self.palette.neutral-active : self.palette.neutral;
+    private property <bool> show-underline: !standalone || !quiet || self.hovered || self.focus-visible;
+
+    accepts-space: false;
+    accessible-label: self.accessible-name == "" ? text : self.accessible-name;
+    min-width: label.preferred-width;
+    preferred-width: label.preferred-width;
+    preferred-height: standalone ? standalone-height : label.preferred-height;
+    horizontal-stretch: 0;
+    vertical-stretch: 0;
+    animate ink { duration: root.transition-duration; easing: cubic-bezier(0.45, 0, 0.4, 1); }
+
+    committing(modifiers) => {
+        if (root.href != "") {
+            root.navigate(root.href, root.target, modifiers);
+        }
+    }
+
+    label := Text {
+        accessible-role: none;
+        text: root.text;
+        font-size: root.standalone ? root.standalone-font : root.font-size;
+        font-weight: root.standalone ? 500 : 400;
+        font-family: root.font-family;
+        color: root.ink;
+        width: 100%;
+        height: 100%;
+        horizontal-alignment: root.right-to-left ? right : left;
+        vertical-alignment: center;
+    }
+    if root.show-underline: Rectangle {
+        x: root.right-to-left ? root.width - self.width : 0px;
+        y: (root.height + label.preferred-height) / 2 - 2px;
+        width: min(root.width, label.preferred-width);
+        height: 1px;
+        background: root.ink;
+    }
+    if root.focus-visible: ActionFocusRing {
+        ink: root.ring-color;
+        corner: 4px;
+        face-width: root.width;
+        face-height: root.height;
+    }
+}
+
+export component LinkButton inherits Button {
+    in property <string> href;
+    in property <string> target;
+    callback navigate(string, string, KeyboardModifiers);
+
+    accepts-space: false;
+    accessible-label: self.accessible-name == "" ? self.text : self.accessible-name;
+    committing(modifiers) => {
+        if (root.href != "") {
+            root.navigate(root.href, root.target, modifiers);
+        }
+    }
+}

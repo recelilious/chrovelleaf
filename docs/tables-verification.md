@@ -70,7 +70,7 @@ The X11-only build connected to `/tmp/.X11-unix/X0`, queried the server's XWayla
 
 ## Header selection regression
 
-The directed-input regression passed on Windows, WSLg Wayland and WSLg XWayland. It uses two selectable rows, one disabled row and a footer. Selecting the two rows individually changes the header from unchecked to mixed to checked. After clearing via the header and using select-all, deselecting each row independently produces the reverse sequence. The fixture also checks an excluded row that is disabled and re-enabled, a fully disabled table and an empty table. In the million-row fixture, computing header state after an explicit selection, select-all and an exclusion performs zero lazy row reads. [Regression traces](../research/tables-evidence.json)
+The directed-input regression starts with two selectable rows, one disabled row and a footer. Selecting the two eligible rows individually changes the header from unchecked to mixed to checked. After clearing via the header and using select-all, deselecting each row independently produces the reverse sequence. The fixture verifies that disabling and re-enabling a selected or excluded row updates the header while preserving selection by key. It also checks permanent removal of an excluded row, a fully disabled table and an empty table. After merging the shared control integration at `4945df0`, all 16 states matched across Windows, WSLg Wayland and WSLg XWayland. In the million-row fixture, computing header state after an explicit selection, select-all and an exclusion performed zero lazy row reads on all three targets. [Regression traces](../research/tables-evidence.json)
 
 ## Known differences
 

@@ -88,7 +88,17 @@ pub fn verify(app: &FieldWindow, private_clipboard: bool) {
     key(window, Key::Home);
     key(window, "A");
     assert_eq!(app.get_title_value(), "AFixture");
-    key(window, Key::Return);
+    let before = events(app).len();
+    window.dispatch_event(WindowEvent::KeyPressed {
+        text: Key::Return.into(),
+    });
+    window.dispatch_event(WindowEvent::KeyPressRepeated {
+        text: Key::Return.into(),
+    });
+    window.dispatch_event(WindowEvent::KeyReleased {
+        text: Key::Return.into(),
+    });
+    assert_eq!(events(app)[before..], ["form-submit", "form-submit"]);
     assert_eq!(events(app).last().map(String::as_str), Some("form-submit"));
     assert_eq!(
         submission(app),
@@ -155,12 +165,40 @@ pub fn verify(app: &FieldWindow, private_clipboard: bool) {
         text: Key::Return.into(),
     });
     assert_eq!(events(app)[before..], ["search-submit:maps"]);
+    let keys = [Key::Shift, Key::Control, Key::Alt, Key::Meta];
+    for mask in 1..1 << keys.len() {
+        let chord = keys
+            .iter()
+            .enumerate()
+            .filter_map(|(bit, key)| (mask & (1 << bit) != 0).then_some(*key))
+            .collect::<Vec<_>>();
+        app.set_search_value("maps".into());
+        let before = events(app).len();
+        key_chord(window, Key::Return, &chord);
+        assert_eq!(app.get_search_value(), "maps");
+        if mask == 1 {
+            assert_eq!(events(app)[before..], ["form-submit"]);
+        } else {
+            assert_eq!(events(app).len(), before, "modified Enter mask {mask}");
+        }
+        let before = events(app).len();
+        key_chord(window, Key::Escape, &chord);
+        assert_eq!(app.get_search_value(), "");
+        assert_eq!(
+            events(app)[before..],
+            ["search-edit:"],
+            "modified Escape mask {mask}"
+        );
+        assert!(app.get_search_focused());
+    }
+    app.set_search_value("maps".into());
     key(window, Key::Tab);
     assert!(
         !app.get_search_focused(),
         "Tab skips the search clear button"
     );
     app.invoke_focus_search();
+    let clear = node(app, "Clear search");
     let pos = clear.absolute_position();
     let size = clear.size();
     let (x, y) = (pos.x + size.width / 2.0, pos.y + size.height / 2.0);
@@ -213,6 +251,16 @@ pub fn verify(app: &FieldWindow, private_clipboard: bool) {
     assert_eq!(events(app).len(), after_clear);
     key(window, Key::Return);
     assert_eq!(events(app)[after_clear..], ["form-submit"]);
+    let before = events(app).len();
+    key_chord(window, Key::Return, &[Key::Shift]);
+    assert_eq!(events(app)[before..], ["form-submit"]);
+    let before = events(app).len();
+    key_chord(window, Key::Escape, &[Key::Shift]);
+    key_chord(window, Key::Return, &[Key::Control]);
+    key_chord(window, Key::Return, &[Key::Alt]);
+    key_chord(window, Key::Return, &[Key::Meta]);
+    assert_eq!(app.get_search_value(), "fixed");
+    assert_eq!(events(app).len(), before);
 
     app.set_readonly_search(false);
     app.set_enable_search(false);
@@ -241,6 +289,8 @@ pub fn verify(app: &FieldWindow, private_clipboard: bool) {
     assert_eq!(app.get_search_value(), "");
     key(window, Key::Return);
     key(window, Key::Escape);
+    key_chord(window, Key::Return, &[Key::Shift]);
+    key_chord(window, Key::Escape, &[Key::Shift]);
     assert_eq!(
         events(app).len(),
         before,
@@ -380,25 +430,37 @@ fn key(window: &Window, text: impl Into<SharedString>) {
 }
 
 fn key_with_modifiers(window: &Window, text: impl Into<SharedString>, control: bool, shift: bool) {
-    if control {
+    let modifiers = [control.then_some(Key::Control), shift.then_some(Key::Shift)]
+        .into_iter()
+        .flatten()
+        .collect::<Vec<_>>();
+    key_chord(window, text, &modifiers);
+}
+
+fn key_chord(window: &Window, text: impl Into<SharedString>, modifiers: &[Key]) {
+    for modifier in modifiers {
         window.dispatch_event(WindowEvent::KeyPressed {
-            text: Key::Control.into(),
+            text: (*modifier).into(),
         });
     }
-    if shift {
-        window.dispatch_event(WindowEvent::KeyPressed {
-            text: Key::Shift.into(),
-        });
+    let text = text.into();
+    for event_type in [KeyEventType::KeyPressed, KeyEventType::KeyReleased] {
+        let mut event = InternalKeyEvent {
+            event_type,
+            ..Default::default()
+        };
+        event.key_event.text = text.clone();
+        // Match winit's named-key event. Without this Windows Slint treats
+        // directed Ctrl+Alt on a non-alphanumeric key as an AltGr conversion.
+        #[cfg(target_os = "windows")]
+        {
+            event.text_without_modifiers = text.clone();
+        }
+        window.dispatch_event(WindowEvent::internal(event));
     }
-    key(window, text);
-    if shift {
+    for modifier in modifiers.iter().rev() {
         window.dispatch_event(WindowEvent::KeyReleased {
-            text: Key::Shift.into(),
-        });
-    }
-    if control {
-        window.dispatch_event(WindowEvent::KeyReleased {
-            text: Key::Control.into(),
+            text: (*modifier).into(),
         });
     }
 }

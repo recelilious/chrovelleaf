@@ -1,0 +1,44 @@
+import { SpectrumIdentityTokens } from "../generated/identity-tokens.slint";
+
+// Both identity animations use cubic Béziers with y1 = 0 and y2 = 1.
+export global IdentityMotion {
+    pure function refine(t: float, progress: float, a: float, b: float, c: float) -> float {
+        return t - (t * (a + t * (b + t * c)) - progress) / (a + t * (2 * b + t * 3 * c));
+    }
+
+    public pure function ease(progress: float, start-x: float, end-x: float) -> float {
+        // Newton iterations invert the x coordinate before evaluating y.
+        let a = 3 * start-x;
+        let b = 3 * end-x - 2 * a;
+        let c = 1 - a - b;
+        let first = refine(progress, progress, a, b, c);
+        let second = refine(first, progress, a, b, c);
+        let t = refine(second, progress, a, b, c);
+        return t * t * (3 - 2 * t);
+    }
+}
+
+/// Shared paint for controls whose content is temporarily represented by a silhouette.
+export component SkeletonSurface inherits Rectangle {
+    in property <bool> dark;
+    in property <bool> reduced-motion;
+    in property <length> radius;
+    background: SpectrumIdentityTokens.placeholder(dark);
+    border-radius: radius;
+    clip: true;
+    accessible-role: none;
+
+    if !root.reduced-motion: Rectangle {
+        private property <float> progress:
+            mod(animation-tick(), SpectrumIdentityTokens.shimmer-period) / SpectrumIdentityTokens.shimmer-period;
+        private property <float> eased: IdentityMotion.ease(progress, 0.42, 0.58);
+        private property <color> base: SpectrumIdentityTokens.placeholder(root.dark);
+        private property <color> highlight: root.dark
+            ? SpectrumIdentityTokens.shimmer-dark(true) : SpectrumIdentityTokens.shimmer-light(false);
+
+        x: (parent.width - self.width) * (1 - eased);
+        width: parent.width * SpectrumIdentityTokens.shimmer-span;
+        height: parent.height;
+        background: @linear-gradient(90deg, base 33%, highlight 50%, base 66%);
+    }
+}

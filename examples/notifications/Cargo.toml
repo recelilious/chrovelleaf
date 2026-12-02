@@ -1,0 +1,28 @@
+[package]
+name = "chrovelleaf-notifications"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[features]
+default = ["winit"]
+winit = ["slint/backend-winit"]
+wayland = ["slint/backend-winit-wayland"]
+x11 = ["slint/backend-winit-x11"]
+
+[dependencies]
+chrovelleaf = { path = "../.." }
+slint = { version = "=1.19.1", default-features = false, features = [
+    "accessibility",
+    "compat-1-2",
+    "renderer-software",
+    "software-renderer-systemfonts",
+    "std",
+] }
+
+[dev-dependencies]
+i-slint-backend-testing = "=1.19.1"
+
+[build-dependencies]
+chrovelleaf = { path = "../.." }
+slint-build = "=1.19.1"

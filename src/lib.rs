@@ -3,6 +3,7 @@
 use std::{collections::HashMap, path::PathBuf};
 
 pub mod collection;
+pub mod notifications;
 
 #[cfg(all(
     feature = "native-preferences",

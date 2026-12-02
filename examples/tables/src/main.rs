@@ -44,6 +44,7 @@ impl Selectable for TreeRowData {
 struct Rows<T> {
     items: ModelRc<T>,
     lazy_prefix: Option<&'static str>,
+    disabled_keys: Option<HashSet<String>>,
 }
 
 impl<T: Selectable + 'static> Model for Rows<T> {
@@ -62,6 +63,12 @@ impl<T: Selectable + 'static> Model for Rows<T> {
         }
         (0..self.len()).find(|&index| self.row(index).is_some_and(|row| row.key == key))
     }
+
+    fn selectable_len(&self) -> Option<usize> {
+        self.disabled_keys
+            .as_ref()
+            .map(|disabled| self.len() - disabled.len())
+    }
 }
 
 impl<T> Default for Rows<T> {
@@ -69,6 +76,7 @@ impl<T> Default for Rows<T> {
         Self {
             items: ModelRc::default(),
             lazy_prefix: None,
+            disabled_keys: None,
         }
     }
 }
@@ -76,7 +84,6 @@ impl<T> Default for Rows<T> {
 struct State {
     columns: Vec<TableColumnData>,
     table_model: Rows<TableRowData>,
-    table_disabled_keys: HashSet<String>,
     tree_model: Rows<TreeRowData>,
     records: Vec<TableRowData>,
     tree_nodes: Vec<TreeRowData>,
@@ -92,7 +99,6 @@ impl Default for State {
         Self {
             columns: vec![],
             table_model: Rows::default(),
-            table_disabled_keys: HashSet::new(),
             tree_model: Rows::default(),
             records: vec![],
             tree_nodes: vec![],
@@ -112,20 +118,16 @@ impl Default for State {
 }
 
 impl State {
-    fn table_selectable_count(&self) -> usize {
-        self.table_model.len() - self.table_disabled_keys.len()
-    }
-
     fn table_header_selection(&self) -> (bool, bool) {
-        let selectable = self.table_selectable_count();
+        let Some(disabled) = &self.table_model.disabled_keys else {
+            return (false, false);
+        };
+        let selectable = self.table_model.len() - disabled.len();
+        let enabled_keys =
+            |keys: &HashSet<String>| keys.len() - keys.intersection(disabled).count();
         let selected = match self.table.selection() {
-            // The collection reconciles explicit selections against enabled rows on publication.
-            Selection::Keys(keys) => keys.len(),
-            Selection::AllExcept(keys) => {
-                // Preserve exclusions for rows that might be re-enabled after publication.
-                let disabled_exclusions = keys.intersection(&self.table_disabled_keys).count();
-                selectable - (keys.len() - disabled_exclusions)
-            }
+            Selection::Keys(keys) => enabled_keys(keys),
+            Selection::AllExcept(keys) => selectable - enabled_keys(keys),
         };
         (
             selectable > 0 && selected == selectable,
@@ -232,7 +234,9 @@ fn connect(window: &TablesDemo) -> Rc<RefCell<State>> {
     window.on_table_event(move |event| {
         let change = {
             let mut state = shared.borrow_mut();
-            if event.intent == CollectionIntent::SelectAll && state.table_selectable_count() == 0 {
+            if event.intent == CollectionIntent::SelectAll
+                && state.table_model.selectable_len() == Some(0)
+            {
                 return true;
             }
             let State {
@@ -514,17 +518,24 @@ fn publish_table(window: &TablesDemo, shared: &Rc<RefCell<State>>) {
         let State {
             table,
             table_model,
-            table_disabled_keys,
             records,
             ..
         } = &mut *state;
-        *table_disabled_keys = records
+        let live_keys: HashSet<_> = records.iter().map(|row| row.key.as_str()).collect();
+        let deleted: Vec<_> = table_model
+            .items
             .iter()
-            .filter(|row| row.disabled)
-            .map(|row| row.key.to_string())
+            .filter_map(|row| (!live_keys.contains(row.key.as_str())).then_some(row.key))
             .collect();
+        table_model.disabled_keys = Some(
+            records
+                .iter()
+                .filter(|row| row.disabled)
+                .map(|row| row.key.to_string())
+                .collect(),
+        );
         table_model.items = model(records.clone());
-        table.reconcile(table_model);
+        table.remove_keys(table_model, deleted.iter().map(|key| key.as_str()));
         table_model.items.clone()
     };
     window.set_rows(rows);

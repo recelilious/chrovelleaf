@@ -343,6 +343,12 @@ fn header_selection(window: &TablesDemo, shared: &Rc<RefCell<State>>) -> Value {
     check("disabled row ignored", off);
     click(window, check_x, 73.0);
     check("first explicit selection", mixed);
+    shared.borrow_mut().records[0].disabled = true;
+    publish_table(window, shared);
+    check("disabled explicit selection does not count", off);
+    shared.borrow_mut().records[0].disabled = false;
+    publish_table(window, shared);
+    check("re-enabled explicit selection restores mixed state", mixed);
     click(window, check_x, 153.0);
     check("all enabled rows selected individually", on);
     click(window, check_x, header_y);
@@ -363,6 +369,9 @@ fn header_selection(window: &TablesDemo, shared: &Rc<RefCell<State>>) -> Value {
     shared.borrow_mut().records[0].disabled = false;
     publish_table(window, shared);
     check("re-enabled exclusion restores mixed state", mixed);
+    shared.borrow_mut().records.remove(0);
+    publish_table(window, shared);
+    check("permanently removed exclusion does not count", on);
     for row in &mut shared.borrow_mut().records {
         row.disabled = true;
     }
@@ -407,11 +416,12 @@ fn large(
         state.table_model = Rows {
             items: ModelRc::from(rows.clone()),
             lazy_prefix: Some("r"),
+            disabled_keys: Some(HashSet::from([format!("r{DISABLED_TABLE_INDEX}")])),
         };
-        state.table_disabled_keys = HashSet::from([format!("r{DISABLED_TABLE_INDEX}")]);
         state.tree_model = Rows {
             items: ModelRc::from(nodes.clone()),
             lazy_prefix: Some("node"),
+            disabled_keys: None,
         };
         (
             model(state.columns.clone()),

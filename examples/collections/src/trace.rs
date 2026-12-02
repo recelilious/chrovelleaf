@@ -22,7 +22,7 @@ impl Trace {
         configure(
             &self.window,
             &self.state,
-            ModelRc::from(items.clone()),
+            Rows::lazy(items.clone()),
             mode,
             style,
         );
@@ -219,6 +219,27 @@ impl Trace {
             let rows = self.reset(count, false, Mode::Multiple, Style::Checkbox);
             self.key(Key::Tab);
             self.record(group, "first");
+            let before_select_all = rows.reads.get();
+            self.modified(Key::Control, "a");
+            let rev = self.window.get_selection_revision();
+            let first = rows.reads.get() - before_select_all;
+            let before_repeat = rows.reads.get();
+            self.modified(Key::Control, "a");
+            let repeat = rows.reads.get() - before_repeat;
+            assert_eq!(self.window.get_selection_revision(), rev);
+            assert!(
+                matches!(self.state.borrow().controller.selection(), Selection::AllExcept(keys) if keys.is_empty())
+            );
+            let realized = self.window.get_realized_count();
+            assert!(
+                realized > 0 && first <= 4 * realized as usize && repeat == 0,
+                "select-all read {first} rows for {realized} delegates, repeat read {repeat}"
+            );
+            self.lines.push_str(&format!(
+                "select-all\t{}\t{count}\t{first}\t{repeat}\t{realized}\n",
+                self.theme
+            ));
+            self.key(Key::Escape);
             self.key(Key::Space);
             let before = rows.reads.get();
             self.key(Key::End);
@@ -295,7 +316,7 @@ impl Trace {
         configure(
             &self.window,
             &self.state,
-            ModelRc::from(rows.clone()),
+            Rows::indexed(ModelRc::from(rows.clone())),
             Mode::Multiple,
             Style::Checkbox,
         );
@@ -304,32 +325,106 @@ impl Trace {
         self.click(20.0, 133.0);
         assert_eq!(self.window.get_focused_index(), 2);
         self.record(group, "before");
-        let update = |trace: &Trace, order: &[usize]| {
-            rows.set_vec(order.iter().map(|&i| row(i, false)).collect::<Vec<_>>());
-            let focused = {
-                let mut state = trace.state.borrow_mut();
-                let State {
-                    model, controller, ..
-                } = &mut *state;
-                controller.reconcile(model.as_ref().unwrap());
-                controller.focused_index().unwrap()
-            };
-            trace.window.set_focused_index(focused as i32);
-            trace
-                .window
-                .set_selection_revision(trace.window.get_selection_revision().wrapping_add(1));
-        };
-        update(self, &[2, 0, 1, 3, 4, 5]);
+        self.update_rows(&rows, &[2, 0, 1, 3, 4, 5], &[]);
         assert_eq!(self.window.get_focused_index(), 0);
         assert!(self.state.borrow().controller.selection().contains("c"));
         assert!(self.state.borrow().controller.selection().contains("a"));
         self.record(group, "reordered");
-        update(self, &[0, 1, 3, 4, 5]);
+        self.update_rows(&rows, &[0, 1, 3, 4, 5], &[]);
+        assert!(self.state.borrow().controller.selection().contains("c"));
+        self.update_rows(&rows, &[2, 0, 1, 3, 4, 5], &[]);
+        assert!(self.state.borrow().controller.selection().contains("c"));
+        self.key(Key::Home);
+        self.update_rows(&rows, &[0, 1, 3, 4, 5], &["c"]);
         assert_eq!(self.window.get_focused_index(), 0);
         assert_eq!(self.state.borrow().controller.focused_key(), Some("a"));
         assert!(!self.state.borrow().controller.selection().contains("c"));
         assert!(self.state.borrow().controller.selection().contains("a"));
         self.record(group, "removed");
+    }
+
+    fn update_rows(&self, rows: &VecModel<ListViewRow>, order: &[usize], deleted: &[&str]) {
+        rows.set_vec(order.iter().map(|&i| row(i, false)).collect::<Vec<_>>());
+        let focused = {
+            let mut state = self.state.borrow_mut();
+            let State {
+                model, controller, ..
+            } = &mut *state;
+            let model = model.as_mut().unwrap();
+            model.refresh_index();
+            if deleted.is_empty() {
+                controller.reconcile(model);
+            } else {
+                controller.remove_keys(model, deleted.iter().copied());
+            }
+            controller.focused_index().map_or(-1, |index| index as i32)
+        };
+        self.window.set_focused_index(focused);
+        self.window
+            .set_selection_revision(self.window.get_selection_revision().wrapping_add(1));
+    }
+
+    fn check_reordered_keys(&self) {
+        self.window.invoke_focus_before();
+        let rows = Rc::new(VecModel::from(
+            (0..10).map(|i| row(i, false)).collect::<Vec<_>>(),
+        ));
+        configure(
+            &self.window,
+            &self.state,
+            Rows::indexed(ModelRc::from(rows.clone())),
+            Mode::Multiple,
+            Style::Checkbox,
+        );
+        self.key(Key::Tab);
+        self.key(Key::End);
+        assert_eq!(self.state.borrow().controller.focused_key(), Some("row-9"));
+        self.update_rows(&rows, &[9, 1, 2, 3, 4, 5, 6, 7, 8, 0], &[]);
+        assert_eq!(self.window.get_focused_index(), 0);
+        assert_eq!(self.state.borrow().controller.focused_key(), Some("row-9"));
+        self.key(Key::End);
+        assert_eq!(self.state.borrow().controller.focused_key(), Some("a"));
+        self.update_rows(&rows, &[9, 1, 2, 3, 4, 5, 6, 0, 8, 7], &[]);
+        assert_eq!(self.window.get_focused_index(), 7);
+        assert_eq!(self.state.borrow().controller.focused_key(), Some("a"));
+    }
+
+    fn check_selection_reconciliation(&self) {
+        self.reset(6, false, Mode::Multiple, Style::Checkbox);
+        self.key(Key::Tab);
+        self.key(Key::Space);
+        self.modified(Key::Shift, Key::DownArrow);
+        {
+            let mut state = self.state.borrow_mut();
+            let State {
+                model, controller, ..
+            } = &mut *state;
+            controller.reconcile(model.as_ref().unwrap());
+        }
+        self.modified(Key::Shift, Key::DownArrow);
+        self.modified(Key::Shift, Key::UpArrow);
+        assert!(
+            matches!(self.state.borrow().controller.selection(), Selection::Keys(keys)
+            if keys.len() == 2 && keys.contains("a") && keys.contains("c"))
+        );
+        {
+            let mut state = self.state.borrow_mut();
+            let State {
+                model, controller, ..
+            } = &mut *state;
+            controller.set_selection(
+                model.as_ref().unwrap(),
+                Selection::Keys(["a", "c", "d", "e", "f"].map(str::to_owned).into()),
+            );
+        }
+        self.window
+            .set_selection_revision(self.window.get_selection_revision().wrapping_add(1));
+        let revision = self.window.get_selection_revision();
+        self.modified(Key::Control, "a");
+        assert_eq!(self.window.get_selection_revision(), revision);
+        assert!(
+            matches!(self.state.borrow().controller.selection(), Selection::Keys(keys) if keys.len() == 5)
+        );
     }
 
     fn check_native_variants(&self) -> Result<(), Box<dyn Error>> {
@@ -397,6 +492,8 @@ pub fn run(
             }
             trace.check_loading().await;
             trace.check_scrolling_and_repeat();
+            trace.check_reordered_keys();
+            trace.check_selection_reconciliation();
             trace.check_native_variants()?;
             fs::write(trace.output.join("collections-native.tsv"), trace.lines)?;
             Ok(())

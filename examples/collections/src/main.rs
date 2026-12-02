@@ -5,6 +5,7 @@ use chrovelleaf::collection::{
 use slint::{Model as SlintModel, ModelRc, VecModel};
 use std::{
     cell::{Cell, RefCell},
+    collections::HashMap,
     error::Error,
     rc::Rc,
     time::Instant,
@@ -15,6 +16,37 @@ slint::include_modules!();
 
 struct Rows {
     items: ModelRc<ListViewRow>,
+    lookup: Option<HashMap<String, usize>>,
+}
+
+impl Rows {
+    fn indexed(items: ModelRc<ListViewRow>) -> Self {
+        let mut rows = Self {
+            items,
+            lookup: Some(HashMap::new()),
+        };
+        rows.refresh_index();
+        rows
+    }
+
+    fn lazy(items: Rc<LazyRows>) -> Self {
+        Self {
+            items: ModelRc::from(items),
+            lookup: None,
+        }
+    }
+
+    fn refresh_index(&mut self) {
+        if let Some(lookup) = &mut self.lookup {
+            lookup.clear();
+            lookup.extend(
+                self.items
+                    .iter()
+                    .enumerate()
+                    .map(|(index, row)| (row.key.to_string(), index)),
+            );
+        }
+    }
 }
 
 impl Model for Rows {
@@ -37,8 +69,10 @@ impl Model for Rows {
     }
 
     fn index_of(&self, key: &str) -> Option<usize> {
-        // The generated example keys encode their indices. Real applications can use
-        // their existing key index and model notifications instead.
+        if let Some(lookup) = &self.lookup {
+            return lookup.get(key).copied();
+        }
+        // Only the immutable LazyRows model generates keys from positions.
         if let Some(index) = key
             .strip_prefix("row-")
             .and_then(|index| index.parse::<usize>().ok())
@@ -46,6 +80,12 @@ impl Model for Rows {
             return self.row(index).filter(|row| row.key == key).map(|_| index);
         }
         (0..self.len().min(6)).find(|&index| self.row(index).is_some_and(|row| row.key == key))
+    }
+
+    fn selectable_len(&self) -> Option<usize> {
+        self.lookup
+            .is_none()
+            .then(|| self.len() - usize::from(self.len() > 1))
     }
 }
 
@@ -191,10 +231,11 @@ fn connect(window: &CollectionsExample) -> Rc<RefCell<State>> {
 fn configure(
     window: &CollectionsExample,
     state: &RefCell<State>,
-    items: ModelRc<ListViewRow>,
+    model: Rows,
     mode: Mode,
     style: Style,
 ) {
+    let items = model.items.clone();
     {
         let mut state = state.borrow_mut();
         state.controller = Controller::new(Options {
@@ -202,9 +243,7 @@ fn configure(
             style,
             disallow_empty: false,
         });
-        state.model = Some(Rows {
-            items: items.clone(),
-        });
+        state.model = Some(model);
         state.actions.clear();
         state.load_requests = 0;
     }
@@ -244,7 +283,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             configure(
                 &window,
                 &state,
-                ModelRc::new(LazyRows::new(10_000, true)),
+                Rows::lazy(Rc::new(LazyRows::new(10_000, true))),
                 Mode::Multiple,
                 Style::Checkbox,
             );
@@ -272,7 +311,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             configure(
                 &window,
                 &state,
-                ModelRc::from(rows),
+                Rows::indexed(ModelRc::from(rows)),
                 Mode::Multiple,
                 Style::Checkbox,
             );
