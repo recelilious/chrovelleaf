@@ -202,6 +202,8 @@ cargo build --locked --manifest-path examples/consumer/Cargo.toml --features ove
 
 On Fedora build with `--no-default-features --features wayland,overlay-exit-paint` or `x11,overlay-exit-paint`, then use `tools/linux/smoke.py --require-exit` and the project desktop mutex. Pass `--frameless` as the first executable argument on projected Wayland. The probe checks positive red pixels during exit and reversal, clipped content, both dismissal paths, focus restoration and traversal, pointer passage to the underlying button, Slint's visible accessible-element query, and reduced motion. A second partially faded exit and reversal check the red content's opacity and change the background beneath a translucent panel.
 
+On 2026-12-02 the Windows winit/software debug example passed at scale 1. It retained 4204 red pixels from a 4202-pixel settled frame, and retained all 2880 visible pixels in the clipped case. On two forced 2× runs, the first post-dismissal probe observed a fully faded surface. Those runs establish the settled capture size and leave timed intermediate frames at 2× unverified on this host.
+
 ## Horizontal overflow and focus recovery
 
 Run the directed focus and horizontal geometry regressions without opening a desktop window:
