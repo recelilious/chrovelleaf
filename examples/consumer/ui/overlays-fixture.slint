@@ -1,0 +1,269 @@
+// SPDX-License-Identifier: Apache-2.0
+import {
+    AlertDialog, AlertDialogFocus, AlertDialogVariant, ChrovelleafTheme, ContextualHelp,
+    ContextualHelpPopover, CustomDialog, Dialog, DialogContainer, DialogTrigger, FullscreenDialog,
+    FullscreenDialogVariant, OverlayAlignment, OverlayAnchor, OverlayPlacement, Popover, PopoverSize,
+    Tooltip, TooltipTrigger
+} from "@chrovelleaf";
+
+export component OverlaysFixture inherits Window {
+    title: "Chrovelleaf overlays";
+    width: 640px;
+    height: 440px;
+    background: ChrovelleafTheme.dark ? #111111 : #ffffff;
+
+    in property <int> scenario;
+    in property <length> anchor-x: 282px;
+    in property <length> anchor-y: 196px;
+    in property <OverlayPlacement> placement: OverlayPlacement.bottom;
+    in property <bool> rtl;
+    in property <bool> aligned-start;
+    in property <bool> flip: true;
+    in property <bool> no-arrow;
+    in property <bool> dismissible;
+    in property <bool> block-escape;
+    in property <bool> disabled-origin;
+    in property <bool> hidden-origin;
+    in property <bool> takeover;
+    in property <AlertDialogVariant> alert-variant: AlertDialogVariant.confirmation;
+    in-out property <bool> dialog-open;
+    in-out property <bool> nested-open;
+    in-out property <bool> alert-open;
+    in-out property <bool> custom-open;
+    in-out property <bool> fullscreen-open;
+    in-out property <bool> popover-open;
+    in-out property <bool> help-popover-open;
+    in-out property <bool> help-open;
+    in-out property <bool> tooltip-open;
+    in-out property <bool> container-open;
+    out property <bool> origin-focused: origin.focus-visible;
+    out property <bool> fallback-focused: fallback.focus-visible;
+    out property <bool> dialog-focused: dialog.dialog-focused;
+    out property <bool> nested-focused: nested.dialog-focused;
+    out property <bool> nested-origin-focused: nested-origin.focus-visible;
+    out property <bool> first-focused: first.focus-visible;
+    out property <bool> last-focused: last.focus-visible;
+    out property <length> left-edge: popover.panel-x;
+    out property <length> top-edge: popover.panel-y;
+    out property <OverlayPlacement> actual-placement: popover.resolved-placement;
+    out property <float> popover-opacity: popover.surface-opacity;
+    out property <int> background-activations;
+    out property <string> trace;
+    out property <OverlayAnchor> surface-bounds: self.scenario == 0 || self.scenario == 9 ? dialog.surface-bounds
+        : self.scenario == 1 ? alert.surface-bounds : self.scenario == 2 ? custom.surface-bounds
+        : self.scenario == 3 ? fullscreen.surface-bounds : self.scenario == 4 ? popover.surface-bounds
+        : self.scenario == 5 ? help-popover.surface-bounds : self.scenario == 6 ? help.surface-bounds
+        : self.scenario == 7 ? container-surface.surface-bounds : tooltip.surface-bounds;
+    private property <OverlayAnchor> anchor: {
+        x: root.anchor-x, y: root.anchor-y, width: 70px, height: 32px
+    };
+
+    public function focus-origin() { origin.focus(); }
+    public function focus-before() { fallback.focus(); }
+    public function dismiss-tooltip() { tooltip-controller.dismiss(); }
+    public function show-case() {
+        if (root.scenario == 0 || root.scenario == 9) { dialog.show(); }
+        else if (root.scenario == 1) { alert.show(); }
+        else if (root.scenario == 2) { custom.show(); }
+        else if (root.scenario == 3) { fullscreen.show(); }
+        else if (root.scenario == 4) { popover.show(); }
+        else if (root.scenario == 5) { help-popover.show(); }
+        else if (root.scenario == 6) { root.help-open = true; }
+        else if (root.scenario == 7) { container.show(); }
+        else { origin.focus(); }
+    }
+
+    function restore-origin() {
+        if (origin.visible && origin.enabled) { origin.restore-focus(); }
+        else { fallback.focus(); }
+    }
+
+    fallback := DialogTrigger {
+        x: 12px;
+        y: 12px;
+        width: 70px;
+        height: 32px;
+        label: "Before";
+        open-changed(_) => {
+            root.background-activations += 1;
+            self.open = false;
+        }
+    }
+
+    tooltip-controller := TooltipTrigger {
+        x: root.anchor-x;
+        y: root.anchor-y;
+        width: 70px;
+        height: 32px;
+        hovered: root.scenario == 8 && origin.hovered;
+        focus-visible: root.scenario == 8 && origin.focus-visible;
+        trigger-enabled: origin.enabled;
+        pressed: root.scenario == 8 && origin.pressed;
+        open <=> root.tooltip-open;
+        origin := DialogTrigger {
+            x: 0px;
+            y: 0px;
+            width: 100%;
+            height: 100%;
+            visible: root.scenario != 6 && !root.hidden-origin;
+            enabled: !root.disabled-origin;
+            label: "Open";
+            open-changed(open) => {
+                if (open) { root.show-case(); self.open = false; }
+            }
+        }
+    }
+
+    container := DialogContainer {
+        width: 0px;
+        height: 0px;
+        open <=> root.container-open;
+        open-changed(value) => { root.trace += value ? "container-open " : "container-close "; }
+    }
+
+    dialog := Dialog {
+        open <=> root.dialog-open;
+        active-layer: !root.nested-open;
+        heading: "Overlay";
+        dismissible: root.dismissible;
+        keyboard-dismiss-disabled: root.block-escape;
+        open-changed(value) => { root.trace += value ? "open " : "close "; }
+        closed(_) => { root.trace += "closed "; }
+        focus-content-first => {
+            if (root.scenario == 9) { nested-origin.focus(); }
+            else { first.focus(); }
+        }
+        focus-content-last => {
+            if (root.dismissible) { root.focus-dialog-close(); }
+            else if (root.scenario == 9) { nested-origin.focus(); }
+            else { last.focus(); }
+        }
+        restore-focus => { root.restore-origin(); }
+
+        Rectangle { min-height: 36px; }
+        if root.scenario != 9 && !root.dismissible: Rectangle { min-height: 32px; }
+        HorizontalLayout {
+            spacing: 8px;
+            alignment: end;
+            visible: root.scenario != 9 && !root.dismissible;
+            max-height: self.visible ? 32px : 0px;
+            first := DialogTrigger {
+                label: "Done";
+                enabled: parent.visible && root.dialog-open && !root.nested-open;
+                open-changed(open) => { if (open) { dialog.dismiss(); self.open = false; } }
+            }
+            last := DialogTrigger {
+                label: "Continue";
+                enabled: parent.visible && root.dialog-open && !root.nested-open;
+                open-changed(open) => { if (open) { dialog.dismiss(); self.open = false; } }
+            }
+        }
+        nested-origin := DialogTrigger {
+            visible: root.scenario == 9;
+            enabled: self.visible && root.dialog-open;
+            label: "Nested";
+            height: self.visible ? 32px : 0px;
+            horizontal-stretch: 0;
+            open <=> root.nested-open;
+            open-changed(value) => { if (value) { root.trace += "nested-open "; } }
+        }
+    }
+
+    nested := Dialog {
+        open <=> root.nested-open;
+        heading: "Nested";
+        size: s;
+        open-changed(value) => { if (!value) { root.trace += "nested-close "; } }
+        restore-focus => { if (root.dialog-open) { nested-origin.restore-focus(); } }
+        Rectangle { min-height: 36px; }
+    }
+
+    alert := AlertDialog {
+        open <=> root.alert-open;
+        heading: "Overlay";
+        message: "Review the change.";
+        primary-action-label: "Continue";
+        secondary-action-label: "More";
+        cancel-label: "Cancel";
+        auto-focus-button: AlertDialogFocus.primary;
+        variant: root.alert-variant;
+        open-changed(value) => { root.trace += value ? "open " : "close "; }
+        closed(_) => { root.trace += "closed "; }
+        primary-action => { root.trace += "primary "; }
+        secondary-action => { root.trace += "secondary "; }
+        cancel => { root.trace += "cancel "; }
+        restore-focus => { root.restore-origin(); }
+    }
+
+    custom := CustomDialog {
+        open <=> root.custom-open;
+        accessible-name: "Overlay";
+        restore-focus => { root.restore-origin(); }
+        Rectangle { min-width: 120px; min-height: 36px; }
+    }
+
+    container-surface := CustomDialog {
+        open <=> root.container-open;
+        accessible-name: "Overlay";
+        closed(_) => { root.trace += "container-dismissed "; }
+        restore-focus => { root.restore-origin(); }
+        Rectangle { min-width: 120px; min-height: 36px; }
+    }
+
+    fullscreen := FullscreenDialog {
+        open <=> root.fullscreen-open;
+        heading: "Overlay";
+        variant: root.takeover ? FullscreenDialogVariant.fullscreen-takeover : FullscreenDialogVariant.fullscreen;
+        restore-focus => { root.restore-origin(); }
+        first-focus => { full-first.focus(); }
+        last-focus => { full-first.focus(); }
+        Rectangle { min-height: 36px; vertical-stretch: 1; }
+        full-first := DialogTrigger {
+            label: "Done";
+            enabled: root.fullscreen-open;
+            open-changed(open) => { if (open) { fullscreen.dismiss(); self.open = false; } }
+        }
+    }
+
+    popover := Popover {
+        open <=> root.popover-open;
+        size: PopoverSize.s;
+        anchor: root.anchor;
+        placement: root.placement;
+        alignment: root.aligned-start ? OverlayAlignment.start : OverlayAlignment.center;
+        rtl: root.rtl;
+        should-flip: root.flip;
+        hide-arrow: root.no-arrow;
+        open-changed(value) => { root.trace += value ? "open " : "close "; }
+        closed(_) => { root.trace += "closed "; }
+        restore-focus => { root.restore-origin(); }
+        Rectangle { min-width: 120px; min-height: 36px; }
+    }
+
+    help-popover := ContextualHelpPopover {
+        open <=> root.help-popover-open;
+        anchor: root.anchor;
+        heading: "Overlay";
+        restore-focus => { root.restore-origin(); }
+        Rectangle { min-height: 36px; }
+    }
+
+    help := ContextualHelp {
+        open <=> root.help-open;
+        active-layer: root.scenario == 6;
+        visible: root.scenario == 6;
+        enabled: self.visible;
+        trigger-x: root.anchor-x;
+        trigger-y: root.anchor-y;
+        heading: "Overlay";
+        Rectangle { min-height: 36px; }
+    }
+
+    tooltip := Tooltip {
+        open: root.tooltip-open;
+        anchor: root.anchor;
+        text: "Overlay tip";
+    }
+
+    public function focus-dialog-close() { dialog.focus-close-button(); }
+}
