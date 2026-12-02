@@ -651,7 +651,8 @@ async fn capture(
 }
 
 fn main() -> Result<(), Box<dyn Error>> {
-    let mut args = std::env::args().skip(1);
+    let mut args = std::env::args().skip(1).peekable();
+    let frameless = args.next_if(|arg| arg == "--frameless").is_some();
     let mode = args.next();
     if mode.as_deref() == Some("--verify-headless") {
         i_slint_backend_testing::init_integration_test_with_system_time();
@@ -662,6 +663,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             .select()?;
     }
     let ui = OverlaysFixture::new()?;
+    ui.set_frameless(frameless);
     if mode.as_deref() == Some("--probe") {
         ui.global::<ChrovelleafTheme>().set_reduced_motion(true);
         ui.set_dialog_open(true);

@@ -25,6 +25,8 @@ export component OverlaysFixture inherits Window {
     height: 440px;
     background: root.arrow-comparison ? #808080 : ChrovelleafTheme.dark ? #111111 : #ffffff;
     in property <bool> arrow-comparison;
+    in property <bool> frameless;
+    no-frame: root.frameless;
 
     in property <int> scenario;
     in property <length> anchor-x: 282px;
