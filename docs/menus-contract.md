@@ -10,6 +10,8 @@ The controls expose host-controlled input, selection and open values as in-out p
 
 The native row keyboard navigation and filtering use a Rust bridge callable through the exported `MenuLogic` Slint global. The host registers this bridge once per consumer window and can substitute locale-aware matching. The independent Rust model can also be tested without a renderer. Editor delegates must preserve Slint's native selection, caret, clipboard and marked text. A `composing` input lets a host integration suppress collection keys while an IME composition is in progress when the backend can report it. Accessibility records the reference semantics and separately reports the roles and relations that the native adapter exposes.
 
+Typeahead starts with the focused row and includes Space while a search prefix is active. A same-length reorder keeps the focused key visible. A ComboBox edit clears virtual option focus before any later Enter. The editor is the composite's single Tab stop. A primary arrow press toggles on pointer down, with release completing the same gesture. These transitions follow `dist/private/selection/ListKeyboardDelegate.mjs`, `dist/private/selection/useTypeSelect.mjs`, `dist/private/combobox/useComboBoxState.mjs` and `dist/private/combobox/useComboBox.mjs` in the locked dependencies.
+
 ## Menu controls
 
 | Public import | Public behavior and locked source | Reference condition |

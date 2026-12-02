@@ -420,6 +420,7 @@ export component MenuTrigger inherits MenuStyle {
             }
 
             edited => {
+                if (!root.inline) { main.clear-highlight(); }
                 root.edited(root.query);
                 if (root.loading && !root.show-loading) { loading-delay.restart(); }
                 if (root.inline && !root.disable-auto-focus-first) { suggestions.move-focus(MenuMovement.first); }
@@ -481,6 +482,8 @@ export component MenuTrigger inherits MenuStyle {
             width: parent.width;
             height: parent.height;
             enabled: root.enabled && !root.inline;
+            tab-stop: !root.editable;
+            activate-on-pointer-down: root.editable;
             accessible-name: root.editable ? @tr("Show suggestions") : root.field-name;
             accessible-description: root.editable ? "" : root.help;
             accessible-expanded: root.open;

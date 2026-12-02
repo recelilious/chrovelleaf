@@ -112,19 +112,21 @@ export component Menu inherits MenuStyle {
 
     function typeahead(text: string) {
         root.search-prefix = root.search-active ? root.search-prefix + text : text;
-        let match = MenuLogic.navigate(root.displayed, root.focused-key, MenuMovement.search, root.search-prefix, true);
-        if (match == "" && root.search-prefix != text) {
-            root.search-prefix = text;
+        let key = MenuLogic.navigate(root.displayed, root.focused-key, MenuMovement.search, root.search-prefix, true);
+        if (key == "") {
+            root.search-active = false;
+            root.search-prefix = "";
+        } else {
+            root.take-focus(key, MenuMovement.keep, true);
+            root.search-active = true;
+            typeahead-expiry.restart();
         }
-        let key = match != "" ? match : MenuLogic.navigate(root.displayed, root.focused-key, MenuMovement.search, text, true);
-        if (key != "") { root.take-focus(key, MenuMovement.keep, true); }
-        root.search-active = true;
-        typeahead-expiry.restart();
     }
 
     changed displayed => {
         if (root.focused-key != "") {
             root.focused-key = MenuLogic.navigate(root.displayed, root.focused-key, MenuMovement.keep, "", false);
+            root.reveal-focused();
         }
     }
 
@@ -137,7 +139,11 @@ export component Menu inherits MenuStyle {
     scope := FocusScope {
         enabled: root.interactive && !root.virtual-focus;
         focus-on-click: false;
-        focus-lost(_) => { root.armed-key = ""; root.armed-row = ""; }
+        focus-lost(_) => {
+            root.armed-key = "";
+            root.armed-row = "";
+            root.search-active = false;
+        }
 
         key-pressed(event) => {
             if (event.modifiers.alt || event.modifiers.control || event.modifiers.meta) { return reject; }
@@ -145,6 +151,8 @@ export component Menu inherits MenuStyle {
                 root.move-focus(event.text == Key.DownArrow ? MenuMovement.next : MenuMovement.previous);
             } else if (event.text == Key.Home || event.text == Key.End) {
                 root.move-focus(event.text == Key.Home ? MenuMovement.first : MenuMovement.last);
+            } else if (event.text == Key.Space && root.search-active) {
+                if (!event.repeat) { root.typeahead(" "); }
             } else if (event.text == Key.Return || event.text == Key.Space) {
                 if (!event.repeat) { root.armed-key = event.text; root.armed-row = root.focused-key; }
             } else if (event.text == (root.rtl ? Key.LeftArrow : Key.RightArrow)) {

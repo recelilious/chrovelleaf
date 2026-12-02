@@ -38,9 +38,16 @@ Chromium 141.0.7390.37 on Windows 11 build 26200 passed all four profiles. It ex
 
 Both local Rust model tests and all six coverage tests passed. The menu token generator reproduced the committed Slint and Markdown files from the two pinned archives. A local `cargo package` archive built the external consumer with its dependency path changed to the unpacked crate. The archive retained the Slint imports and Spectrum license and excluded the JavaScript browser fixture.
 
+```powershell
+node tools/check-consumer-package.mjs --audit
+node tools/check-consumer-package.mjs --fixture menus-consumer
+```
+
 ## Windows winit
 
 The Windows 11 build 26200 winit/software run passed all four profiles after previewing the latest shared overlay changes. It opened the root menu, skipped a disabled row, traversed both descendant levels, restored focus on Escape, activated the overflow menu by pointer, committed Maple in Picker and ComboBox, and activated an inline Autocomplete option. It also verified the composition guard and moved focus to the first enabled root row after the host disabled an open branch. The comparison matched the corresponding offscreen geometry and color deltas below.
+
+The review regression run verifies that entering `a`, moving to Apple, then entering `p` clears the active option. Enter restores the empty value without emitting a selection, and one Tab reaches the following input. The ComboBox arrow closes the popup on pointer down and it remains closed on release. Typing `a` from Apple keeps that row focused. Typing `save ` focuses Save as and leaves the menu open without emitting an action. A separate 20-row model fixture moves its focused final row to the front and checks that the row is visible at the top of the viewport.
 
 ## Offscreen software renderer
 

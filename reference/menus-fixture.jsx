@@ -71,12 +71,34 @@ function Anchor({x, y, children}) {
   return <div style={{position: 'absolute', left: x, top: y}}>{children}</div>;
 }
 
+const review = new URLSearchParams(location.search).has('review');
+
+function Review() {
+  return <>
+    <Anchor x={32} y={32}><MenuTrigger>
+      <ActionButton>Review menu</ActionButton>
+      <Menu onAction={action}>
+        <MenuItem id="apple">Apple</MenuItem><MenuItem id="apricot">Apricot</MenuItem>
+        <MenuItem id="save-as">Save as</MenuItem><MenuItem id="save-all">Save all</MenuItem>
+      </Menu>
+    </MenuTrigger></Anchor>
+    <Anchor x={423} y={16}><div id="review-field">
+      <ComboBox label="Review combo" UNSAFE_style={{width: 192}} onSelectionChange={key => trace.push(['review-combo', key])}>
+        <ComboBoxItem id="fruit-apple">Apple</ComboBoxItem><ComboBoxItem id="fruit-apricot">Apricot</ComboBoxItem>
+      </ComboBox>
+    </div></Anchor>
+    <Anchor x={423} y={160}><ActionButton>Next control</ActionButton></Anchor>
+  </>;
+}
+
 createRoot(document.getElementById('app')).render(
   <Provider locale="en-US" background="base" UNSAFE_style={{width: 640, height: 470, fontFamily: 'Arial'}}>
-    <Anchor x={32} y={32}><MenuExample /></Anchor>
-    <Anchor x={148} y={32}><ActionMenu onAction={action}><MenuItem id="edit">Edit</MenuItem></ActionMenu></Anchor>
-    <Anchor x={215} y={16}><PickerExample /></Anchor>
-    <Anchor x={423} y={16}><ComboExample /></Anchor>
-    <Anchor x={215} y={90}><SearchExample /></Anchor>
+    {review ? <Review /> : <>
+      <Anchor x={32} y={32}><MenuExample /></Anchor>
+      <Anchor x={148} y={32}><ActionMenu onAction={action}><MenuItem id="edit">Edit</MenuItem></ActionMenu></Anchor>
+      <Anchor x={215} y={16}><PickerExample /></Anchor>
+      <Anchor x={423} y={16}><ComboExample /></Anchor>
+      <Anchor x={215} y={90}><SearchExample /></Anchor>
+    </>}
   </Provider>
 );

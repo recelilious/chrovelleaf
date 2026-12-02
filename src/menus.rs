@@ -95,7 +95,7 @@ pub fn navigate<'a>(
         Movement::Previous => previous().or_else(|| if wrap { last() } else { position }),
         Movement::Search(input) => {
             let prefix = input.to_lowercase();
-            let start = position.map_or(0, |index| index + 1);
+            let start = position.unwrap_or(0);
             forward(start..len).chain(forward(0..start)).find(|&index| {
                 rows[index]
                     .search_text()
@@ -166,6 +166,10 @@ mod tests {
         );
         assert_eq!(
             navigate(&rows, "edit", Movement::Search("E"), true),
+            Some("edit")
+        );
+        assert_eq!(
+            navigate(&rows, "edit", Movement::Search("EX"), true),
             Some("export")
         );
         assert_eq!(

@@ -130,8 +130,58 @@ try {
         await page.waitForFunction(el => el.value === 'Maple', input, {timeout: 3000});
         await input.dispose();
         await active(combo);
+        const trace = await page.evaluate(() => window.menuTrace);
+        await page.goto(origin + '/?review');
+        const reviewCombo = page.getByRole('combobox', {name: 'Review combo'});
+        await reviewCombo.click();
+        await page.keyboard.type('a');
+        assert.equal(await reviewCombo.inputValue(), 'a');
+        await page.getByRole('option', {name: 'Apple', exact: true}).waitFor({timeout: 3000});
+        await page.keyboard.press('ArrowDown');
+        const reviewInput = await reviewCombo.elementHandle();
+        const readActive = el => document.getElementById(el.getAttribute('aria-activedescendant'))?.textContent.trim();
+        const activeOption = await page.waitForFunction(readActive, reviewInput, {timeout: 2000}).catch(async error => {
+          const detail = await reviewCombo.evaluate(el => ({value: el.value, active: el === document.activeElement,
+            id: el.getAttribute('aria-activedescendant'), expanded: el.getAttribute('aria-expanded'),
+            options: [...document.querySelectorAll('[role="option"]')].map(option => [option.id, option.textContent, option.hasAttribute('data-focused')]),
+          }));
+          throw new Error(`${name} ArrowDown: ${JSON.stringify(detail)}`, {cause: error});
+        });
+        assert.equal(await activeOption.jsonValue(), 'Apple');
+        await activeOption.dispose();
+        await page.keyboard.type('p');
+        assert.equal(await reviewCombo.inputValue(), 'ap');
+        await page.waitForFunction(el => !el.getAttribute('aria-activedescendant'), reviewInput, {timeout: 3000});
+        await reviewCombo.press('Enter');
+        assert.equal(await reviewCombo.inputValue(), '');
+        assert.deepEqual(await page.evaluate(() => window.menuTrace), []);
+        await reviewCombo.press('Tab');
+        await active(page.getByRole('button', {name: 'Next control'}));
+        await reviewCombo.press('ArrowDown');
+        assert.equal(await reviewCombo.getAttribute('aria-expanded'), 'true');
+        const arrow = await page.locator('#review-field button').boundingBox();
+        await page.mouse.move(arrow.x + arrow.width / 2, arrow.y + arrow.height / 2);
+        await page.mouse.down();
+        await page.waitForTimeout(20);
+        assert.equal(await reviewCombo.getAttribute('aria-expanded'), 'false');
+        await page.mouse.up();
+        assert.equal(await reviewCombo.getAttribute('aria-expanded'), 'false');
+        const reviewMenu = page.getByRole('button', {name: 'Review menu'});
+        await reviewMenu.press('ArrowDown');
+        const apple = page.getByRole('menuitem', {name: 'Apple', exact: true});
+        await active(apple);
+        await apple.press('a');
+        await active(apple);
+        await apple.press('Escape');
+        await active(reviewMenu);
+        await reviewMenu.press('ArrowDown');
+        await active(apple);
+        for (const key of ['s', 'a', 'v', 'e', 'Space']) await page.keyboard.press(key);
+        await active(page.getByRole('menuitem', {name: 'Save as', exact: true}));
+        assert.deepEqual(await page.evaluate(() => window.menuTrace), []);
+        await reviewInput.dispose();
         assert.deepEqual(errors, []);
-        report.profiles[name] = {menu, submenu, picker: pickerPanel, combo: comboPanel, trace: await page.evaluate(() => window.menuTrace)};
+        report.profiles[name] = {menu, submenu, picker: pickerPanel, combo: comboPanel, trace, review: 'passed'};
       } finally {
         await context.close();
       }

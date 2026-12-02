@@ -2,7 +2,7 @@ use crate::MenuWindow;
 use serde_json::{json, Value};
 use slint::{
     platform::{Key, PointerEventButton, WindowEvent},
-    ComponentHandle, LogicalPosition, Timer,
+    ComponentHandle, LogicalPosition, ModelRc, Timer, VecModel,
 };
 use std::{
     cell::RefCell,
@@ -34,6 +34,21 @@ fn click(window: &MenuWindow, x: f32, y: f32) {
     window
         .window()
         .dispatch_event(WindowEvent::PointerReleased { position, button });
+}
+
+fn scroll_rows(last_first: bool) -> ModelRc<crate::MenuRow> {
+    let mut rows: Vec<_> = (0..20)
+        .map(|index| crate::MenuRow {
+            key: format!("row-{index}").into(),
+            label: format!("Row {index}").into(),
+            enabled: true,
+            ..Default::default()
+        })
+        .collect();
+    if last_first {
+        rows.rotate_right(1);
+    }
+    ModelRc::new(VecModel::from(rows))
 }
 
 fn capture(window: &MenuWindow, directory: &Path, name: &str, bounds: [f32; 4]) -> Value {
@@ -213,11 +228,117 @@ impl Trace {
                 assert_eq!(window.get_last_action(), "granite");
                 key(window, Key::Escape);
                 assert!(!window.get_menu_open());
+                window.set_review_mode(true);
+                window.invoke_set_combo_choice("".into());
+                window.invoke_focus_combo();
+            }
+            11 => {
+                assert_eq!(window.get_combo_query(), "");
+                key(window, "a");
+            }
+            12 => {
+                assert!(window.get_combo_open());
+                key(window, Key::DownArrow);
+                assert_eq!(window.get_combo_focus(), "apple");
+                key(window, "p");
+                assert_eq!(window.get_combo_query(), "ap");
+                assert_eq!(
+                    window.get_combo_focus(),
+                    "",
+                    "an edit clears the active option"
+                );
+                key(window, Key::Return);
+                assert_eq!(window.get_combo_query(), "");
+                assert_eq!(window.get_combo_key(), "");
+                assert_eq!(window.get_selection_count(), 2);
+                assert!(!window.get_combo_open());
+                key(window, Key::Tab);
+            }
+            13 => {
+                assert!(
+                    window.get_search_trigger_focus(),
+                    "one Tab reaches the next input"
+                );
+                window.invoke_focus_combo();
+                key(window, Key::DownArrow);
+            }
+            14 => {
+                assert!(window.get_combo_open());
+                let position = LogicalPosition::new(600.0, 55.0);
+                window
+                    .window()
+                    .dispatch_event(WindowEvent::PointerMoved { position });
+                window.window().dispatch_event(WindowEvent::PointerPressed {
+                    position,
+                    button: PointerEventButton::Left,
+                });
+            }
+            15 => {
+                assert!(
+                    !window.get_combo_open(),
+                    "the arrow closes an open popup on pointer down"
+                );
+                let position = LogicalPosition::new(600.0, 55.0);
+                window
+                    .window()
+                    .dispatch_event(WindowEvent::PointerReleased {
+                        position,
+                        button: PointerEventButton::Left,
+                    });
+                assert!(
+                    !window.get_combo_open(),
+                    "the same gesture must not reopen the popup"
+                );
+                window.invoke_focus_menu();
+                key(window, Key::DownArrow);
+            }
+            16 => {
+                assert_eq!(window.get_menu_focus(), "apple");
+                key(window, "a");
+                assert_eq!(
+                    window.get_menu_focus(),
+                    "apple",
+                    "typeahead includes the focused row"
+                );
+                key(window, Key::Escape);
+                assert!(!window.get_menu_open());
+                window.invoke_focus_menu();
+                key(window, Key::DownArrow);
+            }
+            17 => {
+                for text in ["s", "a", "v", "e", " "] {
+                    key(window, text);
+                }
+                assert_eq!(window.get_menu_focus(), "save-as");
+                assert_eq!(
+                    window.get_last_action(),
+                    "granite",
+                    "Space extends typeahead without activation"
+                );
+                assert!(window.get_menu_open());
+                key(window, Key::Escape);
+                window.set_scroll_rows(scroll_rows(false));
+            }
+            18 => {
+                window.invoke_focus_scroll_menu();
+                assert_eq!(window.get_scroll_focus(), "row-19");
+                assert!((232.0..352.0).contains(&window.get_scroll_focused_y()));
+                window.set_scroll_rows(scroll_rows(true));
+            }
+            19 => {
+                assert_eq!(window.get_scroll_focus(), "row-19");
+                assert_eq!(
+                    window.get_scroll_focused_y(),
+                    232.0,
+                    "a retained key is scrolled into view after reorder"
+                );
+                window.set_scroll_rows(ModelRc::default());
+                window.set_review_mode(false);
             }
             _ => unreachable!(),
         }
         self.step += 1;
-        if self.step == 11 {
+        if self.step == 20 {
             println!("{profile}: keyboard, directed pointer and software snapshot passed");
             self.step = 0;
             self.profile += 1;

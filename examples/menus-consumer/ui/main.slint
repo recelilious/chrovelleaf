@@ -11,6 +11,8 @@ export component MenuWindow inherits Window {
     in property <bool> composition;
     in property <bool> loading;
     in property <bool> move-command-enabled: true;
+    in property <bool> review-mode;
+    in property <[MenuRow]> scroll-rows;
     in property <bool> frameless;
     in property <string> font-family: "Arial";
     in-out property <string> last-action;
@@ -27,6 +29,8 @@ export component MenuWindow inherits Window {
     out property <string> search-query: search.query;
     out property <string> search-focus: search.focused-key;
     out property <bool> search-trigger-focus: search.trigger-focused;
+    out property <string> scroll-focus: scroll-menu.focused-key;
+    out property <length> scroll-focused-y: scroll-menu.item-bounds(scroll-menu.focused-key).y;
     out property <bool> combo-trigger-focus: combo.trigger-focused;
     out property <bool> menu-trigger-focus: menu-trigger.trigger-focused;
     out property <length> menu-popup-x: menu-trigger.popup-bounds.x;
@@ -70,6 +74,16 @@ export component MenuWindow inherits Window {
         { key: "maple", label: "Maple", enabled: true },
         { key: "oak", label: "Oak", enabled: true },
     ];
+    private property <[MenuRow]> review-rows: [
+        { key: "apple", label: "Apple", enabled: true },
+        { key: "apricot", label: "Apricot", enabled: true },
+    ];
+    private property <[MenuRow]> review-menu-rows: [
+        { key: "apple", label: "Apple", enabled: true },
+        { key: "apricot", label: "Apricot", enabled: true },
+        { key: "save-as", label: "Save as", enabled: true },
+        { key: "save-all", label: "Save all", enabled: true },
+    ];
 
     init => {
         ChrovelleafTheme.dark = root.dark;
@@ -88,6 +102,7 @@ export component MenuWindow inherits Window {
     public function show-picker() { picker.show(); }
     public function set-combo-choice(key: string) { combo.selected-key = key; }
     public function set-picker-choice(key: string) { picker.selected-key = key; }
+    public function focus-scroll-menu() { scroll-menu.take-focus("", MenuMovement.last, true); }
 
     Menu {
         x: 32px; y: 232px; width: 192px; height: 160px;
@@ -95,6 +110,12 @@ export component MenuWindow inherits Window {
         rows: root.commands;
         dark: root.dark; coarse-input: root.coarse; rtl: root.rtl;
         action(key) => { root.last-action = key; }
+    }
+    scroll-menu := Menu {
+        visible: root.review-mode && root.scroll-rows.length > 0;
+        interactive: self.visible;
+        x: 32px; y: 232px; width: 192px; height: 120px;
+        rows: root.scroll-rows;
     }
     MenuSection { x: 260px; y: 232px; width: 168px; height: 30px; label: "Menu section"; }
     MenuItem { x: 260px; y: 262px; width: 168px; height: 30px; row-data: { label: "Menu item", enabled: true }; }
@@ -114,7 +135,7 @@ export component MenuWindow inherits Window {
         trigger-width: 100px;
         menu-width: 180px;
         trigger-text: "Actions";
-        rows: root.commands;
+        rows: root.review-mode ? root.review-menu-rows : root.commands;
         rtl: root.rtl; dark: root.dark; coarse-input: root.coarse;
         action(key) => { root.last-action = key; }
     }
@@ -135,7 +156,7 @@ export component MenuWindow inherits Window {
     combo := ComboBox {
         trigger-x: 423px; trigger-y: 16px;
         label: "Search materials";
-        rows: root.options;
+        rows: root.review-mode ? root.review-rows : root.options;
         composing: root.composition;
         loading: root.loading;
         rtl: root.rtl; dark: root.dark; coarse-input: root.coarse;
