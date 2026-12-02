@@ -63,6 +63,11 @@ comparison from PowerShell:
 cargo test --locked --features native-preferences
 ```
 
+Pass `--archive FILE` to compare the same browser inputs with the native example
+built from a retained, audited crate. The local CI uses `--packaged` to package the
+current sources for this check. These modes exercise both the build-time import
+and the opt-in runtime dependency.
+
 The comparison uses the pinned Chromium 141 headless shell, a 360×180 CSS
 viewport, DPR 1 and sRGB. Windows runs Slint 1.19.1 winit/software at scale
 factor 1. It compares resolved CSS colors to fully covered control pixels inside

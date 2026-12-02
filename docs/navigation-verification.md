@@ -16,7 +16,8 @@ $env:CARGO_TARGET_DIR = "$shared/.project-local/cargo-target"
 $env:SLINT_SCALE_FACTOR = '1'
 node tools/generate-navigation-tokens.mjs --check
 cargo test --locked --lib navigation::tests
-node tools/check-consumer-package.mjs --navigation
+node tools/check-consumer-package.mjs --audit
+node tools/check-consumer-package.mjs --fixture navigation
 node reference/navigation.mjs "$shared/reference" "$evidence/reference"
 cargo run --locked --manifest-path examples/navigation/Cargo.toml -- --capture "$evidence/windows"
 node tools/compare-navigation.mjs "$evidence/reference" "$evidence/windows" "$shared/reference"
