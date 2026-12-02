@@ -1,0 +1,166 @@
+import assert from 'node:assert/strict';
+import {once} from 'node:events';
+import {mkdir, readFile, writeFile} from 'node:fs/promises';
+import {createServer} from 'node:http';
+import {basename, join} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {build} from 'esbuild';
+import {chromium} from 'playwright';
+import {PNG} from 'pngjs';
+
+const [output] = process.argv.slice(2);
+assert(output, 'Usage: node reference/cards-capture.mjs <output-directory>');
+const dir = fileURLToPath(new URL('.', import.meta.url));
+const json = async path => JSON.parse(await readFile(join(dir, path), 'utf8'));
+const {s2} = await json('../research/upstreams.json');
+const {packages} = await json('package-lock.json');
+assert.equal(packages['node_modules/' + s2.name].integrity, s2.integrity);
+for (const [name, version, revision] of [
+  [s2.name, s2.version, s2.commit],
+  ['react-aria', '3.53.1', '740c6c5c4a717ca8c82fc4d15d199f6166cd42dc'],
+  ['react-aria-components', '1.22.1', '740c6c5c4a717ca8c82fc4d15d199f6166cd42dc'],
+  ['react-stately', '3.51.0', '1abc52dd5ad238143f168912963ff3ad932547a4'],
+]) {
+  assert.equal(packages['node_modules/' + name].version, version);
+  const installed = await json('node_modules/' + name + '/package.json');
+  assert.equal(installed.version, version);
+  assert.equal(installed.gitHead, revision);
+}
+const {outputFiles} = await build({absWorkingDir: dir, entryPoints: ['cards-fixture.jsx'],
+  bundle: true, write: false, outdir: output, format: 'esm', target: 'chrome141',
+  define: {'process.env.NODE_ENV': '"production"'}});
+const files = new Map(outputFiles.map(file => [basename(file.path), file.contents]));
+const server = createServer((request, response) => {
+  const name = new URL(request.url, 'http://localhost').pathname.slice(1);
+  if (!name) {
+    response.writeHead(200, {'Content-Type': 'text/html; charset=utf-8'}).end(`<!doctype html>
+      <html lang="en-US"><meta charset="utf-8"><link rel="stylesheet" href="/cards-fixture.css">
+      <style>body{margin:0} #subject *{font-family:Arial,sans-serif!important}.matrix{
+      padding:8px;display:grid;grid-template-columns:repeat(5,240px);column-gap:8px;align-items:start}
+      [id=subject]{margin:8px}</style><div id="app"></div><script type="module" src="/cards-fixture.js"></script>`);
+  } else if (files.has(name)) {
+    response.writeHead(200, {'Content-Type': name.endsWith('.css') ? 'text/css' : 'text/javascript'})
+      .end(files.get(name));
+  } else response.writeHead(404).end();
+});
+server.listen(0, '127.0.0.1');
+await once(server, 'listening');
+const origin = 'http://127.0.0.1:' + server.address().port;
+let browser;
+
+async function load(page, query) {
+  await page.goto(origin + '/?' + query);
+  const subject = page.locator('#subject');
+  await subject.waitFor();
+  return subject;
+}
+
+function describe(el) {
+  const rect = el.getBoundingClientRect();
+  const css = getComputedStyle(el);
+  return {width: Math.round(rect.width), height: Math.round(rect.height), x: Math.round(rect.x), y: Math.round(rect.y),
+    background: css.backgroundColor, border: css.borderColor, radius: css.borderRadius,
+    padding: css.padding, shadow: css.boxShadow, outline: css.outline, transform: css.transform,
+    duration: css.transitionDuration, easing: css.transitionTimingFunction};
+}
+
+async function trace(page, root, role, filename, run) {
+  const state = {};
+  const item = id => root.locator(`${role}[data-key="${id}"]`);
+  const key = shortcut => page.keyboard.press(shortcut);
+  const tabIn = async () => { await page.locator('#before').focus(); await key('Tab'); };
+  const log = async (name, id, screenshot) => {
+    state[name] = await root.evaluate((element, role) => ({
+      focus: document.activeElement?.closest(role)?.getAttribute('data-key') ?? '',
+      active: document.activeElement?.getAttribute('aria-label') ?? '',
+      selected: [...element.querySelectorAll(role + '[aria-selected=true]')].map(el => el.dataset.key).sort(),
+      events: window.cardsEvents.slice(),
+    }), role);
+    if (id) state[name].visual = await item(id).evaluate(describe);
+    if (screenshot) {
+      const png = PNG.sync.read(await root.screenshot({path: join(output, filename + '-' + name + '.png')}));
+      if (id) {
+        const rootBox = await root.boundingBox();
+        const {x, y} = state[name].visual;
+        const offset = ((y - Math.round(rootBox.y) + 40) * png.width + x - Math.round(rootBox.x) + 12) * 4;
+        state[name].sample = '#' + png.data.subarray(offset, offset + 3).toString('hex');
+      }
+    }
+  };
+  await run(item, key, tabIn, log);
+  return state;
+}
+
+try {
+  await mkdir(output, {recursive: true});
+  browser = await chromium.launch({headless: true, args: ['--force-color-profile=srgb', '--disable-gpu']});
+  const results = {chromium: browser.version(), viewport: [1280, 920], dpr: 1, themes: {}};
+  for (const theme of ['light', 'dark']) {
+    const page = await browser.newPage({viewport: {width: 1280, height: 920}, deviceScaleFactor: 1,
+      colorScheme: theme, locale: 'en-US'});
+    page.setDefaultTimeout(6000);
+    await page.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+    const matrix = await load(page, 'scene=matrix');
+    await matrix.locator('img').last().waitFor();
+    await page.waitForFunction(() => [...document.images].every(image => image.complete && image.naturalWidth));
+    await matrix.screenshot({path: join(output, theme + '-matrix.png')});
+    const recipes = {};
+    for (const id of ['card', 'asset', 'product', 'user', 'collection']) {
+      const card = matrix.locator('#' + id);
+      recipes[id] = {card: await card.evaluate(describe),
+        preview: await card.locator('[slot=preview]').first().evaluate(describe),
+        images: await Promise.all((await card.locator('img').all()).map(image => image.evaluate(describe)))};
+    }
+    const group = await load(page, 'scene=boxes&multiple');
+    const options = await trace(page, group, '[role=option]', theme + '-boxes', async (item, key, tabIn, log) => {
+      await log('idle', 'a', true);
+      await item('a').hover();
+      await page.waitForTimeout(180);
+      await log('hover', 'a', true);
+      await page.mouse.down();
+      await page.waitForTimeout(180);
+      await log('pressed', 'a', true);
+      await page.mouse.move(800, 40);
+      await page.mouse.up();
+      await log('cancelled', 'a');
+      await tabIn();
+      await log('tab', 'a', true);
+      await key('ArrowRight'); await log('right');
+      await key('Space'); await log('space', 'c', true);
+      await key('Shift+ArrowDown'); await log('range');
+      await key('Home'); await key('e'); await log('typeahead');
+      await key('Control+a'); await log('all');
+      await log('disabled', 'b', true);
+    });
+    const horizontal = await load(page, 'scene=boxes&horizontal');
+    const single = await trace(page, horizontal, '[role=option]', theme + '-horizontal', async (item, key, tabIn, log) => {
+      await log('idle', 'a', true);
+      await tabIn();
+      await key('Enter'); await log('enter');
+      await key('ArrowDown'); await log('down');
+      await key('Space'); await log('space');
+      await item('c').click(); await log('reclick');
+    });
+    const grid = await load(page, 'scene=grid');
+    const cards = await trace(page, grid, '[role=row]', theme + '-grid', async (item, key, tabIn, log) => {
+      await log('idle', 'a', true);
+      await item('a').getByRole('button', {name: 'Card details'}).click(); await log('nested');
+      await item('a').click({position: {x: 90, y: 80}}); await log('primary');
+      await item('a').locator('label').click(); await log('checkbox', 'a', true);
+      await tabIn(); await key('Home'); await log('focus', 'a', true);
+      await key('ArrowRight'); await log('right');
+      await key('Shift+ArrowDown'); await log('range');
+      await page.evaluate(() => window.reorderCards()); await log('reorder');
+      await grid.evaluate(element => element.style.width = '384px');
+      await grid.getByRole('grid').evaluate(element => element.scrollTop = 0);
+      await page.waitForTimeout(180); await log('narrow', 'a');
+    });
+    results.themes[theme] = {recipes, options, single, cards};
+    await page.close();
+  }
+  await writeFile(join(output, 'cards-browser.json'), JSON.stringify(results, null, 2) + '\n');
+  console.log('Captured Cards and SelectBox reference in both schemes.');
+} finally {
+  if (browser) await browser.close();
+  server.close();
+}
