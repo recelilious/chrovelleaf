@@ -59,6 +59,8 @@ The fixture uses the pinned S2 ActionButton and MenuTrigger and the public nativ
 
 The hold cases check early release, the 500 ms opening path, leaving and reentering with a fresh timer, Escape and disabled state. The keyboard shortcuts start with real Tab navigation into the trigger. Alt+Down, Alt+Enter and Alt+Space focus the first enabled item, and Alt+Up focuses the last. Pointer hold placement compares against S2's perspective-scaled anchor with a one-pixel position tolerance. Bounds and focus for the keyboard and context-menu cases are exact at scale 1.
 
+The native fixture switches an armed ordinary trigger to long-press before key release. The canceled activation leaves the menu closed. A fresh key press opens the menu after switching back to ordinary mode.
+
 The browser produces a context menu on the disabled trigger even when both the MenuTrigger and its ActionButton receive the disabled value. The native wrapper rejects that gesture. Both fixtures reject a disabled long press. Chromium's CDP sends touch start, end and cancellation for the hold trace. The native fixture sends synthetic nonzero touch IDs through Slint's pinned backend event interface and tests touch hold and cancellation. Its point mode also handles synthetic touch hold at the contact point. Desktop Chromium's CDP touch emulation did not produce a context-menu event for that case. Physical touch, browser context menus outside the app, macOS shortcuts and screen-reader activation of the new modes are outside this run.
 
 ```powershell

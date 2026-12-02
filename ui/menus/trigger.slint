@@ -307,7 +307,10 @@ export component MenuTrigger inherits MenuStyle {
         if (root.open) {
             if (!root.focus-pending) { root.has-gesture-anchor = false; }
             root.focus-pending = true;
-        } else { root.reset-branches(); }
+        } else {
+            root.focus-pending = false;
+            root.reset-branches();
+        }
     }
     changed trigger-mode => {
         root.cancel-gesture();
@@ -623,7 +626,7 @@ export component MenuTrigger inherits MenuStyle {
                 y: (parent.height - self.height) / 2;
                 background: !root.enabled ? (root.quiet ? transparent : root.resting-color)
                     : button.pressed || root.hold-armed || root.open || button.hovered
-                        || (mode-hit.has-hover && mode-hit.inside) ? root.active-color
+                        || (root.alternate-mode && mode-hit.has-hover && mode-hit.inside) ? root.active-color
                     : root.quiet ? transparent : root.resting-color;
                 border-width: button.focus-visible || (root.invalid && !root.editable) ? 2px : 0px;
                 border-color: root.invalid ? root.invalid-color : root.outline-color;

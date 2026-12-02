@@ -80,6 +80,10 @@ component PressCore {
         root.hover-requires-reentry = self.pointer-inside && !root.accepts-press;
     }
 
+    changed handles-activation-keys => {
+        if (!root.handles-activation-keys) { root.cancel-press(); }
+    }
+
     changed enabled => {
         if (!self.enabled) {
             root.cancel-press();

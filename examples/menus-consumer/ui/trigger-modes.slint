@@ -16,6 +16,7 @@ export component TriggerModesWindow inherits Window {
     in property <bool> coarse;
     in property <bool> frameless;
     in property <bool> hold-enabled: true;
+    in property <bool> hold-uses-press;
     out property <bool> point-open: point.open;
     out property <bool> hold-open: hold.open;
     out property <bool> edge-open: edge.open;
@@ -45,7 +46,7 @@ export component TriggerModesWindow inherits Window {
         coarse-input: root.coarse;
     }
     hold := TestTrigger {
-        trigger-mode: MenuTriggerMode.long-press;
+        trigger-mode: root.hold-uses-press ? MenuTriggerMode.press : MenuTriggerMode.long-press;
         trigger-text: "Hold";
         trigger-x: 256px; trigger-y: 56px;
         coarse-input: root.coarse;

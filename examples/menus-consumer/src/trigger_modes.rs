@@ -237,6 +237,30 @@ async fn trace(ui: &TriggerModesWindow, directory: &Path, coarse: bool) -> Value
     ui.set_hold_enabled(true);
     assert!(!ui.get_hold_open(), "disabling cancels an in-flight hold");
 
+    ui.set_hold_uses_press(true);
+    wait(80).await;
+    ui.invoke_focus_hold();
+    window.dispatch_event(WindowEvent::KeyPressed {
+        text: Key::Return.into(),
+    });
+    ui.set_hold_uses_press(false);
+    wait(80).await;
+    window.dispatch_event(WindowEvent::KeyReleased {
+        text: Key::Return.into(),
+    });
+    assert!(
+        !ui.get_hold_open(),
+        "switching modes cancels the armed activation"
+    );
+    ui.set_hold_uses_press(true);
+    wait(80).await;
+    key(window, Key::Return, None);
+    assert!(ui.get_hold_open(), "ordinary activation can arm again");
+    wait(80).await;
+    key(window, Key::Escape, None);
+    ui.set_hold_uses_press(false);
+    wait(80).await;
+
     if coarse {
         touch(window, true, 295.0, 73.0);
         wait(100).await;
