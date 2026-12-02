@@ -371,9 +371,9 @@
         "part-comparisons"
       ],
       "status": "in-progress",
-      "pr": null,
+      "pr": 134,
       "acceptance": "Audit packaged sources and third-party material, validate a standalone consumer on all target platforms, record known differences and release readiness.",
-      "resume": "Draft v0.1.0-preview.1 stages the f4367c2 source archive, SHA256SUMS and source audit. Windows and both WSLg protocols completed the full consumer. Review open release dependencies and documented differences before registry publication."
+      "resume": "Draft v0.1.0-preview.2 stages the independently reproduced e31f5ec source archive and receipts. PR 134 records exact-host validation; later feature changes require a new candidate."
     },
     {
       "id": "press",
@@ -587,8 +587,8 @@
       "issue": 30,
       "owner": "disclosure",
       "status": "implemented-with-gaps",
-      "pr": 73,
-      "resume": "Merged via PR 85. The 76-name integration at 4945df0 passed all 42 configured Windows checks; the same retained source archive rendered on WSLg Wayland and XWayland. Use the family guide for per-control evidence and open differences. Follow-up PR 102 checks standalone header and panel geometry and motion."
+      "pr": 130,
+      "resume": "Continue remaining per-part disclosure and tab observations in PR 130 for issue 108."
     },
     {
       "id": "overlays",
@@ -614,8 +614,8 @@
       "issue": 31,
       "owner": "overlays",
       "status": "implemented-with-gaps",
-      "pr": 67,
-      "resume": "PR 101 verified the rounded Popover arrow. Continue scoped TooltipTrigger warm-up and handover in codex/tooltip-handover."
+      "pr": 127,
+      "resume": "PR 127 verified tooltip warm-up and handover. Issue 108 tracks remaining DialogContainer, DialogTrigger and TooltipTrigger comparisons."
     },
     {
       "id": "collections",
@@ -664,8 +664,8 @@
       "issue": 33,
       "owner": "menus",
       "status": "implemented-with-gaps",
-      "pr": 74,
-      "resume": "PRs 91, 98 and 109 include menus, IME and optional native roles. Continue the measured Picker and ComboBox geometry and layer differences in codex/picker-popup-geometry."
+      "pr": 131,
+      "resume": "PR 131 addresses Picker and ComboBox popup position, section spacing, surface color and reopening scroll state."
     },
     {
       "id": "navigation",
@@ -799,8 +799,8 @@
       "issue": 39,
       "owner": "transfer",
       "status": "implemented-with-gaps",
-      "pr": 116,
-      "resume": "PR 116 verified chooser completion and focus on Windows and WSLg. Continue the outgoing native system drag source in codex/native-drag-source."
+      "pr": 126,
+      "resume": "PR 126 added the Windows OLE drag source. Continue incoming external Wayland URI-list offers in codex/wayland-file-drop."
     },
     {
       "id": "tables",
@@ -1066,7 +1066,7 @@
     },
     {
       "owner": "reference",
-      "resume": "PRs 113 and 115 compared more public parts on three local clients. Continue remaining per-part observables and document exact conditions.",
+      "resume": "PRs 113, 115 and 132 cover composition, action, input and overlay parts. PR 130 verifies the remaining disclosure and tab parts.",
       "id": "part-comparisons",
       "status": "in-progress",
       "title": "Verify parts with incomplete reference comparisons",
@@ -1077,7 +1077,7 @@
         "reference",
         "families"
       ],
-      "pr": 115
+      "pr": 132
     },
     {
       "id": "collection-loading",
@@ -1088,9 +1088,9 @@
         "collections",
         "listview-row-height"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Verify initial loading, incremental progress, completion and request rearming against the pinned reference, including an external consumer.",
-      "resume": "PR 124 in review. Verify hidden-parent behavior before merging loading and progress states.",
+      "resume": "PR 124 verified loading and progress, hidden-page gating with the presented binding, and the bounded million-row path.",
       "pr": 124
     },
     {
@@ -1119,6 +1119,20 @@
       "acceptance": "Verify actual winit preedit, cancellation, commit, caret and focus through a private text-input-v3 compositor.",
       "resume": "PR 125 verified ComboBox and SearchField on private Sway and records the controlled input-method peer and scope.",
       "pr": 125
+    },
+    {
+      "id": "tree-table-semantics",
+      "issue": 129,
+      "owner": "tables",
+      "title": "Native tree and table navigation semantics",
+      "needs": [
+        "tables",
+        "menu-accessibility"
+      ],
+      "status": "in-progress",
+      "acceptance": "Verify native tree levels, expansion and selection plus table rows, columns and sort state with local UIA and AT-SPI evidence.",
+      "resume": "Worktree codex/native-tree-table-semantics. Compare the stock and extended adapters on available hosts.",
+      "pr": null
     }
   ],
   "reviews": [
