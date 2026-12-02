@@ -16,10 +16,12 @@ function Find-Named($Root, [string] $Name) {
 }
 
 function Read-Node($Element) {
+    # UIA_FullDescriptionPropertyId carries the AccessKit description.
+    $fullDescription = [Windows.Automation.AutomationProperty]::LookupById(30159)
     [ordered]@{
         type = $Element.Current.ControlType.ProgrammaticName
         enabled = $Element.Current.IsEnabled
-        help = $Element.Current.HelpText
+        description = if ($fullDescription) { $Element.GetCurrentPropertyValue($fullDescription) } else { $null }
         patterns = @($Element.GetSupportedPatterns() | ForEach-Object { $_.ProgrammaticName })
     }
 }
@@ -63,6 +65,7 @@ try {
     $frequency = Find-Named $root 'Frequency'
     $disabledCheckbox = Find-Named $channels 'SMS'
     $radio = Find-Named $frequency 'Daily digest'
+    $nextRadio = Find-Named $frequency 'Every notification'
     $disabledRadio = Find-Named $frequency 'Weekly'
     $report = [ordered]@{
         checkbox = Read-Node $checkbox
@@ -78,19 +81,26 @@ try {
     $toggleId = [Windows.Automation.TogglePattern]::Pattern
     $checkboxToggle = $checkbox.GetCurrentPattern($toggleId)
     $switchToggle = $switch.GetCurrentPattern($toggleId)
+    $selectionId = [Windows.Automation.SelectionItemPattern]::Pattern
+    $selectedRadio = $radio.GetCurrentPattern($selectionId)
+    $otherRadio = $nextRadio.GetCurrentPattern($selectionId)
+    if (!$selectedRadio.Current.IsSelected -or $otherRadio.Current.IsSelected) { throw 'Wrong initial radio selection' }
     $report.checkboxInitial = "$($checkboxToggle.Current.ToggleState)"
     $report.switchInitial = "$($switchToggle.Current.ToggleState)"
     if ($report.checkboxInitial -ne 'Off' -or $report.switchInitial -ne 'Off') { throw 'Wrong initial Boolean state' }
     $checkboxToggle.Toggle()
     $switchToggle.Toggle()
+    $otherRadio.Select()
     $deadline = [DateTime]::UtcNow.AddSeconds(5)
     do {
         $report.checkboxToggled = "$($checkboxToggle.Current.ToggleState)"
         $report.switchToggled = "$($switchToggle.Current.ToggleState)"
-        if ($report.checkboxToggled -eq 'On' -and $report.switchToggled -eq 'On') { break }
+        $report.radioSelected = $otherRadio.Current.IsSelected -and !$selectedRadio.Current.IsSelected
+        if ($report.checkboxToggled -eq 'On' -and $report.switchToggled -eq 'On' -and $report.radioSelected) { break }
         Start-Sleep -Milliseconds 20
     } while ([DateTime]::UtcNow -lt $deadline)
     if ($report.checkboxToggled -ne 'On' -or $report.switchToggled -ne 'On') { throw 'Toggle action did not commit' }
+    if (!$report.radioSelected) { throw 'Radio SelectionItem action did not commit' }
     $report | ConvertTo-Json -Depth 4
 } finally {
     if (!$process.HasExited) {

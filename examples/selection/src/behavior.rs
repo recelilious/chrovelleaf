@@ -172,6 +172,18 @@ pub fn run() -> Result<(), slint::PlatformError> {
     driver.arrow(Key::DownArrow, "a");
     view.set_horizontal(false);
     driver.arrow(Key::RightArrow, "c");
+    driver.dispatch(WindowEvent::KeyPressed {
+        text: Key::DownArrow.into(),
+    });
+    assert_eq!(view.get_selected_value(), "d");
+    driver.dispatch(WindowEvent::KeyPressRepeated {
+        text: Key::DownArrow.into(),
+    });
+    assert_eq!(view.get_selected_value(), "a");
+    driver.dispatch(WindowEvent::KeyReleased {
+        text: Key::DownArrow.into(),
+    });
+    driver.arrow(Key::RightArrow, "c");
 
     let mut rows: Vec<_> = view.get_options().iter().collect();
     rows.reverse();
@@ -188,6 +200,31 @@ pub fn run() -> Result<(), slint::PlatformError> {
     driver.key(" ");
     driver.checked_values(&["a", "c"]);
     assert_eq!(view.get_boxes_changes(), 6);
+    view.invoke_focus_after();
+    driver.back_tab();
+    assert_eq!(view.get_radio_focused(), "c");
+    let remaining: Vec<_> = rows
+        .iter()
+        .filter(|row| row.key == "a" || row.key == "d")
+        .cloned()
+        .collect();
+    view.set_options(VecModel::from_slice(&remaining));
+    update_timers_and_animations();
+    view.invoke_focus_after();
+    view.set_options(VecModel::from_slice(&rows));
+    update_timers_and_animations();
+    assert!(view.get_after_focused());
+    for row in &mut rows {
+        row.disabled = true;
+    }
+    view.set_options(VecModel::from_slice(&rows));
+    view.set_selected_value("".into());
+    update_timers_and_animations();
+    view.invoke_focus_after();
+    driver.back_tab();
+    assert!(view.get_switch_focused());
+    assert_eq!(view.get_selected_value(), "");
+    driver.checked_values(&["a", "c"]);
     view.hide()?;
     println!("Selection behavior passed on winit with the software renderer.");
     Ok(())

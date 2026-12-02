@@ -512,6 +512,7 @@ export component RadioGroup inherits SelectionGroup {
     private property <int> navigation-step;
     private property <int> navigation-rank;
     private property <int> navigation-remaining;
+    private property <string> navigation-key;
     private property <string> navigation-winner;
 
     function navigate-from(index: int, key: string) -> bool {
@@ -520,26 +521,31 @@ export component RadioGroup inherits SelectionGroup {
             : key == Key.RightArrow ? (mirrored ? -1 : 1)
             : key == Key.LeftArrow ? (mirrored ? 1 : -1) : 0;
         if (step == 0) { return false; }
+        request-focus(index, step, "");
+        return true;
+    }
+
+    function request-focus(index: int, step: int, key: string) {
         navigation-origin = index;
         navigation-step = step;
+        navigation-key = key;
         navigation-rank = root.options.length;
         navigation-remaining = root.options.length;
         navigation-winner = "";
         navigation-id += 1;
-        return true;
     }
 
     function report-option(index: int, key: string, available: bool) {
-        if (navigation-remaining <= 0) { return; }
         let count = root.options.length;
+        if (navigation-remaining <= 0 || count == 0) { return; }
         let distance = mod((index - navigation-origin) * navigation-step + count - 1, count);
-        if (available && distance < navigation-rank) {
+        if (available && (navigation-key == "" ? distance < navigation-rank : key == navigation-key)) {
             navigation-rank = distance;
             navigation-winner = key;
         }
         navigation-remaining -= 1;
         if (navigation-remaining == 0) {
-            select-after-focus = true;
+            select-after-focus = navigation-key == "";
             focus-request = navigation-winner;
         }
     }
@@ -595,8 +601,7 @@ export component RadioGroup inherits SelectionGroup {
         private property <int> navigation: root.navigation-id;
         changed option-key => {
             if (self.focused && root.active-key != "" && root.active-key != option-key) {
-                root.select-after-focus = false;
-                root.focus-request = root.active-key;
+                root.request-focus(index, 0, root.active-key);
                 // If that key was removed, keep reporting the focused replacement.
                 root.active-key = option-key;
             }
