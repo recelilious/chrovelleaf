@@ -308,8 +308,9 @@ fn disclosure(t: &Trace<'_>) {
     t.step("disclosure-enter-up");
     assert_eq!(app.get_events().as_str(), "d+ d+ ");
     t.key(Key::Space);
-    t.step("disclosure-space");
     assert!(!app.get_expanded());
+    t.advance(170);
+    t.step("disclosure-space");
 
     t.key(Key::Tab);
     t.key(Key::Space);

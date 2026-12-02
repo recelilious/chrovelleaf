@@ -52,6 +52,10 @@ try {
   const title = page.getByRole('button', {name: 'Details'});
   const key = name => page.keyboard.press(name);
   const before = () => page.locator('#before').focus();
+  async function tabFromBefore(stops) {
+    await before();
+    for (let i = 0; i < stops; i++) await key('Tab');
+  }
   const settle = () => page.evaluate(() => Promise.all(document.getAnimations().map(animation =>
     animation.finished.catch(() => {}))));
   const steps = {};
@@ -137,10 +141,20 @@ try {
   await unfreeze();
   await settle();
   await record('reopened');
+  await tabFromBefore(3);
   await page.evaluate(() => window.fixture.open(false));
+  await freezeAt(55);
+  await record('closing-focused');
+  const {body: [cx, cy, , ch]} = steps['closing-focused'];
+  await page.mouse.click(cx + 5, cy + ch - 2);
+  await page.mouse.move(380, 210);
+  await record('closing-outside');
+  await tabFromBefore(3);
+  await record('closing-tab');
+  await unfreeze();
   await settle();
-  await before();
-  for (let i = 0; i < 3; i++) await key('Tab');
+  await record('closed-focus');
+  await tabFromBefore(3);
   await record('closed-tab');
   await page.evaluate(() => window.fixture.disable(true));
   await before();
@@ -168,6 +182,12 @@ try {
   await page.mouse.click(x + 80, y + 14);
   await page.mouse.move(380, 210);
   await record('reduced-pointer-closed');
+  await page.evaluate(() => window.fixture.open(true));
+  await tabFromBefore(3);
+  assert.equal(await page.locator('#body').evaluate(node => node === document.activeElement), true);
+  await page.evaluate(() => window.fixture.open(false));
+  await tabFromBefore(3);
+  await record('reduced-host-closed');
   await writeFile(join(output, 'trace.json'), JSON.stringify(steps, null, 2) + '\n');
 } finally {
   await browser?.close();
