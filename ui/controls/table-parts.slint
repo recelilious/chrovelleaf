@@ -1,0 +1,415 @@
+import { Button, ButtonFillStyle, ButtonVariant } from "../button.slint";
+import { ControlSize } from "../types.slint";
+import { ContentDefaults, ContentDirection, ContentSettings } from "../content/settings.slint";
+import { SpectrumTokens } from "../generated/tokens.slint";
+import { TablesTokens } from "../generated/tables-tokens.slint";
+import { ButtonProgress } from "../internal/button-progress.slint";
+import { Checkbox } from "../selection.slint";
+import { TextField } from "text-fields.slint";
+
+export enum TableDensity { regular, compact, spacious }
+export enum TableOverflow { truncate, wrap }
+export enum TableAlignment { start, center, end }
+export enum TableSortDirection { none, ascending, descending }
+export enum TableDropPosition { before, on, after }
+export enum TableDragPhase { start, target, cancel, commit }
+
+export struct TableSort { key: string, direction: TableSortDirection }
+export struct TableColumnData {
+    key: string,
+    title: string,
+    accessible-label: string,
+    row-header: bool,
+    sortable: bool,
+    resizable: bool,
+    divider: bool,
+    alignment: TableAlignment,
+    offset: length,
+    width: length,
+    min-width: length,
+    max-width: length,
+}
+export struct TableCellData {
+    text: string,
+    accessible-label: string,
+    editable: bool,
+    saving: bool,
+}
+export struct TableRowData {
+    key: string,
+    accessible-label: string,
+    text-value: string,
+    cells: [TableCellData],
+    disabled: bool,
+    draggable: bool,
+    offset: length,
+    height: length,
+}
+
+export component TablesSurface inherits Rectangle {
+    in property <ContentSettings> settings: ContentDefaults.settings;
+    in property <bool> dark: settings.dark;
+    in property <bool> coarse-input: settings.coarse-input;
+    in property <bool> right-to-left: settings.direction == ContentDirection.rtl;
+    in property <bool> reduced-motion: settings.reduced-motion;
+    in property <string> font-family: settings.font-family;
+    out property <float> scale: coarse-input ? SpectrumTokens.density-scale-coarse : SpectrumTokens.density-scale-fine;
+    out property <length> font-size: coarse-input ? SpectrumTokens.font-size-100-mobile : SpectrumTokens.font-size-100-desktop;
+    out property <color> surface-ink: dark ? TablesTokens.surface-dark : TablesTokens.surface-light;
+    out property <color> border-ink: dark ? TablesTokens.edge-dark : TablesTokens.edge-light;
+    out property <color> foreground: dark ? TablesTokens.foreground-dark : TablesTokens.foreground-light;
+    out property <color> subdued: dark ? TablesTokens.subdued-dark : TablesTokens.subdued-light;
+    out property <color> disabled-ink: dark ? TablesTokens.disabled-ink-dark : TablesTokens.disabled-ink-light;
+    out property <color> focus-ink: dark ? TablesTokens.focus-dark : TablesTokens.focus-light;
+    out property <color> drop-ink: dark ? TablesTokens.drop-ink-dark : TablesTokens.drop-ink-light;
+    out property <color> neutral-hover: dark ? TablesTokens.neutral-hover-dark : TablesTokens.neutral-hover-light;
+    out property <color> neutral-active: dark ? TablesTokens.neutral-active-dark : TablesTokens.neutral-active-light;
+    out property <color> highlight-fill: dark ? TablesTokens.highlight-dark : TablesTokens.highlight-light;
+    out property <color> highlight-active: dark ? TablesTokens.highlight-active-dark : TablesTokens.highlight-active-light;
+}
+
+export component TablesCheckbox inherits TablesSurface {
+    in property <bool> checked;
+    in property <bool> mixed;
+    in property <bool> enabled: true;
+    in property <string> label;
+    callback toggle();
+    Checkbox {
+        width: 14px * root.scale;
+        height: self.width;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        checked: root.checked;
+        mixed: root.mixed;
+        enabled: root.enabled;
+        tab-stop: false;
+        group-option: true;
+        dark: root.dark;
+        coarse-input: root.coarse-input;
+        reduced-motion: root.reduced-motion;
+        accessible-label: root.label;
+        toggled(_) => { root.toggle(); }
+    }
+}
+
+export component Cell inherits TablesSurface {
+    in property <TableCellData> cell-data;
+    in property <TableAlignment> alignment;
+    in property <TableOverflow> overflow-mode;
+    in property <bool> divider;
+    in property <bool> enabled: true;
+    in property <bool> bold;
+    in property <bool> focused;
+    in property <bool> subdued-text;
+    in property <length> end-reserve;
+    in property <bool> custom-content;
+    in property <bool> cell-semantics: true;
+    in property <bool> row-header;
+    private property <length> inset: TablesTokens.cell-padding * self.scale;
+
+    clip: true;
+    if cell-semantics: Rectangle {
+        width: parent.width;
+        height: parent.height;
+        accessible-role: text;
+        accessible-label: root.cell-data.accessible-label == "" ? root.cell-data.text : root.cell-data.accessible-label;
+        accessible-description: root.row-header ? @tr("Row header") : "";
+        accessible-enabled: root.enabled;
+    }
+
+    if !custom-content: Text {
+        x: root.inset + (root.right-to-left ? root.end-reserve : 0px);
+        width: max(0px, parent.width - 2 * root.inset - root.end-reserve);
+        height: parent.height;
+        text: root.cell-data.text;
+        color: !root.enabled ? root.disabled-ink : root.subdued-text ? root.subdued : root.foreground;
+        font-size: root.font-size;
+        font-family: root.font-family;
+        font-weight: root.bold ? 700 : 400;
+        vertical-alignment: center;
+        horizontal-alignment: root.alignment == TableAlignment.center ? center
+            : (root.alignment == TableAlignment.end) != root.right-to-left ? right : left;
+        wrap: root.overflow-mode == TableOverflow.wrap ? word-wrap : no-wrap;
+        overflow: root.overflow-mode == TableOverflow.wrap ? clip : elide;
+        accessible-role: none;
+    }
+
+    if divider: Rectangle {
+        width: 1px;
+        x: root.right-to-left ? 0px : parent.width - self.width;
+        height: parent.height;
+        background: root.border-ink;
+    }
+
+    @children
+
+    if focused: Rectangle {
+        width: parent.width;
+        height: parent.height;
+        border-width: 2px;
+        border-radius: 5px;
+        border-color: root.focus-ink;
+    }
+}
+
+export component Column inherits Cell {
+    in property <TableColumnData> column-data;
+    in property <TableSortDirection> sort-direction;
+    in property <bool> resizing;
+    in property <bool> draggable-handle: column-data.resizable;
+    callback sort();
+    callback make-current();
+    callback resize-begin(length);
+    callback resize-move(length);
+    callback resize-finish(bool);
+    private property <bool> has-sort: column-data.sortable;
+    private property <length> handle-width: draggable-handle ? 9px * self.scale : 0px;
+
+    cell-data: { text: column-data.title, accessible-label: column-data.accessible-label };
+    alignment: column-data.alignment;
+    bold: true;
+    divider: column-data.divider;
+    end-reserve: handle-width + (has-sort ? 14px * self.scale : 0px);
+    cell-semantics: !has-sort;
+
+    if has-sort: Rectangle {
+        width: parent.width - root.handle-width;
+        x: root.right-to-left ? root.handle-width : 0px;
+        height: parent.height;
+        accessible-role: button;
+        accessible-label: root.column-data.accessible-label == "" ? root.column-data.title : root.column-data.accessible-label;
+        accessible-enabled: root.enabled;
+        accessible-description: root.sort-direction == TableSortDirection.ascending ? @tr("Ascending")
+            : root.sort-direction == TableSortDirection.descending ? @tr("Descending") : @tr("Unsorted");
+        accessible-action-default => { if (root.enabled) { root.make-current(); root.sort(); } }
+
+        TouchArea {
+            width: parent.width;
+            height: parent.height;
+            enabled: root.enabled;
+            clicked => { root.make-current(); root.sort(); }
+        }
+
+        if root.sort-direction != TableSortDirection.none: Text {
+            x: root.right-to-left ? 8px * root.scale : parent.width - 20px * root.scale;
+            width: 12px * root.scale;
+            height: parent.height;
+            color: root.foreground;
+            text: root.sort-direction == TableSortDirection.ascending ? "↑" : "↓";
+            font-family: root.font-family;
+            font-size: root.font-size;
+            vertical-alignment: center;
+            accessible-role: none;
+        }
+    }
+
+    if draggable-handle: TouchArea {
+        x: root.right-to-left ? 0px : parent.width - self.width;
+        width: root.handle-width;
+        height: parent.height;
+        mouse-cursor: col-resize;
+        enabled: root.enabled;
+        property <bool> owns-resize;
+        pointer-event(event) => {
+            if (event.button == PointerEventButton.left && event.kind == PointerEventKind.down) {
+                self.owns-resize = true;
+                root.make-current();
+                root.resize-begin(self.absolute-position.x + self.mouse-x);
+            } else if (self.owns-resize && (event.kind == PointerEventKind.cancel
+                || (event.button == PointerEventButton.left && event.kind == PointerEventKind.up))) {
+                self.owns-resize = false;
+                root.resize-finish(event.kind == PointerEventKind.cancel);
+            }
+        }
+        moved => {
+            if (self.owns-resize) { root.resize-move(self.absolute-position.x + self.mouse-x); }
+        }
+        if self.has-hover || root.resizing: Rectangle {
+            width: 2px;
+            height: parent.height;
+            x: root.right-to-left ? 0px : parent.width - self.width;
+            background: root.focus-ink;
+        }
+    }
+}
+
+export component Row inherits TablesSurface {
+    in property <TableRowData> row-data;
+    in property <int> row-index;
+    in property <bool> selected;
+    in property <bool> selectable;
+    in property <bool> highlighted;
+    in property <bool> hovered;
+    in property <bool> pressed;
+    in property <bool> focused;
+    in property <bool> tint-focus;
+    in property <bool> footer;
+    in property <bool> enabled: !row-data.disabled;
+    in property <bool> drop-target;
+    in property <bool> show-rule: true;
+    callback default-action();
+
+    background: footer ? (self.dark ? TablesTokens.footer-dark : TablesTokens.footer-light)
+        : drop-target ? self.highlight-fill
+        : selected && highlighted ? (hovered || pressed || focused ? self.highlight-active : self.highlight-fill)
+        : selected ? (hovered || pressed || focused ? self.neutral-active : self.neutral-hover)
+        : pressed ? self.neutral-active : hovered || (focused && tint-focus) ? self.neutral-hover : transparent;
+    accessible-role: list-item;
+    accessible-label: row-data.accessible-label == "" ? row-data.text-value : row-data.accessible-label;
+    accessible-item-index: row-index;
+    accessible-item-selectable: selectable && enabled && !footer;
+    accessible-item-selected: selectable && selected && !footer;
+    accessible-enabled: enabled;
+    accessible-action-default => { if (root.enabled && !root.footer) { root.default-action(); } }
+
+    if show-rule: Rectangle {
+        y: parent.height - self.height;
+        height: 1px;
+        width: parent.width;
+        background: root.border-ink;
+    }
+    @children
+
+    if drop-target || focused: Rectangle {
+        width: parent.width;
+        height: parent.height;
+        border-width: 2px;
+        border-radius: 5px;
+        border-color: root.drop-target ? root.drop-ink : root.focus-ink;
+    }
+}
+
+export component TablesLoading inherits TablesSurface {
+    in property <string> loading-label: @tr("Loading");
+    in property <length> diameter: 32px * self.scale;
+    ButtonProgress {
+        width: root.diameter;
+        height: self.width;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        stroke: (root.diameter >= 24px ? 3px : 2px) * root.scale;
+        track: root.border-ink;
+        indicator: root.focus-ink;
+        label: root.loading-label;
+        reduced-motion: root.reduced-motion;
+    }
+}
+
+export component TableBody inherits Flickable { @children }
+
+export component TableHeader inherits TablesSurface {
+    preferred-height: self.coarse-input ? TablesTokens.header-coarse : TablesTokens.header-fine;
+    background: self.dark ? TablesTokens.header-fill-dark : TablesTokens.header-fill-light;
+    clip: true;
+    @children
+    Rectangle {
+        y: parent.height - 1px;
+        width: parent.width;
+        height: 1px;
+        background: root.border-ink;
+    }
+}
+
+export component TableFooter inherits TablesSurface {
+    preferred-height: self.coarse-input ? TablesTokens.regular-coarse : TablesTokens.regular-fine;
+    background: self.dark ? TablesTokens.footer-dark : TablesTokens.footer-light;
+    @children
+}
+
+export component EditableCell inherits TablesSurface {
+    in property <string> value;
+    in property <string> field-label: @tr("Edit cell");
+    in property <bool> saving;
+    in property <bool> enabled: true;
+    in property <ControlSize> editor-size: ControlSize.m;
+    out property <bool> editing;
+    in-out property <string> draft;
+    callback canceled();
+    callback submitted(string);
+    callback restore-focus();
+    visible: editing;
+    background: self.surface-ink;
+    border-width: 1px;
+    border-color: self.focus-ink;
+    border-radius: TablesTokens.table-radius;
+    drop-shadow-color: #00000038;
+    drop-shadow-blur: 8px;
+    drop-shadow-offset-y: 2px;
+    accessible-role: groupbox;
+    accessible-label: field-label;
+
+    public function open() { begin(value); }
+
+    public function begin(initial: string) {
+        if (enabled && !saving) {
+            draft = initial;
+            editing = true;
+            field.focus();
+            field.select-all();
+        }
+    }
+
+    public function cancel() {
+        if (editing) {
+            editing = false;
+            draft = "";
+            canceled();
+            restore-focus();
+        }
+    }
+
+    public function submit() {
+        if (editing && enabled && !saving) {
+            let new-value = draft;
+            editing = false;
+            submitted(new-value);
+            restore-focus();
+        }
+    }
+
+    keys := FocusScope {
+        width: parent.width;
+        height: parent.height;
+        forward-focus: field;
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                if (!event.repeat) { root.cancel(); }
+                return accept;
+            }
+            return reject;
+        }
+
+        VerticalLayout {
+            padding: 8px;
+            spacing: 6px;
+            field := TextField {
+                text <=> root.draft;
+                accessible-label: root.field-label;
+                dark: root.dark;
+                size: root.editor-size;
+                enabled: root.enabled && !root.saving;
+                accepted(value) => { root.submit(); }
+            }
+            HorizontalLayout {
+                alignment: end;
+                spacing: 6px;
+                Button {
+                    text: @tr("Cancel");
+                    dark: root.dark;
+                    size: root.editor-size;
+                    variant: ButtonVariant.secondary;
+                    fill-style: ButtonFillStyle.outline;
+                    activated => { root.cancel(); }
+                }
+                Button {
+                    text: @tr("Save");
+                    dark: root.dark;
+                    size: root.editor-size;
+                    variant: ButtonVariant.accent;
+                    enabled: root.enabled && !root.saving;
+                    activated => { root.submit(); }
+                }
+            }
+        }
+    }
+}

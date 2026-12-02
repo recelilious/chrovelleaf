@@ -1,0 +1,111 @@
+// SPDX-License-Identifier: Apache-2.0
+import { ContentDefaults, ContentDirection, ContentSettings } from "../content/settings.slint";
+import { ControlSize } from "../types.slint";
+import { ButtonMetrics, SpectrumButtonStyles } from "../generated/button-styles.slint";
+import { NavigationTokens } from "../generated/navigation-tokens.slint";
+import { Pressable } from "../internal/pressable.slint";
+
+export component NavigationStyle inherits Rectangle {
+    in property <ContentSettings> settings: ContentDefaults.settings;
+    in property <ControlSize> size: ControlSize.m;
+    out property <bool> rtl: settings.direction == ContentDirection.rtl;
+    out property <float> density: settings.coarse-input ? 1.25 : 1;
+    out property <ButtonMetrics> metrics: SpectrumButtonStyles.metrics[
+        (settings.coarse-input ? 4 : 0) + (size == ControlSize.s ? 0 : size == ControlSize.l ? 2 : 1)];
+    out property <color> ink: settings.dark ? NavigationTokens.ink-dark : NavigationTokens.ink-light;
+    out property <color> subdued: settings.dark ? NavigationTokens.subdued-dark : NavigationTokens.subdued-light;
+    out property <color> disabled-ink: settings.dark ? NavigationTokens.disabled-dark : NavigationTokens.disabled-light;
+    out property <color> hover-ink: settings.dark ? NavigationTokens.hover-dark : NavigationTokens.hover-light;
+    out property <color> ring: settings.dark ? SpectrumButtonStyles.focus-dark : SpectrumButtonStyles.focus-light;
+    out property <duration> transition: settings.reduced-motion ? 0ms : SpectrumButtonStyles.transition-duration;
+    @children
+}
+
+export enum NavigationGlyphKind { chevron, folder, panel }
+
+// These simple geometric marks are native paths. The fitted clear artwork is shared with the field controls.
+export component NavigationGlyph inherits Rectangle {
+    in property <NavigationGlyphKind> kind;
+    in property <color> ink;
+    in property <bool> rtl;
+    in property <bool> open;
+    in property <bool> hover;
+    in property <bool> reduced-motion;
+
+    accessible-role: none;
+    if kind == NavigationGlyphKind.chevron: Rectangle {
+        width: 100%; height: 100%;
+        transform-rotation: root.open ? 90deg : (root.rtl ? 180deg : 0deg);
+        animate transform-rotation { duration: root.reduced-motion ? 0ms : 150ms; easing: cubic-bezier(0.45, 0, 0.4, 1); }
+        Path {
+            width: 100%; height: 100%; viewbox-width: 10; viewbox-height: 10;
+            commands: "M3 0 L8 5 L3 10 L1.8 8.8 L5.6 5 L1.8 1.2 Z";
+            fill: root.ink;
+        }
+    }
+    if kind == NavigationGlyphKind.folder: Path {
+        width: 100%; height: 100%; viewbox-width: 20; viewbox-height: 20;
+        commands: "M2 4 Q2 3 3 3 H8 L10 5 H17 Q18 5 18 6 V16 Q18 17 17 17 H3 Q2 17 2 16 Z M7 10 L10 13 L13 10";
+        stroke: root.ink;
+        stroke-width: 1.5px;
+    }
+    if kind == NavigationGlyphKind.panel: Rectangle {
+        x: 2px; y: 2px; width: root.width - 4px; height: root.height - 4px;
+        border-radius: 2px; border-color: root.ink; border-width: 1.5px;
+        Rectangle {
+            x: 3px; y: 3px; height: max(0px, parent.height - 6px);
+            width: root.open == root.hover ? 5px : 1.5px;
+            border-radius: 0.5px;
+            background: root.ink;
+            animate width { duration: root.reduced-motion ? 0ms : 300ms; }
+        }
+    }
+}
+
+export component NavigationAction inherits Pressable {
+    in property <ContentSettings> settings: ContentDefaults.settings;
+    in property <ControlSize> size: ControlSize.m;
+    in property <string> label;
+    in property <bool> icon-only;
+    in property <NavigationGlyphKind> glyph;
+    in property <bool> glyph-open;
+    in property <bool> active;
+
+    accessible-label: root.accessible-name == "" ? label : root.accessible-name;
+    preferred-height: visual.metrics.minimum;
+    preferred-width: icon-only ? visual.metrics.minimum : max(visual.metrics.minimum, caption.preferred-width + 2 * visual.metrics.padding);
+
+    visual := NavigationStyle {
+        width: 100%; height: 100%;
+        settings: root.settings;
+        size: root.size;
+        border-radius: root.height / 6;
+        background: root.active || root.hovered || root.pressed ? self.hover-ink : transparent;
+        border-color: self.ring;
+        border-width: root.focus-visible ? 2px : 0px;
+
+        if root.icon-only: NavigationGlyph {
+            kind: root.glyph;
+            width: visual.metrics.icon; height: self.width;
+            x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2;
+            ink: root.enabled ? visual.ink : visual.disabled-ink;
+            rtl: visual.rtl;
+            open: root.glyph-open;
+            hover: root.hovered;
+            reduced-motion: root.settings.reduced-motion;
+        }
+        caption := Text {
+            width: 100%; height: 100%;
+            visible: !root.icon-only;
+            accessible-role: none;
+            text: root.label;
+            font-size: visual.metrics.font;
+            font-family: root.settings.font-family;
+            font-weight: 500;
+            color: root.enabled ? visual.ink : visual.disabled-ink;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+}

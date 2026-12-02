@@ -9,10 +9,18 @@ readme = "README.md"
 include = [
     "/distribution-inventory.json",
     "/src/lib.rs",
+    "/src/navigation.rs",
+    "/src/menus.rs",
+    "/src/cards.rs",
+    "/src/cards_tokens.rs",
+    "/docs/cards.md",
+    "/docs/cards-contract.md",
     "/src/text_fields.rs",
     "/src/collection.rs",
     "/src/notifications.rs",
     "/src/preferences/*.rs",
+    "/src/transfer.rs",
+    "/src/transfer/chooser.rs",
     "/ui/**/*.slint",
     "/ui/generated/licenses/react-spectrum-s2.LICENSE",
     "/ui/generated/licenses/spectrum-artwork.NOTICE",
@@ -31,6 +39,11 @@ include = [
     "/docs/notifications-contract.md",
     "/docs/disclosure-contract.md",
     "/docs/content-contract.md",
+    "/docs/menus-contract.md",
+    "/docs/menus.md",
+    "/docs/menus-tokens.md",
+    "/docs/numbers-contract.md",
+    "/docs/colors-contract.md",
     "/docs/indicators-contract.md",
     "/docs/indicators-verification.md",
     "/docs/overlays-contract.md",
@@ -38,6 +51,8 @@ include = [
     "/docs/overlays.md",
     "/docs/numbers-contract.md",
     "/docs/preferences.md",
+    "/docs/transfer-contract.md",
+    "/docs/transfer.md",
     "/README.md",
     "/docs/distribution.md",
     "/LICENSE",
@@ -45,6 +60,12 @@ include = [
 
 [features]
 native-preferences = ["dep:slint", "dep:mundy", "dep:windows-sys"]
+file-dialog = ["dep:mime_guess", "dep:raw-window-handle", "dep:rfd"]
+
+[dependencies]
+mime_guess = { version = "=2.0.5", optional = true }
+raw-window-handle = { version = "=0.6.2", optional = true }
+rfd = { version = "=0.17.2", optional = true }
 
 [target.'cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))'.dependencies]
 slint = { version = "=1.19.1", default-features = false, features = ["compat-1-2", "std"], optional = true }

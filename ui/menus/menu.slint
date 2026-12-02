@@ -1,0 +1,246 @@
+// SPDX-License-Identifier: Apache-2.0
+import { ChrovelleafTheme } from "../theme.slint";
+import { SpectrumMenuTokens as T } from "../generated/menus-tokens.slint";
+import { MenuStyle } from "metrics.slint";
+import { MenuItem, MenuSection } from "items.slint";
+import { MenuLogic, MenuRow, MenuRowKind, MenuSelectionMode, MenuMovement } from "model.slint";
+
+export struct MenuItemBounds { x: length, y: length, width: length, height: length }
+
+export component Menu inherits MenuStyle {
+    in property <[MenuRow]> rows;
+    in property <string> parent-key;
+    in property <string> query;
+    in property <string> branch-key;
+    in property <string> accessible-name;
+    in property <bool> interactive: true;
+    in property <bool> virtual-focus;
+    in property <bool> padded;
+    in property <bool> loading;
+    in property <string> empty-label: @tr("No results");
+    in property <string> loading-label: @tr("Loading…");
+    in property <bool> wrap-navigation: true;
+    in property <MenuSelectionMode> selection-mode;
+    in-out property <string> selected-key;
+    in-out property <[string]> selected-keys;
+    in-out property <string> focused-key;
+    out property <bool> has-focus: scope.has-focus;
+    out property <length> rows-height: root.row-height * max(1, root.displayed.length) + 2 * root.inset;
+    out property <[MenuRow]> displayed: MenuLogic.visible-rows(root.rows, root.parent-key, root.query);
+    callback action(string);
+    callback selection-changed();
+    callback committed(string, string);
+    callback branch-requested(string, bool);
+    callback branch-hovered(string);
+    callback cancel-hover(string);
+    callback close-requested();
+    callback back-requested();
+    callback tab-requested();
+
+    private property <length> row-height: self.control-height;
+    private property <length> inset: self.padded ? T.menu-padding : 0px;
+    private property <bool> keyboard-focus;
+    private property <string> armed-key;
+    private property <string> armed-row;
+    private property <string> search-prefix;
+    private property <bool> search-active;
+
+    accessible-role: AccessibleRole.list;
+    accessible-label: root.accessible-name;
+    preferred-height: self.rows-height;
+    preferred-width: 192px;
+    forward-focus: scope;
+
+    pure function key-index(key: string) -> int { return MenuLogic.index-of(root.displayed, key); }
+
+    public pure function item-bounds(key: string) -> MenuItemBounds {
+        let index = max(0, root.key-index(key));
+        return {
+            x: root.absolute-position.x + root.inset,
+            y: root.absolute-position.y + root.inset + index * root.row-height + list.content-y,
+            width: max(0px, root.width - 2 * root.inset), height: root.row-height
+        };
+    }
+
+    function reveal-focused() {
+        let index = root.key-index(root.focused-key);
+        if (index >= 0) {
+            let row-top = root.inset + index * root.row-height;
+            let row-bottom = row-top + root.row-height;
+            if (row-top < -list.content-y) { list.content-y = -row-top; }
+            else if (row-bottom > -list.content-y + list.height) { list.content-y = list.height - row-bottom; }
+        }
+    }
+
+    public function take-focus(key: string, move: MenuMovement, keyboard: bool) {
+        root.keyboard-focus = keyboard;
+        root.focused-key = MenuLogic.navigate(root.displayed, key, move, "", root.wrap-navigation);
+        if (!root.virtual-focus && root.interactive) { scope.focus(); }
+        root.reveal-focused();
+    }
+
+    public function move-focus(move: MenuMovement) {
+        root.take-focus(root.focused-key, move, true);
+    }
+
+    public function clear-highlight() { root.focused-key = ""; }
+
+    public function commit-focus(keyboard-key: string) {
+        if (root.focused-key != "") { root.activate-key(root.focused-key, keyboard-key); }
+    }
+
+    function activate-key(key: string, keyboard-key: string) {
+        let index = root.key-index(key);
+        if (index < 0 || !root.interactive) { return; }
+        let row = root.displayed[index];
+        if (!row.enabled || row.kind == MenuRowKind.section) { return; }
+        root.focused-key = key;
+        if (row.kind == MenuRowKind.submenu || row.kind == MenuRowKind.unavailable) {
+            root.branch-requested(key, keyboard-key != "");
+            return;
+        }
+        if (root.selection-mode == MenuSelectionMode.single && root.selected-key != key) {
+            root.selected-key = key;
+            root.selection-changed();
+        } else if (root.selection-mode == MenuSelectionMode.multiple) {
+            root.selected-keys = MenuLogic.toggle-key(root.selected-keys, key);
+            root.selection-changed();
+        }
+        root.action(key);
+        root.committed(key, keyboard-key);
+    }
+
+    function typeahead(text: string) {
+        root.search-prefix = root.search-active ? root.search-prefix + text : text;
+        let key = MenuLogic.navigate(root.displayed, root.focused-key, MenuMovement.search, root.search-prefix, true);
+        if (key == "") {
+            root.search-active = false;
+            root.search-prefix = "";
+        } else {
+            root.take-focus(key, MenuMovement.keep, true);
+            root.search-active = true;
+            typeahead-expiry.restart();
+        }
+    }
+
+    changed displayed => {
+        if (root.focused-key != "") {
+            root.focused-key = MenuLogic.navigate(root.displayed, root.focused-key, MenuMovement.keep, "", false);
+            root.reveal-focused();
+        }
+    }
+
+    typeahead-expiry := Timer {
+        interval: 1000ms;
+        running: root.search-active;
+        triggered => { root.search-active = false; }
+    }
+
+    scope := FocusScope {
+        enabled: root.interactive && !root.virtual-focus;
+        focus-on-click: false;
+        focus-lost(_) => {
+            root.armed-key = "";
+            root.armed-row = "";
+            root.search-active = false;
+        }
+
+        key-pressed(event) => {
+            if (event.modifiers.alt || event.modifiers.control || event.modifiers.meta) { return reject; }
+            if (event.text == Key.DownArrow || event.text == Key.UpArrow) {
+                root.move-focus(event.text == Key.DownArrow ? MenuMovement.next : MenuMovement.previous);
+            } else if (event.text == Key.Home || event.text == Key.End) {
+                root.move-focus(event.text == Key.Home ? MenuMovement.first : MenuMovement.last);
+            } else if (event.text == Key.Space && root.search-active) {
+                if (!event.repeat) { root.typeahead(" "); }
+            } else if (event.text == Key.Return || event.text == Key.Space) {
+                if (!event.repeat) { root.armed-key = event.text; root.armed-row = root.focused-key; }
+            } else if (event.text == (root.rtl ? Key.LeftArrow : Key.RightArrow)) {
+                let index = root.key-index(root.focused-key);
+                if (!event.repeat && index >= 0
+                    && (root.displayed[index].kind == MenuRowKind.submenu || root.displayed[index].kind == MenuRowKind.unavailable)) {
+                    root.branch-requested(root.focused-key, true);
+                }
+            } else if (event.text == (root.rtl ? Key.RightArrow : Key.LeftArrow)) {
+                if (!event.repeat) { root.back-requested(); }
+            } else if (event.text == Key.Escape) {
+                if (!event.repeat) { root.close-requested(); }
+            } else if (event.text == Key.Tab || event.text == Key.Backtab) {
+                if (!event.repeat) { root.tab-requested(); }
+                return reject;
+            } else if (event.text.character-count == 1 && event.text >= " ") {
+                root.typeahead(event.text);
+            } else { return reject; }
+            return accept;
+        }
+
+        key-released(event) => {
+            if (event.text == root.armed-key) {
+                let key = root.armed-row;
+                root.armed-key = "";
+                root.armed-row = "";
+                if (key == root.focused-key) { root.activate-key(key, event.text); }
+                return accept;
+            }
+            return reject;
+        }
+    }
+
+    list := Flickable {
+        content-width: self.width;
+        content-height: max(self.height, root.rows-height);
+        interactive: root.interactive && self.content-height > self.height;
+
+        for row[index] in root.displayed: Rectangle {
+            x: root.inset;
+            y: root.inset + index * root.row-height;
+            width: max(0px, list.width - 2 * root.inset);
+            height: root.row-height;
+
+            if row.kind == MenuRowKind.section: MenuSection {
+                label: row.label;
+                separated: index != 0;
+                size: root.size;
+                coarse-input: root.coarse-input;
+                dark: root.dark;
+                rtl: root.rtl;
+            }
+            if row.kind != MenuRowKind.section: MenuItem {
+                row-data: row;
+                size: root.size;
+                coarse-input: root.coarse-input;
+                dark: root.dark;
+                rtl: root.rtl;
+                interactive: root.interactive;
+                active: root.focused-key == row.key;
+                focus-visible: self.active && root.keyboard-focus && !root.virtual-focus;
+                expanded: root.branch-key == row.key;
+                selectable: root.selection-mode != MenuSelectionMode.none && !self.branch;
+                selected: !self.branch && (root.selection-mode == MenuSelectionMode.single
+                    ? row.key == root.selected-key : root.selection-mode == MenuSelectionMode.multiple
+                        && MenuLogic.contains-key(root.selected-keys, row.key));
+                activated => { root.activate-key(row.key, ""); }
+                hover-changed(value) => {
+                    if (value && root.interactive) {
+                        root.keyboard-focus = false;
+                        root.focused-key = row.key;
+                        root.branch-hovered(self.branch ? row.key : "");
+                    }
+                    if (!value && self.branch) { root.cancel-hover(row.key); }
+                }
+            }
+        }
+
+        if root.displayed.length == 0: Text {
+            x: root.inset + 8px;
+            y: root.inset;
+            width: max(0px, list.width - 2 * self.x);
+            height: root.control-height;
+            text: root.loading ? root.loading-label : root.empty-label;
+            font-family: ChrovelleafTheme.font-family;
+            font-size: root.font-size;
+            color: root.subdued;
+            vertical-alignment: center;
+        }
+    }
+}

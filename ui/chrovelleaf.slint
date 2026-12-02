@@ -17,6 +17,12 @@ export { CenterBaseline, Content, Footer, Header, Provider } from "content/compo
 export { ContentDirection, ContentSettings, ProviderSurface } from "content/settings.slint";
 export { LabeledValue, ValueFormat, ValueLabelAlign, ValueLabelPosition } from "content/labeled-value.slint";
 export { Heading, Keyboard, SpectrumText as Text } from "content/typography.slint";
+export { Cell, Column, EditableCell, Row, TableBody, TableFooter, TableHeader, TableAlignment, TableCellData,
+    TableColumnData, TableDensity, TableDragPhase, TableDropPosition, TableOverflow, TableRowData, TableSort,
+    TableSortDirection } from "controls/table-parts.slint";
+export { TableDrag } from "controls/tables-interaction.slint";
+export { TableView } from "controls/table-view.slint";
+export { TreeView, TreeViewItem, TreeViewItemContent, TreeViewLoadMoreItem, TreeRowData } from "controls/tree-view.slint";
 export { Collection, CollectionEvent, CollectionIntent, CollectionSelectionMode, CollectionSelectionStyle,
     ListView, ListViewItem, ListViewOverflow, ListViewRow } from "controls/list-view.slint";
 export { Avatar, AvatarEntry, AvatarGroup, Badge, BadgeFillStyle, BadgeOverflowMode,
@@ -30,7 +36,24 @@ export { AlertDialog, AlertDialogFocus, AlertDialogVariant, CustomDialog, Dialog
 export { ContextualHelp, ContextualHelpPopover, ContextualHelpSize, ContextualHelpVariant, Popover, PopoverSize, Tooltip } from "overlays/popovers.slint";
 export { OverlayAlignment, OverlayAnchor, OverlayDismissReason, OverlayPlacement } from "overlays/layer.slint";
 export { OverlayFocusBackground, OverlayFocusHost, OverlayFocusRequest } from "overlays/focus-host.slint";
+export { Menu } from "menus/menu.slint";
+export { MenuItem, MenuSection, SubmenuTrigger, UnavailableMenuItemTrigger,
+         PickerItem, PickerSection, ComboBoxItem, ComboBoxSection } from "menus/items.slint";
+export { MenuTrigger, ActionMenu, Picker, ComboBox, Autocomplete } from "menus/trigger.slint";
+export { MenuLogic, MenuRow, MenuRowKind, MenuSelectionMode, MenuClosePolicy, MenuMovement,
+         MenuLabelPosition, ComboBoxOpenMode, ActionMenuSize } from "menus/model.slint";
 export { ProgressBar, ProgressCircle, Meter, IndicatorLabelPosition, IndicatorDirection, MeterVariant, ProgressCircleSize } from "indicators.slint";
+export { DragPreview, DragPreviewItem, DragPreviewOverflow, DropZone, DropZoneSize, DropOperation, FileTrigger, TransferItem, TransferKind } from "controls/transfer.slint";
+export { Breadcrumb, Breadcrumbs } from "navigation/breadcrumbs.slint";
+export { SideNav, SideNavHeader, SideNavItem, SideNavItemContent, SideNavItemLink, SideNavPanel, SideNavSection } from "navigation/side-nav.slint";
+export { Tag, TagGroup } from "navigation/tags.slint";
+export { BreadcrumbData, SideNavData, TagData, TagSelectionMode, NavigationModel, NavigationEntry,
+    SideNavPlacement, TagMeasure, TagPlacement, TagLayout } from "navigation/model.slint";
+export { CardSize, CardDensity, CardVariant, CardLayout, CardRecipe, SelectBoxOrientation } from "controls/card-paint.slint";
+export { CardImage, CardPreview, CollectionCardPreview } from "controls/card-preview.slint";
+export { AssetCard, Card, ProductCard, UserCard } from "controls/card.slint";
+export { CardArrow, CardPlacement, CardRow, CardView, CardViewEvent, CardViewport, SelectBoxGroup } from "controls/card-view.slint";
+export { SelectBox } from "controls/select-box.slint";
 export { ActionButton, ActionDensity, ActionOrientation, ActionSize, CloseButton, SegmentedControlItem, ToggleButton } from "controls/action-buttons.slint";
 export { Link, LinkButton, LinkVariant } from "controls/action-links.slint";
 export { ActionButtonGroup, ActionItem, ActionSelectionMode, SegmentedControl, ToggleButtonGroup } from "controls/action-groups.slint";
@@ -39,3 +62,13 @@ export { ButtonGroup, ButtonGroupAlign, ButtonGroupItem } from "controls/button-
 export { NumberField, NumericCommitBehavior } from "controls/number-field.slint";
 export { RangeSlider, Slider, SliderThumbStyle, SliderTrackStyle } from "controls/sliders.slint";
 export { NumericFormat, NumericFormatStyle, NumericLabelPosition, NumericParse, NumericRange, NumericValue } from "internal/number-format.slint";
+export { ColorModel, ColorSpace, ColorChannel, ColorValue, ColorSwatchDensity, ColorSwatchItem,
+    ColorSwatchRounding, ColorSwatchSize } from "internal/color-model.slint";
+export { ColorArea, ColorSlider, ColorWheel } from "controls/color-tracks.slint";
+export { ColorField } from "controls/color-field.slint";
+export { ColorSwatch, ColorSwatchPicker } from "controls/color-swatches.slint";
+export { Calendar, RangeCalendar } from "dates/calendar.slint";
+export { DateField, TimeField } from "dates/fields.slint";
+export { DatePicker, DateRangePicker, DatePickerPopover, DateRangePickerPopover, DatePickerSettings } from "dates/pickers.slint";
+export { CalendarDate, ClockTime, DateValue, DateRange, DateLocale, DateCalendar, DateGranularity,
+    DateHourCycle, DateOrder, DateValueKind, RangeCommitBehavior } from "dates/model.slint";

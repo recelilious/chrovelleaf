@@ -1,0 +1,13 @@
+html, body { margin: 0; }
+.board { position: relative; width: 624px; height: 470px; font-family: Arial, sans-serif; }
+.fixture { position: absolute; }
+#area { left: 24px; top: 32px; }
+#wheel { left: 254px; top: 32px; }
+#slider { left: 24px; top: 258px; }
+#vertical { left: 488px; top: 32px; }
+#hex { left: 24px; top: 334px; width: 192px; }
+#channel { left: 254px; top: 334px; width: 192px; }
+#hex > *, #channel > * > * { width: 100%; }
+#partial { left: 254px; top: 280px; }
+#transparent { left: 300px; top: 280px; }
+#picker { left: 488px; top: 280px; width: 104px; }

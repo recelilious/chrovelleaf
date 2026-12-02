@@ -47,6 +47,27 @@
         "source": "packages/@react-spectrum/s2/ui-icons/S2_ChevronSize300.svg",
         "blob": "d73f848a1e7d3387ba9dd8a771584ace5c706b2d"
       }
+    ],
+    "ui/menus/trigger.slint": [
+      {
+        "origin": "react-spectrum-s2",
+        "source": "packages/@react-spectrum/s2/s2wf-icons/S2_Icon_More_20_N.svg",
+        "blob": "239ac78a6d97d1e1c74baa4fe30f8436ebc28214"
+      }
+    ],
+    "ui/internal/color-parts.slint": [
+      {
+        "origin": "react-spectrum-s2",
+        "source": "packages/@react-spectrum/s2/src/ColorHandle.tsx",
+        "blob": "814c3b011b33ed1707f5ba355d0ba68690e8cfbc"
+      }
+    ],
+    "ui/generated/tables-tokens.slint": [
+      {
+        "origin": "react-spectrum-s2",
+        "source": "packages/@react-spectrum/s2/ui-icons/S2_ChevronSize100.svg",
+        "blob": "2c9651d4a76a46968f2b279141ef4ea1977c6763"
+      }
     ]
   }
 }

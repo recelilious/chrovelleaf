@@ -1,0 +1,138 @@
+import { Breadcrumb, BreadcrumbData, Breadcrumbs, ContentDirection, ContentSettings, ControlSize,
+    NavigationEntry, NavigationModel, SideNav, SideNavData, SideNavHeader, SideNavItem, SideNavItemContent,
+    SideNavItemLink, SideNavPanel, SideNavPlacement, SideNavSection, Tag, TagData, TagLayout,
+    TagMeasure, TagPlacement, TagGroup, TagSelectionMode } from "@chrovelleaf";
+
+export { BreadcrumbData, NavigationEntry, NavigationModel, SideNavData, SideNavPlacement, TagData,
+    TagLayout, TagMeasure, TagPlacement, TagSelectionMode, ControlSize }
+
+export component NavigationExample inherits Window {
+    title: "Chrovelleaf navigation";
+    width: 640px;
+    height: 560px;
+    background: dark ? #111111 : white;
+    no-frame: frameless;
+
+    in property <bool> dark;
+    in property <bool> rtl;
+    in property <bool> coarse;
+    in property <bool> reduced-motion: true;
+    in property <bool> disabled;
+    in property <bool> show-parts: true;
+    in property <bool> frameless;
+    in property <ControlSize> fixture-size: ControlSize.m;
+    in property <length> fixture-width: 600px;
+    in property <[BreadcrumbData]> crumbs;
+    in property <[SideNavData]> routes;
+    in-out property <[string]> opened;
+    in-out property <string> route: "#usage";
+    in-out property <bool> rail;
+    in property <[TagData]> tags;
+    in property <[TagMeasure]> tag-widths;
+    in-out property <[string]> selection;
+    callback mark(string, string);
+    callback remove([string]);
+    callback measure(string, length);
+    callback keys(string, [string]);
+
+    out property <int> visible-crumbs: breadcrumbs.visible-count;
+    out property <int> overflow-crumbs: breadcrumbs.overflow-count;
+    out property <bool> overflow-open: breadcrumbs.overflow-open;
+    out property <int> visible-rows: nav.visible-count;
+    out property <string> visible-focus: nav.focused-key;
+    out property <length> panel-width: panel.width;
+    out property <bool> panel-content-collapsed: panel.content-collapsed;
+    out property <int> visible-tags: tag-group.visible-count;
+    out property <int> hidden-tags: tag-group.hidden-count;
+    out property <string> tag-focus: tag-group.focused-key;
+    out property <bool> tag-expanded: tag-group.expanded;
+    out property <length> nav-top: panel.y;
+    out property <length> tags-top: tag-group.y;
+    out property <length> standalone-link-x: standalone-link.absolute-position.x + standalone-link.width / 2;
+    out property <length> standalone-link-y: standalone-link.absolute-position.y + standalone-link.height / 2;
+    public function focus-nav() { nav.focus-nav(); }
+    public function focus-tags() { tag-group.focus-tags(); }
+    public function reset-tags() { tag-group.expanded = false; }
+
+    private property <ContentSettings> environment: {
+        dark: root.dark,
+        coarse-input: coarse,
+        reduced-motion: root.reduced-motion,
+        locale: rtl ? "ar" : "en-US",
+        direction: rtl ? ContentDirection.rtl : ContentDirection.ltr,
+        font-family: "Arial",
+        backdrop: root.dark ? #111111 : white,
+    };
+
+    breadcrumbs := Breadcrumbs {
+        x: root.rtl ? root.width - root.fixture-width - 16px : 16px;
+        y: 16px; width: root.fixture-width; height: self.preferred-height;
+        settings: root.environment;
+        items: root.crumbs;
+        size: root.fixture-size == ControlSize.l ? ControlSize.l : ControlSize.m;
+        enabled: !root.disabled;
+        accessible-name: "Location";
+        activated(key, target) => { root.route = target; root.mark("breadcrumb", key); }
+    }
+    panel := SideNavPanel {
+        x: root.rtl ? root.width - self.width - 16px : 16px;
+        y: breadcrumbs.y + breadcrumbs.height + 12px;
+        height: 245px; expanded-width: 232px;
+        collapsed <=> root.rail;
+        accessible-name: "Workspace panel";
+        settings: root.environment;
+        collapsed-changed(value) => { root.mark("panel", value ? "true" : "false"); }
+        nav := SideNav {
+            items: root.routes;
+            expanded-keys: root.opened;
+            selected-route: root.route;
+            accessible-name: "Workspace";
+            in-panel: true;
+            rail: panel.content-collapsed;
+            settings: root.environment;
+            activated(key, target) => { root.route = target; root.mark("route", key); }
+            expanded-changed(keys) => { root.opened = keys; root.keys("expanded", keys); }
+        }
+    }
+    tag-group := TagGroup {
+        x: root.rtl ? root.width - self.width - 16px : 16px;
+        y: panel.y + panel.height + 12px;
+        width: min(root.fixture-width, 240px); height: self.preferred-height;
+        label: "Topics"; description: "Assigned topics";
+        settings: root.environment;
+        size: root.fixture-size; max-rows: 1; emphasized: true; removable: true;
+        items: root.tags; measurements: root.tag-widths;
+        selected-keys: root.selection;
+        selection-mode: multiple;
+        tag-measured(key, width) => { root.measure(key, width); }
+        selection-changed(keys) => { root.selection = keys; root.keys("selected", keys); }
+        activated(key, target) => { root.mark("tag", key); }
+        remove-requested(keys) => { root.remove(keys); }
+    }
+
+    // The individual exports also work with caller-owned composition and data.
+    SideNavSection {
+        visible: root.show-parts;
+        x: root.rtl ? 16px : 376px; y: 365px;
+        width: 230px; height: 146px;
+        accessible-name: "Standalone navigation parts";
+        settings: root.environment;
+        SideNavHeader { settings: root.environment; label: "Standalone parts"; }
+        SideNavItemContent { settings: root.environment; item: { label: "Content" }; height: 32px; }
+        standalone-link := SideNavItemLink {
+            settings: root.environment; label: "Activity"; target: "#activity"; height: 32px;
+            navigate(target) => { root.route = target; }
+        }
+        SideNavItem { settings: root.environment; item: { key: "item", label: "Auxiliary item" }; }
+    }
+    if show-parts: Breadcrumb {
+        x: root.rtl ? 30px : 390px; y: 500px;
+        height: self.preferred-height; width: self.preferred-width;
+        current: true; item: { label: "Current location" }; settings: root.environment;
+    }
+    if show-parts: Tag {
+        x: root.rtl ? 30px : 390px; y: 535px;
+        height: self.preferred-height; width: self.preferred-width;
+        item: { key: "read-only", label: "Read only" }; settings: root.environment;
+    }
+}

@@ -7,6 +7,7 @@ component PressCore {
     in property <bool> pending;
     in property <bool> accepts-space: true;
     in property <bool> tab-stop: true;
+    in property <bool> focus-on-press: true;
     in property <bool> keyboard-start-activated: false;
     in property <bool> mouse-start-activated: false;
 
@@ -98,6 +99,7 @@ component PressCore {
         height: 100%;
         enabled: root.enabled;
         focus-on-tab-navigation: root.tab-stop;
+        focus-on-click: root.focus-on-press;
 
         focus-gained(reason) => {
             if (reason != FocusReason.window-activation) {
@@ -173,7 +175,7 @@ component PressCore {
                 } else if (event.button == PointerEventButton.left) {
                     root.pointer-is-mouse = event.touch-finger-id == 0;
                     if (event.kind == PointerEventKind.down && root.pointer-inside) {
-                        focus-scope.focus();
+                        if (root.focus-on-press) { focus-scope.focus(); }
                         root.keyboard-focus = false;
                         if (root.accepts-press && !root.pointer-armed && root.armed-key == "") {
                             root.pointer-armed = true;

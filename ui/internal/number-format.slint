@@ -27,8 +27,13 @@ export global NumberFormat {
         }
         let lower = ceil((minimum - origin) / step - 0.000001);
         let upper = floor((maximum - origin) / step + 0.000001);
+        // Avoid rounding an already integral float again when adding 0.5 loses
+        // precision, for example across the full 24-bit RGB range.
         let position = (clamp(value, minimum, maximum) - origin) / step;
-        let candidate = position < 0 ? ceil(position - 0.5) : floor(position + 0.5);
+        let magnitude = abs(position);
+        let whole = floor(magnitude);
+        let rounded = whole + (magnitude - whole >= 0.5 ? 1 : 0);
+        let candidate = position < 0 ? -rounded : rounded;
         return clamp(origin + clamp(candidate, lower, max(lower, upper)) * step, minimum, maximum);
     }
 

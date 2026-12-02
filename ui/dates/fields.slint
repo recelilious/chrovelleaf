@@ -1,0 +1,220 @@
+// SPDX-License-Identifier: Apache-2.0
+import { ChrovelleafTheme } from "../theme.slint";
+import { ControlSize } from "../types.slint";
+import { FieldLabelAlignment, FieldLabelPosition, FieldNecessityIndicator } from "../controls/text-fields.slint";
+import { TextFieldTokens } from "../generated/text-field-tokens.slint";
+import { DateTokens } from "../generated/date-tokens.slint";
+import { SpectrumGlyph, SpectrumGlyphKind } from "../internal/glyph.slint";
+import { OverlayAnchor } from "../overlays/layer.slint";
+import { CalendarDate, ClockTime, DateGranularity, DateLocale, DateMath, DateValue, DateValueKind } from "model.slint";
+import { SegmentedDateInput } from "segments.slint";
+
+export component DateFieldFrame inherits Rectangle {
+    in property <ControlSize> size: ControlSize.m;
+    in property <DateLocale> locale;
+    in property <string> label;
+    in property <string> description;
+    in property <string> error-message;
+    in property <bool> enabled: true;
+    in property <bool> read-only;
+    in property <bool> required;
+    in property <bool> invalid;
+    in property <bool> dark: ChrovelleafTheme.dark;
+    in property <bool> reduced-motion: ChrovelleafTheme.reduced-motion;
+    in property <FieldLabelPosition> label-position;
+    in property <FieldLabelAlignment> label-alignment;
+    in property <FieldNecessityIndicator> necessity-indicator;
+    in property <bool> segment-focused;
+    in property <bool> model-invalid;
+    in property <length> end-padding: root.edge-padding;
+    out property <bool> showing-invalid: root.invalid || root.model-invalid;
+    out property <string> field-name: root.accessible-label == "" ? root.label : root.accessible-label;
+    out property <string> field-help: root.showing-invalid && root.error-message != "" ? root.error-message : root.description;
+    out property <OverlayAnchor> anchor: { x: box.absolute-position.x, y: box.absolute-position.y, width: box.width, height: box.height };
+    callback focus-field();
+
+    out property <float> scale: ChrovelleafTheme.coarse-input ? DateTokens.coarse-scale : 1;
+    out property <length> field-height: root.scale * (root.size == ControlSize.s ? TextFieldTokens.height-s
+        : root.size == ControlSize.l ? TextFieldTokens.height-l : root.size == ControlSize.xl ? TextFieldTokens.height-xl : TextFieldTokens.height-m);
+    out property <length> field-radius: root.size == ControlSize.s ? TextFieldTokens.radius-s
+        : root.size == ControlSize.l ? TextFieldTokens.radius-l : root.size == ControlSize.xl ? TextFieldTokens.radius-xl : TextFieldTokens.radius-m;
+    out property <length> font-size: round((ChrovelleafTheme.coarse-input ? 17 : TextFieldTokens.font-base / 1px)
+        * (root.size == ControlSize.s ? 1 / TextFieldTokens.size-step : root.size == ControlSize.l ? TextFieldTokens.size-step
+        : root.size == ControlSize.xl ? TextFieldTokens.size-step * TextFieldTokens.size-step : 1)) * 1px;
+    out property <color> foreground: !root.enabled ? (root.dark ? TextFieldTokens.disabled-dark : TextFieldTokens.disabled-light)
+        : root.dark ? TextFieldTokens.foreground-dark : TextFieldTokens.foreground-light;
+    out property <length> edge-padding: max(4px, (root.field-height - root.font-size * 1.25) / 2);
+
+    private property <length> intrinsic-width: root.scale * (root.size == ControlSize.s ? TextFieldTokens.width-s
+        : root.size == ControlSize.l ? TextFieldTokens.width-l : root.size == ControlSize.xl ? TextFieldTokens.width-xl : TextFieldTokens.width-m);
+    private property <bool> side: root.label-position == FieldLabelPosition.side && root.label != "";
+    private property <bool> show-marker: root.required && root.necessity-indicator == FieldNecessityIndicator.icon;
+    private property <bool> visual-end: (root.label-alignment == FieldLabelAlignment.end) != root.locale.rtl;
+    private property <color> subdued: !root.enabled ? root.foreground : root.dark ? TextFieldTokens.subdued-dark : TextFieldTokens.subdued-light;
+    private property <color> negative: root.dark ? TextFieldTokens.negative-dark : TextFieldTokens.negative-light;
+    private property <color> focus-color: root.dark ? TextFieldTokens.outline-dark : TextFieldTokens.outline-light;
+    private property <length> mark-space: root.show-marker ? marker.width + 4px : 0px;
+    private property <length> label-extent: root.side ? min(root.width / 2, label-text.preferred-width + root.mark-space) : root.width;
+    private property <length> side-space: root.side ? root.label-extent + TextFieldTokens.label-gap : 0px;
+    private property <length> label-line: round(root.font-size / 2px *
+        (1.15 + (1 - (min(32, root.font-size / 1px) - 10) / 22) * 0.15)) * 2px;
+    private property <length> label-height: root.label == "" ? 0px : max(label-text.preferred-height, root.label-line);
+    private property <length> block-gap: max(0px, (root.field-height - 16px * root.scale) / 2);
+    private property <length> top-space: root.label == "" || root.side ? 0px : root.label-height + root.block-gap;
+
+    accessible-role: groupbox;
+    accessible-label: root.label;
+    accessible-description: root.field-help;
+    accessible-enabled: root.enabled;
+    min-height: root.top-space + root.field-height + (root.field-help == "" ? 0px : root.edge-padding + help.preferred-height);
+    preferred-height: root.min-height;
+    preferred-width: max(root.intrinsic-width, contents.preferred-width + root.edge-padding + root.end-padding)
+        + (root.side ? label-text.preferred-width + root.mark-space + TextFieldTokens.label-gap : 0px);
+    vertical-stretch: 0;
+
+    label-box := Rectangle {
+        x: root.side && root.locale.rtl ? root.width - self.width : 0px;
+        y: root.side ? (root.field-height - self.height) / 2 : 0px;
+        width: root.label-extent;
+        height: root.label-height;
+        visible: root.label != "";
+        TouchArea { enabled: root.enabled; clicked => { root.focus-field(); } }
+        label-text := Text {
+            x: root.locale.rtl ? root.mark-space : 0px;
+            y: 0px; width: max(0px, parent.width - root.mark-space); height: 100%;
+            text: root.label + (root.label != "" && root.necessity-indicator == FieldNecessityIndicator.label
+                ? (root.required ? @tr(" (required)") : @tr(" (optional)")) : "");
+            color: root.subdued;
+            font-size: root.font-size;
+            font-family: ChrovelleafTheme.font-family;
+            horizontal-alignment: root.visual-end ? right : left;
+            overflow: elide;
+            accessible-role: none;
+        }
+        marker := SpectrumGlyph {
+            x: root.locale.rtl ? max(0px, parent.width - label-text.preferred-width - self.width - 4px)
+                : min(parent.width - self.width, label-text.preferred-width + 4px);
+            y: (parent.height - self.height) / 2;
+            visible: root.show-marker;
+            size: root.size;
+            kind: SpectrumGlyphKind.asterisk;
+            foreground: root.subdued;
+        }
+    }
+
+    box := Rectangle {
+        x: root.locale.rtl ? 0px : root.side-space; y: root.top-space;
+        width: max(0px, root.width - root.side-space); height: root.field-height;
+        border-radius: root.field-radius;
+        background: root.dark ? TextFieldTokens.surface-dark : TextFieldTokens.surface-light;
+        border-width: TextFieldTokens.border-width;
+        border-color: !root.enabled ? (root.dark ? TextFieldTokens.disabled-border-dark : TextFieldTokens.disabled-border-light)
+            : root.showing-invalid ? (root.dark ? TextFieldTokens.invalid-border-dark : TextFieldTokens.invalid-border-light)
+            : root.segment-focused ? (root.dark ? TextFieldTokens.focus-border-dark : TextFieldTokens.focus-border-light)
+            : hit.has-hover ? (root.dark ? TextFieldTokens.hover-border-dark : TextFieldTokens.hover-border-light)
+            : root.dark ? TextFieldTokens.border-dark : TextFieldTokens.border-light;
+        animate border-color { duration: root.reduced-motion ? 0ms : TextFieldTokens.transition-time; easing: TextFieldTokens.transition-curve; }
+
+        Rectangle {
+            x: -4px; y: -4px; width: parent.width + 8px; height: parent.height + 8px;
+            border-width: root.segment-focused ? TextFieldTokens.ring-width : 0px;
+            border-radius: root.field-radius + 4px;
+            border-color: root.focus-color;
+        }
+        hit := TouchArea { width: 100%; height: 100%; enabled: root.enabled; clicked => { root.focus-field(); } }
+        contents := HorizontalLayout {
+            x: root.locale.rtl ? root.end-padding : root.edge-padding;
+            y: 0px; width: max(0px, parent.width - root.edge-padding - root.end-padding); height: parent.height;
+            @children
+        }
+    }
+
+    help := Text {
+        x: box.x; y: box.y + box.height + root.edge-padding; width: box.width;
+        text: root.field-help;
+        visible: self.text != "";
+        color: root.showing-invalid && root.enabled ? root.negative : root.subdued;
+        font-family: ChrovelleafTheme.font-family;
+        font-size: max(12px, root.font-size - 2px);
+        horizontal-alignment: root.locale.rtl ? right : left;
+        wrap: word-wrap;
+        accessible-role: none;
+    }
+}
+
+export component DateInvalidMark inherits VerticalLayout {
+    in property <bool> shown;
+    in property <ControlSize> size;
+    in property <bool> dark;
+    alignment: center;
+    horizontal-stretch: 0;
+    if root.shown: SpectrumGlyph {
+        size: root.size;
+        extent: 14px;
+        kind: SpectrumGlyphKind.alert-triangle;
+        foreground: root.dark ? TextFieldTokens.negative-dark : TextFieldTokens.negative-light;
+    }
+}
+
+export component DateField inherits DateFieldFrame {
+    in-out property <DateValue> value <=> editor.value;
+    in property <DateValue> placeholder-value;
+    in property <DateGranularity> granularity;
+    in property <CalendarDate> min-date;
+    in property <CalendarDate> max-date;
+    in property <bool> hide-time-zone;
+    callback value-changed(DateValue);
+    callback resolve-zoned-value(DateValue) -> DateValue;
+
+    private property <int> current-day: DateMath.serial(root.value.date);
+    private property <int> minimum: DateMath.serial(root.min-date);
+    private property <int> maximum: DateMath.serial(root.max-date);
+    segment-focused: editor.has-segment-focus;
+    model-invalid: root.current-day > 0 && (root.current-day < root.minimum || (root.maximum > 0 && root.current-day > root.maximum));
+    focus-field => { root.focus-segments(); }
+    public function focus-segments() { editor.focus-first(); }
+    resolve-zoned-value(value) => { return value; }
+
+    editor := SegmentedDateInput {
+        placeholder-value: root.placeholder-value;
+        locale: root.locale; granularity: root.granularity; hide-time-zone: root.hide-time-zone;
+        label: root.field-name; help: root.field-help;
+        font-size: root.font-size; enabled: root.enabled; read-only: root.read-only; dark: root.dark;
+        value-changed(value) => { root.value-changed(value); }
+        resolve-zoned-value(value) => { return root.resolve-zoned-value(value); }
+    }
+    Rectangle { horizontal-stretch: 1; }
+    DateInvalidMark { shown: root.showing-invalid && root.enabled; size: root.size; dark: root.dark; }
+}
+
+export component TimeField inherits DateFieldFrame {
+    in-out property <ClockTime> value;
+    in property <ClockTime> placeholder-value;
+    in property <ClockTime> min-time;
+    in property <ClockTime> max-time;
+    in property <DateGranularity> granularity: DateGranularity.minute;
+    callback value-changed(ClockTime);
+
+    private property <int> seconds: DateMath.time-seconds(root.value);
+    private property <int> maximum: DateMath.time-seconds(root.max-time);
+    segment-focused: editor.has-segment-focus;
+    model-invalid: root.seconds >= 0 && (root.seconds < DateMath.time-seconds(root.min-time)
+        || (root.maximum >= 0 && root.seconds > root.maximum));
+    init => { editor.value = { time: root.value, kind: DateValueKind.date-time }; }
+    changed value => {
+        if (DateMath.time-seconds(editor.value.time) != root.seconds) { editor.value = { time: root.value, kind: DateValueKind.date-time }; }
+    }
+    focus-field => { root.focus-segments(); }
+    public function focus-segments() { editor.focus-first(); }
+
+    editor := SegmentedDateInput {
+        time-only: true;
+        placeholder-value: { time: root.placeholder-value, kind: DateValueKind.date-time };
+        locale: root.locale; granularity: root.granularity;
+        label: root.field-name; help: root.field-help;
+        font-size: root.font-size; enabled: root.enabled; read-only: root.read-only; dark: root.dark;
+        value-changed(value) => { root.value = value.time; root.value-changed(value.time); }
+    }
+    Rectangle { horizontal-stretch: 1; }
+    DateInvalidMark { shown: root.showing-invalid && root.enabled; size: root.size; dark: root.dark; }
+}

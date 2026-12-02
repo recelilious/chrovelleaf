@@ -16,6 +16,30 @@ const contextualSize = (anchor, detail) => ['inherited', anchor, detail];
 const intrinsicSize = (anchor, detail) => ['intrinsic', anchor, detail];
 const part = (parent, data) => ({kind: 'part', parent, ...data});
 const helper = data => ({kind: 'helper', ...data});
+const transferVerification = Object.fromEntries(
+  ['windows-winit', 'linux-wslg-wayland', 'linux-wslg-xwayland'].map(target => [target, {
+    status: 'compared',
+    evidence: ['docs/transfer.md#local-platform-evidence', 'docs/transfer.md#per-state-pixel-comparison',
+      'docs/transfer.md#known-differences']
+  }])
+);
+const navigationVerification = (standalone = false) => Object.fromEntries([
+  ['windows-winit', 'windows-verification'],
+  ['linux-wslg-wayland', 'wslg-verification'],
+  ['linux-wslg-xwayland', 'wslg-verification']
+].map(([target, anchor]) => [target, {
+  status: standalone ? 'behavior-tested' : 'compared',
+  evidence: [`docs/navigation-verification.md#${anchor}`, 'docs/navigation-verification.md#known-differences']
+}]));
+const tablesVerification = (status, observation) => Object.fromEntries([
+  ['windows-winit', 'windows-evidence'],
+  ['linux-wslg-wayland', 'wslg-wayland-evidence'],
+  ['linux-wslg-xwayland', 'wslg-xwayland-evidence']
+].map(([target, anchor]) => [target, {
+    status,
+    evidence: ['docs/tables-verification.md#' + anchor, 'research/tables-evidence.json',
+      'docs/tables-verification.md#known-differences', observation]
+}]));
 const actionVerification = name => {
   const {status, observation} = actionEvidence.controls[name];
   return Object.fromEntries(Object.entries(actionEvidence.platforms).filter(([, data]) => data.evidence)
@@ -67,6 +91,26 @@ const indicatorVerification = Object.fromEntries(Object.entries({
   evidence: [`docs/indicators-verification.md#${section}`, 'docs/indicators-verification.md#known-differences']
 }]));
 
+const menuVerification = (status, observation) => ({
+  'windows-winit': {status, evidence: ['docs/menus-verification.md#windows-winit', observation]},
+  'linux-wslg-wayland': {status, evidence: ['docs/menus-verification.md#fedora-wslg', observation]},
+  'linux-wslg-xwayland': {status, evidence: ['docs/menus-verification.md#fedora-wslg', observation]},
+});
+
+const cardsVerification = observation => ({
+  'windows-winit': {
+    status: 'compared',
+    evidence: ['docs/cards.md#platform-results', `The Windows winit/software comparison checked ${observation}.`]
+  },
+  'linux-wslg-wayland': {
+    status: 'compared',
+    evidence: ['docs/cards.md#platform-results', `The frameless WSLg Wayland winit/software fixture checked ${observation}.`]
+  },
+  'linux-wslg-xwayland': {
+    status: 'compared',
+    evidence: ['docs/cards.md#platform-results', `The WSLg XWayland winit/software fixture checked ${observation}.`]
+  }
+});
 const numericVerification = observation => Object.fromEntries(Object.entries({
   'windows-winit': 'windows-winit',
   'linux-wslg-wayland': 'wslg-wayland',
@@ -134,6 +178,21 @@ const disclosureVerification = (status, observation, {wayland = 'launched', wind
   'linux-wslg-xwayland': {
     status,
     evidence: ['docs/disclosure-verification.md#fedora-display-server-results', observation]
+  }
+});
+
+const dateVerification = observation => ({
+  'windows-winit': {
+    status: 'compared', evidence: ['docs/dates-verification.md#windows-results',
+      'docs/dates-verification.md#known-differences', 'research/dates-windows-comparison.json', observation]
+  },
+  'linux-wslg-wayland': {
+    status: 'compared', evidence: ['docs/dates-verification.md#wslg-results',
+      'research/dates-wslg-comparison.json', 'Fedora 44 Wayland client with winit software rendering.', observation]
+  },
+  'linux-wslg-xwayland': {
+    status: 'compared', evidence: ['docs/dates-verification.md#wslg-results',
+      'research/dates-wslg-comparison.json', 'Fedora 44 X11 client on the WSLg XWAYLAND server.', observation]
   }
 });
 
@@ -208,6 +267,7 @@ add({
     theme: context('ActionButtonGroupContext.Provider', 'Group presentation is applied through child density, quiet mode and static colors.')
   },
   ActionMenu: {
+    verification: menuVerification('behavior-tested', 'The overflow trigger opened by directed pointer and emitted the keyed Edit action.'),
     size: 'ActionButton:ActionButtonStyleProps.size',
     options: opts('ActionMenuProps.menuSize Menu:MenuTriggerProps.align Menu:MenuTriggerProps.direction Menu:MenuTriggerProps.shouldFlip ActionButton:ActionButtonStyleProps.isQuiet'),
     states: states('isOpen isDisabled disabledKeys'),
@@ -249,6 +309,7 @@ add({
     theme: spectrum('backgroundColor:', 'Semantic and named-color variants use bold, subtle or outline palettes.')
   },
   Breadcrumbs: {
+    verification: navigationVerification(),
     size: 'BreadcrumbsStyleProps.size', options: opts('BreadcrumbsStyleProps.isDisabled'),
     states: states('isDisabled isMenu'),
     interaction: action('#useResizeObserver', 'Measures space and collapses ancestor breadcrumbs into an overflow menu while keeping the current item visible.'),
@@ -257,6 +318,7 @@ add({
     theme: spectrum('#isMenu', 'Separators and overflow use the navigation text and action-button treatment.')
   },
   Breadcrumb: part('Breadcrumbs', {
+    verification: navigationVerification(),
     size: contextualSize('#BreadcrumbsStyleProps', 'Item and separator styling follow the Breadcrumbs size.'),
     states: states('isCurrent isDisabled isHovered isFocusVisible isPressed'),
     interaction: action('#isCurrent', 'Renders the current destination differently from navigable ancestors and participates in overflow rendering.'),
@@ -295,6 +357,7 @@ add({
     theme: context('#ButtonContext', 'Supplies geometry and state defaults to button-family children.')
   },
   Calendar: {
+    verification: dateVerification('Matched the sampled leap-day navigation and commit. Compared idle light/dark and unavailable-date keyboard focus.'),
     size: intrinsicSize('visibleMonths?:', 'Layout follows the number of visible months and the fixed cell grid.'),
     options: opts('CalendarProps.visibleMonths'),
     states: states('isSelected isUnavailable isToday isOutsideMonth isDisabled isFocusVisible isInvalid isSelectionStart isSelectionEnd'),
@@ -304,6 +367,7 @@ add({
     theme: spectrum('#selectionBackgroundStyles', 'Distinguishes selection fill, disabled text, focus and range boundaries.')
   },
   Card: {
+    verification: cardsVerification('standard preview geometry and pixels, selection stroke, focus ring and separate primary and nested callbacks'),
     size: 'CardProps.size', options: opts('CardProps.variant CardProps.density'),
     states: states('isHovered isFocusVisible isSelected isPressed isDisabled isSkeleton'),
     interaction: action('#isCardView', 'Changes card presentation inside CardView and offers a selection indicator in selectable collections.'),
@@ -312,6 +376,7 @@ add({
     theme: spectrum('#isQuiet', 'Uses card surface variants with selection, hover, disabled and focus styling.')
   },
   AssetCard: {
+    verification: cardsVerification('the square contained preview and letterbox fill'),
     size: 'CardProps.size', options: opts('CardProps.variant'),
     states: states('isHovered isFocusVisible isSelected isDisabled'),
     interaction: action('#AssetCardProps', 'Specializes card slots and layout for asset imagery while retaining Card behavior.'),
@@ -320,6 +385,7 @@ add({
     theme: context('#AssetCardProps', 'Uses the Card palette with asset preview treatment.')
   },
   UserCard: {
+    verification: cardsVerification('the 3:1 banner and overlapping 64 px avatar'),
     size: 'CardProps.size', options: opts('UserCardProps.variant'),
     states: states('isHovered isFocusVisible isSelected isDisabled'),
     interaction: action('#UserCardProps', 'Specializes Card presentation for an avatar, preview and user content.'),
@@ -328,6 +394,7 @@ add({
     theme: context('#UserCardProps', 'Uses Card presentation with the primary, secondary and tertiary variants.')
   },
   ProductCard: {
+    verification: cardsVerification('the 5:1 banner and overlapping 40 px thumbnail'),
     size: 'CardProps.size', options: opts('ProductCardProps.variant'),
     states: states('isHovered isFocusVisible isSelected isDisabled'),
     interaction: action('#ProductCardProps', 'Specializes Card layout around a product preview and thumbnail.'),
@@ -336,6 +403,7 @@ add({
     theme: context('#ProductCardProps', 'Uses Card presentation with the primary, secondary and tertiary variants.')
   },
   CardPreview: part('Card', {
+    verification: cardsVerification('preview height through loading and failure'),
     size: contextualSize('preview({size, isQuiet', 'Derives clipping and preview geometry from Card size.'),
     states: states('isQuiet isHovered isFocusVisible isSelected isPressed isCheckboxSelection'),
     interaction: action('isQuiet && <SelectionIndicator', 'Clips card media and renders selected and press treatments on a quiet card preview. Includes the selection checkbox when applicable.'),
@@ -343,12 +411,14 @@ add({
     theme: context('#CardPreviewProps', 'Preview geometry follows card treatment and its supplied content.')
   }),
   CollectionCardPreview: part('Card', {
+    verification: cardsVerification('the four-image lead cell and height changes with three and five images'),
     size: contextualSize('collection({size})', 'The card size sets gap in the preview image grid.'),
     interaction: passive('Arranges preview children as a collection preview in a card.'),
     uses: ['Card', 'CardPreview'],
     theme: context('#CollectionCardPreview', 'Uses preview layout and the parent card surface.')
   }),
   CardView: {
+    verification: cardsVerification('responsive widths, keyboard range, stable selection on reorder and resize, and load-more deduplication'),
     size: 'CardViewProps.size', options: opts('CardViewProps.layout CardViewProps.density CardViewProps.variant CardViewProps.selectionStyle'),
     states: states('isLoading loadingState isEmpty isFocusVisible'),
     interaction: action('#renderActionBar', 'Lays out responsive grid or waterfall cards and connects lazy loading and an optional selection action bar.'),
@@ -391,8 +461,19 @@ add({
 });
 
 
+const colorEvidence = status => Object.fromEntries([
+  ['windows-winit', 'windows-verification'],
+  ['linux-wslg-wayland', 'wslg-verification'],
+  ['linux-wslg-xwayland', 'wslg-verification'],
+].map(([platform, heading]) => [platform, {
+  status,
+  evidence: [`docs/colors-verification.md#${heading}`,
+    'docs/colors-verification.md#common-test-cases', 'docs/colors-verification.md#known-differences'],
+}]));
+
 add({
   ColorArea: {
+    verification: colorEvidence('compared'),
     size: intrinsicSize('getAllowedOverrides({height:', 'Fixed style sizing with height override and a two-dimensional color surface.'),
     states: states('isDisabled'),
     interaction: action('<AriaColorArea', 'Renders a two-axis color gradient and a ColorHandle driven by the color area state.'),
@@ -401,6 +482,7 @@ add({
     theme: spectrum('#isDisabled', 'Color gradient represents the edited color and has a disabled treatment.')
   },
   ColorField: {
+    verification: colorEvidence('behavior-tested'),
     size: 'ColorFieldProps.size', states: states('isDisabled isInvalid isRequired'),
     interaction: delegated('<AriaColorField', 'Provides an input with prefix, label and validation treatment for color values.'),
     uses: ['Form'],
@@ -408,6 +490,7 @@ add({
     theme: spectrum('#isInvalid', 'Uses field border and help text roles alongside optional prefix content.')
   },
   ColorSlider: {
+    verification: colorEvidence('compared'),
     size: intrinsicSize('#orientation', 'Track and container span are orientation-dependent, with no discrete size property in S2.'),
     states: states('isDisabled'),
     interaction: action('<SliderTrack', 'Uses horizontal or vertical track geometry and positions the color handle from the thumb percentage.'),
@@ -416,6 +499,7 @@ add({
     theme: spectrum('#isDisabled', 'Uses the color-channel gradient with a disabled track treatment.')
   },
   ColorSwatch: {
+    verification: colorEvidence('compared'),
     size: 'ColorSwatchProps.size', options: opts('ColorSwatchProps.rounding'),
     interaction: passive('Shows a color sample and makes its label available through the underlying swatch.'),
     uses: ['ColorSwatchPicker'],
@@ -423,6 +507,7 @@ add({
     theme: spectrum('<AriaColorSwatch', 'Uses the sampled color with S2 rounding, dimensions and border treatment.')
   },
   ColorSwatchPicker: {
+    verification: colorEvidence('compared'),
     size: 'ColorSwatchPickerProps.size', options: opts('ColorSwatchPickerProps.density ColorSwatchPickerProps.rounding'),
     states: states('isSelected'),
     interaction: action('#isSelected', 'Uses a color swatch collection with a distinct selected outline and shared density, size and rounding.'),
@@ -431,6 +516,7 @@ add({
     theme: spectrum('#isSelected', 'Selected items get an outline and focus treatment around the sampled color.')
   },
   ColorWheel: {
+    verification: colorEvidence('compared'),
     size: 'ColorWheelProps.size', states: states('isDisabled'),
     interaction: action('<AriaColorWheel', 'Renders the color wheel with a ColorHandle and numeric pixel sizing, defaulting to 192.'),
     uses: ['ColorHandle'],
@@ -438,6 +524,7 @@ add({
     theme: spectrum('#isDisabled', 'Hue gradient uses a separate treatment while disabled.')
   },
   ComboBox: {
+    verification: menuVerification('compared', 'The editor filtered a substring and committed the Maple key. Filtered popup bounds and a representative pixel were compared.'),
     size: 'ComboboxStyleProps.size', options: opts('ComboBoxProps.direction ComboBoxProps.align ComboBoxProps.menuWidth'),
     states: states('isOpen isFocused isDisabled isInvalid isRequired isLoadingOrFiltering isLoading'),
     interaction: action('#isLoadingOrFiltering', 'Combines editable input, trigger, popover and async option loading. The input stays visible while options load or filter.'),
@@ -446,6 +533,7 @@ add({
     theme: spectrum('#isInvalid', 'Field and trigger have input, focus, validation and disabled treatments. The list uses the overlay palette.')
   },
   ComboBoxItem: part('ComboBox', {
+    verification: menuVerification('launched', 'The external window renders the disabled option delegate.'),
     size: contextualSize('#ListBoxItem', 'The item uses the shared listbox size supplied by the ComboBox.'),
     interaction: delegated('#ListBoxItem', 'Registers an option with the shared listbox implementation.'),
     uses: ['ComboBox', 'ListBoxItem'],
@@ -453,6 +541,7 @@ add({
     theme: context('#ListBoxItem', 'Option palette and content slots use the shared ListBoxItem.')
   }),
   ComboBoxSection: part('ComboBox', {
+    verification: menuVerification('launched', 'The external window renders a named option section delegate.'),
     size: contextualSize('#ListBoxSection', 'The shared listbox section uses ComboBox sizing for section chrome.'),
     interaction: passive('Groups options in a named section through the shared listbox section.'),
     uses: ['ComboBox', 'ListBoxSection'],
@@ -519,6 +608,7 @@ add({
     theme: spectrum('#padding', 'Uses modal chrome with optional padding and full-screen geometries.')
   },
   DateField: {
+    verification: dateVerification('Matched typed leap-day commit, two-month page steps and the displayed, accessible and committed hour after spring-forward normalization. Compared idle light/dark and active date entry.'),
     size: 'DateFieldProps.size', states: states('isFocused isDisabled isInvalid isRequired isPunctuation'),
     interaction: action('#DateSegment', 'Renders individually styled date segments, separating editable segments from punctuation.'),
     uses: ['Form', 'DateSegment'],
@@ -526,6 +616,7 @@ add({
     theme: spectrum('#isPunctuation', 'Uses field border and focus roles with separate label, segment and validation treatments.')
   },
   DatePicker: {
+    verification: dateVerification('Matched date commit, Escape return to the editable segment and the host-resolved DST boundary. Compared the light/dark field and open two-month popover.'),
     size: 'DatePickerProps.size', options: opts('DatePickerProps.maxVisibleMonths'),
     states: states('isOpen isDisabled isInvalid isRequired isPressed'),
     interaction: action('#maxVisibleMonths', 'Connects segmented date input to a calendar overlay and constrains the visible month count.'),
@@ -534,6 +625,7 @@ add({
     theme: spectrum('#isInvalid', 'Uses field and trigger chrome with validation and keyboard focus, plus the popover surface.')
   },
   DateRangePicker: {
+    verification: dateVerification('Matched staggered endpoint commit and chronological ordering. Compared the light/dark field and open popover with a provisional range.'),
     size: 'DateRangePickerProps.size', options: opts('DateRangePickerProps.maxVisibleMonths'),
     states: states('isOpen isDisabled isInvalid isRequired'),
     interaction: action('#RangeCalendar', 'Composes start/end date segments with a range calendar in a popover.'),
@@ -609,9 +701,10 @@ add({
     theme: spectrum("default: 'gray-200'", 'Uses gray-200 for S/M and gray-800 for L, equivalent transparent overlays for static colors, and ButtonBorder in forced colors.')
   },
   DragPreview: helper({
-    options: opts('DragPreviewProps.overflowMode'), states: states('isDraggingMultiple isDisabled'),
+    options: opts('DragPreviewProps.overflowMode'), states: states('isDraggingMultiple'),
     interaction: passive('Renders a drag image from dragged items and changes its presentation for multiple items. Drag initiation belongs to the collection.'),
     uses: ['CenterBaseline', 'Text'],
+    verification: transferVerification,
     theme: spectrum('#isDraggingMultiple', 'Uses preview surface, text and stacking styles for a single or multiple items.')
   }),
   DropZone: {
@@ -619,6 +712,7 @@ add({
     states: states('isDropTarget isFocusVisible isFilled'),
     interaction: action('renderProps.isDropTarget && props.isFilled', 'Displays the replacement message when an accepted drag targets a filled zone.'),
     uses: ['IllustratedMessage'],
+    verification: transferVerification,
     delegates: [['react-aria-components/DropZone', 'Accepted drop target semantics, native transfer types, keyboard dragging and drop event order.']],
     theme: spectrum('#isDropTarget', 'Uses focus and drop affordances, with a different treatment while replacing existing content.')
   }
@@ -719,6 +813,7 @@ add({
     verification: collectionVerification('compared')
   }),
   Menu: {
+    verification: menuVerification('compared', 'Directed Down skipped Archive and traversal entered two descendant panels. Root popup bounds and a representative pixel matched.'),
     size: 'MenuProps.size', options: opts('MenuProps.isVirtualized MenuProps.hideLinkOutIcon'),
     states: states('isPopover isLoading isParentVirtualized isFocused'),
     interaction: action('#isVirtualized', 'Renders a scrollable menu with optional virtualization and lazy loading, within a popover when a trigger supplies one.'),
@@ -727,6 +822,7 @@ add({
     theme: spectrum('#isPopover', 'Uses menu, scroll area and popover styling in the relevant context.')
   },
   MenuItem: part('Menu', {
+    verification: menuVerification('behavior-tested', 'Shared rows skipped a disabled item and accepted a directed primary click on an enabled item.'),
     size: contextualSize('#MenuItemProps', 'Item typography and spacing follow Menu size.'),
     states: states('isDisabled isSelected isHovered isFocusVisible isSubmenu isLinkOut'),
     interaction: action('#isSubmenu', 'Displays selection, submenu and outbound-link affordances based on the menu item state and slots.'),
@@ -735,12 +831,14 @@ add({
     theme: spectrum('#isSelected', 'Uses selected, hover, disabled and focus roles for the option and its accessory icons.')
   }),
   MenuSection: part('Menu', {
+    verification: menuVerification('launched', 'The external window renders the named heading and menu separator.'),
     size: contextualSize('#MenuSectionProps', 'Uses the enclosing menu size for collection content.'),
     interaction: passive('Groups items with a section heading and separator treatment.'),
     uses: ['Menu', 'MenuItem', ['Header', '#HeaderContext']],
     theme: context('#MenuSectionProps', 'Gets heading typography and separators from the menu.')
   }),
   MenuTrigger: helper({
+    verification: menuVerification('behavior-tested', 'Down opened at the first row and Escape restored focus to the trigger.'),
     options: opts('MenuTriggerProps.align MenuTriggerProps.direction MenuTriggerProps.shouldFlip'),
     states: states('isOpen'),
     interaction: action('#shouldFlip', 'Provides menu popup positioning and open state to the backing trigger and overlay.'),
@@ -749,6 +847,7 @@ add({
     theme: context('#MenuTrigger', 'Trigger and Menu descendants provide visible chrome.')
   }),
   SubmenuTrigger: part('Menu', {
+    verification: menuVerification('behavior-tested', 'Right opened two nested levels and Escape restored each parent row.'),
     states: states('isSubmenu'),
     interaction: action('#AriaSubmenuTrigger', 'Connects a menu item to a nested menu and supplies Spectrum submenu positioning behavior.'),
     uses: ['Menu', 'MenuItem', 'Popover'],
@@ -756,6 +855,7 @@ add({
     theme: context('#AriaSubmenuTrigger', 'Nested Menu and the submenu item apply their own styling.')
   }),
   UnavailableMenuItemTrigger: part('MenuItem', {
+    verification: menuVerification('launched', 'The external window displays the unavailable row and its branch affordance.'),
     options: opts('UnavailableMenuItemTriggerProps.isUnavailable'),
     states: states('isUnavailable'),
     interaction: action('#isUnavailable', 'Provides an explanation overlay for an unavailable item through its trigger wrapper.'),
@@ -788,6 +888,7 @@ add({
     theme: spectrum('#isStepperHidden', 'Uses input and stepper roles for focus, hover, press, disabled and invalid states.')
   },
   Picker: {
+    verification: menuVerification('compared', 'Selecting Maple committed its key and closed the popup. Popup bounds and a representative pixel were compared.'),
     size: 'PickerStyleProps.size', options: opts('PickerStyleProps.isQuiet PickerProps.direction PickerProps.align PickerProps.menuWidth'),
     states: states('isDisabled isOpen isLoading isInvalid isRequired isFocusVisible isPressed'),
     interaction: action('#renderValue', 'Uses a trigger to select from a popup list, supports custom selected value rendering and async loading.'),
@@ -796,6 +897,7 @@ add({
     theme: spectrum('#isQuiet', 'Applies quiet or filled field treatment, focus and invalid state styling, and popover chrome.')
   },
   PickerItem: part('Picker', {
+    verification: menuVerification('launched', 'The external window renders the selected option delegate.'),
     size: contextualSize('#ListBoxItem', 'The item inherits the Picker listbox size.'),
     interaction: delegated('#ListBoxItem', 'Creates an option using the shared listbox item.'),
     uses: ['Picker', 'ListBoxItem'],
@@ -803,6 +905,7 @@ add({
     theme: context('#ListBoxItem', 'Uses shared listbox option and selection roles.')
   }),
   PickerSection: part('Picker', {
+    verification: menuVerification('launched', 'The external window renders a named picker section delegate.'),
     size: contextualSize('#ListBoxSection', 'The shared listbox section uses the Picker sizing.'),
     interaction: passive('Supplies a named section of picker options through the shared ListBoxSection.'),
     uses: ['Picker', 'ListBoxSection'],
@@ -859,6 +962,7 @@ add({
     theme: spectrum('#isEmphasized', 'Uses state-dependent indicator, selected accent, focus and validation treatment.')
   }),
   RangeCalendar: {
+    verification: dateVerification('Matched provisional range cancellation and reverse keyboard commit. Compared idle light/dark and anchored preview. Exercised contiguous and noncontiguous selection.'),
     size: intrinsicSize('visibleMonths?:', 'Uses Calendar cell geometry with a configurable visible month count.'),
     options: opts('RangeCalendarProps.visibleMonths'),
     states: states('isMultiMonth isDisabled isInvalid'),
@@ -904,6 +1008,7 @@ add({
     theme: spectrum('#isSelected', 'Selection and focus styling depend on the owning group and item state.')
   }),
   SelectBoxGroup: {
+    verification: cardsVerification('single and multiple selection, disabled skips, Space, Enter, typeahead and select-all'),
     options: opts('SelectBoxGroupProps.orientation SelectBoxGroupProps.selectionMode'),
     states: states('isDisabled'),
     interaction: action('<ListBox', 'Uses listbox selection with single or multiple modes and configurable layout orientation.'),
@@ -912,6 +1017,7 @@ add({
     theme: context('<ListBox', 'Layout depends on the chosen orientation, with visible selection styled by SelectBox items.')
   },
   SelectBox: part('SelectBoxGroup', {
+    verification: cardsVerification('vertical and horizontal geometry, pressed and disabled surfaces, selected border and focus ring'),
     states: states('isSelected isHovered isDisabled isFocusVisible'),
     interaction: action('<ListBoxItem', 'Renders a selectable box and adds a checkbox affordance for enabled rows in multiple selection mode.'),
     uses: ['SelectBoxGroup', 'ListBoxItem'],
@@ -919,6 +1025,7 @@ add({
     theme: spectrum('#isSelected', 'Uses selected border and elevation with separate hover, disabled and focus treatments.')
   }),
   SideNav: {
+    verification: navigationVerification(),
     states: states('isInSideNavPanel isCollapsed isSelected'),
     interaction: action('#NavigationTree', 'Builds a navigation tree of sections and items and adapts its presentation when housed inside a collapsed panel.'),
     uses: ['SideNavItem', 'SideNavSection', 'SideNavHeader', 'SideNavPanel'],
@@ -926,6 +1033,7 @@ add({
     theme: spectrum('#isInSideNavPanel', 'Navigation layout and text treatment adapt to the containing panel and collapsed presentation.')
   },
   SideNavItem: part('SideNav', {
+    verification: navigationVerification(),
     states: states('isExpanded isSelected isDisabled isCurrent isCurrentAncestor isLinkPressed isFocusVisible'),
     interaction: action('#isExpanded', 'Renders a navigation node with distinct active trail and disclosure treatment for nested content.'),
     uses: ['SideNav', 'SideNavItemContent', 'SideNavItemLink'],
@@ -933,27 +1041,32 @@ add({
     theme: spectrum('#isCurrentAncestor', 'Styles current and ancestor items with distinct focus, press and selected indicators.')
   }),
   SideNavItemContent: part('SideNavItem', {
+    verification: navigationVerification(),
     interaction: passive('Supplies the content slot for a navigation item.'),
     uses: ['SideNavItem'],
     theme: context('#SideNavItemContentProps', 'Inherits item text and layout.')
   }),
   SideNavItemLink: part('SideNavItem', {
+    verification: navigationVerification(true),
     interaction: action('#SideNavItemLinkProps', 'Supplies the content of the item’s navigation link.'),
     uses: ['SideNavItem'],
     delegates: [['react-aria-components/NavigationTree', 'Link destination, keyboard activation and interaction between link and expand affordance.']],
     theme: context('#SideNavItemLinkProps', 'Inherits link treatment from the owning nav item.')
   }),
   SideNavSection: part('SideNav', {
+    verification: navigationVerification(true),
     interaction: passive('Registers a named navigation group with the shared tree.'),
     uses: ['SideNav', 'SideNavHeader'],
     theme: context('#SideNavSectionProps', 'Uses nav section spacing and section labels.')
   }),
   SideNavHeader: part('SideNavSection', {
+    verification: navigationVerification(),
     states: states('isCollapsed'), interaction: passive('Labels a navigation section and adapts to collapsed presentation.'),
     uses: ['SideNavSection'],
     theme: spectrum('#SideNavHeaderProps', 'Uses section heading typography and collapsed layout styles.')
   }),
   SideNavPanel: {
+    verification: navigationVerification(),
     size: intrinsicSize('--collapsedWidth', 'Panel width follows the collapsed setting and measured expanded width.'),
     states: states('isCollapsed isHovered'),
     interaction: action('#onCollapsedChange', 'Supports controlled and default collapsed state, toggles from an action button and coordinates content visibility with width transitions.'),
@@ -1000,6 +1113,7 @@ add({
     theme: spectrum('#isEmphasized', 'Uses selected and unselected thumb/background styling and emphasis, disabled and validation colors.')
   },
   TableView: {
+    verification: tablesVerification('compared', 'Compared density, theme and pointer states. Directed input verified keyed sorting, resize, editing, loading, bounded scrolling, drag release and cancellation.'),
     options: opts('S2TableProps.isQuiet S2TableProps.density S2TableProps.overflowMode S2TableProps.selectionStyle'),
     size: intrinsicSize('#density', 'Row geometry follows density, overflow mode and calculated column widths.'),
     states: states('isFocusWithin isEmptyOrLoading isDropTarget isInResizeMode loadingState'),
@@ -1009,6 +1123,7 @@ add({
     theme: spectrum('#isQuiet', 'Quiet or regular table surface with separators, selection, drop and focus styling.')
   },
   TableHeader: part('TableView', {
+    verification: tablesVerification('compared', 'Compared header geometry, fill and the selection gutter. The native fixture verifies logical select-all and mixed states, including disabled rows and an empty model.'),
     size: contextualSize('width={scale ===', 'Column layout follows TableView. The extra drag and selection columns have scale-specific widths.'),
     states: states('allowsDragging isFocusVisible selectionMode'),
     interaction: action('<Checkbox styles={selectAllCheckbox}', 'Registers columns and supplies header selection controls based on the table mode, including select all for checkbox multiselection.'),
@@ -1017,6 +1132,7 @@ add({
     theme: context('<RACTableHeader', 'Header layout follows the table and applies focus treatment to extra columns.')
   }),
   TableBody: part('TableView', {
+    verification: tablesVerification('compared', 'Compared body row state regions and verified the load request during tail scrolling in the native fixture.'),
     size: contextualSize('#RACTableBody', 'Data rows follow the containing table layout.'),
     states: states('isLoading'),
     interaction: action('#RACTableBody', 'Registers data rows and participates in rendering the empty and asynchronous-loading treatments.'),
@@ -1024,12 +1140,14 @@ add({
     theme: context('#RACTableBody', 'The table owns row spacing, empty and loading styling.')
   }),
   TableFooter: part('TableView', {
+    verification: tablesVerification('behavior-tested', 'The native fixture scrolls through the footer in the same viewport as data and saves a tail capture.'),
     size: contextualSize('<FooterContext.Provider', 'Summary rows use the table’s column layout and footer context.'),
     interaction: passive('Registers optional footer rows and provides footer context for their cells.'),
     uses: ['TableView', 'Row'],
     theme: spectrum('#isInFooter', 'Footer row treatment is separate from the body rows.')
   }),
   Column: part('TableHeader', {
+    verification: tablesVerification('compared', 'Compared header height and sorting events. Native resize clamped at the maximum and canceled without retaining the temporary width.'),
     options: opts('ColumnProps.align ColumnProps.showDivider ColumnProps.allowsResizing'),
     size: intrinsicSize('#allowsResizing', 'Column bounds follow measured or configured widths and may be resizeable.'),
     states: states('isResizing isColumnResizable allowsSorting isFocusVisible'),
@@ -1039,6 +1157,7 @@ add({
     theme: spectrum('#isResizing', 'Uses header, divider, hover and active resize roles.')
   }),
   Row: part('TableBody', {
+    verification: tablesVerification('compared', 'Compared idle, hover, pressed and selected pixels and checked selection retention when rows reordered.'),
     size: contextualSize('#density', 'The table layout decides row sizing, density and spacing.'),
     states: states('isSelected isDisabled isDropTarget isPressed isFocusVisibleWithin isInFooter'),
     interaction: action('#RACRow', 'Registers a table row and adapts it for action, selection, links and drag/drop.'),
@@ -1047,6 +1166,7 @@ add({
     theme: spectrum('#isNextSelected', 'Body or footer context and neighboring selected rows affect row surface and boundaries.')
   }),
   Cell: part('Row', {
+    verification: tablesVerification('compared', 'Rendered realized cells in the table region on both themes and pointer profiles. Native horizontal jumps exercised distant cell delegates.'),
     options: opts('CellProps.isSticky'),
     size: contextualSize('#ColumnProps', 'The parent column and row determine cell size and overflow.'),
     states: states('isSticky isExpanded isDisabled'),
@@ -1056,6 +1176,7 @@ add({
     theme: spectrum('#isSticky', 'Sticky and tree cell treatments depend on the owning table and row.')
   }),
   EditableCell: part('Row', {
+    verification: tablesVerification('compared', 'Compared open editing and keyed save events. Native checks exercised cancel and row reorder during editing.'),
     size: contextualSize('[cellRef, density, isOpen]', 'Editing surface position and dimensions depend on the underlying cell and density.'),
     states: states('isSaving isOpen isMobile isFocusVisible'),
     interaction: action("e.key === 'Escape'", 'Opens inline editing in a desktop popover or a mobile dialog. Wires submit and cancel callbacks and shows saving progress.'),
@@ -1105,6 +1226,7 @@ add({
     theme: context('#TabPanelProps', 'The selected panel applies its supplied content styles.')
   }),
   TagGroup: {
+    verification: navigationVerification(),
     size: 'TagGroupProps.size',
     options: opts('TagGroupProps.isEmphasized TagGroupProps.maxRows'),
     states: states('isCollapsed isEmpty isInvalid allowsRemoving'),
@@ -1114,6 +1236,7 @@ add({
     theme: spectrum('#isEmphasized', 'Uses field and tag roles, with emphasized selection, truncation controls and validation styles.')
   },
   Tag: part('TagGroup', {
+    verification: navigationVerification(),
     size: contextualSize('#InternalTagGroupContext', 'Tag size inherits the TagGroup size.'),
     states: states('isHovered isFocusVisible isSelected isPressed isDisabled allowsRemoving'),
     interaction: action('#allowsRemoving', 'Renders selectable or navigable tag content and a removal affordance when the group allows it.'),
@@ -1138,6 +1261,7 @@ add({
     theme: spectrum('#TextAreaProps', 'Uses the shared input palette and multi-line text layout.')
   },
   TimeField: {
+    verification: dateVerification('Matched minute wrapping, two-hour page steps and both hour-cycle transitions for filled and empty values. Compared idle light/dark.'),
     size: 'TimeFieldProps.size', states: states('isDisabled isInvalid isRequired'),
     interaction: action('<DateInput />', 'Displays editable time segments using shared date-segment styling.'),
     uses: ['Form', 'DateInput'],
@@ -1195,6 +1319,7 @@ add({
     theme: context('<AriaTooltipTrigger', 'Trigger child owns chrome and Tooltip owns the surface.')
   }),
   TreeView: {
+    verification: tablesVerification('compared', 'Compared expanded branches and selection treatment. Native checks exercised RTL, pointer and keyboard moves, loading and bounded realization.'),
     options: opts('TreeViewStyleProps.selectionStyle'),
     states: states('isEmpty isDropTarget isSelected'),
     interaction: action('#renderActionBar', 'Composes nested rows with optional selection action bar, selection affordances and drag/drop.'),
@@ -1203,6 +1328,7 @@ add({
     theme: spectrum('#selectionStyle', 'Uses tree row selection, focus, checkbox and drop treatments.')
   },
   TreeViewItem: part('TreeView', {
+    verification: tablesVerification('compared', 'Compared collapsed, expanded, leaf and disabled rows in the tree region and checked ancestry navigation.'),
     states: states('isExpanded isSelected isDisabled isHovered isPressed isFocusVisibleWithin allowsDragging'),
     interaction: action('<TreeItem', 'Renders a nested row with expansion, selection, action and optional drag treatments.'),
     uses: ['TreeView', 'TreeViewItemContent', 'Checkbox'],
@@ -1210,11 +1336,13 @@ add({
     theme: spectrum('#isExpanded', 'Uses depth-dependent indentation, stateful row chrome and expansion styling.')
   }),
   TreeViewItemContent: part('TreeViewItem', {
+    verification: tablesVerification('compared', 'Compared the realized folder labels and depth-dependent placement in the tree region.'),
     interaction: passive('Supplies row content and its context within a tree item.'),
     uses: ['TreeViewItem', 'Text'],
     theme: context('#TreeViewItemContentProps', 'Inherits text, geometry and accessory roles from the owning row.')
   }),
   TreeViewLoadMoreItem: part('TreeView', {
+    verification: tablesVerification('behavior-tested', 'The native loader remained pending until completion and then emitted one request for the current generation.'),
     options: opts('TreeViewLoadMoreItemProps.loadingState'),
     states: states('isLoading isIndeterminate'),
     interaction: action('#onLoadMore', 'Registers an asynchronous load-more row and displays a progress indicator while loading.'),
@@ -1223,6 +1351,7 @@ add({
     theme: context('#ProgressCircle', 'Loading affordance uses the progress indicator within the tree layout.')
   }),
   Autocomplete: helper({
+    verification: menuVerification('behavior-tested', 'The inline search editor kept focus during arrow traversal and activated its focused option.'),
     interaction: delegated(null, 'S2 re-exports React Aria Autocomplete.'),
     delegates: [['react-aria-components/Autocomplete', 'Local options, collection filtering, keyboard focus/active-descendant behavior, text composition, selection and announcements.']],
     theme: unstyled('The S2 re-export supplies no styling. Child styling and any delegated theme behavior need review.')
@@ -1236,6 +1365,7 @@ add({
   FileTrigger: helper({
     interaction: delegated(null, 'S2 re-exports the React Aria file trigger.'),
     delegates: [['react-aria-components/FileTrigger', 'File and directory selection options, filter policy, activation, cancellation and emitted file payload.']],
-    theme: unstyled('The S2 re-export supplies no styling. Trigger children and the file picker supply presentation.')
+    theme: unstyled('The S2 re-export supplies no styling. Trigger children and the file picker supply presentation.'),
+    verification: transferVerification
   })
 });
