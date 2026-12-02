@@ -272,6 +272,7 @@ export component CollectionListView inherits Rectangle {
     in property <ListViewOverflow> overflow-mode;
     in property <bool> quiet;
     in property <bool> enabled: true;
+    in property <bool> presented: true;
     in property <ContentSettings> settings: ContentDefaults.settings;
     in property <bool> dark: settings.dark;
     in property <bool> coarse-input: settings.coarse-input;
@@ -322,7 +323,8 @@ export component CollectionListView inherits Rectangle {
     private property <bool> pointer-focusing;
     private property <int> last-load-count: -1;
     private property <int> last-load-generation: -1;
-    private property <bool> should-load: self.visible && enabled && has-more && !loading && !loading-more
+    private property <bool> loading-presented: presented && self.visible;
+    private property <bool> should-load: loading-presented && enabled && has-more && !loading && !loading-more
         && view.width > 0px && view.height > 0px && visible-end + view.height >= rows-height
         && (last-load-count != count || last-load-generation != load-generation);
 
@@ -550,7 +552,7 @@ export component CollectionListView inherits Rectangle {
             }
         }
 
-        if root.visible && root.show-append && view.height > 0px && root.visible-end > root.rows-height
+        if root.loading-presented && root.show-append && view.height > 0px && root.visible-end > root.rows-height
             && root.scroll-offset < root.rows-height + CollectionsTokens.load-height: CollectionProgress {
             x: (view.width - self.width) / 2;
             y: root.rows-height + CollectionsTokens.load-progress-top;
@@ -567,7 +569,7 @@ export component CollectionListView inherits Rectangle {
         y: root.edge;
         width: max(0px, root.width - 2 * self.x);
         height: max(0px, root.height - 2 * self.y);
-        if root.visible && root.count == 0 && !root.custom-empty-content && root.loading: CollectionProgress {
+        if root.loading-presented && root.count == 0 && !root.custom-empty-content && root.loading: CollectionProgress {
             x: (parent.width - self.width) / 2;
             y: (parent.height - self.height) / 2;
             accessibility-label: root.loading-text;

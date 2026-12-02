@@ -3,7 +3,7 @@ import {writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 
 export async function captureLoading(browser, origin, output) {
-  const results = {chromium: browser.version(), cases: {}, prefetch: {}};
+  const results = {chromium: browser.version(), cases: {}, prefetch: {}, presentation: {}};
   const page = await browser.newPage({
     viewport: {width: 420, height: 240}, deviceScaleFactor: 1, colorScheme: 'light',
     locale: 'en-US', reducedMotion: 'reduce'
@@ -99,6 +99,29 @@ export async function captureLoading(browser, origin, output) {
     assert(events.at(-1).requested > 0, 'expected the load-more observer to fire');
     results.prefetch[width] = events;
   }
+
+  await page.goto(origin + '/?count=2&load-more&hidden');
+  await subject.waitFor({state: 'attached'});
+  const requests = () => page.evaluate(() => window.fixtureEvents.filter(([kind]) => kind === 'load-more').length);
+  const present = display => subject.evaluate((el, display) => el.style.display = display, display);
+  const tracePresentation = async stage => {
+    await settled();
+    results.presentation[stage] = await requests();
+  };
+  await tracePresentation('hidden');
+  await present('grid');
+  await page.waitForFunction(() => window.fixtureEvents.some(([kind]) => kind === 'load-more'));
+  await tracePresentation('shown');
+  await present('none');
+  await page.evaluate(() => window.completeFixtureAppend());
+  await tracePresentation('closed-count-change');
+  await present('grid');
+  await page.waitForFunction(count => window.fixtureEvents.filter(([kind]) => kind === 'load-more').length > count,
+    results.presentation.shown);
+  await tracePresentation('reopened');
+  assert.equal(results.presentation.hidden, 0, 'hidden ancestor prevents the initial observer request');
+  assert.equal(results.presentation['closed-count-change'], results.presentation.shown,
+    'hidden ancestor prevents observer recreation from requesting');
   await page.close();
   await writeFile(join(output, 'collections-loading-browser.json'), JSON.stringify(results, null, 2) + '\n');
 }

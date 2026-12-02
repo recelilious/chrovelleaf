@@ -44,6 +44,9 @@ gate();
 run('pwsh', ['-NoProfile', '-Command',
   '& ./tools/with-desktop.ps1 -Program $env:COLLECTIONS_FIXTURE -ArgumentList @("--loading", $env:COLLECTIONS_NATIVE)']);
 run(node, ['reference/collections-loading-compare.mjs', browser, native]);
+gate();
+run('pwsh', ['-NoProfile', '-Command',
+  '& ./tools/with-desktop.ps1 -Program $env:COLLECTIONS_FIXTURE -ArgumentList @("--presentation", $env:COLLECTIONS_NATIVE)']);
 for (const state of ['initial', 'append', 'append-custom']) {
   gate();
   run('pwsh', ['-NoProfile', '-Command',

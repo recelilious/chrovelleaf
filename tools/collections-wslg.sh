@@ -12,8 +12,8 @@ if [[ "$mode" == --build ]]; then
     done
     exit 0
 fi
-if [[ "$mode" != --trace && "$mode" != --row-heights && "$mode" != --loading ]]; then
-    echo 'Usage: bash tools/collections-wslg.sh <--build|--trace|--row-heights|--loading> <artifacts-dir>' >&2
+if [[ "$mode" != --trace && "$mode" != --row-heights && "$mode" != --loading && "$mode" != --presentation ]]; then
+    echo 'Usage: bash tools/collections-wslg.sh <--build|--trace|--row-heights|--loading|--presentation> <artifacts-dir>' >&2
     exit 2
 fi
 mkdir -p "$artifacts"

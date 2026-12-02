@@ -320,10 +320,19 @@ fn main() -> Result<(), Box<dyn Error>> {
         .backend_name("winit".into())
         .renderer_name("software".into())
         .select()?;
+    let mode = std::env::args().nth(1);
+    if mode.as_deref() == Some("--presentation") {
+        return trace::run_presentation(
+            std::env::args_os()
+                .nth(2)
+                .ok_or("missing capture directory")?
+                .into(),
+        );
+    }
     let window = CollectionsExample::new()?;
     window.set_use_meta_key(cfg!(target_os = "macos"));
     let state = connect(&window);
-    match std::env::args().nth(1).as_deref() {
+    match mode.as_deref() {
         Some(mode @ ("--trace" | "--row-heights" | "--loading")) => trace::run(
             window,
             state,

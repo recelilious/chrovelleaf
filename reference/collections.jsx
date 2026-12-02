@@ -37,7 +37,7 @@ function Fixture() {
   window.replaceFixtureRows = () => setItems(fixture);
   return <>
     <button id="before">Before</button>
-    <div id="subject" style={{width, height: 160, display: 'grid'}}>
+    <div id="subject" style={{width, height: 160, display: params.has('hidden') ? 'none' : 'grid'}}>
       <ListView aria-label="Files" selectionMode={mode} selectionStyle={style}
         overflowMode={wrap ? 'wrap' : 'truncate'}
         disabledKeys={['b']} loadingState={loadingState}

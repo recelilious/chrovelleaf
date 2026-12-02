@@ -4,6 +4,8 @@ use slint::{ComponentHandle, LogicalPosition, SharedString};
 use std::{fs, future::poll_fn, path::PathBuf, task::Poll, time::Duration};
 
 mod loading;
+mod presentation;
+pub use presentation::run_presentation;
 
 struct Trace {
     window: CollectionsExample,
