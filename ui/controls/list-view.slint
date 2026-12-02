@@ -1,6 +1,8 @@
 import { ContentDefaults, ContentDirection, ContentSettings } from "../content/settings.slint";
 import { SpectrumText } from "../content/typography.slint";
 import { CollectionsTokens } from "../generated/collections-tokens.slint";
+import { SelectionTokens } from "../generated/selection-tokens.slint";
+import { Checkbox } from "../selection.slint";
 
 export struct ListViewRow {
     key: string,
@@ -53,12 +55,13 @@ export component ListViewItem inherits Rectangle {
     in property <string> font-family: settings.font-family;
     in property <length> action-width;
     callback default-action();
+    callback checkbox-action();
 
     private property <bool> active-row: enabled && !row-data.disabled;
     private property <bool> highlight: selection-style == CollectionSelectionStyle.highlight;
     private property <bool> show-checkbox: selectable && !highlight;
-    private property <float> density: coarse-input ? 1.25 : 1;
-    private property <length> mark-size: 14px * density;
+    private property <float> density: coarse-input ? SelectionTokens.coarse-scale : 1;
+    private property <length> mark-size: SelectionTokens.mark-m * density;
     private property <length> start-inset: density * (CollectionsTokens.leading-inset-part + CollectionsTokens.row-padding);
     private property <length> end-inset: density * CollectionsTokens.trailing-inset;
     private property <length> check-column: show-checkbox ? mark-size + density * CollectionsTokens.label-gap : 0px;
@@ -135,25 +138,19 @@ export component ListViewItem inherits Rectangle {
         background: root.border-ink;
     }
 
-    if show-checkbox && active-row: Rectangle {
+    if show-checkbox && active-row: Checkbox {
         x: root.checkbox-left;
         y: root.checkbox-top;
         width: root.mark-size;
-        height: self.width;
-        border-radius: 3px;
-        border-width: 2px;
-        border-color: root.selected-ink;
-        background: root.selected ? root.selected-ink : transparent;
-        if root.selected: Text {
-            text: "✓";
-            width: parent.width;
-            height: parent.height;
-            horizontal-alignment: center;
-            vertical-alignment: center;
-            font-size: 12px;
-            color: root.dark ? CollectionsTokens.surface-dark : CollectionsTokens.surface-light;
-            accessible-role: none;
-        }
+        height: root.mark-size;
+        checked: root.selected;
+        tab-stop: false;
+        group-option: true;
+        dark: root.dark;
+        coarse-input: root.coarse-input;
+        reduced-motion: root.settings.reduced-motion;
+        accessible-label: @tr("Select {0}", root.row-data.label);
+        toggled(_) => { root.checkbox-action(); }
     }
 
     Rectangle {
@@ -388,6 +385,10 @@ export component ListView inherits Rectangle {
             default-action => {
                 root.pointer-focus-row();
                 root.emit-input(CollectionIntent.accessible-default, self.row-index, self.row-data.key, "", {});
+            }
+            checkbox-action => {
+                root.pointer-focus-row();
+                root.emit-input(CollectionIntent.checkbox, self.row-index, self.row-data.key, "", {});
             }
             row-touch := TouchArea {
                 width: parent.width;

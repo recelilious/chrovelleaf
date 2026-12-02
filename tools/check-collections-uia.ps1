@@ -39,6 +39,25 @@ try {
     $selectionAvailable = $alpha.TryGetCurrentPattern($pattern, [ref]$selection)
     $selected = if ($selectionAvailable) { $selection.Current.IsSelected } else { $null }
     if ($selectionAvailable -and !$selected) { throw 'UI Automation reported Alpha as unselected.' }
+    $check = $alpha.FindAll($tree, $all) | Where-Object {
+        $_.Current.ControlType -eq [System.Windows.Automation.ControlType]::CheckBox
+    } | Select-Object -First 1
+    $toggle = $null
+    if ($null -eq $check -or $check.Current.Name -ne 'Select Alpha' -or
+        !$check.TryGetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern, [ref]$toggle) -or
+        $toggle.Current.ToggleState -ne [System.Windows.Automation.ToggleState]::On) {
+        throw 'UI Automation did not expose the selected Alpha checkbox.'
+    }
+    $toggle.Toggle()
+    $deadline = [datetime]::UtcNow.AddSeconds(2)
+    while ($toggle.Current.ToggleState -eq [System.Windows.Automation.ToggleState]::On -and
+        [datetime]::UtcNow -lt $deadline) {
+        Start-Sleep -Milliseconds 50
+    }
+    if ($toggle.Current.ToggleState -ne [System.Windows.Automation.ToggleState]::Off -or
+        ($selectionAvailable -and $selection.Current.IsSelected)) {
+        throw 'The shared checkbox action did not clear the row selection.'
+    }
     $invoke = $null
     [pscustomobject]@{
         list = $list.Current.Name
@@ -46,6 +65,8 @@ try {
         disabled = $bravo.Current.Name
         alphaSelectionPattern = $selectionAvailable
         alphaSelected = $selected
+        alphaCheckbox = $check.Current.Name
+        alphaCheckboxAfterToggle = $toggle.Current.ToggleState.ToString()
         alphaInvokePattern = $alpha.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern, [ref]$invoke)
     } | ConvertTo-Json -Compress
 } finally {
