@@ -83,12 +83,6 @@
         "chrovelleaf"
       ]
     },
-    "docs/actions.md": {
-      "kind": "documentation",
-      "origins": [
-        "chrovelleaf"
-      ]
-    },
     "docs/build.md": {
       "kind": "documentation",
       "origins": [
@@ -107,24 +101,7 @@
         "chrovelleaf"
       ]
     },
-    "docs/collections.md": {
-      "kind": "documentation",
-      "origins": [
-        "chrovelleaf"
-      ],
-      "references": [
-        "react-aria-collections",
-        "react-stately-selection",
-        "spectrum-2-list-view"
-      ]
-    },
     "docs/content-contract.md": {
-      "kind": "documentation",
-      "origins": [
-        "chrovelleaf"
-      ]
-    },
-    "docs/disclosure-contract.md": {
       "kind": "documentation",
       "origins": [
         "chrovelleaf"
@@ -149,51 +126,6 @@
       ]
     },
     "docs/indicators-verification.md": {
-      "kind": "documentation",
-      "origins": [
-        "chrovelleaf"
-      ]
-    },
-    "docs/menus-contract.md": {
-      "kind": "documentation",
-      "origins": [
-        "chrovelleaf"
-      ]
-    },
-    "docs/menus-tokens.md": {
-      "kind": "documentation",
-      "origins": [
-        "chrovelleaf",
-        "react-spectrum-s2",
-        "spectrum-tokens"
-      ],
-      "references": [
-        "menus-design-sources"
-      ],
-      "textSha256": "f0d8685b7f2b4007c901ca0b08835f3d439de791c1a83980e6ba6ce1227047e2"
-    },
-    "docs/menus.md": {
-      "kind": "documentation",
-      "origins": [
-        "chrovelleaf"
-      ]
-    },
-    "docs/notifications-contract.md": {
-      "kind": "documentation",
-      "origins": [
-        "chrovelleaf"
-      ],
-      "references": [
-        "notification-spectrum-2-styles"
-      ]
-    },
-    "docs/notifications.md": {
-      "kind": "documentation",
-      "origins": [
-        "chrovelleaf"
-      ]
-    },
-    "docs/numbers-contract.md": {
       "kind": "documentation",
       "origins": [
         "chrovelleaf"
@@ -226,29 +158,7 @@
         "chrovelleaf"
       ]
     },
-    "src/collection.rs": {
-      "kind": "rust",
-      "origins": [
-        "chrovelleaf"
-      ],
-      "references": [
-        "react-aria-collections",
-        "react-stately-selection"
-      ]
-    },
     "src/lib.rs": {
-      "kind": "rust",
-      "origins": [
-        "chrovelleaf"
-      ]
-    },
-    "src/menus.rs": {
-      "kind": "rust",
-      "origins": [
-        "chrovelleaf"
-      ]
-    },
-    "src/notifications.rs": {
       "kind": "rust",
       "origins": [
         "chrovelleaf"
@@ -324,42 +234,6 @@
         "chrovelleaf"
       ]
     },
-    "ui/controls/action-bar.slint": {
-      "kind": "slint",
-      "origins": [
-        "chrovelleaf"
-      ]
-    },
-    "ui/controls/action-buttons.slint": {
-      "kind": "slint",
-      "origins": [
-        "chrovelleaf"
-      ]
-    },
-    "ui/controls/action-groups.slint": {
-      "kind": "slint",
-      "origins": [
-        "chrovelleaf"
-      ]
-    },
-    "ui/controls/action-links.slint": {
-      "kind": "slint",
-      "origins": [
-        "chrovelleaf"
-      ]
-    },
-    "ui/controls/button-group.slint": {
-      "kind": "slint",
-      "origins": [
-        "chrovelleaf"
-      ]
-    },
-    "ui/controls/disclosure.slint": {
-      "kind": "slint",
-      "origins": [
-        "chrovelleaf"
-      ]
-    },
     "ui/controls/divider.slint": {
       "kind": "slint",
       "origins": [
@@ -375,58 +249,6 @@
         "spectrum-text-field-recipes"
       ]
     },
-    "ui/controls/identity-display.slint": {
-      "kind": "slint",
-      "origins": [
-        "chrovelleaf"
-      ]
-    },
-    "ui/controls/identity-loading.slint": {
-      "kind": "slint",
-      "origins": [
-        "chrovelleaf"
-      ]
-    },
-    "ui/controls/identity-notification.slint": {
-      "kind": "slint",
-      "origins": [
-        "chrovelleaf"
-      ]
-    },
-    "ui/controls/inline-alert.slint": {
-      "kind": "slint",
-      "origins": [
-        "chrovelleaf"
-      ]
-    },
-    "ui/controls/list-view.slint": {
-      "kind": "slint",
-      "origins": [
-        "chrovelleaf"
-      ],
-      "references": [
-        "react-aria-collections",
-        "spectrum-2-list-view"
-      ]
-    },
-    "ui/controls/number-field.slint": {
-      "kind": "slint",
-      "origins": [
-        "chrovelleaf"
-      ]
-    },
-    "ui/controls/sliders.slint": {
-      "kind": "slint",
-      "origins": [
-        "chrovelleaf"
-      ]
-    },
-    "ui/controls/tabs.slint": {
-      "kind": "slint",
-      "origins": [
-        "chrovelleaf"
-      ]
-    },
     "ui/controls/text-fields.slint": {
       "kind": "slint",
       "origins": [
@@ -435,24 +257,6 @@
       "references": [
         "spectrum-text-field-recipes"
       ]
-    },
-    "ui/controls/toast.slint": {
-      "kind": "slint",
-      "origins": [
-        "chrovelleaf"
-      ]
-    },
-    "ui/generated/action-styles.slint": {
-      "kind": "derived-design-data",
-      "origins": [
-        "chrovelleaf",
-        "react-spectrum-s2",
-        "spectrum-tokens"
-      ],
-      "references": [
-        "spectrum-action-styles"
-      ],
-      "textSha256": "0408dec665042ca681ef1ebef5966a3dc812fb1f71066aa06f0a257ea4fedcc2"
     },
     "ui/generated/artwork.slint": {
       "kind": "derived-artwork",
@@ -473,18 +277,6 @@
       ],
       "textSha256": "02a37cbabcfd7f40c5011f065e6b7992397ea8f7efc31889d2c8cf38cd9b18f0"
     },
-    "ui/generated/collections-tokens.slint": {
-      "kind": "derived-design-data",
-      "origins": [
-        "chrovelleaf",
-        "react-spectrum-s2",
-        "spectrum-tokens"
-      ],
-      "references": [
-        "spectrum-2-list-view"
-      ],
-      "textSha256": "9318c34019a0a07af3ff7ff1baaa2e0104391323bb4866f05b0dfc30afffb676"
-    },
     "ui/generated/content-tokens.slint": {
       "kind": "derived-design-data",
       "origins": [
@@ -493,24 +285,6 @@
         "spectrum-tokens"
       ],
       "textSha256": "6cbc69ab295afefe20711ec5e128f6379b41bd1f3220f3797e48e4b0a1946b26"
-    },
-    "ui/generated/disclosure-tokens.slint": {
-      "kind": "derived-artwork",
-      "origins": [
-        "chrovelleaf",
-        "react-spectrum-s2",
-        "spectrum-tokens"
-      ],
-      "textSha256": "71d2edb2721cba4572967fe645b672540924285a1762f899e5a0a04a41238bbb"
-    },
-    "ui/generated/identity-tokens.slint": {
-      "kind": "derived-design-data",
-      "origins": [
-        "chrovelleaf",
-        "react-spectrum-s2",
-        "spectrum-tokens"
-      ],
-      "textSha256": "c9152ebca194479fb0012a9ee34f8d2f8f802c328d1dc91d07fbcf2ad064e522"
     },
     "ui/generated/indicator-tokens.slint": {
       "kind": "derived-design-data",
@@ -537,14 +311,6 @@
       ],
       "textSha256": "43abc8f634b29e9ea8f53d2eb8c77dc06d185aabcf119053a1c77a747cbcccfe"
     },
-    "ui/generated/licenses/spectrum-number-artwork.NOTICE": {
-      "kind": "notice",
-      "origins": [
-        "chrovelleaf",
-        "react-spectrum-s2"
-      ],
-      "textSha256": "357d154a015b4f6da8413efe5a7c7fd6f52d369e5cbcd96edc78a301e4115e1c"
-    },
     "ui/generated/licenses/spectrum-tokens.COPYRIGHT": {
       "kind": "notice",
       "origins": [
@@ -565,41 +331,6 @@
         "workflow-icons"
       ],
       "textSha256": "94eb75a325fbb0fc86b5cbd0cd5a088f3fe7bcd6b869f3c0edf4138fd35bc9c5"
-    },
-    "ui/generated/menus-tokens.slint": {
-      "kind": "derived-design-data",
-      "origins": [
-        "chrovelleaf",
-        "react-spectrum-s2",
-        "spectrum-tokens"
-      ],
-      "references": [
-        "menus-design-sources"
-      ],
-      "textSha256": "8bcca6e76b9af6437be3af8c55c82cfb9ae0217e14d6c944331f962f65828510"
-    },
-    "ui/generated/notification-tokens.slint": {
-      "kind": "derived-artwork",
-      "origins": [
-        "chrovelleaf",
-        "react-spectrum-s2",
-        "spectrum-tokens",
-        "workflow-icons"
-      ],
-      "references": [
-        "notification-spectrum-2-styles",
-        "notification-spectrum-design-data"
-      ],
-      "textSha256": "d469f548e166641b0f66fe703dce99aa862b452c8d8a7a96df49997252893dfc"
-    },
-    "ui/generated/number-tokens.slint": {
-      "kind": "derived-design-data",
-      "origins": [
-        "chrovelleaf",
-        "react-spectrum-s2",
-        "spectrum-tokens"
-      ],
-      "textSha256": "86d28bd56e3d93df04999a50f622079c17e4d85a3a76cd6336fe88cdd170f4c9"
     },
     "ui/generated/overlay-tokens.slint": {
       "kind": "derived-design-data",
@@ -675,19 +406,7 @@
         "chrovelleaf"
       ]
     },
-    "ui/internal/number-format.slint": {
-      "kind": "slint",
-      "origins": [
-        "chrovelleaf"
-      ]
-    },
     "ui/internal/pressable.slint": {
-      "kind": "slint",
-      "origins": [
-        "chrovelleaf"
-      ]
-    },
-    "ui/internal/skeleton-surface.slint": {
       "kind": "slint",
       "origins": [
         "chrovelleaf"
@@ -697,46 +416,6 @@
       "kind": "slint",
       "origins": [
         "chrovelleaf"
-      ]
-    },
-    "ui/menus/items.slint": {
-      "kind": "slint",
-      "origins": [
-        "chrovelleaf"
-      ]
-    },
-    "ui/menus/menu.slint": {
-      "kind": "slint",
-      "origins": [
-        "chrovelleaf"
-      ]
-    },
-    "ui/menus/metrics.slint": {
-      "kind": "slint",
-      "origins": [
-        "chrovelleaf"
-      ]
-    },
-    "ui/menus/model.slint": {
-      "kind": "slint",
-      "origins": [
-        "chrovelleaf"
-      ]
-    },
-    "ui/menus/surface.slint": {
-      "kind": "slint",
-      "origins": [
-        "chrovelleaf"
-      ]
-    },
-    "ui/menus/trigger.slint": {
-      "kind": "slint",
-      "origins": [
-        "chrovelleaf",
-        "react-spectrum-s2"
-      ],
-      "references": [
-        "menus-overflow-artwork"
       ]
     },
     "ui/overlays/anchored.slint": {
@@ -797,6 +476,327 @@
       "kind": "slint",
       "origins": [
         "chrovelleaf"
+      ]
+    },
+    "docs/collections.md": {
+      "kind": "documentation",
+      "origins": [
+        "chrovelleaf"
+      ],
+      "references": [
+        "react-aria-collections",
+        "react-stately-selection",
+        "spectrum-2-list-view"
+      ]
+    },
+    "src/collection.rs": {
+      "kind": "rust",
+      "origins": [
+        "chrovelleaf"
+      ],
+      "references": [
+        "react-aria-collections",
+        "react-stately-selection"
+      ]
+    },
+    "ui/controls/list-view.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ],
+      "references": [
+        "react-aria-collections",
+        "spectrum-2-list-view"
+      ]
+    },
+    "ui/generated/collections-tokens.slint": {
+      "kind": "derived-design-data",
+      "origins": [
+        "chrovelleaf",
+        "react-spectrum-s2",
+        "spectrum-tokens"
+      ],
+      "references": [
+        "spectrum-2-list-view"
+      ],
+      "textSha256": "9318c34019a0a07af3ff7ff1baaa2e0104391323bb4866f05b0dfc30afffb676"
+    },
+    "ui/controls/identity-display.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/controls/identity-loading.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/controls/identity-notification.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/generated/identity-tokens.slint": {
+      "kind": "derived-design-data",
+      "origins": [
+        "chrovelleaf",
+        "react-spectrum-s2",
+        "spectrum-tokens"
+      ],
+      "textSha256": "c9152ebca194479fb0012a9ee34f8d2f8f802c328d1dc91d07fbcf2ad064e522"
+    },
+    "ui/internal/skeleton-surface.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "docs/actions.md": {
+      "kind": "documentation",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/controls/action-bar.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/controls/action-buttons.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/controls/action-groups.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/controls/action-links.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/controls/button-group.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/generated/action-styles.slint": {
+      "kind": "derived-design-data",
+      "origins": [
+        "chrovelleaf",
+        "react-spectrum-s2",
+        "spectrum-tokens"
+      ],
+      "references": [
+        "spectrum-action-styles"
+      ],
+      "textSha256": "0408dec665042ca681ef1ebef5966a3dc812fb1f71066aa06f0a257ea4fedcc2"
+    },
+    "docs/numbers-contract.md": {
+      "kind": "documentation",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/controls/number-field.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/controls/sliders.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/generated/licenses/spectrum-number-artwork.NOTICE": {
+      "kind": "notice",
+      "origins": [
+        "chrovelleaf",
+        "react-spectrum-s2"
+      ],
+      "textSha256": "357d154a015b4f6da8413efe5a7c7fd6f52d369e5cbcd96edc78a301e4115e1c"
+    },
+    "ui/generated/number-tokens.slint": {
+      "kind": "derived-design-data",
+      "origins": [
+        "chrovelleaf",
+        "react-spectrum-s2",
+        "spectrum-tokens"
+      ],
+      "textSha256": "86d28bd56e3d93df04999a50f622079c17e4d85a3a76cd6336fe88cdd170f4c9"
+    },
+    "ui/internal/number-format.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "docs/notifications-contract.md": {
+      "kind": "documentation",
+      "origins": [
+        "chrovelleaf"
+      ],
+      "references": [
+        "notification-spectrum-2-styles"
+      ]
+    },
+    "docs/notifications.md": {
+      "kind": "documentation",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "src/notifications.rs": {
+      "kind": "rust",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/controls/inline-alert.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/controls/toast.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/generated/notification-tokens.slint": {
+      "kind": "derived-artwork",
+      "origins": [
+        "chrovelleaf",
+        "react-spectrum-s2",
+        "spectrum-tokens",
+        "workflow-icons"
+      ],
+      "references": [
+        "notification-spectrum-2-styles",
+        "notification-spectrum-design-data"
+      ],
+      "textSha256": "d469f548e166641b0f66fe703dce99aa862b452c8d8a7a96df49997252893dfc"
+    },
+    "docs/disclosure-contract.md": {
+      "kind": "documentation",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/controls/disclosure.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/controls/tabs.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/generated/disclosure-tokens.slint": {
+      "kind": "derived-artwork",
+      "origins": [
+        "chrovelleaf",
+        "react-spectrum-s2",
+        "spectrum-tokens"
+      ],
+      "textSha256": "71d2edb2721cba4572967fe645b672540924285a1762f899e5a0a04a41238bbb"
+    },
+    "docs/menus-contract.md": {
+      "kind": "documentation",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "docs/menus-tokens.md": {
+      "kind": "documentation",
+      "origins": [
+        "chrovelleaf",
+        "react-spectrum-s2",
+        "spectrum-tokens"
+      ],
+      "references": [
+        "menus-design-sources"
+      ],
+      "textSha256": "f0d8685b7f2b4007c901ca0b08835f3d439de791c1a83980e6ba6ce1227047e2"
+    },
+    "docs/menus.md": {
+      "kind": "documentation",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "src/menus.rs": {
+      "kind": "rust",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/generated/menus-tokens.slint": {
+      "kind": "derived-design-data",
+      "origins": [
+        "chrovelleaf",
+        "react-spectrum-s2",
+        "spectrum-tokens"
+      ],
+      "references": [
+        "menus-design-sources"
+      ],
+      "textSha256": "8bcca6e76b9af6437be3af8c55c82cfb9ae0217e14d6c944331f962f65828510"
+    },
+    "ui/menus/items.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/menus/menu.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/menus/metrics.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/menus/model.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/menus/surface.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/menus/trigger.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf",
+        "react-spectrum-s2"
+      ],
+      "references": [
+        "menus-overflow-artwork"
       ]
     }
   },
@@ -1002,54 +1002,6 @@
         "ui/color/win/native_color_mixers_win.cc"
       ]
     },
-    "menus-design-sources": {
-      "sources": [
-        {
-          "origin": "react-spectrum-s2",
-          "path": "src/Menu.tsx"
-        },
-        {
-          "origin": "react-spectrum-s2",
-          "path": "src/ComboBox.tsx"
-        },
-        {
-          "origin": "react-spectrum-s2",
-          "path": "src/Picker.tsx"
-        },
-        {
-          "origin": "react-spectrum-s2",
-          "path": "src/style-utils.ts"
-        },
-        {
-          "origin": "react-spectrum-s2",
-          "path": "page.css"
-        },
-        {
-          "origin": "react-spectrum-s2",
-          "path": "dist/private/intl/en-US.mjs"
-        },
-        {
-          "origin": "spectrum-tokens",
-          "path": "src/color-palette.json"
-        },
-        {
-          "origin": "spectrum-tokens",
-          "path": "src/typography.json"
-        }
-      ]
-    },
-    "menus-overflow-artwork": {
-      "sources": [
-        {
-          "origin": "react-spectrum-s2",
-          "path": "src/ActionMenu.tsx"
-        },
-        {
-          "origin": "react-spectrum-s2",
-          "path": "icons/More.mjs"
-        }
-      ]
-    },
     "spectrum-text-field-recipes": {
       "origin": "react-spectrum-s2",
       "sources": [
@@ -1149,6 +1101,54 @@
         "src/color-palette.json",
         "src/layout.json",
         "src/toast.json"
+      ]
+    },
+    "menus-design-sources": {
+      "sources": [
+        {
+          "origin": "react-spectrum-s2",
+          "path": "src/Menu.tsx"
+        },
+        {
+          "origin": "react-spectrum-s2",
+          "path": "src/ComboBox.tsx"
+        },
+        {
+          "origin": "react-spectrum-s2",
+          "path": "src/Picker.tsx"
+        },
+        {
+          "origin": "react-spectrum-s2",
+          "path": "src/style-utils.ts"
+        },
+        {
+          "origin": "react-spectrum-s2",
+          "path": "page.css"
+        },
+        {
+          "origin": "react-spectrum-s2",
+          "path": "dist/private/intl/en-US.mjs"
+        },
+        {
+          "origin": "spectrum-tokens",
+          "path": "src/color-palette.json"
+        },
+        {
+          "origin": "spectrum-tokens",
+          "path": "src/typography.json"
+        }
+      ]
+    },
+    "menus-overflow-artwork": {
+      "sources": [
+        {
+          "origin": "react-spectrum-s2",
+          "path": "src/ActionMenu.tsx"
+        },
+        {
+          "origin": "react-spectrum-s2",
+          "path": "icons/More.mjs"
+        }
       ]
     }
   },
