@@ -27,6 +27,8 @@ Use `npm ci` in the reference dependencies directory if the locked dependencies 
 
 On 2026-12-02, Windows 11 build 26200 passed the model tests, built the consumer from the extracted crate archive and passed all five capture profiles. The paired narrow sequence agreed on expanding Reports, focusing Usage, routing to Settings, collapse to a 42 px rail, retaining Reports' expansion, selecting Beta and moving focus to Delta after deleting Beta. The native trace also checks drag-off cancellation, Escape and resize focus restoration, first and last tag deletion, an empty group, disabled overflow, the RTL arrow direction and pointer routing through the standalone `SideNavSection` and `SideNavItemLink`. The captured states differed by 4,481 to 19,500 of 358,400 pixels per image. The shared Pressable regression matched 93 browser states and activation counts.
 
+The narrow profile also compares two non-link, multi-select tags on one row. Enter on Alpha emits exactly one selection on key down, including when the key repeats before release. The ArrowDown, ArrowRight, ArrowUp, ArrowDown and ArrowLeft sequence moves focus through Beta, Alpha, Beta, Alpha and Beta without modifying selection. The browser trace checks the row geometry and the Rust model test also covers disabled items and bounded removal recovery. [TagGroup keyboard contract](navigation-contract.md#tags)
+
 ## WSLg verification
 
 In Fedora 44 WSL2, use Arial at scale factor 1. Build the Wayland and X11 variants independently. Check the `i-slint-backend-winit` feature tree for the selected protocol. The `unstable-winit-030` feature enables both protocols, so the example uses it only for the nonactivating Windows capture window. Slint 1.19.1 chooses X11 on WSL when both protocols are enabled.

@@ -187,6 +187,73 @@ fn click(window: &NavigationExample, x: f32, y: f32) {
     dispatch(window, WindowEvent::PointerReleased { position, button });
 }
 
+fn trace_tag_keys(window: &NavigationExample, events: &RefCell<Vec<Value>>) -> Value {
+    window.set_tags(model(
+        ["Alpha", "Beta"]
+            .map(|label| TagData {
+                key: label.into(),
+                label: label.into(),
+                ..Default::default()
+            })
+            .to_vec(),
+    ));
+    window.set_selection(model(Vec::new()));
+    slint::platform::update_timers_and_animations();
+    assert_eq!(window.get_visible_tags(), 2);
+    let start = events.borrow().len();
+    let state = || {
+        let events = events.borrow();
+        let selected: Vec<_> = events[start..]
+            .iter()
+            .filter(|event| event[0] == "selected")
+            .map(|event| &event[1])
+            .collect();
+        json!({"focus": window.get_tag_focus().as_str(), "selected": selected})
+    };
+    window.invoke_focus_tags();
+    key(window, Key::Home);
+    dispatch(
+        window,
+        WindowEvent::KeyPressed {
+            text: Key::Return.into(),
+        },
+    );
+    let enter_down = state();
+    assert_eq!(
+        enter_down,
+        json!({"focus": "Alpha", "selected": [["Alpha"]]})
+    );
+    dispatch(
+        window,
+        WindowEvent::KeyPressRepeated {
+            text: Key::Return.into(),
+        },
+    );
+    dispatch(
+        window,
+        WindowEvent::KeyReleased {
+            text: Key::Return.into(),
+        },
+    );
+    let enter_up = state();
+    assert_eq!(enter_up, enter_down);
+
+    let mut focus = Vec::new();
+    for (arrow, expected) in [
+        (Key::DownArrow, "Beta"),
+        (Key::RightArrow, "Alpha"),
+        (Key::UpArrow, "Beta"),
+        (Key::DownArrow, "Alpha"),
+        (Key::LeftArrow, "Beta"),
+    ] {
+        key(window, arrow);
+        let actual = window.get_tag_focus();
+        assert_eq!(actual, expected);
+        focus.push(actual.to_string());
+    }
+    json!({"enterDown": enter_down, "enterUp": enter_up, "focus": focus})
+}
+
 fn trace(window: &NavigationExample, out: &Path, events: &RefCell<Vec<Value>>) -> Value {
     assert_eq!(window.get_overflow_crumbs(), 4);
     assert_eq!(window.get_visible_crumbs(), 2);
@@ -305,6 +372,7 @@ fn trace(window: &NavigationExample, out: &Path, events: &RefCell<Vec<Value>>) -
     slint::platform::update_timers_and_animations();
     assert_eq!(window.get_visible_tags(), 0);
     assert!(window.get_tag_focus().is_empty());
+    let tag_keys = trace_tag_keys(window, events);
 
     window.set_show_parts(true);
     click(
@@ -318,7 +386,8 @@ fn trace(window: &NavigationExample, out: &Path, events: &RefCell<Vec<Value>>) -
         "standalone section contains a working routing link"
     );
     window.set_show_parts(false);
-    json!({"expanded": expanded, "rail": rail, "selected": selected, "removed": removed, "events": shared_events})
+    json!({"expanded": expanded, "rail": rail, "selected": selected, "removed": removed,
+        "events": shared_events, "tagKeys": tag_keys})
 }
 
 #[derive(Clone, Copy)]

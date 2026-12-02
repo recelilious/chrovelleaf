@@ -237,8 +237,7 @@ export component TagGroup inherits NavigationStyle {
             if (event.text == forward || event.text == backward || event.text == Key.DownArrow || event.text == Key.UpArrow) {
                 root.keyboard-focus = true;
                 root.place-focus(NavigationModel.next-tag(root.arrangement.tags, here,
-                    event.text == forward || event.text == Key.DownArrow ? 1 : -1,
-                    event.text == Key.UpArrow || event.text == Key.DownArrow));
+                    event.text == forward || event.text == Key.DownArrow ? 1 : -1, true));
                 return accept;
             }
             if (event.text == Key.Home || event.text == Key.End) {
@@ -249,7 +248,12 @@ export component TagGroup inherits NavigationStyle {
             }
             if (here >= 0 && (event.text == Key.Space || event.text == Key.Return)) {
                 root.keyboard-focus = true;
-                if (!event.repeat) { root.action-key = root.focus-key; root.action-type = event.text; }
+                if (!event.repeat && root.action-type == "") {
+                    root.action-type = event.text;
+                    let item = root.items[root.arrangement.tags[here].index];
+                    if (item.target == "") { root.select(here); }
+                    else if (event.text == Key.Return) { root.action-key = item.key; }
+                }
                 return accept;
             }
             if (here >= 0 && root.removable && (event.text == Key.Delete || event.text == Key.Backspace)) {
@@ -266,10 +270,7 @@ export component TagGroup inherits NavigationStyle {
         }
         key-released(event) => {
             if (root.action-type != "" && event.text == root.action-type) {
-                if (root.action-key == root.focus-key) {
-                    if (event.text == Key.Space) { root.select(root.focus-index); }
-                    else { root.action(root.focus-index); }
-                }
+                if (root.action-key != "" && root.action-key == root.focus-key) { root.action(root.focus-index); }
                 root.action-key = ""; root.action-type = "";
                 return accept;
             }

@@ -283,33 +283,20 @@ pub fn tag_layout(
     }
 }
 
-pub fn next_tag(rows: &[TagRow], from: i32, step: i32, vertical: bool) -> i32 {
-    let current = usize::try_from(from).ok().and_then(|index| rows.get(index));
-    if let Some(current) = current.filter(|_| vertical) {
-        let candidate_row = if step > 0 {
-            rows.iter()
-                .find(|item| !item.entry.disabled && item.row > current.row)
-        } else {
-            rows.iter()
-                .rev()
-                .find(|item| !item.entry.disabled && item.row < current.row)
-        };
-        let Some(candidate) = candidate_row else {
-            return -1;
-        };
-        let center = |item: &TagRow| item.left + item.width / 2.0;
-        return rows
-            .iter()
-            .enumerate()
-            .filter(|(_, item)| item.row == candidate.row && !item.entry.disabled)
-            .min_by(|(_, left), (_, right)| {
-                (center(left) - center(current))
-                    .abs()
-                    .total_cmp(&(center(right) - center(current)).abs())
-            })
-            .map_or(-1, |(index, _)| index as i32);
+/// The horizontal tag collection uses model order for every arrow key.
+pub fn next_tag(
+    len: usize,
+    from: i32,
+    step: i32,
+    wrap: bool,
+    mut enabled: impl FnMut(usize) -> bool,
+) -> i32 {
+    let next = next_enabled(len, from, step, &mut enabled);
+    if next >= 0 || !wrap || step == 0 {
+        return next;
     }
-    next_enabled(rows.len(), from, step, |i| !rows[i].entry.disabled)
+    let edge = if step > 0 { -1 } else { len as i32 };
+    next_enabled(len, edge, step, enabled)
 }
 
 #[cfg(test)]
@@ -377,7 +364,7 @@ mod tests {
     }
 
     #[test]
-    fn tag_limit_reserves_space_and_expanded_navigation_chooses_adjacent_rows() {
+    fn tag_limit_reserves_space_and_expanded_navigation_follows_model_order() {
         let options = TagOptions {
             width: 180.,
             height: 32.,
@@ -412,9 +399,18 @@ mod tests {
         assert_eq!(expanded.hidden, 4);
         assert_eq!(expanded.tags.len(), 5);
         assert!(expanded.tags[1].selected);
-        assert_eq!(next_tag(&expanded.tags, 0, 1, true), 3);
-        assert_eq!(next_tag(&expanded.tags, 1, 1, false), 3);
-        assert_eq!(next_tag(&expanded.tags, 4, 1, false), -1);
+        assert_eq!(expanded.tags[0].row, expanded.tags[1].row);
+        let next = |from, step, wrap| {
+            next_tag(expanded.tags.len(), from, step, wrap, |index| {
+                !expanded.tags[index].entry.disabled
+            })
+        };
+        assert_eq!(next(0, 1, true), 1);
+        assert_eq!(next(1, 1, true), 3);
+        assert_eq!(next(4, 1, true), 0);
+        assert_eq!(next(0, -1, true), 4);
+        assert_eq!(next(4, 1, false), -1);
+        assert_eq!(next_tag(3, 0, 1, true, |_| false), -1);
     }
 
     #[test]
@@ -623,29 +619,10 @@ macro_rules! install_navigation_model {
                 .position(|row| !row.entry.disabled && row.entry.key == key)
                 .map_or(-1, |index| index as i32)
         });
-        model.on_next_tag(|items, from, step, vertical| {
-            if !vertical {
-                return navigation::next_enabled(items.row_count(), from, step, |index| {
-                    items.row_data(index).is_some_and(|tag| !tag.entry.disabled)
-                });
-            }
-            let rows: Vec<_> = items
-                .iter()
-                .map(|tag| navigation::TagRow {
-                    entry: navigation::Entry {
-                        key: tag.entry.key.to_string(),
-                        label: tag.entry.label.to_string(),
-                        disabled: tag.entry.disabled,
-                    },
-                    index: tag.index as usize,
-                    selected: tag.selected,
-                    row: tag.row as usize,
-                    left: tag.left,
-                    top: tag.top,
-                    width: tag.width,
-                })
-                .collect();
-            navigation::next_tag(&rows, from, step, true)
+        model.on_next_tag(|items, from, step, wrap| {
+            navigation::next_tag(items.row_count(), from, step, wrap, |index| {
+                items.row_data(index).is_some_and(|tag| !tag.entry.disabled)
+            })
         });
         model.on_search_tag(|items, from, text| {
             let entries: Vec<_> = items

@@ -8,8 +8,8 @@ import '@react-spectrum/s2/page.css';
 import './navigation-fixture.css';
 
 const crumbs = ['Home', 'Documents', 'Shared', 'Reports', 'Summary', 'Details'];
-const initialTags = ['Alpha', 'Beta', 'Gamma', 'Delta', 'Epsilon'];
 const query = new URLSearchParams(location.search);
+const initialTags = query.has('tag-keys') ? ['Alpha', 'Beta'] : ['Alpha', 'Beta', 'Gamma', 'Delta', 'Epsilon'];
 const Marker = createIcon(props => <svg viewBox="0 0 14 14" {...props}>
   <path fill="var(--iconPrimary)" fillRule="evenodd" d="M3 3h8v8H3z M4 4v6h6V4z" />
 </svg>);

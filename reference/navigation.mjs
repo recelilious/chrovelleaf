@@ -75,6 +75,35 @@ async function snapshot(page) {
   });
 }
 
+async function traceTagKeys(page, query) {
+  await page.goto(`${origin}/?${query}&tag-keys`, {waitUntil: 'networkidle'});
+  const alpha = page.getByRole('row', {name: /Alpha/});
+  const beta = page.getByRole('row', {name: /Beta/});
+  const [first, second] = await Promise.all([alpha.boundingBox(), beta.boundingBox()]);
+  assert(first && second && first.y === second.y, 'Alpha and Beta share a row');
+  const state = () => page.evaluate(() => ({
+    focus: document.activeElement.dataset.key,
+    selected: window.navigationEvents.filter(([event]) => event === 'selected').map(([, keys]) => keys),
+  }));
+  await alpha.focus();
+  await page.keyboard.down('Enter');
+  const enterDown = await state();
+  assert.deepEqual(enterDown, {focus: 'Alpha', selected: [['Alpha']]});
+  await page.keyboard.down('Enter');
+  await page.keyboard.up('Enter');
+  const enterUp = await state();
+  assert.deepEqual(enterUp, enterDown);
+
+  const focus = [];
+  for (const [key, expected] of [['ArrowDown', 'Beta'], ['ArrowRight', 'Alpha'], ['ArrowUp', 'Beta'],
+    ['ArrowDown', 'Alpha'], ['ArrowLeft', 'Beta']]) {
+    await page.keyboard.press(key);
+    await page.waitForFunction(value => document.activeElement.dataset.key === value, expected);
+    focus.push((await state()).focus);
+  }
+  return {enterDown, enterUp, focus};
+}
+
 try {
   browser = await chromium.launch({headless: true, args: ['--force-color-profile=srgb', '--disable-gpu']});
   const report = {version: browser.version(), dpr: 1, viewport: [640, 560], profiles: {}};
@@ -133,6 +162,7 @@ try {
         trace.removed = await snapshot(page);
         assert(trace.removed.events.some(([kind, keys]) => kind === 'removed' && keys.includes('Beta')));
         await page.screenshot({path: join(output, 'narrow-removed.png')});
+        trace.tagKeys = await traceTagKeys(page, `${query}&size=${size}`);
       }
       assert.deepEqual(errors, []);
       report.profiles[name] = trace;

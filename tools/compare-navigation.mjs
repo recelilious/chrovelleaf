@@ -22,6 +22,8 @@ assert.equal(nativeNarrow.expanded.navFocus, referenceNarrow.expanded.focus.toLo
 assert.equal(nativeNarrow.rail.panelWidth, referenceNarrow.rail.panel.width);
 assert.equal(nativeNarrow.rail.navRows, referenceNarrow.rail.nav.length);
 assert.equal(nativeNarrow.removed.tagFocus, referenceNarrow.removed.focus);
+assert(referenceNarrow.tagKeys, 'Missing the pinned tag keyboard trace');
+assert.deepEqual(nativeNarrow.tagKeys, referenceNarrow.tagKeys);
 const routed = nativeNarrow.events.find(([kind]) => kind === 'route');
 assert(routed && referenceNarrow.route.events.some(([kind, target]) => kind === 'route' && target === `#${routed[1]}`));
 
@@ -60,6 +62,7 @@ const summary = {
   browserLastCrumbRendered: Object.fromEntries(Object.entries(reference.profiles)
     .map(([name, trace]) => [name, trace.currentCrumbRendered])),
   commonEvents: nativeEvents,
+  tagKeys: nativeNarrow.tagKeys,
 };
 writeFileSync(join(nativeDir, 'comparison.json'), JSON.stringify(summary, null, 2) + '\n');
 console.log('Matched shared directional focus, navigation and tag events, rail width and profile counts. Recorded pixel differences.');
