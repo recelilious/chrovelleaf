@@ -9,9 +9,10 @@ import { parseArgs } from 'node:util';
 import { createHash } from 'node:crypto';
 
 const { values } = parseArgs({options: {
-  run: {type: 'boolean'}, wslg: {type: 'boolean'}, 'save-archive': {type: 'string'}
+  artwork: {type: 'boolean'}, run: {type: 'boolean'}, wslg: {type: 'boolean'}, 'save-archive': {type: 'string'}
 }});
 const { run: launch, wslg } = values;
+const fixtureName = values.artwork ? 'artwork' : 'consumer';
 if (launch && wslg) throw new Error('Select one window verification mode.');
 if (wslg && process.platform !== 'linux') {
   throw new Error('Run --wslg inside the provisioned Linux distribution.');
@@ -48,6 +49,10 @@ function inspectArchive(archive) {
     'Cargo.toml', 'src/lib.rs', 'ui/chrovelleaf.slint', 'README.md', 'LICENSE', 'docs/build.md',
     'docs/divider.md', 'ui/generated/tokens.slint',
     'ui/generated/licenses/react-spectrum-s2.LICENSE',
+    'ui/generated/artwork.slint',
+    'ui/internal/glyph.slint',
+    'ui/generated/licenses/spectrum-artwork.NOTICE',
+    'ui/generated/licenses/spectrum-workflow-icons.LICENSE',
     'ui/generated/licenses/spectrum-tokens.LICENSE',
     'ui/generated/licenses/spectrum-tokens.COPYRIGHT',
   ];
@@ -73,7 +78,7 @@ try {
   run('tar', ['-xf', archive, '-C', scratch], root);
   const consumer = join(scratch, 'consumer');
   mkdirSync(consumer);
-  const fixture = join(root, 'examples', 'consumer');
+  const fixture = join(root, 'examples', fixtureName);
   for (const file of ['Cargo.toml', 'Cargo.lock', 'build.rs', 'src', 'ui']) {
     cpSync(join(fixture, file), join(consumer, file), { recursive: true });
   }
@@ -87,12 +92,12 @@ try {
   writeFileSync(manifestFile, manifest.replace(checkoutDependency,
     `chrovelleaf = { path = "../${archiveRoot}" }`));
 
-  console.log(`Building a standalone consumer from ${archiveRoot}.crate`);
+  console.log(`Building the standalone ${fixtureName} example from ${archiveRoot}.crate`);
   if (wslg) {
     for (const protocol of ['wayland', 'x11']) {
       run('cargo', ['build', '--locked', '--no-default-features', '--features', protocol], consumer);
       run('python3', [join(root, 'tools/linux/smoke.py'), protocol, '--',
-        join(target, 'debug', 'chrovelleaf-consumer')], consumer);
+        join(target, 'debug', `chrovelleaf-${fixtureName}`)], consumer);
     }
   } else {
     run('cargo', [launch ? 'run' : 'build', '--locked'], consumer, {
