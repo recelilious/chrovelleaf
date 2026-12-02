@@ -34,7 +34,9 @@ Import Divider and the theme global in `ui/main.slint`. The host can set `Chrove
 import { ChrovelleafTheme, Divider } from "@chrovelleaf";
 ```
 
-Use `slint::include_modules!()` in the consumer's Rust application. The application owns the top-level window and event loop and selects the backend and renderer. The [example consumer](https://github.com/recelilious/chrovelleaf/tree/main/examples/consumer) sets the dark theme and shows horizontal and vertical dividers. [Divider API and verification](https://github.com/recelilious/chrovelleaf/blob/main/docs/divider.md)
+Use `slint::include_modules!()` in the consumer's Rust application. The application owns the top-level window and event loop and selects the backend and renderer. The [example consumer](https://github.com/recelilious/chrovelleaf/tree/main/examples/consumer) sets the dark theme and shows horizontal and vertical dividers. [Divider API and verification](divider.md)
+
+The content family uses the same library registration. The guide shows how to import the text widgets and pass nested theme settings. [Content and provider API](content-contract.md)
 
 Check which [Slint license](https://slint.dev/pricing) applies to your application before distributing the binary. Chrovelleaf's own source uses Apache-2.0.
 
@@ -45,9 +47,12 @@ Run from a checkout with Rust and Cargo, Node.js, and `tar` on `PATH`:
 ```sh
 node tools/check-consumer-package.mjs
 node tools/check-consumer-package.mjs --run
+node tools/check-consumer-package.mjs --content
 ```
 
 The first command packages the current working tree, checks the archive contents, and uses the archive as the path dependency of a standalone consumer in a temporary directory. Cargo builds with the example's lockfile. An existing Cargo cache may be reused through `CARGO_TARGET_DIR`. The second command also opens the native example window on a graphical desktop using `SLINT_BACKEND=winit-software`. The window should display “Chrovelleaf” and “Dark theme” on a dark background, show horizontal and vertical lines, and exit automatically after eight seconds.
+
+The `--content` check compiles the separate content fixture with the same packaged Slint entry. The archive check also verifies that relative links in the packaged user guides resolve inside the crate.
 
 To retain the tested archive locally, use a clean checkout and pass a destination directory. The verifier prints the SHA-256 of the saved file. This command also works with either native window verification mode.
 

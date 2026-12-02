@@ -1,0 +1,53 @@
+body {
+  margin: 0;
+  font: 14px Arial, sans-serif;
+  --s2-font-family-sans: Arial;
+}
+
+#outer {
+  padding: 16px;
+}
+
+#typography {
+  width: 300px;
+}
+
+.narrow {
+  display: block;
+  width: 120px;
+}
+
+.elide {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.baseline {
+  display: flex;
+  gap: 5px;
+  align-items: baseline;
+}
+
+.graphic {
+  display: block;
+  width: 8px;
+  background: #20a080;
+}
+
+.baseline-mark {
+  display: inline-block;
+  width: 0;
+  height: 0;
+}
+
+#surfaces {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+#surfaces > div {
+  min-height: 90px;
+  padding: 8px;
+}
