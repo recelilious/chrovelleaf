@@ -39,6 +39,11 @@
     ]
   },
   {
+    "name": "Native Button motion and pending semantics",
+    "program": "cargo",
+    "args": ["test", "--locked", "--manifest-path", "examples/consumer/Cargo.toml", "--bin", "chrovelleaf-consumer"]
+  },
+  {
     "name": "Generated content token provenance",
     "program": "node",
     "args": ["tools/generate-content-tokens.mjs", "--check"]
