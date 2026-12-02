@@ -3,6 +3,9 @@
 
 import argparse
 from contextlib import suppress
+from datetime import datetime, timezone
+import hashlib
+import json
 import os
 from pathlib import Path
 import re
@@ -131,14 +134,32 @@ def xwayland_extension(server_info):
     return re.search(r"^\s+XWAYLAND\s+\(opcode:", server_info, re.MULTILINE) is not None
 
 
+def executable_identity(pid):
+    # Hash the image loaded by the traced PID. An exec wrapper can differ from
+    # argv[0], and the binary may have been renamed since launch.
+    with Path(f"/proc/{pid}/exe").open("rb") as image:
+        return {
+            "path": os.readlink(f"/proc/self/fd/{image.fileno()}"),
+            "sha256": hashlib.file_digest(image, "sha256").hexdigest(),
+        }
+
+
 def smoke(protocol, command, timeout, logs, env, endpoint, server, *,
-          allow_abstract=False, require_exit=False, require_live_frame=False):
+          allow_abstract=False, require_exit=False, require_live_frame=False,
+          record_receipt=False):
     projected = endpoint.resolve()
     # Abstract X11 sockets are meaningful only in the private network namespace.
     socket_prefix = "@?" if allow_abstract else ""
 
     trace = logs / f"{protocol}.connect"
     output = logs / f"{protocol}.log"
+    receipt_path = logs / f"{protocol}.receipt.json"
+    staged_receipt = receipt_path.with_suffix(".tmp")
+    if record_receipt:
+        names = {trace.name, output.name, receipt_path.name, staged_receipt.name}
+        for entry in logs.iterdir():
+            if entry.name in names or entry.name.startswith(f"{trace.name}."):
+                raise FileExistsError(f"cannot reuse {protocol} receipt artifacts: {entry}")
     socket_pattern = re.compile(
         r'connect\(.*sa_family=AF_UNIX, sun_path=' + socket_prefix + r'"'
         + r'(?P<path>' + "|".join(re.escape(str(path)) for path in {endpoint, projected})
@@ -146,8 +167,10 @@ def smoke(protocol, command, timeout, logs, env, endpoint, server, *,
         re.MULTILINE,
     )
     frame_pattern = RENDERED_FRAME if require_live_frame else RENDERED
-    evidence = socket = renderer = frame = None
-    with output.open("wb") as stream:
+    evidence = socket = renderer = frame = executable = None
+    verified_exit = None
+    # Exclusive creation claims this protocol even if another run passed the check above.
+    with output.open("xb" if record_receipt else "wb") as stream:
         client = subprocess.Popen(
             ["strace", "-D", "-ff", "-qq", "-s", "256", "-e", "trace=connect",
              "-o", str(trace), "--", *command],
@@ -160,6 +183,7 @@ def smoke(protocol, command, timeout, logs, env, endpoint, server, *,
             while time.monotonic() < deadline:
                 if (status := client.poll()) is not None:
                     if require_exit and status == 0 and evidence:
+                        verified_exit = status
                         break
                     phase = "after rendering" if evidence else "before rendering was verified"
                     raise RuntimeError(f"client exited {phase} (status {status})")
@@ -176,8 +200,11 @@ def smoke(protocol, command, timeout, logs, env, endpoint, server, *,
                     evidence = (wayland_toplevel_frame(log, require_callback=require_live_frame)
                                 if protocol == "wayland"
                                 else mapped_x11_window(env, client.pid))
-                    if evidence and not require_exit:
-                        break
+                    if evidence:
+                        if record_receipt:
+                            executable = executable_identity(client.pid)
+                        if not require_exit:
+                            break
                 time.sleep(0.1)
             else:
                 if evidence and require_exit:
@@ -191,10 +218,41 @@ def smoke(protocol, command, timeout, logs, env, endpoint, server, *,
             ("frame report", frame), ("drawable window", evidence),
         ) if not observed]
         raise RuntimeError(f"timed out waiting for {', '.join(missing)}")
+    final_log = output.read_text(errors="replace")
+    if record_receipt:
+        display = "WAYLAND_DISPLAY" if protocol == "wayland" else "DISPLAY"
+        receipt = {
+            "schema_version": 1,
+            "completed_at_utc": datetime.now(timezone.utc).isoformat(),
+            "protocol": protocol,
+            "server": server,
+            "client_pid": client.pid,
+            "executable": executable,
+            "display": {
+                "variable": display,
+                "value": env[display],
+                "connected_socket": socket["path"],
+                "projected_socket": str(projected),
+            },
+            "evidence": {
+                "connection": socket.group(0),
+                "window": evidence,
+                "renderer": renderer.group(0),
+                "frame": frame.group(0),
+            },
+            "completion": {
+                "mode": "require-exit" if require_exit else "frame-only",
+                "verified_exit_code": verified_exit,
+            },
+            "logs": {"connection": client_trace.name, "client": output.name},
+        }
+        staged_receipt.write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
+        staged_receipt.rename(receipt_path)
+        print(f"Receipt: {receipt_path}")
     print(f"PASS {protocol}: {server} connect {socket['path']}")
     print(f"  {evidence}")
     print(f"  {renderer[0]}; {frame[0]}")
-    for line in output.read_text(errors="replace").splitlines():
+    for line in final_log.splitlines():
         if line.startswith("fixture: "):
             print(f"  {line}")
 
@@ -202,6 +260,7 @@ def smoke(protocol, command, timeout, logs, env, endpoint, server, *,
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--timeout", type=int, default=15, help="seconds per protocol")
+    parser.add_argument("--logs", type=Path, help="new local directory for raw logs and protocol receipts")
     parser.add_argument("--require-exit", action="store_true",
                         help="wait for successful client completion after verifying the window")
     parser.add_argument("protocol", choices=("both", "wayland", "x11"))
@@ -220,7 +279,14 @@ def main():
     if missing:
         parser.error(f"missing tools: {', '.join(missing)}")
 
-    logs = Path(tempfile.mkdtemp(prefix="chrovelleaf-wslg-"))
+    if args.logs is None:
+        logs = Path(tempfile.mkdtemp(prefix="chrovelleaf-wslg-"))
+    else:
+        try:
+            logs = args.logs.resolve()
+            logs.mkdir(mode=0o700, parents=True, exist_ok=False)
+        except OSError as error:
+            parser.error(f"cannot create the new log directory: {error}")
     print(f"Local logs: {logs}", flush=True)
     failed = False
     for protocol in protocols:
@@ -230,7 +296,7 @@ def main():
                 raise RuntimeError("the X server did not advertise XWAYLAND")
             server = "WSLg XWayland" if protocol == "x11" else "WSLg"
             smoke(protocol, args.client, args.timeout, logs, env, endpoint, server,
-                  require_exit=args.require_exit)
+                  require_exit=args.require_exit, record_receipt=args.logs is not None)
         except (KeyError, OSError, ValueError, RuntimeError, subprocess.TimeoutExpired) as error:
             print(f"FAIL {protocol}: {error}")
             failed = True
