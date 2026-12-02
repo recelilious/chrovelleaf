@@ -1,17 +1,20 @@
 import { spawnSync } from 'node:child_process';
 import {
-  cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync,
+  constants, copyFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
+import { createHash } from 'node:crypto';
 
-const args = process.argv.slice(2);
-const launch = args.length === 1 && args[0] === '--run';
-const wslg = args.length === 1 && args[0] === '--wslg';
-const preferences = args.length === 1 && args[0] === '--preferences';
-if (args.length > 0 && !launch && !wslg && !preferences) {
-  throw new Error('Usage: node tools/check-consumer-package.mjs [--run | --wslg | --preferences]');
+const { values } = parseArgs({options: {
+  run: {type: 'boolean'}, wslg: {type: 'boolean'}, preferences: {type: 'boolean'},
+  'save-archive': {type: 'string'}
+}});
+const { run: launch, wslg, preferences } = values;
+if ([launch, wslg, preferences].filter(Boolean).length > 1) {
+  throw new Error('Select one window verification mode.');
 }
 if (wslg && process.platform !== 'linux') {
   throw new Error('Run --wslg inside the provisioned Linux distribution.');
@@ -41,31 +44,37 @@ const metadata = JSON.parse(run('cargo', ['metadata', '--no-deps', '--format-ver
 const pkg = metadata.packages.find(({ name }) => name === 'chrovelleaf');
 const archiveRoot = `${pkg.name}-${pkg.version}`;
 
-run('cargo', ['package', '--locked', '--allow-dirty'], root);
-const archive = join(target, 'package', `${archiveRoot}.crate`);
-const members = run('tar', ['-tf', archive], root, { capture: true }).trim().split(/\r?\n/);
-const files = members.map((member) => member.replace(`${archiveRoot}/`, ''));
-const required = [
-  'Cargo.toml', 'src/lib.rs', 'ui/chrovelleaf.slint', 'README.md', 'LICENSE', 'docs/build.md',
-  'docs/preferences.md', 'src/preferences/mod.rs', 'src/preferences/mundy_settings.rs',
-  'src/preferences/system_colors.rs', 'src/preferences/windows.rs',
-  'ui/generated/tokens.slint',
-  'ui/generated/licenses/react-spectrum-s2.LICENSE',
-  'ui/generated/licenses/spectrum-tokens.LICENSE',
-  'ui/generated/licenses/spectrum-tokens.COPYRIGHT',
-];
-const allowed = new Set([...required, '.cargo_vcs_info.json', 'Cargo.lock', 'Cargo.toml.orig']);
-for (const file of required) {
-  if (!files.includes(file)) throw new Error(`Missing from crate archive: ${file}`);
-}
-for (const file of files) {
-  if (!allowed.has(file) && !/^ui\/.+\.slint$/.test(file)) {
-    throw new Error(`Unexpected file in crate archive: ${file}`);
+function inspectArchive(archive) {
+  const members = run('tar', ['-tf', archive], root, { capture: true }).trim().split(/\r?\n/);
+  const files = members.map((member) => member.replace(`${archiveRoot}/`, ''));
+  const required = [
+    'Cargo.toml', 'src/lib.rs', 'ui/chrovelleaf.slint', 'README.md', 'LICENSE', 'docs/build.md',
+    'docs/divider.md', 'docs/preferences.md', 'ui/generated/tokens.slint',
+    'src/preferences/mod.rs', 'src/preferences/mundy_settings.rs', 'src/preferences/system_colors.rs',
+    'src/preferences/windows.rs', 'ui/generated/preference-colors.slint', 'ui/preferences.slint',
+    'ui/generated/licenses/react-spectrum-s2.LICENSE',
+    'ui/generated/licenses/spectrum-tokens.LICENSE',
+    'ui/generated/licenses/spectrum-tokens.COPYRIGHT',
+  ];
+  const allowed = new Set([...required, '.cargo_vcs_info.json', 'Cargo.lock', 'Cargo.toml.orig']);
+  for (const file of required) {
+    if (!files.includes(file)) throw new Error(`Missing from crate archive: ${file}`);
+  }
+  for (const file of files) {
+    if (!allowed.has(file) && !/^ui\/.+\.slint$/.test(file)) {
+      throw new Error(`Unexpected file in crate archive: ${file}`);
+    }
   }
 }
 
 const scratch = mkdtempSync(join(tmpdir(), 'chrovelleaf-consumer-'));
 try {
+  // Separate archives across worktrees that share the compiled dependency cache.
+  const stage = join(scratch, 'stage');
+  const saving = values['save-archive'];
+  run('cargo', ['package', '--locked', '--target-dir', stage, ...(saving ? [] : ['--allow-dirty'])], root);
+  const archive = join(stage, 'package', archiveRoot + '.crate');
+  inspectArchive(archive);
   run('tar', ['-xf', archive, '-C', scratch], root);
   const consumer = join(scratch, 'consumer');
   mkdirSync(consumer);
@@ -99,6 +108,17 @@ try {
     run('cargo', [launch ? 'run' : 'build', '--locked'], consumer, {
       extraEnv: launch ? { SLINT_BACKEND: 'winit-software' } : {},
     });
+  }
+  if (saving) {
+    const destination = resolve(saving);
+    mkdirSync(destination, {recursive: true});
+    const path = join(destination, archiveRoot + '.crate');
+    try {
+      copyFileSync(archive, path, constants.COPYFILE_EXCL);
+    } catch (error) {
+      if (error.code !== 'EEXIST' || !readFileSync(archive).equals(readFileSync(path))) throw error;
+    }
+    console.log(createHash('sha256').update(readFileSync(path)).digest('hex'), path);
   }
 } finally {
   rmSync(scratch, { recursive: true, force: true });

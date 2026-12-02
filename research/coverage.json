@@ -876,7 +876,7 @@
       "dependencies": [],
       "inheritedBehavior": [{"status":"unresolved","module":"react-aria-components/Separator","packageVersion":"1.22.1","behavior":"Accessible role and orientation mapping, especially the vertical separator.","sources":[{"file":"src/Divider.tsx","line":21,"anchor":"'react-aria-components/Separator'"},{"file":"src/Divider.tsx","line":117,"anchor":"<RACSeparator"}]}],
       "theme": {"status":"spectrum","schemes":["light","dark"],"detail":"Uses gray-200 for S/M and gray-800 for L, equivalent transparent overlays for static colors, and ButtonBorder in forced colors.","source":{"file":"src/Divider.tsx","line":64,"anchor":"default: 'gray-200'"}},
-      "verification": {"windows-winit":{"status":"untested","evidence":[]},"macos-winit":{"status":"untested","evidence":[]},"linux-wslg-wayland":{"status":"untested","evidence":[]},"linux-wslg-xwayland":{"status":"untested","evidence":[]},"linux-native-wayland":{"status":"untested","evidence":[]},"linux-native-x11":{"status":"untested","evidence":[]}}
+      "verification": {"windows-winit":{"status":"compared","evidence":["docs/divider.md#local-platform-evidence","docs/divider.md#release-gaps"]},"macos-winit":{"status":"untested","evidence":[]},"linux-wslg-wayland":{"status":"compared","evidence":["docs/divider.md#local-platform-evidence","docs/divider.md#release-gaps"]},"linux-wslg-xwayland":{"status":"compared","evidence":["docs/divider.md#local-platform-evidence","docs/divider.md#release-gaps"]},"linux-native-wayland":{"status":"untested","evidence":[]},"linux-native-x11":{"status":"untested","evidence":[]}}
     },
     {
       "name": "DragPreview",

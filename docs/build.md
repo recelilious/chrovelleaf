@@ -53,3 +53,10 @@ node tools/check-consumer-package.mjs --preferences
 ```
 
 The first command packages the current working tree, checks the archive contents, and uses the archive as the path dependency of a standalone consumer in a temporary directory. Cargo builds with the example's lockfile. An existing Cargo cache may be reused through `CARGO_TARGET_DIR`. The second command also opens the native example window on a graphical desktop using `SLINT_BACKEND=winit-software`. The window should display “Chrovelleaf” and “Dark theme” on a dark background, show horizontal and vertical lines, and exit automatically after eight seconds.
+
+To retain the tested archive locally, use a clean checkout and pass a destination directory. The verifier prints the SHA-256 of the saved file. This command also works with either native window verification mode.
+
+```powershell
+$revision = git rev-parse HEAD
+node tools/check-consumer-package.mjs --save-archive ".project-local/distributions/$revision"
+```
