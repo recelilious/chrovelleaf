@@ -44,6 +44,12 @@
       "parent": "root",
       "model": "gpt-6.2-sol",
       "effort": "high"
+    },
+    {
+      "alias": "divider",
+      "parent": "root",
+      "model": "gpt-6.2-sol",
+      "effort": "high"
     }
   ],
   "tasks": [
@@ -66,10 +72,10 @@
       "needs": [
         "research"
       ],
-      "status": "in-progress",
-      "pr": null,
+      "status": "done",
+      "pr": 13,
       "acceptance": "Link GitHub Project to this repository, assign tasks, record dependencies, checkpoints, PRs, local CI and the native public contract.",
-      "resume": "Finish board, local checks and first integration."
+      "resume": "Merged and locally verified. See PR #13."
     },
     {
       "id": "quota",
@@ -105,10 +111,10 @@
       "needs": [
         "coordination"
       ],
-      "status": "in-progress",
-      "pr": null,
+      "status": "done",
+      "pr": 12,
       "acceptance": "Ship a minimal Cargo build dependency exposing library_paths for @chrovelleaf imports, explicit package include rules, documented build.rs integration, and a local reproducible clean consumer test from the actual .crate archive with pinned Slint 1.19.1 and winit/software. Demonstrate a real Windows client.",
-      "resume": "Continue on codex/consumer and request root review."
+      "resume": "Merged and locally verified. See PR #12."
     },
     {
       "id": "linux",
@@ -153,16 +159,16 @@
       "id": "divider",
       "issue": 9,
       "title": "Implement and verify the public native Divider",
-      "owner": null,
+      "owner": "divider",
       "needs": [
         "tokens",
         "consumer",
         "reference"
       ],
-      "status": "queued",
+      "status": "in-progress",
       "pr": null,
       "acceptance": "Match every upstream divider size, orientation, static color and theme, round ends and native accessibility. Ship documented Slint example, deterministic visual comparison and per-platform records.",
-      "resume": "Start after prerequisite evidence is reviewed."
+      "resume": "Implement against the published token and consumer interfaces. Rerun reference comparisons on merged prerequisites."
     },
     {
       "id": "families",
@@ -171,7 +177,9 @@
       "owner": "root",
       "needs": [
         "coverage",
-        "divider"
+        "divider",
+        "button",
+        "performance"
       ],
       "status": "queued",
       "pr": null,
@@ -191,6 +199,49 @@
       "pr": null,
       "acceptance": "Audit packaged sources and third-party material, validate a standalone consumer on all target platforms, record known differences and release readiness.",
       "resume": "Start after prerequisite evidence is reviewed."
+    },
+    {
+      "id": "press",
+      "title": "Implement shared native press and keyboard focus behavior",
+      "issue": 16,
+      "owner": null,
+      "needs": [
+        "coordination",
+        "consumer"
+      ],
+      "status": "queued",
+      "pr": null,
+      "acceptance": "Document the contract, deliver reusable internal Slint press handling with focus and accessibility activation, cancellation, re-entry, repeats and pending state. Run deterministic event traces against the pinned React Button and check a real Windows winit client.",
+      "resume": "Start from the shared theme and native Button contract."
+    },
+    {
+      "id": "button",
+      "title": "Implement the Spectrum 2 Button and its appearance matrix",
+      "issue": 17,
+      "owner": null,
+      "needs": [
+        "press",
+        "tokens",
+        "reference"
+      ],
+      "status": "queued",
+      "pr": null,
+      "acceptance": "Deliver public Button with all six variants, two fills, four sizes, static colors, text and host icon content, pending display, focus, interrupted motion and native semantics. Generate style mappings, run an external native example and compare against pinned reference fixtures.",
+      "resume": "Start from the shared theme and native Button contract."
+    },
+    {
+      "id": "performance",
+      "title": "Measure local presentation, scaling and idle performance",
+      "issue": 18,
+      "owner": null,
+      "needs": [
+        "consumer",
+        "divider"
+      ],
+      "status": "queued",
+      "pr": null,
+      "acceptance": "Provide a repeatable native winit benchmark with a real imported control, growing populations, virtualized long-list scrolling, idle CPU/memory and measured frame intervals. Label measurement endpoints; collect actual Windows display timing where available and avoid equating render submission with photon latency.",
+      "resume": "Start from the shared theme and native Button contract."
     }
   ]
 }
