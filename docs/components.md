@@ -146,6 +146,8 @@ cargo run --locked --manifest-path examples/content-consumer/Cargo.toml
 | `Provider` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `Text` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 
+**Additional native support components** `InlineContent`, `InlineText`.
+
 ## Calendars and date or time fields
 
 [Family API](https://github.com/recelilious/chrovelleaf/blob/c433e0db99efd0800b1aab5647e2e80e0f9c8698/docs/dates-contract.md) · [Verification guide](https://github.com/recelilious/chrovelleaf/blob/c433e0db99efd0800b1aab5647e2e80e0f9c8698/docs/dates-verification.md#reproduction) · [Known differences](https://github.com/recelilious/chrovelleaf/blob/c433e0db99efd0800b1aab5647e2e80e0f9c8698/docs/dates-verification.md#known-differences) · [Example source](https://github.com/recelilious/chrovelleaf/tree/c433e0db99efd0800b1aab5647e2e80e0f9c8698/examples/dates-consumer)
@@ -325,14 +327,14 @@ cargo run --locked --manifest-path examples/consumer/Cargo.toml --example overla
 | `ContextualHelpPopover` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `CustomDialog` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `Dialog` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
-| `DialogContainer` | Component | Behavior tested | Untested | Behavior tested | Behavior tested | Untested | Untested |
-| `DialogTrigger` | Component | Behavior tested | Untested | Behavior tested | Behavior tested | Untested | Untested |
+| `DialogContainer` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
+| `DialogTrigger` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `FullscreenDialog` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `Popover` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `Tooltip` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
-| `TooltipTrigger` | Component | Behavior tested | Untested | Behavior tested | Behavior tested | Untested | Untested |
+| `TooltipTrigger` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 
-**Additional native support components** `OverlayFocusBackground`, `OverlayFocusHost`.
+**Additional native support components** `TooltipTimingScope`, `OverlayFocusBackground`, `OverlayFocusHost`.
 
 ## Checkboxes, switches and radios
 

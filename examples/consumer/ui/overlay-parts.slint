@@ -1,0 +1,124 @@
+// SPDX-License-Identifier: Apache-2.0
+import {
+    Button, CustomDialog, Dialog, DialogContainer, DialogTrigger,
+    OverlayFocusBackground, OverlayFocusHost, OverlayFocusRequest, Tooltip, TooltipTrigger
+} from "@chrovelleaf";
+
+export component OverlayPartsFixture inherits Window {
+    title: "Chrovelleaf overlay parts";
+    width: 640px;
+    height: 440px;
+    background: #ffffff;
+    in property <int> part;
+    in property <bool> frameless;
+    no-frame: root.frameless;
+    private property <bool> trigger-surface-open;
+    out property <bool> owner-open: root.part == 0 ? container.open
+        : root.part == 1 ? trigger.open : tooltip-trigger.open;
+    out property <float> surface-opacity: root.part == 0 ? custom.surface-opacity
+        : root.part == 1 ? dialog.surface-opacity : tooltip.surface-opacity;
+    out property <bool> surface-in-viewport: root.part == 0 ? root.inside(custom.surface-bounds)
+        : root.part == 1 ? root.inside(dialog.surface-bounds) : root.inside(tooltip.surface-bounds);
+    out property <string> focus-target: before.focused ? "before" : after.focused ? "after"
+        : launch.focused || trigger.focused || tip-anchor.focused ? "origin" : done.focused ? "done"
+        : custom.dialog-focused || dialog.dialog-focused ? "dialog" : "other";
+    out property <bool> trigger-pressed: trigger.pressed;
+    callback activation-event(string);
+    callback container-open-change(bool);
+
+    public function focus-before() { before.focus(); }
+    public function host-remove-child() { container.open = false; }
+
+    function inside(bounds: {x: length, y: length, width: length, height: length}) -> bool {
+        return bounds.width > 0px && bounds.height > 0px && bounds.x >= 0px && bounds.y >= 0px
+            && bounds.x + bounds.width <= root.width && bounds.y + bounds.height <= root.height;
+    }
+
+    function route-focus(request: OverlayFocusRequest) {
+        if (container.open) { custom.handle-focus-request(request); }
+        else if (root.trigger-surface-open) { dialog.handle-focus-request(request); }
+    }
+
+    host := OverlayFocusHost {
+        modal-active: container.open || root.trigger-surface-open;
+        focus-request(request) => { root.route-focus(request); }
+
+        OverlayFocusBackground {
+            blocking: host.modal-active;
+            focus-request(request) => { root.route-focus(request); }
+
+            before := Button {
+                x: 24px; y: 24px; width: 86px; height: 32px;
+                text: "Before";
+                enabled: host.background-enabled;
+            }
+            launch := Button {
+                x: 275px; y: 180px; width: 90px; height: 32px;
+                text: "Open";
+                visible: root.part == 0;
+                enabled: self.visible && host.background-enabled;
+                activated => { container.show(); }
+            }
+            trigger := DialogTrigger {
+                x: 275px; y: 180px; width: 90px; height: 32px;
+                label: "Open";
+                visible: root.part == 1;
+                enabled: self.visible && host.background-enabled;
+                open-changed(open) => {
+                    root.trigger-surface-open = open;
+                    root.activation-event(open ? "open" : "close");
+                }
+            }
+            tooltip-trigger := TooltipTrigger {
+                x: 275px; y: 180px; width: 90px; height: 32px;
+                visible: root.part == 2;
+                hovered: tip-anchor.hovered;
+                focus-visible: tip-anchor.focus-visible;
+                pressed: tip-anchor.pressed;
+                trigger-enabled: tip-anchor.enabled;
+                open-changed(open) => { root.activation-event(open ? "open" : "close"); }
+
+                tip-anchor := Button {
+                    text: "Explain";
+                    width: 100%; height: 100%;
+                    enabled: root.part == 2;
+                }
+            }
+            after := Button {
+                x: 530px; y: 24px; width: 86px; height: 32px;
+                text: "After";
+                enabled: host.background-enabled;
+            }
+        }
+
+        container := DialogContainer {
+            width: 0px;
+            height: 0px;
+            open-changed(open) => { root.container-open-change(open); }
+            dismissed => { root.activation-event("dismiss"); }
+        }
+        custom := CustomDialog {
+            open: container.open;
+            accessible-name: "Overlay";
+            initial-focus => { done.focus(); }
+            restore-focus => { launch.focus(); }
+            done := Button {
+                text: "Done";
+                enabled: custom.open;
+                activated => { container.dismiss(); }
+            }
+        }
+        dialog := Dialog {
+            open <=> root.trigger-surface-open;
+            heading: "Overlay";
+            closed(_) => { trigger.dismiss(); }
+            restore-focus => { trigger.restore-focus(); }
+            Rectangle { min-width: 120px; min-height: 36px; }
+        }
+        tooltip := Tooltip {
+            open: tooltip-trigger.open;
+            anchor: {x: tooltip-trigger.x, y: tooltip-trigger.y, width: tooltip-trigger.width, height: tooltip-trigger.height};
+            text: "Overlay tip";
+        }
+    }
+}

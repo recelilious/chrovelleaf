@@ -669,14 +669,14 @@ add({
     theme: spectrum('borderRadius:', 'Applies surface chrome and slot layout for Spectrum dialog sizes.')
   },
   DialogContainer: helper({
-    verification: overlayVerification('behavior-tested'),
+    verification: overlayVerification('compared', ['docs/overlay-part-comparisons.md#dialogcontainer']),
     states: states('isOpen'),
     interaction: action('<ModalContext.Provider', 'Opens for the supplied dialog child, retains it for exit, and emits onDismiss when the overlay requests closing.'),
     delegates: [['react-aria-components/Modal', 'Opener-free modal focus ownership, open/close timing and the interaction with overlay exit and focus restoration.']],
     theme: unstyled('The child dialog controls the rendered surface.')
   }),
   DialogTrigger: helper({
-    verification: overlayVerification('behavior-tested'),
+    verification: overlayVerification('compared', ['docs/overlay-part-comparisons.md#dialogtrigger']),
     interaction: action('<PressResponder', 'Adapts the backing trigger to clear the trigger’s pressed visual state while the dialog is open.'),
     delegates: [['react-aria-components/Dialog', 'Controlled open state, trigger focus bookkeeping and return after overlay close.']],
     theme: unstyled('Trigger and dialog children supply presentation.')
@@ -1336,7 +1336,7 @@ add({
     theme: spectrum('#isEntering', 'Uses tooltip surface and arrow colors with placement-dependent motion.')
   },
   TooltipTrigger: helper({
-    verification: overlayVerification('behavior-tested'),
+    verification: overlayVerification('compared', ['docs/overlay-part-comparisons.md#tooltiptrigger']),
     options: opts('TooltipTriggerProps.placement'),
     states: states('isOpen'),
     interaction: delegated('<AriaTooltipTrigger', 'Supplies anchor configuration and open state to the backing trigger, with placement and flip settings forwarded by S2.'),
