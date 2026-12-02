@@ -51,6 +51,8 @@ The labeled control frames begin at y=41 and y=48 px. The fixed 6 px offset foll
 
 The grouped fixtures put an ungrouped option before the first header, include a disabled option and verify the divider against the settled popup surface. The 12 and 15 px gaps occur between the two groups. The filtered one-section ComboBox omits the divider. Escape restores the Picker trigger and leaves actual focus on the ComboBox editor after it held virtual option focus. The native regression also uses a 120 px viewport to move past the divider to the last enabled option and click its newly revealed top edge.
 
+A separate native fixture clicks 1 px below the reported `Menu.item-bounds` top in the second and third groups, after scrolling, and after filtering removes the earlier groups. It also opens a submenu anchored to a branch below two dividers and checks the configured cross offset from that laid-out row. The original fine-density review probe reports y=186 px for item B and activates it at y=187 px.
+
 ## Package and generated files
 
 All 27 Rust library tests and six coverage tests passed. The menu token generator reproduced the committed Slint and Markdown files from the two pinned archives. The unified package runner audited the archive and built an isolated external consumer against the extracted crate. The archive retained the Slint imports and Spectrum license. The JavaScript browser fixture remains in the checkout.
