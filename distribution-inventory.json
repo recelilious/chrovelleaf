@@ -130,7 +130,41 @@
         "chrovelleaf"
       ]
     },
+    "docs/preferences.md": {
+      "kind": "documentation",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
     "src/lib.rs": {
+      "kind": "rust",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "src/preferences/mod.rs": {
+      "kind": "rust",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "src/preferences/mundy_settings.rs": {
+      "kind": "rust",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "src/preferences/system_colors.rs": {
+      "kind": "derived-design-data",
+      "origins": [
+        "chrovelleaf"
+      ],
+      "references": [
+        "chromium-system-colors"
+      ],
+      "textSha256": "6327721edb199459ab3170d0e59175d80177886999c4b6da0506b7848c24d75b"
+    },
+    "src/preferences/windows.rs": {
       "kind": "rust",
       "origins": [
         "chrovelleaf"
@@ -252,6 +286,25 @@
       ],
       "textSha256": "94eb75a325fbb0fc86b5cbd0cd5a088f3fe7bcd6b869f3c0edf4138fd35bc9c5"
     },
+    "ui/generated/preference-colors.slint": {
+      "kind": "derived-design-data",
+      "origins": [
+        "chrovelleaf"
+      ],
+      "references": [
+        "chromium-system-colors"
+      ],
+      "textSha256": "d9b193b514383a4b955b228fcb450a4d52968a30df6198e1be7b18d3da236b2d"
+    },
+    "ui/generated/selection-tokens.slint": {
+      "kind": "derived-design-data",
+      "origins": [
+        "chrovelleaf",
+        "react-spectrum-s2",
+        "spectrum-tokens"
+      ],
+      "textSha256": "0c06ad9754bcba2436dda2e92312fd6373a7e0218678c91025d49b54977a07fe"
+    },
     "ui/generated/tokens.slint": {
       "kind": "derived-design-data",
       "origins": [
@@ -286,6 +339,24 @@
       ]
     },
     "ui/internal/pressable.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/internal/switch-motion.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/preferences.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/selection.slint": {
       "kind": "slint",
       "origins": [
         "chrovelleaf"
@@ -420,6 +491,39 @@
         "origin": "react-spectrum-s2",
         "source": "packages/@react-spectrum/s2/ui-icons/S2_DashSize300.svg",
         "blob": "47cdc5441abc7d9ad2c44fa735a2642b370bd022"
+      }
+    ]
+  },
+  "referenceInputs": {
+    "chromium-system-colors": {
+      "repository": "https://chromium.googlesource.com/chromium/src",
+      "version": "141.0.7390.37",
+      "sources": [
+        "third_party/blink/renderer/core/layout/layout_theme.cc",
+        "ui/color/win/css_system_color_mixer_win.cc",
+        "ui/color/win/native_color_mixers_win.cc"
+      ]
+    }
+  },
+  "runtimeFeatures": {
+    "native-preferences": [
+      {
+        "name": "slint",
+        "version": "1.19.1",
+        "target": "cfg(any(target_os = \"windows\", target_os = \"macos\", target_os = \"linux\"))",
+        "license": "GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-3.0"
+      },
+      {
+        "name": "mundy",
+        "version": "0.2.3",
+        "target": "cfg(any(target_os = \"macos\", target_os = \"linux\"))",
+        "license": "Apache-2.0"
+      },
+      {
+        "name": "windows-sys",
+        "version": "0.61.2",
+        "target": "cfg(target_os = \"windows\")",
+        "license": "MIT OR Apache-2.0"
       }
     ]
   }

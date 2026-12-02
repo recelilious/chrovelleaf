@@ -8,6 +8,13 @@ import { relocateManifest } from './manifest.mjs';
 test('existing switches still select the same fixture, launch mode and arguments', () => {
   assert.equal(parseConsumerOptions([]).fixture, 'consumer');
   assert.equal(parseConsumerOptions(['--artwork', '--run']).launch, true);
+  const preferences = parseConsumerOptions(['--preferences']);
+  assert.equal(preferences.fixture, 'consumer');
+  assert.deepEqual(preferences.target, {kind: 'example', name: 'native-preferences'});
+  assert.equal(preferences.features, 'native-preferences');
+  assert.deepEqual(preferences.fixtureArgs, ['--smoke']);
+  assert.equal(preferences.launch, true);
+  assert.throws(() => parseConsumerOptions(['--preferences', '--run']), /Select one verification mode/);
   assert.equal(parseConsumerOptions(['--artwork', '--wslg'], 'linux').fixture, 'artwork');
   for (const mode of ['--button', '--button-trace', '--button-matrix']) {
     const options = parseConsumerOptions([mode]);

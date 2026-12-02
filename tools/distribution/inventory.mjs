@@ -35,6 +35,11 @@ function expectedArtwork(artwork) {
 
 function checkProvenance(inventory, root) {
   const locks = readJson(join(root, 'research/upstreams.json'));
+  const preferences = readJson(join(root, 'research/preferences-system-colors.json'));
+  const chromium = inventory.referenceInputs['chromium-system-colors'];
+  if (chromium.version !== preferences.chromium || !isDeepStrictEqual(chromium.sources, preferences.sources)) {
+    throw new Error('Preference color sources disagree with the pinned browser mapping.');
+  }
   for (const [origin, lock] of [['react-spectrum-s2', locks.s2], ['spectrum-tokens', locks.tokens]]) {
     const source = inventory.origins[origin];
     if (source.repository !== lock.repository || source.commit !== lock.commit || source.version !== lock.version) {
@@ -52,6 +57,9 @@ function checkProvenance(inventory, root) {
     const derived = entry.kind.startsWith('derived-') || /^ui\/generated\/.+\.slint$/.test(path);
     if ((derived || entry.textSha256 !== undefined) && !/^[0-9a-f]{64}$/.test(entry.textSha256 ?? '')) {
       throw new Error(`Missing or invalid reviewed text digest: ${path}`);
+    }
+    for (const reference of entry.references ?? []) {
+      if (!Object.hasOwn(inventory.referenceInputs, reference)) throw new Error(`Unknown reference for ${path}: ${reference}`);
     }
     for (const origin of entry.origins) {
       const licenseFiles = inventory.origins[origin]?.licenseFiles;
@@ -99,7 +107,7 @@ export function inspectArchive(archive, archiveRoot, root, scratch, command) {
 
   const files = new Set(names);
   const entries = names.sort().map(path => {
-    const {kind, origins, textSha256} = inventory.files[path];
+    const {kind, origins, textSha256, references} = inventory.files[path];
     const bytes = readFileSync(join(scratch, archiveRoot, path));
     if (textSha256 && normalizedTextSha256(bytes) !== textSha256) {
       throw new Error(`Reviewed content digest mismatch: ${path}`);
@@ -109,7 +117,7 @@ export function inspectArchive(archive, archiveRoot, root, scratch, command) {
       throw new Error('Archive and checkout distribution inventories differ. Use the checkout for the archive source revision.');
     }
     checkReferences(path, text, files);
-    return {path, kind, origins, bytes: bytes.length, sha256: sha256(bytes)};
+    return {path, kind, origins, ...(references ? {references} : {}), bytes: bytes.length, sha256: sha256(bytes)};
   });
   const vcs = files.has('.cargo_vcs_info.json')
     ? readJson(join(scratch, archiveRoot, '.cargo_vcs_info.json')).git : null;
@@ -119,6 +127,8 @@ export function inspectArchive(archive, archiveRoot, root, scratch, command) {
     sha256: sha256(readFileSync(archive)),
     files: entries,
     origins: inventory.origins,
+    referenceInputs: inventory.referenceInputs,
+    runtimeFeatures: inventory.runtimeFeatures,
     embeddedArtwork: inventory.embeddedArtwork,
   };
 }

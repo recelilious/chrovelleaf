@@ -2,7 +2,7 @@
 
 ## Cargo source package
 
-The crate contains the Rust build helper, Slint sources, package guides and the corresponding license and attribution files. The helper has no Cargo dependencies. The generated Slint modules include Spectrum design values and 23 ported SVG geometries. System fonts and host-provided images come from the application environment.
+The crate contains the Rust build helper, Slint sources, package guides and the corresponding license and attribution files. The default build helper has no Cargo dependencies. Hosts can opt in to the native-preferences runtime feature. The generated Slint modules include Spectrum design values and 23 ported SVG geometries. System fonts and host-provided images come from the application environment.
 
 | Provenance | Contents | Packaged license or attribution |
 | --- | --- | --- |
@@ -11,7 +11,7 @@ The crate contains the Rust build helper, Slint sources, package guides and the 
 | React Spectrum S2 1.8.2 | Derived styles and the Asterisk, Checkmark, Cross and Dash geometries | [License](../ui/generated/licenses/react-spectrum-s2.LICENSE) and [artwork notice](../ui/generated/licenses/spectrum-artwork.NOTICE) |
 | Adobe Spectrum CSS Workflow Icons | Search and AlertTriangle geometry | [License](../ui/generated/licenses/spectrum-workflow-icons.LICENSE) and [artwork notice](../ui/generated/licenses/spectrum-artwork.NOTICE) |
 
-The [distribution inventory](../distribution-inventory.json) assigns provenance to every archive member. It records upstream revisions, original SVG paths and Git blobs, corresponding license files, and reviewed content digests for the generated Slint. The archived Slint paths carry the icon data. Source SVGs, downloadable fonts, binaries, examples, Chromium fixtures and local evidence stay in development or downstream applications.
+The [distribution inventory](../distribution-inventory.json) assigns provenance to every archive member. It records upstream revisions, original SVG paths and Git blobs, corresponding license files, and reviewed content digests for generated Slint and Rust. The native preference palette mappings record their Chromium reference revision and source paths. The archived Slint paths carry the icon data. Source SVGs, downloadable fonts, binaries, examples, Chromium fixtures and local evidence stay in development or downstream applications.
 
 ### Reproduce the source audit
 
@@ -24,11 +24,13 @@ node tools/check-consumer-package.mjs --audit --save-archive $destination
 node tools/check-consumer-package.mjs --audit --archive (Join-Path $destination 'chrovelleaf-0.1.0.crate')
 ```
 
-The two reports for the same archive should match. Standard output is JSON, with the archive SHA-256, each file's size and SHA-256, and resource provenance. The verifier checks exact archive membership, pins against the checkout's upstream records, reviewed content digests for generated Slint, licenses and notices, relative links in shipped guides, and file-based Slint resource references. The content digest treats CRLF as LF and preserves all other bytes. Run the relevant generator checks against the pinned sources before changing a generated module. Record its new `textSha256` with `normalizedTextSha256` from `tools/distribution/inventory.mjs` and review the digest with the generated change. Update the inventory before adding any shipped file. [Token verification](https://github.com/recelilious/chrovelleaf/blob/main/docs/tokens.md) · [Artwork verification](https://github.com/recelilious/chrovelleaf/blob/main/docs/artwork-contract.md)
+The two reports for the same archive should match. Standard output is JSON, with the archive SHA-256, each file's size and SHA-256, and resource provenance. The verifier checks exact archive membership, pins against the checkout's upstream records, reviewed content digests for generated Slint, generated Rust, licenses and notices, relative links in shipped guides, and file-based Slint resource references. The content digest treats CRLF as LF and preserves all other bytes. Run the relevant generator checks against the pinned sources before changing a generated module. Record its new `textSha256` with `normalizedTextSha256` from `tools/distribution/inventory.mjs` and review the digest with the generated change. Update the inventory before adding any shipped file. [Token verification](https://github.com/recelilious/chrovelleaf/blob/main/docs/tokens.md) · [Artwork verification](https://github.com/recelilious/chrovelleaf/blob/main/docs/artwork-contract.md)
 
 Use the inspected archive to build or run an independent example. [Consumer build guide](build.md)
 
 ## Application binaries
+
+The optional `native-preferences` feature resolves Slint 1.19.1 and a platform adapter. It uses mundy 0.2.3 (Apache-2.0) on Linux and macOS, and windows-sys 0.61.2 (MIT OR Apache-2.0) on Windows. The inventory records these reviewed direct dependency declarations. Include the adapter and its resolved dependencies in the binary review for the chosen platform. [Mundy package](https://docs.rs/crate/mundy/0.2.3) · [Windows bindings package](https://docs.rs/crate/windows-sys/0.61.2)
 
 The binary distributor chooses the Slint license for the linked application. Slint 1.19.1 identifies three options in its Cargo metadata.
 

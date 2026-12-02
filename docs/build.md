@@ -42,6 +42,8 @@ The content family uses the same registration for its text widgets and nested th
 
 Check which [Slint license](https://slint.dev/pricing) applies to your application before distributing the binary. Chrovelleaf's own source uses Apache-2.0.
 
+Hosts can enable native appearance and accessibility settings in a runtime dependency. Keep the existing build dependency for library registration. [Native host preferences](preferences.md)
+
 ## Verify the package archive
 
 Run from a checkout with Rust 1.95 or newer, Node 24, and `tar` on `PATH`:
@@ -52,6 +54,7 @@ node tools/check-consumer-package.mjs --run
 node tools/check-consumer-package.mjs --fixture artwork
 node tools/check-consumer-package.mjs --content
 node tools/check-consumer-package.mjs --indicators
+node tools/check-consumer-package.mjs --fixture selection
 node tools/check-consumer-package.mjs --fixture consumer --example divider-matrix
 ```
 
@@ -66,6 +69,8 @@ With `--run`, the runner launches the built executable using `SLINT_BACKEND=wini
 ```
 
 Use `--wslg` inside the provisioned Fedora distribution to build and exercise Wayland and X11 separately. The Content smoke opens a frameless window on Wayland. The `--indicators` shortcut uses the five-second compact smoke window with either `--run` or `--wslg`. `--artwork`, `--button`, `--button-trace`, `--button-matrix` and `--wslg --button-wslg-output DIRECTORY` retain their shorthand behavior. [WSLg protocol setup](https://github.com/recelilious/chrovelleaf/blob/main/docs/linux-wslg.md)
+
+The `--preferences` shortcut launches the `native-preferences` Cargo example with that feature enabled and passes `--smoke`. [Preferences demo and comparison](preferences.md#run-the-downstream-example)
 
 Use `--linux-servers ARTIFACTS --divider-reference REFERENCE` to build the consumer and Divider matrix for isolated Weston and Xvfb servers. [Isolated Fedora display-server setup](https://github.com/recelilious/chrovelleaf/blob/main/docs/linux-servers.md)
 

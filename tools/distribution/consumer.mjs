@@ -9,6 +9,7 @@ import { isDeepStrictEqual, parseArgs } from 'node:util';
 import { inspectArchive, sha256 } from './inventory.mjs';
 import { relocateManifest } from './manifest.mjs';
 
+const preferencesFeature = 'native-preferences';
 const buttonModes = ['button', 'button-trace', 'button-matrix'];
 const defaultArgs = new Map([
   ['chrovelleaf-indicators-example', () => ['--smoke']],
@@ -24,15 +25,16 @@ export function parseConsumerOptions(args, platform = process.platform) {
     features: {type: 'string'}, 'no-default-features': {type: 'boolean'},
     run: {type: 'boolean'}, wslg: {type: 'boolean'}, audit: {type: 'boolean'},
     archive: {type: 'string'}, 'save-archive': {type: 'string'}, artwork: {type: 'boolean'},
-    indicators: {type: 'boolean'}, content: {type: 'boolean'}, button: {type: 'boolean'},
+    indicators: {type: 'boolean'}, content: {type: 'boolean'}, preferences: {type: 'boolean'}, button: {type: 'boolean'},
     'button-trace': {type: 'boolean'}, 'button-matrix': {type: 'boolean'},
     'button-wslg-output': {type: 'string'},
     'linux-servers': {type: 'string'}, 'divider-reference': {type: 'string'},
   } });
+  const { preferences } = values;
   const selectedButtons = buttonModes.filter(mode => values[mode]);
   const buttonOutput = values['button-wslg-output'];
   const linuxServers = values['linux-servers'];
-  if ([values.run, values.wslg, values.audit, linuxServers, ...selectedButtons].filter(Boolean).length > 1) {
+  if ([values.run, values.wslg, values.audit, linuxServers, preferences, ...selectedButtons].filter(Boolean).length > 1) {
     throw new Error('Select one verification mode.');
   }
   if (buttonOutput && !values.wslg) throw new Error('--button-wslg-output requires --wslg.');
@@ -44,13 +46,13 @@ export function parseConsumerOptions(args, platform = process.platform) {
   }
   const fixtures = [
     values.fixture, values.artwork && 'artwork', values.indicators && 'indicators',
-    values.content && 'content-consumer', (selectedButtons.length || buttonOutput) && 'consumer',
+    values.content && 'content-consumer', (selectedButtons.length || buttonOutput || preferences) && 'consumer',
   ].filter(Boolean);
   if (fixtures.length > 1) throw new Error('Select one example to verify.');
   if (linuxServers && ((fixtures.length && fixtures[0] !== 'consumer') || values.bin || values.example)) {
     throw new Error('--linux-servers exercises the Divider consumer and matrix.');
   }
-  if ((values.bin && values.example) || ((selectedButtons.length || buttonOutput) && (values.bin || values.example))) {
+  if ((values.bin && values.example) || ((selectedButtons.length || buttonOutput || preferences) && (values.bin || values.example))) {
     throw new Error('Select one Cargo executable target.');
   }
   if ((values.audit && (fixtures.length || values.bin || values.example || values.features || values['no-default-features'])) ||
@@ -60,13 +62,13 @@ export function parseConsumerOptions(args, platform = process.platform) {
   return {
     fixture: fixtures[0] ?? 'consumer',
     target: values.bin ? {kind: 'bin', name: values.bin}
-      : values.example ? {kind: 'example', name: values.example} : undefined,
-    features: values.features,
+      : preferences || values.example ? {kind: 'example', name: preferences ? preferencesFeature : values.example} : undefined,
+    features: [values.features, preferences && preferencesFeature].filter(Boolean).join(','),
     noDefaultFeatures: values['no-default-features'],
-    launch: Boolean(values.run || selectedButtons.length),
+    launch: Boolean(values.run || selectedButtons.length || preferences),
     wslg: values.wslg,
     audit: values.audit,
-    fixtureArgs: selectedButtons.length ? ['--' + selectedButtons[0]] : fixtureArgs,
+    fixtureArgs: preferences ? ['--smoke'] : selectedButtons.length ? ['--' + selectedButtons[0]] : fixtureArgs,
     buttonOutput,
     linuxServers,
     dividerReference: values['divider-reference'],
@@ -195,6 +197,19 @@ function retainArchive(archive, name, directory) {
   return path;
 }
 
+function hasReviewedDependencies(pkg, policy) {
+  const expected = Object.values(policy).flat();
+  if (pkg.features.default?.length || pkg.dependencies.length !== expected.length) return false;
+  for (const [feature, members] of Object.entries(policy)) {
+    const enabled = members.map(({name}) => 'dep:' + name).sort();
+    if (!isDeepStrictEqual([...(pkg.features[feature] ?? [])].sort(), enabled)) return false;
+  }
+  return expected.every(({name, version, target}) => pkg.dependencies.some(dep =>
+    dep.name === name && dep.req === '=' + version && dep.target === target &&
+    dep.optional && !dep.kind && !dep.rename && !dep.path && !dep.registry &&
+    dep.source === 'registry+https://github.com/rust-lang/crates.io-index'));
+}
+
 export function verifyConsumer(root, options) {
   const pkg = packageMetadata(root);
   const archiveRoot = `${pkg.name}-${pkg.version}`;
@@ -218,8 +233,9 @@ export function verifyConsumer(root, options) {
     const report = inspectArchive(archive, archiveRoot, root, scratch, command);
     const packaged = packageMetadata(join(scratch, archiveRoot));
     if (packaged.name !== pkg.name || packaged.version !== pkg.version ||
-        packaged.license !== report.origins.chrovelleaf.license || packaged.dependencies.length) {
-      throw new Error('Expected the packaged build helper with its declared license and no Cargo dependencies.');
+        packaged.license !== report.origins.chrovelleaf.license ||
+        !hasReviewedDependencies(packaged, report.runtimeFeatures)) {
+      throw new Error('The packaged build helper differs from the reviewed version, license or optional runtime dependencies.');
     }
     if (options.audit) {
       console.log(JSON.stringify(report, null, 2));
