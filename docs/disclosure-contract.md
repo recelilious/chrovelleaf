@@ -32,4 +32,6 @@ Slint has no React-style context or DOM ID relationships. Supply group settings 
 
 Use unique nonempty string keys. Concatenate `DisclosureKeys.token(key)` results for `Accordion.expanded-keys` and `Tabs.disabled-keys`. Plain examples are `"|a|"` for one key and `"|a||c|"` for two keys. The helper escapes percent and separator characters so arbitrary nonempty keys remain distinct. `TabEntry.disabled` also disables a tab. The key representation lets Slint 1.19.1 update sets and query membership within the existing library import contract, without requiring experimental compiler features or a host-side callback. The tab list uses its row delegates to resolve eligible destinations when its model or the focused key changes.
 
+When the tab model changes, preserve focus on the same enabled key if it survives. If it is removed or replaced, restore focus to the selected enabled tab or the first enabled tab. An empty list clears the reported focus key. An arrow sent with the model update moves from the recovered key. Model reconciliation updates `focused-key` without committing a selection.
+
 The shared `CenterBaseline` positions the disclosure glyph. The shared press primitive supplies cancellation, focus and activation. The native example exercises the same public named-library import used by downstream code.

@@ -38,6 +38,8 @@ On 2026-12-02, Windows 11 x64 build 26200 with Rust 1.96.0 and Slint 1.19.1 wini
 | Windows UI Automation | Confirmed the named button, the collapsed and expanded states, the Expand action, the named group and its input, the TabList and TabItem roles, Overview selected, and Details disabled. The adapter did not dispatch Collapse. |
 | Regression coverage | Pinned upstream inventory and schedule, replayed browser Divider and Button checks, shared Pressable headless trace and disclosure token regeneration passed. |
 
+The PR #73 follow-up reran the browser comparator and the native trace on the Windows testing backend and winit/software. The model regression in `examples/disclosure/src/trace.rs` checks removal, in-place replacement, replacement with identical rows, reorder, an empty model and immediate arrows. An external Slint change listener observes the new focus key after removal or replacement, sees no duplicate notification when the focused key survives reorder, and observes no manual selection commit.
+
 ## Fedora display-server results
 
 Fedora Linux 44 under WSL2 kernel 6.6.114.1 built separate Wayland-only and X11-only winit/software clients with Rust 1.96.0. The isolated Weston 15.0.1 headless/Pixman run committed a shared-memory buffer and received a compositor frame callback. The isolated X.Org Xvfb 21.1.26 run mapped a viewable window. Both clients exited successfully after the targeted Slint trace and passed the same 51 behavior checkpoints, title/underline geometry and chevron image checks against the reference.

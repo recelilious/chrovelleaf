@@ -5,6 +5,7 @@ use slint::{ComponentHandle, LogicalPosition, Model, SharedString};
 use std::fs::{self, File};
 use std::io::BufWriter;
 use std::path::Path;
+use std::rc::Rc;
 use std::time::Duration;
 
 const LEFT: PointerEventButton = PointerEventButton::Left;
@@ -386,6 +387,119 @@ fn tabs(t: &Trace<'_>) {
     t.step("tabs-reorder");
 }
 
+fn tabs_model_changes(simulated: bool) {
+    let app = Example::new().unwrap();
+    app.set_manual(true);
+    app.set_reduced_motion(true);
+    app.set_tab_disabled_keys("".into());
+    app.set_selected_key("a".into());
+    if !simulated {
+        app.show().unwrap();
+    }
+    let t = Trace {
+        app,
+        simulated,
+        output: None,
+        theme: "model-changes",
+    };
+    let tab = |key: &str| TabEntry {
+        key: key.into(),
+        label: key.into(),
+        ..TabEntry::default()
+    };
+    let replace = |keys: &[&str]| {
+        let model = Rc::new(slint::VecModel::from(
+            keys.iter().map(|key| tab(key)).collect::<Vec<_>>(),
+        ));
+        t.app.set_entries(model.clone().into());
+        model
+    };
+    let focused = |expected: &str| assert_eq!(t.app.get_focused_tab().as_str(), expected);
+    let listener = |previous: &str, expected: &str| {
+        let events = t.app.get_tab_focus_events();
+        assert_eq!(
+            events.strip_prefix(previous),
+            Some(expected),
+            "focus listener got {events}"
+        );
+    };
+
+    replace(&["a", "b", "c"]);
+    t.advance(0);
+    t.app.invoke_focus_first();
+    t.key(Key::Tab);
+    t.key(Key::Tab);
+    t.key(Key::RightArrow);
+    focused("b");
+
+    let previous = t.app.get_tab_focus_events();
+    replace(&["c", "a", "b"]);
+    t.key(Key::RightArrow);
+    focused("c");
+    listener(&previous, "<c>");
+
+    let previous = t.app.get_tab_focus_events();
+    let model = replace(&["a", "b"]);
+    t.advance(0);
+    focused("a");
+    listener(&previous, "<a>");
+    t.key(Key::RightArrow);
+    focused("b");
+
+    let previous = t.app.get_tab_focus_events();
+    model.set_row_data(1, tab("x"));
+    t.advance(0);
+    focused("a");
+    listener(&previous, "<a>");
+    t.key(Key::RightArrow);
+    focused("x");
+
+    let previous = t.app.get_tab_focus_events();
+    replace(&["a", "x", "b"]);
+    t.advance(0);
+    focused("x");
+    listener(&previous, "");
+    replace(&["x", "a", "b"]);
+    t.key(Key::RightArrow);
+    focused("a");
+    t.key(Key::LeftArrow);
+    focused("x");
+
+    let previous = t.app.get_tab_focus_events();
+    replace(&["a", "b"]);
+    t.key(Key::RightArrow);
+    focused("b");
+    listener(&previous, "<a><b>");
+
+    let model = replace(&["a", "b"]);
+    t.advance(0);
+    t.key(Key::LeftArrow);
+    focused("a");
+    let previous = t.app.get_tab_focus_events();
+    model.set_row_data(0, tab("x"));
+    t.advance(0);
+    focused("x");
+    listener(&previous, "<x>");
+    t.key(Key::RightArrow);
+    focused("b");
+
+    let previous = t.app.get_tab_focus_events();
+    model.remove(1);
+    t.advance(0);
+    focused("x");
+    listener(&previous, "<x>");
+    model.remove(0);
+    t.advance(0);
+    focused("");
+    assert_eq!(t.app.get_effective_key().as_str(), "");
+    assert_eq!(t.app.get_selected_key().as_str(), "a");
+    assert!(
+        t.app.get_events().is_empty(),
+        "manual navigation must not commit selection"
+    );
+    println!("tab-model-changes\tpassed");
+}
+
 pub fn run(simulated: bool, output: Option<&Path>) {
     if let Some(directory) = output {
         fs::create_dir_all(directory).unwrap();
@@ -464,4 +578,5 @@ pub fn run(simulated: bool, output: Option<&Path>) {
     t.key(Key::Space);
     assert_eq!(t.keys(), ["a", "c"]);
     t.step("multiple");
+    tabs_model_changes(simulated);
 }

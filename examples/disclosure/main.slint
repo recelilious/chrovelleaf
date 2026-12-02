@@ -19,11 +19,14 @@ export component Example inherits Window {
     in property <bool> multiple;
     in property <bool> growing;
     in property <bool> disclosure-enabled: true;
+    in property <string> tab-disabled-keys: "|b|";
     in-out property <bool> expanded <=> disclosure.expanded;
     in-out property <string> expanded-keys <=> accordion.expanded-keys;
     in-out property <string> selected-key <=> tabs.selected-key;
     out property <string> effective-key: tabs.effective-selected-key;
     out property <string> focused-tab: tabs.focused-key;
+    out property <string> tab-focus-events;
+    changed focused-tab => { tab-focus-events += "<" + focused-tab + ">"; }
     out property <bool> disclosure-focused: toggle.has-focus;
     out property <bool> disclosure-focus-visible: toggle.focus-visible;
     out property <bool> first-focused: first.has-focus;
@@ -165,7 +168,7 @@ export component Example inherits Window {
 
         tabs := Tabs {
             entries: root.entries;
-            disabled-keys: "|b|";
+            disabled-keys: root.tab-disabled-keys;
             accessible-name: "Sections";
             rtl: root.rtl;
             orientation: root.vertical ? Orientation.vertical : Orientation.horizontal;

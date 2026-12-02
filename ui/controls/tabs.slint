@@ -136,7 +136,8 @@ export component TabList inherits Rectangle {
     in property <bool> reduced-motion: ChrovelleafTheme.reduced-motion;
     in property <string> font-family: ChrovelleafTheme.font-family;
     out property <string> focused-key;
-    out property <string> effective-selected-key: selected-index < 0 ? "" : entries[selected-index].key;
+    out property <string> effective-selected-key: selected-index < 0 || selected-index >= entries.length ?
+        "" : entries[selected-index].key;
     out property <length> indicator-x: marker.x;
     out property <length> indicator-y: marker.y;
     out property <length> indicator-width: marker.width;
@@ -147,7 +148,7 @@ export component TabList inherits Rectangle {
     private property <int> first-index: -1;
     private property <int> selected-index: entries.length > 0 && selectable(0) ? 0 : -1;
     private property <int> focused-index: -1;
-    private property <int> stop-index: focused-index >= 0 ? focused-index :
+    private property <int> stop-index: selectable(focused-index) ? focused-index :
         selectable(selected-index) ? selected-index : first-index;
     private property <int> requested-focus-index: -1;
     private property <string> requested-focus-key;
@@ -158,11 +159,13 @@ export component TabList inherits Rectangle {
     private property <int> first-candidate;
     private property <int> selected-candidate;
     private property <int> focused-candidate;
+    private property <int> focused-scope-index;
     private property <int> navigation-candidate;
     private property <int> navigation-rank;
     private property <int> navigation-index: -1;
     private property <int> navigation-direction;
-    private property <bool> scan-pending;
+    private property <bool> navigation-needs-origin;
+    private property <int> row-revision;
     private property <int> row-count: entries.length;
 
     accessible-role: tab-list;
@@ -187,6 +190,7 @@ export component TabList inherits Rectangle {
         first-candidate = -1;
         selected-candidate = -1;
         focused-candidate = -1;
+        focused-scope-index = -1;
         navigation-candidate = -1;
         navigation-rank = entries.length + 1;
         scan-serial += 1;
@@ -194,14 +198,19 @@ export component TabList inherits Rectangle {
             first-index = -1;
             selected-index = -1;
             navigation-index = -1;
+            navigation-needs-origin = false;
+            requested-focus-index = -1;
+            observe-focus(-1, "");
         }
     }
 
-    function report(index: int) {
+    function report(index: int, scope-focused: bool) {
+        if (index >= entries.length) { return; }
         if (entries[index].key == selected-key && selected-key != "") { selected-candidate = index; }
         if (selectable(index)) {
             if (first-candidate < 0 || index < first-candidate) { first-candidate = index; }
             if (entries[index].key == focused-key) { focused-candidate = index; }
+            if (scope-focused) { focused-scope-index = index; }
             if (navigation-index >= 0) {
                 let distance = (index - navigation-index) * navigation-direction;
                 let rank = distance > 0 ? distance : distance + entries.length;
@@ -215,13 +224,28 @@ export component TabList inherits Rectangle {
         if (reports == entries.length) {
             first-index = first-candidate;
             selected-index = selected-candidate >= 0 ? selected-candidate : first-index;
-            if (navigation-index >= 0 && navigation-candidate >= 0 && navigation-index != navigation-candidate) {
+            let destination = focused-candidate >= 0 ? focused-candidate :
+                selectable(selected-index) ? selected-index : first-index;
+            if (navigation-needs-origin) {
+                // The focused key may have moved while its delegate still receives input.
+                navigation-needs-origin = false;
+                if (destination >= 0) {
+                    navigation-index = destination;
+                    scan();
+                    return;
+                }
+            }
+            if (navigation-index >= 0 && navigation-candidate >= 0) {
                 request-focus(navigation-candidate);
                 if (keyboard-activation == TabsActivation.automatic) { commit(navigation-candidate); }
-            } else if (focused-index >= 0 && focused-candidate != focused-index) {
-                let destination = focused-candidate >= 0 ? focused-candidate :
-                    selectable(selected-index) ? selected-index : first-index;
-                if (destination >= 0) { request-focus(destination); }
+            } else if (focused-index >= 0 &&
+                (focused-candidate != focused-index || focused-scope-index != focused-index)) {
+                if (destination >= 0) {
+                    request-focus(destination);
+                } else {
+                    requested-focus-index = -1;
+                    observe-focus(-1, "");
+                }
             }
             navigation-index = -1;
         }
@@ -230,23 +254,26 @@ export component TabList inherits Rectangle {
     init => { scan(); }
     changed selected-key => { scan(); }
     changed entries => { scan(); }
-    changed row-count => { scan-pending = true; }
+    changed row-count => { row-revision += 1; }
+    changed row-revision => { scan(); }
     changed enabled => { scan(); }
     changed disabled-keys => { scan(); }
 
-    Timer {
-        interval: 0ms;
-        running: root.scan-pending;
-        triggered => {
-            root.scan-pending = false;
-            root.scan();
-        }
-    }
-
     function request-focus(index: int) {
+        if (focused-scope-index == index) {
+            // The row's model key can change while its native scope still has focus.
+            requested-focus-index = -1;
+            observe-focus(index, entries[index].key);
+            return;
+        }
         requested-focus-index = index;
         requested-focus-key = entries[index].key;
         focus-serial += 1;
+    }
+
+    function observe-focus(index: int, key: string) {
+        focused-index = index;
+        focused-key = key;
     }
 
     function commit(index: int) {
@@ -260,7 +287,10 @@ export component TabList inherits Rectangle {
         let forward = event.text == (rtl ? Key.LeftArrow : Key.RightArrow) || (vertical && event.text == Key.DownArrow);
         let backward = event.text == (rtl ? Key.RightArrow : Key.LeftArrow) || (vertical && event.text == Key.UpArrow);
         if (!forward && !backward && event.text != Key.Home && event.text != Key.End) { return reject; }
-        navigation-index = event.text == Key.Home ? entries.length - 1 : event.text == Key.End ? 0 : index;
+        navigation-needs-origin = (forward || backward) &&
+            (!selectable(index) || entries[index].key != focused-key);
+        navigation-index = navigation-needs-origin ? -1 :
+            event.text == Key.Home ? entries.length - 1 : event.text == Key.End ? 0 : index;
         navigation-direction = forward || event.text == Key.Home ? 1 : -1;
         scan();
         return accept;
@@ -297,26 +327,31 @@ export component TabList inherits Rectangle {
             property <int> handled-request;
             function accept-focus-request() {
                 if (self.request != self.handled-request && root.requested-focus-index == index &&
-                    root.requested-focus-key == self.key) {
+                    root.selectable(index) && root.requested-focus-key == root.entries[index].key) {
                     self.handled-request = self.request;
-                    self.take-focus();
+                    if (!self.has-focus) { self.take-focus(); }
+                    if (self.has-focus) {
+                        // Layout can rebind the delegate after the native focus request.
+                        root.observe-focus(index, root.requested-focus-key);
+                        root.requested-focus-index = -1;
+                    }
                 }
             }
             changed request => { self.accept-focus-request(); }
             property <int> scan-request: root.scan-serial;
-            changed scan-request => { root.report(index); }
+            changed scan-request => { root.report(index, self.has-focus); }
             property <TabEntry> model-entry: entry;
             changed model-entry => {
                 self.accept-focus-request();
-                root.scan-pending = true;
+                root.row-revision += 1;
             }
             changed has-focus => {
                 if (self.has-focus) {
-                    root.focused-key = self.key;
-                    root.focused-index = index;
+                    if (root.selectable(index) && root.entries[index].key == self.key) {
+                        root.observe-focus(index, self.key);
+                    }
                 } else if (root.focused-index == index) {
-                    root.focused-key = "";
-                    root.focused-index = -1;
+                    root.observe-focus(-1, "");
                 }
             }
 
@@ -331,7 +366,7 @@ export component TabList inherits Rectangle {
             init => {
                 self.update-marker();
                 self.accept-focus-request();
-                root.scan-pending = true;
+                root.row-revision += 1;
             }
             changed target => { self.update-marker(); }
             changed selected => { self.update-marker(); }
