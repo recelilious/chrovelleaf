@@ -742,6 +742,55 @@
         "spectrum-tokens"
       ],
       "textSha256": "71d2edb2721cba4572967fe645b672540924285a1762f899e5a0a04a41238bbb"
+    },
+    "src/navigation.rs": {
+      "kind": "rust",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/generated/navigation-tokens.slint": {
+      "kind": "derived-design-data",
+      "origins": [
+        "chrovelleaf",
+        "react-spectrum-s2",
+        "spectrum-tokens"
+      ],
+      "references": [
+        "react-spectrum-navigation",
+        "spectrum-navigation-tokens"
+      ],
+      "textSha256": "cc07c649a0115ba65fea0eaf4ced3c7a19586a12ba26bf1c0b65082370df8035"
+    },
+    "ui/navigation/base.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/navigation/breadcrumbs.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/navigation/model.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/navigation/side-nav.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/navigation/tags.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
     }
   },
   "embeddedArtwork": {
@@ -1054,6 +1103,27 @@
         "src/color-palette.json",
         "src/layout.json",
         "src/toast.json"
+      ]
+    },
+    "react-spectrum-navigation": {
+      "repository": "https://github.com/adobe/react-spectrum",
+      "commit": "064154814f6de5cd96968947b982431f8e6ff605",
+      "version": "1.8.2",
+      "sources": [
+        "src/Breadcrumbs.tsx",
+        "src/SideNav.tsx",
+        "src/SideNavPanel.tsx",
+        "src/TagGroup.tsx",
+        "dist/private/TagGroup.css"
+      ]
+    },
+    "spectrum-navigation-tokens": {
+      "repository": "https://github.com/adobe/spectrum-design-data",
+      "commit": "a7c33c00c13b543ab75f71e0bd0360a1fed394a3",
+      "version": "15.9.1",
+      "sources": [
+        "src/color-aliases.json",
+        "src/color-palette.json"
       ]
     }
   },

@@ -9,6 +9,7 @@ readme = "README.md"
 include = [
     "/distribution-inventory.json",
     "/src/lib.rs",
+    "/src/navigation.rs",
     "/src/text_fields.rs",
     "/src/collection.rs",
     "/src/notifications.rs",

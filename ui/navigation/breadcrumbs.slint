@@ -1,0 +1,274 @@
+// SPDX-License-Identifier: Apache-2.0
+import { ControlSize } from "../types.slint";
+import { ContentDefaults, ContentSettings } from "../content/settings.slint";
+import { NavigationTokens } from "../generated/navigation-tokens.slint";
+import { Pressable } from "../internal/pressable.slint";
+import { NavigationAction, NavigationGlyph, NavigationGlyphKind, NavigationStyle } from "base.slint";
+import { BreadcrumbData, NavigationModel } from "model.slint";
+
+export component Breadcrumb inherits NavigationStyle {
+    in property <BreadcrumbData> item;
+    in property <bool> enabled: true;
+    in property <bool> current;
+    in property <bool> menu-item;
+    in property <bool> menu-focused;
+    out property <bool> keyboard-focused: action.focus-visible;
+    callback activated();
+    public function focus-item() { action.focus(); }
+
+    private property <bool> actionable: enabled && !item.disabled && !current;
+    private property <length> glyph-size: 10px * root.density;
+    private property <length> glyph-gap: root.metrics.gap;
+    private property <length> text-width: label.preferred-width;
+    private property <length> menu-inset: menu-item ? 10px : 0px;
+    private property <length> marker-space: current || menu-item ? 0px : glyph-size + glyph-gap;
+    private property <length> caption-width: min(text-width, max(0px, self.width - marker-space - 2 * menu-inset));
+    preferred-width: text-width + marker-space + 2 * menu-inset;
+    preferred-height: root.metrics.minimum;
+    horizontal-stretch: 0;
+    vertical-stretch: 0;
+
+    forward-focus: action;
+    background: menu-item && (menu-focused || action.hovered) && actionable ? root.hover-ink : transparent;
+    border-radius: menu-item ? 4px : 0px;
+
+    if current: Rectangle {
+        width: 100%; height: 100%;
+        accessible-role: text;
+        accessible-label: root.item.accessible-label == "" ? root.item.label : root.item.accessible-label;
+    }
+    action := Pressable {
+        visible: !root.current;
+        x: root.rtl ? root.width - self.width : 0px;
+        y: root.menu-item ? 0px : (root.height - root.metrics.line-height) / 2;
+        width: root.menu-item ? root.width : root.caption-width;
+        height: root.menu-item ? root.height : root.metrics.line-height;
+        enabled: root.actionable;
+        accessible-role: list-item;
+        accessible-name: root.item.accessible-label == "" ? root.item.label : root.item.accessible-label;
+        accepts-space: root.menu-item;
+        tab-stop: !root.menu-item;
+        focus-on-press: !root.menu-item;
+        activated => { root.activated(); }
+    }
+    label := Text {
+        x: root.rtl ? root.width - root.caption-width - root.menu-inset : root.menu-inset;
+        width: root.caption-width;
+        height: 100%;
+        accessible-role: none;
+        text: root.item.label;
+        font-family: root.settings.font-family;
+        font-size: root.metrics.font;
+        font-weight: root.current ? 700 : 400;
+        color: root.current ? root.ink : root.actionable ? root.subdued : root.disabled-ink;
+        vertical-alignment: center;
+        horizontal-alignment: root.rtl ? right : left;
+        overflow: elide;
+    }
+    if !root.menu-item && (action.hovered || action.focus-visible): Rectangle {
+        x: label.x; width: label.width;
+        y: (root.height + root.metrics.line-height) / 2 - 1px;
+        height: 1px;
+        background: root.subdued;
+    }
+    if action.focus-visible && !root.menu-item: Rectangle {
+        x: action.x - 3px; y: action.y - 3px;
+        width: action.width + 6px; height: action.height + 6px;
+        border-radius: 4px; border-color: root.ring; border-width: 2px;
+    }
+    if marker-space > 0px: NavigationGlyph {
+        x: root.rtl ? 0px : root.width - self.width;
+        y: (root.height - self.height) / 2;
+        width: root.glyph-size; height: self.width;
+        rtl: root.rtl;
+        ink: root.ink;
+        reduced-motion: true;
+    }
+    @children
+}
+
+export component Breadcrumbs inherits NavigationStyle {
+    in property <[BreadcrumbData]> items;
+    in property <bool> enabled: true;
+    in property <string> accessible-name;
+    in property <string> overflow-label: @tr("More items");
+    out property <int> visible-count: items.length - overflow-count;
+    out property <int> overflow-count: collapsed ? items.length - trailing - 1 : 0;
+    out property <bool> overflow-open: popup.is-open;
+    callback activated(string, string);
+
+    private property <length> gap: root.density * (root.size == ControlSize.l ? NavigationTokens.breadcrumb-gap-l : NavigationTokens.breadcrumb-gap-m);
+    private property <bool> collapsed: items.length > 2 && (items.length > 4 || measurements.preferred-width + 2 * gap > root.width);
+    private property <int> trailing: root.width > first.preferred-width + toggle.preferred-width + 10px * root.density
+        + previous.preferred-width + last.preferred-width + 2 * gap + 4px ? 2 : 1;
+    private property <int> menu-index: -1;
+    private property <int> armed: -1;
+    private property <length> folder-width: toggle.preferred-width + 10px * root.density;
+    private property <length> folder-start: first.preferred-width + gap + (root.size == ControlSize.l ? gap - 6px * root.density : 0px);
+
+    preferred-height: root.metrics.minimum;
+    min-width: 0px;
+    accessible-role: navigation;
+    accessible-label: root.accessible-name;
+
+    pure function logical-x(x: length, extent: length) -> length { return root.rtl ? root.width - x - extent : x; }
+
+    function step-menu(delta: int) {
+        let next = NavigationModel.next-breadcrumb(items, overflow-count, menu-index, delta);
+        if (next >= 0) { menu-index = next; }
+    }
+    function open-menu() {
+        menu-index = -1;
+        step-menu(1);
+        popup.show();
+    }
+    function choose-menu(index: int) {
+        if (index >= 1 && index <= overflow-count && enabled && !items[index].disabled) {
+            let item = items[index];
+            popup.close();
+            root.activated(item.key, item.target);
+        }
+    }
+    changed collapsed => {
+        if (!collapsed && overflow-open) {
+            popup.close();
+            if (enabled && items.length > 1 && !items[0].disabled) { first.focus-item(); }
+        }
+    }
+    changed enabled => { if (!enabled && overflow-open) { popup.close(); } }
+
+    measurements := HorizontalLayout {
+        visible: false;
+        spacing: root.gap;
+        for item[index] in root.items: Breadcrumb {
+            settings: root.settings; size: root.size;
+            item: item; current: index == root.items.length - 1;
+        }
+    }
+    previous := Breadcrumb {
+        visible: false; item: root.items[max(0, root.items.length - 2)];
+        settings: root.settings; size: root.size;
+    }
+    last := Breadcrumb {
+        visible: false; item: root.items[max(0, root.items.length - 1)]; current: true;
+        settings: root.settings; size: root.size;
+    }
+
+    first := Breadcrumb {
+        visible: root.items.length > 0;
+        width: self.preferred-width; height: root.height;
+        x: root.logical-x(root.gap, self.width);
+        item: root.items[0]; settings: root.settings; size: root.size;
+        current: root.items.length == 1;
+        enabled: root.enabled && self.visible;
+        activated => { root.activated(self.item.key, self.item.target); }
+    }
+    if !collapsed: HorizontalLayout {
+        private property <length> inset: first.width + 2 * root.gap;
+        x: root.rtl ? 0px : inset;
+        width: max(0px, root.width - inset); height: 100%;
+        alignment: root.rtl ? end : start;
+        spacing: root.gap;
+        for index in max(0, root.items.length - 1): Breadcrumb {
+            private property <int> logical-index: root.rtl ? root.items.length - 1 - index : index + 1;
+            item: root.items[logical-index];
+            current: logical-index == root.items.length - 1;
+            enabled: root.enabled;
+            settings: root.settings; size: root.size;
+            activated => { root.activated(self.item.key, self.item.target); }
+        }
+    }
+
+    toggle := NavigationAction {
+        visible: root.collapsed;
+        x: root.logical-x(root.folder-start, root.folder-width) + (root.rtl ? root.folder-width - self.width : 0px);
+        width: self.preferred-width; height: root.metrics.minimum;
+        icon-only: true; glyph: folder; settings: root.settings;
+        label: root.overflow-label;
+        active: root.overflow-open;
+        enabled: root.enabled && root.collapsed;
+        activated => { if (root.overflow-open) { popup.close(); } else { root.open-menu(); } }
+    }
+    if collapsed: NavigationGlyph {
+        width: 10px * root.density; height: self.width;
+        x: root.logical-x(root.folder-start + toggle.width, self.width);
+        y: (root.height - self.height) / 2;
+        ink: root.ink; rtl: root.rtl; reduced-motion: true;
+    }
+    shown-previous := Breadcrumb {
+        visible: root.collapsed && root.trailing == 2;
+        x: root.logical-x(root.folder-start + root.folder-width + root.gap, self.width);
+        width: self.preferred-width; height: root.height;
+        item: previous.item; settings: root.settings; size: root.size;
+        enabled: root.enabled && self.visible;
+        activated => { root.activated(self.item.key, self.item.target); }
+    }
+    if collapsed: Breadcrumb {
+        private property <length> start: root.folder-start + root.folder-width + root.gap
+            + (root.trailing == 2 ? shown-previous.width + root.gap : 0px);
+        width: min(self.preferred-width, max(0px, root.width - start)); height: root.height;
+        x: root.logical-x(start, self.width);
+        item: last.item; current: true;
+        settings: root.settings; size: root.size;
+    }
+
+    popup := PopupWindow {
+        x: root.rtl ? toggle.x + toggle.width - self.width : toggle.x;
+        y: root.height + 4px;
+        width: max(140px, menu-measure.preferred-width + 8px);
+        height: root.overflow-count * root.metrics.minimum + 8px;
+        close-policy: close-on-click-outside;
+        forward-focus: menu-focus;
+
+        menu-measure := VerticalLayout {
+            visible: false;
+            for index in root.overflow-count: Breadcrumb {
+                menu-item: true; item: root.items[index + 1]; settings: root.settings; size: root.size;
+            }
+        }
+        menu-focus := FocusScope {
+            width: 100%; height: 100%;
+            init => { self.focus(); }
+            key-pressed(event) => {
+                if (event.text == Key.Escape) { popup.close(); return accept; }
+                if (event.text == Key.UpArrow || event.text == Key.DownArrow) {
+                    root.step-menu(event.text == Key.UpArrow ? -1 : 1);
+                    return accept;
+                }
+                if (event.text == Key.Home || event.text == Key.End) {
+                    root.menu-index = event.text == Key.Home ? 0 : root.overflow-count + 1;
+                    root.step-menu(event.text == Key.Home ? 1 : -1);
+                    return accept;
+                }
+                if (event.text == Key.Return || event.text == Key.Space) {
+                    if (!event.repeat) { root.armed = root.menu-index; }
+                    return accept;
+                }
+                return reject;
+            }
+            key-released(event) => {
+                if (event.text == Key.Return || event.text == Key.Space) {
+                    if (root.armed == root.menu-index) { root.choose-menu(root.armed); }
+                    root.armed = -1;
+                    return accept;
+                }
+                return reject;
+            }
+        }
+        Rectangle {
+            width: 100%; height: 100%;
+            background: root.settings.dark ? #242424 : white;
+            border-width: 1px; border-radius: 6px; border-color: root.hover-ink;
+            accessible-role: list;
+            accessible-label: root.overflow-label;
+            VerticalLayout {
+                padding: 4px;
+                for index in root.overflow-count: Breadcrumb {
+                    menu-item: true; menu-focused: root.menu-index == index + 1;
+                    settings: root.settings; size: root.size; item: root.items[index + 1];
+                    activated => { root.choose-menu(index + 1); }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,40 @@
+// SPDX-License-Identifier: Apache-2.0
+
+export struct BreadcrumbData { key: string, label: string, accessible-label: string, target: string, disabled: bool }
+export struct SideNavData {
+    key: string, parent-key: string, label: string, accessible-label: string, text-value: string,
+    target: string, icon: image, disabled: bool, header: bool, has-children: bool,
+}
+export struct TagData {
+    key: string, label: string, accessible-label: string, text-value: string, target: string, icon: image, disabled: bool,
+}
+export enum TagSelectionMode { none, single, multiple }
+export struct NavigationEntry { key: string, label: string, disabled: bool }
+export struct SideNavPlacement {
+    entry: NavigationEntry, index: int, parent: int, depth: int, expanded: bool,
+    current: bool, current-ancestor: bool, header: bool, later-section: bool, top: length, height: length,
+}
+export struct TagMeasure { key: string, width: length }
+export struct TagPlacement {
+    entry: NavigationEntry, index: int, selected: bool, row: int, left: length, top: length, width: length,
+}
+export struct TagLayout {
+    tags: [TagPlacement], hidden: int, height: length, toggle-x: length, toggle-y: length, action-x: length, action-y: length,
+}
+
+/// Install the native callbacks once per Slint Window. See the external navigation consumer.
+export global NavigationModel {
+    in-out property <bool> installed;
+    pure callback search-character(string) -> bool;
+    pure callback next-breadcrumb([BreadcrumbData], int, int, int) -> int;
+    pure callback side-layout([SideNavData], [string], string, bool, bool, int, bool) -> [SideNavPlacement];
+    pure callback next-side([SideNavPlacement], int, int) -> int;
+    pure callback find-side([SideNavPlacement], string, bool) -> int;
+    pure callback search-side([SideNavPlacement], int, string) -> int;
+    pure callback toggle-key([string], string) -> [string];
+    pure callback tag-layout([TagData], [TagMeasure], [string], length, length, length, length, length, length, int, bool, bool) -> TagLayout;
+    pure callback find-tag([TagPlacement], string) -> int;
+    pure callback next-tag([TagPlacement], int, int, bool) -> int;
+    pure callback search-tag([TagPlacement], int, string) -> int;
+    pure callback select-tag([string], string, TagSelectionMode) -> [string];
+}

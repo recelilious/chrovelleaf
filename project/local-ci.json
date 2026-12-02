@@ -336,6 +336,21 @@
     ]
   },
   {
+    "name": "Navigation token provenance",
+    "program": "node",
+    "args": ["tools/generate-navigation-tokens.mjs", "--check"]
+  },
+  {
+    "name": "Navigation model transitions",
+    "program": "cargo",
+    "args": ["test", "--locked", "--lib", "navigation::tests"]
+  },
+  {
+    "name": "Packaged navigation example",
+    "program": "node",
+    "args": ["tools/check-consumer-package.mjs", "--fixture", "navigation"]
+  },
+  {
     "name": "Generated overlay tokens and provenance",
     "program": "node",
     "args": [
