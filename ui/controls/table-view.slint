@@ -1,0 +1,600 @@
+import { ControlSize } from "../types.slint";
+import { TablesTokens } from "../generated/tables-tokens.slint";
+import { CollectionSelectionMode, CollectionSelectionStyle, CollectionIntent } from "list-view.slint";
+import { Cell, Column, EditableCell, Row, TableBody, TableFooter, TableHeader, TablesCheckbox, TablesLoading,
+    TableCellData, TableColumnData, TableDensity, TableDropPosition, TableOverflow, TableRowData, TableSort,
+    TableSortDirection } from "table-parts.slint";
+import { TablesInteraction, TableDragHandle } from "tables-interaction.slint";
+
+export component TableView inherits TablesInteraction {
+    in property <[TableColumnData]> columns;
+    in property <[TableRowData]> rows;
+    in property <[TableRowData]> footer-rows;
+    in property <int> row-header-column: 0;
+    in property <TableDensity> density;
+    in property <TableOverflow> overflow-mode;
+    in property <bool> quiet;
+    in property <bool> tab-navigation;
+    in property <bool> all-selected;
+    in property <bool> partially-selected;
+    in property <string> accessible-name;
+    in property <string> empty-text;
+    in property <string> loading-label: @tr("Loading");
+    in property <string> loading-more-label: @tr("Loading more");
+    in property <bool> loading;
+    in property <bool> loading-more;
+    in property <bool> measured-rows;
+    in property <bool> has-more;
+    in property <int> load-generation;
+    in property <TableSort> sort;
+    in property <length> row-height: density == TableDensity.compact
+        ? (self.coarse-input ? TablesTokens.compact-coarse : TablesTokens.compact-fine)
+        : density == TableDensity.spacious ? (self.coarse-input ? TablesTokens.spacious-coarse : TablesTokens.spacious-fine)
+        : (self.coarse-input ? TablesTokens.regular-coarse : TablesTokens.regular-fine);
+    in property <length> header-height: self.coarse-input ? TablesTokens.header-coarse : TablesTokens.header-fine;
+    in-out property <int> focused-column: -1;
+    in-out property <bool> focus-header;
+    out property <int> realized-rows: visible-rows;
+    out property <int> realized-columns: visible-columns;
+    out property <length> scroll-x: -body.content-x;
+    out property <length> scroll-y: -body.content-y;
+    out property <bool> editing: editor.editing;
+    pure callback column-at-offset(length) -> int;
+    pure callback row-at-offset(length) -> int;
+    pure callback locate-row(string) -> int;
+    pure callback locate-column(string) -> int;
+    callback sort-request(TableSort);
+    callback resize-start(string, length);
+    callback resize-change(string, length);
+    callback resize-end(string, length, bool);
+    callback edit-opened(string, string);
+    callback edit-submitted(string, string, string);
+    callback edit-canceled(string, string);
+    callback focus-row-request(string);
+    callback load-more();
+
+    private property <int> row-count: rows.length + footer-rows.length;
+    private property <int> column-count: columns.length;
+    private property <length> edge: quiet ? 0px : 1px;
+    private property <length> step: max(1px, row-height);
+    private property <bool> checkboxes: self.selection-mode != CollectionSelectionMode.none && self.selection-style == CollectionSelectionStyle.checkbox;
+    private property <length> checks: !checkboxes ? 0px : self.coarse-input ? TablesTokens.selection-coarse : TablesTokens.selection-fine;
+    private property <length> drag-width: self.drag-enabled ? 16px * self.scale : 0px;
+    private property <length> gutter: drag-width + checks;
+    private property <length> data-width: column-count == 0 ? 0px
+        : columns[column-count - 1].offset + width-of(columns[column-count - 1]);
+    private property <length> usable-width: max(0px, body.width - gutter);
+    private property <int> first-row: max(0, row-index-at(scroll-y) - 1);
+    private property <int> visible-rows: max(0, min(row-count - first-row,
+        row-index-at(scroll-y + body.height) - first-row + 2));
+    private property <int> first-column: max(0, index-at(scroll-x) - 1);
+    private property <int> visible-columns: max(0, min(column-count - first-column, index-at(scroll-x + usable-width) - first-column + 2));
+    private property <length> data-height: !measured-rows || rows.length == 0 ? rows.length * step
+        : rows[rows.length - 1].offset + row-extent(rows.length - 1);
+    private property <length> rows-height: data-height + footer-rows.length * step;
+    private property <length> tail-height: loading-more && rows.length > 0 ? TablesTokens.loader-height : 0px;
+    private property <int> last-load-count: -1;
+    private property <int> last-load-generation: -1;
+    private property <bool> should-load: self.enabled && has-more && !loading && !loading-more && body.height > 0px
+        && scroll-y + body.height + step >= data-height
+        && (last-load-count != rows.length || last-load-generation != load-generation);
+    private property <string> resized-key;
+    private property <length> resized-start;
+    private property <length> resized-width;
+    private property <length> resize-origin;
+    private property <length> resize-min;
+    private property <length> resize-max;
+    private property <string> edit-row-key;
+    private property <string> edit-column-key;
+    private property <int> edit-origin-row: -1;
+    private property <int> edit-origin-column: -1;
+    private property <int> edit-row-index: find-row(edit-row-key);
+    private property <int> edit-column-index: find-column(edit-column-key);
+    private property <bool> edit-available: edit-row-index >= 0 && edit-column-index >= 0
+        && !rows[edit-row-index].disabled && read-cell(rows[edit-row-index], edit-column-index).editable;
+
+    min-width: 120px * self.scale;
+    preferred-height: header-height + step * 4 + 2 * edge;
+    background: quiet ? transparent : self.surface-ink;
+    border-color: self.border-ink;
+    border-width: edge;
+    border-radius: quiet ? 0px : TablesTokens.table-radius;
+    clip: true;
+    accessible-role: table;
+    accessible-label: accessible-name;
+    accessible-enabled: self.enabled;
+    accessible-item-count: row-count;
+    page-size: max(1, floor(body.height / step));
+    row-key(index) => { return index >= 0 && index < rows.length ? rows[index].key : ""; }
+    column-at-offset(offset) => {
+        return column-count == 0 ? 0 : floor(offset / max(1px, columns[0].width));
+    }
+    row-at-offset(offset) => { return floor(offset / step); }
+    reveal-focused => { if (!focus-header) { scroll-to-cell(self.focused-index, focused-column); } }
+
+    init => { if (should-load) { request-load(); } }
+    changed should-load => { if (should-load) { request-load(); } }
+    changed focused-index => { if (!focus-header) { scroll-to-cell(self.focused-index, focused-column); } }
+    changed focused-column => { scroll-column(focused-column); }
+    changed data-width => { body.content-x = max(body.content-x, body.width - body.content-width); }
+    changed rows-height => { body.content-y = max(body.content-y, body.height - body.content-height); }
+    changed edit-available => { if (editor.editing && !edit-available) { editor.cancel(); } }
+    changed enabled => { if (!self.enabled) { finish-resize(true); editor.cancel(); self.end-drag(false); } }
+
+    function request-load() {
+        last-load-count = rows.length;
+        last-load-generation = load-generation;
+        load-more();
+    }
+
+    pure function width-of(column: TableColumnData) -> length {
+        return max(1px, column.width);
+    }
+
+    pure function index-at(offset: length) -> int {
+        return max(0, min(column-count - 1, column-at-offset(offset)));
+    }
+
+    pure function row-index-at(offset: length) -> int {
+        if (!measured-rows) { return max(0, min(row-count, floor(offset / step))); }
+        if (offset < data-height) { return max(0, min(rows.length - 1, row-at-offset(offset))); }
+        return min(row-count, rows.length + floor((offset - data-height) / step));
+    }
+
+    pure function row-start(index: int) -> length {
+        if (!measured-rows) { return index * step; }
+        if (index < rows.length) { return rows[index].offset; }
+        return data-height + (index - rows.length) * step;
+    }
+
+    pure function row-extent(index: int) -> length {
+        if (measured-rows && index >= 0 && index < rows.length) { return max(step, rows[index].height); }
+        return step;
+    }
+
+    pure function find-row(key: string) -> int {
+        let at = locate-row(key);
+        if (key != "" && at >= 0 && at < rows.length && rows[at].key == key) { return at; }
+        if (key != "" && edit-origin-row >= 0 && edit-origin-row < rows.length && rows[edit-origin-row].key == key) { return edit-origin-row; }
+        return key != "" && self.focused-index >= 0 && self.focused-index < rows.length && rows[self.focused-index].key == key ? self.focused-index : -1;
+    }
+
+    pure function find-column(key: string) -> int {
+        let at = locate-column(key);
+        if (key != "" && at >= 0 && at < column-count && columns[at].key == key) { return at; }
+        if (key != "" && edit-origin-column >= 0 && edit-origin-column < column-count && columns[edit-origin-column].key == key) { return edit-origin-column; }
+        return key != "" && focused-column >= 0 && focused-column < column-count && columns[focused-column].key == key ? focused-column : -1;
+    }
+
+    pure function read-cell(row: TableRowData, column: int) -> TableCellData {
+        return column >= 0 && column < row.cells.length ? row.cells[column] : {};
+    }
+
+    pure function body-row(index: int) -> TableRowData {
+        return index < rows.length ? rows[index] : footer-rows[index - rows.length];
+    }
+
+    pure function row-label(row: TableRowData) -> string {
+        let cell = read-cell(row, row-header-column);
+        return row.accessible-label != "" ? row.accessible-label
+            : cell.accessible-label != "" ? cell.accessible-label
+            : cell.text != "" ? cell.text : row.text-value;
+    }
+
+    pure function anchor-x(start: length, extent: length) -> length {
+        return self.right-to-left ? body.width - start - extent : start;
+    }
+
+    pure function column-x(column: TableColumnData) -> length {
+        return anchor-x(gutter + column.offset - scroll-x, width-of(column));
+    }
+
+    public function scroll-to-cell(row: int, column: int) {
+        if (row >= 0 && row < row-count) {
+            let top = row-start(row);
+            let bottom = top + row-extent(row);
+            if (top < scroll-y) { body.content-y = -top; }
+            else if (bottom > scroll-y + body.height) {
+                body.content-y = -min(body.content-height - body.height, max(0px, bottom - body.height));
+            }
+        }
+        scroll-column(column);
+    }
+
+    function scroll-column(index: int) {
+        if (index >= 0 && index < column-count) {
+            let column = columns[index];
+            if (column.offset < scroll-x || width-of(column) >= usable-width) { body.content-x = -column.offset; }
+            else if (column.offset + width-of(column) > scroll-x + usable-width) {
+                body.content-x = -min(body.content-width - body.width, column.offset + width-of(column) - usable-width);
+            }
+        }
+    }
+
+    function request-sort(index: int) {
+        let column = columns[index];
+        if (column.sortable) {
+            sort-request({key: column.key, direction: sort.key == column.key && sort.direction == TableSortDirection.ascending
+                ? TableSortDirection.descending : TableSortDirection.ascending});
+        }
+    }
+
+    function start-resize(column: TableColumnData, origin: length) {
+        if (resized-key != "") { finish-resize(true); }
+        resized-key = column.key;
+        resized-start = width-of(column);
+        resized-width = resized-start;
+        resize-origin = origin;
+        resize-min = max(1px, column.min-width);
+        resize-max = column.max-width <= 0px ? 0px : max(resize-min, column.max-width);
+        resize-start(resized-key, resized-width);
+    }
+
+    function move-resize(width: length) {
+        if (resized-key == "") { return; }
+        let limited = resize-max > 0px ? min(resize-max, max(resize-min, width)) : max(resize-min, width);
+        if (limited != resized-width) {
+            resized-width = limited;
+            resize-change(resized-key, limited);
+        }
+    }
+
+    function finish-resize(canceled: bool) {
+        if (resized-key == "") { return; }
+        let key = resized-key;
+        let width = canceled ? resized-start : resized-width;
+        let restore = width != resized-width;
+        resized-key = "";
+        if (restore) { resize-change(key, width); }
+        resize-end(key, width, canceled);
+    }
+
+    public function begin-edit(row: int, column: int) {
+        if (!self.enabled || row < 0 || row >= rows.length || column < 0 || column >= column-count || rows[row].disabled) { return; }
+        let cell = read-cell(rows[row], column);
+        if (!cell.editable || cell.saving || editor.editing) { return; }
+        scroll-to-cell(row, column);
+        edit-origin-row = row;
+        edit-origin-column = column;
+        edit-row-key = rows[row].key;
+        edit-column-key = columns[column].key;
+        editor.begin(cell.text);
+        edit-opened(edit-row-key, edit-column-key);
+    }
+
+    special-key(event) => {
+        let key = event.text;
+        if (resized-key != "") {
+            if (key == Key.Escape || key == Key.Return) { finish-resize(key == Key.Escape); return true; }
+            if (key == Key.LeftArrow || key == Key.RightArrow) {
+                let increase = (key == Key.RightArrow) != self.right-to-left;
+                move-resize(resized-width + (increase ? 10px : -10px));
+                return true;
+            }
+        }
+        if (focus-header && focused-column >= 0 && focused-column < column-count) {
+            if (key == Key.DownArrow && rows.length > 0) {
+                focus-header = false;
+                self.send(CollectionIntent.first, self.focused-index, "", "", event.modifiers);
+                scroll-to-cell(self.focused-index, focused-column);
+                return true;
+            }
+            if (key == Key.Return || key == Key.Space) { request-sort(focused-column); return true; }
+            if (key == Key.F2 && columns[focused-column].resizable) { start-resize(columns[focused-column], 0px); return true; }
+        } else {
+            if (key == Key.F2) { begin-edit(self.focused-index, focused-column); return true; }
+            if (key == Key.UpArrow && self.focused-index >= 0 && column-count > 0 && !event.modifiers.shift) {
+                let previous = self.focused-index;
+                let handled = self.send(CollectionIntent.previous, previous, "", "", event.modifiers);
+                if (self.focused-index == previous) {
+                    focus-header = true;
+                    focused-column = max(0, focused-column);
+                }
+                return handled || focus-header;
+            }
+        }
+        if (!tab-navigation && column-count > 0 && (key == Key.LeftArrow || key == Key.RightArrow)) {
+            let later = (key == Key.RightArrow) != self.right-to-left;
+            focused-column = focused-column < 0 ? (later ? 0 : column-count - 1)
+                : max(-1, min(column-count - 1, focused-column + (later ? 1 : -1)));
+            if (focus-header) { focused-column = max(0, focused-column); }
+            return true;
+        }
+        return false;
+    }
+
+    body := TableBody {
+        x: root.edge;
+        y: root.edge + root.header-height;
+        width: max(0px, root.width - 2 * root.edge);
+        height: max(0px, root.height - self.y - root.edge);
+        content-width: max(self.width, root.data-width + root.gutter);
+        content-height: max(self.height, root.rows-height + root.tail-height);
+        interactive: root.enabled;
+
+        for slot in root.visible-rows: Row {
+            row-index: root.first-row + slot;
+            row-data: root.body-row(self.row-index);
+            x: root.scroll-x;
+            y: root.row-start(self.row-index);
+            width: body.width;
+            height: root.row-extent(self.row-index);
+            settings: root.settings;
+            accessible-label: root.row-label(self.row-data);
+            clip: true;
+            footer: self.row-index >= root.rows.length;
+            show-rule: self.row-index + 1 < root.row-count;
+            enabled: root.enabled && !self.row-data.disabled;
+            selectable: root.selection-mode != CollectionSelectionMode.none;
+            selected: self.selectable && self.enabled && !self.footer && root.is-selected(self.row-data.key, root.selection-revision);
+            highlighted: root.selection-style == CollectionSelectionStyle.highlight;
+            focused: !root.focus-header && root.focused-column < 0 && root.focused-index == self.row-index && root.keyboard-focus-visible;
+            hovered: self.enabled && !self.footer && !root.coarse-input && pointer.inside;
+            pressed: self.hovered && pointer.pressed && pointer.pressed-key == self.row-data.key;
+            drop-target: root.dragging && root.drag-target-key == self.row-data.key && root.drag-position == TableDropPosition.on;
+            default-action => {
+                root.focus-header = false;
+                root.point-focus();
+                root.send(CollectionIntent.accessible-default, self.row-index, self.row-data.key, "", {});
+            }
+
+            if self.footer: TableFooter { width: parent.width; height: parent.height; settings: root.settings; }
+
+            for n in root.visible-columns: Cell {
+                in property <int> column-index: root.first-column + n;
+                in property <TableColumnData> column: root.columns[column-index];
+                in property <int> model-row: parent.row-index;
+                in property <bool> editable: self.cell-data.editable && !parent.footer;
+                x: root.column-x(column);
+                width: root.width-of(column);
+                height: parent.height;
+                settings: root.settings;
+                enabled: parent.enabled;
+                cell-data: root.read-cell(parent.row-data, column-index);
+                alignment: column.alignment;
+                overflow-mode: root.overflow-mode;
+                divider: column.divider;
+                row-header: column.row-header;
+                bold: parent.footer;
+                subdued-text: !parent.selected && !parent.footer;
+                focused: !root.focus-header && root.keyboard-focus-visible && root.focused-index == model-row
+                    && root.focused-column == column-index;
+                end-reserve: editable ? 28px * self.scale : 0px;
+
+                if self.editable && (root.coarse-input || parent.hovered || self.focused || self.cell-data.saving): Rectangle {
+                    in property <bool> saving: parent.cell-data.saving;
+                    width: 28px * root.scale;
+                    height: parent.height;
+                    x: root.right-to-left ? 0px : parent.width - self.width;
+                    accessible-role: button;
+                    accessible-label: @tr("Edit {0}", parent.column.title);
+                    accessible-enabled: parent.enabled && !parent.cell-data.saving;
+                    accessible-action-default => { root.begin-edit(parent.model-row, parent.column-index); }
+
+                    if self.saving: TablesLoading {
+                        width: parent.width;
+                        height: parent.height;
+                        settings: root.settings;
+                        diameter: 16px * root.scale;
+                        loading-label: @tr("Saving");
+                    }
+                    if !self.saving: Text {
+                        width: parent.width;
+                        height: parent.height;
+                        color: root.subdued;
+                        font-family: root.font-family;
+                        font-size: 11px * root.scale;
+                        text: @tr("Edit");
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                        accessible-role: none;
+                    }
+                }
+            }
+
+            pointer := TouchArea {
+                width: parent.width;
+                height: parent.height;
+                enabled: parent.enabled && !parent.footer;
+                property <string> pressed-key;
+                property <int> pressed-column: -1;
+                property <bool> selection-hit;
+                property <bool> edit-hit;
+                property <bool> inside: self.has-hover && self.mouse-x >= 0px && self.mouse-x < self.width
+                    && self.mouse-y >= 0px && self.mouse-y < self.height;
+                function over-editor(column: int, start: length) -> bool {
+                    if (column < 0 || !root.read-cell(parent.row-data, column).editable) { return false; }
+                    let data = root.columns[column];
+                    let from-end = data.offset + root.width-of(data) - (root.scroll-x + start - root.gutter);
+                    return from-end >= 0px && from-end < 28px * root.scale;
+                }
+                pointer-event(event) => {
+                    if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                        self.pressed-key = parent.row-data.key;
+                        let start = root.right-to-left ? self.width - self.mouse-x : self.mouse-x;
+                        self.selection-hit = root.checkboxes && start >= root.drag-width && start < root.gutter;
+                        self.pressed-column = start < root.gutter || root.column-count == 0 ? -1 : root.index-at(root.scroll-x + start - root.gutter);
+                        self.edit-hit = self.over-editor(self.pressed-column, start);
+                        root.focus-header = false;
+                        root.focused-column = self.pressed-column;
+                        root.point-focus();
+                        if (!self.selection-hit && !self.edit-hit && !root.dragging) {
+                            root.send(CollectionIntent.pointer-down, parent.row-index, self.pressed-key, "", event.modifiers);
+                        }
+                    }
+                    if (event.kind == PointerEventKind.cancel || (event.kind == PointerEventKind.up && !self.inside)) {
+                        self.pressed-key = "";
+                        root.send(CollectionIntent.pointer-cancel, parent.row-index, "", "", {});
+                    }
+                }
+                moved => {
+                    if (root.dragging && self.inside) {
+                        root.target-drag(parent.row-data.key, self.mouse-y < self.height / 4 ? TableDropPosition.before
+                            : self.mouse-y > self.height * 3 / 4 ? TableDropPosition.after : TableDropPosition.on);
+                    }
+                }
+                clicked => {
+                    if (root.dragging) { root.end-drag(true); }
+                    else if (self.edit-hit && self.pressed-key == parent.row-data.key) {
+                        let start = root.right-to-left ? self.width - self.mouse-x : self.mouse-x;
+                        if (self.over-editor(self.pressed-column, start)) { root.begin-edit(parent.row-index, self.pressed-column); }
+                    }
+                    else if (self.pressed-key == parent.row-data.key) {
+                        root.send(self.selection-hit ? CollectionIntent.checkbox : CollectionIntent.pointer-up,
+                            parent.row-index, self.pressed-key, "", {});
+                    }
+                }
+                double-clicked => {
+                    if (!self.selection-hit && self.pressed-key == parent.row-data.key) {
+                        if (root.read-cell(parent.row-data, self.pressed-column).editable) {
+                            root.begin-edit(parent.row-index, self.pressed-column);
+                        } else {
+                            root.send(CollectionIntent.double-click, parent.row-index, self.pressed-key, "", {});
+                        }
+                    }
+                }
+            }
+
+            if root.gutter > 0px: Rectangle {
+                x: root.anchor-x(0px, root.gutter);
+                width: root.gutter;
+                height: parent.height - 1px;
+                background: parent.footer ? (root.dark ? TablesTokens.footer-dark : TablesTokens.footer-light)
+                    : parent.selected || parent.hovered || parent.pressed ? parent.background : root.surface-ink;
+                in property <int> rendered-index: parent.row-index;
+                in property <string> key: parent.row-data.key;
+                in property <string> label: root.row-label(parent.row-data);
+                in property <bool> selected: parent.selected;
+                in property <bool> active: parent.enabled && !parent.footer;
+                in property <bool> draggable: parent.row-data.draggable;
+
+                if root.checkboxes && self.active: TablesCheckbox {
+                    x: root.right-to-left ? 0px : root.drag-width;
+                    width: root.checks;
+                    height: parent.height;
+                    settings: root.settings;
+                    checked: parent.selected;
+                    label: parent.label;
+                    toggle => {
+                        root.point-focus();
+                        root.send(CollectionIntent.checkbox, parent.rendered-index, parent.key, "", {});
+                    }
+                }
+                if root.drag-enabled && self.active && self.draggable: TableDragHandle {
+                    width: root.drag-width;
+                    height: parent.height;
+                    x: root.right-to-left ? parent.width - self.width : 0px;
+                    foreground: root.subdued;
+                    drag => { root.focus-row-request(parent.key); root.begin-drag(parent.key); }
+                }
+            }
+
+            if root.dragging && root.drag-target-key == self.row-data.key && root.drag-position != TableDropPosition.on: Rectangle {
+                width: parent.width;
+                height: 2px;
+                y: root.drag-position == TableDropPosition.before ? 0px : parent.height - self.height;
+                background: root.drop-ink;
+            }
+        }
+    }
+
+    header := TableHeader {
+        x: root.edge;
+        y: root.edge;
+        width: body.width;
+        height: root.header-height;
+        settings: root.settings;
+
+        for slot in root.visible-columns: Column {
+            in property <int> column-index: root.first-column + slot;
+            column-data: root.columns[column-index];
+            x: root.column-x(self.column-data);
+            width: root.width-of(self.column-data);
+            height: parent.height;
+            settings: root.settings;
+            enabled: root.enabled;
+            focused: root.focus-header && root.keyboard-focus-visible && root.focused-column == column-index;
+            resizing: root.resized-key == self.column-data.key;
+            sort-direction: root.sort.key == self.column-data.key ? root.sort.direction : TableSortDirection.none;
+            make-current => { root.focus-header = true; root.focused-column = column-index; root.point-focus(); }
+            sort => { root.request-sort(column-index); }
+            resize-begin(origin) => { root.start-resize(self.column-data, origin); }
+            resize-move(position) => { root.move-resize(root.resized-start + (position - root.resize-origin) * (root.right-to-left ? -1 : 1)); }
+            resize-finish(canceled) => { root.finish-resize(canceled); }
+        }
+
+        if root.gutter > 0px: Rectangle {
+            x: root.anchor-x(0px, root.gutter);
+            width: root.gutter;
+            height: parent.height;
+            background: root.dark ? TablesTokens.header-fill-dark : TablesTokens.header-fill-light;
+            if root.checkboxes && root.selection-mode == CollectionSelectionMode.multiple: TablesCheckbox {
+                x: root.right-to-left ? 0px : root.drag-width;
+                width: root.checks;
+                height: parent.height;
+                settings: root.settings;
+                label: @tr("Select all rows");
+                checked: root.all-selected;
+                mixed: root.partially-selected && !root.all-selected;
+                enabled: root.enabled && root.rows.length > 0;
+                toggle => { root.send(root.all-selected ? CollectionIntent.clear : CollectionIntent.select-all, -1, "", "", {}); }
+                TouchArea { width: parent.width; height: parent.height; enabled: parent.enabled; clicked => { parent.toggle(); } }
+            }
+        }
+    }
+
+    if root.rows.length == 0 && root.loading: TablesLoading {
+        x: body.x;
+        y: body.y;
+        width: body.width;
+        height: body.height;
+        settings: root.settings;
+        loading-label: root.loading-label;
+    }
+    if root.rows.length == 0 && !root.loading && root.empty-text != "": Text {
+        x: body.x;
+        y: body.y;
+        width: body.width;
+        height: body.height;
+        text: root.empty-text;
+        color: root.subdued;
+        font-family: root.font-family;
+        font-size: root.font-size;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    if root.tail-height > 0px && root.rows-height - root.scroll-y < body.height: TablesLoading {
+        x: body.x;
+        y: body.y + root.rows-height - root.scroll-y;
+        width: body.width;
+        height: root.tail-height;
+        settings: root.settings;
+        loading-label: root.loading-more-label;
+    }
+
+    if editor.editing: TouchArea { width: parent.width; height: parent.height; clicked => { editor.submit(); } }
+    editor := EditableCell {
+        in property <TableColumnData> edit-column: root.edit-column-index >= 0 ? root.columns[root.edit-column-index] : {};
+        width: min(body.width, max(152px * root.scale, edit-column.width));
+        height: root.coarse-input ? 112px : 84px;
+        x: root.coarse-input ? (root.width - self.width) / 2
+            : min(root.width - self.width, max(root.edge, body.x + root.column-x(edit-column)));
+        y: root.coarse-input ? (root.height - self.height) / 2 : max(body.y, min(root.height - self.height,
+            body.y + root.row-start(max(0, root.edit-row-index)) - root.scroll-y));
+        settings: root.settings;
+        field-label: edit-column.title == "" ? @tr("Edit cell") : edit-column.title;
+        saving: root.edit-available && root.read-cell(root.rows[root.edit-row-index], root.edit-column-index).saving;
+        editor-size: root.density == TableDensity.compact ? ControlSize.s : root.density == TableDensity.spacious ? ControlSize.l : ControlSize.m;
+        enabled: root.enabled;
+        canceled => { root.edit-canceled(root.edit-row-key, root.edit-column-key); }
+        submitted(value) => { root.edit-submitted(root.edit-row-key, root.edit-column-key, value); }
+        restore-focus => {
+            root.focus-header = false;
+            if (root.edit-available) {
+                root.focus-row-request(root.edit-row-key);
+                root.focused-column = root.edit-column-index;
+            }
+            root.grab-focus();
+        }
+    }
+}
