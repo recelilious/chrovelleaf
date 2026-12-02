@@ -1,0 +1,330 @@
+use slint::platform::{update_timers_and_animations, Key, PointerEventButton, WindowEvent};
+use slint::{ComponentHandle, LogicalPosition, LogicalSize, SharedString, VecModel};
+use std::cell::RefCell;
+use std::error::Error;
+use std::fs::{self, File};
+use std::io::Write;
+use std::path::{Path, PathBuf};
+use std::rc::Rc;
+use std::time::Duration;
+
+slint::include_modules!();
+
+type Events = Rc<RefCell<Vec<String>>>;
+
+fn observe(ui: &ActionsWindow) -> Events {
+    let events = Events::default();
+    let record = events.clone();
+    ui.on_record(move |event| record.borrow_mut().push(event.to_string()));
+    let routes = events.clone();
+    ui.on_route(move |href, target, modifiers| {
+        routes.borrow_mut().push(format!(
+            "route:{href}:{target}:{}{}{}{}",
+            if modifiers.control { "C" } else { "" },
+            if modifiers.shift { "S" } else { "" },
+            if modifiers.alt { "A" } else { "" },
+            if modifiers.meta { "M" } else { "" }
+        ));
+    });
+    events
+}
+
+fn expect(events: &Events, expected: &[&str]) {
+    assert_eq!(events.take(), expected);
+}
+
+struct Fixture<'a> {
+    ui: &'a ActionsWindow,
+    events: &'a Events,
+    dir: &'a Path,
+}
+
+impl Fixture<'_> {
+    fn dispatch(&self, event: WindowEvent) {
+        self.ui.window().dispatch_event(event);
+        update_timers_and_animations();
+    }
+
+    fn key_down(&self, key: Key) {
+        self.dispatch(WindowEvent::KeyPressed {
+            text: SharedString::from(char::from(key)),
+        });
+    }
+
+    fn key_up(&self, key: Key) {
+        self.dispatch(WindowEvent::KeyReleased {
+            text: SharedString::from(char::from(key)),
+        });
+    }
+
+    fn key(&self, key: Key) {
+        self.key_down(key);
+        self.key_up(key);
+    }
+
+    fn move_to(&self, x: f32, y: f32) {
+        self.dispatch(WindowEvent::PointerMoved {
+            position: LogicalPosition::new(x, y),
+        });
+    }
+
+    fn pointer(&self, down: bool, x: f32, y: f32) {
+        let position = LogicalPosition::new(x, y);
+        let button = PointerEventButton::Left;
+        self.dispatch(if down {
+            WindowEvent::PointerPressed { position, button }
+        } else {
+            WindowEvent::PointerReleased { position, button }
+        });
+    }
+
+    fn click(&self, x: f32, y: f32) {
+        self.move_to(x, y);
+        self.pointer(true, x, y);
+        self.pointer(false, x, y);
+    }
+
+    fn snapshot(&self, name: &str) -> Result<(), Box<dyn Error>> {
+        let pixels = self.ui.window().take_snapshot()?;
+        let mut output = File::create(self.dir.join(format!("{name}.rgba")))?;
+        writeln!(
+            output,
+            "{} {} {}",
+            pixels.width(),
+            pixels.height(),
+            self.ui.window().scale_factor()
+        )?;
+        output.write_all(pixels.as_bytes())?;
+        Ok(())
+    }
+
+    fn verify(&self) -> Result<(), Box<dyn Error>> {
+        let ui = self.ui;
+        let events = self.events;
+        update_timers_and_animations();
+        assert_eq!(ui.get_selected_segment(), "disabled", "first registration");
+        assert!(ui.get_bar_visible());
+        assert!(!ui.get_stacked());
+        self.snapshot("idle")?;
+
+        self.move_to(55., 36.);
+        assert!(ui.get_action_hovered());
+        self.snapshot("hover")?;
+        self.pointer(true, 55., 36.);
+        assert!(ui.get_action_pressed());
+        assert!(!ui.get_action_focused());
+        expect(events, &[]);
+        self.snapshot("down")?;
+        self.move_to(90., 390.);
+        assert!(!ui.get_action_pressed());
+        self.pointer(false, 90., 390.);
+        expect(events, &[]);
+
+        ui.invoke_focus_action();
+        assert!(ui.get_action_focused());
+        self.snapshot("focus")?;
+        self.key_down(Key::Space);
+        self.dispatch(WindowEvent::KeyPressRepeated {
+            text: SharedString::from(char::from(Key::Space)),
+        });
+        expect(events, &[]);
+        self.key_up(Key::Space);
+        expect(events, &["action"]);
+        self.key(Key::Return);
+        expect(events, &["action"]);
+        ui.set_action_enabled(false);
+        self.click(55., 36.);
+        expect(events, &[]);
+        self.snapshot("disabled")?;
+        ui.set_action_enabled(true);
+        ui.set_action_pending(true);
+        self.click(55., 36.);
+        expect(events, &[]);
+        ui.set_action_pending(false);
+        self.click(55., 36.);
+        expect(events, &["action"]);
+        self.click(372., 36.);
+        expect(events, &["close"]);
+
+        ui.invoke_focus_toggle();
+        self.key(Key::Space);
+        assert!(ui.get_pinned());
+        expect(events, &["toggle:true", "toggle"]);
+        self.snapshot("selected")?;
+        ui.set_pinned(false);
+        expect(events, &[]);
+
+        ui.invoke_focus_link();
+        self.key(Key::Space);
+        expect(events, &[]);
+        self.key_down(Key::Return);
+        expect(events, &[]);
+        self.key_up(Key::Return);
+        expect(events, &["route:/route:_self:"]);
+        self.key_down(Key::Control);
+        self.key(Key::Return);
+        self.key_up(Key::Control);
+        expect(events, &["route:/route:_self:C"]);
+        ui.invoke_focus_link_button();
+        self.key(Key::Space);
+        expect(events, &[]);
+        self.key(Key::Return);
+        expect(events, &["route:/button-route:_blank:"]);
+        self.click(390., 105.);
+        expect(events, &[]);
+        self.click(490., 105.);
+        expect(events, &["part"]);
+
+        ui.invoke_focus_before_toolbar();
+        self.key(Key::Tab);
+        assert_eq!(ui.get_focused_tool(), "first");
+        self.key(Key::RightArrow);
+        assert_eq!(ui.get_focused_tool(), "last");
+        self.key(Key::RightArrow);
+        assert_eq!(ui.get_focused_tool(), "last");
+        self.key(Key::Tab);
+        assert!(ui.get_after_toolbar_focused());
+        self.key_down(Key::Shift);
+        self.key(Key::Tab);
+        self.key_up(Key::Shift);
+        assert_eq!(ui.get_focused_tool(), "last");
+        self.key(Key::Space);
+        expect(events, &["tool:last"]);
+        ui.set_rtl(true);
+        update_timers_and_animations();
+        self.key(Key::RightArrow);
+        assert_eq!(ui.get_focused_tool(), "first");
+        self.key(Key::LeftArrow);
+        assert_eq!(ui.get_focused_tool(), "last");
+        ui.set_rtl(false);
+        ui.set_vertical(true);
+        update_timers_and_animations();
+        self.key(Key::UpArrow);
+        assert_eq!(ui.get_focused_tool(), "first");
+        self.key(Key::DownArrow);
+        assert_eq!(ui.get_focused_tool(), "last");
+        ui.set_vertical(false);
+        update_timers_and_animations();
+        ui.set_tool_items(
+            Rc::new(VecModel::from(vec![
+                ActionItem {
+                    key: "last".into(),
+                    text: "Last".into(),
+                    ..Default::default()
+                },
+                ActionItem {
+                    key: "first".into(),
+                    text: "First".into(),
+                    ..Default::default()
+                },
+            ]))
+            .into(),
+        );
+        update_timers_and_animations();
+        self.key(Key::Space);
+        expect(events, &["tool:last"]);
+        ui.set_tool_items(
+            Rc::new(VecModel::from(vec![ActionItem {
+                key: "first".into(),
+                text: "First".into(),
+                ..Default::default()
+            }]))
+            .into(),
+        );
+        update_timers_and_animations();
+        assert_ne!(ui.get_focused_tool(), "last");
+        self.click(475., 165.);
+        expect(events, &["filter:one:true"]);
+        self.click(475., 165.);
+        expect(events, &["filter:one:false"]);
+
+        ui.invoke_focus_segments();
+        self.key(Key::Tab);
+        self.key(Key::RightArrow);
+        assert_eq!(
+            ui.get_selected_segment(),
+            "disabled",
+            "arrows move only focus"
+        );
+        self.key(Key::Space);
+        assert_eq!(ui.get_selected_segment(), "many");
+        expect(events, &["segment:many"]);
+        self.key(Key::Space);
+        expect(events, &[]);
+        self.snapshot("segment")?;
+        ui.set_selected_segment("few".into());
+        expect(events, &[]);
+        ui.set_group_width(120.);
+        assert!(ui.get_stacked());
+        self.snapshot("overflow")?;
+        self.click(390., 275.);
+        expect(events, &["route:/continue::"]);
+        ui.set_group_width(240.);
+        assert!(!ui.get_stacked());
+        self.click(380., 230.);
+        expect(events, &["button:cancel"]);
+
+        ui.invoke_focus_trigger();
+        self.key(Key::Tab);
+        self.key(Key::Space);
+        expect(events, &["bar:copy"]);
+        self.key(Key::Escape);
+        assert!(!ui.get_bar_visible());
+        assert!(ui.get_trigger_focused());
+        expect(events, &["clear", "restored"]);
+        self.key(Key::Space);
+        assert!(ui.get_bar_visible());
+        ui.set_all_selected(true);
+        self.snapshot("all")?;
+        self.click(189., 334.);
+        assert!(!ui.get_bar_visible());
+        expect(events, &["clear", "restored"]);
+        println!(
+            "verified action callbacks, focus, routing, selection, overflow and bar dismissal"
+        );
+        Ok(())
+    }
+}
+
+fn main() -> Result<(), Box<dyn Error>> {
+    let args = std::env::args().skip(1).collect::<Vec<_>>();
+    let ui = ActionsWindow::new()?;
+    let events = observe(&ui);
+    if let [flag, scheme, directory] = args.as_slice() {
+        if flag != "--verify" || !matches!(scheme.as_str(), "light" | "dark") {
+            return Err("usage: chrovelleaf-actions [--verify light|dark directory]".into());
+        }
+        let dir = PathBuf::from(directory);
+        fs::create_dir_all(&dir)?;
+        ui.set_dark(scheme == "dark");
+        ui.set_probe(true);
+        ui.window().set_size(LogicalSize::new(710., 395.));
+        let handle = ui.as_weak();
+        slint::Timer::single_shot(Duration::from_millis(240), move || {
+            let ui = handle.unwrap();
+            Fixture {
+                ui: &ui,
+                events: &events,
+                dir: &dir,
+            }
+            .verify()
+            .expect("action fixture failed");
+            slint::quit_event_loop().expect("quit the action fixture");
+        });
+    } else if args.is_empty() {
+        let timer = slint::Timer::default();
+        timer.start(
+            slint::TimerMode::Repeated,
+            Duration::from_millis(250),
+            move || {
+                for event in events.take() {
+                    println!("{event}");
+                }
+            },
+        );
+        return Ok(ui.run()?);
+    } else {
+        return Err("usage: chrovelleaf-actions [--verify light|dark directory]".into());
+    }
+    Ok(ui.run()?)
+}

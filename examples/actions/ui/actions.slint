@@ -1,0 +1,203 @@
+import {
+    ActionBar, ActionButton, ActionButtonGroup, ActionDensity, ActionItem, ActionOrientation,
+    ActionSelectionMode, ActionSize, ButtonGroup, ButtonGroupAlign, CloseButton, ControlSize,
+    Link, LinkButton, SegmentedControl, SegmentedControlItem, StaticColor, ToggleButton, ToggleButtonGroup
+} from "@chrovelleaf";
+
+export component ActionsWindow inherits Window {
+    title: "Chrovelleaf actions";
+    preferred-width: 710px;
+    preferred-height: 395px;
+    background: dark ? #111111 : #ffffff;
+
+    in property <bool> dark;
+    in property <bool> probe;
+    in property <bool> rtl;
+    in property <bool> coarse;
+    in property <bool> vertical;
+    in property <string> sample-font: "Arial";
+    in-out property <length> group-width: 240px;
+    in-out property <string> selected-segment;
+    in-out property <bool> pinned <=> toggle.selected;
+    in-out property <bool> action-enabled <=> action.enabled;
+    in-out property <bool> action-pending <=> action.pending;
+    in-out property <int> count: 2;
+    in-out property <bool> all-selected;
+    in-out property <[ActionItem]> tool-items: [
+        { key: "first", text: "First" }, { key: "skip", text: "Skip", disabled: true }, { key: "last", text: "Last" },
+    ];
+    out property <string> focused-tool: toolbar.focused-key;
+    out property <bool> stacked: button-group.stacked;
+    out property <bool> trigger-focused: trigger.focused;
+    out property <bool> action-focused: action.focus-visible;
+    out property <bool> action-pressed: action.pressed;
+    out property <bool> action-hovered: action.hovered;
+    out property <bool> bar-visible: bar.shown;
+    out property <bool> after-focused: after.focused;
+    out property <bool> after-toolbar-focused: after-toolbar.focused;
+
+    callback record(string);
+    callback route(string, string, KeyboardModifiers);
+    public function focus-action() { action.focus(); }
+    public function focus-toggle() { toggle.focus(); }
+    public function focus-link() { link.focus(); }
+    public function focus-link-button() { link-button.focus(); }
+    public function focus-segments() { after.focus(); }
+    public function focus-trigger() { trigger.focus(); }
+    public function focus-before-toolbar() { before-toolbar.focus(); }
+    public function focus-clear-next() { bar-focus-anchor.focus(); }
+
+    action := ActionButton {
+        x: 20px; y: 20px; width: 70px;
+        text: "Act";
+        dark: root.dark; coarse-input: root.coarse; reduced-motion: root.probe; font-family: root.sample-font;
+        activated => { root.record("action"); }
+    }
+    ActionButton {
+        x: 110px; y: 20px; width: 70px;
+        text: "Act";
+        quiet: true;
+        dark: root.dark; coarse-input: root.coarse; reduced-motion: root.probe; font-family: root.sample-font;
+    }
+    Rectangle {
+        x: 190px; y: 12px; width: 94px; height: 52px;
+        background: #404040;
+        ActionButton {
+            x: 12px; y: 8px; width: 70px;
+            text: "Act";
+            static-color: StaticColor.white;
+            dark: root.dark; coarse-input: root.coarse; reduced-motion: root.probe; font-family: root.sample-font;
+        }
+    }
+    for size[index] in [ControlSize.s, ControlSize.m, ControlSize.l, ControlSize.xl]: CloseButton {
+        x: 300px + index * 60px; y: 20px;
+        size: size;
+        accessible-name: "Dismiss";
+        dark: root.dark; coarse-input: root.coarse; reduced-motion: root.probe;
+        activated => { root.record("close"); }
+    }
+    ActionButton {
+        x: 550px; y: 20px;
+        text: "XS";
+        size: ActionSize.xs;
+        dark: root.dark; coarse-input: root.coarse; reduced-motion: root.probe; font-family: root.sample-font;
+    }
+    toggle := ToggleButton {
+        x: 20px; y: 90px; width: 70px;
+        text: "Pin";
+        dark: root.dark; coarse-input: root.coarse; reduced-motion: root.probe; font-family: root.sample-font;
+        toggled(value) => { root.record(value ? "toggle:true" : "toggle:false"); }
+        activated => { root.record("toggle"); }
+    }
+    ToggleButton {
+        x: 110px; y: 90px; width: 70px;
+        text: "Pin";
+        selected: true;
+        emphasized: true;
+        dark: root.dark; coarse-input: root.coarse; reduced-motion: root.probe; font-family: root.sample-font;
+    }
+    link := Link {
+        x: 202px; y: 97px;
+        text: "Route";
+        href: "/route";
+        target: "_self";
+        dark: root.dark; reduced-motion: root.probe; font-family: root.sample-font;
+        navigate(href, target, modifiers) => { root.route(href, target, modifiers); }
+    }
+    link-button := LinkButton {
+        x: 274px; y: 90px;
+        text: "Route";
+        href: "/button-route";
+        target: "_blank";
+        dark: root.dark; coarse-input: root.coarse; reduced-motion: root.probe; font-family: root.sample-font;
+        navigate(href, target, modifiers) => { root.route(href, target, modifiers); }
+    }
+    LinkButton {
+        x: 370px; y: 90px;
+        text: "Route";
+        href: "/disabled";
+        enabled: false;
+        dark: root.dark; coarse-input: root.coarse; reduced-motion: root.probe; font-family: root.sample-font;
+        navigate(href, target, modifiers) => { root.route(href, target, modifiers); }
+    }
+    SegmentedControlItem {
+        x: 475px; y: 90px;
+        text: "Part";
+        selected: true;
+        dark: root.dark; coarse-input: root.coarse; reduced-motion: root.probe; font-family: root.sample-font;
+        activated => { root.record("part"); }
+    }
+    before-toolbar := ActionButton {
+        x: 20px; y: 150px;
+        text: "Before";
+        dark: root.dark; font-family: root.sample-font;
+    }
+    toolbar := ActionButtonGroup {
+        x: 110px; y: 150px; width: 190px; height: self.preferred-height;
+        items: root.tool-items;
+        density: ActionDensity.compact;
+        orientation: root.vertical ? ActionOrientation.vertical : ActionOrientation.horizontal;
+        accessible-name: "Tools";
+        dark: root.dark; right-to-left: root.rtl; reduced-motion: root.probe; font-family: root.sample-font;
+        activated(key) => { root.record("tool:" + key); }
+    }
+    after-toolbar := ActionButton {
+        x: 320px; y: 150px;
+        text: "After";
+        dark: root.dark; font-family: root.sample-font;
+    }
+    ToggleButtonGroup {
+        x: 440px; y: 150px; width: self.preferred-width; height: self.preferred-height;
+        accessible-name: "Filters";
+        selection-mode: ActionSelectionMode.multiple;
+        items: [{ key: "one", text: "Filter One" }, { key: "two", text: "Filter Two" }];
+        selected-keys: root.filters;
+        dark: root.dark; reduced-motion: root.probe; font-family: root.sample-font;
+        selection-changed(key, selected) => {
+            root.record("filter:" + key + (selected ? ":true" : ":false"));
+            if (key == "one") { root.filters = selected ? ["one"] : []; }
+        }
+    }
+    private property <[string]> filters;
+    after := ActionButton {
+        x: 20px; y: 215px;
+        text: "Views";
+        dark: root.dark; font-family: root.sample-font;
+    }
+    SegmentedControl {
+        x: 110px; y: 215px; width: self.preferred-width; height: self.preferred-height;
+        accessible-name: "View";
+        items: [
+            { key: "disabled", text: "Off", disabled: true }, { key: "few", text: "Few" },
+            { key: "many", text: "More items" },
+        ];
+        selected-key <=> root.selected-segment;
+        selection-changed(key) => { root.record("segment:" + key); }
+        dark: root.dark; right-to-left: root.rtl; reduced-motion: root.probe; font-family: root.sample-font;
+    }
+    button-group := ButtonGroup {
+        x: 350px; y: 215px; width: root.group-width; height: self.preferred-height;
+        items: [{ key: "cancel", text: "Cancel" }, { key: "continue", text: "Continue", href: "/continue" }];
+        align: ButtonGroupAlign.start;
+        dark: root.dark; reduced-motion: root.probe; font-family: root.sample-font;
+        activated(key) => { root.record("button:" + key); }
+        navigate(href, target, modifiers) => { root.route(href, target, modifiers); }
+    }
+    trigger := ActionButton {
+        x: 20px; y: 310px;
+        text: "Open actions";
+        dark: root.dark; font-family: root.sample-font;
+        activated => { root.count = 2; root.all-selected = false; }
+    }
+    bar-focus-anchor := FocusScope { focus-on-tab-navigation: false; focus-on-click: false; }
+    bar := ActionBar {
+        x: 165px; y: 310px; width: 515px; height: self.preferred-height;
+        selected-count: root.count;
+        all-selected: root.all-selected;
+        items: [{ key: "copy", text: "Copy" }];
+        dark: root.dark; reduced-motion: root.probe; font-family: root.sample-font;
+        activated(key) => { root.record("bar:" + key); }
+        clear-selection => { root.record("clear"); root.count = 0; root.all-selected = false; }
+        restore-focus => { root.record("restored"); trigger.focus(); }
+    }
+}

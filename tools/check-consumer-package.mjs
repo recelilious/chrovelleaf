@@ -9,19 +9,22 @@ import { parseArgs } from 'node:util';
 import { createHash } from 'node:crypto';
 
 const { values } = parseArgs({options: {
-  artwork: {type: 'boolean'}, run: {type: 'boolean'}, wslg: {type: 'boolean'}, 'save-archive': {type: 'string'},
+  actions: {type: 'boolean'}, artwork: {type: 'boolean'}, run: {type: 'boolean'},
+  wslg: {type: 'boolean'}, 'save-archive': {type: 'string'},
   button: {type: 'boolean'}, 'button-trace': {type: 'boolean'}, 'button-matrix': {type: 'boolean'},
   'button-wslg-output': {type: 'string'},
 }});
 const { run: launch, wslg } = values;
-const fixtureName = values.artwork ? 'artwork' : 'consumer';
+const fixtureName = values.actions ? 'actions' : values.artwork ? 'artwork' : 'consumer';
 const buttonMode = ['button', 'button-trace', 'button-matrix'].filter(mode => values[mode]);
 const buttonWslgOutput = values['button-wslg-output'];
 if (Number(Boolean(launch)) + Number(Boolean(wslg)) + buttonMode.length > 1) {
   throw new Error('Select one window verification mode.');
 }
 if (buttonWslgOutput && !wslg) throw new Error('--button-wslg-output requires --wslg.');
-if (values.artwork && (buttonMode.length || buttonWslgOutput)) throw new Error('Select one example to verify.');
+if ((values.artwork && values.actions) || (fixtureName !== 'consumer' && (buttonMode.length || buttonWslgOutput))) {
+  throw new Error('Select one example to verify.');
+}
 if (wslg && process.platform !== 'linux') {
   throw new Error('Run --wslg inside the provisioned Linux distribution.');
 }
@@ -55,7 +58,8 @@ function inspectArchive(archive) {
   const files = members.map((member) => member.replace(`${archiveRoot}/`, ''));
   const required = [
     'Cargo.toml', 'src/lib.rs', 'ui/chrovelleaf.slint', 'README.md', 'LICENSE', 'docs/build.md',
-    'docs/divider.md', 'docs/button.md', 'docs/button-contract.md', 'ui/generated/tokens.slint',
+    'docs/divider.md', 'docs/button.md', 'docs/button-contract.md', 'docs/actions.md', 'ui/generated/tokens.slint',
+    'ui/generated/action-styles.slint', 'ui/controls/action-groups.slint',
     'ui/button.slint', 'ui/generated/button-styles.slint',
     'ui/generated/licenses/react-spectrum-s2.LICENSE',
     'ui/generated/artwork.slint',

@@ -10,6 +10,7 @@ const output = resolve(process.env.ACTIONS_OUTPUT_DIR ?? join(here, 'artifacts',
 const require = createRequire(join(dependencies, 'package.json'));
 const {build} = require('esbuild');
 const {chromium} = require('playwright');
+const {PNG} = require('pngjs');
 const json = async path => JSON.parse(await readFile(path, 'utf8'));
 const {s2} = await json(join(here, '../research/upstreams.json'));
 const lock = (await json(join(dependencies, 'package-lock.json'))).packages;
@@ -40,7 +41,7 @@ const html = `<!doctype html><html lang="en-US"><meta charset="utf-8"><title>Act
 const profile = {viewport: {width: 1000, height: 680}, deviceScaleFactor: 2, locale: 'en-US'};
 await mkdir(output, {recursive: true});
 const browser = await chromium.launch({args: ['--force-color-profile=srgb', '--disable-gpu']});
-const result = {browser: browser.version(), profile, schemes: {}};
+const result = {s2, browser: browser.version(), profile, schemes: {}};
 try {
   for (const scheme of ['light', 'dark']) {
     const context = await browser.newContext({...profile, colorScheme: scheme});
@@ -67,40 +68,62 @@ try {
     const sample = locator => locator.evaluate(el => {
       const c = getComputedStyle(el);
       const rect = el.getBoundingClientRect();
-      return {size: [rect.width, rect.height], color: c.color, background: c.backgroundColor,
+      return {box: [rect.x, rect.y, rect.width, rect.height], size: [rect.width, rect.height],
+        color: c.color, background: c.backgroundColor,
         radius: c.borderTopLeftRadius, padding: c.paddingInlineStart, font: [c.fontSize, c.lineHeight, c.fontWeight],
-        columnGap: c.columnGap, outline: [c.outlineWidth, c.outlineOffset], transform: c.transform,
+        columnGap: c.columnGap, outline: [c.outlineWidth, c.outlineOffset, c.outlineColor], transform: c.transform,
         decoration: c.textDecorationLine, pressed: el.getAttribute('aria-pressed'), checked: el.getAttribute('aria-checked'),
         role: el.getAttribute('role') || el.tagName.toLowerCase(), disabled: el.matches(':disabled,[aria-disabled=true]')};
     });
+    const pixels = async (frame, boxes) => {
+      const data = await page.screenshot({path: join(output, scheme + '-' + frame + '.png')});
+      const png = PNG.sync.read(data);
+      const read = (x, y) => {
+        const offset = 4 * (Math.round(y * profile.deviceScaleFactor) * png.width + Math.round(x * profile.deviceScaleFactor));
+        return [...png.data.subarray(offset, offset + 4)];
+      };
+      return Object.fromEntries(Object.entries(boxes).map(([name, [x, y, width, height]]) =>
+        [name, {fill: read(x + width / 2, y + 4), above: read(x + width / 2, y - 3),
+          middle: read(x + width / 2, y + height / 2)}]));
+    };
     await settle();
     const entry = result.schemes[scheme] = {initial: await drain(), states: {}};
-    await page.screenshot({path: join(output, scheme + '-idle.png')});
+    assert.deepEqual(entry.initial, [['segment-change', 'disabled']]);
     for (const id of ['action-XS','action-S','action-M','action-L','action-XL','action-disabled','action-pending',
-      'action-quiet','action-static','toggle','toggle-emphasized','toggle-disabled','link','link-quiet','link-button',
-      'link-disabled','toolbar','toggle-group','segments','bar','disabled','few','many']) {
+      'action-quiet','action-static','toggle','toggle-selected','toggle-emphasized','toggle-disabled','link','link-quiet',
+      'link-button','link-disabled','toolbar','toggle-group','segments','bar','disabled','few','many','cancel','continue']) {
       entry.states[id] = {idle: await sample(element(id))};
     }
     for (const size of ['S','M','L','XL']) {
       const close = element('close-' + size).locator('button');
       entry.states['close-' + size] = {idle: await sample(close), glyph: (await close.locator('svg').boundingBox()).width};
     }
+    entry.pixels = {idle: await pixels('idle', Object.fromEntries(Object.entries(entry.states).map(([name, row]) =>
+      [name, row.idle.box])))};
     for (const id of ['action-M','action-quiet','action-static','toggle','toggle-emphasized','link','link-quiet','link-button','few','many']) {
       await element(id).hover();
       await settle();
       entry.states[id].hover = await sample(element(id));
+      if (id === 'action-M') entry.pixels.hover = await pixels('hover', {[id]: entry.states[id].hover.box});
       await page.mouse.down();
       await settle();
       entry.states[id].down = await sample(element(id));
-      if (id === 'action-M') await page.screenshot({path: join(output, scheme + '-down.png')});
+      if (id === 'action-M') entry.pixels.down = await pixels('down', {[id]: entry.states[id].down.box});
       await page.mouse.move(970, 640);
       await page.mouse.up();
       await element(id).focus();
-      await page.keyboard.press('Shift');
+      await page.keyboard.press('Tab');
+      await element(id).focus();
       await settle();
       entry.states[id].focus = await sample(element(id));
+      if (id === 'action-M') entry.pixels.focus = await pixels('focus', {[id]: entry.states[id].focus.box});
     }
-    await drain();
+    assert(!(await drain()).some(([name]) => name.endsWith('-press')), 'outside release committed');
+    const pending = await sample(element('action-pending'));
+    entry.states['action-pending'].delayed = {
+      ...pending, progress: await element('action-pending').getByRole('progressbar').isVisible()
+    };
+    assert.equal(entry.states['action-pending'].delayed.progress, true);
     entry.keys = {};
     for (const id of ['action-M','toggle','link','link-button']) {
       entry.keys[id] = {};
@@ -128,6 +151,8 @@ try {
     await element('first').focus();
     await page.keyboard.press('ArrowLeft');
     entry.rtl = await active();
+    assert.deepEqual(entry.group.map(([, focus]) => focus), ['first', 'last', 'last', 'last', 'group-after', 'last']);
+    assert.equal(entry.rtl, 'last');
     await page.evaluate(() => actionFixture.setRtl(false));
     const offsets = () => element('button-width').locator('button,a').evaluateAll(buttons =>
       buttons.map(b => [b.offsetLeft, b.offsetTop]));
@@ -135,19 +160,29 @@ try {
     await page.evaluate(() => actionFixture.setWidth(120));
     await settle();
     entry.overflow.push(await offsets());
+    assert.equal(entry.overflow[0][1][1], 0);
+    assert(entry.overflow[1][1][1] > 0);
+    entry.pixels.overflow = await pixels('overflow', {continue: (await sample(element('continue'))).box});
     await element('many').focus();
     await page.keyboard.press('Space');
     entry.segment = {events: await drain(), committed: await sample(element('many'))};
+    assert.deepEqual(entry.segment.events, [['segment-change', 'many']]);
+    await settle();
+    entry.pixels.segment = await pixels('segment', {many: entry.segment.committed.box});
     await page.evaluate(() => actionFixture.setCount(0));
     await element('bar').waitFor({state: 'detached'});
     await element('trigger').click();
     await element('copy').focus();
     await page.keyboard.press('Escape');
     await element('bar').waitFor({state: 'detached'});
+    await page.waitForFunction(() => document.activeElement.id === 'trigger');
     entry.bar = {events: await drain(), focus: await active()};
+    assert.deepEqual(entry.bar.events, [['clear', null]]);
+    assert.equal(entry.bar.focus, 'trigger');
     await page.evaluate(() => actionFixture.setCount('all'));
     await element('bar').waitFor();
     entry.bar.all = await element('bar').innerText();
+    entry.pixels.all = await pixels('all', {bar: (await sample(element('bar'))).box});
     assert.deepEqual(errors, []);
     await context.close();
   }

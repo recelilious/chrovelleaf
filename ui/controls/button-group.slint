@@ -1,0 +1,179 @@
+// SPDX-License-Identifier: Apache-2.0
+import { Button, ButtonVariant, ButtonFillStyle } from "../button.slint";
+import { LinkButton } from "action-links.slint";
+import { ActionOrientation } from "action-buttons.slint";
+import { ChrovelleafTheme } from "../theme.slint";
+import { ControlSize } from "../types.slint";
+import { SpectrumActionStyles } from "../generated/action-styles.slint";
+
+export enum ButtonGroupAlign { start, center, end }
+
+export struct ButtonGroupItem {
+    key: string,
+    text: string,
+    icon: image,
+    accessible-name: string,
+    disabled: bool,
+    variant: ButtonVariant,
+    fill-style: ButtonFillStyle,
+    href: string,
+    target: string,
+}
+
+struct ButtonGroupStyle {
+    size: ControlSize, align: ButtonGroupAlign, right-to-left: bool, dark: bool, coarse: bool,
+    reduced-motion: bool, font-family: string,
+}
+
+component ButtonGroupCell inherits Rectangle {
+    in property <ButtonGroupItem> item;
+    in property <ButtonGroupStyle> styling;
+    in property <bool> enabled;
+    in property <bool> vertical;
+    in property <int> focus-version;
+    in property <string> focus-key;
+    private property <bool> is-link: item.href != "";
+    private property <length> natural: is-link ? link.preferred-width : button.preferred-width;
+    private property <length> control-width: min(self.width, natural);
+    private property <bool> focused: button.focused || link.focused;
+    private property <bool> end: styling.align == ButtonGroupAlign.end;
+    private property <length> control-x: !vertical ? 0px
+        : styling.align == ButtonGroupAlign.center ? (self.width - control-width) / 2
+        : end != styling.right-to-left ? self.width - control-width : 0px;
+    callback activated(string);
+    callback navigate(string, string, KeyboardModifiers);
+    callback focus-notice(string, bool);
+
+    preferred-width: natural;
+    min-width: vertical ? (is-link ? link.min-width : button.min-width) : natural;
+    preferred-height: is-link ? link.preferred-height : button.preferred-height;
+    min-height: self.preferred-height;
+    horizontal-stretch: vertical ? 1 : 0;
+    vertical-stretch: 0;
+
+    changed focused => { focus-notice(item.key, focused); }
+    changed focus-version => {
+        if (enabled && focus-key == item.key) {
+            if (is-link) { link.focus(); } else { button.focus(); }
+        }
+    }
+
+    button := Button {
+        width: root.control-width;
+        height: self.preferred-height;
+        x: root.control-x;
+        visible: !root.is-link;
+        enabled: !root.is-link && root.enabled;
+        size: root.styling.size;
+        text: root.item.text;
+        icon: root.item.icon;
+        accessible-label: root.item.accessible-name == "" ? root.item.text : root.item.accessible-name;
+        variant: root.item.variant;
+        fill-style: root.item.fill-style;
+        right-to-left: root.styling.right-to-left;
+        dark: root.styling.dark;
+        coarse-input: root.styling.coarse;
+        reduced-motion: root.styling.reduced-motion;
+        font-family: root.styling.font-family;
+        activated => { root.activated(root.item.key); }
+    }
+    link := LinkButton {
+        width: root.control-width;
+        height: self.preferred-height;
+        x: root.control-x;
+        visible: root.is-link;
+        enabled: root.is-link && root.enabled;
+        size: root.styling.size;
+        text: root.item.text;
+        icon: root.item.icon;
+        accessible-name: root.item.accessible-name;
+        variant: root.item.variant;
+        fill-style: root.item.fill-style;
+        href: root.item.href;
+        target: root.item.target;
+        right-to-left: root.styling.right-to-left;
+        dark: root.styling.dark;
+        coarse-input: root.styling.coarse;
+        reduced-motion: root.styling.reduced-motion;
+        font-family: root.styling.font-family;
+        navigate(href, target, modifiers) => { root.navigate(href, target, modifiers); }
+    }
+}
+
+export component ButtonGroup inherits Rectangle {
+    in property <[ButtonGroupItem]> items;
+    in property <ControlSize> size: ControlSize.m;
+    in property <ActionOrientation> orientation;
+    in property <ButtonGroupAlign> align;
+    in property <bool> enabled: true;
+    in property <bool> dark: ChrovelleafTheme.dark;
+    in property <bool> coarse-input: ChrovelleafTheme.coarse-input;
+    in property <bool> reduced-motion: ChrovelleafTheme.reduced-motion;
+    in property <bool> right-to-left;
+    in property <string> font-family: ChrovelleafTheme.font-family;
+    out property <bool> stacked: orientation == ActionOrientation.vertical || row.preferred-width > self.width + 1px;
+    callback activated(string);
+    callback navigate(string, string, KeyboardModifiers);
+
+    private property <string> focused-key;
+    private property <string> requested-focus;
+    private property <int> focus-version;
+    private property <length> gap: size == ControlSize.s ? SpectrumActionStyles.button-small-gap : SpectrumActionStyles.button-gap;
+    private property <ButtonGroupStyle> styling: {
+        size: size, align: align, right-to-left: right-to-left, dark: dark, coarse: coarse-input,
+        reduced-motion: reduced-motion, font-family: font-family,
+    };
+
+    min-width: column.min-width;
+    min-height: self.preferred-height;
+    preferred-width: orientation == ActionOrientation.vertical ? column.preferred-width : row.preferred-width;
+    preferred-height: stacked ? column.preferred-height : row.preferred-height;
+    vertical-stretch: 0;
+
+    changed stacked => {
+        if (focused-key != "") {
+            requested-focus = focused-key;
+            focus-version += 1;
+        }
+    }
+    function note-focus(key: string, active: bool) {
+        if (active) { focused-key = key; }
+        else if (focused-key == key) { focused-key = ""; }
+    }
+
+    row := HorizontalLayout {
+        visible: !root.stacked;
+        width: root.width;
+        height: root.height;
+        spacing: root.gap;
+        alignment: root.align == ButtonGroupAlign.center ? center
+            : (root.align == ButtonGroupAlign.end) != root.right-to-left ? end : start;
+        for _[index] in root.items: ButtonGroupCell {
+            item: root.items[root.right-to-left ? root.items.length - index - 1 : index];
+            styling: root.styling;
+            enabled: !root.stacked && root.enabled && !self.item.disabled;
+            focus-key: root.requested-focus;
+            focus-version: root.focus-version;
+            activated(key) => { root.activated(key); }
+            navigate(href, target, modifiers) => { root.navigate(href, target, modifiers); }
+            focus-notice(key, active) => { root.note-focus(key, active); }
+        }
+    }
+    column := VerticalLayout {
+        visible: root.stacked;
+        width: root.width;
+        height: root.height;
+        spacing: root.gap;
+        for entry in root.items: ButtonGroupCell {
+            item: entry;
+            styling: root.styling;
+            vertical: true;
+            enabled: root.stacked && root.enabled && !self.item.disabled;
+            focus-key: root.requested-focus;
+            focus-version: root.focus-version;
+            activated(key) => { root.activated(key); }
+            navigate(href, target, modifiers) => { root.navigate(href, target, modifiers); }
+            focus-notice(key, active) => { root.note-focus(key, active); }
+        }
+    }
+}

@@ -4,12 +4,16 @@ export component Pressable {
     in property <bool> enabled: true;
     in property <bool> pending;
     in property <string> accessible-name;
+    in property <bool> accepts-space: true;
+    in property <bool> tab-stop: true;
 
     out property <bool> pressed: accepts-press && (armed-key != ""
         || (pointer-armed && native-pointer-pressed && pointer-inside));
     out property <bool> hovered: accepts-press && pointer-is-mouse && pointer-inside && !hover-requires-reentry;
     out property <bool> focus-visible: enabled && focus-scope.has-focus && keyboard-focus;
+    out property <bool> focused: focus-scope.has-focus;
 
+    callback committing(KeyboardModifiers);
     callback activated();
 
     private property <bool> accepts-press: enabled && !pending;
@@ -36,7 +40,7 @@ export component Pressable {
     accessible-action-default => {
         if (root.accepts-press) {
             root.cancel-press();
-            root.activated();
+            root.commit({ });
         }
     }
 
@@ -44,6 +48,15 @@ export component Pressable {
         armed-key = "";
         space-started-pending = false;
         pointer-armed = false;
+    }
+
+    function commit(modifiers: KeyboardModifiers) {
+        root.committing(modifiers);
+        root.activated();
+    }
+
+    pure function press-key(key: string) -> bool {
+        return key == Key.Return || (root.accepts-space && key == Key.Space);
     }
 
     changed accepts-press => {
@@ -75,6 +88,7 @@ export component Pressable {
         width: 100%;
         height: 100%;
         enabled: root.enabled;
+        focus-on-tab-navigation: root.tab-stop;
 
         focus-gained(reason) => {
             if (reason != FocusReason.window-activation) {
@@ -93,7 +107,7 @@ export component Pressable {
                 && event.text != Key.Alt && event.text != Key.AltGr) {
                 root.keyboard-focus = true;
             }
-            if (event.text != Key.Space && event.text != Key.Return) {
+            if (!root.press-key(event.text)) {
                 return reject;
             }
             if (!event.repeat && root.armed-key == "" && !root.pointer-armed) {
@@ -108,17 +122,17 @@ export component Pressable {
         }
 
         key-released(event) => {
-            if (!self.has-focus || !root.enabled || (event.text != Key.Space && event.text != Key.Return)) {
+            if (!self.has-focus || !root.enabled || !root.press-key(event.text)) {
                 return reject;
             }
             if (event.text == root.armed-key) {
                 // The pinned React Button keeps the pre-pending keyup listener.
                 root.armed-key = "";
-                root.activated();
+                root.commit(event.modifiers);
             } else if (event.text == Key.Space && root.space-started-pending) {
                 root.space-started-pending = false;
                 if (root.accepts-press && root.armed-key == "" && !root.pointer-armed) {
-                    root.activated();
+                    root.commit(event.modifiers);
                 }
             }
             return accept;
@@ -147,7 +161,7 @@ export component Pressable {
                         && event.touch-finger-id == root.armed-pointer) {
                         root.pointer-armed = false;
                         if (root.accepts-press && root.pointer-inside) {
-                            root.activated();
+                            root.commit(event.modifiers);
                         }
                     }
                 }

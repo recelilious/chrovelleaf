@@ -1,0 +1,293 @@
+// SPDX-License-Identifier: Apache-2.0
+import { ControlSize, StaticColor } from "../types.slint";
+import { ChrovelleafTheme } from "../theme.slint";
+import { SpectrumTokens } from "../generated/tokens.slint";
+import { SpectrumButtonStyles } from "../generated/button-styles.slint";
+import { ActionMetrics, ActionPalette, SpectrumActionStyles } from "../generated/action-styles.slint";
+import { ButtonPressMotion } from "../internal/button-motion.slint";
+import { ButtonProgress } from "../internal/button-progress.slint";
+import { SpectrumGlyph, SpectrumGlyphKind, SpectrumGlyphSize } from "../internal/glyph.slint";
+import { Pressable } from "../internal/pressable.slint";
+
+export enum ActionSize { xs, s, m, l, xl }
+export enum ActionOrientation { horizontal, vertical }
+export enum ActionDensity { regular, compact }
+
+export component ActionSurface inherits Pressable {
+    in property <StaticColor> static-color: StaticColor.none;
+    in property <color> container-color: dark ? SpectrumTokens.background-base-color-dark : SpectrumTokens.background-base-color-light;
+    in property <bool> dark: ChrovelleafTheme.dark;
+    in property <bool> coarse-input: ChrovelleafTheme.coarse-input;
+    in property <bool> reduced-motion: ChrovelleafTheme.reduced-motion;
+    in property <bool> right-to-left;
+    in property <string> font-family: ChrovelleafTheme.font-family;
+
+    out property <ActionPalette> palette: SpectrumActionStyles.palettes[dark ? 1 : 0];
+    out property <bool> has-static-color: static-color != StaticColor.none;
+    out property <color> overlay-ink: static-color == StaticColor.white
+        || (static-color == StaticColor.auto && SpectrumTokens.static-overlay-prefers-white(container-color))
+        ? white : black;
+    out property <color> ring-color: has-static-color ? overlay-ink
+        : dark ? SpectrumButtonStyles.focus-dark : SpectrumButtonStyles.focus-light;
+    out property <duration> transition-duration: reduced-motion ? 0ms : SpectrumActionStyles.transition;
+    out property <bool> active: self.hovered || self.pressed || self.focus-visible;
+    out property <float> scale: motion.scale;
+
+    motion := ButtonPressMotion {
+        width: 0px;
+        height: 0px;
+        pressed: root.pressed;
+        reduced-motion: root.reduced-motion;
+        perspective: max(root.height, root.width / 3) / 1px;
+        duration: SpectrumActionStyles.transition;
+    }
+    @children
+}
+
+export component ActionFocusRing inherits Rectangle {
+    in property <color> ink;
+    in property <length> corner;
+    in property <length> face-width;
+    in property <length> face-height;
+    in property <float> scale: 1;
+    private property <length> spread: (SpectrumButtonStyles.focus-width + SpectrumButtonStyles.focus-offset) * scale;
+    x: -spread;
+    y: -spread;
+    width: face-width + 2 * spread;
+    height: face-height + 2 * spread;
+    border-radius: corner + spread;
+    border-width: SpectrumButtonStyles.focus-width * scale;
+    border-color: ink;
+}
+
+export component ActionFace inherits ActionSurface {
+    in property <string> text;
+    in property <image> icon;
+    in property <string> pending-label: @tr("pending");
+    in property <ActionSize> size: ActionSize.m;
+    in property <bool> quiet;
+    in property <bool> emphasized;
+    in property <bool> overlay-open;
+    in property <bool> selected-appearance;
+    in property <bool> segment;
+    in property <bool> compact;
+    in property <bool> first: true;
+    in property <bool> last: true;
+    in property <ActionOrientation> orientation;
+
+    private property <int> size-index: size == ActionSize.xs ? 0 : size == ActionSize.s ? 1
+        : size == ActionSize.m ? 2 : size == ActionSize.l ? 3 : 4;
+    private property <ActionMetrics> metrics: SpectrumActionStyles.metrics[(self.coarse-input ? 5 : 0) + size-index];
+    private property <bool> has-icon: icon.width > 0;
+    private property <bool> has-text: text != "";
+    private property <length> icon-slot: has-icon && has-text ? metrics.line + metrics.gap + metrics.icon-margin : 0px;
+    private property <length> inset: has-text ? metrics.padding : 0px;
+    private property <length> corner: metrics.radius * self.scale;
+    private property <bool> visually-disabled: !self.enabled || progress-visible;
+    private property <bool> highlighted: self.active || overlay-open;
+    private property <bool> progress-visible;
+    private property <int> weight: segment ? 400 : 500;
+
+    min-width: metrics.extent;
+    min-height: metrics.extent;
+    preferred-width: max(metrics.extent, measurement.preferred-width + 2 * inset + icon-slot);
+    preferred-height: metrics.extent;
+    max-height: metrics.extent;
+    horizontal-stretch: 0;
+    vertical-stretch: 0;
+    accessible-label: self.accessible-name == "" ? text : self.accessible-name;
+
+    changed pending => { if (!self.pending) { progress-visible = false; } }
+    Timer {
+        interval: SpectrumActionStyles.pending-delay;
+        running: root.pending && !root.progress-visible;
+        triggered => { root.progress-visible = root.pending; }
+    }
+
+    measurement := Text {
+        accessible-role: none;
+        visible: false;
+        text: root.text;
+        font-size: root.metrics.font;
+        font-weight: root.weight;
+        font-family: root.font-family;
+    }
+
+    face := Rectangle {
+        width: root.width * (root.segment ? 1 : root.scale);
+        height: root.height * (root.segment ? 1 : root.scale);
+        x: (root.width - self.width) / 2;
+        y: (root.height - self.height) / 2;
+        border-top-left-radius: !root.compact || (root.orientation == ActionOrientation.vertical
+            ? root.first : root.right-to-left ? root.last : root.first) ? root.corner : 0px;
+        border-top-right-radius: !root.compact || (root.orientation == ActionOrientation.vertical
+            ? root.first : root.right-to-left ? root.first : root.last) ? root.corner : 0px;
+        border-bottom-left-radius: !root.compact || (root.orientation == ActionOrientation.vertical
+            ? root.last : root.right-to-left ? root.last : root.first) ? root.corner : 0px;
+        border-bottom-right-radius: !root.compact || (root.orientation == ActionOrientation.vertical
+            ? root.last : root.right-to-left ? root.first : root.last) ? root.corner : 0px;
+        background: root.fill-color();
+        animate background { duration: root.transition-duration; easing: cubic-bezier(0.45, 0, 0.4, 1); }
+
+        if root.focus-visible: ActionFocusRing {
+            ink: root.ring-color;
+            corner: root.corner;
+            scale: root.segment ? 1 : root.scale;
+            face-width: face.width;
+            face-height: face.height;
+        }
+    }
+
+    label := Rectangle {
+        private property <length> available: max(0px, root.width - 2 * root.inset - root.icon-slot);
+        private property <color> ink: root.text-color();
+        width: (min(measurement.preferred-width, self.available) + root.icon-slot) * root.scale;
+        height: root.height * root.scale;
+        x: (root.width - self.width) / 2;
+        y: (root.height - self.height) / 2;
+        visible: !root.progress-visible;
+        animate ink { duration: root.transition-duration; easing: cubic-bezier(0.45, 0, 0.4, 1); }
+
+        if root.has-icon: Image {
+            accessible-role: none;
+            source: root.icon;
+            colorize: label.ink;
+            width: root.metrics.line * root.scale;
+            height: self.width;
+            x: !root.has-text ? -self.width / 2
+                : root.right-to-left ? label.width - self.width - root.metrics.icon-margin * root.scale
+                : root.metrics.icon-margin * root.scale;
+            y: (label.height - self.height) / 2;
+        }
+        if root.has-text: Text {
+            accessible-role: none;
+            text: root.text;
+            color: label.ink;
+            font-size: root.metrics.font * root.scale;
+            font-family: root.font-family;
+            font-weight: root.weight;
+            horizontal-alignment: root.right-to-left ? right : left;
+            vertical-alignment: center;
+            overflow: elide;
+            width: max(0px, label.width - root.icon-slot * root.scale);
+            height: label.height;
+            x: root.right-to-left ? 0px : root.icon-slot * root.scale;
+        }
+    }
+
+    if root.progress-visible: ButtonProgress {
+        width: root.metrics.line;
+        height: self.width;
+        x: (root.width - self.width) / 2;
+        y: (root.height - self.height) / 2;
+        stroke: root.coarse-input ? 2.5px : 2px;
+        label: root.pending-label;
+        track: !root.has-static-color ? (root.dark ? SpectrumButtonStyles.progress-track-dark : SpectrumButtonStyles.progress-track-light)
+            : root.overlay-ink == white ? SpectrumButtonStyles.progress-track-white : SpectrumButtonStyles.progress-track-black;
+        indicator: !root.has-static-color ? (root.dark ? SpectrumButtonStyles.progress-indicator-dark : SpectrumButtonStyles.progress-indicator-light)
+            : root.overlay-ink == white ? SpectrumButtonStyles.progress-indicator-white : SpectrumButtonStyles.progress-indicator-black;
+        reduced-motion: root.reduced-motion;
+    }
+
+    pure function fill-color() -> color {
+        if (segment) { return transparent; }
+        if (self.has-static-color) {
+            if (!visually-disabled && selected-appearance) {
+                return self.overlay-ink.with-alpha(highlighted
+                    ? SpectrumActionStyles.static-selected-active : SpectrumActionStyles.static-selected);
+            }
+            return quiet && (visually-disabled || !highlighted) ? transparent
+                : self.overlay-ink.with-alpha(!visually-disabled && highlighted
+                    ? SpectrumActionStyles.static-active : SpectrumActionStyles.static-idle);
+        }
+        if (!visually-disabled && selected-appearance) {
+            return emphasized ? (highlighted ? self.palette.emphasized-active : self.palette.emphasized)
+                : highlighted ? self.palette.selected-active : self.palette.selected;
+        }
+        return quiet && (visually-disabled || !highlighted) ? transparent
+            : !visually-disabled && highlighted ? self.palette.surface-active : self.palette.surface;
+    }
+
+    pure function text-color() -> color {
+        if (self.has-static-color) {
+            if (visually-disabled) { return self.overlay-ink.with-alpha(SpectrumActionStyles.static-disabled); }
+            return selected-appearance
+                ? (SpectrumTokens.static-overlay-prefers-white(self.overlay-ink.mix(self.container-color,
+                    1 - (highlighted ? SpectrumActionStyles.static-selected-active : SpectrumActionStyles.static-selected))) ? white : black)
+                : self.overlay-ink;
+        }
+        if (visually-disabled) { return self.palette.disabled; }
+        if (segment && !selected-appearance) { return highlighted ? self.palette.subdued-active : self.palette.subdued; }
+        if (!segment && selected-appearance) { return emphasized ? white : self.palette.selected-text; }
+        return highlighted ? self.palette.neutral-active : self.palette.neutral;
+    }
+}
+
+export component ActionButton inherits ActionFace {}
+
+export component ToggleButton inherits ActionFace {
+    in-out property <bool> selected;
+    callback toggled(bool);
+    selected-appearance: selected;
+    accessible-checkable: true;
+    accessible-checked: selected;
+    committing(_) => {
+        root.selected = !root.selected;
+        root.toggled(root.selected);
+    }
+}
+
+export component SegmentedControlItem inherits ActionFace {
+    in property <bool> selected;
+    size: ActionSize.m;
+    segment: true;
+    selected-appearance: selected;
+    accessible-role: radio-button;
+    accessible-checkable: true;
+    accessible-checked: selected;
+}
+
+export component CloseButton inherits ActionSurface {
+    in property <ControlSize> size: ControlSize.m;
+    accessible-name: @tr("Dismiss");
+    private property <int> size-index: size == ControlSize.s ? 1 : size == ControlSize.m ? 2 : size == ControlSize.l ? 3 : 4;
+    private property <length> extent: SpectrumActionStyles.metrics[(self.coarse-input ? 5 : 0) + size-index].extent;
+    min-width: self.extent;
+    min-height: self.extent;
+    max-width: self.extent;
+    max-height: self.extent;
+    preferred-width: self.extent;
+    preferred-height: self.extent;
+
+    face := Rectangle {
+        width: root.width * root.scale;
+        height: root.height * root.scale;
+        x: (root.width - self.width) / 2;
+        y: (root.height - self.height) / 2;
+        border-radius: self.width / 2;
+        background: !root.enabled || !root.active ? transparent : root.has-static-color
+            ? root.overlay-ink.with-alpha(SpectrumActionStyles.static-active) : root.palette.surface-active;
+        animate background { duration: root.transition-duration; easing: cubic-bezier(0.45, 0, 0.4, 1); }
+
+        SpectrumGlyph {
+            kind: SpectrumGlyphKind.cross;
+            glyph-size: root.size == ControlSize.s ? SpectrumGlyphSize.l
+                : root.size == ControlSize.m ? SpectrumGlyphSize.xl
+                : root.size == ControlSize.l ? SpectrumGlyphSize.xxl : SpectrumGlyphSize.xxxl;
+            extent: (root.size == ControlSize.s ? 10px : root.size == ControlSize.xl ? 14px : 12px)
+                * (root.coarse-input ? 1.25 : 1) * root.scale;
+            x: (face.width - self.width) / 2;
+            y: (face.height - self.height) / 2;
+            foreground: root.has-static-color
+                ? (root.enabled ? root.overlay-ink : root.overlay-ink.with-alpha(SpectrumActionStyles.static-disabled))
+                : !root.enabled ? root.palette.disabled : root.active ? root.palette.neutral-active : root.palette.neutral;
+        }
+        if root.focus-visible: ActionFocusRing {
+            ink: root.ring-color;
+            corner: face.border-radius;
+            scale: root.scale;
+            face-width: face.width;
+            face-height: face.height;
+        }
+    }
+}

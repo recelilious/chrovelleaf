@@ -1,0 +1,424 @@
+// SPDX-License-Identifier: Apache-2.0
+import { ActionFace, ActionSize, ActionDensity, ActionOrientation } from "action-buttons.slint";
+import { ChrovelleafTheme } from "../theme.slint";
+import { StaticColor } from "../types.slint";
+import { SpectrumTokens } from "../generated/tokens.slint";
+import { SpectrumActionStyles } from "../generated/action-styles.slint";
+
+export struct ActionItem {
+    key: string,
+    text: string,
+    icon: image,
+    accessible-name: string,
+    disabled: bool,
+    pending: bool,
+}
+
+export enum ActionSelectionMode { single, multiple }
+
+enum ActionGroupKind { plain, single, multiple, segments }
+
+struct ActionCellStyle {
+    size: ActionSize,
+    orientation: ActionOrientation,
+    compact: bool,
+    justified: bool,
+    quiet: bool,
+    emphasized: bool,
+    dark: bool,
+    coarse: bool,
+    rtl: bool,
+    reduced-motion: bool,
+    static-color: StaticColor,
+    container-color: color,
+    font-family: string,
+    kind: ActionGroupKind,
+}
+
+component GroupedAction inherits ActionFace {
+    in property <ActionItem> item;
+    in property <ActionCellStyle> styling;
+    text: item.text;
+    icon: item.icon;
+    accessible-name: item.accessible-name;
+    pending: item.pending && styling.kind == ActionGroupKind.plain;
+    size: styling.size;
+    orientation: styling.orientation;
+    compact: styling.compact;
+    quiet: styling.quiet;
+    emphasized: styling.emphasized;
+    dark: styling.dark;
+    coarse-input: styling.coarse;
+    right-to-left: styling.rtl;
+    reduced-motion: styling.reduced-motion;
+    static-color: styling.static-color;
+    container-color: styling.container-color;
+    font-family: styling.font-family;
+    segment: styling.kind == ActionGroupKind.segments;
+    accessible-checkable: styling.kind == ActionGroupKind.multiple;
+    accessible-checked: self.selected-appearance;
+}
+
+component GroupedRadio inherits GroupedAction {
+    accessible-role: radio-button;
+    accessible-checkable: true;
+}
+
+component ActionCell inherits Rectangle {
+    in property <ActionItem> item;
+    in property <ActionCellStyle> styling;
+    in property <bool> enabled;
+    in property <string> current-selection;
+    in property <[string]> multiple-selection;
+    private property <bool> selected: item.key != "" && (styling.kind == ActionGroupKind.multiple
+        ? membership.preferred-width > 0px : current-selection == item.key);
+    in property <bool> tab-stop;
+    in property <bool> first;
+    in property <bool> last;
+    in property <string> focus-key;
+    in property <int> focus-version;
+    out property <bool> focused: normal.focused || radio.focused;
+    private property <bool> is-radio: styling.kind == ActionGroupKind.single || styling.kind == ActionGroupKind.segments;
+    private property <length> natural-width: normal.preferred-width;
+    private property <bool> horizontal: styling.orientation == ActionOrientation.horizontal;
+
+    callback activated(string, bool);
+    callback focus-notice(string, bool);
+    callback indicator-bounds(string, length, length, bool);
+
+    min-width: normal.min-width;
+    min-height: normal.min-height;
+    preferred-width: styling.justified && horizontal ? self.min-width : natural-width;
+    preferred-height: normal.preferred-height;
+    horizontal-stretch: styling.justified || !horizontal ? 1 : 0;
+
+    function update-indicator() {
+        if (styling.kind == ActionGroupKind.segments && selected) {
+            indicator-bounds(item.key, self.x, self.width, enabled);
+        }
+    }
+
+    init => { update-indicator(); }
+    changed x => { update-indicator(); }
+    changed width => { update-indicator(); }
+    changed selected => { update-indicator(); }
+    changed enabled => { update-indicator(); }
+    changed focused => { root.focus-notice(item.key, self.focused); }
+    changed focus-version => {
+        if (root.enabled && focus-key == item.key) {
+            if (root.is-radio) { radio.focus(); } else { normal.focus(); }
+        }
+    }
+
+    // A vertical layout's cross-axis preferred extent reduces the model by maximum.
+    // Use it to check membership without requiring experimental Slint model functions.
+    membership := VerticalLayout {
+        visible: false;
+        for key in root.multiple-selection: Rectangle {
+            preferred-width: key == root.item.key ? 1px : 0px;
+        }
+    }
+    normal := GroupedAction {
+        width: 100%;
+        height: 100%;
+        item: root.item;
+        styling: root.styling;
+        enabled: !root.is-radio && root.enabled;
+        visible: !root.is-radio;
+        selected-appearance: root.selected;
+        tab-stop: root.tab-stop;
+        first: root.first;
+        last: root.last;
+        activated => { root.activated(root.item.key, root.selected); }
+    }
+    radio := GroupedRadio {
+        width: 100%;
+        height: 100%;
+        item: root.item;
+        styling: root.styling;
+        enabled: root.is-radio && root.enabled;
+        visible: root.is-radio;
+        selected-appearance: root.selected;
+        tab-stop: root.tab-stop;
+        first: root.first;
+        last: root.last;
+        activated => { root.activated(root.item.key, root.selected); }
+    }
+}
+
+// The preferred width is the largest delegate score. Zero means no match.
+component ActionIndex inherits VerticalLayout {
+    in property <[ActionItem]> items;
+    in property <string> key;
+    out property <int> result: self.preferred-width / 1px - 1;
+    visible: false;
+    for entry[index] in root.items: Rectangle {
+        preferred-width: root.key != "" && entry.key == root.key ? (index + 1) * 1px : 0px;
+    }
+}
+
+component ActionDirection inherits VerticalLayout {
+    in property <[ActionItem]> items;
+    in property <int> origin: -1;
+    in property <bool> forward: true;
+    out property <int> result: self.preferred-width == 0px ? -1
+        : forward ? items.length - self.preferred-width / 1px : self.preferred-width / 1px - 1;
+    visible: false;
+    for entry[index] in root.items: Rectangle {
+        preferred-width: entry.disabled || entry.key == "" ? 0px
+            : root.forward ? (index > root.origin ? (root.items.length - index) * 1px : 0px)
+            : (index < root.origin ? (index + 1) * 1px : 0px);
+    }
+}
+
+component ActionGroup inherits FocusScope {
+    in property <[ActionItem]> items;
+    in property <string> accessible-name;
+    in property <ActionSize> size: ActionSize.m;
+    in property <ActionDensity> density: ActionDensity.regular;
+    in property <ActionOrientation> orientation: ActionOrientation.horizontal;
+    in property <bool> justified;
+    in property <bool> quiet;
+    in property <bool> dark: ChrovelleafTheme.dark;
+    in property <bool> coarse-input: ChrovelleafTheme.coarse-input;
+    in property <bool> reduced-motion: ChrovelleafTheme.reduced-motion;
+    in property <bool> right-to-left;
+    in property <string> font-family: ChrovelleafTheme.font-family;
+    in property <StaticColor> static-color: StaticColor.none;
+    in property <color> container-color: dark ? SpectrumTokens.background-base-color-dark : SpectrumTokens.background-base-color-light;
+    in property <ActionGroupKind> kind;
+    in property <bool> emphasize-selection;
+    in property <bool> keep-selection;
+    in-out property <string> current-selection;
+    in property <[string]> multiple-selection;
+
+    out property <string> focused-key;
+    callback triggered(string);
+    callback propose-selection(string, bool);
+
+    private property <bool> vertical: orientation == ActionOrientation.vertical;
+    private property <bool> segments: kind == ActionGroupKind.segments;
+    private property <int> remembered-index: remembered.result;
+    private property <bool> step-forward: true;
+    private property <string> last-key;
+    private property <string> requested-focus;
+    private property <int> focus-version;
+    private property <length> marker-x;
+    private property <length> marker-width;
+    private property <string> marker-key;
+    private property <bool> marker-enabled;
+    private property <bool> marker-shown: marker-key != "" && marker-key == current-selection
+        && marker-index.result >= 0 && marker-width > 0px;
+    private property <length> spacing: segments ? SpectrumActionStyles.segment-gap
+        : density == ActionDensity.compact ? SpectrumActionStyles.compact-gap
+        : (size == ActionSize.xs || size == ActionSize.s) ? SpectrumActionStyles.regular-small-gap
+        : SpectrumActionStyles.regular-gap;
+    private property <ActionCellStyle> styling: {
+        size: size, orientation: orientation, compact: density == ActionDensity.compact, justified: justified,
+        quiet: quiet, emphasized: emphasize-selection, dark: dark, coarse: coarse-input, rtl: right-to-left,
+        reduced-motion: reduced-motion, static-color: static-color, container-color: container-color,
+        font-family: font-family, kind: kind
+    };
+    private property <int> tab-index: eligible(remembered-index) ? remembered-index : first-eligible.result;
+
+    remembered := ActionIndex { items: root.items; key: root.last-key; }
+    marker-index := ActionIndex { items: root.items; key: root.marker-key; }
+    first-eligible := ActionDirection { items: root.items; }
+    arrow-target := ActionDirection {
+        items: root.items;
+        origin: root.remembered-index;
+        forward: root.step-forward;
+    }
+
+    enabled: true;
+    focus-on-click: false;
+    focus-on-tab-navigation: false;
+    accessible-role: groupbox;
+    accessible-label: accessible-name;
+    accessible-enabled: self.enabled;
+    preferred-width: vertical ? column.preferred-width : row.preferred-width;
+    preferred-height: vertical ? column.preferred-height : row.preferred-height;
+    min-width: vertical ? column.min-width : row.min-width;
+    min-height: vertical ? column.min-height : row.min-height;
+    horizontal-stretch: justified || vertical ? 1 : 0;
+    vertical-stretch: 0;
+
+    pure function eligible(index: int) -> bool {
+        return index >= 0 && index < items.length && items[index].key != "" && !items[index].disabled;
+    }
+
+    function choose(key: string, was-selected: bool) {
+        if (kind != ActionGroupKind.plain) {
+            let was-last = kind != ActionGroupKind.multiple || multiple-selection.length <= 1;
+            if (!was-selected || !keep-selection || !was-last) {
+                propose-selection(key, !was-selected);
+            }
+        }
+        triggered(key);
+    }
+    function request-focus(key: string) {
+        if (key != "") {
+            requested-focus = key;
+            focus-version += 1;
+        }
+    }
+    function note-focus(key: string, active: bool) {
+        if (active) {
+            focused-key = key;
+            last-key = key;
+        } else if (focused-key == key) {
+            focused-key = "";
+        }
+    }
+    function update-marker(key: string, left: length, width: length, enabled: bool) {
+        if (key == current-selection) {
+            marker-x = left;
+            marker-width = width;
+            marker-key = key;
+            marker-enabled = enabled;
+        }
+    }
+
+    changed remembered-index => {
+        if (focused-key != "" && focused-key == last-key) {
+            request-focus(tab-index < 0 ? "" : items[tab-index].key);
+        }
+    }
+    changed vertical => {
+        if (focused-key != "") { request-focus(focused-key); }
+    }
+    changed right-to-left => {
+        if (!vertical && focused-key != "") { request-focus(focused-key); }
+    }
+
+    key-pressed(event) => {
+        let forward = vertical ? Key.DownArrow : right-to-left ? Key.LeftArrow : Key.RightArrow;
+        let backward = vertical ? Key.UpArrow : right-to-left ? Key.RightArrow : Key.LeftArrow;
+        if (!self.enabled || (event.text != forward && event.text != backward)) { return reject; }
+        if (focused-key != "" && remembered-index >= 0) {
+            step-forward = event.text == forward;
+            let next = arrow-target.result;
+            if (next >= 0) { request-focus(items[next].key); }
+        }
+        return accept;
+    }
+
+    if root.segments: Rectangle {
+        background: SpectrumActionStyles.palettes[root.dark ? 1 : 0].surface;
+        border-radius: SpectrumActionStyles.metrics[root.coarse-input ? 7 : 2].radius;
+        width: root.width;
+        height: root.height;
+        Rectangle {
+            visible: root.marker-shown;
+            x: root.marker-x;
+            width: root.marker-width;
+            height: parent.height;
+            border-width: 2px;
+            border-radius: root.coarse-input ? 12.5px : 10px;
+            background: SpectrumActionStyles.palettes[root.dark ? 1 : 0].selected-text;
+            border-color: root.marker-enabled ? SpectrumActionStyles.palettes[root.dark ? 1 : 0].segment-line
+                : SpectrumActionStyles.palettes[root.dark ? 1 : 0].disabled;
+            animate x, width {
+                duration: root.reduced-motion ? 0ms : SpectrumActionStyles.indicator-duration;
+                easing: cubic-bezier(0, 0, 0.4, 1);
+            }
+        }
+    }
+
+    row := HorizontalLayout {
+        visible: !root.vertical;
+        spacing: root.spacing;
+        width: root.width;
+        height: root.height;
+        for _[index] in root.items: ActionCell {
+            private property <int> logical-index: root.right-to-left ? root.items.length - index - 1 : index;
+            item: root.items[logical-index];
+            styling: root.styling;
+            enabled: !root.vertical && root.enabled && root.eligible(logical-index);
+            first: logical-index == 0;
+            last: logical-index == root.items.length - 1;
+            current-selection: root.current-selection;
+            multiple-selection: root.multiple-selection;
+            tab-stop: logical-index == root.tab-index;
+            focus-key: root.requested-focus;
+            focus-version: root.focus-version;
+            activated(key, selected) => { root.choose(key, selected); }
+            focus-notice(key, active) => { root.note-focus(key, active); }
+            indicator-bounds(key, left, width, enabled) => { root.update-marker(key, left, width, enabled); }
+        }
+    }
+    column := VerticalLayout {
+        visible: root.vertical;
+        spacing: root.spacing;
+        width: root.width;
+        height: root.height;
+        for entry[index] in root.items: ActionCell {
+            item: entry;
+            styling: root.styling;
+            enabled: root.vertical && root.enabled && root.eligible(index);
+            first: index == 0;
+            last: index == root.items.length - 1;
+            current-selection: root.current-selection;
+            multiple-selection: root.multiple-selection;
+            tab-stop: index == root.tab-index;
+            focus-key: root.requested-focus;
+            focus-version: root.focus-version;
+            activated(key, selected) => { root.choose(key, selected); }
+            focus-notice(key, active) => { root.note-focus(key, active); }
+        }
+    }
+}
+
+export component ActionButtonGroup inherits ActionGroup {
+    callback activated(string);
+    triggered(key) => { root.activated(key); }
+}
+
+export component ToggleButtonGroup inherits ActionGroup {
+    in property <ActionSelectionMode> selection-mode: ActionSelectionMode.single;
+    in property <bool> disallow-empty-selection;
+    in property <bool> emphasized;
+    in-out property <string> selected-key <=> root.current-selection;
+    in property <[string]> selected-keys;
+    callback selection-changed(string, bool);
+    callback activated(string);
+
+    kind: selection-mode == ActionSelectionMode.single ? ActionGroupKind.single : ActionGroupKind.multiple;
+    keep-selection: disallow-empty-selection;
+    emphasize-selection: emphasized;
+    multiple-selection: selected-keys;
+    propose-selection(key, selected) => {
+        if (root.selection-mode == ActionSelectionMode.single) {
+            root.selected-key = selected ? key : "";
+        }
+        root.selection-changed(key, selected);
+    }
+    triggered(key) => { root.activated(key); }
+}
+
+export component SegmentedControl inherits ActionGroup {
+    in-out property <string> selected-key <=> root.current-selection;
+    callback selection-changed(string);
+    private property <string> first-key: self.items.length == 0 ? "" : self.items[0].key;
+    private property <bool> registered;
+
+    accessible-role: radio-group;
+    kind: ActionGroupKind.segments;
+    keep-selection: true;
+
+    init => { register-first(); }
+    changed first-key => { register-first(); }
+    function register-first() {
+        if (!registered && first-key != "") {
+            registered = true;
+            if (selected-key == "") {
+                selected-key = first-key;
+                selection-changed(first-key);
+            }
+        }
+    }
+    propose-selection(key, _) => {
+        root.selected-key = key;
+        root.selection-changed(key);
+    }
+}

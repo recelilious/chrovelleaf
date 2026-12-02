@@ -34,6 +34,7 @@ function Fixture() {
     </div>
     <div className="samples">
       <ToggleButton id="toggle" onChange={value => log('toggle-change', value)} {...report('toggle')}>Pin</ToggleButton>
+      <ToggleButton id="toggle-selected" defaultSelected>Pin</ToggleButton>
       <ToggleButton id="toggle-emphasized" isEmphasized defaultSelected>Pin</ToggleButton>
       <ToggleButton id="toggle-disabled" isDisabled defaultSelected>Pin</ToggleButton>
       <Link id="link" href="#route" {...report('link')}>Route</Link>
@@ -59,7 +60,7 @@ function Fixture() {
       <SegmentedControlItem id="many">More items</SegmentedControlItem>
     </SegmentedControl>
     <div id="button-width" style={{width}}>
-      <ButtonGroup><Button>Cancel</Button><LinkButton href="#route">Continue</LinkButton></ButtonGroup>
+      <ButtonGroup><Button id="cancel">Cancel</Button><LinkButton id="continue" href="#route">Continue</LinkButton></ButtonGroup>
     </div>
     <button id="trigger" onClick={() => setCount(2)}>Open actions</button>
     <ActionBar id="bar" selectedItemCount={count}
