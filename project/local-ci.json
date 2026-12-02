@@ -25,7 +25,10 @@
   {
     "name": "Generated indicator tokens and provenance",
     "program": "node",
-    "args": ["tools/generate-indicator-tokens.mjs", "--check"]
+    "args": [
+      "tools/generate-indicator-tokens.mjs",
+      "--check"
+    ]
   },
   {
     "name": "Quota threshold and cooperative recovery fixtures",
@@ -46,17 +49,30 @@
   {
     "name": "Native Button motion and pending semantics",
     "program": "cargo",
-    "args": ["test", "--locked", "--manifest-path", "examples/consumer/Cargo.toml", "--bin", "chrovelleaf-consumer"]
+    "args": [
+      "test",
+      "--locked",
+      "--manifest-path",
+      "examples/consumer/Cargo.toml",
+      "--bin",
+      "chrovelleaf-consumer"
+    ]
   },
   {
     "name": "Generated content token provenance",
     "program": "node",
-    "args": ["tools/generate-content-tokens.mjs", "--check"]
+    "args": [
+      "tools/generate-content-tokens.mjs",
+      "--check"
+    ]
   },
   {
     "name": "Packaged content and provider example",
     "program": "node",
-    "args": ["tools/check-consumer-package.mjs", "--content"]
+    "args": [
+      "tools/check-consumer-package.mjs",
+      "--content"
+    ]
   },
   {
     "name": "Pinned Windows browser pixels and input traces",
@@ -79,7 +95,10 @@
   {
     "name": "Packaged progress indicators and Meter example",
     "program": "node",
-    "args": ["tools/check-consumer-package.mjs", "--indicators"]
+    "args": [
+      "tools/check-consumer-package.mjs",
+      "--indicators"
+    ]
   },
   {
     "name": "Spectrum glyph geometry and rendering comparison",
@@ -107,6 +126,32 @@
       "-NoProfile",
       "-Command",
       "& ./tools/with-desktop.ps1 -Program pwsh -ArgumentList @('-NoProfile','-File','tools/check-divider-windows.ps1')"
+    ]
+  },
+  {
+    "name": "Generated selection token provenance",
+    "program": "node",
+    "args": [
+      "tools/generate-selection-tokens.mjs",
+      "--check"
+    ]
+  },
+  {
+    "name": "Native Switch interrupted-transition timelines",
+    "program": "cargo",
+    "args": [
+      "test",
+      "--locked",
+      "--manifest-path",
+      "examples/selection/Cargo.toml"
+    ]
+  },
+  {
+    "name": "Selection behavior and 412 pinned indicator comparisons",
+    "platform": "win32",
+    "program": "node",
+    "args": [
+      "reference/check-selection.mjs"
     ]
   }
 ]
