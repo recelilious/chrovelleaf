@@ -34,9 +34,11 @@ $menus = git rev-parse --show-toplevel
 
 Chromium 141.0.7390.37 on Windows 11 build 26200 passed all four profiles. It exercised keyboard opening, disabled-row skipping, two descendant menus, Escape through each level, ActionMenu pointer action and restoration, Picker pointer choice, ComboBox substring filtering and virtual-focus selection with Enter. The report captures root menu, submenu, picker and filtered combobox bounds and representative surface pixels.
 
+All four profiles passed the review traces for ComboBox query edits, single-Tab traversal and arrow press/release, and for Menu typeahead starting from the focused row and extending through Space.
+
 ## Package and generated files
 
-Both local Rust model tests and all six coverage tests passed. The menu token generator reproduced the committed Slint and Markdown files from the two pinned archives. A local `cargo package` archive built the external consumer with its dependency path changed to the unpacked crate. The archive retained the Slint imports and Spectrum license and excluded the JavaScript browser fixture.
+Both local Rust model tests, the shared Button press regression and all six coverage tests passed. The menu token generator reproduced the committed Slint and Markdown files from the two pinned archives. The unified package runner audited the archive and built an isolated external consumer against the extracted crate. The archive retained the Slint imports and Spectrum license. The JavaScript browser fixture remains in the checkout.
 
 ```powershell
 node tools/check-consumer-package.mjs --audit
@@ -57,7 +59,7 @@ The settled browser-to-offscreen comparison matched the root Menu position, size
 
 ## Fedora WSLg
 
-Fedora 44 built the dedicated Wayland consumer. The decorated winit window reported `Broken pipe` before the trace completed. The reproduction command includes the frameless Wayland workaround used by the project's earlier content run. Later retries could not obtain the desktop mutex. XWayland remains untested. The two protocol builds are separate so that winit cannot silently use XWayland for the Wayland run. [Host and compositor](linux-wslg.md)
+Fedora 44 built and ran the dedicated Wayland and X11 consumers with winit/software. All four profiles passed in a frameless Wayland window and a decorated XWayland window, including the review traces and model reorder. Each platform matched the Windows geometry and sampled-pixel deltas. The Wayland build excludes X11 and runs without `DISPLAY`. The X11 build excludes Wayland and runs without `WAYLAND_DISPLAY`. An earlier decorated Wayland window disconnected with `Broken pipe`. [Host and compositor](linux-wslg.md)
 
 ## Known differences
 

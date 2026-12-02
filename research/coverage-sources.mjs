@@ -31,9 +31,10 @@ const indicatorVerification = Object.fromEntries(Object.entries({
   evidence: [`docs/indicators-verification.md#${section}`, 'docs/indicators-verification.md#known-differences']
 }]));
 
-const menuVerification = (windows, observation) => ({
-  'windows-winit': {status: windows, evidence: ['docs/menus-verification.md#windows-winit', observation]},
-  'linux-wslg-wayland': {status: 'compiled', evidence: ['docs/menus-verification.md#fedora-wslg']},
+const menuVerification = (status, observation) => ({
+  'windows-winit': {status, evidence: ['docs/menus-verification.md#windows-winit', observation]},
+  'linux-wslg-wayland': {status, evidence: ['docs/menus-verification.md#fedora-wslg', observation]},
+  'linux-wslg-xwayland': {status, evidence: ['docs/menus-verification.md#fedora-wslg', observation]},
 });
 
 const contentVerification = (windows, wslg, observation, windowsOnly) => ({
