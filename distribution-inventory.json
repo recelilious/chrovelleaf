@@ -88,6 +88,18 @@
         "chrovelleaf"
       ]
     },
+    "docs/button-contract.md": {
+      "kind": "documentation",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "docs/button.md": {
+      "kind": "documentation",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
     "docs/distribution.md": {
       "kind": "documentation",
       "origins": [
@@ -102,6 +114,12 @@
     },
     "src/lib.rs": {
       "kind": "rust",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/button.slint": {
+      "kind": "slint",
       "origins": [
         "chrovelleaf"
       ]
@@ -125,6 +143,14 @@
         "react-spectrum-s2",
         "spectrum-tokens",
         "workflow-icons"
+      ]
+    },
+    "ui/generated/button-styles.slint": {
+      "kind": "derived-design-data",
+      "origins": [
+        "chrovelleaf",
+        "react-spectrum-s2",
+        "spectrum-tokens"
       ]
     },
     "ui/generated/licenses/react-spectrum-s2.LICENSE": {
@@ -170,6 +196,18 @@
         "chrovelleaf",
         "react-spectrum-s2",
         "spectrum-tokens"
+      ]
+    },
+    "ui/internal/button-motion.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/internal/button-progress.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
       ]
     },
     "ui/internal/glyph.slint": {
