@@ -310,12 +310,20 @@ component SelectionControl inherits SelectionSettings {
                             private property <length> inner-diameter: root.mark-size - 2 * SelectionTokens.switch-border;
                             private property <length> off-diameter: root.mark-size - SelectionTokens.thumb-off-inset-total;
                             private property <length> on-diameter: root.mark-size - SelectionTokens.thumb-on-inset-total;
-                            // For the CSS perspective matrix the reciprocal distance interpolates.
-                            private property <float> depth-ratio: inner-diameter / off-diameter - 1
-                                + switch-motion.amount * (inner-diameter / on-diameter - inner-diameter / off-diameter);
+                            private property <length> off-perspective: SelectionTokens.thumb-perspective-depth
+                                * (off-diameter / (inner-diameter - off-diameter));
+                            private property <length> on-perspective: SelectionTokens.thumb-perspective-depth
+                                * (on-diameter / (inner-diameter - on-diameter));
                             private property <float> press-projection: 1 + indicator.press-depth / indicator.perspective;
-                            private property <float> projection: press-projection
-                                + depth-ratio * (press-projection + indicator.press-depth / SelectionTokens.thumb-perspective-depth);
+                            private property <length> depth: SelectionTokens.thumb-perspective-depth * press-projection
+                                + indicator.press-depth;
+                            private property <float> off-depth-ratio: depth / off-perspective;
+                            private property <float> on-depth-ratio: depth / on-perspective;
+                            // Interpolate the reciprocal perspective. Use the original
+                            // projections at the endpoints for stable pixel rounding.
+                            private property <float> projection: press-projection + (switch-motion.amount == 1
+                                ? on-depth-ratio
+                                : off-depth-ratio + switch-motion.amount * (on-depth-ratio - off-depth-ratio));
                             private property <float> travel: root.right-to-left ? 1 - switch-motion.amount : switch-motion.amount;
                             x: thumb-center + travel * (face.width - 2 * thumb-center) - self.width / 2;
                             y: (parent.height - self.height) / 2;
