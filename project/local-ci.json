@@ -17,6 +17,11 @@
     ]
   },
   {
+    "name": "Consumer component index and links",
+    "program": "node",
+    "args": ["--test", "tools/component-index.test.mjs"]
+  },
+  {
     "name": "Native collection key and selection regressions",
     "program": "cargo",
     "args": [

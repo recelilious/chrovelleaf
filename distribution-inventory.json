@@ -101,6 +101,12 @@
         "chrovelleaf"
       ]
     },
+    "docs/components.md": {
+      "kind": "documentation",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
     "docs/content-contract.md": {
       "kind": "documentation",
       "origins": [

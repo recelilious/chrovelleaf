@@ -1,0 +1,183 @@
+import {readFileSync, writeFileSync, statSync} from 'node:fs';
+import {posix, resolve} from 'node:path';
+import {fileURLToPath, pathToFileURL} from 'node:url';
+import {parseArgs} from 'node:util';
+import {parseNamedExports, readDeliveryStatus, readPublicExports, stripSlintComments} from './delivery-status.mjs';
+
+const root = fileURLToPath(new URL('../', import.meta.url));
+const destination = 'docs/components.md';
+const repository = 'https://github.com/recelilious/chrovelleaf';
+const targetNames = {
+  'windows-winit': 'Windows',
+  'macos-winit': 'macOS',
+  'linux-wslg-wayland': 'WSLg Wayland',
+  'linux-wslg-xwayland': 'WSLg XWayland',
+  'linux-native-wayland': 'Native Linux Wayland',
+  'linux-native-x11': 'Native Linux X11',
+};
+const statusNames = {
+  untested: 'Untested',
+  compiled: 'Compiled',
+  launched: 'Launched',
+  'behavior-tested': 'Behavior tested',
+  compared: 'Compared',
+};
+const read = (root, path) => readFileSync(resolve(root, path), 'utf8');
+const quoted = name => '`' + name + '`';
+
+function slintKind(root, {file, sourceName}, seen = new Set()) {
+  const key = file + ':' + sourceName;
+  if (seen.has(key)) throw new Error('Cyclic Slint re-export: ' + key);
+  seen.add(key);
+
+  const source = stripSlintComments(read(root, file));
+  const declaration = new RegExp('^\\s*(?:export\\s+)?(component|enum|struct|global)\\s+' + sourceName + '(?![\\w-])', 'm');
+  const match = declaration.exec(source);
+  if (match) return match[1];
+
+  for (const [, fields, path] of source.matchAll(/^\s*(?:export|import)\s*\{([^}]+)\}\s*from\s*"([^"]+)"/gm)) {
+    const member = parseNamedExports(fields).find(({name}) => name === sourceName);
+    if (member) return slintKind(root, {...member, file: posix.join(posix.dirname(file), path)}, seen);
+  }
+  throw new Error('Missing Slint declaration for ' + key);
+}
+
+function headingId(heading) {
+  return heading.trim().toLowerCase().replace(/[^\p{L}\p{N}_ -]/gu, '').replaceAll(' ', '-');
+}
+
+function projectLinks(root, packageFiles, defaultRevision) {
+  return (ref, label, revision = defaultRevision) => {
+    const [path, anchor] = ref.split('#');
+    const target = statSync(resolve(root, path), {throwIfNoEntry: false});
+    if (!target?.isFile() && !target?.isDirectory()) throw new Error('Missing component index link: ' + ref);
+    if (anchor) {
+      const text = read(root, path);
+      const headings = [...text.matchAll(/^#{1,6}\s+(.+)$/gm)].map(match => headingId(match[1]));
+      if (!headings.includes(anchor)) throw new Error('Missing component index link anchor: ' + ref);
+    }
+    const url = Object.hasOwn(packageFiles, path)
+      ? posix.relative(posix.dirname(destination), path)
+      : repository + (target.isDirectory() ? '/tree/' : '/blob/') + revision + '/' + path;
+    return '[' + label + '](' + url + (anchor ? '#' + anchor : '') + ')';
+  };
+}
+
+function collectFamilies(root, config, exported, controls) {
+  const families = new Map();
+  function getFamily(id) {
+    if (!Object.hasOwn(config.families, id)) throw new Error('Missing consumer index metadata for family: ' + id);
+    if (!families.has(id)) {
+      families.set(id, {...config.families[id], controls: [], additional: []});
+    }
+    return families.get(id);
+  }
+  const familyByModule = new Map();
+  const known = new Set(controls.map(({name}) => name));
+  for (const control of controls.filter(item => item.exported)) {
+    getFamily(control.family).controls.push(control);
+    const {file} = exported.get(control.name);
+    if (!familyByModule.has(file)) familyByModule.set(file, new Set());
+    familyByModule.get(file).add(control.family);
+  }
+  for (const field of exported.values()) {
+    if (known.has(field.name) || slintKind(root, field) !== 'component') continue;
+    const owners = familyByModule.get(field.file);
+    const id = config.additionalModules[field.file] ?? (owners?.size === 1 ? [...owners][0] : null);
+    if (!id) throw new Error('Missing consumer index family for public component: ' + field.name);
+    getFamily(id).additional.push(field.name);
+  }
+  return [...families.entries()].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
+}
+
+function renderFamily(root, link, id, family, targets) {
+  const {title, api, verification, differences, example, revision, controls, additional} = family;
+  const dir = 'examples/' + example.fixture;
+  const manifest = dir + '/Cargo.toml';
+  const args = example.args ?? [];
+  const exampleTarget = args.indexOf('--example');
+  const exampleSource = exampleTarget >= 0 ? dir + '/examples/' + args[exampleTarget + 1] + '.rs' : dir;
+  const docs = (ref, label) => link('docs/' + ref, label, revision);
+  const lines = [
+    '## ' + title,
+    '',
+    docs(api, 'Family API') + ' · ' + docs(verification, 'Verification guide') + ' · ' +
+      docs(differences, 'Known differences') + ' · ' + link(exampleSource, 'Example source', revision),
+    '',
+    '```sh',
+    ['cargo', 'run', '--locked', '--manifest-path', manifest, ...args].join(' '),
+    '```',
+    '',
+  ];
+  if (!statSync(resolve(root, manifest), {throwIfNoEntry: false})?.isFile()) {
+    throw new Error('Missing runnable Cargo example for family ' + id + ': ' + manifest);
+  }
+  if (controls.length) {
+    lines.push('| Import | ' + targets.map(target => targetNames[target]).join(' | ') + ' |',
+      '| --- |' + ' --- |'.repeat(targets.length));
+    for (const {name, verification: checks} of controls) {
+      const cells = targets.map(target => {
+        const status = checks[target]?.status;
+        if (!Object.hasOwn(statusNames, status)) throw new Error('Missing or unknown platform status for ' + name + ' on ' + target);
+        return statusNames[status];
+      });
+      lines.push('| ' + [quoted(name), ...cells].join(' | ') + ' |');
+    }
+    lines.push('');
+  }
+  if (additional.length) {
+    lines.push('This family also exposes ' + additional.map(quoted).join(', ') + ' as native support components outside the upstream coverage matrix.', '');
+  }
+  return lines;
+}
+
+export function generateComponentIndex(root) {
+  const json = path => JSON.parse(read(root, path));
+  const config = json('project/component-index.json');
+  const packageFiles = json('distribution-inventory.json').files;
+  const link = projectLinks(root, packageFiles, config.sourceRevision);
+  const exported = readPublicExports(root);
+  const {status} = readDeliveryStatus(root, exported);
+  const {controls, publicCount, total, totals} = status;
+  const targets = Object.keys(totals);
+  for (const target of targets) {
+    if (!Object.hasOwn(targetNames, target)) throw new Error('Unknown component index target: ' + target);
+  }
+  const families = collectFamilies(root, config, exported, controls);
+  const lines = [
+    '<!-- Generated by node tools/component-index.mjs. -->',
+    '# Component index',
+    '',
+    'Import the names below from ' + quoted('@chrovelleaf') + '. The named Slint entry point currently exposes ' +
+      publicCount + ' of ' + total + ' pinned upstream components and parts. ' + link('docs/build.md', 'Build a consumer'),
+    '',
+    'Run the example commands from a source checkout. The linked example sources and repository guides point to reviewed revisions. ' +
+      'The Cargo archive ships the library and selected guides.',
+    '',
+    'Each platform cell gives the strongest evidence recorded for that import. **Compiled** means the example built for that target. ' +
+      '**Launched** adds a native window. **Behavior tested** records targeted checks. **Compared** records a comparison against the pinned S2 reference. ' +
+      '**Untested** means the coverage matrix has no result for that import on that target. ' + link('docs/platform-gaps.md', 'Platform observations'),
+    '',
+    'Known differences are linked separately for each family. The verification guides give conditions and comparison scope.',
+    '',
+    ...families.map(([, {title}]) => '- [' + title + '](#' + headingId(title) + ')'),
+    '',
+  ];
+  for (const [id, family] of families) lines.push(...renderFamily(root, link, id, family, targets));
+  return lines.join('\n');
+}
+
+function main() {
+  const {values} = parseArgs({options: {check: {type: 'boolean'}}});
+  const output = generateComponentIndex(root);
+  if (values.check) {
+    if (read(root, destination).replace(/\r\n/g, '\n') !== output) {
+      throw new Error(destination + ' is stale. Run node tools/component-index.mjs.');
+    }
+  } else {
+    writeFileSync(resolve(root, destination), output);
+  }
+  console.log((values.check ? 'Validated ' : 'Generated ') + destination);
+}
+
+if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) main();
