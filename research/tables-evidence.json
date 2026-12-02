@@ -24,7 +24,10 @@
     "uiAutomation": {
       "table": "ControlType.Table",
       "tree": "ControlType.Tree",
-      "disabled": ["Bravo", "Archive"],
+      "disabled": [
+        "Bravo",
+        "Archive"
+      ],
       "alphaToggle": "On",
       "expandedChild": "Reports"
     },
@@ -227,7 +230,7 @@
     "profiles": [
       {"profile":"light-fine","state":"idle","heights":[32,40,40],"table":[92.01,5.699],"tree":[97.17,1.769]},
       {"profile":"light-fine","state":"hovered","heights":[32,40,40],"table":[91.77,5.88],"tree":[97.17,1.769]},
-      {"profile":"light-fine","state":"pressed","heights":[32,40,40],"table":[78.28,6.81],"tree":[97.17,1.769]},
+      {"profile":"light-fine","state":"pressed","heights":[32,40,40],"table":[91.77,5.842],"tree":[97.17,1.769]},
       {"profile":"light-fine","state":"selected","heights":[32,40,40],"table":[92.03,5.658],"tree":[97.17,1.769]},
       {"profile":"light-fine","state":"expanded","heights":[32,40,40],"table":[92.03,5.658],"tree":[94.32,3.922]},
       {"profile":"light-coarse","state":"idle","heights":[40,50,50],"table":[90.73,8.875],"tree":[94.99,5.512]},
@@ -237,7 +240,7 @@
       {"profile":"light-coarse","state":"expanded","heights":[40,50,50],"table":[90.75,8.8],"tree":[92.39,8.343]},
       {"profile":"dark-fine","state":"idle","heights":[32,40,40],"table":[92.06,5.671],"tree":[97.07,1.648]},
       {"profile":"dark-fine","state":"hovered","heights":[32,40,40],"table":[91.82,5.915],"tree":[97.07,1.648]},
-      {"profile":"dark-fine","state":"pressed","heights":[32,40,40],"table":[78.33,6.847],"tree":[97.07,1.648]},
+      {"profile":"dark-fine","state":"pressed","heights":[32,40,40],"table":[91.82,5.873],"tree":[97.07,1.648]},
       {"profile":"dark-fine","state":"selected","heights":[32,40,40],"table":[92.08,5.648],"tree":[97.07,1.648]},
       {"profile":"dark-fine","state":"expanded","heights":[32,40,40],"table":[92.08,5.648],"tree":[94.21,3.895]},
       {"profile":"dark-coarse","state":"idle","heights":[40,50,50],"table":[90.77,8.704],"tree":[94.87,5.112]},
@@ -245,6 +248,64 @@
       {"profile":"dark-coarse","state":"pressed","heights":[40,50,50],"table":[73.97,12.655],"tree":[94.87,5.112]},
       {"profile":"dark-coarse","state":"selected","heights":[40,50,50],"table":[90.79,8.679],"tree":[94.87,5.112]},
       {"profile":"dark-coarse","state":"expanded","heights":[40,50,50],"table":[90.79,8.679],"tree":[92.29,8.004]}
+    ],
+    "pointerDrag": [
+      [
+        "table-drag",
+        "Start",
+        "r0",
+        "",
+        "On"
+      ],
+      [
+        "table-drag",
+        "Target",
+        "r0",
+        "r3",
+        "After"
+      ],
+      [
+        "table-drag",
+        "Commit",
+        "r0",
+        "r3",
+        "After"
+      ],
+      [
+        "table-drag",
+        "Start",
+        "r2",
+        "",
+        "On"
+      ],
+      [
+        "table-drag",
+        "Cancel",
+        "r2",
+        "",
+        "On"
+      ],
+      [
+        "tree-drag",
+        "Start",
+        "docs",
+        "",
+        "On"
+      ],
+      [
+        "tree-drag",
+        "Target",
+        "docs",
+        "photos",
+        "On"
+      ],
+      [
+        "tree-drag",
+        "Commit",
+        "docs",
+        "photos",
+        "On"
+      ]
     ]
   }
 }

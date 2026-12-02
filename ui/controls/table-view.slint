@@ -127,6 +127,19 @@ export component TableView inherits TablesInteraction {
         load-more();
     }
 
+    function target-pointer(x: length, y: length) {
+        let local-x = x - body.absolute-position.x;
+        let local-y = y - body.absolute-position.y;
+        let offset = scroll-y + local-y;
+        if (local-x < 0px || local-x >= body.width || local-y < 0px || local-y >= body.height || offset >= data-height) {
+            self.target-drag("", TableDropPosition.on);
+            return;
+        }
+        let index = row-index-at(offset);
+        if (rows[index].disabled) { self.target-drag("", TableDropPosition.on); }
+        else { self.target-drag(rows[index].key, self.drop-position(offset - row-start(index), row-extent(index))); }
+    }
+
     pure function width-of(column: TableColumnData) -> length {
         return max(1px, column.width);
     }
@@ -311,6 +324,7 @@ export component TableView inherits TablesInteraction {
         content-width: max(self.width, root.data-width + root.gutter);
         content-height: max(self.height, root.rows-height + root.tail-height);
         interactive: root.enabled;
+        mouse-drag-pan-enabled: false;
 
         for slot in root.visible-rows: Row {
             row-index: root.first-row + slot;
@@ -429,8 +443,7 @@ export component TableView inherits TablesInteraction {
                 }
                 moved => {
                     if (root.dragging && self.inside) {
-                        root.target-drag(parent.row-data.key, self.mouse-y < self.height / 4 ? TableDropPosition.before
-                            : self.mouse-y > self.height * 3 / 4 ? TableDropPosition.after : TableDropPosition.on);
+                        root.target-drag(parent.row-data.key, root.drop-position(self.mouse-y, self.height));
                     }
                 }
                 clicked => {
@@ -486,6 +499,8 @@ export component TableView inherits TablesInteraction {
                     x: root.right-to-left ? parent.width - self.width : 0px;
                     foreground: root.subdued;
                     drag => { root.focus-row-request(parent.key); root.begin-drag(parent.key); }
+                    move-pointer(x, y) => { root.target-pointer(x, y); }
+                    release-pointer(commit) => { root.end-drag(commit && root.drag-target-key != ""); }
                 }
             }
 

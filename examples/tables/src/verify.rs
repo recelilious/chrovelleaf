@@ -383,6 +383,44 @@ fn large(
     )
 }
 
+fn pointer_drag(window: &TablesDemo, shared: &Rc<RefCell<State>>) -> Value {
+    configure(window, shared);
+    window.set_drag_enabled(true);
+    window.invoke_table_jump(0, 0);
+    window.invoke_tree_jump(0);
+
+    move_to(window, 28.0, 71.0);
+    pointer(window, true, 28.0, 71.0);
+    move_to(window, 200.0, 208.0);
+    assert!(window.get_table_dragging());
+    pointer(window, false, 200.0, 208.0);
+    assert!(!window.get_table_dragging());
+    assert_eq!(window.get_rows().row_data(3).unwrap().key, "r0");
+
+    move_to(window, 28.0, 115.0);
+    pointer(window, true, 28.0, 115.0);
+    move_to(window, 730.0, 350.0);
+    assert!(window.get_table_dragging());
+    pointer(window, false, 730.0, 350.0);
+    assert!(!window.get_table_dragging());
+    assert_eq!(window.get_rows().row_data(1).unwrap().key, "r2");
+
+    move_to(window, 489.0, 40.0);
+    pointer(window, true, 489.0, 40.0);
+    move_to(window, 600.0, 120.0);
+    assert!(window.get_tree_dragging());
+    pointer(window, false, 600.0, 120.0);
+    assert!(!window.get_tree_dragging());
+    let state = shared.borrow();
+    let documents = state
+        .tree_nodes
+        .iter()
+        .find(|node| node.key == "docs")
+        .unwrap();
+    assert_eq!(documents.parent_key, "photos");
+    json!({"events": state.events})
+}
+
 fn measured_rows(
     window: &TablesDemo,
     shared: &Rc<RefCell<State>>,
@@ -421,6 +459,7 @@ fn work(
         );
     }
     report.insert("interaction".into(), interaction(window, shared, output)?);
+    report.insert("pointerDrag".into(), pointer_drag(window, shared));
     report.insert("wrap".into(), measured_rows(window, shared, output)?);
     report.insert("large".into(), large(window, shared, output)?);
     fs::write(

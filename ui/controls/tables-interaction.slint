@@ -1,4 +1,3 @@
-import { Pressable } from "../internal/pressable.slint";
 import { CollectionEvent, CollectionIntent, CollectionSelectionMode, CollectionSelectionStyle } from "list-view.slint";
 import { DropOperation } from "transfer.slint";
 import { TablesSurface, TableDragPhase, TableDropPosition } from "table-parts.slint";
@@ -11,13 +10,41 @@ export struct TableDrag {
     operation: DropOperation,
 }
 
-export component TableDragHandle inherits Pressable {
+export component TableDragHandle inherits Rectangle {
     callback drag();
+    callback move-pointer(length, length);
+    callback release-pointer(bool);
     in property <string> label: @tr("Drag row");
     in property <color> foreground;
+    in property <bool> enabled: true;
     accessible-role: button;
     accessible-label: label;
-    activated => { root.drag(); }
+    accessible-enabled: enabled;
+    accessible-action-default => { if (root.enabled) { root.drag(); } }
+    forward-focus: handle-keys;
+
+    handle-keys := FocusScope {
+        width: parent.width;
+        height: parent.height;
+        enabled: root.enabled;
+        focus-on-click: false;
+        private property <bool> armed;
+        focus-lost => { self.armed = false; }
+        key-pressed(event) => {
+            if (event.text != Key.Return) { return reject; }
+            if (!event.repeat) { self.armed = true; }
+            return accept;
+        }
+        key-released(event) => {
+            if (event.text != Key.Return) { return reject; }
+            if (self.armed) {
+                self.armed = false;
+                root.drag();
+            }
+            return accept;
+        }
+    }
+
     for dot in 6: Rectangle {
         width: 2px;
         height: 2px;
@@ -25,6 +52,47 @@ export component TableDragHandle inherits Pressable {
         y: parent.height / 2 - 5px + floor(dot / 2) * 4px;
         background: root.foreground;
         border-radius: 1px;
+    }
+
+    TouchArea {
+        width: parent.width;
+        height: parent.height;
+        enabled: root.enabled;
+        mouse-cursor: grab;
+        private property <length> origin-x;
+        private property <length> origin-y;
+        private property <bool> tracking;
+        private property <bool> moved-beyond-threshold;
+
+        function update-target() {
+            let x = self.absolute-position.x + self.mouse-x;
+            let y = self.absolute-position.y + self.mouse-y;
+            if (!self.moved-beyond-threshold && max(abs(x - self.origin-x), abs(y - self.origin-y)) >= 4px) {
+                self.moved-beyond-threshold = true;
+                root.drag();
+            }
+            if (self.moved-beyond-threshold) { root.move-pointer(x, y); }
+        }
+
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                self.origin-x = self.absolute-position.x + self.mouse-x;
+                self.origin-y = self.absolute-position.y + self.mouse-y;
+                self.tracking = true;
+                self.moved-beyond-threshold = false;
+            } else if (self.tracking && event.kind == PointerEventKind.up && event.button == PointerEventButton.left) {
+                self.tracking = false;
+                if (self.moved-beyond-threshold) {
+                    self.update-target();
+                    root.release-pointer(true);
+                }
+            } else if (self.tracking && event.kind == PointerEventKind.cancel) {
+                self.tracking = false;
+                if (self.moved-beyond-threshold) { root.release-pointer(false); }
+            }
+        }
+        moved => { if (self.tracking && self.pressed) { self.update-target(); } }
+        clicked => { if (!self.moved-beyond-threshold) { root.drag(); } }
     }
 }
 
@@ -76,12 +144,21 @@ export component TablesInteraction inherits TablesSurface {
         }
     }
 
+    public pure function drop-position(offset: length, height: length) -> TableDropPosition {
+        return offset <= 10px ? TableDropPosition.before
+            : offset >= height - 10px ? TableDropPosition.after : TableDropPosition.on;
+    }
+
     public function end-drag(commit: bool) {
         if (dragging) {
-            notify-drag(commit && drop-operation != DropOperation.cancel ? TableDragPhase.commit : TableDragPhase.cancel);
+            let dropping = commit && drop-operation != DropOperation.cancel;
+            let end = {phase: dropping ? TableDragPhase.commit : TableDragPhase.cancel,
+                source-key: drag-source-key, target-key: drag-target-key, position: drag-position,
+                operation: dropping ? drop-operation : DropOperation.cancel};
             drag-source-key = "";
             drag-target-key = "";
             drag-position = TableDropPosition.on;
+            drag-event(end);
         }
     }
 

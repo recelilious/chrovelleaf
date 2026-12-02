@@ -880,7 +880,7 @@ add({
     theme: spectrum('#isEmphasized', 'Uses selected and unselected thumb/background styling and emphasis, disabled and validation colors.')
   },
   TableView: {
-    verification: tablesVerification('compared', 'Compared density, theme, focused expansion and pointer states. Directed input verified keyed sorting, resize, editing, loading and bounded scrolling.'),
+    verification: tablesVerification('compared', 'Compared density, theme and pointer states. Directed input verified keyed sorting, resize, editing, loading, bounded scrolling, drag release and cancellation.'),
     options: opts('S2TableProps.isQuiet S2TableProps.density S2TableProps.overflowMode S2TableProps.selectionStyle'),
     size: intrinsicSize('#density', 'Row geometry follows density, overflow mode and calculated column widths.'),
     states: states('isFocusWithin isEmptyOrLoading isDropTarget isInResizeMode loadingState'),
@@ -1068,7 +1068,7 @@ add({
     theme: context('<AriaTooltipTrigger', 'Trigger child owns chrome and Tooltip owns the surface.')
   }),
   TreeView: {
-    verification: tablesVerification('compared', 'Compared expanded branches and selection treatment. Native checks exercised RTL, keyboard moves, loading and bounded realization.'),
+    verification: tablesVerification('compared', 'Compared expanded branches and selection treatment. Native checks exercised RTL, pointer and keyboard moves, loading and bounded realization.'),
     options: opts('TreeViewStyleProps.selectionStyle'),
     states: states('isEmpty isDropTarget isSelected'),
     interaction: action('#renderActionBar', 'Composes nested rows with optional selection action bar, selection affordances and drag/drop.'),

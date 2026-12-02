@@ -64,6 +64,8 @@ export component TreeViewItem inherits Row {
     callback toggle-expansion();
     callback toggle-selection();
     callback drag();
+    callback move-drag-pointer(length, length);
+    callback release-drag-pointer(bool);
 
     out property <length> leading: 4px * self.scale;
     out property <length> handle-width: drag-affordance ? 10px * self.scale : 0px;
@@ -108,6 +110,8 @@ export component TreeViewItem inherits Row {
         height: parent.height;
         foreground: root.ink;
         drag => { root.drag(); }
+        move-pointer(x, y) => { root.move-drag-pointer(x, y); }
+        release-pointer(commit) => { root.release-drag-pointer(commit); }
     }
     if item.has-children: Rectangle {
         x: root.right-to-left ? parent.width - root.chevron-start - self.width : root.chevron-start;
@@ -196,6 +200,19 @@ export component TreeView inherits TablesInteraction {
         }
     }
 
+    function target-pointer(x: length, y: length) {
+        let local-x = x - viewport.absolute-position.x;
+        let local-y = y - viewport.absolute-position.y;
+        let offset = scroll-offset + local-y;
+        let index = floor(offset / step);
+        if (local-x < 0px || local-x >= viewport.width || local-y < 0px || local-y >= viewport.height
+            || index >= items.length || items[index].loader || items[index].disabled) {
+            self.target-drag("", TableDropPosition.on);
+        } else {
+            self.target-drag(items[index].key, self.drop-position(offset - index * step, step));
+        }
+    }
+
     special-key(event) => {
         if (current.key == "" || current.disabled || current.loader) { return false; }
         let key = event.text;
@@ -221,6 +238,7 @@ export component TreeView inherits TablesInteraction {
         content-width: self.width;
         content-height: root.content-length;
         interactive: root.enabled;
+        mouse-drag-pan-enabled: false;
 
         for slot in root.realized: Rectangle {
             in property <int> at: root.first + slot;
@@ -273,6 +291,8 @@ export component TreeView inherits TablesInteraction {
                 toggle-selection => { root.point-focus(); root.send(CollectionIntent.checkbox, self.row-index, self.item.key, "", {}); }
                 default-action => { root.point-focus(); root.send(CollectionIntent.accessible-default, self.row-index, self.item.key, "", {}); }
                 drag => { root.focus-request(self.item.key); root.begin-drag(self.item.key); }
+                move-drag-pointer(x, y) => { root.target-pointer(x, y); }
+                release-drag-pointer(commit) => { root.end-drag(commit && root.drag-target-key != ""); }
 
                 pointer := TouchArea {
                     x: root.right-to-left ? 0px : parent.leading + parent.handle-width;
@@ -306,8 +326,7 @@ export component TreeView inherits TablesInteraction {
                     }
                     moved => {
                         if (root.dragging && self.inside) {
-                            root.target-drag(parent.item.key, self.mouse-y < self.height / 4 ? TableDropPosition.before
-                                : self.mouse-y > self.height * 3 / 4 ? TableDropPosition.after : TableDropPosition.on);
+                            root.target-drag(parent.item.key, root.drop-position(self.mouse-y, self.height));
                         }
                     }
                     clicked => {
