@@ -112,6 +112,10 @@ try {
         await page.keyboard.press('ArrowDown');
         trace.expanded = await snapshot(page);
         await page.screenshot({path: join(output, 'narrow-expanded.png')});
+        await page.keyboard.press('ArrowDown');
+        await page.keyboard.press('Enter');
+        trace.route = await snapshot(page);
+        assert(trace.route.events.some(([kind, target]) => kind === 'route' && target === '#settings'));
         await page.getByRole('button', {name: 'Collapse side panel'}).click();
         trace.rail = await snapshot(page);
         assert.equal(trace.rail.panel.width, 42);

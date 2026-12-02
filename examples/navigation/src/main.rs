@@ -192,6 +192,27 @@ fn trace(window: &NavigationExample, out: &Path, events: &RefCell<Vec<Value>>) -
     assert_eq!(window.get_visible_crumbs(), 2);
     assert_eq!(window.get_visible_rows(), 5);
 
+    let folder = LogicalPosition::new(88., 32.);
+    let outside = LogicalPosition::new(320., 32.);
+    let button = PointerEventButton::Left;
+    dispatch(window, WindowEvent::PointerMoved { position: folder });
+    dispatch(
+        window,
+        WindowEvent::PointerPressed {
+            position: folder,
+            button,
+        },
+    );
+    dispatch(window, WindowEvent::PointerMoved { position: outside });
+    dispatch(
+        window,
+        WindowEvent::PointerReleased {
+            position: outside,
+            button,
+        },
+    );
+    assert!(!window.get_overflow_open());
+
     click(window, 88., 32.);
     assert!(window.get_overflow_open(), "breadcrumb folder opens");
     key(window, Key::Escape);
@@ -210,7 +231,26 @@ fn trace(window: &NavigationExample, out: &Path, events: &RefCell<Vec<Value>>) -
     );
     assert!(!window.get_overflow_open());
 
+    let original = window.get_crumbs();
+    window.set_crumbs(model(original.iter().take(3).collect()));
+    window.set_fixture_width(120.);
+    assert_eq!(window.get_overflow_crumbs(), 1);
+    click(window, 88., 32.);
+    assert!(window.get_overflow_open());
+    window.set_fixture_width(400.);
+    slint::platform::update_timers_and_animations();
+    assert_eq!(window.get_overflow_crumbs(), 0);
+    assert!(
+        !window.get_overflow_open(),
+        "resize removes the open folder"
+    );
+    key(window, Key::Return);
+    assert_eq!(events.borrow().last(), Some(&json!(["breadcrumb", "Home"])));
+    window.set_crumbs(original);
+    window.set_fixture_width(200.);
+
     window.set_route("#usage".into());
+    slint::platform::update_timers_and_animations();
     window.invoke_focus_nav();
     assert_eq!(window.get_visible_focus(), "reports");
     key(window, Key::RightArrow);
@@ -252,11 +292,33 @@ fn trace(window: &NavigationExample, out: &Path, events: &RefCell<Vec<Value>>) -
     assert_eq!(window.get_tag_focus(), "Delta");
     assert_eq!(window.get_tags().row_count(), 4);
     let removed = save(window, out, "narrow-removed");
+    let shared_events = events.borrow().clone();
+    key(window, Key::End);
+    assert_eq!(window.get_tag_focus(), "Epsilon");
+    key(window, Key::Backspace);
+    assert_eq!(window.get_tag_focus(), "Delta");
+    key(window, Key::Home);
+    assert_eq!(window.get_tag_focus(), "Alpha");
+    key(window, Key::Delete);
+    assert_eq!(window.get_tag_focus(), "Delta");
     window.set_tags(model(Vec::new()));
     slint::platform::update_timers_and_animations();
     assert_eq!(window.get_visible_tags(), 0);
     assert!(window.get_tag_focus().is_empty());
-    json!({"expanded": expanded, "rail": rail, "selected": selected, "removed": removed, "events": &*events.borrow()})
+
+    window.set_show_parts(true);
+    click(
+        window,
+        window.get_standalone_link_x(),
+        window.get_standalone_link_y(),
+    );
+    assert_eq!(
+        window.get_route(),
+        "#activity",
+        "standalone section contains a working routing link"
+    );
+    window.set_show_parts(false);
+    json!({"expanded": expanded, "rail": rail, "selected": selected, "removed": removed, "events": shared_events})
 }
 
 #[derive(Clone, Copy)]
@@ -394,6 +456,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     seed(&window);
     if capture {
         window.set_show_parts(false);
+        window.set_frameless(true);
         let directory = Rc::new(PathBuf::from(
             args.next().expect("--capture needs an output directory"),
         ));

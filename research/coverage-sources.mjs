@@ -14,6 +14,15 @@ const contextualSize = (anchor, detail) => ['inherited', anchor, detail];
 const intrinsicSize = (anchor, detail) => ['intrinsic', anchor, detail];
 const part = (parent, data) => ({kind: 'part', parent, ...data});
 const helper = data => ({kind: 'helper', ...data});
+const navigationVerification = (standalone = false) => Object.fromEntries([
+  ['windows-winit', 'compared', 'windows-verification'],
+  ['linux-wslg-wayland', 'launched', 'wslg-verification'],
+  ['linux-wslg-xwayland', 'behavior-tested', 'wslg-verification']
+].map(([target, status, anchor]) => [target, {
+  status: standalone ? (target === 'windows-winit' ? 'behavior-tested' : 'compiled') : status,
+  evidence: [`docs/navigation-verification.md#${anchor}`,
+    ...(standalone && target !== 'windows-winit' ? [] : ['docs/navigation-verification.md#known-differences'])]
+}]));
 const selectionEvidence = (status, extra = []) => Object.fromEntries(
   ['windows-winit', 'linux-wslg-wayland', 'linux-wslg-xwayland'].map(target => [target, {
     status,
@@ -146,6 +155,7 @@ add({
     theme: spectrum('backgroundColor:', 'Semantic and named-color variants use bold, subtle or outline palettes.')
   },
   Breadcrumbs: {
+    verification: navigationVerification(),
     size: 'BreadcrumbsStyleProps.size', options: opts('BreadcrumbsStyleProps.isDisabled'),
     states: states('isDisabled isMenu'),
     interaction: action('#useResizeObserver', 'Measures space and collapses ancestor breadcrumbs into an overflow menu while keeping the current item visible.'),
@@ -154,6 +164,7 @@ add({
     theme: spectrum('#isMenu', 'Separators and overflow use the navigation text and action-button treatment.')
   },
   Breadcrumb: part('Breadcrumbs', {
+    verification: navigationVerification(),
     size: contextualSize('#BreadcrumbsStyleProps', 'Item and separator styling follow the Breadcrumbs size.'),
     states: states('isCurrent isDisabled isHovered isFocusVisible isPressed'),
     interaction: action('#isCurrent', 'Renders the current destination differently from navigable ancestors and participates in overflow rendering.'),
@@ -781,6 +792,7 @@ add({
     theme: spectrum('#isSelected', 'Uses selected border and elevation with separate hover, disabled and focus treatments.')
   }),
   SideNav: {
+    verification: navigationVerification(),
     states: states('isInSideNavPanel isCollapsed isSelected'),
     interaction: action('#NavigationTree', 'Builds a navigation tree of sections and items and adapts its presentation when housed inside a collapsed panel.'),
     uses: ['SideNavItem', 'SideNavSection', 'SideNavHeader', 'SideNavPanel'],
@@ -788,6 +800,7 @@ add({
     theme: spectrum('#isInSideNavPanel', 'Navigation layout and text treatment adapt to the containing panel and collapsed presentation.')
   },
   SideNavItem: part('SideNav', {
+    verification: navigationVerification(),
     states: states('isExpanded isSelected isDisabled isCurrent isCurrentAncestor isLinkPressed isFocusVisible'),
     interaction: action('#isExpanded', 'Renders a navigation node with distinct active trail and disclosure treatment for nested content.'),
     uses: ['SideNav', 'SideNavItemContent', 'SideNavItemLink'],
@@ -795,27 +808,32 @@ add({
     theme: spectrum('#isCurrentAncestor', 'Styles current and ancestor items with distinct focus, press and selected indicators.')
   }),
   SideNavItemContent: part('SideNavItem', {
+    verification: navigationVerification(),
     interaction: passive('Supplies the content slot for a navigation item.'),
     uses: ['SideNavItem'],
     theme: context('#SideNavItemContentProps', 'Inherits item text and layout.')
   }),
   SideNavItemLink: part('SideNavItem', {
+    verification: navigationVerification(true),
     interaction: action('#SideNavItemLinkProps', 'Supplies the content of the item’s navigation link.'),
     uses: ['SideNavItem'],
     delegates: [['react-aria-components/NavigationTree', 'Link destination, keyboard activation and interaction between link and expand affordance.']],
     theme: context('#SideNavItemLinkProps', 'Inherits link treatment from the owning nav item.')
   }),
   SideNavSection: part('SideNav', {
+    verification: navigationVerification(true),
     interaction: passive('Registers a named navigation group with the shared tree.'),
     uses: ['SideNav', 'SideNavHeader'],
     theme: context('#SideNavSectionProps', 'Uses nav section spacing and section labels.')
   }),
   SideNavHeader: part('SideNavSection', {
+    verification: navigationVerification(),
     states: states('isCollapsed'), interaction: passive('Labels a navigation section and adapts to collapsed presentation.'),
     uses: ['SideNavSection'],
     theme: spectrum('#SideNavHeaderProps', 'Uses section heading typography and collapsed layout styles.')
   }),
   SideNavPanel: {
+    verification: navigationVerification(),
     size: intrinsicSize('--collapsedWidth', 'Panel width follows the collapsed setting and measured expanded width.'),
     states: states('isCollapsed isHovered'),
     interaction: action('#onCollapsedChange', 'Supports controlled and default collapsed state, toggles from an action button and coordinates content visibility with width transitions.'),
@@ -957,6 +975,7 @@ add({
     theme: context('#TabPanelProps', 'The selected panel applies its supplied content styles.')
   }),
   TagGroup: {
+    verification: navigationVerification(),
     size: 'TagGroupProps.size',
     options: opts('TagGroupProps.isEmphasized TagGroupProps.maxRows'),
     states: states('isCollapsed isEmpty isInvalid allowsRemoving'),
@@ -966,6 +985,7 @@ add({
     theme: spectrum('#isEmphasized', 'Uses field and tag roles, with emphasized selection, truncation controls and validation styles.')
   },
   Tag: part('TagGroup', {
+    verification: navigationVerification(),
     size: contextualSize('#InternalTagGroupContext', 'Tag size inherits the TagGroup size.'),
     states: states('isHovered isFocusVisible isSelected isPressed isDisabled allowsRemoving'),
     interaction: action('#allowsRemoving', 'Renders selectable or navigable tag content and a removal affordance when the group allows it.'),

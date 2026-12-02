@@ -11,7 +11,7 @@ export component NavigationExample inherits Window {
     width: 640px;
     height: 560px;
     background: dark ? #111111 : white;
-    no-frame: !show-parts;
+    no-frame: frameless;
 
     in property <bool> dark;
     in property <bool> rtl;
@@ -19,6 +19,7 @@ export component NavigationExample inherits Window {
     in property <bool> reduced-motion: true;
     in property <bool> disabled;
     in property <bool> show-parts: true;
+    in property <bool> frameless;
     in property <ControlSize> fixture-size: ControlSize.m;
     in property <length> fixture-width: 600px;
     in property <[BreadcrumbData]> crumbs;
@@ -47,6 +48,8 @@ export component NavigationExample inherits Window {
     out property <bool> tag-expanded: tag-group.expanded;
     out property <length> nav-top: panel.y;
     out property <length> tags-top: tag-group.y;
+    out property <length> standalone-link-x: standalone-link.absolute-position.x + standalone-link.width / 2;
+    out property <length> standalone-link-y: standalone-link.absolute-position.y + standalone-link.height / 2;
     public function focus-nav() { nav.focus-nav(); }
     public function focus-tags() { tag-group.focus-tags(); }
     public function reset-tags() { tag-group.expanded = false; }
@@ -108,14 +111,15 @@ export component NavigationExample inherits Window {
     }
 
     // The individual exports also work with caller-owned composition and data.
-    if show-parts: SideNavSection {
+    SideNavSection {
+        visible: root.show-parts;
         x: root.rtl ? 16px : 376px; y: 365px;
         width: 230px; height: 146px;
         accessible-name: "Standalone navigation parts";
         settings: root.environment;
         SideNavHeader { settings: root.environment; label: "Standalone parts"; }
         SideNavItemContent { settings: root.environment; item: { label: "Content" }; height: 32px; }
-        SideNavItemLink {
+        standalone-link := SideNavItemLink {
             settings: root.environment; label: "Activity"; target: "#activity"; height: 32px;
             navigate(target) => { root.route = target; }
         }

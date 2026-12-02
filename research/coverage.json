@@ -281,7 +281,7 @@
       "dependencies": [{"name":"Breadcrumbs","public":true,"source":{"file":"src/Breadcrumbs.tsx","line":18,"anchor":"Breadcrumbs"}},{"name":"Text","public":true,"source":{"file":"src/Breadcrumbs.tsx","line":62,"anchor":"Text"}}],
       "inheritedBehavior": [{"status":"unresolved","module":"react-aria-components/Link","packageVersion":"1.22.1","behavior":"Link navigation, keyboard activation and press event sequencing.","sources":[{"file":"src/Breadcrumbs.tsx","line":60,"anchor":"'react-aria-components/Link'"}]}],
       "theme": {"status":"spectrum","schemes":["light","dark"],"detail":"Current and ancestor items have distinct text treatments with hover and focus styling.","source":{"file":"src/Breadcrumbs.tsx","line":199,"anchor":"isCurrent"}},
-      "verification": {"windows-winit":{"status":"untested","evidence":[]},"macos-winit":{"status":"untested","evidence":[]},"linux-wslg-wayland":{"status":"untested","evidence":[]},"linux-wslg-xwayland":{"status":"untested","evidence":[]},"linux-native-wayland":{"status":"untested","evidence":[]},"linux-native-x11":{"status":"untested","evidence":[]}}
+      "verification": {"windows-winit":{"status":"compared","evidence":["docs/navigation-verification.md#windows-verification","docs/navigation-verification.md#known-differences"]},"macos-winit":{"status":"untested","evidence":[]},"linux-wslg-wayland":{"status":"launched","evidence":["docs/navigation-verification.md#wslg-verification","docs/navigation-verification.md#known-differences"]},"linux-wslg-xwayland":{"status":"behavior-tested","evidence":["docs/navigation-verification.md#wslg-verification","docs/navigation-verification.md#known-differences"]},"linux-native-wayland":{"status":"untested","evidence":[]},"linux-native-x11":{"status":"untested","evidence":[]}}
     },
     {
       "name": "Breadcrumbs",
@@ -296,7 +296,7 @@
       "dependencies": [{"name":"Breadcrumb","public":true,"source":{"file":"src/Breadcrumbs.tsx","line":15,"anchor":"Breadcrumb"}},{"name":"ActionButton","public":true,"source":{"file":"src/Breadcrumbs.tsx","line":13,"anchor":"ActionButton"}},{"name":"Menu","public":true,"source":{"file":"src/Breadcrumbs.tsx","line":61,"anchor":"Menu"}},{"name":"MenuItem","public":true,"source":{"file":"src/Breadcrumbs.tsx","line":61,"anchor":"MenuItem"}},{"name":"MenuTrigger","public":true,"source":{"file":"src/Breadcrumbs.tsx","line":61,"anchor":"MenuTrigger"}}],
       "inheritedBehavior": [{"status":"unresolved","module":"react-aria-components/Breadcrumbs","packageVersion":"1.22.1","behavior":"Navigation semantics, current item constraints and accessible links.","sources":[{"file":"src/Breadcrumbs.tsx","line":19,"anchor":"'react-aria-components/Breadcrumbs'"}]}],
       "theme": {"status":"spectrum","schemes":["light","dark"],"detail":"Separators and overflow use the navigation text and action-button treatment.","source":{"file":"src/Breadcrumbs.tsx","line":190,"anchor":"isMenu"}},
-      "verification": {"windows-winit":{"status":"untested","evidence":[]},"macos-winit":{"status":"untested","evidence":[]},"linux-wslg-wayland":{"status":"untested","evidence":[]},"linux-wslg-xwayland":{"status":"untested","evidence":[]},"linux-native-wayland":{"status":"untested","evidence":[]},"linux-native-x11":{"status":"untested","evidence":[]}}
+      "verification": {"windows-winit":{"status":"compared","evidence":["docs/navigation-verification.md#windows-verification","docs/navigation-verification.md#known-differences"]},"macos-winit":{"status":"untested","evidence":[]},"linux-wslg-wayland":{"status":"launched","evidence":["docs/navigation-verification.md#wslg-verification","docs/navigation-verification.md#known-differences"]},"linux-wslg-xwayland":{"status":"behavior-tested","evidence":["docs/navigation-verification.md#wslg-verification","docs/navigation-verification.md#known-differences"]},"linux-native-wayland":{"status":"untested","evidence":[]},"linux-native-x11":{"status":"untested","evidence":[]}}
     },
     {
       "name": "Button",
@@ -1561,7 +1561,7 @@
       "dependencies": [{"name":"SideNavItem","public":true,"source":{"file":"src/SideNav.tsx","line":361,"anchor":"SideNavItem"}},{"name":"SideNavSection","public":true,"source":{"file":"src/SideNav.tsx","line":616,"anchor":"SideNavSection"}},{"name":"SideNavHeader","public":true,"source":{"file":"src/SideNav.tsx","line":629,"anchor":"SideNavHeader"}},{"name":"SideNavPanel","public":true,"source":{"file":"src/SideNav.tsx","line":55,"anchor":"SideNavPanel"}}],
       "inheritedBehavior": [{"status":"unresolved","module":"react-aria-components/NavigationTree","packageVersion":"1.22.1","behavior":"Key navigation, current/selected semantics, focus and expansion behavior.","sources":[{"file":"src/SideNav.tsx","line":50,"anchor":"'react-aria-components/NavigationTree'"}]}],
       "theme": {"status":"spectrum","schemes":["light","dark"],"detail":"Navigation layout and text treatment adapt to the containing panel and collapsed presentation.","source":{"file":"src/SideNav.tsx","line":130,"anchor":"isInSideNavPanel"}},
-      "verification": {"windows-winit":{"status":"untested","evidence":[]},"macos-winit":{"status":"untested","evidence":[]},"linux-wslg-wayland":{"status":"untested","evidence":[]},"linux-wslg-xwayland":{"status":"untested","evidence":[]},"linux-native-wayland":{"status":"untested","evidence":[]},"linux-native-x11":{"status":"untested","evidence":[]}}
+      "verification": {"windows-winit":{"status":"compared","evidence":["docs/navigation-verification.md#windows-verification","docs/navigation-verification.md#known-differences"]},"macos-winit":{"status":"untested","evidence":[]},"linux-wslg-wayland":{"status":"launched","evidence":["docs/navigation-verification.md#wslg-verification","docs/navigation-verification.md#known-differences"]},"linux-wslg-xwayland":{"status":"behavior-tested","evidence":["docs/navigation-verification.md#wslg-verification","docs/navigation-verification.md#known-differences"]},"linux-native-wayland":{"status":"untested","evidence":[]},"linux-native-x11":{"status":"untested","evidence":[]}}
     },
     {
       "name": "SideNavHeader",
@@ -1577,7 +1577,7 @@
       "dependencies": [{"name":"SideNavSection","public":true,"source":{"file":"src/SideNav.tsx","line":616,"anchor":"SideNavSection"}}],
       "inheritedBehavior": [],
       "theme": {"status":"spectrum","schemes":["light","dark"],"detail":"Uses section heading typography and collapsed layout styles.","source":{"file":"src/SideNav.tsx","line":624,"anchor":"SideNavHeaderProps"}},
-      "verification": {"windows-winit":{"status":"untested","evidence":[]},"macos-winit":{"status":"untested","evidence":[]},"linux-wslg-wayland":{"status":"untested","evidence":[]},"linux-wslg-xwayland":{"status":"untested","evidence":[]},"linux-native-wayland":{"status":"untested","evidence":[]},"linux-native-x11":{"status":"untested","evidence":[]}}
+      "verification": {"windows-winit":{"status":"compared","evidence":["docs/navigation-verification.md#windows-verification","docs/navigation-verification.md#known-differences"]},"macos-winit":{"status":"untested","evidence":[]},"linux-wslg-wayland":{"status":"launched","evidence":["docs/navigation-verification.md#wslg-verification","docs/navigation-verification.md#known-differences"]},"linux-wslg-xwayland":{"status":"behavior-tested","evidence":["docs/navigation-verification.md#wslg-verification","docs/navigation-verification.md#known-differences"]},"linux-native-wayland":{"status":"untested","evidence":[]},"linux-native-x11":{"status":"untested","evidence":[]}}
     },
     {
       "name": "SideNavItem",
@@ -1593,7 +1593,7 @@
       "dependencies": [{"name":"SideNav","public":true,"source":{"file":"src/SideNav.tsx","line":54,"anchor":"SideNav"}},{"name":"SideNavItemContent","public":true,"source":{"file":"src/SideNav.tsx","line":421,"anchor":"SideNavItemContent"}},{"name":"SideNavItemLink","public":true,"source":{"file":"src/SideNav.tsx","line":662,"anchor":"SideNavItemLink"}}],
       "inheritedBehavior": [{"status":"unresolved","module":"react-aria-components/NavigationTree","packageVersion":"1.22.1","behavior":"Link versus expansion actions, keyboard focus, semantics and event ordering.","sources":[{"file":"src/SideNav.tsx","line":50,"anchor":"'react-aria-components/NavigationTree'"}]}],
       "theme": {"status":"spectrum","schemes":["light","dark"],"detail":"Styles current and ancestor items with distinct focus, press and selected indicators.","source":{"file":"src/SideNav.tsx","line":443,"anchor":"isCurrentAncestor"}},
-      "verification": {"windows-winit":{"status":"untested","evidence":[]},"macos-winit":{"status":"untested","evidence":[]},"linux-wslg-wayland":{"status":"untested","evidence":[]},"linux-wslg-xwayland":{"status":"untested","evidence":[]},"linux-native-wayland":{"status":"untested","evidence":[]},"linux-native-x11":{"status":"untested","evidence":[]}}
+      "verification": {"windows-winit":{"status":"compared","evidence":["docs/navigation-verification.md#windows-verification","docs/navigation-verification.md#known-differences"]},"macos-winit":{"status":"untested","evidence":[]},"linux-wslg-wayland":{"status":"launched","evidence":["docs/navigation-verification.md#wslg-verification","docs/navigation-verification.md#known-differences"]},"linux-wslg-xwayland":{"status":"behavior-tested","evidence":["docs/navigation-verification.md#wslg-verification","docs/navigation-verification.md#known-differences"]},"linux-native-wayland":{"status":"untested","evidence":[]},"linux-native-x11":{"status":"untested","evidence":[]}}
     },
     {
       "name": "SideNavItemContent",
@@ -1609,7 +1609,7 @@
       "dependencies": [{"name":"SideNavItem","public":true,"source":{"file":"src/SideNav.tsx","line":361,"anchor":"SideNavItem"}}],
       "inheritedBehavior": [],
       "theme": {"status":"inherited","schemes":["light","dark"],"detail":"Inherits item text and layout.","source":{"file":"src/SideNav.tsx","line":385,"anchor":"SideNavItemContentProps"}},
-      "verification": {"windows-winit":{"status":"untested","evidence":[]},"macos-winit":{"status":"untested","evidence":[]},"linux-wslg-wayland":{"status":"untested","evidence":[]},"linux-wslg-xwayland":{"status":"untested","evidence":[]},"linux-native-wayland":{"status":"untested","evidence":[]},"linux-native-x11":{"status":"untested","evidence":[]}}
+      "verification": {"windows-winit":{"status":"compared","evidence":["docs/navigation-verification.md#windows-verification","docs/navigation-verification.md#known-differences"]},"macos-winit":{"status":"untested","evidence":[]},"linux-wslg-wayland":{"status":"launched","evidence":["docs/navigation-verification.md#wslg-verification","docs/navigation-verification.md#known-differences"]},"linux-wslg-xwayland":{"status":"behavior-tested","evidence":["docs/navigation-verification.md#wslg-verification","docs/navigation-verification.md#known-differences"]},"linux-native-wayland":{"status":"untested","evidence":[]},"linux-native-x11":{"status":"untested","evidence":[]}}
     },
     {
       "name": "SideNavItemLink",
@@ -1625,7 +1625,7 @@
       "dependencies": [{"name":"SideNavItem","public":true,"source":{"file":"src/SideNav.tsx","line":361,"anchor":"SideNavItem"}}],
       "inheritedBehavior": [{"status":"unresolved","module":"react-aria-components/NavigationTree","packageVersion":"1.22.1","behavior":"Link destination, keyboard activation and interaction between link and expand affordance.","sources":[{"file":"src/SideNav.tsx","line":50,"anchor":"'react-aria-components/NavigationTree'"}]}],
       "theme": {"status":"inherited","schemes":["light","dark"],"detail":"Inherits link treatment from the owning nav item.","source":{"file":"src/SideNav.tsx","line":657,"anchor":"SideNavItemLinkProps"}},
-      "verification": {"windows-winit":{"status":"untested","evidence":[]},"macos-winit":{"status":"untested","evidence":[]},"linux-wslg-wayland":{"status":"untested","evidence":[]},"linux-wslg-xwayland":{"status":"untested","evidence":[]},"linux-native-wayland":{"status":"untested","evidence":[]},"linux-native-x11":{"status":"untested","evidence":[]}}
+      "verification": {"windows-winit":{"status":"behavior-tested","evidence":["docs/navigation-verification.md#windows-verification","docs/navigation-verification.md#known-differences"]},"macos-winit":{"status":"untested","evidence":[]},"linux-wslg-wayland":{"status":"compiled","evidence":["docs/navigation-verification.md#wslg-verification"]},"linux-wslg-xwayland":{"status":"compiled","evidence":["docs/navigation-verification.md#wslg-verification"]},"linux-native-wayland":{"status":"untested","evidence":[]},"linux-native-x11":{"status":"untested","evidence":[]}}
     },
     {
       "name": "SideNavPanel",
@@ -1640,7 +1640,7 @@
       "dependencies": [{"name":"SideNav","public":true,"source":{"file":"src/SideNavPanel.tsx","line":34,"anchor":"SideNav"}},{"name":"ActionButton","public":true,"source":{"file":"src/SideNavPanel.tsx","line":13,"anchor":"ActionButton"}}],
       "inheritedBehavior": [],
       "theme": {"status":"spectrum","schemes":["light","dark"],"detail":"Panel surface and width transition follow collapsed and expanded presentation.","source":{"file":"src/SideNavPanel.tsx","line":88,"anchor":"transitionDuration: ANIMATION_DURATION"}},
-      "verification": {"windows-winit":{"status":"untested","evidence":[]},"macos-winit":{"status":"untested","evidence":[]},"linux-wslg-wayland":{"status":"untested","evidence":[]},"linux-wslg-xwayland":{"status":"untested","evidence":[]},"linux-native-wayland":{"status":"untested","evidence":[]},"linux-native-x11":{"status":"untested","evidence":[]}}
+      "verification": {"windows-winit":{"status":"compared","evidence":["docs/navigation-verification.md#windows-verification","docs/navigation-verification.md#known-differences"]},"macos-winit":{"status":"untested","evidence":[]},"linux-wslg-wayland":{"status":"launched","evidence":["docs/navigation-verification.md#wslg-verification","docs/navigation-verification.md#known-differences"]},"linux-wslg-xwayland":{"status":"behavior-tested","evidence":["docs/navigation-verification.md#wslg-verification","docs/navigation-verification.md#known-differences"]},"linux-native-wayland":{"status":"untested","evidence":[]},"linux-native-x11":{"status":"untested","evidence":[]}}
     },
     {
       "name": "SideNavSection",
@@ -1656,7 +1656,7 @@
       "dependencies": [{"name":"SideNav","public":true,"source":{"file":"src/SideNav.tsx","line":54,"anchor":"SideNav"}},{"name":"SideNavHeader","public":true,"source":{"file":"src/SideNav.tsx","line":629,"anchor":"SideNavHeader"}}],
       "inheritedBehavior": [],
       "theme": {"status":"inherited","schemes":["light","dark"],"detail":"Uses nav section spacing and section labels.","source":{"file":"src/SideNav.tsx","line":611,"anchor":"SideNavSectionProps"}},
-      "verification": {"windows-winit":{"status":"untested","evidence":[]},"macos-winit":{"status":"untested","evidence":[]},"linux-wslg-wayland":{"status":"untested","evidence":[]},"linux-wslg-xwayland":{"status":"untested","evidence":[]},"linux-native-wayland":{"status":"untested","evidence":[]},"linux-native-x11":{"status":"untested","evidence":[]}}
+      "verification": {"windows-winit":{"status":"behavior-tested","evidence":["docs/navigation-verification.md#windows-verification","docs/navigation-verification.md#known-differences"]},"macos-winit":{"status":"untested","evidence":[]},"linux-wslg-wayland":{"status":"compiled","evidence":["docs/navigation-verification.md#wslg-verification"]},"linux-wslg-xwayland":{"status":"compiled","evidence":["docs/navigation-verification.md#wslg-verification"]},"linux-native-wayland":{"status":"untested","evidence":[]},"linux-native-x11":{"status":"untested","evidence":[]}}
     },
     {
       "name": "Skeleton",
@@ -1889,7 +1889,7 @@
       "dependencies": [{"name":"TagGroup","public":true,"source":{"file":"src/TagGroup.tsx","line":17,"anchor":"TagGroup"}},{"name":"Text","public":true,"source":{"file":"src/TagGroup.tsx","line":62,"anchor":"Text"}}],
       "inheritedBehavior": [{"status":"unresolved","module":"react-aria-components/TagGroup","packageVersion":"1.22.1","behavior":"Item keyboard action, deletion, selection, focus and link semantics.","sources":[{"file":"src/TagGroup.tsx","line":24,"anchor":"'react-aria-components/TagGroup'"}]}],
       "theme": {"status":"spectrum","schemes":["light","dark"],"detail":"Uses selected, pressed, disabled and focus treatments, with contextual removal styles.","source":{"file":"src/TagGroup.tsx","line":530,"anchor":"isSelected"}},
-      "verification": {"windows-winit":{"status":"untested","evidence":[]},"macos-winit":{"status":"untested","evidence":[]},"linux-wslg-wayland":{"status":"untested","evidence":[]},"linux-wslg-xwayland":{"status":"untested","evidence":[]},"linux-native-wayland":{"status":"untested","evidence":[]},"linux-native-x11":{"status":"untested","evidence":[]}}
+      "verification": {"windows-winit":{"status":"compared","evidence":["docs/navigation-verification.md#windows-verification","docs/navigation-verification.md#known-differences"]},"macos-winit":{"status":"untested","evidence":[]},"linux-wslg-wayland":{"status":"launched","evidence":["docs/navigation-verification.md#wslg-verification","docs/navigation-verification.md#known-differences"]},"linux-wslg-xwayland":{"status":"behavior-tested","evidence":["docs/navigation-verification.md#wslg-verification","docs/navigation-verification.md#known-differences"]},"linux-native-wayland":{"status":"untested","evidence":[]},"linux-native-x11":{"status":"untested","evidence":[]}}
     },
     {
       "name": "TagGroup",
@@ -1904,7 +1904,7 @@
       "dependencies": [{"name":"Tag","public":true,"source":{"file":"src/TagGroup.tsx","line":16,"anchor":"Tag"}},{"name":"Form","public":true,"source":{"file":"src/TagGroup.tsx","line":54,"anchor":"Form"}},{"name":"ActionButton","public":true,"source":{"file":"src/TagGroup.tsx","line":13,"anchor":"ActionButton"}}],
       "inheritedBehavior": [{"status":"unresolved","module":"react-aria-components/TagGroup","packageVersion":"1.22.1","behavior":"Keyboard traversal, selection, removal and focus placement after removal.","sources":[{"file":"src/TagGroup.tsx","line":24,"anchor":"'react-aria-components/TagGroup'"}]}],
       "theme": {"status":"spectrum","schemes":["light","dark"],"detail":"Uses field and tag roles, with emphasized selection, truncation controls and validation styles.","source":{"file":"src/TagGroup.tsx","line":104,"anchor":"isEmphasized"}},
-      "verification": {"windows-winit":{"status":"untested","evidence":[]},"macos-winit":{"status":"untested","evidence":[]},"linux-wslg-wayland":{"status":"untested","evidence":[]},"linux-wslg-xwayland":{"status":"untested","evidence":[]},"linux-native-wayland":{"status":"untested","evidence":[]},"linux-native-x11":{"status":"untested","evidence":[]}}
+      "verification": {"windows-winit":{"status":"compared","evidence":["docs/navigation-verification.md#windows-verification","docs/navigation-verification.md#known-differences"]},"macos-winit":{"status":"untested","evidence":[]},"linux-wslg-wayland":{"status":"launched","evidence":["docs/navigation-verification.md#wslg-verification","docs/navigation-verification.md#known-differences"]},"linux-wslg-xwayland":{"status":"behavior-tested","evidence":["docs/navigation-verification.md#wslg-verification","docs/navigation-verification.md#known-differences"]},"linux-native-wayland":{"status":"untested","evidence":[]},"linux-native-x11":{"status":"untested","evidence":[]}}
     },
     {
       "name": "Text",

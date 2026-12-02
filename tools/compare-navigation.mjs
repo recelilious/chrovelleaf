@@ -22,6 +22,8 @@ assert.equal(nativeNarrow.expanded.navFocus, referenceNarrow.expanded.focus.toLo
 assert.equal(nativeNarrow.rail.panelWidth, referenceNarrow.rail.panel.width);
 assert.equal(nativeNarrow.rail.navRows, referenceNarrow.rail.nav.length);
 assert.equal(nativeNarrow.removed.tagFocus, referenceNarrow.removed.focus);
+const routed = nativeNarrow.events.find(([kind]) => kind === 'route');
+assert(routed && referenceNarrow.route.events.some(([kind, target]) => kind === 'route' && target === `#${routed[1]}`));
 
 const commonEvents = new Set(['expanded', 'panel', 'selected', 'removed']);
 const nativeEvents = nativeNarrow.events.filter(([event]) => commonEvents.has(event))

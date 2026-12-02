@@ -22,7 +22,9 @@ cargo run --locked --manifest-path examples/navigation/Cargo.toml -- --capture "
 node tools/compare-navigation.mjs "$evidence/reference" "$evidence/windows" "$shared/reference"
 ```
 
-Use `npm ci` in the reference dependencies directory if the locked dependencies are absent. The browser uses Chromium 141.0.7390.37, 640 × 560 at DPR 1, Arial, sRGB, blocked external requests and reduced motion. The five profiles cover light and dark, LTR and RTL, fine and coarse input, narrow and wide layouts and disabled Breadcrumbs. The native window uses the Slint software renderer. The test sends mouse and keyboard events directly to the fixture window and does not move the system pointer. The narrow sequence covers Escape from breadcrumb overflow, branch expansion, the disabled row, retained expansion across the rail and removing a selected tag. Each renderer saves idle, expanded, rail, selected and removed images. The comparison checks shared transitions and reports differing pixels for each paired image.
+Use `npm ci` in the reference dependencies directory if the locked dependencies are absent. The browser uses Chromium 141.0.7390.37, 640 × 560 at DPR 1, Arial, sRGB, blocked external requests and reduced motion. The five profiles cover light and dark, LTR and RTL, fine and coarse input, narrow and wide layouts and disabled Breadcrumbs. The native window uses the Slint software renderer. On Windows, winit creates the capture window without activating it. The test dispatches mouse and keyboard events directly to that window. Each renderer saves idle, expanded, rail, selected and removed images. The comparison checks shared transitions and reports differing pixels for each paired image.
+
+On 2026-12-02, Windows 11 build 26200 passed the model tests, built the consumer from the extracted crate archive and passed all five capture profiles. The paired narrow sequence agreed on expanding Reports, focusing Usage, routing to Settings, collapse to a 42 px rail, retaining Reports' expansion, selecting Beta and moving focus to Delta after deleting Beta. The native trace also checks drag-off cancellation, Escape and resize focus restoration, first and last tag deletion, an empty group, disabled overflow, the RTL arrow direction and pointer routing through the standalone `SideNavSection` and `SideNavItemLink`. The captured states differed by 4,481 to 19,500 of 358,400 pixels per image. The shared Pressable regression matched 93 browser states and activation counts.
 
 ## WSLg verification
 
@@ -39,12 +41,16 @@ for protocol in wayland x11; do
     executable="$CARGO_TARGET_DIR/debug/chrovelleaf-navigation-example"
     python3 tools/linux/smoke.py "$protocol" -- "$executable" || break
     if [ "$protocol" = wayland ]; then
-        env -u DISPLAY "$executable" --capture "$shared/.project-local/navigation/wayland"
+        for profile in wide narrow dark-rtl coarse disabled; do
+            env -u DISPLAY "$executable" --capture "$shared/.project-local/navigation/wayland" "$profile" || break
+        done
     else
         env -u WAYLAND_DISPLAY "$executable" --capture "$shared/.project-local/navigation/x11"
     fi
 done
 ```
+
+On 2026-12-02, the Wayland fixture compiled, connected to `wayland-0` and committed a 640 × 560 shared-memory buffer. A single-process run produced the expanded, rail, selected and removed screenshots before WSLg Weston terminated with signal 11. The Fedora instance then stopped responding to new maintenance commands, including `uptime`. A complete Wayland comparison is pending. The XWayland-only build, with `WAYLAND_DISPLAY` unset, completed directed input at DPR 1 on the earlier fixture. Its trace verified opening and dismissal, route focus and the disabled row, rail restore, selecting Beta and moving focus to Delta after removal. The corrected fixture resets properties between the five profiles. A final XWayland rerun is pending on a responsive instance.
 
 ## Known differences
 
@@ -53,5 +59,6 @@ done
 - Native paths draw the breadcrumb chevron, overflow folder and panel glyph. The tag remove mark reuses the licensed Spectrum cross from the [artwork package](artwork-contract.md). Font rasterization, geometric glyphs, popup surface and spacing contribute to per-state pixel differences.
 - The panel interpolates width and delays expanded content until the width settles. It does not reproduce React's second-stage view transitions for the row images and staggered section heading fade. The reduced-motion profiles give no evidence on compositor timing, rapid reversals or frame pacing.
 - Typeahead uses Unicode lowercase prefix matching and an input buffer. Locale collation, web browser routing modifiers, richer React tag slots and automatic browser link defaults require application behavior or an additional native integration. The host may supply translated accessible, action and empty labels.
+- The example exercises the standalone `SideNavSection` and `SideNavItemLink` through the public import. The comparison profiles use the model, which produces section headers and actionable rows directly.
 
 macOS, native Wayland, native X11 and physical input or presentation timing require separate evidence.
