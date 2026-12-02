@@ -47,3 +47,9 @@ node reference/menus.mjs "$project/reference" "$local/browser"
 ```
 
 The first command using the fixture runs the window-directed checks. The desktop command runs the OS-level IME sequence. The JSON report, winit event trace and fixture-only captures are local artifacts.
+
+## Fedora WSLg Wayland protocol
+
+The local WSLg `wayland-0` registry trace advertised `zwp_text_input_manager_v1` and `zwp_input_method_v1`. No `zwp_text_input_manager_v3` global appeared. Winit 0.30.13 binds the v3 text-input manager in `src/platform_impl/linux/wayland/seat/text_input/mod.rs`. It produces preedit and commit events from a v3 text-input transaction and sends the cursor rectangle through the same protocol. The v1 registry on this host leaves the ComboBox editor without that transport. A private D-Bus session does not supply the compositor's missing global. [Pinned winit Wayland text-input source](https://docs.rs/crate/winit/0.30.13/source/src/platform_impl/linux/wayland/seat/text_input/mod.rs)
+
+X11 has an independent path. The pinned winit X11 backend opens an XIM context through `XOpenIM`, prefers the preedit-callback style, and reads commits through `Xutf8LookupString`. A generic text edit or successful XWayland launch does not establish that XIM delivered preedit or commit events. [Pinned winit X11 input-method source](https://docs.rs/crate/winit/0.30.13/source/src/platform_impl/linux/x11/ime/input_method.rs)
