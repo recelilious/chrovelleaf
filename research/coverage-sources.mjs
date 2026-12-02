@@ -67,11 +67,11 @@ const collectionVerification = status => Object.fromEntries([
     'docs/collections.md#known-differences']
 }]));
 
-const overlayVerification = status => ({
+const overlayVerification = (status, moreEvidence = []) => ({
   'windows-winit': {
     status,
     evidence: ['docs/overlays.md#local-platform-evidence', 'docs/overlays.md#comparison-scope-and-known-differences',
-      'docs/overlays.md#horizontal-overflow-and-focus-recovery']
+      'docs/overlays.md#horizontal-overflow-and-focus-recovery', ...moreEvidence]
   },
   'linux-wslg-wayland': {
     status: 'compiled',
@@ -912,7 +912,7 @@ add({
     theme: context('#ListBoxSection', 'Uses shared listbox section heading and separator treatment.')
   }),
   Popover: {
-    verification: overlayVerification('compared'),
+    verification: overlayVerification('compared', ['docs/overlays.md#popover-arrow-comparison']),
     size: 'PopoverProps.size', options: opts('PopoverProps.hideArrow'),
     states: states('isArrowShown isEntering isExiting isSubmenu isMobile'),
     interaction: action('#isMobile', 'Renders a positioned overlay and arrow where applicable, with separate mobile treatment and entering/exiting styles.'),

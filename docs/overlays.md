@@ -123,12 +123,20 @@ The source and captures were checked on 2026-12-02. The browser ran Playwright C
 
 | Platform | Observed result |
 | --- | --- |
-| Windows 11 build 26200.8655 | Built and ran the external example. Passed directed focus, pointer, collision, motion and tooltip tests. The comparator passed 60 panel-fill and sampled modal-backdrop cases at scales 1 and 2. |
+| Windows 11 build 26200.8655 | Built and ran the external example. Passed directed focus, pointer, collision, motion and tooltip tests. The comparator passed 60 panel-fill and sampled modal-backdrop cases at scales 1 and 2. The updated Popover passed the 24-state [arrow comparison](#popover-arrow-comparison). |
 | Fedora 44 in WSL2, isolated Weston 15.0.1/Pixman | The Wayland software client committed a shared-memory buffer to its configured top-level surface and received a compositor frame callback. The directed follow-up, 14 horizontal raster cases and 60 panel-fill and sampled backdrop comparisons passed. |
 | Fedora 44 in WSL2, isolated X.Org Xvfb 21.1.26 | The X11 software client connected to the private socket and mapped an `IsViewable` window. The directed follow-up, 14 horizontal raster cases and 60 panel-fill and sampled backdrop comparisons passed. |
-| Fedora 44 in WSL2, WSLg projected Wayland | The follow-up built. Winit returned `Broken pipe (os error 32)` during event-loop startup. The window assertions and capture stages were blocked. |
-| Fedora 44 in WSL2, WSLg 1.0.73 XWayland | The baseline mapped an `IsViewable` window, passed its directed assertions and passed 60 comparisons. The follow-up built, then winit failed to open the projected X server connection during startup. The follow-up window assertions and capture stages were blocked. |
+| Fedora 44 in WSL2, WSLg projected Wayland | The archived #67 build mapped and rendered a decorated 640 × 440 window. The directed run lost the connection after compositor callbacks. See [projected WSLg diagnosis](#projected-wslg-diagnosis). |
+| Fedora 44 in WSL2, WSLg 1.0.73 XWayland | The archived #67 build mapped an `IsViewable` window. The directed suite and both capture processes exited successfully, and all 60 comparisons passed. |
 | Physical Linux hardware, macOS, other targets | Untested for this family. Native assistive technology on Linux, system IME, high-refresh presentation and input latency are unmeasured. |
+
+### Projected WSLg diagnosis
+
+The first retest reused the two existing protocol-specific #67 binaries on the current Fedora project launcher. On projected Wayland, the decorated `--probe` connected and reported a drawable software window. The decorated `--verify` client acknowledged its top-level configuration, committed 640 × 440 shared-memory buffers and received two compositor frame callbacks. A subsequent commit was followed by `Broken pipe (os error 32)` before the first completed dialog assertion and before client teardown. The next two Wayland processes reported `Could not find wayland compositor` at startup. The first connection and frames establish that the dedicated Wayland build and the 640 × 440 buffer worked initially. The connection loss occurred during the run.
+
+The fixture supports `--frameless` as its first executable argument. Pass it as the fourth argument to `tools/check-overlays-wslg.sh` to isolate window decorations while keeping the same protocol, content size and directed tests.
+
+### Isolated display servers
 
 To repeat the isolated runs, use the two binaries prepared above. Run the block in Fedora through `with-linux.ps1` without `-Desktop`. Set `evidence` to a fresh ignored output directory on the mounted Windows drive. Each invocation starts a private display server and uses directed input. [Isolated display servers](https://github.com/recelilious/chrovelleaf/blob/main/docs/linux-servers.md)
 
