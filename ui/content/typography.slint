@@ -84,3 +84,16 @@ export component Heading inherits TextAppearance {
 export component Keyboard inherits TextAppearance {
     font-family: self.settings.font-family == "" ? "monospace" : self.settings.font-family;
 }
+
+/// A text box whose height-for-width is measured directly by the wrapping layout.
+export component InlineText inherits Text {
+    in property <ContentSettings> settings: ContentDefaults.settings;
+
+    font-family: settings.font-family;
+    font-size: settings.coarse-input ? SpectrumContentTokens.base-font-coarse
+                                    : SpectrumContentTokens.base-font-fine;
+    color: settings.dark ? SpectrumTokens.neutral-content-color-default-dark
+                         : SpectrumTokens.neutral-content-color-default-light;
+    wrap: word-wrap;
+    horizontal-alignment: settings.direction == ContentDirection.rtl ? right : left;
+}
