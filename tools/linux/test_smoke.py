@@ -1,10 +1,12 @@
 """Regression tests for smoke evidence that can be checked without a display."""
 
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from threading import Barrier
 import unittest
 from unittest.mock import Mock, patch
 
@@ -86,7 +88,8 @@ class SmokeReceiptTests(unittest.TestCase):
             trace = Path(command[command.index("-o") + 1])
             trace.with_name(f"{trace.name}.{client.pid}").write_text(connection)
             stdout.write((WAYLAND_COMMIT + "Slint: Build config: debug; Backend: software\n"
-                          "average frames per second: 1 details from last frame\n").encode())
+                          "average frames per second: 1 details from last frame\n"
+                          f"fixture: exit status {status}\n").encode())
             stdout.flush()
             return client
 
@@ -136,6 +139,65 @@ class SmokeReceiptTests(unittest.TestCase):
         with TemporaryDirectory() as directory:
             logs = Path(directory)
             self.probe(logs, 0, require_exit=False, record_receipt=False)
+            self.assertFalse((logs / "wayland.receipt.json").exists())
+
+    def test_callable_failed_reuse_preserves_successful_receipt_and_logs(self):
+        with TemporaryDirectory() as directory:
+            logs = Path(directory)
+            self.probe(logs, 0, require_exit=True)
+            before = {path.name: path.read_bytes() for path in logs.iterdir()}
+            with self.assertRaisesRegex(FileExistsError, "cannot reuse wayland receipt artifacts"):
+                self.probe(logs, 7, require_exit=True)
+            after = {path.name: path.read_bytes() for path in logs.iterdir()}
+            self.assertEqual(before, after)
+
+    def test_receipt_mode_rejects_each_kind_of_preexisting_artifact_before_launch(self):
+        for name in ("wayland.log", "wayland.connect", "wayland.connect.77",
+                     "wayland.receipt.json", "wayland.receipt.tmp"):
+            with self.subTest(name=name), TemporaryDirectory() as directory:
+                logs = Path(directory)
+                artifact = logs / name
+                artifact.write_bytes(b"previous evidence\n")
+                with patch("smoke.subprocess.Popen") as launch:
+                    with self.assertRaises(FileExistsError):
+                        smoke("wayland", ["false"], 15, logs, {}, logs / "wayland-0", "WSLg",
+                              record_receipt=True)
+                launch.assert_not_called()
+                self.assertEqual(list(logs.iterdir()), [artifact])
+                self.assertEqual(artifact.read_bytes(), b"previous evidence\n")
+
+    def test_concurrent_receipt_runs_cannot_both_launch_after_an_empty_precheck(self):
+        with TemporaryDirectory() as directory:
+            logs = Path(directory)
+            barrier = Barrier(2)
+            original_iterdir = Path.iterdir
+
+            def read_before_either_attempt_opens(path):
+                entries = tuple(original_iterdir(path))
+                barrier.wait(timeout=5)
+                return iter(entries)
+
+            def attempt(_):
+                with self.assertRaises((FileExistsError, RuntimeError)) as failure:
+                    smoke("wayland", ["false"], 15, logs, {}, logs / "wayland-0", "WSLg",
+                          record_receipt=True)
+                return type(failure.exception)
+
+            with patch.object(Path, "iterdir", read_before_either_attempt_opens), \
+                    patch("smoke.subprocess.Popen", side_effect=RuntimeError("launch attempted")) as launch, \
+                    ThreadPoolExecutor(max_workers=2) as pool:
+                failures = list(pool.map(attempt, range(2)))
+            self.assertCountEqual(failures, [FileExistsError, RuntimeError])
+            launch.assert_called_once()
+
+    def test_legacy_call_reuses_its_raw_logs(self):
+        with TemporaryDirectory() as directory:
+            logs = Path(directory)
+            self.probe(logs, 0, require_exit=False, record_receipt=False)
+            before = (logs / "wayland.log").read_bytes()
+            with self.assertRaisesRegex(RuntimeError, "after rendering.*status 7"):
+                self.probe(logs, 7, require_exit=True, record_receipt=False)
+            self.assertNotEqual((logs / "wayland.log").read_bytes(), before)
             self.assertFalse((logs / "wayland.receipt.json").exists())
 
     def test_existing_log_directory_is_rejected_before_session_or_writes(self):

@@ -153,6 +153,13 @@ def smoke(protocol, command, timeout, logs, env, endpoint, server, *,
 
     trace = logs / f"{protocol}.connect"
     output = logs / f"{protocol}.log"
+    receipt_path = logs / f"{protocol}.receipt.json"
+    staged_receipt = receipt_path.with_suffix(".tmp")
+    if record_receipt:
+        names = {trace.name, output.name, receipt_path.name, staged_receipt.name}
+        for entry in logs.iterdir():
+            if entry.name in names or entry.name.startswith(f"{trace.name}."):
+                raise FileExistsError(f"cannot reuse {protocol} receipt artifacts: {entry}")
     socket_pattern = re.compile(
         r'connect\(.*sa_family=AF_UNIX, sun_path=' + socket_prefix + r'"'
         + r'(?P<path>' + "|".join(re.escape(str(path)) for path in {endpoint, projected})
@@ -162,7 +169,8 @@ def smoke(protocol, command, timeout, logs, env, endpoint, server, *,
     frame_pattern = RENDERED_FRAME if require_live_frame else RENDERED
     evidence = socket = renderer = frame = executable = None
     verified_exit = None
-    with output.open("wb") as stream:
+    # Exclusive creation claims this protocol even if another run passed the check above.
+    with output.open("xb" if record_receipt else "wb") as stream:
         client = subprocess.Popen(
             ["strace", "-D", "-ff", "-qq", "-s", "256", "-e", "trace=connect",
              "-o", str(trace), "--", *command],
@@ -238,10 +246,8 @@ def smoke(protocol, command, timeout, logs, env, endpoint, server, *,
             },
             "logs": {"connection": client_trace.name, "client": output.name},
         }
-        receipt_path = logs / f"{protocol}.receipt.json"
-        staged = receipt_path.with_suffix(".tmp")
-        staged.write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
-        staged.rename(receipt_path)
+        staged_receipt.write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
+        staged_receipt.rename(receipt_path)
         print(f"Receipt: {receipt_path}")
     print(f"PASS {protocol}: {server} connect {socket['path']}")
     print(f"  {evidence}")
