@@ -18,7 +18,7 @@ Windows 11 build 26200, Slint 1.19.1, winit 0.30.13, software renderer, 640 × 4
 | Type `nihao` | winit reported preedit `ni'hao`. Windows displayed a Pinyin candidate strip above the ComboBox list. The committed query stayed empty. |
 | Up and Down while composing | winit reported the presses as `Process` and the releases as arrows. Up at the first Pinyin candidate left it first. Down moved the Pinyin highlight from `你好` to `你号` in the captured frames. Granite remained the active ComboBox option. No application edit, acceptance or selection occurred. |
 | Press `1` | Microsoft Pinyin committed `你好` to the query, emitting one edit with zero ComboBox accepts or selections. Focus and the ComboBox popup stayed open. |
-| Type `shijie` and press Escape | winit reported `shi'jie`, then empty preedit and an empty commit. The query stayed empty and the popup and focus were preserved, with zero edit, acceptance or selection events for cancellation. |
+| Highlight Granite again, type `shijie` and press Escape | winit reported `shi'jie`, then empty preedit and an empty commit. The query stayed empty and the popup, Granite highlight and focus were preserved, with zero edit, acceptance or selection events for cancellation. |
 | Type `nihao` and press Enter | Microsoft Pinyin committed raw `nihao` with one edit. No ComboBox option was selected or accepted. The popup and editor focus stayed in place. |
 | Press Escape with no preedit, then move focus away and back | Escape closed the ComboBox, restored the empty query and retained editor focus. UI Automation moved focus to Autocomplete and back to the ComboBox. |
 

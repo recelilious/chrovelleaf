@@ -11,6 +11,7 @@ Add-Type -TypeDefinition @"
 using System;
 using System.ComponentModel;
 using System.Runtime.InteropServices;
+using System.Text;
 
 public static class FieldImeWindows {
     [StructLayout(LayoutKind.Sequential)]
@@ -38,6 +39,10 @@ public static class FieldImeWindows {
     [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr window);
     [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr window, IntPtr process);
+    [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
+    private delegate bool WindowEnumerator(IntPtr window, IntPtr data);
+    [DllImport("user32.dll")] private static extern bool EnumWindows(WindowEnumerator callback, IntPtr data);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowText(IntPtr window, StringBuilder text, int length);
     [DllImport("user32.dll")] public static extern IntPtr GetKeyboardLayout(uint thread);
     [DllImport("user32.dll")] private static extern int GetKeyboardLayoutList(int capacity, [Out] IntPtr[] layouts);
     [DllImport("user32.dll", SetLastError = true)]
@@ -82,6 +87,21 @@ public static class FieldImeWindows {
         int actual = GetKeyboardLayoutList(count, layouts);
         Array.Resize(ref layouts, actual);
         return layouts;
+    }
+
+    public static IntPtr FindFixtureWindow(uint process, string expectedTitle) {
+        IntPtr fixture = IntPtr.Zero;
+        EnumWindows((window, _) => {
+            uint owner;
+            GetWindowThreadProcessId(window, out owner);
+            if (owner != process) { return true; }
+            var title = new StringBuilder(expectedTitle.Length + 2);
+            GetWindowText(window, title, title.Capacity);
+            if (title.ToString() != expectedTitle) { return true; }
+            fixture = window;
+            return false;
+        }, IntPtr.Zero);
+        return fixture;
     }
     public static void RequestLayout(IntPtr window, IntPtr layout) {
         if (!PostMessage(window, 0x50, IntPtr.Zero, layout)) {
@@ -207,6 +227,14 @@ function Assert-UnchangedCombo($Before, [string]$Step, [switch]$AfterCommit) {
     }
 }
 
+function Select-FirstComboHighlight {
+    [FieldImeWindows]::Press($testWindow, 0x28)
+    Wait-For {
+        $state = Read-FixtureState
+        if ($state -and $state.open -and $state.highlight -eq 'granite') { $state }
+    } 'Down before composition did not highlight the first ComboBox item.'
+}
+
 function Capture-Fixture([string]$Name) {
     if ([FieldImeWindows]::GetForegroundWindow() -ne $testWindow) {
         throw 'The fixture lost foreground ownership before capture.'
@@ -264,10 +292,11 @@ $start.EnvironmentVariables['SLINT_BACKEND'] = 'winit-software'
 $start.EnvironmentVariables['SLINT_SCALE_FACTOR'] = '1'
 $client = [System.Diagnostics.Process]::Start($start)
 try {
+    $title = if ($ComboBox) { 'Chrovelleaf menu and picker consumer' } else { 'Chrovelleaf text fields' }
     $testWindow = Wait-For {
         if ($client.HasExited) { throw 'The fixture exited before opening its window.' }
-        $client.Refresh()
-        if ($client.MainWindowHandle -ne [IntPtr]::Zero) { $client.MainWindowHandle }
+        $handle = [FieldImeWindows]::FindFixtureWindow($client.Id, $title)
+        if ($handle -ne [IntPtr]::Zero) { $handle }
     } 'The fixture did not open its window.'
     $testThread = [FieldImeWindows]::GetWindowThreadProcessId($testWindow, [IntPtr]::Zero)
     $initialLayout = [FieldImeWindows]::GetKeyboardLayout($testThread)
@@ -280,14 +309,13 @@ try {
     $result.immIsIme = [FieldImeWindows]::ImmIsIME($layout)
 
     $window = [System.Windows.Automation.AutomationElement]::FromHandle($testWindow)
+    $null = [FieldImeWindows]::SetForegroundWindow($testWindow)
+    $null = Wait-For { [FieldImeWindows]::GetForegroundWindow() -eq $testWindow } 'Windows refused foreground access to the fixture.'
     $editorName = if ($ComboBox) { 'Search materials' } else { 'Search' }
     $otherName = if ($ComboBox) { 'Autocomplete' } else { 'Notes' }
     $search = Wait-For { Get-NamedElement $window $editorName } "UI Automation did not find $editorName."
     $notes = Wait-For { Get-NamedElement $window $otherName } "UI Automation did not find $otherName."
     $result.fixtureBefore = Get-Rect $window.Current.BoundingRectangle
-    $search.SetFocus()
-    $null = [FieldImeWindows]::SetForegroundWindow($testWindow)
-    $null = Wait-For { [FieldImeWindows]::GetForegroundWindow() -eq $testWindow } 'Windows refused foreground access to the fixture.'
     $value = $search.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern)
     $value.SetValue('')
     $search.SetFocus()
@@ -299,11 +327,7 @@ try {
     $result.insertionMethod = 'Empty, left-aligned editor leading edge and vertical center from the UIA Edit rectangle'
 
     if ($ComboBox) {
-        [FieldImeWindows]::Press($testWindow, 0x28)
-        $result.beforeComposition = Wait-For {
-            $state = Read-FixtureState
-            if ($state -and $state.open -and $state.highlight -eq 'granite') { $state }
-        } 'Down before composition did not open the ComboBox and highlight its first item.'
+        $result.beforeComposition = Select-FirstComboHighlight
     }
 
     $baseline = Wait-For {
@@ -358,6 +382,7 @@ try {
         $state = Read-FixtureState
         if ($state -and $state.focused -and $state.value -eq '') { $state }
     } 'Search did not reset for the cancel test.'
+    if ($ComboBox) { $baseline = Select-FirstComboHighlight }
     Enter-Phonetic 'shijie'
     $result.cancelPreedit = Wait-For { Read-Preedit "^shi'?jie$" } 'The test did not observe the cancel sequence preedit.'
     $null = Capture-Fixture 'cancel-preedit'
@@ -390,7 +415,8 @@ try {
         [FieldImeWindows]::Press($testWindow, 0x1B)
         $result.afterPlainEscape = Wait-For {
             $state = Read-FixtureState
-            if ($state -and !$state.open -and $state.focused -and $state.value -eq '' -and $state.selections -eq 0) { $state }
+            if ($state -and !$state.open -and $state.focused -and $state.value -eq '' -and
+                $state.selections -eq $baseline.selections -and $state.accepts -eq $baseline.accepts) { $state }
         } 'Escape after composition did not dismiss the ComboBox and retain focus.'
     }
     $notes.SetFocus()
