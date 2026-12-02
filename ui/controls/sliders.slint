@@ -43,17 +43,16 @@ component SliderThumb inherits FocusScope {
     key-pressed(event) => { root.handle-key(event) }
 
     face := Rectangle {
-        width: root.face-width;
-        height: root.face-height;
+        property <float> perspective: max(root.height / 1px, root.width / 3px, 24);
+        property <float> scale: root.dragging && !ChrovelleafTheme.reduced-motion ? self.perspective / (self.perspective + 2) : 1;
+        width: root.face-width * self.scale;
+        height: root.face-height * self.scale;
         x: (parent.width - self.width) / 2;
         y: (parent.height - self.height) / 2;
-        border-width: NumberTokens.thumb-border;
+        border-width: NumberTokens.thumb-border * self.scale;
         border-radius: min(self.width, self.height) / 2;
         border-color: root.stroke;
         background: root.surface;
-        property <float> perspective: max(root.height / 1px, root.width / 3px, 24);
-        transform-scale-x: root.dragging && !ChrovelleafTheme.reduced-motion ? self.perspective / (self.perspective + 2) : 1;
-        transform-scale-y: self.transform-scale-x;
 
         if root.show-focus && root.has-focus: Rectangle {
             x: -(NumberTokens.ring-gap + NumberTokens.ring-width);

@@ -59,7 +59,7 @@ const colors = {
   subdued: 'neutral-subdued-content-color-default', placeholder: 'gray-600',
   'hover-border': 'gray-400', 'invalid-border': 'negative-border-color-default',
   'invalid-active': 'red-1000', focus: 'focus-indicator-color',
-  'stepper-background': 'gray-100', 'stepper-hover': 'gray-200', 'stepper-pressed': 'gray-300'
+  'stepper-background': 'gray-100', 'stepper-hover': 'gray-200'
 };
 const compiled = ['Slider', 'Field', 'NumberField'].map(name => s2(`dist/private/${name}.css`)).join('\n');
 for (const [property, key] of Object.entries(colors)) {
@@ -96,13 +96,18 @@ const steppers = extract(number, /const inputButton = [\s\S]*?width: \{\s+size: 
 const stepperPosition = extract(number, /const stepperContainerStyles[\s\S]*?gap: \{\s+size: \{\s+S: (\d+),\s+M: (\d+),\s+L: (\d+),\s+XL: (\d+)[\s\S]*?marginEnd: \{\s+size: \{\s+S: (\d+),\s+M: (\d+),\s+L: space\((\d+)\),\s+XL: space\((\d+)\)/);
 const [base, ratio] = [extract(styleTheme, /s2-font-size-base, (\d+)\) \* var\(--fs\)/)[0],
   extract(style, /S: Math\.pow\(([\d.]+), -1\)/)[0]].map(Number);
+const [minScale, maxScale, minFont, maxFont] = extract(styleTheme,
+  /const minFontScale = ([\d.]+);\s+const maxFontScale = ([\d.]+);\s+const minFontSize = (\d+);\s+const maxFontSize = (\d+);/).map(Number);
 const fieldRadius = lookup('corner-radius-medium-default');
 const stepperRadius = lookup('corner-radius-small-default');
+const thinRadius = lookup('corner-radius-large-default');
 const [border] = extract(field, /const fieldGroupStyles[\s\S]*?borderWidth: (\d+)/);
-const numberLabel = [20, 25, 30, 35];
-const lineHeights = [16, 18, 20, 22];
 
 for (const [i, size] of ['s', 'm', 'l', 'xl'].entries()) {
+  const unroundedFont = base * ratio ** (i - 1);
+  const font = Math.round(unroundedFont);
+  const lineScale = minScale + (1 - (Math.min(maxFont, unroundedFont) - minFont) / (maxFont - minFont)) * (maxScale - minScale);
+  const lineHeight = 2 * Math.round(font * lineScale / 2);
   const radix = radius => Math.round(Number.parseFloat(radius.value) * ratio ** (i - 1));
   const length = (name, value, source) => emit(`${name}-${size}`, 'length', value + 'px', source);
   length('band', heights[i], 'S2 src/Slider.tsx#track and src/style-utils.ts#controlSizeM');
@@ -112,9 +117,9 @@ for (const [i, size] of ['s', 'm', 'l', 'xl'].entries()) {
   length('stepper', steppers[i], 'S2 src/NumberField.tsx#inputButton');
   length('stepper-gap', stepperPosition[i], 'S2 src/NumberField.tsx#stepperContainerStyles');
   length('stepper-inset', Number(border) + Number(stepperPosition[i + 4]), 'S2 src/NumberField.tsx#stepperContainerStyles and src/Field.tsx');
-  length('font', Math.round(base * ratio ** (i - 1)), 'S2 style/spectrum-theme.ts#fontSizeCalc');
-  length('line', lineHeights[i], 'S2 style/spectrum-theme.ts#lineHeightCalc; reference Arial computed geometry');
-  length('number-label', numberLabel[i], 'S2 src/Field.tsx#FieldLabel; reference Arial computed geometry');
+  length('font', font, 'S2 style/spectrum-theme.ts#fontSizeCalc');
+  length('line', lineHeight, 'S2 style/spectrum-theme.ts#lineHeightCalc');
+  length('number-label', (Number(heights[i]) + lineHeight) / 2, 'S2 src/Field.tsx#FieldLabel and src/style-utils.ts#field');
   length('field-radius', radix(fieldRadius), 'S2 src/style-utils.ts#controlBorderRadius and ' + fieldRadius.path.join(' → '));
   length('stepper-radius', radix(stepperRadius), 'S2 src/style-utils.ts#controlBorderRadius and ' + stepperRadius.path.join(' → '));
 }
@@ -123,7 +128,7 @@ for (const [name, type, value, source] of [
   ['precise-width', 'length', precise[0] + 'px', 'src/Slider.tsx#thumb'],
   ...extract(slider, /const trackStyling[\s\S]*?thin: (\d+),\s+thick: (\d+)/)
     .map((value, i) => [['thin-track', 'thick-track'][i], 'length', value + 'px', 'src/Slider.tsx#trackStyling']),
-  ['thin-radius', 'length', '10px', 'src/Slider.tsx#trackStyling and compiled Slider.css'],
+  ['thin-radius', 'length', thinRadius.value, 'src/Slider.tsx#trackStyling and ' + thinRadius.path.join(' → ')],
   ['thick-radius', 'length', stepperRadius.value, 'src/Slider.tsx#trackStyling and ' + stepperRadius.path.join(' → ')],
   ['input-border', 'length', border + 'px', 'src/Field.tsx#fieldGroupStyles'],
   ['thumb-border', 'length', extract(slider, /borderWidth: '\[(\d+)px\]'/)[0] + 'px', 'src/Slider.tsx#thumb'],

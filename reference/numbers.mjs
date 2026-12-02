@@ -195,8 +195,9 @@ async function matrix(theme, dpr) {
         await row.locator('input').first().waitFor({state: 'attached'});
         await page.mouse.move(748, 540);
         if (state === 'focus') {
-          if (kind === 'number') await row.locator('.number input:not([type=hidden])').click();
-          else await row.locator(`.${kind} label`).click();
+          for (let tab = 0; tab < 5 + index; tab++) await page.keyboard.press('Tab');
+          const active = row.locator(`.${kind} input:not([type=hidden])`).first();
+          assert(await active.evaluate(input => input === document.activeElement), `${kind} keyboard focus`);
         } else {
           await page.mouse.move(part.x + part.width / 2, part.y + part.height / 2);
           if (state === 'pressed') await page.mouse.down();

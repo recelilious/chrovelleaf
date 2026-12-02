@@ -3,6 +3,15 @@ param([Parameter(Mandatory)][string]$Executable)
 
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+
+public static class NumericFixtureWindow {
+    [DllImport("user32.dll", SetLastError = true)]
+    public static extern bool PostMessage(IntPtr window, uint message, IntPtr key, IntPtr data);
+}
+'@
 
 function Find-Control($Root, [string]$Name, $Type) {
     $nameCondition = [System.Windows.Automation.PropertyCondition]::new(
@@ -50,6 +59,12 @@ try {
     }
     $single.SetValue(62)
     Wait-Value $single 62
+    $opacity.SetFocus()
+    if (-not [NumericFixtureWindow]::PostMessage($child.MainWindowHandle, 0x0100, [IntPtr]0x27, [IntPtr]0x014D0001) -or
+        -not [NumericFixtureWindow]::PostMessage($child.MainWindowHandle, 0x0101, [IntPtr]0x27, [IntPtr]0xC14D0001L)) {
+        throw 'Could not post the arrow key to the numeric example window.'
+    }
+    Wait-Value $single 63
     $high.SetValue(68)
     Wait-Value $high 68
     if ($low.Current.Maximum -ne 68) { throw 'The lower thumb reachable bound did not follow the upper thumb.' }
@@ -65,7 +80,8 @@ try {
 
     [PSCustomObject]@{
         NumberField = @{ role = 'Edit'; valueAfterSet = 7; valueAfterInvoke = $edit.Current.Value }
-        Slider = @{ role = 'Slider'; value = $single.Current.Value; step = $single.Current.SmallChange }
+        Slider = @{ role = 'Slider'; valueAfterSet = 62; valueAfterWindowKey = $single.Current.Value;
+            step = $single.Current.SmallChange }
         RangeSlider = @{ role = 'Slider'; minimum = $low.Current.Value; maximum = $high.Current.Value;
             lowerThumbMaximum = $low.Current.Maximum; upperThumbMinimum = $high.Current.Minimum }
     } | ConvertTo-Json -Depth 3

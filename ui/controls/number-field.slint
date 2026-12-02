@@ -32,16 +32,18 @@ component NumberStepper inherits Rectangle {
     changed enabled => { if !root.enabled { root.stop-repeat(); } }
 
     face := Rectangle {
-        border-radius: root.radius;
+        property <float> perspective: max(root.height / 1px, 24);
+        property <float> scale: root.enabled && hit.pressed && hit.has-hover && !ChrovelleafTheme.reduced-motion
+            ? self.perspective / (self.perspective + 2) : 1;
+        width: root.width * self.scale;
+        height: root.height * self.scale;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        border-radius: root.radius * self.scale;
         background: !root.enabled ? (root.dark ? NumberTokens.disabled-background-dark : NumberTokens.disabled-background-light)
-            : hit.pressed && hit.has-hover ? (root.dark ? NumberTokens.stepper-pressed-dark : NumberTokens.stepper-pressed-light)
             : hit.has-hover ? (root.dark ? NumberTokens.stepper-hover-dark : NumberTokens.stepper-hover-light)
             : (root.dark ? NumberTokens.stepper-background-dark : NumberTokens.stepper-background-light);
-        property <float> perspective: max(root.height / 1px, 24);
-        transform-scale-x: root.enabled && hit.pressed && hit.has-hover && !ChrovelleafTheme.reduced-motion
-            ? self.perspective / (self.perspective + 2) : 1;
-        transform-scale-y: self.transform-scale-x;
-        animate background, transform-scale-x, transform-scale-y {
+        animate background, scale {
             duration: root.transition-time;
             easing: NumberTokens.transition-curve;
         }
@@ -49,8 +51,8 @@ component NumberStepper inherits Rectangle {
         if root.increase: Path {
             property <float> extent: root.size == ControlSize.s ? NumberTokens.add-viewbox-s : root.size == ControlSize.m
                 ? NumberTokens.add-viewbox-m : root.size == ControlSize.l ? NumberTokens.add-viewbox-l : NumberTokens.add-viewbox-xl;
-            width: root.size == ControlSize.s ? NumberTokens.add-extent-s : root.size == ControlSize.m
-                ? NumberTokens.add-extent-m : root.size == ControlSize.l ? NumberTokens.add-extent-l : NumberTokens.add-extent-xl;
+            width: parent.scale * (root.size == ControlSize.s ? NumberTokens.add-extent-s : root.size == ControlSize.m
+                ? NumberTokens.add-extent-m : root.size == ControlSize.l ? NumberTokens.add-extent-l : NumberTokens.add-extent-xl);
             height: self.width;
             x: (parent.width - self.width) / 2;
             y: (parent.height - self.height) / 2;
@@ -65,8 +67,8 @@ component NumberStepper inherits Rectangle {
             kind: SpectrumGlyphKind.dash;
             glyph-size: root.size == ControlSize.s ? SpectrumGlyphSize.s : root.size == ControlSize.m
                 ? SpectrumGlyphSize.m : root.size == ControlSize.l ? SpectrumGlyphSize.l : SpectrumGlyphSize.xl;
-            extent: root.size == ControlSize.s ? NumberTokens.add-extent-s : root.size == ControlSize.m
-                ? NumberTokens.add-extent-m : root.size == ControlSize.l ? NumberTokens.add-extent-l : NumberTokens.add-extent-xl;
+            extent: parent.scale * (root.size == ControlSize.s ? NumberTokens.add-extent-s : root.size == ControlSize.m
+                ? NumberTokens.add-extent-m : root.size == ControlSize.l ? NumberTokens.add-extent-l : NumberTokens.add-extent-xl);
             x: (parent.width - self.width) / 2;
             y: (parent.height - self.height) / 2;
             foreground: root.ink;

@@ -376,10 +376,10 @@ fn capture(matrix: &NumericMatrix, output: &Path, isolated: bool) -> Result {
         if scale == 1. {
             matrix.set_mode(0);
             update_timers_and_animations();
-            for (kind, name, focus_x) in [
-                ("number", "Increase Copies", 32.),
-                ("slider", "Opacity", 270.),
-                ("range", "Interval Minimum", 525.),
+            for (kind, name, tabs) in [
+                ("number", "Increase Copies", 5),
+                ("slider", "Opacity", 6),
+                ("range", "Interval Minimum", 7),
             ] {
                 let target = ElementHandle::find_by_accessible_label(matrix, name)
                     .nth(1)
@@ -389,16 +389,9 @@ fn capture(matrix: &NumericMatrix, output: &Path, isolated: bool) -> Result {
                     matrix.invoke_reset_focus();
                     move_to(w, LogicalPosition::new(748., 540.));
                     if state == "focus" {
-                        let point = LogicalPosition::new(
-                            focus_x,
-                            if kind == "number" {
-                                position.y
-                            } else {
-                                position.y - 25.
-                            },
-                        );
-                        press(w, point);
-                        release(w, point);
+                        for _ in 0..tabs {
+                            key(w, Key::Tab);
+                        }
                     } else if state == "pressed" {
                         press(w, position);
                     } else {
@@ -463,18 +456,23 @@ pub fn windowed(output: PathBuf, frameless: bool) -> Result {
     app.invoke_configure();
     app.set_frameless(frameless);
     app.show()?;
+    let handle = app.as_weak();
     slint::Timer::single_shot(Duration::from_millis(250), move || {
-        setup(app.window(), None);
-        verify(&app, &output, false).unwrap();
-        app.hide().unwrap();
-        let matrix = NumericMatrix::new().unwrap();
-        matrix.invoke_configure();
-        matrix.set_frameless(frameless);
-        matrix.show().unwrap();
-        slint::Timer::single_shot(Duration::from_millis(250), move || {
-            capture(&matrix, &output, false).unwrap();
-            slint::quit_event_loop().unwrap();
-        });
+        slint::invoke_from_event_loop(move || {
+            let app = handle.unwrap();
+            setup(app.window(), None);
+            verify(&app, &output, false).unwrap();
+            let matrix = NumericMatrix::new().unwrap();
+            matrix.invoke_configure();
+            matrix.set_frameless(frameless);
+            matrix.show().unwrap();
+            app.hide().unwrap();
+            slint::Timer::single_shot(Duration::from_millis(250), move || {
+                capture(&matrix, &output, false).unwrap();
+                slint::quit_event_loop().unwrap();
+            });
+        })
+        .unwrap();
     });
     slint::run_event_loop()?;
     Ok(())
