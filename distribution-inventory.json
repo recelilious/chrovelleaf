@@ -642,6 +642,53 @@
       "origins": [
         "chrovelleaf"
       ]
+    },
+    "docs/notifications-contract.md": {
+      "kind": "documentation",
+      "origins": [
+        "chrovelleaf"
+      ],
+      "references": [
+        "notification-spectrum-2-styles"
+      ]
+    },
+    "docs/notifications.md": {
+      "kind": "documentation",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "src/notifications.rs": {
+      "kind": "rust",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/controls/inline-alert.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/controls/toast.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/generated/notification-tokens.slint": {
+      "kind": "derived-artwork",
+      "origins": [
+        "chrovelleaf",
+        "react-spectrum-s2",
+        "spectrum-tokens",
+        "workflow-icons"
+      ],
+      "references": [
+        "notification-spectrum-2-styles",
+        "notification-spectrum-design-data"
+      ],
+      "textSha256": "d469f548e166641b0f66fe703dce99aa862b452c8d8a7a96df49997252893dfc"
     }
   },
   "embeddedArtwork": {
@@ -783,6 +830,28 @@
         "source": "packages/@react-spectrum/s2/ui-icons/S2_AddSize300.svg",
         "blob": "0aa527dd2ee7e3a8cfac54cf846357611e98345a"
       }
+    ],
+    "ui/generated/notification-tokens.slint": [
+      {
+        "origin": "workflow-icons",
+        "source": "icons/assets/svg/S2_Icon_InfoCircle_20_N.svg",
+        "blob": "f436c057ca6a5d03ea0af45f0f8cd1de670bcefc"
+      },
+      {
+        "origin": "workflow-icons",
+        "source": "icons/assets/svg/S2_Icon_CheckmarkCircle_20_N.svg",
+        "blob": "56fc538ac2112bcb3e7f1478ab447d2717daada3"
+      },
+      {
+        "origin": "workflow-icons",
+        "source": "icons/assets/svg/S2_Icon_AlertDiamond_20_N.svg",
+        "blob": "a2afdfc3862637707478cded18857e6675493c4a"
+      },
+      {
+        "origin": "workflow-icons",
+        "source": "icons/assets/svg/S2_Icon_ChevronDown_20_N.svg",
+        "blob": "fdd0ec27a1c6be97b33edaff094a32539b965475"
+      }
     ]
   },
   "referenceInputs": {
@@ -872,6 +941,29 @@
           "src/semantic-color-palette.json"
         ]
       }
+    },
+    "notification-spectrum-2-styles": {
+      "repository": "https://github.com/adobe/react-spectrum",
+      "commit": "064154814f6de5cd96968947b982431f8e6ff605",
+      "version": "1.8.2",
+      "sources": [
+        "src/InlineAlert.tsx",
+        "src/Toast.tsx",
+        "src/Toast.module.css",
+        "dist/private/InlineAlert.css",
+        "dist/private/Toast.css",
+        "page.css"
+      ]
+    },
+    "notification-spectrum-design-data": {
+      "repository": "https://github.com/adobe/spectrum-design-data",
+      "commit": "a7c33c00c13b543ab75f71e0bd0360a1fed394a3",
+      "version": "15.9.1",
+      "sources": [
+        "src/color-palette.json",
+        "src/layout.json",
+        "src/toast.json"
+      ]
     }
   },
   "runtimeFeatures": {

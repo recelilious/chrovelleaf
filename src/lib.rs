@@ -8,6 +8,8 @@ pub mod collection;
 ))]
 pub mod preferences;
 
+pub mod notifications;
+
 use std::{collections::HashMap, path::PathBuf};
 
 /// Maps the Slint import `"@chrovelleaf"` to the library's packaged entry file.

@@ -10,6 +10,7 @@ export component Pressable {
     out property <bool> pressed: accepts-press && (armed-key != ""
         || (pointer-armed && native-pointer-pressed && pointer-inside));
     out property <bool> hovered: accepts-press && pointer-is-mouse && pointer-inside && !hover-requires-reentry;
+    out property <bool> has-focus: focus-scope.has-focus;
     out property <bool> focus-visible: enabled && focus-scope.has-focus && keyboard-focus;
     out property <bool> focused: focus-scope.has-focus;
 
