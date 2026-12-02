@@ -47,7 +47,9 @@ function Dividers() {
 
 function ButtonFixture() {
   const [isDisabled, setDisabled] = React.useState(false);
+  const [isPending, setPending] = React.useState(false);
   window.referenceDisableButton = () => setDisabled(true);
+  window.referenceSetPending = setPending;
 
   return (
     <main className="button-fixture">
@@ -55,6 +57,7 @@ function ButtonFixture() {
       <Button
         id="subject"
         isDisabled={isDisabled}
+        isPending={isPending}
         onFocus={() => events.push('focus')}
         onBlur={() => events.push('blur')}
         onPressStart={event => events.push(`pressstart:${event.pointerType}`)}
