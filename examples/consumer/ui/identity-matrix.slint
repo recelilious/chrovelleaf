@@ -1,0 +1,199 @@
+import { Button } from "std-widgets.slint";
+import {
+    Avatar, AvatarGroup, Badge, BadgeFillStyle, BadgeOverflowMode, BadgeVariant,
+    ContentDirection, ControlSize, Image as SpectrumImage, ImageCoordinator, ImageLoadState,
+    IllustratedMessage, IllustratedMessageOrientation, IllustratedMessageSize, NotificationBadge,
+    Provider, Skeleton, SkeletonCollection, StatusLight, StatusLightVariant, Text as SpectrumText
+} from "@chrovelleaf";
+
+export component IdentityMatrix inherits Window {
+    title: "Chrovelleaf Identity Fixture";
+    width: 740px;
+    height: 550px;
+    no-frame: true;
+    in property <bool> dark;
+    in property <bool> reduced-motion: true;
+    in property <string> locale: "en-US";
+    in property <string> figure-font: "Arial";
+    in property <image> red;
+    in property <image> green;
+    in property <bool> loading: true;
+    in property <ImageLoadState> first-state: ImageLoadState.loading;
+    in property <ImageLoadState> second-state: ImageLoadState.loading;
+    in property <ImageLoadState> third-state: ImageLoadState.loading;
+    in property <bool> include-cancel: true;
+    in property <int> first-request;
+    in property <bool> timed-batch;
+    in property <ImageLoadState> late-state: ImageLoadState.loading;
+
+    out property <bool> first-visible: first.revealed;
+    out property <bool> second-visible: second.revealed;
+    out property <bool> late-visible: late.revealed;
+    out property <bool> timed-first-visible: timed-first.revealed;
+    out property <bool> timed-out: timed.timed-out;
+    out property <bool> timed-loaded-all: timed.loaded-all;
+    out property <bool> error-visible: failed.failed;
+    out property <float> first-opacity: first.reveal-opacity;
+    out property <bool> zero-valid: zero.valid-value;
+    out property <length> zero-width: zero.width;
+    out property <string> notice-count: overflow.display-text;
+    out property <length> collection-height: list.height;
+    out property <length> wrap-height: wrap-badge.height;
+    out property <length> truncate-height: clip-badge.height;
+    out property <bool> after-focused: after.has-focus;
+    out property <bool> skeleton-focused: extra-button.has-focus;
+    out property <int> activations;
+
+    public function focus-before() { before.focus(); }
+
+    theme := Provider {
+        width: parent.width;
+        height: parent.height;
+        dark: root.dark;
+        locale: root.locale;
+        reduced-motion: root.reduced-motion;
+        font-family: root.figure-font;
+        surface: base;
+    }
+    rtl := Provider {
+        width: 0px;
+        height: 0px;
+        parent-settings: theme.settings;
+        direction: ContentDirection.rtl;
+    }
+    background: theme.settings.backdrop;
+
+    before := FocusScope { x: 20px; y: 515px; width: 65px; height: 24px; }
+    Text { x: 20px; y: 515px; text: "Before"; color: root.dark ? white : black; }
+
+    Avatar { x: 20px; y: 20px; source: root.red; alt: "Portrait"; settings: theme.settings; }
+    Avatar { x: 70px; y: 20px; alt: "Missing portrait"; settings: theme.settings; }
+    Avatar { x: 120px; y: 20px; size: 64px; over-background: true; source: root.green; settings: theme.settings; }
+    group := AvatarGroup {
+        x: 208px; y: 20px; width: self.preferred-width; height: self.preferred-height;
+        settings: theme.settings; label: "Team";
+        avatars: [
+            { source: root.red, alt: "A" }, { source: root.green, alt: "B" }, { alt: "C" }
+        ];
+    }
+    AvatarGroup {
+        x: 400px; y: 20px; width: self.preferred-width; height: self.preferred-height;
+        settings: rtl.settings; label: "Team";
+        avatars: group.avatars;
+    }
+
+    for size[index] in [ControlSize.s, ControlSize.m, ControlSize.l, ControlSize.xl]: Badge {
+        x: 20px + 140px * index; y: 110px; width: self.preferred-width; height: self.preferred-height;
+        settings: theme.settings; size: size; text: "Done";
+    }
+    wrap-badge := Badge {
+        x: 20px; y: 165px; width: 68px; height: self.preferred-height;
+        settings: theme.settings; text: "Wrap this label"; variant: informative; fill-style: outline;
+    }
+    clip-badge := Badge {
+        x: 160px; y: 165px; width: 68px; height: self.preferred-height;
+        settings: theme.settings; text: "Wrap this label"; variant: cinnamon; fill-style: subtle; overflow-mode: truncate;
+    }
+    Badge {
+        x: 300px; y: 165px; width: self.preferred-width; height: self.preferred-height;
+        settings: theme.settings; text: "Outline"; variant: yellow; fill-style: outline;
+    }
+    for size[index] in [ControlSize.s, ControlSize.m, ControlSize.l, ControlSize.xl]: StatusLight {
+        x: 20px + 140px * index; y: 220px; width: self.preferred-width; height: self.preferred-height;
+        settings: theme.settings; size: size; variant: positive; live-status: true; text: "Active";
+    }
+    StatusLight {
+        x: 580px; y: 220px; width: self.preferred-width; height: self.preferred-height;
+        settings: theme.settings; text: "Ready";
+    }
+
+    NotificationBadge { x: 20px; y: 272px; settings: theme.settings; }
+    NotificationBadge { x: 60px; y: 272px; value: 1; settings: theme.settings; }
+    NotificationBadge { x: 105px; y: 272px; value: 99; settings: theme.settings; }
+    overflow := NotificationBadge { x: 165px; y: 272px; value: 100; settings: theme.settings; }
+    NotificationBadge { x: 230px; y: 272px; size: xl; value: 1; settings: theme.settings; }
+    zero := NotificationBadge { x: 285px; y: 272px; value: 0; settings: theme.settings; }
+    NotificationBadge { x: 550px; y: 265px; value: 1; enabled: false; settings: theme.settings; }
+
+    SpectrumImage {
+        x: 20px; y: 322px; width: 80px; height: 40px;
+        settings: theme.settings; source: root.red; alt: "Ready"; image-fit: cover;
+    }
+    SpectrumImage {
+        x: 120px; y: 322px; width: 80px; height: 40px;
+        settings: theme.settings; source: root.green; alt: "Fast"; image-fit: cover;
+    }
+
+    coordinator := ImageCoordinator {
+        width: 0px; height: 0px;
+        pending-count: (first.pending ? 1 : 0) + (second.pending ? 1 : 0)
+            + (failed.pending ? 1 : 0) + (root.include-cancel ? 1 : 0);
+    }
+    first := SpectrumImage {
+        x: 220px; y: 322px; width: 80px; height: 40px;
+        source: root.green; alt: "First"; settings: theme.settings;
+        load-state: root.first-state; coordinated-reveal: coordinator.reveal-all; request-id: root.first-request;
+    }
+    second := SpectrumImage {
+        x: 320px; y: 322px; width: 80px; height: 40px;
+        source: root.green; alt: "Second"; settings: theme.settings;
+        load-state: root.second-state; coordinated-reveal: coordinator.reveal-all;
+    }
+    failed := SpectrumImage {
+        x: 420px; y: 322px; width: 80px; height: 40px;
+        settings: theme.settings; alt: "Failed"; load-state: root.third-state;
+        coordinated-reveal: coordinator.reveal-all;
+        Rectangle { height: 40px; background: #a44064; }
+    }
+
+    timed := ImageCoordinator {
+        width: 0px; height: 0px;
+        timeout: 230ms;
+        pending-count: root.timed-batch && late.pending ? 1 : 0;
+    }
+    timed-first := SpectrumImage {
+        x: 20px; y: 370px; width: 80px; height: 40px;
+        visible: root.timed-batch; settings: theme.settings; source: root.green; alt: "Timed ready";
+        load-state: root.timed-batch ? ImageLoadState.loaded : ImageLoadState.empty;
+        coordinated-reveal: timed.reveal-all;
+    }
+    late := SpectrumImage {
+        x: 100px; y: 370px; width: 80px; height: 40px;
+        visible: root.timed-batch; settings: theme.settings; source: root.green; alt: "Timed late";
+        load-state: root.late-state; coordinated-reveal: timed.reveal-all;
+    }
+
+    IllustratedMessage {
+        x: 20px; y: 420px; width: self.preferred-width; height: self.preferred-height;
+        settings: theme.settings; heading: "Empty"; text: "Try again later.";
+        illustration: root.green; illustration-width: 48px; illustration-height: 30px;
+    }
+    IllustratedMessage {
+        x: 190px; y: 420px; width: self.preferred-width; height: self.preferred-height;
+        settings: theme.settings; orientation: horizontal; size: s; heading: "Empty"; text: "Try again later.";
+        illustration: root.green; illustration-width: 48px; illustration-height: 30px;
+    }
+    for x-offset in [416px, 555px]: Skeleton {
+        x: x-offset; y: 420px; width: 61px; height: 24px;
+        settings: theme.settings; loading: root.loading; border-radius: 7px;
+        Badge { settings: theme.settings; text: "Loading"; }
+    }
+
+    list := SkeletonCollection {
+        x: 416px; y: 464px; width: 130px; height: self.preferred-height;
+        settings: theme.settings; loading: root.loading; spacing: 4px;
+        placeholders: [{width: 124px, height: 10px, corner-radius: 4px},
+            {width: 82px, height: 16px, corner-radius: 4px}];
+        extra-button := Button {
+            text: "Loaded action";
+            clicked => { root.activations += 1; }
+        }
+    }
+    SpectrumText {
+        x: 555px; y: 464px; width: 124px; height: self.preferred-height;
+        text: "Shared Text"; settings: theme.settings; skeleton: root.loading;
+    }
+
+    after := FocusScope { x: 90px; y: 515px; width: 65px; height: 24px; }
+    Text { x: 90px; y: 515px; text: "After"; color: root.dark ? white : black; }
+}

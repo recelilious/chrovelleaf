@@ -1,0 +1,260 @@
+use std::{
+    env, fs,
+    path::{Path, PathBuf},
+    time::Duration,
+};
+
+use i_slint_backend_testing::{mock_elapsed_time, AccessibleRole, ElementHandle};
+use slint::{
+    platform::{Key, PointerEventButton, WindowEvent},
+    ComponentHandle, Image, LogicalPosition, SharedPixelBuffer, Timer,
+};
+
+slint::include_modules!();
+
+const SIZE: (u32, u32) = (1480, 1100);
+
+fn picture(rgb: [u8; 3]) -> Image {
+    Image::from_rgb8(SharedPixelBuffer::clone_from_slice(
+        &rgb.repeat(80 * 40),
+        80,
+        40,
+    ))
+}
+
+fn prepare() -> IdentityMatrix {
+    let ui = IdentityMatrix::new().expect("create the identity matrix");
+    ui.set_red(picture([189, 65, 84]));
+    ui.set_green(picture([39, 165, 135]));
+    if let Ok(font) = env::var("CHROVELLEAF_IDENTITY_FONT") {
+        ui.set_figure_font(font.into());
+    }
+    ui
+}
+
+fn flush(ms: u64) {
+    mock_elapsed_time(Duration::from_millis(ms));
+    slint::platform::update_timers_and_animations();
+}
+
+fn tab(ui: &IdentityMatrix) {
+    ui.window().dispatch_event(WindowEvent::KeyPressed {
+        text: Key::Tab.into(),
+    });
+    ui.window().dispatch_event(WindowEvent::KeyReleased {
+        text: Key::Tab.into(),
+    });
+}
+
+fn press_collection(ui: &IdentityMatrix) {
+    let position = LogicalPosition::new(440., 470.);
+    ui.window()
+        .dispatch_event(WindowEvent::PointerMoved { position });
+    ui.window().dispatch_event(WindowEvent::PointerPressed {
+        position,
+        button: PointerEventButton::Left,
+    });
+    ui.window().dispatch_event(WindowEvent::PointerReleased {
+        position,
+        button: PointerEventButton::Left,
+    });
+}
+
+fn verify() {
+    i_slint_backend_testing::init_integration_test_with_mock_time();
+    let ui = prepare();
+    ui.show().expect("show the test window");
+    flush(1);
+    assert!(!ui.get_first_visible());
+    assert!(!ui.get_second_visible());
+    ui.set_first_state(ImageLoadState::Loaded);
+    flush(60);
+    assert!(!ui.get_first_visible(), "ready images wait for their group");
+
+    ui.set_include_cancel(false);
+    ui.set_third_state(ImageLoadState::Failed);
+    flush(160);
+    assert!(ui.get_error_visible());
+    assert!(
+        !ui.get_first_visible(),
+        "one pending source still holds the group"
+    );
+    ui.set_second_state(ImageLoadState::Loaded);
+    flush(0);
+    assert!(ui.get_first_visible() && ui.get_second_visible());
+    let mut fade = [ui.get_first_opacity(); 5];
+    for sample in &mut fade[1..] {
+        flush(125);
+        *sample = ui.get_first_opacity();
+    }
+    for (actual, expected) in fade.iter().zip([0., 0.140577, 0.613687, 0.926698, 1.]) {
+        assert!(
+            (actual - expected).abs() <= 0.025,
+            "unexpected reveal samples: {fade:?}"
+        );
+    }
+
+    ui.set_first_request(1);
+    ui.set_first_state(ImageLoadState::Loading);
+    flush(1);
+    assert!(!ui.get_first_visible());
+    assert_eq!(ui.get_first_opacity(), 0.);
+    ui.set_first_state(ImageLoadState::Loaded);
+    flush(10);
+    assert_eq!(
+        ui.get_first_opacity(),
+        1.,
+        "a fast replacement reveals immediately"
+    );
+
+    ui.set_timed_batch(true);
+    flush(1);
+    assert!(!ui.get_timed_first_visible() && !ui.get_late_visible());
+    assert!(!ui.get_timed_out());
+    flush(229);
+    assert!(!ui.get_timed_out());
+    flush(1);
+    assert!(ui.get_timed_out() && ui.get_timed_first_visible() && !ui.get_late_visible());
+    ui.set_late_state(ImageLoadState::Loaded);
+    flush(1);
+    assert!(ui.get_late_visible() && ui.get_timed_loaded_all());
+    assert!(!ui.get_timed_out());
+    ui.set_late_state(ImageLoadState::Loading);
+    flush(1);
+    assert!(!ui.get_timed_out() && ui.get_timed_first_visible());
+    flush(230);
+    assert!(ui.get_timed_out() && ui.get_timed_first_visible());
+
+    assert!(!ui.get_zero_valid());
+    assert_eq!(ui.get_zero_width(), 0.);
+    assert_eq!(ui.get_notice_count(), "99+");
+    ui.set_locale("ar-EG".into());
+    assert_eq!(ui.get_notice_count(), "٩٩+");
+    assert!(
+        ui.get_wrap_height() > ui.get_truncate_height(),
+        "wrap height {} must exceed truncate height {}",
+        ui.get_wrap_height(),
+        ui.get_truncate_height()
+    );
+    assert_eq!(ui.get_collection_height(), 30.);
+    assert_eq!(
+        ElementHandle::find_by_accessible_label(&ui, "Portrait")
+            .next()
+            .and_then(|item| item.accessible_role()),
+        Some(AccessibleRole::Image),
+    );
+    assert_eq!(
+        ElementHandle::find_by_accessible_label(&ui, "Team")
+            .next()
+            .and_then(|item| item.accessible_role()),
+        Some(AccessibleRole::Groupbox),
+    );
+    assert_eq!(
+        ElementHandle::find_by_accessible_label(&ui, "Active").count(),
+        4
+    );
+    assert_eq!(
+        ElementHandle::find_by_accessible_label(&ui, "نشاط جديد")
+            .next()
+            .and_then(|item| item.accessible_role()),
+        Some(AccessibleRole::Image),
+    );
+    ui.invoke_focus_before();
+    tab(&ui);
+    assert!(ui.get_after_focused(), "Tab must skip loading content");
+    press_collection(&ui);
+    assert_eq!(ui.get_activations(), 0);
+    ui.set_loading(false);
+    flush(1);
+    ui.invoke_focus_before();
+    tab(&ui);
+    assert!(
+        ui.get_skeleton_focused(),
+        "settled collection returns its child to tab order"
+    );
+    press_collection(&ui);
+    assert_eq!(ui.get_activations(), 1);
+    ui.set_loading(true);
+    assert_eq!(
+        ui.get_collection_height(),
+        30.,
+        "same placeholder model on restart"
+    );
+    println!("identity behavior verified; reveal at 0/125/250/375/500 ms: {fade:?}");
+}
+
+fn settle_for_matrix(ui: &IdentityMatrix) {
+    ui.set_first_state(ImageLoadState::Loaded);
+    ui.set_second_state(ImageLoadState::Loaded);
+    ui.set_third_state(ImageLoadState::Failed);
+    ui.set_include_cancel(false);
+    ui.set_late_state(ImageLoadState::Loaded);
+    ui.set_timed_batch(true);
+}
+
+fn capture(ui: &IdentityMatrix, path: &Path) -> Result<(), Box<dyn std::error::Error>> {
+    let snapshot = ui.window().take_snapshot()?;
+    let size = (snapshot.width(), snapshot.height());
+    if size != SIZE {
+        return Err(format!("set SLINT_SCALE_FACTOR=2; got {size:?}").into());
+    }
+    fs::write(path, snapshot.as_bytes())?;
+    Ok(())
+}
+
+fn capture_profiles(ui: &IdentityMatrix, output: &Path) -> Result<(), Box<dyn std::error::Error>> {
+    fs::create_dir_all(output)?;
+    for (name, dark, locale) in [
+        ("light", false, "en-US"),
+        ("dark", true, "en-US"),
+        ("light-ar-EG", false, "ar-EG"),
+    ] {
+        ui.set_dark(dark);
+        ui.set_locale(locale.into());
+        capture(ui, &output.join(format!("{name}.rgba")))?;
+    }
+    println!("software snapshots and directed Tab verification succeeded");
+    ui.invoke_focus_before();
+    tab(ui);
+    assert!(ui.get_after_focused());
+    Ok(())
+}
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let mode = env::args_os().nth(1);
+    if mode.as_deref().is_some_and(|arg| arg == "--verify") {
+        verify();
+        return Ok(());
+    }
+
+    slint::BackendSelector::new()
+        .backend_name("winit".into())
+        .renderer_name("software".into())
+        .select()?;
+    let ui = prepare();
+    settle_for_matrix(&ui);
+    if mode.as_deref().is_some_and(|arg| arg == "--probe") {
+        Timer::single_shot(Duration::from_secs(12), || {
+            slint::quit_event_loop().unwrap()
+        });
+    } else if let Some(output) = mode {
+        let output = PathBuf::from(output);
+        let weak = ui.as_weak();
+        Timer::single_shot(Duration::from_millis(550), move || {
+            let ui = weak.unwrap();
+            capture_profiles(&ui, &output).expect("capture identity profiles");
+            let weak = ui.as_weak();
+            ui.set_reduced_motion(false);
+            capture(&ui, &output.join("motion-0.rgba")).expect("capture initial motion");
+            Timer::single_shot(Duration::from_millis(375), move || {
+                let ui = weak.unwrap();
+                capture(&ui, &output.join("motion-1.rgba")).expect("capture advanced motion");
+                slint::quit_event_loop().unwrap();
+            });
+        });
+    } else {
+        ui.set_reduced_motion(false);
+    }
+    ui.run()?;
+    Ok(())
+}

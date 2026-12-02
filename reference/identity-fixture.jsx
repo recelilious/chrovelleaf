@@ -29,7 +29,7 @@ function Cell({name, x, y, children, width, direction}) {
 
 function Message({orientation, size}) {
   return <IllustratedMessage orientation={orientation} size={size}>
-    <svg aria-hidden="true" width="48" height="30" style={{gridArea: 'illustration', display: 'block'}}>
+    <svg aria-hidden="true" width="48" height="30" style={{gridArea: 'illustration', display: 'block', alignSelf: 'center'}}>
       <rect width="48" height="30" fill="#27a587"/>
     </svg>
     <Heading>Empty</Heading>
@@ -47,7 +47,7 @@ function Fixture() {
     <Avatar key="three" alt="C"/>];
   const theme = new URLSearchParams(location.search).get('theme') ?? 'light';
   const locale = new URLSearchParams(location.search).get('locale') ?? 'en-US';
-  return <Provider colorScheme={theme} locale={locale} UNSAFE_style={{minHeight: 550, fontFamily: 'Arial'}}>
+  return <Provider colorScheme={theme} locale={locale} UNSAFE_style={{minHeight: 550, fontFamily: 'Arial', '--s2-font-family-sans': 'Arial'}}>
     <button id="before" style={{position: 'absolute', top: 515, left: 20}}>Before</button>
     <Cell name="avatar" x={20} y={20}><Avatar alt="Portrait" src={portrait('red')}/></Cell>
     <Cell name="avatar-empty" x={70} y={20}><Avatar alt="Missing portrait"/></Cell>
@@ -60,10 +60,10 @@ function Fixture() {
         <StatusLight size={size} variant="positive" role="status">Active</StatusLight>
       </Cell>
     </React.Fragment>)}
-    <Cell name="badge-wrap" x={20} y={165} width={100}>
+    <Cell name="badge-wrap" x={20} y={165} width={68}>
       <Badge variant="informative" fillStyle="outline">Wrap this label</Badge>
     </Cell>
-    <Cell name="badge-truncate" x={160} y={165} width={100}>
+    <Cell name="badge-truncate" x={160} y={165} width={68}>
       <Badge variant="cinnamon" fillStyle="subtle" overflowMode="truncate">Wrap this label</Badge>
     </Cell>
     <Cell name="badge-outline-named" x={300} y={165}><Badge variant="yellow" fillStyle="outline">Outline</Badge></Cell>
