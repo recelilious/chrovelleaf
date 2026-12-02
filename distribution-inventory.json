@@ -1051,6 +1051,62 @@
       "origins": [
         "chrovelleaf"
       ]
+    },
+    "ui/dates/calendar.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ],
+      "references": [
+        "react-spectrum-s2-dates"
+      ]
+    },
+    "ui/dates/fields.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ],
+      "references": [
+        "react-spectrum-s2-dates"
+      ]
+    },
+    "ui/dates/model.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/dates/pickers.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ],
+      "references": [
+        "react-spectrum-s2-dates"
+      ]
+    },
+    "ui/dates/segments.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ],
+      "references": [
+        "react-spectrum-s2-dates",
+        "react-stately-date-segments"
+      ]
+    },
+    "ui/generated/date-tokens.slint": {
+      "kind": "derived-design-data",
+      "origins": [
+        "chrovelleaf",
+        "react-spectrum-s2",
+        "spectrum-tokens"
+      ],
+      "references": [
+        "react-spectrum-s2-dates",
+        "spectrum-date-design-data"
+      ],
+      "textSha256": "328971f3d81d7ff54023513928dcd0590c7a47efbb6291526c371bc1bde292ae"
     }
   },
   "embeddedArtwork": {
@@ -1496,6 +1552,40 @@
         "packages/@react-spectrum/s2/src/TableView.tsx",
         "packages/@react-spectrum/s2/src/TreeView.tsx",
         "packages/@react-spectrum/s2/ui-icons/S2_ChevronSize100.svg"
+      ]
+    },
+    "react-spectrum-s2-dates": {
+      "repository": "https://github.com/adobe/react-spectrum",
+      "commit": "064154814f6de5cd96968947b982431f8e6ff605",
+      "version": "1.8.2",
+      "sources": [
+        "packages/@react-spectrum/s2/src/Calendar.tsx",
+        "packages/@react-spectrum/s2/src/DateField.tsx",
+        "packages/@react-spectrum/s2/src/DatePicker.tsx",
+        "packages/@react-spectrum/s2/src/DateRangePicker.tsx",
+        "packages/@react-spectrum/s2/src/RangeCalendar.tsx",
+        "packages/@react-spectrum/s2/src/TimeField.tsx",
+        "packages/@react-spectrum/s2/page.css",
+        "dist/private/Calendar.css in the npm archive"
+      ]
+    },
+    "react-stately-date-segments": {
+      "repository": "https://github.com/adobe/react-spectrum",
+      "commit": "1abc52dd5ad238143f168912963ff3ad932547a4",
+      "version": "3.51.0",
+      "sources": [
+        "dist/private/datepicker/useDateFieldState.mjs in the react-stately npm archive"
+      ]
+    },
+    "spectrum-date-design-data": {
+      "repository": "https://github.com/adobe/spectrum-design-data",
+      "commit": "a7c33c00c13b543ab75f71e0bd0360a1fed394a3",
+      "version": "15.9.1",
+      "sources": [
+        "src/color-aliases.json",
+        "src/color-palette.json",
+        "src/title.json",
+        "src/typography.json"
       ]
     }
   },
