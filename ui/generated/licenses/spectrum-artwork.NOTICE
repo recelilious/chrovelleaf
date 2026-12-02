@@ -21,3 +21,10 @@ Licensed under the Apache License, Version 2.0. See react-spectrum-s2.LICENSE.
 Source: adobe/react-spectrum at 064154814f6de5cd96968947b982431f8e6ff605
 in packages/@react-spectrum/s2/ui-icons/S2_ChevronSize100.svg.
 Chrovelleaf animates the ported path coordinates and supplies the fill.
+
+Popover arrow in ui/overlays/layer.slint
+Copyright 2024 Adobe. All rights reserved.
+Licensed under the Apache License, Version 2.0. See react-spectrum-s2.LICENSE.
+Source: adobe/react-spectrum at 064154814f6de5cd96968947b982431f8e6ff605
+in packages/@react-spectrum/s2/src/Popover.tsx.
+Chrovelleaf ports the path coordinates, viewport transform and directional placement to Slint.

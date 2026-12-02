@@ -159,7 +159,7 @@ node tools/check-consumer-package.mjs --fixture consumer --example overlays --ru
 | AlertDialog | The primary autofocus and close-before-action trace passed. The tested confirmation panel was 1 px taller on Windows and 4 px shorter on both tested Fedora paths. Other action variants are implemented, with the destructive primary action covered by the keyboard trace. Warning glyph rasterization and all variant/theme combinations remain unmeasured. |
 | CustomDialog, DialogContainer | The tested fit-content frame matched Chromium's 184 × 100 px. Programmatic opening and Escape dismissal passed. A user request originating inside a bound surface is delivered through the surface's `closed` callback. |
 | FullscreenDialog | The inset variant matched 600 × 400 px. Both takeovers covered the visible viewport. Chromium's element extended another 440 px below it due to the S2 mobile-browser toolbar allowance. |
-| Popover | The centered case, four edge flips and RTL start alignment matched within 0.02 logical px with the fixture's 70 × 32 px anchor. Native tests also disabled flipping, moved the anchor while open and reversed an in-progress animation. The native arrow uses straight segments. The source uses curved geometry and applies the elevated shadow to the combined shape when its arrow is visible. |
+| Popover | The centered case, four edge flips and RTL start alignment matched within 0.02 logical px with the fixture's 70 × 32 px anchor. Native tests also disabled flipping, moved the anchor while open and reversed an in-progress animation. The rounded arrow uses the pinned path geometry. The arrow and panel share paint order and opacity. See [Popover arrow comparison](#popover-arrow-comparison) for the shadow limits. |
 | ContextualHelp, ContextualHelpPopover | Both settled panels were 2 px taller on Windows and matched Chromium on both tested Fedora paths. Pointer activation and Escape passed for the integrated trigger. The authored help and information glyphs approximate the upstream icons. |
 | Tooltip, TooltipTrigger | Keyboard focus showed the tooltip immediately. Cold hover, delayed leave, Escape and press were exercised in the native client. The native panel was 4.45 logical px narrower and its left edge was 2 px farther right in the label sample. Timers are per trigger. Cross-trigger warm-up and instant handover still differ from React Stately. |
 
@@ -192,3 +192,29 @@ Each panel retains its 336 px width, including when the viewport clips its entir
 The browser's sole-action regression disables the focused button after removing the other action. Chromium removes focus from the dialog and keeps focus on `BODY` through the next Tab and Escape. The native host deliberately recovers on Tab into the top modal, using the surface itself when there are no enabled actions. The following Escape dismisses only that modal and restores the host-supplied origin. The native fixture also removes a focused descendant, attempts programmatic focus on a disabled background or covered trigger, and exercises recovery and return focus with a nested layer. If Slint has already cleared all focus, a bare Escape before traversal has no focus scope to receive it. Without the host's background and covered-layer bindings, Slint can programmatically focus arbitrary widgets outside the modal.
 
 Windows, private Weston and private Xvfb passed the directed focus and horizontal raster regressions. A clean Windows downstream Cargo consumer built the audited crate archive and passed the headless focus and geometry checks. The projected WSLg startup results are recorded in the platform table.
+
+## Popover arrow comparison
+
+The matrix uses Chromium 141.0.7390.37 and Slint 1.19.1 winit/software, a 640 × 440 viewport, a neutral sRGB background of `#808080` and a 70 × 32 logical px anchor. Captures cover all four resolved sides in light and dark at DPR 1 and 2, plus an arrow-hidden control. The browser JSON records the SVG viewport, its path transform, the outline width and the computed filter or box shadow. For visible arrows, the path scales by 0.9 and the inner edge of the SVG viewport sits against the panel after rotation and translation.
+
+```powershell
+node reference/overlays.mjs "$evidence/arrow-browser" --arrows-only
+# Run both scales with the software-rendered example under the desktop mutex.
+# For each scale, set SLINT_SCALE_FACTOR to 1 or 2 before starting the executable.
+& $exe --capture-arrows "$evidence/arrow-native"
+node tools/compare-popover-arrows.mjs "$evidence/arrow-browser" "$evidence/arrow-native" "$evidence/arrow-comparison.json" --check
+```
+
+The comparator aligns each crop to the panel edge and reference arrow center. It measures silhouette disagreement in logical px² and tip reach for the thresholded visible arrow. It also reports mean absolute RGB error at the arrow-panel junction and from 9 to 15 logical px past the edge. The hidden control measures the shadow from 2 to 7 px to avoid the closer trigger. The metrics are local samples of settled paint.
+
+| Windows measure | Prior triangle | Rounded arrow |
+| --- | ---: | ---: |
+| Mean silhouette disagreement, logical px² | 18.60 | 0.38 |
+| Mean absolute RGB error inside the arrow crop | 17.48 | 3.70 |
+| Mean absolute RGB error at the panel junction | 17.04 | 0.24 |
+| Mean absolute RGB error in the distal shadow | 4.09 | 1.14 |
+| Mean tip reach, logical px | 8.25 | 7.38 |
+
+All 20 visible-arrow cases matched Chromium's sampled tip reach and had at most 2 logical px² of silhouette disagreement. The four arrow-hidden cases returned equal metrics before and after the change.
+
+Slint's box shadows cast from rectangles. The native implementation converts the three visible-arrow filter standard deviations into box shadow blur lengths. Chromium applies the three filters to the alpha of the painted panel and rounded arrow together. Between 9 and 12 px out from the panel edge, the Chromium tip shadow darkened the center relative to the flanks by a mean 2.02 RGB values. The native mean was 0.31. This difference measures the remaining shadow contribution around the arrow.
