@@ -1,4 +1,10 @@
-//! Named Slint library paths for use in a consumer's Cargo build script.
+//! Named Slint library paths and opt-in native settings for Slint hosts.
+
+#[cfg(all(
+    feature = "native-preferences",
+    any(target_os = "windows", target_os = "macos", target_os = "linux")
+))]
+pub mod preferences;
 
 pub mod cards;
 mod cards_tokens;
