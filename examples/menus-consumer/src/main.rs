@@ -1,5 +1,4 @@
-use chrovelleaf::menus::{self, Kind, Movement, Row};
-use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
+use slint::ComponentHandle;
 
 mod accessibility;
 #[cfg(feature = "ime-probe")]
@@ -8,62 +7,8 @@ mod verify;
 
 slint::include_modules!();
 
-fn model_row(row: &MenuRow) -> Row<'_> {
-    Row {
-        key: row.key.as_str(),
-        parent_key: row.parent_key.as_str(),
-        label: row.label.as_str(),
-        search_text: row.search_text.as_str(),
-        enabled: row.enabled,
-        kind: match row.kind {
-            MenuRowKind::Item => Kind::Item,
-            MenuRowKind::Section => Kind::Section,
-            MenuRowKind::Submenu => Kind::Submenu,
-            MenuRowKind::Unavailable => Kind::Unavailable,
-        },
-    }
-}
-
 fn install_menu_logic(logic: MenuLogic<'_>) {
-    logic.on_visible_rows(|model, parent, query| {
-        let rows: Vec<_> = model.iter().collect();
-        let keys: Vec<_> = rows.iter().map(model_row).collect();
-        let visible = menus::visible_rows(&keys, parent.as_str(), query.as_str());
-        ModelRc::new(VecModel::from(
-            visible
-                .into_iter()
-                .map(|index| rows[index].clone())
-                .collect::<Vec<_>>(),
-        ))
-    });
-    logic.on_index_of(|rows, key| {
-        rows.iter()
-            .position(|row| row.key == key)
-            .map_or(-1, |i| i as i32)
-    });
-    logic.on_navigate(|model, key, movement, query, wrap| {
-        let rows: Vec<_> = model.iter().collect();
-        let keys: Vec<_> = rows.iter().map(model_row).collect();
-        let movement = match movement {
-            MenuMovement::First => Movement::First,
-            MenuMovement::Last => Movement::Last,
-            MenuMovement::Next => Movement::Next,
-            MenuMovement::Previous => Movement::Previous,
-            MenuMovement::Keep => Movement::Keep,
-            MenuMovement::Search => Movement::Search(query.as_str()),
-        };
-        SharedString::from(menus::navigate(&keys, key.as_str(), movement, wrap).unwrap_or_default())
-    });
-    logic.on_contains_key(|keys, key| keys.iter().any(|candidate| candidate == key));
-    logic.on_toggle_key(|keys, key| {
-        let mut keys: Vec<_> = keys.iter().collect();
-        if let Some(index) = keys.iter().position(|candidate| *candidate == key) {
-            keys.remove(index);
-        } else {
-            keys.push(key);
-        }
-        ModelRc::new(VecModel::from(keys))
-    });
+    chrovelleaf::install_menu_logic!(logic);
 }
 
 fn main() -> Result<(), slint::PlatformError> {

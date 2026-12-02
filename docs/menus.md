@@ -6,7 +6,74 @@ Run the example from a checkout containing the menu and overlay exports.
 cargo run --locked --manifest-path examples/menus-consumer/Cargo.toml
 ```
 
-Import the widgets from `@chrovelleaf` and use `chrovelleaf::library_paths()` in the application's build script. Register the exported `MenuLogic` callbacks once per Slint window. The example's `install_menu_logic` adapts its `MenuRow` model to the Rust navigation and filtering helpers. Navigation uses the shared collection controller. Applications can use `visible_rows_by` to plug in their locale's collation. The application owns its event loop and row data.
+## Set up a new consumer
+
+Add Chrovelleaf as both a runtime and a build dependency. This example uses a local copy of the source or an extracted crate.
+
+```toml
+[dependencies]
+chrovelleaf = { path = "../chrovelleaf" }
+slint = "=1.19.1"
+
+[build-dependencies]
+chrovelleaf = { path = "../chrovelleaf" }
+slint-build = "=1.19.1"
+```
+
+Compile your root UI in `build.rs`.
+
+```rust
+fn main() {
+    let config = slint_build::CompilerConfiguration::new()
+        .with_library_paths(chrovelleaf::library_paths());
+    slint_build::compile_with_config("ui/main.slint", config).expect("compile the UI");
+}
+```
+
+Re-export the generated Rust types from `ui/main.slint`.
+
+```slint
+import { ComboBox, MenuLogic, MenuMovement, MenuRow, MenuRowKind } from "@chrovelleaf";
+export { MenuLogic, MenuMovement, MenuRow, MenuRowKind }
+
+export component AppWindow inherits Window {
+    width: 320px;
+    height: 280px;
+    ComboBox {
+        trigger-x: 16px;
+        trigger-y: 16px;
+        label: "Material";
+        rows: [{ key: "oak", label: "Oak", enabled: true }];
+    }
+}
+```
+
+Install the defaults once per window in `src/main.rs`, where the generated row and enum types are in scope.
+
+```rust
+use slint::ComponentHandle;
+
+slint::include_modules!();
+
+fn main() -> Result<(), slint::PlatformError> {
+    let window = AppWindow::new()?;
+    chrovelleaf::install_menu_logic!(window.global::<MenuLogic>());
+    window.run()
+}
+```
+
+The same installer serves `Menu`, `Picker`, `ComboBox` and `Autocomplete`. A handler attached to one of the five public `MenuLogic` callbacks takes precedence whether it is attached before or after installation. For example, use `window.global::<MenuLogic>().on_visible_rows(filter)` to customize filtering while keeping shared collection navigation. The Rust `chrovelleaf::menus::visible_rows_by` helper preserves group handling with a caller-supplied matching function. The application owns its event loop and row data.
+
+From a clean checkout, build and run the independent installer fixture against an audited crate archive.
+
+```powershell
+node tools/check-consumer-package.mjs --audit --save-archive .project-local/menu-model
+node tools/check-consumer-package.mjs --fixture menu-model-consumer --archive .project-local/menu-model/chrovelleaf-0.1.0.crate --run
+```
+
+The fixture sends keys to a ComboBox on Slint's offscreen software backend. It checks that matching groups remain, ArrowDown skips headers and disabled rows, and Enter commits the selected key and display label. It also exercises host filtering overrides in both registration orders.
+
+## Row models and layout
 
 `Menu` can sit directly in a normal layout. Place `MenuTrigger`, `ActionMenu`, `Picker` and `ComboBox` as window-sized siblings on the overlay plane and set their `trigger-x`, `trigger-y` and width. Open controls rise above closed siblings. `Autocomplete` uses the same anchor coordinates and keeps its suggestions inline. A `MenuTrigger` accepts decorative content in its trigger slot. An application can bind `open`, selection and query with `<=>`, handle the user callbacks, and focus another application surface from `restore-fallback` when the original trigger is removed or disabled.
 

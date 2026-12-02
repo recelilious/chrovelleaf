@@ -1,0 +1,37 @@
+import { ComboBox, MenuLogic, MenuMovement, MenuRow, MenuRowKind } from "@chrovelleaf";
+export { MenuLogic, MenuMovement, MenuRow, MenuRowKind }
+
+export component AppWindow inherits Window {
+    width: 320px;
+    height: 280px;
+
+    out property <[MenuRow]> materials: [
+        { key: "stone", label: "Stone", kind: MenuRowKind.section },
+        { key: "granite", label: "Granite", enabled: true },
+        { key: "wood", label: "Wood", kind: MenuRowKind.section },
+        { key: "maple", label: "Maple", enabled: true },
+        { key: "maple-burl", label: "Maple burl" },
+        { key: "veneer", label: "Veneers", kind: MenuRowKind.section },
+        { key: "laminate", label: "Laminate", search-text: "Maple laminate", enabled: true },
+        { key: "metal", label: "Metal", kind: MenuRowKind.section },
+        { key: "copper", label: "Copper", enabled: true },
+    ];
+    out property <[MenuRow]> displayed: MenuLogic.visible-rows(root.materials, "", combo.query);
+    out property <bool> open: combo.open;
+    out property <string> query: combo.query;
+    out property <string> focused-key: combo.focused-key;
+    out property <string> selected-key: combo.selected-key;
+    out property <string> accepted-value;
+    out property <int> selection-count;
+
+    public function focus-input() { combo.focus-trigger(); }
+
+    combo := ComboBox {
+        trigger-x: 16px;
+        trigger-y: 16px;
+        label: "Material";
+        rows: root.materials;
+        selection-changed => { root.selection-count += 1; }
+        accepted(value) => { root.accepted-value = value; }
+    }
+}
