@@ -5,5 +5,21 @@
     "args": [
       "tools/check-scope.mjs"
     ]
+  },
+  {
+    "name": "Generated theme and token provenance",
+    "program": "node",
+    "args": ["tools/generate-tokens.mjs", "--check"]
+  },
+  {
+    "name": "Packaged external Slint application",
+    "program": "node",
+    "args": ["tools/check-consumer-package.mjs"]
+  },
+  {
+    "name": "Pinned Windows browser pixels and input traces",
+    "platform": "win32",
+    "program": "node",
+    "args": ["reference/capture.mjs", "--verify"]
   }
 ]

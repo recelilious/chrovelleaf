@@ -1,5 +1,7 @@
 # Local continuous integration
 
+Install Rust, Node 24 and tar. On Windows, provision the pinned browser and fixture dependencies once as described in [the reference guide](reference.md). The suite covers upstream integrity, token generation, the distribution archive and the Windows reference profile. Set CARGO_TARGET_DIR to reuse a local build cache. Run the [Fedora protocol checks](linux-wslg.md) inside the WSLg session.
+
 Run `node tools/local-ci.mjs` from the repository root with Node 24 and tar installed. The selected checks are listed in `project/local-ci.json`. The scope check verifies the npm archives, reproduces the export inventory from a fresh temporary extraction and checks task dependency integrity. The first run downloads locked archives into the ignored project-local directory. Subsequent runs reuse them.
 
 For a reviewed, pushed commit run `node tools/local-ci.mjs --report` to publish the local/verification commit status. The command checks for a clean checkout before and after execution and records per-check outcomes under the primary checkout's .project-local/ci directory. A paused project gate stops execution before each check.
