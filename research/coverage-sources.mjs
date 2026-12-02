@@ -1,0 +1,1025 @@
+// Curated observations over the locked S2 package. The generator resolves these anchors.
+export const entries = [];
+
+const add = records => entries.push(...Object.entries(records));
+const opts = specs => specs.split(' ');
+const states = names => names.split(' ');
+const passive = (detail, anchor = null) => ['none', anchor, detail];
+const action = (anchor, detail) => ['documented', anchor, detail];
+const delegated = (anchor, detail) => ['delegated', anchor, detail];
+const spectrum = (anchor, detail) => ['spectrum', anchor, detail];
+const context = (anchor, detail) => ['inherited', anchor, detail];
+const unstyled = detail => ['none', null, detail];
+const contextualSize = (anchor, detail) => ['inherited', anchor, detail];
+const intrinsicSize = (anchor, detail) => ['intrinsic', anchor, detail];
+const part = (parent, data) => ({kind: 'part', parent, ...data});
+const helper = data => ({kind: 'helper', ...data});
+
+add({
+  Accordion: {
+    size: 'AccordionProps.size', options: opts('AccordionProps.density AccordionProps.isQuiet AccordionProps.allowsMultipleExpanded'),
+    states: states('expandedKeys isDisabled'),
+    interaction: action('<DisclosureGroup', 'Tracks expanded item keys and passes single or multiple expansion and disabled state to the group.'),
+    uses: ['AccordionItem', 'DisclosureGroup'],
+    delegates: [['react-aria-components/DisclosureGroup', 'Group keyboard and focus management, controlled key update timing, and accessibility relationships.', '<DisclosureGroup']],
+    theme: context('<DisclosureGroup', 'The group supplies item density, size and quiet styling through Disclosure context.')
+  },
+  AccordionItem: part('Accordion', {
+    size: 'AccordionItemProps.size', options: opts('AccordionItemProps.density AccordionItemProps.isQuiet'),
+    states: states('isExpanded isDisabled isFocusVisibleWithin'),
+    interaction: action('return <Disclosure ', 'Forwards per-item expansion state and changes to Disclosure. The title supplies the activation target within an optional header.'),
+    uses: ['Accordion', 'Disclosure', 'AccordionItemHeader', 'AccordionItemPanel'],
+    inherits: [['Disclosure', 'Underlying expansion and accessibility semantics for the accordion item.']],
+    theme: context('return <Disclosure ', 'Inherits Disclosure chrome, including quiet presentation.')
+  }),
+  AccordionItemHeader: part('AccordionItem', {
+    size: contextualSize('return <DisclosureHeader', 'Inherits header layout and accessory action size from the disclosure context.'),
+    interaction: passive('Wraps the disclosure title and optional trailing actions.', 'return <DisclosureHeader'),
+    uses: ['AccordionItem', 'DisclosureHeader', 'AccordionItemTitle'],
+    theme: context('return <DisclosureHeader', 'DisclosureHeader supplies layout and sizes for accessory actions.')
+  }),
+  AccordionItemPanel: part('AccordionItem', {
+    size: contextualSize('return <DisclosurePanel', 'Inherits item size for panel padding.'),
+    options: opts('AccordionItemPanelProps.role'), states: [['isExpanded', ['src/Disclosure.tsx', 'isExpanded']]],
+    interaction: action('return <DisclosurePanel', 'Supplies the labelled group or region that follows item expansion and makes its children available.'),
+    uses: ['AccordionItem', 'DisclosurePanel'],
+    inherits: [['DisclosurePanel', 'Visibility, focusability and accessible relationships as expansion changes.']],
+    theme: context('return <DisclosurePanel', 'Uses Disclosure panel geometry and child styling.')
+  }),
+  AccordionItemTitle: part('AccordionItemHeader', {
+    size: contextualSize('return <DisclosureTitle', 'Inherits item size and density for the heading and trigger.'),
+    options: opts('AccordionItemTitleProps.level'),
+    states: [['isExpanded', ['src/Disclosure.tsx', 'chevronStyles({isExpanded, isRTL})']]],
+    interaction: action('return <DisclosureTitle', 'Provides the heading and trigger button that toggles the accordion item.'),
+    uses: ['AccordionItemHeader', 'DisclosureTitle'],
+    inherits: [['DisclosureTitle', 'Toggle activation, keyboard focus and expansion event ordering.']],
+    theme: context('return <DisclosureTitle', 'Inherits the heading, focus ring and chevron styling from DisclosureTitle.')
+  }),
+  ActionBar: {
+    options: opts('ActionBarProps.isEmphasized'), states: states('selectedItemCount isEntering isExiting isOpen'),
+    interaction: action('onClearSelection?.()', 'Shows contextual actions while the selection has items. The clear control calls onClearSelection and the previous selection count remains available during dismissal.'),
+    uses: ['ActionButtonGroup', 'CloseButton'],
+    theme: spectrum('#isEmphasized', 'Selection bar uses emphasized or regular surfaces with transition styles.')
+  },
+  ActionButton: {
+    size: 'ActionButtonStyleProps.size', options: opts('ActionButtonStyleProps.staticColor ActionButtonStyleProps.isQuiet'),
+    states: states('isHovered isPressed isFocusVisible isDisabled isPending isProgressVisible'),
+    interaction: action('#usePendingState', 'Renders a press transform and shows progress after one second continuously pending.'),
+    uses: ['ProgressCircle', 'pressScale', ['Button', "'./Button'"]],
+    delegates: [['react-aria-components/Button', 'Press sequence across mouse, touch, keyboard and virtual activation, pending input suppression, and event order.']],
+    theme: spectrum('isStaticColor:', 'Regular and quiet treatments use neutral roles with static black, white or auto overlays.')
+  },
+  ActionButtonGroup: {
+    size: 'ActionButtonGroupProps.size', options: opts('ActionButtonGroupProps.density ActionButtonGroupProps.isQuiet ActionButtonGroupProps.isJustified ActionButtonGroupProps.staticColor ActionButtonGroupProps.orientation'),
+    states: states('isDisabled'),
+    interaction: action('ActionButtonGroupContext.Provider', 'Supplies layout, size and disabled context to child action buttons. Their ordinary press behavior remains on the child controls.'),
+    uses: [['ActionButton', ['src/ActionButton.tsx', '#ActionButtonGroupContext']]],
+    theme: context('ActionButtonGroupContext.Provider', 'Group presentation is applied through child density, quiet mode and static colors.')
+  },
+  ActionMenu: {
+    size: 'ActionButton:ActionButtonStyleProps.size',
+    options: opts('ActionMenuProps.menuSize Menu:MenuTriggerProps.align Menu:MenuTriggerProps.direction Menu:MenuTriggerProps.shouldFlip ActionButton:ActionButtonStyleProps.isQuiet'),
+    states: states('isOpen isDisabled disabledKeys'),
+    interaction: action('<MenuTrigger', 'An overflow icon button opens a menu, passing open state, placement and selection policy to menu primitives.'),
+    uses: ['ActionButton', 'MenuTrigger', 'Menu'],
+    inherits: [['MenuTrigger', 'Open, dismiss and focus order for the overflow trigger.'], ['Menu', 'Menu focus navigation and action ordering.']],
+    theme: context('<ActionButton', 'ActionButton supplies trigger treatment and Menu supplies the overlay palette.')
+  },
+  AlertDialog: {
+    size: 'AlertDialogProps.size', options: opts('AlertDialogProps.variant AlertDialogProps.autoFocusButton'),
+    states: states('isPrimaryActionDisabled isSecondaryActionDisabled'),
+    interaction: action('#autoFocusButton', 'Configures which of the displayed actions receives autofocus and wires cancel, primary and optional secondary callbacks.'),
+    uses: ['Dialog', 'Button', 'ButtonGroup', 'Heading', 'Content'],
+    inherits: [['Dialog', 'Modal focus containment and restoration after choosing an action.'], ['Button', 'Press and callback ordering for the chosen action.']],
+    theme: spectrum('#variant', 'Uses a dialog surface, severity-dependent icon and action-button treatment.')
+  },
+  Avatar: {
+    size: 'AvatarProps.size', options: opts('AvatarProps.isOverBackground'),
+    states: states('isOverBackground isLarge isLH'),
+    interaction: passive('Displays identity imagery with text alternative and size-derived presentation.'),
+    theme: spectrum('#isOverBackground', 'Changes the border treatment over backgrounds and derives geometry from the avatar size.')
+  },
+  AvatarGroup: {
+    size: 'AvatarGroupProps.size',
+    states: states('isOverBackground'),
+    interaction: passive('Provides a labelled group and shared avatar sizing and background treatment.'),
+    uses: ['Avatar'],
+    theme: context('AvatarContext', 'Overlapping images get a shared treatment via Avatar context.')
+  },
+  Badge: {
+    size: 'BadgeStyleProps.size', options: opts('BadgeStyleProps.variant BadgeStyleProps.fillStyle BadgeStyleProps.overflowMode'),
+    states: states('isTextOnly'),
+    interaction: passive('Displays label and optional icon content with wrapping or truncation.'),
+    uses: ['Text'],
+    theme: spectrum('backgroundColor:', 'Semantic and named-color variants use bold, subtle or outline palettes.')
+  },
+  Breadcrumbs: {
+    size: 'BreadcrumbsStyleProps.size', options: opts('BreadcrumbsStyleProps.isDisabled'),
+    states: states('isDisabled isMenu'),
+    interaction: action('#useResizeObserver', 'Measures space and collapses ancestor breadcrumbs into an overflow menu while keeping the current item visible.'),
+    uses: ['Breadcrumb', 'ActionButton', 'Menu', 'MenuItem', 'MenuTrigger'],
+    delegates: [['react-aria-components/Breadcrumbs', 'Navigation semantics, current item constraints and accessible links.']],
+    theme: spectrum('#isMenu', 'Separators and overflow use the navigation text and action-button treatment.')
+  },
+  Breadcrumb: part('Breadcrumbs', {
+    size: contextualSize('#BreadcrumbsStyleProps', 'Item and separator styling follow the Breadcrumbs size.'),
+    states: states('isCurrent isDisabled isHovered isFocusVisible isPressed'),
+    interaction: action('#isCurrent', 'Renders the current destination differently from navigable ancestors and participates in overflow rendering.'),
+    uses: ['Breadcrumbs', 'Text'],
+    delegates: [['react-aria-components/Link', 'Link navigation, keyboard activation and press event sequencing.']],
+    theme: spectrum('#isCurrent', 'Current and ancestor items have distinct text treatments with hover and focus styling.')
+  }),
+  Button: {
+    size: 'ButtonStyleProps.size', options: opts('ButtonStyleProps.variant ButtonStyleProps.fillStyle ButtonStyleProps.staticColor'),
+    states: states('isDisabled isHovered isPressed isFocusVisible isPending isProgressVisible'),
+    interaction: action('}, 1000);', 'Adds a press transform. The progress indicator appears after one second of continuous pending state and its timer is cleared when pending ends.'),
+    uses: ['ProgressCircle', 'pressScale'],
+    delegates: [['react-aria-components/Button', 'Pointer cancellation and keyboard or virtual press ordering, pending suppression and accessibility announcements.']],
+    theme: spectrum('#isStaticColor', 'Variant and fill style define button colors. A static overlay palette can be opted in.')
+  },
+  LinkButton: {
+    size: 'ButtonStyleProps.size', options: opts('ButtonStyleProps.variant ButtonStyleProps.fillStyle ButtonStyleProps.staticColor'),
+    states: [['isHovered', '#isHovered'], ['isPressed', '#isPressed'], ['isFocusVisible', '#isFocusVisible']],
+    interaction: action('#LinkButtonProps', 'Uses button presentation with link behavior and an href supplied through the link props.'),
+    uses: ['pressScale'],
+    delegates: [['react-aria-components/Link', 'Link routing, keyboard activation, pointer sequencing and modifier handling.']],
+    theme: spectrum('#ButtonStyleProps', 'Shares button variant, fill style and static overlay palettes.')
+  },
+  ButtonGroup: {
+    size: 'ButtonGroupStyleProps.size', options: opts('ButtonGroupStyleProps.orientation ButtonGroupStyleProps.align'),
+    states: states('isDisabled isHidden'),
+    interaction: action('#useResizeObserver', 'Provides shared disabled and size settings and switches horizontal layout when available width is insufficient.'),
+    uses: [['Button', '#ButtonContext'], ['LinkButton', '#LinkButtonContext']],
+    theme: context('#ButtonContext', 'Supplies geometry and state defaults to button-family children.')
+  },
+  Calendar: {
+    size: intrinsicSize('visibleMonths?:', 'Layout follows the number of visible months and the fixed cell grid.'),
+    options: opts('CalendarProps.visibleMonths'),
+    states: states('isSelected isUnavailable isToday isOutsideMonth isDisabled isFocusVisible isInvalid isSelectionStart isSelectionEnd'),
+    interaction: action('#CalendarCell', 'Renders date cells, month paging buttons and multi-month layouts. Cell treatment distinguishes current, unavailable and selected dates.'),
+    uses: ['ActionButton'],
+    delegates: [['react-aria-components/Calendar', 'Locale-dependent calendar navigation, date selection variants, keyboard grid movement and announcements.']],
+    theme: spectrum('#selectionBackgroundStyles', 'Distinguishes selection fill, disabled text, focus and range boundaries.')
+  },
+  Card: {
+    size: 'CardProps.size', options: opts('CardProps.variant CardProps.density'),
+    states: states('isHovered isFocusVisible isSelected isPressed isDisabled isSkeleton'),
+    interaction: action('#isCardView', 'Changes card presentation inside CardView and offers a selection indicator in selectable collections.'),
+    uses: [['CardView', '#isCardView'], 'CardPreview', 'Checkbox', ['Content', '#ContentContext'], ['Text', '#TextContext']],
+    delegates: [['react-aria-components/GridList', 'Selection toggling, focus movement, link activation and press ordering when used as a collection item.']],
+    theme: spectrum('#isQuiet', 'Uses card surface variants with selection, hover, disabled and focus styling.')
+  },
+  AssetCard: {
+    size: 'CardProps.size', options: opts('CardProps.variant'),
+    states: states('isHovered isFocusVisible isSelected isDisabled'),
+    interaction: action('#AssetCardProps', 'Specializes card slots and layout for asset imagery while retaining Card behavior.'),
+    uses: ['Card', 'CardPreview'],
+    inherits: [['Card', 'Collection selection, focus and card action semantics.']],
+    theme: context('#AssetCardProps', 'Uses the Card palette with asset preview treatment.')
+  },
+  UserCard: {
+    size: 'CardProps.size', options: opts('UserCardProps.variant'),
+    states: states('isHovered isFocusVisible isSelected isDisabled'),
+    interaction: action('#UserCardProps', 'Specializes Card presentation for an avatar, preview and user content.'),
+    uses: ['Card', 'Avatar', 'CardPreview'],
+    inherits: [['Card', 'Collection selection, focus and card action semantics.']],
+    theme: context('#UserCardProps', 'Uses Card presentation with the primary, secondary and tertiary variants.')
+  },
+  ProductCard: {
+    size: 'CardProps.size', options: opts('ProductCardProps.variant'),
+    states: states('isHovered isFocusVisible isSelected isDisabled'),
+    interaction: action('#ProductCardProps', 'Specializes Card layout around a product preview and thumbnail.'),
+    uses: ['Card', 'CardPreview', 'Image'],
+    inherits: [['Card', 'Collection selection, focus and card action semantics.']],
+    theme: context('#ProductCardProps', 'Uses Card presentation with the primary, secondary and tertiary variants.')
+  },
+  CardPreview: part('Card', {
+    size: contextualSize('preview({size, isQuiet', 'Derives clipping and preview geometry from Card size.'),
+    states: states('isQuiet isHovered isFocusVisible isSelected isPressed isCheckboxSelection'),
+    interaction: action('isQuiet && <SelectionIndicator', 'Clips card media and renders selected and press treatments on a quiet card preview. Includes the selection checkbox when applicable.'),
+    uses: ['Card', 'Image'],
+    theme: context('#CardPreviewProps', 'Preview geometry follows card treatment and its supplied content.')
+  }),
+  CollectionCardPreview: part('Card', {
+    size: contextualSize('collection({size})', 'The card size sets gap in the preview image grid.'),
+    interaction: passive('Arranges preview children as a collection preview in a card.'),
+    uses: ['Card', 'CardPreview'],
+    theme: context('#CollectionCardPreview', 'Uses preview layout and the parent card surface.')
+  }),
+  CardView: {
+    size: 'CardViewProps.size', options: opts('CardViewProps.layout CardViewProps.density CardViewProps.variant CardViewProps.selectionStyle'),
+    states: states('isLoading loadingState isEmpty isFocusVisible'),
+    interaction: action('#renderActionBar', 'Lays out responsive grid or waterfall cards and connects lazy loading and an optional selection action bar.'),
+    uses: ['Card', 'ActionBar', 'Collection'],
+    delegates: [['react-aria-components/GridList', 'Card focus movement, multiselection, keyboard and drag behavior.'], ['react-aria-components/Virtualizer', 'Stable realized item identity, scrolling and load-more event order.']],
+    theme: context('#variant', 'Passes variant, density and size to card children and uses the collection focus treatment.')
+  },
+  CenterBaseline: helper({
+    interaction: passive('Aligns children to the surrounding text baseline using a hidden inline spacer.'),
+    theme: unstyled('Layout helper with no palette of its own.')
+  }),
+  Checkbox: {
+    size: 'CheckboxStyleProps.size', options: opts('CheckboxStyleProps.isEmphasized'),
+    states: states('isSelected isDisabled isInvalid isIndeterminate isNoVisibleLabel'),
+    interaction: action('#isIndeterminate', 'Renders separate check and indeterminate marks and connects label, validation and help text.'),
+    uses: ['CheckboxGroup', 'CenterBaseline'],
+    delegates: [['react-aria-components/Checkbox', 'Form and input semantics, activation, read-only behavior and checked/indeterminate accessible state.']],
+    theme: spectrum('#isEmphasized', 'Uses checkmark and selection roles, emphasized accent, disabled and invalid treatments.')
+  },
+  CheckboxGroup: {
+    size: 'CheckboxGroupProps.size', options: opts('CheckboxGroupProps.orientation CheckboxGroupProps.isEmphasized'),
+    states: states('isDisabled isInvalid isRequired'),
+    interaction: action('#CheckboxContext', 'Propagates shared size and emphasis to the children and associates label and validation text with the group.'),
+    uses: ['Checkbox', 'Form'],
+    delegates: [['react-aria-components/CheckboxGroup', 'Controlled selection, form reset and required/invalid semantics.']],
+    theme: context('#CheckboxContext', 'Checkbox styling follows shared group context and field label styles.')
+  },
+  CloseButton: {
+    size: 'CloseButtonProps.size', options: opts('CloseButtonProps.staticColor'),
+    states: states('isDisabled isHovered isFocusVisible isPressed'),
+    interaction: action('#onPress', 'Displays a close icon with a localized accessible label and exposes onPress.'),
+    uses: ['pressScale'],
+    delegates: [['react-aria-components/Button', 'Activation and focus-visible behavior of its backing button.']],
+    theme: spectrum('#isStaticColor', 'Uses close icon styling with regular and static overlay palettes.')
+  }
+});
+
+
+add({
+  ColorArea: {
+    size: intrinsicSize('getAllowedOverrides({height:', 'Fixed style sizing with height override and a two-dimensional color surface.'),
+    states: states('isDisabled'),
+    interaction: action('<AriaColorArea', 'Renders a two-axis color gradient and a ColorHandle driven by the color area state.'),
+    uses: ['ColorHandle'],
+    delegates: [['react-aria-components/ColorArea', 'Two-axis pointer and keyboard editing, channel mapping, and accessible names and values.']],
+    theme: spectrum('#isDisabled', 'Color gradient represents the edited color and has a disabled treatment.')
+  },
+  ColorField: {
+    size: 'ColorFieldProps.size', states: states('isDisabled isInvalid isRequired'),
+    interaction: delegated('<AriaColorField', 'Provides an input with prefix, label and validation treatment for color values.'),
+    uses: ['Form'],
+    delegates: [['react-aria-components/ColorField', 'Color notation parsing, editing boundaries, locale, IME and value commit timing.']],
+    theme: spectrum('#isInvalid', 'Uses field border and help text roles alongside optional prefix content.')
+  },
+  ColorSlider: {
+    size: intrinsicSize('#orientation', 'Track and container span are orientation-dependent, with no discrete size property in S2.'),
+    states: states('isDisabled'),
+    interaction: action('<SliderTrack', 'Uses horizontal or vertical track geometry and positions the color handle from the thumb percentage.'),
+    uses: ['ColorHandle', 'SliderTrack', 'SliderOutput'],
+    delegates: [['react-aria-components/ColorSlider', 'Channel choice, keyboard step behavior, pointer mapping and accessible value text.']],
+    theme: spectrum('#isDisabled', 'Uses the color-channel gradient with a disabled track treatment.')
+  },
+  ColorSwatch: {
+    size: 'ColorSwatchProps.size', options: opts('ColorSwatchProps.rounding'),
+    interaction: passive('Shows a color sample and makes its label available through the underlying swatch.'),
+    uses: ['ColorSwatchPicker'],
+    delegates: [['react-aria-components/ColorSwatch', 'Accessible color description and transparency rendering supplied by the backing swatch.']],
+    theme: spectrum('<AriaColorSwatch', 'Uses the sampled color with S2 rounding, dimensions and border treatment.')
+  },
+  ColorSwatchPicker: {
+    size: 'ColorSwatchPickerProps.size', options: opts('ColorSwatchPickerProps.density ColorSwatchPickerProps.rounding'),
+    states: states('isSelected'),
+    interaction: action('#isSelected', 'Uses a color swatch collection with a distinct selected outline and shared density, size and rounding.'),
+    uses: ['ColorSwatch'],
+    delegates: [['react-aria-components/ColorSwatchPicker', 'Grid keyboard movement, selected value change timing and accessible item naming.']],
+    theme: spectrum('#isSelected', 'Selected items get an outline and focus treatment around the sampled color.')
+  },
+  ColorWheel: {
+    size: 'ColorWheelProps.size', states: states('isDisabled'),
+    interaction: action('<AriaColorWheel', 'Renders the color wheel with a ColorHandle and numeric pixel sizing, defaulting to 192.'),
+    uses: ['ColorHandle'],
+    delegates: [['react-aria-components/ColorWheel', 'Hue keyboard steps, pointer tracking around the wheel and accessible value announcements.']],
+    theme: spectrum('#isDisabled', 'Hue gradient uses a separate treatment while disabled.')
+  },
+  ComboBox: {
+    size: 'ComboboxStyleProps.size', options: opts('ComboBoxProps.direction ComboBoxProps.align ComboBoxProps.menuWidth'),
+    states: states('isOpen isFocused isDisabled isInvalid isRequired isLoadingOrFiltering isLoading'),
+    interaction: action('#isLoadingOrFiltering', 'Combines editable input, trigger, popover and async option loading. The input stays visible while options load or filter.'),
+    uses: ['ComboBoxItem', 'ComboBoxSection', 'ListBox', 'Popover', 'ProgressCircle'],
+    delegates: [['react-aria-components/ComboBox', 'Filtering, text editing and composition, selection commit, popup keyboard navigation and focus return.']],
+    theme: spectrum('#isInvalid', 'Field and trigger have input, focus, validation and disabled treatments. The list uses the overlay palette.')
+  },
+  ComboBoxItem: part('ComboBox', {
+    size: contextualSize('#ListBoxItem', 'The item uses the shared listbox size supplied by the ComboBox.'),
+    interaction: delegated('#ListBoxItem', 'Registers an option with the shared listbox implementation.'),
+    uses: ['ComboBox', 'ListBoxItem'],
+    delegates: [['react-aria-components/ComboBox', 'Focused/selected item behavior, selection events and text value matching.']],
+    theme: context('#ListBoxItem', 'Option palette and content slots use the shared ListBoxItem.')
+  }),
+  ComboBoxSection: part('ComboBox', {
+    size: contextualSize('#ListBoxSection', 'The shared listbox section uses ComboBox sizing for section chrome.'),
+    interaction: passive('Groups options in a named section through the shared listbox section.'),
+    uses: ['ComboBox', 'ListBoxSection'],
+    theme: context('#ListBoxSection', 'Uses shared section and heading styles from the list box.')
+  }),
+  Content: helper({
+    states: states('isHidden'), interaction: passive('Supplies a content slot. Slot context can hide the content completely.'),
+    theme: context('#ContentContext', 'Uses layout and text styles supplied by the owning component.')
+  }),
+  Header: helper({
+    states: states('isHidden'), interaction: passive('Supplies a header slot and allows its owner to suppress it.'),
+    theme: context('#HeaderContext', 'Uses header slot layout and inherited content color.')
+  }),
+  Footer: helper({
+    states: states('isHidden'), interaction: passive('Supplies a footer slot and allows its owner to suppress it.'),
+    theme: context('#FooterContext', 'Uses the owning component’s footer layout and text color.')
+  }),
+  Heading: helper({
+    options: opts('HeadingProps.level'), states: states('isHidden'),
+    interaction: passive('Supplies a heading whose level and visibility are passed to the heading element.'),
+    theme: context('#HeadingContext', 'Typography is provided through the applicable heading slot and styles.')
+  }),
+  Keyboard: helper({
+    states: states('isHidden'),
+    interaction: passive('Displays the keyboard shortcut slot. Shortcut handling belongs to the component displaying it.'),
+    theme: context('#KeyboardContext', 'Inherits shortcut typography and layout from the slot owner.')
+  }),
+  Text: helper({
+    states: states('isHidden isSkeleton'),
+    interaction: passive('Displays a text slot and makes its contents inert in a skeleton.'),
+    uses: ['Skeleton'],
+    theme: context('#TextContext', 'Uses inherited slot typography and optional skeleton treatment.')
+  }),
+  ContextualHelp: {
+    size: 'ContextualHelpProps.size', options: opts('ContextualHelpStyleProps.variant ContextualHelpProps.placement'),
+    states: states('isOpen isQuiet'),
+    interaction: action('<ActionButton', 'An info or help trigger opens its contextual popover and accepts controlled open state and positioning overrides.'),
+    uses: ['ActionButton', 'ContextualHelpPopover', 'DialogTrigger'],
+    inherits: [['DialogTrigger', 'Timing and focus around open and close.']],
+    theme: context('<ActionButton', 'Uses quiet action button styling for the trigger and a separate help overlay surface.')
+  },
+  ContextualHelpPopover: part('ContextualHelp', {
+    size: contextualSize('<Popover ', 'Uses the Popover size and disables its outer padding and arrow by default.'),
+    interaction: action('<Popover ', 'Provides the title association and content areas within a contextual help overlay.'),
+    uses: ['ContextualHelp', 'Popover', 'Heading', 'Content', 'Footer'],
+    inherits: [['Popover', 'Overlay placement, dismissal, and focus behavior.']],
+    theme: spectrum('#titleId', 'Composes help content with a themed popover and individually padded slots.')
+  }),
+  CustomDialog: {
+    size: 'CustomDialogProps.size', options: opts('CustomDialogProps.padding CustomDialogProps.isDismissible CustomDialogProps.isKeyboardDismissDisabled'),
+    states: states('isDismissible isKeyboardDismissDisabled'),
+    interaction: action('#isDismissable', 'Wraps custom content in a modal and passes outside-press and Escape dismissal policy.'),
+    uses: ['Modal'],
+    delegates: [['react-aria-components/Dialog', 'Modal focus containment, accessible dialog naming and restoration after dismissal.']],
+    theme: spectrum('#padding', 'Uses modal chrome with optional padding and full-screen geometries.')
+  },
+  DateField: {
+    size: 'DateFieldProps.size', states: states('isFocused isDisabled isInvalid isRequired isPunctuation'),
+    interaction: action('#DateSegment', 'Renders individually styled date segments, separating editable segments from punctuation.'),
+    uses: ['Form', 'DateSegment'],
+    delegates: [['react-aria-components/DateField', 'Locale segment order, keyboard numeric entry, increment/decrement, marked text and commit semantics.']],
+    theme: spectrum('#isPunctuation', 'Uses field border and focus roles with separate label, segment and validation treatments.')
+  },
+  DatePicker: {
+    size: 'DatePickerProps.size', options: opts('DatePickerProps.maxVisibleMonths'),
+    states: states('isOpen isDisabled isInvalid isRequired isPressed'),
+    interaction: action('#maxVisibleMonths', 'Connects segmented date input to a calendar overlay and constrains the visible month count.'),
+    uses: ['Calendar', 'Popover'],
+    delegates: [['react-aria-components/DatePicker', 'Segment handling, focus transfer to the calendar, value commit and popup restoration.']],
+    theme: spectrum('#isInvalid', 'Uses field and trigger chrome with validation and keyboard focus, plus the popover surface.')
+  },
+  DateRangePicker: {
+    size: 'DateRangePickerProps.size', options: opts('DateRangePickerProps.maxVisibleMonths'),
+    states: states('isOpen isDisabled isInvalid isRequired'),
+    interaction: action('#RangeCalendar', 'Composes start/end date segments with a range calendar in a popover.'),
+    uses: ['RangeCalendar', 'Popover'],
+    delegates: [['react-aria-components/DateRangePicker', 'Partial range editing, endpoint ordering, commit, focus movement and announcements.']],
+    theme: spectrum('#isInvalid', 'Uses dual field treatments with validation, focus and an overlay surface.')
+  },
+  Dialog: {
+    size: 'DialogProps.size', options: opts('DialogProps.isDismissible DialogProps.isKeyboardDismissDisabled'),
+    states: states('isDismissible isKeyboardDismissDisabled'),
+    interaction: action('<Modal', 'Wraps dialog content in a modal and hands dismissal settings to the modal owner. Provides heading, content and action slots.'),
+    uses: ['Modal', ['Heading', '#HeadingContext'], ['Content', '#ContentContext'], ['ButtonGroup', '#ButtonGroupContext']],
+    delegates: [['react-aria-components/Dialog', 'Accessible naming, initial focus, nesting and restoration. Modal dismissal event ordering also needs a trace.']],
+    theme: spectrum('borderRadius:', 'Applies surface chrome and slot layout for Spectrum dialog sizes.')
+  },
+  DialogContainer: helper({
+    states: states('isOpen'),
+    interaction: action('<ModalContext.Provider', 'Opens for the supplied dialog child, retains it for exit, and emits onDismiss when the overlay requests closing.'),
+    delegates: [['react-aria-components/Modal', 'Opener-free modal focus ownership, open/close timing and the interaction with overlay exit and focus restoration.']],
+    theme: unstyled('The child dialog controls the rendered surface.')
+  }),
+  DialogTrigger: helper({
+    interaction: action('<PressResponder', 'Adapts the backing trigger to clear the trigger’s pressed visual state while the dialog is open.'),
+    delegates: [['react-aria-components/Dialog', 'Controlled open state, trigger focus bookkeeping and return after overlay close.']],
+    theme: unstyled('Trigger and dialog children supply presentation.')
+  }),
+  Disclosure: {
+    size: 'DisclosureProps.size', options: opts('DisclosureProps.density DisclosureProps.isQuiet'),
+    states: states('isExpanded isDisabled isInGroup'),
+    interaction: action('#DisclosurePanel', 'Links expandable content with a header activation surface, allowing use alone or in a group.'),
+    uses: ['DisclosureHeader', 'DisclosurePanel', 'DisclosureTitle'],
+    delegates: [['react-aria-components/Disclosure', 'Controlled expansion, disabled behavior, keyboard activation sequence and accessible relationships.']],
+    theme: spectrum('#isQuiet', 'Quiet, grouped and standalone treatments affect the separator and layout.')
+  },
+  DisclosureHeader: part('Disclosure', {
+    size: contextualSize('const shift = density', 'Accessory action buttons step down two sizes in compact density and one size otherwise, with XS as the minimum.'),
+    interaction: passive('Wraps the disclosure title and optional additional controls within a shared header.', '#DisclosureHeaderWithForwardRef'),
+    uses: ['Disclosure', 'DisclosureTitle', ['ActionButton', '#ActionButtonContext']],
+    theme: context('const shift = density', 'Accessory actions inherit scaled sizing and quiet treatment from Disclosure.')
+  }),
+  DisclosureTitle: part('DisclosureHeader', {
+    size: contextualSize('buttonStyles({...renderProps, size, density, isQuiet}', 'Trigger typography, spacing and chevron use the Disclosure size and density.'),
+    options: opts('DisclosureTitleProps.level'),
+    states: states('isExpanded isDisabled isFocusVisible isHovered isPressed isRTL'),
+    interaction: action('slot="trigger"', 'Renders the heading and expansion button with an RTL-aware chevron. Uses heading level 3 by default.'),
+    uses: ['DisclosureHeader', 'Disclosure', ['Heading', '<Heading'], ['Button', '<Button']],
+    inherits: [['Disclosure', 'Backing keyboard activation, focus and expansion event order.']],
+    theme: spectrum('chevronStyles({isExpanded, isRTL})', 'Focus ring and chevron treatment follow expanded, disabled and quiet contexts.')
+  }),
+  DisclosurePanel: part('Disclosure', {
+    size: contextualSize('panelInner({size})', 'Panel padding follows the parent size. Height follows content and expansion.'),
+    states: states('isExpanded'),
+    interaction: action('#RACDisclosurePanel', 'Supplies the content panel and its labelling with sizing coordinated with the expanded state.'),
+    uses: ['Disclosure'],
+    delegates: [['react-aria-components/Disclosure', 'Panel hiding, focusability as it closes, and labelled relationship to the trigger.']],
+    theme: context('const panelStyles', 'Uses body typography and a height transition that honors reduced motion.')
+  }),
+  Divider: {
+    size: 'DividerSpectrumProps.size', options: opts('DividerSpectrumProps.orientation DividerSpectrumProps.staticColor'),
+    interaction: passive('Separates content along the configured axis. S, M and L are 1, 2 and 4 CSS pixels on the minor axis.', "default: '[2px]'"),
+    delegates: [['react-aria-components/Separator', 'Accessible role and orientation mapping, especially the vertical separator.', '<RACSeparator']],
+    theme: spectrum("default: 'gray-200'", 'Uses gray-200 for S/M and gray-800 for L, equivalent transparent overlays for static colors, and ButtonBorder in forced colors.')
+  },
+  DragPreview: helper({
+    options: opts('DragPreviewProps.overflowMode'), states: states('isDraggingMultiple isDisabled'),
+    interaction: passive('Renders a drag image from dragged items and changes its presentation for multiple items. Drag initiation belongs to the collection.'),
+    uses: ['CenterBaseline', 'Text'],
+    theme: spectrum('#isDraggingMultiple', 'Uses preview surface, text and stacking styles for a single or multiple items.')
+  }),
+  DropZone: {
+    size: 'DropZoneProps.size', options: opts('DropZoneProps.isFilled'),
+    states: states('isDropTarget isFocusVisible isFilled'),
+    interaction: action('renderProps.isDropTarget && props.isFilled', 'Displays the replacement message when an accepted drag targets a filled zone.'),
+    uses: ['IllustratedMessage'],
+    delegates: [['react-aria-components/DropZone', 'Accepted drop target semantics, native transfer types, keyboard dragging and drop event order.']],
+    theme: spectrum('#isDropTarget', 'Uses focus and drop affordances, with a different treatment while replacing existing content.')
+  }
+});
+
+add({
+  Form: {
+    size: 'FormStyleProps.size', options: opts('FormStyleProps.isDisabled FormStyleProps.isEmphasized'),
+    states: states('isDisabled isRequired isSkeleton'),
+    interaction: action('#FormContext', 'Provides field label, size, validation presentation and disabled/emphasized context to compatible inputs.'),
+    uses: ['Skeleton'],
+    delegates: [['react-aria-components/Form', 'Submit and reset semantics, native validation and associated errors.']],
+    theme: context('#FormContext', 'Form context sets child control styling and the form applies a skeleton treatment.')
+  },
+  FullscreenDialog: {
+    options: opts('FullscreenDialogProps.variant FullscreenDialogProps.isKeyboardDismissDisabled'),
+    size: intrinsicSize('#variant', 'Follows the window bounds using the fullscreen or fullscreenTakeover variant.'),
+    states: states('isKeyboardDismissDisabled'),
+    interaction: action('#isKeyboardDismissDisabled', 'Supplies a fullscreen modal presentation and forwards Escape dismissal policy.'),
+    uses: ['Modal', ['Heading', '#HeadingContext'], ['Content', '#ContentContext'], ['ButtonGroup', '#ButtonGroupContext']],
+    delegates: [['react-aria-components/Dialog', 'Initial focus, focus containment, nested overlay handling and return focus.']],
+    theme: spectrum('#variant', 'Variant changes edge and surface treatment in the fullscreen chrome.')
+  },
+  IllustratedMessage: {
+    size: 'IllustratedMessageStyleProps.size', options: opts('IllustratedMessageStyleProps.orientation'),
+    states: states('isInDropZone isDropTarget'),
+    interaction: passive('Lays out an illustration and text or action slots. DropZone context supplies drop-target treatment.'),
+    uses: [['ButtonGroup', '#ButtonGroupContext'], ['Heading', '#HeadingContext'], ['Content', '#ContentContext']],
+    theme: spectrum('#isDropTarget', 'Typography, illustration color and drop-target treatment come from the surrounding context.')
+  },
+  Image: helper({
+    size: intrinsicSize('#ImageProps', 'Accepts numeric width and height, responsive source information and negotiated slot geometry.'),
+    options: opts('ImageProps.decoding ImageProps.fetchPriority ImageProps.loading'),
+    states: states('isRevealed isTransitioning isSkeleton isAnimating'),
+    interaction: action('#renderError', 'Chooses image sources, coordinates reveal on loading and supplies an error-rendering path.'),
+    uses: ['ImageCoordinator', 'Skeleton'],
+    theme: context('#isSkeleton', 'Caller and slot own imagery, clipping and skeleton styling.')
+  }),
+  ImageCoordinator: helper({
+    options: opts('ImageCoordinatorProps.timeout'),
+    states: states('loadedAll timedOut'),
+    interaction: action('case \'register\'', 'Registers image groups and coordinates reveal when all images load or the group timeout elapses.'),
+    uses: [['Image', ['src/Image.tsx', "'./ImageCoordinator'"]]],
+    theme: unstyled('State provider for a group of images.')
+  }),
+  InlineAlert: {
+    options: opts('InlineStylesProps.variant InlineStylesProps.fillStyle'),
+    states: states('isFocusVisible'),
+    interaction: action('#autoFocus', 'Displays an inline status message with heading and content slots and an optional autofocus target.'),
+    uses: [['Heading', '#HeadingContext'], ['Content', '#ContentContext']],
+    delegates: [['react-aria/useFocusRing', 'Focus visibility and keyboard traversal around alert content.']],
+    theme: spectrum('#fillStyle', 'Severity and fill style select border, surface and icon roles.')
+  },
+  LabeledValue: {
+    size: 'LabeledValueStyleProps.size',
+    interaction: passive('Displays a field label with a value, list or formatted children.'),
+    uses: ['Form', 'FieldLabel'],
+    theme: spectrum('#LabeledValueStyleProps', 'Applies label and value typography, using field context alignment and sizing.')
+  },
+  Link: {
+    options: opts('LinkStyleProps.variant LinkStyleProps.staticColor LinkStyleProps.isStandalone LinkStyleProps.isQuiet'),
+    states: states('isHovered isFocusVisible isSkeleton'),
+    interaction: action('#isStandalone', 'Provides inline or standalone link styling and switches to inert text in a skeleton.'),
+    uses: ['Skeleton'],
+    delegates: [['react-aria-components/Link', 'Navigation, keyboard and virtual activation, routing and modifier semantics.']],
+    theme: spectrum('#isStaticColor', 'Uses primary or secondary link and underline treatment with static palette overrides.')
+  },
+  ListView: {
+    options: opts('ListViewStylesProps.isQuiet ListViewStylesProps.selectionStyle ListViewStylesProps.overflowMode'),
+    size: intrinsicSize('#overflowMode', 'List layout measures rows, using wrap/truncate and the available height.'),
+    states: states('isDropTarget isLoading loadingState'),
+    interaction: action('#renderActionBar', 'Provides a scrolling collection with an optional selection action bar, drag/drop and asynchronous loading.'),
+    uses: ['ListViewItem', 'Collection', 'ActionBar', 'DragPreview', 'ProgressCircle'],
+    delegates: [['react-aria-components/GridList', 'Arrow navigation, selection and drag/drop semantics.'], ['react-aria-components/Virtualizer', 'Scrolling, realization and load-more timing.']],
+    theme: spectrum('#isQuiet', 'Quiet treatment changes separators and surface styling, with collection focus and drop treatment.')
+  },
+  ListViewItem: part('ListView', {
+    size: contextualSize('#overflowMode', 'Row geometry derives from ListView layout and its overflow setting.'),
+    options: opts('ListViewItemProps.hasChildItems'),
+    states: states('isSelected isDisabled isHovered isPressed isFocusVisible isFocusVisibleWithin allowsDragging isLinkOut'),
+    interaction: action('#hasChildItems', 'Renders row content, selection affordance, drag state and optional link or child indication.'),
+    uses: ['ListView', 'Checkbox', 'ActionButtonGroup', 'Text'],
+    delegates: [['react-aria-components/GridList', 'Row action vs selection, focus changes and pointer/keyboard drag.']],
+    theme: spectrum('#isNextSelected', 'Uses list row surface and state colors, with contiguous selected rows sharing boundaries.')
+  }),
+  Menu: {
+    size: 'MenuProps.size', options: opts('MenuProps.isVirtualized MenuProps.hideLinkOutIcon'),
+    states: states('isPopover isLoading isParentVirtualized isFocused'),
+    interaction: action('#isVirtualized', 'Renders a scrollable menu with optional virtualization and lazy loading, within a popover when a trigger supplies one.'),
+    uses: ['MenuItem', 'MenuSection', 'Popover', 'ProgressCircle'],
+    delegates: [['react-aria-components/Menu', 'Arrow and typeahead navigation, selection, item action ordering and close-on-select.'], ['react-aria-components/Virtualizer', 'Focus across realized items and loading sentinel timing.']],
+    theme: spectrum('#isPopover', 'Uses menu, scroll area and popover styling in the relevant context.')
+  },
+  MenuItem: part('Menu', {
+    size: contextualSize('#MenuItemProps', 'Item typography and spacing follow Menu size.'),
+    states: states('isDisabled isSelected isHovered isFocusVisible isSubmenu isLinkOut'),
+    interaction: action('#isSubmenu', 'Displays selection, submenu and outbound-link affordances based on the menu item state and slots.'),
+    uses: ['Menu', 'Text', ['Keyboard', '#KeyboardContext'], 'SubmenuTrigger'],
+    delegates: [['react-aria-components/Menu', 'Pointer and keyboard activation, focus changes, disabled actions and close sequencing.']],
+    theme: spectrum('#isSelected', 'Uses selected, hover, disabled and focus roles for the option and its accessory icons.')
+  }),
+  MenuSection: part('Menu', {
+    size: contextualSize('#MenuSectionProps', 'Uses the enclosing menu size for collection content.'),
+    interaction: passive('Groups items with a section heading and separator treatment.'),
+    uses: ['Menu', 'MenuItem', ['Header', '#HeaderContext']],
+    theme: context('#MenuSectionProps', 'Gets heading typography and separators from the menu.')
+  }),
+  MenuTrigger: helper({
+    options: opts('MenuTriggerProps.align MenuTriggerProps.direction MenuTriggerProps.shouldFlip'),
+    states: states('isOpen'),
+    interaction: action('#shouldFlip', 'Provides menu popup positioning and open state to the backing trigger and overlay.'),
+    uses: ['Menu', 'Popover'],
+    delegates: [['react-aria-components/Menu', 'Trigger activation, initial focus, Escape handling and focus restoration.']],
+    theme: context('#MenuTrigger', 'Trigger and Menu descendants provide visible chrome.')
+  }),
+  SubmenuTrigger: part('Menu', {
+    states: states('isSubmenu'),
+    interaction: action('#AriaSubmenuTrigger', 'Connects a menu item to a nested menu and supplies Spectrum submenu positioning behavior.'),
+    uses: ['Menu', 'MenuItem', 'Popover'],
+    delegates: [['react-aria-components/Menu', 'Hover delay, pointer movement between menus, directional navigation and focus restoration.']],
+    theme: context('#AriaSubmenuTrigger', 'Nested Menu and the submenu item apply their own styling.')
+  }),
+  UnavailableMenuItemTrigger: part('MenuItem', {
+    options: opts('UnavailableMenuItemTriggerProps.isUnavailable'),
+    states: states('isUnavailable'),
+    interaction: action('#isUnavailable', 'Provides an explanation overlay for an unavailable item through its trigger wrapper.'),
+    uses: ['MenuItem', 'Popover'],
+    delegates: [['react-aria-components/Menu', 'Keyboard and pointer behavior for the wrapped unavailable item, and focus movement to explanatory content.']],
+    theme: context('#isUnavailable', 'Inherits MenuItem and explanatory overlay presentation.')
+  }),
+  Meter: {
+    size: 'MeterStyleProps.size', options: opts('MeterStyleProps.variant MeterStyleProps.staticColor MeterStyleProps.labelPosition'),
+    interaction: passive('Displays a bounded measurement and optional formatted value or label.'),
+    uses: ['Skeleton'],
+    delegates: [['react-aria-components/Meter', 'Accessible range representation, value formatting and announcement policy.']],
+    theme: spectrum('#isStaticColor', 'Uses severity colors and a static overlay option for its track and fill.')
+  },
+  NotificationBadge: {
+    size: 'NotificationBadgeStyleProps.size',
+    states: states('isDisabled isIndicatorOnly isSingleDigit isDoubleDigit'),
+    interaction: passive('Shows an indicator or numeric text with localized accessible content.'),
+    theme: spectrum('#isIndicatorOnly', 'Has indicator, count and disabled treatments. Static colors can be supplied through context.')
+  },
+  NumberField: {
+    size: 'NumberFieldProps.size', options: opts('NumberFieldProps.hideStepper'),
+    states: states('isDisabled isFocused isFocusVisible isInvalid isRequired isPressed isStepperHidden'),
+    interaction: action('#hideStepper', 'Adds optional increment/decrement buttons, prefix and field validation treatment.'),
+    uses: ['Form'],
+    delegates: [['react-aria-components/NumberField', 'Locale-sensitive parsing, steps and bounds, key repeat, invalid input, IME and commit semantics.']],
+    theme: spectrum('#isStepperHidden', 'Uses input and stepper roles for focus, hover, press, disabled and invalid states.')
+  },
+  Picker: {
+    size: 'PickerStyleProps.size', options: opts('PickerStyleProps.isQuiet PickerProps.direction PickerProps.align PickerProps.menuWidth'),
+    states: states('isDisabled isOpen isLoading isInvalid isRequired isFocusVisible isPressed'),
+    interaction: action('#renderValue', 'Uses a trigger to select from a popup list, supports custom selected value rendering and async loading.'),
+    uses: ['PickerItem', 'PickerSection', 'ListBox', 'Popover', 'ProgressCircle'],
+    delegates: [['react-aria-components/Select', 'Selection modes, keyboard movement and typeahead, native form integration, dismiss and focus behavior.']],
+    theme: spectrum('#isQuiet', 'Applies quiet or filled field treatment, focus and invalid state styling, and popover chrome.')
+  },
+  PickerItem: part('Picker', {
+    size: contextualSize('#ListBoxItem', 'The item inherits the Picker listbox size.'),
+    interaction: delegated('#ListBoxItem', 'Creates an option using the shared listbox item.'),
+    uses: ['Picker', 'ListBoxItem'],
+    delegates: [['react-aria-components/Select', 'Option selection, activation, disabled state and keyboard focus or active descendant behavior.']],
+    theme: context('#ListBoxItem', 'Uses shared listbox option and selection roles.')
+  }),
+  PickerSection: part('Picker', {
+    size: contextualSize('#ListBoxSection', 'The shared listbox section uses the Picker sizing.'),
+    interaction: passive('Supplies a named section of picker options through the shared ListBoxSection.'),
+    uses: ['Picker', 'ListBoxSection'],
+    theme: context('#ListBoxSection', 'Uses shared listbox section heading and separator treatment.')
+  }),
+  Popover: {
+    size: 'PopoverProps.size', options: opts('PopoverProps.hideArrow'),
+    states: states('isArrowShown isEntering isExiting isSubmenu isMobile'),
+    interaction: action('#isMobile', 'Renders a positioned overlay and arrow where applicable, with separate mobile treatment and entering/exiting styles.'),
+    delegates: [['react-aria-components/Popover', 'Collision, fallback and flip, anchor movement, dismissal, portal stacking and focus restoration.']],
+    theme: spectrum('#isArrowShown', 'Uses popover surface, border and shadow roles, with arrow and transition styling.')
+  },
+  ProgressBar: {
+    size: 'ProgressBarStyleProps.size', options: opts('ProgressBarStyleProps.staticColor ProgressBarStyleProps.labelPosition'),
+    states: states('isIndeterminate'),
+    interaction: passive('Displays determinate progress or animates the indeterminate indicator with optional label and value text.'),
+    delegates: [['react-aria-components/ProgressBar', 'Accessible value bounds, formatting and omission of the determinate value in indeterminate mode.']],
+    theme: spectrum('#isStaticColor', 'Uses progress track and fill, with optional static overlay colors.')
+  },
+  ProgressCircle: {
+    size: 'ProgressCircleStyleProps.size', options: opts('ProgressCircleStyleProps.staticColor'),
+    states: states('isIndeterminate'),
+    interaction: passive('Displays a circular value indicator or indeterminate motion.'),
+    delegates: [['react-aria-components/ProgressBar', 'Progress semantics, accessibility values and indeterminate representation.']],
+    theme: spectrum('#isStaticColor', 'Uses progress track and arc colors, with optional static palette.')
+  },
+  Provider: helper({
+    options: opts('ProviderProps.colorScheme ProviderProps.background ProviderProps.elementType'),
+    interaction: passive('Supplies application color scheme, background layer, locale and optionally routing context to descendant controls.'),
+    uses: ['Fonts'],
+    delegates: [['react-aria/private/utils/openLink', 'Routing integration for links and modifier-dependent navigation.']],
+    theme: ['provider', 'export type ColorScheme', 'Explicit light and dark schemes or automatic page defaults. Provides base, layer-1 and layer-2 backgrounds.']
+  }),
+  RadioGroup: {
+    size: 'RadioGroupProps.size', options: opts('RadioGroupProps.orientation RadioGroupProps.isEmphasized'),
+    states: states('isDisabled isInvalid isRequired'),
+    interaction: action('<FormContext.Provider', 'Associates group labels and validation with the radios, and supplies orientation, disabled and styling context.'),
+    uses: ['Radio', 'Form'],
+    delegates: [['react-aria-components/RadioGroup', 'Exclusive selection, controlled update behavior, arrow focus and form validity.']],
+    theme: context('<FormContext.Provider', 'Supplies radio size and emphasis and renders shared label and help text styling.')
+  },
+  Radio: part('RadioGroup', {
+    size: contextualSize('#ContextProps', 'Size is supplied through RadioGroup context.'),
+    states: states('isSelected isDisabled isInvalid isNoVisibleLabel'),
+    interaction: action('#isSelected', 'Displays an option and selected indicator and accepts optional descriptive text.'),
+    uses: ['RadioGroup', 'CenterBaseline', 'pressScale'],
+    delegates: [['react-aria-components/RadioGroup', 'Activation, focus order and selected/disabled access semantics for an individual radio.']],
+    theme: spectrum('#isEmphasized', 'Uses state-dependent indicator, selected accent, focus and validation treatment.')
+  }),
+  RangeCalendar: {
+    size: intrinsicSize('visibleMonths?:', 'Uses Calendar cell geometry with a configurable visible month count.'),
+    options: opts('RangeCalendarProps.visibleMonths'),
+    states: states('isMultiMonth isDisabled isInvalid'),
+    interaction: action('#isMultiMonth', 'Renders a calendar header and one or more grids for selection of a date range.'),
+    uses: ['CalendarGrid', ['Calendar', "'./Calendar'"]],
+    delegates: [['react-aria-components/RangeCalendar', 'Range anchoring, provisional and committed dates, unavailable-date rules and keyboard movement.']],
+    theme: spectrum('#isInvalid', 'Uses shared Calendar state treatment and separate handling of range dates and validation.')
+  }
+});
+
+add({
+  RangeSlider: {
+    size: 'Slider:SliderBaseProps.size', options: opts('Slider:SliderBaseProps.trackStyle Slider:SliderBaseProps.thumbStyle Slider:SliderBaseProps.isEmphasized'),
+    states: states('isDisabled isDragging isPressed'),
+    interaction: action('#startName', 'Maps the two endpoints onto slider thumbs and allows separate form names for start and end.'),
+    uses: ['SliderBase'],
+    delegates: [['react-aria-components/Slider', 'Thumb selection and crossing, key steps, pointer dragging and range value change/commit order.', ['src/Slider.tsx', "'react-aria-components/Slider'"]]],
+    theme: context('#SliderBase', 'Shares size, track, thumb and emphasis styling with the slider primitives.')
+  },
+  SearchField: {
+    size: 'SearchFieldProps.size', states: states('isDisabled isInvalid isEmpty isRequired isReadOnly'),
+    interaction: action('#isEmpty', 'Combines a search input and a clear affordance with visual treatment that depends on emptiness and read-only state.'),
+    uses: ['ClearButton', 'Form'],
+    delegates: [['react-aria-components/SearchField', 'Submit, clear and Escape semantics, IME composition and editing callbacks.']],
+    theme: spectrum('#isInvalid', 'Uses field focus and validation roles with search and clear accessory treatments.')
+  },
+  SegmentedControl: {
+    options: opts('SegmentedControlProps.isJustified'), states: states('isDisabled isSelected isRegistered'),
+    interaction: action('onSelectionChange(firstKey)', 'Registers segment IDs and selects the first when appropriate. Synchronizes the selection indicator with the selected segment.'),
+    uses: ['SegmentedControlItem'],
+    delegates: [['react-aria-components/ToggleButtonGroup', 'Keyboard group navigation, control roles and selection events.']],
+    theme: spectrum('#isSelected', 'Styles the group track and uses a distinct selection indicator.')
+  },
+  SegmentedControlItem: part('SegmentedControl', {
+    states: states('isDisabled isSelected isPressed'),
+    interaction: action('#isPressed', 'Displays a labelled segment with selected and pressed treatments and reports selection through the group.'),
+    uses: ['SegmentedControl'],
+    delegates: [['react-aria-components/ToggleButton', 'Button activation and interactive focus/disabled semantics.']],
+    theme: spectrum('#isSelected', 'Selection and focus styling depend on the owning group and item state.')
+  }),
+  SelectBoxGroup: {
+    options: opts('SelectBoxGroupProps.orientation SelectBoxGroupProps.selectionMode'),
+    states: states('isDisabled'),
+    interaction: action('<ListBox', 'Uses listbox selection with single or multiple modes and configurable layout orientation.'),
+    uses: ['SelectBox', 'ListBox'],
+    delegates: [['react-aria-components/ListBox', 'Keyboard navigation, grouping, selection change order and focus behavior.']],
+    theme: context('<ListBox', 'Layout depends on the chosen orientation, with visible selection styled by SelectBox items.')
+  },
+  SelectBox: part('SelectBoxGroup', {
+    states: states('isSelected isHovered isDisabled isFocusVisible'),
+    interaction: action('<ListBoxItem', 'Renders a selectable box and adds a checkbox affordance for enabled rows in multiple selection mode.'),
+    uses: ['SelectBoxGroup', 'ListBoxItem'],
+    delegates: [['react-aria-components/ListBox', 'Item roles, keyboard activation and listbox selection policy.']],
+    theme: spectrum('#isSelected', 'Uses selected border and elevation with separate hover, disabled and focus treatments.')
+  }),
+  SideNav: {
+    states: states('isInSideNavPanel isCollapsed isSelected'),
+    interaction: action('#NavigationTree', 'Builds a navigation tree of sections and items and adapts its presentation when housed inside a collapsed panel.'),
+    uses: ['SideNavItem', 'SideNavSection', 'SideNavHeader', 'SideNavPanel'],
+    delegates: [['react-aria-components/NavigationTree', 'Key navigation, current/selected semantics, focus and expansion behavior.']],
+    theme: spectrum('#isInSideNavPanel', 'Navigation layout and text treatment adapt to the containing panel and collapsed presentation.')
+  },
+  SideNavItem: part('SideNav', {
+    states: states('isExpanded isSelected isDisabled isCurrent isCurrentAncestor isLinkPressed isFocusVisible'),
+    interaction: action('#isExpanded', 'Renders a navigation node with distinct active trail and disclosure treatment for nested content.'),
+    uses: ['SideNav', 'SideNavItemContent', 'SideNavItemLink'],
+    delegates: [['react-aria-components/NavigationTree', 'Link versus expansion actions, keyboard focus, semantics and event ordering.']],
+    theme: spectrum('#isCurrentAncestor', 'Styles current and ancestor items with distinct focus, press and selected indicators.')
+  }),
+  SideNavItemContent: part('SideNavItem', {
+    interaction: passive('Supplies the content slot for a navigation item.'),
+    uses: ['SideNavItem'],
+    theme: context('#SideNavItemContentProps', 'Inherits item text and layout.')
+  }),
+  SideNavItemLink: part('SideNavItem', {
+    interaction: action('#SideNavItemLinkProps', 'Supplies the content of the item’s navigation link.'),
+    uses: ['SideNavItem'],
+    delegates: [['react-aria-components/NavigationTree', 'Link destination, keyboard activation and interaction between link and expand affordance.']],
+    theme: context('#SideNavItemLinkProps', 'Inherits link treatment from the owning nav item.')
+  }),
+  SideNavSection: part('SideNav', {
+    interaction: passive('Registers a named navigation group with the shared tree.'),
+    uses: ['SideNav', 'SideNavHeader'],
+    theme: context('#SideNavSectionProps', 'Uses nav section spacing and section labels.')
+  }),
+  SideNavHeader: part('SideNavSection', {
+    states: states('isCollapsed'), interaction: passive('Labels a navigation section and adapts to collapsed presentation.'),
+    uses: ['SideNavSection'],
+    theme: spectrum('#SideNavHeaderProps', 'Uses section heading typography and collapsed layout styles.')
+  }),
+  SideNavPanel: {
+    size: intrinsicSize('--collapsedWidth', 'Panel width follows the collapsed setting and measured expanded width.'),
+    states: states('isCollapsed isHovered'),
+    interaction: action('#onCollapsedChange', 'Supports controlled and default collapsed state, toggles from an action button and coordinates content visibility with width transitions.'),
+    uses: ['SideNav', 'ActionButton'],
+    theme: spectrum('transitionDuration: ANIMATION_DURATION', 'Panel surface and width transition follow collapsed and expanded presentation.')
+  },
+  Skeleton: helper({
+    states: states('isLoading isAnimating'),
+    interaction: action('prefers-reduced-motion: reduce', 'Supplies loading context and suppresses loading shimmer under reduced motion. Placeholder support depends on the child.'),
+    theme: spectrum('#useLoadingAnimation', 'Uses a shared skeleton shimmer and placeholder treatment when supported by descendants.')
+  }),
+  SkeletonCollection: helper({
+    states: states('isLoading'), interaction: passive('Registers and caches loading placeholders as collection content.'),
+    uses: ['Skeleton'],
+    delegates: [['react-aria/CollectionBuilder', 'Collection placeholder identity and how placeholders affect focus and semantics.']],
+    theme: context('<Skeleton isLoading>', 'The skeleton and realized child own the rendered placeholder.')
+  }),
+  Slider: {
+    size: 'SliderBaseProps.size', options: opts('SliderBaseProps.trackStyle SliderBaseProps.thumbStyle SliderBaseProps.isEmphasized SliderProps.fillOffset'),
+    states: states('isDisabled isHovered isDragging isPressed'),
+    interaction: action('#fillOffset', 'Uses one thumb, optional fill origin, value output and themed press/drag styling.'),
+    uses: ['SliderBase', 'pressScale'],
+    delegates: [['react-aria-components/Slider', 'Track click and drag behavior, keyboard steps, range boundaries, change and commit ordering.']],
+    theme: spectrum('#thumbStyle', 'Uses size-dependent track and thumb treatments with optional emphasis.')
+  },
+  StatusLight: {
+    size: 'StatusLightStyleProps.size', options: opts('StatusLightStyleProps.variant StatusLightProps.role'),
+    states: states('isSkeleton'),
+    interaction: passive('Displays a status dot and optional text. The optional status role supplies live-region semantics.'),
+    uses: ['CenterBaseline', 'Skeleton'],
+    theme: spectrum('#variant', 'Maps semantic and named status variants to dot and text roles.')
+  },
+  Switch: {
+    size: 'SwitchStyleProps.size', options: opts('SwitchStyleProps.isEmphasized'),
+    states: states('isSelected isDisabled isInvalid isNoVisibleLabel'),
+    interaction: action('#isSelected', 'Provides an on/off indicator with label, help text and form state treatment.'),
+    uses: ['Form', 'CenterBaseline'],
+    delegates: [['react-aria-components/Switch', 'Keyboard and pointer toggle, read-only behavior, form association and accessible value.']],
+    theme: spectrum('#isEmphasized', 'Uses selected and unselected thumb/background styling and emphasis, disabled and validation colors.')
+  },
+  TableView: {
+    options: opts('S2TableProps.isQuiet S2TableProps.density S2TableProps.overflowMode S2TableProps.selectionStyle'),
+    size: intrinsicSize('#density', 'Row geometry follows density, overflow mode and calculated column widths.'),
+    states: states('isFocusWithin isEmptyOrLoading isDropTarget isInResizeMode loadingState'),
+    interaction: action('#onResizeStart', 'Composes scrolling table sections with optional selection action bar, column resizing, lazy loading and drag/drop.'),
+    uses: ['TableHeader', 'TableBody', 'TableFooter', 'Column', 'Row', 'Cell', 'ActionBar', 'DragPreview'],
+    delegates: [['react-aria-components/Table', 'Grid key navigation, column sizing constraints, selection, expansion and drag/drop effects.'], ['react-aria-components/Virtualizer', 'Realized cell identity and focus persistence during scrolling.']],
+    theme: spectrum('#isQuiet', 'Quiet or regular table surface with separators, selection, drop and focus styling.')
+  },
+  TableHeader: part('TableView', {
+    size: contextualSize('width={scale ===', 'Column layout follows TableView. The extra drag and selection columns have scale-specific widths.'),
+    states: states('allowsDragging isFocusVisible selectionMode'),
+    interaction: action('<Checkbox styles={selectAllCheckbox}', 'Registers columns and supplies header selection controls based on the table mode, including select all for checkbox multiselection.'),
+    uses: ['TableView', 'Column', ['Checkbox', '<Checkbox styles={selectAllCheckbox}']],
+    delegates: [['react-aria-components/Table', 'Keyboard focus and select-all wiring for the header selection column.']],
+    theme: context('<RACTableHeader', 'Header layout follows the table and applies focus treatment to extra columns.')
+  }),
+  TableBody: part('TableView', {
+    size: contextualSize('#RACTableBody', 'Data rows follow the containing table layout.'),
+    states: states('isLoading'),
+    interaction: action('#RACTableBody', 'Registers data rows and participates in rendering the empty and asynchronous-loading treatments.'),
+    uses: ['TableView', 'Row'],
+    theme: context('#RACTableBody', 'The table owns row spacing, empty and loading styling.')
+  }),
+  TableFooter: part('TableView', {
+    size: contextualSize('<FooterContext.Provider', 'Summary rows use the table’s column layout and footer context.'),
+    interaction: passive('Registers optional footer rows and provides footer context for their cells.'),
+    uses: ['TableView', 'Row'],
+    theme: spectrum('#isInFooter', 'Footer row treatment is separate from the body rows.')
+  }),
+  Column: part('TableHeader', {
+    options: opts('ColumnProps.align ColumnProps.showDivider ColumnProps.allowsResizing'),
+    size: intrinsicSize('#allowsResizing', 'Column bounds follow measured or configured widths and may be resizeable.'),
+    states: states('isResizing isColumnResizable allowsSorting isFocusVisible'),
+    interaction: action('#menuItems', 'Adds optional sorting and column actions and renders resize affordances for resizable columns.'),
+    uses: ['TableHeader', 'ActionButton', 'Menu'],
+    delegates: [['react-aria-components/Table', 'Sorting and resizing events, keyboard interactions and accessibility semantics.']],
+    theme: spectrum('#isResizing', 'Uses header, divider, hover and active resize roles.')
+  }),
+  Row: part('TableBody', {
+    size: contextualSize('#density', 'The table layout decides row sizing, density and spacing.'),
+    states: states('isSelected isDisabled isDropTarget isPressed isFocusVisibleWithin isInFooter'),
+    interaction: action('#RACRow', 'Registers a table row and adapts it for action, selection, links and drag/drop.'),
+    uses: ['TableBody', 'Cell', 'Checkbox'],
+    delegates: [['react-aria-components/Table', 'Row action versus selection, keyboard navigation, link activation and focus.']],
+    theme: spectrum('#isNextSelected', 'Body or footer context and neighboring selected rows affect row surface and boundaries.')
+  }),
+  Cell: part('Row', {
+    options: opts('CellProps.isSticky'),
+    size: contextualSize('#ColumnProps', 'The parent column and row determine cell size and overflow.'),
+    states: states('isSticky isExpanded isDisabled'),
+    interaction: action('#RACCell', 'Registers grid cell content and applies sticky position, alignment and divider settings. Tree cells can include an expansion affordance.'),
+    uses: ['Row', 'Column'],
+    delegates: [['react-aria-components/Table', 'Cell navigation, accessible cell addressing and node focus.']],
+    theme: spectrum('#isSticky', 'Sticky and tree cell treatments depend on the owning table and row.')
+  }),
+  EditableCell: part('Row', {
+    size: contextualSize('[cellRef, density, isOpen]', 'Editing surface position and dimensions depend on the underlying cell and density.'),
+    states: states('isSaving isOpen isMobile isFocusVisible'),
+    interaction: action("e.key === 'Escape'", 'Opens inline editing in a desktop popover or a mobile dialog. Wires submit and cancel callbacks and shows saving progress.'),
+    uses: ['Row', 'Cell', 'ActionButton', 'CustomDialog', 'DialogContainer'],
+    delegates: [['react-aria-components/Popover', 'Desktop editor placement, outside interactions and restoration of cell focus.'], ['react-aria-components/Dialog', 'Mobile editing containment, focus, submit and dismiss sequencing.']],
+    theme: spectrum('#isSaving', 'Uses editable cell and overlay styles and keeps the action visible while saving.')
+  })
+});
+
+add({
+  Tabs: {
+    options: opts('TabsProps.density TabsProps.labelBehavior'),
+    states: states('isDisabled disabledKeys isEveryTabDisabled'),
+    interaction: action('#CollapsedTabPanel', 'Coordinates tab IDs and panels and switches to a picker presentation when the layout collapses.'),
+    uses: ['Tab', 'TabList', 'TabPanel', ['TabsPicker', "'./TabsPicker'"]],
+    delegates: [['react-aria-components/Tabs', 'Arrow focus navigation, manual and automatic activation, disabled keys and focus transfer.']],
+    theme: spectrum('#labelBehavior', 'Uses density, orientation and label visibility to choose the tab layout.')
+  },
+  TabList: part('Tabs', {
+    size: contextualSize('#InternalTabsContext', 'Tab list layout follows the orientation, density and available area of Tabs.'),
+    states: [['expanded', '#TabListInner'], ['collapsed', '<TabsMenu']],
+    interaction: action('#InternalTabsContext', 'Renders the normal tab collection or its collapsed presentation.'),
+    uses: ['Tabs', 'Tab'],
+    delegates: [['react-aria-components/Tabs', 'Tab traversal, scrolling a focused tab into view and collection semantics.']],
+    theme: context('#InternalTabsContext', 'Uses Tabs context for density, orientation and label treatment.')
+  }),
+  Tab: part('TabList', {
+    size: contextualSize('#InternalTabsContext', 'Tab geometry follows parent density, orientation and visible content.'),
+    states: states('isSelected isDisabled'),
+    interaction: action('#SelectionIndicator', 'Shows the active tab indicator and supplies slot content for the normal and collapsed presentations.'),
+    uses: ['TabList', 'Text'],
+    delegates: [['react-aria-components/Tabs', 'Keyboard and pointer activation, selected/focused state and accessible relationship to the panel.']],
+    theme: spectrum('#selectedIndicator', 'Applies selected, disabled, orientation and keyboard focus treatments.')
+  }),
+  TabPanel: part('Tabs', {
+    size: intrinsicSize('#TabPanelProps', 'Panel follows available space, supplied content and optional height styles.'),
+    states: states('isInert shouldForceMount'),
+    interaction: action('#CollapsedTabPanel', 'Uses the backing tab panel normally and coordinates selected/force-mounted panel content with the collapsed presentation.'),
+    uses: ['Tabs', 'Tab'],
+    delegates: [['react-aria-components/Tabs', 'Panel focusability and accessible associations in the normal presentation.']],
+    theme: context('#TabPanelProps', 'The selected panel applies its supplied content styles.')
+  }),
+  TagGroup: {
+    size: 'TagGroupProps.size',
+    options: opts('TagGroupProps.isEmphasized TagGroupProps.maxRows'),
+    states: states('isCollapsed isEmpty isInvalid allowsRemoving'),
+    interaction: action('#maxRows', 'Measures rows for collapsed overflow, supplies expand/collapse controls and supports a custom group action.'),
+    uses: ['Tag', 'Form', 'ActionButton'],
+    delegates: [['react-aria-components/TagGroup', 'Keyboard traversal, selection, removal and focus placement after removal.']],
+    theme: spectrum('#isEmphasized', 'Uses field and tag roles, with emphasized selection, truncation controls and validation styles.')
+  },
+  Tag: part('TagGroup', {
+    size: contextualSize('#InternalTagGroupContext', 'Tag size inherits the TagGroup size.'),
+    states: states('isHovered isFocusVisible isSelected isPressed isDisabled allowsRemoving'),
+    interaction: action('#allowsRemoving', 'Renders selectable or navigable tag content and a removal affordance when the group allows it.'),
+    uses: ['TagGroup', 'Text'],
+    delegates: [['react-aria-components/TagGroup', 'Item keyboard action, deletion, selection, focus and link semantics.']],
+    theme: spectrum('#isSelected', 'Uses selected, pressed, disabled and focus treatments, with contextual removal styles.')
+  }),
+  TextField: {
+    size: 'TextFieldProps.size', states: states('isDisabled isInvalid isRequired'),
+    interaction: action('#prefix', 'Composes a single-line input with optional prefix, field label and validation messages.'),
+    uses: ['Form'],
+    delegates: [['react-aria-components/TextField', 'Editing, selection, composition, platform shortcuts, form submission and validation.']],
+    theme: spectrum('#isInvalid', 'Uses shared input, focus, invalid and disabled roles.')
+  },
+  TextArea: {
+    size: 'TextFieldProps.size', states: states('isDisabled isInvalid isRequired'),
+    interaction: action('#isFirefox', 'Composes the multiline editor with field semantics, label and validation and applies browser-specific textarea sizing treatment.'),
+    uses: ['Form'],
+    delegates: [['react-aria-components/TextField', 'Multiline edits, composition and selection, vertical scrolling and form validation.']],
+    theme: spectrum('#TextAreaProps', 'Uses the shared input palette and multi-line text layout.')
+  },
+  TimeField: {
+    size: 'TimeFieldProps.size', states: states('isDisabled isInvalid isRequired'),
+    interaction: action('<DateInput />', 'Displays editable time segments using shared date-segment styling.'),
+    uses: ['Form', 'DateInput'],
+    delegates: [['react-aria-components/TimeField', 'Locale hour cycle, segment entry and navigation, keyboard increments, validation and commit semantics.']],
+    theme: spectrum('#isInvalid', 'Uses segmented field, label, disabled and validation roles.')
+  },
+  ToastContainer: {
+    options: opts('ToastContainerProps.placement SpectrumToastValue.variant'),
+    states: states('isExpanded isSingle isOpen isHovered'),
+    interaction: action('startViewTransition(() => toggle()', 'Groups queued toasts into a stack with expand/collapse, close and optional action controls. Honors reduced motion for transitions.'),
+    uses: ['ToastQueue', 'ActionButton', 'CloseButton'],
+    delegates: [['react-aria-components/Toast', 'Announcement timing, auto-dismiss, focus management and interaction between queue and overlay.'], ['react-stately/useToastState', 'Queue progression and timer pause/resume behavior.']],
+    theme: spectrum('#isExpanded', 'Uses toast surface, severity icons, stack chrome and enter/exit treatment.')
+  },
+  ToggleButton: {
+    size: 'ActionButton:ActionButtonStyleProps.size',
+    options: opts('ToggleButtonProps.isEmphasized ActionButton:ActionButtonStyleProps.isQuiet ActionButton:ActionButtonStyleProps.staticColor'),
+    states: states('isDisabled isPending isInGroup'),
+    interaction: action('#RACToggleButton', 'Renders a toggle control with group-layout and selection/emphasis support via shared action button styles.'),
+    uses: ['ToggleButtonGroup', ['ActionButton', "'./ActionButton'"]],
+    delegates: [['react-aria-components/ToggleButton', 'Toggle state and press sequencing, keyboard activation and accessible pressed state.']],
+    theme: spectrum('#isStaticColor', 'Shares regular, quiet, emphasized and static overlay treatment with action buttons.')
+  },
+  ToggleButtonGroup: {
+    size: 'ActionButtonGroup:ActionButtonGroupProps.size',
+    options: opts('ToggleButtonGroupProps.isEmphasized ActionButtonGroup:ActionButtonGroupProps.orientation ActionButtonGroup:ActionButtonGroupProps.density ActionButtonGroup:ActionButtonGroupProps.isJustified ActionButtonGroup:ActionButtonGroupProps.isQuiet ActionButtonGroup:ActionButtonGroupProps.staticColor'),
+    states: states('isEmphasized isJustified'),
+    interaction: action('#RACToggleButtonGroup', 'Applies shared button geometry and layout to a toggle selection group.'),
+    uses: [['ToggleButton', ['src/ToggleButton.tsx', '#ToggleButtonGroupContext']]],
+    delegates: [['react-aria-components/ToggleButtonGroup', 'Selection mode and ordering, focus traversal between children and accessible semantics.']],
+    theme: context('<ToggleButtonGroupContext.Provider', 'Toggle children receive group density, orientation, and palette options.')
+  },
+  Tooltip: {
+    states: states('isEntering isExiting'),
+    interaction: action('<AriaTooltip', 'Renders an anchored tooltip with a directional arrow and placement-specific entering/exiting motion.'),
+    uses: ['TooltipTrigger', 'Provider'],
+    delegates: [['react-aria-components/Tooltip', 'Collision and flipping policy, overlay positioning and accessible trigger association.']],
+    theme: spectrum('#isEntering', 'Uses tooltip surface and arrow colors with placement-dependent motion.')
+  },
+  TooltipTrigger: helper({
+    options: opts('TooltipTriggerProps.placement'),
+    states: states('isOpen'),
+    interaction: delegated('<AriaTooltipTrigger', 'Supplies anchor configuration and open state to the backing trigger, with placement and flip settings forwarded by S2.'),
+    uses: ['Tooltip'],
+    delegates: [['react-aria-components/Tooltip', 'Hover and focus delays, Escape, dismissal and warm-up policy across tooltips.']],
+    theme: context('<AriaTooltipTrigger', 'Trigger child owns chrome and Tooltip owns the surface.')
+  }),
+  TreeView: {
+    options: opts('TreeViewStyleProps.selectionStyle'),
+    states: states('isEmpty isDropTarget isSelected'),
+    interaction: action('#renderActionBar', 'Composes nested rows with optional selection action bar, selection affordances and drag/drop.'),
+    uses: ['TreeViewItem', 'TreeViewLoadMoreItem', 'ActionBar', 'DragPreview'],
+    delegates: [['react-aria-components/Tree', 'Directional navigation, expanded keys, hierarchy semantics, selection, drag/drop and focus persistence.']],
+    theme: spectrum('#selectionStyle', 'Uses tree row selection, focus, checkbox and drop treatments.')
+  },
+  TreeViewItem: part('TreeView', {
+    states: states('isExpanded isSelected isDisabled isHovered isPressed isFocusVisibleWithin allowsDragging'),
+    interaction: action('<TreeItem', 'Renders a nested row with expansion, selection, action and optional drag treatments.'),
+    uses: ['TreeView', 'TreeViewItemContent', 'Checkbox'],
+    delegates: [['react-aria-components/Tree', 'Selection and expansion ordering, focus traversal and drag/drop event semantics.']],
+    theme: spectrum('#isExpanded', 'Uses depth-dependent indentation, stateful row chrome and expansion styling.')
+  }),
+  TreeViewItemContent: part('TreeViewItem', {
+    interaction: passive('Supplies row content and its context within a tree item.'),
+    uses: ['TreeViewItem', 'Text'],
+    theme: context('#TreeViewItemContentProps', 'Inherits text, geometry and accessory roles from the owning row.')
+  }),
+  TreeViewLoadMoreItem: part('TreeView', {
+    options: opts('TreeViewLoadMoreItemProps.loadingState'),
+    states: states('isLoading isIndeterminate'),
+    interaction: action('#onLoadMore', 'Registers an asynchronous load-more row and displays a progress indicator while loading.'),
+    uses: ['TreeView', 'ProgressCircle'],
+    delegates: [['react-aria-components/Tree', 'When the load-more row calls back and how focus interacts with newly loaded children.']],
+    theme: context('#ProgressCircle', 'Loading affordance uses the progress indicator within the tree layout.')
+  }),
+  Autocomplete: helper({
+    interaction: delegated(null, 'S2 re-exports React Aria Autocomplete.'),
+    delegates: [['react-aria-components/Autocomplete', 'Local options, collection filtering, keyboard focus/active-descendant behavior, text composition, selection and announcements.']],
+    theme: unstyled('The S2 re-export supplies no styling. Child styling and any delegated theme behavior need review.')
+  }),
+  Collection: helper({
+    interaction: delegated(null, 'S2 re-exports the React Aria collection builder for collection children.'),
+    delegates: [['react-aria/Collection', 'Item identity, dynamic rebuild and caching, child relationships and how collection consumers observe changes.']],
+    theme: unstyled('The S2 re-export supplies no palette. Collection consumers render their items.')
+  }),
+  FileTrigger: helper({
+    interaction: delegated(null, 'S2 re-exports the React Aria file trigger.'),
+    delegates: [['react-aria-components/FileTrigger', 'File and directory selection options, filter policy, activation, cancellation and emitted file payload.']],
+    theme: unstyled('The S2 re-export supplies no styling. Trigger children and the file picker supply presentation.')
+  })
+});
