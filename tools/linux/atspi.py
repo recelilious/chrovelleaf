@@ -76,7 +76,7 @@ def matches(node, rule):
             and all(state not in node["states"] for state in rule.get("absentStates", [])))
 
 
-def verify(args, runtime):
+def verify(args, runtime, inspect=None):
     client_env = dict(os.environ, SLINT_BACKEND="winit-software", LC_ALL="C.UTF-8")
     if args.protocol == "wayland":
         socket = Path(client_env["WAYLAND_DISPLAY"])
@@ -125,6 +125,8 @@ def verify(args, runtime):
         try:
             expected = json.loads(args.expected.read_text(encoding="utf-8"))
             nodes = assert_tree(process, expected)
+            if inspect is not None:
+                inspect(process, nodes, expected)
             if args.activate:
                 button, = [node for node in nodes if node.get_name() == args.activate
                            and node.get_role() == Atspi.Role.BUTTON]
