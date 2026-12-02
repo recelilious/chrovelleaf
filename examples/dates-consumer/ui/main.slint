@@ -1,0 +1,19 @@
+import { Calendar, RangeCalendar, DateValue } from "@chrovelleaf";
+
+export component DatesExample inherits Window {
+    width: 632px;
+    height: 440px;
+    in-out property <DateValue> value: { date: { year: 2024, month: 2, day: 28 } };
+
+    HorizontalLayout {
+        padding: 24px;
+        spacing: 24px;
+        Calendar {
+            value <=> root.value;
+            today: { year: 2024, month: 2, day: 28 };
+        }
+        RangeCalendar {
+            today: { year: 2024, month: 2, day: 28 };
+        }
+    }
+}

@@ -1,0 +1,175 @@
+// SPDX-License-Identifier: Apache-2.0
+export enum DateValueKind { date, date-time, zoned }
+export enum DateGranularity { day, hour, minute, second }
+export enum DateOrder { month-day-year, day-month-year, year-month-day }
+export enum DateHourCycle { h12, h24 }
+export enum DateCalendar { gregorian, buddhist }
+export enum RangeCommitBehavior { select, reset, clear }
+
+export struct CalendarDate { year: int, month: int, day: int }
+export struct ClockTime { valid: bool, hour: int, minute: int, second: int }
+export struct DateValue {
+    date: CalendarDate, time: ClockTime, kind: DateValueKind,
+    time-zone: string, offset-minutes: int,
+}
+export struct DateRange { start: DateValue, end: DateValue }
+export struct DateLocale {
+    order: DateOrder, hour-cycle: DateHourCycle, calendar: DateCalendar,
+    first-weekday: int, rtl: bool, date-separator: string, time-separator: string,
+    am: string, pm: string, months: [string], weekdays: [string], digit-characters: [string],
+}
+
+struct SearchWindow { low: int, high: int }
+
+export global DateMath {
+    private property <[string]> english-months: ["January", "February", "March", "April", "May", "June",
+        "July", "August", "September", "October", "November", "December"];
+    private property <[string]> english-weekdays: ["S", "M", "T", "W", "T", "F", "S"];
+    private property <[string]> ascii-digits: ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
+    out property <int> last-day: 3652059;
+
+    public pure function month-days(year: int, month: int) -> int {
+        return month == 2 ? (mod(year, 4) == 0 && (mod(year, 100) != 0 || mod(year, 400) == 0) ? 29 : 28)
+            : month == 4 || month == 6 || month == 9 || month == 11 ? 30 : 31;
+    }
+
+    public pure function serial(date: CalendarDate) -> int {
+        if (date.year < 1 || date.year > 9999 || date.month < 1 || date.month > 12
+            || date.day < 1 || date.day > self.month-days(date.year, date.month)) { return 0; }
+        let year = date.year - 1;
+        let before = 365 * year + floor(year / 4) - floor(year / 100) + floor(year / 400);
+        let months = floor((367 * date.month - 362) / 12);
+        return before + months + date.day - (date.month <= 2 ? 0 : self.month-days(date.year, 2) == 29 ? 1 : 2);
+    }
+
+    public pure function from-serial(day: int) -> CalendarDate {
+        if (day < 1 || day > self.last-day) { return {}; }
+        let elapsed = day - 1;
+        let cycles = floor(elapsed / 146097);
+        let rest = mod(elapsed, 146097);
+        let centuries = min(3, floor(rest / 36524));
+        let in-century = rest - centuries * 36524;
+        let leap-cycles = floor(in-century / 1461);
+        let tail = mod(in-century, 1461);
+        let years = min(3, floor(tail / 365));
+        let year = 400 * cycles + 100 * centuries + 4 * leap-cycles + years + 1;
+        let correction = day < self.serial({ year: year, month: 3, day: 1 }) ? 0
+            : self.month-days(year, 2) == 29 ? 1 : 2;
+        let month = floor((12 * (tail - years * 365 + correction) + 373) / 367);
+        return { year: year, month: month, day: day - self.serial({ year: year, month: month, day: 1 }) + 1 };
+    }
+
+    public pure function add-months(day: int, delta: int) -> int {
+        let date = self.from-serial(max(1, min(self.last-day, day)));
+        let index = max(0, min(119987, (date.year - 1) * 12 + date.month - 1 + delta));
+        let year = floor(index / 12) + 1;
+        let month = mod(index, 12) + 1;
+        return self.serial({ year: year, month: month, day: min(date.day, self.month-days(year, month)) });
+    }
+
+    public pure function month-start(day: int) -> int {
+        let date = self.from-serial(max(1, min(self.last-day, day)));
+        return day - date.day + 1;
+    }
+
+    public pure function month-end(day: int) -> int {
+        let date = self.from-serial(max(1, min(self.last-day, day)));
+        return day - date.day + self.month-days(date.year, date.month);
+    }
+
+    public pure function display-year(year: int, calendar: DateCalendar) -> int {
+        return year + (calendar == DateCalendar.buddhist ? 543 : 0);
+    }
+
+    public pure function month-name(index: int, locale: DateLocale) -> string {
+        let month = max(0, min(11, index - 1));
+        return locale.months.length == 12 ? locale.months[month] : self.english-months[month];
+    }
+
+    public pure function weekday-name(index: int, locale: DateLocale) -> string {
+        let weekday = mod(index, 7);
+        return locale.weekdays.length == 7 ? locale.weekdays[weekday] : self.english-weekdays[weekday];
+    }
+
+    public pure function digits(value: int, padded: bool, locale: DateLocale) -> string {
+        let alphabet = locale.digit-characters.length == 10 ? locale.digit-characters : self.ascii-digits;
+        let thousands = floor(value / 1000);
+        let hundreds = mod(floor(value / 100), 10);
+        let tens = mod(floor(value / 10), 10);
+        return (value >= 10000 ? alphabet[floor(value / 10000)] : "")
+            + (value >= 1000 ? alphabet[mod(thousands, 10)] : "")
+            + (value >= 100 ? alphabet[hundreds] : "")
+            + (value >= 10 || padded ? alphabet[tens] : "") + alphabet[mod(value, 10)];
+    }
+
+    public pure function digit(text: string, locale: DateLocale) -> int {
+        let alphabet = locale.digit-characters.length == 10 ? locale.digit-characters : self.ascii-digits;
+        if (text == "0" || text == alphabet[0]) { return 0; }
+        if (text == "1" || text == alphabet[1]) { return 1; }
+        if (text == "2" || text == alphabet[2]) { return 2; }
+        if (text == "3" || text == alphabet[3]) { return 3; }
+        if (text == "4" || text == alphabet[4]) { return 4; }
+        if (text == "5" || text == alphabet[5]) { return 5; }
+        if (text == "6" || text == alphabet[6]) { return 6; }
+        if (text == "7" || text == alphabet[7]) { return 7; }
+        if (text == "8" || text == alphabet[8]) { return 8; }
+        if (text == "9" || text == alphabet[9]) { return 9; }
+        return -1;
+    }
+
+    public pure function title(date: CalendarDate, locale: DateLocale) -> string {
+        return self.month-name(date.month, locale) + " " + self.digits(self.display-year(date.year, locale.calendar), false, locale);
+    }
+
+    public pure function date-label(date: CalendarDate, locale: DateLocale) -> string {
+        return self.title(date, locale) + ", " + self.digits(date.day, false, locale);
+    }
+
+    pure function bisect(dates: [CalendarDate], day: int, window: SearchWindow) -> SearchWindow {
+        if (window.low >= window.high) { return window; }
+        let middle = floor((window.low + window.high) / 2);
+        return self.serial(dates[middle]) < day ? { low: middle + 1, high: window.high }
+            : { low: window.low, high: middle };
+    }
+
+    pure function bisect-four(dates: [CalendarDate], day: int, window: SearchWindow) -> SearchWindow {
+        let first = self.bisect(dates, day, window);
+        let second = self.bisect(dates, day, first);
+        let third = self.bisect(dates, day, second);
+        return self.bisect(dates, day, third);
+    }
+
+    public pure function lower-bound(dates: [CalendarDate], day: int) -> int {
+        // ISO years 1–9999 contain fewer than 2^22 distinct civil days.
+        // Slint 1.19 has no iteration inside a function body.
+        let first = self.bisect-four(dates, day, { low: 0, high: dates.length });
+        let second = self.bisect-four(dates, day, first);
+        let third = self.bisect-four(dates, day, second);
+        let fourth = self.bisect-four(dates, day, third);
+        let fifth = self.bisect-four(dates, day, fourth);
+        return self.bisect-four(dates, day, fifth).low;
+    }
+
+    public pure function includes(dates: [CalendarDate], day: int) -> bool {
+        let index = self.lower-bound(dates, day);
+        return index < dates.length && self.serial(dates[index]) == day;
+    }
+
+    public pure function constrain-range(dates: [CalendarDate], anchor: int, day: int) -> int {
+        if (day > anchor) {
+            let after = self.lower-bound(dates, anchor + 1);
+            return after < dates.length ? min(day, self.serial(dates[after]) - 1) : day;
+        }
+        let before = self.lower-bound(dates, anchor);
+        return before > 0 && day < anchor ? max(day, self.serial(dates[before - 1]) + 1) : day;
+    }
+
+    public pure function with-date(value: DateValue, date: CalendarDate) -> DateValue {
+        return { date: date, time: value.time, kind: value.kind,
+            time-zone: value.time-zone, offset-minutes: value.offset-minutes };
+    }
+
+    public pure function time-seconds(time: ClockTime) -> int {
+        return time.valid ? time.hour * 3600 + time.minute * 60 + time.second : -1;
+    }
+}

@@ -1,0 +1,465 @@
+// SPDX-License-Identifier: Apache-2.0
+import { ChrovelleafTheme } from "../theme.slint";
+import { DateTokens } from "../generated/date-tokens.slint";
+import { Pressable } from "../internal/pressable.slint";
+import { CalendarDate, DateLocale, DateMath, DateRange, DateValue, RangeCommitBehavior } from "model.slint";
+
+component CalendarPageButton inherits Pressable {
+    in property <bool> points-left;
+    in property <bool> dark;
+    in property <bool> reduced-motion;
+
+    Rectangle {
+        width: 100%; height: 100%;
+        border-radius: 8px;
+        background: root.hovered || root.pressed ? (root.dark ? DateTokens.hover-dark : DateTokens.hover-light) : transparent;
+        border-width: root.focus-visible ? DateTokens.focus-width : 0px;
+        border-color: root.dark ? DateTokens.focus-dark : DateTokens.focus-light;
+        animate background { duration: root.reduced-motion ? 0ms : DateTokens.cell-transition; easing: DateTokens.cell-easing; }
+    }
+
+    Path {
+        x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2;
+        width: 8px; height: 12px;
+        viewbox-width: 8; viewbox-height: 12;
+        commands: root.points-left ? "M 6 1 L 2 6 L 6 11" : "M 2 1 L 6 6 L 2 11";
+        stroke: !root.enabled ? (root.dark ? DateTokens.disabled-dark : DateTokens.disabled-light)
+            : root.dark ? DateTokens.text-dark : DateTokens.text-light;
+        stroke-width: 2px;
+    }
+}
+
+component CalendarSurface inherits Rectangle {
+    in-out property <CalendarDate> focused-date;
+    in property <CalendarDate> min-date;
+    in property <CalendarDate> max-date;
+    in property <CalendarDate> today;
+    in property <[CalendarDate]> unavailable-dates;
+    in property <DateLocale> locale;
+    in property <int> first-weekday: -1;
+    in property <int> visible-months: 1;
+    in property <bool> page-by-month;
+    in property <bool> enabled: true;
+    in property <bool> read-only;
+    in property <bool> invalid;
+    in property <string> label: @tr("Calendar");
+    in property <string> error-message;
+    in property <string> previous-label: @tr("Previous month");
+    in property <string> next-label: @tr("Next month");
+    in property <string> unavailable-label: @tr("Unavailable");
+    in property <bool> dark: ChrovelleafTheme.dark;
+    in property <bool> reduced-motion: ChrovelleafTheme.reduced-motion;
+    out property <bool> grid-focused: grid.has-focus;
+    out property <CalendarDate> visible-start: DateMath.from-serial(root.page);
+    callback focused-date-changed(CalendarDate);
+
+    in property <int> initial-selected;
+    in property <[CalendarDate]> selected-dates;
+    in property <bool> use-multiple;
+    in property <bool> range-mode;
+    in property <int> range-start;
+    in property <int> range-end;
+    in property <bool> anchored;
+    callback selected-day(int);
+    callback cancel-preview();
+    callback leave-grid();
+
+    private property <int> lower: max(1, DateMath.serial(root.min-date));
+    private property <int> upper: DateMath.serial(root.max-date) == 0 ? DateMath.last-day : max(root.lower, DateMath.serial(root.max-date));
+    private property <int> active-day;
+    private property <int> page;
+    private property <bool> grid-keyboard: true;
+    private property <int> mouse-day;
+    private property <int> pressed-day;
+    private property <int> finger-id;
+    private property <int> month-count: max(1, min(12, root.visible-months));
+    private property <int> span: root.page-by-month ? 1 : root.month-count;
+    private property <int> weekday-start: root.first-weekday >= 0 && root.first-weekday < 7
+        ? root.first-weekday : max(0, min(6, root.locale.first-weekday));
+    private property <float> scale: ChrovelleafTheme.coarse-input ? DateTokens.coarse-scale : 1;
+    private property <length> month-gap: DateTokens.calendar-gap * root.scale;
+    private property <length> inline-gap: DateTokens.cell-inline-padding * root.scale;
+    private property <length> block-gap: DateTokens.cell-block-padding * root.scale;
+    private property <length> intrinsic-month-width: 7 * DateTokens.cell-size * root.scale + 12 * root.inline-gap;
+    private property <length> month-width: root.month-count == 1 ? min(root.width, root.intrinsic-month-width) : root.intrinsic-month-width;
+    private property <length> cell-size: max(1px, (root.month-width - 12 * root.inline-gap) / 7);
+    private property <length> cell-step: root.cell-size + 2 * root.inline-gap;
+    private property <length> row-step: root.cell-size + 2 * root.block-gap;
+    private property <length> header-height: DateTokens.cell-size * root.scale;
+    private property <length> weekdays-height: (18px + DateTokens.weekday-gap) * root.scale;
+    private property <length> grid-top: root.header-height + root.month-gap;
+    private property <length> grid-height: root.weekdays-height + root.row-step
+        * (root.month-count == 1 ? root.weeks(root.page) : 6) - 2 * root.block-gap;
+    private property <string> visible-title: DateMath.title(DateMath.from-serial(max(1, root.page)), root.locale);
+    private property <color> text-color: root.dark ? DateTokens.text-dark : DateTokens.text-light;
+    private property <color> focus-color: root.dark ? DateTokens.focus-dark : DateTokens.focus-light;
+    private property <color> error-color: root.dark ? DateTokens.invalid-dark : DateTokens.invalid-light;
+
+    preferred-width: root.intrinsic-month-width * root.month-count + root.month-gap * (root.month-count - 1);
+    preferred-height: root.grid-top + root.grid-height + (root.invalid ? root.month-gap + error.preferred-height : 0px);
+    forward-focus: grid;
+    accessible-role: groupbox;
+    accessible-label: root.label + ", " + root.visible-title;
+    accessible-enabled: root.enabled;
+
+    init => { root.sync-focus(true); }
+    changed focused-date => { root.sync-focus(false); }
+    changed lower => { root.sync-focus(false); }
+    changed upper => { root.sync-focus(false); }
+    changed initial-selected => { if (!grid.has-focus && DateMath.serial(root.focused-date) == 0) { root.sync-focus(true); } }
+    changed today => { if (!grid.has-focus && DateMath.serial(root.focused-date) == 0) { root.sync-focus(true); } }
+    changed enabled => { if (!root.enabled) { root.cancel-preview(); grid.clear-focus(); } }
+
+    public function focus-grid() {
+        if (root.enabled) { root.grid-keyboard = true; grid.focus(); }
+    }
+
+    public function focus-first() { if (previous.enabled) { previous.focus(); } else { root.focus-grid(); } }
+    public function focus-last() { root.focus-grid(); }
+
+    function sync-focus(reset-page: bool) {
+        let provided = DateMath.serial(root.focused-date);
+        let fallback = root.initial-selected > 0 ? root.initial-selected
+            : DateMath.serial(root.today) > 0 ? DateMath.serial(root.today) : 719163;
+        let day = max(root.lower, min(root.upper, provided > 0 ? provided : fallback));
+        root.active-day = day;
+        if (reset-page || root.page == 0 || day < root.page || day > root.last-page-day()) {
+            root.page = DateMath.month-start(day);
+        }
+    }
+
+    pure function month-at(index: int) -> int { return DateMath.add-months(max(1, root.page), index); }
+    pure function last-page-day() -> int { return DateMath.month-end(root.month-at(root.month-count - 1)); }
+    pure function offset(first: int) -> int { return mod(first - root.weekday-start + 7, 7); }
+    pure function weeks(first: int) -> int { return ceil((root.offset(first) + DateMath.month-end(first) - first + 1) / 7); }
+    pure function unavailable(day: int) -> bool {
+        return DateMath.includes(root.unavailable-dates, day);
+    }
+
+    function move-to(next: int) {
+        let day = max(root.lower, min(root.upper, next));
+        if (root.active-day != day) {
+            root.active-day = day;
+            if (day < root.page) { root.page = DateMath.month-start(day); }
+            if (day > root.last-page-day()) { root.page = DateMath.month-start(DateMath.add-months(day, 1 - root.month-count)); }
+            root.focused-date = DateMath.from-serial(day);
+            root.focused-date-changed(root.focused-date);
+        }
+    }
+
+    function change-page(direction: int) {
+        let new-page = DateMath.add-months(root.page, direction * root.span);
+        let new-day = DateMath.add-months(root.active-day, direction * root.span);
+        let previous-focused = previous.focus-visible;
+        let next-focused = next.focus-visible;
+        root.page = new-page;
+        root.move-to(new-day);
+        if ((previous-focused && !previous.enabled) || (next-focused && !next.enabled)) { root.focus-grid(); }
+    }
+
+    function choose(day: int) {
+        if (root.enabled && !root.read-only && day >= root.lower && day <= root.upper && !root.unavailable(day)) {
+            root.selected-day(day);
+        }
+    }
+
+    pure function pointer-day(x: length, y: length) -> int {
+        if (x < 0px || x >= root.width || y < root.weekdays-height || y >= root.grid-height) { return 0; }
+        let physical-month = floor(x / (root.month-width + root.month-gap));
+        if (physical-month >= root.month-count) { return 0; }
+        let month-x = x - physical-month * (root.month-width + root.month-gap);
+        if (month-x >= root.month-width) { return 0; }
+        let physical-column = min(6, floor((month-x + root.inline-gap) / root.cell-step));
+        let in-cell-x = month-x - physical-column * root.cell-step;
+        let row = floor((y - root.weekdays-height + root.block-gap) / root.row-step);
+        let in-cell-y = y - root.weekdays-height - row * root.row-step;
+        if (in-cell-x < 0px || in-cell-x >= root.cell-size || in-cell-y < 0px || in-cell-y >= root.cell-size) { return 0; }
+        let column = root.locale.rtl ? 6 - physical-column : physical-column;
+        let month-start = root.month-at(root.locale.rtl ? root.month-count - 1 - physical-month : physical-month);
+        let day = month-start + row * 7 + column - root.offset(month-start);
+        return day >= month-start && day <= DateMath.month-end(month-start) && day >= root.lower && day <= root.upper ? day : 0;
+    }
+
+    previous := CalendarPageButton {
+        x: root.locale.rtl ? root.width - self.width : 0px;
+        y: 0px; width: root.header-height; height: root.header-height;
+        accessible-name: root.previous-label;
+        points-left: !root.locale.rtl;
+        dark: root.dark;
+        reduced-motion: root.reduced-motion;
+        enabled: root.enabled && root.page > DateMath.month-start(root.lower);
+        activated => { root.change-page(-1); }
+    }
+
+    next := CalendarPageButton {
+        x: root.locale.rtl ? 0px : root.width - self.width;
+        y: 0px; width: root.header-height; height: root.header-height;
+        accessible-name: root.next-label;
+        points-left: root.locale.rtl;
+        dark: root.dark;
+        reduced-motion: root.reduced-motion;
+        enabled: root.enabled && root.last-page-day() < root.upper;
+        activated => { root.change-page(1); }
+    }
+
+    for month-index in root.month-count: Text {
+        x: (root.locale.rtl ? root.month-count - 1 - month-index : month-index) * (root.month-width + root.month-gap)
+            + (root.month-count == 1 ? root.header-height : 0px);
+        y: 0px; width: root.month-width - (root.month-count == 1 ? 2 * root.header-height : 0px); height: root.header-height;
+        text: DateMath.title(DateMath.from-serial(root.month-at(month-index)), root.locale);
+        color: root.text-color;
+        font-family: ChrovelleafTheme.font-family;
+        font-size: 22px * root.scale;
+        font-weight: 700;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        accessible-role: none;
+    }
+
+    grid := FocusScope {
+        x: 0px; y: root.grid-top; width: root.width; height: root.grid-height;
+        enabled: root.enabled;
+        accessible-role: table;
+        accessible-label: root.visible-title;
+        focus-gained(reason) => { if (reason != FocusReason.window-activation) { root.grid-keyboard = reason != FocusReason.pointer-click; } }
+        key-pressed(event) => {
+            if (!self.has-focus || event.modifiers.control || event.modifiers.alt || event.modifiers.meta) { return reject; }
+            if (event.text == Key.Tab || event.text == Key.Backtab) {
+                if (!event.modifiers.shift && event.text != Key.Backtab) { root.leave-grid(); }
+                return reject;
+            }
+            if (event.text == Key.Escape) { root.cancel-preview(); return reject; }
+            root.grid-keyboard = true;
+            if (event.text == Key.LeftArrow) { root.move-to(root.active-day + (root.locale.rtl ? 1 : -1)); }
+            else if (event.text == Key.RightArrow) { root.move-to(root.active-day + (root.locale.rtl ? -1 : 1)); }
+            else if (event.text == Key.UpArrow) { root.move-to(root.active-day - 7); }
+            else if (event.text == Key.DownArrow) { root.move-to(root.active-day + 7); }
+            else if (event.text == Key.Home) { root.move-to(DateMath.month-start(root.active-day)); }
+            else if (event.text == Key.End) { root.move-to(DateMath.month-end(root.active-day)); }
+            else if (event.text == Key.PageUp) { root.move-to(DateMath.add-months(root.active-day, event.modifiers.shift ? -12 : -1)); }
+            else if (event.text == Key.PageDown) { root.move-to(DateMath.add-months(root.active-day, event.modifiers.shift ? 12 : 1)); }
+            else if (event.text == Key.Return || event.text == Key.Space) { if (!event.repeat) { root.choose(root.active-day); } }
+            else { return reject; }
+            return accept;
+        }
+
+        for month-index in root.month-count: Rectangle {
+            x: (root.locale.rtl ? root.month-count - 1 - month-index : month-index) * (root.month-width + root.month-gap);
+            y: 0px; width: root.month-width; height: root.grid-height;
+            private property <int> first: root.month-at(month-index);
+            private property <int> last: DateMath.month-end(self.first);
+
+            for weekday in 7: Text {
+                x: (root.locale.rtl ? 6 - weekday : weekday) * root.cell-step;
+                y: 0px; width: root.cell-size; height: 18px * root.scale;
+                text: DateMath.weekday-name(root.weekday-start + weekday, root.locale);
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                font-family: ChrovelleafTheme.font-family;
+                font-size: 14px * root.scale;
+                font-weight: 700;
+                color: root.text-color;
+            }
+
+            for index in 42: Rectangle {
+                private property <int> day: parent.first + index - root.offset(parent.first);
+                private property <int> column: root.locale.rtl ? 6 - mod(index, 7) : mod(index, 7);
+                private property <CalendarDate> date: DateMath.from-serial(self.day);
+                private property <bool> in-bounds: root.enabled && self.day >= root.lower && self.day <= root.upper;
+                private property <bool> unavailable: root.unavailable(self.day);
+                private property <bool> focus-visible: grid.has-focus && root.grid-keyboard && self.day == root.active-day;
+                private property <bool> hover: self.in-bounds && !self.unavailable && root.mouse-day == self.day;
+                private property <bool> hot: self.hover || self.focus-visible || root.pressed-day == self.day;
+                private property <bool> selected: self.in-bounds && !self.unavailable && (root.range-mode
+                    ? self.day >= root.range-start && self.day <= root.range-end
+                    : root.use-multiple ? DateMath.includes(root.selected-dates, self.day)
+                    : self.day == root.initial-selected);
+                private property <bool> endpoint: self.selected && (!root.range-mode || self.day == root.range-start || self.day == root.range-end);
+                private property <bool> ribbon: root.range-mode && self.selected && root.range-start != root.range-end;
+                private property <bool> earlier: self.ribbon && self.day > root.range-start && mod(index, 7) != 0 && self.day > parent.first;
+                private property <bool> later: self.ribbon && self.day < root.range-end && mod(index, 7) != 6 && self.day < parent.last;
+                private property <length> left-extension: (root.locale.rtl ? self.later : self.earlier) ? root.inline-gap : 0px;
+                private property <length> right-extension: (root.locale.rtl ? self.earlier : self.later) ? root.inline-gap : 0px;
+                private property <color> ink: self.endpoint ? white : self.in-bounds ? root.text-color
+                    : root.dark ? DateTokens.disabled-dark : DateTokens.disabled-light;
+
+                x: self.column * root.cell-step;
+                y: root.weekdays-height + floor(index / 7) * root.row-step;
+                width: root.cell-size; height: root.cell-size;
+                visible: self.day >= parent.first && self.day <= parent.last;
+                accessible-role: button;
+                accessible-label: DateMath.date-label(self.date, root.locale) + (self.unavailable ? ", " + root.unavailable-label : "");
+                accessible-enabled: self.in-bounds && !self.unavailable;
+                accessible-item-selectable: self.in-bounds && !self.unavailable;
+                accessible-item-selected: self.selected;
+                accessible-action-default => { if (self.in-bounds) { root.move-to(self.day); root.choose(self.day); } }
+
+                Rectangle {
+                    x: -parent.left-extension; width: parent.width + parent.left-extension + parent.right-extension;
+                    y: 0px; height: parent.height;
+                    border-top-left-radius: parent.left-extension > 0px ? 0px : self.height / 2;
+                    border-bottom-left-radius: self.border-top-left-radius;
+                    border-top-right-radius: parent.right-extension > 0px ? 0px : self.height / 2;
+                    border-bottom-right-radius: self.border-top-right-radius;
+                    background: !parent.ribbon ? transparent : root.invalid ? (root.dark ? DateTokens.invalid-range-dark : DateTokens.invalid-range-light)
+                        : root.dark ? DateTokens.range-dark : DateTokens.range-light;
+                }
+                Rectangle {
+                    width: 100%; height: 100%; border-radius: self.width / 2;
+                    background: parent.endpoint ? (root.invalid ? (parent.hot ? (root.dark ? DateTokens.invalid-hot-dark : DateTokens.invalid-hot-light) : root.error-color)
+                        : parent.hot ? (root.dark ? DateTokens.selected-hot-dark : DateTokens.selected-hot-light)
+                        : root.dark ? DateTokens.selected-dark : DateTokens.selected-light)
+                        : parent.hover && parent.ribbon ? (root.dark ? DateTokens.range-hover-dark : DateTokens.range-hover-light)
+                        : parent.hover ? (root.dark ? DateTokens.hover-dark : DateTokens.hover-light) : transparent;
+                    animate background { duration: root.reduced-motion ? 0ms : DateTokens.cell-transition; easing: DateTokens.cell-easing; }
+                }
+                Rectangle {
+                    x: parent.endpoint ? -4px : 0px; y: self.x;
+                    width: parent.width - 2 * self.x; height: parent.height - 2 * self.y;
+                    border-radius: self.width / 2;
+                    border-width: parent.focus-visible ? DateTokens.focus-width : 0px;
+                    border-color: root.focus-color;
+                }
+                Text {
+                    width: 100%; height: 100%;
+                    text: DateMath.digits(parent.date.day, false, root.locale);
+                    font-family: ChrovelleafTheme.font-family;
+                    font-size: 14px * root.scale;
+                    color: parent.ink;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                    accessible-role: none;
+                }
+                if day == DateMath.serial(root.today): Rectangle {
+                    x: (parent.width - self.width) / 2; y: parent.height * 0.875 - self.height;
+                    width: DateTokens.today-size * root.scale; height: self.width; border-radius: self.width / 2;
+                    background: parent.ink;
+                }
+                if unavailable: Rectangle {
+                    x: parent.width / 4; y: (parent.height - self.height) / 2;
+                    width: parent.width / 2; height: 1px;
+                    background: parent.ink;
+                }
+            }
+        }
+
+        pointer := TouchArea {
+            width: 100%; height: 100%; enabled: root.enabled;
+            changed has-hover => { if (!self.has-hover) { root.mouse-day = 0; } }
+            pointer-event(event) => {
+                let day = root.pointer-day(self.mouse-x, self.mouse-y);
+                if (event.kind == PointerEventKind.cancel) { root.pressed-day = 0; root.mouse-day = 0; }
+                else if (event.kind == PointerEventKind.move) {
+                    root.mouse-day = event.touch-finger-id == 0 ? day : 0;
+                    if (root.anchored && day > 0 && !root.unavailable(day)) { root.move-to(day); }
+                } else if (event.button == PointerEventButton.left && event.kind == PointerEventKind.down && day > 0) {
+                    root.finger-id = event.touch-finger-id;
+                    root.pressed-day = day;
+                    root.mouse-day = event.touch-finger-id == 0 ? day : 0;
+                    grid.focus();
+                    root.grid-keyboard = false;
+                    root.move-to(day);
+                } else if (event.button == PointerEventButton.left && event.kind == PointerEventKind.up
+                    && root.pressed-day > 0 && root.finger-id == event.touch-finger-id) {
+                    let start = root.pressed-day;
+                    root.pressed-day = 0;
+                    if (day == start) { root.choose(day); }
+                    else if (day > 0 && root.range-mode && !root.unavailable(day)) {
+                        if (!root.anchored) { root.choose(start); }
+                        root.move-to(day);
+                        root.choose(day);
+                    } else if (root.anchored) { root.leave-grid(); }
+                }
+            }
+        }
+    }
+
+    error := Text {
+        x: 0px; y: root.grid-top + root.grid-height + root.month-gap; width: root.width;
+        visible: root.invalid;
+        text: root.error-message != "" ? root.error-message : @tr("Invalid selection");
+        font-family: ChrovelleafTheme.font-family;
+        font-size: 14px * root.scale;
+        color: root.error-color;
+        wrap: word-wrap;
+    }
+}
+
+export component Calendar inherits CalendarSurface {
+    in-out property <DateValue> value;
+    in property <bool> multiple;
+    callback value-changed(DateValue);
+    callback date-toggled(CalendarDate, bool);
+
+    initial-selected: DateMath.serial(root.value.date);
+    use-multiple: root.multiple;
+
+    selected-day(day) => {
+        if (root.multiple) {
+            root.date-toggled(DateMath.from-serial(day), !DateMath.includes(root.selected-dates, day));
+        } else if (day != root.initial-selected) {
+            root.value = DateMath.with-date(root.value, DateMath.from-serial(day));
+            root.value-changed(root.value);
+        }
+    }
+}
+
+export component RangeCalendar inherits CalendarSurface {
+    in-out property <DateRange> value;
+    in property <bool> allows-non-contiguous-ranges;
+    in property <RangeCommitBehavior> commit-behavior: RangeCommitBehavior.select;
+    out property <CalendarDate> anchor-date: DateMath.from-serial(root.anchor-day);
+    out property <CalendarDate> preview-date: DateMath.from-serial(root.anchored ? root.preview-day : 0);
+    callback value-changed(DateRange);
+
+    private property <int> anchor-day;
+    private property <int> preview-day: root.endpoint(DateMath.serial(root.focused-date));
+    private property <int> committed-end: DateMath.serial(root.value.end.date);
+    initial-selected: DateMath.serial(root.value.start.date);
+    range-mode: true;
+    anchored: root.anchor-day > 0;
+    range-start: root.anchored ? min(root.anchor-day, root.preview-day) : root.initial-selected;
+    range-end: root.anchored ? max(root.anchor-day, root.preview-day) : root.committed-end;
+
+    pure function endpoint(day: int) -> int {
+        let target = day == 0 ? root.anchor-day : day;
+        return root.allows-non-contiguous-ranges ? target
+            : DateMath.constrain-range(root.unavailable-dates, root.anchor-day, target);
+    }
+
+    function commit(day: int) {
+        let end = root.endpoint(day);
+        let first = min(root.anchor-day, end);
+        let last = max(root.anchor-day, end);
+        root.anchor-day = 0;
+        if (first != root.initial-selected || last != root.committed-end) {
+            root.value = { start: DateMath.with-date(root.value.start, DateMath.from-serial(first)),
+                end: DateMath.with-date(root.value.end, DateMath.from-serial(last)) };
+            root.value-changed(root.value);
+        }
+    }
+
+    public function cancel-selection() { root.anchor-day = 0; }
+
+    public function finish-selection() {
+        if (root.anchored) {
+            if (root.commit-behavior == RangeCommitBehavior.select) { root.commit(root.preview-day); }
+            else {
+                root.cancel-selection();
+                if (root.commit-behavior == RangeCommitBehavior.clear && (root.initial-selected != 0 || root.committed-end != 0)) {
+                    root.value = {};
+                    root.value-changed(root.value);
+                }
+            }
+        }
+    }
+
+    changed initial-selected => { root.cancel-selection(); }
+    changed committed-end => { root.cancel-selection(); }
+    cancel-preview => { root.cancel-selection(); }
+    leave-grid => { root.finish-selection(); }
+    selected-day(day) => {
+        if (root.anchored) { root.commit(day); }
+        else { root.anchor-day = day; }
+    }
+}
