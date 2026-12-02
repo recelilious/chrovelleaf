@@ -33,6 +33,8 @@ pub fn run_presentation(output: PathBuf) -> Result<(), Box<dyn Error>> {
         check("initial-shown", &[("rectangle", 0)]);
 
         pages.set_pending(true);
+        wait(30).await;
+        check("append-pending-while-presented", &[]);
         pages.set_rectangle_shown(false);
         pages.set_generation(1);
         pages.set_pending(false);
