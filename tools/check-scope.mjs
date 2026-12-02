@@ -1,12 +1,22 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
 
 const file = 'research/exports.json';
-const before = readFileSync(file);
-execFileSync(process.execPath, ['tools/fetch-upstreams.mjs'], {stdio: 'inherit'});
-execFileSync(process.execPath, ['tools/inventory.mjs'], {stdio: 'inherit'});
-assert.deepEqual(readFileSync(file), before, 'Inventory drift; review and commit regenerated scope.');
+execFileSync(process.execPath, ['tools/fetch-upstreams.mjs', '--archives-only'], {stdio: 'inherit'});
+const dir = mkdtempSync(join(tmpdir(), 'chrovelleaf-exports-'));
+try {
+  const pin = JSON.parse(readFileSync('research/upstreams.json', 'utf8')).s2;
+  const archive = join('.project-local', 's2', pin.tarball.split('/').pop());
+  execFileSync('tar', ['-xf', archive, '-C', dir, 'package/exports']);
+  const output = join(dir, 'exports.json');
+  execFileSync(process.execPath, ['tools/inventory.mjs', join(dir, 'package/exports'), output], {stdio: 'inherit'});
+  assert(readFileSync(output).equals(readFileSync(file)), 'Export inventory differs from the locked archive.');
+} finally {
+  rmSync(dir, {recursive: true, force: true});
+}
 const schedule = JSON.parse(readFileSync('project/schedule.json', 'utf8'));
 const tasks = new Map(schedule.tasks.map(t => [t.id,t]));
 assert.equal(tasks.size, schedule.tasks.length, 'Duplicate task id');

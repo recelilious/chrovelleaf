@@ -1,0 +1,9 @@
+[
+  {
+    "name": "Pinned upstream inventory and task graph",
+    "program": "node",
+    "args": [
+      "tools/check-scope.mjs"
+    ]
+  }
+]
