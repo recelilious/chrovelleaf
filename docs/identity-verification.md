@@ -33,7 +33,7 @@ notification indicator, invalid zero, overflow, and the two message orientations
 
 ```powershell
 cargo run --locked --manifest-path examples/consumer/Cargo.toml --example identity-matrix -- --verify
-node tools/check-consumer-package.mjs --identity
+node tools/check-consumer-package.mjs --fixture consumer --example identity-matrix --run -- --verify
 cargo run --locked --manifest-path examples/consumer/Cargo.toml --example identity-matrix
 ```
 

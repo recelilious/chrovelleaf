@@ -70,3 +70,15 @@ On 2026-12-02, the Fedora provisioning script completed on Fedora 44 x86-64 with
 The fixture reported scale factor 1 and 320×160 physical pixels on both paths. It requested DejaVu Sans Regular with `C.UTF-8` set by the harness. These runs cover window startup, protocol, and client-side rendering. Host presentation timing, native Linux compositor behavior, input, clipboard, popup placement, IME, accessibility behavior, and component parity remain unmeasured here.
 
 Use the [isolated Fedora display server procedure](linux-servers.md) to test Weston headless and standalone Xvfb.
+
+## Queue tests from Windows
+
+Run `tools/with-linux.ps1` from PowerShell 7. Concurrent worktrees share one Fedora slot. Waiting jobs check the local quota gate before starting. Build outside the desktop input lock. Add `-Desktop` only for the command that takes keyboard or pointer control.
+
+```powershell
+& ./tools/with-linux.ps1 -Worktree $PWD -Command 'export CARGO_TARGET_DIR="$HOME/.cache/chrovelleaf/linux-smoke"; node tools/check-consumer-package.mjs --wslg'
+```
+
+The default launcher uses the ordinary WSL user in FedoraLinux-44. On the launch host on December 2, the usual distro entry point stalled while the running Fedora session and WSLg remained accessible. The local fallback uses the WSL system launcher to identify the running Fedora init by filesystem identity and PID namespace. It enters that session, drops privileges to the configured Fedora user, and runs the supplied command in the specified worktree with the user's graphics sockets. It requires a running Fedora session, PowerShell 7 and util-linux. It does not restart WSL.
+
+To select this mode on the affected host, put `{"mode":"system-launcher","distro":"FedoraLinux-44","uid":1000}` in the primary checkout's ignored `.project-local/linux-launcher.json`, substituting the real ordinary Fedora UID. Remove the setting to use the standard launcher again. During recovery, the text-field Wayland client committed a shared-memory buffer and the XWayland card window became viewable, both with Slint's software renderer.

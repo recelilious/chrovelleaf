@@ -1,5 +1,10 @@
 [
   {
+    "name": "Distribution runner and archive audit fixtures",
+    "program": "node",
+    "args": ["--test", "tools/distribution/distribution.test.mjs", "tools/distribution/isolation.test.mjs", "tools/distribution/archive.test.mjs"]
+  },
+  {
     "name": "Pinned upstream inventory and task graph",
     "program": "node",
     "args": [
@@ -135,8 +140,8 @@
     "program": "pwsh",
     "args": [
       "-NoProfile",
-      "-Command",
-      "& ./tools/with-desktop.ps1 -Program pwsh -ArgumentList @('-NoProfile','-File','tools/check-divider-windows.ps1')"
+      "-File",
+      "tools/check-divider-windows.ps1"
     ]
   },
   {
@@ -147,7 +152,7 @@
   {
     "name": "Packaged identity controls and deterministic behavior",
     "program": "node",
-    "args": ["tools/check-consumer-package.mjs", "--identity"]
+    "args": ["tools/check-consumer-package.mjs", "--fixture", "consumer", "--example", "identity-matrix", "--run", "--", "--verify"]
   },
   {
     "name": "Native preference states against the locked browser",
@@ -156,9 +161,15 @@
     "args": [
       "-NoProfile",
       "-Command",
-      "& ./tools/with-desktop.ps1 -Program node -ArgumentList @('reference/preferences.mjs')"
+      "& ./tools/with-desktop.ps1 -Program node -ArgumentList @('reference/preferences.mjs','--packaged')"
     ]
   },
+  {
+    "name": "Packaged selection example",
+    "program": "node",
+    "args": ["tools/check-consumer-package.mjs", "--fixture", "selection"]
+  },
+
   {
     "name": "Generated selection token provenance",
     "program": "node",

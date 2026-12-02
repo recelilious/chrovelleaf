@@ -41,7 +41,7 @@ On December 2, 2026 the Fedora 44 WSL2 host ran the real winit/software clients 
 
 | Fixture | AT-SPI observation |
 | --- | --- |
-| Divider matrix | Two named buttons surrounded the dividers. The tree contained 48 unknown nodes and zero separator nodes. Slint 1.19.1 lacks a separator role and orientation mapping. |
+| Divider matrix | Two named buttons surrounded the dividers. The stock tree contained 48 unknown nodes and zero separator nodes. Stock Slint 1.19.1 has an orientation property but lacks the separator role. See the [opt-in overlay's native observations](native-semantics.md). |
 | Enabled Button | One node named “Reference button” had the button role, enabled, sensitive and focusable states. Its accessible action changed the application's “Activations: 0” label to “Activations: 1”. |
 | Pending Button | The named button remained present without enabled or sensitive. |
 | Disabled Button | The named button remained present without enabled or sensitive. The adapter still listed focusable. |

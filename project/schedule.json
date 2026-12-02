@@ -357,7 +357,8 @@
         "preferences",
         "linux-servers",
         "distribution",
-        "atspi"
+        "atspi",
+        "native-semantics"
       ],
       "status": "queued",
       "pr": null,
@@ -425,9 +426,9 @@
       "acceptance": "Value range, label placement, RTL, circular strokes, indeterminate cycles and accessible value.",
       "issue": 24,
       "owner": "indicators",
-      "status": "in-progress",
+      "status": "done",
       "pr": 53,
-      "resume": "Follow docs/foundation-families.md and document the family-specific native and reference evidence."
+      "resume": "Merged PR 53. Reproduce with the family or platform verification guide in docs/."
     },
     {
       "id": "text-fields",
@@ -468,9 +469,9 @@
       "acceptance": "Stable checked values, mixed state, roving group focus, activation and disabled item skips, RTL and accessible toggles.",
       "issue": 26,
       "owner": "selection",
-      "status": "in-progress",
+      "status": "done",
       "pr": 58,
-      "resume": "Follow docs/foundation-families.md and document the family-specific native and reference evidence."
+      "resume": "Merged PR 58. Reproduce with the family or platform verification guide in docs/."
     },
     {
       "id": "content",
@@ -519,7 +520,7 @@
       "issue": 28,
       "owner": "identity",
       "status": "in-progress",
-      "pr": null,
+      "pr": 70,
       "resume": "Start from docs/composition-contracts.md in worktree codex/identity. Validate independently and integrate shared dependencies before merge."
     },
     {
@@ -547,7 +548,7 @@
       "issue": 29,
       "owner": "actions",
       "status": "in-progress",
-      "pr": null,
+      "pr": 71,
       "resume": "Start from docs/input-families.md in worktree codex/actions. Verify the shared dependencies before integration."
     },
     {
@@ -576,7 +577,7 @@
       "issue": 30,
       "owner": "disclosure",
       "status": "in-progress",
-      "pr": null,
+      "pr": 73,
       "resume": "Start from docs/composition-contracts.md in worktree codex/disclosure. Validate independently and integrate shared dependencies before merge."
     },
     {
@@ -603,7 +604,7 @@
       "issue": 31,
       "owner": "overlays",
       "status": "in-progress",
-      "pr": null,
+      "pr": 67,
       "resume": "Start from docs/composition-contracts.md in worktree codex/overlays. Validate independently and integrate shared dependencies before merge."
     },
     {
@@ -622,7 +623,7 @@
       "issue": 32,
       "owner": "collections",
       "status": "in-progress",
-      "pr": null,
+      "pr": 65,
       "resume": "Start from docs/composition-contracts.md in worktree codex/collections. Validate independently and integrate shared dependencies before merge."
     },
     {
@@ -653,7 +654,7 @@
       "issue": 33,
       "owner": "menus",
       "status": "in-progress",
-      "pr": null,
+      "pr": 74,
       "resume": "Implement against docs/model-families.md in worktree codex/menus. Verify with established dependencies before merge."
     },
     {
@@ -699,7 +700,7 @@
       "issue": 35,
       "owner": "numbers",
       "status": "in-progress",
-      "pr": null,
+      "pr": 76,
       "resume": "Start from docs/input-families.md in worktree codex/numbers. Verify the shared dependencies before integration."
     },
     {
@@ -788,7 +789,7 @@
       "issue": 39,
       "owner": "transfer",
       "status": "in-progress",
-      "pr": null,
+      "pr": 72,
       "resume": "Start from docs/input-families.md in worktree codex/transfer. Verify the shared dependencies before integration."
     },
     {
@@ -836,7 +837,7 @@
       "issue": 41,
       "owner": "notifications",
       "status": "in-progress",
-      "pr": null,
+      "pr": 75,
       "resume": "Start from docs/input-families.md in worktree codex/notifications. Verify the shared dependencies before integration."
     },
     {
@@ -875,10 +876,10 @@
         "linux",
         "divider"
       ],
-      "status": "in-progress",
+      "status": "done",
       "pr": 60,
       "acceptance": "Independent Fedora Weston and X.Org connections, verified packaged app, reproducible Divider comparison and explicit WSL2 virtual display limitations.",
-      "resume": "Worktree codex/linux-servers."
+      "resume": "Merged PR 60. Reproduce with the family or platform verification guide in docs/."
     },
     {
       "id": "distribution",
@@ -903,10 +904,61 @@
         "button",
         "linux"
       ],
+      "status": "done",
+      "pr": 64,
+      "acceptance": "Observe Divider positive controls, enabled, pending and disabled Button semantics and accessible activation on both WSLg protocols, isolated from the desktop session.",
+      "resume": "Merged PR 64. Reproduce with the family or platform verification guide in docs/."
+    },
+    {
+      "id": "native-semantics",
+      "issue": 69,
+      "title": "Implement missing native accessibility semantics",
+      "owner": "press",
+      "needs": [
+        "press",
+        "divider",
+        "content",
+        "indicators",
+        "selection",
+        "atspi"
+      ],
       "status": "in-progress",
       "pr": null,
-      "acceptance": "Observe Divider positive controls, enabled, pending and disabled Button semantics and accessible activation on both WSLg protocols, isolated from the desktop session.",
-      "resume": "Root worktree codex/atspi. Reproduce with docs/linux-accessibility.md."
+      "acceptance": "Reproduce native separator orientation, heading levels, meter and mixed states in a fresh external client with a single platform accessibility tree. Document upstream and optional modes and licenses.",
+      "resume": "Worktree codex/native-semantics, with PR 64 AT-SPI fixtures as a native comparison."
+    }
+  ],
+  "reviews": [
+    {
+      "alias": "review_overlays",
+      "parent": "root",
+      "model": "gpt-6.1-sol",
+      "effort": "high",
+      "issues": [
+        31,
+        35
+      ]
+    },
+    {
+      "alias": "review_preferences",
+      "parent": "root",
+      "model": "gpt-6.1-sol",
+      "effort": "medium",
+      "issues": [
+        47,
+        28,
+        41
+      ]
+    },
+    {
+      "alias": "review_distribution",
+      "parent": "root",
+      "model": "gpt-6.1-sol",
+      "effort": "high",
+      "issues": [
+        56,
+        32
+      ]
     }
   ]
 }

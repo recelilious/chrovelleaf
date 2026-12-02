@@ -7,7 +7,10 @@ import re
 import subprocess
 import time
 
-from smoke import SOFTWARE, mapped_x11_window, query, session, stop_client, wayland_toplevel_frame
+from smoke import (
+    SOFTWARE, mapped_x11_window, query, session, slint_diagnostics, stop_client,
+    wayland_toplevel_frame,
+)
 
 
 def capture(protocol, phase, output, executable):
@@ -48,8 +51,7 @@ def capture(protocol, phase, output, executable):
     rendered = stdout_path.read_text(errors="replace")
     if protocol == "wayland":
         window = wayland_toplevel_frame(log)
-        # Wayland's protocol logger can interrupt Slint's fragmented stderr writes.
-        log = re.sub(r"\[\s*\d+\.\d+\] [^\n]*\n", "", log)
+        log = slint_diagnostics(log)
     if not window:
         raise RuntimeError(f"{protocol}/{phase} produced no drawable-window evidence; see {log_path}")
     renderer = SOFTWARE.search(log + "\n" + rendered)
