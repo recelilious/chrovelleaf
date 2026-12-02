@@ -50,6 +50,7 @@ $env:CARGO_TARGET_DIR = "$project/.project-local/cargo-target"
 node "$project/tools/quota/quota.mjs" gate $project
 node tools/generate-overlay-tokens.mjs --check "$project/.project-local"
 npm ci --prefix reference
+npm exec --prefix reference -- playwright install chromium
 node reference/overlays.mjs "$evidence/reference"
 cargo build --locked --manifest-path examples/consumer/Cargo.toml --example overlays
 $exe = "$env:CARGO_TARGET_DIR/debug/examples/overlays.exe"
@@ -99,6 +100,8 @@ for scale in 1 2; do
 done
 node tools/compare-overlays.mjs "$evidence/reference" "$evidence/isolated-wayland"
 ```
+
+The configured Windows local CI suite also completed successfully. It verified the packed Cargo crate in a clean downstream consumer along with the pinned baseline controls and reference fixtures.
 
 ## Comparison scope and known differences
 
