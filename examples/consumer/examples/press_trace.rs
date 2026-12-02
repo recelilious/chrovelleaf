@@ -28,6 +28,8 @@ slint::slint! {
         out property <bool> released-at-activation: true;
         public function focus-before() { before.focus(); }
         public function focus-subject() { subject.focus(); }
+        public function focus-after() { after.focus(); }
+        public function reset-activations() { root.activations = 0; }
 
         before := FocusScope { x: 36px; y: 12px; width: 160px; height: 24px; }
         Text { x: 36px; y: 12px; text: "Before"; }
@@ -190,11 +192,10 @@ fn trace(app: &PressTrace) {
     key_up(Key::Space);
     expect(app, "window-reactivated-up", false, false, true, 5);
 
-    key_down(Key::Space);
     app.set_pending(true);
     expect(app, "pending-start", false, false, true, 5);
+    key_down(Key::Space);
     key_up(Key::Space);
-    expect(app, "pending-release", false, false, true, 5);
     key_down(Key::Return);
     key_up(Key::Return);
     subject.invoke_accessible_default_action();
@@ -229,13 +230,6 @@ fn trace(app: &PressTrace) {
     assert_eq!(app.get_activations(), 6);
 
     down(INSIDE, left);
-    app.set_pending(true);
-    flush();
-    app.set_pending(false);
-    up(INSIDE, left);
-    expect(app, "pending-cleared-before-up", false, false, false, 6);
-
-    down(INSIDE, left);
     app.set_enabled(false);
     flush();
     app.set_enabled(true);
@@ -260,6 +254,100 @@ fn trace(app: &PressTrace) {
     subject.invoke_accessible_default_action();
     up(INSIDE, left);
     expect(app, "accessibility-during-press", false, true, false, 7);
+
+    for (input, name) in [
+        (Some(Key::Space), "space"),
+        (Some(Key::Return), "enter"),
+        (None, "pointer"),
+    ] {
+        let press = || match input {
+            Some(key) => key_down(key),
+            None => {
+                move_to(INSIDE);
+                down(INSIDE, left);
+            }
+        };
+        let release = || match input {
+            Some(key) => key_up(key),
+            None => up(INSIDE, left),
+        };
+        let extra_scenarios: &[&str] = if input.is_some() {
+            &["start-pending-repeat-after-clear"]
+        } else {
+            &["cancel-before-release", "clear-immediately-after-release"]
+        };
+        for scenario in [
+            "release-while-pending",
+            "clear-before-release",
+            "start-pending-clear-before-release",
+            "blur-before-release",
+            "disable-before-release",
+        ]
+        .into_iter()
+        .chain(extra_scenarios.iter().copied())
+        {
+            app.set_enabled(true);
+            app.set_pending(false);
+            move_to(OUTSIDE);
+            app.invoke_focus_before();
+            app.invoke_focus_subject();
+            app.invoke_reset_activations();
+
+            let starts_pending = scenario.starts_with("start-pending-");
+            let snapshot = |state: &str, pressed, hovered, ring, count| {
+                expect(
+                    app,
+                    &format!("{name}/{scenario}/{state}"),
+                    pressed,
+                    hovered,
+                    ring,
+                    count,
+                );
+            };
+            if !starts_pending {
+                press();
+                snapshot("armed", true, input.is_none(), input.is_some(), 0);
+            }
+            app.set_pending(true);
+            flush();
+            if starts_pending {
+                press();
+            }
+            snapshot("pending", false, false, input.is_some(), 0);
+
+            if starts_pending || scenario == "clear-before-release" {
+                app.set_pending(false);
+                if scenario == "start-pending-repeat-after-clear" {
+                    repeat(input.expect("the repeat case uses a key"));
+                }
+                snapshot("cleared", !starts_pending, false, input.is_some(), 0);
+            } else if scenario == "blur-before-release" {
+                app.invoke_focus_after();
+                assert!(app.get_after_focused());
+            } else if scenario == "disable-before-release" {
+                app.set_enabled(false);
+            } else if scenario == "cancel-before-release" {
+                send(WindowEvent::PointerExited);
+            }
+
+            release();
+            if scenario == "clear-immediately-after-release" {
+                app.set_pending(false);
+            }
+            let count = match scenario {
+                "clear-before-release" => 1,
+                "release-while-pending" => i32::from(input.is_some()),
+                _ => i32::from(starts_pending && input == Some(Key::Space)),
+            };
+            let ring = input.is_some()
+                && !matches!(scenario, "blur-before-release" | "disable-before-release");
+            snapshot("released", false, false, ring, count);
+            if scenario == "release-while-pending" {
+                app.set_pending(false);
+                snapshot("cleared-after-release", false, false, ring, count);
+            }
+        }
+    }
 }
 
 fn main() -> Result<(), slint::PlatformError> {

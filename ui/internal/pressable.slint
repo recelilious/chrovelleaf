@@ -14,6 +14,7 @@ export component Pressable inherits Rectangle {
 
     private property <bool> accepts-press: enabled && !pending;
     private property <string> armed-key;
+    private property <bool> space-started-pending;
     private property <bool> pointer-armed;
     private property <int> armed-pointer;
     private property <bool> pointer-is-mouse: true;
@@ -29,12 +30,12 @@ export component Pressable inherits Rectangle {
 
     function cancel-press() {
         armed-key = "";
+        space-started-pending = false;
         pointer-armed = false;
     }
 
     changed accepts-press => {
         if (!self.accepts-press) {
-            root.cancel-press();
             root.hover-requires-reentry = root.pointer-inside;
         }
     }
@@ -45,6 +46,7 @@ export component Pressable inherits Rectangle {
 
     changed enabled => {
         if (!self.enabled) {
+            root.cancel-press();
             focus-scope.clear-focus();
         }
     }
@@ -92,8 +94,13 @@ export component Pressable inherits Rectangle {
             if (event.text != Key.Space && event.text != Key.Return) {
                 return reject;
             }
-            if (root.accepts-press && !event.repeat && root.armed-key == "" && !root.pointer-armed) {
-                root.armed-key = event.text;
+            if (!event.repeat && root.armed-key == "" && !root.pointer-armed) {
+                if (root.accepts-press) {
+                    root.armed-key = event.text;
+                } else if (event.text == Key.Space) {
+                    // Chromium can produce a virtual click on Space release once pending clears.
+                    root.space-started-pending = true;
+                }
             }
             return accept;
         }
@@ -103,8 +110,12 @@ export component Pressable inherits Rectangle {
                 return reject;
             }
             if (event.text == root.armed-key) {
+                // The pinned React Button keeps the pre-pending keyup listener.
                 root.armed-key = "";
-                if (root.accepts-press) {
+                root.activated();
+            } else if (event.text == Key.Space && root.space-started-pending) {
+                root.space-started-pending = false;
+                if (root.accepts-press && root.armed-key == "" && !root.pointer-armed) {
                     root.activated();
                 }
             }
