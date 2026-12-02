@@ -15,6 +15,13 @@ test('existing switches still select the same fixture, launch mode and arguments
     assert.deepEqual(options.fixtureArgs, [mode]);
   }
   assert.equal(parseConsumerOptions(['--wslg', '--button-wslg-output', 'captures'], 'linux').buttonOutput, 'captures');
+  const servers = parseConsumerOptions(['--linux-servers', 'captures', '--divider-reference', 'reference'], 'linux');
+  assert.equal(servers.fixture, 'consumer');
+  assert.equal(servers.linuxServers, 'captures');
+  assert.equal(servers.dividerReference, 'reference');
+  assert.throws(() => parseConsumerOptions(['--linux-servers', 'captures'], 'linux'), /requires --divider-reference/);
+  assert.throws(() => parseConsumerOptions(['--linux-servers', 'a', '--divider-reference', 'b', '--artwork'], 'linux'),
+    /exercises the Divider consumer and matrix/);
   assert.throws(() => parseConsumerOptions(['--artwork', '--button-trace']), /Select one example/);
   assert.throws(() => parseConsumerOptions(['--button-wslg-output', 'captures']), /requires --wslg/);
 });

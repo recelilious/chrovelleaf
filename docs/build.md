@@ -64,4 +64,6 @@ With `--run`, the runner launches the built executable using `SLINT_BACKEND=wini
 
 Use `--wslg` inside the provisioned Fedora distribution to build and exercise Wayland and X11 separately. The Content smoke opens a frameless window on Wayland. `--artwork`, `--button`, `--button-trace`, `--button-matrix` and `--wslg --button-wslg-output DIRECTORY` retain their shorthand behavior. [WSLg protocol setup](https://github.com/recelilious/chrovelleaf/blob/main/docs/linux-wslg.md)
 
+Use `--linux-servers ARTIFACTS --divider-reference REFERENCE` to build the consumer and Divider matrix for isolated Weston and Xvfb servers. [Isolated Fedora display-server setup](https://github.com/recelilious/chrovelleaf/blob/main/docs/linux-servers.md)
+
 The archive, compilation intermediates and executable are private to each invocation. Set `CARGO_TARGET_DIR` to choose where the temporary build directories are created. Cargo still uses its registry cache and any configured compiler wrapper. Use a clean checkout and pass `--save-archive DIRECTORY` to retain a verified archive and print its SHA-256. Pass `--archive FILE` to use an already-created archive for the matching package version and distribution inventory. [Package and binary license audit](distribution.md)

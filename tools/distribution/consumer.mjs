@@ -26,19 +26,29 @@ export function parseConsumerOptions(args, platform = process.platform) {
     indicators: {type: 'boolean'}, content: {type: 'boolean'}, button: {type: 'boolean'},
     'button-trace': {type: 'boolean'}, 'button-matrix': {type: 'boolean'},
     'button-wslg-output': {type: 'string'},
+    'linux-servers': {type: 'string'}, 'divider-reference': {type: 'string'},
   } });
   const selectedButtons = buttonModes.filter(mode => values[mode]);
   const buttonOutput = values['button-wslg-output'];
-  if ([values.run, values.wslg, values.audit, ...selectedButtons].filter(Boolean).length > 1) {
+  const linuxServers = values['linux-servers'];
+  if ([values.run, values.wslg, values.audit, linuxServers, ...selectedButtons].filter(Boolean).length > 1) {
     throw new Error('Select one verification mode.');
   }
   if (buttonOutput && !values.wslg) throw new Error('--button-wslg-output requires --wslg.');
-  if (values.wslg && platform !== 'linux') throw new Error('Run --wslg in the provisioned Linux distribution.');
+  if ((values.wslg || linuxServers) && platform !== 'linux') {
+    throw new Error('Run --wslg and --linux-servers inside the provisioned Linux distribution.');
+  }
+  if (Boolean(linuxServers) !== Boolean(values['divider-reference'])) {
+    throw new Error('--linux-servers ARTIFACTS requires --divider-reference REFERENCE.');
+  }
   const fixtures = [
     values.fixture, values.artwork && 'artwork', values.indicators && 'indicators',
     values.content && 'content-consumer', (selectedButtons.length || buttonOutput) && 'consumer',
   ].filter(Boolean);
   if (fixtures.length > 1) throw new Error('Select one example to verify.');
+  if (linuxServers && ((fixtures.length && fixtures[0] !== 'consumer') || values.bin || values.example)) {
+    throw new Error('--linux-servers exercises the Divider consumer and matrix.');
+  }
   if ((values.bin && values.example) || ((selectedButtons.length || buttonOutput) && (values.bin || values.example))) {
     throw new Error('Select one Cargo executable target.');
   }
@@ -57,6 +67,8 @@ export function parseConsumerOptions(args, platform = process.platform) {
     audit: values.audit,
     fixtureArgs: selectedButtons.length ? ['--' + selectedButtons[0]] : fixtureArgs,
     buttonOutput,
+    linuxServers,
+    dividerReference: values['divider-reference'],
     archive: values.archive,
     saveArchive: values['save-archive'],
   };
@@ -211,28 +223,54 @@ export function verifyConsumer(root, options) {
 
 function buildFixture(root, options, scratch, archiveRoot) {
   const {consumer, pkg} = stageFixture(root, options.fixture, scratch, archiveRoot);
-  const selection = selectExecutable(pkg, options.target);
+  const requested = options.linuxServers ? [
+    {kind: 'bin', name: 'chrovelleaf-consumer'},
+    {kind: 'example', name: 'divider-matrix'},
+  ] : [options.target];
+  const selections = requested.map(target => selectExecutable(pkg, target));
+  const targets = selections.flatMap(({kind, name}) => ['--' + kind, name]);
+  const artifacts = options.linuxServers && resolve(options.linuxServers);
+  if (artifacts) mkdirSync(artifacts);
+
   // Cargo can reuse the wrong local crate when unrelated staged projects share a build directory.
   const env = {...process.env, CARGO_BUILD_BUILD_DIR: join(scratch, 'client-build')};
-  for (const protocol of options.wslg ? ['wayland', 'x11'] : [null]) {
+  for (const protocol of options.wslg || artifacts ? ['wayland', 'x11'] : [null]) {
     const target = join(scratch, 'client-target', protocol ?? 'default');
     const features = protocol || options.noDefaultFeatures ? ['--no-default-features'] : [];
     const enabled = [protocol, options.features].filter(Boolean);
     if (enabled.length) features.push('--features', enabled.join(','));
-    console.error(`Building the standalone ${options.fixture} target ${selection.name} from ${archiveRoot}.crate`);
+    console.error('Building the standalone ' + options.fixture + ' targets ' +
+      selections.map(selection => selection.name).join(', ') + ' from ' + archiveRoot + '.crate');
     const output = command('cargo', ['build', '--locked', '--target-dir', target,
-      '--message-format=json-render-diagnostics', '--' + selection.kind, selection.name, ...features],
+      '--message-format=json-render-diagnostics', ...targets, ...features],
     consumer, {env, capture: true});
-    const executable = cargoExecutable(output, pkg, selection, target);
-    const smoke = selection.kind === 'bin' ? defaultArgs.get(selection.name) : undefined;
-    const args = options.fixtureArgs ?? smoke?.(protocol) ?? [];
-    if (options.buttonOutput) {
-      command('python3', ['-B', join(root, 'tools/linux/capture-button.py'),
-        protocol, resolve(options.buttonOutput), executable], consumer);
-    } else if (protocol) {
-      command('python3', [join(root, 'tools/linux/smoke.py'), protocol, '--', executable, ...args], consumer);
-    } else if (options.launch) {
-      command(executable, args, consumer, {env: {...process.env, SLINT_BACKEND: 'winit-software'}});
+    const executables = selections.map(selection => cargoExecutable(output, pkg, selection, target));
+    if (artifacts) {
+      runLinuxServerChecks(root, protocol, join(artifacts, protocol), executables, options.dividerReference);
+    } else {
+      runFixture(root, consumer, options, protocol, selections[0], executables[0]);
     }
   }
+}
+
+function runFixture(root, consumer, options, protocol, selection, executable) {
+  const smoke = selection.kind === 'bin' ? defaultArgs.get(selection.name) : undefined;
+  const args = options.fixtureArgs ?? smoke?.(protocol) ?? [];
+  if (options.buttonOutput) {
+    command('python3', ['-B', join(root, 'tools/linux/capture-button.py'),
+      protocol, resolve(options.buttonOutput), executable], consumer);
+  } else if (protocol) {
+    command('python3', [join(root, 'tools/linux/smoke.py'), protocol, '--', executable, ...args], consumer);
+  } else if (options.launch) {
+    command(executable, args, consumer, {env: {...process.env, SLINT_BACKEND: 'winit-software'}});
+  }
+}
+
+function runLinuxServerChecks(root, protocol, output, [consumer, matrix], reference) {
+  const isolated = join(root, 'tools/linux/isolated.py');
+  command('python3', ['-B', isolated, '--logs', join(output, 'consumer'), '--require-exit',
+    protocol, '--', consumer], root, {env: {...process.env, SLINT_SCALE_FACTOR: '1'}});
+  command('python3', ['-B', isolated, '--logs', join(output, 'matrix'), '--require-exit',
+    protocol, '--', matrix, '--smoke', output], root, {env: {...process.env, SLINT_SCALE_FACTOR: '2'}});
+  command(process.execPath, [join(root, 'tools/compare-divider.mjs'), resolve(reference), output], root);
 }
