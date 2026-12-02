@@ -7,6 +7,7 @@ import {basename, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 import {chromium} from 'playwright';
+import {PNG} from 'pngjs';
 
 const fixtureDir = fileURLToPath(new URL('.', import.meta.url));
 const output = resolve(process.argv.find(arg => arg.startsWith('--output='))?.slice(9)
@@ -36,7 +37,7 @@ const html = `<!doctype html><html lang="en-US"><meta charset="utf-8">
 <style>
 body { margin: 0; }
 * { font-family: Arial, sans-serif !important; }
-.matrix { display: grid; grid-template-columns: repeat(13, 112px); gap: 8px; padding: 8px; }
+.matrix { display: grid; grid-template-columns: repeat(13, 112px); gap: 8px; padding: 24px; }
 .cell { min-height: 60px; display: flex; align-items: center; padding-inline: 8px; }
 </style><div id="app"></div><script src="/selection-fixture.js"></script>`;
 const server = createServer((request, response) => {
@@ -47,6 +48,7 @@ const server = createServer((request, response) => {
   else response.writeHead(404).end();
 });
 await mkdir(output, {recursive: true});
+await mkdir(join(output, 'crops'), {recursive: true});
 server.listen(0, '127.0.0.1');
 await once(server, 'listening');
 const origin = `http://127.0.0.1:${server.address().port}`;
@@ -67,6 +69,7 @@ async function behavior(page, direction, orientation) {
 
   await before.focus();
   await page.keyboard.press('Tab');
+  trace.mixedAccessible = await checkbox.ariaSnapshot();
   trace.mixedInitial = await state();
   await page.keyboard.press('Enter');
   trace.mixedAfterEnter = await state();
@@ -139,28 +142,117 @@ async function behavior(page, direction, orientation) {
   await page.keyboard.press('ArrowDown');
   trace.readOnlyArrow = await focused();
   trace.changes = await changes();
+  trace.accessibility = await page.locator('#app').ariaSnapshot();
+  assert.deepEqual(trace.mixedInitial.slice(0, 2), [false, true]);
+  assert.deepEqual(trace.mixedAfterEnter, trace.mixedInitial);
+  assert.deepEqual(trace.mixedSpaceDown, trace.mixedInitial);
+  assert.deepEqual(trace.mixedSpaceUp.slice(0, 2), [true, true]);
+  assert.deepEqual(trace.mixedLabelClick, trace.mixedInitial);
+  assert.deepEqual(trace.mixedClearedByHost.slice(0, 2), [false, false]);
+  assert.match(trace.mixedAccessible, /checked=mixed/);
+  assert(trace.switchSpace && trace.switchReleaseOutside && trace.readOnlySpace && trace.readOnlyLabelClick);
+  assert.deepEqual(trace.checkboxTabAndArrow, ['a', 'a', 'c', 'c']);
+  assert.equal(trace.forwardEntry, 'a');
+  assert(trace.radioEnter && trace.radioSpace && trace.exit);
+  assert.deepEqual(trace.arrows, direction === 'rtl' && orientation === 'horizontal'
+    ? ['d', 'a', 'd', 'a', 'd'] : ['c', 'd', 'c', 'a', 'd']);
+  assert.equal(trace.selectedEntry, 'd');
+  assert.equal(trace.reverseEntry, 'd');
+  assert.equal(trace.readOnlyArrow, 'a');
+  assert.equal(trace.changes.length, 11);
   return trace;
+}
+
+async function geometry(cell) {
+  return cell.evaluate(node => {
+    const label = node.querySelector('label');
+    const input = label.querySelector('input');
+    const baseline = [...label.children].find(child => !child.contains(input));
+    const mark = baseline.firstElementChild;
+    const markBounds = mark.getBoundingClientRect();
+    const baselineBounds = baseline.getBoundingClientRect();
+    const style = getComputedStyle(mark);
+    const thumb = node.dataset.kind === 'switch' ? mark.firstElementChild : null;
+    const thumbBounds = thumb?.getBoundingClientRect();
+    const centerX = Math.round(scrollX + baselineBounds.x + baselineBounds.width / 2);
+    const centerY = Math.round(scrollY + markBounds.y + markBounds.height / 2);
+    return {
+      kind: node.dataset.kind, size: node.dataset.size, state: node.dataset.state,
+      clip: {x: centerX - 24, y: centerY - 18, width: 48, height: 36},
+      mark: {width: markBounds.width, height: markBounds.height, background: style.backgroundColor,
+        borderColor: style.borderTopColor, borderWidth: style.borderTopWidth,
+        radius: style.borderTopLeftRadius, outlineColor: style.outlineColor,
+        outlineWidth: style.outlineWidth, outlineOffset: style.outlineOffset,
+        duration: style.transitionDuration, easing: style.transitionTimingFunction},
+      thumb: thumbBounds && {width: thumbBounds.width, height: thumbBounds.height,
+        x: thumbBounds.x - markBounds.x},
+      elapsedMs: window.motionChangedAt == null ? undefined : performance.now() - window.motionChangedAt
+    };
+  });
+}
+
+async function motion(page, theme, direction, reducedMotion) {
+  await page.emulateMedia({colorScheme: theme, reducedMotion});
+  await page.goto(`${origin}/?motion&theme=${theme}&dir=${direction}`);
+  const cell = page.locator('[data-kind=switch]');
+  await cell.waitFor();
+  const off = await geometry(cell);
+  await page.evaluate(() => window.setMotion(true));
+  await page.waitForTimeout(50);
+  const moving = await geometry(cell);
+  await page.evaluate(() => window.setMotion(false));
+  await page.waitForTimeout(50);
+  const reversing = await geometry(cell);
+  await page.waitForTimeout(170);
+  const settled = await geometry(cell);
+  assert(Math.abs(off.thumb.x - settled.thumb.x) < 0.05);
+  return {off, moving, reversing, settled};
+}
+
+function cropFrom(image, {x, y, width, height}) {
+  const crop = new PNG({width, height});
+  PNG.bitblt(image, crop, x, y, width, height, 0, 0);
+  return PNG.sync.write(crop);
 }
 
 async function matrix(page, theme, direction) {
   await page.goto(`${origin}/?matrix&theme=${theme}&dir=${direction}`);
   const cells = page.locator('.cell');
   await cells.last().waitFor();
-  return cells.evaluateAll(items => items.map(cell => {
-    const label = cell.querySelector('label');
-    const input = label.querySelector('input');
-    const baseline = [...label.children].find(child => !child.contains(input));
-    const elements = [label, baseline, ...baseline.querySelectorAll('div, svg')];
-    return {kind: cell.dataset.kind, size: cell.dataset.size, state: cell.dataset.state,
-      candidates: elements.map(node => {
-        const style = getComputedStyle(node);
-        const {width, height} = node.getBoundingClientRect();
-        return {tag: node.tagName, width, height, background: style.backgroundColor,
-          borderColor: style.borderTopColor, borderWidth: style.borderTopWidth,
-          radius: style.borderTopLeftRadius, fontSize: style.fontSize, gap: style.columnGap,
-          duration: style.transitionDuration, easing: style.transitionTimingFunction};
-      })};
+  await page.mouse.move(0, 0);
+  const resting = PNG.sync.read(await page.screenshot({
+    path: join(output, theme + '-' + direction + '.png'), fullPage: true
   }));
+  const records = [];
+  for (const cell of await cells.all()) {
+    let record = await geometry(cell);
+    const {kind, size, state} = record;
+    const label = cell.locator('label');
+    const active = /(?:focus|hover|pressed)$/.test(state);
+    if (state === 'focus') {
+      await page.keyboard.press('Tab');
+      await cell.locator('input').focus();
+    } else if (active) {
+      await label.hover();
+      if (state.endsWith('pressed')) await page.mouse.down();
+    }
+    if (active) {
+      await page.waitForTimeout(175);
+      record = await geometry(cell);
+    }
+    const image = active ? PNG.sync.read(await page.screenshot({fullPage: true})) : resting;
+    const file = `${theme}-${direction}-${kind}-${size}-${state}.png`;
+    await writeFile(join(output, 'crops', file), cropFrom(image, record.clip));
+    if (state.endsWith('pressed')) {
+      await page.mouse.move(0, 0);
+      await page.mouse.up();
+    } else if (active) {
+      await cell.locator('input').blur();
+      await page.mouse.move(0, 0);
+    }
+    records.push(record);
+  }
+  return records;
 }
 
 try {
@@ -175,7 +267,7 @@ try {
     ? route.continue() : route.abort());
   const page = await context.newPage();
   page.on('pageerror', error => errors.push(error.message));
-  const observed = {behavior: {}, matrix: {}};
+  const observed = {behavior: {}, matrix: {}, motion: {}};
   for (const direction of ['ltr', 'rtl']) {
     for (const orientation of ['vertical', 'horizontal']) {
       observed.behavior[`${direction}-${orientation}`] = await behavior(page, direction, orientation);
@@ -186,7 +278,11 @@ try {
       await page.emulateMedia({colorScheme: theme});
       const key = `${theme}-${direction}`;
       observed.matrix[key] = await matrix(page, theme, direction);
-      await page.screenshot({path: join(output, key + '.png'), fullPage: true});
+    }
+  }
+  for (const direction of ['ltr', 'rtl']) {
+    for (const preference of ['no-preference', 'reduce']) {
+      observed.motion[`${direction}-${preference}`] = await motion(page, 'light', direction, preference);
     }
   }
   assert.deepEqual(errors, []);

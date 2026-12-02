@@ -1,5 +1,6 @@
 import React, {useState} from 'react';
 import {createRoot} from 'react-dom/client';
+import {flushSync} from 'react-dom';
 import {Checkbox} from '@react-spectrum/s2/Checkbox';
 import {CheckboxGroup} from '@react-spectrum/s2/CheckboxGroup';
 import {Switch} from '@react-spectrum/s2/Switch';
@@ -54,7 +55,8 @@ const matrixStates = [
 function Matrix() {
   return <main className="matrix">
     {['checkbox', 'switch', 'radio'].flatMap(kind => ['S', 'M', 'L', 'XL'].flatMap(size =>
-      matrixStates.filter(state => state !== 'mixed' || kind === 'checkbox').map(state => {
+      matrixStates.filter(state => (state !== 'mixed' || kind === 'checkbox')
+        && (size === 'M' || !/(?:focus|hover|pressed)$/.test(state))).map(state => {
         const checked = state === 'on' || state.startsWith('on-') || state === 'emphasized';
         const shared = {size, isDisabled: state.includes('disabled'),
           isInvalid: state.includes('invalid'), isEmphasized: state === 'emphasized'};
@@ -71,9 +73,22 @@ function Matrix() {
   </main>;
 }
 
+function Motion() {
+  const [checked, setChecked] = useState(false);
+  window.setMotion = value => {
+    window.motionChangedAt = performance.now();
+    flushSync(() => setChecked(value));
+    // Resolve the new style so the CSS transition starts in this task.
+    document.querySelector('[data-kind=switch] label').getBoundingClientRect();
+  };
+  return <div style={{margin: 48}} data-kind="switch" data-size="M">
+    <Switch isSelected={checked}>Sample</Switch>
+  </div>;
+}
+
 document.documentElement.dir = direction;
 createRoot(document.getElementById('app')).render(
   <Provider colorScheme={theme} locale={direction === 'rtl' ? 'ar-AE' : 'en-US'}>
-    {query.has('matrix') ? <Matrix /> : <Behavior />}
+    {query.has('matrix') ? <Matrix /> : query.has('motion') ? <Motion /> : <Behavior />}
   </Provider>
 );

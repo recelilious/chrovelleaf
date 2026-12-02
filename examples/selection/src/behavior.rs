@@ -1,0 +1,194 @@
+use slint::platform::{update_timers_and_animations, Key, PointerEventButton, WindowEvent};
+use slint::{ComponentHandle, LogicalPosition, Model, SharedString, VecModel};
+
+use crate::SelectionBehavior;
+
+struct Driver {
+    view: SelectionBehavior,
+}
+
+impl Driver {
+    fn dispatch(&self, event: WindowEvent) {
+        self.view.window().dispatch_event(event);
+        for _ in 0..3 {
+            update_timers_and_animations();
+        }
+    }
+
+    fn key(&self, key: impl Into<SharedString>) {
+        let text = key.into();
+        self.dispatch(WindowEvent::KeyPressed { text: text.clone() });
+        self.dispatch(WindowEvent::KeyReleased { text });
+    }
+
+    fn back_tab(&self) {
+        self.dispatch(WindowEvent::KeyPressed {
+            text: Key::Shift.into(),
+        });
+        self.key(Key::Tab);
+        self.dispatch(WindowEvent::KeyReleased {
+            text: Key::Shift.into(),
+        });
+    }
+
+    fn click(&self, x: f32, y: f32) {
+        let position = LogicalPosition::new(x, y);
+        self.dispatch(WindowEvent::PointerMoved { position });
+        self.dispatch(WindowEvent::PointerPressed {
+            position,
+            button: PointerEventButton::Left,
+        });
+        self.dispatch(WindowEvent::PointerReleased {
+            position,
+            button: PointerEventButton::Left,
+        });
+    }
+
+    fn arrow(&self, key: Key, expected: &str) {
+        self.key(key);
+        assert_eq!(self.view.get_radio_focused(), expected);
+        assert_eq!(self.view.get_selected_value(), expected);
+    }
+
+    fn checked_values(&self, expected: &[&str]) {
+        let actual: Vec<_> = self.view.get_checked_values().iter().collect();
+        assert_eq!(actual, expected);
+    }
+}
+
+pub fn run() -> Result<(), slint::PlatformError> {
+    let driver = Driver {
+        view: SelectionBehavior::new()?,
+    };
+    let view = &driver.view;
+    view.show()?;
+    driver.dispatch(WindowEvent::WindowActiveChanged(true));
+
+    view.invoke_focus_before();
+    driver.key(Key::Tab);
+    assert!(view.get_checkbox_focused());
+    assert!(view.get_mixed());
+    driver.key(Key::Return);
+    assert!(!view.get_checked());
+    driver.dispatch(WindowEvent::KeyPressed { text: " ".into() });
+    driver.dispatch(WindowEvent::KeyPressRepeated { text: " ".into() });
+    assert!(!view.get_checked());
+    driver.dispatch(WindowEvent::KeyReleased { text: " ".into() });
+    assert!(view.get_checked());
+    assert!(view.get_mixed());
+    assert_eq!(view.get_checkbox_changes(), 1);
+    driver.click(83.0, 37.0);
+    assert!(!view.get_checked());
+    assert_eq!(view.get_checkbox_changes(), 2);
+    view.set_checked(true);
+    view.set_mixed(false);
+    assert_eq!(view.get_checkbox_changes(), 2);
+    driver.dispatch(WindowEvent::KeyPressed { text: " ".into() });
+    view.set_checkbox_enabled(false);
+    update_timers_and_animations();
+    driver.dispatch(WindowEvent::KeyReleased { text: " ".into() });
+    assert!(view.get_checked());
+    assert_eq!(view.get_checkbox_changes(), 2);
+    view.set_checkbox_enabled(true);
+    driver.click(83.0, 37.0);
+    assert!(!view.get_checked());
+
+    view.invoke_focus_switch();
+    assert!(view.get_switch_focused());
+    driver.key(Key::Return);
+    assert!(!view.get_switched());
+    driver.key(" ");
+    assert!(view.get_switched());
+    let position = LogicalPosition::new(80.0, 73.0);
+    driver.dispatch(WindowEvent::PointerMoved { position });
+    driver.dispatch(WindowEvent::PointerPressed {
+        position,
+        button: PointerEventButton::Left,
+    });
+    let outside = LogicalPosition::new(200.0, 90.0);
+    driver.dispatch(WindowEvent::PointerMoved { position: outside });
+    driver.dispatch(WindowEvent::PointerReleased {
+        position: outside,
+        button: PointerEventButton::Left,
+    });
+    assert!(view.get_switched());
+    view.set_read_only(true);
+    driver.key(" ");
+    driver.click(80.0, 73.0);
+    assert!(view.get_switched());
+    assert_eq!(view.get_switch_changes(), 1);
+    view.set_read_only(false);
+
+    view.invoke_focus_switch();
+    driver.key(Key::Tab);
+    driver.key(Key::RightArrow);
+    driver.key(" ");
+    driver.checked_values(&["a"]);
+    driver.key(Key::Tab);
+    driver.key(" ");
+    driver.checked_values(&["a", "c"]);
+    driver.key(" ");
+    driver.checked_values(&["a"]);
+    driver.key(Key::Tab);
+    driver.key(" ");
+    driver.checked_values(&["a", "d"]);
+    assert_eq!(view.get_boxes_changes(), 4);
+
+    driver.key(Key::Tab);
+    assert_eq!(view.get_radio_focused(), "a");
+    driver.key(Key::Return);
+    assert_eq!(view.get_selected_value(), "a");
+    driver.key(" ");
+    assert_eq!(view.get_radio_changes(), 1);
+    driver.arrow(Key::RightArrow, "c");
+    driver.arrow(Key::DownArrow, "d");
+    driver.arrow(Key::DownArrow, "a");
+    driver.arrow(Key::UpArrow, "d");
+    driver.key(Key::Home);
+    assert_eq!(view.get_radio_focused(), "d");
+    driver.key(Key::Tab);
+    assert!(view.get_after_focused());
+    driver.back_tab();
+    assert_eq!(view.get_radio_focused(), "d");
+    view.set_read_only(true);
+    driver.key(Key::DownArrow);
+    assert_eq!(view.get_radio_focused(), "a");
+    assert_eq!(view.get_selected_value(), "d");
+    view.set_read_only(false);
+
+    view.set_selected_value("".into());
+    view.invoke_focus_after();
+    update_timers_and_animations();
+    driver.back_tab();
+    assert_eq!(view.get_radio_focused(), "d");
+    driver.key(Key::Tab);
+    assert!(view.get_after_focused());
+
+    view.set_horizontal(true);
+    view.set_right_to_left(true);
+    driver.back_tab();
+    driver.arrow(Key::LeftArrow, "a");
+    driver.arrow(Key::RightArrow, "d");
+    driver.arrow(Key::DownArrow, "a");
+    view.set_horizontal(false);
+    driver.arrow(Key::RightArrow, "c");
+
+    let mut rows: Vec<_> = view.get_options().iter().collect();
+    rows.reverse();
+    view.set_options(VecModel::from_slice(&rows));
+    update_timers_and_animations();
+    assert_eq!(view.get_selected_value(), "c");
+    assert_eq!(view.get_radio_focused(), "c");
+    driver.checked_values(&["a", "d"]);
+    view.invoke_focus_switch();
+    driver.key(Key::Tab);
+    driver.key(" ");
+    driver.checked_values(&["a"]);
+    driver.key(Key::Tab);
+    driver.key(" ");
+    driver.checked_values(&["a", "c"]);
+    assert_eq!(view.get_boxes_changes(), 6);
+    view.hide()?;
+    println!("Selection behavior passed on winit with the software renderer.");
+    Ok(())
+}

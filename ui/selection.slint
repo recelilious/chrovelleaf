@@ -1,0 +1,576 @@
+import { ControlSize } from "types.slint";
+import { ChrovelleafTheme } from "theme.slint";
+import { SelectionTokens } from "generated/selection-tokens.slint";
+
+export enum SelectionOrientation { vertical, horizontal }
+
+export struct SelectionOption {
+    key: string,
+    label: string,
+    accessible-label: string,
+    description: string,
+    disabled: bool,
+    mixed: bool,
+}
+
+enum SelectionKind { checkbox, switch, radio }
+
+component SelectionSettings inherits Rectangle {
+    in property <string> label;
+    in property <string> description;
+    in property <string> error-message;
+    in property <bool> enabled: true;
+    in property <bool> read-only;
+    in property <bool> required;
+    in property <bool> invalid;
+    in property <bool> emphasized;
+    in property <bool> right-to-left;
+    in property <ControlSize> size: ControlSize.m;
+    in property <bool> dark: ChrovelleafTheme.dark;
+    in property <bool> coarse-input: ChrovelleafTheme.coarse-input;
+    in property <bool> reduced-motion: ChrovelleafTheme.reduced-motion;
+    in property <string> font-family: ChrovelleafTheme.font-family;
+
+    out property <length> font-size: font-for(size);
+    out property <length> small-font-size: size == ControlSize.s
+        ? SelectionTokens.font-xs * font-scale : font-for(size == ControlSize.m
+        ? ControlSize.s : size == ControlSize.l ? ControlSize.m : ControlSize.l);
+    out property <length> line-height: round(font-size / 1px
+        * (1.30 - (min(32, font-size / 1px) - 10) / 22 * 0.15) / 2) * 2px;
+    property <length> field-height: density * (size == ControlSize.s ? SelectionTokens.field-s
+        : size == ControlSize.l ? SelectionTokens.field-l
+        : size == ControlSize.xl ? SelectionTokens.field-xl : SelectionTokens.field-m);
+    out property <length> field-gap: max(0px, field-height - line-height);
+    out property <float> density: coarse-input ? SelectionTokens.coarse-scale : 1;
+    property <float> font-scale: coarse-input ? SelectionTokens.coarse-font-scale : 1;
+    property <bool> show-error: invalid && error-message != "";
+    out property <string> help-text: show-error ? error-message : description;
+    out property <string> state-description: (required ? @tr("Required. ") : "")
+        + (invalid ? @tr("Invalid. ") : "") + help-text;
+    out property <color> disabled-color: dark ? SelectionTokens.disabled-dark : SelectionTokens.disabled-light;
+    out property <color> invalid-color: dark ? SelectionTokens.invalid-dark : SelectionTokens.invalid-light;
+    out property <color> neutral-color: dark ? SelectionTokens.neutral-dark : SelectionTokens.neutral-light;
+    out property <color> help-color: !enabled ? disabled-color : show-error ? invalid-color
+        : dark ? SelectionTokens.help-dark : SelectionTokens.help-light;
+
+    accessible-label: label;
+    accessible-enabled: enabled;
+    accessible-read-only: read-only;
+
+    pure function font-for(size: ControlSize) -> length {
+        return font-scale * (size == ControlSize.s ? SelectionTokens.font-s
+            : size == ControlSize.l ? SelectionTokens.font-l
+            : size == ControlSize.xl ? SelectionTokens.font-xl : SelectionTokens.font-m);
+    }
+}
+
+component SelectionControl inherits SelectionSettings {
+    in-out property <bool> checked;
+    out property <bool> focused: keys.has-focus;
+    callback toggled(bool);
+
+    in property <SelectionKind> kind;
+    in property <bool> mixed-state;
+    in property <bool> tab-stop: true;
+    in property <bool> group-option;
+    callback navigate(string) -> bool;
+    callback option-focus(bool);
+    private property <bool> actionable: root.enabled && !root.read-only;
+    private property <string> armed-key;
+    private property <bool> armed-pointer;
+    private property <bool> pointer-focus;
+    private property <bool> focus-ring;
+    private property <bool> hover: !root.coarse-input && touch.has-hover && root.enabled;
+    private property <bool> pressed: actionable
+        && (armed-key != "" || (armed-pointer && touch.pressed && touch.has-hover));
+    private property <bool> active-color: hover || focus-ring || pressed;
+    private property <bool> selected-mark: checked || mixed-state;
+    private property <color> surface: root.dark ? SelectionTokens.surface-dark : SelectionTokens.surface-light;
+    private property <color> accent: active-color
+        ? (root.dark ? SelectionTokens.emphasized-interactive-dark : SelectionTokens.emphasized-interactive-light)
+        : (root.dark ? SelectionTokens.emphasized-dark : SelectionTokens.emphasized-light);
+    private property <color> negative: active-color
+        ? (root.dark ? SelectionTokens.invalid-interactive-dark : SelectionTokens.invalid-interactive-light)
+        : root.invalid-color;
+    private property <color> ink: !root.enabled ? root.disabled-color : active-color
+        ? (root.dark ? SelectionTokens.neutral-interactive-dark : SelectionTokens.neutral-interactive-light)
+        : root.neutral-color;
+    private property <color> selected-ink: !root.enabled ? root.disabled-color
+        : root.invalid && kind == SelectionKind.checkbox ? negative : root.emphasized ? accent : ink;
+    private property <length> mark-size: root.density * (root.size == ControlSize.s ? SelectionTokens.mark-s
+        : root.size == ControlSize.l ? SelectionTokens.mark-l
+        : root.size == ControlSize.xl ? SelectionTokens.mark-xl : SelectionTokens.mark-m);
+    private property <length> mark-width: kind == SelectionKind.switch
+        ? SelectionTokens.switch-width-base * (root.font-size / SelectionTokens.baseline-font) : mark-size;
+    private property <length> mark-radius: root.size == ControlSize.s ? SelectionTokens.check-radius-s
+        : root.size == ControlSize.l ? SelectionTokens.check-radius-l
+        : root.size == ControlSize.xl ? SelectionTokens.check-radius-xl : SelectionTokens.check-radius-m;
+    private property <length> ring-inset: SelectionTokens.ring-offset + SelectionTokens.ring-width;
+    private property <duration> transition-time: root.reduced-motion ? 0ms : SelectionTokens.transition-time;
+    private property <length> text-gap: SelectionTokens.label-gap-base * (root.font-size / SelectionTokens.baseline-font);
+
+    horizontal-stretch: 0;
+    vertical-stretch: 0;
+    min-width: content.min-width;
+    min-height: content.min-height;
+    preferred-width: content.preferred-width;
+    preferred-height: content.preferred-height;
+    forward-focus: keys;
+    accessible-checkable: true;
+    accessible-checked: checked;
+    accessible-description: (mixed-state ? @tr("Mixed. ") : "") + root.state-description;
+    accessible-action-default => { commit(); }
+
+    changed actionable => {
+        if (!actionable) {
+            armed-key = "";
+            armed-pointer = false;
+        }
+    }
+    changed enabled => {
+        if (!root.enabled && keys.has-focus) {
+            keys.clear-focus();
+        }
+    }
+
+    function commit() {
+        if (actionable && (kind != SelectionKind.radio || !checked)) {
+            let next = kind == SelectionKind.radio || !checked;
+            if (!group-option) { checked = next; }
+            toggled(next);
+        }
+    }
+
+    keys := FocusScope {
+        enabled: root.enabled;
+        focus-on-click: false;
+        focus-on-tab-navigation: root.tab-stop;
+        focus-gained(reason) => {
+            root.focus-ring = !root.pointer-focus && reason != FocusReason.pointer-click;
+            root.option-focus(true);
+        }
+        focus-lost => {
+            root.focus-ring = false;
+            root.armed-key = "";
+            root.option-focus(false);
+        }
+        key-pressed(event) => {
+            if (root.navigate(event.text)) {
+                return accept;
+            }
+            if (event.text != " " && (root.kind != SelectionKind.radio || event.text != Key.Return)) {
+                return reject;
+            }
+            if (root.actionable && !event.repeat && root.armed-key == "") {
+                root.armed-key = event.text;
+            }
+            return accept;
+        }
+        key-released(event) => {
+            if (event.text != " " && (root.kind != SelectionKind.radio || event.text != Key.Return)) {
+                return reject;
+            }
+            if (root.armed-key == event.text) {
+                root.armed-key = "";
+                root.commit();
+            }
+            return accept;
+        }
+
+        content := VerticalLayout {
+            alignment: start;
+            spacing: root.group-option ? (root.size == ControlSize.s || root.size == ControlSize.m ? 1px : 2px)
+                : root.field-gap;
+            Rectangle {
+                min-height: max(root.mark-size, root.label == "" ? 0px : root.line-height);
+                min-width: root.mark-width;
+                preferred-width: root.mark-width + (root.label == "" ? 0px : root.text-gap + label-measure.preferred-width);
+                horizontal-stretch: 1;
+                vertical-stretch: 0;
+
+                    indicator := Rectangle {
+                        x: root.right-to-left ? parent.width - self.width : 0px;
+                        y: (max(root.mark-size, root.label == "" ? 0px : root.line-height) - self.height) / 2;
+                        width: root.mark-width;
+                        height: root.mark-size;
+                        private property <length> perspective: max(root.mark-size, root.mark-width / 3,
+                            SelectionTokens.press-perspective);
+                        private property <length> press-depth: root.pressed ? SelectionTokens.press-depth : 0px;
+                        private property <float> body-scale: root.kind == SelectionKind.switch
+                            ? 1 : perspective / (perspective + press-depth);
+                        private property <length> radius: root.kind == SelectionKind.checkbox
+                            ? root.mark-radius : root.mark-size / 2;
+
+                        animate press-depth {
+                            duration: root.transition-time;
+                            easing: SelectionTokens.transition-curve;
+                        }
+
+                        Rectangle {
+                            visible: root.focus-ring && root.enabled;
+                            width: face.width + 2 * root.ring-inset;
+                            height: face.height + 2 * root.ring-inset;
+                            x: (parent.width - self.width) / 2;
+                            y: (parent.height - self.height) / 2;
+                            border-radius: indicator.radius + root.ring-inset;
+                            border-width: SelectionTokens.ring-width;
+                            border-color: root.dark ? SelectionTokens.focus-dark : SelectionTokens.focus-light;
+                        }
+
+                        face := Rectangle {
+                            width: parent.width * indicator.body-scale;
+                            height: parent.height * indicator.body-scale;
+                            x: (parent.width - self.width) / 2;
+                            y: (parent.height - self.height) / 2;
+                            border-radius: indicator.radius * indicator.body-scale;
+                            border-width: (root.kind == SelectionKind.radio && root.checked
+                                ? (root.mark-size - SelectionTokens.radio-center) / 2
+                                : root.kind == SelectionKind.switch ? SelectionTokens.switch-border
+                                : SelectionTokens.border) * indicator.body-scale;
+                            border-color: root.kind != SelectionKind.radio && root.selected-mark ? transparent
+                                : !root.enabled ? root.disabled-color
+                                : root.kind != SelectionKind.switch && root.invalid ? root.negative
+                                : root.kind == SelectionKind.radio && root.checked ? root.selected-ink : root.ink;
+                            background: root.kind == SelectionKind.radio || !root.selected-mark
+                                ? root.surface : root.selected-ink;
+                            animate border-color, background {
+                                duration: root.transition-time;
+                                easing: SelectionTokens.transition-curve;
+                            }
+
+                            if root.kind == SelectionKind.checkbox && root.selected-mark : Text {
+                                // Replace with SpectrumGlyph when the shared artwork lands.
+                                accessible-role: none;
+                                text: root.mixed-state ? "−" : "✓";
+                                font-size: root.small-font-size * indicator.body-scale;
+                                font-weight: 700;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                                color: root.surface;
+                            }
+                            if root.kind == SelectionKind.switch : Rectangle {
+                                private property <length> base-diameter: root.mark-size - (root.checked
+                                    ? SelectionTokens.thumb-on-inset-total : SelectionTokens.thumb-off-inset-total);
+                                private property <length> thumb-center: SelectionTokens.switch-border
+                                    + (root.mark-size - 2 * SelectionTokens.switch-border) / 2;
+                                private property <length> inner-diameter: root.mark-size - 2 * SelectionTokens.switch-border;
+                                private property <length> base-perspective: SelectionTokens.thumb-perspective-depth
+                                    * (base-diameter / (inner-diameter - base-diameter));
+                                private property <float> press-projection: 1 + indicator.press-depth / indicator.perspective;
+                                private property <float> projection: press-projection
+                                    + (SelectionTokens.thumb-perspective-depth * press-projection
+                                    + indicator.press-depth) / base-perspective;
+                                private property <float> travel: root.checked != root.right-to-left ? 1 : 0;
+                                x: thumb-center + travel * (face.width - 2 * thumb-center) - self.width / 2;
+                                y: (parent.height - self.height) / 2;
+                                width: inner-diameter / projection;
+                                height: self.width;
+                                border-radius: self.width / 2;
+                                background: root.checked ? root.surface : root.ink;
+                                animate base-diameter, travel, background {
+                                    duration: root.transition-time;
+                                    easing: SelectionTokens.transition-curve;
+                                }
+                            }
+                        }
+                    }
+
+                    label-measure := Text {
+                        x: 0px;
+                        visible: false;
+                        accessible-role: none;
+                        text: root.label;
+                        font-family: root.font-family;
+                        font-size: root.font-size;
+                    }
+
+                    label-text := Text {
+                        visible: root.label != "";
+                        x: root.right-to-left ? 0px : root.mark-width + root.text-gap;
+                        y: 0px;
+                        width: max(0px, parent.width - root.mark-width - root.text-gap);
+                        accessible-role: none;
+                        text: root.label;
+                        overflow: elide;
+                        horizontal-alignment: root.right-to-left ? right : left;
+                        vertical-alignment: center;
+                        height: parent.height;
+                        font-family: root.font-family;
+                        font-size: root.font-size;
+                        color: root.ink;
+                        animate color { duration: root.transition-time; easing: SelectionTokens.transition-curve; }
+                    }
+                touch := TouchArea {
+                    enabled: root.enabled;
+                    pointer-event(event) => {
+                        if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                            root.armed-pointer = root.actionable;
+                        }
+                        if (event.kind == PointerEventKind.cancel) {
+                            root.armed-pointer = false;
+                        }
+                    }
+                    clicked => {
+                        if (root.armed-pointer && root.actionable) {
+                            root.armed-pointer = false;
+                            root.pointer-focus = true;
+                            root.focus-ring = false;
+                            keys.focus();
+                            root.pointer-focus = false;
+                            root.commit();
+                        }
+                    }
+                }
+            }
+
+            if root.help-text != "" : Text {
+                accessible-role: none;
+                text: root.help-text;
+                overflow: elide;
+                horizontal-alignment: root.right-to-left ? right : left;
+                font-family: root.font-family;
+                font-size: root.group-option ? root.small-font-size : root.font-size;
+                color: root.help-color;
+            }
+        }
+    }
+}
+
+export component Checkbox inherits SelectionControl {
+    in property <bool> mixed;
+    kind: SelectionKind.checkbox;
+    mixed-state: mixed;
+    accessible-role: checkbox;
+}
+
+export component Switch inherits SelectionControl {
+    kind: SelectionKind.switch;
+    accessible-role: switch;
+}
+
+export component Radio inherits SelectionControl {
+    kind: SelectionKind.radio;
+    accessible-role: radio-button;
+    accessible-item-selectable: true;
+    accessible-item-selected: root.checked;
+}
+
+component SelectionGroup inherits SelectionSettings {
+    in property <[SelectionOption]> options;
+    in property <SelectionOrientation> orientation: SelectionOrientation.vertical;
+
+    private property <bool> horizontal: orientation == SelectionOrientation.horizontal;
+    accessible-description: root.state-description;
+    accessible-orientation: horizontal ? Orientation.horizontal : Orientation.vertical;
+    accessible-item-count: options.length;
+
+    VerticalLayout {
+        alignment: start;
+        spacing: root.field-gap;
+
+        if root.label != "" : Text {
+            accessible-role: none;
+            text: root.label + (root.required ? " *" : "");
+            overflow: elide;
+            horizontal-alignment: root.right-to-left ? right : left;
+            font-family: root.font-family;
+            font-size: root.small-font-size;
+            color: root.enabled ? root.neutral-color : root.disabled-color;
+        }
+
+        FlexboxLayout {
+            flex-direction: root.horizontal ? (root.right-to-left ? row-reverse : row) : column;
+            flex-wrap: root.horizontal ? wrap : no-wrap;
+            alignment: start;
+            cross-axis-alignment: root.horizontal ? start : stretch;
+            spacing-horizontal: SelectionTokens.horizontal-gap;
+            spacing-vertical: root.field-gap;
+            vertical-stretch: 0;
+            @children
+        }
+
+        if root.help-text != "" : Text {
+            accessible-role: none;
+            text: root.help-text;
+            overflow: elide;
+            horizontal-alignment: root.right-to-left ? right : left;
+            font-family: root.font-family;
+            font-size: root.small-font-size;
+            color: root.help-color;
+        }
+    }
+}
+
+component CheckedKeyIndex {
+    in property <[string]> keys;
+    in property <string> key;
+    out property <int> index: candidates.min-width / 1px - 1;
+
+    // A column takes the maximum child minimum width. Each matching row contributes
+    // its one-based index. The layout stays hidden and does not affect widget geometry.
+    candidates := VerticalLayout {
+        visible: false;
+        for value[row] in root.keys : Rectangle {
+            min-width: value == root.key ? (row + 1) * 1px : 0px;
+        }
+    }
+}
+
+export component CheckboxGroup inherits SelectionGroup {
+    in-out property <[string]> checked-values: [];
+    callback changed([string]);
+    accessible-role: groupbox;
+
+    function set-key(key: string, index: int, checked: bool) {
+        let count = checked-values.length;
+        if (checked && index < 0) {
+            checked-values.push(key);
+        } else if (!checked && index >= 0) {
+            checked-values.remove(index);
+        }
+        if (checked-values.length != count) {
+            changed(checked-values);
+        }
+    }
+
+    for option[index] in root.options : Checkbox {
+        label: option.label;
+        accessible-label: option.accessible-label == "" ? option.label : option.accessible-label;
+        accessible-item-index: index;
+        description: option.description;
+        mixed: option.mixed;
+        enabled: root.enabled && !option.disabled;
+        checked: lookup.index >= 0;
+        toggled(value) => { root.set-key(option.key, lookup.index, value); }
+        lookup := CheckedKeyIndex {
+            keys: root.checked-values;
+            key: option.key;
+        }
+        group-option: true;
+        read-only: root.read-only;
+        invalid: root.invalid;
+        emphasized: root.emphasized;
+        size: root.size;
+        dark: root.dark;
+        coarse-input: root.coarse-input;
+        reduced-motion: root.reduced-motion;
+        right-to-left: root.right-to-left;
+        font-family: root.font-family;
+    }
+}
+
+export component RadioGroup inherits SelectionGroup {
+    in-out property <string> selected-value;
+    out property <string> focused-value: active-key;
+    callback changed(string);
+    accessible-role: radio-group;
+
+    private property <string> active-key;
+    private property <string> focus-request;
+    private property <bool> select-after-focus;
+    private property <int> navigation-id;
+    private property <int> navigation-origin;
+    private property <int> navigation-step;
+    private property <int> navigation-rank;
+    private property <int> navigation-remaining;
+    private property <string> navigation-winner;
+
+    function navigate-from(index: int, key: string) -> bool {
+        let mirrored = root.right-to-left && root.orientation == SelectionOrientation.horizontal;
+        let step = key == Key.DownArrow ? 1 : key == Key.UpArrow ? -1
+            : key == Key.RightArrow ? (mirrored ? -1 : 1)
+            : key == Key.LeftArrow ? (mirrored ? 1 : -1) : 0;
+        if (step == 0) { return false; }
+        navigation-origin = index;
+        navigation-step = step;
+        navigation-rank = root.options.length;
+        navigation-remaining = root.options.length;
+        navigation-winner = "";
+        navigation-id += 1;
+        return true;
+    }
+
+    function report-option(index: int, key: string, available: bool) {
+        if (navigation-remaining <= 0) { return; }
+        let count = root.options.length;
+        let distance = mod((index - navigation-origin) * navigation-step + count - 1, count);
+        if (available && distance < navigation-rank) {
+            navigation-rank = distance;
+            navigation-winner = key;
+        }
+        navigation-remaining -= 1;
+        if (navigation-remaining == 0) {
+            select-after-focus = true;
+            focus-request = navigation-winner;
+        }
+    }
+
+    function select(key: string) {
+        if (root.enabled && !root.read-only && selected-value != key) {
+            selected-value = key;
+            changed(key);
+        }
+    }
+
+    // Keep the current tab stop through the synchronous Tab traversal.
+    focus-reset := Timer {
+        interval: 0ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.active-key = "";
+        }
+    }
+
+    for option[index] in root.options : Radio {
+        label: option.label;
+        accessible-label: option.accessible-label == "" ? option.label : option.accessible-label;
+        accessible-item-index: index;
+        description: option.description;
+        enabled: root.enabled && !option.disabled;
+        checked: root.selected-value == option.key;
+        toggled(_) => { root.select(option.key); }
+        group-option: true;
+        read-only: root.read-only;
+        invalid: root.invalid;
+        emphasized: root.emphasized;
+        size: root.size;
+        dark: root.dark;
+        coarse-input: root.coarse-input;
+        reduced-motion: root.reduced-motion;
+        right-to-left: root.right-to-left;
+        font-family: root.font-family;
+        tab-stop: root.selected-value != "" ? root.selected-value == option.key
+            : root.active-key == "" || root.active-key == option.key;
+        navigate(key) => { return root.navigate-from(index, key); }
+        option-focus(focused) => {
+            if (focused) {
+                focus-reset.running = false;
+                root.active-key = option.key;
+            } else {
+                focus-reset.running = true;
+            }
+        }
+        private property <bool> requested: root.focus-request == option.key;
+        private property <string> option-key: option.key;
+        private property <int> navigation: root.navigation-id;
+        changed option-key => {
+            if (self.focused && root.active-key != "" && root.active-key != option-key) {
+                root.select-after-focus = false;
+                root.focus-request = root.active-key;
+                // If that key was removed, keep reporting the focused replacement.
+                root.active-key = option-key;
+            }
+        }
+        changed navigation => {
+            root.report-option(index, option.key, self.enabled);
+        }
+        changed requested => {
+            if (requested && self.enabled) {
+                root.focus-request = "";
+                self.focus();
+                if (root.select-after-focus) { root.select(option.key); }
+            }
+        }
+    }
+}

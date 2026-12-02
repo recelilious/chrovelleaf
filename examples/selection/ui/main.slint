@@ -1,0 +1,54 @@
+import { Checkbox, CheckboxGroup, ControlSize, Radio, RadioGroup, Switch, SelectionOrientation, ChrovelleafTheme } from "@chrovelleaf";
+import { SelectionBehavior } from "behavior.slint";
+import { SelectionSample } from "sample.slint";
+export { SelectionBehavior, SelectionSample, ControlSize }
+
+export component SelectionExample inherits Window {
+    width: 480px;
+    height: 440px;
+    title: "Chrovelleaf selection";
+    background: ChrovelleafTheme.dark ? #111 : #fff;
+
+    VerticalLayout {
+        padding: 24px;
+        spacing: 12px;
+        alignment: start;
+        Text {
+            text: "Notification preferences";
+            font-size: 20px;
+            color: ChrovelleafTheme.dark ? #dbdbdb : #292929;
+        }
+        Checkbox {
+            label: "Use preferences on every device";
+            mixed: true;
+            description: "Some devices use these preferences.";
+        }
+        Switch {
+            label: "Do not disturb";
+            emphasized: true;
+        }
+        CheckboxGroup {
+            label: "Channels";
+            orientation: SelectionOrientation.horizontal;
+            options: [
+                { key: "desktop", label: "Desktop" },
+                { key: "email", label: "Email" },
+                { key: "sms", label: "SMS", disabled: true },
+            ];
+            checked-values: ["desktop", "email"];
+        }
+        RadioGroup {
+            label: "Frequency";
+            options: [
+                { key: "instant", label: "Every notification" },
+                { key: "digest", label: "Daily digest" },
+                { key: "weekly", label: "Weekly", disabled: true },
+            ];
+            selected-value: "digest";
+        }
+        Radio {
+            label: "Use the recommended sound";
+            checked: true;
+        }
+    }
+}
