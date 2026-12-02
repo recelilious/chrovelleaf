@@ -1,5 +1,7 @@
 mod pointer;
 mod verify;
+#[cfg(all(target_os = "linux", feature = "wayland-file-drop"))]
+mod wayland_drop;
 #[cfg(all(windows, feature = "windows-drag-source"))]
 mod windows_drag;
 mod winit_drop;
@@ -31,6 +33,12 @@ fn main() -> Result<(), Box<dyn Error>> {
         }
     }
 
+    if args.first().is_some_and(|arg| arg == "--wayland-file-drop") {
+        #[cfg(all(target_os = "linux", feature = "wayland-file-drop"))]
+        return wayland_drop::run();
+        #[cfg(not(all(target_os = "linux", feature = "wayland-file-drop")))]
+        return Err("Wayland file drops require Linux and --features wayland-file-drop".into());
+    }
     let source = TransferSource::new()?;
     let target = TransferDestination::new()?;
     let trace = Trace::default();

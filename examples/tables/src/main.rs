@@ -4,6 +4,7 @@ use chrovelleaf::collection::{
 use slint::{ComponentHandle, Model as SlintModel, ModelRc, SharedString, VecModel};
 use std::{cell::RefCell, collections::HashSet, error::Error, rc::Rc, time::Instant};
 
+mod accessibility;
 mod verify;
 
 slint::include_modules!();
@@ -816,17 +817,19 @@ fn main() -> Result<(), Box<dyn Error>> {
     let window = TablesDemo::new()?;
     let state = connect(&window);
     configure(&window, &state);
-    if std::env::args().nth(1).as_deref() == Some("--verify") {
-        verify::run(
+    let mut args = std::env::args_os().skip(1);
+    match args.next().as_deref().and_then(std::ffi::OsStr::to_str) {
+        Some("--verify") => verify::run(
             window,
             state,
-            std::env::args_os()
-                .nth(2)
-                .ok_or("missing output directory")?
-                .into(),
-        )?;
-    } else {
-        window.run()?;
+            args.next().ok_or("missing output directory")?.into(),
+        )?,
+        Some("--accessibility") => accessibility::run(
+            &window,
+            &state,
+            args.next().ok_or("missing command file")?.into(),
+        )?,
+        _ => window.run()?,
     }
     Ok(())
 }

@@ -1,6 +1,6 @@
 import { ActionMenu, Autocomplete, ComboBox, ComboBoxItem, ComboBoxSection, Menu, MenuItem, MenuSection,
     MenuTrigger, MenuRow, MenuRowKind, Picker, PickerItem, PickerSection, SubmenuTrigger,
-    UnavailableMenuItemTrigger, MenuLogic, MenuMovement, ChrovelleafTheme } from "@chrovelleaf";
+    UnavailableMenuItemTrigger, MenuLogic, MenuMovement, ChrovelleafTheme, OverlayPlacement } from "@chrovelleaf";
 
 export { MenuLogic, MenuMovement, MenuRow, MenuRowKind }
 export { AccessibleMenuWindow } from "accessibility.slint";
@@ -15,6 +15,12 @@ export component MenuWindow inherits Window {
     in property <bool> loading;
     in property <bool> move-command-enabled: true;
     in property <bool> review-mode;
+    in property <bool> geometry-mode;
+    in property <bool> geometry-top;
+    in property <bool> geometry-scroll;
+    in property <int> bounds-case;
+    in property <bool> bounds-scrolled;
+    in property <string> bounds-query;
     in property <bool> capture-parts;
     in property <[MenuRow]> scroll-rows;
     in property <bool> frameless;
@@ -27,6 +33,8 @@ export component MenuWindow inherits Window {
     out property <bool> action-menu-open: action-menu.open;
     out property <bool> action-menu-trigger-focus: action-menu.trigger-focused;
     out property <bool> picker-open: picker.open;
+    out property <bool> picker-trigger-focus: picker.trigger-focused;
+    out property <string> picker-focus: picker.focused-key;
     out property <bool> combo-open: combo.open;
     out property <string> menu-focus: menu-trigger.focused-key;
     out property <string> combo-focus: combo.focused-key;
@@ -38,6 +46,11 @@ export component MenuWindow inherits Window {
     out property <bool> search-trigger-focus: search.trigger-focused;
     out property <string> scroll-focus: scroll-menu.focused-key;
     out property <length> scroll-focused-y: scroll-menu.item-bounds(scroll-menu.focused-key).y;
+    out property <length> bounds-b-y: bounds-menu.item-bounds("bounds-b").y;
+    out property <length> bounds-c-y: bounds-menu.item-bounds("bounds-c").y;
+    out property <length> bounds-popup-y: bounds-trigger.popup-bounds.y;
+    out property <length> bounds-submenu-y: bounds-trigger.submenu-bounds.y;
+    out property <string> bounds-submenu-focus: bounds-trigger.focused-key;
     out property <bool> combo-trigger-focus: combo.trigger-focused;
     out property <bool> menu-trigger-focus: menu-trigger.trigger-focused;
     out property <length> menu-popup-x: menu-trigger.popup-bounds.x;
@@ -67,7 +80,7 @@ export component MenuWindow inherits Window {
 
     width: 640px;
     height: 470px;
-    background: root.dark ? #222222 : white;
+    background: root.dark ? (root.geometry-mode ? #111111 : #222222) : white;
     title: "Chrovelleaf menu and picker consumer";
     no-frame: root.frameless;
 
@@ -91,6 +104,25 @@ export component MenuWindow inherits Window {
         { key: "wood", label: "Wood", kind: MenuRowKind.section },
         { key: "maple", label: "Maple", enabled: true },
         { key: "oak", label: "Oak", enabled: true },
+    ];
+    private property <[MenuRow]> geometry-options: [
+        { key: "first", label: "First", enabled: true },
+        { key: "stone", label: "Stone", kind: MenuRowKind.section },
+        { key: "granite", label: "Granite", enabled: true },
+        { key: "marble", label: "Marble" },
+        { key: "wood", label: "Wood", kind: MenuRowKind.section },
+        { key: "maple", label: "Maple", enabled: true },
+        { key: "oak", label: "Oak", enabled: true },
+    ];
+    private property <[MenuRow]> bounds-options: [
+        { key: "bounds-one", label: "One", kind: MenuRowKind.section },
+        { key: "bounds-a", label: "A", enabled: true },
+        { key: "bounds-two", label: "Two", kind: MenuRowKind.section },
+        { key: "bounds-b", label: "B", enabled: true },
+        { key: "bounds-three", label: "Three", kind: MenuRowKind.section },
+        { key: "bounds-c", label: "C", enabled: true },
+        { key: "bounds-branch", label: "Branch", kind: MenuRowKind.submenu, enabled: true },
+        { key: "bounds-child", label: "Child", parent-key: "bounds-branch", enabled: true },
     ];
     private property <[MenuRow]> review-rows: [
         { key: "apple", label: "Apple", enabled: true },
@@ -118,11 +150,14 @@ export component MenuWindow inherits Window {
     public function focus-search() { search.focus-trigger(); }
     public function open-menu() { menu-trigger.show(); }
     public function show-picker() { picker.show(); }
+    public function show-bounds-trigger() { bounds-trigger.show(); }
+    public function focus-bounds-c() { bounds-menu.take-focus("bounds-c", MenuMovement.keep, true); }
     public function set-combo-choice(key: string) { combo.selected-key = key; }
     public function set-picker-choice(key: string) { picker.selected-key = key; }
     public function focus-scroll-menu() { scroll-menu.take-focus("", MenuMovement.last, true); }
 
     Menu {
+        visible: !root.geometry-mode;
         x: 32px; y: 232px; width: 192px; height: 160px;
         accessible-name: "Commands";
         rows: root.commands;
@@ -135,55 +170,86 @@ export component MenuWindow inherits Window {
         x: 32px; y: 232px; width: 192px; height: 120px;
         rows: root.scroll-rows;
     }
+    bounds-menu := Menu {
+        visible: root.bounds-case == 1;
+        interactive: self.visible;
+        x: 30px; y: 20px; width: 180px;
+        height: root.bounds-scrolled ? 150px : 350px;
+        rows: root.bounds-options;
+        query: root.bounds-query;
+        command-menu: false;
+        padded: true;
+        coarse-input: root.coarse;
+        dark: root.dark;
+        action(key) => { root.last-action = key; }
+    }
+    bounds-trigger := MenuTrigger {
+        visible: root.bounds-case == 2;
+        trigger-x: 90px; trigger-y: 20px; trigger-width: 96px; menu-width: 160px;
+        trigger-text: "Grouped branch";
+        rows: root.bounds-options;
+        option-trigger: true;
+        coarse-input: root.coarse;
+        dark: root.dark;
+    }
     Rectangle {
         visible: root.capture-parts;
         x: 250px; y: 220px; width: 370px; height: 200px; z: 4;
         background: root.dark ? #222222 : white;
     }
     part-menu-section := MenuSection {
+        visible: !root.geometry-mode;
         z: root.capture-parts ? 5 : 0;
         x: 260px; y: 232px; width: 168px; height: self.min-height;
         label: "Tools"; separated: true;
     }
     part-menu-item := MenuItem {
+        visible: !root.geometry-mode;
         z: root.capture-parts ? 5 : 0;
         x: 260px; y: 276px; width: 168px; height: self.min-height;
         row-data: { label: "Edit", enabled: true }; active: true; focus-visible: true;
     }
     part-submenu := SubmenuTrigger {
+        visible: !root.geometry-mode;
         z: root.capture-parts ? 5 : 0;
         x: 260px; y: 320px; width: 168px; height: self.min-height;
         row-data: { label: "Move to", enabled: true }; active: true; focus-visible: true;
     }
     part-unavailable := UnavailableMenuItemTrigger {
+        visible: !root.geometry-mode;
         z: root.capture-parts ? 5 : 0;
         x: 260px; y: 364px; width: 168px; height: self.min-height;
         row-data: { label: "Export", enabled: true }; active: true; focus-visible: true;
         unavailable: true;
     }
     part-picker-section := PickerSection {
+        visible: !root.geometry-mode;
         z: root.capture-parts ? 5 : 0;
         x: 448px; y: 232px; width: 160px; height: self.min-height;
         label: "Wood"; separated: true;
     }
     part-picker-item := PickerItem {
+        visible: !root.geometry-mode;
         z: root.capture-parts ? 5 : 0;
         x: 448px; y: 276px; width: 160px; height: self.min-height;
         row-data: { label: "Maple", enabled: true };
         selected: picker.selected-key == "maple";
     }
     part-combo-section := ComboBoxSection {
+        visible: !root.geometry-mode;
         z: root.capture-parts ? 5 : 0;
         x: 448px; y: 320px; width: 160px; height: self.min-height;
         label: "Wood";
     }
     part-combo-item := ComboBoxItem {
+        visible: !root.geometry-mode;
         z: root.capture-parts ? 5 : 0;
         x: 448px; y: 364px; width: 160px; height: self.min-height;
         row-data: { label: "Maple", enabled: true }; active: true;
     }
 
     menu-trigger := MenuTrigger {
+        visible: !root.geometry-mode;
         trigger-x: 32px; trigger-y: 32px;
         trigger-width: 100px;
         menu-width: 180px;
@@ -193,6 +259,7 @@ export component MenuWindow inherits Window {
         action(key) => { root.last-action = key; }
     }
     action-menu := ActionMenu {
+        visible: !root.geometry-mode;
         trigger-x: 148px; trigger-y: 32px;
         menu-width: 180px;
         rows: root.commands;
@@ -200,16 +267,23 @@ export component MenuWindow inherits Window {
         action(key) => { root.last-action = key; }
     }
     picker := Picker {
-        trigger-x: 215px; trigger-y: 16px;
+        trigger-x: root.geometry-mode ? 96px : 215px;
+        trigger-y: root.geometry-mode && !root.geometry-top ? 378px : 16px;
         label: "Material";
-        rows: root.options;
+        rows: root.geometry-mode ? root.geometry-options : root.options;
+        placement: root.geometry-mode && root.geometry-top ? OverlayPlacement.top : OverlayPlacement.bottom;
+        menu-width: root.geometry-mode ? 232px : self.trigger-width;
+        max-menu-height: root.geometry-scroll ? 120px : 320px;
         rtl: root.rtl; dark: root.dark; coarse-input: root.coarse;
         selection-changed => { root.selection-count += 1; }
     }
     combo := ComboBox {
-        trigger-x: 423px; trigger-y: 16px;
+        trigger-x: root.geometry-mode ? 360px : 423px;
+        trigger-y: root.geometry-mode && !root.geometry-top ? 378px : 16px;
         label: "Search materials";
-        rows: root.review-mode ? root.review-rows : root.options;
+        rows: root.geometry-mode ? root.geometry-options : root.review-mode ? root.review-rows : root.options;
+        placement: root.geometry-mode && root.geometry-top ? OverlayPlacement.top : OverlayPlacement.bottom;
+        menu-width: root.geometry-mode ? 232px : self.trigger-width;
         composing: root.composition;
         loading: root.loading;
         rtl: root.rtl; dark: root.dark; coarse-input: root.coarse;
@@ -218,6 +292,7 @@ export component MenuWindow inherits Window {
         accepted => { root.combo-accepts += 1; }
     }
     search := Autocomplete {
+        visible: !root.geometry-mode;
         trigger-x: 215px; trigger-y: 90px;
         label: "Autocomplete";
         rows: root.options;

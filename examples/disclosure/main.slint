@@ -38,6 +38,10 @@ export component Example inherits Window {
     out property <bool> inside-focused: inside.has-focus;
     out property <bool> sibling-focused: help.has-focus;
     out property <string> events;
+    out property <string> accordion-commits;
+    out property <length> disclosure-height: disclosure.height;
+    out property <length> header-gap: help.absolute-position.x - toggle.absolute-position.x - toggle.width;
+    out property <length> header-center-offset: help.absolute-position.y + help.height / 2 - toggle.absolute-position.y - toggle.height / 2;
     out property <length> panel-height: panel.height;
     out property <length> title-height: toggle.height;
     out property <length> title-width: toggle.width;
@@ -111,7 +115,7 @@ export component Example inherits Window {
 
         accordion := Accordion {
             allows-multiple-expanded: root.multiple;
-            expanded-keys-changed(_) => { root.events += "accordion "; }
+            expanded-keys-changed(keys) => { root.events += "accordion "; root.accordion-commits += keys + ";"; }
             first-item := AccordionItem {
                 key: "a";
                 expanded: accordion.is-expanded(self.key);
@@ -129,7 +133,7 @@ export component Example inherits Window {
                     expanded: first-item.expanded;
                     accessible-name: "Row A";
                     reduced-motion: root.reduced-motion;
-                    Text { text: "Body A"; color: root.dark ? white : black; }
+                    Text { text: "Body A"; accessible-label: self.text; color: root.dark ? white : black; }
                 }
             }
             AccordionItem {
@@ -137,11 +141,16 @@ export component Example inherits Window {
                 enabled: false;
                 dark: root.dark;
                 AccordionItemHeader {
-                    AccordionItemTitle { text: "Row B"; enabled: false; dark: root.dark; }
+                    AccordionItemTitle {
+                        text: "Row B";
+                        enabled: false;
+                        dark: root.dark;
+                        activated => { accordion.toggle-key("b"); }
+                    }
                 }
                 AccordionItemPanel {
                     accessible-name: "Row B";
-                    Text { text: "Body B"; color: root.dark ? white : black; }
+                    Text { text: "Body B"; accessible-label: self.text; color: root.dark ? white : black; }
                 }
             }
             last-item := AccordionItem {
@@ -162,7 +171,7 @@ export component Example inherits Window {
                     expanded: last-item.expanded;
                     accessible-name: "Row C";
                     reduced-motion: root.reduced-motion;
-                    Text { text: "Body C"; color: root.dark ? white : black; }
+                    Text { text: "Body C"; accessible-label: self.text; color: root.dark ? white : black; }
                 }
             }
         }
@@ -182,7 +191,7 @@ export component Example inherits Window {
                 selected-key: tabs.effective-selected-key;
                 accessible-name: "Overview";
                 dark: root.dark;
-                Text { text: "Overview body"; color: root.dark ? white : black; }
+                Text { text: "Overview body"; accessible-label: self.text; color: root.dark ? white : black; }
             }
             TabPanel {
                 key: "b";

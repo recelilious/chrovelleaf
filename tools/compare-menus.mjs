@@ -14,6 +14,8 @@ assert.equal(native.input, 'Slint WindowEvent');
 
 const geometry = ['x', 'y', 'width', 'height'];
 const profiles = ['light-fine', 'light-coarse', 'dark-fine', 'dark-coarse'];
+const scenarios = ['top-ltr', 'top-rtl', 'bottom-ltr', 'bottom-rtl'];
+const dimensions = bounds => geometry.map(axis => bounds[axis]);
 const result = {};
 for (const profile of profiles) {
   const browser = reference.profiles[profile];
@@ -27,6 +29,8 @@ for (const profile of profiles) {
     const expected = browser[control];
     const actual = app[control];
     assert(expected && actual, `${profile} ${control}`);
+    assert.deepEqual(actual.bounds, dimensions(expected.bounds), `${profile} ${control} bounds`);
+    assert.deepEqual(actual.pixel, expected.pixel, `${profile} ${control} surface`);
     assert.equal(actual.pixel[3], 255, `${profile} ${control}`);
     assert.equal(expected.pixel[3], 255, `${profile} ${control}`);
     result[profile][control] = {
@@ -37,6 +41,24 @@ for (const profile of profiles) {
       ])),
       pixelDelta: actual.pixel.map((channel, index) => channel - expected.pixel[index]),
     };
+  }
+  assert.equal(app.geometry.scrollAfterDivider, true, `${profile} last focused row is visible`);
+  assert.equal(app.geometry.reportedRowHitTests, 'passed', `${profile} reported row and submenu bounds`);
+  result[profile].optionGeometry = {};
+  for (const scenario of scenarios) {
+    result[profile].optionGeometry[scenario] = {};
+    for (const control of ['picker', 'combo']) {
+      const expected = browser.geometry[scenario][control];
+      const actual = app.geometry[scenario][control];
+      const label = `${profile} ${scenario} ${control}`;
+      assert.deepEqual(actual.bounds, dimensions(expected.bounds), `${label} bounds`);
+      assert.deepEqual(actual.anchor, dimensions(expected.anchor), `${label} anchor`);
+      assert.equal(actual.placement, scenario.startsWith('top') ? 'bottom' : 'top', `${label} flip`);
+      for (const property of ['pixel', 'backdrop', 'divider', 'placement', 'focusRestored']) {
+        assert.deepEqual(actual[property], expected[property], `${label} ${property}`);
+      }
+      result[profile].optionGeometry[scenario][control] = actual;
+    }
   }
 }
 console.log(JSON.stringify({browser: reference.browser, platform: native.platform, backend: native.backend, profiles: result}, null, 2));

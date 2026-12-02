@@ -23,19 +23,45 @@ fn main() -> Result<(), slint::PlatformError> {
             .expect("supply an output directory");
         return accordion_parts::run(output);
     }
-    assert_eq!(
-        mode, "--trace",
-        "use --headless, --trace [output-directory], or --accordion-parts <output-directory>"
-    );
+    let profile = if mode == "--trace-profile" {
+        let theme = args.next().expect("supply a trace profile");
+        Some(
+            *trace::PROFILES
+                .iter()
+                .find(|&&name| theme == name)
+                .expect("unknown trace profile"),
+        )
+    } else {
+        assert_eq!(
+            mode, "--trace",
+            "use --headless, --trace, --trace-profile, or --accordion-parts"
+        );
+        None
+    };
     let output = args.next().map(PathBuf::from);
     let app = Example::new()?;
+    if let Some(theme) = profile {
+        trace::configure(&app, theme);
+    }
     app.show()?;
     let weak = app.as_weak();
-    Timer::single_shot(Duration::from_millis(550), move || {
+    let startup = if profile.is_some() { 1100 } else { 550 };
+    Timer::single_shot(Duration::from_millis(startup), move || {
         slint::invoke_from_event_loop(move || {
-            trace::run(false, output.as_deref());
-            weak.unwrap().hide().unwrap();
-            slint::quit_event_loop().unwrap();
+            let app = weak.unwrap();
+            if let Some(theme) = profile {
+                trace::run_profile(app.clone_strong(), false, output.as_deref(), theme);
+                // Let the real compositor present the final state after the synchronous trace.
+                app.window().request_redraw();
+                Timer::single_shot(Duration::from_millis(500), move || {
+                    app.hide().unwrap();
+                    slint::quit_event_loop().unwrap();
+                });
+            } else {
+                trace::run(false, output.as_deref());
+                app.hide().unwrap();
+                slint::quit_event_loop().unwrap();
+            }
         })
         .unwrap();
     });

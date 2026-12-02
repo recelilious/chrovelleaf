@@ -24,6 +24,14 @@ export global MenuMetrics {
         return size == ControlSize.s ? T.option-offset-s : size == ControlSize.m ? T.option-offset-m
             : size == ControlSize.l ? T.option-offset-l : T.option-offset-xl;
     }
+
+    public pure function option-label-line(size: ControlSize, coarse: bool) -> length {
+        return coarse
+            ? (size == ControlSize.s ? T.label-line-s-coarse : size == ControlSize.m ? T.label-line-m-coarse
+                : size == ControlSize.l ? T.label-line-l-coarse : T.label-line-xl-coarse)
+            : (size == ControlSize.s ? T.label-line-s-fine : size == ControlSize.m ? T.label-line-m-fine
+                : size == ControlSize.l ? T.label-line-l-fine : T.label-line-xl-fine);
+    }
 }
 
 export component MenuStyle inherits Rectangle {

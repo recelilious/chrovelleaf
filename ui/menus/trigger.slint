@@ -80,7 +80,12 @@ export component MenuTrigger inherits MenuStyle {
     private property <string> picker-search;
     private property <bool> side-label: self.label-position == MenuLabelPosition.side && self.label != "";
     private property <length> field-x: self.trigger-x + (self.side-label && !self.rtl ? field-label.width + 12px : 0px);
-    private property <length> field-y: self.trigger-y + (self.label != "" && !self.side-label ? field-label.height + 4px : 0px);
+    private property <length> label-line: MenuMetrics.option-label-line(self.size, self.coarse-input);
+    // The coarse inline wrapper reserves one more pixel for its baseline strut.
+    private property <length> option-label-height: (self.control-height + self.label-line) / 2
+        + (self.coarse-input ? 1px : 0px);
+    private property <length> field-y: self.trigger-y + (self.label == "" || self.side-label ? 0px
+        : self.option-trigger ? self.option-label-height : field-label.height + 4px);
     private property <length> field-width: self.trigger-width;
     private property <string> field-name: self.accessible-name == "" ? self.label : self.accessible-name;
     private property <string> help: self.invalid && self.error-message != "" ? self.error-message : self.description;
@@ -332,6 +337,8 @@ export component MenuTrigger inherits MenuStyle {
         text: root.label + (root.required && root.label != "" ? " *" : "");
         font-family: ChrovelleafTheme.font-family;
         font-size: root.font-size;
+        height: root.option-trigger && !root.side-label ? root.label-line : self.preferred-height;
+        vertical-alignment: center;
         color: root.enabled ? root.subdued : root.disabled-color;
         accessible-role: none;
     }

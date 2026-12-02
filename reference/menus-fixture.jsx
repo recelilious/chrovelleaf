@@ -37,23 +37,26 @@ function MenuExample() {
   </MenuTrigger>;
 }
 
-function Materials({Section, Item}) {
+function Materials({Section, Item, prefix}) {
   return [
+    ...(prefix ? [<Item key="first" id="first">First</Item>] : []),
     <Section key="stone"><Header>Stone</Header><Item id="granite">Granite</Item><Item id="marble" isDisabled>Marble</Item></Section>,
     <Section key="wood"><Header>Wood</Header><Item id="maple">Maple</Item><Item id="oak">Oak</Item></Section>,
   ];
 }
 
-function PickerExample() {
-  return <Picker label="Material" onSelectionChange={key => trace.push(['picker', key])} UNSAFE_style={{width: 192}}>
-    {Materials({Section: PickerSection, Item: PickerItem})}
+function PickerExample({direction, menuWidth, prefix}) {
+  return <Picker label="Material" direction={direction} menuWidth={menuWidth}
+    onSelectionChange={key => trace.push(['picker', key])} UNSAFE_style={{width: 192}}>
+    {Materials({Section: PickerSection, Item: PickerItem, prefix})}
   </Picker>;
 }
 
-function ComboExample() {
-  return <ComboBox label="Search materials" onSelectionChange={key => trace.push(['combo', key])}
+function ComboExample({direction, menuWidth, prefix}) {
+  return <ComboBox label="Search materials" direction={direction} menuWidth={menuWidth}
+    onSelectionChange={key => trace.push(['combo', key])}
     onInputChange={query => trace.push(['edit', query])} UNSAFE_style={{width: 192}}>
-    {Materials({Section: ComboBoxSection, Item: ComboBoxItem})}
+    {Materials({Section: ComboBoxSection, Item: ComboBoxItem, prefix})}
   </ComboBox>;
 }
 
@@ -71,7 +74,17 @@ function Anchor({x, y, children}) {
   return <div style={{position: 'absolute', left: x, top: y}}>{children}</div>;
 }
 
-const review = new URLSearchParams(location.search).has('review');
+const params = new URLSearchParams(location.search);
+const review = params.has('review');
+const geometry = params.get('geometry');
+
+function Geometry() {
+  const y = geometry === 'top' ? 16 : 378;
+  return <>
+    <Anchor x={96} y={y}><PickerExample direction={geometry} menuWidth={232} prefix /></Anchor>
+    <Anchor x={360} y={y}><ComboExample direction={geometry} menuWidth={232} prefix /></Anchor>
+  </>;
+}
 
 function Review() {
   return <>
@@ -92,8 +105,9 @@ function Review() {
 }
 
 createRoot(document.getElementById('app')).render(
-  <Provider locale="en-US" background="base" UNSAFE_style={{width: 640, height: 470, fontFamily: 'Arial'}}>
-    {review ? <Review /> : <>
+  <Provider locale={params.has('rtl') ? 'ar' : 'en-US'} background="base"
+    UNSAFE_style={{width: 640, height: 470, fontFamily: 'Arial'}}>
+    {geometry ? <Geometry /> : review ? <Review /> : <>
       <Anchor x={32} y={32}><MenuExample /></Anchor>
       <Anchor x={148} y={32}><ActionMenu onAction={action}><MenuItem id="edit">Edit</MenuItem></ActionMenu></Anchor>
       <Anchor x={215} y={16}><PickerExample /></Anchor>

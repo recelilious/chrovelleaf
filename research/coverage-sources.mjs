@@ -173,27 +173,17 @@ const identityVerification = (status, observation) => ({
   }
 });
 
-const disclosureVerification = (status, observation, {wayland = 'launched', windowsOnly} = {}) => ({
-  'windows-winit': {
-    status,
-    evidence: ['docs/disclosure-verification.md#windows-and-chromium-results', observation,
-      ...(windowsOnly ? [windowsOnly] : [])]
-  },
-  'linux-wslg-wayland': {
-    status: wayland,
-    evidence: ['docs/disclosure-verification.md#fedora-display-server-results',
-      wayland === 'compiled'
-        ? 'Included in the separate Wayland build. The panel was collapsed during the live launch.'
-        : 'The containing fixture presented a software frame. The display disconnected before the live input trace.']
-  },
-  'linux-wslg-xwayland': {
-    status,
-    evidence: ['docs/disclosure-verification.md#fedora-display-server-results', observation]
-  }
-});
+const disclosurePlatforms = ['windows-winit', 'linux-wslg-wayland', 'linux-wslg-xwayland'];
+const disclosureVerification = (observation, {windowsOnly} = {}) => Object.fromEntries(
+  disclosurePlatforms.map(platform => [platform, {
+    status: 'compared',
+    evidence: ['docs/disclosure-verification.md#named-disclosure-and-tab-parts', observation,
+      ...(platform === 'windows-winit' && windowsOnly ? [windowsOnly] : [])]
+  }])
+);
 
 const accordionPartsVerification = observation => Object.fromEntries(
-  ['windows-winit', 'linux-wslg-wayland', 'linux-wslg-xwayland'].map(platform => [platform, {
+  disclosurePlatforms.map(platform => [platform, {
     status: 'compared',
     evidence: ['docs/disclosure-verification.md#accordion-header-and-panel-comparison', observation]
   }])
@@ -216,7 +206,7 @@ const dateVerification = observation => ({
 
 add({
   Accordion: {
-    verification: disclosureVerification('behavior-tested', 'The fixture compared single and multiple expansion, committed keys, and Tab traversal past a disabled item.'),
+    verification: disclosureVerification('Compared controlled keys and exact callback payloads in single and multiple modes. Pointer input on disabled B emitted no new keys.'),
     size: 'AccordionProps.size', options: opts('AccordionProps.density AccordionProps.isQuiet AccordionProps.allowsMultipleExpanded'),
     states: states('expandedKeys isDisabled'),
     interaction: action('<DisclosureGroup', 'Tracks expanded item keys and passes single or multiple expansion and disabled state to the group.'),
@@ -225,7 +215,7 @@ add({
     theme: context('<DisclosureGroup', 'The group supplies item density, size and quiet styling through Disclosure context.')
   },
   AccordionItem: part('Accordion', {
-    verification: disclosureVerification('behavior-tested', 'Opening C closed A in single-expansion mode and kept A open in multiple-expansion mode. The disabled B item was skipped.'),
+    verification: disclosureVerification('Compared each named item group and its own body. C replaced A in single mode and kept A open in multiple mode. Disabled B stayed closed.'),
     size: 'AccordionItemProps.size', options: opts('AccordionItemProps.density AccordionItemProps.isQuiet'),
     states: states('isExpanded isDisabled isFocusVisibleWithin'),
     interaction: action('return <Disclosure ', 'Forwards per-item expansion state and changes to Disclosure. The title supplies the activation target within an optional header.'),
@@ -252,7 +242,7 @@ add({
     theme: context('return <DisclosurePanel', 'Uses Disclosure panel geometry and child styling.')
   }),
   AccordionItemTitle: part('AccordionItemHeader', {
-    verification: disclosureVerification('behavior-tested', 'The trace checked Enter and Space activation, the disabled title skip, and that an arrow alone left accordion focus in place.'),
+    verification: disclosureVerification('Compared each named title button’s enabled and expanded state, Enter and Space, disabled Tab and pointer input, and an arrow that leaves focus in place.'),
     size: contextualSize('return <DisclosureTitle', 'Inherits item size and density for the heading and trigger.'),
     options: opts('AccordionItemTitleProps.level'),
     states: [['isExpanded', ['src/Disclosure.tsx', 'chevronStyles({isExpanded, isRTL})']]],
@@ -682,7 +672,7 @@ add({
     theme: unstyled('Trigger and dialog children supply presentation.')
   }),
   Disclosure: {
-    verification: disclosureVerification('behavior-tested', 'The trace checked pointer cancellation, committed expansion changes, silent host collapse, and keyboard repeats.'),
+    verification: disclosureVerification('Compared pointer cancellation, committed expansion, silent host collapse and keyboard repeats. Both outer layouts measured 34px closed and grew by their own panel height.'),
     size: 'DisclosureProps.size', options: opts('DisclosureProps.density DisclosureProps.isQuiet'),
     states: states('isExpanded isDisabled isInGroup'),
     interaction: action('#DisclosurePanel', 'Links expandable content with a header activation surface, allowing use alone or in a group.'),
@@ -691,14 +681,14 @@ add({
     theme: spectrum('#isQuiet', 'Quiet, grouped and standalone treatments affect the separator and layout.')
   },
   DisclosureHeader: part('Disclosure', {
-    verification: disclosureVerification('behavior-tested', 'The separately focusable Help action fired without toggling the disclosure.'),
+    verification: disclosureVerification('Compared the 4px gap and centered child bounds in light and dark. Independent activation of Help kept the body closed.'),
     size: contextualSize('const shift = density', 'Accessory action buttons step down two sizes in compact density and one size otherwise, with XS as the minimum.'),
     interaction: passive('Wraps the disclosure title and optional additional controls within a shared header.', '#DisclosureHeaderWithForwardRef'),
     uses: ['Disclosure', 'DisclosureTitle', ['ActionButton', '#ActionButtonContext']],
     theme: context('const shift = density', 'Accessory actions inherit scaled sizing and quiet treatment from Disclosure.')
   }),
   DisclosureTitle: part('DisclosureHeader', {
-    verification: disclosureVerification('compared', 'Compared the M regular title height, sampled fills and chevron orientation in light and dark. The input trace checked focus and activation.',
+    verification: disclosureVerification('Compared the M regular 32px title height, sampled fills, chevron orientation and expanded state in light and dark.',
       {windowsOnly: 'UI Automation exposed the named Expand operation and state. The adapter did not dispatch Collapse.'}),
     size: contextualSize('buttonStyles({...renderProps, size, density, isQuiet}', 'Trigger typography, spacing and chevron use the Disclosure size and density.'),
     options: opts('DisclosureTitleProps.level'),
@@ -709,8 +699,8 @@ add({
     theme: spectrum('chevronStyles({isExpanded, isRTL})', 'Focus ring and chevron treatment follow expanded, disabled and quiet contexts.')
   }),
   DisclosurePanel: part('Disclosure', {
-    verification: disclosureVerification('behavior-tested', 'The fixture checked exclusion of closed focusable content, host collapse, content growth, and recorded panel heights with different body widgets.',
-      {wayland: 'compiled', windowsOnly: 'UI Automation exposed the open named group and its text input.'}),
+    verification: disclosureVerification('Compared the open named group and focusable Inside descendant, their exclusion after closure, and the open geometry with different body widgets.',
+      {windowsOnly: 'UI Automation exposed the open named group and its text input.'}),
     size: contextualSize('panelInner({size})', 'Panel padding follows the parent size. Height follows content and expansion.'),
     states: states('isExpanded'),
     interaction: action('#RACDisclosurePanel', 'Supplies the content panel and its labelling with sizing coordinated with the expanded state.'),
@@ -1214,7 +1204,7 @@ add({
 
 add({
   Tabs: {
-    verification: disclosureVerification('behavior-tested', 'Compared automatic and manual selection, panel association and selection across model changes. The narrow picker is a known gap.'),
+    verification: disclosureVerification('Compared controlled selected keys and commits in automatic and manual modes, a silent host write, and key preservation after reorder. The narrow picker remains a known gap.'),
     options: opts('TabsProps.density TabsProps.labelBehavior'),
     states: states('isDisabled disabledKeys isEveryTabDisabled'),
     interaction: action('#CollapsedTabPanel', 'Coordinates tab IDs and panels and switches to a picker presentation when the layout collapses.'),
@@ -1223,7 +1213,7 @@ add({
     theme: spectrum('#labelBehavior', 'Uses density, orientation and label visibility to choose the tab layout.')
   },
   TabList: part('Tabs', {
-    verification: disclosureVerification('behavior-tested', 'Checked wrapping arrows, disabled skips, Home and End, RTL and vertical traversal, and focused-key updates after removal, replacement and reorder.',
+    verification: disclosureVerification('Compared the named list’s orientation, count, and item order, along with wrapping arrows, disabled skips, Home, End, RTL and vertical traversal.',
       {windowsOnly: 'UI Automation exposed the named TabList.'}),
     size: contextualSize('#InternalTabsContext', 'Tab list layout follows the orientation, density and available area of Tabs.'),
     states: [['expanded', '#TabListInner'], ['collapsed', '<TabsMenu']],
@@ -1233,7 +1223,7 @@ add({
     theme: context('#InternalTabsContext', 'Uses Tabs context for density, orientation and label treatment.')
   }),
   Tab: part('TabList', {
-    verification: disclosureVerification('compared', 'Compared the selected underline dimensions and sampled ink on the default visible-label tabs. The trace checked mouse-down selection and keyboard activation.',
+    verification: disclosureVerification('Compared named tab enabled and selected state, keyboard activation, mouse-down selection through drag-out release, and the selected 2px underline thickness and ink.',
       {windowsOnly: 'UI Automation exposed the TabItem role, selected Overview and disabled Details.'}),
     size: contextualSize('#InternalTabsContext', 'Tab geometry follows parent density, orientation and visible content.'),
     states: states('isSelected isDisabled'),
@@ -1243,7 +1233,7 @@ add({
     theme: spectrum('#selectedIndicator', 'Applies selected, disabled, orientation and keyboard focus treatments.')
   }),
   TabPanel: part('Tabs', {
-    verification: disclosureVerification('behavior-tested', 'Tab reached the active Overview panel itself or went directly to the focusable History child. The native fixture checked inactive panel exclusion.'),
+    verification: disclosureVerification('Only the selected tab exposed its named panel and own child. Tab reached the Overview panel or the History action. The inactive panel and child stayed absent.'),
     size: intrinsicSize('#TabPanelProps', 'Panel follows available space, supplied content and optional height styles.'),
     states: states('isInert shouldForceMount'),
     interaction: action('#CollapsedTabPanel', 'Uses the backing tab panel normally and coordinates selected/force-mounted panel content with the collapsed presentation.'),

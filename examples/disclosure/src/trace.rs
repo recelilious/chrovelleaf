@@ -10,6 +10,16 @@ use std::time::Duration;
 
 const LEFT: PointerEventButton = PointerEventButton::Left;
 
+fn has_child(parent: Option<&ElementHandle>, name: &str, role: AccessibleRole) -> bool {
+    parent.is_some_and(|node| {
+        node.query_descendants()
+            .match_accessible_label(name)
+            .find_all()
+            .into_iter()
+            .any(|child| child.accessible_role() == Some(role))
+    })
+}
+
 struct Trace<'a> {
     app: Example,
     simulated: bool,
@@ -142,6 +152,63 @@ impl Trace<'_> {
             self.focus(),
             self.app.get_events()
         );
+        self.parts(name);
+    }
+
+    fn parts(&self, step: &str) {
+        let app = &self.app;
+        let disclosure = self.node("Settings", AccessibleRole::Button).unwrap();
+        let disclosure_group = self.node("Settings", AccessibleRole::Groupbox);
+        let input = has_child(
+            disclosure_group.as_ref(),
+            "Inside",
+            AccessibleRole::TextInput,
+        );
+        let list = self.node("Sections", AccessibleRole::TabList).unwrap();
+        let accordion = [
+            ("Row A", "Body A"),
+            ("Row B", "Body B"),
+            ("Row C", "Body C"),
+        ]
+        .map(|(name, body)| {
+            let title = self.node(name, AccessibleRole::Button).unwrap();
+            let group = self.node(name, AccessibleRole::Groupbox);
+            format!(
+                "{},{},{},{}",
+                title.accessible_enabled().unwrap(),
+                title.accessible_expanded().unwrap(),
+                group.is_some(),
+                has_child(group.as_ref(), body, AccessibleRole::Text)
+            )
+        });
+        let tabs = ["Overview", "Details", "History"].map(|name| {
+            let tab = self.node(name, AccessibleRole::Tab).unwrap();
+            format!(
+                "{},{},{},{}",
+                tab.accessible_enabled().unwrap(),
+                tab.accessible_item_selected().unwrap(),
+                tab.accessible_item_index().unwrap(),
+                self.node(name, AccessibleRole::TabPanel).is_some()
+            )
+        });
+        let overview = has_child(
+            self.node("Overview", AccessibleRole::TabPanel).as_ref(),
+            "Overview body",
+            AccessibleRole::Text,
+        );
+        let history = has_child(
+            self.node("History", AccessibleRole::TabPanel).as_ref(),
+            "History action",
+            AccessibleRole::Button,
+        );
+        println!(
+            "parts\t{}\t{step}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{overview},{history}\t{:?}\t{}\t{}\t{}",
+            self.theme, disclosure.accessible_expanded().unwrap(), disclosure_group.is_some(), input,
+            app.get_disclosure_height(), app.get_panel_height(), app.get_header_gap(), app.get_header_center_offset(),
+            app.get_expanded_keys(), app.get_accordion_commits(), accordion.join(";"),
+            list.accessible_orientation().unwrap(), list.accessible_item_count().unwrap(),
+            app.get_effective_key(), tabs.join(";")
+        );
     }
 
     fn snapshot(&self, step: &str) {
@@ -183,6 +250,7 @@ fn disclosure(t: &Trace<'_>) {
     assert_eq!(trigger.accessible_expanded(), Some(false));
     assert!(t.node("Settings", AccessibleRole::Groupbox).is_none());
     assert!(t.node("Inside", AccessibleRole::TextInput).is_none());
+    t.step("initial");
     t.snapshot("idle");
 
     let position = t.position();
@@ -210,10 +278,12 @@ fn disclosure(t: &Trace<'_>) {
         "open {height}"
     );
     assert_eq!(trigger.accessible_expanded(), Some(true));
+    t.step("disclosure-open-settled");
     t.snapshot("expanded");
 
     app.invoke_focus_inside();
     assert!(app.get_inside_focused());
+    t.step("disclosure-open-child-focused");
     let events = app.get_events();
     app.set_expanded(false);
     t.advance(170);
@@ -244,6 +314,7 @@ fn disclosure(t: &Trace<'_>) {
     t.key(Key::Tab);
     t.key(Key::Space);
     assert!(app.get_events().ends_with("help "));
+    t.advance(170);
     t.step("disclosure-sibling");
 
     app.set_disclosure_enabled(false);
@@ -294,13 +365,23 @@ fn accordion(t: &Trace<'_>) {
     t.step("accordion-arrow");
     t.key(Key::Return);
     assert_eq!(t.keys(), ["a"]);
+    t.advance(170);
     t.step("accordion-first");
     t.key(Key::Tab);
     assert_eq!(t.focus(), "Row C");
     t.step("accordion-tab-skips-disabled");
     t.key(Key::Space);
     assert_eq!(t.keys(), ["c"]);
+    t.advance(170);
     t.step("accordion-third");
+    let disabled = t.node("Row B", AccessibleRole::Button).unwrap();
+    let origin = disabled.absolute_position();
+    let position = LogicalPosition::new(origin.x + 30., origin.y + disabled.size().height / 2.);
+    let events = t.app.get_events();
+    t.pointer_down(position);
+    t.pointer_up(position);
+    assert_eq!(t.app.get_events(), events);
+    t.step("accordion-disabled-pointer");
 }
 
 fn tabs(t: &Trace<'_>) {
@@ -378,6 +459,7 @@ fn tabs(t: &Trace<'_>) {
     t.advance(0);
     t.advance(240);
     t.snapshot("indicator-settled");
+    t.step("tabs-host-selection");
     let reversed: Vec<TabEntry> = app
         .get_entries()
         .iter()
@@ -506,52 +588,61 @@ fn tabs_model_changes(simulated: bool) {
 }
 
 pub fn run(simulated: bool, output: Option<&Path>) {
+    for theme in PROFILES {
+        let app = Example::new().unwrap();
+        configure(&app, theme);
+        if !simulated {
+            app.show().unwrap();
+        }
+        run_profile(app, simulated, output, theme);
+    }
+    tabs_model_changes(simulated);
+}
+
+pub const PROFILES: &[&str] = &["light", "dark", "manual", "rtl", "vertical", "multiple"];
+
+pub fn configure(app: &Example, theme: &str) {
+    app.set_dark(theme == "dark");
+    app.set_manual(theme == "manual");
+    app.set_rtl(theme == "rtl");
+    app.set_vertical(theme == "vertical");
+    app.set_multiple(theme == "multiple");
+    app.set_reduced_motion(theme != "light" && theme != "dark");
+}
+
+pub fn run_profile(app: Example, simulated: bool, output: Option<&Path>, theme: &'static str) {
     if let Some(directory) = output {
         fs::create_dir_all(directory).unwrap();
     }
-    for theme in ["light", "dark"] {
-        let app = Example::new().unwrap();
-        app.set_dark(theme == "dark");
-        if !simulated {
-            app.show().unwrap();
-        }
-        let t = Trace {
-            app,
-            simulated,
-            output,
-            theme,
-        };
-        t.advance(240);
-        println!("scale\t{theme}\t{}", t.app.window().scale_factor());
+    let t = Trace {
+        app,
+        simulated,
+        output,
+        theme,
+    };
+    t.advance(240);
+    println!("scale\t{theme}\t{}", t.app.window().scale_factor());
+    if theme == "light" || theme == "dark" {
         disclosure(&t);
         accordion(&t);
         tabs(&t);
-    }
-    for (theme, key) in [
-        ("manual", Key::RightArrow),
-        ("rtl", Key::LeftArrow),
-        ("vertical", Key::DownArrow),
-    ] {
-        let app = Example::new().unwrap();
-        app.set_manual(theme == "manual");
-        app.set_rtl(theme == "rtl");
-        app.set_vertical(theme == "vertical");
-        app.set_reduced_motion(true);
-        if !simulated {
-            app.show().unwrap();
-        }
-        let t = Trace {
-            app,
-            simulated,
-            output,
-            theme,
-        };
-        t.advance(240);
+    } else if theme == "multiple" {
+        t.app.invoke_focus_first();
+        t.key(Key::Return);
+        t.key(Key::Tab);
+        t.key(Key::Space);
+        assert_eq!(t.keys(), ["a", "c"]);
+        t.step("multiple");
+    } else {
         t.app.invoke_focus_first();
         t.key(Key::Tab);
         t.key(Key::Tab);
         assert_eq!(t.focus(), "Overview");
-        t.key(key);
+        t.key(match theme {
+            "rtl" => Key::LeftArrow,
+            "vertical" => Key::DownArrow,
+            _ => Key::RightArrow,
+        });
         assert_eq!(t.focus(), "History");
         assert_eq!(
             t.app.get_effective_key().as_str(),
@@ -564,24 +655,4 @@ pub fn run(simulated: bool, output: Option<&Path>) {
         t.up(Key::Space);
         t.snapshot("reduced");
     }
-    let app = Example::new().unwrap();
-    app.set_multiple(true);
-    app.set_reduced_motion(true);
-    if !simulated {
-        app.show().unwrap();
-    }
-    let t = Trace {
-        app,
-        simulated,
-        output,
-        theme: "multiple",
-    };
-    t.advance(240);
-    t.app.invoke_focus_first();
-    t.key(Key::Return);
-    t.key(Key::Tab);
-    t.key(Key::Space);
-    assert_eq!(t.keys(), ["a", "c"]);
-    t.step("multiple");
-    tabs_model_changes(simulated);
 }

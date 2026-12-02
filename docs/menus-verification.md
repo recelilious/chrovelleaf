@@ -6,7 +6,7 @@ Use the locked Chromium dependencies from `reference/package-lock.json` and Slin
 
 ```powershell
 $project = 'E:/Dev/chrovelleaf'
-$artifacts = "$project/.project-local/menus"
+$artifacts = "$project/.project-local/picker-popup-geometry"
 $env:CARGO_TARGET_DIR = "$project/.project-local/cargo-target"
 $env:SLINT_SCALE_FACTOR = '1'
 node tools/quota/quota.mjs gate $project
@@ -14,7 +14,7 @@ node tools/generate-menus-tokens.mjs --check "$project/.project-local"
 cargo test --lib --locked
 cargo build --locked --manifest-path examples/menus-consumer/Cargo.toml
 node reference/menus.mjs "$project/reference" "$artifacts/reference"
-& ./tools/with-desktop.ps1 -Program "$env:CARGO_TARGET_DIR/debug/chrovelleaf-menus-consumer.exe" -ArgumentList @("$artifacts/windows")
+& "$project/tools/with-desktop.ps1" -Program "$env:CARGO_TARGET_DIR/debug/chrovelleaf-menus-consumer.exe" -ArgumentList @("$artifacts/windows")
 node tools/compare-menus.mjs "$artifacts/reference" "$artifacts/windows"
 ```
 
@@ -25,9 +25,11 @@ Build each Linux protocol through the shared Fedora queue. Each build retains a 
 ```powershell
 $linux = Join-Path $project 'tools/with-linux.ps1'
 $menus = git rev-parse --show-toplevel
-& $linux -Worktree $menus -Command 'export CARGO_TARGET_DIR="$HOME/.cache/chrovelleaf/linux-smoke"; bash tools/check-menus-wslg.sh build wayland && bash tools/check-menus-wslg.sh build x11'
-& $linux -Worktree $menus -Desktop -Command 'export CARGO_TARGET_DIR="$HOME/.cache/chrovelleaf/linux-smoke"; bash tools/check-menus-wslg.sh run wayland /mnt/e/Dev/chrovelleaf/.project-local/menus/wslg-wayland'
-& $linux -Worktree $menus -Desktop -Command 'export CARGO_TARGET_DIR="$HOME/.cache/chrovelleaf/linux-smoke"; bash tools/check-menus-wslg.sh run x11 /mnt/e/Dev/chrovelleaf/.project-local/menus/wslg-xwayland'
+& $linux -Worktree $menus -BuildOnly -Command 'export CARGO_TARGET_DIR="$HOME/.cache/chrovelleaf/linux-smoke"; bash tools/check-menus-wslg.sh build wayland && bash tools/check-menus-wslg.sh build x11'
+& $linux -Worktree $menus -Desktop -Command 'export CARGO_TARGET_DIR="$HOME/.cache/chrovelleaf/linux-smoke"; bash tools/check-menus-wslg.sh run wayland /mnt/e/Dev/chrovelleaf/.project-local/picker-popup-geometry/wslg-wayland'
+& $linux -Worktree $menus -Desktop -Command 'export CARGO_TARGET_DIR="$HOME/.cache/chrovelleaf/linux-smoke"; bash tools/check-menus-wslg.sh run x11 /mnt/e/Dev/chrovelleaf/.project-local/picker-popup-geometry/wslg-xwayland'
+node tools/compare-menus.mjs "$artifacts/reference" "$artifacts/wslg-wayland"
+node tools/compare-menus.mjs "$artifacts/reference" "$artifacts/wslg-xwayland"
 ```
 
 ## Browser reference
@@ -36,9 +38,24 @@ Chromium 141.0.7390.37 on Windows 11 build 26200 passed all four profiles. It ex
 
 All four profiles passed the review traces for ComboBox query edits, single-Tab traversal and arrow press/release, and for Menu typeahead starting from the focused row and extending through Space.
 
+## Popup geometry and paint
+
+The fixture samples the actual ancestor surface with `data-placement` after its entrance has settled and checks its screenshot pixel against the computed background. The earlier RGB 17 result for the dark ComboBox came from an entering frame that exposed the page surface. The pinned `src/Popover.tsx` selects layer 2 by default. In the new dark fixture the sampled page is RGB 17/17/17 and each popup is RGB 34/34/34. The light fixture samples RGB 255/255/255 on both surfaces.
+
+| Standard M popup | Fine y / height (px) | Coarse y / height (px) |
+| --- | ---: | ---: |
+| Picker with two sections | 79 / 220 | 94 / 271 |
+| ComboBox filtered to one section | 79 / 80 | 94 / 96 |
+
+The labeled control frames begin at y=41 and y=48 px. The fixed 6 px offset follows their 32 and 40 px heights. The additional placement cases use a 232 px popup on a 192 px frame and both text directions. A preferred top popup at y=16 flips to the bottom. A preferred bottom popup at y=378 flips to the top. In RTL the popup's right edge aligns with its anchor's right edge.
+
+The grouped fixtures put an ungrouped option before the first header, include a disabled option and verify the divider against the settled popup surface. The 12 and 15 px gaps occur between the two groups. The filtered one-section ComboBox omits the divider. Escape restores the Picker trigger and leaves actual focus on the ComboBox editor after it held virtual option focus. The native regression also uses a 120 px viewport to move past the divider to the last enabled option and click its newly revealed top edge.
+
+A separate native fixture clicks 1 px below the reported `Menu.item-bounds` top in the second and third groups, after scrolling, and after filtering removes the earlier groups. It also opens a submenu anchored to a branch below two dividers and checks the configured cross offset from that laid-out row. The original fine-density review probe reports y=186 px for item B and activates it at y=187 px.
+
 ## Package and generated files
 
-Both local Rust model tests, the shared Button press regression and all six coverage tests passed. The menu token generator reproduced the committed Slint and Markdown files from the two pinned archives. The unified package runner audited the archive and built an isolated external consumer against the extracted crate. The archive retained the Slint imports and Spectrum license. The JavaScript browser fixture remains in the checkout.
+All 27 Rust library tests and six coverage tests passed. The menu token generator reproduced the committed Slint and Markdown files from the two pinned archives. The unified package runner audited the archive and built an isolated external consumer against the extracted crate. The archive retained the Slint imports and Spectrum license. The JavaScript browser fixture remains in the checkout.
 
 ```powershell
 node tools/check-consumer-package.mjs --audit
@@ -47,7 +64,7 @@ node tools/check-consumer-package.mjs --fixture menus-consumer
 
 ## Windows winit
 
-The Windows 11 build 26200 winit/software run passed all four profiles after previewing the latest shared overlay changes. It opened the root menu, skipped a disabled row, traversed both descendant levels, restored focus on Escape, activated the overflow menu by pointer, committed Maple in Picker and ComboBox, and activated an inline Autocomplete option. It also verified the composition guard and moved focus to the first enabled root row after the host disabled an open branch. The comparison matched the corresponding offscreen geometry and color deltas below. The separate Microsoft Pinyin run exercised real candidates, commit, cancellation and insertion anchoring. [Native input method verification](native-ime-verification.md#windows-microsoft-pinyin)
+The Windows 11 build 26200 winit/software run passed all four profiles. It opened the root menu, skipped a disabled row, traversed both descendant levels, restored focus on Escape, activated the overflow menu by pointer, committed Maple in Picker and ComboBox, and activated an inline Autocomplete option. It also verified the composition guard and moved focus to the first enabled root row after the host disabled an open branch. The exact popup geometry and sampled colors matched Chromium. The separate Microsoft Pinyin run exercised real candidates, commit, cancellation and insertion anchoring. [Native input method verification](native-ime-verification.md#windows-microsoft-pinyin)
 
 The review regression run verifies that entering `a`, moving to Apple, then entering `p` clears the active option. Enter restores the empty value without emitting a selection, and one Tab reaches the following input. The ComboBox arrow closes the popup on pointer down and it remains closed on release. Typing `a` from Apple keeps that row focused. Typing `save ` focuses Save as and leaves the menu open without emitting an action. A separate 20-row model fixture moves its focused final row to the front and checks that the row is visible at the top of the viewport.
 
@@ -55,16 +72,18 @@ The review regression run verifies that entering `a`, moving to Apple, then ente
 
 The Windows offscreen run passed all four profiles. It exercised inline Autocomplete keyboard traversal and activation, the synthetic composition guard, and host-driven disabling of an open submenu. Disabling the branch closed its child overlay and focused the first enabled root row without dispatching an action. The trace used directed input to the software renderer.
 
-The settled browser-to-offscreen comparison matched the root Menu position, size and sampled surface pixel in all four profiles. Picker and ComboBox matched x and width. Their native popups were 4 px higher at fine density and 8 px higher at coarse density. Picker was 12 px shorter at fine density and 15 px shorter at coarse density, consistent with the pinned `ComboBox.tsx#separatorWrapper` spacing between sections. ComboBox heights matched in the filtered one-section fixture. The dark ComboBox sample was RGB 34/34/34 in Slint and 17/17/17 in Chromium. The other sampled surface pixels matched.
+The settled comparison checks exact root Menu, Picker and ComboBox bounds and sampled colors, including the popup divider and the separate backdrop in the placement cases.
 
 ## Fedora WSLg
 
-Fedora 44 built and ran the dedicated Wayland and X11 consumers with winit/software. All four profiles passed in a frameless Wayland window and a decorated XWayland window, including the review traces and model reorder. Each platform matched the Windows geometry and sampled-pixel deltas. The Wayland build excludes X11 and runs without `DISPLAY`. The X11 build excludes Wayland and runs without `WAYLAND_DISPLAY`. An earlier decorated Wayland window disconnected with `Broken pipe`. [Host and compositor](linux-wslg.md)
+Fedora 44 built and ran the dedicated Wayland and X11 consumers with winit/software. All four profiles passed in a frameless Wayland window and a decorated XWayland window. Both matched Chromium's exact popup bounds and sampled popup, divider and backdrop colors. The runs include focus restoration, the constrained scroll test and the existing keyboard and model-reorder regressions. The Wayland build excludes X11 and runs without `DISPLAY`. The X11 build excludes Wayland and runs without `WAYLAND_DISPLAY`. An earlier decorated Wayland window disconnected with `Broken pipe`. [Host and compositor](linux-wslg.md)
+
+The stock UI Automation probe on Windows and stock AT-SPI probes on both WSLg protocols passed again with this revision. They checked the role, name, activation, selection, value and focus of the native controls. This rerun covered the stock adapter. [Native accessibility reproduction](menus-accessibility.md)
 
 ## Known differences
 
 - The menu is an in-window overlay with two descendant levels. Its outside-pointer shield consumes that click. Context-menu and long-press triggers, pointer-trajectory protection and a native touch tray still need implementation.
-- The standalone item and section exports expose visual delegates. The native view exposes list, list item, button, group and text input roles. The exact web menu role variants, active-descendant relationships and equivalent screen-reader operations are unverified. No UI Automation or AT-SPI interaction is claimed for this family.
+- The geometry fixture uses directed input. Separate UI Automation and AT-SPI fixtures cover native roles and actions. [Native menu accessibility](menus-accessibility.md)
 - Filter matching is case-insensitive substring matching by default. Locale collation and diacritic equivalence depend on the host matcher. The row repeater materializes the filtered rows. Large-model virtualization, async load-more and loader spinner parity are pending.
-- Menu and option rows use a fixed height per size. Rich slots, section spacing, long labels, quiet layouts and press-scale motion have limited coverage. The comparison measures settled bounds and samples one interior pixel per captured state. Touch input, interrupted animations and the two-scale collision matrix were untested.
+- Menu and option rows use a fixed height per size. Rich slots, long labels, quiet layouts and press-scale motion have limited coverage. The popup geometry comparison covers M controls at scale 1 with synthetic labels. Touch input, interrupted animations, other control sizes and additional scale factors were untested.
 - macOS and native Linux compositor sessions were untested. The WSLg desktop tests use the winit software backend without physical timing or latency measurement.

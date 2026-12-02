@@ -24,6 +24,8 @@ function Fixture() {
   const [content, setContent] = useState('Disclosure body');
   window.fixture = {
     events,
+    expandedKeys: [...rows],
+    selectedKey: selection,
     open: value => flushSync(() => setOpen(value)),
     selection: value => flushSync(() => setSelection(value)),
     reverse: () => flushSync(() => setOrder([...order].reverse())),
@@ -65,7 +67,7 @@ function Fixture() {
             }}>
             <TabList>{order.map(key => <Tab key={key} id={key}>{labels[key]}</Tab>)}</TabList>
             {order.map(key => <TabPanel key={key} id={key}>
-              {key === 'c' ? <button id="history">History action</button> : labels[key] + ' body'}
+              {key === 'c' ? <button id="history">History action</button> : <span id={key === 'a' ? 'overview-body' : 'details-body'}>{labels[key] + ' body'}</span>}
             </TabPanel>)}
           </Tabs>
         </section>
