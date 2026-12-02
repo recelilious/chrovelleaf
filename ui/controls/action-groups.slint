@@ -98,15 +98,19 @@ component ActionCell inherits Rectangle {
         }
     }
 
-    init => { update-indicator(); }
+    init => {
+        update-indicator();
+        focus-if-requested();
+    }
     changed x => { update-indicator(); }
     changed width => { update-indicator(); }
     changed selected => { update-indicator(); }
     changed enabled => { update-indicator(); }
-    changed focused => { root.focus-notice(item.key, self.focused); }
-    changed focus-version => {
-        if (root.enabled && focus-key == item.key) {
+    changed focus-version => { focus-if-requested(); }
+    function focus-if-requested() {
+        if (root.enabled && focus-key != "" && focus-key == item.key) {
             if (root.is-radio) { radio.focus(); } else { normal.focus(); }
+            if (root.focused) { root.focus-notice(item.key, true); }
         }
     }
 
@@ -130,6 +134,7 @@ component ActionCell inherits Rectangle {
         first: root.first;
         last: root.last;
         activated => { root.activated(root.item.key, root.selected); }
+        focus-updated(active) => { root.focus-notice(root.item.key, active); }
     }
     radio := GroupedRadio {
         width: 100%;
@@ -143,6 +148,7 @@ component ActionCell inherits Rectangle {
         first: root.first;
         last: root.last;
         activated => { root.activated(root.item.key, root.selected); }
+        focus-updated(active) => { root.focus-notice(root.item.key, active); }
     }
 }
 
@@ -260,8 +266,8 @@ component ActionGroup inherits FocusScope {
         triggered(key);
     }
     function request-focus(key: string) {
-        if (key != "") {
-            requested-focus = key;
+        requested-focus = key;
+        if (requested-focus != "") {
             focus-version += 1;
         }
     }
@@ -269,8 +275,12 @@ component ActionGroup inherits FocusScope {
         if (active) {
             active-key = key;
             last-key = key;
+            if (requested-focus == key) { requested-focus = ""; }
         } else if (active-key == key) {
             active-key = "";
+            if (requested-focus == "" && self.enabled && !remembered-present) {
+                request-focus(tab-index < 0 ? "" : items[tab-index].key);
+            }
         }
     }
     function update-marker(key: string, left: length, width: length, enabled: bool) {
@@ -285,11 +295,7 @@ component ActionGroup inherits FocusScope {
     function restore-or-move-focus() {
         if (active-key != "" && active-key == last-key) {
             let next-key = tab-index < 0 ? "" : items[tab-index].key;
-            if (!remembered-present) {
-                // The repeater can retain the same focused delegate for the new row.
-                active-key = next-key;
-                last-key = next-key;
-            }
+            active-key = "";
             request-focus(next-key);
         }
     }
@@ -297,6 +303,7 @@ component ActionGroup inherits FocusScope {
     changed item-count => { restore-or-move-focus(); }
     changed remembered-index => { restore-or-move-focus(); }
     changed remembered-present => { restore-or-move-focus(); }
+    changed enabled => { if (!self.enabled) { requested-focus = ""; } }
     changed vertical => {
         if (focused-key != "") { request-focus(focused-key); }
     }
@@ -343,7 +350,8 @@ component ActionGroup inherits FocusScope {
         spacing: root.spacing;
         width: root.width;
         height: root.height;
-        for _[index] in root.items: ActionCell {
+        // A count model retains the existing focus scopes when the host replaces its items model.
+        for index in root.items.length: ActionCell {
             private property <int> logical-index: root.right-to-left ? root.items.length - index - 1 : index;
             item: root.items[logical-index];
             styling: root.styling;
@@ -365,8 +373,8 @@ component ActionGroup inherits FocusScope {
         spacing: root.spacing;
         width: root.width;
         height: root.height;
-        for entry[index] in root.items: ActionCell {
-            item: entry;
+        for index in root.items.length: ActionCell {
+            item: root.items[index];
             styling: root.styling;
             enabled: root.vertical && root.enabled && root.eligible(index);
             first: index == 0;

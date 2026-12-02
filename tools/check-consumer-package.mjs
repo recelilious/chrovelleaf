@@ -187,6 +187,14 @@ try {
     run('cargo', cargoArgs, consumer, {
       extraEnv: launchApp ? { SLINT_BACKEND: 'winit-software' } : {},
     });
+    if (values.actions && !launchApp) {
+      const file = binary + (process.platform === 'win32' ? '.exe' : '');
+      const executable = join(scratch, file);
+      copyFileSync(join(target, 'debug', file), executable);
+      for (const theme of ['light', 'dark']) {
+        run(executable, ['--offscreen', theme, join(scratch, 'actions', theme)], consumer);
+      }
+    }
   }
   if (saving) {
     const destination = resolve(saving);

@@ -15,6 +15,7 @@ export component Pressable {
 
     callback committing(KeyboardModifiers);
     callback activated();
+    callback focus-updated(bool);
 
     private property <bool> accepts-press: enabled && !pending;
     private property <string> armed-key;
@@ -94,9 +95,13 @@ export component Pressable {
             if (reason != FocusReason.window-activation) {
                 root.keyboard-focus = reason != FocusReason.pointer-click;
             }
+            root.focus-updated(true);
         }
 
-        focus-lost(_) => { root.cancel-press(); }
+        focus-lost(_) => {
+            root.cancel-press();
+            root.focus-updated(false);
+        }
 
         key-pressed(event) => {
             if (!self.has-focus || !root.enabled) {

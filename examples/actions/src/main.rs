@@ -252,6 +252,62 @@ impl Fixture<'_> {
         );
         update_timers_and_animations();
         assert_ne!(ui.get_focused_tool(), "last");
+
+        let tool_rows = |keys: &[&str], disabled: &str| {
+            Rc::new(VecModel::from(
+                keys.iter()
+                    .map(|key| ActionItem {
+                        key: (*key).into(),
+                        text: (*key).into(),
+                        disabled: *key == disabled,
+                        ..Default::default()
+                    })
+                    .collect::<Vec<_>>(),
+            ))
+            .into()
+        };
+        ui.invoke_focus_before_toolbar();
+        ui.set_tool_items(tool_rows(&["a", "b", "c"], ""));
+        update_timers_and_animations();
+        self.key(Key::Tab);
+        assert_eq!(ui.get_focused_tool(), "a");
+        self.key(Key::RightArrow);
+        assert_eq!(ui.get_focused_tool(), "b");
+        ui.set_tool_items(tool_rows(&["a", "b", "c"], "b"));
+        update_timers_and_animations();
+        assert_eq!(ui.get_focused_tool(), "a", "focus after disabling b");
+        self.key(Key::RightArrow);
+        assert_eq!(
+            ui.get_focused_tool(),
+            "c",
+            "arrow immediately after disabling b"
+        );
+        self.key(Key::Space);
+        expect(events, &["tool:c"]);
+
+        ui.set_tool_items(tool_rows(&["a", "b", "c"], ""));
+        update_timers_and_animations();
+        self.key(Key::LeftArrow);
+        assert_eq!(ui.get_focused_tool(), "b");
+        ui.set_tool_items(tool_rows(&["a", "c"], ""));
+        update_timers_and_animations();
+        assert_eq!(ui.get_focused_tool(), "a", "focus after removing b");
+        self.key(Key::RightArrow);
+        assert_eq!(
+            ui.get_focused_tool(),
+            "c",
+            "arrow immediately after removing b"
+        );
+        self.key(Key::Space);
+        expect(events, &["tool:c"]);
+        self.key(Key::Tab);
+        assert!(ui.get_after_toolbar_focused());
+        ui.set_tool_items(tool_rows(&["a", "b", "c"], ""));
+        update_timers_and_animations();
+        assert!(
+            ui.get_after_toolbar_focused(),
+            "a model refresh must leave outside focus alone"
+        );
         self.click(475., 165.);
         expect(events, &["filter:one:true"]);
         self.click(565., 165.);
