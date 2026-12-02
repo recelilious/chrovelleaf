@@ -1,0 +1,239 @@
+import assert from 'node:assert/strict';
+import {readFileSync, writeFileSync} from 'node:fs';
+import {join} from 'node:path';
+import {PNG} from 'pngjs';
+
+const folder = process.argv[2];
+assert(folder, 'Pass the directory containing the native and Chromium captures');
+const referenceFolder = process.argv[3] ?? folder;
+const file = name => readFileSync(join(folder, name));
+const referenceFile = name => readFileSync(join(referenceFolder, name));
+const reference = JSON.parse(referenceFile('reference-indicators.json'));
+const origins = new Map(file('native-origins.tsv').toString().trim().split(/\r?\n/).map(line => {
+  const [id, x, y] = line.split('\t');
+  return [id, [Number(x), Number(y)]];
+}));
+
+function pixels(data, width, channels) {
+  return (x, y) => {
+    const offset = (Math.floor(y) * width + Math.floor(x)) * channels;
+    return [data[offset], data[offset + 1], data[offset + 2]];
+  };
+}
+
+function png(name) {
+  const image = PNG.sync.read(referenceFile(name));
+  return pixels(image.data, image.width, 4);
+}
+
+function ppm(name) {
+  const bytes = file(name);
+  const header = /^P6\n(\d+) (\d+)\n255\n/.exec(bytes.subarray(0, 100).toString('ascii'));
+  assert(header);
+  return pixels(bytes.subarray(header[0].length), Number(header[1]), 3);
+}
+
+function blend(color, base, alpha) {
+  return base.map((channel, index) => Math.round(alpha * color[index] + (1 - alpha) * channel));
+}
+
+function rendered(css, base) {
+  const rgb = /^rgb\((\d+), (\d+), (\d+)\)$/.exec(css);
+  if (rgb) return rgb.slice(1).map(Number);
+  const overlay = /^lch\((0|100) 0 0(?: \/ ([\d.]+))?\)$/.exec(css);
+  assert(overlay, `Expected an sRGB color or a static overlay, received ${css}`);
+  const channel = Number(overlay[1]) === 100 ? 255 : 0;
+  return blend([channel, channel, channel], base, Number(overlay[2] ?? 1));
+}
+
+const distance = (a, b) => Math.max(...a.map((channel, i) => Math.abs(channel - b[i])));
+const near = (pixel, color, tolerance) => distance(pixel, color) <= tolerance;
+
+function labelInk(read, [ox, oy], label, backdrop, wrapProbe = false) {
+  const [x, y, width, height] = label.rect;
+  const fontLine = /\/ ([\d.]+)px/.exec(label.font);
+  const color = rendered(label.color, backdrop);
+  const line = fontLine ? Number(fontLine[1]) : height;
+  let ink = 0;
+  let lines = 0;
+  let lastPaintedRow = -10;
+  const bottom = wrapProbe ? 79 : Math.ceil(y + Math.min(height, line));
+  for (let py = Math.max(0, Math.floor(y) - 2); py < bottom; py++) {
+    let rowInk = 0;
+    for (let px = Math.max(0, Math.floor(x) - 5); px < Math.ceil(x + width); px++) {
+      if (near(read(ox + px, oy + py), color, 42)) rowInk++;
+    }
+    ink += rowInk;
+    if (rowInk >= 2) {
+      if (py - lastPaintedRow > 4) lines++;
+      lastPaintedRow = py;
+    }
+  }
+  return {ink, lines};
+}
+
+function scanBar(read, origin, example, trackColor, fillColor, native = false) {
+  const {track: [, y, , height], size: [width, heightWithLabels]} = example;
+  const [ox, oy] = origin;
+  const scan = (axis, start, end, fixed, matches) => {
+    const hits = [];
+    for (let position = start; position < end; position++) {
+      const pixel = axis === 'x' ? read(ox + position, oy + fixed) : read(ox + fixed, oy + position);
+      if (matches(pixel)) hits.push(position);
+    }
+    return hits;
+  };
+  const filled = p => near(p, fillColor, 14);
+  const inTrack = p => filled(p) || near(p, trackColor, 14);
+  function longestRun(row) {
+    let longest = [];
+    let run = [];
+    for (const x of scan('x', 0, width, row, inTrack)) {
+      if (run.length && x - run.at(-1) > 2) run = [];
+      run.push(x);
+      if (run.length > longest.length) longest = run;
+    }
+    return longest;
+  }
+  // Subpixel glyph edges can coincide with the track gray. Search for the
+  // longest horizontal run near the expected track and measure its offset.
+  const firstRow = Math.max(0, Math.floor(y) - (native ? 6 : 1));
+  const endRow = Math.min(Math.ceil(heightWithLabels) + (native ? 4 : 0),
+    Math.ceil(y + height) + (native ? 6 : 0));
+  const expectedCenter = y + height / 2;
+  const rows = Array.from({length: endRow - firstRow}, (_, i) => firstRow + i)
+    .sort((a, b) => Math.abs(a - expectedCenter) - Math.abs(b - expectedCenter));
+  let center = expectedCenter;
+  let track = [];
+  for (const row of rows) {
+    const candidate = longestRun(row);
+    if (candidate.length > track.length) {
+      center = row;
+      track = candidate;
+    }
+  }
+  const fill = track.filter(x => filled(read(ox + x, oy + center)));
+  const vertical = [0.25, 0.5, 0.75].map(fraction => {
+    const x = track[0] + fraction * (track.at(-1) - track[0]);
+    const hits = scan('y', firstRow, endRow, x, inTrack);
+    let top = center;
+    let bottom = center;
+    while (hits.includes(top - 1)) top--;
+    while (hits.includes(bottom + 1)) bottom++;
+    return {top, thickness: hits.includes(center) ? bottom - top + 1 : 0};
+  }).sort((a, b) => b.thickness - a.thickness)[0];
+  return {track: track.length, start: track[0], fill: fill.length, fillStart: fill[0], ...vertical};
+}
+
+function scanCircle(read, origin, example, trackColor, fillColor, backdrop) {
+  const [diameter] = example.size;
+  const width = Number.parseFloat(example.stroke);
+  const radius = diameter / 2 - width / 2;
+  const [ox, oy] = origin;
+  const filled = [];
+  const coverage = [];
+  for (let i = 0; i < 72; i++) {
+    const angle = i * Math.PI / 36;
+    const sample = [0, -0.24, 0.24].map(offset => read(
+      ox + diameter / 2 + (radius + offset) * Math.sin(angle),
+      oy + diameter / 2 - (radius + offset) * Math.cos(angle)
+    ));
+    filled.push(sample.some(p => near(p, fillColor, 70) && distance(p, fillColor) < distance(p, trackColor)));
+    coverage.push(sample.some(p => !near(p, backdrop, 10)));
+  }
+  const thickness = [];
+  for (const [sx, sy] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) {
+    let count = 0;
+    for (let offset = -4; offset <= 4; offset++) {
+      const x = diameter / 2 + (radius + offset) * sx;
+      const y = diameter / 2 + (radius + offset) * sy;
+      if (x < 0 || y < 0 || x >= diameter || y >= diameter) continue;
+      const pixel = read(ox + x, oy + y);
+      if (!near(pixel, backdrop, 12)) count++;
+    }
+    thickness.push(count);
+  }
+  return {filled, coverage: coverage.filter(Boolean).length, thickness};
+}
+
+const results = {};
+const states = [];
+for (const [profile, {cases}] of Object.entries(reference.profiles)) {
+  const summary = {linearSamples: 0, circleSamples: 0, labelsCompared: 0, maxLinearTrackWidthDelta: 0,
+    maxLinearFillWidthDelta: 0, maxLinearStrokeDelta: 0, maxLinearVerticalOffset: 0,
+    maxCircleStrokeDelta: 0, maxCircleAngularSampleDelta: 0, divergent: []};
+  for (const phase of [0, 150, 300, 500, 750, 999, 1000, 1300]) {
+    const native = ppm(`native-${profile}-${phase}.ppm`);
+    const browser = png(`reference-${profile}-${phase}.png`);
+    for (const [name, examples] of Object.entries(cases)) {
+      for (const [index, example] of examples.entries()) {
+        const id = examples.length > 1 ? `${name}-${index}` : name;
+        if (phase !== 0 && !example.duration.length) continue;
+        const position = origins.get(id);
+        assert(position, `Missing native case ${id}`);
+        const shade = /^(white|auto-dark)$/.test(name) ? 34 : /^(black|auto-light)$/.test(name) ? 238
+          : profile === 'dark' ? 17 : 255;
+        const backdrop = [shade, shade, shade];
+        const track = rendered(example.trackColor, backdrop);
+        const fill = rendered(example.fillColor, track);
+        const label = `${profile}/${id}/${phase}ms`;
+        if (profile === 'reduced' && example.duration.length) {
+          summary.divergent.push(id);
+          states.push({profile, id, phase, difference: 'reduced motion'});
+          continue;
+        }
+        if (phase === 0) {
+          for (const [i, text] of example.labels.entries()) {
+            const wrapProbe = i === 1 && ['meter-narrow', 'meter-wrap-rtl'].includes(name);
+            const a = labelInk(browser, example.origin, text, backdrop);
+            const b = labelInk(native, position, text, backdrop, wrapProbe);
+            assert(a.ink >= 3 && b.ink >= 3, `${label} missing label ink for ${text.text}: ${a.ink}/${b.ink}`);
+            if (wrapProbe) {
+              assert.equal(b.lines, text.lines, `${label} narrow Meter value lines`);
+              states.push({profile, id, phase, browserTextLines: text.lines, nativeTextLines: b.lines});
+            }
+            summary.labelsCompared++;
+          }
+        }
+
+        if (example.stroke) {
+          const a = scanCircle(browser, example.origin, example, track, fill, backdrop);
+          const b = scanCircle(native, position, example, track, fill, backdrop);
+          const mismatch = a.filled.filter((hit, i) => hit !== b.filled[i]).length;
+          const stroke = Math.max(...a.thickness.map((n, i) => Math.abs(n - b.thickness[i])));
+          states.push({profile, id, phase, angularMismatch: mismatch,
+            chromiumStroke: a.thickness, nativeStroke: b.thickness});
+          summary.circleSamples++;
+          summary.maxCircleAngularSampleDelta = Math.max(summary.maxCircleAngularSampleDelta, mismatch);
+          summary.maxCircleStrokeDelta = Math.max(summary.maxCircleStrokeDelta, stroke);
+          assert(a.coverage >= 70 && b.coverage >= 70, `${label} circle track coverage: ${a.coverage} vs ${b.coverage}`);
+          assert(mismatch <= 7 && stroke <= 2, `${label} circle angular/stroke delta: ${mismatch}/${stroke}`);
+        } else {
+          const a = scanBar(browser, example.origin, example, track, fill);
+          const b = scanBar(native, position, example, track, fill, true);
+          const trackDelta = Math.abs(a.track - b.track);
+          const fillDelta = Math.abs(a.fill - b.fill);
+          const strokeDelta = Math.abs(a.thickness - b.thickness);
+          const verticalOffset = Math.abs(a.top - b.top);
+          states.push({profile, id, phase, chromium: a, native: b});
+          summary.linearSamples++;
+          summary.maxLinearTrackWidthDelta = Math.max(summary.maxLinearTrackWidthDelta, trackDelta);
+          summary.maxLinearFillWidthDelta = Math.max(summary.maxLinearFillWidthDelta, fillDelta);
+          summary.maxLinearStrokeDelta = Math.max(summary.maxLinearStrokeDelta, strokeDelta);
+          summary.maxLinearVerticalOffset = Math.max(summary.maxLinearVerticalOffset, verticalOffset);
+          const side = a.track < example.size[0] - 8;
+          const tolerance = side ? 14 : 3;
+          const startDelta = a.fill && b.fill ? Math.abs(a.fillStart - b.fillStart) : 0;
+          assert(a.track > 0 && b.track > 0 && trackDelta <= tolerance &&
+            fillDelta <= tolerance && strokeDelta <= 2 && startDelta <= tolerance && verticalOffset <= 5,
+          `${label} linear pixel geometry: ${JSON.stringify(a)} vs ${JSON.stringify(b)}`);
+        }
+      }
+    }
+  }
+  summary.divergent = [...new Set(summary.divergent)];
+  results[profile] = summary;
+}
+
+writeFileSync(join(folder, 'indicator-comparison.json'), JSON.stringify({summary: results, states}, null, 2) + '\n');
+console.log(JSON.stringify(results, null, 2));

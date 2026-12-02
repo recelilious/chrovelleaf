@@ -31,6 +31,14 @@ const selectionEvidence = (status, extra = []) => Object.fromEntries(
       ...extra]
   }])
 );
+const indicatorVerification = Object.fromEntries(Object.entries({
+  'windows-winit': 'windows',
+  'linux-wslg-wayland': 'wslg-wayland',
+  'linux-wslg-xwayland': 'wslg-xwayland'
+}).map(([target, section]) => [target, {
+  status: 'compared',
+  evidence: [`docs/indicators-verification.md#${section}`, 'docs/indicators-verification.md#known-differences']
+}]));
 
 const collectionVerification = status => Object.fromEntries([
   ['windows-winit', 'windows-evidence'],
@@ -659,6 +667,7 @@ add({
     theme: context('#isUnavailable', 'Inherits MenuItem and explanatory overlay presentation.')
   }),
   Meter: {
+    verification: indicatorVerification,
     size: 'MeterStyleProps.size', options: opts('MeterStyleProps.variant MeterStyleProps.staticColor MeterStyleProps.labelPosition'),
     interaction: passive('Displays a bounded measurement and optional formatted value or label.'),
     uses: ['Skeleton'],
@@ -708,6 +717,7 @@ add({
     theme: spectrum('#isArrowShown', 'Uses popover surface, border and shadow roles, with arrow and transition styling.')
   },
   ProgressBar: {
+    verification: indicatorVerification,
     size: 'ProgressBarStyleProps.size', options: opts('ProgressBarStyleProps.staticColor ProgressBarStyleProps.labelPosition'),
     states: states('isIndeterminate'),
     interaction: passive('Displays determinate progress or animates the indeterminate indicator with optional label and value text.'),
@@ -715,6 +725,7 @@ add({
     theme: spectrum('#isStaticColor', 'Uses progress track and fill, with optional static overlay colors.')
   },
   ProgressCircle: {
+    verification: indicatorVerification,
     size: 'ProgressCircleStyleProps.size', options: opts('ProgressCircleStyleProps.staticColor'),
     states: states('isIndeterminate'),
     interaction: passive('Displays a circular value indicator or indeterminate motion.'),

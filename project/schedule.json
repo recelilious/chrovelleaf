@@ -356,7 +356,9 @@
         "artwork",
         "preferences",
         "linux-servers",
-        "distribution"
+        "distribution",
+        "atspi",
+        "native-semantics"
       ],
       "status": "queued",
       "pr": null,
@@ -387,10 +389,10 @@
         "tokens",
         "reference"
       ],
-      "status": "in-progress",
+      "status": "done",
       "pr": 48,
       "acceptance": "Deliver public Button with all six variants, two fills, four sizes, static colors, text and host icon content, pending display, focus, interrupted motion and native semantics. Generate style mappings, run an external native example and compare against pinned reference fixtures.",
-      "resume": "Continue on codex/button and compare the integrated implementation before acceptance.",
+      "resume": "Merged in cc7f96c. See docs/button.md for native behavior, pixel evidence and remaining platform limits.",
       "controls": [
         "Button"
       ]
@@ -424,9 +426,9 @@
       "acceptance": "Value range, label placement, RTL, circular strokes, indeterminate cycles and accessible value.",
       "issue": 24,
       "owner": "indicators",
-      "status": "in-progress",
+      "status": "done",
       "pr": 53,
-      "resume": "Follow docs/foundation-families.md and document the family-specific native and reference evidence."
+      "resume": "Merged PR 53. Reproduce with the family or platform verification guide in docs/."
     },
     {
       "id": "text-fields",
@@ -446,7 +448,7 @@
       "issue": 25,
       "owner": "text-fields",
       "status": "in-progress",
-      "pr": null,
+      "pr": 61,
       "resume": "Follow docs/foundation-families.md and document the family-specific native and reference evidence."
     },
     {
@@ -467,9 +469,9 @@
       "acceptance": "Stable checked values, mixed state, roving group focus, activation and disabled item skips, RTL and accessible toggles.",
       "issue": 26,
       "owner": "selection",
-      "status": "in-progress",
-      "pr": null,
-      "resume": "Follow docs/foundation-families.md and document the family-specific native and reference evidence."
+      "status": "done",
+      "pr": 58,
+      "resume": "Merged PR 58. Reproduce with the family or platform verification guide in docs/."
     },
     {
       "id": "content",
@@ -492,9 +494,9 @@
       "acceptance": "Composable content, semantic roles, font metrics, baseline, slots, nested theme and locale, wrapping and truncation.",
       "issue": 27,
       "owner": "content",
-      "status": "in-progress",
+      "status": "done",
       "pr": 54,
-      "resume": "Follow docs/foundation-families.md and document the family-specific native and reference evidence."
+      "resume": "Merged in 6ff89f9. See docs/content-verification.md for compared platforms and heading/placeholder gaps."
     },
     {
       "id": "identity",
@@ -518,7 +520,7 @@
       "issue": 28,
       "owner": "identity",
       "status": "in-progress",
-      "pr": null,
+      "pr": 70,
       "resume": "Start from docs/composition-contracts.md in worktree codex/identity. Validate independently and integrate shared dependencies before merge."
     },
     {
@@ -546,7 +548,7 @@
       "issue": 29,
       "owner": "actions",
       "status": "in-progress",
-      "pr": null,
+      "pr": 71,
       "resume": "Start from docs/input-families.md in worktree codex/actions. Verify the shared dependencies before integration."
     },
     {
@@ -575,7 +577,7 @@
       "issue": 30,
       "owner": "disclosure",
       "status": "in-progress",
-      "pr": null,
+      "pr": 73,
       "resume": "Start from docs/composition-contracts.md in worktree codex/disclosure. Validate independently and integrate shared dependencies before merge."
     },
     {
@@ -602,7 +604,7 @@
       "issue": 31,
       "owner": "overlays",
       "status": "in-progress",
-      "pr": null,
+      "pr": 67,
       "resume": "Start from docs/composition-contracts.md in worktree codex/overlays. Validate independently and integrate shared dependencies before merge."
     },
     {
@@ -621,7 +623,7 @@
       "issue": 32,
       "owner": "collections",
       "status": "in-progress",
-      "pr": null,
+      "pr": 65,
       "resume": "Start from docs/composition-contracts.md in worktree codex/collections. Validate independently and integrate shared dependencies before merge."
     },
     {
@@ -652,7 +654,7 @@
       "issue": 33,
       "owner": "menus",
       "status": "in-progress",
-      "pr": null,
+      "pr": 74,
       "resume": "Implement against docs/model-families.md in worktree codex/menus. Verify with established dependencies before merge."
     },
     {
@@ -698,7 +700,7 @@
       "issue": 35,
       "owner": "numbers",
       "status": "in-progress",
-      "pr": null,
+      "pr": 76,
       "resume": "Start from docs/input-families.md in worktree codex/numbers. Verify the shared dependencies before integration."
     },
     {
@@ -787,7 +789,7 @@
       "issue": 39,
       "owner": "transfer",
       "status": "in-progress",
-      "pr": null,
+      "pr": 72,
       "resume": "Start from docs/input-families.md in worktree codex/transfer. Verify the shared dependencies before integration."
     },
     {
@@ -835,7 +837,7 @@
       "issue": 41,
       "owner": "notifications",
       "status": "in-progress",
-      "pr": null,
+      "pr": 75,
       "resume": "Start from docs/input-families.md in worktree codex/notifications. Verify the shared dependencies before integration."
     },
     {
@@ -861,7 +863,7 @@
         "divider"
       ],
       "status": "in-progress",
-      "pr": null,
+      "pr": 59,
       "acceptance": "Implement an optional native preference bridge and a forced-colors Divider. Verify system palette, preference updates and reduced-motion behavior with documented platform evidence.",
       "resume": "Worktree codex/preferences; coordinate public theme properties with root."
     },
@@ -874,10 +876,10 @@
         "linux",
         "divider"
       ],
-      "status": "in-progress",
-      "pr": null,
+      "status": "done",
+      "pr": 60,
       "acceptance": "Independent Fedora Weston and X.Org connections, verified packaged app, reproducible Divider comparison and explicit WSL2 virtual display limitations.",
-      "resume": "Worktree codex/linux-servers."
+      "resume": "Merged PR 60. Reproduce with the family or platform verification guide in docs/."
     },
     {
       "id": "distribution",
@@ -889,9 +891,74 @@
         "artwork"
       ],
       "status": "in-progress",
-      "pr": null,
+      "pr": 62,
       "acceptance": "Repeatable isolated package testing across family applications, retained files and notices, documented downstream Slint attribution obligations.",
       "resume": "Worktree codex/distribution. Preserve existing CLI shortcuts when integrating family PRs."
+    },
+    {
+      "id": "atspi",
+      "issue": 63,
+      "title": "Inspect the Linux AT-SPI tree and invoke the public Button",
+      "owner": "root",
+      "needs": [
+        "button",
+        "linux"
+      ],
+      "status": "done",
+      "pr": 64,
+      "acceptance": "Observe Divider positive controls, enabled, pending and disabled Button semantics and accessible activation on both WSLg protocols, isolated from the desktop session.",
+      "resume": "Merged PR 64. Reproduce with the family or platform verification guide in docs/."
+    },
+    {
+      "id": "native-semantics",
+      "issue": 69,
+      "title": "Implement missing native accessibility semantics",
+      "owner": "press",
+      "needs": [
+        "press",
+        "divider",
+        "content",
+        "indicators",
+        "selection",
+        "atspi"
+      ],
+      "status": "in-progress",
+      "pr": null,
+      "acceptance": "Reproduce native separator orientation, heading levels, meter and mixed states in a fresh external client with a single platform accessibility tree. Document upstream and optional modes and licenses.",
+      "resume": "Worktree codex/native-semantics, with PR 64 AT-SPI fixtures as a native comparison."
+    }
+  ],
+  "reviews": [
+    {
+      "alias": "review_overlays",
+      "parent": "root",
+      "model": "gpt-6.1-sol",
+      "effort": "high",
+      "issues": [
+        31,
+        35
+      ]
+    },
+    {
+      "alias": "review_preferences",
+      "parent": "root",
+      "model": "gpt-6.1-sol",
+      "effort": "medium",
+      "issues": [
+        47,
+        28,
+        41
+      ]
+    },
+    {
+      "alias": "review_distribution",
+      "parent": "root",
+      "model": "gpt-6.1-sol",
+      "effort": "high",
+      "issues": [
+        56,
+        32
+      ]
     }
   ]
 }

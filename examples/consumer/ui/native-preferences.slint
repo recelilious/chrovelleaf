@@ -1,0 +1,80 @@
+import {
+    Button, ButtonFillStyle, ChrovelleafTheme, ChrovelleafSystemColors, ChrovelleafSystemPreferences, Divider, DividerSize,
+    DividerOrientation, StaticColor, SystemColorScheme, SystemForcedColorMode, SystemMotionPreference
+} from "@chrovelleaf";
+export {
+    ChrovelleafTheme, ChrovelleafSystemColors, ChrovelleafSystemPreferences,
+    SystemColorScheme, SystemForcedColorMode, SystemMotionPreference
+}
+
+export enum ButtonOverride { inherit, palette, force-off, force-on }
+
+export component PreferencesWindow inherits Window {
+    in property <string> status: "Waiting for the system preferences";
+    in property <bool> motion-end;
+    out property <length> motion-position: motion-probe.x;
+    in property <ButtonOverride> button-override;
+    out property <bool> button-forced-colors: contrast-button.forced-colors;
+    title: "Chrovelleaf native preferences";
+    width: 360px;
+    height: 180px;
+    background: ChrovelleafTheme.forced-colors ? ChrovelleafTheme.canvas
+        : ChrovelleafTheme.dark ? #111111 : #ffffff;
+
+    // The comparison reads the live animation value without painting an extra element.
+    motion-probe := Rectangle {
+        x: root.motion-end ? 100px : 0px;
+        animate x {
+            duration: 500ms;
+            enabled: !ChrovelleafTheme.reduced-motion;
+        }
+    }
+
+    Text {
+        x: 24px;
+        y: 24px;
+        width: 312px;
+        text: root.status;
+        wrap: word-wrap;
+        color: ChrovelleafTheme.forced-colors ? ChrovelleafTheme.canvas-text
+            : ChrovelleafTheme.dark ? #ffffff : #202022;
+    }
+
+    Divider { x: 24px; y: 90px; width: 312px; height: 2px; }
+    Divider {
+        x: 24px; y: 110px; width: 312px; height: 4px;
+        size: DividerSize.l;
+        static-color: StaticColor.white;
+    }
+    Divider {
+        x: 24px; y: 130px; width: 312px; height: 1px;
+        size: DividerSize.s;
+        static-color: StaticColor.black;
+    }
+    Divider {
+        x: 180px; y: 146px; width: 2px; height: 24px;
+        orientation: DividerOrientation.vertical;
+        static-color: StaticColor.auto;
+    }
+
+    contrast-button := Button {
+        x: 24px; y: 144px; width: 112px; height: 32px;
+        text: "Contrast";
+        fill-style: ButtonFillStyle.outline;
+        reduced-motion: true;
+        states [
+            custom-palette when root.button-override == ButtonOverride.palette: {
+                forced-color-palette: {
+                    button-face: #ffecda, button-text: #202020, button-border: #12ef90,
+                    highlight: #3a3a3a, highlight-text: #ffffff, gray-text: #666666, background: #ffecda,
+                };
+            }
+            force-off when root.button-override == ButtonOverride.force-off: {
+                forced-colors: false;
+            }
+            force-on when root.button-override == ButtonOverride.force-on: {
+                forced-colors: true;
+            }
+        ]
+    }
+}

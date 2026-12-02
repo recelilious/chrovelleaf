@@ -18,7 +18,8 @@ npx --prefix reference playwright install chromium
 node reference/tables-capture.mjs "$artifacts/browser"
 $env:CARGO_TARGET_DIR = "$root/.project-local/cargo-target"
 cargo run --locked --manifest-path examples/tables/Cargo.toml
-node tools/check-tables-package.mjs
+node tools/check-consumer-package.mjs --audit
+node tools/check-consumer-package.mjs --fixture tables
 $env:SLINT_SCALE_FACTOR = '1'
 $env:SLINT_BACKEND = 'winit-software'
 cargo build --locked --manifest-path examples/tables/Cargo.toml

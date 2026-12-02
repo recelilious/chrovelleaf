@@ -14,3 +14,10 @@ in packages/@react-spectrum/s2/ui-icons/ (named TSX wrappers and their S2_*Size*
 
 Modified for Chrovelleaf: SVG viewBoxes and path commands were ported to Slint
 and the SVG/CSS fill was replaced by a caller-supplied foreground.
+
+Table and tree Chevron in ui/generated/tables-tokens.slint
+Copyright 2024 Adobe. All rights reserved.
+Licensed under the Apache License, Version 2.0. See react-spectrum-s2.LICENSE.
+Source: adobe/react-spectrum at 064154814f6de5cd96968947b982431f8e6ff605
+in packages/@react-spectrum/s2/ui-icons/S2_ChevronSize100.svg.
+Chrovelleaf animates the ported path coordinates and supplies the fill.
