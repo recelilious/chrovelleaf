@@ -1,5 +1,10 @@
 [
   {
+    "name": "Distribution runner and archive audit fixtures",
+    "program": "node",
+    "args": ["--test", "tools/distribution/distribution.test.mjs", "tools/distribution/isolation.test.mjs", "tools/distribution/archive.test.mjs"]
+  },
+  {
     "name": "Pinned upstream inventory and task graph",
     "program": "node",
     "args": [
@@ -146,9 +151,25 @@
     "args": [
       "-NoProfile",
       "-Command",
-      "& ./tools/with-desktop.ps1 -Program node -ArgumentList @('reference/preferences.mjs')"
+      "& ./tools/with-desktop.ps1 -Program node -ArgumentList @('reference/preferences.mjs','--packaged')"
     ]
   },
+  {
+    "name": "Generated text field tokens and provenance",
+    "program": "node",
+    "args": ["tools/generate-text-field-tokens.mjs", "--check"]
+  },
+  {
+    "name": "Packaged text fields and form example",
+    "program": "node",
+    "args": ["tools/check-consumer-package.mjs", "--fixture", "text-fields"]
+  },
+  {
+    "name": "Packaged selection example",
+    "program": "node",
+    "args": ["tools/check-consumer-package.mjs", "--fixture", "selection"]
+  },
+
   {
     "name": "Generated selection token provenance",
     "program": "node",

@@ -7,6 +7,7 @@ license = "Apache-2.0"
 repository = "https://github.com/recelilious/chrovelleaf"
 readme = "README.md"
 include = [
+    "/distribution-inventory.json",
     "/src/lib.rs",
     "/src/text_fields.rs",
     "/src/preferences/*.rs",
@@ -25,6 +26,7 @@ include = [
     "/docs/indicators-verification.md",
     "/docs/preferences.md",
     "/README.md",
+    "/docs/distribution.md",
     "/LICENSE",
 ]
 

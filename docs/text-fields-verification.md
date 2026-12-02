@@ -6,7 +6,7 @@ Issue #25 adds the native field family. The [API contract](text-fields-contract.
 
 ```sh
 cargo run --locked --manifest-path examples/text-fields/Cargo.toml
-node tools/check-consumer-package.mjs --text-fields
+node tools/check-consumer-package.mjs --fixture text-fields
 ```
 
 The example imports all four components from `@chrovelleaf`. Try navigating by Tab, selecting and replacing text, submitting an empty title, entering a query, clicking its clear button and resetting the form. The browser and standalone native applications use Arial from the host. The example shows how to bind the fields, wire the Rust Form evaluator and focus the first rejected field.
@@ -32,7 +32,7 @@ $env:SLINT_SCALE_FACTOR = '2'
 & "$main/tools/with-desktop.ps1" -Program $app -ArgumentList @('--capture', $artifacts)
 node reference/compare-text-fields.mjs --verify $artifacts
 & "$main/tools/with-desktop.ps1" -Program pwsh -ArgumentList @('-NoProfile', '-File', 'tools/check-text-fields-uia.ps1', '-Fixture', $app)
-node tools/check-consumer-package.mjs --text-fields
+node tools/check-consumer-package.mjs --fixture text-fields
 ```
 
 The browser fixture requires Playwright's Chromium headless shell from the locked `reference` dependencies. Use `npx playwright install chromium` from `reference` if needed. Omitting `--verify` writes new observations for inspection. The native fixture's isolated backend supplies an in-memory clipboard. The windowed fixture uses directed Slint input and captures software-renderer pixels after the window launches. Clipboard shortcuts are exercised with the isolated backend. The native snapshots use the host's reduced-motion setting for immediate state capture. The browser allows the pinned 150 ms color transition to settle before each corresponding measurement.
@@ -51,7 +51,7 @@ On WSLg, build the same example with `--no-default-features --features fixture,w
 | Form spacing | `Form.tsx` supplies the per-size gaps. Native siblings use the shared `side-label-width` binding to align a field column. |
 | Artwork | Search, AlertTriangle, Cross and Asterisk use the shared `SpectrumGlyph` module from #43. The [artwork contract](artwork-contract.md) records source paths, immutable revisions and bundled Apache-2.0 licenses. |
 
-The checked-in generated module identifies individual design data aliases and inferred S2 recipe properties. The packaged Adobe license and notices cover the referenced design values.
+The checked-in generated module identifies individual design data aliases and inferred S2 recipe properties. The [distribution inventory](../distribution-inventory.json) records the package-relative source paths and normalized SHA-256 for the generated module. The packaged Adobe license and notices cover the referenced design values.
 
 ## Results
 

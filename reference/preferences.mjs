@@ -7,6 +7,9 @@ import {chromium} from 'playwright';
 
 const path = file => fileURLToPath(new URL(file, import.meta.url));
 const load = async file => JSON.parse(await readFile(path(file), 'utf8'));
+const [mode, archive, ...extra] = process.argv.slice(2);
+assert.ok(!extra.length && Boolean(archive) === (mode === '--archive'),
+  'Pass a native executable, --capture-only, --packaged or --archive FILE.');
 const {s2} = await load('../research/upstreams.json');
 const {chromium: version, roles} = await load('../research/preferences-system-colors.json');
 const installed = await load('node_modules/@react-spectrum/s2/package.json');
@@ -95,18 +98,23 @@ try {
   await browser.close();
 }
 
-const [executable, ...extra] = process.argv.slice(2);
-assert.equal(extra.length, 0, 'Pass a prebuilt native executable or --capture-only');
-if (executable !== '--capture-only') {
+if (mode !== '--capture-only') {
+  const runPackaged = mode === '--archive' || mode === '--packaged';
+  const launcher = runPackaged ? process.execPath : mode || 'cargo';
   const cargo = [
     'run', '--locked', '--manifest-path', path('../examples/consumer/Cargo.toml'), '--features',
     'native-preferences', '--example', 'native-preferences', '--'
   ];
-  const args = [...(executable ? [] : cargo), '--compare', ...fixtures];
-  const result = spawnSync(executable || 'cargo', args, {
+  const packaged = [
+    path('../tools/check-consumer-package.mjs'), '--run', '--fixture', 'consumer',
+    '--features', 'native-preferences', '--example', 'native-preferences',
+    ...(archive ? ['--archive', archive] : []), '--'
+  ];
+  const args = [...(runPackaged ? packaged : mode ? [] : cargo), '--compare', ...fixtures];
+  const result = spawnSync(launcher, args, {
     env: {...process.env, SLINT_BACKEND: 'winit-software', SLINT_SCALE_FACTOR: '1'},
     stdio: 'inherit'
   });
   if (result.error) throw result.error;
-  assert.equal(result.status, 0, `Native preference comparison exited with ${result.status ?? result.signal}`);
+  assert.equal(result.status, 0, 'Native preference comparison exited with ' + (result.status ?? result.signal));
 }
