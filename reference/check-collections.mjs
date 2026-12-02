@@ -29,6 +29,12 @@ run('cargo', ['build', ...manifest]);
 gate();
 run(node, ['reference/collections-capture.mjs', browser]);
 gate();
+run(node, ['reference/collections-capture.mjs', browser, '--row-heights']);
+gate();
 run('pwsh', ['-NoProfile', '-Command',
   '& ./tools/with-desktop.ps1 -Program $env:COLLECTIONS_FIXTURE -ArgumentList @("--trace", $env:COLLECTIONS_NATIVE)']);
 run(node, ['reference/collections-compare.mjs', browser, native]);
+gate();
+run('pwsh', ['-NoProfile', '-Command',
+  '& ./tools/with-desktop.ps1 -Program $env:COLLECTIONS_FIXTURE -ArgumentList @("--row-heights", $env:COLLECTIONS_NATIVE)']);
+run(node, ['reference/collections-row-heights-compare.mjs', browser, native]);

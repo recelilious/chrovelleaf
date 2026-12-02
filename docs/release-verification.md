@@ -1,5 +1,13 @@
 # Release verification
 
+## Source preview from main
+
+The 2 December 2026 release draft `v0.1.0-preview.1` stages the 150-file source crate from `f4367c23c69b1cbace5324b953cb1b6e194dc253`, its SHA-256 checksum file and the per-file source audit. The crate SHA-256 is `ff891f637c3c41651019f08333b045fa9ac6c90d8769486259f6e8d1a6c909e4`. GitHub reported the same digest after upload. The crate has no registry release at this checkpoint.
+
+Separately built Windows, Fedora WSLg Wayland and Fedora WSLg XWayland consumers completed the twenty-page public API fixture from this exact archive. The Wayland client submitted a shared-memory buffer. The X11 client mapped a viewable window on XWayland. Each consumer checked every page marker and the Collection row binding before exiting. Per-control parity, physical Linux and macOS runtime have separate coverage records. [Component index](components.md) · [Platform observations](platform-gaps.md)
+
+## Reproduce the scope check
+
 Run the following commands at the candidate Git revision. The delivery report joins the named Slint exports to all scoped upstream controls and parts, their owning issues, and per-platform evidence. Re-export aliases count under the name used by downstream callers. Supplemental enums, theme globals and artwork stay outside the upstream count.
 
 ```sh
@@ -11,6 +19,8 @@ node tools/delivery-status.mjs --require-all-exports
 The last command exits unsuccessfully while any public surface is missing. A public export can still have observable differences. Review the evidence links and the component guides for keyboard, accessibility, motion, typography and platform gaps. The report retains the separate statuses for source compilation, launch, behavior tests and reference comparison on each backend.
 
 Build the candidate with its pinned inputs, generate the browser captures and run the local verification suite on that exact revision. Retain the `.crate` and SHA-256 after exercising an unpacked standalone application. Run the backend-specific comparisons and check the contents and attribution notices of the actual archive. Native macOS and Linux desktop observations belong in their corresponding platform records. WSLg and isolated virtual displays supply distinct evidence. [Build and archive commands](build.md) · [Local checks](local-ci.md) · [Coverage matrix](../research/coverage.json) · [Project release task](https://github.com/recelilious/chrovelleaf/issues/11)
+
+For an executable or installer, retain the build-specific license inventory and notices with the release evidence. [Native application license inventory](release-licenses.md)
 
 ## Downstream public API smoke
 

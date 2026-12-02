@@ -1,6 +1,6 @@
 use chrovelleaf::collection::{
-    Collection as Controller, Direction, Input, Mode, Model, Modifiers, Options, Row, Selection,
-    Style,
+    Collection as Controller, Direction, Input, Mode, Model, Modifiers, Options, Row, RowOffsets,
+    Selection, Style,
 };
 use slint::{Model as SlintModel, ModelRc, VecModel};
 use std::{
@@ -153,6 +153,8 @@ struct State {
     controller: Controller,
     actions: Vec<String>,
     load_requests: usize,
+    row_offsets: Option<RowOffsets>,
+    geometry_reads: Cell<usize>,
 }
 
 fn input(event: &CollectionEvent) -> Input<'_> {
@@ -161,7 +163,7 @@ fn input(event: &CollectionEvent) -> Input<'_> {
         extend: event.extend,
         toggle: event.toggle,
     };
-    let page = event.page_size.max(1) as usize;
+    let page = event.page_size.max(0) as usize;
     let index = event.index.try_into().unwrap_or(usize::MAX);
     match event.intent {
         EnterView => Input::EnterView,
@@ -225,7 +227,48 @@ fn connect(window: &CollectionsExample) -> Rc<RefCell<State>> {
     });
     let load_state = state.clone();
     window.on_load_more(move || load_state.borrow_mut().load_requests += 1);
+    let geometry = state.clone();
+    window.on_row_offset(move |index, _revision| {
+        let state = geometry.borrow();
+        state.geometry_reads.set(state.geometry_reads.get() + 1);
+        state
+            .row_offsets
+            .as_ref()
+            .and_then(|offsets| offsets.offset(index as usize))
+            .unwrap_or(0.0)
+    });
+    let geometry = state.clone();
+    window.on_row_index_at(move |offset, _revision| {
+        let state = geometry.borrow();
+        state.geometry_reads.set(state.geometry_reads.get() + 1);
+        state
+            .row_offsets
+            .as_ref()
+            .and_then(|offsets| offsets.index_at(offset))
+            .map_or(0, |index| index as i32)
+    });
     state
+}
+
+fn set_row_offsets(window: &CollectionsExample, state: &RefCell<State>, offsets: RowOffsets) {
+    let count = i32::try_from(offsets.len()).expect("row count fits the Slint model");
+    state.borrow_mut().row_offsets = Some(offsets);
+    window.set_row_layout_count(count);
+    window.set_row_layout_revision(window.get_row_layout_revision().wrapping_add(1));
+}
+
+fn measure_rows(window: &CollectionsExample, state: &RefCell<State>) {
+    let items = window.get_collection().rows;
+    let last = items.row_count().saturating_sub(1);
+    let heights = items
+        .iter()
+        .enumerate()
+        .map(|(index, row)| window.invoke_measure_row(row, index == last));
+    set_row_offsets(
+        window,
+        state,
+        RowOffsets::from_heights(heights).expect("valid native geometry"),
+    );
 }
 
 fn configure(
@@ -236,6 +279,7 @@ fn configure(
     style: Style,
 ) {
     let items = model.items.clone();
+    window.set_row_layout_count(-1);
     {
         let mut state = state.borrow_mut();
         state.controller = Controller::new(Options {
@@ -246,6 +290,8 @@ fn configure(
         state.model = Some(model);
         state.actions.clear();
         state.load_requests = 0;
+        state.geometry_reads.set(0);
+        state.row_offsets = None;
     }
     window.set_collection(Collection { rows: items });
     window.set_mode(match mode {
@@ -271,13 +317,14 @@ fn main() -> Result<(), Box<dyn Error>> {
     window.set_use_meta_key(cfg!(target_os = "macos"));
     let state = connect(&window);
     match std::env::args().nth(1).as_deref() {
-        Some("--trace") => trace::run(
+        Some(mode @ ("--trace" | "--row-heights")) => trace::run(
             window,
             state,
             std::env::args_os()
                 .nth(2)
                 .ok_or("missing capture directory")?
                 .into(),
+            mode == "--row-heights",
         )?,
         Some("--probe") => {
             configure(
@@ -315,6 +362,7 @@ fn main() -> Result<(), Box<dyn Error>> {
                 Mode::Multiple,
                 Style::Checkbox,
             );
+            measure_rows(&window, &state);
             window.run()?;
         }
     }

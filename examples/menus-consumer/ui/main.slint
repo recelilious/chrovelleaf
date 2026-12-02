@@ -20,6 +20,8 @@ export component MenuWindow inherits Window {
     in property <string> font-family: "Arial";
     in-out property <string> last-action;
     in-out property <int> selection-count;
+    out property <int> combo-edits;
+    out property <int> combo-accepts;
     out property <bool> menu-open: menu-trigger.open;
     out property <bool> action-menu-open: action-menu.open;
     out property <bool> action-menu-trigger-focus: action-menu.trigger-focused;
@@ -211,6 +213,8 @@ export component MenuWindow inherits Window {
         loading: root.loading;
         rtl: root.rtl; dark: root.dark; coarse-input: root.coarse;
         selection-changed => { root.selection-count += 1; }
+        edited => { root.combo-edits += 1; }
+        accepted => { root.combo-accepts += 1; }
     }
     search := Autocomplete {
         trigger-x: 215px; trigger-y: 90px;

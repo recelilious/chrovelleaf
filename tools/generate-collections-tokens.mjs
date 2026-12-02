@@ -95,7 +95,10 @@ for (const [name, key, mode] of [
   ['leading-inset-part', 'spacing-75'], ['label-gap', 'spacing-100'],
   ['border', 'border-width-100'], ['focus-width', 'border-width-200'],
   ['font-fine', 'font-size-100', 'desktop'], ['font-coarse', 'font-size-100', 'mobile'],
-  ['description-fine', 'font-size-75', 'desktop'], ['description-coarse', 'font-size-75', 'mobile']
+  ['description-fine', 'font-size-75', 'desktop'], ['description-coarse', 'font-size-75', 'mobile'],
+  ['line-fine', 'line-height-font-size-100', 'desktop'], ['line-coarse', 'line-height-font-size-100', 'mobile'],
+  ['description-line-fine', 'line-height-font-size-75', 'desktop'],
+  ['description-line-coarse', 'line-height-font-size-75', 'mobile']
 ]) {
   const {value, trace} = tokenValue(key, mode);
   assert.match(value, /^\d+px$/);
@@ -111,6 +114,7 @@ assert.equal(Number(/--root-drop-radius: ([\d.]+)rem/.exec(css)?.[1]) * 16 + 'px
 for (const [name, pattern, location] of [
   ['minimum-width', /minWidth: (\d+),/, 'listViewWrapper'],
   ['trailing-inset', /'var\(--trailing-icon-width\)',\n    (\d+)/, 'listitem.gridTemplateColumns'],
+  ['description-gap', /':has\(\[slot=description\]\)': space\((\d+)\)/, 'listitem.rowGap'],
   ['load-height', /loaderHeight: (\d+),/, 'Virtualizer.layoutOptions'],
   ['empty-padding', /boxSizing: 'border-box',\n  padding: (\d+)/, 'emptyStateWrapper']
 ]) {

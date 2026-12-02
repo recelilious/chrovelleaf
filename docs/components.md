@@ -105,7 +105,7 @@ cargo run --locked --manifest-path examples/collections/Cargo.toml
 
 | Import | Slint API | Windows | macOS | WSLg Wayland | WSLg XWayland | Native Linux Wayland | Native Linux X11 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `Collection` | Model (struct) | Behavior tested | Untested | Behavior tested | Behavior tested | Untested | Untested |
+| `Collection` | Model (struct) | Compared | Untested | Compared | Compared | Untested | Untested |
 | `ListView` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `ListViewItem` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 
@@ -137,11 +137,11 @@ cargo run --locked --manifest-path examples/content-consumer/Cargo.toml
 | Import | Slint API | Windows | macOS | WSLg Wayland | WSLg XWayland | Native Linux Wayland | Native Linux X11 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `CenterBaseline` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
-| `Content` | Component | Behavior tested | Untested | Behavior tested | Behavior tested | Untested | Untested |
-| `Footer` | Component | Behavior tested | Untested | Behavior tested | Behavior tested | Untested | Untested |
-| `Header` | Component | Behavior tested | Untested | Behavior tested | Behavior tested | Untested | Untested |
+| `Content` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
+| `Footer` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
+| `Header` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `Heading` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
-| `Keyboard` | Component | Behavior tested | Untested | Launched | Launched | Untested | Untested |
+| `Keyboard` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `LabeledValue` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `Provider` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `Text` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
@@ -177,8 +177,8 @@ cargo run --locked --manifest-path examples/disclosure/Cargo.toml
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `Accordion` | Component | Behavior tested | Untested | Launched | Behavior tested | Untested | Untested |
 | `AccordionItem` | Component | Behavior tested | Untested | Launched | Behavior tested | Untested | Untested |
-| `AccordionItemHeader` | Component | Launched | Untested | Launched | Launched | Untested | Untested |
-| `AccordionItemPanel` | Component | Launched | Untested | Compiled | Launched | Untested | Untested |
+| `AccordionItemHeader` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
+| `AccordionItemPanel` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `AccordionItemTitle` | Component | Behavior tested | Untested | Launched | Behavior tested | Untested | Untested |
 | `Disclosure` | Component | Behavior tested | Untested | Launched | Behavior tested | Untested | Untested |
 | `DisclosureHeader` | Component | Behavior tested | Untested | Launched | Behavior tested | Untested | Untested |
@@ -246,20 +246,20 @@ cargo run --locked --manifest-path examples/menus-consumer/Cargo.toml
 
 | Import | Slint API | Windows | macOS | WSLg Wayland | WSLg XWayland | Native Linux Wayland | Native Linux X11 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `ActionMenu` | Component | Behavior tested | Untested | Behavior tested | Behavior tested | Untested | Untested |
-| `Autocomplete` | Component | Behavior tested | Untested | Behavior tested | Behavior tested | Untested | Untested |
+| `ActionMenu` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
+| `Autocomplete` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `ComboBox` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
-| `ComboBoxItem` | Component | Launched | Untested | Launched | Launched | Untested | Untested |
-| `ComboBoxSection` | Component | Launched | Untested | Launched | Launched | Untested | Untested |
+| `ComboBoxItem` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
+| `ComboBoxSection` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `Menu` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
-| `MenuItem` | Component | Behavior tested | Untested | Behavior tested | Behavior tested | Untested | Untested |
-| `MenuSection` | Component | Launched | Untested | Launched | Launched | Untested | Untested |
-| `MenuTrigger` | Component | Behavior tested | Untested | Behavior tested | Behavior tested | Untested | Untested |
+| `MenuItem` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
+| `MenuSection` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
+| `MenuTrigger` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `Picker` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
-| `PickerItem` | Component | Launched | Untested | Launched | Launched | Untested | Untested |
-| `PickerSection` | Component | Launched | Untested | Launched | Launched | Untested | Untested |
-| `SubmenuTrigger` | Component | Behavior tested | Untested | Behavior tested | Behavior tested | Untested | Untested |
-| `UnavailableMenuItemTrigger` | Component | Launched | Untested | Launched | Launched | Untested | Untested |
+| `PickerItem` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
+| `PickerSection` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
+| `SubmenuTrigger` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
+| `UnavailableMenuItemTrigger` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 
 ## Navigation and tags
 
@@ -320,17 +320,17 @@ cargo run --locked --manifest-path examples/consumer/Cargo.toml --example overla
 
 | Import | Slint API | Windows | macOS | WSLg Wayland | WSLg XWayland | Native Linux Wayland | Native Linux X11 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `AlertDialog` | Component | Compared | Untested | Compiled | Compiled | Untested | Untested |
-| `ContextualHelp` | Component | Compared | Untested | Compiled | Compiled | Untested | Untested |
-| `ContextualHelpPopover` | Component | Compared | Untested | Compiled | Compiled | Untested | Untested |
-| `CustomDialog` | Component | Compared | Untested | Compiled | Compiled | Untested | Untested |
-| `Dialog` | Component | Compared | Untested | Compiled | Compiled | Untested | Untested |
-| `DialogContainer` | Component | Behavior tested | Untested | Compiled | Compiled | Untested | Untested |
-| `DialogTrigger` | Component | Behavior tested | Untested | Compiled | Compiled | Untested | Untested |
-| `FullscreenDialog` | Component | Compared | Untested | Compiled | Compiled | Untested | Untested |
-| `Popover` | Component | Compared | Untested | Compiled | Compiled | Untested | Untested |
-| `Tooltip` | Component | Compared | Untested | Compiled | Compiled | Untested | Untested |
-| `TooltipTrigger` | Component | Behavior tested | Untested | Compiled | Compiled | Untested | Untested |
+| `AlertDialog` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
+| `ContextualHelp` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
+| `ContextualHelpPopover` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
+| `CustomDialog` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
+| `Dialog` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
+| `DialogContainer` | Component | Behavior tested | Untested | Behavior tested | Behavior tested | Untested | Untested |
+| `DialogTrigger` | Component | Behavior tested | Untested | Behavior tested | Behavior tested | Untested | Untested |
+| `FullscreenDialog` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
+| `Popover` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
+| `Tooltip` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
+| `TooltipTrigger` | Component | Behavior tested | Untested | Behavior tested | Behavior tested | Untested | Untested |
 
 **Additional native support components** `OverlayFocusBackground`, `OverlayFocusHost`.
 

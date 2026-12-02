@@ -1,5 +1,5 @@
 import { Collection, CollectionEvent, CollectionSelectionMode, CollectionSelectionStyle,
-    ListView, ListViewOverflow } from "@chrovelleaf";
+    ListView, ListViewOverflow, ListViewRow } from "@chrovelleaf";
 
 component FocusMarker inherits FocusScope {
     in property <string> label;
@@ -31,6 +31,11 @@ export component CollectionsExample inherits Window {
     in property <ListViewOverflow> overflow-mode;
     in property <string> font-family: "Arial";
     in property <length> row-height: coarse ? 50px : 40px;
+    in property <length> list-width: 320px;
+    in property <int> row-layout-count: -1;
+    in property <int> row-layout-revision;
+    pure callback row-offset(int, int) -> length;
+    pure callback row-index-at(length, int) -> int;
     in property <Collection> collection;
     in property <CollectionSelectionMode> mode: CollectionSelectionMode.multiple;
     in property <CollectionSelectionStyle> style;
@@ -52,6 +57,7 @@ export component CollectionsExample inherits Window {
     public function focus-before() { before.focus(); }
     public function scroll-to-row(index: int) { view.scroll-to(index); }
     public function focus-list() { view.grab-focus(); }
+    public function measure-row(row: ListViewRow, last: bool) -> length { return view.measure-row(row, last); }
 
     before := FocusMarker {
         label: "Before";
@@ -63,7 +69,7 @@ export component CollectionsExample inherits Window {
     view := ListView {
         x: 0px;
         y: 32px;
-        width: 320px;
+        width: root.list-width;
         height: 160px;
         accessible-name: "Files";
         selection-mode: root.mode;
@@ -75,6 +81,10 @@ export component CollectionsExample inherits Window {
         coarse-input: root.coarse;
         font-family: root.font-family;
         row-height: root.row-height;
+        row-layout-count: root.row-layout-count;
+        row-layout-revision: root.row-layout-revision;
+        row-offset(index, revision) => { return root.row-offset(index, revision); }
+        row-index-at(offset, revision) => { return root.row-index-at(offset, revision); }
         use-meta-key: root.use-meta-key;
         collection: root.collection;
         focused-index: root.focused-index;

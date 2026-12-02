@@ -12,14 +12,16 @@ if [[ "$mode" == --build ]]; then
     done
     exit 0
 fi
-if [[ "$mode" != --trace ]]; then
-    echo 'Usage: bash tools/collections-wslg.sh <--build|--trace> <artifacts-dir>' >&2
+if [[ "$mode" != --trace && "$mode" != --row-heights ]]; then
+    echo 'Usage: bash tools/collections-wslg.sh <--build|--trace|--row-heights> <artifacts-dir>' >&2
     exit 2
 fi
 mkdir -p "$artifacts"
 export TMPDIR="$artifacts"
 export SLINT_SCALE_FACTOR=1 SLINT_BACKEND=winit-software
-python3 tools/linux/smoke.py wayland "$wayland_client" --probe
-python3 tools/linux/smoke.py x11 "$x11_client" --probe
-env -u DISPLAY -u WAYLAND_SOCKET "$wayland_client" --trace "$artifacts/wayland"
-env -u WAYLAND_DISPLAY -u WAYLAND_SOCKET "$x11_client" --trace "$artifacts/xwayland"
+if [[ "$mode" == --trace ]]; then
+    python3 tools/linux/smoke.py wayland "$wayland_client" --probe
+    python3 tools/linux/smoke.py x11 "$x11_client" --probe
+fi
+env -u DISPLAY -u WAYLAND_SOCKET "$wayland_client" "$mode" "$artifacts/wayland"
+env -u WAYLAND_DISPLAY -u WAYLAND_SOCKET "$x11_client" "$mode" "$artifacts/xwayland"

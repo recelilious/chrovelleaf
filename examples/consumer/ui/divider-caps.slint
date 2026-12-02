@@ -1,0 +1,125 @@
+import { ChrovelleafTheme, Divider, DividerOrientation, DividerSize, StaticColor } from "@chrovelleaf";
+import { SpectrumTokens } from "../../../ui/generated/tokens.slint";
+
+component DividerCapSample inherits Rectangle {
+    in property <DividerSize> size;
+    in property <bool> vertical;
+    in property <StaticColor> static-color;
+    in property <length> major;
+    in property <length> offset;
+    in property <int> drawing;
+    in property <color> surface;
+    background: surface;
+
+    private property <length> thickness: size == DividerSize.s ? SpectrumTokens.divider-thickness-s
+        : size == DividerSize.m ? SpectrumTokens.divider-thickness-m : SpectrumTokens.divider-thickness-l;
+    private property <bool> dark: ChrovelleafTheme.dark;
+    private property <bool> large: size == DividerSize.l;
+    private property <bool> prefers-white: static-color == StaticColor.white
+        || (static-color == StaticColor.auto && SpectrumTokens.static-overlay-prefers-white(surface));
+    private property <color> regular: large
+        ? (dark ? SpectrumTokens.gray-800-dark : SpectrumTokens.gray-800-light)
+        : (dark ? SpectrumTokens.gray-200-dark : SpectrumTokens.gray-200-light);
+    private property <color> overlay: large
+        ? (prefers-white ? SpectrumTokens.static-overlay-white-800 : SpectrumTokens.static-overlay-black-800)
+        : (prefers-white ? SpectrumTokens.static-overlay-white-200 : SpectrumTokens.static-overlay-black-200);
+    private property <color> ink: static-color == StaticColor.none ? regular : overlay;
+
+    private property <length> ink-width: vertical ? thickness : major;
+    private property <length> ink-height: vertical ? major : thickness;
+    private property <float> viewport-width: ink-width / 1px;
+    private property <float> viewport-height: ink-height / 1px;
+    private property <float> radius: min(viewport-width, viewport-height) / 2;
+    private property <bool> taller: ink-height > ink-width;
+
+    if drawing == 0 : Divider {
+        x: 4px + root.offset;
+        y: 4px + root.offset;
+        width: root.ink-width;
+        height: root.ink-height;
+        size: root.size;
+        orientation: root.vertical ? DividerOrientation.vertical : DividerOrientation.horizontal;
+        static-color: root.static-color;
+        container-color: root.surface;
+    }
+
+    if drawing == 1 : Path {
+        x: 4px + root.offset;
+        y: 4px + root.offset;
+        width: root.ink-width;
+        height: root.ink-height;
+        viewbox-width: root.viewport-width;
+        viewbox-height: root.viewport-height;
+        fill: root.ink;
+
+        MoveTo { x: root.radius; y: 0; }
+        LineTo { x: root.viewport-width - root.radius; y: 0; }
+        ArcTo { x: root.viewport-width; y: root.radius; radius-x: root.radius; radius-y: root.radius; sweep: true; }
+        LineTo { x: root.viewport-width; y: root.viewport-height - root.radius; }
+        ArcTo { x: root.viewport-width - root.radius; y: root.viewport-height; radius-x: root.radius; radius-y: root.radius; sweep: true; }
+        LineTo { x: root.radius; y: root.viewport-height; }
+        ArcTo { x: 0; y: root.viewport-height - root.radius; radius-x: root.radius; radius-y: root.radius; sweep: true; }
+        LineTo { x: 0; y: root.radius; }
+        ArcTo { x: root.radius; y: 0; radius-x: root.radius; radius-y: root.radius; sweep: true; }
+        Close {}
+    }
+
+    if drawing == 2 : Path {
+        x: 4px + root.offset;
+        y: 4px + root.offset;
+        width: root.ink-width;
+        height: root.ink-height;
+        fit: preserve;
+        stroke: root.ink;
+        stroke-width: 2 * root.radius * 1px;
+        stroke-line-cap: round;
+
+        MoveTo { x: root.radius; y: root.radius; }
+        LineTo {
+            x: root.taller ? root.radius : root.viewport-width - root.radius;
+            y: root.taller ? root.viewport-height - root.radius : root.radius;
+        }
+    }
+}
+
+export component DividerCaps inherits Window {
+    width: 352px;
+    height: 200px;
+    background: surface;
+
+    in property <int> drawing;
+    in property <length> offset;
+    in property <bool> short;
+    private property <color> surface: ChrovelleafTheme.dark ? #111111 : #ffffff;
+    private property <[DividerSize]> sizes: [DividerSize.s, DividerSize.m, DividerSize.l, DividerSize.s, DividerSize.m, DividerSize.l];
+    private property <[{surface: color, static-color: StaticColor}]> swatches: [
+        { surface: root.surface, static-color: StaticColor.none },
+        { surface: #1e3250, static-color: StaticColor.white },
+        { surface: #f5dcaa, static-color: StaticColor.black },
+        { surface: root.surface, static-color: StaticColor.auto },
+        { surface: #f5dcaa, static-color: StaticColor.auto },
+        { surface: #1e3250, static-color: StaticColor.auto },
+    ];
+
+    for swatch[row] in swatches : Rectangle {
+        x: 4px;
+        y: 4px + row * 32px;
+        width: 344px;
+        height: 32px;
+
+        for size[column] in root.sizes : DividerCapSample {
+            x: column * 56px;
+            y: 0px;
+            width: 56px;
+            height: 32px;
+            size: size;
+            vertical: column >= 3;
+            major: root.short ? 2.75px : self.vertical ? 20px : 44px;
+            offset: root.offset;
+            drawing: root.drawing;
+            static-color: swatch.static-color;
+            surface: swatch.surface;
+        }
+    }
+}
+export { ChrovelleafTheme }

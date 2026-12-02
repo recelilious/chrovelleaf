@@ -7,15 +7,15 @@ import {cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync,
 import {homedir} from 'node:os';
 import {join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {applyChanges, upstream, widgets} from './patches.mjs';
+import {accessKitLicenses, applyChanges, upstream, widgets} from './patches.mjs';
 
-const [mode, input, output, ...extra] = process.argv.slice(2);
+const [mode, input, output, checkout, ...extra] = process.argv.slice(2);
 assert(['stock', 'extended'].includes(mode) && input && output && extra.length === 0,
-  'Usage: node tools/native-semantics/prepare.mjs <stock|extended> <chrovelleaf-0.1.0.crate> <new directory>');
+  'Usage: node tools/native-semantics/prepare.mjs <stock|extended> <chrovelleaf-0.1.0.crate> <new directory> [candidate checkout]');
 const source = resolve(input);
 const destination = resolve(output);
-const project = fileURLToPath(new URL('../../', import.meta.url));
-const fixture = fileURLToPath(new URL('consumer/', import.meta.url));
+const project = resolve(checkout ?? fileURLToPath(new URL('../../', import.meta.url)));
+const fixture = join(project, 'tools', 'native-semantics', 'consumer');
 const lockfile = join(project, 'examples', 'consumer', 'Cargo.lock');
 
 function extract(archive, dir) {
@@ -60,8 +60,8 @@ if (mode === 'extended') {
       + 'Original Git revision: ' + pin.commit + '\n'
       + 'Modified files: ' + [...new Set(pin.changes.map(([file]) => file))].join(', ') + '\n');
     if (name.startsWith('accesskit_')) {
-      for (const license of ['LICENSE-APACHE', 'LICENSE-MIT', 'LICENSE.chromium']) {
-        cpSync(new URL('licenses/' + license, import.meta.url), join(dir, license));
+      for (const {file, bytes} of accessKitLicenses()) {
+        writeFileSync(join(dir, file), bytes);
       }
     }
   }

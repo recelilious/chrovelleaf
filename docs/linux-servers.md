@@ -47,3 +47,5 @@ Recorded on 2026-12-02 in Fedora 44 x86-64 under WSL2 with kernel `6.6.114.1-mic
 Both matrix executions passed the 74 browser comparisons, 20 additional native cases and the Tab and Shift+Tab assertions. The expected and observed pixel deltas are in [Divider platform evidence](divider.md#local-platform-evidence).
 
 The display servers are Fedora Linux processes in WSL2. The screen and refresh modes are virtual. Native Linux hardware and desktop compositors, DRM/KMS presentation, physical refresh and input latency, real keyboard and pointer routing, desktop IME and assistive technology remain unmeasured. [Separate WSLg evidence](linux-wslg.md#local-evidence)
+
+Use the [archived public API procedure](linux-public-consumer.md) to exercise all 137 scoped imports on the same servers.

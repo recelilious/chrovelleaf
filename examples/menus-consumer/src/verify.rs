@@ -253,8 +253,19 @@ impl Trace {
                     capture(window, &self.directory, &format!("{profile}-combo"), bounds);
                 window.set_composition(true);
                 let prior = window.get_combo_focus();
-                key(window, Key::DownArrow);
-                assert_eq!(window.get_combo_focus(), prior);
+                let edits = window.get_combo_edits();
+                let accepts = window.get_combo_accepts();
+                let selections = window.get_selection_count();
+                for composing_key in [Key::UpArrow, Key::DownArrow, Key::Return, Key::Escape] {
+                    key(window, composing_key);
+                    assert_eq!(window.get_combo_focus(), prior);
+                    assert_eq!(window.get_combo_query(), "apl");
+                    assert!(window.get_combo_open());
+                    assert!(window.get_combo_trigger_focus());
+                    assert_eq!(window.get_combo_edits(), edits);
+                    assert_eq!(window.get_combo_accepts(), accepts);
+                    assert_eq!(window.get_selection_count(), selections);
+                }
                 window.set_composition(false);
                 key(window, Key::DownArrow);
                 assert_eq!(window.get_combo_focus(), "maple");
