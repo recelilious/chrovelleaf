@@ -20,8 +20,30 @@ async function frame(directory, name) {
     pixel(x, y) {
       const offset = body + (Math.round(y * scale) * width + Math.round(x * scale)) * 4;
       return Array.from(data.subarray(offset, offset + 4));
+    },
+    closest([x, y, w, h], expected) {
+      let closest;
+      let best = Infinity;
+      for (let row = Math.round(y * scale); row < Math.round((y + h) * scale); row++) {
+        for (let col = Math.round(x * scale); col < Math.round((x + w) * scale); col++) {
+          const actual = this.pixel(col / scale, row / scale);
+          const error = channelError(actual, expected);
+          if (error < best) {
+            closest = actual;
+            best = error;
+          }
+        }
+      }
+      return closest;
     }
   };
+}
+
+const channelError = (actual, expected) => Math.max(...actual.map((value, index) => Math.abs(value - expected[index])));
+function opaqueCss(css) {
+  const match = /^rgb\((\d+), (\d+), (\d+)\)$/.exec(css);
+  assert(match, 'Expected an opaque reference foreground: ' + css);
+  return [...match.slice(1).map(Number), 255];
 }
 
 // Probe the middle of each painted face above the text baseline. Typography and
@@ -32,6 +54,7 @@ const probes = [
   ['action pressed', 'down', 'action-M', 'fill', 55, 25],
   ['action focus', 'focus', 'action-M', 'above', 55, 17],
   ['action disabled', 'disabled', 'action-disabled', 'fill', 55, 24, 'idle'],
+  ['action pending', 'pending', 'action-pending', 'fill', 55, 24],
   ['action static white', 'idle', 'action-static', 'fill', 236, 24],
   ['toggle idle', 'idle', 'toggle', 'fill', 55, 94],
   ['toggle selected', 'selected', 'toggle-selected', 'fill', 55, 94, 'idle'],
@@ -44,6 +67,13 @@ const probes = [
   ['action bar count', 'idle', 'bar', 'fill', 420, 314],
   ['action bar all', 'all', 'bar', 'fill', 420, 314],
 ];
+const foregrounds = [
+  ['inline link paint', 'link', 'color', [202, 97, 50, 22]],
+  ['close S Cross', 'close-S', 'paint', [306, 25, 12, 13]],
+  ['close M Cross', 'close-M', 'paint', [368, 28, 16, 17]],
+  ['close L Cross', 'close-L', 'paint', [431, 32, 18, 17]],
+  ['close XL Cross', 'close-XL', 'paint', [494, 35, 20, 18]],
+];
 
 const summary = {browser: browser.browser, profile: browser.profile, platforms: {}};
 let failed = 0;
@@ -52,14 +82,23 @@ for (const platform of platformDirs) {
   for (const [scheme, evidence] of Object.entries(browser.schemes)) {
     const images = new Map();
     const rows = result[scheme] = [];
+    const record = (description, expected, actual, scale) => {
+      const error = channelError(actual, expected);
+      rows.push({description, expected, actual, maxChannelError: error, scale});
+      if (error > 3) failed++;
+    };
     for (const [description, nativeFrame, id, point, x, y, referenceFrame = nativeFrame] of probes) {
       if (!images.has(nativeFrame)) images.set(nativeFrame, await frame(join(platform, scheme), nativeFrame));
       const image = images.get(nativeFrame);
       const expected = evidence.pixels[referenceFrame][id][point];
       const actual = image.pixel(x, y);
-      const error = Math.max(...actual.map((channel, index) => Math.abs(channel - expected[index])));
-      rows.push({description, expected, actual, maxChannelError: error, scale: image.scale});
-      if (error > 3) failed++;
+      record(description, expected, actual, image.scale);
+    }
+    const idle = images.get('idle');
+    for (const [description, id, key, bounds] of foregrounds) {
+      const state = evidence.states[id];
+      const expected = opaqueCss(state[key] ?? state.idle[key]);
+      record(description, expected, idle.closest(bounds, expected), idle.scale);
     }
   }
 }
@@ -74,5 +113,5 @@ if (failed) {
     }
   }
 }
-console.log(`${probes.length * 2 * platformDirs.length - failed} matched, ${failed} differed. ${report}`);
+console.log(`${(probes.length + foregrounds.length) * 2 * platformDirs.length - failed} matched, ${failed} differed. ${report}`);
 process.exitCode = Number(failed > 0);

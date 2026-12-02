@@ -6,6 +6,7 @@ import {
 
 export component ActionsWindow inherits Window {
     title: "Chrovelleaf actions";
+    no-frame: probe;
     preferred-width: 710px;
     preferred-height: 395px;
     background: dark ? #111111 : #ffffff;
@@ -23,6 +24,7 @@ export component ActionsWindow inherits Window {
     in-out property <bool> action-pending <=> action.pending;
     in-out property <int> count: 2;
     in-out property <bool> all-selected;
+    in property <bool> trigger-present: true;
     in-out property <[ActionItem]> tool-items: [
         { key: "first", text: "First" }, { key: "skip", text: "Skip", disabled: true }, { key: "last", text: "Last" },
     ];
@@ -33,7 +35,6 @@ export component ActionsWindow inherits Window {
     out property <bool> action-pressed: action.pressed;
     out property <bool> action-hovered: action.hovered;
     out property <bool> bar-visible: bar.shown;
-    out property <bool> after-focused: after.focused;
     out property <bool> after-toolbar-focused: after-toolbar.focused;
 
     callback record(string);
@@ -45,7 +46,6 @@ export component ActionsWindow inherits Window {
     public function focus-segments() { after.focus(); }
     public function focus-trigger() { trigger.focus(); }
     public function focus-before-toolbar() { before-toolbar.focus(); }
-    public function focus-clear-next() { bar-focus-anchor.focus(); }
 
     action := ActionButton {
         x: 20px; y: 20px; width: 70px;
@@ -155,10 +155,14 @@ export component ActionsWindow inherits Window {
         dark: root.dark; reduced-motion: root.probe; font-family: root.sample-font;
         selection-changed(key, selected) => {
             root.record("filter:" + key + (selected ? ":true" : ":false"));
-            if (key == "one") { root.filters = selected ? ["one"] : []; }
+            if (key == "one") { root.filter-one = selected; }
+            if (key == "two") { root.filter-two = selected; }
         }
     }
-    private property <[string]> filters;
+    private property <bool> filter-one;
+    private property <bool> filter-two;
+    private property <[string]> filters: filter-one && filter-two ? ["one", "two"]
+        : filter-one ? ["one"] : filter-two ? ["two"] : [];
     after := ActionButton {
         x: 20px; y: 215px;
         text: "Views";
@@ -185,11 +189,12 @@ export component ActionsWindow inherits Window {
     }
     trigger := ActionButton {
         x: 20px; y: 310px;
+        enabled: root.trigger-present;
+        visible: root.trigger-present;
         text: "Open actions";
         dark: root.dark; font-family: root.sample-font;
         activated => { root.count = 2; root.all-selected = false; }
     }
-    bar-focus-anchor := FocusScope { focus-on-tab-navigation: false; focus-on-click: false; }
     bar := ActionBar {
         x: 165px; y: 310px; width: 515px; height: self.preferred-height;
         selected-count: root.count;
@@ -198,6 +203,9 @@ export component ActionsWindow inherits Window {
         dark: root.dark; reduced-motion: root.probe; font-family: root.sample-font;
         activated(key) => { root.record("bar:" + key); }
         clear-selection => { root.record("clear"); root.count = 0; root.all-selected = false; }
-        restore-focus => { root.record("restored"); trigger.focus(); }
+        restore-focus => {
+            root.record("restored");
+            if (root.trigger-present) { trigger.focus(); } else { after-toolbar.focus(); }
+        }
     }
 }

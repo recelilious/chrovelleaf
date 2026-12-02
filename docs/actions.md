@@ -1,6 +1,6 @@
 # Native actions and selection
 
-The action family is imported from `@chrovelleaf`. It uses the S2 1.8.2 and Spectrum Tokens 15.9.1 archives in [the upstream lock](../research/upstreams.json). React Aria and React Aria Components behavior below comes from 3.53.1 and 1.22.1 at `740c6c5c4a717ca8c82fc4d15d199f6166cd42dc`, as pinned by [the reference lock](../reference/package-lock.json).
+The action family is imported from `@chrovelleaf`. It uses the S2 1.8.2 and Spectrum Tokens 15.9.1 archives in [the upstream lock](https://github.com/recelilious/chrovelleaf/blob/main/research/upstreams.json). React Aria and React Aria Components behavior below comes from 3.53.1 and 1.22.1 at `740c6c5c4a717ca8c82fc4d15d199f6166cd42dc`, as pinned by [the reference lock](https://github.com/recelilious/chrovelleaf/blob/main/reference/package-lock.json).
 
 ## Public controls
 
@@ -11,7 +11,7 @@ The action family is imported from `@chrovelleaf`. It uses the S2 1.8.2 and Spec
 | `CloseButton` · `src/CloseButton.tsx` | `size: ControlSize` (S–XL, M), `enabled`, `accessible-name` (localizable “Dismiss”), shared theme and static-color inputs, and `activated()`. Its square bounds hold the existing Cross artwork at tier L/XL/XXL/XXXL. |
 | `Link` · `src/Link.tsx` | `text`, `href`, `enabled`, `accessible-name`, `variant: LinkVariant` (primary or secondary, primary), `standalone`, `quiet`, shared theme, static-color inputs, `target`, and `navigate(href, target, modifiers)`. Inline text inherits a host-supplied font size and stays underlined. A quiet standalone link shows the underline on hover or keyboard focus. |
 | `LinkButton` · `src/Button.tsx#LinkButton` | Button sizes, variants, fills and icon slot with Link's routing and keyboard contract. Defaults are M, primary and fill. This control uses the existing Button appearance. |
-| `ActionButtonGroup` · `src/ActionButtonGroup.tsx` | `items: [ActionItem]` with unique nonempty string keys, text, icon, accessible name, enabled and pending. Orientation (horizontal), density (regular), size (M), justification, enabled and common ActionButton style options. Reports `activated(key)`. |
+| `ActionButtonGroup` · `src/ActionButtonGroup.tsx` | `items: [ActionItem]` with unique nonempty string keys, text, icon, accessible name, disabled and pending. Orientation (horizontal), density (regular), size (M), justification, enabled and common ActionButton style options. Reports `activated(key)`. |
 | `ToggleButtonGroup` · `src/ToggleButtonGroup.tsx` | Same item model and group styling plus emphasis, `selection-mode` (single), `disallow-empty-selection` and `selection-changed(key, selected)`. Single selection writes `selected-key` before notifying. In multiple mode the host supplies `selected-keys: [string]` and applies the reported keyed change. Selection identity survives item reorder and removal. |
 | `SegmentedControl` · `src/SegmentedControl.tsx#SegmentedControl` | Horizontal M geometry, keyed `items`, `selected-key`, `selection-changed(key)`, enabled and justification. When the first nonempty model arrives with no selected key, registers its first item and emits the same change event once, including when that item is disabled. An explicit initial key suppresses registration. Activated selected items retain selection. The indicator follows measured horizontal bounds. |
 | `SegmentedControlItem` · `src/SegmentedControl.tsx#SegmentedControlItem` | Named radio-style segment part, with standalone `text`, `icon`, `accessible-name`, `enabled`, `selected`, and `activated()`. In a group, the host describes each part in the keyed model and the group owns selection and indicator placement. |
@@ -24,7 +24,7 @@ The model-based groups let the Slint library own keyboard focus, disabled skips,
 
 - A primary pointer or touch release inside the armed control commits. Release outside, cancellation, loss of focus and disabled transitions disarm. Enter and Space arm buttons once and commit on release. Links accept Enter only and route once per committed press. A modified Enter still fires the reference link press, but does not change the original browser location in the Control case. The native callback carries the modifiers so the host can choose a disposition. Accessibility default actions use the same commit route.
 - The grouped focus source is `react-aria/src/toolbar/useToolbar.ts`, also used by `react-aria/src/button/useToggleButtonGroup.ts`. Arrow movement follows the group axis, reverses horizontally in RTL, skips disabled rows and stops at either end. Movement changes focus only. Tab exits the group and subsequent entry restores the last enabled key. React Aria starts reverse first entry from the last item. Slint 1.19.1 exposes the tab-navigation reason without its direction, so initial native entry uses the first enabled item in either direction.
-- `react-aria/src/button/useToggleButtonGroup.ts` exposes single groups as radios in a radiogroup. Native single selection preserves these roles and checked state. Other toggles use the checkable button state. Groupbox is the native grouping role for an action toolbar. Slint 1.19.1 has no link role. The native link exposes an operable, named Button fallback while retaining link input and routing. A visible text or artwork child is excluded from the accessibility tree when the parent already provides its name.
+- `react-aria/src/button/useToggleButtonGroup.ts` exposes single groups as radios in a radiogroup. Native single selection exposes radio items and their checked state. SegmentedControl exposes the radiogroup role. ToggleButtonGroup uses a Groupbox container across selection modes because Slint 1.19.1 requires a constant role. Other toggles expose the checkable button state. Groupbox is the native grouping role for an action toolbar. Slint 1.19.1 has no link role. The native link exposes an operable, named Button fallback while retaining link input and routing. A visible text or artwork child is excluded from the accessibility tree when the parent already provides its name.
 - Single selection and disallow-empty behavior follow `react-stately/src/toggle/useToggleGroupState.ts` and the first registered item behavior follows `DefaultSelectionTracker` in `src/SegmentedControl.tsx`. Programmatic selection is silent. Repeated activation that leaves selection unchanged emits no native semantic change. ActionBar leaves focus on its trigger when it appears and delegates restoration on close.
 - The fine-input action sizes are 20/24/32/40/48 logical px with radii 6/7/8/9/10 px. ButtonGroup uses an 8 px gap at S and 12 px at M–XL. ActionButtonGroup uses a 2 px compact gap and a 4 px regular gap at XS/S or 8 px at M–XL. Segments have a 4 px gap. Standard focus rings have a 2 px stroke and 2 px offset. Button press scale follows `src/pressScale.ts` and the default S2 transition from `style/spectrum-theme.ts`. Segment indicator movement spans 200 ms with the S2 ease-out, with no motion under reduced motion. The web ActionBar scroll-container entrance and exit use a 200 ms transform. Native placement and container transition are host-managed.
 
@@ -34,4 +34,53 @@ Run `node reference/actions.mjs` after installing the locked reference dependenc
 
 The observed Space and Enter button events were press-start on down, press-end on up, then activation. For a toggle, state change occurred between press-end and activation. Space generated no link events. Enter emitted link press on release and navigated; Control+Enter emitted press without moving the original location. In both themes the disabled first segment registered as the initial selection. ArrowRight skipped the disabled toolbar item, a second ArrowRight stayed on the last item, and Shift+Tab restored that last item. Arabic ArrowLeft from the first item also reached the last. ButtonGroup moved from a horizontal placement at 240 px to a vertical placement at 120 px. Escape cleared ActionBar and restored focus to the opening trigger.
 
-Each native platform needs its own evidence before a comparison claim. See [the verified platform record](../research/actions-platforms.json) when it is available.
+Each native platform needs its own evidence before a comparison claim. See [the platform record](https://github.com/recelilious/chrovelleaf/blob/main/research/actions-platforms.json).
+
+## External example and verification
+
+`cargo run --locked --manifest-path examples/actions/Cargo.toml` opens the action example. The program prints keyed activations, selection events and route requests. `node tools/check-consumer-package.mjs --actions` packages the build helper, validates the published file allowlist and documentation, then compiles the same example in a temporary project against the extracted Cargo archive. The crate carries the generated styles and the existing Spectrum license files. The browser and native verification fixtures stay in the repository.
+
+Run the browser reference and regenerate or check the styles from the two locked archives. `ACTIONS_REFERENCE_DIR` can point at an existing locked dependency installation. The generator verifies both archive SHA-512 digests and reads S2 control sources, compiled CSS and Spectrum Tokens aliases.
+
+```powershell
+$projectRoot = 'E:/Dev/chrovelleaf'
+$env:ACTIONS_REFERENCE_DIR = "$projectRoot/reference"
+$env:ACTIONS_OUTPUT_DIR = "$projectRoot/.project-local/actions/browser"
+node reference/actions.mjs
+node tools/generate-action-styles.mjs --check "$projectRoot/.project-local"
+node tools/check-consumer-package.mjs --actions
+```
+
+The native fixture dispatches actions to its own Slint window. It exercises keyboard repeats, pointer release outside, pending and disabled activation, both link presentations, grouped focus with RTL, vertical orientation, reorder and removal, multiple selection, segment registration and selection, ButtonGroup reflow, and ActionBar dismissal and focus restoration. The comparison samples flat fills, one focus ring and control foregrounds across light and dark schemes. The comparison allows a maximum error of three byte values per channel. Cross foreground checks use the packaged Cross art and verify an opaque foreground pixel in each expected glyph region.
+
+```powershell
+$projectRoot = 'E:/Dev/chrovelleaf'
+$env:CARGO_TARGET_DIR = "$projectRoot/.project-local/cargo-target"
+$artifacts = "$projectRoot/.project-local/actions"
+cargo build --locked --manifest-path examples/actions/Cargo.toml
+& "$projectRoot/tools/with-desktop.ps1" -Program pwsh -ArgumentList @(
+  '-NoProfile','-File','tools/check-actions-windows.ps1',
+  '-Fixture',"$env:CARGO_TARGET_DIR/debug/chrovelleaf-actions.exe",
+  '-OutputDirectory',"$artifacts/windows"
+)
+```
+
+In Fedora WSL build with Wayland and X11 enabled. Run each capture from the Windows desktop wrapper, passing the WSL checkout and artifact paths to the capture script. The capture script saves the successful endpoint connection, verifies the Wayland toplevel framebuffer or mapped XWayland window, and checks the Slint software renderer and action assertions.
+
+```sh
+export CARGO_TARGET_DIR="$HOME/.cache/chrovelleaf/linux-smoke"
+cargo build --locked --manifest-path examples/actions/Cargo.toml --features wayland,x11
+python3 -B tools/linux/capture-actions.py wayland "$ARTIFACTS/wayland" "$CARGO_TARGET_DIR/debug/chrovelleaf-actions"
+python3 -B tools/linux/capture-actions.py x11 "$ARTIFACTS/x11" "$CARGO_TARGET_DIR/debug/chrovelleaf-actions"
+```
+
+```powershell
+node tools/compare-actions.mjs "$artifacts/browser/browser.json" "$artifacts/windows" "$artifacts/wayland" "$artifacts/x11"
+```
+
+## Known differences
+
+- Locally matched states use Arial where available. Glyph antialiasing, fractional label positions, ActionBar's layered web shadow, forced colors, coarse input and interrupted segment motion have no parity claim from these probes.
+- ActionBar embedding owns scroll placement, entrance and exit, and focus references. The browser-only live announcement and automatic DOM focus history have no matching portable implementation. The restore callback lets the host choose a fallback when a trigger has been removed.
+- Link and LinkButton rely on the host for target disposition, browser-style context menus, navigation history and middle-button behavior. Single and multiple ToggleButtonGroup containers share Slint's Groupbox grouping. The runnable example uses keyed item models and image slots. Arbitrary rich React children, nested toolbars and independent avatar and badge slots have no native equivalent here.
+- No macOS, physical Linux and physical input timing run is implied by these Windows and WSLg checks. The native fixture directs input to the test window through Slint instead of sending system keyboard or mouse events.

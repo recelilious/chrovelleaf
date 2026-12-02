@@ -23,6 +23,16 @@
     ]
   },
   {
+    "name": "Generated action geometry and appearance tokens",
+    "program": "node",
+    "args": ["tools/generate-action-styles.mjs", "--check"]
+  },
+  {
+    "name": "Packaged action family consumer",
+    "program": "node",
+    "args": ["tools/check-consumer-package.mjs", "--actions"]
+  },
+  {
     "name": "Quota threshold and cooperative recovery fixtures",
     "platform": "win32",
     "program": "node",

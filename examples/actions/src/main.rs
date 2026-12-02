@@ -1,4 +1,7 @@
-use slint::platform::{update_timers_and_animations, Key, PointerEventButton, WindowEvent};
+use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
+use slint::platform::{
+    update_timers_and_animations, Key, Platform, PointerEventButton, WindowAdapter, WindowEvent,
+};
 use slint::{ComponentHandle, LogicalPosition, LogicalSize, SharedString, VecModel};
 use std::cell::RefCell;
 use std::error::Error;
@@ -11,6 +14,14 @@ use std::time::Duration;
 slint::include_modules!();
 
 type Events = Rc<RefCell<Vec<String>>>;
+
+struct Offscreen(Rc<MinimalSoftwareWindow>);
+
+impl Platform for Offscreen {
+    fn create_window_adapter(&self) -> Result<Rc<dyn WindowAdapter>, slint::PlatformError> {
+        Ok(self.0.clone())
+    }
+}
 
 fn observe(ui: &ActionsWindow) -> Events {
     let events = Events::default();
@@ -121,6 +132,7 @@ impl Fixture<'_> {
         expect(events, &[]);
 
         ui.invoke_focus_action();
+        self.key(Key::RightArrow);
         assert!(ui.get_action_focused());
         self.snapshot("focus")?;
         self.key_down(Key::Space);
@@ -140,6 +152,9 @@ impl Fixture<'_> {
         ui.set_action_pending(true);
         self.click(55., 36.);
         expect(events, &[]);
+        std::thread::sleep(Duration::from_millis(1050));
+        update_timers_and_animations();
+        self.snapshot("pending")?;
         ui.set_action_pending(false);
         self.click(55., 36.);
         expect(events, &["action"]);
@@ -150,6 +165,7 @@ impl Fixture<'_> {
         self.key(Key::Space);
         assert!(ui.get_pinned());
         expect(events, &["toggle:true", "toggle"]);
+        ui.invoke_focus_trigger();
         self.snapshot("selected")?;
         ui.set_pinned(false);
         expect(events, &[]);
@@ -165,6 +181,8 @@ impl Fixture<'_> {
         self.key(Key::Return);
         self.key_up(Key::Control);
         expect(events, &["route:/route:_self:C"]);
+        self.click(220., 105.);
+        expect(events, &["route:/route:_self:"]);
         ui.invoke_focus_link_button();
         self.key(Key::Space);
         expect(events, &[]);
@@ -235,6 +253,8 @@ impl Fixture<'_> {
         assert_ne!(ui.get_focused_tool(), "last");
         self.click(475., 165.);
         expect(events, &["filter:one:true"]);
+        self.click(565., 165.);
+        expect(events, &["filter:two:true"]);
         self.click(475., 165.);
         expect(events, &["filter:one:false"]);
 
@@ -276,8 +296,13 @@ impl Fixture<'_> {
         assert!(ui.get_bar_visible());
         ui.set_all_selected(true);
         self.snapshot("all")?;
+        ui.set_trigger_present(false);
         self.click(189., 334.);
         assert!(!ui.get_bar_visible());
+        assert!(
+            ui.get_after_toolbar_focused(),
+            "fallback after the trigger is removed"
+        );
         expect(events, &["clear", "restored"]);
         println!(
             "verified action callbacks, focus, routing, selection, overflow and bar dismissal"
@@ -288,17 +313,40 @@ impl Fixture<'_> {
 
 fn main() -> Result<(), Box<dyn Error>> {
     let args = std::env::args().skip(1).collect::<Vec<_>>();
+    let offscreen = args.first().is_some_and(|arg| arg == "--offscreen");
+    if offscreen {
+        slint::platform::set_platform(Box::new(Offscreen(MinimalSoftwareWindow::new(
+            RepaintBufferType::NewBuffer,
+        ))))?;
+    }
     let ui = ActionsWindow::new()?;
     let events = observe(&ui);
     if let [flag, scheme, directory] = args.as_slice() {
-        if flag != "--verify" || !matches!(scheme.as_str(), "light" | "dark") {
-            return Err("usage: chrovelleaf-actions [--verify light|dark directory]".into());
+        if !(offscreen || flag == "--verify") || !matches!(scheme.as_str(), "light" | "dark") {
+            return Err(
+                "usage: chrovelleaf-actions [--verify|--offscreen light|dark directory]".into(),
+            );
         }
         let dir = PathBuf::from(directory);
         fs::create_dir_all(&dir)?;
         ui.set_dark(scheme == "dark");
         ui.set_probe(true);
+        if offscreen {
+            ui.window()
+                .dispatch_event(WindowEvent::ScaleFactorChanged { scale_factor: 2.0 });
+            ui.window()
+                .dispatch_event(WindowEvent::WindowActiveChanged(true));
+        }
         ui.window().set_size(LogicalSize::new(710., 395.));
+        if offscreen {
+            ui.show()?;
+            return Fixture {
+                ui: &ui,
+                events: &events,
+                dir: &dir,
+            }
+            .verify();
+        }
         let handle = ui.as_weak();
         slint::Timer::single_shot(Duration::from_millis(240), move || {
             let ui = handle.unwrap();
@@ -324,7 +372,9 @@ fn main() -> Result<(), Box<dyn Error>> {
         );
         return Ok(ui.run()?);
     } else {
-        return Err("usage: chrovelleaf-actions [--verify light|dark directory]".into());
+        return Err(
+            "usage: chrovelleaf-actions [--verify|--offscreen light|dark directory]".into(),
+        );
     }
     Ok(ui.run()?)
 }

@@ -96,7 +96,9 @@ try {
     }
     for (const size of ['S','M','L','XL']) {
       const close = element('close-' + size).locator('button');
-      entry.states['close-' + size] = {idle: await sample(close), glyph: (await close.locator('svg').boundingBox()).width};
+      const svg = close.locator('svg');
+      const paint = await svg.locator('path').first().evaluate(path => getComputedStyle(path).fill);
+      entry.states['close-' + size] = {idle: await sample(close), glyph: (await svg.boundingBox()).width, paint};
     }
     entry.pixels = {idle: await pixels('idle', Object.fromEntries(Object.entries(entry.states).map(([name, row]) =>
       [name, row.idle.box])))};
@@ -124,6 +126,7 @@ try {
       ...pending, progress: await element('action-pending').getByRole('progressbar').isVisible()
     };
     assert.equal(entry.states['action-pending'].delayed.progress, true);
+    entry.pixels.pending = await pixels('pending', {'action-pending': pending.box});
     entry.keys = {};
     for (const id of ['action-M','toggle','link','link-button']) {
       entry.keys[id] = {};
@@ -154,6 +157,12 @@ try {
     assert.deepEqual(entry.group.map(([, focus]) => focus), ['first', 'last', 'last', 'last', 'group-after', 'last']);
     assert.equal(entry.rtl, 'last');
     await page.evaluate(() => actionFixture.setRtl(false));
+    await page.getByRole('button', {name: 'Filter One'}).click();
+    await page.getByRole('button', {name: 'Filter Two'}).click();
+    await page.getByRole('button', {name: 'Filter One'}).click();
+    entry.toggleGroup = await drain();
+    assert.deepEqual(entry.toggleGroup, [['group-change', ['filter-one']],
+      ['group-change', ['filter-one', 'filter-two']], ['group-change', ['filter-two']]]);
     const offsets = () => element('button-width').locator('button,a').evaluateAll(buttons =>
       buttons.map(b => [b.offsetLeft, b.offsetTop]));
     entry.overflow = [await offsets()];

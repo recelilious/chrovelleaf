@@ -192,14 +192,17 @@ component ActionGroup inherits FocusScope {
     in-out property <string> current-selection;
     in property <[string]> multiple-selection;
 
-    out property <string> focused-key;
+    out property <string> focused-key: remembered-present ? active-key : "";
     callback triggered(string);
     callback propose-selection(string, bool);
 
     private property <bool> vertical: orientation == ActionOrientation.vertical;
     private property <bool> segments: kind == ActionGroupKind.segments;
     private property <int> remembered-index: remembered.result;
+    private property <bool> remembered-present: eligible(remembered-index) && items[remembered-index].key == last-key;
+    private property <int> item-count: items.length;
     private property <bool> step-forward: true;
+    private property <string> active-key;
     private property <string> last-key;
     private property <string> requested-focus;
     private property <int> focus-version;
@@ -219,7 +222,7 @@ component ActionGroup inherits FocusScope {
         reduced-motion: reduced-motion, static-color: static-color, container-color: container-color,
         font-family: font-family, kind: kind
     };
-    private property <int> tab-index: eligible(remembered-index) ? remembered-index : first-eligible.result;
+    private property <int> tab-index: remembered-present ? remembered-index : first-eligible.result;
 
     remembered := ActionIndex { items: root.items; key: root.last-key; }
     marker-index := ActionIndex { items: root.items; key: root.marker-key; }
@@ -264,10 +267,10 @@ component ActionGroup inherits FocusScope {
     }
     function note-focus(key: string, active: bool) {
         if (active) {
-            focused-key = key;
+            active-key = key;
             last-key = key;
-        } else if (focused-key == key) {
-            focused-key = "";
+        } else if (active-key == key) {
+            active-key = "";
         }
     }
     function update-marker(key: string, left: length, width: length, enabled: bool) {
@@ -279,11 +282,21 @@ component ActionGroup inherits FocusScope {
         }
     }
 
-    changed remembered-index => {
-        if (focused-key != "" && focused-key == last-key) {
-            request-focus(tab-index < 0 ? "" : items[tab-index].key);
+    function restore-or-move-focus() {
+        if (active-key != "" && active-key == last-key) {
+            let next-key = tab-index < 0 ? "" : items[tab-index].key;
+            if (!remembered-present) {
+                // The repeater can retain the same focused delegate for the new row.
+                active-key = next-key;
+                last-key = next-key;
+            }
+            request-focus(next-key);
         }
     }
+    changed items => { restore-or-move-focus(); }
+    changed item-count => { restore-or-move-focus(); }
+    changed remembered-index => { restore-or-move-focus(); }
+    changed remembered-present => { restore-or-move-focus(); }
     changed vertical => {
         if (focused-key != "") { request-focus(focused-key); }
     }

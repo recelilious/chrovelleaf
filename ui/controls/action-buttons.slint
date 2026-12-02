@@ -141,7 +141,8 @@ export component ActionFace inherits ActionSurface {
     label := Rectangle {
         private property <length> available: max(0px, root.width - 2 * root.inset - root.icon-slot);
         private property <color> ink: root.text-color();
-        width: (min(measurement.preferred-width, self.available) + root.icon-slot) * root.scale;
+        width: (root.has-icon && !root.has-text ? root.metrics.line
+            : min(measurement.preferred-width, self.available) + root.icon-slot) * root.scale;
         height: root.height * root.scale;
         x: (root.width - self.width) / 2;
         y: (root.height - self.height) / 2;
@@ -154,7 +155,7 @@ export component ActionFace inherits ActionSurface {
             colorize: label.ink;
             width: root.metrics.line * root.scale;
             height: self.width;
-            x: !root.has-text ? -self.width / 2
+            x: !root.has-text ? 0px
                 : root.right-to-left ? label.width - self.width - root.metrics.icon-margin * root.scale
                 : root.metrics.icon-margin * root.scale;
             y: (label.height - self.height) / 2;
