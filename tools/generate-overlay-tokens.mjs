@@ -162,7 +162,7 @@ const generated = [
 ].join('\n');
 for (const [path, value] of [
   ['ui/generated/overlay-tokens.slint', generated],
-  ['docs/overlays-tokens.json', JSON.stringify({upstreams: pins, rows}, null, 2) + '\n']
+  ['docs/overlays-tokens.json', JSON.stringify({upstreams: {s2: pins.s2, tokens: pins.tokens}, rows}, null, 2) + '\n']
 ]) {
   const file = join(root, path);
   if (check) assert.equal(readFileSync(file, 'utf8').replaceAll('\r\n', '\n'), value, 'Stale ' + path);
