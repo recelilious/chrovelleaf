@@ -1,0 +1,429 @@
+import { NumberTokens } from "../generated/number-tokens.slint";
+import { NumberFormat, NumericFormat, NumericLabelPosition, NumericRange } from "../internal/number-format.slint";
+import { ChrovelleafTheme } from "../theme.slint";
+import { ControlSize } from "../types.slint";
+
+export enum SliderTrackStyle { thin, thick }
+export enum SliderThumbStyle { standard, precise }
+
+component SliderThumb inherits FocusScope {
+    in property <float> value;
+    in property <float> minimum;
+    in property <float> maximum;
+    in property <float> step;
+    in property <Orientation> orientation;
+    in property <string> name;
+    in property <string> value-label;
+    in property <length> face-width;
+    in property <length> face-height;
+    in property <color> surface;
+    in property <color> stroke;
+    in property <color> focus-color;
+    in property <bool> show-focus;
+    in property <bool> dragging;
+    callback handle-key(KeyEvent) -> EventResult;
+    callback adjust(float);
+
+    accessible-role: slider;
+    accessible-label: root.name;
+    accessible-enabled: root.enabled;
+    accessible-orientation: root.orientation;
+    accessible-value: root.value;
+    accessible-description: root.value-label == ("" + root.value) ? "" : root.value-label;
+    accessible-value-minimum: root.minimum;
+    accessible-value-maximum: root.maximum;
+    accessible-value-step: root.step;
+    accessible-action-increment => { root.adjust(root.value + root.step); }
+    accessible-action-decrement => { root.adjust(root.value - root.step); }
+    accessible-action-set-value(text) => {
+        if text.is-float() && abs(text.to-float()) <= NumberFormat.finite-bound {
+            root.adjust(text.to-float());
+        }
+    }
+    key-pressed(event) => { root.handle-key(event) }
+
+    face := Rectangle {
+        property <float> perspective: max(root.height / 1px, root.width / 3px, 24);
+        property <float> scale: root.dragging && !ChrovelleafTheme.reduced-motion ? self.perspective / (self.perspective + 2) : 1;
+        width: root.face-width * self.scale;
+        height: root.face-height * self.scale;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        border-width: NumberTokens.thumb-border * self.scale;
+        border-radius: min(self.width, self.height) / 2;
+        border-color: root.stroke;
+        background: root.surface;
+
+        if root.show-focus && root.has-focus: Rectangle {
+            x: -(NumberTokens.ring-gap + NumberTokens.ring-width);
+            y: self.x;
+            width: parent.width - 2 * self.x;
+            height: parent.height - 2 * self.y;
+            border-width: NumberTokens.ring-width;
+            border-color: root.focus-color;
+            border-radius: face.border-radius - self.x;
+        }
+    }
+}
+
+component SliderBase inherits Rectangle {
+    in property <string> label;
+    in property <ControlSize> size: ControlSize.m;
+    in property <bool> enabled: true;
+    in property <bool> dark: ChrovelleafTheme.dark;
+    in property <string> font-family: ChrovelleafTheme.font-family;
+    in property <bool> rtl;
+    in property <NumericLabelPosition> label-position: NumericLabelPosition.top;
+    in property <string> locale: "en-US";
+    in property <NumericFormat> format-options: NumberFormat.defaults;
+    out property <string> display-text: root.interval ? root.format-range({ start: root.model-start, end: root.model-end })
+        : root.format-number(root.model-start);
+    in property <float> minimum;
+    in property <float> maximum: 100;
+    in property <float> step: 1;
+    in property <Orientation> orientation: Orientation.horizontal;
+    in property <SliderTrackStyle> track-style: SliderTrackStyle.thin;
+    in property <SliderThumbStyle> thumb-style: SliderThumbStyle.standard;
+    in property <bool> emphasized;
+    in property <float> offset: root.minimum;
+    in property <NumericRange> model;
+    in property <bool> interval;
+    in property <string> first-name;
+    in property <string> second-name;
+    callback update(NumericRange);
+    callback end(NumericRange);
+    pure callback format-number(float) -> string;
+    pure callback format-range(NumericRange) -> string;
+    format-number(amount) => { NumberFormat.format(amount, root.format-options, root.locale) }
+    format-range(values) => {
+        NumberFormat.range(root.format-number(values.start), root.format-number(values.end), root.format-options, root.locale)
+    }
+
+    forward-focus: first;
+    preferred-width: root.vertical ? max(root.band, label-text.preferred-width + value-text.preferred-width + 12px) : root.natural-width;
+    preferred-height: root.vertical ? root.header + 160px : root.header + root.band;
+    min-height: root.header + root.band;
+    horizontal-stretch: root.vertical ? 0 : 1;
+
+    private property <bool> vertical: root.orientation == Orientation.vertical;
+    private property <bool> side: root.label-position == NumericLabelPosition.side && !root.vertical;
+    private property <float> upper: max(root.minimum, root.maximum);
+    private property <float> increment: root.step > 0 ? root.step : 1;
+    private property <float> page: max(root.increment, round((root.upper - root.minimum) / (10 * root.increment)) * root.increment);
+    private property <float> model-start: root.snap(min(root.model.start, root.interval ? root.model.end : root.upper));
+    private property <float> model-end: root.interval ? root.snap(max(root.model.start, root.model.end)) : root.model-start;
+    private property <float> fill-start: root.interval ? root.model-start : clamp(root.offset, root.minimum, root.upper);
+    private property <length> natural-width: root.size == ControlSize.s ? NumberTokens.width-s : root.size == ControlSize.m
+        ? NumberTokens.width-m : root.size == ControlSize.l ? NumberTokens.width-l : NumberTokens.width-xl;
+    private property <length> font-size: root.size == ControlSize.s ? NumberTokens.font-s : root.size == ControlSize.m
+        ? NumberTokens.font-m : root.size == ControlSize.l ? NumberTokens.font-l : NumberTokens.font-xl;
+    private property <length> line: root.size == ControlSize.s ? NumberTokens.line-s : root.size == ControlSize.m
+        ? NumberTokens.line-m : root.size == ControlSize.l ? NumberTokens.line-l : NumberTokens.line-xl;
+    private property <length> band: root.size == ControlSize.s ? NumberTokens.band-s : root.size == ControlSize.m
+        ? NumberTokens.band-m : root.size == ControlSize.l ? NumberTokens.band-l : NumberTokens.band-xl;
+    private property <length> thumb: root.size == ControlSize.s ? NumberTokens.thumb-s : root.size == ControlSize.m
+        ? NumberTokens.thumb-m : root.size == ControlSize.l ? NumberTokens.thumb-l : NumberTokens.thumb-xl;
+    private property <length> precise: root.size == ControlSize.s ? NumberTokens.precise-thumb-s : root.size == ControlSize.m
+        ? NumberTokens.precise-thumb-m : root.size == ControlSize.l ? NumberTokens.precise-thumb-l : NumberTokens.precise-thumb-xl;
+    private property <length> gap: root.size == ControlSize.l ? 20px : root.size == ControlSize.xl ? 24px : 16px;
+    private property <length> header: root.side ? 0px : root.line;
+    private property <length> side-label-width: root.side && !root.label.is-empty ? min(root.width / 3, label-text.preferred-width) + root.gap : 0px;
+    private property <length> side-value-width: root.side ? value-text.width + root.gap : 0px;
+    private property <length> major: root.vertical ? track.height : track.width;
+    private property <bool> reverse: root.vertical || root.rtl;
+    private property <length> pointer-major: (root.vertical ? capture.mouse-y : capture.mouse-x) - root.thumb / 2;
+    private property <length> pointer-minor: root.vertical ? capture.mouse-x : capture.mouse-y;
+    private property <int> pointer-thumb: root.hit-thumb(root.pointer-major, root.pointer-minor);
+    private property <bool> lower-on-top: root.interval && root.model-start == root.model-end && root.model-end == root.upper;
+    private property <int> dragged: -1;
+    private property <length> drag-origin;
+    private property <float> drag-value;
+    private property <bool> pointer-focus;
+
+    private property <color> disabled-background: root.dark ? NumberTokens.disabled-background-dark : NumberTokens.disabled-background-light;
+    private property <color> text-color: !root.enabled ? (root.dark ? NumberTokens.disabled-content-dark : NumberTokens.disabled-content-light)
+        : (root.dark ? NumberTokens.subdued-dark : NumberTokens.subdued-light);
+    private property <color> surface: root.dark ? NumberTokens.surface-dark : NumberTokens.surface-light;
+    private property <color> focus-color: root.dark ? NumberTokens.focus-dark : NumberTokens.focus-light;
+
+    pure function snap(value: float) -> float {
+        return NumberFormat.snap(value, root.minimum, root.minimum, root.upper, root.increment);
+    }
+
+    pure function coordinate(value: float) -> length {
+        let ratio = root.upper > root.minimum ? (value - root.minimum) / (root.upper - root.minimum) : 0;
+        return root.major * (root.reverse ? 1 - ratio : ratio);
+    }
+
+    pure function hit-thumb(major: length, minor: length) -> int {
+        if abs(minor - root.band / 2) > root.thumb / 2 { return -1; }
+        let hit-first = abs(major - root.coordinate(root.model-start)) <= root.thumb / 2;
+        let hit-second = root.interval && abs(major - root.coordinate(root.model-end)) <= root.thumb / 2;
+        return hit-second && (!hit-first || !root.lower-on-top) ? 1 : hit-first ? 0 : -1;
+    }
+
+    pure function thumb-stroke(index: int) -> color {
+        if !root.enabled { return root.dark ? NumberTokens.disabled-border-dark : NumberTokens.disabled-border-light; }
+        if root.dragged == index || (capture.has-hover && root.pointer-thumb == index) {
+            return root.dark ? NumberTokens.strong-foreground-dark : NumberTokens.strong-foreground-light;
+        }
+        return root.dark ? NumberTokens.foreground-dark : NumberTokens.foreground-light;
+    }
+
+    function set-thumb(index: int, candidate: float) {
+        let low = index == 0 ? root.minimum : root.model-start;
+        let high = index == 0 && root.interval ? root.model-end : root.upper;
+        let current = index == 0 ? root.model-start : root.model-end;
+        let next = NumberFormat.snap(candidate, low, low, high, root.increment);
+        if next != current {
+            root.update({ start: index == 0 ? next : root.model-start, end: index == 1 ? next : root.model-end });
+        }
+    }
+
+    function discrete(index: int, next: float) {
+        if root.enabled {
+            root.pointer-focus = false;
+            root.set-thumb(index, next);
+            root.end({ start: root.model-start, end: root.model-end });
+        }
+    }
+
+    function key(index: int, event: KeyEvent) -> EventResult {
+        let command = event.text;
+        if !root.enabled || event.modifiers.alt || event.modifiers.control || event.modifiers.meta { return reject; }
+        let current = index == 0 ? root.model-start : root.model-end;
+        let delta = event.modifiers.shift ? root.page : root.increment;
+        if command == Key.Home { root.discrete(index, index == 0 ? root.minimum : root.model-start); }
+        else if command == Key.End { root.discrete(index, index == 0 && root.interval ? root.model-end : root.upper); }
+        else if command == Key.PageUp { root.discrete(index, current + root.page); }
+        else if command == Key.PageDown { root.discrete(index, current - root.page); }
+        else if command == Key.UpArrow || command == (root.rtl ? Key.LeftArrow : Key.RightArrow) { root.discrete(index, current + delta); }
+        else if command == Key.DownArrow || command == (root.rtl ? Key.RightArrow : Key.LeftArrow) { root.discrete(index, current - delta); }
+        else {
+            if command == Key.Tab || command == Key.Backtab { root.pointer-focus = false; }
+            return reject;
+        }
+        return accept;
+    }
+
+    function focus-thumb(index: int) {
+        if index == 0 { first.focus(); }
+        else { second.focus(); }
+    }
+
+    function press() {
+        let target = root.pointer-thumb;
+        if target < 0 && (root.pointer-major < 0px || root.pointer-major > root.major) { return; }
+        let position = root.major > 0px ? root.pointer-major / root.major : 0;
+        let candidate = root.snap(root.minimum + (root.reverse ? 1 - position : position) * (root.upper - root.minimum));
+        let index = target >= 0 ? target : !root.interval || abs(candidate - root.model-start) < abs(candidate - root.model-end) ? 0 : 1;
+        root.pointer-focus = true;
+        root.focus-thumb(index);
+        root.dragged = index;
+        root.drag-origin = root.pointer-major;
+        if target < 0 { root.set-thumb(index, candidate); }
+        root.drag-value = index == 0 ? root.model-start : root.model-end;
+    }
+
+    changed enabled => { if !root.enabled { root.dragged = -1; root.pointer-focus = false; } }
+
+    label-text := Text {
+        width: root.side ? max(0px, root.side-label-width - root.gap) : max(0px, root.width - value-text.width);
+        height: root.side ? root.band : root.line;
+        x: root.rtl ? root.width - self.width : 0px;
+        y: 0px;
+        font-family: root.font-family;
+        font-size: root.font-size;
+        color: root.text-color;
+        text: root.label;
+        horizontal-alignment: root.rtl ? right : left;
+        vertical-alignment: center;
+        overflow: elide;
+        accessible-role: none;
+
+        TouchArea {
+            enabled: root.enabled && !root.label.is-empty;
+            clicked => { root.pointer-focus = false; root.focus-thumb(0); }
+        }
+    }
+
+    value-text := Text {
+        x: root.rtl ? 0px : root.width - self.width;
+        y: 0px;
+        width: min(root.width, max(self.preferred-width, probe-start.preferred-width, probe-end.preferred-width));
+        height: root.side ? root.band : root.line;
+        font-family: root.font-family;
+        font-size: root.font-size;
+        color: root.text-color;
+        text: root.display-text;
+        horizontal-alignment: root.rtl ? left : right;
+        vertical-alignment: center;
+        accessible-role: none;
+    }
+
+    probe-start := Text {
+        visible: false;
+        font-family: root.font-family;
+        font-size: root.font-size;
+        text: root.interval ? root.format-range({ start: root.minimum, end: min(root.upper, root.minimum + root.increment) })
+            : root.format-number(root.minimum);
+        accessible-role: none;
+    }
+
+    probe-end := Text {
+        visible: false;
+        font-family: root.font-family;
+        font-size: root.font-size;
+        text: root.interval ? root.format-range({ start: max(root.minimum, root.upper - root.increment), end: root.upper })
+            : root.format-number(root.upper);
+        accessible-role: none;
+    }
+
+    track := Rectangle {
+        x: root.vertical ? (root.width - root.band) / 2 : root.rtl ? root.side-value-width : root.side-label-width;
+        y: root.header;
+        width: root.vertical ? root.band : max(0px, root.width - root.side-label-width - root.side-value-width);
+        height: root.vertical ? max(0px, root.height - root.header) : root.band;
+
+        rail := Rectangle {
+            property <length> thickness: root.track-style == SliderTrackStyle.thick ? NumberTokens.thick-track : NumberTokens.thin-track;
+            x: root.vertical ? (parent.width - self.width) / 2 : 0px;
+            y: root.vertical ? 0px : (parent.height - self.height) / 2;
+            width: root.vertical ? self.thickness : parent.width;
+            height: root.vertical ? parent.height : self.thickness;
+            border-radius: root.track-style == SliderTrackStyle.thick ? NumberTokens.thick-radius : NumberTokens.thin-radius;
+            background: !root.enabled ? root.disabled-background
+                : root.dark ? NumberTokens.track-background-dark : NumberTokens.track-background-light;
+
+            Rectangle {
+                property <length> start: root.coordinate(root.fill-start);
+                property <length> end: root.coordinate(root.model-end);
+                x: root.vertical ? 0px : min(self.start, self.end);
+                y: root.vertical ? min(self.start, self.end) : 0px;
+                width: root.vertical ? parent.width : abs(self.end - self.start);
+                height: root.vertical ? abs(self.end - self.start) : parent.height;
+                border-radius: rail.border-radius;
+                background: !root.enabled ? root.disabled-background : root.emphasized
+                    ? (root.dark ? NumberTokens.track-accent-dark : NumberTokens.track-accent-light)
+                    : (root.dark ? NumberTokens.track-fill-dark : NumberTokens.track-fill-light);
+            }
+        }
+
+        first := SliderThumb {
+            x: root.vertical ? (parent.width - self.width) / 2 : root.coordinate(root.model-start) - self.width / 2;
+            y: root.vertical ? root.coordinate(root.model-start) - self.height / 2 : (parent.height - self.height) / 2;
+            z: root.lower-on-top ? 1 : 0;
+            width: root.thumb;
+            height: root.thumb;
+            value: root.model-start;
+            minimum: root.minimum;
+            maximum: root.interval ? root.model-end : root.upper;
+            step: root.increment;
+            orientation: root.orientation;
+            enabled: root.enabled;
+            name: root.first-name;
+            value-label: root.format-number(self.value);
+            face-width: root.thumb-style == SliderThumbStyle.standard ? root.thumb : root.vertical ? root.precise : NumberTokens.precise-width;
+            face-height: root.thumb-style == SliderThumbStyle.standard ? root.thumb : root.vertical ? NumberTokens.precise-width : root.precise;
+            stroke: root.thumb-stroke(0);
+            surface: root.surface;
+            focus-color: root.focus-color;
+            show-focus: root.enabled && !root.pointer-focus;
+            dragging: root.dragged == 0;
+            handle-key(event) => { root.key(0, event) }
+            adjust(value) => { root.discrete(0, value); }
+        }
+
+        second := SliderThumb {
+            visible: root.interval;
+            x: root.vertical ? (parent.width - self.width) / 2 : root.coordinate(root.model-end) - self.width / 2;
+            y: root.vertical ? root.coordinate(root.model-end) - self.height / 2 : (parent.height - self.height) / 2;
+            width: root.thumb;
+            height: root.thumb;
+            value: root.model-end;
+            minimum: root.model-start;
+            maximum: root.upper;
+            step: root.increment;
+            orientation: root.orientation;
+            enabled: root.enabled && root.interval;
+            name: root.second-name;
+            value-label: root.format-number(self.value);
+            face-width: first.face-width;
+            face-height: first.face-height;
+            stroke: root.thumb-stroke(1);
+            surface: root.surface;
+            focus-color: root.focus-color;
+            show-focus: root.enabled && !root.pointer-focus;
+            dragging: root.dragged == 1;
+            handle-key(event) => { root.key(1, event) }
+            adjust(value) => { if root.interval { root.discrete(1, value); } }
+        }
+
+        capture := TouchArea {
+            enabled: root.enabled;
+            x: root.vertical ? 0px : -root.thumb / 2;
+            y: root.vertical ? -root.thumb / 2 : 0px;
+            width: parent.width - 2 * self.x;
+            height: parent.height - 2 * self.y;
+            z: 2;
+            pointer-event(event) => {
+                if event.kind == PointerEventKind.cancel { root.dragged = -1; }
+                else if event.button == PointerEventButton.left {
+                    if event.kind == PointerEventKind.down && !event.modifiers.alt && !event.modifiers.control && !event.modifiers.meta {
+                        root.press();
+                    } else if event.kind == PointerEventKind.up && root.dragged >= 0 {
+                        root.dragged = -1;
+                        if root.enabled { root.end({ start: root.model-start, end: root.model-end }); }
+                    }
+                }
+            }
+            moved => {
+                if root.dragged >= 0 && root.major > 0px {
+                    let ratio = (root.pointer-major - root.drag-origin) / root.major;
+                    let delta = (root.reverse ? -ratio : ratio) * (root.upper - root.minimum);
+                    root.set-thumb(root.dragged, root.drag-value + delta);
+                }
+            }
+        }
+    }
+}
+
+export component Slider inherits SliderBase {
+    in-out property <float> value: root.minimum;
+    in property <float> fill-offset: root.minimum;
+    callback changed(float);
+    callback change-ended(float);
+
+    model: { start: root.value, end: root.value };
+    offset: root.fill-offset;
+    first-name: root.accessible-label.is-empty ? root.label : root.accessible-label;
+    update(values) => {
+        root.value = values.start;
+        root.changed(root.value);
+    }
+    end(values) => { root.change-ended(values.start); }
+}
+
+export component RangeSlider inherits SliderBase {
+    in-out property <NumericRange> value: { start: root.minimum, end: root.maximum };
+    in property <string> start-label: @tr("Minimum");
+    in property <string> end-label: @tr("Maximum");
+    in property <string> start-name;
+    in property <string> end-name;
+    callback changed(NumericRange);
+    callback change-ended(NumericRange);
+
+    accessible-role: groupbox;
+    accessible-label: root.label;
+    accessible-enabled: root.enabled;
+    private property <string> group-name: root.accessible-label;
+    interval: true;
+    model: root.value;
+    first-name: root.group-name.is-empty ? root.start-label : root.group-name + " " + root.start-label;
+    second-name: root.group-name.is-empty ? root.end-label : root.group-name + " " + root.end-label;
+    update(values) => {
+        root.value = values;
+        root.changed(root.value);
+    }
+    end(values) => { root.change-ended(values); }
+}

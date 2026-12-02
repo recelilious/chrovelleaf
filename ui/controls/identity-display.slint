@@ -1,0 +1,350 @@
+import { CenterBaseline, Content } from "../content/composition.slint";
+import { ContentDefaults, ContentDirection, ContentSettings } from "../content/settings.slint";
+import { Heading, SpectrumText } from "../content/typography.slint";
+import { BadgeVariant, SpectrumIdentityTokens, StatusLightVariant } from "../generated/identity-tokens.slint";
+import { SpectrumTokens } from "../generated/tokens.slint";
+import { ControlSize, StaticColor } from "../types.slint";
+import { IdentityImage } from "identity-loading.slint";
+
+export struct AvatarEntry {
+    source: image,
+    alt: string,
+}
+
+/// A circular image. An empty source retains the circle.
+export component Avatar inherits Rectangle {
+    in property <ContentSettings> settings: ContentDefaults.settings;
+    in property <image> source;
+    in property <string> alt;
+    in property <length> size: SpectrumIdentityTokens.avatar-size;
+    in property <bool> over-background;
+
+    private property <length> diameter: max(0px, size);
+    private property <length> outline: diameter >= SpectrumIdentityTokens.avatar-outline-breakpoint
+        ? SpectrumIdentityTokens.avatar-outline-large : SpectrumIdentityTokens.avatar-outline-normal;
+
+    width: diameter;
+    height: diameter;
+
+    if over-background: Rectangle {
+        x: -root.outline;
+        y: -root.outline;
+        width: root.diameter + 2 * root.outline;
+        height: self.width;
+        background: root.settings.backdrop;
+        border-radius: self.width / 2;
+    }
+
+    IdentityImage {
+        settings: root.settings;
+        source: root.source;
+        alt: root.alt;
+        width: root.diameter;
+        height: self.width;
+        corner-radius: self.width / 2;
+    }
+}
+
+/// A named stack that keeps the caller's model order in the accessibility tree.
+export component AvatarGroup inherits Rectangle {
+    in property <ContentSettings> settings: ContentDefaults.settings;
+    in property <[AvatarEntry]> avatars;
+    in property <string> label;
+    accessible-label: label;
+    in property <length> size: SpectrumIdentityTokens.avatar-size;
+
+    private property <bool> rtl: settings.direction == ContentDirection.rtl;
+    private property <length> diameter: max(0px, size);
+    private property <length> step: diameter * SpectrumIdentityTokens.avatar-step;
+    private property <length> stack-width: avatars.length == 0 ? 0px : diameter + (avatars.length - 1) * step;
+    private property <length> label-gap: avatars.length > 0 && label != "" ? SpectrumIdentityTokens.avatar-label-gap : 0px;
+    private property <bool> coarse: settings.coarse-input;
+    private property <length> font-size:
+        size <= 16px ? (coarse ? SpectrumIdentityTokens.group-xs-mobile : SpectrumIdentityTokens.group-xs-desktop)
+        : size >= 40px ? (coarse ? SpectrumIdentityTokens.group-3xl-mobile : SpectrumIdentityTokens.group-3xl-desktop)
+        : size >= 36px ? (coarse ? SpectrumIdentityTokens.group-2xl-mobile : SpectrumIdentityTokens.group-2xl-desktop)
+        : IdentityTypography.control-font(coarse, size <= 20px ? ControlSize.s : size >= 32px ? ControlSize.xl
+            : size >= 28px ? ControlSize.l : ControlSize.m);
+
+    min-width: stack-width + label-gap;
+    min-height: max(avatars.length > 0 ? diameter : 0px,
+        label == "" ? 0px : SpectrumIdentityTokens.line-height(font-size));
+    preferred-width: root.min-width + (label == "" ? 0px : caption.preferred-width);
+    preferred-height: root.min-height;
+    accessible-role: groupbox;
+
+    for avatar[index] in avatars: Avatar {
+        x: root.rtl ? root.width - root.diameter - index * root.step : index * root.step;
+        y: (root.height - root.diameter) / 2;
+        size: root.diameter;
+        settings: root.settings;
+        over-background: true;
+        source: avatar.source;
+        alt: avatar.alt;
+    }
+
+    caption := Text {
+        x: root.rtl ? 0px : root.stack-width + root.label-gap;
+        width: max(0px, root.width - root.stack-width - root.label-gap);
+        height: root.height;
+        text: root.label;
+        font-family: root.settings.font-family;
+        font-size: root.font-size;
+        color: root.settings.dark ? SpectrumTokens.neutral-content-color-default-dark
+                                  : SpectrumTokens.neutral-content-color-default-light;
+        horizontal-alignment: root.rtl ? right : left;
+        vertical-alignment: center;
+        overflow: elide;
+        accessible-role: none;
+    }
+}
+
+global IdentityTypography {
+    public pure function control-font(coarse: bool, size: ControlSize) -> length {
+        return coarse ? SpectrumIdentityTokens.control-font-mobile(size) : SpectrumIdentityTokens.control-font-desktop(size);
+    }
+
+    public pure function visual-gap(coarse: bool, font-size: length) -> length {
+        return font-size * (coarse ? 8 / 17 : 6 / 14);
+    }
+}
+
+export enum BadgeFillStyle { bold, subtle, outline }
+export enum BadgeOverflowMode { wrap, truncate }
+
+/// A passive label with an optional application-supplied glyph.
+export component Badge inherits Rectangle {
+    in property <ContentSettings> settings: ContentDefaults.settings;
+    in property <string> text;
+    in property <string> accessible-name: text;
+    in property <image> icon;
+    in property <bool> tint-icon: true;
+    in property <ControlSize> size: s;
+    in property <BadgeVariant> variant: neutral;
+    in property <BadgeFillStyle> fill-style: BadgeFillStyle.bold;
+    in property <BadgeOverflowMode> overflow-mode: wrap;
+
+    private property <bool> bold: fill-style == BadgeFillStyle.bold;
+    private property <bool> outline: fill-style == BadgeFillStyle.outline;
+    private property <bool> rtl: settings.direction == ContentDirection.rtl;
+    private property <bool> has-icon: icon.width > 0 && icon.height > 0;
+    private property <bool> icon-only: has-icon && text == "";
+    private property <length> font-size: IdentityTypography.control-font(settings.coarse-input, size);
+    private property <length> line-height: SpectrumIdentityTokens.line-height(font-size);
+    private property <length> control-height: settings.coarse-input
+        ? SpectrumIdentityTokens.control-height-mobile(size) : SpectrumIdentityTokens.control-height-desktop(size);
+    private property <length> inset: icon-only ? root.border-width : control-height * 3 / 8 + root.border-width;
+    private property <length> icon-overhang: font-size * (2 / 14);
+    private property <length> icon-space: has-icon && !icon-only
+        ? line-height + IdentityTypography.visual-gap(settings.coarse-input, font-size) - icon-overhang : 0px;
+    private property <length> vertical-inset: max(root.border-width, (control-height - line-height) / 2);
+    private property <color> foreground: !bold ? SpectrumIdentityTokens.badge-text(settings.dark)
+        : variant == BadgeVariant.notice || variant == BadgeVariant.orange || variant == BadgeVariant.yellow
+          || variant == BadgeVariant.chartreuse || variant == BadgeVariant.celery ? black : white;
+
+    min-width: control-height;
+    min-height: control-height;
+    preferred-width: max(control-height, label.preferred-width + 2 * inset + icon-space);
+    preferred-height: max(control-height, label-box.preferred-height + 2 * vertical-inset);
+    border-width: SpectrumIdentityTokens.badge-border;
+    border-color: outline ? SpectrumIdentityTokens.badge-outline(variant, settings.dark) : transparent;
+    border-radius: round(SpectrumIdentityTokens.badge-radius / 1px *
+        (size == ControlSize.s ? 1 / 1.125 : size == ControlSize.l ? 1.125 : size == ControlSize.xl ? 1.265625 : 1)) * 1px;
+    background: bold ? SpectrumIdentityTokens.badge-bold(variant, settings.dark)
+        : outline ? (settings.dark ? SpectrumTokens.background-layer-2-color-dark : SpectrumTokens.background-layer-2-color-light)
+        : SpectrumIdentityTokens.badge-subtle(variant, settings.dark);
+    if accessible-name != "": Rectangle {
+        width: root.width;
+        height: root.height;
+        accessible-role: AccessibleRole.text;
+        accessible-label: root.accessible-name;
+    }
+
+    if has-icon: Image {
+        x: root.icon-only ? (root.width - self.width) / 2
+            : root.rtl ? root.width - root.inset + root.icon-overhang - self.width : root.inset - root.icon-overhang;
+        y: root.icon-only ? (root.height - self.height) / 2 : root.vertical-inset;
+        width: root.line-height;
+        height: self.width;
+        source: root.icon;
+        colorize: root.tint-icon ? root.foreground : transparent;
+        accessible-role: none;
+    }
+
+    label-box := VerticalLayout {
+        x: root.inset + (root.rtl ? 0px : root.icon-space);
+        y: root.vertical-inset;
+        width: max(0px, root.width - 2 * root.inset - root.icon-space);
+        height: max(0px, root.height - 2 * root.vertical-inset);
+        label := Text {
+            text: root.text;
+            font-family: root.settings.font-family;
+            font-size: root.font-size;
+            line-height-factor: root.line-height / root.font-size;
+            color: root.foreground;
+            wrap: root.overflow-mode == BadgeOverflowMode.wrap ? word-wrap : no-wrap;
+            overflow: elide;
+            horizontal-alignment: root.rtl ? right : left;
+            accessible-role: none;
+        }
+    }
+}
+
+/// A decorative dot beside a text label, with optional polite liveness.
+export component StatusLight inherits Rectangle {
+    in property <ContentSettings> settings: ContentDefaults.settings;
+    in property <string> text;
+    in property <string> accessible-name: text;
+    in property <ControlSize> size: m;
+    in property <StatusLightVariant> variant: neutral;
+    in property <bool> live-status;
+    in property <bool> skeleton;
+
+    private property <bool> rtl: settings.direction == ContentDirection.rtl;
+    private property <length> font-size: IdentityTypography.control-font(settings.coarse-input, size);
+    private property <length> line-height: SpectrumIdentityTokens.line-height(font-size);
+    private property <length> diameter: SpectrumIdentityTokens.status-dot(size);
+    private property <length> gap: text == "" ? 0px : IdentityTypography.visual-gap(settings.coarse-input, font-size);
+    private property <color> foreground: variant == StatusLightVariant.neutral ? SpectrumIdentityTokens.neutral-text(settings.dark)
+        : settings.dark ? SpectrumTokens.neutral-content-color-default-dark : SpectrumTokens.neutral-content-color-default-light;
+
+    min-width: diameter + gap;
+    min-height: line-height;
+    preferred-width: diameter + gap + (text == "" ? 0px : label.preferred-width);
+    preferred-height: max(line-height, label.preferred-height);
+
+    if !skeleton && (text != "" || live-status) && accessible-name != "": Rectangle {
+        width: root.width;
+        height: root.height;
+        accessible-role: AccessibleRole.text;
+        accessible-label: root.accessible-name;
+        accessible-live-region: root.live-status ? polite : off;
+    }
+
+    CenterBaseline {
+        x: root.rtl ? root.width - root.diameter : 0px;
+        y: 0px;
+        width: root.diameter;
+        height: root.line-height;
+        line-height: root.line-height;
+        Rectangle {
+            width: root.diameter;
+            height: root.diameter;
+            border-radius: self.width / 2;
+            background: root.skeleton
+                ? (root.settings.dark ? SpectrumTokens.gray-200-dark : SpectrumTokens.gray-200-light)
+                : SpectrumIdentityTokens.status-light(root.variant, root.settings.dark);
+        }
+    }
+
+    label := SpectrumText {
+        x: root.rtl ? 0px : root.diameter + root.gap;
+        width: max(0px, root.width - root.diameter - root.gap);
+        height: root.height;
+        text: root.text;
+        hidden: root.text == "";
+        settings: root.settings;
+        font-size: root.font-size;
+        line-height-factor: root.line-height / root.font-size;
+        foreground: root.foreground;
+        skeleton: root.skeleton;
+        expose-accessibility: false;
+    }
+}
+
+export enum IllustratedMessageOrientation { horizontal, vertical }
+export enum IllustratedMessageSize { s, m, l }
+
+/// A caller-provided illustration, heading, message, and optional actions.
+export component IllustratedMessage inherits Rectangle {
+    in property <ContentSettings> settings: ContentDefaults.settings;
+    in property <IllustratedMessageOrientation> orientation: IllustratedMessageOrientation.vertical;
+    in property <IllustratedMessageSize> size: m;
+    in property <string> heading;
+    in property <int> heading-level: 3;
+    in property <string> text;
+    in property <bool> drop-target;
+
+    out property <color> illustration-color: drop-target ? SpectrumIdentityTokens.drop-tone(settings.dark)
+        : SpectrumIdentityTokens.illustration-tone(settings.dark);
+
+    in property <image> illustration;
+    in property <length> illustration-width: illustration.width * 1px;
+    in property <length> illustration-height: illustration.height * 1px;
+    in property <bool> tint-illustration;
+
+    private property <bool> vertical: orientation == IllustratedMessageOrientation.vertical;
+    private property <bool> rtl: settings.direction == ContentDirection.rtl;
+    private property <length> horizontal-gap: !vertical && graphic.preferred-width > 0px
+        && copy.preferred-width > 0px ? SpectrumIdentityTokens.message-graphic-gap : 0px;
+    private property <length> vertical-gap: vertical && graphic.preferred-height > 0px && copy.preferred-height > 0px
+        ? (size == IllustratedMessageSize.l ? SpectrumIdentityTokens.message-graphic-gap-large
+                                          : SpectrumIdentityTokens.message-graphic-gap) : 0px;
+    private property <length> title-size: size == IllustratedMessageSize.s
+        ? (settings.coarse-input ? SpectrumIdentityTokens.title-s-mobile : SpectrumIdentityTokens.title-s-desktop)
+        : size == IllustratedMessageSize.l
+            ? (settings.coarse-input ? SpectrumIdentityTokens.title-l-mobile : SpectrumIdentityTokens.title-l-desktop)
+            : (settings.coarse-input ? SpectrumIdentityTokens.title-m-mobile : SpectrumIdentityTokens.title-m-desktop);
+    private property <length> body-size: size == IllustratedMessageSize.s
+        ? (settings.coarse-input ? SpectrumIdentityTokens.body-s-mobile : SpectrumIdentityTokens.body-s-desktop)
+        : (settings.coarse-input ? SpectrumIdentityTokens.body-m-mobile : SpectrumIdentityTokens.body-m-desktop);
+
+    max-width: vertical ? SpectrumIdentityTokens.message-width-vertical : SpectrumIdentityTokens.message-width-horizontal;
+    preferred-width: min(root.max-width, vertical ? max(graphic.preferred-width, copy.preferred-width)
+        : graphic.preferred-width + horizontal-gap + copy.preferred-width);
+    preferred-height: vertical ? graphic.preferred-height + vertical-gap + copy.preferred-height
+        : max(graphic.preferred-height, copy.preferred-height);
+
+    graphic := VerticalLayout {
+        width: min(self.preferred-width, root.width);
+        height: self.preferred-height;
+        x: root.vertical ? (root.width - self.width) / 2 : root.rtl ? root.width - self.width : 0px;
+        y: root.vertical ? 0px : (root.height - self.height) / 2;
+        Image {
+            width: max(0px, root.illustration-width);
+            height: max(0px, root.illustration-height);
+            source: root.illustration;
+            image-fit: fill;
+            colorize: root.tint-illustration ? root.illustration-color : transparent;
+            accessible-role: none;
+        }
+    }
+
+    copy := VerticalLayout {
+        x: root.vertical || root.rtl ? 0px : graphic.width + root.horizontal-gap;
+        y: root.vertical ? graphic.height + root.vertical-gap : (root.height - self.height) / 2;
+        width: root.vertical ? root.width : max(0px, root.width - graphic.width - root.horizontal-gap);
+        height: self.preferred-height;
+        alignment: start;
+        Heading {
+            settings: root.settings;
+            hidden: root.heading == "";
+            text: root.heading;
+            level: root.heading-level;
+            font-size: root.title-size;
+            line-height-factor: SpectrumIdentityTokens.line-height(root.title-size) / root.title-size;
+            foreground: SpectrumIdentityTokens.heading-color(root.settings.dark);
+            horizontal-alignment: root.vertical ? center : root.rtl ? right : left;
+        }
+        if root.heading != "" && root.text != "": Rectangle {
+            height: SpectrumIdentityTokens.message-text-gap;
+        }
+        Content {
+            hidden: root.text == "";
+            SpectrumText {
+                settings: root.settings;
+                text: root.text;
+                font-size: root.body-size;
+                line-height-factor: SpectrumIdentityTokens.body-line-factor;
+                horizontal-alignment: root.vertical ? center : root.rtl ? right : left;
+            }
+        }
+        if action-box.preferred-height > 0px && (root.heading != "" || root.text != ""): Rectangle {
+            height: SpectrumIdentityTokens.message-action-gap;
+        }
+        action-box := HorizontalLayout {
+            alignment: root.vertical ? center : root.rtl ? end : start;
+            @children
+        }
+    }
+}

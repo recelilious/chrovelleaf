@@ -1,9 +1,78 @@
 import assert from 'node:assert/strict';
-import { resolve } from 'node:path';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { cargoExecutable, parseConsumerOptions, selectExecutable } from './consumer.mjs';
-import { checkMembers } from './inventory.mjs';
+import { checkMembers, checkProvenance } from './inventory.mjs';
 import { relocateManifest } from './manifest.mjs';
+
+const root = fileURLToPath(new URL('../../', import.meta.url));
+const inventory = () => JSON.parse(readFileSync(join(root, 'distribution-inventory.json'), 'utf8'));
+
+test('every embedded artwork module is bound to reviewed source records and its file origins', () => {
+  assert.doesNotThrow(() => checkProvenance(inventory(), root));
+  for (const path of Object.keys(inventory().embeddedArtwork)) {
+    for (const field of ['blob', 'source', 'origin']) {
+      const changed = inventory();
+      changed.embeddedArtwork[path][0][field] = field === 'blob' ? '0'.repeat(40) : 'unreviewed';
+      assert.throws(() => checkProvenance(changed, root), /Embedded artwork inventory disagrees/);
+    }
+    const missing = inventory();
+    delete missing.embeddedArtwork[path];
+    assert.throws(() => checkProvenance(missing, root), /Embedded artwork inventory disagrees/);
+    const unlicensed = inventory();
+    const origin = unlicensed.embeddedArtwork[path][0].origin;
+    unlicensed.files[path].origins = unlicensed.files[path].origins.filter(value => value !== origin);
+    assert.throws(() => checkProvenance(unlicensed, root), /Missing artwork origin/);
+  }
+  const extra = inventory();
+  extra.embeddedArtwork['ui/generated/unreviewed.slint'] = extra.embeddedArtwork['ui/generated/artwork.slint'];
+  assert.throws(() => checkProvenance(extra, root), /Embedded artwork inventory disagrees/);
+  const undeclared = inventory();
+  undeclared.files['ui/generated/unreviewed.slint'] = {
+    kind: 'derived-artwork', origins: ['chrovelleaf'], textSha256: '0'.repeat(64),
+  };
+  assert.throws(() => checkProvenance(undeclared, root), /Missing reviewed artwork sources/);
+});
+
+test('license declarations cannot remove required upstream texts or make them optional', () => {
+  for (const [origin, source] of Object.entries(inventory().origins)) {
+    for (const path of source.licenseFiles) {
+      const removed = inventory();
+      removed.origins[origin].licenseFiles = removed.origins[origin].licenseFiles.filter(file => file !== path);
+      assert.throws(() => checkProvenance(removed, root), /Missing required license declaration/);
+      const optional = inventory();
+      optional.files[path].optional = true;
+      assert.throws(() => checkProvenance(optional, root), /Missing mandatory license files/);
+    }
+  }
+});
+
+test('component artwork cannot silently follow a different source revision', () => {
+  for (const reference of ['spectrum-2-list-view', 'notification-spectrum-2-styles', 'notification-spectrum-design-data']) {
+    for (const field of ['commit', 'version', 'repository']) {
+      const changed = inventory();
+      changed.referenceInputs[reference][field] = 'unreviewed';
+      assert.throws(() => checkProvenance(changed, root), /Reference source disagrees/);
+    }
+  }
+  const scratch = mkdtempSync(join(tmpdir(), 'chrovelleaf-provenance-'));
+  try {
+    mkdirSync(join(scratch, 'research'));
+    for (const name of ['upstreams', 'preferences-system-colors', 'artwork-sources', 'component-artwork']) {
+      writeFileSync(join(scratch, 'research', name + '.json'), readFileSync(join(root, 'research', name + '.json')));
+    }
+    const path = join(scratch, 'research/component-artwork.json');
+    const changed = JSON.parse(readFileSync(path, 'utf8'));
+    changed.commit = '0'.repeat(40);
+    writeFileSync(path, JSON.stringify(changed));
+    assert.throws(() => checkProvenance(inventory(), scratch), /Component artwork sources disagree/);
+  } finally {
+    rmSync(scratch, {recursive: true, force: true});
+  }
+});
 
 test('existing switches still select the same fixture, launch mode and arguments', () => {
   assert.equal(parseConsumerOptions([]).fixture, 'consumer');
