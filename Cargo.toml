@@ -19,6 +19,8 @@ include = [
     "/docs/button-contract.md",
     "/docs/divider.md",
     "/docs/content-contract.md",
+    "/docs/indicators-contract.md",
+    "/docs/indicators-verification.md",
     "/README.md",
     "/LICENSE",
 ]
