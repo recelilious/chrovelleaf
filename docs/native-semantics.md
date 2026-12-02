@@ -32,18 +32,35 @@ To adopt this overlay in another application, use its patched source directories
 
 ## Probe the existing native tree
 
-On Windows, compile the UI Automation probe from a Visual Studio x64 Developer PowerShell. Use the project's desktop mutex for each fixture run. The example and tests use one fixture window per process.
+On Windows, use a Visual Studio x64 Developer PowerShell. This sequence prepares and builds both consumers, saves the two executables before reusing Cargo's output path, and runs each fixture under the project's desktop mutex. Choose a fresh output directory if the consumer directories already exist.
 
 ```powershell
 $out = 'E:/Dev/chrovelleaf/.project-local/native-semantics'
+$env:CARGO_TARGET_DIR = 'E:/Dev/chrovelleaf/.project-local/cargo-target'
+New-Item -ItemType Directory -Path $out -Force | Out-Null
+cargo package --locked --no-verify
+if ($LASTEXITCODE) { throw 'Failed to create the Chrovelleaf archive' }
+$archive = Join-Path $env:CARGO_TARGET_DIR 'package/chrovelleaf-0.1.0.crate'
+foreach ($mode in @('stock', 'extended')) {
+    $dir = Join-Path $out "win-$mode"
+    node tools/native-semantics/prepare.mjs $mode $archive $dir
+    if ($LASTEXITCODE) { throw "Could not prepare $mode consumer" }
+    cargo build --offline --manifest-path "$dir/consumer/Cargo.toml"
+    if ($LASTEXITCODE) { throw "Could not build $mode consumer" }
+    Copy-Item -LiteralPath "$env:CARGO_TARGET_DIR/debug/chrovelleaf-native-semantics.exe" -Destination "$out/$mode-client.exe"
+}
 cl /nologo /std:c++17 /EHsc /W4 tools/native-semantics/uia.cpp "/Fo$out/uia.obj" "/Fe$out/uia.exe" /link Ole32.lib OleAut32.lib Uiautomationcore.lib User32.lib
-& ./tools/with-desktop.ps1 -Program pwsh -ArgumentList @(
-    '-NoProfile', '-File', 'tools/native-semantics/probe-uia.ps1',
-    '-Client', "$out/extended-client.exe", '-Probe', "$out/uia.exe", '-Mode', 'extended'
-)
+if ($LASTEXITCODE) { throw 'Could not build the UIA probe' }
+foreach ($mode in @('stock', 'extended')) {
+    & ./tools/with-desktop.ps1 -Program pwsh -ArgumentList @(
+        '-NoProfile', '-File', 'tools/native-semantics/probe-uia.ps1',
+        '-Client', "$out/$mode-client.exe", '-Probe', "$out/uia.exe", '-Mode', $mode
+    )
+    if ($LASTEXITCODE) { throw "$mode UIA probe failed" }
+}
 ```
 
-Run again with the stock binary and `-Mode stock`. The probe checks the real UIA control types, orientations, author IDs, heading level, meter range, and checkbox state transitions through TogglePattern.
+The probe finds the fixture window by process ID and title. It re-resolves the UIA root until the known ordinary Button appears or its 15-second readiness deadline expires. After that it checks the exact node counts, real UIA control types, orientations, author IDs, heading level, meter range, and checkbox state transitions through TogglePattern.
 
 On Fedora WSLg, use the system Python and [AT-SPI probe prerequisites](linux-accessibility.md). Each run starts a private D-Bus accessibility service and attaches by PID. Build a dedicated executable per protocol using `--no-default-features --features wayland` or `--no-default-features --features x11`. Preserve each executable before building the next. The fixture uses a frameless window and winit/software.
 
@@ -65,7 +82,7 @@ On December 2, 2026, the host ran stock and extended external consumers on Windo
 | Meter | A progress indicator. | ARIA role `meter` on the UIA ProgressBar control type, with read-only range `10…90` and value `42`. | Role `level-bar`, range `10…90` and value `42`. AT-SPI acknowledges a set-value request, but the value remains `42`. |
 | Checkbox | Checked or unchecked. It starts unchecked with the mixed input set. | Initial ToggleState Indeterminate, then On and Off through native actions. | Initial indeterminate, then checked and unchecked through native actions. |
 
-Hidden and skeleton headings are absent from both trees. Each probe checks the original ordinary Button and a single instance of each named element. The AT-SPI probe also checks one application node for the fixture PID. macOS, native Linux outside WSLg, screen-reader speech, braille output and other Slint backends were untested.
+Hidden and skeleton headings are absent from both trees. Each probe checks the original ordinary Button and a single instance of each named element. Three fresh Windows launches per mode passed. A separate fixture with the ordinary Button renamed reached the readiness timeout and exited with code 1. The AT-SPI probe also checks one application node for the fixture PID. macOS, native Linux outside WSLg, screen-reader speech, braille output and other Slint backends were untested.
 
 ## Source and distribution
 

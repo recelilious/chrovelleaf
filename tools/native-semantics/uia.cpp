@@ -8,6 +8,7 @@
 #include <initializer_list>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <utility>
 
 using Microsoft::WRL::ComPtr;
@@ -49,22 +50,26 @@ ComPtr<IUIAutomationElementArray> search(
     return results;
 }
 
+ComPtr<IUIAutomationCondition> text_condition(IUIAutomation* uia, PROPERTYID property, const wchar_t* text) {
+    VARIANT value{};
+    value.vt = VT_BSTR;
+    value.bstrVal = SysAllocString(text);
+    require(value.bstrVal != nullptr, "allocate UIA query name");
+    ComPtr<IUIAutomationCondition> condition;
+    const HRESULT status = uia->CreatePropertyCondition(property, value, &condition);
+    VariantClear(&value);
+    check(status, "create UIA text query");
+    return condition;
+}
+
 ComPtr<IUIAutomationElement> named(
     IUIAutomation* uia, IUIAutomationElement* window, PROPERTYID property, const wchar_t* name, int count = 1
 ) {
-    VARIANT value{};
-    value.vt = VT_BSTR;
-    value.bstrVal = SysAllocString(name);
-    require(value.bstrVal != nullptr, "allocate UIA query name");
+    const auto condition = text_condition(uia, property, name);
     ComPtr<IUIAutomationElementArray> results;
+    check(window->FindAll(TreeScope_Descendants, condition.Get(), &results), "query UIA descendants");
     int length = 0;
-    for (int attempt = 0; attempt < 50; ++attempt) {
-        results = search(uia, window, property, value);
-        check(results->get_Length(&length), "count UIA descendants");
-        if (length >= count) break;
-        Sleep(40);
-    }
-    VariantClear(&value);
+    check(results->get_Length(&length), "count UIA descendants");
     if (length != count) std::fprintf(stderr, "%ls exposed %d times, expected %d\n", name, length, count);
     require(length == count, "unexpected UIA node count");
     ComPtr<IUIAutomationElement> item;
@@ -81,23 +86,40 @@ BOOL CALLBACK select_window(HWND window, LPARAM data) {
     auto& fixture = *reinterpret_cast<FixtureWindow*>(data);
     DWORD owner = 0;
     GetWindowThreadProcessId(window, &owner);
-    if (owner == fixture.pid && IsWindowVisible(window)) {
-        fixture.handle = window;
-        return FALSE;
-    }
-    return TRUE;
+    if (owner != fixture.pid || !IsWindowVisible(window)) return TRUE;
+    wchar_t title[128]{};
+    GetWindowTextW(window, title, 128);
+    if (std::wstring_view(title) != L"Chrovelleaf native semantics") return TRUE;
+    fixture.handle = window;
+    return FALSE;
+}
+
+ComPtr<IUIAutomationElement> wait_for_tree(IUIAutomation* uia, DWORD pid) {
+    const auto positive = text_condition(uia, UIA_NamePropertyId, L"Ordinary button");
+    const auto deadline = GetTickCount64() + 15000;
+    bool found_window = false;
+    do {
+        FixtureWindow fixture{pid};
+        EnumWindows(select_window, reinterpret_cast<LPARAM>(&fixture));
+        if (fixture.handle) {
+            found_window = true;
+            // A proxy acquired too early can still point to the default HWND provider.
+            ComPtr<IUIAutomationElement> window;
+            ComPtr<IUIAutomationElement> ready;
+            if (SUCCEEDED(uia->ElementFromHandle(fixture.handle, &window)) && window.Get()
+                && SUCCEEDED(window->FindFirst(TreeScope_Descendants, positive.Get(), &ready)) && ready.Get()) {
+                return window;
+            }
+        }
+        Sleep(100);
+    } while (GetTickCount64() < deadline);
+    throw std::runtime_error(found_window
+        ? "Timed out waiting for the Ordinary button in the fixture UIA tree"
+        : "Timed out waiting for the native fixture window");
 }
 
 void verify(IUIAutomation* uia, DWORD pid, bool extended) {
-    FixtureWindow fixture{pid};
-    for (int attempt = 0; attempt < 120 && !fixture.handle; ++attempt) {
-        EnumWindows(select_window, reinterpret_cast<LPARAM>(&fixture));
-        if (!fixture.handle) Sleep(100);
-    }
-    require(fixture.handle != nullptr, "native fixture window did not appear");
-    ComPtr<IUIAutomationElement> window;
-    check(uia->ElementFromHandle(fixture.handle, &window), "access native fixture window");
-
+    const auto window = wait_for_tree(uia, pid);
     const auto button = named(uia, window.Get(), UIA_NamePropertyId, L"Ordinary button");
     require(get_int(button.Get(), UIA_ControlTypePropertyId) == UIA_ButtonControlTypeId, "ordinary button role");
     named(uia, window.Get(), UIA_NamePropertyId, L"Hidden heading", 0);
@@ -187,9 +209,11 @@ int wmain(int argc, wchar_t** argv) {
     check(CoInitializeEx(nullptr, COINIT_MULTITHREADED), "initialize COM");
     int status = 0;
     try {
-        ComPtr<IUIAutomation> uia;
-        check(CoCreateInstance(CLSID_CUIAutomation, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&uia)),
+        ComPtr<IUIAutomation2> uia;
+        check(CoCreateInstance(CLSID_CUIAutomation8, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&uia)),
               "initialize UI Automation");
+        check(uia->put_ConnectionTimeout(2000), "set UIA connection timeout");
+        check(uia->put_TransactionTimeout(2000), "set UIA transaction timeout");
         verify(uia.Get(), std::stoul(argv[1]), std::wstring(argv[2]) == L"extended");
     } catch (const std::exception& error) {
         std::fprintf(stderr, "%s\n", error.what());
