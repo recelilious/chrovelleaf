@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import { OverlayFocusRequest, OverlayKeyGate } from "focus-host.slint";
 import { ChrovelleafTheme } from "../theme.slint";
 import { SpectrumTokens } from "../generated/tokens.slint";
 import { SpectrumOverlayTokens } from "../generated/overlay-tokens.slint";
@@ -23,6 +24,7 @@ export component OverlayLayer inherits Rectangle {
     callback first-focus();
     callback last-focus();
     callback restore-focus();
+    callback covered-focus-request(OverlayFocusRequest);
 
     in property <bool> modal;
     in property <bool> passive;
@@ -98,6 +100,17 @@ export component OverlayLayer inherits Rectangle {
 
     public function focus-dialog() {
         if (root.interactive) { scope.focus(); }
+    }
+
+    public function handle-focus-request(request: OverlayFocusRequest) {
+        if (!root.interactive) { return; }
+        if (request == OverlayFocusRequest.escape) {
+            if (!root.keyboard-dismiss-disabled) { root.close-overlay(OverlayDismissReason.escape); }
+        } else {
+            root.focus-dialog();
+            if (request == OverlayFocusRequest.backward) { root.last-focus(); }
+            else { root.first-focus(); }
+        }
     }
 
     public function show() {
@@ -259,13 +272,15 @@ export component OverlayLayer inherits Rectangle {
             border-radius: root.panel-radius;
         }
 
-        scope := FocusScope {
+        scope := OverlayKeyGate {
             x: 0px;
             y: 0px;
             width: 100%;
             height: 100%;
             visible: root.open || root.passive;
             enabled: root.interactive;
+            blocking: root.open && !root.active-layer && !root.passive;
+            focus-request(request) => { root.covered-focus-request(request); }
             focus-on-click: false;
             focus-on-tab-navigation: false;
             accessible-role: AccessibleRole.groupbox;
@@ -274,8 +289,8 @@ export component OverlayLayer inherits Rectangle {
 
             key-pressed(event) => {
                 if (root.interactive && event.text == Key.Escape) {
-                    if (!event.repeat && !root.keyboard-dismiss-disabled) {
-                        root.close-overlay(OverlayDismissReason.escape);
+                    if (!event.repeat) {
+                        root.handle-focus-request(OverlayFocusRequest.escape);
                     }
                     return accept;
                 }
