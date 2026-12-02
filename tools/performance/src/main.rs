@@ -1,0 +1,304 @@
+use std::cell::{Cell, RefCell};
+use std::error::Error;
+use std::io;
+use std::rc::Rc;
+use std::time::{Duration, Instant};
+
+use serde_json::{json, Value};
+use slint::winit_030::{winit, EventResult, WinitWindowAccessor};
+use slint::{ComponentHandle, Timer, TimerMode};
+
+mod metrics;
+#[cfg(windows)]
+mod windows;
+
+slint::include_modules!();
+
+const ROW_HEIGHT: u64 = 16;
+const VIEWPORT_HEIGHT: u64 = 640;
+const ROW_POOL: u64 = VIEWPORT_HEIGHT / ROW_HEIGHT + 2;
+const SCROLL_PIXELS_PER_SECOND: u64 = 1920;
+const WARMUP: Duration = Duration::from_secs(2);
+
+#[derive(Clone, Copy)]
+enum Workload {
+    Population,
+    Scroll,
+    Idle,
+}
+
+impl Workload {
+    fn name(self) -> &'static str {
+        match self {
+            Self::Population => "population",
+            Self::Scroll => "scroll",
+            Self::Idle => "idle",
+        }
+    }
+}
+
+struct Config {
+    workload: Workload,
+    count: u64,
+    duration: Duration,
+    tick: Duration,
+}
+
+impl Config {
+    fn parse() -> Result<Self, Box<dyn Error>> {
+        let mut args = std::env::args().skip(1);
+        let workload = match args.next().as_deref() {
+            Some("population") => Workload::Population,
+            Some("scroll") => Workload::Scroll,
+            Some("idle") => Workload::Idle,
+            _ => return Err("usage: chrovelleaf-performance {population|scroll|idle} COUNT [SECONDS=8] [TICK_MS=6]".into()),
+        };
+        let limit = if matches!(workload, Workload::Scroll) {
+            1_000_000
+        } else {
+            8_192
+        };
+        let count: u64 = args.next().ok_or("missing COUNT")?.parse()?;
+        let seconds = args.next().map_or(Ok(8), |arg| arg.parse())?;
+        let tick_ms = args.next().map_or(Ok(6), |arg| arg.parse())?;
+        if !(1..=limit).contains(&count)
+            || !(1..=120).contains(&seconds)
+            || !(1..=1000).contains(&tick_ms)
+            || args.next().is_some()
+        {
+            return Err(format!("expected COUNT in 1..={limit}, SECONDS in 1..=120, TICK_MS in 1..=1000, and no extra arguments").into());
+        }
+        Ok(Self {
+            workload,
+            count,
+            duration: Duration::from_secs(seconds),
+            tick: Duration::from_millis(tick_ms),
+        })
+    }
+}
+
+#[derive(Debug, PartialEq, Eq)]
+struct ScrollPosition {
+    first_row: u64,
+    row_offset: u64,
+    pool_size: u64,
+}
+
+fn scroll_position(rows: u64, distance: u64) -> ScrollPosition {
+    let limit = (rows * ROW_HEIGHT).saturating_sub(VIEWPORT_HEIGHT);
+    let offset = if limit == 0 {
+        0
+    } else {
+        // Bounce at either end so narrow datasets can scroll continuously.
+        let travel = (limit / 2 + distance) % (2 * limit);
+        travel.min(2 * limit - travel)
+    };
+    let first_row = offset / ROW_HEIGHT;
+    ScrollPosition {
+        first_row,
+        row_offset: offset % ROW_HEIGHT,
+        pool_size: ROW_POOL.min(rows - first_row),
+    }
+}
+
+fn set_scroll(window: &BenchmarkWindow, rows: u64, distance: u64) {
+    let position = scroll_position(rows, distance);
+    window.set_first_row(position.first_row as i32);
+    window.set_row_offset(position.row_offset as f32);
+    window.set_pool_size(position.pool_size as i32);
+}
+
+struct Measurement {
+    start: Instant,
+    updates: u64,
+    redraws_ms: Vec<f64>,
+    window: Value,
+    #[cfg(windows)]
+    resources: io::Result<windows::ProcessSnapshot>,
+    #[cfg(windows)]
+    desktop: Option<windows::DesktopSampler>,
+}
+
+impl Measurement {
+    fn begin(window: &slint::Window, config: &Config) -> Self {
+        let window_info = window
+            .with_winit_window(|native| {
+                let physical = native.inner_size();
+                json!({
+                    "physical_width": physical.width,
+                    "physical_height": physical.height,
+                    "scale_factor": native.scale_factor(),
+                    "winit_monitor_refresh_millihertz": native.current_monitor()
+                        .and_then(|monitor| monitor.refresh_rate_millihertz()),
+                })
+            })
+            .unwrap_or(Value::Null);
+        let start = Instant::now();
+        Self {
+            start,
+            updates: 0,
+            redraws_ms: Vec::with_capacity(
+                (config.duration.as_millis() / config.tick.as_millis()) as usize + 256,
+            ),
+            window: window_info,
+            #[cfg(windows)]
+            resources: windows::ProcessSnapshot::read(),
+            #[cfg(windows)]
+            desktop: (!matches!(config.workload, Workload::Idle))
+                .then(|| windows::DesktopSampler::start(start)),
+        }
+    }
+
+    fn finish(self) -> Value {
+        let elapsed = self.start.elapsed();
+        #[cfg(windows)]
+        let resources = match self.resources.and_then(|start| start.report(elapsed)) {
+            Ok(report) => report,
+            Err(error) => json!({ "status": "error", "error": error.to_string() }),
+        };
+        #[cfg(windows)]
+        let desktop = self.desktop.map(|sampler| sampler.finish(elapsed));
+        #[cfg(not(windows))]
+        let (resources, desktop) = (
+            json!({ "status": "unavailable on this platform" }),
+            Some(json!({ "status": "unavailable on this platform" })),
+        );
+        let intervals = self.redraws_ms.windows(2).map(|pair| pair[1] - pair[0]);
+        json!({
+            "elapsed_seconds": elapsed.as_secs_f64(),
+            "window": self.window,
+            "workload_updates": self.updates,
+            "winit_redraw_ms_since_measurement_start": self.redraws_ms,
+            "winit_redraw_interval_ms": metrics::summary(intervals),
+            "process_resources": resources,
+            "windows_desktop": desktop,
+        })
+    }
+}
+
+fn run(config: Rc<Config>) -> Result<Value, Box<dyn Error>> {
+    slint::BackendSelector::new()
+        .backend_name("winit".into())
+        .renderer_name("software".into())
+        .with_winit_window_attributes_hook(|attributes| {
+            attributes.with_resizable(false).with_active(false)
+        })
+        .select()?;
+    let window = BenchmarkWindow::new()?;
+    let active = !matches!(config.workload, Workload::Idle);
+    if matches!(config.workload, Workload::Scroll) {
+        set_scroll(&window, config.count, 0);
+    } else {
+        window.set_population_count(config.count as i32);
+    }
+
+    let measurement = Rc::new(RefCell::new(None::<Measurement>));
+    let redraw_measurement = measurement.clone();
+    window.window().on_winit_window_event(move |_, event| {
+        if matches!(event, winit::event::WindowEvent::RedrawRequested) {
+            if let Some(current) = redraw_measurement.borrow_mut().as_mut() {
+                current
+                    .redraws_ms
+                    .push(current.start.elapsed().as_secs_f64() * 1000.0);
+            }
+        }
+        EventResult::Propagate
+    });
+
+    let animation = Rc::new(Timer::default());
+    if active {
+        let update_measurement = measurement.clone();
+        let update_config = config.clone();
+        let weak = window.as_weak();
+        let phase = Cell::new(false);
+        let animation_start = Instant::now();
+        animation.start(TimerMode::Repeated, config.tick, move || {
+            let window = weak.unwrap();
+            if let Some(current) = update_measurement.borrow_mut().as_mut() {
+                current.updates += 1;
+            }
+            match update_config.workload {
+                Workload::Population => {
+                    phase.set(!phase.get());
+                    window.set_phase(phase.get());
+                }
+                Workload::Scroll => {
+                    let distance = (animation_start.elapsed().as_millis() as u64)
+                        * SCROLL_PIXELS_PER_SECOND
+                        / 1000;
+                    set_scroll(&window, update_config.count, distance);
+                }
+                Workload::Idle => unreachable!(),
+            }
+        });
+    }
+
+    let result = Rc::new(RefCell::new(None));
+    let end_result = result.clone();
+    let weak = window.as_weak();
+    let start_config = config.clone();
+    Timer::single_shot(WARMUP, move || {
+        *measurement.borrow_mut() = Some(Measurement::begin(weak.unwrap().window(), &start_config));
+        Timer::single_shot(start_config.duration, move || {
+            animation.stop();
+            let current = measurement.borrow_mut().take().unwrap();
+            *end_result.borrow_mut() = Some(current.finish());
+            slint::quit_event_loop().expect("quit the winit event loop");
+        });
+    });
+
+    window.run()?;
+    let report = result
+        .take()
+        .ok_or("the window closed before the measurement completed")?;
+    Ok(json!({
+        "workload": config.workload.name(),
+        "requested_count": config.count,
+        "maximum_mounted_dividers": if matches!(config.workload, Workload::Scroll) {
+            ROW_POOL.min(config.count)
+        } else {
+            config.count
+        },
+        "backend": "winit-software",
+        "warmup_seconds": WARMUP.as_secs(),
+        "requested_measurement_seconds": config.duration.as_secs(),
+        "requested_tick_ms": active.then(|| config.tick.as_millis() as u64),
+        "measurement": report,
+    }))
+}
+
+fn main() -> Result<(), Box<dyn Error>> {
+    let config = Config::parse()?;
+    if std::env::var_os("SLINT_LINE_BY_LINE").is_some() {
+        return Err("unset SLINT_LINE_BY_LINE to measure the regular software renderer".into());
+    }
+    let report = run(Rc::new(config))?;
+    serde_json::to_writer_pretty(io::stdout().lock(), &report)?;
+    println!();
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{scroll_position, ScrollPosition};
+
+    #[test]
+    fn partial_row_reuses_a_bounded_pool_in_a_million_row_list() {
+        assert_eq!(
+            scroll_position(1_000_000, 19),
+            ScrollPosition {
+                first_row: 499_981,
+                row_offset: 3,
+                pool_size: 42,
+            }
+        );
+    }
+
+    #[test]
+    fn pool_shrinks_at_the_end_and_never_references_rows_beyond_the_model() {
+        assert_eq!(scroll_position(100, 480).first_row, 60);
+        assert_eq!(scroll_position(100, 480).pool_size, 40);
+        assert_eq!(scroll_position(100, 481).row_offset, 15);
+        assert_eq!(scroll_position(1, 1_000).pool_size, 1);
+    }
+}
