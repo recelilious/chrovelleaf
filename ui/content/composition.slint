@@ -1,0 +1,99 @@
+import { SpectrumTokens } from "../generated/tokens.slint";
+import { ContentDefaults, ContentSettings, ContentDirection, ProviderSurface } from "settings.slint";
+
+component ContentSlot inherits Rectangle {
+    in property <string> slot;
+    in property <bool> hidden: false;
+    in property <length> spacing;
+    in property <length> content-padding;
+
+    visible: !hidden;
+    min-width: hidden ? 0px : body.min-width;
+    min-height: hidden ? 0px : body.min-height;
+    max-width: hidden ? 0px : body.max-width;
+    max-height: hidden ? 0px : body.max-height;
+    preferred-width: hidden ? 0px : body.preferred-width;
+    preferred-height: hidden ? 0px : body.preferred-height;
+
+    body := VerticalLayout {
+        spacing: root.spacing;
+        padding: root.content-padding;
+        @children
+    }
+}
+
+export component Content inherits ContentSlot {}
+
+export component Header inherits ContentSlot {
+    in property <string> landmark-label;
+    accessible-role: banner;
+    accessible-label: landmark-label;
+}
+
+export component Footer inherits ContentSlot {
+    in property <string> landmark-label;
+    accessible-role: content-info;
+    accessible-label: landmark-label;
+}
+
+export component CenterBaseline inherits Rectangle {
+    in property <string> slot;
+    in property <length> line-height;
+    in property <length> baseline-offset: line-height / 2;
+    out property <length> baseline: (root.height - line-height) / 2 + baseline-offset;
+    min-width: children.min-width;
+    preferred-width: children.preferred-width;
+    min-height: max(line-height, children.min-height);
+    preferred-height: max(line-height, children.preferred-height);
+    max-height: self.preferred-height;
+
+    children := VerticalLayout {
+        height: min(self.preferred-height, root.height);
+        y: (root.height - self.height) / 2;
+        @children
+    }
+}
+
+export component Provider inherits Rectangle {
+    in property <ContentSettings> parent-settings: ContentDefaults.settings;
+    in property <bool> dark: parent-settings.dark;
+    in property <bool> coarse-input: parent-settings.coarse-input;
+    in property <bool> reduced-motion: parent-settings.reduced-motion;
+    in property <string> locale: parent-settings.locale;
+    in property <ContentDirection> direction: parent-settings.direction;
+    in property <string> font-family: parent-settings.font-family;
+    in property <ProviderSurface> surface: transparent;
+    in property <length> spacing;
+    in property <length> content-padding;
+
+    out property <ContentSettings> settings: {
+        dark: root.dark,
+        coarse-input: root.coarse-input,
+        reduced-motion: root.reduced-motion,
+        locale: root.locale,
+        direction: root.direction,
+        font-family: root.font-family,
+        backdrop: root.surface == ProviderSurface.transparent ? parent-settings.backdrop : surface-color,
+    };
+
+    callback navigation-requested(string);
+    public function navigate(path: string) {
+        navigation-requested(path);
+    }
+
+    private property <color> surface-color:
+        surface == ProviderSurface.base ?
+            (dark ? SpectrumTokens.background-base-color-dark : SpectrumTokens.background-base-color-light) :
+        surface == ProviderSurface.layer-1 ?
+            (dark ? SpectrumTokens.background-layer-1-color-dark : SpectrumTokens.background-layer-1-color-light) :
+        surface == ProviderSurface.layer-2 ?
+            (dark ? SpectrumTokens.background-layer-2-color-dark : SpectrumTokens.background-layer-2-color-light) :
+        transparent;
+    background: surface-color;
+
+    body := VerticalLayout {
+        spacing: root.spacing;
+        padding: root.content-padding;
+        @children
+    }
+}
