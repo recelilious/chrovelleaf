@@ -181,17 +181,12 @@ const disclosureVerification = (status, observation, {wayland = 'launched', wind
   }
 });
 
-const accordionPartsVerification = (observation, previousLinux) => {
-  const comparison = {
+const accordionPartsVerification = observation => Object.fromEntries(
+  ['windows-winit', 'linux-wslg-wayland', 'linux-wslg-xwayland'].map(platform => [platform, {
     status: 'compared',
     evidence: ['docs/disclosure-verification.md#accordion-header-and-panel-comparison', observation]
-  };
-  return {
-    ...previousLinux,
-    'windows-winit': comparison,
-    'linux-wslg-xwayland': comparison
-  };
-};
+  }])
+);
 
 const dateVerification = observation => ({
   'windows-winit': {
@@ -229,8 +224,7 @@ add({
   }),
   AccordionItemHeader: part('AccordionItem', {
     verification: accordionPartsVerification(
-      'Compared centered accessory bounds, painted keyboard focus and disabled ink. Tab and pointer input reached the accessory independently of the title.',
-      disclosureVerification('launched', 'The fixture rendered the header with one title per row. Additional header actions were exercised separately on DisclosureHeader.')),
+      'Compared centered accessory bounds, painted keyboard focus and disabled ink. Tab and pointer input reached the accessory independently of the title.'),
     size: contextualSize('return <DisclosureHeader', 'Inherits header layout and accessory action size from the disclosure context.'),
     interaction: passive('Wraps the disclosure title and optional trailing actions.', 'return <DisclosureHeader'),
     uses: ['AccordionItem', 'DisclosureHeader', 'AccordionItemTitle'],
@@ -238,9 +232,7 @@ add({
   }),
   AccordionItemPanel: part('AccordionItem', {
     verification: accordionPartsVerification(
-      'Compared collapsed, open, growing and reversing panel geometry, clipping and focus. Native content hides at the start of collapse while the browser continues painting and accepting clicks on the clipped body.',
-      disclosureVerification('launched', 'The example displayed the supplied bodies of expanded rows. The standalone DisclosurePanel has dedicated body assertions.',
-        {wayland: 'compiled'})),
+      'Compared collapsed, open, growing and reversing panel geometry, clipping and focus. Native content hides at the start of collapse while the browser continues painting and accepting clicks on the clipped body.'),
     size: contextualSize('return <DisclosurePanel', 'Inherits item size for panel padding.'),
     options: opts('AccordionItemPanelProps.role'), states: [['isExpanded', ['src/Disclosure.tsx', 'isExpanded']]],
     interaction: action('return <DisclosurePanel', 'Supplies the labelled group or region that follows item expansion and makes its children available.'),
