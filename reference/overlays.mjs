@@ -46,6 +46,7 @@ server.listen(0, '127.0.0.1');
 await once(server, 'listening');
 const base = 'http://127.0.0.1:' + server.address().port;
 const viewport = {width: 640, height: 440};
+const arrowsOnly = process.argv.includes('--arrows-only');
 let browser;
 const getSurface = page => page.locator('#surface, [role="dialog"], [role="alertdialog"], [role="tooltip"]').last();
 
@@ -61,9 +62,17 @@ async function inspect(page) {
       return [x, y, width, height];
     };
     const computed = visual && getComputedStyle(visual);
+    const arrow = visual?.querySelector('svg:has(> path[transform])');
+    const arrowPath = arrow?.firstElementChild;
+    const arrowTransform = arrowPath?.getScreenCTM();
     const active = document.activeElement;
     return {
       surface: geometry(visual), anchor: geometry(anchor), placement: visual?.getAttribute('data-placement'),
+      arrow: arrow && {
+        viewport: geometry(arrow),
+        transform: [arrowTransform.a, arrowTransform.b, arrowTransform.c, arrowTransform.d, arrowTransform.e, arrowTransform.f],
+        strokeWidth: getComputedStyle(arrowPath).strokeWidth
+      },
       role: surface?.getAttribute('role'), label: surface?.getAttribute('aria-label'),
       labelled: surface?.hasAttribute('aria-labelledby'), described: anchor?.hasAttribute('aria-describedby'),
       focused: active.getAttribute('data-testid') ?? active.getAttribute('role')
@@ -71,6 +80,7 @@ async function inspect(page) {
       style: computed && {
         fill: computed.backgroundColor, radius: computed.borderTopLeftRadius, opacity: computed.opacity,
         duration: computed.transitionDuration, delay: computed.transitionDelay, easing: computed.transitionTimingFunction,
+        filter: computed.filter, boxShadow: computed.boxShadow,
         fontFamily: computed.fontFamily, fontSize: computed.fontSize
       },
       events: window.overlayTrace
@@ -167,7 +177,7 @@ async function captureHorizontal(browser) {
 try {
   browser = await chromium.launch({headless: true, args: ['--force-color-profile=srgb', '--disable-gpu']});
   const result = {browser: browser.version(), viewport, locale: 'en-US', cases: {}, traces: {}};
-  if (!process.argv.includes('--traces-only')) {
+  if (!arrowsOnly && !process.argv.includes('--traces-only')) {
     result.horizontal = await captureHorizontal(browser);
     await writeFile(join(output, 'horizontal.json'), JSON.stringify(result.horizontal, null, 2) + '\n');
   }
@@ -184,7 +194,8 @@ try {
           {scenario: 'popover', placement: 'right', x: 568},
           {scenario: 'popover', placement: 'bottom start', rtl: '1', noArrow: '1'}
         ]) {
-          const page = await openCase(context, {...options, theme});
+          if (arrowsOnly && options.scenario !== 'popover') continue;
+          const page = await openCase(context, {...options, theme, ...(arrowsOnly && {arrowCompare: '1'})});
           const details = Object.values(options).join('-').replaceAll(' ', '-');
           const id = [theme, dpr, details].join('-');
           result.cases[id] = await inspect(page);
@@ -194,6 +205,8 @@ try {
         await context.close();
       }
     }
+  }
+  if (!arrowsOnly && !process.argv.includes('--horizontal-only')) {
     const context = await browser.newContext({viewport, reducedMotion: 'reduce'});
     const dialog = await openCase(context, {scenario: 'dialog'}, true);
     result.traces.dialog = [await inspect(dialog)];

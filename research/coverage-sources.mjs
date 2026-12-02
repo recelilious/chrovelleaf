@@ -67,19 +67,20 @@ const collectionVerification = status => Object.fromEntries([
     'docs/collections.md#known-differences']
 }]));
 
-const overlayVerification = status => ({
+const overlayVerification = (status, moreEvidence = []) => ({
   'windows-winit': {
     status,
     evidence: ['docs/overlays.md#local-platform-evidence', 'docs/overlays.md#comparison-scope-and-known-differences',
-      'docs/overlays.md#horizontal-overflow-and-focus-recovery']
+      'docs/overlays.md#horizontal-overflow-and-focus-recovery', ...moreEvidence]
   },
   'linux-wslg-wayland': {
-    status: 'compiled',
-    evidence: ['docs/overlays.md#local-platform-evidence', 'The follow-up returned Broken pipe on the projected Wayland connection.']
+    status,
+    evidence: ['docs/overlays.md#local-platform-evidence', 'docs/overlays.md#projected-wslg-diagnosis',
+      'The frameless WSLg Wayland fixture passed. Decorated runs coincided with a Weston/RDP process crash.', ...moreEvidence]
   },
   'linux-wslg-xwayland': {
-    status: 'compiled',
-    evidence: ['docs/overlays.md#local-platform-evidence', 'The baseline ran on XWayland. The follow-up could not open the projected X server connection.']
+    status,
+    evidence: ['docs/overlays.md#local-platform-evidence', 'docs/overlays.md#projected-wslg-diagnosis', ...moreEvidence]
   }
 });
 const indicatorVerification = Object.fromEntries(Object.entries({
@@ -91,10 +92,10 @@ const indicatorVerification = Object.fromEntries(Object.entries({
   evidence: [`docs/indicators-verification.md#${section}`, 'docs/indicators-verification.md#known-differences']
 }]));
 
-const menuVerification = (status, observation) => ({
-  'windows-winit': {status, evidence: ['docs/menus-verification.md#windows-winit', observation]},
-  'linux-wslg-wayland': {status, evidence: ['docs/menus-verification.md#fedora-wslg', observation]},
-  'linux-wslg-xwayland': {status, evidence: ['docs/menus-verification.md#fedora-wslg', observation]},
+const menuVerification = (status, observation, additionalEvidence = {}) => ({
+  'windows-winit': {status, evidence: ['docs/menus-verification.md#windows-winit', observation, ...additionalEvidence['windows-winit'] ?? []]},
+  'linux-wslg-wayland': {status, evidence: ['docs/menus-verification.md#fedora-wslg', observation, ...additionalEvidence['linux-wslg-wayland'] ?? []]},
+  'linux-wslg-xwayland': {status, evidence: ['docs/menus-verification.md#fedora-wslg', observation, ...additionalEvidence['linux-wslg-xwayland'] ?? []]},
 });
 
 const cardsVerification = observation => ({
@@ -532,7 +533,14 @@ add({
     theme: spectrum('#isDisabled', 'Hue gradient uses a separate treatment while disabled.')
   },
   ComboBox: {
-    verification: menuVerification('compared', 'The editor filtered a substring and committed the Maple key. Filtered popup bounds and a representative pixel were compared.'),
+    verification: menuVerification('compared', 'The editor filtered a substring and committed the Maple key. Filtered popup bounds and a representative pixel were compared.', {
+      'windows-winit': ['docs/native-ime-verification.md#windows-microsoft-pinyin',
+        'Microsoft Pinyin delivered marked text and commits without activating a ComboBox option. The native candidate position, cancellation and focus were observed.'],
+      'linux-wslg-wayland': ['docs/native-ime-verification.md#fedora-wslg-wayland-protocol',
+        'The Wayland-only client had editor focus and rendered. The compositor exposed text-input v1, so the client could not bind the required v3 protocol.'],
+      'linux-wslg-xwayland': ['docs/native-ime-verification.md#fedora-wslg-x11-protocol',
+        'A temporary XIM service delivered preedit, cancellation and a single UTF-8 edit through XWayland without selecting or accepting a ComboBox option. The protocol reported caret spots.'],
+    }),
     size: 'ComboboxStyleProps.size', options: opts('ComboBoxProps.direction ComboBoxProps.align ComboBoxProps.menuWidth'),
     states: states('isOpen isFocused isDisabled isInvalid isRequired isLoadingOrFiltering isLoading'),
     interaction: action('#isLoadingOrFiltering', 'Combines editable input, trigger, popover and async option loading. The input stays visible while options load or filter.'),
@@ -920,7 +928,7 @@ add({
     theme: context('#ListBoxSection', 'Uses shared listbox section heading and separator treatment.')
   }),
   Popover: {
-    verification: overlayVerification('compared'),
+    verification: overlayVerification('compared', ['docs/overlays.md#popover-arrow-comparison']),
     size: 'PopoverProps.size', options: opts('PopoverProps.hideArrow'),
     states: states('isArrowShown isEntering isExiting isSubmenu isMobile'),
     interaction: action('#isMobile', 'Renders a positioned overlay and arrow where applicable, with separate mobile treatment and entering/exiting styles.'),
