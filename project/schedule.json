@@ -1078,6 +1078,33 @@
         "families"
       ],
       "pr": 115
+    },
+    {
+      "id": "collection-loading",
+      "issue": 118,
+      "owner": "collections",
+      "title": "ListView default loading and append behavior",
+      "needs": [
+        "collections",
+        "listview-row-height"
+      ],
+      "status": "in-progress",
+      "acceptance": "Verify initial loading, incremental progress, completion and request rearming against the pinned reference, including an external consumer.",
+      "resume": "Use codex/collection-loading from the published main checkout and the evidence in docs/public-part-comparisons.md.",
+      "pr": null
+    },
+    {
+      "id": "content-flow",
+      "issue": 119,
+      "owner": "content",
+      "title": "Content child flow and text geometry",
+      "needs": [
+        "content"
+      ],
+      "status": "in-progress",
+      "acceptance": "Verify inline children, wrapping and explicit block composition against pinned browser and native fixtures with matched fonts.",
+      "resume": "Use codex/content-flow from the published main checkout and the evidence in docs/public-part-comparisons.md.",
+      "pr": null
     }
   ],
   "reviews": [

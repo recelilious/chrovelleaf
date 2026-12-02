@@ -1,5 +1,12 @@
 [
   {
+    "name": "Pinned upstream inventory and task graph",
+    "program": "node",
+    "args": [
+      "tools/check-scope.mjs"
+    ]
+  },
+  {
     "name": "Resolved native license graph and notice files",
     "program": "node",
     "args": ["--test","tools/release-licenses/graph.test.mjs","tools/release-licenses/inventory.test.mjs"]
@@ -48,13 +55,6 @@
     "name": "Standalone public consumer fixture matches the upstream inventory",
     "program": "node",
     "args": ["tools/generate-public-consumer.mjs", "--check"]
-  },
-  {
-    "name": "Pinned upstream inventory and task graph",
-    "program": "node",
-    "args": [
-      "tools/check-scope.mjs"
-    ]
   },
   {
     "name": "Consumer component index and links",
