@@ -42,11 +42,11 @@ currently covers the regular and static palettes in light and dark themes.
 [S2 1.8.2](https://github.com/adobe/react-spectrum/tree/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2) ·
 [Spectrum tokens 15.9.1](https://github.com/adobe/spectrum-design-data/tree/a7c33c00c13b543ab75f71e0bd0360a1fed394a3) ·
 [Slint 1.19.1](https://github.com/slint-ui/slint/blob/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/internal/common/enums.rs) ·
-[Upstream lock](../research/upstreams.json)
+[Upstream lock](https://github.com/recelilious/chrovelleaf/blob/main/research/upstreams.json)
 
 ## Slint example
 
-The [standalone consumer](../examples/consumer/ui/main.slint) includes a
+The [standalone consumer](https://github.com/recelilious/chrovelleaf/blob/main/examples/consumer/ui/main.slint) includes a
 default horizontal Divider and an L vertical Divider with automatic
 contrast. The layout gives the vertical Divider 24 logical pixels of
 height. The application supplies its theme through `ChrovelleafTheme`.
@@ -75,7 +75,7 @@ VerticalLayout {
 ## Reproduce the local comparison
 
 Generate `reference/artifacts` using the pinned
-[browser fixture](reference.md), then run from the repository root on a
+[browser fixture](https://github.com/recelilious/chrovelleaf/blob/main/docs/reference.md), then run from the repository root on a
 graphical Windows desktop with PowerShell 7. Point the artifact and Cargo
 target paths at the main checkout's ignored `.project-local` directory when
 using a Git worktree.
@@ -112,7 +112,7 @@ to 0.20 absolute difference in normalized edge coverage between rasterizers.
 Separately, the native fixture injects Tab and Shift+Tab into its own window
 and asserts that focus moves between the two buttons, skipping the Divider.
 
-On Fedora WSLg, use the [protocol setup](linux-wslg.md). Build the matrix
+On Fedora WSLg, use the [protocol setup](https://github.com/recelilious/chrovelleaf/blob/main/docs/linux-wslg.md). Build the matrix
 once per backend and collect protocol evidence for each comparison.
 With `private` set to the absolute path of the main checkout's ignored
 project-local directory and the browser capture available:
