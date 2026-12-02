@@ -1,4 +1,5 @@
-import { ChrovelleafTheme } from "../theme.slint";
+import { ContentDefaults, ContentDirection, ContentSettings } from "../content/settings.slint";
+import { SpectrumText } from "../content/typography.slint";
 import { CollectionsTokens } from "../generated/collections-tokens.slint";
 
 export struct ListViewRow {
@@ -45,10 +46,11 @@ export component ListViewItem inherits Rectangle {
     in property <bool> enabled: true;
     in property <CollectionSelectionStyle> selection-style;
     in property <ListViewOverflow> overflow-mode;
-    in property <bool> dark: ChrovelleafTheme.dark;
-    in property <bool> coarse-input: ChrovelleafTheme.coarse-input;
-    in property <bool> right-to-left;
-    in property <string> font-family: ChrovelleafTheme.font-family;
+    in property <ContentSettings> settings: ContentDefaults.settings;
+    in property <bool> dark: settings.dark;
+    in property <bool> coarse-input: settings.coarse-input;
+    in property <bool> right-to-left: settings.direction == ContentDirection.rtl;
+    in property <string> font-family: settings.font-family;
     in property <length> action-width;
     callback default-action();
 
@@ -149,34 +151,37 @@ export component ListViewItem inherits Rectangle {
         }
     }
 
-    VerticalLayout {
+    Rectangle {
         x: root.right-to-left ? root.end-inset + root.action-width : root.start-inset + root.check-column;
         width: max(0px, root.width - root.start-inset - root.end-inset - root.check-column - root.action-width);
         y: 0px;
         height: root.height;
-        padding-top: CollectionsTokens.row-padding;
-        padding-bottom: CollectionsTokens.row-padding;
-        alignment: center;
-        spacing: 1px;
-        Text {
-            text: root.row-data.label;
-            color: !root.active-row ? root.disabled-ink : root.selected ? root.selected-ink : root.subdued;
-            font-family: root.font-family;
-            font-size: root.coarse-input ? CollectionsTokens.font-coarse : CollectionsTokens.font-fine;
-            horizontal-alignment: root.right-to-left ? right : left;
-            wrap: root.overflow-mode == ListViewOverflow.wrap ? word-wrap : no-wrap;
-            overflow: root.overflow-mode == ListViewOverflow.wrap ? clip : elide;
-            accessible-role: none;
-        }
-        if root.row-data.description != "": Text {
-            text: root.row-data.description;
-            color: root.active-row ? root.subdued : root.disabled-ink;
-            font-family: root.font-family;
-            font-size: root.description-font;
-            horizontal-alignment: root.right-to-left ? right : left;
-            wrap: root.overflow-mode == ListViewOverflow.wrap ? word-wrap : no-wrap;
-            overflow: root.overflow-mode == ListViewOverflow.wrap ? clip : elide;
-            accessible-role: none;
+        clip: true;
+        VerticalLayout {
+            padding-top: CollectionsTokens.row-padding;
+            padding-bottom: CollectionsTokens.row-padding;
+            alignment: center;
+            spacing: 1px;
+            SpectrumText {
+                settings: root.settings;
+                text: root.row-data.label;
+                foreground: !root.active-row ? root.disabled-ink : root.selected ? root.selected-ink : root.subdued;
+                font-family: root.font-family;
+                font-size: root.coarse-input ? CollectionsTokens.font-coarse : CollectionsTokens.font-fine;
+                horizontal-alignment: root.right-to-left ? right : left;
+                wrap: root.overflow-mode == ListViewOverflow.wrap ? word-wrap : no-wrap;
+                overflow: root.overflow-mode == ListViewOverflow.wrap ? clip : elide;
+            }
+            if root.row-data.description != "": SpectrumText {
+                settings: root.settings;
+                text: root.row-data.description;
+                foreground: root.active-row ? root.subdued : root.disabled-ink;
+                font-family: root.font-family;
+                font-size: root.description-font;
+                horizontal-alignment: root.right-to-left ? right : left;
+                wrap: root.overflow-mode == ListViewOverflow.wrap ? word-wrap : no-wrap;
+                overflow: root.overflow-mode == ListViewOverflow.wrap ? clip : elide;
+            }
         }
     }
 
@@ -199,10 +204,11 @@ export component ListView inherits Rectangle {
     in property <ListViewOverflow> overflow-mode;
     in property <bool> quiet;
     in property <bool> enabled: true;
-    in property <bool> dark: ChrovelleafTheme.dark;
-    in property <bool> coarse-input: ChrovelleafTheme.coarse-input;
-    in property <bool> right-to-left;
-    in property <string> font-family: ChrovelleafTheme.font-family;
+    in property <ContentSettings> settings: ContentDefaults.settings;
+    in property <bool> dark: settings.dark;
+    in property <bool> coarse-input: settings.coarse-input;
+    in property <bool> right-to-left: settings.direction == ContentDirection.rtl;
+    in property <string> font-family: settings.font-family;
     in property <bool> use-meta-key;
     in property <string> accessible-name;
     in property <string> empty-text;
@@ -357,6 +363,7 @@ export component ListView inherits Rectangle {
             y: self.row-index * root.step;
             width: view.width;
             height: root.step;
+            settings: root.settings;
             dark: root.dark;
             coarse-input: root.coarse-input;
             right-to-left: root.right-to-left;

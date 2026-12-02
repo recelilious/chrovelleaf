@@ -254,6 +254,32 @@ impl Trace {
         wait(30).await;
         assert_eq!(self.state.borrow().load_requests, 2);
     }
+
+    fn check_scrolling_and_repeat(&self) {
+        self.reset(30, false, Mode::Multiple, Style::Checkbox);
+        self.key(Key::Tab);
+        self.press(Key::DownArrow);
+        self.send(WindowEvent::KeyPressRepeated {
+            text: Key::DownArrow.into(),
+        });
+        self.release(Key::DownArrow);
+        assert_eq!(self.window.get_focused_index(), 3);
+        self.press(Key::Space);
+        self.send(WindowEvent::KeyPressRepeated {
+            text: Key::Space.into(),
+        });
+        self.release(Key::Space);
+        assert!(self.state.borrow().controller.selection().contains("d"));
+        self.send(WindowEvent::PointerScrolled {
+            position: LogicalPosition::new(130.0, 53.0),
+            delta_x: 0.0,
+            delta_y: -140.0,
+        });
+        assert!(self.window.get_scroll_offset() >= 100.0);
+        assert!(self.window.get_first_realized() > 0);
+        self.window.invoke_scroll_to_row(0);
+        assert!(self.state.borrow().controller.selection().contains("d"));
+    }
 }
 
 async fn wait(milliseconds: u64) {
@@ -300,6 +326,7 @@ pub fn run(
                 trace.scenario().await?;
             }
             trace.check_loading().await;
+            trace.check_scrolling_and_repeat();
             fs::write(trace.output.join("collections-native.tsv"), trace.lines)?;
             Ok(())
         }
