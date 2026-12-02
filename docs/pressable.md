@@ -1,6 +1,6 @@
 # Internal Pressable
 
-Import `Pressable` from `ui/internal/pressable.slint` when composing an action control. Bind it to the same bounds as the control and forward focus to it. Put the visible content and effects in sibling elements so their animation does not move the hit target. The action control supplies the accessible name and hides decorative label and icon nodes from the accessibility tree.
+Import `Pressable` from `ui/internal/pressable.slint` when composing an action control. An action control that exposes Slint’s built-in `accessible-label` can inherit `Pressable` so the label and role belong to the same accessibility node. Focus still goes to the internal FocusScope. A composed control can also bind `Pressable` to its bounds and forward focus to it, as below. Keep visible effects separate from the hit target and hide decorative label and icon nodes from the accessibility tree.
 
 ```slint
 import { Pressable } from "../internal/pressable.slint";
@@ -13,7 +13,7 @@ input := Pressable {
     height: 100%;
     enabled: root.enabled;
     pending: root.pending;
-    accessible-name: root.accessible-label;
+    accessible-name: root.action-name;
     activated => { root.activated(); }
 }
 ```

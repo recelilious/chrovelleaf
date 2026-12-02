@@ -1,0 +1,16 @@
+Spectrum artwork in ui/generated/artwork.slint
+
+Workflow icons Search and AlertTriangle
+Copyright 2024 Adobe
+Licensed under the Apache License, Version 2.0. See spectrum-workflow-icons.LICENSE.
+Source: adobe/spectrum-css-workflow-icons at 37db6450fdc3fa8bb45b27cf6541e5e51dd946f8
+in icons/assets/svg/S2_Icon_Search_20_N.svg and icons/assets/svg/S2_Icon_AlertTriangle_20_N.svg.
+
+UI glyphs Asterisk, Checkmark, Cross and Dash
+Copyright 2024 Adobe. All rights reserved.
+Licensed under the Apache License, Version 2.0. See react-spectrum-s2.LICENSE.
+Source: adobe/react-spectrum at 064154814f6de5cd96968947b982431f8e6ff605
+in packages/@react-spectrum/s2/ui-icons/ (named TSX wrappers and their S2_*Size*.svg imports).
+
+Modified for Chrovelleaf: SVG viewBoxes and path commands were ported to Slint
+and the SVG/CSS fill was replaced by a caller-supplied foreground.

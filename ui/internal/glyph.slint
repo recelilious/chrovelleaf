@@ -1,0 +1,30 @@
+import { ControlSize } from "../types.slint";
+import { SpectrumGlyphArtwork, SpectrumGlyphKind, SpectrumGlyphMetrics, SpectrumGlyphSize } from "../generated/artwork.slint";
+
+export { SpectrumGlyphKind, SpectrumGlyphSize }
+
+export component SpectrumGlyph inherits Rectangle {
+    in property <SpectrumGlyphKind> kind: SpectrumGlyphKind.search;
+    in property <ControlSize> size: ControlSize.m;
+    in property <color> foreground: #222222;
+    in property <SpectrumGlyphSize> glyph-size: SpectrumGlyphSize.control;
+    in property <length> extent: 0px;
+
+    private property <SpectrumGlyphSize> tier:
+        SpectrumGlyphMetrics.source-extent(root.kind, root.glyph-size) > 0px
+        ? root.glyph-size : SpectrumGlyphMetrics.control-tier(root.kind, root.size);
+    private property <length> tier-extent: SpectrumGlyphMetrics.source-extent(root.kind, root.tier);
+    private property <length> natural-extent: root.tier-extent > 0px
+        ? root.tier-extent : SpectrumGlyphMetrics.field-line-height(root.size);
+
+    width: root.extent > 0px ? root.extent : root.natural-extent;
+    height: self.width;
+
+    SpectrumGlyphArtwork {
+        kind: root.kind;
+        tier: root.tier;
+        foreground: root.foreground;
+        width: 100%;
+        height: 100%;
+    }
+}
