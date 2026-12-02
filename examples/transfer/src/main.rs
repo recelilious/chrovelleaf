@@ -46,7 +46,9 @@ fn main() -> Result<(), Box<dyn Error>> {
         source.set_multiple(true);
     }
     connect_managed_drag(&source, &target, &fixtures, &trace);
-    connect_chooser(&source, fixtures.directory.clone(), &trace);
+    let repeat_chooser = args.first().is_some_and(|arg| arg == "--chooser-probe")
+        && args.iter().any(|arg| arg == "--chooser-repeat");
+    connect_chooser(&source, fixtures.directory.clone(), &trace, repeat_chooser);
 
     if args.first().is_some_and(|arg| arg == "--chooser-probe") {
         source.set_undecorated(true);
@@ -258,14 +260,18 @@ fn connect_managed_drag(
 }
 
 fn policy(target: &TransferDestination, index: i32) -> DropPolicy {
-    let types = if index == 0 {
-        target.get_first_types()
+    let (types, enabled) = if index == 0 {
+        (target.get_first_types(), target.get_first_enabled())
     } else {
-        target.get_second_types()
+        (target.get_second_types(), target.get_second_enabled())
     };
     DropPolicy {
         accepted_types: types.iter().map(|entry| entry.to_string()).collect(),
-        ..DropPolicy::default()
+        accepted_operations: if enabled {
+            vec![Operation::Copy]
+        } else {
+            vec![]
+        },
     }
 }
 
@@ -356,7 +362,7 @@ fn log_drop(trace: &Trace, index: i32, items: &ModelRc<TransferItem>, operation:
     log(trace, format!("drop:{index}:{operation:?}:{items}"));
 }
 
-fn connect_chooser(source: &TransferSource, directory: PathBuf, trace: &Trace) {
+fn connect_chooser(source: &TransferSource, directory: PathBuf, trace: &Trace, repeat: bool) {
     log(trace, format!("fixtures:{}", directory.display()));
     let weak = source.as_weak();
     source.on_choose({
@@ -416,6 +422,7 @@ fn connect_chooser(source: &TransferSource, directory: PathBuf, trace: &Trace) {
     source.on_selected({
         let trace = trace.clone();
         let weak = source.as_weak();
+        let reopen = std::cell::Cell::new(repeat);
         move |paths: ModelRc<SharedString>| {
             let names = paths
                 .iter()
@@ -431,6 +438,14 @@ fn connect_chooser(source: &TransferSource, directory: PathBuf, trace: &Trace) {
             log(&trace, format!("selected:{names}"));
             if let Some(source) = weak.upgrade() {
                 source.set_status(format!("Selected {names}").into());
+            }
+            if reopen.replace(false) {
+                let weak = weak.clone();
+                slint::Timer::single_shot(std::time::Duration::from_millis(100), move || {
+                    if let Some(source) = weak.upgrade() {
+                        source.invoke_request_chooser();
+                    }
+                });
             }
         }
     });

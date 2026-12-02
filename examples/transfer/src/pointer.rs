@@ -143,6 +143,11 @@ fn verify_pointer(ui: &TransferPointer) -> Result<(), Box<dyn Error>> {
     let saved = outcome.clone();
     slint::Timer::single_shot(Duration::from_millis(430), move || {
         let ui = weak.unwrap();
+        ui.set_zone_enabled(false);
+        press_and_drag(&ui);
+        let disabled = !ui.get_target_active();
+        release(&ui);
+        ui.set_zone_enabled(true);
         ui.set_types(["image/*".into()].as_slice().into());
         press_and_drag(&ui);
         slint::Timer::single_shot(Duration::from_millis(30), move || {
@@ -156,10 +161,18 @@ fn verify_pointer(ui: &TransferPointer) -> Result<(), Box<dyn Error>> {
                 release(&ui);
                 slint::Timer::single_shot(Duration::from_millis(30), move || {
                     let observed = events.borrow();
-                    let expected = ["finish:None", "enter", "drop:true", "exit", "finish:Copy"];
+                    let expected = [
+                        "finish:None",
+                        "finish:None",
+                        "enter",
+                        "drop:true",
+                        "exit",
+                        "finish:Copy",
+                    ];
                     let sequence = observed.as_slice() == expected;
                     println!("pointer-assertions rejected={rejected} accepted={hovered} bitmap={preview} sequence={sequence} events={observed:?}");
-                    *saved.borrow_mut() = rejected && hovered && preview && sequence;
+                    println!("pointer-disabled-assertions rejected={disabled} sequence={sequence}");
+                    *saved.borrow_mut() = disabled && rejected && hovered && preview && sequence;
                     slint::quit_event_loop().expect("stop pointer trace");
                 });
             });

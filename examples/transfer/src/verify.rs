@@ -1,5 +1,6 @@
 use crate::{
-    log, log_drop, ChrovelleafTheme, Trace, TransferDestination, TransferSource, TransferVisuals,
+    log, log_drop, ChrovelleafTheme, DropOperation, Trace, TransferDestination, TransferItem,
+    TransferKind, TransferSource, TransferVisuals,
 };
 use slint::platform::WindowEvent;
 use slint::{ComponentHandle, LogicalSize};
@@ -47,6 +48,10 @@ pub fn run(
     target.on_moved({
         let trace = trace.clone();
         move |index| log(&trace, format!("move:{index}"))
+    });
+    target.on_activated({
+        let trace = trace.clone();
+        move |index| log(&trace, format!("activate:{index}"))
     });
     let outcome = std::rc::Rc::new(std::cell::RefCell::new(Err("managed trace did not run")));
     let timer_outcome = outcome.clone();
@@ -118,10 +123,22 @@ pub fn run(
                 "cancel-chooser",
             ];
         println!("chooser-assertions scoped-keyboard-and-completion={chooser}");
-        if accepted && retained && skipped && wrapped && canceled && correct_events && chooser {
-            *timer_outcome.borrow_mut() = Ok(());
-        }
-        slint::quit_event_loop().expect("stop managed trace");
+        let disabled_chooser = verify_disabled_chooser(&source, &trace);
+        trace.borrow_mut().clear();
+        let suppressed = disable_active_zone(&target);
+        let verified =
+            accepted && retained && skipped && wrapped && canceled && correct_events && chooser;
+        slint::Timer::single_shot(Duration::from_millis(20), move || {
+            let disabled_drop = suppressed && trace.borrow().as_slice() == ["enter:0", "exit:0"];
+            println!(
+                "disabled-assertions chooser={disabled_chooser} drop={disabled_drop} events={:?}",
+                *trace.borrow()
+            );
+            if verified && disabled_chooser && disabled_drop {
+                *timer_outcome.borrow_mut() = Ok(());
+            }
+            slint::quit_event_loop().expect("stop managed trace");
+        });
     });
     // Damage each drawable periodically so the protocol smoke helper also
     // observes the software renderer's accumulated frame report.
@@ -139,6 +156,46 @@ pub fn run(
     slint::run_event_loop()?;
     let result = *outcome.borrow();
     Ok(result?)
+}
+
+fn verify_disabled_chooser(source: &TransferSource, trace: &Trace) -> bool {
+    use slint::platform::Key;
+    trace.borrow_mut().clear();
+    source.set_chooser_enabled(false);
+    source.invoke_focus_chooser();
+    for pressed in [Key::Return, Key::Space] {
+        key(source.window(), pressed);
+    }
+    source.invoke_request_chooser();
+    source.invoke_finish(4, Default::default());
+    let suppressed = trace.borrow().is_empty();
+
+    source.set_chooser_enabled(true);
+    source.invoke_request_chooser();
+    source.set_chooser_enabled(false);
+    source.invoke_finish(4, Default::default());
+    source.invoke_finish(4, Default::default());
+    source.invoke_request_chooser();
+    suppressed && trace.borrow().as_slice() == ["test-choose:4", "cancel-chooser"]
+}
+
+fn disable_active_zone(target: &TransferDestination) -> bool {
+    target.invoke_target(0, DropOperation::Copy);
+    let active_before_disable = target.invoke_is_active(0);
+    target.invoke_focus_destination(0);
+    target.set_first_enabled(false);
+    let cleared = !target.invoke_is_active(0);
+    target.invoke_target(0, DropOperation::Copy);
+    target.invoke_move_and_activate_first();
+    let rows = [TransferItem {
+        key: "disabled".into(),
+        kind: TransferKind::Text,
+        mime_type: "text/plain".into(),
+        data: "Rejected".into(),
+    }];
+    target.invoke_deliver(0, rows.as_slice().into());
+    key(target.window(), slint::platform::Key::Return);
+    active_before_disable && cleared && !target.invoke_is_active(0)
 }
 
 pub fn visuals(dark: bool, font: &str, directory: PathBuf) -> Result<(), Box<dyn Error>> {

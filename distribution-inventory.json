@@ -136,6 +136,14 @@
         "chrovelleaf"
       ]
     },
+    "docs/transfer-contract.md": {
+      "kind": "documentation",
+      "origins": ["chrovelleaf"]
+    },
+    "docs/transfer.md": {
+      "kind": "documentation",
+      "origins": ["chrovelleaf"]
+    },
     "src/lib.rs": {
       "kind": "rust",
       "origins": [
@@ -169,6 +177,14 @@
       "origins": [
         "chrovelleaf"
       ]
+    },
+    "src/transfer.rs": {
+      "kind": "rust",
+      "origins": ["chrovelleaf"]
+    },
+    "src/transfer/chooser.rs": {
+      "kind": "rust",
+      "origins": ["chrovelleaf"]
     },
     "ui/button.slint": {
       "kind": "slint",
@@ -211,6 +227,10 @@
       "origins": [
         "chrovelleaf"
       ]
+    },
+    "ui/controls/transfer.slint": {
+      "kind": "slint",
+      "origins": ["chrovelleaf"]
     },
     "ui/generated/artwork.slint": {
       "kind": "derived-artwork",
@@ -304,6 +324,11 @@
         "spectrum-tokens"
       ],
       "textSha256": "0c06ad9754bcba2436dda2e92312fd6373a7e0218678c91025d49b54977a07fe"
+    },
+    "ui/generated/transfer.slint": {
+      "kind": "derived-design-data",
+      "origins": ["chrovelleaf", "react-spectrum-s2", "spectrum-tokens"],
+      "textSha256": "6185fb19b2bd44a2a895d426c82c8c6679e1b2f7c184e19715d7c92729471a96"
     },
     "ui/generated/tokens.slint": {
       "kind": "derived-design-data",
@@ -506,6 +531,11 @@
     }
   },
   "runtimeFeatures": {
+    "file-dialog": [
+      {"name": "mime_guess", "version": "2.0.5", "target": null, "license": "MIT"},
+      {"name": "raw-window-handle", "version": "0.6.2", "target": null, "license": "MIT OR Apache-2.0 OR Zlib"},
+      {"name": "rfd", "version": "0.17.2", "target": null, "license": "MIT"}
+    ],
     "native-preferences": [
       {
         "name": "slint",

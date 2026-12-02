@@ -194,7 +194,7 @@ export component DropZone inherits Rectangle {
     in property <[DropOperation]> accepted-operations: [DropOperation.copy];
     in property <bool> pointer-drop-enabled;
     out property <DropOperation> operation: DropOperation.cancel;
-    out property <bool> drop-target: operation != DropOperation.cancel;
+    out property <bool> drop-target: enabled && operation != DropOperation.cancel;
     out property <bool> focus-visible: focus-scope.has-focus && keyboard-focus;
     out property <length> drop-x;
     out property <length> drop-y;
@@ -262,18 +262,23 @@ export component DropZone inherits Rectangle {
         }
     }
     public function leave-drop() {
-        if (self.drop-target && !self.committing) {
+        if (self.operation != DropOperation.cancel && !self.committing) {
             self.operation = DropOperation.cancel;
             self.drop-exited();
         }
     }
     public function commit-drop(items: [TransferItem]) {
+        self.deliver-drop(items);
+    }
+    function deliver-drop(items: [TransferItem]) -> bool {
         if (self.enabled && self.drop-target && !self.committing && items.length > 0) {
             self.committing = true;
             self.dropped(items, self.operation);
             self.committing = false;
             self.leave-drop();
+            return true;
         }
+        return false;
     }
     pure function operation-for(action: DragAction) -> DropOperation {
         return action == DragAction.copy ? DropOperation.copy
@@ -296,6 +301,7 @@ export component DropZone inherits Rectangle {
     drop-area := DropArea {
         enabled: root.enabled && root.pointer-drop-enabled;
         can-drop(event) => {
+            if (!root.enabled || !root.pointer-drop-enabled) { return DragAction.none; }
             let requested = root.drag-action-for(root.pointer-operation(
                 event.data, root.operation-for(event.proposed-action)));
             root.pointer-x = event.position.x;
@@ -303,7 +309,7 @@ export component DropZone inherits Rectangle {
             if (requested == self.current-action && self.has-drag) {
                 root.move-drop(root.pointer-x, root.pointer-y);
             }
-            return requested;
+            return root.enabled && root.pointer-drop-enabled ? requested : DragAction.none;
         }
         changed current-action => {
             if (self.has-drag && self.current-action != DragAction.none) {
@@ -316,16 +322,18 @@ export component DropZone inherits Rectangle {
         }
         dropped(event) => {
             let action = self.current-action;
-            let items = root.pointer-items(event.data);
             root.pointer-active = false;
-            if (root.enabled && action != DragAction.none && items.length > 0) {
-                root.enter-drop(root.operation-for(action), event.position.x, event.position.y);
-                root.commit-drop(items);
-                return action;
-            } else {
-                root.leave-drop();
-                return DragAction.none;
+            if (root.enabled && root.pointer-drop-enabled && action != DragAction.none) {
+                let items = root.pointer-items(event.data);
+                if (root.enabled && root.pointer-drop-enabled && items.length > 0) {
+                    root.enter-drop(root.operation-for(action), event.position.x, event.position.y);
+                    if (root.operation == root.operation-for(action) && root.deliver-drop(items)) {
+                        return action;
+                    }
+                }
             }
+            root.leave-drop();
+            return DragAction.none;
         }
     }
     pointer := TouchArea {

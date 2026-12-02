@@ -157,7 +157,7 @@
   {
     "name": "Transfer example from the package archive",
     "program": "node",
-    "args": ["tools/check-consumer-package.mjs", "--transfer"]
+    "args": ["tools/check-consumer-package.mjs", "--fixture", "transfer", "--features", "chooser"]
   },
   {
     "name": "Pinned browser transfer control trace",

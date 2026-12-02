@@ -52,6 +52,9 @@ pub fn choose_paths<W: HasDisplayHandle + HasWindowHandle + ?Sized>(
         dialog = dialog.set_title(title);
     }
     if let Some(directory) = options.start_directory {
+        // The Windows shell parser expects the native absolute path syntax.
+        #[cfg(windows)]
+        let directory = std::path::absolute(&directory).unwrap_or(directory);
         dialog = dialog.set_directory(directory);
     }
     if !options.accept_directory {

@@ -12,6 +12,7 @@ export component TransferSource inherits Window {
     in property <string> status: "Activate the drag button with Enter.";
     in property <[DragPreviewItem]> preview-items;
     in property <bool> dragging;
+    in property <bool> chooser-enabled: true;
     in property <[string]> accepted-file-types: [".txt"];
     in-out property <bool> multiple <=> multiple-box.checked;
     in-out property <bool> directory <=> directory-box.checked;
@@ -66,6 +67,7 @@ export component TransferSource inherits Window {
             directory-box := CheckBox { text: "Directory"; }
         }
         trigger := FileTrigger {
+            enabled: root.chooser-enabled;
             accepted-file-types: root.accepted-file-types;
             allows-multiple: root.multiple;
             accept-directory: root.directory;
@@ -78,6 +80,7 @@ export component TransferSource inherits Window {
             cancelled => { root.cancelled(); }
             choose-button := Button {
                 text: "Choose files…";
+                enabled: root.chooser-enabled;
                 activated => { trigger.open(); }
             }
         }
@@ -94,6 +97,8 @@ export component TransferDestination inherits Window {
     no-frame: undecorated;
     in property <string> status: "Waiting for an offer.";
     in property <bool> filled;
+    in property <bool> first-enabled: true;
+    in property <bool> second-enabled: true;
     in-out property <[string]> first-types <=> first.accepted-types;
     in-out property <[string]> second-types <=> second.accepted-types;
     callback request(int);
@@ -121,6 +126,10 @@ export component TransferDestination inherits Window {
         if (index == 0) { first.commit-drop(items); }
         if (index == 1) { second.commit-drop(items); }
     }
+    public function move-and-activate-first() {
+        first.move-drop(12px, 12px);
+        first.activate-drop();
+    }
     public function is-active(index: int) -> bool {
         return index == 0 ? first.drop-target : second.drop-target;
     }
@@ -133,6 +142,7 @@ export component TransferDestination inherits Window {
         spacing: 12px;
         first := DropZone {
             accessible-name: "Text and file destination";
+            enabled: root.first-enabled;
             filled: root.filled;
             drop-entered(_, _, _) => { root.entered(0); }
             drop-exited => { root.exited(0); }
@@ -146,6 +156,7 @@ export component TransferDestination inherits Window {
         }
         second := DropZone {
             accessible-name: "Text-only destination";
+            enabled: root.second-enabled;
             accepted-types: ["text/plain"];
             drop-entered(_, _, _) => { root.entered(1); }
             drop-exited => { root.exited(1); }
@@ -225,6 +236,7 @@ export component TransferPointer inherits Window {
     in property <image> preview-image;
     out property <bool> target-active: zone.drop-target;
     out property <bool> pointer-dragging: drag.dragging;
+    in property <bool> zone-enabled: true;
     in-out property <[string]> types <=> zone.accepted-types;
     callback operation(data-transfer, DropOperation) -> DropOperation;
     callback items(data-transfer) -> [TransferItem];
@@ -252,6 +264,7 @@ export component TransferPointer inherits Window {
         }
     }
     zone := DropZone {
+        enabled: root.zone-enabled;
         x: 258px;
         y: 64px;
         width: 164px;
