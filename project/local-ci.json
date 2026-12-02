@@ -1,5 +1,20 @@
 [
   {
+    "name": "Complete pinned upstream import surface",
+    "program": "node",
+    "args": ["tools/delivery-status.mjs", "--require-all-exports"]
+  },
+  {
+    "name": "Generated date tokens and source mapping",
+    "program": "node",
+    "args": ["tools/generate-date-tokens.mjs", "--check"]
+  },
+  {
+    "name": "Packaged date controls and segmented editing sequences",
+    "program": "node",
+    "args": ["tools/check-consumer-package.mjs", "--fixture", "dates-consumer", "--features", "fixture", "--run", "--", "--isolated"]
+  },
+  {
     "name": "Distribution runner and archive audit fixtures",
     "program": "node",
     "args": [

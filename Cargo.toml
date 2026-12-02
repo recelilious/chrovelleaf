@@ -49,7 +49,6 @@ include = [
     "/docs/overlays-contract.md",
     "/docs/overlays-tokens.json",
     "/docs/overlays.md",
-    "/docs/numbers-contract.md",
     "/docs/preferences.md",
     "/docs/transfer-contract.md",
     "/docs/transfer.md",
