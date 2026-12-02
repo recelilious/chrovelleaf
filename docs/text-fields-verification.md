@@ -31,10 +31,11 @@ $env:SLINT_BACKEND = 'winit-software'
 $env:SLINT_SCALE_FACTOR = '2'
 & "$main/tools/with-desktop.ps1" -Program $app -ArgumentList @('--capture', $artifacts)
 node reference/compare-text-fields.mjs --verify $artifacts
+& "$main/tools/with-desktop.ps1" -Program pwsh -ArgumentList @('-NoProfile', '-File', 'tools/check-text-fields-uia.ps1', '-Fixture', $app)
 node tools/check-consumer-package.mjs --text-fields
 ```
 
-The browser fixture requires Playwright's Chromium headless shell from the locked `reference` dependencies. Use `npx playwright install chromium` from `reference` if needed. Omitting `--verify` writes new observations for inspection. The native fixture's isolated backend supplies an in-memory clipboard. The windowed fixture uses directed Slint input and captures software-renderer pixels after the window launches. It performs no clipboard writes. The native snapshots use the host's reduced-motion setting for immediate state capture. The browser allows the pinned 150 ms color transition to settle before each corresponding measurement.
+The browser fixture requires Playwright's Chromium headless shell from the locked `reference` dependencies. Use `npx playwright install chromium` from `reference` if needed. Omitting `--verify` writes new observations for inspection. The native fixture's isolated backend supplies an in-memory clipboard. The windowed fixture uses directed Slint input and captures software-renderer pixels after the window launches. Clipboard shortcuts are exercised with the isolated backend. The native snapshots use the host's reduced-motion setting for immediate state capture. The browser allows the pinned 150 ms color transition to settle before each corresponding measurement.
 
 On WSLg, build the same example with `--no-default-features --features fixture,wayland` or `--no-default-features --features fixture,x11`. Select winit/software and the corresponding WSLg socket. For Wayland unset `DISPLAY`. For XWayland unset `WAYLAND_DISPLAY` and `WAYLAND_SOCKET`. Use the desktop lock for both launches. Run `tools/linux/smoke.py` with the corresponding protocol and executable to verify the actual window connection. Run the comparison without `--verify` and pass the Windows browser artifact directory as the second directory if collecting a separate environment record.
 
@@ -48,7 +49,7 @@ On WSLg, build the same example with `--no-default-features --features fixture,w
 | Font and field spacing | `style/spectrum-theme.ts` supplies the font base, size factor, line-height rounding and relative text and icon spacing. `page.css` supplies coarse-input values. `style-utils.ts` supplies edge padding, label gap and centered label/help offsets. |
 | Focus ring and color transition | `style/index.ts` supplies the outline width and offset. The focus-indicator alias supplies its color. `style/spectrum-theme.ts` supplies the transition duration and easing. |
 | Form spacing | `Form.tsx` supplies the per-size gaps. Native siblings use the shared `side-label-width` binding to align a field column. |
-| Artwork | Field-local paths are provisional native geometry. The shared glyph integration point is `ui/internal/glyph.slint` from #43. Replace the field marks with `SpectrumGlyph` and the search, alert-triangle, cross and asterisk kinds when the shared module lands. This family incorporates no upstream SVG files. |
+| Artwork | Search, AlertTriangle, Cross and Asterisk use the shared `SpectrumGlyph` module from #43. The [artwork contract](artwork-contract.md) records source paths, immutable revisions and bundled Apache-2.0 licenses. |
 
 The checked-in generated module identifies individual design data aliases and inferred S2 recipe properties. The packaged Adobe license and notices cover the referenced design values.
 
@@ -58,14 +59,14 @@ Measurements used 800×680 logical pixels, 2× scale, fine input and light/dark 
 
 | Target | Observed |
 | --- | --- |
-| Windows winit/software | Compiled, launched, passed directed behavior checks and matched the recorded pixel comparison. The isolated clipboard and Slint accessible-node checks passed. The exact crate built in a standalone consumer. |
-| WSLg Wayland | Compiled. The isolated Slint editing, clipboard and accessible-node checks passed on Fedora 44. |
-| WSLg XWayland | Compiled on Fedora 44. |
-| Native Linux | Untested. |
+| Windows winit/software | Compiled, launched, passed directed behavior checks and matched the recorded pixel comparison. The isolated clipboard and Slint accessible-node checks passed. Windows UI Automation exposed the three editors and the placeholder, then successfully invoked Clear search and observed the changed value. The exact crate built in a standalone consumer. |
+| WSLg Wayland | Compiled, launched on the projected Wayland display and passed directed behavior and field paint checks. The client committed a shared-memory frame. The compositor disconnected with a broken pipe after the fixture printed its passing results during one rerun. Fedora's isolated Slint editing, clipboard and accessible-node checks also passed. |
+| WSLg XWayland | Compiled, launched with the X11 backend on the projected XWayland display and passed directed behavior and field paint checks. |
+| Native Linux Wayland and X11 | Untested. |
 | macOS | Untested. |
 
 The Windows samples agree on border and fill colors and on the 24/32/40/48 px single-line heights. Title and the size matrix also agree on vertical positions in the test layout. The initial two-line TextArea measures 53 px in Slint and 54 px in Chromium, placing the following search field 1 px higher in Slint. Chromium hides the outer focus outline after pointer selection. Slint keeps it for focused editors because the field's native focus API does not expose input modality. Native text and selection painting use Slint font metrics, selection palette and rasterization.
 
 Native undo restores a selection replacement in two steps. Chromium groups it as one edit. Chromium's injected marked-text update produced an intermediate search edit and candidate Enter produced a form submission. Slint consumes search Enter/Escape during preedit and emits the edit only on commitment. Both fixtures verify clear action ordering, focus after clearing, the absence of a clear tab stop, and hidden clear affordances on empty and read-only values. In the native API, a host can route read-only search Enter to the form using `form-accepted`.
 
-The recorded native accessibility tree exposes text input name, value, enabled and read-only state, placeholder and description, and a clear button action. Required/error states share the description channel. The reference DOM uses native/ARIA state and an ID relationship. Slint's winit adapter source carries multiline and form roles, and the native search field has the ordinary text-input role. System screen-reader announcements, physical IME candidate placement, host clipboard interoperability, forced colors, RTL layout and presentation timing remain unmeasured in this profile.
+The recorded native accessibility tree exposes text input name, value, enabled and read-only state, placeholder and description, and a clear button action. Required/error states share the description channel. The reference DOM uses native/ARIA state and an ID relationship. Slint's winit adapter source carries multiline and form roles, and the native search field has the ordinary text-input role. The Windows adapter maps the placeholder to HelpText and the description to FullDescription. System screen-reader announcements, physical IME candidate placement, host clipboard interoperability, forced colors, RTL layout and presentation timing remain unmeasured in this profile.

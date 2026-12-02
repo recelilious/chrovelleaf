@@ -100,6 +100,16 @@ pub fn verify(app: &FieldWindow, private_clipboard: bool) {
         ]
     );
 
+    app.set_title_value("W".repeat(200).into());
+    key(window, Key::Home);
+    let at_start = title.absolute_position().x;
+    key(window, Key::End);
+    assert!(
+        title.absolute_position().x < at_start - 100.0,
+        "caret scrolls a long single line"
+    );
+    app.set_title_value("AFixture".into());
+
     key(window, Key::Tab);
     assert!(app.get_note_focused());
     key_with_modifiers(window, Key::End, true, false);
@@ -118,7 +128,22 @@ pub fn verify(app: &FieldWindow, private_clipboard: bool) {
     assert!(app.get_area_height() > three_lines);
     app.set_expanded_area(false);
     assert!(app.get_area_height() <= 98.0);
+    key_with_modifiers(window, Key::Home, true, false);
+    let area_start = notes.absolute_position();
+    window.dispatch_event(WindowEvent::PointerScrolled {
+        position: LogicalPosition::new(area_start.x + 12.0, area_start.y + 12.0),
+        delta_x: 0.0,
+        delta_y: -80.0,
+    });
+    assert!(
+        notes.absolute_position().y < area_start.y,
+        "wheel scrolls the capped textarea"
+    );
     key_with_modifiers(window, Key::End, true, false);
+    assert!(
+        notes.absolute_position().y < area_start.y - 100.0,
+        "caret scrolls to the last row"
+    );
     key(window, "!");
     assert!(app.get_note_value().ends_with("Line 22!"));
 

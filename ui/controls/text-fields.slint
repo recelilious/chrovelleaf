@@ -1,6 +1,8 @@
-import { ChrovelleafTheme } from "theme.slint";
-import { ControlSize } from "types.slint";
-import { TextFieldTokens } from "generated/text-field-tokens.slint";
+import { ChrovelleafTheme } from "../theme.slint";
+import { ControlSize } from "../types.slint";
+import { TextFieldTokens } from "../generated/text-field-tokens.slint";
+import { SpectrumGlyphMetrics } from "../generated/artwork.slint";
+import { SpectrumGlyph, SpectrumGlyphKind } from "../internal/glyph.slint";
 
 export enum FieldLabelPosition { top, side }
 export enum FieldLabelAlignment { start, end }
@@ -58,22 +60,6 @@ component FieldMetrics inherits Rectangle {
         (1.15 + (1 - (min(32, root.unrounded-font-px) - 10) / 22) * 0.15));
     out property <length> text-gap: root.font-size * (ChrovelleafTheme.coarse-input ? 8 / 17 : 6 / 14);
     out property <length> field-gap: (root.field-height - root.line-height) / 2;
-}
-
-// Field artwork uses simple native paths until the shared Spectrum glyph module is integrated.
-component FieldMark inherits Path {
-    in property <string> outline;
-    in property <color> foreground;
-    viewbox-x: 0;
-    viewbox-y: 0;
-    viewbox-width: 20;
-    viewbox-height: 20;
-    commands: root.outline;
-    fill: transparent;
-    stroke: root.foreground;
-    stroke-width: 1.6px;
-    stroke-line-cap: round;
-    stroke-line-join: round;
 }
 
 component FieldBase inherits FieldMetrics {
@@ -159,8 +145,8 @@ component FieldBase inherits FieldMetrics {
     private property <color> focus-color: root.dark ? TextFieldTokens.outline-dark : TextFieldTokens.outline-light;
 
     private property <length> label-height: root.has-label ? max(root.line-height, label-text.preferred-height) : 0px;
-    private property <length> label-natural-width: label-probe.preferred-width +
-        (root.show-required-mark ? root.font-size + root.font-size / 4 : 0px);
+    private property <length> label-mark-width: root.show-required-mark ? label-mark.width + root.font-size / 4 : 0px;
+    private property <length> label-natural-width: label-probe.preferred-width + root.label-mark-width;
     private property <length> label-width: root.side-label ? min(
         root.side-label-width > 0px ? root.side-label-width : root.label-natural-width,
         max(0px, root.width - root.field-height - TextFieldTokens.label-gap)) : root.width;
@@ -206,7 +192,7 @@ component FieldBase inherits FieldMetrics {
             clicked => { editor.focus(); }
         }
         label-text := Text {
-            width: max(0px, parent.width - (root.show-required-mark ? root.font-size * 1.25 : 0px));
+            width: max(0px, parent.width - root.label-mark-width);
             height: parent.height;
             text: root.label.is-empty || root.necessity-indicator != FieldNecessityIndicator.label
                 ? root.label : root.label + " (" + (root.required ? root.required-label : root.optional-label) + ")";
@@ -218,15 +204,15 @@ component FieldBase inherits FieldMetrics {
             vertical-alignment: center;
             accessible-role: none;
         }
-        if root.show-required-mark: FieldMark {
-            x: min(parent.width - self.width, root.label-alignment == FieldLabelAlignment.end
+        label-mark := SpectrumGlyph {
+            kind: SpectrumGlyphKind.asterisk;
+            size: root.size;
+            visible: root.show-required-mark;
+            x: max(0px, min(parent.width - self.width, root.label-alignment == FieldLabelAlignment.end
                 ? label-text.width + root.font-size / 4
-                : root.label-natural-width - self.width);
-            width: root.font-size;
-            height: self.width;
+                : root.label-natural-width - self.width));
             y: (parent.height - self.height) / 2;
             foreground: root.subdued;
-            outline: "M10 5 L10 15 M5.67 7.5 L14.33 12.5 M5.67 12.5 L14.33 7.5";
         }
     }
 
@@ -285,13 +271,13 @@ component FieldBase inherits FieldMetrics {
                 }
             }
 
-            if root.search: FieldMark {
+            if root.search: SpectrumGlyph {
+                kind: SpectrumGlyphKind.search;
+                size: root.size;
                 x: body.start-padding - 2 * root.font-size / 14;
                 y: root.field-gap;
-                width: root.line-height;
-                height: self.width;
+                extent: root.line-height;
                 foreground: root.foreground;
-                outline: "M14 8.5 A5.5 5.5 0 1 1 3 8.5 A5.5 5.5 0 1 1 14 8.5 M12.4 12.4 L17 17";
             }
             prefix-text := Text {
                 x: body.start-padding + body.leading-icon-width;
@@ -306,13 +292,13 @@ component FieldBase inherits FieldMetrics {
                 vertical-alignment: center;
                 accessible-role: none;
             }
-            if root.show-error-mark: FieldMark {
+            if root.show-error-mark: SpectrumGlyph {
+                kind: SpectrumGlyphKind.alert-triangle;
+                size: root.size;
                 x: parent.width - body.end-padding + root.text-gap;
                 y: root.field-gap;
-                width: root.line-height;
-                height: self.width;
+                extent: root.line-height;
                 foreground: root.negative;
-                outline: "M10 2.8 L18.2 17 H1.8 Z M10 7.2 V11.8 M10 14.4 V14.8";
             }
 
             editing-area := ContextMenuArea {
@@ -468,17 +454,17 @@ component FieldBase inherits FieldMetrics {
                     }
                     clicked => { root.clear-current-search(); }
                 }
-                FieldMark {
+                SpectrumGlyph {
+                    kind: SpectrumGlyphKind.cross;
+                    size: root.size;
                     private property <float> press-scale: clear-hit.pressed && clear-hit.has-hover &&
                         !ChrovelleafTheme.reduced-motion ? max(parent.height, 24px) / (max(parent.height, 24px) + 2px) : 1;
-                    private property <length> icon-size: root.size == ControlSize.xl ? 20px :
-                        root.size == ControlSize.l ? 18px : 16px;
-                    width: self.icon-size * self.press-scale;
-                    height: self.width;
+                    private property <length> source-extent: SpectrumGlyphMetrics.source-extent(
+                        self.kind, SpectrumGlyphMetrics.control-tier(self.kind, self.size));
+                    extent: self.source-extent * self.press-scale;
                     x: (parent.width - self.width) / 2;
                     y: (parent.height - self.height) / 2;
                     foreground: root.foreground;
-                    outline: "M5.5 5.5 L14.5 14.5 M14.5 5.5 L5.5 14.5";
                 }
             }
         }
