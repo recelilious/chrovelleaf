@@ -76,7 +76,7 @@ foreach ($protocol in 'x11', 'wayland') {
 
 On 2026-12-02, the Fedora 44 Wayland and XWayland clients passed the full five-profile capture and the same Chromium comparator used for Windows. Both used Slint 1.19.1, the winit software renderer, Arial Regular and DPR 1 at 640 × 560. The feature trees confirmed one protocol per build. The narrow traces agreed on navigation and tag events, the 42 px rail and focus restoration. In both WSLg runs, the standalone section routed through its host-supplied link. The paired captures differed by 4,481 to 19,842 of 358,400 pixels per image on each protocol.
 
-The Wayland clients connected through `/run/user/1000/wayland-0` to `/mnt/wslg/runtime-dir/wayland-0`. The narrow, dark RTL, coarse and disabled profiles recorded a configured `xdg_toplevel`, committed `wl_shm` buffer and compositor frame callback. A previous single-process run ended with Weston signal 11. The X server advertised `XWAYLAND` and the X11 client connected through `/tmp/.X11-unix/X0` and reported a software rendering frame.
+The Wayland clients connected through `/run/user/1000/wayland-0` to `/mnt/wslg/runtime-dir/wayland-0`. All five profiles recorded a configured `xdg_toplevel`, committed `wl_shm` buffer and compositor frame callback. The wide profile produced the callback on its targeted retry. A previous single-process run ended with Weston signal 11. The X server advertised `XWAYLAND` and the X11 client connected through `/tmp/.X11-unix/X0` and reported a software rendering frame.
 
 ## Known differences
 
