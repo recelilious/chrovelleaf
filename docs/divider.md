@@ -143,7 +143,7 @@ outside the published Cargo archive. The archive carries the generated
 token data, its upstream copyright and license notices, and the Slint
 control.
 
-Use the [isolated Fedora display server procedure](linux-servers.md) to compare the matrix from the unpacked archive on Weston headless and standalone Xvfb.
+Use the [isolated Fedora display server procedure](https://github.com/recelilious/chrovelleaf/blob/main/docs/linux-servers.md) to compare the matrix from the unpacked archive on Weston headless and standalone Xvfb.
 
 ## Local platform evidence
 
