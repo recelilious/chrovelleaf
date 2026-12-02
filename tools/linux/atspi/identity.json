@@ -1,0 +1,11 @@
+[
+  {"role":"image","name":"Portrait","count":1,"absentStates":["focusable"]},
+  {"role":"image","name":"Missing portrait","count":1,"absentStates":["focusable"]},
+  {"role":"panel","name":"Team","count":2,"absentStates":["focusable"]},
+  {"role":"label","name":"Active","count":4,"absentStates":["focusable"]},
+  {"role":"image","name":"New activity","count":1,"absentStates":["focusable"]},
+  {"role":"label","name":"99+","count":1,"absentStates":["focusable"]},
+  {"name":"Loading","count":0},
+  {"name":"Shared Text","count":0},
+  {"name":"Loaded action","count":0}
+]

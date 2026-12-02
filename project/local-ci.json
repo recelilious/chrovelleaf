@@ -156,6 +156,16 @@
     ]
   },
   {
+    "name": "Generated identity token provenance",
+    "program": "node",
+    "args": ["tools/generate-identity-tokens.mjs", "--check"]
+  },
+  {
+    "name": "Packaged identity controls and deterministic behavior",
+    "program": "node",
+    "args": ["tools/check-consumer-package.mjs", "--fixture", "consumer", "--example", "identity-matrix", "--run", "--", "--verify"]
+  },
+  {
     "name": "Native preference states against the locked browser",
     "platform": "win32",
     "program": "pwsh",

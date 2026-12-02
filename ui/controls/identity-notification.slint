@@ -1,0 +1,87 @@
+import { ContentDefaults, ContentSettings } from "../content/settings.slint";
+import { SpectrumIdentityTokens } from "../generated/identity-tokens.slint";
+import { SpectrumTokens } from "../generated/tokens.slint";
+import { ControlSize, StaticColor } from "../types.slint";
+
+/// A dot or capped positive count. The sentinel -1 selects indicator mode.
+export component NotificationBadge inherits Rectangle {
+    in property <ContentSettings> settings: ContentDefaults.settings;
+    in property <ControlSize> size: s;
+    in property <int> value: -1;
+    in property <bool> enabled: true;
+    in property <StaticColor> static-color: none;
+    in property <string> indicator-label: SpectrumIdentityTokens.indicator-label(settings.locale);
+    /// Optional host formatting for either a positive count or its overflow presentation.
+    in property <string> formatted-count;
+    in property <string> accessible-name: indicator ? indicator-label : "";
+    out property <bool> valid-value: value >= 1 || value == -1;
+    out property <string> display-text: value > 0 ? (formatted-count == "" ? rendered-count : formatted-count) : "";
+
+    private property <bool> indicator: value == -1;
+    private property <bool> painted: enabled && valid-value;
+    private property <bool> static-overlay: static-color != StaticColor.none;
+    private property <bool> white-surface: static-overlay && SpectrumTokens.static-overlay-prefers-white(settings.backdrop);
+    private property <length> font-size: settings.coarse-input
+        ? SpectrumIdentityTokens.notice-font-mobile(size) : SpectrumIdentityTokens.notice-font-desktop(size);
+    private property <length> line-height: SpectrumIdentityTokens.line-height(font-size);
+    private property <length> dot-height: size == ControlSize.s || size == ControlSize.m
+        ? SpectrumIdentityTokens.notice-dot-small : SpectrumIdentityTokens.notice-dot-base * (font-size / 14px);
+    private property <length> count-height: size == ControlSize.s ? SpectrumIdentityTokens.notice-height-s
+        : size == ControlSize.l ? SpectrumIdentityTokens.notice-height-l
+        : size == ControlSize.xl ? SpectrumIdentityTokens.notice-height-xl : line-height;
+    private property <length> extent: indicator ? dot-height : count-height;
+    private property <int> shown-count: max(1, min(99, value));
+    private property <[string]> digits: digits-for(settings.locale);
+    private property <string> rendered-count: (shown-count >= 10 ? digits[floor(shown-count / 10)] : "")
+        + digits[mod(shown-count, 10)] + (value > 99 ? "+" : "");
+
+    pure function digits-for(locale: string) -> [string] {
+        if (locale == "fa" || locale.starts-with("fa-") || locale == "ar-u-nu-arabext") {
+            return ["۰", "۱", "۲", "۳", "۴", "۵", "۶", "۷", "۸", "۹"];
+        }
+        if (locale == "ar-EG" || locale == "ar" || locale == "ar-SA" || locale == "ar-IQ"
+            || locale == "ar-JO" || locale == "ar-KW" || locale == "ar-OM"
+            || locale == "ar-QA" || locale == "ar-SY" || locale.ends-with("-nu-arab")) {
+            return ["٠", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩"];
+        }
+        if (locale == "bn" || locale.starts-with("bn-")) {
+            return ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"];
+        }
+        return ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
+    }
+
+    visible: painted;
+    width: root.preferred-width;
+    height: root.preferred-height;
+    preferred-width: !painted ? 0px : indicator || value < 10 ? extent
+        : count.preferred-width + extent * 3 / 4;
+    preferred-height: painted ? extent : 0px;
+    border-radius: min(root.width, root.height) / 2;
+    background: !static-overlay ? SpectrumIdentityTokens.notice-background(settings.dark) : white-surface ? white : black;
+
+    if painted && accessible-name != "": Rectangle {
+        width: root.width;
+        height: root.height;
+        accessible-role: image;
+        accessible-label: root.accessible-name;
+    }
+    if painted && accessible-name == "" && !indicator: Rectangle {
+        width: root.width;
+        height: root.height;
+        accessible-role: text;
+        accessible-label: root.display-text;
+    }
+
+
+    count := Text {
+        width: root.width;
+        height: root.height;
+        text: root.display-text;
+        font-family: root.settings.font-family;
+        font-size: root.font-size;
+        color: root.static-overlay && root.white-surface ? black : white;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        accessible-role: none;
+    }
+}

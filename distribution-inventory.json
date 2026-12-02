@@ -453,6 +453,39 @@
         "spectrum-2-list-view"
       ],
       "textSha256": "9318c34019a0a07af3ff7ff1baaa2e0104391323bb4866f05b0dfc30afffb676"
+    },
+    "ui/controls/identity-display.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/controls/identity-loading.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/controls/identity-notification.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/generated/identity-tokens.slint": {
+      "kind": "derived-design-data",
+      "origins": [
+        "chrovelleaf",
+        "react-spectrum-s2",
+        "spectrum-tokens"
+      ],
+      "textSha256": "c9152ebca194479fb0012a9ee34f8d2f8f802c328d1dc91d07fbcf2ad064e522"
+    },
+    "ui/internal/skeleton-surface.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
     }
   },
   "embeddedArtwork": {

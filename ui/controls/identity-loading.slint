@@ -1,0 +1,217 @@
+import { ContentDefaults, ContentSettings } from "../content/settings.slint";
+import { SpectrumIdentityTokens } from "../generated/identity-tokens.slint";
+import { IdentityMotion, SkeletonSurface } from "../internal/skeleton-surface.slint";
+
+export enum ImageLoadState { automatic, empty, loading, loaded, failed }
+
+/// A decoded or host-managed image with a loading silhouette and fallback slot.
+export component IdentityImage inherits Rectangle {
+    in property <ContentSettings> settings: ContentDefaults.settings;
+    in property <image> source;
+    in property <string> alt;
+    in property <ImageLoadState> load-state: automatic;
+    in property <int> request-id;
+    in property <bool> coordinated-reveal: true;
+    in property <bool> skeleton;
+    in property <ImageFit> image-fit: fill;
+    in property <length> corner-radius;
+    out property <float> reveal-opacity: picture.opacity;
+    out property <bool> pending: load-state == ImageLoadState.loading;
+    out property <bool> failed: load-state == ImageLoadState.failed;
+    out property <bool> revealed: released && !skeleton;
+
+    private property <bool> decoded: source.width > 0 && source.height > 0;
+    private property <bool> ready: decoded
+        && (load-state == ImageLoadState.loaded || load-state == ImageLoadState.automatic);
+    private property <bool> can-release: ready && coordinated-reveal;
+    private property <bool> release-latched;
+    private property <bool> released: ready && (can-release || release-latched);
+    private property <bool> use-placeholder: skeleton || pending || (ready && !released);
+    private property <bool> tracking;
+    private property <duration> request-start;
+    private property <bool> was-released;
+    private property <bool> slow-release;
+    private property <bool> paint-image;
+    private property <bool> fading;
+    private property <duration> fade-start;
+
+    function begin-request() {
+        request-start = animation-tick();
+        tracking = true;
+    }
+
+    function update-reveal() {
+        // Classify the request when the group releases it, even under a skeleton.
+        if (released != was-released) {
+            was-released = released;
+            if (released) {
+                slow-release = tracking
+                    && animation-tick() - request-start > SpectrumIdentityTokens.image-instant-threshold;
+                tracking = false;
+            }
+        }
+
+        // The entrance belongs to the painted reveal. A skeleton hides it immediately.
+        if (revealed != paint-image) {
+            paint-image = revealed;
+            fading = revealed && slow-release;
+            if (fading) { fade-start = animation-tick(); }
+        }
+    }
+
+    init => {
+        if (pending || (ready && !coordinated-reveal)) { begin-request(); }
+        release-latched = can-release;
+        update-reveal();
+    }
+    changed pending => {
+        if (pending) { begin-request(); }
+    }
+    changed request-id => {
+        release-latched = can-release;
+        if (pending || (ready && !coordinated-reveal)) { begin-request(); }
+    }
+    changed can-release => { if (can-release) { release-latched = true; } }
+    changed ready => { if (!ready) { release-latched = false; } }
+    changed released => { update-reveal(); }
+    changed revealed => { update-reveal(); }
+    changed failed => { if (failed) { tracking = false; } }
+
+    preferred-width: source.width * 1px;
+    preferred-height: source.height * 1px;
+    background: SpectrumIdentityTokens.placeholder(settings.dark);
+    border-radius: corner-radius;
+    clip: true;
+
+    if use-placeholder: SkeletonSurface {
+        width: root.width;
+        height: root.height;
+        dark: root.settings.dark;
+        reduced-motion: root.settings.reduced-motion;
+    }
+
+    Timer {
+        interval: SpectrumIdentityTokens.image-duration;
+        running: root.fading;
+        triggered => { root.fading = false; }
+    }
+
+    picture := Image {
+        width: root.width;
+        height: root.height;
+        source: root.source;
+        image-fit: root.image-fit;
+        visible: root.paint-image && root.revealed;
+        opacity: !root.paint-image || !root.revealed ? 0 : !root.fading ? 1
+            : IdentityMotion.ease(clamp((animation-tick() - root.fade-start) / SpectrumIdentityTokens.image-duration, 0, 1),
+                SpectrumIdentityTokens.image-ease-start, SpectrumIdentityTokens.image-ease-end);
+        accessible-role: none;
+    }
+
+    if alt != "" && !use-placeholder && !failed: Rectangle {
+        width: root.width;
+        height: root.height;
+        accessible-role: image;
+        accessible-label: root.alt;
+    }
+
+    fallback-box := VerticalLayout {
+        width: root.width;
+        height: root.height;
+        visible: root.failed && !root.skeleton;
+        @children
+    }
+}
+
+/// Owns the reveal deadline for the pending set supplied by the host.
+export component ImageCoordinator inherits Rectangle {
+    in property <int> pending-count;
+    in property <duration> timeout: SpectrumIdentityTokens.image-timeout;
+    out property <bool> loaded-all: pending-count <= 0;
+    out property <bool> timed-out: expired;
+    out property <bool> reveal-all: loaded-all || timed-out;
+
+    private property <bool> expired;
+    changed loaded-all => { if (loaded-all) { expired = false; } }
+
+    Timer {
+        interval: max(1ms, root.timeout);
+        running: !root.loaded-all && !root.expired;
+        triggered => { root.expired = true; }
+    }
+
+    min-width: content.min-width;
+    min-height: content.min-height;
+    preferred-width: content.preferred-width;
+    preferred-height: content.preferred-height;
+    content := VerticalLayout { @children }
+}
+
+/// Preserves the supplied content's dimensions while presenting an inert silhouette.
+export component Skeleton inherits Rectangle {
+    in property <ContentSettings> settings: ContentDefaults.settings;
+    in property <bool> loading;
+    border-radius: SpectrumIdentityTokens.skeleton-radius;
+
+    min-width: content.min-width;
+    min-height: content.min-height;
+    preferred-width: content.preferred-width;
+    preferred-height: content.preferred-height;
+
+    content := VerticalLayout {
+        visible: !root.loading;
+        @children
+    }
+
+    if root.loading: SkeletonSurface {
+        width: root.width;
+        height: root.height;
+        radius: root.border-radius;
+        dark: root.settings.dark;
+        reduced-motion: root.settings.reduced-motion;
+    }
+}
+
+export struct SkeletonPlaceholder {
+    width: length,
+    height: length,
+    corner-radius: length,
+}
+
+/// Draws the host's stable loading rows in place of the collection's live content.
+export component SkeletonCollection inherits Rectangle {
+    in property <ContentSettings> settings: ContentDefaults.settings;
+    in property <bool> loading;
+    in property <[SkeletonPlaceholder]> placeholders;
+    in property <length> spacing;
+
+    min-width: loading ? rows.min-width : content.min-width;
+    min-height: loading ? rows.min-height : content.min-height;
+    preferred-width: loading ? rows.preferred-width : content.preferred-width;
+    preferred-height: loading ? rows.preferred-height : content.preferred-height;
+
+    content := VerticalLayout {
+        visible: !root.loading;
+        spacing: root.spacing;
+        @children
+    }
+
+    rows := VerticalLayout {
+        spacing: root.spacing;
+        alignment: start;
+        visible: root.loading;
+        for item in root.placeholders: Rectangle {
+            min-width: 0px;
+            preferred-width: max(0px, item.width);
+            max-width: item.width > 0px ? item.width : 2147483647px;
+            height: max(0px, item.height);
+            if root.loading: SkeletonSurface {
+                width: parent.width;
+                height: parent.height;
+                radius: max(0px, item.corner-radius);
+                dark: root.settings.dark;
+                reduced-motion: root.settings.reduced-motion;
+            }
+        }
+    }
+}
