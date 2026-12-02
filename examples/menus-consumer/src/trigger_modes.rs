@@ -123,6 +123,29 @@ async fn trace(ui: &TriggerModesWindow, directory: &Path, coarse: bool) -> Value
     key(window, Key::Escape, None);
     assert!(!ui.get_point_open() && ui.get_point_restored());
 
+    pointer_move(window, 133.0, 70.0);
+    pointer(window, true, Right, 133.0, 70.0);
+    pointer_move(window, 490.0, 145.0);
+    pointer(window, false, Right, 490.0, 145.0);
+    assert!(
+        !ui.get_point_open(),
+        "secondary release outside the trigger"
+    );
+    pointer(window, true, Right, 490.0, 145.0);
+    pointer_move(window, 133.0, 70.0);
+    pointer(window, false, Right, 133.0, 70.0);
+    wait(80).await;
+    assert!(
+        ui.get_point_open(),
+        "secondary down outside and release inside"
+    );
+    assert!(ui.get_point_focused_key().is_empty());
+    result["enteredRight"] = record(ui.get_point_bounds(), "menu");
+    capture(window, directory, density, "enteredRight");
+    key(window, Key::Escape, None);
+    wait(80).await;
+    assert!(!ui.get_point_open() && !ui.get_point_restored());
+
     for (name, shortcut, modifier) in [
         ("shiftF10", Key::F10, Some(Key::Shift)),
         ("menuKey", Key::Menu, None),
@@ -155,15 +178,37 @@ async fn trace(ui: &TriggerModesWindow, directory: &Path, coarse: bool) -> Value
     );
     pointer(window, false, Right, 20.0, 20.0);
 
+    ui.invoke_focus_point();
     pointer_move(window, 140.0, 177.0);
     pointer(window, true, Right, 140.0, 177.0);
+    assert!(!ui.get_point_restored() && !ui.get_disabled_point_focused());
+    assert!(!ui.get_disabled_point_open());
     pointer(window, false, Right, 140.0, 177.0);
+    wait(80).await;
+    assert!(
+        ui.get_disabled_point_open(),
+        "the disabled context target still accepts secondary release"
+    );
+    assert!(ui.get_disabled_point_focused_key().is_empty());
+    result["disabledRight"] = record(ui.get_disabled_point_bounds(), "menu");
+    capture(window, directory, density, "disabledRight");
+    key(window, Key::Escape, None);
+    wait(80).await;
+    assert!(!ui.get_disabled_point_open());
+    assert!(!ui.get_point_restored() && !ui.get_disabled_point_focused());
+
+    pointer_move(window, 450.0, 177.0);
+    pointer(window, true, Left, 450.0, 177.0);
+    pointer(window, false, Left, 450.0, 177.0);
+    assert!(!ui.get_disabled_press_open());
+    result["disabledPressOpens"] = json!(false);
+
     pointer_move(window, 295.0, 177.0);
     pointer(window, true, Left, 295.0, 177.0);
     wait(620).await;
     pointer(window, false, Left, 295.0, 177.0);
-    assert!(!ui.get_disabled_open());
-    result["disabledContextOpens"] = json!(false);
+    assert!(!ui.get_disabled_hold_open());
+    result["disabledHoldOpens"] = json!(false);
 
     pointer_move(window, 141.0, 73.0);
     pointer(window, true, Left, 141.0, 73.0);
@@ -211,6 +256,22 @@ async fn trace(ui: &TriggerModesWindow, directory: &Path, coarse: bool) -> Value
     capture(window, directory, density, "hold");
     pointer(window, false, Left, 295.0, 73.0);
     assert!(ui.get_hold_open());
+    key(window, Key::Escape, None);
+    assert!(ui.get_hold_restored());
+
+    pointer(window, true, Left, 295.0, 73.0);
+    wait(200).await;
+    pointer(window, true, Right, 295.0, 73.0);
+    pointer(window, false, Right, 295.0, 73.0);
+    wait(400).await;
+    assert!(
+        ui.get_hold_open(),
+        "secondary release leaves the primary hold armed"
+    );
+    assert_eq!(ui.get_hold_focused_key(), "first");
+    result["mixedHold"] = record(ui.get_hold_bounds(), "First");
+    capture(window, directory, density, "mixedHold");
+    pointer(window, false, Left, 295.0, 73.0);
     key(window, Key::Escape, None);
     assert!(ui.get_hold_restored());
 

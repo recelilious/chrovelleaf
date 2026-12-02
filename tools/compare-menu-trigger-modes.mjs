@@ -12,17 +12,20 @@ const pins = JSON.parse(readFileSync(new URL('../research/upstreams.json', impor
 assert.deepEqual(browser.upstream, pins.s2);
 assert.equal(native.backend, 'winit/software');
 
-const exact = ['right', 'shiftF10', 'menuKey', 'edge', 'altDown', 'altUp', 'altEnter', 'altSpace'];
+const exact = ['right', 'enteredRight', 'shiftF10', 'menuKey', 'edge', 'disabledRight',
+  'altDown', 'altUp', 'altEnter', 'altSpace'];
 const result = {};
 for (const density of ['fine', 'coarse']) {
   const upstream = browser.triggerModes[density];
   const app = native.triggerModes[density];
-  assert.equal(upstream.disabledContextOpens, true);
-  assert.equal(app.disabledContextOpens, false);
+  assert.equal(upstream.disabledPressOpens, false);
+  assert.equal(app.disabledPressOpens, false);
+  assert.equal(upstream.disabledHoldOpens, true);
+  assert.equal(app.disabledHoldOpens, false);
   assert.equal(upstream.cancellation, 'passed');
   assert.equal(app.cancellation, 'passed');
   const deltas = result[density] = {};
-  const holds = ['hold', 'reenter', ...(density === 'coarse' ? ['touchHold'] : [])];
+  const holds = ['hold', 'mixedHold', 'reenter', ...(density === 'coarse' ? ['touchHold'] : [])];
   for (const name of [...exact, ...holds]) {
     const expected = upstream[name];
     const actual = app[name];

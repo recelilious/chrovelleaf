@@ -88,6 +88,7 @@ export component MenuTrigger inherits MenuStyle {
     private property <length> gesture-x;
     private property <length> gesture-y;
     private property <bool> has-gesture-anchor;
+    private property <bool> restore-context-trigger;
     private property <OverlayAnchor> gesture-anchor;
     private property <bool> show-loading;
     private property <bool> input-blur-pending;
@@ -140,12 +141,13 @@ export component MenuTrigger inherits MenuStyle {
     }
 
     function open-with(move: MenuMovement, keyboard: bool) {
+        if (!root.enabled) { return; }
         if (!root.open) { root.has-gesture-anchor = false; }
         root.begin-open(move, keyboard);
     }
 
     function begin-open(move: MenuMovement, keyboard: bool) {
-        if (root.enabled && !root.open && !root.inline) {
+        if (!root.open && !root.inline) {
             root.opening-move = move;
             root.keyboard-open = keyboard;
             root.open = true;
@@ -159,14 +161,18 @@ export component MenuTrigger inherits MenuStyle {
         root.hold-armed = false;
     }
 
-    function open-context(x: length, y: length, keyboard: bool) {
-        if (!root.enabled || root.open) { return; }
+    function open-context(x: length, y: length, keyboard: bool, secondary: bool) {
+        // The pinned contextmenu listener still receives secondary activation on a disabled button.
+        if (root.open || (!root.enabled && !secondary)) { return; }
+        root.restore-context-trigger = !secondary
+            || (root.enabled && root.tracking-gesture && root.gesture-finger == 0);
         root.gesture-anchor = { x: x, y: y, width: 0px, height: 0px };
         root.has-gesture-anchor = true;
         root.begin-open(MenuMovement.keep, keyboard);
     }
 
     function open-hold() {
+        if (!root.enabled || root.open) { return; }
         // Spectrum positions a held ActionButton from its perspective-scaled frame.
         let anchor = root.anchor;
         let perspective = max(anchor.height, anchor.width / 3, 24px);
@@ -188,7 +194,7 @@ export component MenuTrigger inherits MenuStyle {
             let shift-f10 = event.text == Key.F10 && event.modifiers.shift && !event.modifiers.control;
             let mac-enter = root.mac-context && event.text == Key.Return && event.modifiers.control && !event.modifiers.shift;
             if (!menu-key && !shift-f10 && !mac-enter) { return reject; }
-            root.open-context(root.anchor.x + root.anchor.width / 2, root.anchor.y + root.anchor.height / 2, true);
+            root.open-context(root.anchor.x + root.anchor.width / 2, root.anchor.y + root.anchor.height / 2, true, false);
         } else {
             if (!event.modifiers.alt || event.modifiers.control || event.modifiers.meta || event.modifiers.shift
                 || (event.text != Key.Return && event.text != Key.Space && event.text != Key.DownArrow
@@ -214,7 +220,11 @@ export component MenuTrigger inherits MenuStyle {
         if (revert) { root.revert-query(); }
         root.open = false;
         root.reset-branches();
-        if (restore) { root.focus-trigger(); }
+        if (restore) {
+            if (root.context-mode && root.has-gesture-anchor && !root.restore-context-trigger) {
+                root.restore-fallback();
+            } else { root.focus-trigger(); }
+        }
         root.open-changed(false);
     }
 
@@ -396,7 +406,7 @@ export component MenuTrigger inherits MenuStyle {
         running: root.hold-armed && root.enabled && !root.open;
         triggered => {
             root.cancel-gesture();
-            if (root.context-mode) { root.open-context(root.gesture-x, root.gesture-y, false); }
+            if (root.context-mode) { root.open-context(root.gesture-x, root.gesture-y, false, false); }
             else if (root.hold-mode) { root.open-hold(); }
         }
     }
@@ -551,11 +561,12 @@ export component MenuTrigger inherits MenuStyle {
         y: root.field-y;
         width: root.editable ? root.trigger-height : root.field-width;
         height: root.trigger-height;
-        enabled: root.enabled && !root.inline;
+        enabled: (root.enabled || root.context-mode) && !root.inline;
         visible: !root.inline;
         focus-on-tab-navigation: false;
         focus-on-click: false;
         key-pressed(event) => {
+            if (!root.enabled) { return reject; }
             if (root.alternate-mode) { return root.handle-trigger-shortcut(event); }
             if (!root.open && root.option-trigger && !root.editable && root.selection-mode == MenuSelectionMode.single
                 && !event.modifiers.alt && !event.modifiers.meta && !event.modifiers.control) {
@@ -674,7 +685,7 @@ export component MenuTrigger inherits MenuStyle {
         mode-hit := TouchArea {
             width: 100%;
             height: 100%;
-            enabled: root.alternate-mode && root.enabled && !root.open;
+            enabled: root.alternate-mode && (root.enabled || root.context-mode) && !root.open;
             property <bool> inside: self.mouse-x >= 0px && self.mouse-x < self.width
                 && self.mouse-y >= 0px && self.mouse-y < self.height;
             pointer-event(event) => {
@@ -685,10 +696,15 @@ export component MenuTrigger inherits MenuStyle {
                 let secondary = event.button == PointerEventButton.right
                     || (root.mac-context && event.button == PointerEventButton.left
                         && event.touch-finger-id == 0 && event.modifiers.control);
-                let can-hold = event.button == PointerEventButton.left
+                let can-hold = root.enabled && event.button == PointerEventButton.left
                     && (root.hold-mode || (root.context-mode && event.touch-finger-id != 0));
                 if (event.kind == PointerEventKind.down) {
-                    button.focus();
+                    if (root.enabled) { button.focus(); }
+                    else if (root.context-mode && secondary) {
+                        // A disabled context target transfers no focus to its button.
+                        button-keys.focus();
+                        button-keys.clear-focus();
+                    }
                     if (root.tracking-gesture || !self.inside || !(can-hold || (root.context-mode && secondary))) { return; }
                     root.tracking-gesture = true;
                     root.gesture-finger = event.touch-finger-id;
@@ -696,22 +712,23 @@ export component MenuTrigger inherits MenuStyle {
                     root.gesture-x = self.absolute-position.x + self.mouse-x;
                     root.gesture-y = self.absolute-position.y + self.mouse-y;
                     root.hold-armed = can-hold;
-                } else if (root.tracking-gesture && event.touch-finger-id == root.gesture-finger) {
-                    if (event.kind == PointerEventKind.up) {
-                        let opens = root.context-mode && self.inside && event.button == root.gesture-button
-                            && event.touch-finger-id == 0;
+                    return;
+                }
+                let tracked-pointer = root.tracking-gesture && event.touch-finger-id == root.gesture-finger;
+                if (event.kind == PointerEventKind.up) {
+                    let tracked-button = tracked-pointer && event.button == root.gesture-button;
+                    if (root.context-mode && self.inside && event.touch-finger-id == 0 && (secondary || tracked-button)) {
+                        root.open-context(self.absolute-position.x + self.mouse-x,
+                            self.absolute-position.y + self.mouse-y, false, true);
                         root.cancel-gesture();
-                        if (opens) {
-                            root.open-context(self.absolute-position.x + self.mouse-x,
-                                self.absolute-position.y + self.mouse-y, false);
-                        }
-                    } else if (event.kind == PointerEventKind.move && root.gesture-button == PointerEventButton.left
-                               && (root.hold-mode || root.gesture-finger != 0) && root.hold-armed != self.inside) {
-                        root.hold-armed = self.inside;
-                        if (self.inside) {
-                            root.gesture-x = self.absolute-position.x + self.mouse-x;
-                            root.gesture-y = self.absolute-position.y + self.mouse-y;
-                        }
+                    } else if (tracked-button) { root.cancel-gesture(); }
+                } else if (event.kind == PointerEventKind.move && tracked-pointer
+                           && root.gesture-button == PointerEventButton.left
+                           && (root.hold-mode || root.gesture-finger != 0) && root.hold-armed != self.inside) {
+                    root.hold-armed = self.inside;
+                    if (self.inside) {
+                        root.gesture-x = self.absolute-position.x + self.mouse-x;
+                        root.gesture-y = self.absolute-position.y + self.mouse-y;
                     }
                 }
             }

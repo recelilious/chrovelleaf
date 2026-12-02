@@ -84,10 +84,11 @@ function TriggerModes() {
     ['longPress', 'Hold', 256, 56, false],
     ['contextMenu', 'Disabled point', 96, 160, true],
     ['longPress', 'Disabled hold', 256, 160, true],
+    ['press', 'Disabled press', 416, 160, true],
     ['contextMenu', 'Edge', 498, 420, false],
   ].map(([trigger, label, x, y, disabled]) =>
     <Anchor key={label} x={x} y={y}>
-      <MenuTrigger trigger={trigger} isDisabled={disabled} onOpenChange={open => trace.push([label, open])}>
+      <MenuTrigger trigger={trigger} onOpenChange={open => trace.push([label, open])}>
         <ActionButton isDisabled={disabled} UNSAFE_style={{width: 128}}>{label}</ActionButton>
         <Menu aria-label={label} onAction={action} UNSAFE_style={{width: 160}}>
           <MenuItem id="disabled" isDisabled>Disabled</MenuItem>

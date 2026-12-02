@@ -20,7 +20,12 @@ export component TriggerModesWindow inherits Window {
     out property <bool> point-open: point.open;
     out property <bool> hold-open: hold.open;
     out property <bool> edge-open: edge.open;
-    out property <bool> disabled-open: disabled-point.open || disabled-hold.open;
+    out property <bool> disabled-point-open: disabled-point.open;
+    out property <bool> disabled-hold-open: disabled-hold.open;
+    out property <bool> disabled-press-open: disabled-press.open;
+    out property <OverlayAnchor> disabled-point-bounds: disabled-point.popup-bounds;
+    out property <string> disabled-point-focused-key: disabled-point.focused-key;
+    out property <bool> disabled-point-focused: disabled-point.trigger-focused;
     out property <OverlayAnchor> point-bounds: point.popup-bounds;
     out property <OverlayAnchor> hold-bounds: hold.popup-bounds;
     out property <OverlayAnchor> edge-bounds: edge.popup-bounds;
@@ -63,6 +68,12 @@ export component TriggerModesWindow inherits Window {
         trigger-mode: MenuTriggerMode.long-press;
         trigger-text: "Disabled hold";
         trigger-x: 256px; trigger-y: 160px;
+        coarse-input: root.coarse;
+        enabled: false;
+    }
+    disabled-press := TestTrigger {
+        trigger-text: "Disabled press";
+        trigger-x: 416px; trigger-y: 160px;
         coarse-input: root.coarse;
         enabled: false;
     }

@@ -70,6 +70,25 @@ export async function triggerModes(browser, origin, output, waitForPaint) {
       assert.equal((await active()).text, 'First');
       await escape('Point');
 
+      await fresh();
+      await page.mouse.move(133, 70);
+      await page.mouse.down({button: 'right'});
+      await page.mouse.move(490, 145);
+      await page.mouse.up({button: 'right'});
+      assert.equal(await menu.count(), 0);
+      await fresh();
+      await page.mouse.move(490, 145);
+      await page.mouse.down({button: 'right'});
+      await page.mouse.move(133, 70);
+      await page.mouse.up({button: 'right'});
+      const entered = await record('enteredRight', 'menu', true);
+      assert.deepEqual(await page.evaluate(() => window.contextEvents), [{x: 133, y: 70, button: 2}]);
+      assert.equal(entered.x, 133);
+      assert.equal(entered.y, 70);
+      await page.keyboard.press('Escape');
+      await closed();
+      await page.waitForFunction(() => document.activeElement === document.body);
+
       for (const [name, key] of [['shiftF10', 'Shift+F10'], ['menuKey', 'ContextMenu']]) {
         await fresh();
         await page.keyboard.press('Tab');
@@ -93,15 +112,33 @@ export async function triggerModes(browser, origin, output, waitForPaint) {
       await page.mouse.up({button: 'right'});
 
       await fresh();
-      await page.mouse.click(140, 177, {button: 'right'});
-      await menu.waitFor();
-      result.disabledContextOpens = true;
+      for (const label of ['Disabled point', 'Disabled hold', 'Disabled press']) {
+        assert(await trigger(label).evaluate(el => el instanceof HTMLButtonElement && el.disabled && el.matches(':disabled')));
+      }
+      await trigger('Point').focus();
+      await trigger('Disabled point').evaluate(el => el.focus());
+      assert.equal((await active()).text, 'Point');
+      await page.mouse.move(140, 177);
+      await page.mouse.down({button: 'right'});
+      assert.equal(await menu.count(), 0);
+      await page.waitForFunction(() => document.activeElement === document.body);
+      await page.mouse.up({button: 'right'});
+      const disabledRight = await record('disabledRight', 'menu', true);
+      assert.equal(disabledRight.x, 140);
+      assert.equal(disabledRight.y, 177);
+      await page.keyboard.press('Escape');
+      await closed();
+      await page.waitForFunction(() => document.activeElement === document.body);
+      await page.mouse.click(450, 177);
+      assert.equal(await menu.count(), 0);
+      result.disabledPressOpens = false;
+
       await fresh();
       await page.mouse.move(295, 177);
       await page.mouse.down();
-      await delay(page, 620);
+      await record('disabledHold', 'First');
       await page.mouse.up();
-      assert.equal(await menu.count(), 0);
+      result.disabledHoldOpens = true;
 
       await fresh();
       await page.mouse.click(141, 73);
@@ -139,6 +176,17 @@ export async function triggerModes(browser, origin, output, waitForPaint) {
       await record('hold', 'First', true);
       await page.mouse.up();
       assert.equal((await active()).text, 'First');
+      await escape('Hold');
+
+      await fresh();
+      await page.mouse.move(295, 73);
+      await page.mouse.down();
+      await delay(page, 200);
+      await page.mouse.down({button: 'right'});
+      await page.mouse.up({button: 'right'});
+      await delay(page, 400);
+      await record('mixedHold', 'First', true);
+      await page.mouse.up();
       await escape('Hold');
 
       await fresh();
