@@ -306,7 +306,7 @@
       "status": "implemented-with-gaps",
       "pr": 49,
       "acceptance": "Match every upstream divider size, orientation, static color and theme, round ends and native accessibility. Ship documented Slint example, deterministic visual comparison and per-platform records.",
-      "resume": "PR 49 merged. See docs/divider.md for three compared backends. Track forced colors in #47, native separator semantics in #9, and physical platforms in #11.",
+      "resume": "Stock and optional platform adapters are documented in docs/native-semantics.md. Physical desktop evidence and the pixel differences in docs/divider.md remain open.",
       "controls": [
         "Divider"
       ]
@@ -343,7 +343,7 @@
       "status": "in-progress",
       "pr": null,
       "acceptance": "Split the remaining surface into dependency-ordered family PRs, match public behavior, provide examples and local verification per control; collect frame, latency, scrolling and idle evidence.",
-      "resume": "Review coverage and first control PRs. Dispatch subsequent families after contract review. Use the local alias map and board to resume active leaves."
+      "resume": "Use PR 85 for cross-family integration of Collections, Overlays, Identity, Actions, Numbers, Notifications and Disclosure. Review the remaining family PRs and check the integrated coverage matrix before preparing the archive."
     },
     {
       "id": "release",
@@ -447,9 +447,9 @@
       "acceptance": "Caret, selection, clipboard, read-only, placeholder, required/error/help relationships, composition and search clear behavior.",
       "issue": 25,
       "owner": "text-fields",
-      "status": "in-progress",
+      "status": "done",
       "pr": 61,
-      "resume": "Follow docs/foundation-families.md and document the family-specific native and reference evidence."
+      "resume": "Merged. See docs/text-fields-verification.md for Chromium comparison, Windows Microsoft Pinyin, and WSLg results."
     },
     {
       "id": "selection",
@@ -681,7 +681,7 @@
       "issue": 34,
       "owner": "navigation",
       "status": "in-progress",
-      "pr": null,
+      "pr": 80,
       "resume": "Implement against docs/model-families.md in worktree codex/navigation. Verify with established dependencies before merge."
     },
     {
@@ -722,7 +722,7 @@
       "issue": 36,
       "owner": "colors",
       "status": "in-progress",
-      "pr": null,
+      "pr": 77,
       "resume": "Implement against docs/model-families.md in worktree codex/colors. Verify with established dependencies before merge."
     },
     {
@@ -744,7 +744,7 @@
       "issue": 37,
       "owner": "dates",
       "status": "in-progress",
-      "pr": null,
+      "pr": 83,
       "resume": "Implement against docs/model-families.md in worktree codex/dates. Verify with established dependencies before merge."
     },
     {
@@ -770,7 +770,7 @@
       "issue": 38,
       "owner": "cards",
       "status": "in-progress",
-      "pr": null,
+      "pr": 81,
       "resume": "Implement against docs/model-families.md in worktree codex/cards. Verify with established dependencies before merge."
     },
     {
@@ -818,7 +818,7 @@
       "issue": 40,
       "owner": "tables",
       "status": "in-progress",
-      "pr": null,
+      "pr": 82,
       "resume": "Implement against docs/model-families.md in worktree codex/tables. Verify with established dependencies before merge."
     },
     {
@@ -862,10 +862,10 @@
         "consumer",
         "divider"
       ],
-      "status": "in-progress",
+      "status": "done",
       "pr": 59,
       "acceptance": "Implement an optional native preference bridge and a forced-colors Divider. Verify system palette, preference updates and reduced-motion behavior with documented platform evidence.",
-      "resume": "Worktree codex/preferences; coordinate public theme properties with root."
+      "resume": "Merged. See docs/preferences.md for Windows runtime, portal and Apple target checks."
     },
     {
       "id": "linux-servers",
@@ -890,10 +890,10 @@
         "consumer",
         "artwork"
       ],
-      "status": "in-progress",
+      "status": "done",
       "pr": 62,
       "acceptance": "Repeatable isolated package testing across family applications, retained files and notices, documented downstream Slint attribution obligations.",
-      "resume": "Worktree codex/distribution. Preserve existing CLI shortcuts when integrating family PRs."
+      "resume": "Merged. The retained crate verifies with the audit and isolated fixture runner documented in docs/distribution.md."
     },
     {
       "id": "atspi",
@@ -922,10 +922,10 @@
         "selection",
         "atspi"
       ],
-      "status": "in-progress",
-      "pr": null,
+      "status": "done",
+      "pr": 78,
       "acceptance": "Reproduce native separator orientation, heading levels, meter and mixed states in a fresh external client with a single platform accessibility tree. Document upstream and optional modes and licenses.",
-      "resume": "Worktree codex/native-semantics, with PR 64 AT-SPI fixtures as a native comparison."
+      "resume": "Optional native adapter tested on Windows UIA and WSLg AT-SPI; see docs/native-semantics.md."
     }
   ],
   "reviews": [
@@ -936,7 +936,11 @@
       "effort": "high",
       "issues": [
         31,
-        35
+        35,
+        33,
+        36,
+        29,
+        30
       ]
     },
     {
@@ -947,7 +951,10 @@
       "issues": [
         47,
         28,
-        41
+        41,
+        37,
+        38,
+        34
       ]
     },
     {
@@ -957,7 +964,9 @@
       "effort": "high",
       "issues": [
         56,
-        32
+        32,
+        39,
+        40
       ]
     }
   ]

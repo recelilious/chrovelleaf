@@ -14,6 +14,8 @@
 
 On 2026-12-02, the external example with Divider at commit 191effe passed Rust target checks for Apple Silicon and Intel using Fedora 44 WSL2 and Rust 1.96.0. These checks compile the example's Slint UI and type-check its Rust dependencies for the given target. Linking, launching, native rendering, VoiceOver, IME and presentation timing require a macOS host.
 
+At commit `aba97db`, both Apple targets also passed `cargo +1.96.0 check --locked` for the library with the `native-preferences` feature, its consumer's `native-preferences` example, and the artwork, content, indicators and selection application manifests. The host was Fedora 44 WSL2. These results cover the AppKit bindings at compile time. The platform matrix reserves runtime evidence for an application launched on macOS.
+
 ```sh
 rustup target add --toolchain 1.96.0 aarch64-apple-darwin x86_64-apple-darwin
 for target in aarch64-apple-darwin x86_64-apple-darwin; do

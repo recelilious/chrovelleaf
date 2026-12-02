@@ -105,7 +105,7 @@ the pinned Chromium palettes as test inputs and exercised override removal.
 | Fedora 44 x64, WSLg 1.0.73 Wayland | Built and launched using winit/software. The WSLg harness observed a configured top-level surface and committed shared-memory buffer. |
 | Fedora 44 x64, WSLg 1.0.73 XWayland | Built and launched using winit/software. The WSLg harness observed an `IsViewable` XWayland window owned by the test client. |
 | Native Linux Wayland and X11 | Untested. |
-| macOS | AppKit access paths inspected. Build and runtime untested. |
+| macOS | The AppKit adapter and native-preferences consumer passed Rust target checks for Apple Silicon and Intel on Fedora 44 WSL2 at `aba97db`. Linking, launching and live preference delivery await a Mac. |
 
 The Windows run used read-only queries and isolated preferences. An active Windows contrast
 theme and an actual Windows settings change remain untested on the production
