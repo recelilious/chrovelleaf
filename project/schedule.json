@@ -589,7 +589,7 @@
       "owner": "disclosure",
       "status": "implemented-with-gaps",
       "pr": 144,
-      "resume": "PRs 130 and 144 cover all public parts and the clipped body lifetime during collapse and reversal. Track the native accessibility relations, immediate accessibility hiding during exit, and narrow-tab picker."
+      "resume": "PRs 130 and 144 cover public parts and the clipped body lifetime during collapse and reversal. The disclosure owner is implementing the narrow horizontal Tabs picker. Native accessibility relations and immediate accessibility hiding during exit remain outstanding."
     },
     {
       "id": "overlays",
