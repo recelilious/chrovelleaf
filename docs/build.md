@@ -1,5 +1,7 @@
 # Build a Chrovelleaf consumer
 
+Find import names, family APIs, runnable examples and platform verification in the [component index](components.md).
+
 Add Chrovelleaf as a Cargo build dependency. When working from a checkout or an unpacked `.crate`, set its path relative to the consumer's `Cargo.toml`:
 
 ```toml

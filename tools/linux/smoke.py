@@ -202,6 +202,8 @@ def smoke(protocol, command, timeout, logs, env, endpoint, server, *,
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--timeout", type=int, default=15, help="seconds per protocol")
+    parser.add_argument("--require-exit", action="store_true",
+                        help="wait for successful client completion after verifying the window")
     parser.add_argument("protocol", choices=("both", "wayland", "x11"))
     parser.add_argument("client", metavar="CLIENT", nargs=argparse.REMAINDER)
     args = parser.parse_args()
@@ -227,7 +229,8 @@ def main():
             if protocol == "x11" and not xwayland_extension(query(env, "xdpyinfo", "-queryExtensions")):
                 raise RuntimeError("the X server did not advertise XWAYLAND")
             server = "WSLg XWayland" if protocol == "x11" else "WSLg"
-            smoke(protocol, args.client, args.timeout, logs, env, endpoint, server)
+            smoke(protocol, args.client, args.timeout, logs, env, endpoint, server,
+                  require_exit=args.require_exit)
         except (KeyError, OSError, ValueError, RuntimeError, subprocess.TimeoutExpired) as error:
             print(f"FAIL {protocol}: {error}")
             failed = True
