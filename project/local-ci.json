@@ -44,6 +44,21 @@
     ]
   },
   {
+    "name": "Native Button motion and pending semantics",
+    "program": "cargo",
+    "args": ["test", "--locked", "--manifest-path", "examples/consumer/Cargo.toml", "--bin", "chrovelleaf-consumer"]
+  },
+  {
+    "name": "Generated content token provenance",
+    "program": "node",
+    "args": ["tools/generate-content-tokens.mjs", "--check"]
+  },
+  {
+    "name": "Packaged content and provider example",
+    "program": "node",
+    "args": ["tools/check-consumer-package.mjs", "--content"]
+  },
+  {
     "name": "Pinned Windows browser pixels and input traces",
     "platform": "win32",
     "program": "node",
