@@ -18,7 +18,7 @@ The controller owns stable selection and focus keys. Reordering and filtering re
 
 Expose indexed lookup and prefix matching through the model interface so hosts can index without duplicating the row data. Typeahead provides a Unicode lowercase default and a host override for locale-specific matching and indexing.
 
-Use one Slint focus scope for keyboard entry and exit. Derive delegate indices from the viewport with a small guard band, and scroll keyboard focus into view. Empty and loading labels are host supplied, with optional replacement presentation in the empty/loading area. Load-more requests are emitted when the trailing row enters the prefetch band. Rearm on a new model size or host load generation, and suppress while loading. The host indicates whether more items are available.
+Use one Slint focus scope for keyboard entry and exit. Derive delegate indices from the viewport with a small guard band, and scroll keyboard focus into view.
 
 ### Loading and retry
 
@@ -56,7 +56,7 @@ The example imports `@chrovelleaf` through `library_paths()` and uses Slint 1.19
 
 After applying an event, update `focused-index` using the controller and advance `selection-revision` only when selection changes. The selected-by-key query receives the revision so visible delegates refresh. Forward the returned action key to application logic. After reordering, filtering or disabling rows, refresh the visual index and call `reconcile`. For permanent deletions, call `remove_keys` with the deleted keys after updating the model. Programmatic focus and selection publication does not emit a user event. `focus_key` moves logical focus without a selection event. `scroll-to(index)` scrolls without changing focus, and `grab-focus()` focuses the list's single keyboard entry.
 
-The view supports an optional primary action on model rows. The standalone `ListViewItem` reserves `action-width` for caller-owned trailing children positioned at `action-x`. Set `custom-empty-content` and add children to the ListView to replace default empty or initial loading text. Set `has-more` while another load can run and `loading-more` while it is pending. Increment `load-generation` to rearm a request when a retry or new page has the same row count.
+The view supports an optional primary action on model rows. The standalone `ListViewItem` reserves `action-width` for caller-owned trailing children positioned at `action-x`. Set `custom-empty-content` and add children to replace the default empty or initial loading presentation. The example imports `ListView` from `@chrovelleaf` and supplies a retry button in that slot.
 
 ## Comparison
 
@@ -88,6 +88,14 @@ $worktree = (Get-Location).Path
 The family token generator validates both archive hashes. It checks the theme colors against compiled `dist/private/ListView.css`, verifies the original sRGB mix rules and records each dimension and color lookup in `ui/generated/collections-tokens.slint`. Selection and content dependencies carry their existing upstream attribution. No fonts are shipped by this family.
 
 Local CI includes the library collection tests and the Windows reference trace. The trace runs through `node reference/check-collections.mjs`, which checks tokens and saves its input and output under the main checkout's ignored collections directory.
+
+### Loading comparison
+
+`node reference/check-collections.mjs` runs the Windows loading comparison and UI Automation probes. For a standalone repeat, pass `--loading <output-directory>` to the native example and use `node reference/collections-capture.mjs <browser-directory> --loading`. Compare the results with `node reference/collections-loading-compare.mjs <browser-directory> <native-directory>`. For WSLg, run the shared build above and use `--loading` in `tools/collections-wslg.sh` to capture both backend traces. Run `python3 tools/linux/atspi.py <protocol> <expected.json> -- <client> --loading-probe <state>` with the matching Wayland or X11 executable and either `initial` or `append`. The expectations are in `tools/linux/atspi/collection-loading-initial.json` and `tools/linux/atspi/collection-loading-append.json`.
+
+Windows 10.0.26200 and Fedora 44 on WSLg used winit software rendering, Slint 1.19.1, Arial and scale 1. Windows, WSLg Wayland and WSLg XWayland matched Chromium's row counts, scroll offsets and progress-ring placements across 11 states. The fixture activated the custom retry button and checked that custom content remained visible during initial loading and an empty append. On all three native backends, the million-row append exercised two scroll operations and one resulting snapshot with 41 model reads, four realized rows and zero geometry lookups. The traces exercise exact prefetch at 158 px and confirm suppression at 159 px, pending-state deduplication, generation-based retry and count-based rearm.
+
+Windows UI Automation exposed a nonfocusable `ProgressBar` inside the list without `RangeValuePattern`. It reported “Loading…” and “Loading more…”, and “Fetching files” when the host customized the label. On both WSLg protocols, AT-SPI exposed a nonfocusable `progress-bar` with the `indeterminate` state, zero list items during initial loading and two list items during append. Neither macOS nor standalone Linux was verified for this change.
 
 ### Content-height comparison
 
@@ -143,7 +151,7 @@ The Windows follow-up trace measured 12 model reads for the first Select All, in
 
 - Spectrum measures row content automatically. The native measured path requires a host geometry snapshot and recomputation after typography or width changes. Its prefix table uses linear time and space in the projection during a rebuild. The fixed-height path is available for lazy models whose geometry is uniform.
 - The 40-million-pixel native extent at one million rows rounds the scroll position to four-pixel steps. The final End offset in the fixture is 39,999,840 px, within two logical pixels of the unrounded offset.
-- The default loading presentation supplies localized text. Spectrum uses an indeterminate progress circle. A caller can supply its own initial loading content. The trailing load area uses the same text and triggers one request per row count or host generation while in range.
+- The browser sentinel can call the host again while its loader changes. Native suppresses requests while pending and requires a new count or generation to rearm. Native only instantiates the append circle when its band intersects the viewport. In the reference, the loader row's DOM bounds extended 16 px past its 60 px layout reservation. The comparison checks the visible ring and scroll extent. The native arc stayed stationary under reduced motion. Chromium's reduced-motion fixture still advanced the arc, so the comparison checks placement, track and fill without synchronizing their phases.
 - The controller's default prefix match uses Unicode lowercase. A host can implement locale-aware prefix matching through `Model::search`. The React reference uses an internationalized collator. Initial reverse Tab uses the first eligible native row when the list has no remembered focus. Native scope focus does not carry the adjacent control's location.
 - The row model covers a single primary action. The reference also supports link routing, per-row menus, an action bar, drag and drop, and multiple independently focusable cell controls. These are outside the native model surface. Pointer long press and the reference's touch selection-mode switching have not been implemented.
 - The viewport scrolls by touch and wheel through Slint Flickable. The native text renderer supplies wrapping and fallback font metrics. Pixel positions can differ within the same measured row. Native persistent scrollbar geometry, locale-specific browser line metrics, forced colors, and physical touch and trackpad sequences are unverified. The measured path has no dedicated accessibility or macOS comparison.
