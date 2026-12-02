@@ -8,6 +8,8 @@ use serde_json::{json, Value};
 use slint::winit_030::{winit, EventResult, WinitWindowAccessor};
 use slint::{ComponentHandle, Timer, TimerMode};
 
+#[cfg(windows)]
+mod input_probe;
 mod metrics;
 #[cfg(windows)]
 mod windows;
@@ -51,7 +53,7 @@ impl Config {
             Some("population") => Workload::Population,
             Some("scroll") => Workload::Scroll,
             Some("idle") => Workload::Idle,
-            _ => return Err("usage: chrovelleaf-performance {population|scroll|idle} COUNT [SECONDS=8] [TICK_MS=6]".into()),
+            _ => return Err("usage: chrovelleaf-performance {population|scroll|idle} COUNT [SECONDS=8] [TICK_MS=6], or input [KEYS=180] [INTERVAL_MS=8] (Windows)".into()),
         };
         let limit = if matches!(workload, Workload::Scroll) {
             1_000_000
@@ -268,11 +270,19 @@ fn run(config: Rc<Config>) -> Result<Value, Box<dyn Error>> {
 }
 
 fn main() -> Result<(), Box<dyn Error>> {
-    let config = Config::parse()?;
     if std::env::var_os("SLINT_LINE_BY_LINE").is_some() {
         return Err("unset SLINT_LINE_BY_LINE to measure the regular software renderer".into());
     }
-    let report = run(Rc::new(config))?;
+    let report = if std::env::args().nth(1).as_deref() == Some("input") {
+        #[cfg(windows)]
+        {
+            input_probe::run(std::env::args().skip(2))?
+        }
+        #[cfg(not(windows))]
+        return Err("the input probe requires Windows".into());
+    } else {
+        run(Rc::new(Config::parse()?))?
+    };
     serde_json::to_writer_pretty(io::stdout().lock(), &report)?;
     println!();
     Ok(())

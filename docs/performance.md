@@ -40,9 +40,37 @@ PresentMon-2.6.0-x64.exe --process_name chrovelleaf-performance.exe --no_track_i
 
 Check that the trace has rows for the benchmark with valid display timing before reporting per-process results. DWM timing describes the desktop compositor. Photon latency requires an optical endpoint, and input-to-display latency additionally requires a defined input event and matched output.
 
+## Windows input and desktop image probe
+
+Run the optional probe on an interactive Windows desktop. It opens a 600 × 300 logical px window above ordinary windows so its color marker stays visible. Keep the window on one unrotated display, and keep the marker clear of the pointer and other topmost windows. From this checkout, use the desktop lock for the entire sequence.
+
+```powershell
+cargo build --release --locked --manifest-path tools/performance/Cargo.toml --target-dir <cargo-target-dir>
+$probe = '<cargo-target-dir>/release/chrovelleaf-performance.exe'
+& ./tools/with-desktop.ps1 -Program $probe -ArgumentList @('input', '180', '6') |
+    Set-Content <fresh-input-report.json>
+```
+
+The first argument after `input` is the number of key presses and the second is the requested spacing in milliseconds. Omit them to run 180 presses at 8 ms spacing. The fixture posts alternating F9 and F8 key-down and key-up messages directly to the benchmark's HWND. The winit key handler updates the marker with a unique sequence color and changes the imported Divider's theme property. The sequence measures a synthetic native message in the app's queue and excludes hardware input and drivers. [Win32 PostMessageW](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-postmessagew)
+
+The DXGI capture device duplicates the display containing the window. It transfers one marker pixel into CPU memory, and only while the application owns that screen point. The report stores decoded markers, timestamps and counters. Desktop images and pixel values are never written to disk. The sampler ignores pointer-only updates and starts matching after observing the initial marker. Posted and handled keys must agree in count and order. A desktop image must contain that sequence's marker and carry a timestamp at or after the corresponding model update. [Desktop Duplication API](https://learn.microsoft.com/en-us/windows/win32/direct3ddxgi/desktop-dup-api) · [DXGI_OUTDUPL_FRAME_INFO](https://learn.microsoft.com/en-us/windows/win32/api/dxgi1_2/ns-dxgi1_2-dxgi_outdupl_frame_info)
+
+| JSON field | Start and end on the same QPC clock |
+| --- | --- |
+| `post_to_winit_ms` | Just before posting the key-down message to its arrival at the winit event hook. |
+| `winit_to_model_update_ms` | Entry to the accepted key event handler to both Slint property setters returning. |
+| `dxgi_desktop_duplication.post_to_desktop_image_ms` | Just before posting key-down to the first observed desktop image carrying the same sequence, using DXGI's `LastPresentTime`. |
+| `dxgi_desktop_duplication.model_update_to_desktop_image_ms` | Slint property setters returning to that same desktop image timestamp. |
+| `dxgi_desktop_duplication.observed_marker_interval_ms` | Successive matched marked desktop images. Intervals can span unobserved sequence IDs. |
+| `dxgi_desktop_duplication.adjacent_marker_interval_ms` | Successive matched marked desktop images restricted to consecutive sequence IDs. |
+
+Unobserved markers can result from repaint coalescing, DWM updating the desktop after a newer marker was submitted, or the duplication sampler missing an update. `AccumulatedFrames` exposes only the accumulation reported by DXGI. Latency percentiles describe the matched markers, which can favor frames the sampler observed promptly. Desktop image timestamps are separate from panel scanout and optical latency. If Duplication is unavailable, the input probe still reports the winit dispatch and model-update measurements.
+
 ## Windows baseline
 
 Measured on December 2, 2026 on the Windows 11 Pro development desktop (build 26200, x86_64 MSVC, Rust 1.96.0). The host had a Core i7-13700KF and GeForce RTX 4070 Ti SUPER. Winit reported a 165 Hz monitor and a 1.0 scale factor. All benchmark windows had a 1,000 × 640 physical px client area. Three runs per workload used the default suite durations and tick interval. The desktop was shared with ordinary development activity. Raw reports were retained under the main checkout's ignored `.project-local/performance` directory.
+
+The library entry point and four other Slint files in the measurement snapshot matched the Git blobs in the integrated Divider revision. [Divider integration](https://github.com/recelilious/chrovelleaf/pull/49)
 
 Each row reports the median of three per-run statistics. Active CPU includes the desktop sampler.
 
@@ -56,6 +84,15 @@ Each row reports the median of three per-run statistics. Active CPU includes the
 
 All three 1,024-Divider idle runs measured 0 CPU seconds at the reported process-timer resolution and received zero redraw requests over approximately ten seconds each. Working set ranged from 21.80 to 21.90 MiB and private commit from 6.55 to 6.65 MiB. Each process held the same memory values at both measurement endpoints.
 
-Across the 15 active runs, DWM returned 1,312–1,320 observed VBlank intervals per run, with p50 between 6.0602 and 6.0603 ms. The longest observed gap was 18.18 ms, which can include missed polls. The sampled compositor-frame fields were zero. PresentMon 2.6.0 exited with access denied when opening the ETW trace session under the development account, leaving application-attributed display intervals unmeasured.
+Across the 15 active runs, DWM returned 1,312–1,320 observed VBlank intervals per run, with p50 between 6.0602 and 6.0603 ms. The longest observed gap was 18.18 ms, which can include missed polls. The sampled DWM compositor-frame fields were zero. PresentMon 2.6.0 exited with access denied when opening the ETW trace session under the development account. The separate DXGI probe obtained application-attributed desktop image timing through a visible marker.
 
-macOS, WSLg, native Linux Wayland, native Linux X11 and other Windows configurations were untested for this fixture. Optical and input-to-display latency were unmeasured.
+## Windows input probe results
+
+The input probe used the same monitor and the integrated Divider. The fixture handled all 180 posted key events in all six release runs. Times in the table are medians of three per-run statistics for each spacing.
+
+| Requested key spacing | Matched / sent across three runs | Post to winit p50 (ms) | Winit to model p50 (ms) | Post to desktop image p50 / p95 (ms) | Adjacent marked image interval p50 (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 6 ms | 498 / 540 (92.2%) | 0.063 | 0.017 | 4.57 / 7.23 | 6.07 |
+| 12 ms | 531 / 540 (98.3%) | 0.079 | 0.018 | 10.64 / 13.65 | 12.16 |
+
+The six runs observed the initial marker and had zero extra accumulated DXGI updates, unreadable marker updates, and marker ownership or position mismatches. The 42 unobserved markers at 6 ms and nine at 12 ms were excluded from the display latency statistics. These results cover the benchmark's directed Win32 key message and captured desktop image endpoint on this host. macOS, WSLg, native Linux Wayland, native Linux X11 and other Windows configurations were untested for this fixture. Hardware input, panel scanout and optical latency were unmeasured.
