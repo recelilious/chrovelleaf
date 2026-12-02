@@ -53,6 +53,33 @@ The grouped fixtures put an ungrouped option before the first header, include a 
 
 A separate native fixture clicks 1 px below the reported `Menu.item-bounds` top in the second and third groups, after scrolling, and after filtering removes the earlier groups. It also opens a submenu anchored to a branch below two dividers and checks the configured cross offset from that laid-out row. The original fine-density review probe reports y=186 px for item B and activates it at y=187 px.
 
+## Context menu and long-press traces
+
+The fixture uses the pinned S2 ActionButton and MenuTrigger and the public native MenuTrigger with matching 128 px anchors and 160 px panels. Under Chromium on Windows, secondary down focuses the button, secondary release produces the context-menu event, and the menu opens at the release coordinates. In the interior case, down occurs at (133, 70) and release at (141, 73). Shift+F10 and the Menu key use (160, 72) at fine density and (160, 76) at coarse density. The edge case flips above (605, 437) and clamps its left edge to x=468. The first unmodified Down after opening moves from the menu container to the first enabled item.
+
+The boundary test presses the secondary button outside at (490, 145) and releases inside at (133, 70). The menu opens at the release point. Reversing the sequence leaves the application's menu closed. The hold trace releases the secondary button 200 ms into a primary hold while leaving the primary button down past 600 ms. The popup opens with its first enabled item focused.
+
+The hold cases check early release, the 500 ms opening path, leaving and reentering with a fresh timer, Escape and disabled state. The keyboard shortcuts start with real Tab navigation into the trigger. Alt+Down, Alt+Enter and Alt+Space focus the first enabled item, and Alt+Up focuses the last. Pointer hold placement compares against S2's perspective-scaled anchor with a one-pixel position tolerance. Bounds and focus for the keyboard and context-menu cases are exact at scale 1.
+
+The native fixture switches an armed ordinary trigger to long-press before key release. The canceled activation leaves the menu closed. A fresh key press opens the menu after switching back to ordinary mode.
+
+The disabled browser cases use only the public ActionButton `isDisabled` prop and assert a real HTML disabled button. The pinned public MenuTrigger types expose no independent disabled prop. In context mode the disabled button cannot take focus, and secondary release opens at (140, 177) in both fixtures. Dismissal leaves the trigger unfocused. Both fixtures exclude the disabled buttons from Tab navigation and reject an ordinary disabled press and long-press keyboard opening. A pointer hold on a disabled long-press trigger opens at the unscaled frame and focuses the first option. Mouse down clears the previous focus and dismissal leaves the window focused. Touch leaves the previous button focused until opening, and dismissal returns to that button. The native fixture supplies that return target using `restore-fallback`.
+
+Chromium's CDP sends touch start, end and cancellation for the hold trace. The native fixture sends synthetic nonzero touch IDs through Slint's pinned backend event interface and tests touch hold and cancellation. Its point mode also handles synthetic touch hold at the contact point. Desktop Chromium's CDP touch emulation did not produce a context-menu event for that case. Physical touch, browser context menus outside the app, macOS shortcuts and screen-reader activation of the new modes are outside this run.
+
+Windows winit/software, Fedora WSLg Wayland and Fedora WSLg XWayland each passed all 30 paired cases, including the disabled mouse and touch holds and the focus assertions after dismissal. The preceding ordinary menu comparison passed on all three paths in its four theme and density profiles.
+
+```powershell
+$out = "$project/.project-local/menu-trigger-modes"
+node reference/menus.mjs "$project/reference" "$out/browser" --trigger-modes
+& "$project/tools/with-desktop.ps1" -Program "$env:CARGO_TARGET_DIR/debug/chrovelleaf-menus-consumer.exe" -ArgumentList @("$out/windows", '--trigger-modes')
+node tools/compare-menu-trigger-modes.mjs "$out/browser" "$out/windows"
+& $linux -Worktree $menus -Desktop -Command 'export CARGO_TARGET_DIR="$HOME/.cache/chrovelleaf/linux-smoke"; bash tools/check-menus-wslg.sh run wayland /mnt/e/Dev/chrovelleaf/.project-local/menu-trigger-modes/wayland --trigger-modes'
+& $linux -Worktree $menus -Desktop -Command 'export CARGO_TARGET_DIR="$HOME/.cache/chrovelleaf/linux-smoke"; bash tools/check-menus-wslg.sh run x11 /mnt/e/Dev/chrovelleaf/.project-local/menu-trigger-modes/xwayland --trigger-modes'
+node tools/compare-menu-trigger-modes.mjs "$out/browser" "$out/wayland"
+node tools/compare-menu-trigger-modes.mjs "$out/browser" "$out/xwayland"
+```
+
 ## Package and generated files
 
 All 27 Rust library tests and six coverage tests passed. The menu token generator reproduced the committed Slint and Markdown files from the two pinned archives. The unified package runner audited the archive and built an isolated external consumer against the extracted crate. The archive retained the Slint imports and Spectrum license. The JavaScript browser fixture remains in the checkout.
@@ -82,7 +109,7 @@ The stock UI Automation probe on Windows and stock AT-SPI probes on both WSLg pr
 
 ## Known differences
 
-- The menu is an in-window overlay with two descendant levels. Its outside-pointer shield consumes that click. Context-menu and long-press triggers, pointer-trajectory protection and a native touch tray still need implementation.
+- The menu is an in-window overlay with two descendant levels. Its outside-pointer shield consumes that click. Pointer-trajectory protection and a native touch tray still need implementation.
 - The geometry fixture uses directed input. Separate UI Automation and AT-SPI fixtures cover native roles and actions. [Native menu accessibility](menus-accessibility.md)
 - Filter matching is case-insensitive substring matching by default. Locale collation and diacritic equivalence depend on the host matcher. The row repeater materializes the filtered rows. Large-model virtualization, async load-more and loader spinner parity are pending.
 - Menu and option rows use a fixed height per size. Rich slots, long labels, quiet layouts and press-scale motion have limited coverage. The popup geometry comparison covers M controls at scale 1 with synthetic labels. Touch input, interrupted animations, other control sizes and additional scale factors were untested.

@@ -8,7 +8,7 @@ import { MenuChevron, MenuMetrics, MenuStyle } from "metrics.slint";
 import { Menu } from "menu.slint";
 import { MenuSurface } from "surface.slint";
 import { ActionMenuSize, ComboBoxOpenMode, MenuClosePolicy, MenuLabelPosition, MenuLogic, MenuMovement,
-    MenuRow, MenuRowKind, MenuSelectionMode } from "model.slint";
+    MenuRow, MenuRowKind, MenuSelectionMode, MenuTriggerMode } from "model.slint";
 
 export component MenuTrigger inherits MenuStyle {
     in property <[MenuRow]> rows;
@@ -18,6 +18,7 @@ export component MenuTrigger inherits MenuStyle {
     in property <string> loading-label: @tr("Loading…");
     in property <bool> loading;
     in property <bool> enabled: true;
+    in property <MenuTriggerMode> trigger-mode: MenuTriggerMode.press;
     in property <bool> quiet;
     in property <length> trigger-x;
     in property <length> trigger-y;
@@ -29,7 +30,7 @@ export component MenuTrigger inherits MenuStyle {
     in property <OverlayAlignment> alignment: OverlayAlignment.start;
     in property <OverlayPlacement> placement: OverlayPlacement.bottom;
     in property <bool> should-flip: true;
-    in property <length> gap: T.menu-offset;
+    in property <length> gap: self.context-mode ? 0px : T.menu-offset;
     in property <MenuClosePolicy> close-on-select;
     in property <MenuSelectionMode> selection-mode;
     in-out property <string> selected-key;
@@ -74,6 +75,22 @@ export component MenuTrigger inherits MenuStyle {
     private property <MenuMovement> opening-move: MenuMovement.keep;
     private property <bool> keyboard-open;
     private property <bool> outside-armed;
+    private property <bool> context-mode: !self.option-trigger && !self.editable && !self.inline
+        && self.trigger-mode == MenuTriggerMode.context-menu;
+    private property <bool> hold-mode: !self.option-trigger && !self.editable && !self.inline
+        && self.trigger-mode == MenuTriggerMode.long-press;
+    private property <bool> alternate-mode: self.context-mode || self.hold-mode;
+    private property <bool> mac-context: self.context-mode && Platform.os == OperatingSystemType.macos;
+    private property <bool> tracking-gesture;
+    private property <bool> hold-armed;
+    private property <int> gesture-finger;
+    private property <PointerEventButton> gesture-button;
+    private property <length> gesture-x;
+    private property <length> gesture-y;
+    private property <bool> has-gesture-anchor;
+    private property <bool> restore-context-trigger;
+    private property <bool> disabled-mouse-hold;
+    private property <OverlayAnchor> gesture-anchor;
     private property <bool> show-loading;
     private property <bool> input-blur-pending;
     private property <bool> picker-search-active;
@@ -125,13 +142,71 @@ export component MenuTrigger inherits MenuStyle {
     }
 
     function open-with(move: MenuMovement, keyboard: bool) {
-        if (root.enabled && !root.open && !root.inline) {
+        if (!root.enabled) { return; }
+        if (!root.open) {
+            root.has-gesture-anchor = false;
+            root.disabled-mouse-hold = false;
+        }
+        root.begin-open(move, keyboard);
+    }
+
+    function begin-open(move: MenuMovement, keyboard: bool) {
+        if (!root.open && !root.inline) {
             root.opening-move = move;
             root.keyboard-open = keyboard;
             root.open = true;
             root.focus-pending = true;
             root.open-changed(true);
         }
+    }
+
+    function cancel-gesture() {
+        root.tracking-gesture = false;
+        root.hold-armed = false;
+    }
+
+    function open-context(x: length, y: length, keyboard: bool, secondary: bool) {
+        // The pinned contextmenu listener still receives secondary activation on a disabled button.
+        if (root.open || (!root.enabled && !secondary)) { return; }
+        root.restore-context-trigger = !secondary
+            || (root.enabled && root.tracking-gesture && root.gesture-finger == 0);
+        root.gesture-anchor = { x: x, y: y, width: 0px, height: 0px };
+        root.has-gesture-anchor = true;
+        root.begin-open(MenuMovement.keep, keyboard);
+    }
+
+    function open-hold() {
+        if (root.open) { return; }
+        root.disabled-mouse-hold = !root.enabled && root.gesture-finger == 0;
+        // Spectrum positions a held ActionButton from its perspective-scaled frame.
+        let anchor = root.anchor;
+        let perspective = max(anchor.height, anchor.width / 3, 24px);
+        let scale = root.enabled ? perspective / (perspective + 2px) : 1.0;
+        root.gesture-anchor = {
+            x: anchor.x + anchor.width * (1 - scale) / 2,
+            y: anchor.y + anchor.height * (1 - scale) / 2,
+            width: anchor.width * scale, height: anchor.height * scale,
+        };
+        root.has-gesture-anchor = true;
+        root.begin-open(MenuMovement.first, false);
+    }
+
+    function handle-trigger-shortcut(event: KeyEvent) -> EventResult {
+        if (event.repeat) { return reject; }
+        if (root.context-mode) {
+            if (event.modifiers.alt || event.modifiers.meta) { return reject; }
+            let menu-key = event.text == Key.Menu && !event.modifiers.control;
+            let shift-f10 = event.text == Key.F10 && event.modifiers.shift && !event.modifiers.control;
+            let mac-enter = root.mac-context && event.text == Key.Return && event.modifiers.control && !event.modifiers.shift;
+            if (!menu-key && !shift-f10 && !mac-enter) { return reject; }
+            root.open-context(root.anchor.x + root.anchor.width / 2, root.anchor.y + root.anchor.height / 2, true, false);
+        } else {
+            if (!event.modifiers.alt || event.modifiers.control || event.modifiers.meta || event.modifiers.shift
+                || (event.text != Key.Return && event.text != Key.Space && event.text != Key.DownArrow
+                    && event.text != Key.UpArrow)) { return reject; }
+            root.open-with(event.text == Key.UpArrow ? MenuMovement.last : MenuMovement.first, true);
+        }
+        return accept;
     }
 
     function reset-branches() {
@@ -150,7 +225,11 @@ export component MenuTrigger inherits MenuStyle {
         if (revert) { root.revert-query(); }
         root.open = false;
         root.reset-branches();
-        if (restore) { root.focus-trigger(); }
+        if (restore && !(root.hold-mode && root.has-gesture-anchor && root.disabled-mouse-hold)) {
+            if (root.context-mode && root.has-gesture-anchor && !root.restore-context-trigger) {
+                root.restore-fallback();
+            } else { root.focus-trigger(); }
+        }
         root.open-changed(false);
     }
 
@@ -240,11 +319,21 @@ export component MenuTrigger inherits MenuStyle {
     }
 
     changed open => {
-        if (root.open) { root.focus-pending = true; }
-        else { root.reset-branches(); }
+        if (root.open) {
+            if (!root.focus-pending) { root.has-gesture-anchor = false; }
+            root.focus-pending = true;
+        } else {
+            root.focus-pending = false;
+            root.reset-branches();
+        }
+    }
+    changed trigger-mode => {
+        root.cancel-gesture();
+        root.has-gesture-anchor = false;
     }
     changed enabled => {
         if (!root.enabled) {
+            root.cancel-gesture();
             if (root.open) { root.open = false; root.restore-fallback(); }
             editor.clear-focus();
         }
@@ -278,7 +367,8 @@ export component MenuTrigger inherits MenuStyle {
         running: root.focus-pending && root.open;
         triggered => {
             root.focus-pending = false;
-            if (root.editable && !root.keyboard-open) { main.clear-highlight(); }
+            if (root.context-mode) { main.focus-panel(root.keyboard-open); }
+            else if (root.editable && !root.keyboard-open) { main.clear-highlight(); }
             else { main.take-focus(root.option-trigger ? root.selected-key : "", root.opening-move, root.keyboard-open); }
         }
     }
@@ -316,11 +406,25 @@ export component MenuTrigger inherits MenuStyle {
         triggered => { root.picker-search-active = false; }
     }
 
+    Timer {
+        interval: 500ms;
+        running: root.hold-armed && (root.enabled || root.hold-mode) && !root.open;
+        triggered => {
+            root.cancel-gesture();
+            if (root.context-mode) { root.open-context(root.gesture-x, root.gesture-y, false, false); }
+            else if (root.hold-mode) { root.open-hold(); }
+        }
+    }
+
     TouchArea {
         enabled: root.open;
         pointer-event(event) => {
             if (event.kind == PointerEventKind.cancel) { root.outside-armed = false; }
-            else if (event.button == PointerEventButton.left) {
+            else if (root.context-mode && event.kind == PointerEventKind.down
+                     && (event.button == PointerEventButton.right
+                         || (root.mac-context && event.button == PointerEventButton.left && event.modifiers.control))) {
+                root.close-menu(true, true);
+            } else if (event.button == PointerEventButton.left) {
                 if (event.kind == PointerEventKind.down) { root.outside-armed = true; }
                 else if (event.kind == PointerEventKind.up && root.outside-armed) {
                     root.outside-armed = false;
@@ -462,11 +566,13 @@ export component MenuTrigger inherits MenuStyle {
         y: root.field-y;
         width: root.editable ? root.trigger-height : root.field-width;
         height: root.trigger-height;
-        enabled: root.enabled && !root.inline;
+        enabled: (root.enabled || root.alternate-mode) && !root.inline;
         visible: !root.inline;
         focus-on-tab-navigation: false;
         focus-on-click: false;
         key-pressed(event) => {
+            if (!root.enabled) { return reject; }
+            if (root.alternate-mode) { return root.handle-trigger-shortcut(event); }
             if (!root.open && root.option-trigger && !root.editable && root.selection-mode == MenuSelectionMode.single
                 && !event.modifiers.alt && !event.modifiers.meta && !event.modifiers.control) {
                 if (event.text == Key.LeftArrow || event.text == Key.RightArrow) {
@@ -499,23 +605,28 @@ export component MenuTrigger inherits MenuStyle {
             height: parent.height;
             enabled: root.enabled && !root.inline;
             tab-stop: !root.editable;
+            handles-activation-keys: !root.alternate-mode;
             mouse-start-activated: root.editable;
             accessible-name: root.editable ? @tr("Show suggestions") : root.field-name;
             accessible-label: self.accessible-name;
-            accessible-description: root.editable ? "" : root.help;
-            accessible-expandable: true;
-            accessible-expanded: root.open;
+            accessible-description: root.hold-mode && root.enabled
+                ? root.help + (root.help == "" ? "" : " ") + @tr("Hold or press Alt+Down Arrow to open the menu.")
+                : root.editable ? "" : root.help;
+            accessible-expandable: !root.context-mode;
+            accessible-expanded: !root.context-mode && root.open;
             accessible-enabled: root.enabled;
             accessible-role: AccessibleRole.button;
             accessible-value: root.option-trigger && !root.editable ? root.committed-label : "";
             accessible-action-default => {
-                if (root.enabled) {
+                if (root.enabled && !root.alternate-mode) {
                     if (root.open) { root.close-menu(true, true); }
                     else { root.open-accessibly(); }
                 }
             }
-            accessible-action-expand => { root.open-accessibly(); }
+            accessible-action-expand => { if (!root.context-mode) { root.open-accessibly(); } }
+            focus-updated(focused) => { if (!focused && root.alternate-mode) { root.cancel-gesture(); } }
             activated => {
+                if (root.alternate-mode) { return; }
                 if (root.open) { root.close-menu(true, true); }
                 else {
                     root.open-with(MenuMovement.keep, self.focus-visible);
@@ -530,7 +641,8 @@ export component MenuTrigger inherits MenuStyle {
                 x: (parent.width - self.width) / 2;
                 y: (parent.height - self.height) / 2;
                 background: !root.enabled ? (root.quiet ? transparent : root.resting-color)
-                    : button.pressed || root.open || button.hovered ? root.active-color
+                    : button.pressed || root.hold-armed || root.open || button.hovered
+                        || (root.alternate-mode && mode-hit.has-hover && mode-hit.inside) ? root.active-color
                     : root.quiet ? transparent : root.resting-color;
                 border-width: button.focus-visible || (root.invalid && !root.editable) ? 2px : 0px;
                 border-color: root.invalid ? root.invalid-color : root.outline-color;
@@ -574,11 +686,63 @@ export component MenuTrigger inherits MenuStyle {
             }
             @children
         }
+
+        mode-hit := TouchArea {
+            width: 100%;
+            height: 100%;
+            enabled: root.alternate-mode && !root.open;
+            property <bool> inside: self.mouse-x >= 0px && self.mouse-x < self.width
+                && self.mouse-y >= 0px && self.mouse-y < self.height;
+            pointer-event(event) => {
+                if (event.kind == PointerEventKind.cancel) {
+                    root.cancel-gesture();
+                    return;
+                }
+                let secondary = event.button == PointerEventButton.right
+                    || (root.mac-context && event.button == PointerEventButton.left
+                        && event.touch-finger-id == 0 && event.modifiers.control);
+                let can-hold = event.button == PointerEventButton.left
+                    && (root.hold-mode || (root.enabled && root.context-mode && event.touch-finger-id != 0));
+                if (event.kind == PointerEventKind.down) {
+                    if (root.enabled) { button.focus(); }
+                    else if ((root.context-mode && secondary) || (can-hold && event.touch-finger-id == 0)) {
+                        // Mouse down on a disabled button clears the prior focus; touch preserves it.
+                        button-keys.focus();
+                        button-keys.clear-focus();
+                    }
+                    if (root.tracking-gesture || !self.inside || !(can-hold || (root.context-mode && secondary))) { return; }
+                    root.tracking-gesture = true;
+                    root.gesture-finger = event.touch-finger-id;
+                    root.gesture-button = event.button;
+                    root.gesture-x = self.absolute-position.x + self.mouse-x;
+                    root.gesture-y = self.absolute-position.y + self.mouse-y;
+                    root.hold-armed = can-hold;
+                    return;
+                }
+                let tracked-pointer = root.tracking-gesture && event.touch-finger-id == root.gesture-finger;
+                if (event.kind == PointerEventKind.up) {
+                    let tracked-button = tracked-pointer && event.button == root.gesture-button;
+                    if (root.context-mode && self.inside && event.touch-finger-id == 0 && (secondary || tracked-button)) {
+                        root.open-context(self.absolute-position.x + self.mouse-x,
+                            self.absolute-position.y + self.mouse-y, false, true);
+                        root.cancel-gesture();
+                    } else if (tracked-button) { root.cancel-gesture(); }
+                } else if (event.kind == PointerEventKind.move && tracked-pointer
+                           && root.gesture-button == PointerEventButton.left
+                           && (root.hold-mode || root.gesture-finger != 0) && root.hold-armed != self.inside) {
+                    root.hold-armed = self.inside;
+                    if (self.inside) {
+                        root.gesture-x = self.absolute-position.x + self.mouse-x;
+                        root.gesture-y = self.absolute-position.y + self.mouse-y;
+                    }
+                }
+            }
+        }
     }
 
     main := MenuSurface {
         open: root.open && !root.inline;
-        anchor: root.anchor;
+        anchor: root.has-gesture-anchor ? root.gesture-anchor : root.anchor;
         placement: root.placement;
         alignment: root.alignment;
         should-flip: root.should-flip;
