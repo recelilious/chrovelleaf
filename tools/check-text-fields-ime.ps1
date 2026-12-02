@@ -356,7 +356,7 @@ try {
 
     if ($ComboBox) {
         Assert-UnchangedCombo $baseline 'Preedit'
-        foreach ($arrow in @(@{key=0x26; name='Up'}, @{key=0x28; name='Down'})) {
+        foreach ($arrow in @(@{key=0x28; name='Down'}, @{key=0x26; name='Up'})) {
             [FieldImeWindows]::Press($testWindow, $arrow.key)
             Start-Sleep -Milliseconds 150
             $null = Wait-For { Read-Preedit "^ni'?hao$" } "$($arrow.name) did not leave Pinyin preedit active."
