@@ -289,10 +289,18 @@ try {
             $dialog = Wait-Dialog $app 'native file dialog'
             Activate $dialog
             Key 0x1b
+            Start-Sleep -Milliseconds 250
+            $remaining = [TransferInput]::Find('Chrovelleaf Choose Transfer Files')
+            if ($remaining -ne [IntPtr]::Zero) {
+                [void][TransferInput]::PostMessage($remaining, 0x10, [UIntPtr]::Zero, [IntPtr]::Zero)
+            }
+            [void](Wait-For 'native file dialog to close' {
+                [TransferInput]::Find('Chrovelleaf Choose Transfer Files') -eq [IntPtr]::Zero
+            })
             Wait-Log $log 'cancel-chooser'
             Wait-Log $log 'restore-chooser'
             [void](Wait-For 'chooser parent focus' { [TransferInput]::GetForegroundWindow() -eq $sourceHandle })
-            Write-Output 'Windows chooser dismissed with Escape and returned focus to its parent.'
+            Write-Output 'Windows chooser dismissed and returned focus to its parent.'
             return
         }
 
