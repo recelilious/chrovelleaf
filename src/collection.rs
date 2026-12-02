@@ -255,6 +255,9 @@ impl Collection {
                     let extend = modifiers.extend && (!boundary || modifiers.toggle);
                     let replace =
                         self.options.style == Style::Highlight && (boundary || !modifiers.toggle);
+                    if self.focused_index() != Some(index) {
+                        self.enter_action = None;
+                    }
                     self.focused = Some((index, key.clone()));
                     result.selection_changed = if self.options.mode == Mode::Multiple && extend {
                         self.extend(model, index, &key)
@@ -273,7 +276,7 @@ impl Collection {
                 }
             }
             Input::Clear => {
-                result.handled = !self.options.disallow_empty;
+                result.handled = !self.options.disallow_empty && self.any_selected(model);
                 if result.handled {
                     result.selection_changed = self.assign(Selection::default());
                 }
@@ -426,6 +429,9 @@ impl Collection {
             .search(&self.search, start)
             .and_then(|index| enabled(model, index))
         {
+            if self.focused_index() != Some(index) {
+                self.enter_action = None;
+            }
             self.focused = Some((index, key));
             return Change {
                 handled: true,
@@ -665,8 +671,10 @@ mod tests {
         collection.apply(&items, Input::Clear, now);
         collection.apply(&items, Input::EnterDown(mods), now);
         collection.apply(&items, Input::Navigate(Direction::Next, mods), now);
-        assert_eq!(collection.apply(&items, Input::EnterUp, now).action, None);
         assert_eq!(collection.focused_key(), Some("c"));
+        collection.apply(&items, Input::Navigate(Direction::First, mods), now);
+        assert_eq!(collection.apply(&items, Input::EnterUp, now).action, None);
+        assert!(!collection.apply(&items, Input::Clear, now).handled);
     }
 
     #[test]

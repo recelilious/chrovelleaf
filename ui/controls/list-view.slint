@@ -324,7 +324,7 @@ export component ListView inherits Rectangle {
             if (key == Key.Tab || key == Key.Backtab || key == Key.Shift || key == Key.Control
                 || key == Key.Meta || key == Key.Alt || key == Key.AltGr) { return reject; }
             root.keyboard-focus = true;
-            if (event.repeat && (key == Key.Space || key == Key.Return || key == Key.Escape)) { return accept; }
+            if (event.repeat && (key == Key.Space || key == Key.Return)) { return accept; }
             let intent = key == Key.UpArrow ? CollectionIntent.previous
                 : key == Key.DownArrow ? CollectionIntent.next
                 : key == Key.Home ? CollectionIntent.first
