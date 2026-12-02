@@ -27,14 +27,14 @@ use super::decode_marker;
 type Error = Box<dyn std::error::Error>;
 
 #[derive(Serialize)]
-pub(super) struct MarkerFrame {
-    pub sequence: u8,
+pub(crate) struct MarkerFrame {
+    pub sequence: u16,
     pub desktop_image_qpc: i64,
     accumulated_frames: u32,
 }
 
 #[derive(Default, Serialize)]
-pub(super) struct Report {
+pub(crate) struct Report {
     pub markers: Vec<MarkerFrame>,
     desktop_updates: u64,
     pointer_only_updates: u64,
@@ -43,7 +43,7 @@ pub(super) struct Report {
     window_visibility_or_position_mismatch_updates: u64,
 }
 
-pub(super) struct Capture {
+pub(crate) struct Capture {
     source: IDXGIOutputDuplication,
     context: ID3D11DeviceContext,
     pixel: ID3D11Texture2D,
@@ -51,10 +51,21 @@ pub(super) struct Capture {
     window: HWND,
     sample_offset: i32,
     screen_point: POINT,
+    decode: fn([u8; 3]) -> Option<u16>,
 }
 
 impl Capture {
     pub fn open(window: HWND, sample_offset: i32) -> Result<Self, Error> {
+        Self::open_with_decoder(window, sample_offset, |rgb| {
+            decode_marker(rgb).map(u16::from)
+        })
+    }
+
+    pub fn open_with_decoder(
+        window: HWND,
+        sample_offset: i32,
+        decode: fn([u8; 3]) -> Option<u16>,
+    ) -> Result<Self, Error> {
         let screen_point = marker_point(window, sample_offset)?;
         // The window was created in this process and stays open while capturing.
         let monitor = unsafe { MonitorFromWindow(window, MONITOR_DEFAULTTONULL) };
@@ -134,6 +145,7 @@ impl Capture {
             window,
             sample_offset,
             screen_point,
+            decode,
         })
     }
 
@@ -196,7 +208,7 @@ impl Capture {
         Ok(())
     }
 
-    fn decode_texture(&self, desktop_texture: &ID3D11Texture2D) -> Result<Option<u8>, Error> {
+    fn decode_texture(&self, desktop_texture: &ID3D11Texture2D) -> Result<Option<u16>, Error> {
         let mut mapped = D3D11_MAPPED_SUBRESOURCE::default();
         // The source area was checked against the output bounds. The acquired frame
         // stays alive until after unmapping the initialized one-pixel staging texture.
@@ -216,7 +228,7 @@ impl Capture {
             let pixel = mapped.pData.cast::<u8>();
             let rgb = [*pixel.add(2), *pixel.add(1), *pixel];
             self.context.Unmap(&self.pixel, 0);
-            decode_marker(rgb)
+            (self.decode)(rgb)
         };
         Ok(result)
     }

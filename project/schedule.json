@@ -364,7 +364,10 @@
         "release-licenses",
         "public-consumer",
         "native-ime",
-        "listview-row-height"
+        "listview-row-height",
+        "menu-accessibility",
+        "linux-public-consumer",
+        "date-locale"
       ],
       "status": "queued",
       "pr": null,
@@ -948,7 +951,7 @@
       "issue": 86
     },
     {
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Capture real scrolling, End navigation and idle resources on 128 and one million rows; document the measured endpoint, sample counts and verified hosts.",
       "needs": [
         "performance",
@@ -960,7 +963,7 @@
       "pr": 92,
       "owner": "performance",
       "id": "listview-performance",
-      "resume": "Worktree codex/listview-performance, Windows and Fedora probes in tools/performance/."
+      "resume": "Merged PR 92. See docs/performance-listview.md for sample counts, DXGI matching, idle resource measurements and bounds."
     },
     {
       "status": "in-progress",
@@ -1000,7 +1003,7 @@
       ],
       "title": "Verify IME input through the integrated ComboBox",
       "issue": 93,
-      "pr": null,
+      "pr": 98,
       "owner": "text-fields",
       "id": "native-ime",
       "resume": "Worktree codex/native-ime, based on the complete-exports candidate."
@@ -1017,6 +1020,47 @@
         "listview-performance"
       ],
       "status": "in-progress",
+      "pr": null
+    },
+    {
+      "needs": [
+        "menus",
+        "native-semantics"
+      ],
+      "issue": 96,
+      "resume": "Worktree codex/menu-accessibility; coordinate the IME sample with issue 93.",
+      "id": "menu-accessibility",
+      "status": "in-progress",
+      "owner": "press",
+      "acceptance": "Actual UIA and AT-SPI observations for the stock and applicable extended menu, option and expanded/selected states and actions.",
+      "title": "Native menu and picker accessibility",
+      "pr": null
+    },
+    {
+      "needs": [
+        "linux-servers",
+        "public-consumer"
+      ],
+      "issue": 97,
+      "resume": "Worktree codex/linux-public-consumer; start with the retained 2e66889 archive.",
+      "id": "linux-public-consumer",
+      "status": "in-progress",
+      "owner": "linux",
+      "acceptance": "Twenty pages and the Collection binding finish on private Weston and X.Org with protocol and drawable evidence.",
+      "title": "Run the full archived API consumer on private Linux displays",
+      "pr": null
+    },
+    {
+      "needs": [
+        "dates"
+      ],
+      "issue": 100,
+      "resume": "Worktree codex/date-locale; use the pinned date controls and per-backend evidence.",
+      "id": "date-locale",
+      "status": "in-progress",
+      "owner": "dates",
+      "acceptance": "Verify locale data and real IANA zone normalization in an archived Rust and Slint consumer; document supported calendars and data licensing.",
+      "title": "Native date locale and zone adapter",
       "pr": null
     }
   ],

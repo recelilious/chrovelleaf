@@ -21,7 +21,8 @@ sequence. The client samples a software-rendered marker inside each active page,
 checks the Collection row key, and exits successfully only after it has visited
 every component once. These checks cover public import, construction and frame
 rendering. Family-specific interaction, accessibility and appearance evidence
-remains in the coverage matrix.
+remains in the coverage matrix. Browser reference comparisons, interaction
+parity, and physical Linux presentation require separate tests.
 
 ```sh
 node tools/generate-public-consumer.mjs --check
@@ -33,23 +34,39 @@ storage, copies the existing standalone Rust example, and points its only
 Chrovelleaf build dependency at the extracted archive. To reuse a retained and
 audited artifact, pass `--archive ABSOLUTE_PATH`. To save the exact candidate
 and print its SHA-256, pass `--save-archive DIRECTORY` from a clean checkout.
+Replay a retained archive from the matching checkout so that the fixture and
+distribution inventory correspond to the archived source.
 
-On the Windows desktop, verify all pages with the project's desktop wrapper.
+On a graphical Windows desktop, run the consumer through all pages.
 
 ```powershell
-& ./tools/with-desktop.ps1 -Program node -ArgumentList @(
-    'tools/check-consumer-package.mjs', '--example', 'public-api',
-    '--features', 'public-api', '--run'
-)
+node tools/check-consumer-package.mjs --example public-api --features public-api --run
 ```
 
 Queue the two Fedora WSLg runs from Windows. `--require-exit` keeps the WSLg
 probe running until the client completes after the probe has observed its
-native window. The example uses a borderless window and sends no system input.
+native window. The borderless example sends no system input and its snapshots
+work without focus. Keep packaging and builds outside the desktop mutex. Use
+`-Desktop` for a launch step that needs system input or foreground focus.
 
 ```powershell
-& ./tools/with-linux.ps1 -Worktree $PWD -Desktop -Command 'node tools/check-consumer-package.mjs --example public-api --features public-api --wslg --require-exit'
+& ./tools/with-linux.ps1 -Worktree $PWD -Command 'node tools/check-consumer-package.mjs --example public-api --features public-api --wslg --require-exit'
 ```
 
 Regenerate the fixture with `node tools/generate-public-consumer.mjs` when the
 upstream inventory or family assignments change.
+
+### Audited candidate
+
+The 2 December 2026 run used the crate made from `590d807` with SHA-256
+`e5928d6583600775dc26b90fe154cdae798dc5d7c3ff05e59e4c254f64f703d3`.
+The verifier audited 149 archive members. A separate Cargo project took its
+Chrovelleaf build dependency from the extracted archive. The probe used
+Slint 1.19.1, winit and the software renderer at scale factor 1.
+
+| Environment | Result |
+| --- | --- |
+| Windows 11 build 26200 | All 20 pages passed, covering 136 mounted components and the Collection row binding. |
+| Fedora 44 WSLg Wayland | Pending the shared Fedora queue. Compilation and launch have yet to be observed. |
+| Fedora 44 WSLg XWayland | Pending the shared Fedora queue. Compilation and launch have yet to be observed. |
+| macOS and native Linux desktops | Untested in this check. |
