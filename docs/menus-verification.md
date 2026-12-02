@@ -20,16 +20,14 @@ node tools/compare-menus.mjs "$artifacts/reference" "$artifacts/windows"
 
 The same executable accepts an artifact directory followed by `--offscreen` for software-renderer traces without opening a desktop window. The results identify this backend as `minimal/software` and the desktop run as `winit/software`.
 
-Build each Linux protocol through the shared WSL queue. Each build retains a separate binary. Acquire the desktop mutex only for the run. The Wayland variant uses a frameless window and both write artifacts in the main checkout's ignored storage.
-
-```bash
-bash tools/check-menus-wslg.sh build wayland
-bash tools/check-menus-wslg.sh build x11
-```
+Build each Linux protocol through the shared Fedora queue. Each build retains a separate binary. Acquire the desktop mutex only for the window run. The Wayland variant uses a frameless window. Both runs write artifacts in the main checkout's ignored storage.
 
 ```powershell
-& ./tools/with-desktop.ps1 -Program wsl.exe -ArgumentList @('-d','FedoraLinux-44','--','bash','tools/check-menus-wslg.sh','run','wayland','/mnt/e/Dev/chrovelleaf/.project-local/menus/wslg-wayland')
-& ./tools/with-desktop.ps1 -Program wsl.exe -ArgumentList @('-d','FedoraLinux-44','--','bash','tools/check-menus-wslg.sh','run','x11','/mnt/e/Dev/chrovelleaf/.project-local/menus/wslg-xwayland')
+$linux = Join-Path $project 'tools/with-linux.ps1'
+$menus = git rev-parse --show-toplevel
+& $linux -Worktree $menus -Command 'export CARGO_TARGET_DIR="$HOME/.cache/chrovelleaf/linux-smoke"; bash tools/check-menus-wslg.sh build wayland && bash tools/check-menus-wslg.sh build x11'
+& $linux -Worktree $menus -Desktop -Command 'export CARGO_TARGET_DIR="$HOME/.cache/chrovelleaf/linux-smoke"; bash tools/check-menus-wslg.sh run wayland /mnt/e/Dev/chrovelleaf/.project-local/menus/wslg-wayland'
+& $linux -Worktree $menus -Desktop -Command 'export CARGO_TARGET_DIR="$HOME/.cache/chrovelleaf/linux-smoke"; bash tools/check-menus-wslg.sh run x11 /mnt/e/Dev/chrovelleaf/.project-local/menus/wslg-xwayland'
 ```
 
 ## Browser reference
@@ -42,7 +40,7 @@ Both local Rust model tests and all six coverage tests passed. The menu token ge
 
 ## Windows winit
 
-On Windows 11 build 26200, the first light/fine winit pass opened the root menu, skipped the disabled row, traversed both descendant levels, restored parent focus on Escape, selected an action by directed pointer, and committed Maple through both Picker and ComboBox. The first run exposed that an ancestor focus handler received the Up/Down event after the native text editor had consumed it. Collection navigation now runs in the editor's own key callback. Later winit retries reached the shared desktop mutex timeout.
+The Windows 11 build 26200 winit/software run passed all four profiles after previewing the latest shared overlay changes. It opened the root menu, skipped a disabled row, traversed both descendant levels, restored focus on Escape, activated the overflow menu by pointer, committed Maple in Picker and ComboBox, and activated an inline Autocomplete option. It also verified the composition guard and moved focus to the first enabled root row after the host disabled an open branch. The comparison matched the corresponding offscreen geometry and color deltas below.
 
 ## Offscreen software renderer
 

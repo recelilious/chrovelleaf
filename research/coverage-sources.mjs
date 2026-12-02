@@ -320,7 +320,7 @@ add({
     theme: spectrum('#isDisabled', 'Hue gradient uses a separate treatment while disabled.')
   },
   ComboBox: {
-    verification: menuVerification('behavior-tested', 'The native editor filtered a substring and committed the Maple key.'),
+    verification: menuVerification('compared', 'The editor filtered a substring and committed the Maple key. Filtered popup bounds and a representative pixel were compared.'),
     size: 'ComboboxStyleProps.size', options: opts('ComboBoxProps.direction ComboBoxProps.align ComboBoxProps.menuWidth'),
     states: states('isOpen isFocused isDisabled isInvalid isRequired isLoadingOrFiltering isLoading'),
     interaction: action('#isLoadingOrFiltering', 'Combines editable input, trigger, popover and async option loading. The input stays visible while options load or filter.'),
@@ -579,7 +579,7 @@ add({
     theme: spectrum('#isNextSelected', 'Uses list row surface and state colors, with contiguous selected rows sharing boundaries.')
   }),
   Menu: {
-    verification: menuVerification('behavior-tested', 'Directed Down skipped Archive and traversal entered two descendant panels.'),
+    verification: menuVerification('compared', 'Directed Down skipped Archive and traversal entered two descendant panels. Root popup bounds and a representative pixel matched.'),
     size: 'MenuProps.size', options: opts('MenuProps.isVirtualized MenuProps.hideLinkOutIcon'),
     states: states('isPopover isLoading isParentVirtualized isFocused'),
     interaction: action('#isVirtualized', 'Renders a scrollable menu with optional virtualization and lazy loading, within a popover when a trigger supplies one.'),
@@ -651,7 +651,7 @@ add({
     theme: spectrum('#isStepperHidden', 'Uses input and stepper roles for focus, hover, press, disabled and invalid states.')
   },
   Picker: {
-    verification: menuVerification('behavior-tested', 'Selecting Maple committed its key and closed the popup.'),
+    verification: menuVerification('compared', 'Selecting Maple committed its key and closed the popup. Popup bounds and a representative pixel were compared.'),
     size: 'PickerStyleProps.size', options: opts('PickerStyleProps.isQuiet PickerProps.direction PickerProps.align PickerProps.menuWidth'),
     states: states('isDisabled isOpen isLoading isInvalid isRequired isFocusVisible isPressed'),
     interaction: action('#renderValue', 'Uses a trigger to select from a popup list, supports custom selected value rendering and async loading.'),
@@ -1058,7 +1058,7 @@ add({
     theme: context('#ProgressCircle', 'Loading affordance uses the progress indicator within the tree layout.')
   }),
   Autocomplete: helper({
-    verification: menuVerification('launched', 'The external window displays the inline search editor. The separate offscreen run verified arrow traversal and activation.'),
+    verification: menuVerification('behavior-tested', 'The inline search editor kept focus during arrow traversal and activated its focused option.'),
     interaction: delegated(null, 'S2 re-exports React Aria Autocomplete.'),
     delegates: [['react-aria-components/Autocomplete', 'Local options, collection filtering, keyboard focus/active-descendant behavior, text composition, selection and announcements.']],
     theme: unstyled('The S2 re-export supplies no styling. Child styling and any delegated theme behavior need review.')
