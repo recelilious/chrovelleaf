@@ -59,8 +59,8 @@ The family generator validates the SHA-512 hashes for both pinned archives. It r
 
 | Target | Observed result on 2 December 2026 |
 | --- | --- |
-| Windows, Slint MinimalSoftwareWindow | The finished directed trace and Chromium 141.0.7390.37 comparison passed in both color schemes at 1280 × 920 and scale 1. This software window runs inside the fixture and uses no desktop focus, OS input, or accessibility bridge. |
-| Windows, winit/software | The example compiled with the collection and identity modules from their review branches. Cargo checked a separate consumer outside the extracted library against an unpublished archive containing those modules. The earlier desktop trace ran before the preview alignment and nested hit-area fixes. The final winit trace and UI Automation probe await the shared desktop lock. |
+| Windows, Slint MinimalSoftwareWindow | The finished directed trace and Chromium 141.0.7390.37 comparison passed in both color schemes at 1280 × 920 and scale 1. The same comparison passed from a separate Cargo consumer that built against an unpublished archive containing the review branches' shared modules. The software window runs inside the fixture and uses no desktop focus, OS input, or accessibility bridge. |
+| Windows, winit/software | The example compiled with the collection and identity modules from their review branches. The earlier desktop trace ran before the preview alignment and nested hit-area fixes. The final winit trace and UI Automation probe await the shared desktop lock. |
 | WSLg Wayland and XWayland, Fedora 44 | Both winit feature variants compiled before the host's WSL stall. The earlier Wayland trace ran inside isolated Weston 15.0.1/Pixman and proved top-level configure, shared-memory buffer commit and a compositor frame callback. The finished fixture still needs a run on each WSLg display protocol. |
 | macOS, physical Linux Wayland and physical Linux X11 | Untested. |
 
