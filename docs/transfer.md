@@ -37,6 +37,8 @@ $exe = Join-Path $env:CARGO_TARGET_DIR 'debug/chrovelleaf-transfer.exe'
 & ./tools/with-desktop.ps1 -Program powershell.exe -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', 'tools/check-transfer-windows.ps1', '-Executable', $exe, '-Output', $env:TRANSFER_OUTPUT_DIR)
 ```
 
+Add `-OleOnly` to the desktop script to run the external Windows drag alone, `-SkipOle` for the native chooser selection scenarios, or `-CancelOnly` for the native dismissal and parent-focus check.
+
 On Fedora WSLg, build the example once for each backend, as in the [WSLg guide](linux-wslg.md). File chooser builds use `wayland-devel` with the RFD default features. A desktop portal or Zenity supplies the Linux picker. Set `TRANSFER_OUTPUT` to the ignored Linux-visible artifacts directory. Run the following from Fedora. For any foreground-dependent run, invoke the Linux command through the Windows desktop lock.
 
 ```bash
@@ -58,6 +60,8 @@ Run `python3 -B tools/linux/check-transfer-chooser.py <wayland|x11> <output> <bi
 ## Local platform evidence
 
 The managed trace dispatches scoped Slint keyboard events to real winit windows. Its assertions cover copy negotiation when the source also allows move, delivery of both text and a Unicode path, destination focus after commit, type rejection, wrapping to the source, Escape and focus reuse. The pointer trace dispatches scoped Slint pointer events and verifies rejected and accepted offers, the bitmap preview input, one committed batch and exit, and the final source action. The chooser trace uses scoped Enter and Space, a stale completion, repeated activation while pending, two selections of the same name, and cancellation.
+
+The example built from a locally generated crate archive on Windows and on both WSLg backends. The WSLg archive check also confirmed real rendered windows through each projected socket.
 
 | Environment | Window and transfer checks | Chooser checks |
 | --- | --- | --- |
@@ -85,6 +89,8 @@ Measured on the development host on 2026-12-02 using Chromium 141.0.7390.37 and 
 
 ## Known differences
 
-The winit 0.30.13 window event bridge uses window-wide incoming copy-only paths on Windows and X11. Hit testing for that bridge uses the destination center. The separate Slint pointer bridge supports in-window drags, including the live drag image and logical coordinates. Native outgoing drag images, external text and URI negotiation, Wayland external drops, desktop clipboard paste into the zone and drag announcements require additional integration. The standalone trace uses a visible status for announcements.
+The winit 0.30.13 window event bridge uses window-wide incoming copy-only paths on Windows and X11. Hit testing for that bridge uses the destination center. The separate Slint pointer bridge supports in-window drags, including the live drag image and logical coordinates. Applications need additional integration for outgoing system drag images, external text and non-file URIs, external Wayland drops, desktop clipboard paste into the zone and drag announcements. The standalone trace uses a visible status for announcements.
 
 The native renderer uses generated corner radii and approximates Chromium's dash placement. Font rasterization and the fit-content banner may produce measurable pixel differences. Forced colors, coarse-input rendering, RTL, native macOS and physical Linux remain untested. The chooser uses extension hints and a set of mapped MIME hints. Unrecognized entries keep all requested files reachable. Directory mode returns directory paths and leaves enumeration to the host. An empty OS response represents dismissal or backend failure.
+
+Windows system OLE delivery and chooser selection, multi-selection and directory completion remain unconfirmed. WSLg chooser evidence covers cancellation and the logical restoration callback.

@@ -3,9 +3,11 @@ param(
     [Parameter(Mandatory)][string]$Executable,
     [Parameter(Mandatory)][string]$Output,
     [switch]$OleOnly,
-    [switch]$SkipOle
+    [switch]$SkipOle,
+    [switch]$CancelOnly
 )
 $ErrorActionPreference = 'Stop'
+if ($CancelOnly) { $SkipOle = $true }
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms
 Add-Type @'
 using System;
@@ -283,6 +285,16 @@ try {
         $directory = $fixtureLine.Substring('fixtures:'.Length)
         if (!$SkipOle) { Test-Ole $target $targetHandle $directory $log $file }
         if ($OleOnly) { return }
+        if ($CancelOnly) {
+            $dialog = Wait-Dialog $app 'native file dialog'
+            Activate $dialog
+            Key 0x1b
+            Wait-Log $log 'cancel-chooser'
+            Wait-Log $log 'restore-chooser'
+            [void](Wait-For 'chooser parent focus' { [TransferInput]::GetForegroundWindow() -eq $sourceHandle })
+            Write-Output 'Windows chooser dismissed with Escape and returned focus to its parent.'
+            return
+        }
 
         if (!$SkipOle) {
             Activate $source

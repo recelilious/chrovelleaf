@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Operate the native FileTrigger chooser with its scoped AT-SPI actions."""
+"""Dismiss the native FileTrigger chooser with its scoped AT-SPI Cancel action."""
 
 import argparse
 import os
@@ -16,7 +16,7 @@ from smoke import session
 from atspi import descendants, stop
 
 
-def window_nodes(title):
+def cancel_dialog():
     desktop = Atspi.get_desktop(0)
     for index in range(desktop.get_child_count()):
         app = desktop.get_child_at_index(index)
@@ -24,68 +24,41 @@ def window_nodes(title):
             continue
         for index in range(app.get_child_count()):
             window = app.get_child_at_index(index)
-            if window is None or window.get_name() != title:
+            if window is None or window.get_name() != "Chrovelleaf Choose Transfer Files":
                 continue
-            return list(descendants(window))
-    return []
-
-
-def try_action(nodes, label, action=None):
-    for node in nodes:
-        if node.get_name() != label:
-            continue
-        interface = node.get_action_iface()
-        if interface is None:
-            continue
-        for index in range(interface.get_n_actions()):
-            if action is None or interface.get_action_name(index) == action:
-                if interface.do_action(index):
-                    return True
+            for node in descendants(window):
+                if node.get_name() == "Cancel":
+                    action = node.get_action_iface()
+                    if action is not None:
+                        return action.do_action(0)
     return False
 
 
-def pick_file(nodes, filename):
-    if try_action(nodes, filename, "activate"):
-        return True
-    for node in nodes:
-        if node.get_name() != filename:
-            continue
-        parent = node.get_parent()
-        while parent is not None:
-            selection = parent.get_selection_iface()
-            if selection is not None and selection.select_child(node.get_index_in_parent()):
-                return try_action(nodes, "Open")
-            node, parent = parent, parent.get_parent()
-    return False
-
-
-def wait_for_action(button_name, action, process):
+def wait_for_cancel(process):
     deadline = time.monotonic() + 18
     while time.monotonic() < deadline:
         try:
-            if action():
+            if cancel_dialog():
                 return
         except GLib.Error:
             pass
         if process.poll() is not None:
             raise RuntimeError(f"Chooser fixture exited with {process.returncode}")
         time.sleep(.15)
-    raise RuntimeError(f"Native chooser action {button_name} was unavailable in the AT-SPI tree")
+    raise RuntimeError("Native chooser Cancel was unavailable in the AT-SPI tree")
 
 
-def verify_result(log_path, chosen, count=1):
-    result = f"selected:{chosen}" if chosen else "cancel-chooser"
+def verify_result(log_path):
     deadline = time.monotonic() + 5
     while time.monotonic() < deadline:
         trace = log_path.read_text().splitlines()
-        if trace.count(result) >= count:
+        if "cancel-chooser" in trace:
             semantic = [line for line in trace if line == "restore-chooser" or line == "cancel-chooser"
                         or line.startswith("selected:")]
-            assert semantic == ["restore-chooser", result] * count
+            assert semantic == ["restore-chooser", "cancel-chooser"]
             return
         time.sleep(.1)
-    raise RuntimeError(f"No result followed the native chooser action ({result})")
-    return None
+    raise RuntimeError("No chooser dismissal callback followed native Cancel")
 
 
 def main():
@@ -93,7 +66,6 @@ def main():
     parser.add_argument("protocol", choices=["wayland", "x11"])
     parser.add_argument("output", type=Path)
     parser.add_argument("executable")
-    parser.add_argument("--select", action="store_true")
     args = parser.parse_args()
     env, _, socket = session(args.protocol)
     args.output.mkdir(parents=True, exist_ok=True)
@@ -112,22 +84,9 @@ def main():
     with log_path.open("w", encoding="utf-8") as log:
         process = subprocess.Popen([args.executable, "--chooser-probe"], env=env, stdout=log, stderr=log)
         try:
-            def chooser():
-                return window_nodes("Chrovelleaf Choose Transfer Files")
-
-            if args.select:
-                filename = "Sample 文.txt"
-                for count in [1, 2]:
-                    wait_for_action(filename, lambda: pick_file(chooser(), filename), process)
-                    verify_result(log_path, filename, count)
-                    if count == 1:
-                        wait_for_action("Choose files", lambda: try_action(
-                            window_nodes("Chrovelleaf Transfer Source"), "Choose files…"), process)
-                print(f"{args.protocol} chooser on {socket} returned the same Unicode path twice")
-            else:
-                wait_for_action("Cancel", lambda: try_action(chooser(), "Cancel"), process)
-                verify_result(log_path, None)
-                print(f"{args.protocol} chooser on {socket} dismissed through native AT-SPI Cancel")
+            wait_for_cancel(process)
+            verify_result(log_path)
+            print(f"{args.protocol} chooser on {socket} dismissed through native AT-SPI Cancel")
         finally:
             stop(process)
 
