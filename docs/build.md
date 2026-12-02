@@ -28,13 +28,13 @@ fn main() {
 }
 ```
 
-Import the theme global in `ui/main.slint`. The host can set `ChrovelleafTheme.dark`, which defaults to `false`.
+Import Divider and the theme global in `ui/main.slint`. The host can set `ChrovelleafTheme.dark`, which defaults to `false`.
 
 ```slint
-import { ChrovelleafTheme } from "@chrovelleaf";
+import { ChrovelleafTheme, Divider } from "@chrovelleaf";
 ```
 
-Use `slint::include_modules!()` in the consumer's Rust application. The application owns the top-level window and event loop and selects the backend and renderer. The [example consumer](https://github.com/recelilious/chrovelleaf/tree/main/examples/consumer) sets the dark theme and uses it for its own window colors.
+Use `slint::include_modules!()` in the consumer's Rust application. The application owns the top-level window and event loop and selects the backend and renderer. The [example consumer](https://github.com/recelilious/chrovelleaf/tree/main/examples/consumer) sets the dark theme and shows horizontal and vertical dividers. [Divider API and verification](https://github.com/recelilious/chrovelleaf/blob/main/docs/divider.md)
 
 Check which [Slint license](https://slint.dev/pricing) applies to your application before distributing the binary. Chrovelleaf's own source uses Apache-2.0.
 
@@ -47,4 +47,11 @@ node tools/check-consumer-package.mjs
 node tools/check-consumer-package.mjs --run
 ```
 
-The first command packages the current working tree, checks the archive contents, and uses the archive as the path dependency of a standalone consumer in a temporary directory. Cargo builds with the example's lockfile. An existing Cargo cache may be reused through `CARGO_TARGET_DIR`. The second command also opens the native example window on a graphical desktop using `SLINT_BACKEND=winit-software`. The window should display “Chrovelleaf” and “Dark theme” on a dark background and exit automatically after eight seconds.
+The first command packages the current working tree, checks the archive contents, and uses the archive as the path dependency of a standalone consumer in a temporary directory. Cargo builds with the example's lockfile. An existing Cargo cache may be reused through `CARGO_TARGET_DIR`. The second command also opens the native example window on a graphical desktop using `SLINT_BACKEND=winit-software`. The window should display “Chrovelleaf” and “Dark theme” on a dark background, show horizontal and vertical lines, and exit automatically after eight seconds.
+
+To retain the tested archive locally, use a clean checkout and pass a destination directory. The verifier prints the SHA-256 of the saved file. This command also works with either native window verification mode.
+
+```powershell
+$revision = git rev-parse HEAD
+node tools/check-consumer-package.mjs --save-archive ".project-local/distributions/$revision"
+```
