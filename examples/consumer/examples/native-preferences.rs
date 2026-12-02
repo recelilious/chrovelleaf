@@ -139,7 +139,98 @@ fn check_pixels(
     Ok(())
 }
 
+fn button_pixels(window: &PreferencesWindow) -> Result<[[u8; 4]; 2], PlatformError> {
+    let screenshot = window.window().take_snapshot()?;
+    Ok([(80, 144), (80, 148)].map(|(x, y)| {
+        let offset = (y * screenshot.width() as usize + x) * 4;
+        screenshot.as_bytes()[offset..offset + 4]
+            .try_into()
+            .unwrap()
+    }))
+}
+
+fn check_button(window: &PreferencesWindow, border: Rgb, face: Rgb) -> Result<(), PlatformError> {
+    assert!(window.get_button_forced_colors());
+    let expected = [border, face].map(opaque_pixel);
+    assert_eq!(
+        button_pixels(window)?,
+        expected,
+        "Button border and face paint"
+    );
+    Ok(())
+}
+
+fn opaque_pixel(rgb: Rgb) -> [u8; 4] {
+    [rgb.red, rgb.green, rgb.blue, 255]
+}
+
+fn check_window_overrides(
+    window: &PreferencesWindow,
+    light: Rgb,
+    light_palette: SystemColors,
+    dark_palette: SystemColors,
+    forced_dark: ChrovelleafSystemPreferences,
+) -> Result<(), PlatformError> {
+    let theme = window.global::<ChrovelleafTheme>();
+    theme.set_system_preferences(Default::default());
+    let regular_light = button_pixels(window)?;
+    theme.set_system_preferences(ChrovelleafSystemPreferences {
+        color_scheme: SystemColorScheme::Dark,
+        forced_color_mode: SystemForcedColorMode::Inactive,
+        ..Default::default()
+    });
+    let regular_dark = button_pixels(window)?;
+
+    theme.set_system_preferences(forced_dark.clone());
+    window.set_button_override(ButtonOverride::Palette);
+    let custom_border = parse_rgb("12ef90");
+    let custom_face = parse_rgb("ffecda");
+    check_button(window, custom_border, custom_face)?;
+    check_pixels(window, dark_palette.button_border, true)?;
+    theme.set_system_preferences(slint_preferences(SystemPreferences {
+        color_scheme: Some(ColorScheme::Light),
+        forced_colors: Some(ForcedColors::Active(light_palette)),
+        ..Default::default()
+    }));
+    check_button(window, custom_border, custom_face)?;
+    check_pixels(window, light_palette.button_border, true)?;
+    window.set_button_override(ButtonOverride::Inherit);
+    check_button(
+        window,
+        light_palette.button_border,
+        light_palette.button_face,
+    )?;
+
+    theme.set_system_preferences(forced_dark);
+    window.set_button_override(ButtonOverride::ForceOff);
+    assert!(!window.get_button_forced_colors());
+    // The ordinary outline remains transparent over the window's forced Canvas color.
+    assert_eq!(
+        button_pixels(window)?,
+        [regular_dark[0], opaque_pixel(dark_palette.canvas)]
+    );
+    check_pixels(window, dark_palette.button_border, true)?;
+    window.set_button_override(ButtonOverride::Inherit);
+    check_button(window, dark_palette.button_border, dark_palette.button_face)?;
+    theme.set_system_preferences(Default::default());
+    assert!(!window.get_button_forced_colors());
+    assert_eq!(button_pixels(window)?, regular_light);
+    check_pixels(window, light, false)?;
+
+    window.set_button_override(ButtonOverride::ForceOn);
+    check_button(window, parse_rgb("000000"), parse_rgb("ffffff"))?;
+    window.set_button_override(ButtonOverride::Inherit);
+    assert_eq!(button_pixels(window)?, regular_light);
+    println!(
+        "Button and Divider: shared snapshots, independent overrides, and restoration matched"
+    );
+    Ok(())
+}
+
 fn compare(window: &PreferencesWindow, cases: &[String]) -> Result<(), PlatformError> {
+    window
+        .window()
+        .dispatch_event(slint::platform::WindowEvent::PointerExited);
     let theme = window.global::<ChrovelleafTheme>();
     let [light, dark, forced_light, forced_dark] = <&[String; 4]>::try_from(cases)
         .expect("fixture supplies light, dark, forced light, and forced dark");
@@ -202,7 +293,12 @@ fn compare(window: &PreferencesWindow, cases: &[String]) -> Result<(), PlatformE
         let forced = matches!(snapshot.forced_colors, Some(ForcedColors::Active(_)));
         assert_eq!(theme.get_forced_colors(), forced);
         check_pixels(window, divider, forced)?;
-        println!("{name}: matched browser Divider pixels");
+        if let Some(ForcedColors::Active(colors)) = snapshot.forced_colors {
+            check_button(window, colors.button_border, colors.button_face)?;
+            println!("{name}: matched browser Divider and Button pixels");
+        } else {
+            println!("{name}: matched browser Divider pixels");
+        }
     }
 
     theme.set_system_preferences(Default::default());
@@ -231,11 +327,21 @@ fn compare(window: &PreferencesWindow, cases: &[String]) -> Result<(), PlatformE
     );
     println!("native motion: position after starting full motion = {full_motion_position}, reduced motion snaps");
 
+    check_window_overrides(
+        window,
+        parse_rgb(light),
+        active_light,
+        forced_dark_palette,
+        forced_dark_snapshot.clone(),
+    )?;
+
     let custom_border = parse_rgb("12ef90");
+    let custom_face = parse_rgb("ffecda");
     theme.set_dark(false);
     theme.set_reduced_motion(false);
     theme.set_forced_colors(false);
     theme.set_button_border(color(custom_border));
+    theme.set_button_face(color(custom_face));
     theme.set_system_preferences(Default::default());
     theme.set_system_preferences(forced_dark_snapshot);
     assert!(!theme.get_dark());
@@ -247,6 +353,7 @@ fn compare(window: &PreferencesWindow, cases: &[String]) -> Result<(), PlatformE
     theme.set_system_preferences(Default::default());
     assert!(theme.get_forced_colors());
     check_pixels(window, custom_border, true)?;
+    check_button(window, custom_border, custom_face)?;
     println!("host overrides: preserved across native snapshot changes");
     Ok(())
 }

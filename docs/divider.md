@@ -28,7 +28,9 @@ accessibility tree pending support for that role. The upstream browser also
 uses its system `ButtonBorder` color under CSS forced colors. The native
 Divider follows `ChrovelleafTheme.button-border` while
 `ChrovelleafTheme.forced-colors` is active, including for static overlays.
-See [native host preferences](preferences.md).
+The window-level preferences fixture verifies that Divider and Button respond
+to the same snapshot and that Divider keeps following the shared theme during
+a Button-specific override. [Native host preferences](preferences.md)
 
 ## Pinned sources
 

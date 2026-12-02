@@ -50,6 +50,7 @@ try {
       const result = await page.evaluate(({names, colorScheme, reducedMotion, forcedColors}) => {
         const dividers = Object.fromEntries(['regular', 'white', 'black', 'vertical'].map(id =>
           [id, getComputedStyle(document.getElementById(id)).backgroundColor]));
+        const button = getComputedStyle(document.getElementById('contrast-button'));
         const palette = Object.fromEntries(names.map(name => {
           const probe = document.createElement('span');
           probe.style.color = name;
@@ -63,7 +64,7 @@ try {
           `(prefers-reduced-motion: ${reducedMotion})`,
           `(forced-colors: ${forcedColors})`
         ].map(condition => matchMedia(condition).matches);
-        return {dividers, palette, media};
+        return {dividers, button: {border: button.borderTopColor, face: button.backgroundColor}, palette, media};
       }, {names: roles.map(role => role.role), colorScheme, reducedMotion, forcedColors});
       assert.deepEqual(result.media, [true, true, true]);
       const rgb = color => {
@@ -73,6 +74,8 @@ try {
       };
       if (forcedColors === 'active') {
         for (const color of Object.values(result.dividers)) assert.equal(color, result.palette.ButtonBorder);
+        assert.equal(result.button.border, result.palette.ButtonBorder);
+        assert.equal(result.button.face, result.palette.ButtonFace);
         for (const [role, alias] of [
           ['ButtonBorder', 'ButtonText'], ['Field', 'Canvas'], ['FieldText', 'CanvasText'],
           ['VisitedText', 'LinkText'], ['ActiveText', 'LinkText'],

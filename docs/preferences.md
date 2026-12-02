@@ -12,6 +12,11 @@ On Windows, macOS and Linux, `chrovelleaf::preferences::watch(callback)` creates
 
 The theme defaults `dark`, `reduced-motion`, `forced-colors` and the system color properties from that input. Missing data preserves light, full animation preference and ordinary token colors as the effective defaults. The application can override any effective property by setting it or supplying a binding. Later system snapshots affect only properties still following their defaults. Applications that force the mode active can supply their own palette. An unavailable palette has transparent placeholders.
 
+Divider uses the shared `ButtonBorder`. Button inherits the mode and the
+corresponding shared palette roles. Its `forced-colors` and
+`forced-color-palette` inputs also accept explicit per-control overrides.
+A temporary Slint state restores the default binding when the state ends.
+
 Slint 1.19.1 can independently suppress native property animations. Chrovelleaf's `reduced-motion` binding also informs components that implement their own motion. Setting the binding to false does not re-enable animations the Slint backend suppresses. See `internal/backends/winit/windows_settings.rs` and `internal/compiler/llr/lower_expression.rs` in the [Slint 1.19.1 source](https://github.com/slint-ui/slint/tree/v1.19.1).
 
 ## Source contract
@@ -60,18 +65,19 @@ cargo test --locked --features native-preferences
 
 The comparison uses the pinned Chromium 141 headless shell, a 360×180 CSS
 viewport, DPR 1 and sRGB. Windows runs Slint 1.19.1 winit/software at scale
-factor 1. It compares resolved CSS background colors to fully covered pixels
-inside the native Divider. The cases exercise application-local states. The
-comparison sends no system input and reads no desktop screenshots.
+factor 1. It compares resolved CSS colors to fully covered control pixels inside
+the native application window. The cases exercise application-local states and
+use Slint window dispatch to clear pointer hover.
 
 | State | Comparison |
 | --- | --- |
 | Unknown | No native data. Effective light, ordinary motion and ordinary Divider color `#e1e1e1`. |
 | Light / full | Regular Divider `#e1e1e1`. |
 | Dark / reduced | Regular Divider `#323232`. |
-| Forced light / full | All four Divider samples use `ButtonBorder` `#000000`. |
-| Forced dark / reduced | All four Divider samples use `ButtonBorder` `#ffffff`. |
-| Host overrides | Explicit light, full motion, mode and custom `#12ef90` border survive snapshot changes. The custom border paints every sample when the host enables it. |
+| Forced light / full | The four Divider samples and the outlined Button border use `ButtonBorder` `#000000`. The Button face uses `#ffffff`. |
+| Forced dark / reduced | The four Divider samples and the outlined Button border use `ButtonBorder` `#ffffff`. The Button face uses `#000000`. |
+| Global host overrides | Explicit light, full motion, mode, custom `#12ef90` border and custom Button face survive snapshot changes. |
+| Temporary Button overrides | The local palette and opt-out affect Button while Divider follows the current snapshot. Clearing each override rejoins the shared palette. Clearing the snapshot restores both controls' regular light appearance. The original standalone Button palette is also checked. |
 
 The Windows motion probe starts a 500 ms transition from 0 to 100 logical
 pixels. The first read with full motion requested reports 0. After requesting

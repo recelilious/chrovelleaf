@@ -1,5 +1,5 @@
 import {
-    ChrovelleafTheme, ChrovelleafSystemColors, ChrovelleafSystemPreferences, Divider, DividerSize,
+    Button, ButtonFillStyle, ChrovelleafTheme, ChrovelleafSystemColors, ChrovelleafSystemPreferences, Divider, DividerSize,
     DividerOrientation, StaticColor, SystemColorScheme, SystemForcedColorMode, SystemMotionPreference
 } from "@chrovelleaf";
 export {
@@ -7,10 +7,14 @@ export {
     SystemColorScheme, SystemForcedColorMode, SystemMotionPreference
 }
 
+export enum ButtonOverride { inherit, palette, force-off, force-on }
+
 export component PreferencesWindow inherits Window {
     in property <string> status: "Waiting for the system preferences";
     in property <bool> motion-end;
     out property <length> motion-position: motion-probe.x;
+    in property <ButtonOverride> button-override;
+    out property <bool> button-forced-colors: contrast-button.forced-colors;
     title: "Chrovelleaf native preferences";
     width: 360px;
     height: 180px;
@@ -51,5 +55,26 @@ export component PreferencesWindow inherits Window {
         x: 180px; y: 146px; width: 2px; height: 24px;
         orientation: DividerOrientation.vertical;
         static-color: StaticColor.auto;
+    }
+
+    contrast-button := Button {
+        x: 24px; y: 144px; width: 112px; height: 32px;
+        text: "Contrast";
+        fill-style: ButtonFillStyle.outline;
+        reduced-motion: true;
+        states [
+            custom-palette when root.button-override == ButtonOverride.palette: {
+                forced-color-palette: {
+                    button-face: #ffecda, button-text: #202020, button-border: #12ef90,
+                    highlight: #3a3a3a, highlight-text: #ffffff, gray-text: #666666, background: #ffecda,
+                };
+            }
+            force-off when root.button-override == ButtonOverride.force-off: {
+                forced-colors: false;
+            }
+            force-on when root.button-override == ButtonOverride.force-on: {
+                forced-colors: true;
+            }
+        ]
     }
 }
