@@ -15,9 +15,12 @@ for (const scale of [1, 2]) {
   const csv = await readFile(join(native, 'geometry-' + scale + '.csv'), 'utf8');
   for (const row of csv.trim().split(/\r?\n/).slice(1)) {
     const [theme, dpr, name, ...values] = row.split(',');
-    panelBounds.set([theme, dpr, name].join('-'), values.map(Number));
+    const id = [theme, dpr, name].join('-');
+    assert.ok(!panelBounds.has(id), 'Duplicate native case ' + id);
+    panelBounds.set(id, values.map(Number));
   }
 }
+assert.equal(panelBounds.size, Object.keys(cases).length, 'Expected the same cases in both capture directories');
 
 function sampler(data, width, dpr, [x, y, w, h], side, center) {
   const vertical = side === 'top' || side === 'bottom';
@@ -27,7 +30,10 @@ function sampler(data, width, dpr, [x, y, w, h], side, center) {
     const depth = edge + (reversed ? -v : v);
     const px = Math.floor((vertical ? center + u : depth) * dpr);
     const py = Math.floor((vertical ? depth : center + u) * dpr);
-    return data[4 * (width * py + px)];
+    assert.ok(px >= 0 && px < width && py >= 0 && py < data.length / (width * 4), 'Sample outside a framebuffer');
+    const index = 4 * (width * py + px);
+    assert.ok(data[index] === data[index + 1] && data[index] === data[index + 2], 'Expected a neutral sample');
+    return data[index];
   };
 }
 
@@ -43,7 +49,6 @@ function compareRegion(pinned, actual, dpr, halfWidth, start, stop, paint) {
       const cross = (column + 0.5) / dpr;
       const expected = pinned(cross, depth);
       const observed = actual(cross, depth);
-      assert.ok(Number.isFinite(expected) && Number.isFinite(observed), 'Sample outside a framebuffer');
       samples++;
       error += Math.abs(expected - observed);
       if (paint) {
@@ -76,7 +81,7 @@ for (const [id, state] of Object.entries(cases)) {
   const [theme, scale] = id.split('-');
   const dpr = Number(scale);
   const nativePanel = panelBounds.get(id);
-  assert.ok(nativePanel?.every(Number.isFinite), 'Missing panel bounds for ' + id);
+  assert.ok(nativePanel?.length === 4 && nativePanel.every(Number.isFinite), 'Missing panel bounds for ' + id);
   assert.ok(nativePanel.every((value, i) => Math.abs(value - state.surface[i]) < 0.1), 'Geometry drift for ' + id);
   const png = PNG.sync.read(await readFile(join(reference, id + '.png')));
   const rgba = await readFile(join(native, id + '.rgba'));
