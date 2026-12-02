@@ -280,6 +280,10 @@
       "kind": "rust",
       "origins": ["chrovelleaf"]
     },
+    "src/transfer/wayland_drop.rs": {
+      "kind": "rust",
+      "origins": ["chrovelleaf"]
+    },
     "ui/button.slint": {
       "kind": "slint",
       "origins": [
@@ -1649,6 +1653,14 @@
     }
   },
   "runtimeFeatures": {
+    "wayland-file-drop": [
+      {
+        "name": "wayland-client",
+        "version": "0.31.15",
+        "target": "cfg(target_os = \"linux\")",
+        "license": "MIT"
+      }
+    ],
     "windows-drag-source": [
       {
         "name": "windows",

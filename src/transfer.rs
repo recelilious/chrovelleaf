@@ -10,6 +10,9 @@ pub use chooser::{choose_paths, FileDialogOptions};
 #[cfg(all(windows, feature = "windows-drag-source"))]
 pub mod windows_drag;
 
+#[cfg(all(target_os = "linux", feature = "wayland-file-drop"))]
+pub mod wayland_drop;
+
 /// A drop operation supported by a source or destination.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Operation {
