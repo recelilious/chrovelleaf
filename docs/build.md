@@ -2,7 +2,7 @@
 
 Find import names, family APIs, runnable examples and platform verification in the [component index](components.md).
 
-Add Chrovelleaf as a Cargo build dependency. When working from a checkout or an unpacked `.crate`, set its path relative to the consumer's `Cargo.toml`:
+Start a Rust binary project with `cargo new --bin spectrum-example`. In that directory, create a `ui` folder beside `src`. Replace the empty `[dependencies]` table in `Cargo.toml` with the tables below. Set the Chrovelleaf path to a checkout or an unpacked `.crate`, or use the Git dependency in the following step.
 
 ```toml
 [dependencies]
@@ -11,6 +11,7 @@ slint = { version = "=1.19.1", default-features = false, features = [
     "backend-winit",
     "compat-1-2",
     "renderer-software",
+    "software-renderer-path",
     "software-renderer-systemfonts",
     "std",
 ] }
@@ -23,10 +24,10 @@ slint-build = "=1.19.1"
 To build directly from GitHub, replace the local Chrovelleaf dependency in the same `[build-dependencies]` table with this pinned revision. A fresh Windows Rust application resolved the public repository at this revision and built a winit/software window containing Button and Divider. Keep the application's `Cargo.lock` for subsequent `cargo build --locked` runs.
 
 ```toml
-chrovelleaf = { git = "https://github.com/recelilious/chrovelleaf", rev = "2e668893f10d90a67a88286c564cce9bc050896c" }
+chrovelleaf = { git = "https://github.com/recelilious/chrovelleaf", rev = "f5c0164efd010958dad701b32b101fa6b2b0d853" }
 ```
 
-In the consumer's `build.rs`, register the packaged Slint entry file:
+Create `build.rs` beside `Cargo.toml` to register the packaged Slint entry file.
 
 ```rust
 fn main() {
@@ -36,13 +37,43 @@ fn main() {
 }
 ```
 
-Import Divider and the theme global in `ui/main.slint`. The host can set `ChrovelleafTheme.dark`, which defaults to `false`.
+Create `ui/main.slint`. Activating the button changes its label.
 
 ```slint
-import { ChrovelleafTheme, Divider } from "@chrovelleaf";
+import { Button, Divider } from "@chrovelleaf";
+
+export component AppWindow inherits Window {
+    title: "Chrovelleaf example";
+    width: 300px;
+    height: 120px;
+    property <bool> saved;
+    VerticalLayout {
+        padding: 16px;
+        spacing: 8px;
+        Button {
+            text: root.saved ? "Saved" : "Save";
+            activated => { root.saved = true; }
+        }
+        Divider {}
+    }
+}
 ```
 
-Use `slint::include_modules!()` in the consumer's Rust application. The application owns the top-level window and event loop and selects the backend and renderer. The [example consumer](https://github.com/recelilious/chrovelleaf/tree/main/examples/consumer) sets the dark theme and shows horizontal and vertical dividers. [Divider API and verification](https://github.com/recelilious/chrovelleaf/blob/main/docs/divider.md)
+Use this entry point in `src/main.rs` to run the window with winit and the software renderer.
+
+```rust
+slint::include_modules!();
+
+fn main() -> Result<(), slint::PlatformError> {
+    slint::BackendSelector::new()
+        .backend_name("winit".into())
+        .renderer_name("software".into())
+        .select()?;
+    AppWindow::new()?.run()
+}
+```
+
+Run `cargo run` in the application directory. Activate **Save** with a click or with Tab and Space. The label changes to **Saved**. The application owns the window, event loop and state. The standalone example also demonstrates theme selection and divider orientation. [Example consumer](https://github.com/recelilious/chrovelleaf/tree/main/examples/consumer) · [Divider API and verification](divider.md)
 
 The content family uses the same registration for its text widgets and nested theme settings. [Content and provider API](content-contract.md)
 

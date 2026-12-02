@@ -23,6 +23,9 @@ export component TransferSource inherits Window {
     callback selected([string]);
     callback cancelled();
     callback restored();
+    callback chooser-focus-changed(bool);
+    private property <bool> chooser-focused: choose-button.has-focus;
+    changed chooser-focused => { root.chooser-focus-changed(self.chooser-focused); }
     public function finish(id: int, files: [string]) { trigger.finish(id, files); }
     public function focus-source() { source.focus(); }
     public function focus-chooser() { choose-button.focus(); }

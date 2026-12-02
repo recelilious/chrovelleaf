@@ -50,16 +50,29 @@ fn main() -> Result<(), Box<dyn Error>> {
         && args.iter().any(|arg| arg == "--chooser-repeat");
     connect_chooser(&source, fixtures.directory.clone(), &trace, repeat_chooser);
 
-    if args.first().is_some_and(|arg| arg == "--chooser-probe") {
-        source.set_undecorated(true);
+    let automatic_probe = args.first().is_some_and(|arg| arg == "--chooser-probe");
+    if automatic_probe || args.first().is_some_and(|arg| arg == "--chooser-focus") {
+        if automatic_probe || cfg!(target_os = "linux") {
+            source.set_undecorated(true);
+        }
         source.show()?;
-        let weak = source.as_weak();
-        slint::Timer::single_shot(std::time::Duration::from_millis(400), move || {
-            if let Some(source) = weak.upgrade() {
-                source.invoke_focus_chooser();
-                source.invoke_request_chooser();
+        source.on_chooser_focus_changed(|focused| println!("trigger-focus:{focused}"));
+        source.window().on_winit_window_event(|_, event| {
+            use i_slint_backend_winit::{winit::event::WindowEvent, EventResult};
+            if let WindowEvent::Focused(focused) = event {
+                println!("window-focus:{focused}");
             }
+            EventResult::Propagate
         });
+        if automatic_probe {
+            let weak = source.as_weak();
+            slint::Timer::single_shot(std::time::Duration::from_millis(400), move || {
+                if let Some(source) = weak.upgrade() {
+                    source.invoke_focus_chooser();
+                    source.invoke_request_chooser();
+                }
+            });
+        }
         slint::run_event_loop()?;
         return Ok(());
     }
