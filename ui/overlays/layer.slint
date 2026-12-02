@@ -9,6 +9,10 @@ export enum OverlayPlacement { top, bottom, left, right, start, end }
 export enum OverlayAlignment { center, start, end }
 export struct OverlayAnchor { x: length, y: length, width: length, height: length }
 
+export global OverlayExitCapture {
+    callback sample(length, length, length, length, bool) -> image;
+}
+
 // Rounded tip from React Spectrum S2 1.8.2, src/Popover.tsx, Apache-2.0.
 // Convert its 18 × 10 viewBox into the 18 × 9 CSS viewport, then rotate around
 // the edge attachment point. Coordinates stay in logical pixels on winit/software.
@@ -124,6 +128,11 @@ export component OverlayLayer inherits Rectangle {
     private property <bool> outside-armed;
     private property <bool> has-presented;
     private property <int> pending-focus;
+    private property <image> retained-exit-paint;
+    private property <image> empty-exit-paint;
+    private property <bool> sampling-exit-paint;
+    private property <bool> white-sample;
+    private property <OverlayAnchor> sample-bounds;
 
     // Reversible transitions retain their current opacity when the host changes open mid-flight.
     private property <float> backdrop-progress: root.open ? 1 : 0;
@@ -192,20 +201,45 @@ export component OverlayLayer inherits Rectangle {
 
     public function dismiss() { root.close-overlay(OverlayDismissReason.programmatic); }
 
+    public function retain-exit-paint() {
+        if (root.interactive && !root.sampling-exit-paint && !root.reduced-motion
+            && !root.snap-transition && root.progress > 0) {
+            root.sample-bounds = root.surface-bounds;
+            let bounds = root.sample-bounds;
+            root.white-sample = false;
+            root.sampling-exit-paint = true;
+            let black = OverlayExitCapture.sample(bounds.x, bounds.y, bounds.width, bounds.height, false);
+            if (black.width > 0) {
+                root.white-sample = true;
+                root.retained-exit-paint = OverlayExitCapture.sample(bounds.x, bounds.y, bounds.width, bounds.height, true);
+            } else {
+                root.retained-exit-paint = root.empty-exit-paint;
+            }
+            root.sampling-exit-paint = false;
+        }
+    }
+
     public function close-overlay(reason: OverlayDismissReason) {
-        if (root.open && root.active-layer) {
-            root.open = false;
-            root.open-changed(false);
-            root.closed(reason);
+        if (root.open && root.active-layer && !root.sampling-exit-paint) {
+            root.retain-exit-paint();
+            if (root.open) {
+                root.open = false;
+                root.open-changed(false);
+                root.closed(reason);
+            }
         }
     }
 
     function update-open() {
         root.outside-armed = false;
         if (root.open) {
+            root.retained-exit-paint = root.empty-exit-paint;
             root.has-presented = !root.passive;
             if (root.interactive) { root.pending-focus = 1; }
         } else {
+            if (root.reduced-motion || root.snap-transition || root.progress <= 0) {
+                root.retained-exit-paint = root.empty-exit-paint;
+            }
             root.pending-focus = 0;
             if (root.has-presented) {
                 root.has-presented = false;
@@ -220,6 +254,9 @@ export component OverlayLayer inherits Rectangle {
         root.content-height = root.measured-height;
     }
     changed open => { root.update-open(); }
+    changed progress => {
+        if (!root.open && root.progress <= 0) { root.retained-exit-paint = root.empty-exit-paint; }
+    }
     changed interactive => {
         if (!root.interactive) { root.outside-armed = false; }
     }
@@ -302,12 +339,14 @@ export component OverlayLayer inherits Rectangle {
     }
 
     panel := Rectangle {
-        x: root.panel-x + root.travel-x;
-        y: root.panel-y + (root.modal && !root.open ? 0px : root.travel-y);
+        x: root.sampling-exit-paint ? root.sample-bounds.x - root.absolute-position.x
+            : root.panel-x + root.travel-x;
+        y: root.sampling-exit-paint ? root.sample-bounds.y - root.absolute-position.y
+            : root.panel-y + (root.modal && !root.open ? 0px : root.travel-y);
         width: max(0px, root.panel-width);
         height: max(0px, root.panel-height);
         visible: root.open || root.progress > 0;
-        opacity: root.progress;
+        opacity: root.sampling-exit-paint ? 1 : root.progress;
 
         // In the reference the filter values are Gaussian standard deviations.
         // Slint box shadow blur takes twice that value.
@@ -351,6 +390,27 @@ export component OverlayLayer inherits Rectangle {
             panel-height: panel.height;
             fill: root.arrow-fill;
             stroke: root.outline-color;
+        }
+
+        if !root.open && !root.passive && !root.reduced-motion && !root.snap-transition
+            && root.progress > 0 && root.retained-exit-paint.width > 0: Rectangle {
+            width: 100%;
+            height: 100%;
+            border-radius: root.panel-radius;
+            clip: true;
+            Image {
+                width: 100%;
+                height: 100%;
+                source: root.retained-exit-paint;
+                image-fit: fill;
+                accessible-role: none;
+            }
+        }
+
+        if root.sampling-exit-paint: Rectangle {
+            width: 100%;
+            height: 100%;
+            background: root.white-sample ? white : black;
         }
 
         scope := OverlayKeyGate {

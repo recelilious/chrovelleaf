@@ -6,6 +6,7 @@ import {basename, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 import {chromium} from 'playwright';
+import pngjs from 'pngjs';
 
 const dir = fileURLToPath(new URL('.', import.meta.url));
 const output = process.argv[2] ?? join(dir, 'artifacts', 'overlays');
@@ -48,6 +49,7 @@ const base = 'http://127.0.0.1:' + server.address().port;
 const viewport = {width: 640, height: 440};
 const arrowsOnly = process.argv.includes('--arrows-only');
 const handoverOnly = process.argv.includes('--tooltip-handover-only');
+const exitPaintOnly = process.argv.includes('--exit-paint-only');
 let browser;
 const getSurface = page => page.locator('#surface, [role="dialog"], [role="alertdialog"], [role="tooltip"]').last();
 
@@ -263,15 +265,56 @@ async function tooltipHandover(browser) {
   return result;
 }
 
+async function captureExitPaint(browser) {
+  const page = await browser.newPage({viewport, deviceScaleFactor: 1, reducedMotion: 'no-preference'});
+  await page.goto(base + '/?scenario=exit-paint&x=282&y=100');
+  await page.locator('#origin').waitFor();
+  const setOpen = open => page.evaluate(value => window.overlaySetOpen(value), open);
+  const surface = page.locator('#surface');
+  await setOpen(true);
+  await shown(page);
+  async function measure(stage) {
+    const opacity = await surface.evaluate(el => Number(getComputedStyle(el).opacity));
+    const {x, y, width, height} = await page.locator('#exit-marker').boundingBox();
+    const {data, width: imageWidth} = pngjs.PNG.sync.read(await page.screenshot({path: join(output, stage + '.png')}));
+    let redPixels = 0;
+    for (let row = Math.round(y); row < Math.round(y) + height; row++) {
+      for (let column = Math.round(x); column < Math.round(x) + width; column++) {
+        const i = (row * imageWidth + column) * 4;
+        if (data[i] > 200 && data[i + 1] < 150 && data[i + 2] < 150) redPixels++;
+      }
+    }
+    assert.equal(redPixels, 120 * 36, stage);
+    return {stage, opacity, redPixels};
+  }
+  const records = [await measure('open')];
+  await setOpen(false);
+  await page.waitForFunction(() => document.querySelector('#surface')?.getAnimations()
+    .some(animation => animation.transitionProperty === 'opacity'));
+  await surface.evaluate(el => {
+    const opacity = el.getAnimations().find(animation => animation.transitionProperty === 'opacity');
+    opacity.pause();
+    opacity.currentTime = 20;
+  });
+  records.push(await measure('exit20'));
+  assert.ok(records[1].opacity > 0.9 && records[1].opacity < 1);
+  await setOpen(true);
+  await shown(page);
+  records.push(await measure('reopen'));
+  await page.close();
+  return records;
+}
+
 try {
   browser = await chromium.launch({headless: true, args: ['--force-color-profile=srgb', '--disable-gpu']});
   const result = {browser: browser.version(), viewport, locale: 'en-US', cases: {}, traces: {}};
   if (handoverOnly) result.traces.tooltipHandover = await tooltipHandover(browser);
-  if (!handoverOnly && !arrowsOnly && !process.argv.includes('--traces-only')) {
+  if (exitPaintOnly) result.traces.exitPaint = await captureExitPaint(browser);
+  if (!exitPaintOnly && !handoverOnly && !arrowsOnly && !process.argv.includes('--traces-only')) {
     result.horizontal = await captureHorizontal(browser);
     await writeFile(join(output, 'horizontal.json'), JSON.stringify(result.horizontal, null, 2) + '\n');
   }
-  if (!handoverOnly && !process.argv.includes('--horizontal-only')) {
+  if (!exitPaintOnly && !handoverOnly && !process.argv.includes('--horizontal-only')) {
     for (const dpr of process.argv.includes("--traces-only") ? [] : [1, 2]) {
       for (const theme of ['light', 'dark']) {
         const context = await browser.newContext({viewport, deviceScaleFactor: dpr, colorScheme: theme});
@@ -296,7 +339,7 @@ try {
       }
     }
   }
-  if (!handoverOnly && !arrowsOnly && !process.argv.includes('--horizontal-only')) {
+  if (!exitPaintOnly && !handoverOnly && !arrowsOnly && !process.argv.includes('--horizontal-only')) {
     const context = await browser.newContext({viewport, reducedMotion: 'reduce'});
     const dialog = await openCase(context, {scenario: 'dialog'}, true);
     result.traces.dialog = [await inspect(dialog)];

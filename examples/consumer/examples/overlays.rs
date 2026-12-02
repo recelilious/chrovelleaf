@@ -71,6 +71,152 @@ fn window_pointer(
     window.dispatch_event(event);
 }
 
+#[cfg(feature = "overlay-exit-paint")]
+fn exit_paint_pixels(ui: &OverlayExitFixture, stage: &str) -> usize {
+    let image = ui
+        .window()
+        .take_snapshot()
+        .expect("overlay exit framebuffer");
+    let red = image
+        .as_bytes()
+        .chunks_exact(4)
+        .filter(|pixel| pixel[0] > 200 && pixel[1] < 150 && pixel[2] < 150)
+        .count();
+    println!(
+        "fixture: {stage} opacity={} redPixels={red}",
+        ui.get_surface_opacity()
+    );
+    red
+}
+
+#[cfg(feature = "overlay-exit-paint")]
+fn verify_partial_exit_alpha(ui: &OverlayExitFixture, stage: &str) {
+    let before = ui.get_surface_opacity();
+    let frame = ui
+        .window()
+        .take_snapshot()
+        .expect("partial overlay framebuffer");
+    let after = ui.get_surface_opacity();
+    assert!(
+        before > 0.0 && after > 0.0 && before < 1.0 && after < 1.0,
+        "{stage}"
+    );
+    let scale = ui.window().scale_factor();
+    let pixel = |x: f32, y: f32| {
+        frame.as_slice()
+            [(y * scale).round() as usize * frame.width() as usize + (x * scale).round() as usize]
+    };
+    let panel = pixel(ui.get_panel_pixel_x(), ui.get_panel_pixel_y());
+    let content = pixel(ui.get_marker_x(), ui.get_marker_y());
+    println!("fixture: {stage} opacity {before}..{after} panel={panel:?} content={content:?}");
+    // The new background is blue. The white chrome preserves equal red and green,
+    // with minor blue loss from the shadows. Opaque red content attenuates blue once.
+    assert!(
+        panel.b >= 235 && panel.r.abs_diff(panel.g) <= 3,
+        "stale backdrop in {stage}"
+    );
+    let expected_blue = 255.0 * (1.0 - after);
+    let tolerance = 13.0 + 255.0 * (after - before).abs();
+    assert!(
+        (f32::from(content.b) - expected_blue).abs() <= tolerance,
+        "incorrect content alpha in {stage}"
+    );
+}
+
+#[cfg(feature = "overlay-exit-paint")]
+async fn verify_exit_paint(ui: &OverlayExitFixture) {
+    use i_slint_backend_testing::ElementHandle;
+
+    ui.set_open(true);
+    wait(250).await;
+    let full = exit_paint_pixels(ui, "open");
+    let scale = ui.window().scale_factor();
+    let marker_area = ((120.0 * scale).round() * (36.0 * scale).round()) as usize;
+    assert!(full >= marker_area * 95 / 100);
+    assert!(ui.get_action_focused());
+    assert_eq!(
+        ElementHandle::find_by_accessible_label(ui, "Child").count(),
+        1
+    );
+
+    ui.invoke_dismiss();
+    wait(20).await;
+    let exit = exit_paint_pixels(ui, "exit20");
+    assert!(ui.get_surface_opacity() > 0.0 && ui.get_surface_opacity() < 1.0);
+    assert!(ui.get_origin_focused());
+    assert_eq!(
+        ElementHandle::find_by_accessible_label(ui, "Child").count(),
+        0
+    );
+    ui.invoke_focus_action();
+    assert!(!ui.get_action_focused());
+    ui.invoke_focus_origin();
+    window_key(ui.window(), Key::Tab, false);
+    assert!(ui.get_under_focused() && !ui.get_action_focused());
+    let (x, y) = (ui.get_action_x(), ui.get_action_y());
+    for event in [Some(true), Some(false)] {
+        window_pointer(ui.window(), x, y, event, PointerEventButton::Left);
+    }
+    assert_eq!(ui.get_background_activations(), 1);
+    assert_eq!(ui.get_child_activations(), 0);
+    assert!(exit >= full * 95 / 100, "the child disappeared during exit");
+
+    ui.set_open(true);
+    wait(20).await;
+    assert!(exit_paint_pixels(ui, "reopen") >= full * 95 / 100);
+    wait(220).await;
+    assert!(exit_paint_pixels(ui, "settled") >= marker_area * 95 / 100);
+
+    ui.invoke_retain_exit_paint();
+    ui.set_open(false);
+    wait(20).await;
+    assert!(exit_paint_pixels(ui, "controlled-exit") >= full * 95 / 100);
+    wait(220).await;
+    assert_eq!(exit_paint_pixels(ui, "finished"), 0);
+
+    ui.set_open(true);
+    ui.set_reduced_motion(true);
+    wait(25).await;
+    ui.set_open(false);
+    wait(20).await;
+    assert_eq!(exit_paint_pixels(ui, "reduced-motion"), 0);
+    assert_eq!(ui.get_surface_opacity(), 0.0);
+    assert!(ui.get_origin_focused() && !ui.get_action_focused());
+
+    ui.set_reduced_motion(false);
+    ui.set_clip_case(true);
+    ui.set_open(true);
+    wait(250).await;
+    let clipped = exit_paint_pixels(ui, "clipped-open");
+    assert!(clipped > 0 && clipped < marker_area * 85 / 100);
+    ui.invoke_dismiss();
+    wait(20).await;
+    let clipped_exit = exit_paint_pixels(ui, "clipped-exit");
+    assert!(clipped_exit >= clipped * 95 / 100 && clipped_exit <= clipped * 105 / 100);
+
+    wait(220).await;
+    ui.set_clip_case(false);
+    ui.set_translucent(true);
+    ui.set_backdrop_color(slint::Color::from_rgb_u8(0, 255, 0));
+    ui.set_open(true);
+    wait(250).await;
+    ui.invoke_dismiss();
+    wait(85).await;
+    ui.set_open(true);
+    wait(20).await;
+    assert!(
+        ui.get_surface_opacity() < 0.97,
+        "first reversal must still be in progress"
+    );
+    ui.invoke_dismiss();
+    ui.set_backdrop_color(slint::Color::from_rgb_u8(0, 0, 255));
+    wait(20).await;
+    verify_partial_exit_alpha(ui, "second-exit");
+    ui.set_open(true);
+    wait(20).await;
+    verify_partial_exit_alpha(ui, "second-reversal");
+}
+
 fn handover_step(ui: &TooltipHandoverFixture, step: &str, expected: &str, paint: &str) {
     let open = match (ui.get_a_open(), ui.get_b_open()) {
         (false, false) => "",
@@ -777,6 +923,21 @@ fn main() -> Result<(), Box<dyn Error>> {
             .backend_name("winit".into())
             .renderer_name("software".into())
             .select()?;
+    }
+    #[cfg(feature = "overlay-exit-paint")]
+    if mode.as_deref() == Some("--verify-exit-paint") {
+        let ui = OverlayExitFixture::new()?;
+        ui.set_frameless(frameless);
+        ui.global::<OverlayExitCapture>()
+            .on_sample(chrovelleaf::overlays::exit_paint_sampler(ui.as_weak()));
+        let weak = ui.as_weak();
+        slint::spawn_local(async move {
+            wait(160).await;
+            verify_exit_paint(&weak.unwrap()).await;
+            slint::quit_event_loop().expect("quit overlay exit paint fixture");
+        })?;
+        ui.run()?;
+        return Ok(());
     }
     if mode.as_deref() == Some("--verify-tooltip-handover") {
         let ui = TooltipHandoverFixture::new()?;
