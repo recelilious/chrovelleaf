@@ -1,12 +1,13 @@
 import { spawnSync } from 'node:child_process';
 import {
-  constants, copyFileSync, cpSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync,
+  constants, copyFileSync, cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { isAbsolute, join, relative, resolve } from 'node:path';
-import { parseArgs } from 'node:util';
+import { isDeepStrictEqual, parseArgs } from 'node:util';
 import { inspectArchive, sha256 } from './inventory.mjs';
+import { relocateManifest } from './manifest.mjs';
 
 const buttonModes = ['button', 'button-trace', 'button-matrix'];
 const defaultArgs = new Map([
@@ -135,16 +136,30 @@ function stageFixture(root, name, scratch, archiveRoot) {
     },
   });
   const manifest = join(consumer, 'Cargo.toml');
-  const source = readFileSync(manifest, 'utf8');
-  const checkoutDependency = /^([\t ]*chrovelleaf[\t ]*=[\t ]*\{[\t ]*path[\t ]*=[\t ]*")\.\.\/\.\.("[\t ]*\})/gm;
-  if ([...source.matchAll(checkoutDependency)].length !== 1) {
-    throw new Error('Declare chrovelleaf = { path = "../.." } once in the fixture build dependencies.');
+  const checkout = realpathSync(root);
+  const pointsToCheckout = path => {
+    const candidate = resolve(fixture, path);
+    return existsSync(candidate) && relative(checkout, realpathSync(candidate)) === '';
+  };
+  const imports = packageMetadata(fixture).dependencies.filter(dep =>
+    dep.name === 'chrovelleaf' && dep.path && pointsToCheckout(dep.path));
+  if (!imports.some(dep => dep.kind === 'build')) {
+    throw new Error('Declare Chrovelleaf as a path build dependency pointing to the checkout root.');
   }
-  writeFileSync(manifest, source.replace(checkoutDependency, `$1../${archiveRoot}$2`));
+
+  const names = new Set(imports.map(dep => dep.rename ?? dep.name));
+  const source = readFileSync(manifest, 'utf8');
+  writeFileSync(manifest, relocateManifest(source, names, pointsToCheckout, '../' + archiveRoot));
+
   const pkg = packageMetadata(consumer);
-  const dependency = pkg.dependencies.find(dep => dep.name === 'chrovelleaf' && dep.kind === 'build');
-  if (!dependency?.path || realpathSync(dependency.path) !== realpathSync(join(scratch, archiveRoot))) {
-    throw new Error('The staged fixture does not use the extracted crate as its build dependency.');
+  const extracted = realpathSync(join(scratch, archiveRoot));
+  for (const dependency of imports) {
+    const relocated = pkg.dependencies.some(dep =>
+      isDeepStrictEqual({...dep, path: dependency.path}, dependency) &&
+      dep.path && existsSync(dep.path) && relative(extracted, realpathSync(dep.path)) === '');
+    if (!relocated) {
+      throw new Error(`The staged fixture does not use the extracted crate for ${dependency.rename ?? dependency.name} (${dependency.kind ?? 'runtime'}).`);
+    }
   }
   return {consumer, pkg};
 }

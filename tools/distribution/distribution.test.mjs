@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { test } from 'node:test';
 import { cargoExecutable, parseConsumerOptions, selectExecutable } from './consumer.mjs';
 import { checkMembers } from './inventory.mjs';
+import { relocateManifest } from './manifest.mjs';
 
 test('existing switches still select the same fixture, launch mode and arguments', () => {
   assert.equal(parseConsumerOptions([]).fixture, 'consumer');
@@ -77,4 +78,37 @@ test('archive membership rejects missing license text and extra or duplicate fil
   assert.throws(() => checkMembers(entries, ['ui/module.slint']), /Missing from crate archive: LICENSE/);
   assert.throws(() => checkMembers(entries, ['LICENSE', 'ui/module.slint', 'ui/unreviewed.slint']), /Unexpected/);
   assert.throws(() => checkMembers(entries, ['LICENSE', 'ui/module.slint', 'LICENSE']), /duplicate/);
+});
+
+test('relocation edits only matching dependency path literals across Cargo tables', () => {
+  const source = [
+    'build-dependencies.leaf.path = "../.."',
+    '[dependencies]',
+    '"leaf" = { features = ["theme"], path = "../../.", package = "chrovelleaf", default-features = false }',
+    'other = { path = "../.." }',
+    "leaf-local = { package = 'chrovelleaf', path = './local-copy' }",
+    '[dev-dependencies.leaf]',
+    "'path' = './../..' # local development",
+    "[target.'cfg(unix)'.build-dependencies.leaf]",
+    'path = "../.."',
+    '[workspace.dependencies.leaf]',
+    "path = '../..'",
+    '[package.metadata.leaf]',
+    'path = "../.."',
+    'notes = """',
+    '[dependencies.leaf]',
+    'path = "../.."',
+    '"""',
+  ].join('\r\n') + '\r\n';
+  const pointsToCheckout = path => ['../..', '../../.', './../..'].includes(path);
+  const archive = '../chrovelleaf-0.1.0';
+  const expected = source
+    .replace('build-dependencies.leaf.path = "../.."', 'build-dependencies.leaf.path = "' + archive + '"')
+    .replace('path = "../../."', 'path = "' + archive + '"')
+    .replace("'path' = './../..'", "'path' = \"" + archive + '"')
+    .replace("[target.'cfg(unix)'.build-dependencies.leaf]\r\npath = \"../..\"",
+      "[target.'cfg(unix)'.build-dependencies.leaf]\r\npath = \"" + archive + '"')
+    .replace("[workspace.dependencies.leaf]\r\npath = '../..'",
+      '[workspace.dependencies.leaf]\r\npath = "' + archive + '"');
+  assert.equal(relocateManifest(source, new Set(['leaf', 'leaf-local']), pointsToCheckout, archive), expected);
 });

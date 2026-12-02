@@ -36,11 +36,44 @@ default-run = "shared-name"
 name = "shared-name"
 path = "src/main.rs"
 
-[build-dependencies]
-chrovelleaf = { path = "../.." }
+[features]
+default = ["runtime"]
+runtime = ["dep:chrovelleaf"]
+
+[dependencies]
+chrovelleaf = { optional = true, default-features = false, path = "./../.." }
+local-helper = { path = "support/../support" }
+
+[build-dependencies.chrovelleaf]
+features = []
+path = '../../.'
+
+[target.'cfg(unix)'.dev-dependencies.chrovelleaf]
+path = "../.."
+`);
+    const auxiliary = join(fixture, 'support');
+    await mkdir(join(auxiliary, 'src'), {recursive: true});
+    await writeFile(join(auxiliary, 'Cargo.toml'), `[package]
+name = "local-helper"
+version = "0.1.0"
+edition = "2021"
+`);
+    await writeFile(join(auxiliary, 'src', 'lib.rs'), 'pub const PRESENT: bool = true;');
+    await writeFile(join(fixture, 'build.rs'), `
+fn main() {
+    let path = &chrovelleaf::library_paths()["chrovelleaf"];
+    assert!(path.is_file());
+    println!("cargo:rustc-env=BUILD_SLINT_ENTRY={}", path.display());
+    let manifest = std::fs::read_to_string("Cargo.toml").unwrap();
+    assert!(manifest.contains(r#"local-helper = { path = "support/../support" }"#));
+}
 `);
     await writeFile(join(fixture, 'src', 'main.rs'), `
 fn main() {
+    assert!(local_helper::PRESENT);
+    let path = &chrovelleaf::library_paths()["chrovelleaf"];
+    assert_eq!(path, std::path::Path::new(env!("BUILD_SLINT_ENTRY")));
+    assert!(path.is_file());
     println!("{}", ${JSON.stringify(label)});
     println!("{}", std::env::args().nth(1).unwrap());
     println!("{}", env!("CARGO_MANIFEST_DIR"));
