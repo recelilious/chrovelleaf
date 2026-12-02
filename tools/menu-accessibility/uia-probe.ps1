@@ -95,12 +95,18 @@ function Denied($Target, [string] $Kind) {
 function Send-FixtureInput([string] $Command) {
     [IO.File]::WriteAllText("$inputFile.new", $Command)
     [IO.File]::Move("$inputFile.new", $inputFile)
+    $end = [DateTime]::UtcNow.AddSeconds(5)
+    while ([IO.File]::Exists($inputFile)) {
+        if ($app.HasExited -or [DateTime]::UtcNow -ge $end) { throw "Fixture did not dispatch $Command" }
+        Start-Sleep -Milliseconds 20
+    }
 }
 
 $inputFile = Join-Path ([IO.Path]::GetTempPath()) ("chrovelleaf-menu-" + [Guid]::NewGuid() + '.txt')
 $inputArgs = @('--accessibility', ('"' + $inputFile + '"'))
 $app = Start-Process -FilePath (Resolve-Path -LiteralPath $Client).Path -ArgumentList $inputArgs -PassThru
 try {
+    Write-Output "UIA mode $Mode"
     $root = $null
     $deadline = [DateTime]::UtcNow.AddSeconds(15)
     do {
@@ -147,6 +153,15 @@ try {
         (Expansion 'Document actions' 'Button' 'Collapsed') -and (Focus 'Document actions') -and
         @(Find-Node 'Command 1: edit').Count -eq 1 -and @(Find-Node 'Edit document' $commandRole).Count -eq 0
     }
+    $menuTrigger = Node 'Document actions' 'Button'
+    (Pattern $menuTrigger 'Expand').Expand()
+    Wait-For 'native menu trigger reopens' { Expansion 'Document actions' 'Button' 'Expanded' }
+    if ($extended) { (Pattern $menuTrigger 'Expand').Collapse() }
+    else { Send-FixtureInput 'escape' }
+    Wait-For 'menu closes without committing' {
+        (Expansion 'Document actions' 'Button' 'Collapsed') -and (Focus 'Document actions') -and
+        @(Find-Node 'Command 1: edit').Count -eq 1 -and @(Find-Node 'Edit document' $commandRole).Count -eq 0
+    }
 
     (Pattern (Node 'Material' 'Button') 'Expand').Expand()
     Wait-For 'native Picker opens with its committed option focused' {
@@ -169,6 +184,15 @@ try {
     Send-FixtureInput 'picker-oak'
     Wait-For 'pointer selects Oak and updates native value' {
         (Expansion 'Material' 'Button' 'Collapsed') -and (Value 'Material' 'Button') -eq 'Oak'
+    }
+    $pickerTrigger = Node 'Material' 'Button'
+    (Pattern $pickerTrigger 'Expand').Expand()
+    Wait-For 'native Picker reopens at the pointer selection' { (Selection 'Oak') -and (Focus 'Oak') }
+    if ($extended) { (Pattern $pickerTrigger 'Expand').Collapse() }
+    else { Send-FixtureInput 'escape' }
+    Wait-For 'Picker closes and keeps the committed value' {
+        (Expansion 'Material' 'Button' 'Collapsed') -and (Value 'Material' 'Button') -eq 'Oak' -and
+        (Focus 'Material') -and @(Find-Node 'Oak' 'ListItem').Count -eq 0
     }
 
     (Pattern (Node 'Search materials' $editorRole) 'Expand').Expand()
@@ -195,10 +219,18 @@ try {
         (Focus $focused) -and !(Selection 'Maple')
     }
     (Pattern (Node 'Maple' 'ListItem') 'Select').Select()
-    Wait-For 'native ComboBox commit updates real editor and restores focus' {
-        (Expansion 'Search materials' $editorRole 'Collapsed') -and
-        (Value 'Search materials' $editorRole) -eq 'Maple' -and
-        (Focus 'Search materials') -and @(Find-Node 'Maple' 'ListItem').Count -eq 0
+    try {
+        Wait-For 'native ComboBox commit updates real editor and restores focus' {
+            (Expansion 'Search materials' $editorRole 'Collapsed') -and
+            (Value 'Search materials' $editorRole) -eq 'Maple' -and
+            (Focus 'Search materials') -and @(Find-Node 'Maple' 'ListItem').Count -eq 0
+        }
+    } catch {
+        Write-Output "ComboBox state $((Pattern (Node 'Search materials' $editorRole) 'Expand').Current.ExpandCollapseState)"
+        Write-Output "ComboBox value $(Value 'Search materials' $editorRole)"
+        Write-Output "Focused element $($uia::FocusedElement.Current.Name)"
+        Write-Output "Remaining Maple options $(@(Find-Node 'Maple' 'ListItem').Count)"
+        throw
     }
 } finally {
     if (!$app.HasExited) {

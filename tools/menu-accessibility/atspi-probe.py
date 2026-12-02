@@ -32,16 +32,17 @@ def tree(process):
 
 def wait(process, label, test):
     limit = time.monotonic() + 8
+    last_error = None
     while time.monotonic() < limit:
-        nodes = tree(process)
+        check(process.poll() is None, f"Client exited during {label}: {process.returncode}")
         try:
-            if test(nodes):
+            if test(tree(process)):
                 print(label, flush=True)
                 return
-        except atspi.GLib.Error:
-            pass
+        except atspi.GLib.Error as error:
+            last_error = error
         time.sleep(0.08)
-    raise RuntimeError(f"{label}: {[atspi.describe(node) for node in tree(process)]}")
+    raise RuntimeError(f"{label}: {[atspi.describe(node) for node in tree(process)]}") from last_error
 
 
 def find(nodes, name, role=None):
@@ -68,6 +69,11 @@ def exercise(process, path, extended):
         temporary = path.with_suffix(".new")
         temporary.write_text(command, encoding="utf-8")
         temporary.replace(path)
+        limit = time.monotonic() + 5
+        while path.exists():
+            check(process.poll() is None and time.monotonic() < limit,
+                  f"Fixture did not dispatch {command}")
+            time.sleep(0.02)
 
     def click(name, role=None, enabled=True):
         node, = find(tree(process), name, role)
@@ -91,7 +97,7 @@ def exercise(process, path, extended):
 
     def read_text(nodes, name, text):
         editor = find(nodes, name, editor_role)
-        return len(editor) == 1 and editor[0].get_text(0, -1) == text
+        return len(editor) == 1 and atspi.Atspi.Text.get_text(editor[0], 0, -1) == text
 
     wait(process, "named triggers and one editor", lambda nodes:
          state(nodes, "Document actions", ("enabled",), role="button")
@@ -127,6 +133,15 @@ def exercise(process, path, extended):
          and expanded(nodes, "Document actions", False, "button")
          and state(nodes, "Document actions", ("focused",), role="button")
          and not find(nodes, "Edit document", command_role))
+    click("Document actions", "button")
+    wait(process, "native menu trigger reopens", lambda nodes:
+         state(nodes, "Edit document", ("focused",), role=command_role))
+    click("Document actions", "button")
+    wait(process, "native menu trigger closes without committing", lambda nodes:
+         expanded(nodes, "Document actions", False, "button")
+         and state(nodes, "Document actions", ("focused",), role="button")
+         and not find(nodes, "Edit document", command_role)
+         and bool(find(nodes, "Command 1: edit")))
 
     click("Material", "button")
     wait(process, "native Picker open exposes committed selection", lambda nodes:
@@ -161,15 +176,26 @@ def exercise(process, path, extended):
          and contains_options(nodes, "Search materials", "Granite")
          and (state(nodes, "Granite", ("focused",), ("selected",), "list-item") if extended
               else state(nodes, "Search materials", ("focused",), role=editor_role)))
+    click("Show suggestions", "button")
+    wait(process, "native ComboBox disclosure closes and restores editor", lambda nodes:
+         expanded(nodes, "Search materials", False, editor_role)
+         and state(nodes, "Search materials", ("focused",), role=editor_role)
+         and not find(nodes, "Granite", "list-item"))
+    click("Show suggestions", "button")
+    wait(process, "native ComboBox disclosure reopens", lambda nodes:
+         contains_options(nodes, "Search materials", "Granite"))
     send("type-m")
     wait(process, "ComboBox editor still receives keyboard text", lambda nodes:
          read_text(nodes, "Search materials", "m")
          and not find(nodes, "Granite", "list-item")
+         and state(nodes, "Marble", absent=("enabled",), role="list-item")
          and state(nodes, "Search materials", ("focused",), role=editor_role))
     click("Marble", "list-item", enabled=False)
     send("down")
     wait(process, "ComboBox moves to an unselected enabled option", lambda nodes:
-         state(nodes, "Maple", ("focused",) if extended else (), ("selected",), "list-item"))
+         state(nodes, "Maple", ("enabled", "focused") if extended else ("enabled",),
+               ("selected",), "list-item")
+         and (extended or state(nodes, "Search materials", ("focused",), role=editor_role)))
     click("Maple", "list-item")
     wait(process, "ComboBox native commit updates editor and restores focus", lambda nodes:
          expanded(nodes, "Search materials", False, editor_role)

@@ -20,10 +20,10 @@ pub fn run(command_file: PathBuf) -> Result<(), slint::PlatformError> {
         let Ok(command) = fs::read_to_string(&command_file) else {
             return;
         };
-        fs::remove_file(&command_file).expect("consume fixture input");
         if let Some(app) = weak.upgrade() {
             send_input(&app, command.trim());
         }
+        fs::remove_file(&command_file).expect("acknowledge dispatched fixture input");
     });
     app.run()
 }
