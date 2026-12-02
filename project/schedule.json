@@ -1,0 +1,196 @@
+{
+  "format": 1,
+  "repo": "recelilious/chrovelleaf",
+  "project": "https://github.com/users/recelilious/projects/1/views/1",
+  "chats": [
+    {
+      "alias": "root",
+      "parent": "launch",
+      "model": "gpt-6.2-astra",
+      "effort": "high"
+    },
+    {
+      "alias": "quota",
+      "parent": "root",
+      "model": "gpt-6.2-sol",
+      "effort": "high"
+    },
+    {
+      "alias": "coverage",
+      "parent": "root",
+      "model": "gpt-6.2-sol",
+      "effort": "high"
+    },
+    {
+      "alias": "consumer",
+      "parent": "root",
+      "model": "gpt-6.2-sol",
+      "effort": "high"
+    },
+    {
+      "alias": "linux",
+      "parent": "root",
+      "model": "gpt-6.2-sol",
+      "effort": "high"
+    },
+    {
+      "alias": "tokens",
+      "parent": "root",
+      "model": "gpt-6.2-sol",
+      "effort": "high"
+    },
+    {
+      "alias": "reference",
+      "parent": "root",
+      "model": "gpt-6.2-sol",
+      "effort": "high"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "research",
+      "issue": 1,
+      "title": "Lock upstream scope and define the native acceptance baseline",
+      "owner": "root",
+      "needs": [],
+      "status": "done",
+      "pr": null,
+      "acceptance": "Verify both archive digests, pin immutable source revisions, enumerate exports and document platform, licensing and acceptance risks.",
+      "resume": "See research/exports.json and commit 3f967a9."
+    },
+    {
+      "id": "coordination",
+      "issue": 2,
+      "title": "Set up local coordination, contracts and release tracking",
+      "owner": "root",
+      "needs": [
+        "research"
+      ],
+      "status": "in-progress",
+      "pr": null,
+      "acceptance": "Link GitHub Project to this repository, assign tasks, record dependencies, checkpoints, PRs, local CI and the native public contract.",
+      "resume": "Finish board, local checks and first integration."
+    },
+    {
+      "id": "quota",
+      "issue": 3,
+      "title": "Implement and exercise the Windows account quota supervisor",
+      "owner": "quota",
+      "needs": [
+        "research"
+      ],
+      "status": "in-progress",
+      "pr": null,
+      "acceptance": "Read actual app-server account windows without model polling, persist project-local state, emit deduplicated native Windows toasts, close dispatch and support cooperative checkpoint/pause/recovery. Exercise thresholds and recovery with isolated fixtures and validate real background operation.",
+      "resume": "Continue on codex/quota and request root review."
+    },
+    {
+      "id": "coverage",
+      "issue": 4,
+      "title": "Map the full pinned S2 surface to per-control contracts",
+      "owner": "coverage",
+      "needs": [
+        "research"
+      ],
+      "status": "in-progress",
+      "pr": null,
+      "acceptance": "Produce a machine-readable record for every component and part with source-backed variants, sizes, states, interactions, dependencies, theme and verification status for each target. Validate total inventory coverage and mark unresolved inherited behavior explicitly.",
+      "resume": "Continue on codex/coverage and request root review."
+    },
+    {
+      "id": "consumer",
+      "issue": 5,
+      "title": "Package the Slint library for external Cargo consumers",
+      "owner": "consumer",
+      "needs": [
+        "coordination"
+      ],
+      "status": "in-progress",
+      "pr": null,
+      "acceptance": "Ship a minimal Cargo build dependency exposing library_paths for @chrovelleaf imports, explicit package include rules, documented build.rs integration, and a local reproducible clean consumer test from the actual .crate archive with pinned Slint 1.19.1 and winit/software. Demonstrate a real Windows client.",
+      "resume": "Continue on codex/consumer and request root review."
+    },
+    {
+      "id": "linux",
+      "issue": 6,
+      "title": "Provision Fedora and exercise both WSLg client protocols",
+      "owner": "linux",
+      "needs": [
+        "research"
+      ],
+      "status": "in-progress",
+      "pr": null,
+      "acceptance": "Document and run local Fedora provisioning; launch a pinned Slint 1.19.1 winit/software client on each WSLg socket. Prove each window system and renderer, record conditions and scope. Provide a reusable protocol smoke harness.",
+      "resume": "Continue on codex/linux and request root review."
+    },
+    {
+      "id": "tokens",
+      "issue": 7,
+      "title": "Generate traceable native theme tokens from pinned Spectrum data",
+      "owner": "tokens",
+      "needs": [
+        "coordination"
+      ],
+      "status": "in-progress",
+      "pr": null,
+      "acceptance": "Resolve aliases and theme/scale contexts from the pinned archive; generate deterministic Slint primitives and traceable mappings for initial Divider colors, static overlays and sizes and shared primitives. Include licensing, regeneration and drift verification.",
+      "resume": "Continue on codex/tokens and request root review."
+    },
+    {
+      "id": "reference",
+      "issue": 8,
+      "title": "Build the locked React S2 visual and behavior reference fixture",
+      "owner": "reference",
+      "needs": [
+        "coordination"
+      ],
+      "status": "in-progress",
+      "pr": null,
+      "acceptance": "Run the official package locally in a dev-only reference harness. Capture Divider size/orientation/theme samples and Button press/focus traces at explicit DPR, viewport, font and input mode. Provide deterministic scripts, expected values and manifest.",
+      "resume": "Continue on codex/reference and request root review."
+    },
+    {
+      "id": "divider",
+      "issue": 9,
+      "title": "Implement and verify the public native Divider",
+      "owner": null,
+      "needs": [
+        "tokens",
+        "consumer",
+        "reference"
+      ],
+      "status": "queued",
+      "pr": null,
+      "acceptance": "Match every upstream divider size, orientation, static color and theme, round ends and native accessibility. Ship documented Slint example, deterministic visual comparison and per-platform records.",
+      "resume": "Start after prerequisite evidence is reviewed."
+    },
+    {
+      "id": "families",
+      "issue": 10,
+      "title": "Deliver remaining native control families and performance evidence",
+      "owner": "root",
+      "needs": [
+        "coverage",
+        "divider"
+      ],
+      "status": "queued",
+      "pr": null,
+      "acceptance": "Split the remaining surface into dependency-ordered family PRs, match public behavior, provide examples and local verification per control; collect frame, latency, scrolling and idle evidence.",
+      "resume": "Start after prerequisite evidence is reviewed."
+    },
+    {
+      "id": "release",
+      "issue": 11,
+      "title": "Audit licenses, platform coverage and clean downstream distribution",
+      "owner": "root",
+      "needs": [
+        "families",
+        "linux"
+      ],
+      "status": "queued",
+      "pr": null,
+      "acceptance": "Audit packaged sources and third-party material, validate a standalone consumer on all target platforms, record known differences and release readiness.",
+      "resume": "Start after prerequisite evidence is reviewed."
+    }
+  ]
+}
