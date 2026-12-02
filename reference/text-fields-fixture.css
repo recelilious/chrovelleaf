@@ -1,0 +1,31 @@
+:root {
+  --s2-font-family-sans: Arial;
+  font-family: Arial, sans-serif;
+  background: light-dark(#f8f8f8, #1d1d1d);
+}
+body {
+  margin: 0;
+}
+.details {
+  position: absolute;
+  top: 24px;
+  left: 24px;
+  width: 336px;
+}
+.notes textarea {
+  max-height: 78px;
+}
+.actions button + button {
+  margin-left: 12px;
+}
+.matrix {
+  position: absolute;
+  top: 24px;
+  left: 400px;
+  width: 376px;
+  display: grid;
+  gap: 18px;
+}
+.matrix:not([data-state="1"]) .case > div {
+  grid-template-columns: 136px 1fr;
+}

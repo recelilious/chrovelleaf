@@ -9,21 +9,23 @@ import { parseArgs } from 'node:util';
 import { createHash } from 'node:crypto';
 
 const { values } = parseArgs({options: {
-  artwork: {type: 'boolean'}, content: {type: 'boolean'}, run: {type: 'boolean'},
+  artwork: {type: 'boolean'}, content: {type: 'boolean'}, 'text-fields': {type: 'boolean'}, run: {type: 'boolean'},
   wslg: {type: 'boolean'}, 'save-archive': {type: 'string'},
   button: {type: 'boolean'}, 'button-trace': {type: 'boolean'}, 'button-matrix': {type: 'boolean'},
   'button-wslg-output': {type: 'string'},
   'linux-servers': {type: 'string'}, 'divider-reference': {type: 'string'},
 }});
 const { run: launch, wslg, 'linux-servers': linuxServers, 'divider-reference': dividerReference } = values;
-const fixtureName = values.artwork ? 'artwork' : values.content ? 'content-consumer' : 'consumer';
+const selectedFixtures = [values.artwork && 'artwork', values.content && 'content-consumer',
+  values['text-fields'] && 'text-fields'].filter(Boolean);
+const fixtureName = selectedFixtures[0] ?? 'consumer';
 const buttonMode = ['button', 'button-trace', 'button-matrix'].filter(mode => values[mode]);
 const buttonWslgOutput = values['button-wslg-output'];
 if ([launch, wslg, linuxServers, ...buttonMode].filter(Boolean).length > 1) {
   throw new Error('Select one window verification mode.');
 }
 if (buttonWslgOutput && !wslg) throw new Error('--button-wslg-output requires --wslg.');
-if ((values.artwork && values.content) || ((values.artwork || values.content) && (buttonMode.length || buttonWslgOutput))) {
+if (selectedFixtures.length > 1 || (selectedFixtures.length && (buttonMode.length || buttonWslgOutput))) {
   throw new Error('Select one example to verify.');
 }
 if ((wslg || linuxServers) && process.platform !== 'linux') {
@@ -66,7 +68,7 @@ function inspectArchive(archive) {
   const userGuides = ['README.md', 'docs/build.md', 'docs/divider.md', 'docs/content-contract.md',
     'docs/button.md', 'docs/button-contract.md'];
   const required = [
-    'Cargo.toml', 'src/lib.rs', 'ui/chrovelleaf.slint', 'LICENSE', ...userGuides,
+    'Cargo.toml', 'src/lib.rs', 'src/text_fields.rs', 'ui/chrovelleaf.slint', 'LICENSE', ...userGuides,
     'ui/generated/tokens.slint',
     'ui/button.slint',
     'ui/generated/button-styles.slint',
@@ -75,6 +77,7 @@ function inspectArchive(archive) {
     'ui/content/labeled-value.slint',
     'ui/content/typography.slint',
     'ui/generated/content-tokens.slint',
+    'ui/controls/text-fields.slint', 'ui/controls/form.slint', 'ui/generated/text-field-tokens.slint',
     'ui/generated/licenses/react-spectrum-s2.LICENSE',
     'ui/generated/artwork.slint',
     'ui/internal/glyph.slint',
@@ -129,7 +132,7 @@ try {
   if (!manifest.includes(checkoutDependency)) {
     throw new Error('The consumer fixture no longer uses the expected checkout path');
   }
-  writeFileSync(manifestFile, manifest.replace(checkoutDependency,
+  writeFileSync(manifestFile, manifest.replaceAll(checkoutDependency,
     `chrovelleaf = { path = "../${archiveRoot}" }`));
 
   console.log(`Building the standalone ${fixtureName} example from ${archiveRoot}.crate`);
