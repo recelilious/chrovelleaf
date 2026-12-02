@@ -19,6 +19,7 @@ Shared typography and scale come from the [shared tokens](token-mapping.md).
 | `loader-height` | `60px` | TableView.tsx Virtualizer |
 | `table-radius` | `6px` | TableView.tsx table |
 | `tree-indent` | `16px` | TreeView.tsx treeViewWrapper |
+| `tree-checkbox-inset` | `8px` | TreeView.tsx treeCheckbox |
 | `tree-chevron` | `40px` | TreeView.tsx expandButton |
 | `cell-padding` | `16px` | TableView.tsx cellContent |
 | `selection-fine` | `40px` | TableView.tsx TableHeader |

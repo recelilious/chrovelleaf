@@ -516,14 +516,26 @@ fn publish_tree(window: &TablesDemo, shared: &Rc<RefCell<State>>, collapse_focus
         let sorted = project_tree(tree_nodes, expanded);
         let visible: HashSet<_> = sorted.iter().map(|node| node.key.to_string()).collect();
         tree_model.items = model(sorted);
-        match prior_selection {
-            Selection::Keys(mut keys) => {
-                keys.extend(hidden_selection.drain());
-                hidden_selection.extend(keys.iter().filter(|key| !visible.contains(*key)).cloned());
-                tree.set_selection(tree_model, Selection::Keys(keys));
-            }
-            all @ Selection::AllExcept(_) => tree.set_selection(tree_model, all),
-        }
+        let (mut keys, all) = match prior_selection {
+            Selection::Keys(keys) => (keys, false),
+            Selection::AllExcept(exclusions) => (exclusions, true),
+        };
+        keys.extend(hidden_selection.drain());
+        hidden_selection.extend(
+            tree_nodes
+                .iter()
+                .map(|node| node.key.as_str())
+                .filter(|key| keys.contains(*key) && !visible.contains(*key))
+                .map(str::to_owned),
+        );
+        tree.set_selection(
+            tree_model,
+            if all {
+                Selection::AllExcept(keys)
+            } else {
+                Selection::Keys(keys)
+            },
+        );
         if focus.is_some_and(|key| !visible.contains(&key)) {
             if let Some(key) = collapse_focus {
                 tree.focus_key(tree_model, key);

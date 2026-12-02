@@ -24,6 +24,7 @@ $env:SLINT_BACKEND = 'winit-software'
 cargo build --locked --manifest-path examples/tables/Cargo.toml
 & ./tools/with-desktop.ps1 -Program "$env:CARGO_TARGET_DIR/debug/chrovelleaf-tables-consumer.exe" -ArgumentList @('--verify', "$artifacts/windows")
 node reference/tables-compare.mjs "$artifacts/browser" "$artifacts/windows" windows-winit "$artifacts/windows-comparison.json"
+& ./tools/with-desktop.ps1 -Program pwsh -ArgumentList @('-NoProfile','-File','tools/check-tables-uia.ps1','-Executable',"$env:CARGO_TARGET_DIR/debug/chrovelleaf-tables-consumer.exe",'-Output',"$artifacts/windows-uia.json")
 ```
 
 Run the example with redirected capture output outside the tracked worktree. The browser requires Node from the development host and dependencies locked in `reference/package-lock.json`. The package check compiles a clean downstream example with the freshly extracted `.crate` archive and checks that the reference tooling is absent from the archive.
@@ -39,9 +40,23 @@ node reference/tables-compare.mjs "$artifacts/browser" "$artifacts/wslg/xwayland
 
 ## Comparison conditions
 
-Each fixture uses synthetic inventory and folder names, a 740 × 470 logical-pixel window at 1×, en-US and reduced motion. Playwright emulates the pointer profile in Chromium and uses Arial on the Windows host. The native Windows fixture uses Arial and the Fedora fixture uses Liberation Sans. Slint receives separately directed `WindowEvent` keyboard and pointer input. The fixture does not move the system pointer. Linux protocol smoke tests locate the WSLg display socket and observe an actual drawable client.
+Each fixture uses synthetic inventory and folder names, a 740 × 470 logical-pixel window at 1×, en-US and reduced motion. Playwright emulates the pointer profile in Chromium and uses Arial on the Windows host. The native Windows fixture uses Arial and the Fedora fixture uses Liberation Sans. Slint receives directed `WindowEvent` keyboard and pointer input inside its test window. Linux protocol smoke tests locate the WSLg display socket and observe an actual drawable client.
 
 Idle, hover, pressed, selected, expanded, sort and editor captures include geometry and region-specific pixel differences. `tables-compare.mjs` requires equal row and header heights at matched density and checks that the native and reference reports contain matching sort and edit events. It records six sampled paint coordinates, the exact RGB pixel percentage and mean absolute channel error for each control region. The native fixture also asserts width constraints, canceled resize, keyed edit across reorder, table load requests, tree branch loading, measured rows and large-viewport realization. Snapshot time is local render and copy time. Physical display latency needs independent instrumentation.
+
+## Windows evidence
+
+On December 2, 2026, the Windows 11 build 26200 winit software fixture matched Chromium at 32 and 40 logical px for the fine and coarse headers and at 40 and 50 logical px for the regular table and tree rows. The browser used Chromium 141 under Playwright 1.56.1. The directed input trace confirmed a sorted row remained selected by key, the Name column clamped at 220 px and returned to 220 px on canceled resize, and the edit retained the key `r7` after a host reorder. A canceled table move cleared its indicator. A tree move put Documents in Photos. The native fixture emitted one table tail request and one request for the pending tree loader's new generation.
+
+The large viewport test used one million lazy table rows, 512 columns and one million lazy tree rows. A jump to row 100,002 and column 450 realized 9 table rows and 6 columns. A jump to tree row 100,008 realized 9 tree items. The models served 13 table rows and 9 tree items during the probe. The measured-wrap fixture realized 6 rows, and the selected Year 2026 node remained selected after collapsing and reopening Reports. The package audit compiled the example from an isolated extraction of the `.crate` archive. Coverage metadata validation and all six matrix tests passed on the development host.
+
+Across the 20 shared Windows captures, the exact RGB percentage ranged from 73.94% to 92.08% in the table and from 92.29% to 97.17% in the tree. Chromium still painted hover and press during mouse injection in the coarse profile, while the native coarse flag suppresses hover. The state-by-state record includes the sort and editor capture metrics and matched callbacks. [Windows comparison record](../research/tables-evidence.json)
+
+Windows UI Automation exposed Inventory as `Table` and Folders as `Tree`. Bravo and Archive were disabled `ListItem` nodes. Invoking the Alpha checkbox via `TogglePattern` selected its row. The Documents expander exposed `InvokePattern` and opening it exposed the Reports item. Re-query virtualized elements after a model change. The probe observed a recycled UI Automation element take a different model item's name after expansion.
+
+## Fedora evidence
+
+An earlier fixture revision built on Fedora 44 under WSL2 and passed in an isolated Xvfb X11 session. WSLg Wayland and XWayland behavior and pixels remain pending while the coordinating chat recovers the shared Fedora execution queue. The coverage matrix leaves both WSLg paths untested at this checkpoint.
 
 ## Known differences
 

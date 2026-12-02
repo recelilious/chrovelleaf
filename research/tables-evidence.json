@@ -1,0 +1,250 @@
+{
+  "s2": {
+    "version": "1.8.2",
+    "commit": "064154814f6de5cd96968947b982431f8e6ff605"
+  },
+  "windows-winit": {
+    "date": "2026-12-02",
+    "system": "Windows 11 build 26200, winit software, Arial",
+    "chromium": "141.0.7390.37",
+    "viewport": [
+      740,
+      470
+    ],
+    "scale": 1,
+    "heightsFields": [
+      "header",
+      "table row",
+      "tree row"
+    ],
+    "pixelFields": [
+      "exact RGB percentage",
+      "mean absolute channel error"
+    ],
+    "uiAutomation": {
+      "table": "ControlType.Table",
+      "tree": "ControlType.Tree",
+      "disabled": ["Bravo", "Archive"],
+      "alphaToggle": "On",
+      "expandedChild": "Reports"
+    },
+    "interaction": {
+      "sorted": {
+        "table": {
+          "exactPercent": 76.14,
+          "meanChannelError": 12.99
+        },
+        "tree": {
+          "exactPercent": 95.73,
+          "meanChannelError": 4.469
+        }
+      },
+      "editing": {
+        "table": {
+          "exactPercent": 82.83,
+          "meanChannelError": 15.745
+        },
+        "tree": {
+          "exactPercent": 95.73,
+          "meanChannelError": 4.469
+        }
+      },
+      "browserActions": [
+        [
+          "sort",
+          "c0",
+          "descending"
+        ],
+        [
+          "edit-submit",
+          "r7",
+          "c1",
+          "9"
+        ]
+      ],
+      "nativeActions": [
+        [
+          "sort",
+          "c0",
+          "Ascending"
+        ],
+        [
+          "sort",
+          "c0",
+          "Descending"
+        ],
+        [
+          "edit-cancel",
+          "r7",
+          "c1"
+        ],
+        [
+          "edit-submit",
+          "r7",
+          "c1",
+          "9"
+        ]
+      ]
+    },
+    "nativeEvents": [
+      [
+        "sort",
+        "c0",
+        "Ascending"
+      ],
+      [
+        "sort",
+        "c0",
+        "Descending"
+      ],
+      [
+        "resize-start",
+        "c0",
+        144
+      ],
+      [
+        "resize-change",
+        "c0",
+        220
+      ],
+      [
+        "resize-end",
+        "c0",
+        220,
+        false
+      ],
+      [
+        "resize-start",
+        "c0",
+        220
+      ],
+      [
+        "resize-change",
+        "c0",
+        210
+      ],
+      [
+        "resize-change",
+        "c0",
+        220
+      ],
+      [
+        "resize-end",
+        "c0",
+        220,
+        true
+      ],
+      [
+        "edit-open",
+        "r7",
+        "c1"
+      ],
+      [
+        "edit-cancel",
+        "r7",
+        "c1"
+      ],
+      [
+        "edit-open",
+        "r7",
+        "c1"
+      ],
+      [
+        "edit-submit",
+        "r7",
+        "c1",
+        "9"
+      ],
+      [
+        "table-drag",
+        "Start",
+        "r7",
+        "",
+        "On"
+      ],
+      [
+        "table-drag",
+        "Cancel",
+        "r7",
+        "",
+        "On"
+      ],
+      [
+        "expand",
+        "docs",
+        true
+      ],
+      [
+        "expand",
+        "docs",
+        false
+      ],
+      [
+        "tree-drag",
+        "Start",
+        "docs",
+        "",
+        "On"
+      ],
+      [
+        "tree-drag",
+        "Target",
+        "docs",
+        "travel",
+        "On"
+      ],
+      [
+        "tree-drag",
+        "Target",
+        "docs",
+        "travel",
+        "After"
+      ],
+      [
+        "tree-drag",
+        "Commit",
+        "docs",
+        "travel",
+        "After"
+      ],
+      [
+        "table-load"
+      ],
+      [
+        "tree-load",
+        "root-loader",
+        2
+      ]
+    ],
+    "virtualization": {
+      "tableReads": 13,
+      "treeReads": 9,
+      "rows": 9,
+      "columns": 6,
+      "tree": 9
+    },
+    "measuredWrapRows": 6,
+    "profiles": [
+      {"profile":"light-fine","state":"idle","heights":[32,40,40],"table":[92.01,5.699],"tree":[97.17,1.769]},
+      {"profile":"light-fine","state":"hovered","heights":[32,40,40],"table":[91.77,5.88],"tree":[97.17,1.769]},
+      {"profile":"light-fine","state":"pressed","heights":[32,40,40],"table":[78.28,6.81],"tree":[97.17,1.769]},
+      {"profile":"light-fine","state":"selected","heights":[32,40,40],"table":[92.03,5.658],"tree":[97.17,1.769]},
+      {"profile":"light-fine","state":"expanded","heights":[32,40,40],"table":[92.03,5.658],"tree":[94.32,3.922]},
+      {"profile":"light-coarse","state":"idle","heights":[40,50,50],"table":[90.73,8.875],"tree":[94.99,5.512]},
+      {"profile":"light-coarse","state":"hovered","heights":[40,50,50],"table":[73.94,11.782],"tree":[94.99,5.512]},
+      {"profile":"light-coarse","state":"pressed","heights":[40,50,50],"table":[73.94,12.946],"tree":[94.99,5.512]},
+      {"profile":"light-coarse","state":"selected","heights":[40,50,50],"table":[90.75,8.8],"tree":[94.99,5.512]},
+      {"profile":"light-coarse","state":"expanded","heights":[40,50,50],"table":[90.75,8.8],"tree":[92.39,8.343]},
+      {"profile":"dark-fine","state":"idle","heights":[32,40,40],"table":[92.06,5.671],"tree":[97.07,1.648]},
+      {"profile":"dark-fine","state":"hovered","heights":[32,40,40],"table":[91.82,5.915],"tree":[97.07,1.648]},
+      {"profile":"dark-fine","state":"pressed","heights":[32,40,40],"table":[78.33,6.847],"tree":[97.07,1.648]},
+      {"profile":"dark-fine","state":"selected","heights":[32,40,40],"table":[92.08,5.648],"tree":[97.07,1.648]},
+      {"profile":"dark-fine","state":"expanded","heights":[32,40,40],"table":[92.08,5.648],"tree":[94.21,3.895]},
+      {"profile":"dark-coarse","state":"idle","heights":[40,50,50],"table":[90.77,8.704],"tree":[94.87,5.112]},
+      {"profile":"dark-coarse","state":"hovered","heights":[40,50,50],"table":[73.97,11.494],"tree":[94.87,5.112]},
+      {"profile":"dark-coarse","state":"pressed","heights":[40,50,50],"table":[73.97,12.655],"tree":[94.87,5.112]},
+      {"profile":"dark-coarse","state":"selected","heights":[40,50,50],"table":[90.79,8.679],"tree":[94.87,5.112]},
+      {"profile":"dark-coarse","state":"expanded","heights":[40,50,50],"table":[90.79,8.679],"tree":[92.29,8.004]}
+    ]
+  }
+}

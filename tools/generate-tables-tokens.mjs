@@ -54,6 +54,8 @@ add('tree-coarse', s2Value(/rowHeight: scale === 'large' \? (\d+) :/, tree, 'tre
 add('loader-height', s2Value(/loaderHeight: (\d+)/, table, 'table loader') + 'px', 'TableView.tsx Virtualizer');
 add('table-radius', s2Value(/borderRadius: \{\s+default: '\[(\d+)px\]'/, table, 'table radius') + 'px', 'TableView.tsx table');
 add('tree-indent', s2Value(/'--indent': \{\s+type: 'width',\s+value: (\d+)/, tree, 'tree indent') + 'px', 'TreeView.tsx treeViewWrapper');
+add('tree-checkbox-inset', s2Value(/const treeCheckbox = style\(\{\s+gridArea: 'checkbox',\s+marginStart: (\d+)/,
+  tree, 'tree checkbox inset') + 'px', 'TreeView.tsx treeCheckbox');
 add('tree-chevron', s2Value(/height: (\d+),\s+width: \d+,\s+display: 'flex'/, tree.slice(tree.indexOf('const expandButton')), 'tree chevron') + 'px', 'TreeView.tsx expandButton');
 add('cell-padding', s2Value(/paddingX: (\d+) \/\/ table-edge-to-content/, table, 'table padding') + 'px', 'TableView.tsx cellContent');
 add('selection-fine', s2Value(/minWidth=\{scale === 'medium' \? (40) : \d+\}/, table, 'header selection') + 'px', 'TableView.tsx TableHeader');

@@ -8,7 +8,7 @@ binary="$CARGO_TARGET_DIR/debug/chrovelleaf-tables-consumer"
 
 case "$mode" in
     --build)
-        cargo build --locked --manifest-path examples/tables/Cargo.toml --no-default-features --features wayland,x11
+        cargo build --locked --jobs "${CARGO_BUILD_JOBS:-2}" --manifest-path examples/tables/Cargo.toml --no-default-features --features wayland,x11
         ;;
     --verify)
         : "${artifacts:?Provide a fixture output directory}"

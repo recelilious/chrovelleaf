@@ -14,6 +14,13 @@ const contextualSize = (anchor, detail) => ['inherited', anchor, detail];
 const intrinsicSize = (anchor, detail) => ['intrinsic', anchor, detail];
 const part = (parent, data) => ({kind: 'part', parent, ...data});
 const helper = data => ({kind: 'helper', ...data});
+const tablesVerification = (status, observation) => ({
+  'windows-winit': {
+    status,
+    evidence: ['docs/tables-verification.md#windows-evidence', 'research/tables-evidence.json',
+      'docs/tables-verification.md#known-differences', observation]
+  }
+});
 const selectionEvidence = (status, extra = []) => Object.fromEntries(
   ['windows-winit', 'linux-wslg-wayland', 'linux-wslg-xwayland'].map(target => [target, {
     status,
@@ -873,6 +880,7 @@ add({
     theme: spectrum('#isEmphasized', 'Uses selected and unselected thumb/background styling and emphasis, disabled and validation colors.')
   },
   TableView: {
+    verification: tablesVerification('compared', 'Compared density, theme, focused expansion and pointer states. Directed input verified keyed sorting, resize, editing, loading and bounded scrolling.'),
     options: opts('S2TableProps.isQuiet S2TableProps.density S2TableProps.overflowMode S2TableProps.selectionStyle'),
     size: intrinsicSize('#density', 'Row geometry follows density, overflow mode and calculated column widths.'),
     states: states('isFocusWithin isEmptyOrLoading isDropTarget isInResizeMode loadingState'),
@@ -882,6 +890,7 @@ add({
     theme: spectrum('#isQuiet', 'Quiet or regular table surface with separators, selection, drop and focus styling.')
   },
   TableHeader: part('TableView', {
+    verification: tablesVerification('compared', 'Header geometry, header fill and the selection gutter appear in the native and browser captures.'),
     size: contextualSize('width={scale ===', 'Column layout follows TableView. The extra drag and selection columns have scale-specific widths.'),
     states: states('allowsDragging isFocusVisible selectionMode'),
     interaction: action('<Checkbox styles={selectAllCheckbox}', 'Registers columns and supplies header selection controls based on the table mode, including select all for checkbox multiselection.'),
@@ -890,6 +899,7 @@ add({
     theme: context('<RACTableHeader', 'Header layout follows the table and applies focus treatment to extra columns.')
   }),
   TableBody: part('TableView', {
+    verification: tablesVerification('compared', 'Compared body row state regions and verified the load request during tail scrolling in the native fixture.'),
     size: contextualSize('#RACTableBody', 'Data rows follow the containing table layout.'),
     states: states('isLoading'),
     interaction: action('#RACTableBody', 'Registers data rows and participates in rendering the empty and asynchronous-loading treatments.'),
@@ -897,12 +907,14 @@ add({
     theme: context('#RACTableBody', 'The table owns row spacing, empty and loading styling.')
   }),
   TableFooter: part('TableView', {
+    verification: tablesVerification('behavior-tested', 'The native fixture scrolls through the footer in the same viewport as data and saves a tail capture.'),
     size: contextualSize('<FooterContext.Provider', 'Summary rows use the table’s column layout and footer context.'),
     interaction: passive('Registers optional footer rows and provides footer context for their cells.'),
     uses: ['TableView', 'Row'],
     theme: spectrum('#isInFooter', 'Footer row treatment is separate from the body rows.')
   }),
   Column: part('TableHeader', {
+    verification: tablesVerification('compared', 'Compared header height and sorting events. Native resize clamped at the maximum and canceled without retaining the temporary width.'),
     options: opts('ColumnProps.align ColumnProps.showDivider ColumnProps.allowsResizing'),
     size: intrinsicSize('#allowsResizing', 'Column bounds follow measured or configured widths and may be resizeable.'),
     states: states('isResizing isColumnResizable allowsSorting isFocusVisible'),
@@ -912,6 +924,7 @@ add({
     theme: spectrum('#isResizing', 'Uses header, divider, hover and active resize roles.')
   }),
   Row: part('TableBody', {
+    verification: tablesVerification('compared', 'Compared idle, hover, pressed and selected pixels and checked selection retention when rows reordered.'),
     size: contextualSize('#density', 'The table layout decides row sizing, density and spacing.'),
     states: states('isSelected isDisabled isDropTarget isPressed isFocusVisibleWithin isInFooter'),
     interaction: action('#RACRow', 'Registers a table row and adapts it for action, selection, links and drag/drop.'),
@@ -920,6 +933,7 @@ add({
     theme: spectrum('#isNextSelected', 'Body or footer context and neighboring selected rows affect row surface and boundaries.')
   }),
   Cell: part('Row', {
+    verification: tablesVerification('compared', 'Rendered realized cells in the table region on both themes and pointer profiles. Native horizontal jumps exercised distant cell delegates.'),
     options: opts('CellProps.isSticky'),
     size: contextualSize('#ColumnProps', 'The parent column and row determine cell size and overflow.'),
     states: states('isSticky isExpanded isDisabled'),
@@ -929,6 +943,7 @@ add({
     theme: spectrum('#isSticky', 'Sticky and tree cell treatments depend on the owning table and row.')
   }),
   EditableCell: part('Row', {
+    verification: tablesVerification('compared', 'Compared open editing and keyed save events. Native checks exercised cancel and row reorder during editing.'),
     size: contextualSize('[cellRef, density, isOpen]', 'Editing surface position and dimensions depend on the underlying cell and density.'),
     states: states('isSaving isOpen isMobile isFocusVisible'),
     interaction: action("e.key === 'Escape'", 'Opens inline editing in a desktop popover or a mobile dialog. Wires submit and cancel callbacks and shows saving progress.'),
@@ -1053,6 +1068,7 @@ add({
     theme: context('<AriaTooltipTrigger', 'Trigger child owns chrome and Tooltip owns the surface.')
   }),
   TreeView: {
+    verification: tablesVerification('compared', 'Compared expanded branches and selection treatment. Native checks exercised RTL, keyboard moves, loading and bounded realization.'),
     options: opts('TreeViewStyleProps.selectionStyle'),
     states: states('isEmpty isDropTarget isSelected'),
     interaction: action('#renderActionBar', 'Composes nested rows with optional selection action bar, selection affordances and drag/drop.'),
@@ -1061,6 +1077,7 @@ add({
     theme: spectrum('#selectionStyle', 'Uses tree row selection, focus, checkbox and drop treatments.')
   },
   TreeViewItem: part('TreeView', {
+    verification: tablesVerification('compared', 'Compared collapsed, expanded, leaf and disabled rows in the tree region and checked ancestry navigation.'),
     states: states('isExpanded isSelected isDisabled isHovered isPressed isFocusVisibleWithin allowsDragging'),
     interaction: action('<TreeItem', 'Renders a nested row with expansion, selection, action and optional drag treatments.'),
     uses: ['TreeView', 'TreeViewItemContent', 'Checkbox'],
@@ -1068,11 +1085,13 @@ add({
     theme: spectrum('#isExpanded', 'Uses depth-dependent indentation, stateful row chrome and expansion styling.')
   }),
   TreeViewItemContent: part('TreeViewItem', {
+    verification: tablesVerification('compared', 'Compared the realized folder labels and depth-dependent placement in the tree region.'),
     interaction: passive('Supplies row content and its context within a tree item.'),
     uses: ['TreeViewItem', 'Text'],
     theme: context('#TreeViewItemContentProps', 'Inherits text, geometry and accessory roles from the owning row.')
   }),
   TreeViewLoadMoreItem: part('TreeView', {
+    verification: tablesVerification('behavior-tested', 'The native loader remained pending until completion and then emitted one request for the current generation.'),
     options: opts('TreeViewLoadMoreItemProps.loadingState'),
     states: states('isLoading isIndeterminate'),
     interaction: action('#onLoadMore', 'Registers an asynchronous load-more row and displays a progress indicator while loading.'),

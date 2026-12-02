@@ -150,10 +150,16 @@ fn profile(
     key(window, Key::DownArrow);
     assert_eq!(shared.borrow().tree.focused_key(), Some("year"));
     let expanded = capture(window, output, &format!("{name}-expanded"))?;
+    key(window, Key::Space);
+    assert!(shared.borrow().tree.selection().contains("year"));
     key(window, Key::LeftArrow);
     assert_eq!(shared.borrow().tree.focused_key(), Some("reports"));
     key(window, Key::LeftArrow);
     assert!(!shared.borrow().expanded.contains("reports"));
+    assert!(shared.borrow().hidden_selection.contains("year"));
+    key(window, Key::RightArrow);
+    assert!(shared.borrow().tree.selection().contains("year"));
+    key(window, Key::LeftArrow);
     key(window, Key::LeftArrow);
     assert_eq!(shared.borrow().tree.focused_key(), Some("docs"));
     Ok(
@@ -292,6 +298,11 @@ fn interaction(
             .count(),
         1
     );
+    publish_tree(window, shared, None);
+    assert!(window
+        .get_tree_items()
+        .iter()
+        .any(|item| item.key == "loaded"));
     let (events, first_row) = {
         let state = shared.borrow();
         (

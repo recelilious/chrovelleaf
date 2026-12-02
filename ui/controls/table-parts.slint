@@ -167,6 +167,7 @@ export component Column inherits Cell {
 
     cell-data: { text: column-data.title, accessible-label: column-data.accessible-label };
     alignment: column-data.alignment;
+    bold: true;
     divider: column-data.divider;
     end-reserve: handle-width + (has-sort ? 14px * self.scale : 0px);
     cell-semantics: !has-sort;
@@ -241,6 +242,7 @@ export component Row inherits TablesSurface {
     in property <bool> hovered;
     in property <bool> pressed;
     in property <bool> focused;
+    in property <bool> tint-focus;
     in property <bool> footer;
     in property <bool> enabled: !row-data.disabled;
     in property <bool> drop-target;
@@ -251,7 +253,7 @@ export component Row inherits TablesSurface {
         : drop-target ? self.highlight-fill
         : selected && highlighted ? (hovered || pressed || focused ? self.highlight-active : self.highlight-fill)
         : selected ? (hovered || pressed || focused ? self.neutral-active : self.neutral-hover)
-        : pressed ? self.neutral-active : hovered ? self.neutral-hover : transparent;
+        : pressed ? self.neutral-active : hovered || (focused && tint-focus) ? self.neutral-hover : transparent;
     accessible-role: list-item;
     accessible-label: row-data.accessible-label == "" ? row-data.text-value : row-data.accessible-label;
     accessible-item-index: row-index;

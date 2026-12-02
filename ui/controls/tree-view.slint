@@ -67,7 +67,7 @@ export component TreeViewItem inherits Row {
 
     out property <length> leading: 4px * self.scale;
     out property <length> handle-width: drag-affordance ? 10px * self.scale : 0px;
-    out property <length> check-width: checkbox ? 30px * self.scale : 0px;
+    out property <length> check-width: checkbox ? (TablesTokens.tree-checkbox-inset + 16px) * self.scale : 0px;
     out property <length> chevron-width: TablesTokens.tree-chevron * self.scale;
     out property <length> chevron-start: leading + handle-width + check-width
         + max(0, item.level - 1) * TablesTokens.tree-indent * self.scale;
@@ -78,6 +78,7 @@ export component TreeViewItem inherits Row {
         accessible-label: item.accessible-label == "" ? item.label : item.accessible-label,
         disabled: item.disabled, draggable: item.draggable};
     show-rule: false;
+    tint-focus: true;
     border-radius: 4px * self.scale;
     accessible-description: item.has-children
         ? (item.expanded ? @tr("Expanded") : @tr("Collapsed")) : "";
@@ -92,8 +93,9 @@ export component TreeViewItem inherits Row {
         custom-content: root.custom-content;
     }
     if checkbox && self.enabled: TablesCheckbox {
-        x: root.right-to-left ? parent.width - root.leading - root.handle-width - self.width : root.leading + root.handle-width;
-        width: root.check-width;
+        x: root.right-to-left ? parent.width - root.leading - root.handle-width - root.check-width
+            : root.leading + root.handle-width + TablesTokens.tree-checkbox-inset * root.scale;
+        width: 16px * root.scale;
         height: parent.height;
         settings: root.settings;
         checked: root.selected;
