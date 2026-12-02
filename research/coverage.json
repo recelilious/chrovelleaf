@@ -1240,7 +1240,7 @@
       "dependencies": [{"name":"Skeleton","public":true,"source":{"file":"src/Meter.tsx","line":22,"anchor":"Skeleton"}}],
       "inheritedBehavior": [{"status":"unresolved","module":"react-aria-components/Meter","packageVersion":"1.22.1","behavior":"Accessible range representation, value formatting and announcement policy.","sources":[{"file":"src/Meter.tsx","line":13,"anchor":"'react-aria-components/Meter'"}]}],
       "theme": {"status":"spectrum","schemes":["light","dark"],"detail":"Uses severity colors and a static overlay option for its track and fill.","source":{"file":"src/Meter.tsx","line":90,"anchor":"isStaticColor"}},
-      "verification": {"windows-winit":{"status":"untested","evidence":[]},"macos-winit":{"status":"untested","evidence":[]},"linux-wslg-wayland":{"status":"untested","evidence":[]},"linux-wslg-xwayland":{"status":"untested","evidence":[]},"linux-native-wayland":{"status":"untested","evidence":[]},"linux-native-x11":{"status":"untested","evidence":[]}}
+      "verification": {"windows-winit":{"status":"compared","evidence":["docs/indicators-verification.md#windows","docs/indicators-verification.md#known-differences"]},"macos-winit":{"status":"untested","evidence":[]},"linux-wslg-wayland":{"status":"compared","evidence":["docs/indicators-verification.md#wslg-wayland","docs/indicators-verification.md#known-differences"]},"linux-wslg-xwayland":{"status":"compared","evidence":["docs/indicators-verification.md#wslg-xwayland","docs/indicators-verification.md#known-differences"]},"linux-native-wayland":{"status":"untested","evidence":[]},"linux-native-x11":{"status":"untested","evidence":[]}}
     },
     {
       "name": "NotificationBadge",
@@ -1362,7 +1362,7 @@
       "dependencies": [],
       "inheritedBehavior": [{"status":"unresolved","module":"react-aria-components/ProgressBar","packageVersion":"1.22.1","behavior":"Accessible value bounds, formatting and omission of the determinate value in indeterminate mode.","sources":[{"file":"src/ProgressBar.tsx","line":16,"anchor":"'react-aria-components/ProgressBar'"}]}],
       "theme": {"status":"spectrum","schemes":["light","dark"],"detail":"Uses progress track and fill, with optional static overlay colors.","source":{"file":"src/ProgressBar.tsx","line":140,"anchor":"isStaticColor"}},
-      "verification": {"windows-winit":{"status":"untested","evidence":[]},"macos-winit":{"status":"untested","evidence":[]},"linux-wslg-wayland":{"status":"untested","evidence":[]},"linux-wslg-xwayland":{"status":"untested","evidence":[]},"linux-native-wayland":{"status":"untested","evidence":[]},"linux-native-x11":{"status":"untested","evidence":[]}}
+      "verification": {"windows-winit":{"status":"compared","evidence":["docs/indicators-verification.md#windows","docs/indicators-verification.md#known-differences"]},"macos-winit":{"status":"untested","evidence":[]},"linux-wslg-wayland":{"status":"compared","evidence":["docs/indicators-verification.md#wslg-wayland","docs/indicators-verification.md#known-differences"]},"linux-wslg-xwayland":{"status":"compared","evidence":["docs/indicators-verification.md#wslg-xwayland","docs/indicators-verification.md#known-differences"]},"linux-native-wayland":{"status":"untested","evidence":[]},"linux-native-x11":{"status":"untested","evidence":[]}}
     },
     {
       "name": "ProgressCircle",
@@ -1377,7 +1377,7 @@
       "dependencies": [],
       "inheritedBehavior": [{"status":"unresolved","module":"react-aria-components/ProgressBar","packageVersion":"1.22.1","behavior":"Progress semantics, accessibility values and indeterminate representation.","sources":[{"file":"src/ProgressCircle.tsx","line":28,"anchor":"'react-aria-components/ProgressBar'"}]}],
       "theme": {"status":"spectrum","schemes":["light","dark"],"detail":"Uses progress track and arc colors, with optional static palette.","source":{"file":"src/ProgressCircle.tsx","line":71,"anchor":"isStaticColor"}},
-      "verification": {"windows-winit":{"status":"untested","evidence":[]},"macos-winit":{"status":"untested","evidence":[]},"linux-wslg-wayland":{"status":"untested","evidence":[]},"linux-wslg-xwayland":{"status":"untested","evidence":[]},"linux-native-wayland":{"status":"untested","evidence":[]},"linux-native-x11":{"status":"untested","evidence":[]}}
+      "verification": {"windows-winit":{"status":"compared","evidence":["docs/indicators-verification.md#windows","docs/indicators-verification.md#known-differences"]},"macos-winit":{"status":"untested","evidence":[]},"linux-wslg-wayland":{"status":"compared","evidence":["docs/indicators-verification.md#wslg-wayland","docs/indicators-verification.md#known-differences"]},"linux-wslg-xwayland":{"status":"compared","evidence":["docs/indicators-verification.md#wslg-xwayland","docs/indicators-verification.md#known-differences"]},"linux-native-wayland":{"status":"untested","evidence":[]},"linux-native-x11":{"status":"untested","evidence":[]}}
     },
     {
       "name": "Provider",
