@@ -223,8 +223,8 @@
         272,
         262
       ],
-      "percentPixelsOver10": 5.328,
-      "meanAbsoluteRgb": 2.4
+      "percentPixelsOver10": 4.34,
+      "meanAbsoluteRgb": 2.14
     },
     "dark-date-field": {
       "browser": [
@@ -319,8 +319,8 @@
         272,
         262
       ],
-      "percentPixelsOver10": 5.292,
-      "meanAbsoluteRgb": 2.109
+      "percentPixelsOver10": 4.271,
+      "meanAbsoluteRgb": 1.882
     },
     "light-calendar": {
       "browser": [
@@ -335,8 +335,8 @@
         272,
         262
       ],
-      "percentPixelsOver10": 5.188,
-      "meanAbsoluteRgb": 2.092
+      "percentPixelsOver10": 4.168,
+      "meanAbsoluteRgb": 1.865
     },
     "light-date-field-edit": {
       "browser": [

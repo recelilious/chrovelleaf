@@ -38,7 +38,7 @@ foreach ($protocol in 'wayland', 'x11') {
 }
 ```
 
-The Rust fixture sends `WindowEvent` keyboard and pointer input to its own window. The isolated mode advances Slint's test clock and accepts an output directory to capture offscreen software pixels. The winit mode uses real windows and captures the Slint software-rendered client surface at scale 1. These modes leave the system pointer in place. Build the WSL binaries before acquiring the desktop lock. Playwright runs on a dedicated headless Chromium page, fixes the clock and zone, forces sRGB, disables GPU compositing and uses reduced motion. Interaction states are sampled after the layout settles. Pixel comparisons report the overlapping raster, both sizes and channel error. The test applies no acceptance threshold for pixel identity.
+The Rust fixture sends `WindowEvent` keyboard and pointer input to its own window. It moves the logical pointer to a blank margin before capturing idle states. The isolated mode advances Slint's test clock and accepts an output directory to capture offscreen software pixels. The winit mode uses real windows and captures the Slint software-rendered client surface at scale 1. These modes leave the system pointer in place. Build the WSL binaries before acquiring the desktop lock. Playwright runs on a dedicated headless Chromium page, fixes the clock and zone, forces sRGB, disables GPU compositing and uses reduced motion. Interaction states are sampled after the layout settles. Pixel comparisons report the overlapping raster, both sizes and channel error. The test applies no acceptance threshold for pixel identity.
 
 The fixture pairs February 28, February 29 unavailable, and March 1 for keyboard reachability and commit. It checks press release outside a single-date cell and the following release inside, provisional range selection and cancellation, sorted endpoints, typed leap day, time stepping, picker Escape and commitment, host-controlled assignments, and read-only or disabled edits. It also checks 24-hour display, the Buddhist year and RTL ArrowRight. The zoned case compares noon March 9 and 10, 2024 in America/New_York. Chromium computes the offset from its zone data. The native fixture supplies the expected offset through the resolver while independently asserting the civil date, preserved hour and zone.
 
@@ -61,13 +61,17 @@ Windows UI Automation exposed the two calendar groups, the date and time spinner
 
 Idle Calendar and RangeCalendar measured 272 × 262 in both renderers. DateField, TimeField and DatePicker measured 208 × 58. The native DateRangePicker preferred width was 223.25 px to show both draft endpoints while the S2 field stayed at 208 px. The outer open popovers measured 600 × 346 and 304 × 310 in both fixtures. The native range preview inherited a taller row from the adjacent calendar after that calendar moved to March. The comparison record preserves both sizes.
 
-To verify the archive, run `node tools/check-consumer-package.mjs --audit` and `node tools/check-consumer-package.mjs --fixture dates-consumer` from the worktree. The audit checks exact membership and the generated date token digest. The fixture extracts the package and builds the independent example with the named import. [Distribution inventory](../distribution-inventory.json)
+To verify the archive, run `node tools/check-consumer-package.mjs --audit` and `node tools/check-consumer-package.mjs --fixture dates-consumer` from the worktree. The audit checked all 66 members and the generated date token digest. The fixture built the independent example with the named import against the same retained archive from `b3648b6`, SHA-256 `87d91a9180e983b39f706f5b833c703a6a01d1248ddeb4b298e504a63f976358`. [Distribution inventory](../distribution-inventory.json)
 
 The local Windows CI suite also passed the repository scope, generated artifacts, package and existing native and browser checks.
 
-## WSLg and other targets
+## WSLg results
 
-An earlier development snapshot built on Fedora 44 with the Wayland feature. A WSL host incident interrupted the window run. Wayland and XWayland rendering, input and native accessibility remain unverified for this revision. The separately built WSLg clients can be run when the host queue resumes. macOS, native Linux Wayland and native Linux X11 are untested.
+Fedora Linux 44 ran separate winit software clients with the Wayland and X11 features. The Wayland client connected to `wayland-0` with `DISPLAY` unset. The X11 client used `:0` with Wayland variables unset. `xdpyinfo -queryExtensions` reported `XWAYLAND`. Both clients used Arial at scale 1 in the same viewport and passed the full directed input sequence, including the new segment regressions.
+
+Both WSLg runs produced byte-identical native PNGs for all 17 states. Their independent Chromium comparison reports had identical SHA-256 `4d1fd4f6b8ae5907542d315edacf485fd36c9287c449ca74ab19dc23163ee7d3`. The comparison ranges under these conditions agree with the Windows table. [WSLg comparison record](../research/dates-wslg-comparison.json)
+
+The WSLg fixtures exercised Slint's internal accessibility values. External AT-SPI clients, native IME, macOS, and native Linux Wayland and X11 remain unverified for this family.
 
 ## Known differences
 

@@ -42,6 +42,11 @@ pub fn verify(app: &DatesExample, output: Option<&Path>, isolated: bool) {
     app.on_trace(move |event| target.borrow_mut().push(event.to_string()));
     let mut results = Map::new();
     let window = app.window();
+    // Start the idle matrix with a known pointer position inside the fixture's blank margin.
+    // Native window creation may deliver an initial hover beneath the system pointer.
+    window.dispatch_event(WindowEvent::PointerMoved {
+        position: LogicalPosition::new(698.0, 638.0),
+    });
     settle();
     let mut cases = Results::new();
     if let Some(output) = output {

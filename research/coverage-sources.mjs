@@ -63,6 +63,14 @@ const dateVerification = observation => ({
   'windows-winit': {
     status: 'compared', evidence: ['docs/dates-verification.md#windows-results',
       'docs/dates-verification.md#known-differences', 'research/dates-windows-comparison.json', observation]
+  },
+  'linux-wslg-wayland': {
+    status: 'compared', evidence: ['docs/dates-verification.md#wslg-results',
+      'research/dates-wslg-comparison.json', 'Fedora 44 Wayland client with winit software rendering.', observation]
+  },
+  'linux-wslg-xwayland': {
+    status: 'compared', evidence: ['docs/dates-verification.md#wslg-results',
+      'research/dates-wslg-comparison.json', 'Fedora 44 X11 client on the WSLg XWAYLAND server.', observation]
   }
 });
 
@@ -430,7 +438,7 @@ add({
     theme: spectrum('#padding', 'Uses modal chrome with optional padding and full-screen geometries.')
   },
   DateField: {
-    verification: dateVerification('Matched typed leap-day commit. Compared idle light/dark and active date entry. Exercised locale, read-only, disabled and error semantics.'),
+    verification: dateVerification('Matched typed leap-day commit, two-month page steps and the displayed, accessible and committed hour after spring-forward normalization. Compared idle light/dark and active date entry.'),
     size: 'DateFieldProps.size', states: states('isFocused isDisabled isInvalid isRequired isPunctuation'),
     interaction: action('#DateSegment', 'Renders individually styled date segments, separating editable segments from punctuation.'),
     uses: ['Form', 'DateSegment'],
@@ -1016,7 +1024,7 @@ add({
     theme: spectrum('#TextAreaProps', 'Uses the shared input palette and multi-line text layout.')
   },
   TimeField: {
-    verification: dateVerification('Matched minute wrapping from 23:59 to 23:00. Compared idle light/dark and checked 24-hour semantics with a host-supplied locale.'),
+    verification: dateVerification('Matched minute wrapping, two-hour page steps and both hour-cycle transitions for filled and empty values. Compared idle light/dark.'),
     size: 'TimeFieldProps.size', states: states('isDisabled isInvalid isRequired'),
     interaction: action('<DateInput />', 'Displays editable time segments using shared date-segment styling.'),
     uses: ['Form', 'DateInput'],
