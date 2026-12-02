@@ -1,0 +1,46 @@
+# Indicator API contract
+
+`ProgressBar`, `ProgressCircle` and `Meter` are named imports from `@chrovelleaf`. The reference is React Spectrum 2 1.8.2 at `064154814f6de5cd96968947b982431f8e6ff605`, with React Aria Components 1.22.1 and React Aria 3.53.1 locked by `reference/package-lock.json`. The color and dimension source is Spectrum Tokens 15.9.1 at `a7c33c00c13b543ab75f71e0bd0360a1fed394a3`. The authoritative archive digests are in `research/upstreams.json`.
+
+## Properties and state
+
+| Properties | ProgressBar | ProgressCircle | Meter |
+| --- | --- | --- | --- |
+| `minimum`, `maximum`, `value` (float) | `0`, `100`, `0` | Same | Same |
+| `size` | `ControlSize.m`, S–XL | `ProgressCircleSize.m`, S–L | `ControlSize.m`, S–XL |
+| `label` (string) | Empty, optional visible text | — | Empty, optional visible text |
+| `accessibility-label` (string) | Defaults to `label` | Empty. Supply a name for the progress node. | Defaults to `label` |
+| `value-text` (string) | Empty selects default percent text | — | Empty selects default percent text |
+| `label-position` | `IndicatorLabelPosition.top`, `side` | — | `IndicatorLabelPosition.top`, `side` |
+| `direction` | `IndicatorDirection.ltr`, `rtl` | Clockwise in both locales | `IndicatorDirection.ltr`, `rtl` |
+| `variant` | — | — | `MeterVariant.informative`, `positive`, `notice`, `negative` |
+| `indeterminate` (bool) | False | False | — |
+| `reduced-motion` (bool) | `ChrovelleafTheme.reduced-motion` | Same | — |
+| `static-color`, `container-color`, `dark` | `StaticColor.none`, themed base surface, `ChrovelleafTheme.dark` | Same | Same |
+| `coarse-input` (bool) | `ChrovelleafTheme.coarse-input` | Same | Same |
+
+All are input properties. These are read-only displays. They have no focus stop, pointer handling, callbacks, child slots or keyboard transitions. The expected sequence is that Tab moves directly from the previous focusable control to the next one. Changing any input updates the display and semantics in place. Native label text uses `ChrovelleafTheme.font-family`, or the window's font when the theme has no override. A host may bind a localized `value-text` or a measurement with units. Default visible text is the rounded, clamped normalized percentage in `en-US` style. Browser labels can contain arbitrary React children and accept `Intl` format options. Native labels and overrides use host-supplied strings.
+
+For a finite ascending range, clamp using `min(maximum, max(minimum, value))` and fill `(clamped - minimum) / (maximum - minimum)`. Equal endpoints produce zero fill and expose the common endpoint. Reversed endpoints yield full fill, preserve both supplied bounds and expose `maximum` as the current value, as observed in pinned Chromium. With `minimum=8`, `maximum=4` and `value=6` the display and description show `100%` and the numeric value is `4`. A nonfinite minimum falls back to zero and a nonfinite maximum collapses to the effective minimum. A NaN input uses the effective minimum before clamping, and infinite values saturate at the endpoints. An indeterminate progress control suppresses the visible value text and current numeric value regardless of the host override.
+
+## Source and rendering rules
+
+| Control | Pinned source and native rule |
+| --- | --- |
+| ProgressBar | `src/ProgressBar.tsx`, `src/bar-utils.ts`, `src/Field.tsx`, `src/style-utils.ts`, `style/spectrum-theme.ts` and `dist/private/ProgressBar.css`. The top layout places label and value on the first row and spans the track below. The side layout orders label, track and value in inline order and mirrors it in RTL. An absent label removes visible value text. The indeterminate side layout has only label and track. A rounded 4/6/8/10 px fine track clips the same-height fill, anchored at inline start for determinate mode. Coarse geometry scales by 1.25 except the 12 px column gap, which is constant. |
+| ProgressCircle | `src/ProgressCircle.tsx` and `dist/private/ProgressCircle.css`. Diameter is 16/32/64 px at fine density and 20/40/80 at coarse density. The stroke stays 2/3/4 px in both density profiles, and its centerline radius is diameter / 2 minus half the stroke. The foreground arc originates at twelve o'clock, increases clockwise and has rounded ends. 0% has no foreground and 100% closes the foreground ring. |
+| Meter | `src/Meter.tsx`, `src/bar-utils.ts`, `src/Field.tsx`, `src/style-utils.ts`, `style/spectrum-theme.ts` and `dist/private/Meter.css`. The same determinate track and top/side layout show bounded measurements. A constrained side value wraps at word boundaries, preserves the track minimum and grows the widget height. Four severity palettes affect the fill. Static color also overrides the variant color. |
+
+The family-specific generator links the reference rules to the pinned tokens and to `ui/generated/indicator-tokens.slint`. Use the shared D50 lightness helper for static auto. Browser label and track layout uses typographic baseline alignment. At constrained widths the native label and ProgressBar value use a single line with ellipsis. The Meter side value uses native word wrapping with the text height measured at its allocated width. Slint `Path` must be enabled for the circle with the software renderer using Slint's `software-renderer-path` Cargo feature.
+
+## Motion
+
+The bar starts at `-70%` and travels to `100%` of the track width, with a `70%` wide pill and reversed start/end coordinates for RTL. The timing is `cubic-bezier(.45, 0, .4, 1)`, with zero delay and a 1000 ms repeat. The circle adds one clockwise turn on top of the determinate twelve-o'clock origin using `cubic-bezier(.6, .1, .3, .9)`. A second curve `cubic-bezier(.25, .1, .25, 1.3)` interpolates 25% → 80% → 25% arc length at 0, 300 and 1000 ms. Both animations start immediately on entry. Determinate mode, local `visible: false` and reduced motion stop the animation clock. Re-entry restarts at the initial phase. If an ancestor controls visibility, bind that condition to the indicator's `visible` property to guarantee a phase reset. There is no animation of a determinate value update. With reduced motion the native bar shows a centered stationary pill and the circle shows a stationary quarter arc. Chromium kept all the reference animations active under `prefers-reduced-motion: reduce`.
+
+## Accessibility
+
+The browser references are `react-aria-components/dist/private/{ProgressBar,Meter}.mjs` and `react-aria/dist/private/{progress/useProgressBar,meter/useMeter}.mjs`. Both use the visible label or an explicit name and publish the clamped numeric value, bounds and formatted text. Indeterminate progress retains only the name, role and bounds. Slint 1.19.1 provides a progress-indicator role and numeric value slot. The native Meter uses that role as a fallback for the unavailable meter role, and formatted text is the accessible description when it is exposed. The Slint/AccessKit adapter treats an empty `accessible-value` as a string and does not expose it as a current numeric value. Decorative geometry and visible text children do not expose additional accessible nodes.
+
+## Verification conditions
+
+`reference/indicators.mjs` runs pinned Chromium at DPR 1, 500×2048 CSS px, sRGB, en-US/LTR and ar-SA/RTL, with fine light, fine dark, coarse light and reduced-motion light profiles. It samples the animations at 0, 150, 300, 500, 750, 999, 1000 and 1300 ms by setting the browser animation time. The cases cover range boundaries, defaults, top/side labels, RTL, all sizes, four severity variants, explicit and auto static colors on known backdrops, circle endpoints, narrow Meter values and keyboard sequences. Native comparisons use the same case properties, logical dimensions and motion phases. [Verification commands and platform results](indicators-verification.md).
