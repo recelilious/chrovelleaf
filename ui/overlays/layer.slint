@@ -137,11 +137,12 @@ export component OverlayLayer inherits Rectangle {
     private property <bool> holding-exit: !root.open && root.exit-clock-pending
         && !root.reduced-motion && !root.snap-transition;
     private property <float> held-progress;
+    private property <float> held-backdrop-progress;
     private property <length> held-travel-x;
     private property <length> held-travel-y;
 
     // Reversible transitions retain their current opacity when the host changes open mid-flight.
-    private property <float> backdrop-progress: root.open || root.holding-exit ? 1 : 0;
+    private property <float> backdrop-progress: root.exit-clock-pending ? 1 : root.open ? 1 : 0;
     animate backdrop-progress {
         duration: root.reduced-motion ? 0ms : root.open ? SpectrumOverlayTokens.modal-enter : SpectrumOverlayTokens.modal-exit;
         easing: ease;
@@ -152,7 +153,7 @@ export component OverlayLayer inherits Rectangle {
         let motion = root.animated-progress;
         return root.snap-transition ? (root.open ? 1 : 0) : motion;
     }
-    private property <float> animated-progress: root.open || root.holding-exit ? 1 : 0;
+    private property <float> animated-progress: root.exit-clock-pending ? 1 : root.open ? 1 : 0;
     animate animated-progress {
         duration: root.reduced-motion || root.snap-transition ? 0ms : root.modal
             ? (root.open ? SpectrumOverlayTokens.modal-enter : SpectrumOverlayTokens.modal-exit)
@@ -171,8 +172,8 @@ export component OverlayLayer inherits Rectangle {
         let motion = root.animated-travel-y;
         return root.snap-transition ? (root.open ? 0px : root.slide-y) : motion;
     }
-    private property <length> animated-travel-x: root.open || root.holding-exit ? 0px : root.slide-x;
-    private property <length> animated-travel-y: root.open || root.holding-exit ? 0px : root.slide-y;
+    private property <length> animated-travel-x: root.exit-clock-pending ? 0px : root.open ? 0px : root.slide-x;
+    private property <length> animated-travel-y: root.exit-clock-pending ? 0px : root.open ? 0px : root.slide-y;
     animate animated-travel-x, animated-travel-y {
         duration: root.reduced-motion || root.snap-transition ? 0ms : root.modal ? SpectrumOverlayTokens.modal-enter
             : SpectrumOverlayTokens.anchor-duration;
@@ -213,9 +214,6 @@ export component OverlayLayer inherits Rectangle {
     public function retain-exit-paint() {
         if (root.interactive && !root.sampling-exit-paint && !root.reduced-motion
             && !root.snap-transition && root.progress > 0) {
-            root.held-progress = root.progress;
-            root.held-travel-x = root.travel-x;
-            root.held-travel-y = root.travel-y;
             root.sample-bounds = root.surface-bounds;
             let bounds = root.sample-bounds;
             root.white-sample = false;
@@ -229,6 +227,14 @@ export component OverlayLayer inherits Rectangle {
             }
             root.sampling-exit-paint = false;
             root.exit-clock-pending = root.retained-exit-paint.width > 0;
+            if (root.exit-clock-pending) {
+                // Resolve the staged targets before open changes so the old
+                // event's clock cannot mark the eventual exit bindings dirty.
+                root.held-progress = root.animated-progress;
+                root.held-backdrop-progress = root.backdrop-progress;
+                root.held-travel-x = root.animated-travel-x;
+                root.held-travel-y = root.animated-travel-y;
+            }
         }
     }
 
@@ -299,7 +305,7 @@ export component OverlayLayer inherits Rectangle {
         width: 100%;
         height: 100%;
         background: SpectrumOverlayTokens.backdrop;
-        opacity: root.backdrop-progress;
+        opacity: root.holding-exit ? root.held-backdrop-progress : root.backdrop-progress;
     }
 
     shield := TouchArea {
