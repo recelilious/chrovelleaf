@@ -102,8 +102,10 @@ export component DisclosureTitle inherits Rectangle {
     accessible-role: button;
     accessible-label: accessible-name;
     accessible-enabled: enabled;
+    accessible-expandable: true;
     accessible-expanded: expanded;
     accessible-action-default => { press.activate-accessibly(); }
+    accessible-action-expand => { if (!root.expanded) { press.activate-accessibly(); } }
 
     chevron := CenterBaseline {
         width: root.glyph-size * root.scale;
