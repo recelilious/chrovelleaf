@@ -1,0 +1,59 @@
+# Windows quota supervisor
+
+Run the supervisor from the coordinating user's Windows session. It polls the signed-in Codex app-server every minute through stdio, using `initialize`, `initialized` and `account/rateLimits/read`. It reads the account once per poll and applies the maximum across all primary and secondary windows in the response. It uses the multi-bucket view when present and the legacy view otherwise. The supervisor invokes no model and sends no chat or turn requests. Raw responses, account identifiers and authentication material stay out of the state files and repository.
+
+## Install and verify
+
+Run these commands in PowerShell from the checkout containing `tools/quota`. Pass the root's shared checkout as `-ProjectRoot`, including when installing from a separate quota worktree.
+
+```powershell
+$projectRoot = 'E:\Dev\chrovelleaf'
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/quota/install.ps1 -ProjectRoot $projectRoot
+Get-ScheduledTask -TaskName 'Chrovelleaf Quota Monitor' | Select-Object TaskName, State
+$quota = Join-Path $projectRoot '.project-local\quota\host\quota.mjs'
+node $quota gate $projectRoot
+```
+
+Installation starts one Task Scheduler instance immediately and registers an interactive logon trigger for the current user. It copies the running scripts into the shared checkout's ignored `.project-local/quota/host` directory. Re-run the installer to update them. The Start menu entry **Chrovelleaf Quota** supplies the native app identity and opens the local quota directory when selected. [Windows toast setup](https://learn.microsoft.com/en-us/windows/win32/shell/enable-desktop-toast-with-appusermodelid) · [Task Scheduler interactive logon](https://learn.microsoft.com/en-us/windows/win32/taskschd/principal-logontype)
+
+Check that `checkedAt` advances while Task Scheduler reports `Running`. A successful live read has a numeric `maxUsedPercent`. A paused gate or a missing or stale reading closes dispatch. The gate becomes stale after three minutes. Keep the task running through a quota pause so that genuine later readings can reopen dispatch.
+
+## Dispatch and checkpoints
+
+The root and each registered project chat run `node $quota gate $projectRoot` before starting a phase and between bounded work steps. An exit status of `0` permits work. A paused or stale gate returns `75`. Treat any other nonzero status as closed as well. The on-disk `.project-local/quota/gate.json` exposes boolean `paused` and ISO UTC `checkedAt`. It also records the maximum percentage, the pause reason, and the pause or recovery timestamp when available.
+
+At strictly above 60%, the supervisor queues one Windows warning per affected window. At strictly above 80%, it writes the closed gate before sending the pause toast. A window crossing both thresholds can produce both notifications. The toast includes usage, the window and the local reset time when supplied. The ledger deduplicates each window and threshold across polls and restarts. Without a reset timestamp it uses one stable identity per bucket, window slot and threshold. Pending alerts retry when Windows declines delivery. Windows controls banner presentation.
+
+On closure, the root stops dispatching project work. Active owners reach a safe stopping point, write the exact resume location and next step under their registered chat alias, and pause. For the quota owner the checkpoint is `.project-local/checkpoints/quota.md` in the shared checkout.
+
+```powershell
+@'
+Worktree and branch: ...
+Last completed action: ...
+Resume at: ...
+'@ | node $quota checkpoint $projectRoot quota
+```
+
+The supervisor writes its gate transition separately in `.project-local/checkpoints/quota-supervisor.md`. It reopens only after a successful read at or below 80% when the backend has not explicitly blocked ordinary usage. Chat owners cooperate at gate checks, so doing extended work in bounded steps limits pause latency.
+
+## Root recovery inbox
+
+During a threshold pause, the root chat leaves its current turn waiting on this command. Replace `coordination` with the ID of its active task in `project/schedule.json`.
+
+```powershell
+@'
+Resume from the open pull request review and recheck all paused project chats.
+'@ | node $quota wait-root $projectRoot coordination
+```
+
+The command checkpoints the root and subscribes it to the current threshold pause. It validates the `root` entry in `.project-local/chat-map.json` and the root-owned task's `in-progress` or `paused` status in the schedule. Keep the original root tool call waiting. The Node process waits locally without running a model. For a genuine quota recovery the supervisor places one durable message in `.project-local/quota/recovery`, and one waiter claims it and exits successfully with the checkpoint path. The existing root turn then resumes registered project chats from their checkpoints. A completed or reassigned task, a changed root registration, or a newer threshold pause invalidates the old wait.
+
+A failed inbox write is retried on a later successful poll while the event is current. If the waiting process stops before claiming delivery, invoke the same `wait-root` command again to use its saved subscription. An acknowledged event cannot release another waiter. This handoff keeps a root turn already waiting on a local process. The Windows task itself leaves inactive Codex chats untouched.
+
+## Fixture validation
+
+```powershell
+node --test tools/quota/quota.test.mjs
+```
+
+The fixtures use temporary directories, a fake app-server and an in-memory notification sink. They cover multiple account windows, the exact 60% and 80% boundaries, deduplication, delivery retries, unavailable readings, stale gates and cooperative recovery. The recovery test runs a real waiting CLI process against an isolated pause, blocks the first inbox write and checks that the retry releases the waiter exactly once. Live validation consists of observing advancing gate timestamps from the scheduled task and verifying a separate WinRT test notification in Windows Notification Center history. To test native delivery, use a unique test tag and a clearly labelled message. Keep simulated threshold values in the isolated fixtures.
