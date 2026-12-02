@@ -87,14 +87,16 @@ pub fn capture_winit(folder: &Path, profile: &str, font: &str) -> Result<()> {
     slint::Timer::single_shot(Duration::from_millis(350), move || {
         slint::invoke_from_event_loop(move || {
             let window = weak.unwrap();
-            let outcome = capture_rows(&window, &folder, &profile);
+            let outcome = capture_rows(&window, &folder, &profile).and_then(|()| {
+                window.hide()?;
+                Ok(())
+            });
             *capture_result.lock().unwrap() = Some(outcome.map_err(|error| error.to_string()));
             slint::quit_event_loop().expect("finish winit indicator comparison");
         })
         .expect("schedule winit indicator comparison");
     });
     slint::run_event_loop()?;
-    window.hide()?;
     result
         .lock()
         .unwrap()

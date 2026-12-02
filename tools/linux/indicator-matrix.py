@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import time
 
 from smoke import query, session, wayland_toplevel_frame
 
@@ -17,6 +18,25 @@ def run(*command, **kwargs):
 def require(condition, message):
     if not condition:
         raise RuntimeError(message)
+
+
+def capture(executable, protocol, native, profile, font, env):
+    for attempt in range(1, 4):
+        suffix = "" if attempt == 1 else f".retry-{attempt}"
+        trace = native / f"{profile}{suffix}.connect"
+        log = native / f"{profile}{suffix}.log"
+        command = ["strace", "-D", "-qq", "-s", "256", "-e", "trace=connect", "-o", trace,
+                   executable, "--compare-winit", native, profile, font]
+        with log.open("wb") as stream:
+            result = subprocess.run(command, env=env, stdout=stream, stderr=stream, timeout=30)
+        contents = log.read_text(errors="replace")
+        if result.returncode == 0:
+            return trace, contents
+        connection_lost = "Broken pipe (os error 32)" in contents or "Connection reset by peer (os error 104)" in contents
+        if protocol != "wayland" or not connection_lost or "panicked at" in contents or attempt == 3:
+            raise RuntimeError(f"{protocol}/{profile} exited {result.returncode}. See {log}.")
+        print(f"Retrying {protocol}/{profile} after a display connection loss. See {log}.", flush=True)
+        time.sleep(0.3)
 
 
 def main():
@@ -55,16 +75,10 @@ def main():
     executable = target / "debug/chrovelleaf-indicators-example"
 
     for profile in ("light", "dark", "coarse", "reduced"):
-        trace = native / f"{profile}.connect"
-        log = native / f"{profile}.log"
-        with log.open("wb") as stream:
-            run("strace", "-D", "-qq", "-s", "256", "-e", "trace=connect", "-o", trace,
-                executable, "--compare-winit", native, profile, font,
-                env=env, stdout=stream, stderr=stream, timeout=30)
+        trace, contents = capture(executable, protocol, native, profile, font, env)
         socket = next((line for line in trace.read_text().splitlines()
                        if line.endswith("= 0") and (str(endpoint) in line or str(projected) in line)), None)
         require(socket, f"Missing successful WSLg socket connection for {profile}")
-        contents = log.read_text(errors="replace")
         marker = f"Verified native {profile} profile"
         require(marker in contents, f"Missing native comparison result for {profile}")
         if protocol == "wayland":

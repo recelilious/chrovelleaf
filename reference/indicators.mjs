@@ -136,9 +136,11 @@ try {
     assert.equal(first('meter-positive').valueText, '7 of 20 GB');
     assert(first('meter-narrow').labels[1].lines > 1);
     assert.equal(first('circle-M-50').frames[0].dashOffset, '50px');
-    assert(await page.getByRole('progressbar', {name: 'Transfer'}).count() > 0);
-    assert(await page.getByRole('progressbar', {name: 'Indexing'}).count() > 0);
-    assert(await page.getByRole('meter', {name: 'Capacity'}).count() > 0);
+    for (const caseId of ['bar-top', 'bar-equal', 'bar-reversed']) {
+      assert.equal(await page.locator(`#${caseId}`).getByRole('progressbar', {name: 'Transfer'}).count(), 1);
+    }
+    assert.equal(await page.locator('#circle-M-50').getByRole('progressbar', {name: 'Indexing'}).count(), 1);
+    assert.equal(await page.locator('#meter-narrow').getByRole('meter', {name: 'Capacity'}).count(), 1);
     if (profile !== 'coarse') {
       await page.locator('#before').focus();
       await page.keyboard.press('Tab');

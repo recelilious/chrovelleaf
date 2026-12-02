@@ -57,7 +57,7 @@ cl /nologo /std:c++17 /EHsc /W4 tools/check-indicator-uia.cpp "/Fo$out/check-ind
 
 ### WSLg Wayland
 
-Fedora 44, WSLg 1.0.73, Rust 1.96.0, Slint 1.19.1 and Liberation Sans. Each profile launched winit/software, connected to the projected `wayland-0` socket, and committed a configured shared-memory toplevel buffer. The fixture captured all 45 states in batches from the same 656×162 real winit window. The full-size test window reset the Wayland connection on this host, so the runner assembles the batches into a comparison matrix. The compact startup smoke test also passed separately.
+Fedora 44, WSLg 1.0.73, Rust 1.96.0, Slint 1.19.1 and Liberation Sans. Playwright used its Linux fallback Chromium build on Fedora. Each profile launched winit/software, connected to the projected `wayland-0` socket and committed a configured shared-memory toplevel buffer. The fixture captures all 45 states in batches from the same 656×162 frameless winit window. Full-size test windows reset the Wayland connection on this host. The runner preserves transport errors and retries a profile up to twice on a connection reset or broken pipe. The compact startup smoke test also passed separately.
 
 ### WSLg XWayland
 
