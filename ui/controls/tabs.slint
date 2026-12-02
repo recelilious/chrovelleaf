@@ -1,0 +1,429 @@
+// SPDX-License-Identifier: Apache-2.0
+
+import { ChrovelleafTheme } from "../theme.slint";
+import { SpectrumTokens } from "../generated/tokens.slint";
+import { SpectrumDisclosureTokens as Tokens } from "../generated/disclosure-tokens.slint";
+import { PressInteraction } from "../internal/pressable.slint";
+import { DisclosureKeys } from "disclosure.slint";
+
+export enum TabsDensity { compact, regular }
+export enum TabsActivation { automatic, manual }
+export enum TabsLabels { show, hide }
+
+export struct TabEntry {
+    key: string,
+    label: string,
+    icon: image,
+    disabled: bool,
+}
+
+struct TabMarker { x: length, y: length, width: length, height: length, enabled: bool }
+
+export component Tab inherits Rectangle {
+    in property <string> key;
+    in property <string> text;
+    in property <string> accessible-name: self.text;
+    in property <image> icon;
+    in property <bool> enabled: true;
+    in property <bool> selected;
+    in property <bool> tab-stop: true;
+    in property <int> item-index;
+    in property <bool> rtl;
+    in property <bool> dark: ChrovelleafTheme.dark;
+    in property <bool> coarse-input: ChrovelleafTheme.coarse-input;
+    in property <string> font-family: ChrovelleafTheme.font-family;
+    in property <TabsDensity> density: TabsDensity.regular;
+    in property <TabsLabels> labels: TabsLabels.show;
+    out property <bool> has-focus: press.has-focus;
+    out property <bool> focus-visible: press.focus-visible;
+    callback activated();
+    callback navigate(KeyEvent) -> EventResult;
+    navigate(_) => { return reject; }
+
+    private property <bool> interacted: press.hovered || press.pressed || press.focus-visible;
+    private property <color> neutral: dark ? SpectrumTokens.gray-800-dark : SpectrumTokens.gray-800-light;
+    private property <color> ink: !enabled ? (dark ? Tokens.disabled-ink-dark : Tokens.disabled-ink-light) :
+        selected && interacted ? (dark ? Tokens.active-ink-dark : Tokens.active-ink-light) :
+        selected || interacted ? neutral : (dark ? Tokens.tab-subdued-dark : Tokens.tab-subdued-light);
+    private property <length> font-size: coarse-input ? Tokens.font-coarse : Tokens.font-fine;
+    private property <length> base-height: (density == TabsDensity.compact ? Tokens.tab-height-compact : Tokens.tab-height-regular) *
+        (coarse-input ? SpectrumTokens.density-scale-coarse : 1);
+    private property <length> icon-padding: labels == TabsLabels.hide ?
+        Tokens.tab-hidden-padding * (coarse-input ? SpectrumTokens.density-scale-coarse : 1) : 0px;
+
+    min-width: contents.preferred-width;
+    preferred-width: contents.preferred-width;
+    min-height: base-height;
+    preferred-height: base-height;
+    forward-focus: press;
+    public function take-focus() { press.take-focus(); }
+    animate ink { duration: Tokens.disclosure-duration; easing: Tokens.disclosure-easing; }
+
+    accessible-role: tab;
+    accessible-label: accessible-name;
+    accessible-enabled: enabled;
+    accessible-item-index: item-index;
+    accessible-item-selected: selected;
+    accessible-item-selectable: true;
+    accessible-action-default => {
+        if (root.enabled) {
+            press.take-focus();
+            press.activate-accessibly();
+        }
+    }
+
+    contents := FlexboxLayout {
+        width: self.preferred-width;
+        height: root.height;
+        x: root.rtl ? root.width - self.width : 0px;
+        flex-direction: root.rtl ? row-reverse : row;
+        flex-wrap: no-wrap;
+        cross-axis-alignment: center;
+        padding-left: root.icon-padding;
+        padding-right: root.icon-padding;
+        spacing: root.font-size * 0.428571;
+        if root.icon.width > 0: Image {
+            source: root.icon;
+            width: root.font-size;
+            height: root.font-size;
+            colorize: root.ink;
+            accessible-role: none;
+        }
+        if root.labels == TabsLabels.show: Text {
+            text: root.text;
+            font-family: root.font-family;
+            font-size: root.font-size;
+            color: root.ink;
+            accessible-role: none;
+        }
+    }
+
+    if press.focus-visible: Rectangle {
+        x: -4px;
+        y: -4px;
+        width: root.width + 8px;
+        height: root.height + 8px;
+        border-radius: SpectrumTokens.corner-radius-100;
+        border-width: 2px;
+        border-color: root.dark ? Tokens.focus-dark : Tokens.focus-light;
+    }
+
+    press := PressInteraction {
+        width: 100%;
+        height: 100%;
+        enabled: root.enabled;
+        keyboard-start-activated: true;
+        mouse-start-activated: true;
+        tab-stop: root.tab-stop;
+        activated => { root.activated(); }
+        navigate(event) => { return root.navigate(event); }
+    }
+}
+
+export component TabList inherits Rectangle {
+    in property <[TabEntry]> entries;
+    in property <string> disabled-keys;
+    in property <string> selected-key;
+    in property <string> accessible-name;
+    in property <bool> enabled: true;
+    in property <bool> rtl;
+    in property <Orientation> orientation: Orientation.horizontal;
+    in property <TabsDensity> density: TabsDensity.regular;
+    in property <TabsActivation> keyboard-activation: TabsActivation.automatic;
+    in property <TabsLabels> labels: TabsLabels.show;
+    in property <bool> dark: ChrovelleafTheme.dark;
+    in property <bool> coarse-input: ChrovelleafTheme.coarse-input;
+    in property <bool> reduced-motion: ChrovelleafTheme.reduced-motion;
+    in property <string> font-family: ChrovelleafTheme.font-family;
+    out property <string> focused-key;
+    out property <string> effective-selected-key: selected-index < 0 ? "" : entries[selected-index].key;
+    out property <length> indicator-x: marker.x;
+    out property <length> indicator-y: marker.y;
+    out property <length> indicator-width: marker.width;
+    out property <length> indicator-height: marker.height;
+    callback select(string);
+
+    private property <bool> vertical: orientation == Orientation.vertical;
+    private property <int> first-index: -1;
+    private property <int> selected-index: entries.length > 0 && selectable(0) ? 0 : -1;
+    private property <int> focused-index: -1;
+    private property <int> stop-index: focused-index >= 0 ? focused-index :
+        selectable(selected-index) ? selected-index : first-index;
+    private property <int> requested-focus-index: -1;
+    private property <int> focus-serial;
+    private property <TabMarker> indicator;
+    private property <int> scan-serial;
+    private property <int> reports;
+    private property <int> first-candidate;
+    private property <int> selected-candidate;
+    private property <int> focused-candidate;
+    private property <int> navigation-candidate;
+    private property <int> navigation-rank;
+    private property <int> navigation-index: -1;
+    private property <int> navigation-direction;
+    private property <bool> scan-pending;
+    private property <int> row-count: entries.length;
+
+    accessible-role: tab-list;
+    accessible-label: accessible-name;
+    accessible-orientation: orientation;
+    accessible-item-count: entries.length;
+    accessible-delegate-focus: stop-index;
+    preferred-height: strip.preferred-height;
+    preferred-width: strip.preferred-width;
+    min-height: vertical ? strip.min-height : strip.preferred-height;
+    min-width: vertical ? strip.preferred-width : 0px;
+
+    pure function selectable(index: int) -> bool {
+        return enabled && index >= 0 && index < entries.length && !entries[index].disabled &&
+            entries[index].key != "" && !DisclosureKeys.contains(disabled-keys, entries[index].key);
+    }
+
+    // Materialized delegates report once per serial. This handles model sizes and
+    // row changes without an experimental model API or a limit on tab count.
+    function scan() {
+        reports = 0;
+        first-candidate = -1;
+        selected-candidate = -1;
+        focused-candidate = -1;
+        navigation-candidate = -1;
+        navigation-rank = entries.length + 1;
+        scan-serial += 1;
+        if (entries.length == 0) {
+            first-index = -1;
+            selected-index = -1;
+            navigation-index = -1;
+        }
+    }
+
+    function report(index: int) {
+        if (entries[index].key == selected-key && selected-key != "") { selected-candidate = index; }
+        if (selectable(index)) {
+            if (first-candidate < 0 || index < first-candidate) { first-candidate = index; }
+            if (entries[index].key == focused-key) { focused-candidate = index; }
+            if (navigation-index >= 0) {
+                let distance = (index - navigation-index) * navigation-direction;
+                let rank = distance > 0 ? distance : distance + entries.length;
+                if (rank < navigation-rank) {
+                    navigation-rank = rank;
+                    navigation-candidate = index;
+                }
+            }
+        }
+        reports += 1;
+        if (reports == entries.length) {
+            first-index = first-candidate;
+            selected-index = selected-candidate >= 0 ? selected-candidate : first-index;
+            if (navigation-index >= 0 && navigation-candidate >= 0 && navigation-index != navigation-candidate) {
+                request-focus(navigation-candidate);
+                if (keyboard-activation == TabsActivation.automatic) { commit(navigation-candidate); }
+            } else if (focused-index >= 0 && focused-candidate != focused-index) {
+                let destination = focused-candidate >= 0 ? focused-candidate :
+                    selectable(selected-index) ? selected-index : first-index;
+                if (destination >= 0) { request-focus(destination); }
+            }
+            navigation-index = -1;
+        }
+    }
+
+    init => { scan(); }
+    changed selected-key => { scan(); }
+    changed entries => { scan(); }
+    changed row-count => { scan-pending = true; }
+    changed enabled => { scan(); }
+    changed disabled-keys => { scan(); }
+
+    Timer {
+        interval: 0ms;
+        running: root.scan-pending;
+        triggered => {
+            root.scan-pending = false;
+            root.scan();
+        }
+    }
+
+    function request-focus(index: int) {
+        requested-focus-index = index;
+        focus-serial += 1;
+    }
+
+    function commit(index: int) {
+        if (selectable(index) && index != selected-index) {
+            select(entries[index].key);
+        }
+    }
+
+    function navigate-from(index: int, event: KeyEvent) -> EventResult {
+        if (event.modifiers.alt || event.modifiers.control || event.modifiers.meta) { return reject; }
+        let forward = event.text == (rtl ? Key.LeftArrow : Key.RightArrow) || (vertical && event.text == Key.DownArrow);
+        let backward = event.text == (rtl ? Key.RightArrow : Key.LeftArrow) || (vertical && event.text == Key.UpArrow);
+        if (!forward && !backward && event.text != Key.Home && event.text != Key.End) { return reject; }
+        navigation-index = event.text == Key.Home ? entries.length - 1 : event.text == Key.End ? 0 : index;
+        navigation-direction = forward || event.text == Key.Home ? 1 : -1;
+        scan();
+        return accept;
+    }
+
+    strip := FlexboxLayout {
+        width: root.width;
+        height: root.vertical ? self.preferred-height : root.height;
+        flex-direction: root.vertical ? column : root.rtl ? row-reverse : row;
+        flex-wrap: no-wrap;
+        spacing: root.vertical ? 0px : root.density == TabsDensity.compact ?
+            (root.labels == TabsLabels.hide ? Tokens.tab-gap-hidden-compact : Tokens.tab-gap-compact) :
+            (root.labels == TabsLabels.hide ? Tokens.tab-gap-compact : Tokens.tab-gap-regular);
+        padding-left: root.vertical ? (root.rtl ? Tokens.tab-list-end : Tokens.tab-list-start) : 0px;
+        padding-right: root.vertical ? (root.rtl ? Tokens.tab-list-start : Tokens.tab-list-end) : 0px;
+        for entry[index] in root.entries: Tab {
+            key: entry.key;
+            text: entry.label;
+            icon: entry.icon;
+            item-index: index;
+            enabled: root.selectable(index);
+            selected: index == root.selected-index;
+            tab-stop: index == root.stop-index;
+            density: root.density;
+            labels: root.labels;
+            rtl: root.rtl;
+            dark: root.dark;
+            coarse-input: root.coarse-input;
+            font-family: root.font-family;
+            activated => { root.commit(index); }
+            navigate(event) => { return root.navigate-from(index, event); }
+
+            property <int> request: root.focus-serial;
+            changed request => { if (root.requested-focus-index == index) { self.take-focus(); } }
+            property <int> scan-request: root.scan-serial;
+            changed scan-request => { root.report(index); }
+            property <TabEntry> model-entry: entry;
+            changed model-entry => { root.scan-pending = true; }
+            changed has-focus => {
+                if (self.has-focus) {
+                    root.focused-key = self.key;
+                    root.focused-index = index;
+                } else if (root.focused-index == index) {
+                    root.focused-key = "";
+                    root.focused-index = -1;
+                }
+            }
+
+            property <TabMarker> target: {
+                x: self.x, y: self.y, width: self.width, height: self.height, enabled: self.enabled
+            };
+            function update-marker() {
+                if (self.selected && self.width > 0px && self.height > 0px) {
+                    root.indicator = self.target;
+                }
+            }
+            init => { self.update-marker(); root.scan-pending = true; }
+            changed target => { self.update-marker(); }
+            changed selected => { self.update-marker(); }
+        }
+    }
+
+    marker := Rectangle {
+        visible: root.selected-index >= 0 && root.indicator.width > 0px;
+        x: root.vertical ? (root.rtl ? root.width - self.width : 0px) : root.indicator.x;
+        y: root.vertical ? root.indicator.y : root.indicator.y + root.indicator.height - self.height;
+        width: root.vertical ? Tokens.tab-indicator-thickness : root.indicator.width;
+        height: root.vertical ? root.indicator.height : Tokens.tab-indicator-thickness;
+        border-radius: Tokens.tab-indicator-thickness / 2;
+        background: !root.indicator.enabled ?
+            (root.dark ? Tokens.tab-indicator-disabled-dark : Tokens.tab-indicator-disabled-light) :
+            (root.dark ? SpectrumTokens.gray-800-dark : SpectrumTokens.gray-800-light);
+        animate x, y, width, height {
+            duration: root.reduced-motion ? 0ms : Tokens.indicator-duration;
+            easing: Tokens.indicator-easing;
+        }
+    }
+}
+
+export component TabPanel inherits Rectangle {
+    in property <string> key;
+    in property <string> selected-key;
+    in property <string> accessible-name;
+    in property <bool> has-tabbable-content;
+    in property <bool> dark: ChrovelleafTheme.dark;
+    out property <bool> active: key != "" && key == selected-key;
+    out property <bool> has-focus: focus-scope.has-focus;
+
+    visible: active;
+    min-width: active ? content.min-width : 0px;
+    min-height: active ? content.min-height + Tokens.tab-panel-gap : 0px;
+    preferred-height: active ? content.preferred-height + Tokens.tab-panel-gap : 0px;
+    max-height: active ? 1000000px : 0px;
+    vertical-stretch: active ? 1 : 0;
+    accessible-role: tab-panel;
+    accessible-label: accessible-name;
+
+    focus-scope := FocusScope {
+        y: Tokens.tab-panel-gap;
+        width: 100%;
+        height: max(0px, root.height - self.y);
+        enabled: root.active && !root.has-tabbable-content;
+        focus-on-click: false;
+
+        content := VerticalLayout { @children }
+
+        if focus-scope.has-focus: Rectangle {
+            width: parent.width;
+            height: parent.height;
+            border-width: 2px;
+            border-color: root.dark ? Tokens.focus-dark : Tokens.focus-light;
+        }
+    }
+}
+
+export component Tabs inherits Rectangle {
+    in property <[TabEntry]> entries;
+    in property <string> disabled-keys;
+    in-out property <string> selected-key;
+    in property <string> accessible-name;
+    in property <bool> enabled: true;
+    in property <bool> rtl;
+    in property <Orientation> orientation: Orientation.horizontal;
+    in property <TabsDensity> density: TabsDensity.regular;
+    in property <TabsActivation> keyboard-activation: TabsActivation.automatic;
+    in property <TabsLabels> labels: TabsLabels.show;
+    in property <bool> dark: ChrovelleafTheme.dark;
+    in property <bool> coarse-input: ChrovelleafTheme.coarse-input;
+    in property <bool> reduced-motion: ChrovelleafTheme.reduced-motion;
+    in property <string> font-family: ChrovelleafTheme.font-family;
+    out property <string> effective-selected-key: list.effective-selected-key;
+    out property <string> focused-key: list.focused-key;
+    out property <length> indicator-x: list.indicator-x;
+    out property <length> indicator-y: list.indicator-y;
+    out property <length> indicator-width: list.indicator-width;
+    out property <length> indicator-height: list.indicator-height;
+    callback selection-changed(string);
+
+    layout := FlexboxLayout {
+        flex-wrap: no-wrap;
+        flex-direction: root.orientation == Orientation.horizontal ? column : root.rtl ? row-reverse : row;
+        alignment: stretch;
+        list := TabList {
+            entries: root.entries;
+            disabled-keys: root.disabled-keys;
+            selected-key: root.selected-key;
+            accessible-name: root.accessible-name;
+            enabled: root.enabled;
+            rtl: root.rtl;
+            orientation: root.orientation;
+            density: root.density;
+            keyboard-activation: root.keyboard-activation;
+            labels: root.labels;
+            dark: root.dark;
+            coarse-input: root.coarse-input;
+            reduced-motion: root.reduced-motion;
+            font-family: root.font-family;
+            select(key) => {
+                root.selected-key = key;
+                root.selection-changed(key);
+            }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            @children
+        }
+    }
+}

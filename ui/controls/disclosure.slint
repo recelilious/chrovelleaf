@@ -1,0 +1,225 @@
+// SPDX-License-Identifier: Apache-2.0
+
+import { ControlSize } from "../types.slint";
+import { ChrovelleafTheme } from "../theme.slint";
+import { SpectrumTokens } from "../generated/tokens.slint";
+import { SpectrumDisclosureTokens as Tokens } from "../generated/disclosure-tokens.slint";
+import { PressInteraction } from "../internal/pressable.slint";
+
+export enum DisclosureDensity { compact, regular, spacious }
+
+export global DisclosureKeys {
+    public pure function token(key: string) -> string {
+        return "|" + key.replace-all("%", "%25").replace-all("|", "%7C") + "|";
+    }
+
+    public pure function contains(keys: string, key: string) -> bool {
+        return key != "" && keys.replace-all(token(key), "") != keys;
+    }
+}
+
+export component Disclosure inherits VerticalLayout {
+    in-out property <bool> expanded;
+    in property <bool> enabled: true;
+    in property <bool> quiet;
+    in property <bool> dark: ChrovelleafTheme.dark;
+    in property <bool> coarse-input: ChrovelleafTheme.coarse-input;
+    in property <bool> bottom-divider: true;
+    callback expanded-changed(bool);
+
+    min-width: Tokens.disclosure-width * (coarse-input ? SpectrumTokens.density-scale-coarse : 1);
+    spacing: 0px;
+
+    public function toggle() {
+        if (enabled) {
+            expanded = !expanded;
+            expanded-changed(expanded);
+        }
+    }
+
+    Rectangle {
+        height: root.quiet ? 0px : SpectrumTokens.border-width-100;
+        background: root.dark ? SpectrumTokens.gray-200-dark : SpectrumTokens.gray-200-light;
+    }
+    @children
+    Rectangle {
+        height: root.quiet || !root.bottom-divider ? 0px : SpectrumTokens.border-width-100;
+        background: root.dark ? SpectrumTokens.gray-200-dark : SpectrumTokens.gray-200-light;
+    }
+}
+
+export component DisclosureHeader inherits HorizontalLayout {
+    spacing: Tokens.header-gap;
+    @children
+}
+
+export component DisclosureTitle inherits Rectangle {
+    in property <string> text;
+    in property <string> accessible-name: self.text;
+    in property <int> level: 3;
+    in property <bool> expanded;
+    in property <bool> enabled: true;
+    in property <bool> quiet;
+    in property <bool> rtl;
+    in property <bool> dark: ChrovelleafTheme.dark;
+    in property <bool> coarse-input: ChrovelleafTheme.coarse-input;
+    in property <string> font-family: ChrovelleafTheme.font-family;
+    in property <ControlSize> size: ControlSize.m;
+    in property <DisclosureDensity> density: DisclosureDensity.regular;
+    out property <bool> has-focus: press.has-focus;
+    out property <bool> focus-visible: press.focus-visible;
+    callback activated();
+    forward-focus: press;
+    public function take-focus() { press.take-focus(); }
+
+    private property <float> scale: coarse-input ? SpectrumTokens.density-scale-coarse : 1;
+    private property <length> target-height: scale * (
+        size == ControlSize.s ? (density == DisclosureDensity.compact ? Tokens.title-s-compact : density == DisclosureDensity.spacious ? Tokens.title-s-spacious : Tokens.title-s-regular) :
+        size == ControlSize.l ? (density == DisclosureDensity.compact ? Tokens.title-l-compact : density == DisclosureDensity.spacious ? Tokens.title-l-spacious : Tokens.title-l-regular) :
+        size == ControlSize.xl ? (density == DisclosureDensity.compact ? Tokens.title-xl-compact : density == DisclosureDensity.spacious ? Tokens.title-xl-spacious : Tokens.title-xl-regular) :
+        (density == DisclosureDensity.compact ? Tokens.title-m-compact : density == DisclosureDensity.spacious ? Tokens.title-m-spacious : Tokens.title-m-regular));
+    private property <length> inset: target-height * 0.375 - 1px;
+    private property <length> glyph-size: size == ControlSize.s ? Tokens.chevron-s-size :
+        size == ControlSize.l ? Tokens.chevron-l-size : size == ControlSize.xl ? Tokens.chevron-xl-size : Tokens.chevron-m-size;
+    private property <length> font-size: Math.round((coarse-input ? Tokens.font-coarse : Tokens.font-fine) / 1px *
+        (size == ControlSize.s ? 1 : size == ControlSize.l ? 1.265625 : size == ControlSize.xl ? 1.423828125 : 1.125)) * 1px;
+    private property <color> ink: !enabled ? (dark ? Tokens.disabled-ink-dark : Tokens.disabled-ink-light) :
+        (press.hovered || press.pressed || press.focus-visible) ? (dark ? Tokens.active-ink-dark : Tokens.active-ink-light) :
+        (dark ? SpectrumTokens.gray-800-dark : SpectrumTokens.gray-800-light);
+
+    min-height: max(target-height, label.preferred-height);
+    preferred-height: self.min-height;
+    vertical-stretch: 0;
+    horizontal-stretch: 1;
+    min-width: 2 * inset + glyph-size * scale + inset + label.min-width;
+    background: press.pressed ? (dark ? Tokens.disclosure-press-dark : Tokens.disclosure-press-light) :
+        (press.hovered || press.focus-visible) ? (dark ? Tokens.disclosure-hover-dark : Tokens.disclosure-hover-light) : transparent;
+    border-radius: quiet || press.focus-visible ? Tokens.disclosure-radius : 0px;
+    border-width: press.focus-visible ? 2px : 0px;
+    border-color: dark ? Tokens.focus-dark : Tokens.focus-light;
+    animate background, ink { duration: Tokens.disclosure-duration; easing: Tokens.disclosure-easing; }
+    accessible-role: button;
+    accessible-label: accessible-name;
+    accessible-enabled: enabled;
+    accessible-expanded: expanded;
+    accessible-action-default => { press.activate-accessibly(); }
+
+    chevron := Path {
+        width: root.glyph-size * root.scale;
+        height: self.width;
+        viewbox-width: root.glyph-size / 1px;
+        viewbox-height: self.viewbox-width;
+        x: root.rtl ? root.width - root.inset - self.width : root.inset;
+        y: (root.height - self.height) / 2;
+        fill: root.ink;
+        stroke-width: 0;
+        transform-rotation: root.expanded ? 90deg : root.rtl ? 180deg : 0deg;
+        animate transform-rotation { duration: Tokens.disclosure-duration; easing: Tokens.disclosure-easing; }
+        commands: root.size == ControlSize.s ? Tokens.chevron-s-path : root.size == ControlSize.l ? Tokens.chevron-l-path :
+            root.size == ControlSize.xl ? Tokens.chevron-xl-path : Tokens.chevron-m-path;
+    }
+
+    label := Text {
+        x: root.rtl ? root.inset : chevron.x + chevron.width + root.inset;
+        width: max(0px, root.width - 3 * root.inset - chevron.width);
+        height: root.height;
+        text: root.text;
+        horizontal-alignment: root.rtl ? right : left;
+        vertical-alignment: center;
+        wrap: word-wrap;
+        font-size: root.font-size;
+        font-family: root.font-family;
+        font-weight: 700;
+        color: root.ink;
+        accessible-role: none;
+    }
+
+    press := PressInteraction {
+        width: 100%;
+        height: 100%;
+        enabled: root.enabled;
+        keyboard-start-activated: true;
+        activated => { root.activated(); }
+    }
+}
+
+export component DisclosurePanel inherits Rectangle {
+    in property <bool> expanded;
+    in property <bool> region;
+    in property <string> accessible-name;
+    in property <ControlSize> size: ControlSize.m;
+    in property <bool> reduced-motion: ChrovelleafTheme.reduced-motion;
+    private property <length> visible-height: expanded ? content.preferred-height : 0px;
+    animate visible-height {
+        duration: root.reduced-motion ? 0ms : Tokens.disclosure-duration;
+        easing: Tokens.disclosure-easing;
+    }
+
+    min-height: visible-height;
+    preferred-height: visible-height;
+    max-height: visible-height;
+    min-width: expanded ? content.min-width : 0px;
+    vertical-stretch: 0;
+    clip: true;
+
+    if root.expanded && root.region: Rectangle {
+        accessible-role: AccessibleRole.region;
+        accessible-label: root.accessible-name;
+    }
+    if root.expanded && !root.region: Rectangle {
+        accessible-role: groupbox;
+        accessible-label: root.accessible-name;
+    }
+
+    content := VerticalLayout {
+        width: root.width;
+        height: self.preferred-height;
+        visible: root.expanded;
+        padding-top: Tokens.panel-top;
+        padding-bottom: Tokens.panel-bottom;
+        padding-left: root.size == ControlSize.s ? Tokens.panel-inset-s :
+            root.size == ControlSize.l ? Tokens.panel-inset-l : root.size == ControlSize.xl ? Tokens.panel-inset-xl : Tokens.panel-inset-m;
+        padding-right: self.padding-left;
+        @children
+    }
+}
+
+export component Accordion inherits VerticalLayout {
+    in-out property <string> expanded-keys;
+    in property <bool> allows-multiple-expanded;
+    in property <bool> enabled: true;
+    callback expanded-keys-changed(string);
+    spacing: 0px;
+    @children
+
+    public pure function key-token(key: string) -> string {
+        return DisclosureKeys.token(key);
+    }
+
+    public pure function is-expanded(key: string) -> bool {
+        return DisclosureKeys.contains(expanded-keys, key);
+    }
+
+    public function toggle-key(key: string) {
+        if (!enabled || key == "") {
+            return;
+        }
+        let token = key-token(key);
+        if (allows-multiple-expanded) {
+            expanded-keys = is-expanded(key) ? expanded-keys.replace-all(token, "") : expanded-keys + token;
+        } else {
+            expanded-keys = is-expanded(key) ? "" : token;
+        }
+        expanded-keys-changed(expanded-keys);
+    }
+}
+
+export component AccordionItem inherits Disclosure {
+    in property <string> key;
+    in property <bool> last-item;
+    bottom-divider: last-item;
+}
+
+export component AccordionItemHeader inherits DisclosureHeader {}
+export component AccordionItemTitle inherits DisclosureTitle {}
+export component AccordionItemPanel inherits DisclosurePanel {}

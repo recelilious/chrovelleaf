@@ -1,18 +1,23 @@
 // SPDX-License-Identifier: Apache-2.0
 
-export component Pressable inherits Rectangle {
+export component PressInteraction inherits Rectangle {
     in property <bool> enabled: true;
     in property <bool> pending;
-    in property <string> accessible-name;
+    in property <bool> tab-stop: true;
+    in property <bool> keyboard-start-activated: false;
+    in property <bool> mouse-start-activated: false;
 
     out property <bool> pressed: accepts-press && (armed-key != ""
         || (pointer-armed && native-pointer-pressed && pointer-inside));
     out property <bool> hovered: accepts-press && pointer-is-mouse && pointer-inside && !hover-requires-reentry;
     out property <bool> focus-visible: enabled && focus-scope.has-focus && keyboard-focus;
+    out property <bool> has-focus: focus-scope.has-focus;
 
     callback activated();
+    callback navigate(KeyEvent) -> EventResult;
+    navigate(_) => { return reject; }
 
-    private property <bool> accepts-press: enabled && !pending;
+    out property <bool> accepts-press: enabled && !pending;
     private property <string> armed-key;
     private property <bool> space-started-pending;
     private property <bool> pointer-armed;
@@ -27,11 +32,19 @@ export component Pressable inherits Rectangle {
         && pointer.mouse-y >= 0px && pointer.mouse-y < pointer.height;
 
     forward-focus: focus-scope;
+    public function take-focus() { focus-scope.focus(); }
 
     function cancel-press() {
         armed-key = "";
         space-started-pending = false;
         pointer-armed = false;
+    }
+
+    public function activate-accessibly() {
+        if (accepts-press) {
+            cancel-press();
+            activated();
+        }
     }
 
     changed accepts-press => {
@@ -63,16 +76,7 @@ export component Pressable inherits Rectangle {
         width: 100%;
         height: 100%;
         enabled: root.enabled;
-
-        accessible-role: button;
-        accessible-label: root.accessible-name;
-        accessible-enabled: root.accepts-press;
-        accessible-action-default => {
-            if (root.accepts-press) {
-                root.cancel-press();
-                root.activated();
-            }
-        }
+        focus-on-tab-navigation: root.tab-stop;
 
         focus-gained(reason) => {
             if (reason != FocusReason.window-activation) {
@@ -92,11 +96,14 @@ export component Pressable inherits Rectangle {
                 root.keyboard-focus = true;
             }
             if (event.text != Key.Space && event.text != Key.Return) {
-                return reject;
+                return root.navigate(event);
             }
             if (!event.repeat && root.armed-key == "" && !root.pointer-armed) {
                 if (root.accepts-press) {
                     root.armed-key = event.text;
+                    if (root.keyboard-start-activated) {
+                        root.activated();
+                    }
                 } else if (event.text == Key.Space) {
                     // Chromium can produce a virtual click on Space release once pending clears.
                     root.space-started-pending = true;
@@ -112,7 +119,9 @@ export component Pressable inherits Rectangle {
             if (event.text == root.armed-key) {
                 // The pinned React Button keeps the pre-pending keyup listener.
                 root.armed-key = "";
-                root.activated();
+                if (!root.keyboard-start-activated) {
+                    root.activated();
+                }
             } else if (event.text == Key.Space && root.space-started-pending) {
                 root.space-started-pending = false;
                 if (root.accepts-press && root.armed-key == "" && !root.pointer-armed) {
@@ -140,11 +149,15 @@ export component Pressable inherits Rectangle {
                         if (root.accepts-press && !root.pointer-armed && root.armed-key == "") {
                             root.pointer-armed = true;
                             root.armed-pointer = event.touch-finger-id;
+                            if (root.mouse-start-activated && root.pointer-is-mouse) {
+                                root.activated();
+                            }
                         }
                     } else if (event.kind == PointerEventKind.up && root.pointer-armed
                         && event.touch-finger-id == root.armed-pointer) {
                         root.pointer-armed = false;
-                        if (root.accepts-press && root.pointer-inside) {
+                        if (root.accepts-press && root.pointer-inside
+                            && !(root.mouse-start-activated && root.pointer-is-mouse)) {
                             root.activated();
                         }
                     }
@@ -152,4 +165,12 @@ export component Pressable inherits Rectangle {
             }
         }
     }
+}
+
+export component Pressable inherits PressInteraction {
+    in property <string> accessible-name;
+    accessible-role: button;
+    accessible-label: accessible-name;
+    accessible-enabled: self.accepts-press;
+    accessible-action-default => { root.activate-accessibly(); }
 }

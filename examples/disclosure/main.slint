@@ -1,0 +1,206 @@
+import {
+    Accordion, AccordionItem, AccordionItemHeader, AccordionItemTitle, AccordionItemPanel,
+    ChrovelleafTheme, Disclosure, DisclosureHeader, DisclosurePanel, DisclosureTitle,
+    TabPanel, Tabs, TabEntry, TabsActivation
+} from "@chrovelleaf";
+import { Button } from "std-widgets.slint";
+
+export component Example inherits Window {
+    title: "Chrovelleaf · Disclosure";
+    width: 600px;
+    height: 560px;
+    default-font-family: "Arial";
+    default-font-size: 14px;
+    background: dark ? #111111 : white;
+    in property <bool> dark;
+    in property <bool> reduced-motion;
+    in property <bool> rtl;
+    in property <bool> vertical;
+    in property <bool> manual;
+    in property <bool> multiple;
+    in property <bool> growing;
+    in property <bool> disclosure-enabled: true;
+    in-out property <bool> expanded <=> disclosure.expanded;
+    in-out property <string> expanded-keys <=> accordion.expanded-keys;
+    in-out property <string> selected-key <=> tabs.selected-key;
+    out property <string> effective-key: tabs.effective-selected-key;
+    out property <string> focused-tab: tabs.focused-key;
+    out property <bool> disclosure-focused: toggle.has-focus;
+    out property <bool> disclosure-focus-visible: toggle.focus-visible;
+    out property <bool> first-focused: first.has-focus;
+    out property <bool> last-focused: last.has-focus;
+    out property <bool> overview-panel-focused: overview.has-focus;
+    out property <bool> history-focused: history-focus.has-focus;
+    out property <bool> after-focused: after.has-focus;
+    out property <bool> inside-focused: inside.has-focus;
+    out property <string> events;
+    out property <length> panel-height: panel.height;
+    out property <length> title-height: toggle.height;
+    out property <length> title-width: toggle.width;
+    out property <length> title-x: toggle.absolute-position.x;
+    out property <length> title-y: toggle.absolute-position.y;
+    out property <length> tabs-x: tabs.absolute-position.x;
+    out property <length> tabs-y: tabs.absolute-position.y;
+    out property <length> indicator-x: tabs.indicator-x;
+    out property <length> indicator-y: tabs.indicator-y;
+    out property <length> indicator-height: tabs.indicator-height;
+    out property <length> indicator-width: tabs.indicator-width;
+    in property <[TabEntry]> entries: [
+        {key: "a", label: "Overview"},
+        {key: "b", label: "Details"},
+        {key: "c", label: "History"}
+    ];
+    public function focus-before() { before.focus(); }
+    public function focus-disclosure() { toggle.take-focus(); }
+    public function focus-first() { first.take-focus(); }
+    public function focus-inside() { inside.focus(); }
+
+    before := FocusScope {
+        x: 24px;
+        y: 24px;
+        width: 50px;
+        height: 21px;
+        Text { text: "Before"; color: root.dark ? white : black; }
+    }
+
+    VerticalLayout {
+        x: 24px;
+        y: 57px;
+        width: 320px;
+        height: self.preferred-height;
+        spacing: 12px;
+
+        disclosure := Disclosure {
+            enabled: root.disclosure-enabled;
+            dark: root.dark;
+            expanded-changed(value) => { root.events += value ? "d+ " : "d- "; }
+            DisclosureHeader {
+                toggle := DisclosureTitle {
+                    text: "Settings";
+                    enabled: disclosure.enabled;
+                    expanded: disclosure.expanded;
+                    dark: root.dark;
+                    rtl: root.rtl;
+                    activated => { disclosure.toggle(); }
+                }
+                Button {
+                    text: "Help";
+                    clicked => { root.events += "help "; }
+                }
+            }
+            panel := DisclosurePanel {
+                expanded: disclosure.expanded;
+                accessible-name: "Settings";
+                reduced-motion: root.reduced-motion;
+                Text { text: root.growing ? "Disclosure body\nAnother line" : "Disclosure body"; color: root.dark ? white : black; }
+                inside := TextInput {
+                    text: "Inside";
+                    accessible-label: "Inside";
+                    color: root.dark ? white : black;
+                }
+            }
+        }
+
+        accordion := Accordion {
+            allows-multiple-expanded: root.multiple;
+            expanded-keys-changed(_) => { root.events += "accordion "; }
+            first-item := AccordionItem {
+                key: "a";
+                expanded: accordion.is-expanded(self.key);
+                dark: root.dark;
+                AccordionItemHeader {
+                    first := AccordionItemTitle {
+                        text: "Row A";
+                        enabled: accordion.enabled;
+                        expanded: first-item.expanded;
+                        dark: root.dark;
+                        activated => { accordion.toggle-key(first-item.key); }
+                    }
+                }
+                AccordionItemPanel {
+                    expanded: first-item.expanded;
+                    accessible-name: "Row A";
+                    reduced-motion: root.reduced-motion;
+                    Text { text: "Body A"; color: root.dark ? white : black; }
+                }
+            }
+            AccordionItem {
+                key: "b";
+                enabled: false;
+                dark: root.dark;
+                AccordionItemHeader {
+                    AccordionItemTitle { text: "Row B"; enabled: false; dark: root.dark; }
+                }
+                AccordionItemPanel {
+                    accessible-name: "Row B";
+                    Text { text: "Body B"; color: root.dark ? white : black; }
+                }
+            }
+            last-item := AccordionItem {
+                key: "c";
+                last-item: true;
+                expanded: accordion.is-expanded(self.key);
+                dark: root.dark;
+                AccordionItemHeader {
+                    last := AccordionItemTitle {
+                        text: "Row C";
+                        enabled: accordion.enabled;
+                        expanded: last-item.expanded;
+                        dark: root.dark;
+                        activated => { accordion.toggle-key(last-item.key); }
+                    }
+                }
+                AccordionItemPanel {
+                    expanded: last-item.expanded;
+                    accessible-name: "Row C";
+                    reduced-motion: root.reduced-motion;
+                    Text { text: "Body C"; color: root.dark ? white : black; }
+                }
+            }
+        }
+
+        tabs := Tabs {
+            entries: root.entries;
+            disabled-keys: "|b|";
+            accessible-name: "Sections";
+            rtl: root.rtl;
+            orientation: root.vertical ? Orientation.vertical : Orientation.horizontal;
+            keyboard-activation: root.manual ? TabsActivation.manual : TabsActivation.automatic;
+            dark: root.dark;
+            reduced-motion: root.reduced-motion;
+            selection-changed(key) => { root.events += key + " "; }
+            overview := TabPanel {
+                key: "a";
+                selected-key: tabs.effective-selected-key;
+                accessible-name: "Overview";
+                dark: root.dark;
+                Text { text: "Overview body"; color: root.dark ? white : black; }
+            }
+            TabPanel {
+                key: "b";
+                selected-key: tabs.effective-selected-key;
+                accessible-name: "Details";
+                dark: root.dark;
+                Text { text: "Details body"; color: root.dark ? white : black; }
+            }
+            TabPanel {
+                key: "c";
+                selected-key: tabs.effective-selected-key;
+                accessible-name: "History";
+                has-tabbable-content: true;
+                dark: root.dark;
+                history-focus := FocusScope {
+                    accessible-role: button;
+                    accessible-label: "History action";
+                    min-height: 24px;
+                    Text { text: "History action"; color: root.dark ? white : black; }
+                }
+            }
+        }
+
+        after := FocusScope {
+            min-height: 24px;
+            Text { text: "After"; color: root.dark ? white : black; }
+        }
+    }
+}
