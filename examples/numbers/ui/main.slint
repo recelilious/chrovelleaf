@@ -1,0 +1,66 @@
+import { NumberField, NumericFormatStyle, NumericRange, NumericValue,
+    RangeSlider, Slider, SliderThumbStyle, SliderTrackStyle } from "@chrovelleaf";
+
+export { NumericBehavior, NumericMatrix } from "fixture.slint";
+
+export component NumbersExample inherits Window {
+    title: "Chrovelleaf numeric inputs";
+    preferred-width: 608px;
+    preferred-height: 410px;
+    background: #f8f8f8;
+    property <NumericValue> copies: { has-value: true, value: 3 };
+    property <float> opacity-value: 45;
+    property <NumericRange> interval: { start: 25, end: 75 };
+
+    VerticalLayout {
+        padding: 22px;
+        spacing: 14px;
+
+        HorizontalLayout {
+            spacing: 24px;
+            NumberField {
+                label: "Copies";
+                value <=> root.copies;
+                minimum: 1;
+                maximum: 15;
+                step: 2;
+                description: "Odd quantities from 1 to 15";
+            }
+            NumberField {
+                label: "Budget";
+                value: { has-value: true, value: 1234.5 };
+                locale: "de-DE";
+                format-options: { style: NumericFormatStyle.currency, currency: "EUR", use-grouping: true,
+                    minimum-fraction-digits: -1, maximum-fraction-digits: -1 };
+                hide-stepper: true;
+            }
+        }
+
+        Slider {
+            label: "Opacity";
+            value <=> root.opacity-value;
+            fill-offset: 50;
+        }
+        RangeSlider {
+            label: "Playback interval";
+            value <=> root.interval;
+            emphasized: true;
+            track-style: SliderTrackStyle.thick;
+            thumb-style: SliderThumbStyle.precise;
+        }
+        HorizontalLayout {
+            spacing: 24px;
+            Slider {
+                label: "Level";
+                rtl: true;
+                locale: "ar-EG";
+                value: 35;
+            }
+            Slider {
+                label: "Gain";
+                orientation: Orientation.vertical;
+                value: 60;
+            }
+        }
+    }
+}
