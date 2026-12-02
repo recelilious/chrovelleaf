@@ -67,6 +67,8 @@ export component ButtonWindow inherits Window {
 }
 
 export component ButtonProbe inherits Window {
+    in property <bool> frameless;
+    no-frame: frameless;
     title: "Chrovelleaf Button verification";
     width: 500px;
     height: 230px;

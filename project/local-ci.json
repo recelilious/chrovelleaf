@@ -2,7 +2,7 @@
   {
     "name": "Distribution runner and archive audit fixtures",
     "program": "node",
-    "args": ["--test", "tools/distribution/distribution.test.mjs", "tools/distribution/isolation.test.mjs"]
+    "args": ["--test", "tools/distribution/distribution.test.mjs", "tools/distribution/isolation.test.mjs", "tools/distribution/archive.test.mjs"]
   },
   {
     "name": "Pinned upstream inventory and task graph",
@@ -26,6 +26,11 @@
       "tools/generate-artwork.mjs",
       "--check"
     ]
+  },
+  {
+    "name": "Generated indicator tokens and provenance",
+    "program": "node",
+    "args": ["tools/generate-indicator-tokens.mjs", "--check"]
   },
   {
     "name": "Quota threshold and cooperative recovery fixtures",
@@ -75,6 +80,11 @@
       "tools/check-consumer-package.mjs",
       "--artwork"
     ]
+  },
+  {
+    "name": "Packaged progress indicators and Meter example",
+    "program": "node",
+    "args": ["tools/check-consumer-package.mjs", "--indicators"]
   },
   {
     "name": "Spectrum glyph geometry and rendering comparison",

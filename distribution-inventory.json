@@ -118,6 +118,18 @@
         "chrovelleaf"
       ]
     },
+    "docs/indicators-contract.md": {
+      "kind": "documentation",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "docs/indicators-verification.md": {
+      "kind": "documentation",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
     "src/lib.rs": {
       "kind": "rust",
       "origins": [
@@ -173,7 +185,8 @@
         "react-spectrum-s2",
         "spectrum-tokens",
         "workflow-icons"
-      ]
+      ],
+      "textSha256": "2f61c04ee9377e86cae43cce910c3c326ea0e594c836c14b1a32d332a5076c35"
     },
     "ui/generated/button-styles.slint": {
       "kind": "derived-design-data",
@@ -181,7 +194,8 @@
         "chrovelleaf",
         "react-spectrum-s2",
         "spectrum-tokens"
-      ]
+      ],
+      "textSha256": "02a37cbabcfd7f40c5011f065e6b7992397ea8f7efc31889d2c8cf38cd9b18f0"
     },
     "ui/generated/content-tokens.slint": {
       "kind": "derived-design-data",
@@ -189,7 +203,17 @@
         "chrovelleaf",
         "react-spectrum-s2",
         "spectrum-tokens"
-      ]
+      ],
+      "textSha256": "6cbc69ab295afefe20711ec5e128f6379b41bd1f3220f3797e48e4b0a1946b26"
+    },
+    "ui/generated/indicator-tokens.slint": {
+      "kind": "derived-design-data",
+      "origins": [
+        "chrovelleaf",
+        "react-spectrum-s2",
+        "spectrum-tokens"
+      ],
+      "textSha256": "8c75989bf3640dfa387f5fd720047fd5557ca7d80248ad444c529becf89d82ee"
     },
     "ui/generated/licenses/react-spectrum-s2.LICENSE": {
       "kind": "license",
@@ -234,6 +258,13 @@
         "chrovelleaf",
         "react-spectrum-s2",
         "spectrum-tokens"
+      ],
+      "textSha256": "0d63603006d8c2186bedbd084eb304b0f333b905a7e2e986a023eeaa14a04b4d"
+    },
+    "ui/indicators.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
       ]
     },
     "ui/internal/button-motion.slint": {

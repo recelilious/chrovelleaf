@@ -11,11 +11,11 @@ The crate contains the Rust build helper, Slint sources, package guides and the 
 | React Spectrum S2 1.8.2 | Derived styles and the Asterisk, Checkmark, Cross and Dash geometries | [License](../ui/generated/licenses/react-spectrum-s2.LICENSE) and [artwork notice](../ui/generated/licenses/spectrum-artwork.NOTICE) |
 | Adobe Spectrum CSS Workflow Icons | Search and AlertTriangle geometry | [License](../ui/generated/licenses/spectrum-workflow-icons.LICENSE) and [artwork notice](../ui/generated/licenses/spectrum-artwork.NOTICE) |
 
-The [distribution inventory](../distribution-inventory.json) assigns provenance to every archive member. It records the source revision, original SVG paths and Git blobs, and the corresponding license files. The archived Slint paths carry the icon data. Source SVGs, downloadable fonts, binaries, examples, Chromium fixtures and local evidence stay in development or downstream applications.
+The [distribution inventory](../distribution-inventory.json) assigns provenance to every archive member. It records upstream revisions, original SVG paths and Git blobs, corresponding license files, and reviewed content digests for the generated Slint. The archived Slint paths carry the icon data. Source SVGs, downloadable fonts, binaries, examples, Chromium fixtures and local evidence stay in development or downstream applications.
 
 ### Reproduce the source audit
 
-Run locally from the checkout with Node 24, Cargo and `tar`. Use a clean commit when retaining an archive for review.
+Run locally from the checkout with Node 24, Cargo and `tar`. Use a clean commit when retaining an archive for review. Audit a retained file from the checkout for its source revision. The package version and the reviewed inventory must match, including the generated-file digests. The report includes the source revision from Cargo metadata when available.
 
 ```powershell
 $audits = Join-Path (Split-Path (git rev-parse --path-format=absolute --git-common-dir)) '.project-local/distributions'
@@ -24,7 +24,7 @@ node tools/check-consumer-package.mjs --audit --save-archive $destination
 node tools/check-consumer-package.mjs --audit --archive (Join-Path $destination 'chrovelleaf-0.1.0.crate')
 ```
 
-The two reports for the same archive should match. Standard output is JSON, with the archive SHA-256, each file's size and SHA-256, and resource provenance. The verifier checks exact archive membership, pins against the checkout's upstream records, license and notice text digests with normalized line endings, relative links in shipped guides, and file-based Slint resource references. Run the existing token and artwork generator checks for source-to-generated evidence. Update the archive inventory and attribution before adding any shipped file. [Token verification](https://github.com/recelilious/chrovelleaf/blob/main/docs/tokens.md) · [Artwork verification](https://github.com/recelilious/chrovelleaf/blob/main/docs/artwork-contract.md)
+The two reports for the same archive should match. Standard output is JSON, with the archive SHA-256, each file's size and SHA-256, and resource provenance. The verifier checks exact archive membership, pins against the checkout's upstream records, reviewed content digests for generated Slint, licenses and notices, relative links in shipped guides, and file-based Slint resource references. The content digest treats CRLF as LF and preserves all other bytes. Run the relevant generator checks against the pinned sources before changing a generated module. Record its new `textSha256` with `normalizedTextSha256` from `tools/distribution/inventory.mjs` and review the digest with the generated change. Update the inventory before adding any shipped file. [Token verification](https://github.com/recelilious/chrovelleaf/blob/main/docs/tokens.md) · [Artwork verification](https://github.com/recelilious/chrovelleaf/blob/main/docs/artwork-contract.md)
 
 Use the inspected archive to build or run an independent example. [Consumer build guide](build.md)
 

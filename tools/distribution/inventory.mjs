@@ -5,8 +5,11 @@ import { isDeepStrictEqual } from 'node:util';
 
 const inventoryFile = 'distribution-inventory.json';
 const readJson = path => JSON.parse(readFileSync(path, 'utf8'));
-const normalized = bytes => bytes.toString('utf8').replaceAll('\r\n', '\n');
 export const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
+
+// Latin-1 maps each byte directly. The digest ignores CRLF and LF differences only.
+export const normalizedTextSha256 = bytes =>
+  sha256(Buffer.from(bytes.toString('latin1').replaceAll('\r\n', '\n'), 'latin1'));
 
 export function checkMembers(expected, members) {
   const names = new Set();
@@ -19,8 +22,7 @@ export function checkMembers(expected, members) {
   }
 }
 
-function expectedArtwork(root) {
-  const artwork = readJson(join(root, 'research/artwork-sources.json'));
+function expectedArtwork(artwork) {
   return [
     ...Object.entries(artwork.workflow.files).map(([name, blob]) => ({
       origin: 'workflow-icons', source: `icons/assets/svg/S2_Icon_${name}_20_N.svg`, blob,
@@ -39,13 +41,18 @@ function checkProvenance(inventory, root) {
       throw new Error(`Inventory source disagrees with research/upstreams.json for ${origin}`);
     }
   }
-  const {workflow} = readJson(join(root, 'research/artwork-sources.json'));
+  const artwork = readJson(join(root, 'research/artwork-sources.json'));
+  const {workflow} = artwork;
   const icons = inventory.origins['workflow-icons'];
   if (icons.repository !== `https://github.com/${workflow.repository}` || icons.commit !== workflow.commit ||
-      !isDeepStrictEqual(inventory.embeddedArtwork['ui/generated/artwork.slint'], expectedArtwork(root))) {
+      !isDeepStrictEqual(inventory.embeddedArtwork['ui/generated/artwork.slint'], expectedArtwork(artwork))) {
     throw new Error('Inventory artwork disagrees with research/artwork-sources.json');
   }
   for (const [path, entry] of Object.entries(inventory.files)) {
+    const derived = entry.kind.startsWith('derived-') || /^ui\/generated\/.+\.slint$/.test(path);
+    if ((derived || entry.textSha256 !== undefined) && !/^[0-9a-f]{64}$/.test(entry.textSha256 ?? '')) {
+      throw new Error(`Missing or invalid reviewed text digest: ${path}`);
+    }
     for (const origin of entry.origins) {
       const licenseFiles = inventory.origins[origin]?.licenseFiles;
       if (!licenseFiles?.length ||
@@ -81,7 +88,9 @@ export function inspectArchive(archive, archiveRoot, root, scratch, command) {
   checkProvenance(inventory, root);
   const listing = flag => command('tar', [flag, archive], root, {capture: true}).trim().split(/\r?\n/);
   const names = listing('-tf').map(member => {
-    if (!member.startsWith(archiveRoot + '/')) throw new Error(`Unexpected archive root: ${member}`);
+    if (!member.startsWith(archiveRoot + '/')) {
+      throw new Error(`Unexpected archive root in ${member}. Expected ${archiveRoot}; use the matching checkout.`);
+    }
     return member.slice(archiveRoot.length + 1);
   });
   checkMembers(inventory.files, names);
@@ -92,16 +101,21 @@ export function inspectArchive(archive, archiveRoot, root, scratch, command) {
   const entries = names.sort().map(path => {
     const {kind, origins, textSha256} = inventory.files[path];
     const bytes = readFileSync(join(scratch, archiveRoot, path));
-    const text = normalized(bytes);
-    if (textSha256 && sha256(text) !== textSha256) throw new Error(`Licensed text changed: ${path}`);
+    if (textSha256 && normalizedTextSha256(bytes) !== textSha256) {
+      throw new Error(`Reviewed content digest mismatch: ${path}`);
+    }
+    const text = bytes.toString('utf8');
     if (path === inventoryFile && !isDeepStrictEqual(JSON.parse(text), inventory)) {
-      throw new Error('Archive and checkout distribution inventories differ.');
+      throw new Error('Archive and checkout distribution inventories differ. Use the checkout for the archive source revision.');
     }
     checkReferences(path, text, files);
     return {path, kind, origins, bytes: bytes.length, sha256: sha256(bytes)};
   });
+  const vcs = files.has('.cargo_vcs_info.json')
+    ? readJson(join(scratch, archiveRoot, '.cargo_vcs_info.json')).git : null;
   return {
     archive: archiveRoot + '.crate',
+    sourceRevision: vcs?.sha1 ?? null,
     sha256: sha256(readFileSync(archive)),
     files: entries,
     origins: inventory.origins,
