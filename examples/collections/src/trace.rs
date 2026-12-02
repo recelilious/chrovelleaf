@@ -286,7 +286,9 @@ impl Trace {
         assert!(self.state.borrow().controller.selection().contains("d"));
     }
 
-    fn check_model_mutations(&self) {
+    fn check_model_mutations(&mut self) {
+        let group = "mutations";
+        self.reset(0, false, Mode::Multiple, Style::Checkbox);
         let rows = Rc::new(VecModel::from(
             (0..6).map(|i| row(i, false)).collect::<Vec<_>>(),
         ));
@@ -301,29 +303,33 @@ impl Trace {
         self.click(20.0, 53.0);
         self.click(20.0, 133.0);
         assert_eq!(self.window.get_focused_index(), 2);
-        let update = |order: &[usize]| {
+        self.record(group, "before");
+        let update = |trace: &Trace, order: &[usize]| {
             rows.set_vec(order.iter().map(|&i| row(i, false)).collect::<Vec<_>>());
             let focused = {
-                let mut state = self.state.borrow_mut();
+                let mut state = trace.state.borrow_mut();
                 let State {
                     model, controller, ..
                 } = &mut *state;
                 controller.reconcile(model.as_ref().unwrap());
                 controller.focused_index().unwrap()
             };
-            self.window.set_focused_index(focused as i32);
-            self.window
-                .set_selection_revision(self.window.get_selection_revision().wrapping_add(1));
+            trace.window.set_focused_index(focused as i32);
+            trace
+                .window
+                .set_selection_revision(trace.window.get_selection_revision().wrapping_add(1));
         };
-        update(&[2, 0, 1, 3, 4, 5]);
+        update(self, &[2, 0, 1, 3, 4, 5]);
         assert_eq!(self.window.get_focused_index(), 0);
         assert!(self.state.borrow().controller.selection().contains("c"));
         assert!(self.state.borrow().controller.selection().contains("a"));
-        update(&[0, 1, 3, 4, 5]);
+        self.record(group, "reordered");
+        update(self, &[0, 1, 3, 4, 5]);
         assert_eq!(self.window.get_focused_index(), 0);
         assert_eq!(self.state.borrow().controller.focused_key(), Some("a"));
         assert!(!self.state.borrow().controller.selection().contains("c"));
         assert!(self.state.borrow().controller.selection().contains("a"));
+        self.record(group, "removed");
     }
 
     fn check_native_variants(&self) -> Result<(), Box<dyn Error>> {
@@ -387,10 +393,10 @@ pub fn run(
                 trace.theme = theme;
                 trace.window.set_dark(dark);
                 trace.scenario().await?;
+                trace.check_model_mutations();
             }
             trace.check_loading().await;
             trace.check_scrolling_and_repeat();
-            trace.check_model_mutations();
             trace.check_native_variants()?;
             fs::write(trace.output.join("collections-native.tsv"), trace.lines)?;
             Ok(())

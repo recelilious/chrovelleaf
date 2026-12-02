@@ -171,6 +171,18 @@ try {
       await row('a').click({position: {x: 130, y: 20}});
       await record('action-only');
     });
+    const mutations = await run(page, '', theme, 'mutations', async ({row, record}) => {
+      await row('a').locator('label').click();
+      await row('c').locator('label').click();
+      await record('before');
+      await page.evaluate(() => window.reorderFixtureRows(['c', 'a', 'b', 'd', 'e', 'f']));
+      await page.waitForFunction(() => document.querySelector('#subject [role=row][data-key="c"]')
+        ?.getAttribute('aria-rowindex') === '1');
+      await record('reordered');
+      await page.evaluate(() => window.removeFixtureRow('c'));
+      await row('c').waitFor({state: 'detached'});
+      await record('removed');
+    });
     const large = await run(page, 'count=10000', theme, 'large', async ({key, record, tabIn}) => {
       await tabIn();
       await record('first');
@@ -185,7 +197,7 @@ try {
       await grid.getByRole('progressbar').waitFor();
       await capture('loading');
     });
-    all.themes[theme] = {checkbox, highlight, single, none, large, empty, loading};
+    all.themes[theme] = {checkbox, highlight, single, none, mutations, large, empty, loading};
     await page.close();
   }
   await writeFile(join(output, 'collections-browser.json'), JSON.stringify(all, null, 2) + '\n');

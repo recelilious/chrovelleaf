@@ -22,7 +22,7 @@ function Fixture() {
     }))]);
   window.fixtureEvents ??= [];
   window.removeFixtureRow = id => setItems(current => current.filter(row => row.id !== id));
-  window.reverseFixtureRows = () => setItems(current => [...current].reverse());
+  window.reorderFixtureRows = ids => setItems(current => ids.map(id => current.find(row => row.id === id)));
   return <>
     <button id="before">Before</button>
     <div id="subject" style={{width: 320, height: 160, display: 'grid'}}>
