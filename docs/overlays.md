@@ -75,3 +75,43 @@ foreach ($protocol in 'wayland', 'x11') {
 ```
 
 The browser fixture saves settled screenshots, DOM geometry and styles in both themes at DPR 1 and 2 with a 640 × 440 CSS-pixel viewport. It also saves observations of focus, outside dismissal, alert action order, nested Escape, disabled and removed origins, and tooltip cold hover. The native fixture saves RGBA framebuffers and surface rectangles at scales 1 and 2. The comparator asserts sampled interior and modal backdrop colors and reports the geometry delta for each case. Text, shadow and arrow rasterization remain visible in the artifacts for further comparison.
+
+## Local platform evidence
+
+The source and captures were checked on 2026-12-02. The browser ran Playwright Chromium 141.0.7390.37 with sRGB, en-US, a fine pointer and no remote fonts. The 60 browser states are 15 scenes at each combination of light/dark and DPR 1/2. Native clients use Slint 1.19.1, winit, the software renderer and the environment's system fonts.
+
+| Platform | Observed result |
+| --- | --- |
+| Windows 11 build 26200.8655 | Built and ran the external example. Passed directed focus, pointer, collision, motion and tooltip tests. The comparator passed 60 panel-fill and sampled modal-backdrop cases at scales 1 and 2. |
+| Fedora 44 in WSL2, WSLg 1.0.73 XWayland | The software client mapped an `IsViewable` window on the projected X11 socket. Directed focus, dismissal, placement and tooltip traces passed and both scale factors rendered. |
+| Fedora 44 in WSL2, isolated Weston 15.0.1/Pixman | The Wayland client connected to a private socket, configured its top-level surface, committed a shared-memory buffer and received a compositor frame callback. Directed assertions and all 60 panel-fill and sampled modal-backdrop comparisons passed at scales 1 and 2. |
+| Fedora 44 in WSL2, WSLg projected Wayland | Built and connected, configured the top-level surface and committed a buffer. The projected connection then returned `Broken pipe` on repeated attempts. Full runtime validation on this path remains incomplete. |
+| Physical Linux hardware, macOS, other targets | Untested for this family. Native assistive technology on Linux, system IME, high-refresh presentation and input latency are unmeasured. |
+
+To repeat the isolated Wayland run after a Wayland build, use the existing isolated launcher with a fresh local log directory per command. Under Fedora, set `evidence` to the ignored output directory on the mounted Windows drive. [Isolated display servers](linux-servers.md)
+
+```bash
+binary="$HOME/.cache/chrovelleaf/linux-smoke/debug/examples/overlays"
+python3 -B tools/linux/isolated.py --logs "$evidence/isolated-verify" --require-exit --timeout 30 wayland -- "$binary" --verify
+for scale in 1 2; do
+  python3 -B tools/linux/isolated.py --logs "$evidence/isolated-capture-$scale" \
+    --require-exit --timeout 30 wayland -- env SLINT_SCALE_FACTOR="$scale" "$binary" --capture "$evidence/isolated-wayland"
+done
+node tools/compare-overlays.mjs "$evidence/reference" "$evidence/isolated-wayland"
+```
+
+## Comparison scope and known differences
+
+| Control or part | Compared states and observed differences |
+| --- | --- |
+| Dialog, DialogTrigger | Opening focuses the dialog, Tab wraps in both directions, Escape closes the active layer, and the host example restores focus or uses its fallback. The settled M dialog was 6 logical px taller on Windows and 3 taller on isolated Weston than Chromium. The reference moves initial focus after entering unless a child requested focus. The native layer moves focus on its next timer tick. |
+| AlertDialog | The primary autofocus and close-before-action trace passed. The tested confirmation panel was 1 px taller on Windows and 4 px shorter on isolated Weston. Other action variants are implemented, with the destructive primary action covered by the keyboard trace. Warning glyph rasterization and all variant/theme combinations remain unmeasured. |
+| CustomDialog, DialogContainer | The tested fit-content frame matched Chromium's 184 × 100 px. Programmatic opening and Escape dismissal passed. A user request originating inside a bound surface is delivered through the surface's `closed` callback. |
+| FullscreenDialog | The inset variant matched 600 × 400 px. Both takeovers covered the visible viewport. Chromium's element extended another 440 px below it due to the S2 mobile-browser toolbar allowance. |
+| Popover | The centered case, four edge flips and RTL start alignment matched within 0.02 logical px with the fixture's 70 × 32 px anchor. Native tests also disabled flipping, moved the anchor while open and reversed an in-progress animation. The native arrow uses straight segments. The source uses curved geometry and applies the elevated shadow to the combined shape when its arrow is visible. |
+| ContextualHelp, ContextualHelpPopover | Both settled panels were 2 px taller on Windows and matched Chromium on isolated Weston. Pointer activation and Escape passed for the integrated trigger. The authored help and information glyphs approximate the upstream icons. |
+| Tooltip, TooltipTrigger | Keyboard focus showed the tooltip immediately. Cold hover, delayed leave, Escape and press were exercised in the native client. The native panel was 4.45 logical px narrower and its left edge was 2 px farther right in the label sample. Timers are per trigger. Cross-trigger warm-up and instant handover still differ from React Stately. |
+
+The comparator checks interior surface RGB exactly and modal backdrop RGB within one channel value. It reports the browser and native rectangles separately from those assertions. Typography, focus-ring, shadow, arrow and full-frame pixel parity remain unverified. The closed interactive content leaves the native focus and accessibility tree as soon as the layer closes, so the native exit transition retains the chrome while the reference can retain painted content. The reduced-motion binding disables native transition delays and durations. The pinned Chromium dialog trace retained a 250 ms entrance and 160 ms panel delay with its reduced-motion preference enabled.
+
+Slint 1.19.1 exposes Group and Text as the closest accessible roles here. The reference exposes dialog, alertdialog and tooltip roles with linked labels and hides the background tree while modal. In-window pointer interception and Tab containment are implemented. Windows UI Automation and assistive-technology isolation are reported separately. Browser removal of a trigger leaves focus on the document. The native fixture verifies explicit host fallback for disabled or hidden triggers.
