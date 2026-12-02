@@ -1,4 +1,4 @@
-use crate::{NumericBehavior, NumericMatrix, NumericRange, NumericValue};
+use crate::{NumericBehavior, NumericFormatStyle, NumericMatrix, NumericRange, NumericValue};
 use i_slint_backend_testing::{AccessibleRole, ElementHandle, Orientation};
 use i_slint_core::input::{InternalKeyEvent, KeyEventType};
 use slint::platform::{update_timers_and_animations, Key, PointerEventButton, WindowEvent};
@@ -80,6 +80,7 @@ fn verify(app: &NumericBehavior, output: &Path, isolated: bool) -> Result {
     assert_eq!(app.get_draft(), "3");
     assert_eq!(app.get_currency_draft(), "1.234,50\u{a0}€");
     assert_eq!(app.get_percent_draft(), "35%");
+    assert_eq!(app.get_range_text(), "25–75");
     app.invoke_focus_before();
     key(w, Key::Tab);
     assert!(app.get_number_focused(), "Tab focuses the editor");
@@ -187,6 +188,7 @@ fn verify(app: &NumericBehavior, output: &Path, isolated: bool) -> Result {
     move_to(w, exit);
     check("range-cross-outside", &["range=25,25"]);
     release(w, exit);
+    assert_eq!(app.get_range_text(), "~25");
     check("range-up-outside", &["range-end=25,25"]);
     key(w, Key::RightArrow);
     check("range-focus-upper", &["range=25,26", "range-end=25,26"]);
@@ -273,6 +275,17 @@ fn verify(app: &NumericBehavior, output: &Path, isolated: bool) -> Result {
     key(w, "5");
     key(w, Key::Return);
     assert!(!app.get_invalid());
+
+    app.set_interval(NumericRange {
+        start: 25.,
+        end: 75.,
+    });
+    app.set_range_style(NumericFormatStyle::Currency);
+    app.set_range_locale("de-DE".into());
+    assert_eq!(app.get_range_text(), "25,00–75,00\u{a0}€");
+    app.set_range_locale("ar-EG".into());
+    assert_eq!(app.get_range_text(), "\u{200f}٢٥٫٠٠–٧٥٫٠٠\u{a0}€");
+    check("range-localized-display", &[]);
     fs::write(output.join("native-events.tsv"), trace)?;
     println!("Numeric input behavior and accessible actions passed");
     Ok(())

@@ -280,8 +280,9 @@ export component NumberField inherits Rectangle {
 
     label-text := Text {
         x: root.rtl ? root.width - self.width : 0px;
+        y: 0px;
         width: root.side ? max(0px, root.side-inset - 12px) : root.width;
-        height: root.side ? root.band : root.field-top;
+        height: root.side ? root.band : root.label.is-empty ? 0px : root.line;
         text: root.label + (root.required && !root.label.is-empty ? " *" : "");
         font-family: root.font-family;
         font-size: root.font-size;

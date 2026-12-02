@@ -1,0 +1,328 @@
+{
+  "reference": {
+    "version": "1.8.2",
+    "commit": "064154814f6de5cd96968947b982431f8e6ff605",
+    "chromium": "141.0.7390.37"
+  },
+  "comparedCallbackSequences": 26,
+  "behavior": {
+    "idle": [],
+    "draft": [],
+    "commit-tie": [
+      "number=7"
+    ],
+    "commit-empty": [
+      "number=null"
+    ],
+    "step-empty": [
+      "number=1"
+    ],
+    "wheel-up": [],
+    "wheel-down": [
+      "number=3"
+    ],
+    "stepper-down": [
+      "number=5"
+    ],
+    "stepper-repeat": [
+      "number=7",
+      "number=9"
+    ],
+    "stepper-release-outside": [],
+    "host-update": [],
+    "read-only": [],
+    "currency": [
+      "price=1242.25"
+    ],
+    "percent": [
+      "ratio=0.42"
+    ],
+    "slider-arrow": [
+      "slider=41",
+      "slider-end=41"
+    ],
+    "slider-shift-up": [
+      "slider=51",
+      "slider-end=51"
+    ],
+    "slider-page-down": [
+      "slider=41",
+      "slider-end=41"
+    ],
+    "slider-home": [
+      "slider=0",
+      "slider-end=0"
+    ],
+    "slider-home-no-change": [
+      "slider-end=0"
+    ],
+    "range-midpoint-down": [
+      "range=25,50"
+    ],
+    "range-cross-outside": [
+      "range=25,25"
+    ],
+    "range-up-outside": [
+      "range-end=25,25"
+    ],
+    "range-coincident-max": [
+      "range=76,100",
+      "range-end=76,100"
+    ],
+    "rtl-arrow-right": [
+      "rtl=39",
+      "rtl-end=39"
+    ],
+    "rtl-arrow-up": [
+      "rtl=40",
+      "rtl-end=40"
+    ],
+    "disabled-click": []
+  },
+  "nativeOnly": {
+    "wheel-disabled": [],
+    "slider-repeat": [
+      "slider=1",
+      "slider-end=1"
+    ],
+    "range-focus-upper": [
+      "range=25,26",
+      "range-end=25,26"
+    ],
+    "rtl-track": [
+      "rtl=75",
+      "rtl-end=75"
+    ],
+    "range-cancel-down": [
+      "range=50,100"
+    ],
+    "range-cancel-up": [],
+    "range-tab-first": [
+      "range=49,100",
+      "range-end=49,100"
+    ],
+    "range-tab-second": [
+      "range=49,99",
+      "range-end=49,99"
+    ],
+    "range-accessible-set": [
+      "range=49,58",
+      "range-end=49,58"
+    ],
+    "range-accessible-increment": [
+      "range=49,59",
+      "range-end=49,59"
+    ],
+    "vertical-arrow": [
+      "vertical=0.40",
+      "vertical-end=0.40"
+    ],
+    "vertical-track": [
+      "vertical=1.10",
+      "vertical-end=1.10"
+    ],
+    "range-localized-display": []
+  },
+  "paint": {
+    "light-1": {
+      "idle": {
+        "equal": 62,
+        "total": 62,
+        "mismatches": []
+      },
+      "variant": {
+        "equal": 62,
+        "total": 62,
+        "mismatches": []
+      },
+      "disabled": {
+        "equal": 62,
+        "total": 62,
+        "mismatches": []
+      }
+    },
+    "dark-1": {
+      "idle": {
+        "equal": 62,
+        "total": 62,
+        "mismatches": []
+      },
+      "variant": {
+        "equal": 62,
+        "total": 62,
+        "mismatches": []
+      },
+      "disabled": {
+        "equal": 62,
+        "total": 62,
+        "mismatches": []
+      }
+    },
+    "light-2": {
+      "idle": {
+        "equal": 62,
+        "total": 62,
+        "mismatches": []
+      },
+      "variant": {
+        "equal": 62,
+        "total": 62,
+        "mismatches": []
+      },
+      "disabled": {
+        "equal": 62,
+        "total": 62,
+        "mismatches": []
+      }
+    },
+    "dark-2": {
+      "idle": {
+        "equal": 62,
+        "total": 62,
+        "mismatches": []
+      },
+      "variant": {
+        "equal": 62,
+        "total": 62,
+        "mismatches": []
+      },
+      "disabled": {
+        "equal": 62,
+        "total": 62,
+        "mismatches": []
+      }
+    }
+  },
+  "interactive": {
+    "light": {
+      "number-hover": {
+        "x": 202,
+        "y": 113,
+        "browser": "#e1e1e1",
+        "native": "#e1e1e1",
+        "equal": true
+      },
+      "number-focus": {
+        "x": 88,
+        "y": 94,
+        "browser": "#4b75ff",
+        "native": "#4b75ff",
+        "equal": true
+      },
+      "number-pressed": {
+        "x": 202,
+        "y": 113,
+        "browser": "#e1e1e1",
+        "native": "#e1e1e1",
+        "equal": true
+      },
+      "slider-hover": {
+        "x": 341.59375,
+        "y": 97,
+        "browser": "#131313",
+        "native": "#131313",
+        "equal": true
+      },
+      "slider-focus": {
+        "x": 341.59375,
+        "y": 93,
+        "browser": "#4b75ff",
+        "native": "#4b75ff",
+        "equal": true
+      },
+      "slider-pressed": {
+        "x": 341.59375,
+        "y": 97,
+        "browser": "#252525",
+        "native": "#131313",
+        "equal": false
+      },
+      "range-hover": {
+        "x": 560,
+        "y": 97,
+        "browser": "#131313",
+        "native": "#131313",
+        "equal": true
+      },
+      "range-focus": {
+        "x": 560,
+        "y": 93,
+        "browser": "#4b75ff",
+        "native": "#4b75ff",
+        "equal": true
+      },
+      "range-pressed": {
+        "x": 560,
+        "y": 97,
+        "browser": "#232323",
+        "native": "#131313",
+        "equal": false
+      }
+    },
+    "dark": {
+      "number-hover": {
+        "x": 202,
+        "y": 113,
+        "browser": "#323232",
+        "native": "#323232",
+        "equal": true
+      },
+      "number-focus": {
+        "x": 88,
+        "y": 94,
+        "browser": "#4069fd",
+        "native": "#4069fd",
+        "equal": true
+      },
+      "number-pressed": {
+        "x": 202,
+        "y": 113,
+        "browser": "#323232",
+        "native": "#323232",
+        "equal": true
+      },
+      "slider-hover": {
+        "x": 341.59375,
+        "y": 97,
+        "browser": "#f2f2f2",
+        "native": "#f2f2f2",
+        "equal": true
+      },
+      "slider-focus": {
+        "x": 341.59375,
+        "y": 93,
+        "browser": "#4069fd",
+        "native": "#4069fd",
+        "equal": true
+      },
+      "slider-pressed": {
+        "x": 341.59375,
+        "y": 97,
+        "browser": "#e0e0e0",
+        "native": "#f2f2f2",
+        "equal": false
+      },
+      "range-hover": {
+        "x": 560,
+        "y": 97,
+        "browser": "#f2f2f2",
+        "native": "#f2f2f2",
+        "equal": true
+      },
+      "range-focus": {
+        "x": 560,
+        "y": 93,
+        "browser": "#4069fd",
+        "native": "#4069fd",
+        "equal": true
+      },
+      "range-pressed": {
+        "x": 560,
+        "y": 97,
+        "browser": "#e2e2e2",
+        "native": "#f2f2f2",
+        "equal": false
+      }
+    }
+  }
+}

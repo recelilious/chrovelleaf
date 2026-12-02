@@ -24,6 +24,8 @@ node tools/check-consumer-package.mjs --numbers
 
 The isolated fixture uses window-directed Slint events, the software renderer and a mocked clock. Its assertions include the 400/60 ms stepper repeat, locale-dependent drafts and commits, pointer capture, out-of-track release, cancellation by disabling, tab order, repeated keys, fractional vertical input and accessible actions. It sends preedit and commit events to the native editor. System IME candidate positioning requires a desktop IME run.
 
+The package check validates the archive inventory and rebuilds the example in a separate directory using the extracted archive as its `chrovelleaf` dependency.
+
 ## Windows winit
 
 Run both window tests through the main checkout's desktop wrapper. The comparison fixture targets its own Slint window. The UI Automation probe calls the actual Windows provider for the standalone example and exits the owned process after the checks.
@@ -35,6 +37,8 @@ $desktop = "$env:CHROVELLEAF_PROJECT/tools/with-desktop.ps1"
 node reference/compare-numbers.mjs "$local/numbers/windows-winit" $env:NUMBERS_REFERENCE_OUTPUT 1
 & $desktop -Program powershell.exe -ArgumentList @('-NoProfile', '-File', 'tools/check-numbers-uia.ps1', '-Executable', $exe)
 ```
+
+On 2026-12-02, a Windows 11 build 26200 winit/software window passed the directed-input fixture at scale 1. Windows UI Automation exposed `Copies` as Edit and its named increase button. The probe set the edit to 6 and observed the snapped value 7, then invoked its increase button and observed 9. Windows exposed one Slider for Opacity and two for Playback interval. The probe set Opacity to 62 through RangeValue and sent a Right key directly to the fixture HWND, which produced 63. Setting the interval end to 68 updated the start thumb's maximum to 68 while retaining the end thumb's minimum of 25.
 
 ## Fedora WSLg
 
@@ -60,6 +64,33 @@ foreach ($protocol in 'wayland', 'x11') {
 }
 ```
 
+Both Fedora 44 x86-64 runs used Rust 1.96.0, WSL2 kernel `6.6.114.1-microsoft-standard-WSL2`, the Arial family and logical scale 1. Both completed the directed-input fixture and rendered all comparison captures. These runs exercised component accessibility actions through Slint's element interface.
+
+### WSLg Wayland
+
+The frameless example connected through `wayland-0`, acknowledged the configured `xdg_toplevel`, attached a `wl_shm` buffer and produced a frame report from the software renderer.
+
+### WSLg XWayland
+
+The decorated example connected through `/tmp/.X11-unix/X0`. The X server advertised `XWAYLAND`, the client window was `IsViewable`, and the software renderer reported a frame.
+
 ## Comparison scope
 
-The browser harness runs the locked S2 build in headless Chromium, using a fine mouse pointer, an sRGB color profile and an Arial CSS override. The static matrix covers S/M/L/XL, light/dark and DPR 1/2. The variant state includes an invalid NumberField, a hidden stepper at XL, a thick emphasized track and a precise thumb. The dynamic M captures cover hover, focus and press at DPR 1 for each control. The comparison checks the shared callback sequences and samples the body border and surface, stepper face, track, fill and thumb. It records individual interactive probes as rendered. Glyph and text rasterization, display presentation latency and physical pointer sampling are outside the pixel assertions. Native Linux, macOS, coarse-pointer behavior, forced colors and assistive-technology speech require separate validation.
+The browser harness runs the locked S2 build in headless Chromium 141.0.7390.37 on Windows, using a fine mouse pointer, an sRGB color profile and an Arial CSS override. The static matrix covers S/M/L/XL, light/dark and DPR 1/2. The variant state includes an invalid NumberField, a hidden stepper at XL, a thick emphasized track and a precise thumb. The dynamic M captures cover hover, keyboard focus and press at DPR 1 for each control. The comparison checks the shared callback sequences and samples the body border and surface, stepper face, track, fill and thumb.
+
+| Environment | Shared callback sequences | Static pixel probes | Interactive pixel probes |
+| --- | ---: | ---: | ---: |
+| Windows isolated software | 26/26 | 744/744 at DPR 1 and 2 | 14/18 at DPR 1 |
+| Windows winit/software | 26/26 | 372/372 at DPR 1 | 14/18 at DPR 1 |
+| Fedora WSLg Wayland/software | 26/26 | 372/372 at DPR 1 | 14/18 at DPR 1 |
+| Fedora WSLg XWayland/software | 26/26 | 372/372 at DPR 1 | 14/18 at DPR 1 |
+
+The [retained comparison](../research/numbers-comparison.json) records the Windows isolated probe coordinates and colors, the common event trace and the additional native assertions.
+
+## Known differences
+
+- Pressed Slider and RangeSlider thumb edges account for all four interactive pixel differences. Chromium uses a CSS perspective transform with subpixel sampling. The native software renderer uses contracted geometry and produces a solid stroke at the probe point. The rest of each thumb's pressed color follows the captured reference.
+- On a direct pointer focus of the NumberField editor, the native field may show its focus ring. The Chromium fixture distinguishes pointer and keyboard initiation. Keyboard focus matched the sampled outline in both themes.
+- The native number formatter covers the locales and options listed in the contract. It uses Slint floats, supports at most six displayed fractional digits, and groups whole values below one trillion. The built-in range formatter uses a compact en dash for decimal ranges, uses a locale-specific approximate sign for coincident labels and shares a trailing percent or currency symbol in the supported suffix locales. Hosts can supply format and parse callbacks for other conventions and use the explicit value and name properties for form integration.
+- The reference uses localized slider value text and NumberField live announcements. Slint uses a numeric slider value with optional localized description, and a native editor with separate step buttons. Windows UI Automation was exercised. WSLg desktop assistive-technology adapters and speech remain untested for this family.
+- Physical mouse and keyboard devices, system IME candidate positioning, native Linux, macOS, coarse-pointer behavior, forced colors and display presentation latency remain untested. The vertical slider is a native extension verified with window-directed events.

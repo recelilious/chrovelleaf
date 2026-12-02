@@ -89,6 +89,7 @@ async function behavior() {
     await page.keyboard.insertText(value);
   };
   await state('idle');
+  assert.equal(await page.locator('.range output').textContent(), '25–75');
   await replace(amount, '6');
   await state('draft');
   await amount.press('Enter');
@@ -143,6 +144,7 @@ async function behavior() {
   await state('range-cross-outside');
   await page.mouse.up();
   await state('range-up-outside');
+  assert.equal(await page.locator('.range output').textContent(), '~25');
   assert.equal(await thumb('.range').count(), 1);
   await page.evaluate(() => window.setNumericRange({start: 100, end: 100}));
   await page.mouse.move(range.x + range.width - 3, range.y + range.height / 2);

@@ -124,10 +124,30 @@ export global NumberFormat {
         }
         if currency {
             let symbol = root.currency-symbol(options, locale);
-            return sign + (root.german(locale) || root.french(locale) || root.arabic(locale) ? number + " " + symbol
-                : symbol + (symbol.character-count > 1 ? " " : "") + number);
+            let localized = root.arabic(locale) ? "‏" + number : number;
+            return sign + (root.german(locale) || root.french(locale) || root.arabic(locale) ? localized + " " + symbol
+                : symbol + (symbol.character-count > 1 ? " " : "") + localized);
         }
         return sign + number;
+    }
+
+    public pure function range(start: string, end: string, options: NumericFormat, locale: string) -> string {
+        if start == end {
+            return (root.german(locale) ? "≈" : root.french(locale) ? "≃" : "~") + start;
+        }
+        if options.style == NumericFormatStyle.decimal { return start + "–" + end; }
+
+        let arabic = root.arabic(locale);
+        let suffix-locale = root.german(locale) || root.french(locale) || arabic;
+        if suffix-locale {
+            let suffix = options.style == NumericFormatStyle.percent ? (arabic ? "٪؜" : " %")
+                : " " + root.currency-symbol(options, locale);
+            if start.ends-with(suffix) && end.ends-with(suffix) {
+                let right = arabic && options.style == NumericFormatStyle.currency ? end.replace-all("‏", "") : end;
+                return start.replace-all(suffix, "") + "–" + right;
+            }
+        }
+        return start + " – " + end;
     }
 
     public pure function parse(text: string, options: NumericFormat, locale: string) -> NumericParse {
