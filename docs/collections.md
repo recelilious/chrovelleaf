@@ -99,7 +99,9 @@ Windows, WSLg Wayland and WSLg XWayland matched Chromium in all three cases. The
 
 The model has one million rows. Uniform rows are 40 px and the measured projection alternates between 40 px and 80 px. The counts cover the End event and one software snapshot after the geometry table was built. Both Linux traces used Fedora 44 on WSL2 kernel 6.6.114.1 with locally installed Arial and Rust 1.96.0. The measured path was not run on standalone Linux or macOS.
 
-With two browser animation frames after input, Page Up from Foxtrot focuses Charlie at 320 px and Delta at 220 px in both implementations. Chromium was observed retaining offsets of 94, 110 and 126 px. Native revealed the complete target at 80, 80 and 120 px. Reordering Echo to the top retained Foxtrot focus. Filtering Echo out reduced the extent to 200 px. Chromium reported offsets of 0 or 42 px after filtering Echo out and restoring it across fixture runs. Native revealed Foxtrot at 42 px after the filter and at the new End after restoring the model.
+With two browser animation frames after input, Page Up from Foxtrot focuses Charlie at 320 px and Delta at 220 px in both implementations. Chromium was observed retaining offsets of 94, 110 and 126 px. Native revealed the complete target at 80, 80 and 120 px. Reordering Echo to the top retained Foxtrot focus. Filtering Echo out reduced the extent to 200 px. Chromium reported offsets between 0 and 42 px after filtering Echo out and restoring it across fixture runs. Native revealed Foxtrot at 42 px after the filter and at the new End after restoring the model.
+
+The same native trace verifies that short and repeated long text reserve one line per slot in truncate mode and that the long text grows in wrap mode. At 320 px, Windows measured 63 px for Gabriola and 53 px for Segoe UI. Both WSLg backends checked Arial at 52 px. A Windows headless software probe also measured 53 px for Microsoft YaHei and verified that Gabriola's description ends at y=55.5 px inside the y=1–64 px row.
 
 ## Windows evidence
 
