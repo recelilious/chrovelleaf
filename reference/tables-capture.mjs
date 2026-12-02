@@ -152,11 +152,24 @@ async function parts() {
   try {
     const summary = grid.getByText('Summary', {exact: true});
     await summary.scrollIntoViewIfNeeded();
-    const footer = await summary.evaluate(element => {
-      const cell = element.closest('[role="gridcell"], [role="rowheader"], td, th');
-      return {text: element.textContent, height: cell.getBoundingClientRect().height};
+    assert(await summary.isVisible());
+    const cellSelector = '[role="gridcell"], [role="rowheader"], td, th';
+    const index = await summary.evaluate((element, selector) => {
+      const cell = element.closest(selector);
+      return [...cell.closest('[role="row"], tr').querySelectorAll(selector)].indexOf(cell);
+    }, cellSelector);
+    assert(index >= 0, 'Summary is inside a footer cell');
+    const cell = logicalRow(grid, 'footer').locator(cellSelector).nth(index);
+    const bounds = () => cell.evaluate(element => {
+      const {x, y, width, height} = element.getBoundingClientRect();
+      return [x, y, width, height];
     });
+    const footer = {text: await cell.innerText(), bounds: await bounds()};
     await capture(page, 'table-footer-part', false);
+    await page.evaluate(() => window.setFooterText(''));
+    await summary.waitFor({state: 'detached'});
+    assert.deepEqual(await bounds(), footer.bounds);
+    await capture(page, 'table-footer-empty', false);
     const progress = tree.getByRole('progressbar', {includeHidden: true});
     await progress.waitFor({state: 'visible'});
     await page.waitForFunction(() => window.fixtureEvents.some(([kind]) => kind === 'tree-pending-sentinel'));

@@ -268,8 +268,18 @@ fn interaction(
     window.invoke_table_jump(8, 0);
     let footer = capture(window, output, "footer")?;
     window.set_sample_footer(true);
+    let footer_bounds: Vec<_> = window.get_footer_sample_bounds().iter().collect();
+    let footer_part =
+        json!({"text": window.get_footer_sample_text().as_str(), "bounds": footer_bounds});
     capture(window, output, "table-footer-part")?;
-    let footer_part = json!({"text": window.get_footer_sample_text().as_str(), "height": window.get_footer_sample_height()});
+    window.set_footer_text("".into());
+    assert_eq!(
+        window.get_footer_sample_bounds().iter().collect::<Vec<_>>(),
+        footer_bounds,
+        "clearing the footer label must preserve cell bounds"
+    );
+    capture(window, output, "table-footer-empty")?;
+    window.set_footer_text("Summary".into());
     window.set_sample_footer(false);
     assert!(shared.borrow().events.contains(&json!(["table-load"])));
     shared.borrow_mut().tree_nodes.insert(

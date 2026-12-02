@@ -127,7 +127,10 @@ export component NavigationExample inherits Window {
         part-content := SideNavItemContent { settings: root.environment; item: { label: "Content" }; height: 32px; }
         standalone-link := SideNavItemLink {
             settings: root.environment; label: "Activity"; target: "#activity"; height: 32px;
-            navigate(target) => { root.route = target; }
+            navigate(target) => {
+                root.mark("standalone-route", target);
+                root.route = target;
+            }
         }
         part-item := SideNavItem { settings: root.environment; item: { key: "item", label: "Auxiliary item" }; }
     }

@@ -23,13 +23,13 @@ const transferVerification = Object.fromEntries(
       'docs/transfer.md#known-differences']
   }])
 );
-const navigationVerification = (standalone = false) => Object.fromEntries([
+const navigationVerification = (standalone = false, details = []) => Object.fromEntries([
   ['windows-winit', 'windows-verification'],
   ['linux-wslg-wayland', 'wslg-verification'],
   ['linux-wslg-xwayland', 'wslg-verification']
 ].map(([target, anchor]) => [target, {
   status: standalone ? 'behavior-tested' : 'compared',
-  evidence: [`docs/navigation-verification.md#${anchor}`, 'docs/navigation-verification.md#known-differences']
+  evidence: [`docs/navigation-verification.md#${anchor}`, 'docs/navigation-verification.md#known-differences', ...details]
 }]));
 const tablesVerification = (status, observation) => Object.fromEntries([
   ['windows-winit', 'windows-evidence'],
@@ -1073,7 +1073,7 @@ add({
     theme: context('#SideNavItemContentProps', 'Inherits item text and layout.')
   }),
   SideNavItemLink: part('SideNavItem', {
-    verification: publicPartEvidence(navigationVerification(true), 'side-navigation-table-and-tree-parts', 'compared'),
+    verification: publicPartEvidence(navigationVerification(true, ['Compared the exact one-click callback sequence and the 32 px link height.']), 'side-navigation-table-and-tree-parts', 'compared'),
     interaction: action('#SideNavItemLinkProps', 'Supplies the content of the item’s navigation link.'),
     uses: ['SideNavItem'],
     delegates: [['react-aria-components/NavigationTree', 'Link destination, keyboard activation and interaction between link and expand affordance.']],
@@ -1166,7 +1166,7 @@ add({
     theme: context('#RACTableBody', 'The table owns row spacing, empty and loading styling.')
   }),
   TableFooter: part('TableView', {
-    verification: publicPartEvidence(tablesVerification('compared', 'Compared the Summary cell content and 40 px height. The native fixture also scrolls through the table footer.'), 'side-navigation-table-and-tree-parts'),
+    verification: publicPartEvidence(tablesVerification('compared', 'Compared the Summary cell label and 40 px height. Labelled and empty screenshots verify visible text paint within the measured cell on both renderers.'), 'side-navigation-table-and-tree-parts'),
     size: contextualSize('<FooterContext.Provider', 'Summary rows use the table’s column layout and footer context.'),
     interaction: passive('Registers optional footer rows and provides footer context for their cells.'),
     uses: ['TableView', 'Row'],

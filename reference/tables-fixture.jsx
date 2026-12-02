@@ -16,9 +16,11 @@ function Fixture() {
   const [expanded, setExpanded] = useState(new Set(['photos']));
   const [widths, setWidths] = useState(new Map([['c0', 144]]));
   const [sort, setSort] = useState(null);
+  const [footerText, setFooterText] = useState('Summary');
   const [loadingTree, setLoadingTree] = useState(true);
   const [loadedTree, setLoadedTree] = useState(false);
   window.finishTreeLoad = () => setLoadingTree(false);
+  window.setFooterText = setFooterText;
   const events = window.fixtureEvents;
   const handleSort = descriptor => {
     events.push(['sort', descriptor.column, descriptor.direction]);
@@ -57,7 +59,7 @@ function Fixture() {
             <Cell>{'Row ' + (Number(row.id.slice(1)) + 1) + ' / Column 4'}</Cell>
           </Row>}
         </TableBody>
-        <TableFooter><Row id="footer"><Cell>Summary</Cell><Cell /><Cell /><Cell /></Row></TableFooter>
+        <TableFooter><Row id="footer"><Cell>{footerText}</Cell><Cell /><Cell /><Cell /></Row></TableFooter>
       </TableView>
     </section>
     <section id="fixture-tree">

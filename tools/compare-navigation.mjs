@@ -29,7 +29,8 @@ const labels = ['Standalone parts', 'Content', 'Activity', 'Auxiliary item'];
 assert.deepEqual(referenceNarrow.sideParts.labels, labels);
 assert.deepEqual(nativeNarrow.sideParts.labels, labels);
 assert.deepEqual(referenceNarrow.sideParts.routes, ['#activity']);
-assert.deepEqual(nativeNarrow.sideParts.routes, referenceNarrow.sideParts.routes);
+assert.deepEqual(nativeNarrow.sideParts.routes, referenceNarrow.sideParts.routes,
+  'Standalone SideNavItemLink navigation callback sequence');
 const linkHeights = [referenceNarrow.sideParts.height, nativeNarrow.sideParts.height];
 assert.deepEqual(linkHeights, [32, 32]);
 const routed = nativeNarrow.events.find(([kind]) => kind === 'route');
