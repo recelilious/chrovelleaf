@@ -306,7 +306,7 @@
       "status": "implemented-with-gaps",
       "pr": 49,
       "acceptance": "Match every upstream divider size, orientation, static color and theme, round ends and native accessibility. Ship documented Slint example, deterministic visual comparison and per-platform records.",
-      "resume": "Stock and optional platform adapters are documented in docs/native-semantics.md. Physical desktop evidence and the pixel differences in docs/divider.md remain open.",
+      "resume": "Existing geometry and stock/extended accessibility evidence is on main. Worktree codex/divider-cap compares rasterized cap samples at multiple scales and updates consumer guidance.",
       "controls": [
         "Divider"
       ]
@@ -343,7 +343,7 @@
       "status": "in-progress",
       "pr": 91,
       "acceptance": "Split the remaining surface into dependency-ordered family PRs, match public behavior, provide examples and local verification per control; collect frame, latency, scrolling and idle evidence.",
-      "resume": "PR 85 is merged. PR 91 combines all 137 scoped names. Require the recorded family comparisons, archived consumer verification, and release follow-ups before accepting parity."
+      "resume": "All 137 upstream names are on main. PR 91 and the per-family histories provide the initial implementation. Review #108 and the tracked platform and behavior follow-ups before concluding parity."
     },
     {
       "id": "release",
@@ -367,12 +367,13 @@
         "listview-row-height",
         "menu-accessibility",
         "linux-public-consumer",
-        "date-locale"
+        "date-locale",
+        "part-comparisons"
       ],
-      "status": "queued",
+      "status": "in-progress",
       "pr": null,
       "acceptance": "Audit packaged sources and third-party material, validate a standalone consumer on all target platforms, record known differences and release readiness.",
-      "resume": "Start after prerequisite evidence is reviewed."
+      "resume": "Draft v0.1.0-preview.1 stages the f4367c2 source archive, SHA256SUMS and source audit. Windows and both WSLg protocols completed the full consumer. Review open release dependencies and documented differences before registry publication."
     },
     {
       "id": "press",
@@ -587,7 +588,7 @@
       "owner": "disclosure",
       "status": "implemented-with-gaps",
       "pr": 73,
-      "resume": "Merged via PR 85. The 76-name integration at 4945df0 passed all 42 configured Windows checks; the same retained source archive rendered on WSLg Wayland and XWayland. Use the family guide for per-control evidence and open differences."
+      "resume": "Merged via PR 85. The 76-name integration at 4945df0 passed all 42 configured Windows checks; the same retained source archive rendered on WSLg Wayland and XWayland. Use the family guide for per-control evidence and open differences. Follow-up PR 102 checks standalone header and panel geometry and motion."
     },
     {
       "id": "overlays",
@@ -614,7 +615,7 @@
       "owner": "overlays",
       "status": "implemented-with-gaps",
       "pr": 67,
-      "resume": "Merged via PR 85. The 76-name integration at 4945df0 passed all 42 configured Windows checks; the same retained source archive rendered on WSLg Wayland and XWayland. Use the family guide for per-control evidence and open differences."
+      "resume": "Merged via PR 85. The 76-name integration at 4945df0 passed all 42 configured Windows checks; the same retained source archive rendered on WSLg Wayland and XWayland. Use the family guide for per-control evidence and open differences. Follow-up PR 101 measures Popover arrows and projected displays."
     },
     {
       "id": "collections",
@@ -662,9 +663,9 @@
       "acceptance": "Open/close, disabled item skipping, nested keyboard navigation, popover layout, filtering, IME and focus restoration.",
       "issue": 33,
       "owner": "menus",
-      "status": "in-progress",
+      "status": "implemented-with-gaps",
       "pr": 74,
-      "resume": "Implement against docs/model-families.md in worktree codex/menus. Verify with established dependencies before merge."
+      "resume": "Integrated via PR 91 at f4367c2. Use docs/components.md to find the family example, API, verified platforms and remaining differences."
     },
     {
       "id": "navigation",
@@ -689,9 +690,9 @@
       "acceptance": "Breadcrumb collapse, navigation selection, nested groups, tag removal, host routing and keyboard traversal.",
       "issue": 34,
       "owner": "navigation",
-      "status": "in-progress",
+      "status": "implemented-with-gaps",
       "pr": 80,
-      "resume": "Implement against docs/model-families.md in worktree codex/navigation. Verify with established dependencies before merge."
+      "resume": "Integrated via PR 91 at f4367c2. Use docs/components.md to find the family example, API, verified platforms and remaining differences."
     },
     {
       "id": "numbers",
@@ -730,9 +731,9 @@
       "acceptance": "Color-domain conversions and gamut, pointer and keyboard selection, color labels, channel ranges and RTL.",
       "issue": 36,
       "owner": "colors",
-      "status": "in-progress",
+      "status": "implemented-with-gaps",
       "pr": 77,
-      "resume": "Implement against docs/model-families.md in worktree codex/colors. Verify with established dependencies before merge."
+      "resume": "Integrated via PR 91 at f4367c2. Use docs/components.md to find the family example, API, verified platforms and remaining differences."
     },
     {
       "id": "dates",
@@ -752,9 +753,9 @@
       "acceptance": "Locale-sensitive segments and ordering, calendar arithmetic, ranges, disabled dates, popover focus and keyboard actions.",
       "issue": 37,
       "owner": "dates",
-      "status": "in-progress",
+      "status": "implemented-with-gaps",
       "pr": 83,
-      "resume": "Implement against docs/model-families.md in worktree codex/dates. Verify with established dependencies before merge."
+      "resume": "Integrated via PR 91 at f4367c2. Use docs/components.md to find the family example, API, verified platforms and remaining differences."
     },
     {
       "id": "cards",
@@ -778,9 +779,9 @@
       "acceptance": "Preview geometry, card slots, item selection, range navigation, image fallback and collection behavior.",
       "issue": 38,
       "owner": "cards",
-      "status": "in-progress",
+      "status": "implemented-with-gaps",
       "pr": 81,
-      "resume": "Implement against docs/model-families.md in worktree codex/cards. Verify with established dependencies before merge."
+      "resume": "Integrated via PR 91 at f4367c2. Use docs/components.md to find the family example, API, verified platforms and remaining differences."
     },
     {
       "id": "transfer",
@@ -797,9 +798,9 @@
       "acceptance": "Cross-window data negotiation, drag images, keyboard drag/drop, cancel, native file dialog and return focus.",
       "issue": 39,
       "owner": "transfer",
-      "status": "in-progress",
+      "status": "implemented-with-gaps",
       "pr": 72,
-      "resume": "Start from docs/input-families.md in worktree codex/transfer. Verify the shared dependencies before integration."
+      "resume": "Integrated via PR 91 at f4367c2. Use docs/components.md to find the family example, API, verified platforms and remaining differences."
     },
     {
       "id": "tables",
@@ -826,9 +827,9 @@
       "acceptance": "Virtualized row and column navigation, expansion, sorting, editing, selection preservation, lazy loads and drag/drop.",
       "issue": 40,
       "owner": "tables",
-      "status": "in-progress",
+      "status": "implemented-with-gaps",
       "pr": 82,
-      "resume": "Implement against docs/model-families.md in worktree codex/tables. Verify with established dependencies before merge."
+      "resume": "Integrated via PR 91 at f4367c2. Use docs/components.md to find the family example, API, verified platforms and remaining differences."
     },
     {
       "id": "notifications",
@@ -975,13 +976,13 @@
       ],
       "title": "Audit resolved native consumer licenses and notices",
       "issue": 88,
-      "pr": null,
+      "pr": 104,
       "owner": "consumer",
       "id": "release-licenses",
       "resume": "Worktree codex/release-licenses, based on the audited complete-exports integration."
     },
     {
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Instantiate every component and bind the public Collection data type from an independent Cargo archive, with explicit runtime evidence.",
       "needs": [
         "families",
@@ -992,7 +993,7 @@
       "pr": 94,
       "owner": "content",
       "id": "public-consumer",
-      "resume": "PR 94 added the 20-page archived consumer. Windows ran every public component and the Collection binding. Track WSLg runs and any follow-up in issue 90."
+      "resume": "PRs 94, 99 and 107 verify 20 pages from the same archived consumer on Windows and both projected WSLg protocols. See docs/release-verification.md."
     },
     {
       "status": "in-progress",
@@ -1020,7 +1021,7 @@
         "listview-performance"
       ],
       "status": "in-progress",
-      "pr": null
+      "pr": 105
     },
     {
       "needs": [
@@ -1034,7 +1035,7 @@
       "owner": "press",
       "acceptance": "Actual UIA and AT-SPI observations for the stock and applicable extended menu, option and expanded/selected states and actions.",
       "title": "Native menu and picker accessibility",
-      "pr": null
+      "pr": 109
     },
     {
       "needs": [
@@ -1042,13 +1043,13 @@
         "public-consumer"
       ],
       "issue": 97,
-      "resume": "Worktree codex/linux-public-consumer; start with the retained 2e66889 archive.",
+      "resume": "Merged PR 103. See docs/linux-public-consumer.md for the same 150-file archive on isolated Weston and X.Org.",
       "id": "linux-public-consumer",
-      "status": "in-progress",
+      "status": "done",
       "owner": "linux",
       "acceptance": "Twenty pages and the Collection binding finish on private Weston and X.Org with protocol and drawable evidence.",
       "title": "Run the full archived API consumer on private Linux displays",
-      "pr": null
+      "pr": 103
     },
     {
       "needs": [
@@ -1061,6 +1062,21 @@
       "owner": "dates",
       "acceptance": "Verify locale data and real IANA zone normalization in an archived Rust and Slint consumer; document supported calendars and data licensing.",
       "title": "Native date locale and zone adapter",
+      "pr": null
+    },
+    {
+      "owner": "reference",
+      "resume": "Worktree codex/public-part-comparisons, starting with menu, picker and combobox parts.",
+      "id": "part-comparisons",
+      "status": "in-progress",
+      "title": "Verify parts with incomplete reference comparisons",
+      "acceptance": "Reproduce a pinned browser and native observable for each newly compared part, with the actual profile and a meaningful per-part assertion.",
+      "issue": 108,
+      "needs": [
+        "coverage",
+        "reference",
+        "families"
+      ],
       "pr": null
     }
   ],
@@ -1076,7 +1092,8 @@
         33,
         36,
         29,
-        30
+        30,
+        95
       ]
     },
     {
@@ -1090,7 +1107,9 @@
         41,
         37,
         38,
-        34
+        34,
+        87,
+        93
       ]
     },
     {
@@ -1102,7 +1121,8 @@
         56,
         32,
         39,
-        40
+        40,
+        88
       ]
     }
   ]
