@@ -15,18 +15,24 @@ function Fixture() {
   const style = params.get('style') ?? 'checkbox';
   const count = Number(params.get('count') ?? small.length);
   const action = params.has('action');
+  const width = Number(params.get('width') ?? 320);
+  const wrap = params.has('wrap');
+  const fixture = wrap ? small.map(row => row.id === 'e'
+    ? {...row, description: 'A secondary description with additional details for this document.'} : row) : small;
   const [items, setItems] = React.useState(() => count <= small.length
-    ? small.slice(0, count)
-    : [...small, ...Array.from({length: count - small.length}, (_, i) => ({
+    ? fixture.slice(0, count)
+    : [...fixture, ...Array.from({length: count - small.length}, (_, i) => ({
       id: 'row-' + (i + small.length), label: 'Row ' + (i + small.length)
     }))]);
   window.fixtureEvents ??= [];
   window.removeFixtureRow = id => setItems(current => current.filter(row => row.id !== id));
   window.reorderFixtureRows = ids => setItems(current => ids.map(id => current.find(row => row.id === id)));
+  window.replaceFixtureRows = () => setItems(fixture);
   return <>
     <button id="before">Before</button>
-    <div id="subject" style={{width: 320, height: 160, display: 'grid'}}>
+    <div id="subject" style={{width, height: 160, display: 'grid'}}>
       <ListView aria-label="Files" selectionMode={mode} selectionStyle={style}
+        overflowMode={wrap ? 'wrap' : 'truncate'}
         disabledKeys={['b']} loadingState={params.has('loading') ? 'loading' : undefined}
         isQuiet={params.has('quiet')} onSelectionChange={keys => {
           window.fixtureEvents.push(['selection', keys === 'all' ? 'all' : [...keys].sort()]);

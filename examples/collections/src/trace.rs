@@ -364,6 +364,275 @@ impl Trace {
             .set_selection_revision(self.window.get_selection_revision().wrapping_add(1));
     }
 
+    fn replace_measured(&self, rows: Vec<ListViewRow>) {
+        let model = Rows::indexed(ModelRc::from(Rc::new(VecModel::from(rows))));
+        let items = model.items.clone();
+        let index = {
+            let mut state = self.state.borrow_mut();
+            state.controller.reconcile(&model);
+            state.model = Some(model);
+            state
+                .controller
+                .focused_index()
+                .map_or(-1, |index| index as i32)
+        };
+        self.window.set_collection(Collection { rows: items });
+        self.window.set_focused_index(index);
+        measure_rows(&self.window, &self.state);
+    }
+
+    fn record_height(&mut self, case: &str, step: &str) {
+        let state = self.state.borrow();
+        let offsets = state.row_offsets.as_ref();
+        let count = state.model.as_ref().unwrap().len();
+        let extent = offsets
+            .and_then(|offsets| offsets.offset(count))
+            .unwrap_or(count as f32 * self.window.get_row_height());
+        let desc = state
+            .model
+            .as_ref()
+            .unwrap()
+            .index_of("e")
+            .and_then(|index| {
+                offsets.map(|offsets| {
+                    offsets.offset(index + 1).unwrap() - offsets.offset(index).unwrap()
+                })
+            })
+            .unwrap_or(0.0);
+        self.lines.push_str(&format!(
+            "{case}\t{step}\t{}\t{}\t{extent}\t{desc}\t{}\t{}\n",
+            state.controller.focused_key().unwrap_or(""),
+            self.window.get_scroll_offset(),
+            self.window.get_first_realized(),
+            self.window.get_realized_count(),
+        ));
+    }
+
+    async fn compare_row_heights(&mut self) -> Result<(), Box<dyn Error>> {
+        self.reset(6, false, Mode::Multiple, Style::Checkbox);
+        self.key(Key::Tab);
+        self.key(Key::End);
+        assert_eq!(self.window.get_scroll_offset(), 82.0);
+        assert_eq!(self.state.borrow().geometry_reads.get(), 0);
+        self.record_height("fixed", "end");
+        self.snapshot("fixed-end")?;
+        for (width, wrap, row_height, end) in [
+            (320.0, false, 52.0, 94.0),
+            (320.0, true, 68.0, 110.0),
+            (220.0, true, 84.0, 126.0),
+        ] {
+            let rows = |order: &[usize]| {
+                order.iter().map(|&index| {
+                let mut row = row(index, false);
+                if wrap && index == 4 {
+                    row.description = "A secondary description with additional details for this document.".into();
+                }
+                row
+            }).collect::<Vec<_>>()
+            };
+            let order = [0, 1, 2, 3, 4, 5];
+            let kind = format!("{width}-{}", if wrap { "wrap" } else { "truncate" });
+            self.reset(0, false, Mode::Multiple, Style::Checkbox);
+            self.window.set_list_width(width);
+            self.window.set_overflow_mode(if wrap {
+                ListViewOverflow::Wrap
+            } else {
+                ListViewOverflow::Truncate
+            });
+            self.replace_measured(rows(&order));
+            self.key(Key::Tab);
+            self.record_height(&kind, "first");
+            self.snapshot(&format!("{kind}-first"))?;
+            self.key(Key::End);
+            self.record_height(&kind, "end");
+            self.snapshot(&format!("{kind}-end"))?;
+            assert_eq!(self.state.borrow().controller.focused_key(), Some("f"));
+            assert_eq!(self.window.get_scroll_offset(), end, "{kind} End");
+            let state = self.state.borrow();
+            let offsets = state.row_offsets.as_ref().unwrap();
+            assert_eq!(
+                offsets.offset(5).unwrap() - offsets.offset(4).unwrap(),
+                row_height
+            );
+            drop(state);
+            assert!(self.window.get_realized_count() <= 6);
+            if width == 220.0 {
+                self.click(100.0, 89.0);
+                assert_eq!(self.state.borrow().controller.focused_key(), Some("e"));
+                assert!(self.state.borrow().controller.selection().contains("e"));
+                self.key(Key::Escape);
+                self.key(Key::End);
+            }
+            self.key(Key::PageUp);
+            self.record_height(&kind, "page-up");
+            assert_eq!(
+                self.state.borrow().controller.focused_key(),
+                Some(if width == 220.0 { "d" } else { "c" })
+            );
+            self.key(Key::End);
+
+            self.replace_measured(rows(&[4, 0, 1, 2, 3, 5]));
+            wait(20).await;
+            self.record_height(&kind, "reordered");
+            assert_eq!(self.state.borrow().controller.focused_key(), Some("f"));
+            assert_eq!(self.window.get_scroll_offset(), end);
+            self.key(Key::Home);
+            assert_eq!(self.state.borrow().controller.focused_key(), Some("e"));
+            assert_eq!(self.window.get_scroll_offset(), 0.0);
+            self.snapshot(&format!("{kind}-reordered-home"))?;
+            self.key(Key::End);
+
+            self.replace_measured(rows(&[0, 1, 2, 3, 5]));
+            wait(20).await;
+            self.record_height(&kind, "filtered");
+            assert_eq!(self.state.borrow().controller.focused_key(), Some("f"));
+            assert_eq!(self.window.get_scroll_offset(), 42.0);
+            self.replace_measured(rows(&order));
+            wait(20).await;
+            self.record_height(&kind, "replaced");
+            assert_eq!(self.state.borrow().controller.focused_key(), Some("f"));
+            assert_eq!(self.window.get_scroll_offset(), end);
+
+            self.replace_measured(rows(&[5, 1, 2, 3, 4, 0]));
+            wait(20).await;
+            assert_eq!(self.state.borrow().controller.focused_key(), Some("f"));
+            assert_eq!(self.window.get_focused_index(), 0);
+            assert_eq!(self.window.get_scroll_offset(), 0.0);
+            self.replace_measured(rows(&[0, 1, 2, 3, 4]));
+            wait(20).await;
+            assert_eq!(self.state.borrow().controller.focused_key(), Some("a"));
+        }
+
+        self.check_measured_paging().await;
+        self.check_single_line_measurement()?;
+        self.check_bounded_geometry()?;
+        fs::write(
+            self.output.join("collections-row-heights-native.tsv"),
+            &self.lines,
+        )?;
+        Ok(())
+    }
+
+    async fn check_measured_paging(&self) {
+        self.window.invoke_focus_before();
+        let mut rows = (0..6).map(|index| row(index, false)).collect::<Vec<_>>();
+        rows[0].label = "A wrapping row title for the document and page-size checks. "
+            .repeat(14)
+            .into();
+        self.replace_measured(rows);
+        self.key(Key::Tab);
+        assert_eq!(self.window.get_scroll_offset(), 0.0);
+        let height = self
+            .state
+            .borrow()
+            .row_offsets
+            .as_ref()
+            .unwrap()
+            .offset(1)
+            .unwrap();
+        assert!(height > 158.0, "oversized label should wrap");
+        self.key(Key::PageDown);
+        assert_eq!(self.state.borrow().controller.focused_key(), Some("a"));
+        self.key(Key::DownArrow);
+        assert_eq!(self.state.borrow().controller.focused_key(), Some("c")); // Bravo is disabled.
+        assert_eq!(self.window.get_scroll_offset(), height + 80.0 - 158.0);
+        self.key(Key::PageUp);
+        assert_eq!(self.state.borrow().controller.focused_key(), Some("a"));
+        assert_eq!(self.window.get_scroll_offset(), 0.0);
+        wait(20).await;
+    }
+
+    fn check_single_line_measurement(&self) -> Result<(), Box<dyn Error>> {
+        let old_width = self.window.get_list_width();
+        let old_font = self.window.get_font_family();
+        let old_overflow = self.window.get_overflow_mode();
+        let fonts: &[&str] = if cfg!(target_os = "windows") {
+            &["Gabriola", "Segoe UI"]
+        } else {
+            &["Arial"]
+        };
+        let short = row(4, false);
+        let long = ListViewRow {
+            label: "A title with enough content to wrap in the list. "
+                .repeat(4)
+                .into(),
+            description: "A long secondary description for the document. "
+                .repeat(4)
+                .into(),
+            ..short.clone()
+        };
+        self.window.set_list_width(320.0);
+        for &font in fonts {
+            self.window.set_font_family(font.into());
+            self.window.set_overflow_mode(ListViewOverflow::Wrap);
+            let natural = self.window.invoke_measure_row(short.clone(), true);
+            let wrapped = self.window.invoke_measure_row(long.clone(), true);
+            self.window.set_overflow_mode(ListViewOverflow::Truncate);
+            let truncated = self.window.invoke_measure_row(short.clone(), true);
+            assert_eq!(truncated, natural, "{font} must fit both native text slots");
+            assert_eq!(
+                self.window.invoke_measure_row(long.clone(), true),
+                truncated
+            );
+            assert!(wrapped > truncated, "{font} repeated text must wrap");
+            println!("{font} row at 320 px: one line per slot {truncated} px, repeated text wrapped {wrapped} px");
+        }
+        self.window.set_font_family(fonts[0].into());
+        self.replace_measured(vec![long]);
+        self.snapshot("truncate-font")?;
+        self.window.set_font_family(old_font);
+        self.window.set_list_width(old_width);
+        self.window.set_overflow_mode(old_overflow);
+        Ok(())
+    }
+
+    fn check_bounded_geometry(&mut self) -> Result<(), Box<dyn Error>> {
+        for measured in [false, true] {
+            let items = self.reset(1_000_000, false, Mode::Multiple, Style::Checkbox);
+            if measured {
+                self.window.set_row_layout_count(5);
+                self.snapshot("mismatched-geometry")?;
+                assert_eq!(self.state.borrow().geometry_reads.get(), 0);
+                let offsets = RowOffsets::from_heights((0..1_000_000).map(|index| {
+                    if index % 2 == 0 {
+                        40.0
+                    } else {
+                        80.0
+                    }
+                }))
+                .unwrap();
+                set_row_offsets(&self.window, &self.state, offsets);
+            }
+            self.key(Key::Tab);
+            self.snapshot("million-first")?;
+            let before = items.reads.get();
+            let geometry_before = self.state.borrow().geometry_reads.get();
+            self.key(Key::End);
+            self.snapshot("million-end")?;
+            assert_eq!(
+                self.state.borrow().controller.focused_key(),
+                Some("row-999999")
+            );
+            let end = if measured { 60_000_000.0 } else { 40_000_000.0 };
+            assert!((self.window.get_scroll_offset() - (end - 158.0)).abs() <= 4.0);
+            assert!(self.window.get_first_realized() > 999_990);
+            assert!(self.window.get_realized_count() <= 6);
+            let row_reads = items.reads.get() - before;
+            let geometry_reads = self.state.borrow().geometry_reads.get() - geometry_before;
+            assert!(row_reads < 100, "{row_reads} model reads");
+            assert!(geometry_reads < 50, "{geometry_reads} geometry lookups");
+            assert!(measured || geometry_reads == 0);
+            let case = if measured {
+                "million-measured"
+            } else {
+                "million-fixed"
+            };
+            self.record_height(case, "end");
+            println!("{case}: {row_reads} model reads, {geometry_reads} geometry lookups");
+        }
+        Ok(())
+    }
+
     fn check_reordered_keys(&self) {
         self.window.invoke_focus_before();
         let rows = Rc::new(VecModel::from(
@@ -471,6 +740,7 @@ pub fn run(
     window: CollectionsExample,
     state: Rc<RefCell<State>>,
     output: PathBuf,
+    row_heights: bool,
 ) -> Result<(), Box<dyn Error>> {
     fs::create_dir_all(&output)?;
     let mut trace = Trace {
@@ -484,6 +754,9 @@ pub fn run(
     slint::spawn_local(async move {
         let result: Result<(), Box<dyn Error>> = async {
             wait(100).await;
+            if row_heights {
+                return trace.compare_row_heights().await;
+            }
             for (theme, dark) in [("light", false), ("dark", true)] {
                 trace.theme = theme;
                 trace.window.set_dark(dark);
