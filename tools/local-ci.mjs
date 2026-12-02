@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { checkGate } from './quota/policy.mjs';
 
 const run = (file, args) => execFileSync(file, args, {encoding: 'utf8'}).trim();
 const reporting = process.argv.includes('--report');
@@ -11,9 +12,10 @@ const gatePath = join(local, 'quota', 'gate.json');
 const checks = JSON.parse(readFileSync('project/local-ci.json', 'utf8'));
 const evidence = {commit: sha, started: new Date().toISOString(), platform: process.platform, checks: []};
 
-function checkGate() {
-  if (existsSync(gatePath) && JSON.parse(readFileSync(gatePath, 'utf8')).paused) {
-    throw new Error('Project quota pause is active.');
+async function requireOpenGate() {
+  if (existsSync(gatePath) || existsSync(join(local, 'chat-map.json'))) {
+    const gate = await checkGate(local);
+    if (gate.paused) throw new Error('Project quota gate closed: ' + gate.reason);
   }
 }
 
@@ -31,7 +33,7 @@ function report(state, description) {
   }
 }
 
-checkGate();
+await requireOpenGate();
 if (reporting) requireCleanCommit();
 report('pending', 'Running reviewed checks on the local host');
 try {
@@ -40,7 +42,7 @@ try {
       evidence.checks.push({name: check.name, result: 'other-platform', platform: check.platform});
       continue;
     }
-    checkGate();
+    await requireOpenGate();
     const start = Date.now();
     const record = {name: check.name, result: 'failed'};
     evidence.checks.push(record);

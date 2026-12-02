@@ -68,6 +68,30 @@
       "parent": "root",
       "model": "gpt-6.2-sol",
       "effort": "high"
+    },
+    {
+      "alias": "indicators",
+      "parent": "root",
+      "model": "gpt-6.2-sol",
+      "effort": "high"
+    },
+    {
+      "alias": "text-fields",
+      "parent": "root",
+      "model": "gpt-6.2-sol",
+      "effort": "high"
+    },
+    {
+      "alias": "selection",
+      "parent": "root",
+      "model": "gpt-6.2-sol",
+      "effort": "high"
+    },
+    {
+      "alias": "content",
+      "parent": "root",
+      "model": "gpt-6.2-sol",
+      "effort": "high"
     }
   ],
   "tasks": [
@@ -103,10 +127,10 @@
       "needs": [
         "research"
       ],
-      "status": "in-progress",
-      "pr": null,
+      "status": "done",
+      "pr": 21,
       "acceptance": "Read actual app-server account windows without model polling, persist project-local state, emit deduplicated native Windows toasts, close dispatch and support cooperative checkpoint/pause/recovery. Exercise thresholds and recovery with isolated fixtures and validate real background operation.",
-      "resume": "Continue on codex/quota and request root review."
+      "resume": "Merged and verified on the launch host. Re-run the documented checks on changes."
     },
     {
       "id": "coverage",
@@ -116,10 +140,10 @@
       "needs": [
         "research"
       ],
-      "status": "in-progress",
-      "pr": null,
+      "status": "done",
+      "pr": 22,
       "acceptance": "Produce a machine-readable record for every component and part with source-backed variants, sizes, states, interactions, dependencies, theme and verification status for each target. Validate total inventory coverage and mark unresolved inherited behavior explicitly.",
-      "resume": "Continue on codex/coverage and request root review."
+      "resume": "Merged and verified on the launch host. Re-run the documented checks on changes."
     },
     {
       "id": "consumer",
@@ -186,7 +210,10 @@
       "status": "in-progress",
       "pr": null,
       "acceptance": "Match every upstream divider size, orientation, static color and theme, round ends and native accessibility. Ship documented Slint example, deterministic visual comparison and per-platform records.",
-      "resume": "Implement against the published token and consumer interfaces. Rerun reference comparisons on merged prerequisites."
+      "resume": "Implement against the published token and consumer interfaces. Rerun reference comparisons on merged prerequisites.",
+      "controls": [
+        "Divider"
+      ]
     },
     {
       "id": "families",
@@ -197,7 +224,25 @@
         "coverage",
         "divider",
         "button",
-        "performance"
+        "performance",
+        "indicators",
+        "text-fields",
+        "selection",
+        "content",
+        "identity",
+        "actions",
+        "disclosure",
+        "overlays",
+        "collections",
+        "menus",
+        "navigation",
+        "numbers",
+        "colors",
+        "dates",
+        "cards",
+        "transfer",
+        "tables",
+        "notifications"
       ],
       "status": "in-progress",
       "pr": null,
@@ -245,7 +290,10 @@
       "status": "in-progress",
       "pr": null,
       "acceptance": "Deliver public Button with all six variants, two fills, four sizes, static colors, text and host icon content, pending display, focus, interrupted motion and native semantics. Generate style mappings, run an external native example and compare against pinned reference fixtures.",
-      "resume": "Continue on codex/button and compare the integrated implementation before acceptance."
+      "resume": "Continue on codex/button and compare the integrated implementation before acceptance.",
+      "controls": [
+        "Button"
+      ]
     },
     {
       "id": "performance",
@@ -260,6 +308,433 @@
       "pr": null,
       "acceptance": "Provide a repeatable native winit benchmark with a real imported control, growing populations, virtualized long-list scrolling, idle CPU/memory and measured frame intervals. Label measurement endpoints; collect actual Windows display timing where available and avoid equating render submission with photon latency.",
       "resume": "Continue on codex/performance and compare the integrated implementation before acceptance."
+    },
+    {
+      "id": "indicators",
+      "title": "Progress bars, progress circles and meters",
+      "controls": [
+        "ProgressBar",
+        "ProgressCircle",
+        "Meter"
+      ],
+      "needs": [
+        "tokens",
+        "coverage"
+      ],
+      "acceptance": "Value range, label placement, RTL, circular strokes, indeterminate cycles and accessible value.",
+      "issue": 24,
+      "owner": "indicators",
+      "status": "in-progress",
+      "pr": null,
+      "resume": "Follow docs/foundation-families.md and document the family-specific native and reference evidence."
+    },
+    {
+      "id": "text-fields",
+      "title": "Native text editing and field decoration",
+      "controls": [
+        "TextField",
+        "TextArea",
+        "SearchField",
+        "Form"
+      ],
+      "needs": [
+        "tokens",
+        "coverage"
+      ],
+      "acceptance": "Caret, selection, clipboard, read-only, placeholder, required/error/help relationships, composition and search clear behavior.",
+      "issue": 25,
+      "owner": "text-fields",
+      "status": "in-progress",
+      "pr": null,
+      "resume": "Follow docs/foundation-families.md and document the family-specific native and reference evidence."
+    },
+    {
+      "id": "selection",
+      "title": "Checkboxes, switches and radio groups",
+      "controls": [
+        "Checkbox",
+        "CheckboxGroup",
+        "Switch",
+        "Radio",
+        "RadioGroup"
+      ],
+      "needs": [
+        "tokens",
+        "coverage"
+      ],
+      "acceptance": "Stable checked values, mixed state, roving group focus, activation and disabled item skips, RTL and accessible toggles.",
+      "issue": 26,
+      "owner": "selection",
+      "status": "in-progress",
+      "pr": null,
+      "resume": "Follow docs/foundation-families.md and document the family-specific native and reference evidence."
+    },
+    {
+      "id": "content",
+      "title": "Content, typography and theme provider",
+      "controls": [
+        "CenterBaseline",
+        "Content",
+        "Footer",
+        "Header",
+        "Heading",
+        "Keyboard",
+        "LabeledValue",
+        "Text",
+        "Provider"
+      ],
+      "needs": [
+        "tokens",
+        "coverage"
+      ],
+      "acceptance": "Composable content, semantic roles, font metrics, baseline, slots, nested theme and locale, wrapping and truncation.",
+      "issue": 27,
+      "owner": "content",
+      "status": "in-progress",
+      "pr": null,
+      "resume": "Follow docs/foundation-families.md and document the family-specific native and reference evidence."
+    },
+    {
+      "id": "identity",
+      "title": "Avatars, badges, status and illustrations",
+      "controls": [
+        "Avatar",
+        "AvatarGroup",
+        "Badge",
+        "StatusLight",
+        "NotificationBadge",
+        "Image",
+        "ImageCoordinator",
+        "IllustratedMessage",
+        "Skeleton",
+        "SkeletonCollection"
+      ],
+      "needs": [
+        "content"
+      ],
+      "acceptance": "Sizing, semantic and named colors, loading, fallback, overflow, group layout, reduced motion and asset provenance.",
+      "issue": 28,
+      "owner": "root",
+      "status": "queued",
+      "pr": null,
+      "resume": "Review pinned family inputs and agree a native contract before dispatch."
+    },
+    {
+      "id": "actions",
+      "title": "Action, link and toggle buttons",
+      "controls": [
+        "ActionBar",
+        "ActionButton",
+        "ActionButtonGroup",
+        "ButtonGroup",
+        "CloseButton",
+        "Link",
+        "LinkButton",
+        "SegmentedControl",
+        "SegmentedControlItem",
+        "ToggleButton",
+        "ToggleButtonGroup"
+      ],
+      "needs": [
+        "press",
+        "button",
+        "content"
+      ],
+      "acceptance": "Pressed and selected behavior, link activation and host routing, grouped focus, spacing, icons and overflow.",
+      "issue": 29,
+      "owner": "root",
+      "status": "queued",
+      "pr": null,
+      "resume": "Review pinned family inputs and agree a native contract before dispatch."
+    },
+    {
+      "id": "disclosure",
+      "title": "Disclosure, accordion and tabs",
+      "controls": [
+        "Accordion",
+        "AccordionItem",
+        "AccordionItemHeader",
+        "AccordionItemTitle",
+        "AccordionItemPanel",
+        "Disclosure",
+        "DisclosureHeader",
+        "DisclosurePanel",
+        "DisclosureTitle",
+        "Tabs",
+        "Tab",
+        "TabList",
+        "TabPanel"
+      ],
+      "needs": [
+        "press",
+        "content"
+      ],
+      "acceptance": "Selection/expansion, roving focus, Home/End and arrows, disabled behavior, panel identity, transitions and relationships.",
+      "issue": 30,
+      "owner": "root",
+      "status": "queued",
+      "pr": null,
+      "resume": "Review pinned family inputs and agree a native contract before dispatch."
+    },
+    {
+      "id": "overlays",
+      "title": "Popover, tooltip and dialogs",
+      "controls": [
+        "AlertDialog",
+        "ContextualHelp",
+        "ContextualHelpPopover",
+        "CustomDialog",
+        "Dialog",
+        "DialogContainer",
+        "DialogTrigger",
+        "FullscreenDialog",
+        "Popover",
+        "Tooltip",
+        "TooltipTrigger"
+      ],
+      "needs": [
+        "press",
+        "content"
+      ],
+      "acceptance": "Anchors, collision flips, outside/Escape dismissal, nested focus scopes, initial focus, restoration and reduced motion.",
+      "issue": 31,
+      "owner": "root",
+      "status": "queued",
+      "pr": null,
+      "resume": "Review pinned family inputs and agree a native contract before dispatch."
+    },
+    {
+      "id": "collections",
+      "title": "Collection models and list views",
+      "controls": [
+        "Collection",
+        "ListView",
+        "ListViewItem"
+      ],
+      "needs": [
+        "content",
+        "selection"
+      ],
+      "acceptance": "Stable item identities, multi-selection, typeahead, virtualization and scroll-to-focus.",
+      "issue": 32,
+      "owner": "root",
+      "status": "queued",
+      "pr": null,
+      "resume": "Review pinned family inputs and agree a native contract before dispatch."
+    },
+    {
+      "id": "menus",
+      "title": "Menus and pickers",
+      "controls": [
+        "ActionMenu",
+        "Menu",
+        "MenuItem",
+        "MenuSection",
+        "MenuTrigger",
+        "SubmenuTrigger",
+        "UnavailableMenuItemTrigger",
+        "Picker",
+        "PickerItem",
+        "PickerSection",
+        "ComboBox",
+        "ComboBoxItem",
+        "ComboBoxSection",
+        "Autocomplete"
+      ],
+      "needs": [
+        "collections",
+        "overlays",
+        "text-fields"
+      ],
+      "acceptance": "Open/close, disabled item skipping, nested keyboard navigation, popover layout, filtering, IME and focus restoration.",
+      "issue": 33,
+      "owner": "root",
+      "status": "queued",
+      "pr": null,
+      "resume": "Review pinned family inputs and agree a native contract before dispatch."
+    },
+    {
+      "id": "navigation",
+      "title": "Navigation and tagging",
+      "controls": [
+        "Breadcrumb",
+        "Breadcrumbs",
+        "SideNav",
+        "SideNavHeader",
+        "SideNavItem",
+        "SideNavItemContent",
+        "SideNavItemLink",
+        "SideNavPanel",
+        "SideNavSection",
+        "Tag",
+        "TagGroup"
+      ],
+      "needs": [
+        "actions",
+        "collections"
+      ],
+      "acceptance": "Breadcrumb collapse, navigation selection, nested groups, tag removal, host routing and keyboard traversal.",
+      "issue": 34,
+      "owner": "root",
+      "status": "queued",
+      "pr": null,
+      "resume": "Review pinned family inputs and agree a native contract before dispatch."
+    },
+    {
+      "id": "numbers",
+      "title": "Numeric fields and sliders",
+      "controls": [
+        "NumberField",
+        "RangeSlider",
+        "Slider"
+      ],
+      "needs": [
+        "text-fields",
+        "selection"
+      ],
+      "acceptance": "Localized numeric parsing, repeat stepping, thumb selection, drag capture, keyboard increments and RTL.",
+      "issue": 35,
+      "owner": "root",
+      "status": "queued",
+      "pr": null,
+      "resume": "Review pinned family inputs and agree a native contract before dispatch."
+    },
+    {
+      "id": "colors",
+      "title": "Color inputs and swatch selection",
+      "controls": [
+        "ColorArea",
+        "ColorField",
+        "ColorSlider",
+        "ColorSwatch",
+        "ColorSwatchPicker",
+        "ColorWheel"
+      ],
+      "needs": [
+        "numbers",
+        "collections"
+      ],
+      "acceptance": "Color-domain conversions and gamut, pointer and keyboard selection, color labels, channel ranges and RTL.",
+      "issue": 36,
+      "owner": "root",
+      "status": "queued",
+      "pr": null,
+      "resume": "Review pinned family inputs and agree a native contract before dispatch."
+    },
+    {
+      "id": "dates",
+      "title": "Calendars and segmented date and time inputs",
+      "controls": [
+        "Calendar",
+        "DateField",
+        "DatePicker",
+        "DateRangePicker",
+        "RangeCalendar",
+        "TimeField"
+      ],
+      "needs": [
+        "text-fields",
+        "overlays"
+      ],
+      "acceptance": "Locale-sensitive segments and ordering, calendar arithmetic, ranges, disabled dates, popover focus and keyboard actions.",
+      "issue": 37,
+      "owner": "root",
+      "status": "queued",
+      "pr": null,
+      "resume": "Review pinned family inputs and agree a native contract before dispatch."
+    },
+    {
+      "id": "cards",
+      "title": "Cards and select boxes",
+      "controls": [
+        "AssetCard",
+        "Card",
+        "CardPreview",
+        "CardView",
+        "CollectionCardPreview",
+        "ProductCard",
+        "UserCard",
+        "SelectBox",
+        "SelectBoxGroup"
+      ],
+      "needs": [
+        "collections",
+        "identity",
+        "selection"
+      ],
+      "acceptance": "Preview geometry, card slots, item selection, range navigation, image fallback and collection behavior.",
+      "issue": 38,
+      "owner": "root",
+      "status": "queued",
+      "pr": null,
+      "resume": "Review pinned family inputs and agree a native contract before dispatch."
+    },
+    {
+      "id": "transfer",
+      "title": "Drag, drop and file triggers",
+      "controls": [
+        "DragPreview",
+        "DropZone",
+        "FileTrigger"
+      ],
+      "needs": [
+        "press",
+        "collections"
+      ],
+      "acceptance": "Cross-window data negotiation, drag images, keyboard drag/drop, cancel, native file dialog and return focus.",
+      "issue": 39,
+      "owner": "root",
+      "status": "queued",
+      "pr": null,
+      "resume": "Review pinned family inputs and agree a native contract before dispatch."
+    },
+    {
+      "id": "tables",
+      "title": "Table and tree views",
+      "controls": [
+        "Cell",
+        "Column",
+        "EditableCell",
+        "Row",
+        "TableBody",
+        "TableFooter",
+        "TableHeader",
+        "TableView",
+        "TreeView",
+        "TreeViewItem",
+        "TreeViewItemContent",
+        "TreeViewLoadMoreItem"
+      ],
+      "needs": [
+        "collections",
+        "transfer",
+        "text-fields"
+      ],
+      "acceptance": "Virtualized row and column navigation, expansion, sorting, editing, selection preservation, lazy loads and drag/drop.",
+      "issue": 40,
+      "owner": "root",
+      "status": "queued",
+      "pr": null,
+      "resume": "Review pinned family inputs and agree a native contract before dispatch."
+    },
+    {
+      "id": "notifications",
+      "title": "Non-modal messaging and toast queue",
+      "controls": [
+        "InlineAlert",
+        "ToastContainer"
+      ],
+      "needs": [
+        "content",
+        "actions",
+        "overlays"
+      ],
+      "acceptance": "Polite/assertive semantics, queue priority, dismissal, timed updates and keyboard interaction.",
+      "issue": 41,
+      "owner": "root",
+      "status": "queued",
+      "pr": null,
+      "resume": "Review pinned family inputs and agree a native contract before dispatch."
     }
   ]
 }
