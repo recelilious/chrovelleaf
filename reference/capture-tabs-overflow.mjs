@@ -6,6 +6,7 @@ import {basename, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 import {chromium} from 'playwright';
+import {PNG} from 'pngjs';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const output = resolve(process.argv[2] ?? join(root, 'artifacts/tabs-overflow'));
@@ -19,7 +20,7 @@ const {outputFiles} = await build({absWorkingDir: root, entryPoints: ['tabs-over
   outdir: output, bundle: true, write: false, format: 'esm', define: {'process.env.NODE_ENV': '"production"'}});
 const assets = new Map(outputFiles.map(file => ['/' + basename(file.path), file.contents]));
 const html = `<!doctype html><html lang="en-US"><meta charset="utf-8"><link rel="stylesheet" href="/tabs-overflow-fixture.css">
-<style>:root{--s2-font-family-sans:Arial;font-family:Arial,sans-serif}body{margin:24px}</style><div id="root"></div>
+<style>:root{--s2-font-family-sans:Arial;font-family:Arial,sans-serif}body{margin:24px;background:white}</style><div id="root"></div>
 <script type="module" src="/tabs-overflow-fixture.js"></script></html>`;
 const server = createServer((request, response) => {
   const url = new URL(request.url, 'http://localhost');
@@ -49,6 +50,7 @@ async function sample(page) {
     const picker = area.querySelector('button[aria-haspopup]');
     const options = [...document.querySelectorAll('[role=option]')];
     const active = document.activeElement;
+    const panel = area.querySelector('[data-body]');
     const hidden = [...area.querySelectorAll('[data-hidden-tab]')];
     const labels = hidden.map(tab => tab.getBoundingClientRect());
     const bounds = picker?.getBoundingClientRect();
@@ -58,11 +60,14 @@ async function sample(page) {
       required: labels.length ? Math.max(...labels.map(rect => rect.right)) - Math.min(...labels.map(rect => rect.left)) : null,
       trigger: bounds ? [bounds.width, bounds.height] : null,
       triggerDisabled: picker?.disabled ?? false,
+      expanded: picker?.getAttribute('aria-expanded') === 'true',
       value: picker?.textContent.trim() ?? '',
       key: window.fixture.selected,
-      panel: area.querySelector('[data-body]')?.dataset.body ?? '',
+      panel: panel?.dataset.body ?? '',
+      panelRole: panel?.closest('[role=tabpanel], [role=group]')?.getAttribute('role') ?? '',
       focus: active === document.body ? 'none' : active === picker ? 'picker' :
-        active.id === 'before' || active.id === 'after' ? active.id : active.textContent.trim(),
+        active.id === 'before' || active.id === 'after' ? active.id :
+          panel && active.contains(panel) ? 'panel' : active.textContent.trim(),
       menu: options.map(option => [option.textContent.trim(), option.getAttribute('aria-disabled') === 'true']),
       commits: window.fixture.events
     };
@@ -93,6 +98,12 @@ async function flow(page, activation) {
   await record('wide-arrow');
   await resize(page, 110);
   await record('narrow-from-strip');
+  const trigger = await page.locator('#tabs button[aria-haspopup]').boundingBox();
+  const raster = PNG.sync.read(await page.screenshot());
+  const x = Math.floor(trigger.x + trigger.width / 2);
+  const y = Math.floor(trigger.y + trigger.height);
+  const paint = [1, 2, 3, 4].map(inset => [...raster.data.subarray(4 * ((y - inset) * raster.width + x),
+    4 * ((y - inset) * raster.width + x) + 3)]);
   await page.locator('#before').focus();
   await key('Tab');
   await record('narrow-tab');
@@ -101,6 +112,9 @@ async function flow(page, activation) {
   await key('Home');
   await key('ArrowDown');
   await record('skip-disabled');
+  const disabled = await page.getByRole('option', {name: 'Details'}).boundingBox();
+  await page.mouse.click(disabled.x + disabled.width / 2, disabled.y + disabled.height / 2);
+  await record('disabled-pointer');
   if (activation === 'automatic') await key('Home');
   await key('Enter');
   await page.evaluate(() => Promise.all(document.getAnimations().map(animation => animation.finished.catch(() => {}))));
@@ -115,7 +129,8 @@ async function flow(page, activation) {
   await record('reopen');
   await resize(page, 320);
   await record('wide-from-open');
-  await page.locator('#before').focus();
+  await key('Tab');
+  await record('wide-first-tab');
   await key('Tab');
   await record('wide-tab');
   await resize(page, 110);
@@ -130,7 +145,11 @@ async function flow(page, activation) {
   await page.locator('#before').focus();
   await key('Tab');
   await record('all-disabled');
-  return steps;
+  await page.evaluate(() => window.fixture.disable(true));
+  await page.locator('#before').focus();
+  await key('Tab');
+  await record('control-disabled');
+  return {steps, paint};
 }
 
 let browser;
@@ -152,7 +171,10 @@ try {
     await page.close();
   }
   const changed = await init('');
+  result.contentChange = {before: await sample(changed)};
   await changed.evaluate(() => window.fixture.long(true));
+  await settle(changed);
+  result.contentChange.after = await sample(changed);
   result.boundaries.long = await boundary(changed);
   await changed.evaluate(() => window.fixture.count(1));
   result.boundaries.single = await boundary(changed);

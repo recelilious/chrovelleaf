@@ -14,19 +14,22 @@ function Fixture() {
   const [items, setItems] = useState(entries);
   const [selected, setSelected] = useState('a');
   const [disabled, setDisabled] = useState(['b']);
+  const [enabled, setEnabled] = useState(true);
   window.fixture = {
     events, selected,
     resize: width => flushSync(() => setWidth(width)),
     select: key => flushSync(() => setSelected(key)),
     disableAll: value => flushSync(() => setDisabled(value ? ['a', 'b', 'c'] : ['b'])),
+    disable: value => flushSync(() => setEnabled(!value)),
     long: value => flushSync(() => setItems(value ? [{id: 'a', label: 'Overview of the current historical records'}, ...entries.slice(1)] : entries)),
     count: value => flushSync(() => setItems(entries.slice(0, value)))
   };
-  return <Provider locale={params.has('rtl') ? 'ar-AE' : 'en-US'}>
+  return <Provider colorScheme="light" locale={params.has('rtl') ? 'ar-AE' : 'en-US'}>
     <main dir={params.has('rtl') ? 'rtl' : 'ltr'}>
       <button id="before">Before</button>
       <section id="tabs" style={{width}}>
         <Tabs aria-label="Sections" disabledKeys={disabled} selectedKey={selected}
+          isDisabled={!enabled}
           density={params.has('compact') ? 'compact' : 'regular'}
           orientation={params.has('vertical') ? 'vertical' : 'horizontal'}
           keyboardActivation={params.has('manual') ? 'manual' : 'automatic'}

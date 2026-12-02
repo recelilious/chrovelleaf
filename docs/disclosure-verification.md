@@ -125,9 +125,38 @@ Compare with `node reference/compare-disclosure.mjs <browser-directory> <trace.t
 | Fedora Linux 44 WSLg Wayland | All six profiles exited cleanly after a software-rendered `xdg_toplevel` committed a shared-memory buffer on `wayland-0`. Their combined capture passed 61 checkpoints and 42 RGB samples at 1×. Early light, manual and vertical runs lost the display connection. The comparison uses successful reruns of those profiles. |
 | Fedora Linux 44 WSLg XWayland | All six profiles mapped their software-rendered windows and exited cleanly. Their combined capture passed 61 checkpoints and 42 RGB samples at 1×. The light profile ran after the initial X server query timed out. |
 
+## Responsive horizontal Tabs
+
+The independent consumer imports `Tabs` and `TabPanel` from the named library and sets the container width through its public application bindings. The browser fixture records S2 1.8.2 at `064154814f6de5cd96968947b982431f8e6ff605`, Chromium 141.0.7390.37, 1×, light scheme, Arial and reduced motion. The native runs use Slint 1.19.1 winit/software and the same logical dimensions. See `src/Tabs.tsx` `CollapsingTabs`, `TabsMenu` and `CollapsedTabPanel`, and `src/TabsPicker.tsx` `Picker` and `TabLine` in the pinned source.
+
+```powershell
+$responsive = Join-Path $evidence 'responsive-tabs'
+node reference/capture-tabs-overflow.mjs (Join-Path $responsive 'browser')
+cargo build --locked --manifest-path examples/disclosure/Cargo.toml
+$native = Join-Path $responsive 'windows'
+foreach ($profile in @('boundaries', 'automatic', 'manual', 'vertical')) {
+  & (Join-Path $project 'tools/with-desktop.ps1') -Program $exe -ArgumentList @('--tabs-overflow', $profile, $native)
+  if ($LASTEXITCODE) { throw "Tabs overflow fixture failed for $profile" }
+}
+node reference/compare-tabs-overflow.mjs (Join-Path $responsive 'browser') $native
+```
+
+The comparator requires 35 checkpoints and five independently measured width boundaries. At 110px the horizontal header is a named picker and the vertical header remains a tab list. Resizing at either edge preserves the active panel and selected key without emitting a commit. A wide arrow previews focus in manual mode and commits in automatic mode. In the picker, arrows skip disabled Details, its pointer press leaves selection unchanged, and Enter or an enabled pointer press commits and returns focus to the trigger. The host can assign selection without a callback. Widening while the popup is open clears focus from the outgoing header. Tab then reaches the preceding control and subsequently the selected tab. An entirely disabled control is skipped, while disabling every item through the disabled-key set leaves the trigger in the tab order in this fixture. The compact and regular pickers measure 32px and 48px high, respectively. The sampled regular picker widths differ by at most 2px. Its two bottom pixels measure RGB (41, 41, 41), with white pixels directly above in both automatic and manual captures.
+
+| First whole width with a visible strip | Chromium | Windows winit/software |
+| --- | ---: | ---: |
+| Regular LTR | 209 | 210 |
+| Compact LTR | 193 | 194 |
+| Regular RTL | 177 | 210 |
+| Longer first label | 405 | 406 |
+| One short label | 59 | 59 |
+
+At a fixed 320px, the in-place native label edit exposes the picker immediately. In Chromium the same-count edit increased the hidden intrinsic width to 404.80px before the next container resize switched the header. The native fixture also confirms that an empty model stays uncollapsed. The RTL recipe in Chromium uses the `ar-AE` provider and the trailing measurement probes recorded a smaller intrinsic run than LTR. Native RTL mirrors the placement and uses the same intrinsic label span as native LTR. In the narrow layout Chromium uses a `group` for active content, while the standalone native `TabPanel` continues exposing its `tab-panel` role. The responsive comparison covers 1× light fine-input fixtures. It does not cover the OS accessibility bridges, touch or macOS.
+
+Windows passed all responsive comparisons and the separate six-profile family regression. The Fedora queue exited before building because the launcher could not identify the running Fedora init. The responsive behavior remains unverified on WSLg Wayland and XWayland. With the queue available, compile the protocol-specific clients as above and run the four `--tabs-overflow` profiles through `tools/linux/smoke.py --require-exit`, then compare each protocol's captures with the same Chromium directory.
+
 ## Known differences
 
-- Horizontal Tabs retain the tab strip at narrow widths. The reference replaces the strip with a picker. The reference fixture captures the picker at 110 CSS px.
 - Native panel bodies use host-provided Slint content. The bundled example uses a native text input and buttons, so their dimensions and text metrics produce panel-height and trigger-width differences. Chromium and Slint also rasterize text independently.
 - Browser find-in-page reveal applies to the browser's fully hidden disclosure content.
 - The native title exposes button name, enabled and expanded state. The native adapters lack the DOM heading level, labelled-by and controls relations. Native panels use explicit names supplied by the host. A Disclosure panel configured as a region also retains the content group. Windows UI Automation provides Expand through Slint 1.19.1, whose winit adapter exposes no corresponding Collapse callback.

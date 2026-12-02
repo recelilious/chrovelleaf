@@ -1204,7 +1204,9 @@ add({
 
 add({
   Tabs: {
-    verification: disclosureVerification('Compared controlled selected keys and commits in automatic and manual modes, a silent host write, and key preservation after reorder. The narrow picker remains a known gap.'),
+    verification: disclosureVerification('Compared controlled selected keys and commits in automatic and manual modes, a silent host write, and key preservation after reorder.', {
+      windowsOnly: 'docs/disclosure-verification.md#responsive-horizontal-tabs records picker threshold, selection and focus continuity, keyboard and pointer input, accessible state and sampled underline paint.'
+    }),
     options: opts('TabsProps.density TabsProps.labelBehavior'),
     states: states('isDisabled disabledKeys isEveryTabDisabled'),
     interaction: action('#CollapsedTabPanel', 'Coordinates tab IDs and panels and switches to a picker presentation when the layout collapses.'),

@@ -1,0 +1,57 @@
+import { TabEntry, TabPanel, Tabs, TabsActivation, TabsDensity } from "@chrovelleaf";
+
+export component TabsOverflowExample inherits Window {
+    title: "Chrovelleaf · Responsive tabs";
+    width: 640px;
+    height: 400px;
+    default-font-family: "Arial";
+    background: white;
+
+    in property <length> tab-width: 320px;
+    in property <bool> compact;
+    in property <bool> rtl;
+    in property <bool> manual;
+    in property <bool> vertical;
+    in property <bool> enabled: true;
+    in property <string> disabled-keys: "|b|";
+    in property <[TabEntry]> entries: [
+        { key: "a", label: "Overview" }, { key: "b", label: "Details" }, { key: "c", label: "History" }
+    ];
+    in-out property <string> selected-key <=> tabs.selected-key;
+    out property <bool> collapsed: tabs.collapsed;
+    out property <string> panel: a.active ? "a" : b.active ? "b" : c.active ? "c" : "";
+    out property <string> focused: before.has-focus ? "before" : after.has-focus ? "after" :
+        a.has-focus || b.has-focus || c.has-focus ? "panel" : tabs.focused-key != "" ? tabs.focused-key :
+        tabs.header-focused && tabs.collapsed ? "picker" : "none";
+    out property <string> commits;
+    out property <length> indicator-height: tabs.indicator-height;
+
+    public function focus-before() { before.focus(); }
+
+    before := FocusScope {
+        x: 24px; y: 24px; width: 70px; height: 24px;
+        Text { text: "Before"; }
+    }
+    tabs := Tabs {
+        x: 24px; y: 52px;
+        width: root.tab-width; height: 130px;
+        entries: root.entries;
+        disabled-keys: root.disabled-keys;
+        accessible-name: "Sections";
+        enabled: root.enabled;
+        font-family: "Arial";
+        reduced-motion: true;
+        density: root.compact ? TabsDensity.compact : TabsDensity.regular;
+        orientation: root.vertical ? Orientation.vertical : Orientation.horizontal;
+        rtl: root.rtl;
+        keyboard-activation: root.manual ? TabsActivation.manual : TabsActivation.automatic;
+        selection-changed(key) => { root.commits += key + ","; }
+        a := TabPanel { key: "a"; accessible-name: "Overview"; selected-key: tabs.effective-selected-key; Text { text: "A"; } }
+        b := TabPanel { key: "b"; accessible-name: "Details"; selected-key: tabs.effective-selected-key; Text { text: "B"; } }
+        c := TabPanel { key: "c"; accessible-name: "History"; selected-key: tabs.effective-selected-key; Text { text: "C"; } }
+    }
+    after := FocusScope {
+        x: 24px; y: 330px; width: 70px; height: 24px;
+        Text { text: "After"; }
+    }
+}
