@@ -1,0 +1,209 @@
+use std::rc::Rc;
+use std::time::Duration;
+
+#[cfg(feature = "comparison")]
+mod comparison;
+
+slint::include_modules!();
+
+fn bar(name: &str, value: f32) -> Sample {
+    Sample {
+        name: name.into(),
+        label: "Transfer".into(),
+        maximum: 100.,
+        value,
+        size: ControlSize::M,
+        circle_size: ProgressCircleSize::M,
+        ..Sample::default()
+    }
+}
+
+fn circle(name: &str, size: ProgressCircleSize, value: f32) -> Sample {
+    Sample {
+        kind: IndicatorKind::Circle,
+        label: "Indexing".into(),
+        circle_size: size,
+        ..bar(name, value)
+    }
+}
+
+fn meter(name: &str, variant: MeterVariant) -> Sample {
+    Sample {
+        kind: IndicatorKind::Meter,
+        label: "Capacity".into(),
+        value_text: "7 of 20 GB".into(),
+        side: true,
+        variant,
+        ..bar(name, 35.)
+    }
+}
+
+fn samples() -> Vec<Sample> {
+    let mut samples = vec![
+        Sample {
+            label: "".into(),
+            ..bar("default", 0.)
+        },
+        Sample {
+            minimum: 10.,
+            maximum: 30.,
+            ..bar("bar-top", 15.)
+        },
+        Sample {
+            side: true,
+            ..bar("bar-side", 25.)
+        },
+        Sample {
+            side: true,
+            rtl: true,
+            value_text: "25%".into(),
+            ..bar("bar-side-rtl", 25.)
+        },
+        bar("bar-below", -4.),
+        bar("bar-above", 115.),
+        Sample {
+            minimum: 8.,
+            maximum: 8.,
+            ..bar("bar-equal", 15.)
+        },
+        Sample {
+            minimum: 8.,
+            maximum: 4.,
+            ..bar("bar-reversed", 6.)
+        },
+        Sample {
+            indeterminate: true,
+            ..bar("bar-moving", 0.)
+        },
+        Sample {
+            indeterminate: true,
+            side: true,
+            ..bar("bar-moving-side", 0.)
+        },
+        Sample {
+            indeterminate: true,
+            rtl: true,
+            ..bar("bar-moving-rtl", 0.)
+        },
+    ];
+    for (size, name) in [
+        (ControlSize::S, "bar-S"),
+        (ControlSize::M, "bar-M"),
+        (ControlSize::L, "bar-L"),
+        (ControlSize::Xl, "bar-XL"),
+    ] {
+        samples.push(Sample {
+            size,
+            ..bar(name, 50.)
+        });
+    }
+    samples.extend([
+        meter("meter-informative", MeterVariant::Informative),
+        meter("meter-positive", MeterVariant::Positive),
+        meter("meter-notice", MeterVariant::Notice),
+        meter("meter-negative", MeterVariant::Negative),
+        Sample {
+            rtl: true,
+            value_text: "٣٥٪؜".into(),
+            ..meter("meter-rtl", MeterVariant::Informative)
+        },
+    ]);
+    for (size, tag) in [
+        (ProgressCircleSize::S, "S"),
+        (ProgressCircleSize::M, "M"),
+        (ProgressCircleSize::L, "L"),
+    ] {
+        for value in [0., 50., 100.] {
+            samples.push(circle(&format!("circle-{tag}-{value}"), size, value));
+        }
+    }
+    samples.extend([
+        circle("circle-rtl", ProgressCircleSize::M, 50.),
+        Sample {
+            indeterminate: true,
+            ..circle("circle-moving", ProgressCircleSize::M, 0.)
+        },
+    ]);
+    for (name, static_color, gray) in [
+        ("black", StaticColor::Black, 0xee),
+        ("white", StaticColor::White, 0x22),
+        ("auto-dark", StaticColor::Auto, 0x22),
+        ("auto-light", StaticColor::Auto, 0xee),
+    ] {
+        let backdrop = slint::Color::from_rgb_u8(gray, gray, gray);
+        for sample in [
+            bar(&format!("{name}-0"), 50.),
+            circle(&format!("{name}-1"), ProgressCircleSize::M, 50.),
+            Sample {
+                value: 50.,
+                value_text: "".into(),
+                side: false,
+                ..meter(&format!("{name}-2"), MeterVariant::Positive)
+            },
+        ] {
+            samples.push(Sample {
+                static_color,
+                backdrop,
+                ..sample
+            });
+        }
+    }
+    samples.extend([
+        Sample {
+            width: 163.,
+            ..meter("meter-narrow", MeterVariant::Positive)
+        },
+        Sample {
+            width: 176.,
+            rtl: true,
+            ..meter("meter-wrap-rtl", MeterVariant::Informative)
+        },
+    ]);
+    samples
+}
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let args: Vec<_> = std::env::args().skip(1).collect();
+    #[cfg(feature = "comparison")]
+    if let [command, folder] = args.as_slice() {
+        if command == "--compare" {
+            return comparison::capture(folder.as_ref());
+        }
+    }
+    #[cfg(feature = "comparison")]
+    if let [command, folder, profile, font] = args.as_slice() {
+        if command == "--compare-winit" {
+            return comparison::capture_winit(folder.as_ref(), profile, font);
+        }
+    }
+    slint::BackendSelector::new()
+        .backend_name("winit".into())
+        .renderer_name("software".into())
+        .select()?;
+    let window = IndicatorWindow::new()?;
+    window
+        .global::<ChrovelleafTheme>()
+        .set_dark(args.iter().any(|arg| arg == "--dark"));
+    window
+        .global::<ChrovelleafTheme>()
+        .set_coarse_input(args.iter().any(|arg| arg == "--coarse"));
+    window
+        .global::<ChrovelleafTheme>()
+        .set_reduced_motion(args.iter().any(|arg| arg == "--reduced-motion"));
+    let mut samples = samples();
+    if args.iter().any(|arg| arg == "--smoke") {
+        window.set_compact(true);
+        samples.retain(|sample| {
+            matches!(
+                sample.name.as_str(),
+                "bar-top" | "meter-positive" | "circle-moving"
+            )
+        });
+        slint::Timer::single_shot(Duration::from_secs(5), || {
+            slint::quit_event_loop().expect("exit indicator example");
+        });
+    }
+    window.set_samples(Rc::new(slint::VecModel::from(samples)).into());
+    window.run()?;
+    Ok(())
+}

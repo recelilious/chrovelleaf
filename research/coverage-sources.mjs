@@ -14,6 +14,30 @@ const contextualSize = (anchor, detail) => ['inherited', anchor, detail];
 const intrinsicSize = (anchor, detail) => ['intrinsic', anchor, detail];
 const part = (parent, data) => ({kind: 'part', parent, ...data});
 const helper = data => ({kind: 'helper', ...data});
+const indicatorVerification = Object.fromEntries(Object.entries({
+  'windows-winit': 'windows',
+  'linux-wslg-wayland': 'wslg-wayland',
+  'linux-wslg-xwayland': 'wslg-xwayland'
+}).map(([target, section]) => [target, {
+  status: 'compared',
+  evidence: [`docs/indicators-verification.md#${section}`, 'docs/indicators-verification.md#known-differences']
+}]));
+
+const contentVerification = (windows, wslg, observation, windowsOnly) => ({
+  'windows-winit': {
+    status: windows,
+    evidence: ['docs/content-verification.md#reference-and-windows-comparison', observation, ...(windowsOnly ? [windowsOnly] : [])]
+  },
+  'linux-wslg-wayland': {
+    status: wslg,
+    evidence: ['docs/content-verification.md#fedora-wslg', 'docs/content-verification.md#differences-and-platform-evidence',
+      'The frameless example launched. The decorated window repeatedly disconnected.', observation]
+  },
+  'linux-wslg-xwayland': {
+    status: wslg,
+    evidence: ['docs/content-verification.md#fedora-wslg', 'docs/content-verification.md#differences-and-platform-evidence', observation]
+  }
+});
 
 add({
   Accordion: {
@@ -220,6 +244,7 @@ add({
     theme: context('#variant', 'Passes variant, density and size to card children and uses the collection focus treatment.')
   },
   CenterBaseline: helper({
+    verification: contentVerification('compared', 'compared', 'Short and tall graphic row geometry, graphic pixels and baseline-offset probes matched.'),
     interaction: passive('Aligns children to the surrounding text baseline using a hidden inline spacer.'),
     theme: unstyled('Layout helper with no palette of its own.')
   }),
@@ -318,28 +343,34 @@ add({
     theme: context('#ListBoxSection', 'Uses shared section and heading styles from the list box.')
   }),
   Content: helper({
+    verification: contentVerification('behavior-tested', 'behavior-tested', 'The named slot and live hidden-height change passed.', 'Windows UI Automation verified child order and hidden child removal.'),
     states: states('isHidden'), interaction: passive('Supplies a content slot. Slot context can hide the content completely.'),
     theme: context('#ContentContext', 'Uses layout and text styles supplied by the owning component.')
   }),
   Header: helper({
+    verification: contentVerification('behavior-tested', 'behavior-tested', 'Live hidden-height change passed.', 'Windows UI Automation exposed the named group and excluded it when hidden.'),
     states: states('isHidden'), interaction: passive('Supplies a header slot and allows its owner to suppress it.'),
     theme: context('#HeaderContext', 'Uses header slot layout and inherited content color.')
   }),
   Footer: helper({
+    verification: contentVerification('behavior-tested', 'behavior-tested', 'Live hidden-height change passed.', 'Windows UI Automation exposed the named group and excluded it when hidden.'),
     states: states('isHidden'), interaction: passive('Supplies a footer slot and allows its owner to suppress it.'),
     theme: context('#FooterContext', 'Uses the owning component’s footer layout and text color.')
   }),
   Heading: helper({
+    verification: contentVerification('compared', 'compared', 'The six font sizes matched the pinned fixture. Slint exposes a text node without heading-level semantics.'),
     options: opts('HeadingProps.level'), states: states('isHidden'),
     interaction: passive('Supplies a heading whose level and visibility are passed to the heading element.'),
     theme: context('#HeadingContext', 'Typography is provided through the applicable heading slot and styles.')
   }),
   Keyboard: helper({
+    verification: contentVerification('behavior-tested', 'launched', 'The shortcut was shown in the native fixture.', 'Windows UI Automation checked the passive label and excluded the hidden shortcut.'),
     states: states('isHidden'),
     interaction: passive('Displays the keyboard shortcut slot. Shortcut handling belongs to the component displaying it.'),
     theme: context('#KeyboardContext', 'Inherits shortcut typography and layout from the slot owner.')
   }),
   Text: helper({
+    verification: contentVerification('compared', 'compared', 'Wrap and elision heights were compared. The native skeleton is a static bar.', 'The skeleton and hidden text were excluded by Windows UI Automation.'),
     states: states('isHidden isSkeleton'),
     interaction: passive('Displays a text slot and makes its contents inert in a skeleton.'),
     uses: ['Skeleton'],
@@ -514,6 +545,7 @@ add({
     theme: spectrum('#fillStyle', 'Severity and fill style select border, surface and icon roles.')
   },
   LabeledValue: {
+    verification: contentVerification('compared', 'compared', 'Field heights for all sizes and densities and the nested formatted value matched.', 'Windows UI Automation checked side-label geometry and reading order.'),
     size: 'LabeledValueStyleProps.size',
     interaction: passive('Displays a field label with a value, list or formatted children.'),
     uses: ['Form', 'FieldLabel'],
@@ -591,6 +623,7 @@ add({
     theme: context('#isUnavailable', 'Inherits MenuItem and explanatory overlay presentation.')
   }),
   Meter: {
+    verification: indicatorVerification,
     size: 'MeterStyleProps.size', options: opts('MeterStyleProps.variant MeterStyleProps.staticColor MeterStyleProps.labelPosition'),
     interaction: passive('Displays a bounded measurement and optional formatted value or label.'),
     uses: ['Skeleton'],
@@ -640,6 +673,7 @@ add({
     theme: spectrum('#isArrowShown', 'Uses popover surface, border and shadow roles, with arrow and transition styling.')
   },
   ProgressBar: {
+    verification: indicatorVerification,
     size: 'ProgressBarStyleProps.size', options: opts('ProgressBarStyleProps.staticColor ProgressBarStyleProps.labelPosition'),
     states: states('isIndeterminate'),
     interaction: passive('Displays determinate progress or animates the indeterminate indicator with optional label and value text.'),
@@ -647,6 +681,7 @@ add({
     theme: spectrum('#isStaticColor', 'Uses progress track and fill, with optional static overlay colors.')
   },
   ProgressCircle: {
+    verification: indicatorVerification,
     size: 'ProgressCircleStyleProps.size', options: opts('ProgressCircleStyleProps.staticColor'),
     states: states('isIndeterminate'),
     interaction: passive('Displays a circular value indicator or indeterminate motion.'),
@@ -654,6 +689,7 @@ add({
     theme: spectrum('#isStaticColor', 'Uses progress track and arc colors, with optional static palette.')
   },
   Provider: helper({
+    verification: contentVerification('compared', 'compared', 'Both schemes matched surface pixels. Nested locale, transparent backdrop, sibling scope and host routing were exercised.'),
     options: opts('ProviderProps.colorScheme ProviderProps.background ProviderProps.elementType'),
     interaction: passive('Supplies application color scheme, background layer, locale and optionally routing context to descendant controls.'),
     uses: ['Fonts'],

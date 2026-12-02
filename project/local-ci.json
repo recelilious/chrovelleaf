@@ -23,6 +23,11 @@
     ]
   },
   {
+    "name": "Generated indicator tokens and provenance",
+    "program": "node",
+    "args": ["tools/generate-indicator-tokens.mjs", "--check"]
+  },
+  {
     "name": "Quota threshold and cooperative recovery fixtures",
     "platform": "win32",
     "program": "node",
@@ -44,6 +49,16 @@
     "args": ["test", "--locked", "--manifest-path", "examples/consumer/Cargo.toml", "--bin", "chrovelleaf-consumer"]
   },
   {
+    "name": "Generated content token provenance",
+    "program": "node",
+    "args": ["tools/generate-content-tokens.mjs", "--check"]
+  },
+  {
+    "name": "Packaged content and provider example",
+    "program": "node",
+    "args": ["tools/check-consumer-package.mjs", "--content"]
+  },
+  {
     "name": "Pinned Windows browser pixels and input traces",
     "platform": "win32",
     "program": "node",
@@ -60,6 +75,11 @@
       "tools/check-consumer-package.mjs",
       "--artwork"
     ]
+  },
+  {
+    "name": "Packaged progress indicators and Meter example",
+    "program": "node",
+    "args": ["tools/check-consumer-package.mjs", "--indicators"]
   },
   {
     "name": "Spectrum glyph geometry and rendering comparison",
