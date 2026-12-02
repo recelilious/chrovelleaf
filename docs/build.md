@@ -40,18 +40,25 @@ Check which [Slint license](https://slint.dev/pricing) applies to your applicati
 
 ## Verify the package archive
 
-Run from a checkout with Rust and Cargo, Node.js, and `tar` on `PATH`:
+Run from a checkout with Rust 1.95 or newer, Node 24, and `tar` on `PATH`:
 
 ```sh
 node tools/check-consumer-package.mjs
 node tools/check-consumer-package.mjs --run
+node tools/check-consumer-package.mjs --fixture artwork
+node tools/check-consumer-package.mjs --fixture consumer --example divider-matrix
 ```
 
-The first command packages the current working tree, checks the archive contents, and uses the archive as the path dependency of a standalone consumer in a temporary directory. Cargo builds with the example's lockfile. An existing Cargo cache may be reused through `CARGO_TARGET_DIR`. The second command also opens the native example window on a graphical desktop using `SLINT_BACKEND=winit-software`. The window should display “Chrovelleaf” and “Dark theme” on a dark background, show horizontal and vertical lines, and exit automatically after eight seconds.
+The verifier inspects the actual Cargo archive, extracts it beside a standalone fixture and builds the fixture with its lockfile. Build is the default. Select a directory under `examples/` with `--fixture`. Each fixture declares `chrovelleaf = { path = "../.." }` in its build dependencies. The runner selects the fixture's only binary or Cargo's `default-run` target. Pass `--bin NAME` to select a named executable or `--example NAME` for a Cargo example target. Use Cargo-compatible `--features LIST` and `--no-default-features` when the fixture requires them.
 
-To retain the tested archive locally, use a clean checkout and pass a destination directory. The verifier prints the SHA-256 of the saved file. This command also works with either native window verification mode.
+With `--run`, the runner launches the built executable using `SLINT_BACKEND=winit-software`. The default consumer displays the dark theme and horizontal and vertical dividers, then exits after eight seconds. Pass arguments after `--` to replace the fixture's smoke arguments. Use absolute paths for input or output arguments because the executable runs from the staged fixture. Wrap Windows foreground runs in the desktop mutex. [Desktop test setup](https://github.com/recelilious/chrovelleaf/blob/main/docs/desktop-tests.md)
 
 ```powershell
-$revision = git rev-parse HEAD
-node tools/check-consumer-package.mjs --save-archive ".project-local/distributions/$revision"
+& ./tools/with-desktop.ps1 -Program node -ArgumentList @(
+    'tools/check-consumer-package.mjs', '--run', '--fixture', 'consumer', '--example', 'divider-matrix', '--', '--probe'
+)
 ```
+
+Use `--wslg` inside the provisioned Fedora distribution to build and exercise Wayland and X11 separately. `--artwork`, `--button`, `--button-trace`, `--button-matrix` and `--wslg --button-wslg-output DIRECTORY` retain their shorthand behavior. [WSLg protocol setup](https://github.com/recelilious/chrovelleaf/blob/main/docs/linux-wslg.md)
+
+The archive, compilation intermediates and executable are private to each invocation. Set `CARGO_TARGET_DIR` to choose where the temporary build directories are created. Cargo still uses its registry cache and any configured compiler wrapper. Use a clean checkout and pass `--save-archive DIRECTORY` to retain a verified archive and print its SHA-256. Pass `--archive FILE` to use an already-created archive for the matching package version and distribution inventory. [Package and binary license audit](distribution.md)

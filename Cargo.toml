@@ -7,6 +7,7 @@ license = "Apache-2.0"
 repository = "https://github.com/recelilious/chrovelleaf"
 readme = "README.md"
 include = [
+    "/distribution-inventory.json",
     "/src/lib.rs",
     "/ui/**/*.slint",
     "/ui/generated/licenses/react-spectrum-s2.LICENSE",
@@ -17,5 +18,6 @@ include = [
     "/docs/build.md",
     "/docs/divider.md",
     "/README.md",
+    "/docs/distribution.md",
     "/LICENSE",
 ]

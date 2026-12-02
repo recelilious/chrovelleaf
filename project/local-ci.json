@@ -1,5 +1,10 @@
 [
   {
+    "name": "Distribution runner and archive audit fixtures",
+    "program": "node",
+    "args": ["--test", "tools/distribution/distribution.test.mjs", "tools/distribution/isolation.test.mjs"]
+  },
+  {
     "name": "Pinned upstream inventory and task graph",
     "program": "node",
     "args": [

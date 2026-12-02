@@ -1,0 +1,48 @@
+# Audit the Chrovelleaf distribution
+
+## Cargo source package
+
+The crate contains the Rust build helper, Slint sources, package guides and the corresponding license and attribution files. The helper has no Cargo dependencies. The generated Slint modules include Spectrum design values and 23 ported SVG geometries. System fonts and host-provided images come from the application environment.
+
+| Provenance | Contents | Packaged license or attribution |
+| --- | --- | --- |
+| Chrovelleaf | Rust helper, native Slint implementation, guides and inventory | [Apache-2.0](../LICENSE) |
+| Adobe Spectrum Tokens 15.9.1 | Generated palette, geometry and typography data | [License](../ui/generated/licenses/spectrum-tokens.LICENSE) and [copyright](../ui/generated/licenses/spectrum-tokens.COPYRIGHT) |
+| React Spectrum S2 1.8.2 | Derived styles and the Asterisk, Checkmark, Cross and Dash geometries | [License](../ui/generated/licenses/react-spectrum-s2.LICENSE) and [artwork notice](../ui/generated/licenses/spectrum-artwork.NOTICE) |
+| Adobe Spectrum CSS Workflow Icons | Search and AlertTriangle geometry | [License](../ui/generated/licenses/spectrum-workflow-icons.LICENSE) and [artwork notice](../ui/generated/licenses/spectrum-artwork.NOTICE) |
+
+The [distribution inventory](../distribution-inventory.json) assigns provenance to every archive member. It records the source revision, original SVG paths and Git blobs, and the corresponding license files. The archived Slint paths carry the icon data. Source SVGs, downloadable fonts, binaries, examples, Chromium fixtures and local evidence stay in development or downstream applications.
+
+### Reproduce the source audit
+
+Run locally from the checkout with Node 24, Cargo and `tar`. Use a clean commit when retaining an archive for review.
+
+```powershell
+$audits = Join-Path (Split-Path (git rev-parse --path-format=absolute --git-common-dir)) '.project-local/distributions'
+$destination = Join-Path $audits (git rev-parse HEAD)
+node tools/check-consumer-package.mjs --audit --save-archive $destination
+node tools/check-consumer-package.mjs --audit --archive (Join-Path $destination 'chrovelleaf-0.1.0.crate')
+```
+
+The two reports for the same archive should match. Standard output is JSON, with the archive SHA-256, each file's size and SHA-256, and resource provenance. The verifier checks exact archive membership, pins against the checkout's upstream records, license and notice text digests with normalized line endings, relative links in shipped guides, and file-based Slint resource references. Run the existing token and artwork generator checks for source-to-generated evidence. Update the archive inventory and attribution before adding any shipped file. [Token verification](https://github.com/recelilious/chrovelleaf/blob/main/docs/tokens.md) · [Artwork verification](https://github.com/recelilious/chrovelleaf/blob/main/docs/artwork-contract.md)
+
+Use the inspected archive to build or run an independent example. [Consumer build guide](build.md)
+
+## Application binaries
+
+The binary distributor chooses the Slint license for the linked application. Slint 1.19.1 identifies three options in its Cargo metadata.
+
+- **GPL-3.0-only.** Apply the GPLv3 distribution terms to the covered combined work and supply the license, notices and Corresponding Source by an applicable GPLv3 method. [Pinned GPLv3 text](https://github.com/slint-ui/slint/blob/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/LICENSES/GPL-3.0-only.txt)
+- **Slint Royalty-free Desktop, Mobile, and Web Applications License 2.0.** For a covered desktop application, follow the specified AboutSlint widget or easily discoverable public attribution-badge route. Review the restrictions on embedded systems, exposing Slint APIs and separate distribution of Slint. [Pinned royalty-free license](https://github.com/slint-ui/slint/blob/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/LICENSES/LicenseRef-Slint-Royalty-free-2.0.md)
+- **Slint Software License 3.0.** Apply the purchased plan and agreement that cover the version and use case, including applicable seat and embedded-device terms. [Pinned software license](https://github.com/slint-ui/slint/blob/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/LICENSES/LicenseRef-Slint-Software-3.0.md)
+
+Use the application's final lockfile, target and feature set to review its graph. The commands below use the default Windows example features. Pass the same feature flags as the release build when they differ, such as `--no-default-features --features wayland` for a Wayland-only example.
+
+```powershell
+$triple = 'x86_64-pc-windows-msvc'
+$manifest = 'examples/consumer/Cargo.toml'
+cargo tree --locked --manifest-path $manifest --target $triple --edges normal,build
+cargo metadata --locked --manifest-path $manifest --filter-platform $triple --format-version 1
+```
+
+Use the runtime edges and resolved versions to review the actual linked graph, and the build edges to identify build-time obligations. Check each relevant package's license expression, bundled text and notices, including native libraries and assets. Inspect the binary and installer for dynamic dependencies and separately shipped runtime files, for example with `dumpbin /DEPENDENTS` on Windows or `readelf -d` on Linux. Review the redistribution terms for bundled fonts and images independently. Keep the release's license texts, notices, any required source or offers, and Slint attribution with the corresponding application distribution.
