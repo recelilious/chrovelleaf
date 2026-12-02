@@ -34,6 +34,7 @@ export function parseConsumerOptions(args, platform = process.platform) {
   const selectedButtons = buttonModes.filter(mode => values[mode]);
   const buttonOutput = values['button-wslg-output'];
   const linuxServers = values['linux-servers'];
+  const dividerReference = values['divider-reference'];
   if ([values.run, values.wslg, values.audit, linuxServers, preferences, ...selectedButtons].filter(Boolean).length > 1) {
     throw new Error('Select one verification mode.');
   }
@@ -44,22 +45,24 @@ export function parseConsumerOptions(args, platform = process.platform) {
   if ((values.wslg || linuxServers) && platform !== 'linux') {
     throw new Error('Run --wslg and --linux-servers inside the provisioned Linux distribution.');
   }
-  if (Boolean(linuxServers) !== Boolean(values['divider-reference'])) {
-    throw new Error('--linux-servers ARTIFACTS requires --divider-reference REFERENCE.');
+  if (dividerReference && !linuxServers) throw new Error('--divider-reference requires --linux-servers.');
+  if (linuxServers && !dividerReference && !values.bin && !values.example) {
+    throw new Error('--linux-servers requires --divider-reference or an explicit --bin or --example target.');
   }
   const fixtures = [
     values.fixture, values.artwork && 'artwork', values.indicators && 'indicators',
     values.content && 'content-consumer', (selectedButtons.length || buttonOutput || preferences) && 'consumer',
   ].filter(Boolean);
   if (fixtures.length > 1) throw new Error('Select one example to verify.');
-  if (linuxServers && ((fixtures.length && fixtures[0] !== 'consumer') || values.bin || values.example)) {
+  if (dividerReference && ((fixtures.length && fixtures[0] !== 'consumer') || values.bin || values.example)) {
     throw new Error('--linux-servers exercises the Divider consumer and matrix.');
   }
   if ((values.bin && values.example) || ((selectedButtons.length || buttonOutput || preferences) && (values.bin || values.example))) {
     throw new Error('Select one Cargo executable target.');
   }
+  const acceptsFixtureArgs = values.run || values.wslg || (linuxServers && !dividerReference);
   if ((values.audit && (fixtures.length || values.bin || values.example || values.features || values['no-default-features'])) ||
-      (fixtureArgs !== undefined && (!values.run && !values.wslg || selectedButtons.length || buttonOutput))) {
+      (fixtureArgs !== undefined && (!acceptsFixtureArgs || selectedButtons.length || buttonOutput))) {
     throw new Error('Fixture arguments and executable options require an applicable build or run mode.');
   }
   return {
@@ -75,7 +78,7 @@ export function parseConsumerOptions(args, platform = process.platform) {
     fixtureArgs: preferences ? ['--smoke'] : selectedButtons.length ? ['--' + selectedButtons[0]] : fixtureArgs,
     buttonOutput,
     linuxServers,
-    dividerReference: values['divider-reference'],
+    dividerReference,
     archive: values.archive,
     saveArchive: values['save-archive'],
   };
@@ -258,7 +261,7 @@ export function verifyConsumer(root, options) {
 
 function buildFixture(root, options, scratch, archiveRoot) {
   const {consumer, pkg} = stageFixture(root, options.fixture, scratch, archiveRoot);
-  const requested = options.linuxServers ? [
+  const requested = options.dividerReference ? [
     {kind: 'bin', name: 'chrovelleaf-consumer'},
     {kind: 'example', name: 'divider-matrix'},
   ] : [options.target];
@@ -280,7 +283,7 @@ function buildFixture(root, options, scratch, archiveRoot) {
       '--message-format=json-render-diagnostics', ...targets, ...features],
     consumer, {env, capture: true});
     const executables = selections.map(selection => cargoExecutable(output, pkg, selection, target));
-    if (artifacts) {
+    if (options.dividerReference) {
       runLinuxServerChecks(root, protocol, join(artifacts, protocol), executables, options.dividerReference);
     } else {
       runFixture(root, consumer, options, protocol, selections[0], executables[0]);
@@ -294,6 +297,8 @@ function runFixture(root, consumer, options, protocol, selection, executable) {
   if (options.buttonOutput) {
     command('python3', ['-B', join(root, 'tools/linux/capture-button.py'),
       protocol, resolve(options.buttonOutput), executable], consumer);
+  } else if (options.linuxServers) {
+    runIsolatedFixture(root, protocol, resolve(options.linuxServers, protocol), executable, args, '1');
   } else if (protocol) {
     const completion = options.requireExit ? ['--require-exit'] : [];
     command('python3', [join(root, 'tools/linux/smoke.py'), ...completion, protocol, '--', executable, ...args], consumer);
@@ -302,11 +307,14 @@ function runFixture(root, consumer, options, protocol, selection, executable) {
   }
 }
 
-function runLinuxServerChecks(root, protocol, output, [consumer, matrix], reference) {
+function runIsolatedFixture(root, protocol, output, executable, args, scale) {
   const isolated = join(root, 'tools/linux/isolated.py');
-  command('python3', ['-B', isolated, '--logs', join(output, 'consumer'), '--require-exit',
-    protocol, '--', consumer], root, {env: {...process.env, SLINT_SCALE_FACTOR: '1'}});
-  command('python3', ['-B', isolated, '--logs', join(output, 'matrix'), '--require-exit',
-    protocol, '--', matrix, '--smoke', output], root, {env: {...process.env, SLINT_SCALE_FACTOR: '2'}});
+  command('python3', ['-B', isolated, '--logs', output, '--require-exit',
+    protocol, '--', executable, ...args], root, {env: {...process.env, SLINT_SCALE_FACTOR: scale}});
+}
+
+function runLinuxServerChecks(root, protocol, output, [consumer, matrix], reference) {
+  runIsolatedFixture(root, protocol, join(output, 'consumer'), consumer, [], '1');
+  runIsolatedFixture(root, protocol, join(output, 'matrix'), matrix, ['--smoke', output], '2');
   command(process.execPath, [join(root, 'tools/compare-divider.mjs'), resolve(reference), output], root);
 }
