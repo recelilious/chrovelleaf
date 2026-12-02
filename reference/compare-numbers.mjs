@@ -1,0 +1,92 @@
+import assert from 'node:assert/strict';
+import {readFileSync, writeFileSync} from 'node:fs';
+import {createRequire} from 'node:module';
+import {join, resolve} from 'node:path';
+
+const [nativePath, browserPath, ...scales] = process.argv.slice(2);
+assert(nativePath && browserPath, 'Usage: node reference/compare-numbers.mjs NATIVE BROWSER [DPR...]');
+const native = resolve(nativePath);
+const browser = resolve(browserPath);
+const require = createRequire(join(resolve(process.env.NUMBERS_REFERENCE_DIR ?? 'reference'), 'package.json'));
+const {PNG} = require('pngjs');
+const reference = JSON.parse(readFileSync(join(browser, 'browser.json'), 'utf8'));
+const observed = Object.fromEntries(readFileSync(join(native, 'native-events.tsv'), 'utf8').trimEnd()
+  .split(/\r?\n/).map(line => {
+    const [name, ...events] = line.split('\t');
+    return [name, events.filter(Boolean)];
+  }));
+const behavior = {};
+for (const [name, state] of Object.entries(reference.behavior)) {
+  const expected = state.callbacks.map(([type, value]) => `${type}=${value != null && typeof value === 'object'
+    ? `${value.start},${value.end}` : value}`);
+  assert.deepEqual(observed[name], expected, name);
+  behavior[name] = expected;
+}
+
+function pixel(image, x, y, scale) {
+  const position = 4 * (Math.floor(y * scale) * image.width + Math.floor(x * scale));
+  return '#' + image.data.subarray(position, position + 3).toString('hex');
+}
+
+function pixelChecks(controls) {
+  const checks = [];
+  for (const [index, {parts}] of controls.entries()) {
+    if (index === 0) {
+      const [body, ...buttons] = parts;
+      checks.push(['field-border', body.x + 72, body.y + 1]);
+      checks.push(['field-surface', body.x + 72, body.y + body.height / 2]);
+      for (const [step, button] of buttons.entries()) {
+        checks.push([step ? 'increment-face' : 'decrement-face', button.x + 3, button.y + button.height / 2]);
+      }
+    } else {
+      const [, rail, fill, ...thumbs] = parts;
+      const component = index === 1 ? 'slider' : 'range';
+      checks.push([`${component}-rail`, rail.x + 203, rail.y + rail.height / 2]);
+      checks.push([`${component}-fill`, fill.x + fill.width / 2, fill.y + fill.height / 2]);
+      checks.push([`${component}-rail-above`, rail.x + 203, rail.y - 1]);
+      for (const [thumbIndex, thumb] of thumbs.entries()) {
+        const name = `${component}-thumb-${thumbIndex + 1}`;
+        checks.push([`${name}-border`, thumb.x + thumb.width / 2, thumb.y + 1]);
+        checks.push([`${name}-surface`, thumb.x + thumb.width / 2, thumb.y + thumb.height / 2]);
+      }
+    }
+  }
+  return checks;
+}
+
+const paint = {};
+for (const scaleText of scales.length ? scales : ['1', '2']) {
+  const scale = Number(scaleText);
+  for (const theme of ['light', 'dark']) {
+    const profile = `${theme}-${scale}`;
+    paint[profile] = {};
+    for (const [state, rows] of Object.entries(reference.matrix[profile])) {
+      const filename = `${profile}-${state}.png`;
+      const upstream = PNG.sync.read(readFileSync(join(browser, filename)));
+      const surface = PNG.sync.read(readFileSync(join(native, 'native-' + filename)));
+      assert.deepEqual([surface.width, surface.height], [upstream.width, upstream.height], filename);
+      let equal = 0;
+      let total = 0;
+      const mismatches = [];
+      for (const {size, controls} of rows) {
+        for (const [part, x, y] of pixelChecks(controls)) {
+          const expected = pixel(upstream, x, y, scale);
+          const actual = pixel(surface, x, y, scale);
+          total += 1;
+          if (expected === actual) equal += 1;
+          else mismatches.push({size, part, x, y, browser: expected, native: actual});
+        }
+      }
+      assert(equal > total * 0.8, `${profile} ${state} sample agreement ${equal}/${total}`);
+      paint[profile][state] = {equal, total, mismatches};
+    }
+  }
+}
+
+const result = {reference: reference.reference, comparedCallbackSequences: Object.keys(behavior).length,
+  behavior, nativeOnly: Object.fromEntries(Object.entries(observed).filter(([name]) => !(name in behavior))), paint};
+writeFileSync(join(native, 'comparison.json'), JSON.stringify(result, null, 2) + '\n');
+for (const [profile, states] of Object.entries(paint)) {
+  console.log(profile, Object.entries(states).map(([name, {equal, total}]) => `${name} ${equal}/${total}`).join(', '));
+}
+console.log(`Matched ${result.comparedCallbackSequences} browser callback sequences`);

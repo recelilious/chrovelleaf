@@ -11,6 +11,7 @@ include = [
     "/ui/**/*.slint",
     "/ui/generated/licenses/react-spectrum-s2.LICENSE",
     "/ui/generated/licenses/spectrum-artwork.NOTICE",
+    "/ui/generated/licenses/spectrum-number-artwork.NOTICE",
     "/ui/generated/licenses/spectrum-workflow-icons.LICENSE",
     "/ui/generated/licenses/spectrum-tokens.LICENSE",
     "/ui/generated/licenses/spectrum-tokens.COPYRIGHT",
@@ -19,6 +20,7 @@ include = [
     "/docs/button-contract.md",
     "/docs/divider.md",
     "/docs/content-contract.md",
+    "/docs/numbers-contract.md",
     "/README.md",
     "/LICENSE",
 ]
