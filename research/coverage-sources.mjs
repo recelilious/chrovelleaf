@@ -436,8 +436,19 @@ add({
 });
 
 
+const colorEvidence = status => Object.fromEntries([
+  ['windows-winit', 'windows-verification'],
+  ['linux-wslg-wayland', 'wslg-verification'],
+  ['linux-wslg-xwayland', 'wslg-verification'],
+].map(([platform, heading]) => [platform, {
+  status,
+  evidence: [`docs/colors-verification.md#${heading}`,
+    'docs/colors-verification.md#common-test-cases', 'docs/colors-verification.md#known-differences'],
+}]));
+
 add({
   ColorArea: {
+    verification: colorEvidence('compared'),
     size: intrinsicSize('getAllowedOverrides({height:', 'Fixed style sizing with height override and a two-dimensional color surface.'),
     states: states('isDisabled'),
     interaction: action('<AriaColorArea', 'Renders a two-axis color gradient and a ColorHandle driven by the color area state.'),
@@ -446,6 +457,7 @@ add({
     theme: spectrum('#isDisabled', 'Color gradient represents the edited color and has a disabled treatment.')
   },
   ColorField: {
+    verification: colorEvidence('behavior-tested'),
     size: 'ColorFieldProps.size', states: states('isDisabled isInvalid isRequired'),
     interaction: delegated('<AriaColorField', 'Provides an input with prefix, label and validation treatment for color values.'),
     uses: ['Form'],
@@ -453,6 +465,7 @@ add({
     theme: spectrum('#isInvalid', 'Uses field border and help text roles alongside optional prefix content.')
   },
   ColorSlider: {
+    verification: colorEvidence('compared'),
     size: intrinsicSize('#orientation', 'Track and container span are orientation-dependent, with no discrete size property in S2.'),
     states: states('isDisabled'),
     interaction: action('<SliderTrack', 'Uses horizontal or vertical track geometry and positions the color handle from the thumb percentage.'),
@@ -461,6 +474,7 @@ add({
     theme: spectrum('#isDisabled', 'Uses the color-channel gradient with a disabled track treatment.')
   },
   ColorSwatch: {
+    verification: colorEvidence('compared'),
     size: 'ColorSwatchProps.size', options: opts('ColorSwatchProps.rounding'),
     interaction: passive('Shows a color sample and makes its label available through the underlying swatch.'),
     uses: ['ColorSwatchPicker'],
@@ -468,6 +482,7 @@ add({
     theme: spectrum('<AriaColorSwatch', 'Uses the sampled color with S2 rounding, dimensions and border treatment.')
   },
   ColorSwatchPicker: {
+    verification: colorEvidence('compared'),
     size: 'ColorSwatchPickerProps.size', options: opts('ColorSwatchPickerProps.density ColorSwatchPickerProps.rounding'),
     states: states('isSelected'),
     interaction: action('#isSelected', 'Uses a color swatch collection with a distinct selected outline and shared density, size and rounding.'),
@@ -476,6 +491,7 @@ add({
     theme: spectrum('#isSelected', 'Selected items get an outline and focus treatment around the sampled color.')
   },
   ColorWheel: {
+    verification: colorEvidence('compared'),
     size: 'ColorWheelProps.size', states: states('isDisabled'),
     interaction: action('<AriaColorWheel', 'Renders the color wheel with a ColorHandle and numeric pixel sizing, defaulting to 192.'),
     uses: ['ColorHandle'],

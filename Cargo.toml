@@ -41,6 +41,8 @@ include = [
     "/docs/menus-contract.md",
     "/docs/menus.md",
     "/docs/menus-tokens.md",
+    "/docs/numbers-contract.md",
+    "/docs/colors-contract.md",
     "/docs/indicators-contract.md",
     "/docs/indicators-verification.md",
     "/docs/overlays-contract.md",

@@ -212,6 +212,16 @@
     ]
   },
   {
+    "name": "Generated color control tokens and swatch model lookup",
+    "program": "node",
+    "args": ["tools/generate-colors-tokens.mjs", "--check"]
+  },
+  {
+    "name": "Packaged color controls and external consumer",
+    "program": "node",
+    "args": ["tools/check-consumer-package.mjs", "--fixture", "colors-consumer"]
+  },
+  {
     "name": "Native Pressable event trace against the locked Button",
     "platform": "win32",
     "program": "node",
