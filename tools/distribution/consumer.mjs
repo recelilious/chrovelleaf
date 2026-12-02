@@ -9,12 +9,10 @@ import { parseArgs } from 'node:util';
 import { inspectArchive, sha256 } from './inventory.mjs';
 
 const buttonModes = ['button', 'button-trace', 'button-matrix'];
-const defaultArgs = {
-  'chrovelleaf-indicators-example': () => ['--smoke'],
-  'chrovelleaf-content-consumer': (scratch, protocol) => protocol
-    ? (protocol === 'wayland' ? ['--frameless'] : [])
-    : ['--capture', join(scratch, 'content-capture')],
-};
+const defaultArgs = new Map([
+  ['chrovelleaf-indicators-example', () => ['--smoke']],
+  ['chrovelleaf-content-consumer', protocol => protocol === 'wayland' ? ['--frameless'] : []],
+]);
 
 export function parseConsumerOptions(args, platform = process.platform) {
   const separator = args.indexOf('--');
@@ -174,11 +172,10 @@ export function verifyConsumer(root, options) {
   const pkg = packageMetadata(root);
   const archiveRoot = `${pkg.name}-${pkg.version}`;
   const archiveName = archiveRoot + '.crate';
-  const retained = options.retainUnder;
   const targetBase = process.env.CARGO_TARGET_DIR ?? process.env.CARGO_BUILD_TARGET_DIR;
-  const stagingRoot = retained ?? (targetBase ? resolve(root, targetBase, 'distribution-runs') : tmpdir());
+  const stagingRoot = targetBase ? resolve(root, targetBase, 'distribution-runs') : tmpdir();
   mkdirSync(stagingRoot, {recursive: true});
-  const scratch = mkdtempSync(join(stagingRoot, retained ? 'packed-' : 'chrovelleaf-consumer-'));
+  const scratch = mkdtempSync(join(stagingRoot, 'chrovelleaf-consumer-'));
   try {
     const packageTarget = join(scratch, 'crate-target');
     const archive = options.archive ? join(scratch, archiveName) : join(packageTarget, 'package', archiveName);
@@ -193,8 +190,9 @@ export function verifyConsumer(root, options) {
 
     const report = inspectArchive(archive, archiveRoot, root, scratch, command);
     const packaged = packageMetadata(join(scratch, archiveRoot));
-    if (packaged.name !== pkg.name || packaged.version !== pkg.version || packaged.dependencies.length) {
-      throw new Error('Expected the packaged Chrovelleaf build helper with no Cargo dependencies.');
+    if (packaged.name !== pkg.name || packaged.version !== pkg.version ||
+        packaged.license !== report.origins.chrovelleaf.license || packaged.dependencies.length) {
+      throw new Error('Expected the packaged build helper with its declared license and no Cargo dependencies.');
     }
     if (options.audit) {
       console.log(JSON.stringify(report, null, 2));
@@ -206,9 +204,8 @@ export function verifyConsumer(root, options) {
       const path = retainArchive(archive, archiveName, options.saveArchive);
       (options.audit ? console.error : console.log)(sha256(readFileSync(path)), path);
     }
-    return retained ? archive : undefined;
   } finally {
-    if (!retained) rmSync(scratch, {recursive: true, force: true});
+    rmSync(scratch, {recursive: true, force: true});
   }
 }
 
@@ -227,8 +224,8 @@ function buildFixture(root, options, scratch, archiveRoot) {
       '--message-format=json-render-diagnostics', '--' + selection.kind, selection.name, ...features],
     consumer, {env, capture: true});
     const executable = cargoExecutable(output, pkg, selection, target);
-    const smoke = selection.kind === 'bin' ? defaultArgs[selection.name] : undefined;
-    const args = options.fixtureArgs ?? smoke?.(scratch, protocol) ?? [];
+    const smoke = selection.kind === 'bin' ? defaultArgs.get(selection.name) : undefined;
+    const args = options.fixtureArgs ?? smoke?.(protocol) ?? [];
     if (options.buttonOutput) {
       command('python3', ['-B', join(root, 'tools/linux/capture-button.py'),
         protocol, resolve(options.buttonOutput), executable], consumer);

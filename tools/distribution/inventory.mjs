@@ -47,8 +47,9 @@ function checkProvenance(inventory, root) {
   }
   for (const [path, entry] of Object.entries(inventory.files)) {
     for (const origin of entry.origins) {
-      const source = inventory.origins[origin];
-      if (!source || source.licenseFiles.some(file => !inventory.files[file] || inventory.files[file].optional)) {
+      const licenseFiles = inventory.origins[origin]?.licenseFiles;
+      if (!licenseFiles?.length ||
+          licenseFiles.some(file => !inventory.files[file]?.textSha256 || inventory.files[file].optional)) {
         throw new Error(`Missing mandatory license files for ${path} (${origin})`);
       }
     }
@@ -58,9 +59,12 @@ function checkProvenance(inventory, root) {
 function checkReferences(path, contents, files) {
   if (path.endsWith('.md')) {
     for (const [, link] of contents.matchAll(/\]\(([^\s)]+)\)/g)) {
-      if (/^(?:[a-z]+:|#)/i.test(link)) continue;
+      if (/^(?:[a-z][a-z0-9+.-]*:|#|\/\/)/i.test(link)) continue;
       const destination = posix.join(posix.dirname(path), decodeURIComponent(link.split('#')[0]));
-      if (!files.has(destination)) throw new Error(`Missing packaged link from ${path}: ${link}`);
+      const directory = destination.replace(/\/$/, '') + '/';
+      if (!files.has(destination) && ![...files].some(entry => entry.startsWith(directory))) {
+        throw new Error(`Missing packaged link from ${path}: ${link}`);
+      }
     }
   }
   if (path.endsWith('.slint')) {
