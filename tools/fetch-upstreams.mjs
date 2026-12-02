@@ -4,7 +4,8 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
 const locks = JSON.parse(await readFile('research/upstreams.json', 'utf8'));
-for (const [key, pin] of Object.entries(locks)) {
+for (const key of ['s2', 'tokens']) {
+  const pin = locks[key];
   const dir = resolve('.project-local', key);
   await mkdir(dir, {recursive: true});
   const archive = resolve(dir, pin.tarball.split('/').pop());
