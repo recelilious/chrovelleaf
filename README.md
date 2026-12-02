@@ -1,20 +1,14 @@
 # Chrovelleaf
 
-Chrovelleaf is an independent open-source project to bring Adobe Spectrum 2 controls to native Slint applications. The target is an importable Slint component library backed by Rust and winit on Windows, macOS, Wayland and X11.
+Chrovelleaf brings Adobe Spectrum 2 controls to native Slint applications. It exports 136 visual components and one collection data type from `@chrovelleaf`. Applications compile the UI with Rust and use winit at runtime.
 
-The library is in development. Build the local Cargo package and import its Slint entry in a standalone application using the [build guide](docs/build.md). The [Divider guide](docs/divider.md) and the [content and provider guide](docs/content-contract.md) document the native controls. The release baseline covers 137 upstream components and parts. The [schedule](https://github.com/recelilious/chrovelleaf/blob/main/project/schedule.json) tracks implementation and the [charter](https://github.com/recelilious/chrovelleaf/blob/main/docs/charter.md) defines acceptance. The crate has not been published to a registry.
+Build a first window with a button and a divider using the pinned Git dependency or an unpacked Cargo archive. The guide includes the Cargo configuration, Slint window and Rust entry point. [Build a native application](docs/build.md)
 
-The [component index](docs/components.md) lists public import names, runnable examples and platform verification by family.
+Find each public import, its runnable example, the comparisons performed and known differences in the component index. The project exercises Windows and Linux clients locally. Apple target checks and physical desktop coverage are recorded separately. [Component index](docs/components.md) · [Platform observations](https://github.com/recelilious/chrovelleaf/blob/main/docs/platform-gaps.md)
 
-See the [Button guide](docs/button.md) for its Slint API, example, and browser-to-native verification.
+The optional `date-locale` feature supplies locale profiles and IANA time-zone resolution for date controls. [Date locale guide](docs/date-locale.md)
 
-The [actions guide](docs/actions.md) covers action and toggle buttons, links, grouped selection, and the external example.
-
-`ProgressBar`, `ProgressCircle` and `Meter` are available through the same Slint import. [Indicator API](docs/indicators-contract.md) · [Example and platform verification](docs/indicators-verification.md)
-
-See the [transfer guide](docs/transfer.md) for the drag preview, drop zone and native file chooser example.
-
-The optional `date-locale` feature supplies locale profiles and IANA time-zone resolution to Rust applications using the date controls. [Date locale guide](docs/date-locale.md)
+The library is in development. Its source is available from GitHub. Registry publication is pending. [Project charter](https://github.com/recelilious/chrovelleaf/blob/main/docs/charter.md) · [Implementation schedule](https://github.com/recelilious/chrovelleaf/blob/main/project/schedule.json)
 
 ## License and attribution
 
