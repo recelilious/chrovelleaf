@@ -23,7 +23,7 @@ export function parseConsumerOptions(args, platform = process.platform) {
   const { values } = parseArgs({ args: options, options: {
     fixture: {type: 'string'}, bin: {type: 'string'}, example: {type: 'string'},
     features: {type: 'string'}, 'no-default-features': {type: 'boolean'},
-    run: {type: 'boolean'}, wslg: {type: 'boolean'}, audit: {type: 'boolean'},
+    run: {type: 'boolean'}, wslg: {type: 'boolean'}, 'require-exit': {type: 'boolean'}, audit: {type: 'boolean'},
     archive: {type: 'string'}, 'save-archive': {type: 'string'}, artwork: {type: 'boolean'},
     indicators: {type: 'boolean'}, content: {type: 'boolean'}, preferences: {type: 'boolean'}, button: {type: 'boolean'},
     'button-trace': {type: 'boolean'}, 'button-matrix': {type: 'boolean'},
@@ -38,6 +38,9 @@ export function parseConsumerOptions(args, platform = process.platform) {
     throw new Error('Select one verification mode.');
   }
   if (buttonOutput && !values.wslg) throw new Error('--button-wslg-output requires --wslg.');
+  if (values['require-exit'] && (!values.wslg || buttonOutput)) {
+    throw new Error('--require-exit requires the ordinary --wslg probe.');
+  }
   if ((values.wslg || linuxServers) && platform !== 'linux') {
     throw new Error('Run --wslg and --linux-servers inside the provisioned Linux distribution.');
   }
@@ -67,6 +70,7 @@ export function parseConsumerOptions(args, platform = process.platform) {
     noDefaultFeatures: values['no-default-features'],
     launch: Boolean(values.run || selectedButtons.length || preferences),
     wslg: values.wslg,
+    requireExit: values['require-exit'],
     audit: values.audit,
     fixtureArgs: preferences ? ['--smoke'] : selectedButtons.length ? ['--' + selectedButtons[0]] : fixtureArgs,
     buttonOutput,
@@ -291,7 +295,8 @@ function runFixture(root, consumer, options, protocol, selection, executable) {
     command('python3', ['-B', join(root, 'tools/linux/capture-button.py'),
       protocol, resolve(options.buttonOutput), executable], consumer);
   } else if (protocol) {
-    command('python3', [join(root, 'tools/linux/smoke.py'), protocol, '--', executable, ...args], consumer);
+    const completion = options.requireExit ? ['--require-exit'] : [];
+    command('python3', [join(root, 'tools/linux/smoke.py'), ...completion, protocol, '--', executable, ...args], consumer);
   } else if (options.launch) {
     command(executable, args, consumer, {env: {...process.env, SLINT_BACKEND: 'winit-software'}});
   }

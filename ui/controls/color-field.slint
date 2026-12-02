@@ -1,0 +1,105 @@
+import { ContentDefaults, ContentDirection, ContentSettings } from "../content/settings.slint";
+import { ColorModel, ColorValue, ColorSpace, ColorChannel } from "../internal/color-model.slint";
+import { NumberFormat, NumericFormatStyle, NumericLabelPosition } from "../internal/number-format.slint";
+import { ControlSize } from "../types.slint";
+import { NumberField, NumericCommitBehavior } from "number-field.slint";
+
+export component ColorField inherits Rectangle {
+    in property <ContentSettings> settings: ContentDefaults.settings;
+    in property <bool> dark: settings.dark;
+    in property <bool> rtl: settings.direction == ContentDirection.rtl;
+    in property <string> locale: settings.locale;
+    in-out property <ColorValue> value: ColorModel.black;
+    in-out property <bool> has-value;
+    in property <ColorSpace> color-space: root.value.space;
+    in property <ColorChannel> channel;
+    in property <ControlSize> size: ControlSize.m;
+    in property <NumericLabelPosition> label-position: top;
+    in property <string> label;
+    in property <string> name;
+    in property <string> description;
+    in property <string> error-message;
+    in property <string> placeholder;
+    in property <string> prefix;
+    in property <bool> enabled: true;
+    in property <bool> read-only;
+    in property <bool> required;
+    in property <bool> invalid;
+    in property <bool> wheel-disabled;
+    out property <string> draft-text: field.draft-text;
+    out property <bool> value-invalid: field.value-invalid;
+    callback changed(ColorValue);
+
+    forward-focus: field;
+    preferred-width: field.preferred-width;
+    preferred-height: field.preferred-height;
+    min-height: field.min-height;
+    public function focus-editor() { root.sync-field(); field.focus-editor(); }
+    public function select-all() { field.select-all(); }
+
+    private property <bool> hex-mode: root.channel == ColorChannel.automatic;
+    private property <ColorChannel> active-channel: root.channel == ColorChannel.alpha || ColorModel.available(root.color-space, root.channel)
+        ? root.channel : ColorModel.primary(root.color-space);
+    private property <ColorValue> working: ColorModel.convert(root.has-value ? root.value : ColorModel.black, root.color-space);
+    private property <bool> percent: !root.hex-mode && ColorModel.percent(root.active-channel);
+    private property <float> multiplier: root.percent && root.active-channel != ColorChannel.alpha ? 100 : 1;
+    private property <float> amount: root.hex-mode ? ColorModel.packed(root.value) : ColorModel.channel(root.working, root.active-channel) / root.multiplier;
+
+    function sync-field() {
+        if field.value.has-value != root.has-value || (root.has-value && field.value.value != root.amount) {
+            field.value = { has-value: root.has-value, value: root.amount };
+        }
+    }
+    changed amount => { root.sync-field(); }
+    changed has-value => { root.sync-field(); }
+
+    field := NumberField {
+        value: { has-value: root.has-value, value: root.amount };
+        minimum: 0;
+        maximum: root.hex-mode ? 16777215 : ColorModel.maximum(root.active-channel) / root.multiplier;
+        step: root.hex-mode ? 1 : ColorModel.step(root.active-channel) / root.multiplier;
+        commit-behavior: root.hex-mode ? NumericCommitBehavior.validate : NumericCommitBehavior.snap;
+        label: root.label == "" ? root.name : root.label;
+        prefix: root.prefix;
+        label-position: root.label-position;
+        description: root.description;
+        error-message: root.error-message;
+        placeholder: root.placeholder;
+        size: root.size;
+        read-only: root.read-only;
+        enabled: root.enabled;
+        required: root.required;
+        invalid: root.invalid;
+        hide-stepper: true;
+        wheel-disabled: root.wheel-disabled;
+        locale: root.locale;
+        rtl: root.rtl;
+        dark: root.dark;
+        font-family: root.settings.font-family;
+        format-options: { style: root.percent ? NumericFormatStyle.percent : NumericFormatStyle.decimal,
+            minimum-fraction-digits: 0, maximum-fraction-digits: 0 };
+        format-number(amount) => {
+            if root.hex-mode { return ColorModel.hex(ColorModel.from-packed(amount)); }
+            return ColorModel.formatted(root.active-channel, amount * root.multiplier, root.locale);
+        }
+        parse-number(text) => {
+            if root.hex-mode {
+                let parsed = ColorModel.parse-hex(text);
+                return { valid-partial: ColorModel.valid-hex-draft(text), has-value: parsed >= 0 || text.is-empty, value: max(0, parsed) };
+            }
+            let normalized = root.active-channel == ColorChannel.hue && text.ends-with("°") ? text.replace-all("°", "") : text;
+            return NumberFormat.parse(normalized, self.format-options, root.locale);
+        }
+        changed(result) => {
+            let previous = root.value;
+            let was-present = root.has-value;
+            if result.has-value {
+                let next = root.hex-mode ? ColorModel.from-packed(result.value)
+                    : ColorModel.with-channel(root.working, root.active-channel, ColorModel.snap(root.active-channel, result.value * root.multiplier));
+                root.value = next;
+            }
+            root.has-value = result.has-value;
+            if was-present != root.has-value || !ColorModel.same(previous, root.value) { root.changed(root.value); }
+        }
+    }
+}

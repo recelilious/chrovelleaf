@@ -1,5 +1,7 @@
 # Build a Chrovelleaf consumer
 
+Find import names, family APIs, runnable examples and platform verification in the [component index](components.md).
+
 Add Chrovelleaf as a Cargo build dependency. When working from a checkout or an unpacked `.crate`, set its path relative to the consumer's `Cargo.toml`:
 
 ```toml
@@ -16,6 +18,12 @@ slint = { version = "=1.19.1", default-features = false, features = [
 [build-dependencies]
 chrovelleaf = { path = "../chrovelleaf" }
 slint-build = "=1.19.1"
+```
+
+To build directly from GitHub, replace the local Chrovelleaf dependency in the same `[build-dependencies]` table with this pinned revision. A fresh Windows Rust application resolved the public repository at this revision and built a winit/software window containing Button and Divider. Keep the application's `Cargo.lock` for subsequent `cargo build --locked` runs.
+
+```toml
+chrovelleaf = { git = "https://github.com/recelilious/chrovelleaf", rev = "2e668893f10d90a67a88286c564cce9bc050896c" }
 ```
 
 In the consumer's `build.rs`, register the packaged Slint entry file:

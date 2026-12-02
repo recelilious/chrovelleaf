@@ -341,9 +341,9 @@
         "notifications"
       ],
       "status": "in-progress",
-      "pr": null,
+      "pr": 91,
       "acceptance": "Split the remaining surface into dependency-ordered family PRs, match public behavior, provide examples and local verification per control; collect frame, latency, scrolling and idle evidence.",
-      "resume": "Use PR 85 for cross-family integration of Collections, Overlays, Identity, Actions, Numbers, Notifications and Disclosure. Review the remaining family PRs and check the integrated coverage matrix before preparing the archive."
+      "resume": "PR 85 is merged. PR 91 combines all 137 scoped names. Require the recorded family comparisons, archived consumer verification, and release follow-ups before accepting parity."
     },
     {
       "id": "release",
@@ -359,7 +359,15 @@
         "distribution",
         "atspi",
         "native-semantics",
-        "component-index"
+        "component-index",
+        "listview-performance",
+        "release-licenses",
+        "public-consumer",
+        "native-ime",
+        "listview-row-height",
+        "menu-accessibility",
+        "linux-public-consumer",
+        "date-locale"
       ],
       "status": "queued",
       "pr": null,
@@ -520,9 +528,9 @@
       "acceptance": "Sizing, semantic and named colors, loading, fallback, overflow, group layout, reduced motion and asset provenance.",
       "issue": 28,
       "owner": "identity",
-      "status": "in-progress",
+      "status": "implemented-with-gaps",
       "pr": 70,
-      "resume": "Start from docs/composition-contracts.md in worktree codex/identity. Validate independently and integrate shared dependencies before merge."
+      "resume": "Merged via PR 85. The 76-name integration at 4945df0 passed all 42 configured Windows checks; the same retained source archive rendered on WSLg Wayland and XWayland. Use the family guide for per-control evidence and open differences."
     },
     {
       "id": "actions",
@@ -548,9 +556,9 @@
       "acceptance": "Pressed and selected behavior, link activation and host routing, grouped focus, spacing, icons and overflow.",
       "issue": 29,
       "owner": "actions",
-      "status": "in-progress",
+      "status": "implemented-with-gaps",
       "pr": 71,
-      "resume": "Start from docs/input-families.md in worktree codex/actions. Verify the shared dependencies before integration."
+      "resume": "Merged via PR 85. The 76-name integration at 4945df0 passed all 42 configured Windows checks; the same retained source archive rendered on WSLg Wayland and XWayland. Use the family guide for per-control evidence and open differences."
     },
     {
       "id": "disclosure",
@@ -577,9 +585,9 @@
       "acceptance": "Selection/expansion, roving focus, Home/End and arrows, disabled behavior, panel identity, transitions and relationships.",
       "issue": 30,
       "owner": "disclosure",
-      "status": "in-progress",
+      "status": "implemented-with-gaps",
       "pr": 73,
-      "resume": "Start from docs/composition-contracts.md in worktree codex/disclosure. Validate independently and integrate shared dependencies before merge."
+      "resume": "Merged via PR 85. The 76-name integration at 4945df0 passed all 42 configured Windows checks; the same retained source archive rendered on WSLg Wayland and XWayland. Use the family guide for per-control evidence and open differences. Follow-up PR 102 checks standalone header and panel geometry and motion."
     },
     {
       "id": "overlays",
@@ -604,9 +612,9 @@
       "acceptance": "Anchors, collision flips, outside/Escape dismissal, nested focus scopes, initial focus, restoration and reduced motion.",
       "issue": 31,
       "owner": "overlays",
-      "status": "in-progress",
+      "status": "implemented-with-gaps",
       "pr": 67,
-      "resume": "Start from docs/composition-contracts.md in worktree codex/overlays. Validate independently and integrate shared dependencies before merge."
+      "resume": "Merged via PR 85. The 76-name integration at 4945df0 passed all 42 configured Windows checks; the same retained source archive rendered on WSLg Wayland and XWayland. Use the family guide for per-control evidence and open differences. Follow-up PR 101 measures Popover arrows and projected displays."
     },
     {
       "id": "collections",
@@ -623,9 +631,9 @@
       "acceptance": "Stable item identities, multi-selection, typeahead, virtualization and scroll-to-focus.",
       "issue": 32,
       "owner": "collections",
-      "status": "in-progress",
+      "status": "implemented-with-gaps",
       "pr": 65,
-      "resume": "Start from docs/composition-contracts.md in worktree codex/collections. Validate independently and integrate shared dependencies before merge."
+      "resume": "Merged via PR 85. The 76-name integration at 4945df0 passed all 42 configured Windows checks; the same retained source archive rendered on WSLg Wayland and XWayland. Use the family guide for per-control evidence and open differences."
     },
     {
       "id": "menus",
@@ -700,9 +708,9 @@
       "acceptance": "Localized numeric parsing, repeat stepping, thumb selection, drag capture, keyboard increments and RTL.",
       "issue": 35,
       "owner": "numbers",
-      "status": "in-progress",
+      "status": "implemented-with-gaps",
       "pr": 76,
-      "resume": "Start from docs/input-families.md in worktree codex/numbers. Verify the shared dependencies before integration."
+      "resume": "Merged via PR 85. The 76-name integration at 4945df0 passed all 42 configured Windows checks; the same retained source archive rendered on WSLg Wayland and XWayland. Use the family guide for per-control evidence and open differences."
     },
     {
       "id": "colors",
@@ -837,9 +845,9 @@
       "acceptance": "Polite/assertive semantics, queue priority, dismissal, timed updates and keyboard interaction.",
       "issue": 41,
       "owner": "notifications",
-      "status": "in-progress",
+      "status": "implemented-with-gaps",
       "pr": 75,
-      "resume": "Start from docs/input-families.md in worktree codex/notifications. Verify the shared dependencies before integration."
+      "resume": "Merged via PR 85. The 76-name integration at 4945df0 passed all 42 configured Windows checks; the same retained source archive rendered on WSLg Wayland and XWayland. Use the family guide for per-control evidence and open differences."
     },
     {
       "id": "artwork",
@@ -932,15 +940,128 @@
       "acceptance": "Every public upstream name has reachable API, example and evidence links. The packaged guide and README pass the archive checks.",
       "id": "component-index",
       "title": "Consumer index of components, examples and verification",
-      "status": "in-progress",
-      "pr": null,
+      "status": "done",
+      "pr": 89,
       "owner": "coverage",
       "needs": [
         "coverage",
         "distribution"
       ],
-      "resume": "Worktree codex/component-index, based on the integrated family set in PR 85.",
+      "resume": "Merged in PR 89. Reproduce docs/components.md using tools/component-index.mjs.",
       "issue": 86
+    },
+    {
+      "status": "done",
+      "acceptance": "Capture real scrolling, End navigation and idle resources on 128 and one million rows; document the measured endpoint, sample counts and verified hosts.",
+      "needs": [
+        "performance",
+        "collections",
+        "distribution"
+      ],
+      "title": "Measure the shipped ListView on the local display",
+      "issue": 87,
+      "pr": 92,
+      "owner": "performance",
+      "id": "listview-performance",
+      "resume": "Merged PR 92. See docs/performance-listview.md for sample counts, DXGI matching, idle resource measurements and bounds."
+    },
+    {
+      "status": "in-progress",
+      "acceptance": "Reproduce the source and binary license inventories for the locked external consumer and its optional features.",
+      "needs": [
+        "distribution",
+        "native-semantics",
+        "transfer"
+      ],
+      "title": "Audit resolved native consumer licenses and notices",
+      "issue": 88,
+      "pr": 104,
+      "owner": "consumer",
+      "id": "release-licenses",
+      "resume": "Worktree codex/release-licenses, based on the audited complete-exports integration."
+    },
+    {
+      "status": "done",
+      "acceptance": "Instantiate every component and bind the public Collection data type from an independent Cargo archive, with explicit runtime evidence.",
+      "needs": [
+        "families",
+        "distribution"
+      ],
+      "title": "Exercise every public upstream name in an external application",
+      "issue": 90,
+      "pr": 94,
+      "owner": "content",
+      "id": "public-consumer",
+      "resume": "PRs 94, 99 and 107 verify 20 pages from the same archived consumer on Windows and both projected WSLg protocols. See docs/release-verification.md."
+    },
+    {
+      "status": "in-progress",
+      "acceptance": "Observe actual candidate navigation, composition, commit, cancel and focus; distinguish OS delivery from directed events on available hosts.",
+      "needs": [
+        "text-fields",
+        "menus"
+      ],
+      "title": "Verify IME input through the integrated ComboBox",
+      "issue": 93,
+      "pr": 98,
+      "owner": "text-fields",
+      "id": "native-ime",
+      "resume": "Worktree codex/native-ime, based on the complete-exports candidate."
+    },
+    {
+      "owner": "collections",
+      "resume": "Worktree codex/listview-row-height, from the indexed full library.",
+      "id": "listview-row-height",
+      "acceptance": "Description and wrapped rows match measured scroll extents at multiple widths; keyed focus, End and bounded realization work for variable and fixed heights.",
+      "issue": 95,
+      "title": "Measure and virtualize rows of different heights",
+      "needs": [
+        "collections",
+        "listview-performance"
+      ],
+      "status": "in-progress",
+      "pr": 105
+    },
+    {
+      "needs": [
+        "menus",
+        "native-semantics"
+      ],
+      "issue": 96,
+      "resume": "Worktree codex/menu-accessibility; coordinate the IME sample with issue 93.",
+      "id": "menu-accessibility",
+      "status": "in-progress",
+      "owner": "press",
+      "acceptance": "Actual UIA and AT-SPI observations for the stock and applicable extended menu, option and expanded/selected states and actions.",
+      "title": "Native menu and picker accessibility",
+      "pr": null
+    },
+    {
+      "needs": [
+        "linux-servers",
+        "public-consumer"
+      ],
+      "issue": 97,
+      "resume": "Worktree codex/linux-public-consumer; start with the retained 2e66889 archive.",
+      "id": "linux-public-consumer",
+      "status": "in-progress",
+      "owner": "linux",
+      "acceptance": "Twenty pages and the Collection binding finish on private Weston and X.Org with protocol and drawable evidence.",
+      "title": "Run the full archived API consumer on private Linux displays",
+      "pr": 103
+    },
+    {
+      "needs": [
+        "dates"
+      ],
+      "issue": 100,
+      "resume": "Worktree codex/date-locale; use the pinned date controls and per-backend evidence.",
+      "id": "date-locale",
+      "status": "in-progress",
+      "owner": "dates",
+      "acceptance": "Verify locale data and real IANA zone normalization in an archived Rust and Slint consumer; document supported calendars and data licensing.",
+      "title": "Native date locale and zone adapter",
+      "pr": null
     }
   ],
   "reviews": [

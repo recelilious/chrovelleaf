@@ -696,6 +696,7 @@ name = "chrovelleaf-performance"
 version = "0.1.0"
 dependencies = [
  "chrovelleaf",
+ "libc",
  "serde",
  "serde_json",
  "slint",

@@ -47,7 +47,10 @@ export function checkProvenance(inventory, root) {
     }
   }
   for (const [reference, lock] of [['spectrum-2-list-view', locks.s2],
-    ['notification-spectrum-2-styles', locks.s2], ['notification-spectrum-design-data', locks.tokens]]) {
+    ['notification-spectrum-2-styles', locks.s2], ['notification-spectrum-design-data', locks.tokens],
+    ['react-spectrum-navigation', locks.s2], ['spectrum-navigation-tokens', locks.tokens],
+    ['colors-spectrum-styles', locks.s2], ['colors-spectrum-tokens', locks.tokens],
+    ['spectrum-s2-table-tree', locks.s2]]) {
     const source = inventory.referenceInputs[reference];
     if (source && ['repository', 'commit', 'version'].some(key => source[key] !== lock[key])) {
       throw new Error(`Reference source disagrees with research/upstreams.json: ${reference}`);

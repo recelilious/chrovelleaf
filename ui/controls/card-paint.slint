@@ -1,0 +1,143 @@
+import { ContentDefaults, ContentSettings } from "../content/settings.slint";
+import { CardsTokens } from "../generated/cards-tokens.slint";
+import { SelectionTokens } from "../generated/selection-tokens.slint";
+import { SpectrumGlyph, SpectrumGlyphKind, SpectrumGlyphSize } from "../internal/glyph.slint";
+import { ControlSize } from "../types.slint";
+
+export enum CardSize { xs, s, m, l, xl }
+export enum CardDensity { compact, regular, spacious }
+export enum CardVariant { primary, secondary, tertiary, quiet }
+export enum CardLayout { grid, waterfall }
+export enum CardRecipe { standard, asset, product, user }
+export enum SelectBoxOrientation { vertical, horizontal }
+
+export global CardMetrics {
+    public pure function width(size: CardSize) -> length {
+        return size == CardSize.xs ? CardsTokens.width-xs : size == CardSize.s ? CardsTokens.width-s
+            : size == CardSize.l ? CardsTokens.width-l : size == CardSize.xl ? CardsTokens.width-xl : CardsTokens.width-m;
+    }
+
+    public pure function spacing(size: CardSize, density: CardDensity) -> length {
+        return density == CardDensity.compact
+            ? (size == CardSize.xs ? CardsTokens.compact-xs : size == CardSize.s ? CardsTokens.compact-s
+                : size == CardSize.l ? CardsTokens.compact-l : size == CardSize.xl ? CardsTokens.compact-xl : CardsTokens.compact-m)
+            : density == CardDensity.spacious
+            ? (size == CardSize.xs ? CardsTokens.spacious-xs : size == CardSize.s ? CardsTokens.spacious-s
+                : size == CardSize.l ? CardsTokens.spacious-l : size == CardSize.xl ? CardsTokens.spacious-xl : CardsTokens.spacious-m)
+            : (size == CardSize.xs ? CardsTokens.regular-xs : size == CardSize.s ? CardsTokens.regular-s
+                : size == CardSize.l ? CardsTokens.regular-l : size == CardSize.xl ? CardsTokens.regular-xl : CardsTokens.regular-m);
+    }
+
+    public pure function radius(size: CardSize) -> length {
+        return size == CardSize.xs || size == CardSize.s ? CardsTokens.radius-m : CardsTokens.radius-l;
+    }
+
+    public pure function avatar(size: CardSize) -> length {
+        return size == CardSize.xs ? CardsTokens.avatar-xs : size == CardSize.s ? CardsTokens.avatar-s
+            : size == CardSize.l ? CardsTokens.avatar-l : size == CardSize.xl ? CardsTokens.avatar-xl : CardsTokens.avatar-m;
+    }
+
+    public pure function thumbnail(size: CardSize) -> length {
+        return size == CardSize.xs ? CardsTokens.thumbnail-xs : size == CardSize.s ? CardsTokens.thumbnail-s
+            : size == CardSize.l ? CardsTokens.thumbnail-l : size == CardSize.xl ? CardsTokens.thumbnail-xl : CardsTokens.thumbnail-m;
+    }
+
+    public pure function title(size: CardSize, coarse: bool) -> length {
+        return size == CardSize.xs || size == CardSize.s ? (coarse ? CardsTokens.title-xs-mobile : CardsTokens.title-xs-desktop)
+            : size == CardSize.l ? (coarse ? CardsTokens.title-m-mobile : CardsTokens.title-m-desktop)
+            : size == CardSize.xl ? (coarse ? CardsTokens.title-l-mobile : CardsTokens.title-l-desktop)
+            : coarse ? CardsTokens.title-s-mobile : CardsTokens.title-s-desktop;
+    }
+
+    public pure function body(size: CardSize, coarse: bool) -> length {
+        return size == CardSize.xs || size == CardSize.s ? (coarse ? CardsTokens.body-2xs-mobile : CardsTokens.body-2xs-desktop)
+            : size == CardSize.l ? (coarse ? CardsTokens.body-s-mobile : CardsTokens.body-s-desktop)
+            : size == CardSize.xl ? (coarse ? CardsTokens.body-m-mobile : CardsTokens.body-m-desktop)
+            : coarse ? CardsTokens.body-xs-mobile : CardsTokens.body-xs-desktop;
+    }
+
+    public pure function check-size(size: CardSize) -> ControlSize {
+        return size == CardSize.xs || size == CardSize.s ? ControlSize.s
+            : size == CardSize.l ? ControlSize.l : size == CardSize.xl ? ControlSize.xl : ControlSize.m;
+    }
+
+    public pure function text-line(font: length) -> length {
+        return round(font / 1px * (1.30 - (min(32, font / 1px) - 10) / 22 * 0.15) / 2) * 2px;
+    }
+}
+
+// Layers run from ambient to key, in canvas order. Each opaque surface covers the
+// interior behind the next layer, leaving all three shadow contributions outside.
+export component CardElevation inherits Rectangle {
+    in property <ContentSettings> settings: ContentDefaults.settings;
+    in property <bool> elevated;
+    in property <length> radius;
+    in property <color> surface;
+
+    for layer in [0, 1, 2]: Rectangle {
+        width: root.width;
+        height: root.height;
+        border-radius: root.radius;
+        background: root.surface;
+        drop-shadow-offset-x: 0px;
+        drop-shadow-offset-y: root.elevated
+            ? (layer == 0 ? CardsTokens.shadow-elevated-1-offset : layer == 1 ? CardsTokens.shadow-elevated-2-offset : CardsTokens.shadow-elevated-3-offset)
+            : (layer == 0 ? CardsTokens.shadow-emphasized-1-offset : layer == 1 ? CardsTokens.shadow-emphasized-2-offset : CardsTokens.shadow-emphasized-3-offset);
+        drop-shadow-blur: root.elevated
+            ? (layer == 0 ? CardsTokens.shadow-elevated-1-blur : layer == 1 ? CardsTokens.shadow-elevated-2-blur : CardsTokens.shadow-elevated-3-blur)
+            : (layer == 0 ? CardsTokens.shadow-emphasized-1-blur : layer == 1 ? CardsTokens.shadow-emphasized-2-blur : CardsTokens.shadow-emphasized-3-blur);
+        drop-shadow-color: layer == 0
+            ? (root.settings.dark ? CardsTokens.shadow-emphasized-1-dark : CardsTokens.shadow-emphasized-1-light)
+            : layer == 1 ? (root.settings.dark ? CardsTokens.shadow-emphasized-2-dark : CardsTokens.shadow-emphasized-2-light)
+            : root.elevated ? (root.settings.dark ? CardsTokens.shadow-elevated-3-dark : CardsTokens.shadow-elevated-3-light)
+            : root.settings.dark ? CardsTokens.shadow-emphasized-3-dark : CardsTokens.shadow-emphasized-3-light;
+        animate drop-shadow-offset-y, drop-shadow-blur, drop-shadow-color {
+            duration: root.settings.reduced-motion ? 0ms : CardsTokens.motion-time;
+            easing: CardsTokens.motion-curve;
+        }
+    }
+}
+
+export component CardFocusRing inherits Rectangle {
+    in property <ContentSettings> settings: ContentDefaults.settings;
+    in property <length> radius;
+    in property <length> target-width;
+    in property <length> target-height;
+    private property <length> offset: CardsTokens.focus-width + CardsTokens.focus-gap;
+    x: -offset;
+    y: -offset;
+    width: target-width + 2 * offset;
+    height: target-height + 2 * offset;
+    border-width: CardsTokens.focus-width;
+    border-radius: radius + offset;
+    border-color: settings.dark ? CardsTokens.focus-dark : CardsTokens.focus-light;
+}
+
+export component CardCheck inherits Rectangle {
+    in property <ContentSettings> settings: ContentDefaults.settings;
+    in property <ControlSize> size: ControlSize.m;
+    in property <bool> checked;
+    in property <bool> enabled: true;
+    in property <bool> active;
+    private property <float> density: settings.coarse-input ? CardsTokens.coarse-scale : 1;
+    private property <color> ink: !enabled ? (settings.dark ? SelectionTokens.disabled-dark : SelectionTokens.disabled-light)
+        : active ? (settings.dark ? SelectionTokens.neutral-interactive-dark : SelectionTokens.neutral-interactive-light)
+        : settings.dark ? SelectionTokens.neutral-dark : SelectionTokens.neutral-light;
+    width: density * (size == ControlSize.s ? SelectionTokens.mark-s : size == ControlSize.l ? SelectionTokens.mark-l
+        : size == ControlSize.xl ? SelectionTokens.mark-xl : SelectionTokens.mark-m);
+    height: self.width;
+    border-width: SelectionTokens.border;
+    border-color: ink;
+    border-radius: size == ControlSize.l || size == ControlSize.xl
+        ? SelectionTokens.check-radius-l : SelectionTokens.check-radius-m;
+    background: checked ? ink : transparent;
+
+    if checked: SpectrumGlyph {
+        kind: SpectrumGlyphKind.checkmark;
+        glyph-size: SpectrumGlyphSize.s;
+        extent: root.width * 0.65;
+        x: (root.width - self.width) / 2;
+        y: (root.height - self.height) / 2;
+        foreground: root.settings.dark ? SelectionTokens.surface-dark : SelectionTokens.surface-light;
+    }
+}

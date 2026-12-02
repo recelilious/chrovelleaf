@@ -1,0 +1,590 @@
+use super::*;
+use serde_json::{json, Value};
+use slint::{
+    platform::{Key, PointerEventButton, WindowEvent},
+    LogicalPosition, PhysicalSize,
+};
+use std::{
+    cell::Cell,
+    fs,
+    path::{Path, PathBuf},
+    time::Duration,
+};
+
+struct Lazy<T> {
+    count: usize,
+    reads: Cell<usize>,
+    item: fn(usize) -> T,
+}
+
+impl<T: Clone + 'static> SlintModel for Lazy<T> {
+    type Data = T;
+    fn row_count(&self) -> usize {
+        self.count
+    }
+    fn row_data(&self, index: usize) -> Option<T> {
+        self.reads.set(self.reads.get() + 1);
+        (index < self.count).then(|| (self.item)(index))
+    }
+    fn model_tracker(&self) -> &dyn slint::ModelTracker {
+        &()
+    }
+}
+
+fn key(window: &TablesDemo, text: impl Into<SharedString>) {
+    let text = text.into();
+    window
+        .window()
+        .dispatch_event(WindowEvent::KeyPressed { text: text.clone() });
+    window
+        .window()
+        .dispatch_event(WindowEvent::KeyReleased { text });
+}
+
+fn move_to(window: &TablesDemo, x: f32, y: f32) {
+    window.window().dispatch_event(WindowEvent::PointerMoved {
+        position: LogicalPosition::new(x, y),
+    });
+}
+
+fn pointer(window: &TablesDemo, down: bool, x: f32, y: f32) {
+    let position = LogicalPosition::new(x, y);
+    let button = PointerEventButton::Left;
+    window.window().dispatch_event(if down {
+        WindowEvent::PointerPressed { position, button }
+    } else {
+        WindowEvent::PointerReleased { position, button }
+    });
+}
+
+fn click(window: &TablesDemo, x: f32, y: f32) {
+    move_to(window, x, y);
+    pointer(window, true, x, y);
+    pointer(window, false, x, y);
+}
+
+fn capture(window: &TablesDemo, output: &Path, name: &str) -> Result<Value, Box<dyn Error>> {
+    let start = Instant::now();
+    let pixels = window.window().take_snapshot()?;
+    let snapshot_us = start.elapsed().as_micros();
+    assert_eq!((pixels.width(), pixels.height()), (740, 470));
+    let file = fs::File::create(output.join(format!("{name}.png")))?;
+    let mut encoder = png::Encoder::new(file, pixels.width(), pixels.height());
+    encoder.set_color(png::ColorType::Rgba);
+    encoder.set_depth(png::BitDepth::Eight);
+    encoder
+        .write_header()?
+        .write_image_data(pixels.as_bytes())?;
+    let samples = [
+        ("table-frame", 150, 20),
+        ("table-header", 140, 30),
+        ("table-row0", 140, if window.get_coarse() { 78 } else { 60 }),
+        (
+            "table-row1",
+            140,
+            if window.get_coarse() { 128 } else { 100 },
+        ),
+        ("tree-row0", 700, 22),
+        ("tree-row1", 700, if window.get_coarse() { 72 } else { 62 }),
+    ];
+    let colors: serde_json::Map<String, Value> = samples
+        .into_iter()
+        .map(|(key, x, y)| {
+            let pixel = pixels.as_slice()[y * 740 + x];
+            (
+                key.to_owned(),
+                json!(format!("#{:02x}{:02x}{:02x}", pixel.r, pixel.g, pixel.b)),
+            )
+        })
+        .collect();
+    Ok(
+        json!({ "samples": colors, "snapshotUs": snapshot_us, "rowDelegates": window.get_realized_table_rows(),
+        "columnDelegates": window.get_realized_columns(), "treeDelegates": window.get_realized_tree_items(),
+        "geometry": {"headerHeight": window.get_header_size(), "rowHeight": window.get_table_row_size(),
+            "treeRowHeight": window.get_tree_row_size()} }),
+    )
+}
+
+fn profile(
+    window: &TablesDemo,
+    shared: &Rc<RefCell<State>>,
+    output: &Path,
+    dark: bool,
+    coarse: bool,
+) -> Result<Value, Box<dyn Error>> {
+    configure(window, shared);
+    window.set_dark(dark);
+    window.set_coarse(coarse);
+    window.set_rtl(false);
+    window.set_drag_enabled(false);
+    window.set_has_more(false);
+    window.set_sorting(TableSort::default());
+    window.invoke_table_jump(0, 0);
+    window.invoke_tree_jump(0);
+    move_to(window, 726.0, 299.0);
+    let name = format!(
+        "{}-{}",
+        if dark { "dark" } else { "light" },
+        if coarse { "coarse" } else { "fine" }
+    );
+    let idle = capture(window, output, &format!("{name}-idle"))?;
+    let row_y = if coarse { 81.0 } else { 71.0 };
+    let check_x = if coarse { 47.0 } else { 41.0 };
+    move_to(window, 125.0, row_y);
+    let hovered = capture(window, output, &format!("{name}-hovered"))?;
+    pointer(window, true, 125.0, row_y);
+    let pressed = capture(window, output, &format!("{name}-pressed"))?;
+    move_to(window, 726.0, 299.0);
+    pointer(window, false, 726.0, 299.0);
+    assert!(!shared.borrow().table.selection().contains("r0"));
+    click(window, check_x, row_y);
+    assert!(shared.borrow().table.selection().contains("r0"));
+    move_to(window, 726.0, 299.0);
+    let selected = capture(window, output, &format!("{name}-selected"))?;
+    window.invoke_focus_tree();
+    key(window, Key::RightArrow);
+    assert_eq!(window.get_tree_items().row_data(1).unwrap().key, "reports");
+    key(window, Key::DownArrow);
+    assert_eq!(shared.borrow().tree.focused_key(), Some("reports"));
+    key(window, Key::RightArrow);
+    key(window, Key::DownArrow);
+    assert_eq!(shared.borrow().tree.focused_key(), Some("year"));
+    let expanded = capture(window, output, &format!("{name}-expanded"))?;
+    key(window, Key::Space);
+    assert!(shared.borrow().tree.selection().contains("year"));
+    key(window, Key::LeftArrow);
+    assert_eq!(shared.borrow().tree.focused_key(), Some("reports"));
+    key(window, Key::LeftArrow);
+    assert!(!shared.borrow().expanded.contains("reports"));
+    assert!(shared.borrow().hidden_selection.contains("year"));
+    key(window, Key::RightArrow);
+    assert!(shared.borrow().tree.selection().contains("year"));
+    key(window, Key::LeftArrow);
+    key(window, Key::LeftArrow);
+    assert_eq!(shared.borrow().tree.focused_key(), Some("docs"));
+    Ok(
+        json!({"idle": idle, "hovered": hovered, "pressed": pressed, "selected": selected, "expanded": expanded}),
+    )
+}
+
+fn interaction(
+    window: &TablesDemo,
+    shared: &Rc<RefCell<State>>,
+    output: &Path,
+) -> Result<Value, Box<dyn Error>> {
+    window.set_dark(false);
+    window.set_coarse(false);
+    window.set_rtl(false);
+    window.set_drag_enabled(true);
+    configure(window, shared);
+    window.invoke_table_jump(0, 0);
+    click(window, 54.0, 70.0);
+    click(window, 130.0, 34.0);
+    click(window, 130.0, 34.0);
+    assert_eq!(window.get_rows().row_data(0).unwrap().key, "r7");
+    assert!(shared.borrow().table.selection().contains("r0"));
+    let sorted = capture(window, output, "sorted")?;
+
+    move_to(window, 217.0, 36.0);
+    pointer(window, true, 217.0, 36.0);
+    move_to(window, 390.0, 36.0);
+    pointer(window, false, 390.0, 36.0);
+    assert_eq!(shared.borrow().columns[0].width, 220.0);
+    let resized = capture(window, output, "resized")?;
+    key(window, Key::F2);
+    key(window, Key::LeftArrow);
+    key(window, Key::Escape);
+    assert_eq!(shared.borrow().columns[0].width, 220.0);
+
+    window.invoke_open_editor(0, 1);
+    assert!(window.get_editing());
+    let editing = capture(window, output, "editing")?;
+    key(window, "9");
+    key(window, Key::Escape);
+    assert!(!window.get_editing());
+    assert_eq!(
+        window
+            .get_rows()
+            .row_data(0)
+            .unwrap()
+            .cells
+            .row_data(1)
+            .unwrap()
+            .text,
+        "80 units"
+    );
+
+    window.invoke_open_editor(0, 1);
+    shared.borrow_mut().records.swap(0, 1);
+    publish_table(window, shared);
+    assert!(window.get_editing());
+    key(window, "9");
+    key(window, Key::Return);
+    assert!(!window.get_editing());
+    assert_eq!(
+        window
+            .get_rows()
+            .row_data(1)
+            .unwrap()
+            .cells
+            .row_data(1)
+            .unwrap()
+            .text,
+        "9"
+    );
+    shared.borrow_mut().records.swap(0, 1);
+    publish_table(window, shared);
+
+    window.invoke_begin_table_drag("r7".into());
+    assert!(window.get_table_dragging());
+    key(window, Key::Escape);
+    assert!(!window.get_table_dragging());
+
+    window.invoke_focus_tree();
+    window.set_rtl(true);
+    key(window, Key::LeftArrow);
+    assert!(shared.borrow().expanded.contains("docs"));
+    key(window, Key::RightArrow);
+    assert!(!shared.borrow().expanded.contains("docs"));
+    window.set_rtl(false);
+    window.invoke_begin_tree_drag("docs".into());
+    key(window, Key::End);
+    key(window, Key::RightArrow);
+    let drop_target = capture(window, output, "drop-target")?;
+    key(window, Key::Return);
+    assert!(!window.get_tree_dragging());
+    assert_eq!(
+        shared
+            .borrow()
+            .tree_nodes
+            .iter()
+            .find(|node| node.key == "docs")
+            .unwrap()
+            .parent_key,
+        "photos"
+    );
+
+    window.set_has_more(true);
+    window.invoke_table_jump(8, 0);
+    let footer = capture(window, output, "footer")?;
+    assert!(shared.borrow().events.contains(&json!(["table-load"])));
+    shared.borrow_mut().tree_nodes.insert(
+        0,
+        TreeRowData {
+            key: "root-loader".into(),
+            loader: true,
+            loading: true,
+            load_generation: 2,
+            ..TreeRowData::default()
+        },
+    );
+    publish_tree(window, shared, None);
+    window.invoke_tree_jump(0);
+    let loader = capture(window, output, "tree-loading")?;
+    assert!(!shared
+        .borrow()
+        .events
+        .iter()
+        .any(|event| event[0] == "tree-load"));
+    shared.borrow_mut().tree_nodes[0].loading = false;
+    publish_tree(window, shared, None);
+    capture(window, output, "tree-load-request")?;
+    assert_eq!(
+        shared
+            .borrow()
+            .events
+            .iter()
+            .filter(|event| **event == json!(["tree-load", "root-loader", 2]))
+            .count(),
+        1
+    );
+    publish_tree(window, shared, None);
+    assert!(window
+        .get_tree_items()
+        .iter()
+        .any(|item| item.key == "loaded"));
+    let (events, first_row) = {
+        let state = shared.borrow();
+        (
+            state.events.clone(),
+            state.records.first().unwrap().key.to_string(),
+        )
+    };
+    assert_eq!(first_row, "r7");
+    Ok(
+        json!({"sorted":sorted, "resized": resized, "editing": editing, "dropTarget": drop_target, "footer": footer,
+            "treeLoading": loader, "events":events}),
+    )
+}
+
+fn header_selection(window: &TablesDemo, shared: &Rc<RefCell<State>>) -> Value {
+    configure(window, shared);
+    window.set_coarse(false);
+    window.set_rtl(false);
+    window.set_drag_enabled(false);
+    shared.borrow_mut().records.truncate(3);
+    publish_table(window, shared);
+    window.invoke_table_jump(0, 0);
+
+    let mut trace = Vec::new();
+    let mut check = |step: &str, expected| {
+        let flags = (window.get_all_selected(), window.get_partial_selection());
+        assert_eq!(flags, expected, "{step}");
+        trace.push(json!([step, flags.0, flags.1]));
+    };
+    let off = (false, false);
+    let mixed = (false, true);
+    let on = (true, false);
+    let check_x = 41.0;
+    let header_y = 36.0;
+
+    check("initial", off);
+    click(window, check_x, 113.0);
+    check("disabled row ignored", off);
+    click(window, check_x, 73.0);
+    check("first explicit selection", mixed);
+    shared.borrow_mut().records[0].disabled = true;
+    publish_table(window, shared);
+    check("disabled explicit selection does not count", off);
+    shared.borrow_mut().records[0].disabled = false;
+    publish_table(window, shared);
+    check("re-enabled explicit selection restores mixed state", mixed);
+    click(window, check_x, 153.0);
+    check("all enabled rows selected individually", on);
+    click(window, check_x, header_y);
+    check("header clears explicit full selection", off);
+    click(window, check_x, header_y);
+    check("header selects all", on);
+    click(window, check_x, 73.0);
+    check("first exclusion", mixed);
+    click(window, check_x, 153.0);
+    check("all enabled rows excluded individually", off);
+    click(window, check_x, header_y);
+    check("header restores full selection", on);
+
+    click(window, check_x, 73.0);
+    shared.borrow_mut().records[0].disabled = true;
+    publish_table(window, shared);
+    check("disabled exclusion does not affect full selection", on);
+    shared.borrow_mut().records[0].disabled = false;
+    publish_table(window, shared);
+    check("re-enabled exclusion restores mixed state", mixed);
+    shared.borrow_mut().records.remove(0);
+    publish_table(window, shared);
+    check("permanently removed exclusion does not count", on);
+    for row in &mut shared.borrow_mut().records {
+        row.disabled = true;
+    }
+    publish_table(window, shared);
+    click(window, check_x, header_y);
+    check("all rows disabled", off);
+    shared.borrow_mut().records.clear();
+    publish_table(window, shared);
+    click(window, check_x, header_y);
+    check("empty model", off);
+    json!(trace)
+}
+
+fn large(
+    window: &TablesDemo,
+    shared: &Rc<RefCell<State>>,
+    output: &Path,
+) -> Result<Value, Box<dyn Error>> {
+    let rows = Rc::new(Lazy {
+        count: 1_000_000,
+        reads: Cell::new(0),
+        item: |i| table_record(i, 512),
+    });
+    let nodes = Rc::new(Lazy {
+        count: 1_000_000,
+        reads: Cell::new(0),
+        item: |i| {
+            let mut item = node(
+                &format!("node{i}"),
+                "",
+                &format!("Node {i}"),
+                false,
+                i % 10_000 == 0,
+            );
+            item.level = if i % 12 == 0 { 15 } else { 1 };
+            item
+        },
+    });
+    let (columns, table, tree) = {
+        let mut state = shared.borrow_mut();
+        state.columns = columns(512);
+        state.table_model = Rows {
+            items: ModelRc::from(rows.clone()),
+            lazy_prefix: Some("r"),
+            disabled_keys: Some(HashSet::from([format!("r{DISABLED_TABLE_INDEX}")])),
+        };
+        state.tree_model = Rows {
+            items: ModelRc::from(nodes.clone()),
+            lazy_prefix: Some("node"),
+            disabled_keys: None,
+        };
+        (
+            model(state.columns.clone()),
+            state.table_model.items.clone(),
+            state.tree_model.items.clone(),
+        )
+    };
+    window.set_columns(columns);
+    window.set_rows(table);
+    window.set_tree_items(tree);
+    update_table_selection(window, shared);
+    window.invoke_table_jump(100_002, 450);
+    window.invoke_tree_jump(100_008);
+    let captured = capture(window, output, "large")?;
+    assert!((1..=10).contains(&window.get_realized_table_rows()));
+    assert!((1..=8).contains(&window.get_realized_columns()));
+    assert!((1..=10).contains(&window.get_realized_tree_items()));
+    assert!(window.get_table_scroll_x() > 57_000.0);
+    assert!(window.get_table_scroll_y() > 3_999_000.0);
+    assert!(window.get_tree_scroll() > 3_999_000.0);
+    assert!(
+        rows.reads.get() < 600 && nodes.reads.get() < 300,
+        "row reads {} / {}",
+        rows.reads.get(),
+        nodes.reads.get()
+    );
+    let table_reads = rows.reads.get();
+    for (event, expected) in [
+        (Input::Checkbox(0, "r0"), (false, true)),
+        (Input::SelectAll, (true, false)),
+        (Input::Checkbox(0, "r0"), (false, true)),
+    ] {
+        let mut state = shared.borrow_mut();
+        let State {
+            table, table_model, ..
+        } = &mut *state;
+        assert!(
+            table
+                .apply(table_model, event, Instant::now())
+                .selection_changed
+        );
+        let reads_before_header = rows.reads.get();
+        assert_eq!(state.table_header_selection(), expected);
+        assert_eq!(
+            rows.reads.get(),
+            reads_before_header,
+            "header visited a lazy table row"
+        );
+    }
+    Ok(
+        json!({"capture": captured, "tableReads": table_reads, "treeReads": nodes.reads.get(),
+        "headerSelectionRowReads": 0,
+        "scroll": [window.get_table_scroll_x(), window.get_table_scroll_y(), window.get_tree_scroll()]}),
+    )
+}
+
+fn pointer_drag(window: &TablesDemo, shared: &Rc<RefCell<State>>) -> Value {
+    configure(window, shared);
+    window.set_drag_enabled(true);
+    window.invoke_table_jump(0, 0);
+    window.invoke_tree_jump(0);
+
+    move_to(window, 28.0, 71.0);
+    pointer(window, true, 28.0, 71.0);
+    move_to(window, 200.0, 208.0);
+    assert!(window.get_table_dragging());
+    pointer(window, false, 200.0, 208.0);
+    assert!(!window.get_table_dragging());
+    assert_eq!(window.get_rows().row_data(3).unwrap().key, "r0");
+
+    move_to(window, 28.0, 115.0);
+    pointer(window, true, 28.0, 115.0);
+    move_to(window, 730.0, 350.0);
+    assert!(window.get_table_dragging());
+    pointer(window, false, 730.0, 350.0);
+    assert!(!window.get_table_dragging());
+    assert_eq!(window.get_rows().row_data(1).unwrap().key, "r2");
+
+    move_to(window, 489.0, 40.0);
+    pointer(window, true, 489.0, 40.0);
+    move_to(window, 600.0, 120.0);
+    assert!(window.get_tree_dragging());
+    pointer(window, false, 600.0, 120.0);
+    assert!(!window.get_tree_dragging());
+    let state = shared.borrow();
+    let documents = state
+        .tree_nodes
+        .iter()
+        .find(|node| node.key == "docs")
+        .unwrap();
+    assert_eq!(documents.parent_key, "photos");
+    json!({"events": state.events})
+}
+
+fn measured_rows(
+    window: &TablesDemo,
+    shared: &Rc<RefCell<State>>,
+    output: &Path,
+) -> Result<Value, Box<dyn Error>> {
+    configure(window, shared);
+    for (index, row) in shared.borrow_mut().records.iter_mut().enumerate() {
+        row.offset = index as f32 * 60.0;
+        row.height = 60.0;
+    }
+    publish_table(window, shared);
+    window.set_measured_rows(true);
+    window.invoke_table_jump(0, 0);
+    window.invoke_table_jump(7, 0);
+    assert_eq!(window.get_table_scroll_y(), 254.0);
+    let result = capture(window, output, "wrap")?;
+    assert!(window.get_realized_table_rows() <= 6);
+    window.set_measured_rows(false);
+    Ok(result)
+}
+
+fn work(
+    window: &TablesDemo,
+    shared: &Rc<RefCell<State>>,
+    output: &Path,
+) -> Result<(), Box<dyn Error>> {
+    let mut report = serde_json::Map::new();
+    for (dark, coarse) in [(false, false), (false, true), (true, false), (true, true)] {
+        report.insert(
+            format!(
+                "{}-{}",
+                if dark { "dark" } else { "light" },
+                if coarse { "coarse" } else { "fine" }
+            ),
+            profile(window, shared, output, dark, coarse)?,
+        );
+    }
+    report.insert("interaction".into(), interaction(window, shared, output)?);
+    report.insert("headerSelection".into(), header_selection(window, shared));
+    report.insert("pointerDrag".into(), pointer_drag(window, shared));
+    report.insert("wrap".into(), measured_rows(window, shared, output)?);
+    report.insert("large".into(), large(window, shared, output)?);
+    fs::write(
+        output.join("native.json"),
+        serde_json::to_vec_pretty(&report)?,
+    )?;
+    println!("Table and tree verification passed");
+    Ok(())
+}
+
+pub fn run(
+    window: TablesDemo,
+    shared: Rc<RefCell<State>>,
+    output: PathBuf,
+) -> Result<(), Box<dyn Error>> {
+    fs::create_dir_all(&output)?;
+    window.set_fixture(true);
+    if cfg!(target_os = "linux") {
+        window.set_fixture_font("Liberation Sans".into());
+    }
+    window.show()?;
+    window.window().set_size(PhysicalSize::new(740, 470));
+    let result = Rc::new(RefCell::new(None));
+    let saved = result.clone();
+    slint::Timer::single_shot(Duration::from_millis(150), move || {
+        *saved.borrow_mut() = Some(work(&window, &shared, &output));
+        slint::quit_event_loop().unwrap();
+    });
+    slint::run_event_loop()?;
+    let outcome = result.borrow_mut().take().ok_or("fixture did not run")?;
+    outcome
+}

@@ -1,0 +1,374 @@
+// SPDX-License-Identifier: Apache-2.0
+import { ScrollView } from "std-widgets.slint";
+import { ContentDefaults, ContentSettings } from "../content/settings.slint";
+import { Pressable } from "../internal/pressable.slint";
+import { NavigationTokens } from "../generated/navigation-tokens.slint";
+import { NavigationAction, NavigationGlyph, NavigationStyle } from "base.slint";
+import { NavigationModel, SideNavData, SideNavPlacement } from "model.slint";
+
+export component SideNavHeader inherits NavigationStyle {
+    in property <string> label;
+    in property <bool> rail;
+    preferred-height: rail ? 0px : NavigationTokens.side-heading-height + 8px;
+    visible: !rail;
+    accessible-role: text;
+    accessible-label: label;
+
+    Text {
+        x: root.rtl ? 0px : root.metrics.minimum * 3 / 8;
+        width: max(0px, root.width - root.metrics.minimum * 3 / 8);
+        height: NavigationTokens.side-heading-height;
+        font-family: root.settings.font-family;
+        font-size: root.settings.coarse-input ? 15px : 12px;
+        font-weight: 500;
+        color: root.settings.dark ? NavigationTokens.label-dark : NavigationTokens.label-light;
+        horizontal-alignment: root.rtl ? right : left;
+        accessible-role: none;
+        text: root.label;
+        overflow: elide;
+    }
+}
+
+export component SideNavSection inherits NavigationStyle {
+    in property <string> accessible-name;
+    in property <bool> later-section;
+    in property <bool> rail;
+    accessible-role: groupbox;
+    accessible-label: root.accessible-name;
+    VerticalLayout {
+        padding-top: root.later-section && !root.rail ? NavigationTokens.side-section-gap * root.density : 0px;
+        @children
+    }
+}
+
+export component SideNavItemContent inherits NavigationStyle {
+    in property <SideNavData> item;
+    in property <bool> current;
+    in property <bool> disabled;
+    in property <bool> hovered;
+    in property <bool> rail;
+    in property <int> depth;
+    private property <length> indent: depth * NavigationTokens.side-indent * root.density;
+    private property <length> icon-width: item.icon.width > 0 ? root.metrics.line-height : 0px;
+    private property <length> base-inset: indent + 12px * root.density;
+    private property <length> label-inset: base-inset + icon-width + (icon-width > 0px ? root.metrics.gap : 0px);
+
+    if current || hovered: Rectangle {
+        width: NavigationTokens.side-marker-width; height: NavigationTokens.side-marker-height * root.density;
+        x: root.rtl ? root.width - root.indent - self.width - 4px : root.indent + 4px;
+        y: (root.height - self.height) / 2;
+        border-radius: self.width / 2;
+        background: root.disabled ? root.disabled-ink : root.current ? root.ink : root.disabled-ink;
+    }
+    if item.icon.width > 0: Image {
+        source: root.item.icon;
+        accessible-role: none;
+        width: root.icon-width; height: self.width;
+        x: root.rtl ? root.width - root.base-inset - self.width : root.base-inset;
+        y: (root.height - self.height) / 2;
+        colorize: root.disabled ? root.disabled-ink : root.current ? root.ink : root.subdued;
+    }
+    HorizontalLayout {
+        visible: !root.rail;
+        x: root.rtl ? 0px : root.label-inset;
+        width: max(0px, root.width - root.label-inset);
+        height: root.height;
+        Text {
+            text: root.item.label;
+            accessible-role: none;
+            font-family: root.settings.font-family;
+            font-size: root.metrics.font;
+            font-weight: root.current ? 700 : 400;
+            color: root.disabled ? root.disabled-ink : root.current ? root.ink : root.subdued;
+            horizontal-alignment: root.rtl ? right : left;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        @children
+    }
+}
+
+export component SideNavItemLink inherits Pressable {
+    in property <ContentSettings> settings: ContentDefaults.settings;
+    in property <string> label;
+    in property <string> target;
+    callback navigate(string);
+    accepts-space: false;
+    accessible-role: list-item;
+    accessible-label: root.accessible-name == "" ? label : root.accessible-name;
+    activated => { if (target != "") { root.navigate(target); } }
+
+    SideNavItemContent {
+        width: 100%; height: 100%;
+        settings: root.settings;
+        item: { label: root.label };
+        disabled: !root.enabled;
+        hovered: root.hovered;
+        @children
+    }
+}
+
+export component SideNavItem inherits NavigationStyle {
+    in property <SideNavData> item;
+    in property <int> depth;
+    in property <bool> current;
+    in property <bool> current-ancestor;
+    in property <bool> expanded;
+    in property <bool> rail;
+    in property <bool> collection-managed;
+    in property <bool> keyboard-focused;
+    in property <bool> expandable: item.has-children;
+    callback activated();
+    callback toggled();
+    private property <bool> highlighted: current || (current-ancestor && !expanded);
+    private property <length> chevron-width: expandable && !rail ? NavigationTokens.side-row-height * root.density : 0px;
+
+    preferred-height: NavigationTokens.side-row-height * root.density;
+    forward-focus: action;
+    action := Pressable {
+        width: 100%; height: 100%;
+        enabled: !root.item.disabled;
+        accepts-space: root.item.target == "";
+        tab-stop: !root.collection-managed;
+        focus-on-press: !root.collection-managed;
+        accessible-role: list-item;
+        accessible-name: root.item.accessible-label == "" ? root.item.label : root.item.accessible-label;
+        accessible-item-selectable: root.item.target != "";
+        accessible-item-selected: root.current;
+        activated => {
+            if (root.item.target != "") { root.activated(); }
+            else if (root.expandable && !root.rail) { root.toggled(); }
+        }
+    }
+    if !item.disabled && (keyboard-focused || action.focus-visible): Rectangle {
+        width: 100%; height: 100%;
+        border-radius: 4px;
+        border-width: 2px;
+        border-color: root.ring;
+    }
+    SideNavItemContent {
+        x: root.rtl ? root.chevron-width : 0px;
+        width: max(0px, root.width - root.chevron-width - (root.rail ? 0px : 4px));
+        height: 100%;
+        item: root.item; depth: root.depth; rail: root.rail;
+        disabled: root.item.disabled; current: root.highlighted; hovered: action.hovered;
+        settings: root.settings;
+        @children
+    }
+    if chevron-width > 0px: Pressable {
+        width: root.chevron-width; height: 100%;
+        x: root.rtl ? 0px : root.width - self.width;
+        enabled: !root.item.disabled;
+        accessible-name: root.expanded ? @tr("Collapse {}", root.item.label) : @tr("Expand {}", root.item.label);
+        tab-stop: false;
+        focus-on-press: false;
+        activated => { root.toggled(); }
+
+        NavigationGlyph {
+            width: 10px * root.density; height: self.width;
+            x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2;
+            ink: root.item.disabled ? root.disabled-ink : root.subdued;
+            rtl: root.rtl; open: root.expanded; reduced-motion: root.settings.reduced-motion;
+        }
+    }
+}
+
+export component SideNav inherits NavigationStyle {
+    in property <[SideNavData]> items;
+    in property <[string]> expanded-keys;
+    in property <string> selected-route;
+    in property <string> accessible-name;
+    in property <bool> rail;
+    in property <bool> in-panel;
+    in property <int> model-revision;
+    out property <string> focused-key: focus-key;
+    out property <int> visible-count: placements.length;
+    callback activated(string, string);
+    callback expanded-changed([string]);
+    public function focus-nav() { keys.focus(); }
+
+    private property <[SideNavPlacement]> placements: NavigationModel.side-layout(items, expanded-keys, selected-route, rail,
+        root.settings.coarse-input, model-revision, NavigationModel.installed);
+    private property <int> focus-index: NavigationModel.find-side(placements, focus-key, false);
+    private property <string> focus-key;
+    private property <string> action-key;
+    private property <string> search;
+    private property <bool> keyboard-focus: true;
+    private property <length> last-edge: placements.length == 0 ? 0px
+        : placements[placements.length - 1].top + placements[placements.length - 1].height;
+
+    min-width: rail || in-panel ? 0px : NavigationTokens.side-min-width * root.density;
+    preferred-height: last-edge;
+    accessible-role: tree;
+    accessible-label: root.accessible-name;
+    forward-focus: keys;
+
+    function place-focus(index: int) {
+        if (index < 0 || index >= placements.length) { return; }
+        let row = placements[index];
+        if (row.entry.disabled) { return; }
+        focus-key = row.entry.key;
+        let current-y = -view.content-y;
+        if (row.top < current-y) { view.content-y = -row.top; }
+        else if (row.top + row.height > current-y + view.visible-height) {
+            view.content-y = -(row.top + row.height - view.visible-height);
+        }
+    }
+    function sync-route() {
+        let selected = NavigationModel.find-side(placements, "", true);
+        if (selected >= 0) { place-focus(selected); }
+        else if (focus-index < 0) { place-focus(NavigationModel.next-side(placements, -1, 1)); }
+    }
+    function toggle(index: int) {
+        if (index < 0 || index >= placements.length || rail || placements[index].entry.disabled) { return; }
+        root.expanded-changed(NavigationModel.toggle-key(expanded-keys, placements[index].entry.key));
+    }
+    function activate(index: int) {
+        if (index < 0 || index >= placements.length || placements[index].entry.disabled) { return; }
+        let item = items[placements[index].index];
+        if (item.target != "") { root.activated(item.key, item.target); }
+        else if (item.has-children) { toggle(index); }
+    }
+    function pointer-focus(index: int) {
+        keys.focus();
+        keyboard-focus = false;
+        place-focus(index);
+    }
+    changed selected-route => { sync-route(); }
+    changed placements => { if (focus-index < 0) { sync-route(); } }
+    Timer { interval: 500ms; running: root.search != ""; triggered => { root.search = ""; } }
+
+    keys := FocusScope {
+        width: 100%; height: 100%;
+        enabled: root.placements.length > 0;
+        focus-gained(reason) => {
+            if (reason != FocusReason.window-activation) { root.keyboard-focus = reason != FocusReason.pointer-click; }
+            if (root.focus-index < 0) { root.sync-route(); }
+        }
+        focus-lost(_) => { root.action-key = ""; root.search = ""; }
+        key-pressed(event) => {
+            if (event.modifiers.alt || event.modifiers.control || event.modifiers.meta) { return reject; }
+            let here = root.focus-index;
+            let valid = here >= 0 && here < root.placements.length;
+            let row = root.placements[max(0, here)];
+            let current = root.items[row.index];
+            let forward = root.rtl ? Key.LeftArrow : Key.RightArrow;
+            let backward = root.rtl ? Key.RightArrow : Key.LeftArrow;
+            if (event.text == Key.DownArrow || event.text == Key.UpArrow) {
+                root.keyboard-focus = true;
+                root.place-focus(NavigationModel.next-side(root.placements, here, event.text == Key.DownArrow ? 1 : -1));
+                return accept;
+            }
+            if (event.text == Key.Home || event.text == Key.End) {
+                root.keyboard-focus = true;
+                root.place-focus(NavigationModel.next-side(root.placements,
+                    event.text == Key.Home ? -1 : root.placements.length, event.text == Key.Home ? 1 : -1));
+                return accept;
+            }
+            if (valid && (event.text == forward || event.text == backward)) {
+                root.keyboard-focus = true;
+                if (event.text == forward && current.has-children) {
+                    if (!row.expanded) { root.toggle(here); }
+                    else {
+                        let child = NavigationModel.next-side(root.placements, here, 1);
+                        if (child >= 0 && root.placements[child].parent == here) { root.place-focus(child); }
+                    }
+                } else if (event.text == backward) {
+                    if (row.expanded) { root.toggle(here); } else { root.place-focus(row.parent); }
+                }
+                return accept;
+            }
+            if (valid && (event.text == Key.Return || (event.text == Key.Space && current.target == ""))) {
+                root.keyboard-focus = true;
+                if (!event.repeat) { root.action-key = row.entry.key; }
+                return accept;
+            }
+            if (NavigationModel.search-character(event.text)) {
+                root.keyboard-focus = true;
+                root.search = root.search + event.text;
+                root.place-focus(NavigationModel.search-side(root.placements, here, root.search));
+                return accept;
+            }
+            return reject;
+        }
+        key-released(event) => {
+            if ((event.text == Key.Return || event.text == Key.Space) && root.action-key != "") {
+                let key = root.action-key;
+                root.action-key = "";
+                if (key == root.focus-key) { root.activate(root.focus-index); }
+                return accept;
+            }
+            return reject;
+        }
+
+        view := ScrollView {
+            width: 100%; height: 100%;
+            content-width: self.visible-width;
+            content-height: root.last-edge;
+            for row[index] in root.placements: Rectangle {
+                width: view.visible-width;
+                height: row.height;
+                y: row.top;
+                if row.header: SideNavHeader {
+                    label: root.items[row.index].label; settings: root.settings;
+                    y: row.later-section ? NavigationTokens.side-section-gap * root.density : 0px;
+                    width: 100%; height: self.preferred-height;
+                }
+                if !row.header: SideNavItem {
+                    width: 100%; height: 100%;
+                    item: root.items[row.index]; depth: row.depth; rail: root.rail; settings: root.settings;
+                    collection-managed: true;
+                    current: row.current; current-ancestor: row.current-ancestor; expanded: row.expanded;
+                    keyboard-focused: keys.has-focus && root.keyboard-focus && row.entry.key == root.focus-key;
+                    activated => { root.pointer-focus(index); root.activate(index); }
+                    toggled => { root.pointer-focus(index); root.toggle(index); }
+                }
+            }
+        }
+    }
+}
+
+export component SideNavPanel inherits NavigationStyle {
+    in-out property <bool> collapsed;
+    in property <length> expanded-width: NavigationTokens.side-min-width;
+    in property <string> accessible-name;
+    in property <string> collapse-label: @tr("Collapse side panel");
+    in property <string> expand-label: @tr("Expand side panel");
+    out property <bool> content-collapsed: collapsed || pending-expand;
+    callback collapsed-changed(bool);
+    private property <bool> pending-expand: collapsed;
+    private property <length> panel-width: collapsed ? NavigationTokens.panel-rail : expanded-width;
+
+    preferred-width: panel-width;
+    width: panel-width;
+    clip: true;
+    accessible-role: region;
+    accessible-label: root.accessible-name;
+    animate panel-width { duration: root.settings.reduced-motion ? 0ms : NavigationTokens.panel-duration; easing: cubic-bezier(0.45, 0, 0.4, 1); }
+    changed collapsed => { pending-expand = collapsed || !root.settings.reduced-motion; }
+    changed panel-width => { if (!collapsed && panel-width == expanded-width) { pending-expand = false; } }
+    Timer {
+        interval: NavigationTokens.panel-duration;
+        running: !root.collapsed && root.pending-expand && !root.settings.reduced-motion;
+        triggered => { root.pending-expand = false; }
+    }
+
+    VerticalLayout {
+        VerticalLayout {
+            vertical-stretch: 1;
+            @children
+        }
+        HorizontalLayout {
+            padding: 4px;
+            alignment: root.rtl ? end : start;
+            NavigationAction {
+                settings: root.settings;
+                width: self.preferred-width;
+                height: self.preferred-height;
+                icon-only: true; glyph: panel; glyph-open: root.collapsed;
+                label: root.collapsed ? root.expand-label : root.collapse-label;
+                activated => { root.collapsed = !root.collapsed; root.collapsed-changed(root.collapsed); }
+            }
+        }
+    }
+}

@@ -101,6 +101,12 @@
         "chrovelleaf"
       ]
     },
+    "docs/components.md": {
+      "kind": "documentation",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
     "docs/content-contract.md": {
       "kind": "documentation",
       "origins": [
@@ -158,6 +164,18 @@
         "chrovelleaf"
       ]
     },
+    "docs/transfer-contract.md": {
+      "kind": "documentation",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "docs/transfer.md": {
+      "kind": "documentation",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
     "src/lib.rs": {
       "kind": "rust",
       "origins": [
@@ -193,6 +211,18 @@
       ]
     },
     "src/text_fields.rs": {
+      "kind": "rust",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "src/transfer.rs": {
+      "kind": "rust",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "src/transfer/chooser.rs": {
       "kind": "rust",
       "origins": [
         "chrovelleaf"
@@ -258,6 +288,12 @@
         "spectrum-text-field-recipes"
       ]
     },
+    "ui/controls/transfer.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
     "ui/generated/artwork.slint": {
       "kind": "derived-artwork",
       "origins": [
@@ -309,7 +345,7 @@
         "react-spectrum-s2",
         "workflow-icons"
       ],
-      "textSha256": "43abc8f634b29e9ea8f53d2eb8c77dc06d185aabcf119053a1c77a747cbcccfe"
+      "textSha256": "946b2b24e8f0fc16d3bf60f2994ae82a44f6261ca2bf2de0b586c2acdf75eadf"
     },
     "ui/generated/licenses/spectrum-tokens.COPYRIGHT": {
       "kind": "notice",
@@ -372,6 +408,18 @@
         "spectrum-text-field-design-tokens"
       ],
       "textSha256": "ceb1234a21834c825a35b8ec6feaf185a6fcd1912ce4207efe2f8990eb50f735"
+    },
+    "ui/generated/transfer.slint": {
+      "kind": "derived-design-data",
+      "origins": [
+        "chrovelleaf",
+        "react-spectrum-s2",
+        "spectrum-tokens"
+      ],
+      "references": [
+        "spectrum-transfer-styles"
+      ],
+      "textSha256": "6185fb19b2bd44a2a895d426c82c8c6679e1b2f7c184e19715d7c92729471a96"
     },
     "ui/generated/tokens.slint": {
       "kind": "derived-design-data",
@@ -716,6 +764,355 @@
         "spectrum-tokens"
       ],
       "textSha256": "71d2edb2721cba4572967fe645b672540924285a1762f899e5a0a04a41238bbb"
+    },
+    "src/navigation.rs": {
+      "kind": "rust",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/generated/navigation-tokens.slint": {
+      "kind": "derived-design-data",
+      "origins": [
+        "chrovelleaf",
+        "react-spectrum-s2",
+        "spectrum-tokens"
+      ],
+      "references": [
+        "react-spectrum-navigation",
+        "spectrum-navigation-tokens"
+      ],
+      "textSha256": "cc07c649a0115ba65fea0eaf4ced3c7a19586a12ba26bf1c0b65082370df8035"
+    },
+    "ui/navigation/base.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/navigation/breadcrumbs.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/navigation/model.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/navigation/side-nav.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/navigation/tags.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "docs/menus-contract.md": {
+      "kind": "documentation",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "docs/menus-tokens.md": {
+      "kind": "documentation",
+      "origins": [
+        "chrovelleaf",
+        "react-spectrum-s2",
+        "spectrum-tokens"
+      ],
+      "references": [
+        "menus-design-sources"
+      ],
+      "textSha256": "f0d8685b7f2b4007c901ca0b08835f3d439de791c1a83980e6ba6ce1227047e2"
+    },
+    "docs/menus.md": {
+      "kind": "documentation",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "src/menus.rs": {
+      "kind": "rust",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/generated/menus-tokens.slint": {
+      "kind": "derived-design-data",
+      "origins": [
+        "chrovelleaf",
+        "react-spectrum-s2",
+        "spectrum-tokens"
+      ],
+      "references": [
+        "menus-design-sources"
+      ],
+      "textSha256": "8bcca6e76b9af6437be3af8c55c82cfb9ae0217e14d6c944331f962f65828510"
+    },
+    "ui/menus/items.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/menus/menu.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/menus/metrics.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/menus/model.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/menus/surface.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/menus/trigger.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf",
+        "react-spectrum-s2"
+      ],
+      "references": [
+        "menus-overflow-artwork"
+      ]
+    },
+    "docs/cards-contract.md": {
+      "kind": "documentation",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "docs/cards.md": {
+      "kind": "documentation",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "src/cards.rs": {
+      "kind": "rust",
+      "origins": [
+        "chrovelleaf"
+      ],
+      "references": [
+        "react-stately-waterfall"
+      ]
+    },
+    "src/cards_tokens.rs": {
+      "kind": "derived-design-data",
+      "origins": [
+        "chrovelleaf",
+        "react-spectrum-s2"
+      ],
+      "textSha256": "e2e7f9e67eac5f1732c3107aadf16528ed638106821d6efda8832b915e1b7177"
+    },
+    "ui/controls/card-paint.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/controls/card-preview.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/controls/card-view.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/controls/card.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/controls/select-box.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/generated/cards-tokens.slint": {
+      "kind": "derived-design-data",
+      "origins": [
+        "chrovelleaf",
+        "react-spectrum-s2",
+        "spectrum-tokens"
+      ],
+      "textSha256": "3faac62017de1486db512e782464bca922a975b08f8c53ba8d8b29d0988c9041"
+    },
+    "docs/colors-contract.md": {
+      "kind": "documentation",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/controls/color-field.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/controls/color-swatches.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/controls/color-tracks.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/generated/colors-swatch-search.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ],
+      "textSha256": "cabc678a8ffb1c90ee59554ce21e1a2d9a7685eb13349d1d40925204a649b9f8"
+    },
+    "ui/generated/colors-tokens.slint": {
+      "kind": "derived-design-data",
+      "origins": [
+        "chrovelleaf",
+        "react-spectrum-s2",
+        "spectrum-tokens"
+      ],
+      "references": [
+        "colors-spectrum-styles",
+        "colors-spectrum-tokens"
+      ],
+      "textSha256": "ffd0d29fe5633b22ec3f8c6b7912dffeb729fc28612d4195dd7dd0d59960cf0c"
+    },
+    "ui/internal/color-model.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/internal/color-parts.slint": {
+      "kind": "derived-artwork",
+      "origins": [
+        "chrovelleaf",
+        "react-spectrum-s2"
+      ],
+      "textSha256": "5898ba32732eda49ee5cc8aefc58b3620ebe36882187e7f7f4504cae095f09c6"
+    },
+    "ui/controls/table-parts.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/controls/table-view.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/controls/tables-interaction.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/generated/tables-tokens.slint": {
+      "kind": "derived-design-data",
+      "origins": [
+        "chrovelleaf",
+        "react-spectrum-s2",
+        "spectrum-tokens"
+      ],
+      "references": [
+        "spectrum-s2-table-tree"
+      ],
+      "textSha256": "03fe9b4929cabca46a53b16cc94e5da45cb9fb1f96b502dff43bbab3664b0510"
+    },
+    "ui/controls/tree-view.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/dates/calendar.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ],
+      "references": [
+        "react-spectrum-s2-dates"
+      ]
+    },
+    "ui/dates/fields.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ],
+      "references": [
+        "react-spectrum-s2-dates"
+      ]
+    },
+    "ui/dates/model.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/dates/pickers.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ],
+      "references": [
+        "react-spectrum-s2-dates"
+      ]
+    },
+    "ui/dates/segments.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ],
+      "references": [
+        "react-spectrum-s2-dates",
+        "react-stately-date-segments"
+      ]
+    },
+    "ui/generated/date-tokens.slint": {
+      "kind": "derived-design-data",
+      "origins": [
+        "chrovelleaf",
+        "react-spectrum-s2",
+        "spectrum-tokens"
+      ],
+      "references": [
+        "react-spectrum-s2-dates",
+        "spectrum-date-design-data"
+      ],
+      "textSha256": "328971f3d81d7ff54023513928dcd0590c7a47efbb6291526c371bc1bde292ae"
     }
   },
   "embeddedArtwork": {
@@ -901,6 +1298,27 @@
         "source": "packages/@react-spectrum/s2/ui-icons/S2_ChevronSize300.svg",
         "blob": "d73f848a1e7d3387ba9dd8a771584ace5c706b2d"
       }
+    ],
+    "ui/menus/trigger.slint": [
+      {
+        "origin": "react-spectrum-s2",
+        "source": "packages/@react-spectrum/s2/s2wf-icons/S2_Icon_More_20_N.svg",
+        "blob": "239ac78a6d97d1e1c74baa4fe30f8436ebc28214"
+      }
+    ],
+    "ui/internal/color-parts.slint": [
+      {
+        "origin": "react-spectrum-s2",
+        "source": "packages/@react-spectrum/s2/src/ColorHandle.tsx",
+        "blob": "814c3b011b33ed1707f5ba355d0ba68690e8cfbc"
+      }
+    ],
+    "ui/generated/tables-tokens.slint": [
+      {
+        "origin": "react-spectrum-s2",
+        "source": "packages/@react-spectrum/s2/ui-icons/S2_ChevronSize100.svg",
+        "blob": "2c9651d4a76a46968f2b279141ef4ea1977c6763"
+      }
     ]
   },
   "referenceInputs": {
@@ -991,6 +1409,22 @@
         ]
       }
     },
+    "spectrum-transfer-styles": {
+      "lock": "research/upstreams.json",
+      "generator": "tools/generate-transfer-tokens.mjs",
+      "archiveMembers": {
+        "react-spectrum-s2": [
+          "dist/private/DragPreview.css",
+          "dist/private/DropZone.css",
+          "page.css",
+          "src/DragPreview.tsx",
+          "src/DropZone.tsx"
+        ],
+        "spectrum-tokens": [
+          "src/color-palette.json"
+        ]
+      }
+    },
     "notification-spectrum-2-styles": {
       "repository": "https://github.com/adobe/react-spectrum",
       "commit": "064154814f6de5cd96968947b982431f8e6ff605",
@@ -1013,9 +1447,175 @@
         "src/layout.json",
         "src/toast.json"
       ]
+    },
+    "react-spectrum-navigation": {
+      "repository": "https://github.com/adobe/react-spectrum",
+      "commit": "064154814f6de5cd96968947b982431f8e6ff605",
+      "version": "1.8.2",
+      "sources": [
+        "src/Breadcrumbs.tsx",
+        "src/SideNav.tsx",
+        "src/SideNavPanel.tsx",
+        "src/TagGroup.tsx",
+        "dist/private/TagGroup.css"
+      ]
+    },
+    "spectrum-navigation-tokens": {
+      "repository": "https://github.com/adobe/spectrum-design-data",
+      "commit": "a7c33c00c13b543ab75f71e0bd0360a1fed394a3",
+      "version": "15.9.1",
+      "sources": [
+        "src/color-aliases.json",
+        "src/color-palette.json"
+      ]
+    },
+    "menus-design-sources": {
+      "sources": [
+        {
+          "origin": "react-spectrum-s2",
+          "path": "src/Menu.tsx"
+        },
+        {
+          "origin": "react-spectrum-s2",
+          "path": "src/ComboBox.tsx"
+        },
+        {
+          "origin": "react-spectrum-s2",
+          "path": "src/Picker.tsx"
+        },
+        {
+          "origin": "react-spectrum-s2",
+          "path": "src/style-utils.ts"
+        },
+        {
+          "origin": "react-spectrum-s2",
+          "path": "page.css"
+        },
+        {
+          "origin": "react-spectrum-s2",
+          "path": "dist/private/intl/en-US.mjs"
+        },
+        {
+          "origin": "spectrum-tokens",
+          "path": "src/color-palette.json"
+        },
+        {
+          "origin": "spectrum-tokens",
+          "path": "src/typography.json"
+        }
+      ]
+    },
+    "menus-overflow-artwork": {
+      "sources": [
+        {
+          "origin": "react-spectrum-s2",
+          "path": "src/ActionMenu.tsx"
+        },
+        {
+          "origin": "react-spectrum-s2",
+          "path": "icons/More.mjs"
+        }
+      ]
+    },
+    "react-stately-waterfall": {
+      "repository": "https://github.com/adobe/react-spectrum",
+      "version": "3.51.0",
+      "commit": "1abc52dd5ad238143f168912963ff3ad932547a4",
+      "sources": [
+        "packages/react-stately/src/layout/WaterfallLayout.ts"
+      ]
+    },
+    "colors-spectrum-styles": {
+      "repository": "https://github.com/adobe/react-spectrum",
+      "commit": "064154814f6de5cd96968947b982431f8e6ff605",
+      "version": "1.8.2",
+      "sources": [
+        "packages/@react-spectrum/s2/src/ColorArea.tsx",
+        "packages/@react-spectrum/s2/src/ColorHandle.tsx",
+        "packages/@react-spectrum/s2/src/ColorSlider.tsx",
+        "packages/@react-spectrum/s2/src/ColorSwatch.tsx",
+        "packages/@react-spectrum/s2/src/ColorSwatchPicker.tsx",
+        "packages/@react-spectrum/s2/src/ColorWheel.tsx",
+        "packages/@react-spectrum/s2/style/index.ts",
+        "packages/@react-spectrum/s2/style/spectrum-theme.ts"
+      ]
+    },
+    "colors-spectrum-tokens": {
+      "repository": "https://github.com/adobe/spectrum-design-data",
+      "commit": "a7c33c00c13b543ab75f71e0bd0360a1fed394a3",
+      "version": "15.9.1",
+      "sources": [
+        "src/color-aliases.json",
+        "src/color-palette.json",
+        "src/layout.json"
+      ]
+    },
+    "spectrum-s2-table-tree": {
+      "repository": "https://github.com/adobe/react-spectrum",
+      "version": "1.8.2",
+      "commit": "064154814f6de5cd96968947b982431f8e6ff605",
+      "sources": [
+        "packages/@react-spectrum/s2/src/TableView.tsx",
+        "packages/@react-spectrum/s2/src/TreeView.tsx",
+        "packages/@react-spectrum/s2/ui-icons/S2_ChevronSize100.svg"
+      ]
+    },
+    "react-spectrum-s2-dates": {
+      "repository": "https://github.com/adobe/react-spectrum",
+      "commit": "064154814f6de5cd96968947b982431f8e6ff605",
+      "version": "1.8.2",
+      "sources": [
+        "packages/@react-spectrum/s2/src/Calendar.tsx",
+        "packages/@react-spectrum/s2/src/DateField.tsx",
+        "packages/@react-spectrum/s2/src/DatePicker.tsx",
+        "packages/@react-spectrum/s2/src/DateRangePicker.tsx",
+        "packages/@react-spectrum/s2/src/RangeCalendar.tsx",
+        "packages/@react-spectrum/s2/src/TimeField.tsx",
+        "packages/@react-spectrum/s2/page.css",
+        "dist/private/Calendar.css in the npm archive"
+      ]
+    },
+    "react-stately-date-segments": {
+      "repository": "https://github.com/adobe/react-spectrum",
+      "commit": "1abc52dd5ad238143f168912963ff3ad932547a4",
+      "version": "3.51.0",
+      "sources": [
+        "dist/private/datepicker/useDateFieldState.mjs in the react-stately npm archive"
+      ]
+    },
+    "spectrum-date-design-data": {
+      "repository": "https://github.com/adobe/spectrum-design-data",
+      "commit": "a7c33c00c13b543ab75f71e0bd0360a1fed394a3",
+      "version": "15.9.1",
+      "sources": [
+        "src/color-aliases.json",
+        "src/color-palette.json",
+        "src/title.json",
+        "src/typography.json"
+      ]
     }
   },
   "runtimeFeatures": {
+    "file-dialog": [
+      {
+        "name": "mime_guess",
+        "version": "2.0.5",
+        "target": null,
+        "license": "MIT"
+      },
+      {
+        "name": "raw-window-handle",
+        "version": "0.6.2",
+        "target": null,
+        "license": "MIT OR Apache-2.0 OR Zlib"
+      },
+      {
+        "name": "rfd",
+        "version": "0.17.2",
+        "target": null,
+        "license": "MIT"
+      }
+    ],
     "native-preferences": [
       {
         "name": "slint",

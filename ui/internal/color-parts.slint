@@ -1,0 +1,142 @@
+import { ColorTokens } from "../generated/colors-tokens.slint";
+
+export component ColorChecker inherits Rectangle {
+    in property <color> shade: #e1e1e1;
+    in property <bool> anchor-left;
+    private property <length> tile: ColorTokens.checker-period / 2;
+    private property <length> start-x: root.anchor-left ? 0px
+        : Math.mod((root.width - ColorTokens.checker-period) / 2, ColorTokens.checker-period) - ColorTokens.checker-period;
+    private property <length> start-y: Math.mod((root.height - ColorTokens.checker-period) / 2, ColorTokens.checker-period)
+        - ColorTokens.checker-period;
+    background: white;
+    for row in ceil(root.height / tile) + 2: Rectangle {
+        width: root.width;
+        height: root.tile;
+        y: root.start-y + row * root.tile;
+        for column in ceil(root.width / root.tile) + 2: Rectangle {
+            x: root.start-x + column * root.tile;
+            width: root.tile;
+            height: root.tile;
+            background: Math.mod(row + column, 2) == 1 ? root.shade : transparent;
+        }
+    }
+}
+
+export component ColorHandle inherits Rectangle {
+    in property <color> sample;
+    in property <color> disabled-color;
+    in property <bool> enabled: true;
+    in property <bool> focus-visible;
+    in property <bool> reduced-motion;
+    width: root.focus-visible && root.enabled ? ColorTokens.thumb-focused : ColorTokens.thumb;
+    height: self.width;
+    border-radius: self.width / 2;
+    border-width: 1px;
+    border-color: root.enabled ? #0000006b : root.disabled-color;
+    animate width {
+        duration: root.reduced-motion ? 0ms : ColorTokens.thumb-duration;
+        easing: cubic-bezier(0.45, 0, 0.4, 1);
+    }
+
+    Rectangle {
+        x: 1px;
+        y: 1px;
+        width: parent.width - 2px;
+        height: self.width;
+        border-radius: self.width / 2;
+        background: root.enabled ? white : root.disabled-color;
+        if root.enabled: Rectangle {
+            x: ColorTokens.thumb-border;
+            y: self.x;
+            width: parent.width - 2 * self.x;
+            height: self.width;
+            border-radius: self.width / 2;
+            clip: true;
+            if root.sample.alpha < 255: ColorChecker {}
+            Rectangle { background: root.sample; border-width: 1px; border-color: #0000006b; border-radius: self.width / 2; }
+        }
+    }
+}
+
+export component ColorLoupe inherits Rectangle {
+    in property <color> sample;
+    in property <bool> dragging;
+    in property <bool> reduced-motion;
+    width: ColorTokens.loupe-width + 2px;
+    height: ColorTokens.loupe-height + 2px;
+    opacity: root.dragging ? 1 : 0;
+    out property <length> rise: root.dragging || root.reduced-motion ? 0px : 8px;
+    animate opacity, rise {
+        duration: root.reduced-motion ? 0ms : ColorTokens.loupe-duration;
+        easing: cubic-bezier(0.45, 0, 0.4, 1);
+    }
+    Path {
+        width: parent.width;
+        height: parent.height;
+        viewbox-width: 50;
+        viewbox-height: 66;
+        fill: white;
+        stroke: #0006;
+        stroke-width: 1px;
+        commands: "M25 1a24 24 0 0124 24c0 16.255-24 40-24 40S1 41.255 1 25A24 24 0 0125 1z";
+    }
+    Path {
+        width: parent.width;
+        height: parent.height;
+        viewbox-width: 50;
+        viewbox-height: 66;
+        fill: root.sample;
+        commands: "M25 3A22 22 0 0147 25c0 13-16 31-22 37C19 56 3 38 3 25A22 22 0 0125 3z";
+    }
+}
+
+export component ColorGesture inherits TouchArea {
+    out property <bool> dragging;
+    callback start(length, length) -> bool;
+    callback track(length, length);
+    callback finish();
+    private property <int> finger;
+
+    changed enabled => { if !root.enabled { root.dragging = false; } }
+
+    pointer-event(event) => {
+        if event.kind == PointerEventKind.cancel {
+            root.dragging = false;
+        } else if event.kind == PointerEventKind.move && root.dragging {
+            root.track(root.mouse-x, root.mouse-y);
+        } else if event.button == PointerEventButton.left {
+            if event.kind == PointerEventKind.down && !root.dragging {
+                root.finger = event.touch-finger-id;
+                root.dragging = root.start(root.mouse-x, root.mouse-y);
+            } else if event.kind == PointerEventKind.up && root.dragging && root.finger == event.touch-finger-id {
+                root.track(root.mouse-x, root.mouse-y);
+                if root.dragging {
+                    root.dragging = false;
+                    root.finish();
+                }
+            }
+        }
+    }
+}
+
+export component AccessibleColorAxis inherits FocusScope {
+    in property <string> name;
+    in property <string> value-text;
+    in property <float> value;
+    in property <float> maximum;
+    in property <float> step;
+    in property <Orientation> orientation: Orientation.horizontal;
+    callback adjust(float);
+    accessible-role: slider;
+    accessible-label: root.name;
+    accessible-description: root.value-text;
+    accessible-enabled: root.enabled;
+    accessible-orientation: root.orientation;
+    accessible-value: root.value;
+    accessible-value-minimum: 0;
+    accessible-value-maximum: root.maximum;
+    accessible-value-step: root.step;
+    accessible-action-increment => { if root.enabled { root.adjust(root.value + root.step); } }
+    accessible-action-decrement => { if root.enabled { root.adjust(root.value - root.step); } }
+    accessible-action-set-value(text) => { if root.enabled && text.is-float() { root.adjust(text.to-float()); } }
+}
