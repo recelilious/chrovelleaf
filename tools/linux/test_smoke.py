@@ -1,9 +1,15 @@
 """Regression tests for smoke evidence that can be checked without a display."""
 
+from contextlib import redirect_stderr, redirect_stdout
+from io import StringIO
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import Mock, patch
 
 from smoke import (
-    RENDERED, RENDERED_FRAME, SOFTWARE, client_environment, slint_diagnostics,
+    RENDERED, RENDERED_FRAME, SOFTWARE, client_environment, main, slint_diagnostics, smoke,
     wayland_toplevel_frame, xwayland_extension,
 )
 
@@ -65,6 +71,86 @@ class SmokeEvidenceTests(unittest.TestCase):
         self.assertEqual(x11["DISPLAY"], ":0")
         self.assertNotIn("WAYLAND_DISPLAY", x11)
         self.assertNotIn("WAYLAND_SOCKET", x11)
+
+
+
+class SmokeReceiptTests(unittest.TestCase):
+    def probe(self, logs, status, *, require_exit, record_receipt=True):
+        endpoint = logs / "wayland-0"
+        env = {"WAYLAND_DISPLAY": "wayland-0"}
+        image = {"path": "/actual-native-client", "sha256": "abcd"}
+        client = Mock(pid=123, poll=Mock(side_effect=[None, status]))
+        connection = f'connect(3, {{sa_family=AF_UNIX, sun_path="{endpoint}"}}, 25) = 0\n'
+
+        def spawn(command, *, stdout, **kwargs):
+            trace = Path(command[command.index("-o") + 1])
+            trace.with_name(f"{trace.name}.{client.pid}").write_text(connection)
+            stdout.write((WAYLAND_COMMIT + "Slint: Build config: debug; Backend: software\n"
+                          "average frames per second: 1 details from last frame\n").encode())
+            stdout.flush()
+            return client
+
+        with patch("smoke.subprocess.Popen", side_effect=spawn), patch("smoke.stop_client"), \
+                patch("smoke.executable_identity", return_value=image) as identity, \
+                patch("smoke.time.sleep"), redirect_stdout(StringIO()):
+            smoke("wayland", ["env", "native-client"], 15, logs, env, endpoint, "WSLg",
+                  require_exit=require_exit, record_receipt=record_receipt)
+            if record_receipt:
+                identity.assert_called_once_with(client.pid)
+            else:
+                identity.assert_not_called()
+
+    def test_receipt_records_traced_image_and_verified_exit(self):
+        with TemporaryDirectory() as directory:
+            logs = Path(directory)
+            self.probe(logs, 0, require_exit=True)
+            receipt = json.loads((logs / "wayland.receipt.json").read_text())
+            self.assertEqual(receipt["executable"], {"path": "/actual-native-client", "sha256": "abcd"})
+            self.assertEqual(receipt["completion"], {"mode": "require-exit", "verified_exit_code": 0})
+            self.assertEqual(receipt["display"], {
+                "variable": "WAYLAND_DISPLAY", "value": "wayland-0",
+                "connected_socket": str(logs / "wayland-0"),
+                "projected_socket": str(logs / "wayland-0"),
+            })
+            self.assertIn("committed wl_shm buffer", receipt["evidence"]["window"])
+            self.assertIn("average frames per second: 1", receipt["evidence"]["frame"])
+            self.assertTrue(all((logs / name).is_file() for name in receipt["logs"].values()))
+
+    def test_frame_only_receipt_does_not_attest_exit(self):
+        with TemporaryDirectory() as directory:
+            logs = Path(directory)
+            self.probe(logs, 0, require_exit=False)
+            receipt = json.loads((logs / "wayland.receipt.json").read_text())
+            self.assertEqual(receipt["completion"], {"mode": "frame-only", "verified_exit_code": None})
+
+    def test_failed_exit_leaves_raw_logs_without_a_receipt(self):
+        with TemporaryDirectory() as directory:
+            logs = Path(directory)
+            with self.assertRaisesRegex(RuntimeError, "after rendering.*status 7"):
+                self.probe(logs, 7, require_exit=True)
+            self.assertFalse((logs / "wayland.receipt.json").exists())
+            self.assertTrue((logs / "wayland.connect.123").exists())
+            self.assertTrue((logs / "wayland.log").exists())
+
+    def test_legacy_call_does_not_inspect_the_executable_or_write_a_receipt(self):
+        with TemporaryDirectory() as directory:
+            logs = Path(directory)
+            self.probe(logs, 0, require_exit=False, record_receipt=False)
+            self.assertFalse((logs / "wayland.receipt.json").exists())
+
+    def test_existing_log_directory_is_rejected_before_session_or_writes(self):
+        with TemporaryDirectory() as directory:
+            logs = Path(directory)
+            receipt = logs / "wayland.receipt.json"
+            receipt.write_text("existing receipt")
+            with patch("sys.argv", ["smoke.py", "--logs", directory, "wayland", "--", "false"]), \
+                    patch("smoke.shutil.which", return_value="/usr/bin/strace"), \
+                    patch("smoke.session") as session, redirect_stderr(StringIO()):
+                with self.assertRaises(SystemExit) as failure:
+                    main()
+            self.assertEqual(failure.exception.code, 2)
+            session.assert_not_called()
+            self.assertEqual(receipt.read_text(), "existing receipt")
 
 
 if __name__ == "__main__":

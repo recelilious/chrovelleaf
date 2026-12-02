@@ -51,6 +51,22 @@ python3 tools/linux/smoke.py --timeout 20 wayland -- /path/to/consumer-wayland [
 python3 tools/linux/smoke.py --timeout 20 x11 -- /path/to/consumer-x11 [args...]
 ```
 
+## Keep a receipt beside an interaction trace
+
+Use `--logs DIRECTORY` before the protocol argument when collecting evidence for a specific run. Give the client a fresh capture directory under the main checkout's ignored `.project-local` directory, then use a new child directory for the smoke artifacts. For example, run an already-built, matching-protocol Disclosure example through the Fedora session slot with the following command.
+
+```bash
+capture=$(mktemp -d "$private/accordion-wayland.XXXXXX")
+python3 -B tools/linux/smoke.py --logs "$capture/smoke" --require-exit \
+    --timeout 30 wayland -- "$binary" --accordion-parts "$capture"
+```
+
+The interaction trace and captures are under `$capture`. The successful probe writes `$capture/smoke/wayland.receipt.json` alongside the raw connection trace and combined client log. Select `x11` with the X11 build for the corresponding XWayland receipt. The receipt records the traced process's loaded executable path and SHA-256, the display variable and socket connection, drawable-window and Slint software-frame evidence, and relative names for the raw logs. The digest comes from the process image after the window is observed, so an `env` launch wrapper does not replace the client's identity in the record.
+
+With `--require-exit`, publication waits for the client's exit status 0. The default `frame-only` mode records a null `verified_exit_code` and can stop the client once the evidence is collected. Each protocol publishes its own receipt after passing. A failed protocol keeps any raw logs it produced. The harness rejects an existing log directory before launch, so retries can use a fresh capture directory and preserve the earlier run. Omit `--logs` for the original temporary-log behavior.
+
+The receipt and raw logs are local evidence. Keep them out of tracked files. The frame diagnostic describes the client renderer on the projected WSLg path. Physical presentation and input timing have separate verification.
+
 ## Local evidence
 
 To verify a standalone application from the distribution archive on both protocols, run the command below from the repository root in Fedora with Node.js installed. It packages the crate, validates its contents, extracts it outside the checkout and compiles the example against those files for each protocol. Both resulting winit/software clients passed the socket and drawable-window checks on the launch host with the theme-only consumer on 2026-12-02.
