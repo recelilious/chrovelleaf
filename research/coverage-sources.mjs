@@ -35,6 +35,14 @@ const cardsVerification = observation => ({
   'windows-winit': {
     status: 'compared',
     evidence: ['docs/cards.md#platform-results', `The Windows winit/software comparison checked ${observation}.`]
+  },
+  'linux-wslg-wayland': {
+    status: 'compared',
+    evidence: ['docs/cards.md#platform-results', `The frameless WSLg Wayland winit/software fixture checked ${observation}.`]
+  },
+  'linux-wslg-xwayland': {
+    status: 'compared',
+    evidence: ['docs/cards.md#platform-results', `The WSLg XWayland winit/software fixture checked ${observation}.`]
   }
 });
 
