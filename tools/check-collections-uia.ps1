@@ -1,9 +1,13 @@
 [CmdletBinding()]
-param([Parameter(Mandatory)][string]$Fixture)
+param(
+    [Parameter(Mandatory)][string]$Fixture,
+    [ValidateSet('initial', 'append', 'append-custom')][string]$LoadingState
+)
 
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
-$start = [System.Diagnostics.ProcessStartInfo]::new((Resolve-Path -LiteralPath $Fixture).Path, '--probe')
+$fixtureArgs = if ($LoadingState) { "--loading-probe $LoadingState" } else { '--probe' }
+$start = [System.Diagnostics.ProcessStartInfo]::new((Resolve-Path -LiteralPath $Fixture).Path, $fixtureArgs)
 $start.UseShellExecute = $false
 $start.CreateNoWindow = $true
 $start.EnvironmentVariables['SLINT_SCALE_FACTOR'] = '1'
@@ -25,6 +29,28 @@ try {
         Start-Sleep -Milliseconds 100
     } while ([datetime]::UtcNow -lt $deadline)
     if ($null -eq $list) { throw 'UI Automation did not expose the Files list.' }
+
+    if ($LoadingState) {
+        $expected = @{
+            initial = 'Loading…'
+            append = 'Loading more…'
+            'append-custom' = 'Fetching files'
+        }[$LoadingState]
+        $progress = @($list.FindAll($tree, $all) | Where-Object {
+            $_.Current.ControlType -eq [System.Windows.Automation.ControlType]::ProgressBar
+        })
+        if ($progress.Count -ne 1 -or $progress[0].Current.Name -ne $expected -or
+            $progress[0].Current.IsKeyboardFocusable -or $progress[0].Current.IsOffscreen) {
+            throw "UI Automation did not expose one visible nonfocusable progress bar named '$expected'."
+        }
+        $range = $null
+        if ($progress[0].TryGetCurrentPattern([System.Windows.Automation.RangeValuePattern]::Pattern, [ref]$range)) {
+            throw 'Indeterminate loading exposed a numeric range.'
+        }
+        [pscustomobject]@{ state = $LoadingState; name = $progress[0].Current.Name; role = 'ProgressBar'; range = $false } |
+            ConvertTo-Json -Compress
+        return
+    }
 
     $items = @($list.FindAll($tree, $all) | Where-Object {
         $_.Current.ControlType -eq [System.Windows.Automation.ControlType]::ListItem

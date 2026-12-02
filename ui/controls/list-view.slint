@@ -3,6 +3,7 @@ import { SpectrumText } from "../content/typography.slint";
 import { CollectionsTokens } from "../generated/collections-tokens.slint";
 import { SelectionTokens } from "../generated/selection-tokens.slint";
 import { Checkbox } from "../selection.slint";
+import { ProgressCircle } from "../indicators.slint";
 
 export struct ListViewRow {
     key: string,
@@ -257,7 +258,15 @@ export component ListViewItem inherits Rectangle {
     @children
 }
 
-export component ListView inherits Rectangle {
+component CollectionProgress inherits ProgressCircle {
+    indeterminate: true;
+    width: self.preferred-width;
+    height: self.preferred-height;
+}
+
+// Keeping a distinct component name avoids Slint's built-in ListView child restriction.
+export { CollectionListView as ListView }
+component CollectionListView inherits Rectangle {
     in property <Collection> collection;
     in property <CollectionSelectionMode> selection-mode;
     in property <CollectionSelectionStyle> selection-style;
@@ -272,7 +281,8 @@ export component ListView inherits Rectangle {
     in property <bool> use-meta-key;
     in property <string> accessible-name;
     in property <string> empty-text;
-    in property <string> loading-text: @tr("Loading");
+    in property <string> loading-text: @tr("Loading…");
+    in property <string> loading-more-text: loading-text == @tr("Loading…") ? @tr("Loading more…") : loading-text;
     in property <bool> loading;
     in property <bool> loading-more;
     in property <bool> has-more;
@@ -306,14 +316,15 @@ export component ListView inherits Rectangle {
     private property <int> end-index: measured ? measured-index(visible-end) : 0;
     private property <int> measured-count: view.height <= 0px ? 0
         : min(count, end-index + (row-edge(end-index) < visible-end ? 2 : 1)) - first-realized;
+    private property <bool> show-append: loading-more && !loading && (count > 0 || !custom-empty-content);
     private property <length> content-length: max(view.height, rows-height
-        + (loading-more && count > 0 ? CollectionsTokens.load-height : 0px));
+        + (show-append ? CollectionsTokens.load-height : 0px));
     private property <bool> keyboard-focus: true;
     private property <bool> pointer-focusing;
     private property <int> last-load-count: -1;
     private property <int> last-load-generation: -1;
-    private property <bool> should-load: enabled && has-more && !loading && !loading-more && view.height > 0px
-        && scroll-offset + view.height + step >= rows-height
+    private property <bool> should-load: self.visible && enabled && has-more && !loading && !loading-more
+        && view.width > 0px && view.height > 0px && visible-end + view.height >= rows-height
         && (last-load-count != count || last-load-generation != load-generation);
 
     background: quiet ? transparent : dark ? CollectionsTokens.surface-dark : CollectionsTokens.surface-light;
@@ -540,16 +551,14 @@ export component ListView inherits Rectangle {
             }
         }
 
-        if root.loading-more && root.count > 0: Text {
-            x: 0px;
-            y: root.rows-height;
-            width: view.width;
-            height: CollectionsTokens.load-height;
-            text: root.loading-text;
-            color: root.dark ? CollectionsTokens.subdued-dark : CollectionsTokens.subdued-light;
-            font-family: root.font-family;
-            vertical-alignment: center;
-            horizontal-alignment: center;
+        if root.visible && root.show-append && view.height > 0px && root.visible-end > root.rows-height
+            && root.scroll-offset < root.rows-height + CollectionsTokens.load-height: CollectionProgress {
+            x: (view.width - self.width) / 2;
+            y: root.rows-height + CollectionsTokens.load-progress-top;
+            accessibility-label: root.loading-more-text;
+            dark: root.dark;
+            coarse-input: root.coarse-input;
+            reduced-motion: root.settings.reduced-motion;
         }
     }
 
@@ -559,10 +568,18 @@ export component ListView inherits Rectangle {
         y: root.edge;
         width: max(0px, root.width - 2 * self.x);
         height: max(0px, root.height - 2 * self.y);
-        if !root.custom-empty-content: Text {
+        if root.visible && root.count == 0 && !root.custom-empty-content && root.loading: CollectionProgress {
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            accessibility-label: root.loading-text;
+            dark: root.dark;
+            coarse-input: root.coarse-input;
+            reduced-motion: root.settings.reduced-motion;
+        }
+        if !root.custom-empty-content && !root.loading && !root.loading-more: Text {
             width: parent.width;
             height: parent.height;
-            text: root.loading ? root.loading-text : root.empty-text;
+            text: root.empty-text;
             font-family: root.font-family;
             color: root.dark ? CollectionsTokens.subdued-dark : CollectionsTokens.subdued-light;
             vertical-alignment: center;
@@ -584,9 +601,11 @@ export component ListView inherits Rectangle {
         interval: 1ms;
         running: root.should-load;
         triggered => {
-            root.last-load-count = root.count;
-            root.last-load-generation = root.load-generation;
-            root.load-more();
+            if (root.should-load) {
+                root.last-load-count = root.count;
+                root.last-load-generation = root.load-generation;
+                root.load-more();
+            }
         }
     }
 }

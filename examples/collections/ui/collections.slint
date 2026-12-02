@@ -1,4 +1,4 @@
-import { Collection, CollectionEvent, CollectionSelectionMode, CollectionSelectionStyle,
+import { Button, ChrovelleafTheme, Collection, CollectionEvent, CollectionSelectionMode, CollectionSelectionStyle,
     ListView, ListViewOverflow, ListViewRow } from "@chrovelleaf";
 
 component FocusMarker inherits FocusScope {
@@ -43,6 +43,9 @@ export component CollectionsExample inherits Window {
     in property <int> selection-revision;
     in property <bool> loading;
     in property <bool> loading-more;
+    in property <string> loading-text: @tr("Loading…");
+    in property <string> empty-text: "No files";
+    in property <bool> custom-empty-content;
     in property <bool> has-more;
     in property <int> load-generation;
     out property <bool> list-focused: view.focused;
@@ -52,11 +55,13 @@ export component CollectionsExample inherits Window {
     callback item-event(CollectionEvent) -> bool;
     pure callback is-selected(string, int) -> bool;
     callback load-more();
+    callback retry();
     in property <string> status;
 
     public function focus-before() { before.focus(); }
     public function scroll-to-row(index: int) { view.scroll-to(index); }
     public function focus-list() { view.grab-focus(); }
+    public function set-reduced-motion(reduced: bool) { ChrovelleafTheme.reduced-motion = reduced; }
     public function measure-row(row: ListViewRow, last: bool) -> length { return view.measure-row(row, last); }
 
     before := FocusMarker {
@@ -89,7 +94,9 @@ export component CollectionsExample inherits Window {
         collection: root.collection;
         focused-index: root.focused-index;
         selection-revision: root.selection-revision;
-        empty-text: "No files";
+        empty-text: root.empty-text;
+        loading-text: root.loading-text;
+        custom-empty-content: root.custom-empty-content;
         loading: root.loading;
         loading-more: root.loading-more;
         has-more: root.has-more;
@@ -97,6 +104,14 @@ export component CollectionsExample inherits Window {
         is-selected(key, revision) => { return root.is-selected(key, revision); }
         item-event(event) => { return root.item-event(event); }
         load-more => { root.load-more(); }
+        if root.custom-empty-content: Button {
+            text: "Try again";
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            width: self.preferred-width;
+            height: self.preferred-height;
+            activated => { root.retry(); }
+        }
     }
     FocusMarker {
         label: "After";

@@ -1,0 +1,5 @@
+[
+  {"role":"list-box","name":"Files","count":1},
+  {"role":"progress-bar","name":"Loading more…","count":1,"requiredStates":["indeterminate"],"absentStates":["focusable"]},
+  {"role":"list-item","count":2}
+]

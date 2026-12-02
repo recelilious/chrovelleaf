@@ -24,7 +24,14 @@ function Fixture() {
     : [...fixture, ...Array.from({length: count - small.length}, (_, i) => ({
       id: 'row-' + (i + small.length), label: 'Row ' + (i + small.length)
     }))]);
+  const [loadingState, setLoadingState] = React.useState(params.get('state') ??
+    (params.has('loading') ? 'loading' : undefined));
   window.fixtureEvents ??= [];
+  window.setFixtureLoadingState = setLoadingState;
+  window.completeFixtureAppend = () => {
+    setItems(current => [...current, {id: 'row-' + current.length, label: 'Row ' + current.length}]);
+    setLoadingState('idle');
+  };
   window.removeFixtureRow = id => setItems(current => current.filter(row => row.id !== id));
   window.reorderFixtureRows = ids => setItems(current => ids.map(id => current.find(row => row.id === id)));
   window.replaceFixtureRows = () => setItems(fixture);
@@ -33,10 +40,13 @@ function Fixture() {
     <div id="subject" style={{width, height: 160, display: 'grid'}}>
       <ListView aria-label="Files" selectionMode={mode} selectionStyle={style}
         overflowMode={wrap ? 'wrap' : 'truncate'}
-        disabledKeys={['b']} loadingState={params.has('loading') ? 'loading' : undefined}
+        disabledKeys={['b']} loadingState={loadingState}
+        onLoadMore={params.has('load-more') ? () => window.fixtureEvents.push(['load-more', loadingState]) : undefined}
         isQuiet={params.has('quiet')} onSelectionChange={keys => {
           window.fixtureEvents.push(['selection', keys === 'all' ? 'all' : [...keys].sort()]);
-        }} renderEmptyState={() => 'No files'}>
+        }} renderEmptyState={params.has('default-empty') ? undefined
+          : () => params.has('retry') && loadingState === 'error'
+            ? <button onClick={() => setLoadingState('loading')}>Try again</button> : 'No files'}>
         <Collection items={items}>
           {row => <ListViewItem id={row.id} textValue={row.label}
             onAction={action && row.id === 'a' ? () => window.fixtureEvents.push(['action', row.id]) : undefined}>

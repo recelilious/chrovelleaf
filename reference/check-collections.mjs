@@ -31,6 +31,8 @@ run(node, ['reference/collections-capture.mjs', browser]);
 gate();
 run(node, ['reference/collections-capture.mjs', browser, '--row-heights']);
 gate();
+run(node, ['reference/collections-capture.mjs', browser, '--loading']);
+gate();
 run('pwsh', ['-NoProfile', '-Command',
   '& ./tools/with-desktop.ps1 -Program $env:COLLECTIONS_FIXTURE -ArgumentList @("--trace", $env:COLLECTIONS_NATIVE)']);
 run(node, ['reference/collections-compare.mjs', browser, native]);
@@ -38,3 +40,13 @@ gate();
 run('pwsh', ['-NoProfile', '-Command',
   '& ./tools/with-desktop.ps1 -Program $env:COLLECTIONS_FIXTURE -ArgumentList @("--row-heights", $env:COLLECTIONS_NATIVE)']);
 run(node, ['reference/collections-row-heights-compare.mjs', browser, native]);
+gate();
+run('pwsh', ['-NoProfile', '-Command',
+  '& ./tools/with-desktop.ps1 -Program $env:COLLECTIONS_FIXTURE -ArgumentList @("--loading", $env:COLLECTIONS_NATIVE)']);
+run(node, ['reference/collections-loading-compare.mjs', browser, native]);
+for (const state of ['initial', 'append', 'append-custom']) {
+  gate();
+  run('pwsh', ['-NoProfile', '-Command',
+    '& ./tools/with-desktop.ps1 -Program pwsh -ArgumentList @("-NoProfile", "-File", "tools/check-collections-uia.ps1",'
+      + ' "-Fixture", $env:COLLECTIONS_FIXTURE, "-LoadingState", "' + state + '")']);
+}

@@ -227,6 +227,13 @@ fn connect(window: &CollectionsExample) -> Rc<RefCell<State>> {
     });
     let load_state = state.clone();
     window.on_load_more(move || load_state.borrow_mut().load_requests += 1);
+    let weak = window.as_weak();
+    window.on_retry(move || {
+        if let Some(window) = weak.upgrade() {
+            window.set_custom_empty_content(false);
+            window.set_loading(true);
+        }
+    });
     let geometry = state.clone();
     window.on_row_offset(move |index, _revision| {
         let state = geometry.borrow();
@@ -317,15 +324,42 @@ fn main() -> Result<(), Box<dyn Error>> {
     window.set_use_meta_key(cfg!(target_os = "macos"));
     let state = connect(&window);
     match std::env::args().nth(1).as_deref() {
-        Some(mode @ ("--trace" | "--row-heights")) => trace::run(
+        Some(mode @ ("--trace" | "--row-heights" | "--loading")) => trace::run(
             window,
             state,
             std::env::args_os()
                 .nth(2)
                 .ok_or("missing capture directory")?
                 .into(),
-            mode == "--row-heights",
+            mode,
         )?,
+        Some("--loading-probe") => {
+            let mode = std::env::args()
+                .nth(2)
+                .ok_or("missing loading probe state")?;
+            let count = match mode.as_str() {
+                "initial" => 0,
+                "append" | "append-custom" => 2,
+                _ => return Err(format!("unrecognized loading probe state {mode}").into()),
+            };
+            configure(
+                &window,
+                &state,
+                Rows::lazy(Rc::new(LazyRows::new(count, false))),
+                Mode::Multiple,
+                Style::Checkbox,
+            );
+            window.invoke_set_reduced_motion(true);
+            if mode == "append-custom" {
+                window.set_loading_text("Fetching files".into());
+            }
+            window.set_loading(count == 0);
+            window.set_loading_more(count != 0);
+            slint::Timer::single_shot(std::time::Duration::from_secs(15), || {
+                slint::quit_event_loop().unwrap()
+            });
+            window.run()?;
+        }
         Some("--probe") => {
             configure(
                 &window,

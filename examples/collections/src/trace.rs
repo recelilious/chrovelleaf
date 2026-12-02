@@ -3,6 +3,8 @@ use slint::platform::{Key, PointerEventButton, WindowEvent};
 use slint::{ComponentHandle, LogicalPosition, SharedString};
 use std::{fs, future::poll_fn, path::PathBuf, task::Poll, time::Duration};
 
+mod loading;
+
 struct Trace {
     window: CollectionsExample,
     state: Rc<RefCell<State>>,
@@ -745,7 +747,7 @@ pub fn run(
     window: CollectionsExample,
     state: Rc<RefCell<State>>,
     output: PathBuf,
-    row_heights: bool,
+    mode: &str,
 ) -> Result<(), Box<dyn Error>> {
     fs::create_dir_all(&output)?;
     let mut trace = Trace {
@@ -756,11 +758,15 @@ pub fn run(
         lines: String::new(),
     };
     let (sender, receiver) = std::sync::mpsc::channel();
+    let mode = mode.to_owned();
     slint::spawn_local(async move {
         let result: Result<(), Box<dyn Error>> = async {
             wait(100).await;
-            if row_heights {
+            if mode == "--row-heights" {
                 return trace.compare_row_heights().await;
+            }
+            if mode == "--loading" {
+                return trace.compare_loading().await;
             }
             for (theme, dark) in [("light", false), ("dark", true)] {
                 trace.theme = theme;
