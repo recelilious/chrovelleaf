@@ -9,10 +9,11 @@ import { parseArgs } from 'node:util';
 import { createHash } from 'node:crypto';
 
 const { values } = parseArgs({options: {
-  artwork: {type: 'boolean'}, run: {type: 'boolean'}, wslg: {type: 'boolean'}, 'save-archive': {type: 'string'}
+  artwork: {type: 'boolean'}, notifications: {type: 'boolean'}, run: {type: 'boolean'}, wslg: {type: 'boolean'}, 'save-archive': {type: 'string'}
 }});
 const { run: launch, wslg } = values;
-const fixtureName = values.artwork ? 'artwork' : 'consumer';
+if (values.artwork && values.notifications) throw new Error('Select one fixture.');
+const fixtureName = values.notifications ? 'notifications' : values.artwork ? 'artwork' : 'consumer';
 if (launch && wslg) throw new Error('Select one window verification mode.');
 if (wslg && process.platform !== 'linux') {
   throw new Error('Run --wslg inside the provisioned Linux distribution.');
@@ -47,7 +48,7 @@ function inspectArchive(archive) {
   const files = members.map((member) => member.replace(`${archiveRoot}/`, ''));
   const required = [
     'Cargo.toml', 'src/lib.rs', 'ui/chrovelleaf.slint', 'README.md', 'LICENSE', 'docs/build.md',
-    'docs/divider.md', 'ui/generated/tokens.slint',
+    'docs/divider.md', 'docs/notifications.md', 'src/notifications.rs', 'ui/generated/tokens.slint',
     'ui/generated/licenses/react-spectrum-s2.LICENSE',
     'ui/generated/artwork.slint',
     'ui/internal/glyph.slint',
@@ -89,7 +90,7 @@ try {
   if (!manifest.includes(checkoutDependency)) {
     throw new Error('The consumer fixture no longer uses the expected checkout path');
   }
-  writeFileSync(manifestFile, manifest.replace(checkoutDependency,
+  writeFileSync(manifestFile, manifest.replaceAll(checkoutDependency,
     `chrovelleaf = { path = "../${archiveRoot}" }`));
 
   console.log(`Building the standalone ${fixtureName} example from ${archiveRoot}.crate`);

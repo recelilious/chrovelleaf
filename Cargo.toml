@@ -8,6 +8,7 @@ repository = "https://github.com/recelilious/chrovelleaf"
 readme = "README.md"
 include = [
     "/src/lib.rs",
+    "/src/notifications.rs",
     "/ui/**/*.slint",
     "/ui/generated/licenses/react-spectrum-s2.LICENSE",
     "/ui/generated/licenses/spectrum-artwork.NOTICE",
@@ -16,6 +17,7 @@ include = [
     "/ui/generated/licenses/spectrum-tokens.COPYRIGHT",
     "/docs/build.md",
     "/docs/divider.md",
+    "/docs/notifications.md",
     "/README.md",
     "/LICENSE",
 ]

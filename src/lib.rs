@@ -1,5 +1,7 @@
 //! Named Slint library paths for use in a consumer's Cargo build script.
 
+pub mod notifications;
+
 use std::{collections::HashMap, path::PathBuf};
 
 /// Maps the Slint import `"@chrovelleaf"` to the library's packaged entry file.

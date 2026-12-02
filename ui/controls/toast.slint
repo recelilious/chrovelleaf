@@ -1,0 +1,555 @@
+import { ScrollView } from "std-widgets.slint";
+import { ChrovelleafTheme } from "../theme.slint";
+import { NotificationTokens as N, NotificationGlyph, NotificationGlyphKind } from "../generated/notification-tokens.slint";
+import { SpectrumGlyph, SpectrumGlyphKind } from "../internal/glyph.slint";
+import { Pressable } from "../internal/pressable.slint";
+
+export enum ToastVariant { neutral, info, positive, negative }
+export enum ToastPlacement { bottom, bottom-end, top, top-end }
+export enum ToastDismissReason { close-button, action }
+export struct ToastEntry {
+    key: string,
+    variant: ToastVariant,
+    message: string,
+    action-label: string,
+    close-on-action: bool,
+}
+
+global ToastPalette {
+    public pure function paint(variant: ToastVariant, dark: bool) -> color {
+    return variant == ToastVariant.info ? N.bold-info(dark)
+        : variant == ToastVariant.positive ? N.bold-positive(dark)
+        : variant == ToastVariant.negative ? N.bold-negative(dark) : N.bold-neutral(dark);
+    }
+}
+
+component ToastButton inherits Pressable {
+    in property <string> label;
+    in property <string> family;
+    in property <length> type-size: N.font-fine;
+    in property <length> control-height: 32px;
+    in property <bool> close-icon;
+    in property <bool> chevron;
+    in property <bool> flip-chevron;
+    in property <bool> outline;
+    in property <bool> on-scrim;
+    in property <bool> rtl;
+    private property <color> ink: root.on-scrim ? #292929 : #ffffff;
+
+    accessible-name: root.label;
+    min-width: root.close-icon ? root.control-height : caption.preferred-width + (root.chevron ? 42px : 24px);
+    preferred-width: self.min-width;
+    height: root.control-height;
+    border-radius: root.close-icon || root.outline ? self.height / 2 : 8px;
+    border-width: root.outline ? 2px : 0px;
+    border-color: root.ink;
+    background: root.on-scrim ? (root.pressed || root.hovered ? #e9e9e9 : #f8f8f8)
+        : root.pressed || root.hovered || root.focus-visible ? #ffffff26 : transparent;
+
+    if root.focus-visible: Rectangle {
+        x: -(N.focus-width + N.focus-offset); y: self.x;
+        width: root.width - 2 * self.x; height: root.height - 2 * self.y;
+        border-radius: root.border-radius + N.focus-width + N.focus-offset;
+        border-color: #ffffff;
+        border-width: N.focus-width;
+    }
+    if root.close-icon: SpectrumGlyph {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        kind: SpectrumGlyphKind.cross;
+        glyph-size: xl;
+        foreground: root.ink;
+    }
+    caption := Text {
+        visible: !root.close-icon;
+        x: root.chevron && root.rtl ? 32px : 12px;
+        width: parent.width - (root.chevron ? 42px : 24px);
+        height: parent.height;
+        text: root.label;
+        font-family: root.family;
+        font-size: root.type-size;
+        font-weight: root.outline ? 700 : 400;
+        color: root.ink;
+        vertical-alignment: center;
+        overflow: elide;
+        accessible-role: none;
+    }
+    if root.chevron: NotificationGlyph {
+        x: root.rtl ? 8px : parent.width - self.width - 6px;
+        y: (parent.height - self.height) / 2;
+        kind: NotificationGlyphKind.chevron-down;
+        foreground: root.ink;
+        transform-rotation: root.flip-chevron ? 180deg : 0deg;
+    }
+}
+
+component ToastCard inherits Rectangle {
+    in property <ToastEntry> entry;
+    in property <length> limit;
+    in property <bool> fill-width;
+    in property <bool> dark;
+    in property <bool> coarse;
+    in property <bool> rtl;
+    in property <bool> top;
+    in property <bool> stacked;
+    in property <bool> expanded;
+    in property <bool> interactive: true;
+    in property <string> family;
+    in property <string> close-label;
+    in property <string> show-all-label;
+    in property <int> focus-command;
+    in property <string> focus-key;
+    callback show-all();
+    callback action();
+    callback close(bool);
+    callback report-focus(int, bool);
+
+    private property <bool> has-icon: root.entry.variant != ToastVariant.neutral;
+    private property <bool> has-action: root.entry.action-label != "";
+    private property <length> type-size: root.coarse ? N.font-coarse : N.font-fine;
+    private property <length> button-height: root.coarse ? 40px : 32px;
+    private property <length> min-card-height: root.coarse ? N.toast-height-coarse : N.toast-height-fine;
+    private property <length> decoration-width: root.has-icon ? 20px + N.toast-content-gap : 0px;
+    private property <length> fixed-width: N.toast-padding-start + N.toast-padding-end
+        + N.toast-gap + root.button-height;
+    private property <length> controls-width: (root.stacked ? show-all-button.preferred-width : 0px)
+        + (root.has-action ? action-button.preferred-width : 0px)
+        + (root.stacked && root.has-action ? N.toast-content-gap : 0px);
+    private property <length> preferred-content: message.preferred-width + root.decoration-width;
+    private property <length> available: max(1px, root.width - root.fixed-width);
+    private property <bool> second-row: root.stacked || (root.has-action
+        && root.preferred-content + action-button.preferred-width + 24px > root.available);
+    private property <length> action-extent: min(root.available, action-button.preferred-width);
+    private property <length> text-area: max(1px, root.available
+        - (root.has-action && !root.second-row ? root.action-extent + 24px : 0px) - root.decoration-width);
+    private property <length> message-height: max(root.has-icon ? 20px : 18px, message.preferred-height);
+    private property <length> body-height: root.second-row
+        ? root.message-height + N.toast-content-gap + root.button-height
+        : max(root.message-height, root.button-height);
+    private property <length> start-x: root.rtl ? root.button-height + N.toast-padding-end + N.toast-gap : N.toast-padding-start;
+
+    width: root.fill-width ? root.limit : min(root.limit, root.fixed-width + (root.stacked
+        ? max(root.preferred-content, root.controls-width)
+        : root.preferred-content + (root.has-action ? root.controls-width + 24px : 0px)));
+    height: max(root.min-card-height, root.body-height + 2 * N.toast-padding-vertical);
+    border-radius: N.radius;
+    background: ToastPalette.paint(root.entry.variant, root.dark);
+    drop-shadow-color: root.expanded ? transparent : root.dark ? #0000003d : #00000023;
+    drop-shadow-offset-y: 3px;
+    drop-shadow-blur: 8px;
+
+    changed focus-command => {
+        if (root.interactive && root.focus-key == root.entry.key) {
+            keyboard.focus();
+        }
+    }
+    keyboard := FocusScope {
+        width: 100%; height: 100%;
+        enabled: root.interactive;
+        visible: root.interactive;
+        accessible-role: groupbox;
+        accessible-label: root.entry.message;
+        focus-on-click: false;
+        focus-gained(reason) => {
+            if (reason != FocusReason.window-activation) {
+                root.report-focus(1, true);
+            }
+        }
+        focus-lost(reason) => {
+            if (reason != FocusReason.window-activation) {
+                root.report-focus(1, false);
+            }
+        }
+    }
+    if keyboard.has-focus: Rectangle {
+        x: -(N.focus-width + N.focus-offset); y: self.x;
+        width: root.width - 2 * self.x; height: root.height - 2 * self.y;
+        border-radius: N.radius + N.focus-width + N.focus-offset;
+        border-color: root.expanded ? #ffffff : N.focus-ring(root.dark);
+        border-width: N.focus-width;
+    }
+    TouchArea {
+        width: 100%; height: 100%;
+        enabled: root.interactive && root.stacked;
+        clicked => { root.show-all(); }
+    }
+
+    icon := Rectangle {
+        x: root.rtl ? root.start-x + root.available - self.width : root.start-x;
+        y: (root.height - root.body-height) / 2 + (root.second-row ? 0px : (root.body-height - self.height) / 2);
+        width: 20px; height: 20px;
+        visible: root.has-icon;
+        if root.entry.variant == ToastVariant.negative: SpectrumGlyph {
+            kind: SpectrumGlyphKind.alert-triangle;
+            foreground: #ffffff;
+        }
+        if root.entry.variant == ToastVariant.info || root.entry.variant == ToastVariant.positive: NotificationGlyph {
+            kind: root.entry.variant == ToastVariant.info ? NotificationGlyphKind.info-circle : NotificationGlyphKind.checkmark-circle;
+            foreground: #ffffff;
+        }
+    }
+    message := Text {
+        x: root.rtl ? root.start-x + root.available - root.decoration-width - self.width
+            : root.start-x + root.decoration-width;
+        y: (root.height - root.body-height) / 2 + (root.second-row ? 0px : (root.body-height - self.height) / 2);
+        width: root.text-area;
+        height: root.message-height;
+        text: root.entry.message;
+        font-family: root.family;
+        font-size: root.type-size;
+        color: #ffffff;
+        wrap: word-wrap;
+        horizontal-alignment: root.rtl ? right : left;
+        vertical-alignment: center;
+        accessible-role: none;
+    }
+    show-all-button := ToastButton {
+        visible: root.stacked && root.interactive;
+        enabled: self.visible && root.interactive;
+        label: root.show-all-label;
+        family: root.family;
+        type-size: root.type-size;
+        control-height: root.button-height;
+        chevron: true;
+        flip-chevron: !root.top;
+        rtl: root.rtl;
+        width: min(root.has-action ? root.available / 2 : root.available, self.preferred-width);
+        x: root.rtl ? root.start-x + root.available - self.width : root.start-x;
+        y: (root.height + root.body-height) / 2 - self.height;
+        activated => { root.show-all(); }
+        changed has-focus => { root.report-focus(2, self.has-focus); }
+    }
+    action-button := ToastButton {
+        visible: root.has-action && root.interactive;
+        enabled: self.visible && root.interactive;
+        label: root.entry.action-label;
+        family: root.family;
+        type-size: root.type-size;
+        control-height: root.button-height;
+        outline: true;
+        width: root.stacked ? min(root.available / 2, root.action-extent) : root.action-extent;
+        x: root.rtl ? root.start-x : root.start-x + root.available - self.width;
+        y: root.second-row ? (root.height + root.body-height) / 2 - self.height : (root.height - self.height) / 2;
+        activated => { root.action(); }
+        changed has-focus => { root.report-focus(3, self.has-focus); }
+    }
+    close-button := ToastButton {
+        x: root.rtl ? N.toast-padding-end : root.width - N.toast-padding-end - self.width;
+        y: N.toast-padding-vertical;
+        width: root.button-height;
+        visible: root.interactive;
+        close-icon: true;
+        label: root.close-label;
+        control-height: root.button-height;
+        enabled: root.interactive;
+        activated => { root.close(!self.focus-visible); }
+        changed has-focus => { root.report-focus(4, self.has-focus); }
+    }
+}
+
+export component ToastContainer inherits Rectangle {
+    in property <[ToastEntry]> entries;
+    in property <ToastPlacement> placement;
+    in property <bool> right-to-left;
+    in property <bool> dark: ChrovelleafTheme.dark;
+    in property <bool> coarse-input: ChrovelleafTheme.coarse-input;
+    in property <bool> reduced-motion: ChrovelleafTheme.reduced-motion;
+    in property <string> font-family: ChrovelleafTheme.font-family;
+    in property <string> region-label: root.entries.length == 1 ? "1 notification" : root.entries.length + " notifications";
+    in property <string> show-all-label: "Show all";
+    in property <string> collapse-label: "Collapse";
+    in property <string> clear-all-label: "Clear all";
+    in property <string> close-label: "Close";
+    in property <AccessibleLiveness> announcement-mode: AccessibleLiveness.assertive;
+    out property <bool> expanded: root.open;
+    out property <bool> hovered: region-pointer.has-hover || collapsed-pointer.has-hover;
+    out property <bool> focus-within: root.focus-part != 0;
+    out property <string> focused-key;
+
+    callback action(string);
+    callback dismiss(string, ToastDismissReason);
+    callback clear-all();
+    callback restore-focus();
+
+    private property <bool> open;
+    private property <bool> top: root.placement == ToastPlacement.top || root.placement == ToastPlacement.top-end;
+    private property <bool> at-end: root.placement == ToastPlacement.top-end || root.placement == ToastPlacement.bottom-end;
+    private property <length> cap: min(root.width * 0.9, root.coarse-input ? N.toast-max-width-coarse : N.toast-max-width-fine);
+    private property <length> control-height: root.coarse-input ? 35px : 28px;
+    private property <length> type-size: root.coarse-input ? N.font-coarse : N.font-fine;
+    private property <ToastEntry> lead: root.entries.length > 0 ? root.entries[0] : { key: "" };
+    private property <string> lead-key: root.lead.key;
+    private property <ToastEntry> previous-lead;
+    private property <ToastEntry> retiring;
+    private property <bool> entering;
+    private property <bool> retiring-out;
+    private property <length> stack-depth: root.hovered ? 8px : 5px;
+    private property <int> focus-part;
+    private property <string> focus-key;
+    private property <int> focus-command;
+
+    animate stack-depth { duration: root.reduced-motion ? 0ms : N.transition-duration; }
+
+    public function focus-region() {
+        if (root.entries.length > 0) {
+            keyboard.focus();
+        }
+    }
+
+    public function focus-toast(key: string) {
+        root.focus-key = key;
+        root.focus-command += 1;
+    }
+
+    public function show-all() {
+        if (!root.open && root.entries.length > 1) {
+            root.open = true;
+            root.focus-toast(root.lead.key);
+        }
+    }
+
+    public function collapse() {
+        if (root.open) {
+            root.open = false;
+            root.focus-region();
+        }
+    }
+
+    function note-focus(key: string, part: int, focused: bool) {
+        if (focused) {
+            root.focused-key = key;
+            root.focus-part = part;
+        } else if (root.focus-part == part && root.focused-key == key) {
+            root.focus-part = 0;
+            root.focused-key = "";
+        }
+    }
+
+    function remove(key: string, index: int, pointer: bool, reason: ToastDismissReason) {
+        let was-focused = root.focus-within && root.focused-key == key;
+        let previous = root.entries.length;
+        root.dismiss(key, reason);
+        if (was-focused && root.entries.length < previous) {
+            if (pointer || root.entries.length == 0) {
+                root.restore-focus();
+            } else {
+                root.focus-toast(root.open ? root.entries[max(0, index - 1)].key : root.lead.key);
+            }
+        }
+    }
+
+    function activate(entry: ToastEntry, index: int) {
+        let count = root.entries.length;
+        root.action(entry.key);
+        if (entry.close-on-action && index < root.entries.length && root.entries[index].key == entry.key) {
+            root.remove(entry.key, index, false, ToastDismissReason.action);
+        } else if (root.entries.length == 0 && count > 0 && root.focused-key == entry.key) {
+            root.restore-focus();
+        }
+    }
+
+    changed lead-key => {
+        if (root.previous-lead.key != "" && !root.open) {
+            root.retiring = root.previous-lead;
+            root.retiring-out = false;
+            begin-retire.restart();
+            end-retire.restart();
+        }
+        root.previous-lead = root.lead;
+        if (root.lead-key != "" && !root.open) {
+            root.entering = true;
+            begin-enter.restart();
+        }
+        if (root.lead-key == "") {
+            root.open = false;
+            if (root.focus-within) {
+                root.restore-focus();
+            }
+        }
+    }
+    begin-enter := Timer {
+        running: false; interval: 1ms;
+        triggered => { root.entering = false; self.stop(); }
+    }
+    begin-retire := Timer {
+        running: false; interval: 1ms;
+        triggered => { root.retiring-out = true; self.stop(); }
+    }
+    end-retire := Timer {
+        running: false; interval: N.transition-duration + 1ms;
+        triggered => { root.retiring = { key: "" }; self.stop(); }
+    }
+
+    keyboard := FocusScope {
+        width: 100%; height: 100%;
+        enabled: root.entries.length > 0;
+        focus-on-click: false;
+        focus-on-tab-navigation: false;
+        focus-gained(reason) => {
+            if (reason != FocusReason.window-activation) { root.note-focus("", 10, true); }
+        }
+        focus-lost(reason) => {
+            if (reason != FocusReason.window-activation) { root.note-focus("", 10, false); }
+        }
+        capture-key-pressed(event) => {
+            if (root.open && event.text == Key.Escape) {
+                root.collapse();
+                return accept;
+            }
+            return reject;
+        }
+
+        if root.entries.length > 0: Rectangle {
+            width: 1px; height: 1px;
+            accessible-role: region;
+            accessible-label: root.region-label;
+            Rectangle {
+                width: 1px; height: 1px;
+                accessible-role: text;
+                accessible-label: root.lead.message;
+                accessible-live-region: root.announcement-mode;
+            }
+        }
+
+        region-pointer := TouchArea {
+            enabled: root.open;
+            visible: root.open;
+            width: parent.width; height: parent.height;
+            clicked => { root.collapse(); }
+            Rectangle { background: N.scrim; }
+        }
+
+        if root.open: Rectangle {
+            x: root.at-end ? (root.right-to-left ? N.edge : root.width - self.width - N.edge) : (root.width - self.width) / 2;
+            width: root.cap;
+            y: root.top ? 0px : root.height - self.height;
+            height: min(root.height, expanded-list.height + root.control-height + 2 * N.edge);
+
+            expanded-list := ScrollView {
+                x: -8px; width: parent.width + 16px;
+                y: root.top ? 0px : root.control-height + N.edge;
+                height: min(max(0px, root.height - root.control-height - 2 * N.edge), stack.preferred-height);
+                content-width: self.width;
+                content-height: stack.preferred-height;
+                horizontal-scrollbar-policy: always-off;
+                stack := VerticalLayout {
+                    width: parent.width;
+                    padding: 8px;
+                    spacing: N.stack-gap;
+                    for item[i] in root.entries: ToastCard {
+                        private property <int> index: root.top ? i : root.entries.length - 1 - i;
+                        entry: root.entries[self.index];
+                        limit: root.cap;
+                        fill-width: true;
+                        dark: root.dark;
+                        coarse: root.coarse-input;
+                        rtl: root.right-to-left;
+                        top: root.top;
+                        expanded: true;
+                        family: root.font-family;
+                        close-label: root.close-label;
+                        focus-command: root.focus-command;
+                        focus-key: root.focus-key;
+                        action => { root.activate(self.entry, self.index); }
+                        close(pointer) => { root.remove(self.entry.key, self.index, pointer, ToastDismissReason.close-button); }
+                        report-focus(part, value) => { root.note-focus(self.entry.key, part, value); }
+                    }
+                }
+            }
+            HorizontalLayout {
+                y: root.top ? parent.height - root.control-height - N.edge : N.edge;
+                height: root.control-height;
+                alignment: end;
+                spacing: N.stack-gap;
+                ToastButton {
+                    label: root.clear-all-label;
+                    family: root.font-family;
+                    type-size: root.type-size;
+                    control-height: root.control-height;
+                    on-scrim: true;
+                    activated => { root.clear-all(); }
+                    changed has-focus => { root.note-focus("", 11, self.has-focus); }
+                }
+                ToastButton {
+                    label: root.collapse-label;
+                    family: root.font-family;
+                    type-size: root.type-size;
+                    control-height: root.control-height;
+                    on-scrim: true;
+                    activated => { root.collapse(); }
+                    changed has-focus => { root.note-focus("", 12, self.has-focus); }
+                }
+            }
+        }
+
+        retired-card := ToastCard {
+            entry: root.retiring;
+            limit: root.cap;
+            visible: !root.open && root.retiring.key != "";
+            interactive: false;
+            dark: root.dark;
+            coarse: root.coarse-input;
+            rtl: root.right-to-left;
+            top: root.top;
+            family: root.font-family;
+            close-label: root.close-label;
+            opacity: root.retiring-out ? 0 : 1;
+            x: (root.at-end ? (root.right-to-left ? N.edge : root.width - self.width - N.edge)
+                : (root.width - self.width) / 2) + (!root.reduced-motion && root.at-end && root.retiring-out
+                ? (root.right-to-left ? -1 : 1) * (self.width + N.slide-inset) : 0px);
+            y: (root.top ? N.edge : root.height - self.height - N.edge)
+                + (!root.reduced-motion && !root.at-end && root.retiring-out
+                ? (root.top ? -1 : 1) * (self.height + N.slide-inset) : 0px);
+            animate x, y, opacity { duration: root.retiring-out ? N.transition-duration : 0ms; easing: ease; }
+        }
+
+        collapsed-pointer := TouchArea {
+            x: main-card.x; y: main-card.y;
+            width: main-card.width; height: main-card.height;
+            enabled: !root.open && root.entries.length > 0;
+            clicked => { root.show-all(); }
+        }
+
+        for item[i] in root.entries: Rectangle {
+            visible: !root.open && i > 0 && i < 3;
+            private property <int> depth: i == 1 && root.entries.length > 2 ? 2 : 1;
+            private property <ToastEntry> layer: root.entries.length > 2 ? root.entries[3 - i] : item;
+            width: max(0px, main-card.width - 16px * self.depth);
+            height: main-card.height;
+            x: main-card.x + (main-card.width - self.width) / 2;
+            y: main-card.y + self.depth * root.stack-depth * (root.top ? 1 : -1);
+            border-radius: N.radius;
+            background: ToastPalette.paint(self.layer.variant, root.dark);
+            opacity: 0.85;
+        }
+
+        main-card := ToastCard {
+            entry: root.lead;
+            limit: root.cap;
+            visible: !root.open && root.entries.length > 0;
+            interactive: self.visible;
+            stacked: root.entries.length > 1;
+            dark: root.dark;
+            coarse: root.coarse-input;
+            rtl: root.right-to-left;
+            top: root.top;
+            family: root.font-family;
+            close-label: root.close-label;
+            show-all-label: root.show-all-label;
+            focus-command: root.focus-command;
+            focus-key: root.focus-key;
+            opacity: root.entering ? 0 : 1;
+            x: (root.at-end ? (root.right-to-left ? N.edge : root.width - self.width - N.edge)
+                : (root.width - self.width) / 2) + (!root.reduced-motion && root.at-end && root.entering
+                ? (root.right-to-left ? -1 : 1) * (self.width + N.slide-inset) : 0px);
+            y: (root.top ? N.edge : root.height - self.height - N.edge)
+                + (!root.reduced-motion && !root.at-end && root.entering
+                ? (root.top ? -1 : 1) * (self.height + N.slide-inset) : 0px);
+            animate x, y, opacity { duration: root.entering ? 0ms : N.transition-duration; easing: ease; }
+            show-all => { root.show-all(); }
+            action => { root.activate(self.entry, 0); }
+            close(pointer) => { root.remove(self.entry.key, 0, pointer, ToastDismissReason.close-button); }
+            report-focus(part, value) => { root.note-focus(self.entry.key, part, value); }
+        }
+    }
+}
