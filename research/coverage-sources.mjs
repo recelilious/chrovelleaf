@@ -14,6 +14,13 @@ const contextualSize = (anchor, detail) => ['inherited', anchor, detail];
 const intrinsicSize = (anchor, detail) => ['intrinsic', anchor, detail];
 const part = (parent, data) => ({kind: 'part', parent, ...data});
 const helper = data => ({kind: 'helper', ...data});
+const transferVerification = Object.fromEntries(
+  ['windows-winit', 'linux-wslg-wayland', 'linux-wslg-xwayland'].map(target => [target, {
+    status: 'compared',
+    evidence: ['docs/transfer.md#local-platform-evidence', 'docs/transfer.md#per-state-pixel-comparison',
+      'docs/transfer.md#known-differences']
+  }])
+);
 const indicatorVerification = Object.fromEntries(Object.entries({
   'windows-winit': 'windows',
   'linux-wslg-wayland': 'wslg-wayland',
@@ -481,9 +488,10 @@ add({
     theme: spectrum("default: 'gray-200'", 'Uses gray-200 for S/M and gray-800 for L, equivalent transparent overlays for static colors, and ButtonBorder in forced colors.')
   },
   DragPreview: helper({
-    options: opts('DragPreviewProps.overflowMode'), states: states('isDraggingMultiple isDisabled'),
+    options: opts('DragPreviewProps.overflowMode'), states: states('isDraggingMultiple'),
     interaction: passive('Renders a drag image from dragged items and changes its presentation for multiple items. Drag initiation belongs to the collection.'),
     uses: ['CenterBaseline', 'Text'],
+    verification: transferVerification,
     theme: spectrum('#isDraggingMultiple', 'Uses preview surface, text and stacking styles for a single or multiple items.')
   }),
   DropZone: {
@@ -491,6 +499,7 @@ add({
     states: states('isDropTarget isFocusVisible isFilled'),
     interaction: action('renderProps.isDropTarget && props.isFilled', 'Displays the replacement message when an accepted drag targets a filled zone.'),
     uses: ['IllustratedMessage'],
+    verification: transferVerification,
     delegates: [['react-aria-components/DropZone', 'Accepted drop target semantics, native transfer types, keyboard dragging and drop event order.']],
     theme: spectrum('#isDropTarget', 'Uses focus and drop affordances, with a different treatment while replacing existing content.')
   }
@@ -1063,6 +1072,7 @@ add({
   FileTrigger: helper({
     interaction: delegated(null, 'S2 re-exports the React Aria file trigger.'),
     delegates: [['react-aria-components/FileTrigger', 'File and directory selection options, filter policy, activation, cancellation and emitted file payload.']],
-    theme: unstyled('The S2 re-export supplies no styling. Trigger children and the file picker supply presentation.')
+    theme: unstyled('The S2 re-export supplies no styling. Trigger children and the file picker supply presentation.'),
+    verification: transferVerification
   })
 });

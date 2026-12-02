@@ -39,15 +39,28 @@ fn main() -> Result<(), Box<dyn Error>> {
     {
         return pointer::run(&fixtures, args[0] == "--pointer-verify");
     }
-    if args.first().is_some_and(|arg| arg == "--chooser-directory") {
+    if args.iter().any(|arg| arg == "--chooser-directory") {
         source.set_directory(true);
     }
-    if args.first().is_some_and(|arg| arg == "--chooser-multiple") {
+    if args.iter().any(|arg| arg == "--chooser-multiple") {
         source.set_multiple(true);
     }
     connect_managed_drag(&source, &target, &fixtures, &trace);
     connect_chooser(&source, fixtures.directory.clone(), &trace);
 
+    if args.first().is_some_and(|arg| arg == "--chooser-probe") {
+        source.set_undecorated(true);
+        source.show()?;
+        let weak = source.as_weak();
+        slint::Timer::single_shot(std::time::Duration::from_millis(400), move || {
+            if let Some(source) = weak.upgrade() {
+                source.invoke_focus_chooser();
+                source.invoke_request_chooser();
+            }
+        });
+        slint::run_event_loop()?;
+        return Ok(());
+    }
     if args.first().is_some_and(|arg| arg == "--verify") {
         verify::run(&source, &target, trace)?;
         return Ok(());

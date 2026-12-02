@@ -397,7 +397,7 @@ export component DropZone inherits Rectangle {
     if filled && drop-target: Rectangle {
         x: (parent.width - self.width) / 2;
         y: (parent.height - self.height) / 2;
-        width: min(root.banner-max, parent.width, message.preferred-width + root.banner-padding * 2);
+        width: min(parent.width, min(root.banner-max, message.preferred-width) + root.banner-padding * 2);
         height: max(root.banner-min, message.preferred-height) + root.banner-padding * 2;
         border-radius: T.card-radius;
         background: root.dark ? T.zone-banner-dark : T.zone-banner-light;

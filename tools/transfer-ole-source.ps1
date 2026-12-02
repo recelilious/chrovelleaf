@@ -19,9 +19,10 @@ foreach ($path in $paths) {
     if (!(Test-Path -LiteralPath $path -PathType Leaf)) { throw "Fixture file is missing: $path" }
 }
 $surface.Add_MouseDown({
-    if ($_.Button -ne 'Left') { return }
+    param($sender, $eventArgs)
+    if ($eventArgs.Button -ne 'Left') { return }
     $payload = [System.Windows.Forms.DataObject]::new()
     $payload.SetData([System.Windows.Forms.DataFormats]::FileDrop, $paths)
-    [void]$surface.DoDragDrop($payload, [System.Windows.Forms.DragDropEffects]::Copy)
+    [void]$sender.DoDragDrop($payload, [System.Windows.Forms.DragDropEffects]::Copy)
 })
 [System.Windows.Forms.Application]::Run($form)

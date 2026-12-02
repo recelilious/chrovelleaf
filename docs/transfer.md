@@ -49,7 +49,11 @@ for protocol in wayland x11; do
 done
 ```
 
-Compare each pair of Linux captures using `node reference/transfer.mjs --captures <protocol-output>`. Set `TRANSFER_FONT` to `DejaVu Sans` and point `TRANSFER_FONT_FILE` and `TRANSFER_BOLD_FONT_FILE` to matching files from Fedora's `dejavu-sans-fonts` package. The fixture serves them to Chromium from its isolated origin. No fonts or fixture documents ship in the crate. Windows uses the host-installed Arial. For an XWayland system URI-list attempt, run `tools/linux/check-transfer-x11.py` through the desktop lock with the X11 executable and an ignored output directory. The script requires GTK3, PyGObject and xdotool.
+Compare each pair of Linux captures using `node reference/transfer.mjs --captures <protocol-output>`. Set `TRANSFER_FONT` to `DejaVu Sans` and point `TRANSFER_FONT_FILE` and `TRANSFER_BOLD_FONT_FILE` to matching files from Fedora's `dejavu-sans-fonts` package. The fixture serves them to Chromium from its isolated origin. The crate excludes these development fonts and documents. Windows uses the host-installed Arial.
+
+Run `python3 -B tools/linux/check-transfer-x11.py <x11-binary> <output>` for the cross-client XDND trace. The script uses Python Xlib to create a separate source window, negotiate with the winit destination and serve the actual X selection. It sends scoped X11 protocol events and never moves the system pointer.
+
+Run `python3 -B tools/linux/check-transfer-chooser.py <wayland|x11> <output> <binary>` to dismiss the actual GTK portal picker with AT-SPI. The test starts a private D-Bus session, enables accessibility there, and reads only the fixture windows. It verifies the `restore-focus` callback precedes cancellation.
 
 ## Local platform evidence
 
@@ -57,9 +61,27 @@ The managed trace dispatches scoped Slint keyboard events to real winit windows.
 
 | Environment | Window and transfer checks | Chooser checks |
 | --- | --- | --- |
-| Windows 11, winit/software | Real managed source and destination windows. Physical Enter and Escape reached both windows and returned to the source after cancel. | Scoped callback and repeat-selection trace. |
-| Fedora 44 WSLg Wayland, winit/software | WSLg projected `wayland-0`, two `xdg_toplevel` objects and a `wl_shm` buffer. Scoped keyboard and pointer traces passed. | Scoped FileTrigger callbacks passed with fixture completions. |
-| Fedora 44 WSLg XWayland, winit/software | WSLg projected X0, XWAYLAND extension and a client-owned mapped window. | Scoped FileTrigger callback trace. |
+| Windows 11 build 26200, winit/software | Real managed source and destination windows. Foreground Enter and Escape reached both windows and returned to the source after cancel. Scoped pointer negotiation passed. | Native dialog opening and scoped FileTrigger callbacks were observed. |
+| Fedora 44 WSLg Wayland, winit/software | The projected `wayland-0` socket exposed two `xdg_toplevel` objects and `wl_shm` buffer attachment. Scoped keyboard and pointer traces passed. The fixture used frameless windows after a compositor disconnect with client decorations. | Real GTK portal cancellation with scoped AT-SPI. Scoped repeated selection passed with fixture completions. The portal warned that it could not associate the chooser window with its Wayland parent. |
+| Fedora 44 WSLg XWayland, winit/software | The projected X0 socket exposed XWAYLAND and a client-owned mapped window. Scoped keyboard and pointer traces passed. XDND rejected a plain-text offer, canceled a URI-list offer, then received two paths in one copy batch. | Real GTK portal cancellation with scoped AT-SPI. Scoped repeated selection passed with fixture completions. |
+
+## Per-state pixel comparison
+
+Measured on the development host on 2026-12-02 using Chromium 141.0.7390.37 and the native software renderer at scale 1. Each cell contains the mean absolute RGB channel error on a 0–255 scale for light / dark. The comparison also checks selected colors exactly, checks dash ink stays on the edge, and writes the changed percentage for every state. The trigger row isolates the wrapper and uses the same solid child in both fixtures.
+
+| State | Windows | WSLg Wayland | WSLg XWayland |
+| --- | ---: | ---: | ---: |
+| Empty preview | 0.16 / 0.18 | 0.16 / 0.18 | 0.16 / 0.18 |
+| Single item | 4.46 / 4.57 | 3.91 / 4.16 | 3.91 / 4.16 |
+| Multiple items and description | 5.70 / 5.69 | 5.24 / 5.32 | 5.24 / 5.32 |
+| Wrapped preview label | 9.40 / 10.02 | 10.78 / 11.36 | 10.78 / 11.36 |
+| Truncated preview label | 5.81 / 6.02 | 4.17 / 4.33 | 4.17 / 4.33 |
+| Idle zone | 0.83 / 0.83 | 0.83 / 0.83 | 0.83 / 0.83 |
+| Accepted zone | 0.07 / 0.08 | 0.07 / 0.08 | 0.07 / 0.08 |
+| Focus-visible zone | 2.88 / 3.15 | 2.88 / 3.15 | 2.88 / 3.15 |
+| Rejected zone | 0.83 / 0.83 | 0.83 / 0.83 | 0.83 / 0.83 |
+| Filled zone with replacement banner | 1.50 / 1.45 | 0.57 / 0.55 | 0.57 / 0.55 |
+| Trigger child | 0 / 0 | 0 / 0 | 0 / 0 |
 
 ## Known differences
 
