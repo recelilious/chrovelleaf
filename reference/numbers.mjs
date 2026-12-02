@@ -1,0 +1,289 @@
+import assert from 'node:assert/strict';
+import {mkdir, readFile, writeFile} from 'node:fs/promises';
+import {createRequire} from 'node:module';
+import {basename, join, resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
+
+const directory = fileURLToPath(new URL('.', import.meta.url));
+const dependencies = resolve(process.env.NUMBERS_REFERENCE_DIR ?? directory);
+const output = resolve(process.env.NUMBERS_REFERENCE_OUTPUT ?? join(directory, 'artifacts', 'numbers'));
+const require = createRequire(join(dependencies, 'package.json'));
+const {build} = require('esbuild');
+const {chromium} = require('playwright');
+const {NumberParser} = require('@internationalized/number');
+const {s2} = JSON.parse(await readFile(join(directory, '../research/upstreams.json'), 'utf8'));
+const {packages} = JSON.parse(await readFile(join(dependencies, 'package-lock.json'), 'utf8'));
+const upstream = join(dependencies, 'node_modules', s2.name);
+const installed = require(join(upstream, 'package.json'));
+assert.deepEqual([installed.version, installed.gitHead], [s2.version, s2.commit]);
+const locked = packages[`node_modules/${s2.name}`];
+assert.deepEqual([locked.version, locked.resolved, locked.integrity], [s2.version, s2.tarball, s2.integrity]);
+for (const [name, version] of [['react-aria', '3.53.1'], ['react-aria-components', '1.22.1'],
+  ['react-stately', '3.51.0'], ['@internationalized/number', '3.6.9']]) {
+  assert.equal(packages[`node_modules/${name}`].version, version);
+  assert.equal(require(join(dependencies, 'node_modules', name, 'package.json')).version, version);
+}
+
+const {outputFiles} = await build({
+  stdin: {contents: await readFile(join(directory, 'numbers-fixture.jsx'), 'utf8'),
+    loader: 'jsx', resolveDir: dependencies, sourcefile: 'numbers-fixture.jsx'},
+  outfile: join(output, 'numbers.js'),
+  bundle: true,
+  write: false,
+  format: 'esm',
+  define: {'process.env.NODE_ENV': '"production"'}
+});
+const css = `:root { --s2-font-family-sans: Arial; font-family: Arial, sans-serif }
+body { margin: 16px } .row { display: grid; align-items: start;
+  grid-template-columns: 208px 224px 224px; gap: 28px; margin-bottom: 12px }
+#behavior { display: grid; gap: 12px; width: 240px }`;
+const html = `<!doctype html><html lang="en-US"><meta charset="utf-8"><title>Spectrum numeric inputs</title>
+  <link rel="stylesheet" href="/numbers.css"><style>${css}</style>
+  <div id="app"></div><script type="module" src="/numbers.js"></script></html>`;
+const files = new Map(outputFiles.map(file => ['/' + basename(file.path), file.text]));
+const origin = 'http://numbers.test';
+const browser = await chromium.launch({headless: true, args: ['--force-color-profile=srgb', '--disable-gpu']});
+await mkdir(output, {recursive: true});
+
+async function makePage(colorScheme, deviceScaleFactor, path) {
+  const context = await browser.newContext({viewport: {width: 760, height: 580}, colorScheme,
+    deviceScaleFactor, locale: 'en-US', reducedMotion: 'no-preference'});
+  const errors = [];
+  await context.route('**/*', route => {
+    const url = new URL(route.request().url());
+    if (url.origin !== origin) return route.abort();
+    if (url.pathname === '/') return route.fulfill({contentType: 'text/html', body: html});
+    if (url.pathname === '/favicon.ico') return route.fulfill({status: 204});
+    const body = files.get(url.pathname);
+    assert(body, url.pathname);
+    return route.fulfill({body, contentType: url.pathname.endsWith('.css') ? 'text/css' : 'text/javascript'});
+  });
+  const page = await context.newPage();
+  page.on('pageerror', e => errors.push(e.message));
+  await page.goto(origin + path);
+  await page.locator(path === '?matrix' ? '#matrix input' : '#behavior input').first().waitFor({state: 'attached', timeout: 8000})
+    .catch(error => { throw new AggregateError([error, ...errors.map(reason => new Error(reason))]); });
+  assert.deepEqual(errors, []);
+  return page;
+}
+
+async function behavior() {
+  const page = await makePage('light', 1, '');
+  const trace = {};
+  const amount = page.getByRole('textbox', {name: 'Amount'});
+  const price = page.getByRole('textbox', {name: 'Price'});
+  const ratio = page.getByRole('textbox', {name: 'Ratio'});
+  const slider = page.locator('.slider input');
+  const track = selector => page.locator(`${selector} [data-orientation]`).filter({has: page.locator('input')}).last();
+  const thumb = selector => page.locator(`${selector} [data-focused], ${selector} [data-dragging]`);
+  const state = async name => {
+    await page.evaluate(() => new Promise(requestAnimationFrame));
+    trace[name] = await page.evaluate(() => ({
+      values: Array.from(document.querySelectorAll('#behavior input:not([type=hidden])'), i => i.value),
+      active: Array.from(document.querySelectorAll('#behavior input')).indexOf(document.activeElement),
+      callbacks: window.numericEvents.splice(0)
+    }));
+  };
+  const replace = async (editor, value) => {
+    await editor.focus();
+    await page.keyboard.press('Control+a');
+    await page.keyboard.insertText(value);
+  };
+  await state('idle');
+  assert.equal(await page.locator('.range output').textContent(), '25–75');
+  await replace(amount, '6');
+  await state('draft');
+  await amount.press('Enter');
+  await state('commit-tie');
+  await amount.press('Control+a');
+  await amount.press('Backspace');
+  await amount.press('Enter');
+  await state('commit-empty');
+  await amount.press('ArrowUp');
+  await state('step-empty');
+  await amount.hover();
+  await page.mouse.wheel(0, -100);
+  await state('wheel-up');
+  await page.mouse.wheel(0, 100);
+  await state('wheel-down');
+  const increase = page.getByRole('button', {name: 'Increase Amount'});
+  const bounds = await increase.boundingBox();
+  await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+  await page.mouse.down();
+  await state('stepper-down');
+  await page.waitForFunction(() => window.numericEvents.length >= 2);
+  await state('stepper-repeat');
+  await page.mouse.move(735, 30);
+  await page.mouse.up();
+  await state('stepper-release-outside');
+  await page.evaluate(() => window.setNumericNumber(11));
+  await state('host-update');
+  await page.evaluate(() => window.setNumericReadOnly(true));
+  await amount.press('ArrowUp');
+  await state('read-only');
+  await replace(price, '1.242,25');
+  await price.press('Enter');
+  await state('currency');
+  await replace(ratio, '42');
+  await ratio.press('Enter');
+  await state('percent');
+  await slider.press('ArrowRight');
+  await state('slider-arrow');
+  await slider.press('Shift+ArrowUp');
+  await state('slider-shift-up');
+  await slider.press('PageDown');
+  await state('slider-page-down');
+  await slider.press('Home');
+  await state('slider-home');
+  await slider.press('Home');
+  await state('slider-home-no-change');
+  const range = await track('.range').boundingBox();
+  await page.mouse.move(range.x + range.width / 2, range.y + range.height / 2);
+  await page.mouse.down();
+  await state('range-midpoint-down');
+  await page.mouse.move(range.x - 25, range.y + 40);
+  await state('range-cross-outside');
+  await page.mouse.up();
+  await state('range-up-outside');
+  assert.equal(await page.locator('.range output').textContent(), '~25');
+  assert.equal(await thumb('.range').count(), 1);
+  await page.evaluate(() => window.setNumericRange({start: 100, end: 100}));
+  await page.mouse.move(range.x + range.width - 3, range.y + range.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(range.x + range.width * 0.75, range.y + range.height / 2);
+  await page.mouse.up();
+  await state('range-coincident-max');
+  await page.locator('.rtl-slider input').press('ArrowRight');
+  await state('rtl-arrow-right');
+  await page.locator('.rtl-slider input').press('ArrowUp');
+  await state('rtl-arrow-up');
+  await page.evaluate(() => window.setNumericDisabled(true));
+  await page.mouse.click(range.x + range.width / 2, range.y + range.height / 2);
+  await state('disabled-click');
+  await page.context().close();
+  return trace;
+}
+
+async function matrix(theme, dpr) {
+  const page = await makePage(theme, dpr, '?matrix');
+  const states = {};
+  for (const state of ['idle', 'variant', 'disabled']) {
+    await page.evaluate(state => window.setNumericMatrix(state), state);
+    await page.locator(`#matrix[data-state="${state}"]`).waitFor();
+    await page.screenshot({path: join(output, `${theme}-${dpr}-${state}.png`), animations: 'disabled'});
+    states[state] = await page.locator('.row').evaluateAll(rows => rows.map(row => {
+      const measure = element => {
+        const {width, height, x, y} = element.getBoundingClientRect();
+        const style = getComputedStyle(element);
+        return {width, height, x, y, background: style.backgroundColor, border: style.borderColor,
+          radius: style.borderRadius, font: style.fontSize, transition: style.transitionDuration,
+          easing: style.transitionTimingFunction};
+      };
+      const controls = Array.from(row.children, control => {
+        const track = control.querySelector('[data-orientation]:has(input) [data-orientation]:has(input)');
+        const parts = track ? [track, track.firstElementChild, track.firstElementChild.firstElementChild,
+          ...Array.from(track.querySelectorAll(':scope > [style*="translate"]'), thumb => thumb.lastElementChild.firstElementChild)]
+          : [control.querySelector('input').closest('[role=group]'), ...control.querySelectorAll('[role=button]')];
+        return {root: measure(control), parts: parts.filter(Boolean).map(measure)};
+      });
+      return {size: row.dataset.size, controls};
+    }));
+  }
+  if (dpr === 1) {
+    const row = page.locator('.row[data-size="M"]');
+    for (const [index, kind, target] of [[0, 'number', 2], [1, 'slider', 3], [2, 'range', 3]]) {
+      const part = states.idle[1].controls[index].parts[target];
+      for (const state of ['hover', 'focus', 'pressed']) {
+        await page.reload();
+        await row.locator('input').first().waitFor({state: 'attached'});
+        await page.mouse.move(748, 540);
+        if (state === 'focus') {
+          for (let tab = 0; tab < 5 + index; tab++) await page.keyboard.press('Tab');
+          const active = row.locator(`.${kind} input:not([type=hidden])`).first();
+          assert(await active.evaluate(input => input === document.activeElement), `${kind} keyboard focus`);
+        } else {
+          await page.mouse.move(part.x + part.width / 2, part.y + part.height / 2);
+          if (state === 'pressed') await page.mouse.down();
+        }
+        await page.screenshot({path: join(output, `${theme}-1-${kind}-${state}.png`), animations: 'disabled'});
+        if (state === 'pressed') await page.mouse.up();
+      }
+    }
+  }
+  await page.context().close();
+  return states;
+}
+
+async function checkRegressions() {
+  const parsers = [
+    ['en-US', false, '1,234', false, null], ['de-DE', false, '1.234,5', false, null],
+    ['fr-FR', false, '1\u202f234,5', true, 1234.5], ['ar-EG', false, '١٬٢٣٤٫٥', false, null],
+    ['ar-EG', true, '١٢,٥', true, 12.5], ['ar-EG', true, '١٢،٥', true, 12.5],
+    ['ar-EG', true, '١٢٫٥', true, 12.5], ['ar-EG', true, '12.5', true, 12.5],
+    ['ar-EG', true, '١.٢٣٤,٥', true, 1234.5],
+  ];
+  for (const [locale, useGrouping, input, partial, value] of parsers) {
+    const parser = new NumberParser(locale, {useGrouping});
+    assert.equal(parser.isValidPartialNumber(input), partial, `${locale} draft ${input}`);
+    const parsed = parser.parse(input);
+    assert.equal(Number.isNaN(parsed) ? null : parsed, value, `${locale} value ${input}`);
+  }
+
+  const page = await makePage('light', 1, '?regression');
+  const text = name => page.getByRole('textbox', {name, exact: true});
+  const arrows = async (input, key, from, direction) => {
+    for (let i = 1; i <= 10; ++i) {
+      await input.press(key);
+      assert(Math.abs(Number(await input.inputValue()) - (from + direction * i / 10)) < 1e-8, `${key} step ${i}`);
+    }
+  };
+  const field = text('Fractional field');
+  await arrows(field, 'ArrowUp', 0.15, 1);
+  assert.equal(await field.inputValue(), '1.15');
+  assert.equal(await page.getByRole('button', {name: 'Increase Fractional field'}).isDisabled(), true);
+  await arrows(field, 'ArrowDown', 1.15, -1);
+  assert.equal(await field.inputValue(), '0.15');
+  assert.equal(await page.getByRole('button', {name: 'Decrease Fractional field'}).isDisabled(), true);
+  const slider = page.locator('.fractional-slider input');
+  await arrows(slider, 'ArrowLeft', 0.15, 1);
+  await arrows(slider, 'ArrowRight', 1.15, -1);
+  const thumbs = page.locator('.fractional-range input');
+  await arrows(thumbs.nth(0), 'ArrowUp', 0.15, 1);
+  await arrows(thumbs.nth(0), 'ArrowDown', 1.15, -1);
+  await arrows(thumbs.nth(1), 'ArrowDown', 1.15, -1);
+  await arrows(thumbs.nth(1), 'ArrowUp', 0.15, 1);
+
+  const replace = async (input, value) => {
+    await input.press('Control+a');
+    await page.keyboard.insertText(value);
+    await input.press('Enter');
+  };
+  const ungrouped = text('Ungrouped field');
+  await replace(ungrouped, '1,234.5');
+  assert.equal(await ungrouped.inputValue(), '12');
+  await replace(ungrouped, '1234.5');
+  assert.equal(await ungrouped.inputValue(), '1234.5');
+  const negative = text('Negative tie field');
+  await replace(negative, '-0.5');
+  assert.equal(await negative.inputValue(), '-1');
+  await replace(text('Arabic digits'), '١٢,٥');
+  assert.deepEqual(await page.evaluate(() => window.numericEvents.splice(0)), [['arabic', 12.5]]);
+  await page.context().close();
+  return {fractionalGrid: {minimum: 0.15, maximum: 1.15, step: 0.1, keysPerDirection: 10},
+    negativeHalfStep: {step: 1, input: -0.5, committed: -1},
+    parserCases: parsers.map(([locale, useGrouping, input, validPartial, value]) =>
+      ({locale, useGrouping, input, validPartial, value}))};
+}
+
+try {
+  const regressions = await checkRegressions();
+  const results = {reference: {version: s2.version, commit: s2.commit, chromium: browser.version()},
+    behavior: await behavior(), regressions, matrix: {}};
+  for (const theme of ['light', 'dark']) {
+    for (const dpr of [1, 2]) results.matrix[`${theme}-${dpr}`] = await matrix(theme, dpr);
+  }
+  await writeFile(join(output, 'browser.json'), JSON.stringify(results, null, 2) + '\n');
+  console.log(`Captured Chromium ${browser.version()} observations in ${output}`);
+} finally {
+  await browser.close();
+}

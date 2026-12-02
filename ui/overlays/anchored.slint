@@ -1,0 +1,82 @@
+// SPDX-License-Identifier: Apache-2.0
+import { SpectrumOverlayTokens } from "../generated/overlay-tokens.slint";
+import { OverlayAlignment, OverlayAnchor, OverlayLayer, OverlayPlacement } from "layer.slint";
+
+export component AnchoredOverlay inherits OverlayLayer {
+    in property <OverlayAnchor> anchor;
+    in property <OverlayPlacement> placement: OverlayPlacement.bottom;
+    in property <OverlayAlignment> alignment: OverlayAlignment.center;
+    in property <bool> rtl;
+    in property <bool> should-flip: true;
+    in property <length> container-padding: 12px;
+    in property <length> offset;
+    in property <length> cross-offset;
+    in property <length> requested-width: self.content-width;
+    in property <length> requested-height: self.content-height;
+    out property <OverlayPlacement> resolved-placement: self.can-flip ? self.opposite : self.preferred-side;
+
+    private property <OverlayPlacement> preferred-side: self.placement == OverlayPlacement.start
+        ? (self.rtl ? OverlayPlacement.right : OverlayPlacement.left)
+        : self.placement == OverlayPlacement.end
+            ? (self.rtl ? OverlayPlacement.left : OverlayPlacement.right) : self.placement;
+    private property <OverlayPlacement> opposite: self.preferred-side == OverlayPlacement.top ? OverlayPlacement.bottom
+        : self.preferred-side == OverlayPlacement.bottom ? OverlayPlacement.top
+        : self.preferred-side == OverlayPlacement.left ? OverlayPlacement.right : OverlayPlacement.left;
+    private property <bool> vertical: self.resolved-placement == OverlayPlacement.top
+        || self.resolved-placement == OverlayPlacement.bottom;
+    private property <bool> preferred-vertical: self.preferred-side == OverlayPlacement.top
+        || self.preferred-side == OverlayPlacement.bottom;
+    private property <length> inset-x: max(0px, min(self.width / 2, self.container-padding));
+    private property <length> inset-y: max(0px, min(self.height / 2, self.container-padding));
+    private property <length> base-x: self.anchor.x - self.absolute-position.x;
+    private property <length> base-y: self.anchor.y - self.absolute-position.y;
+    private property <length> gap: self.offset;
+    private property <length> inner-width: max(0px, self.width - 2 * self.inset-x);
+    private property <length> inner-height: max(0px, self.height - 2 * self.inset-y);
+    private property <length> desired-width: min(self.inner-width, max(0px, self.requested-width));
+    private property <length> desired-height: min(self.inner-height, max(0px, self.requested-height));
+    private property <bool> can-flip: self.should-flip
+        && self.room(self.preferred-side) < (self.preferred-vertical ? self.desired-height : self.desired-width)
+        && self.room(self.opposite) > self.room(self.preferred-side);
+    private property <length> primary-room: self.room(self.resolved-placement);
+    private property <bool> cross-start: (self.alignment == OverlayAlignment.start) != (self.vertical && self.rtl);
+
+    pure function room(side: OverlayPlacement) -> length {
+        return max(0px, side == OverlayPlacement.top ? self.base-y - self.inset-y - self.gap
+            : side == OverlayPlacement.bottom ? self.height - self.inset-y - self.base-y - self.anchor.height - self.gap
+            : side == OverlayPlacement.left ? self.base-x - self.inset-x - self.gap
+            : self.width - self.inset-x - self.base-x - self.anchor.width - self.gap);
+    }
+
+    pure function align(start: length, anchor-size: length, panel-size: length) -> length {
+        return start + self.cross-offset + (self.alignment == OverlayAlignment.center
+            ? (anchor-size - panel-size) / 2 : self.cross-start ? 0px : anchor-size - panel-size);
+    }
+
+    // React Aria limits height after choosing a side. The popover's width
+    // remains capped by its viewport-wide maximum. Left and right keep their
+    // anchor gap even when the window clips some or all of the panel.
+    panel-width: self.desired-width;
+    panel-height: self.vertical ? min(self.desired-height, self.primary-room) : self.desired-height;
+    panel-x: self.vertical
+        ? max(self.inset-x, min(self.width - self.inset-x - self.panel-width,
+            self.align(self.base-x, self.anchor.width, self.panel-width)))
+        : self.resolved-placement == OverlayPlacement.left
+            ? self.base-x - self.gap - self.panel-width : self.base-x + self.anchor.width + self.gap;
+    panel-y: max(self.inset-y, min(self.height - self.inset-y - self.panel-height, !self.vertical
+        ? self.align(self.base-y, self.anchor.height, self.panel-height)
+        : self.resolved-placement == OverlayPlacement.top
+            ? self.base-y - self.gap - self.panel-height : self.base-y + self.anchor.height + self.gap));
+    slide-x: self.vertical ? 0px : self.resolved-placement == OverlayPlacement.left
+        ? SpectrumOverlayTokens.anchor-slide : -SpectrumOverlayTokens.anchor-slide;
+    slide-y: !self.vertical ? 0px : self.resolved-placement == OverlayPlacement.top
+        ? SpectrumOverlayTokens.anchor-slide : -SpectrumOverlayTokens.anchor-slide;
+
+    private property <length> cross-size: self.vertical ? self.panel-width : self.panel-height;
+    private property <length> arrow-edge: min(self.cross-size / 2, self.panel-radius + self.arrow-width / 2);
+    arrow-center: max(self.arrow-edge, min(self.cross-size - self.arrow-edge,
+        self.vertical ? self.base-x + self.anchor.width / 2 - self.panel-x
+                      : self.base-y + self.anchor.height / 2 - self.panel-y));
+
+    arrow-side: self.resolved-placement;
+}

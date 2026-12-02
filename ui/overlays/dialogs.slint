@@ -1,0 +1,231 @@
+// SPDX-License-Identifier: Apache-2.0
+import { ChrovelleafTheme } from "../theme.slint";
+import { Button, ButtonFillStyle, ButtonVariant } from "../button.slint";
+import { SpectrumGlyph, SpectrumGlyphKind } from "../internal/glyph.slint";
+import { ControlSize } from "../types.slint";
+import { SpectrumTokens } from "../generated/tokens.slint";
+import { SpectrumOverlayTokens } from "../generated/overlay-tokens.slint";
+import { OverlayAction, OverlayHeading } from "controls.slint";
+import { OverlayDismissReason, OverlayLayer } from "layer.slint";
+
+export enum FullscreenDialogVariant { fullscreen, fullscreen-takeover }
+export enum AlertDialogVariant { confirmation, information, destructive, error, warning }
+export enum AlertDialogFocus { none, cancel, primary, secondary }
+
+component ModalSurface inherits OverlayLayer {
+    in property <ControlSize> size: ControlSize.m;
+    in property <bool> rtl;
+    in property <bool> fullscreen;
+    in property <bool> takeover;
+    in property <bool> fit-content;
+
+    modal: true;
+    slide-y: SpectrumOverlayTokens.modal-slide;
+    private property <length> size-width: self.size == ControlSize.s ? SpectrumOverlayTokens.modal-width-s
+        : self.size == ControlSize.l ? SpectrumOverlayTokens.modal-width-l
+        : self.size == ControlSize.xl ? SpectrumOverlayTokens.modal-width-xl : SpectrumOverlayTokens.modal-width-m;
+    private property <length> inset: self.takeover ? 0px : SpectrumOverlayTokens.fullscreen-total-inset;
+
+    panel-width: self.fullscreen ? max(0px, self.width - self.inset) : min(self.width * 90%, self.fit-content ? self.content-width : self.size-width);
+    panel-height: self.fullscreen ? max(0px, self.height - self.inset) : min(self.height * 90%, self.content-height);
+    panel-x: (self.width - self.panel-width) / 2;
+    panel-y: (self.height - self.panel-height) / 2;
+    panel-radius: self.takeover ? 0px : SpectrumOverlayTokens.modal-radius;
+}
+
+export component CustomDialog inherits ModalSurface {
+    in property <bool> padded: true;
+    fit-content: true;
+    panel-padding: !self.padded ? 0px : self.width >= 640px
+        ? SpectrumOverlayTokens.custom-padding-wide : SpectrumOverlayTokens.custom-padding-fine;
+}
+
+export component Dialog inherits ModalSurface {
+    in property <string> heading;
+    in property <string> close-label: "Close";
+    in property <bool> dismissible;
+    in property <bool> error-glyph;
+    in property <bool> warning-glyph;
+    in property <string> alert-glyph-label: @tr("Alert");
+    private property <length> glyph-space: self.error-glyph || self.warning-glyph ? 26px : 0px;
+    callback focus-content-first();
+    callback focus-content-last();
+
+    accessible-name: self.heading;
+    dismiss-on-outside: self.dismissible;
+    panel-padding: SpectrumOverlayTokens.dialog-padding;
+    first-focus => {
+        if (root.dismissible) { close-control.focus(); }
+        else { root.focus-content-first(); }
+    }
+    last-focus => {
+        root.focus-close-button();
+        root.focus-content-last();
+    }
+
+    public function focus-close-button() { if (root.dismissible && root.interactive) { close-control.focus(); } }
+    header := Rectangle {
+        min-height: max(title.preferred-height, root.dismissible ? 20px : 0px)
+            + (root.heading == "" && !root.dismissible ? 0px : SpectrumOverlayTokens.dialog-title-gap);
+        preferred-height: self.min-height;
+        vertical-stretch: 0;
+
+        title := OverlayHeading {
+            x: root.rtl ? (root.dismissible ? 28px : 0px) : root.glyph-space;
+            y: 0px;
+            width: max(0px, parent.width - (root.dismissible ? 28px : 0px) - root.glyph-space);
+            height: self.preferred-height;
+            visible: root.heading != "";
+            text: root.heading;
+            dark: root.dark;
+            rtl: root.rtl;
+        }
+        if root.error-glyph || root.warning-glyph: Rectangle {
+            x: root.rtl ? parent.width - self.width : 0px;
+            y: max(0px, (title.height - self.height) / 2);
+            width: 18px;
+            height: 18px;
+            accessible-role: image;
+            accessible-label: root.alert-glyph-label;
+
+            if root.error-glyph: SpectrumGlyph {
+                kind: SpectrumGlyphKind.alert-triangle;
+                extent: 18px;
+                foreground: root.dark ? SpectrumOverlayTokens.alert-error-dark : SpectrumOverlayTokens.alert-error-light;
+            }
+            if root.warning-glyph: Rectangle {
+                width: 15px;
+                height: 15px;
+                border-radius: 3px;
+                background: root.dark ? SpectrumOverlayTokens.alert-warning-dark : SpectrumOverlayTokens.alert-warning-light;
+                Rectangle { x: 7px; y: 3px; width: 1px; height: 6px; background: white; }
+                Rectangle { x: 7px; y: 10px; width: 1px; height: 2px; background: white; }
+            }
+        }
+        close-control := OverlayAction {
+            x: root.rtl ? -16px : parent.width - self.width + 16px;
+            y: -16px;
+            width: 32px;
+            height: 32px;
+            visible: root.dismissible;
+            enabled: root.dismissible && root.interactive;
+            dark: root.dark;
+            label: root.close-label;
+            activated => { root.close-overlay(OverlayDismissReason.close-button); }
+            SpectrumGlyph {
+                kind: SpectrumGlyphKind.cross;
+                extent: 14px;
+                foreground: root.dark ? #dbdbdb : #292929;
+            }
+        }
+    }
+
+    dialog-content := VerticalLayout { @children }
+}
+
+export component FullscreenDialog inherits ModalSurface {
+    in property <FullscreenDialogVariant> variant: FullscreenDialogVariant.fullscreen;
+    in property <string> heading;
+    accessible-name: self.heading;
+    fullscreen: true;
+    takeover: self.variant == FullscreenDialogVariant.fullscreen-takeover;
+    panel-padding: SpectrumOverlayTokens.fullscreen-padding;
+
+    if root.heading != "": OverlayHeading {
+        text: root.heading;
+        dark: root.dark;
+        rtl: root.rtl;
+    }
+    VerticalLayout { @children }
+}
+
+export component AlertDialog inherits Dialog {
+    in property <AlertDialogVariant> variant: AlertDialogVariant.confirmation;
+    in property <AlertDialogFocus> auto-focus-button: AlertDialogFocus.none;
+    in property <string> message;
+    in property <string> primary-action-label;
+    in property <string> secondary-action-label;
+    in property <string> cancel-label;
+    in property <bool> primary-action-enabled: true;
+    in property <bool> secondary-action-enabled: true;
+    callback primary-action();
+    callback secondary-action();
+    callback cancel();
+
+    dismissible: false;
+    error-glyph: self.variant == AlertDialogVariant.error;
+    warning-glyph: self.variant == AlertDialogVariant.warning;
+    description: self.message;
+
+    initial-focus => {
+        if (root.auto-focus-button == AlertDialogFocus.primary && primary.enabled) { primary.focus(); }
+        else if (root.auto-focus-button == AlertDialogFocus.secondary && secondary.enabled) { secondary.focus(); }
+        else if (root.auto-focus-button == AlertDialogFocus.cancel && cancel-action.enabled) { cancel-action.focus(); }
+    }
+    focus-content-first => {
+        if (cancel-action.enabled) { cancel-action.focus(); }
+        else if (secondary.enabled) { secondary.focus(); }
+        else if (primary.enabled) { primary.focus(); }
+    }
+    focus-content-last => {
+        if (primary.enabled) { primary.focus(); }
+        else if (secondary.enabled) { secondary.focus(); }
+        else if (cancel-action.enabled) { cancel-action.focus(); }
+    }
+
+    VerticalLayout {
+        spacing: 32px;
+        if root.message != "": Text {
+            text: root.message;
+            font-family: ChrovelleafTheme.font-family;
+            font-size: 14px;
+            color: root.dark ? SpectrumTokens.neutral-content-color-default-dark
+                             : SpectrumTokens.neutral-content-color-default-light;
+            wrap: word-wrap;
+            horizontal-alignment: root.rtl ? right : left;
+        }
+
+        HorizontalLayout {
+            spacing: 8px;
+            alignment: root.rtl ? start : end;
+            cancel-action := Button {
+                visible: root.cancel-label != "";
+                enabled: self.visible && root.interactive;
+                width: self.visible ? self.preferred-width : 0px;
+                text: root.cancel-label;
+                variant: ButtonVariant.secondary;
+                fill-style: ButtonFillStyle.outline;
+                dark: root.dark;
+                activated => {
+                    root.close-overlay(OverlayDismissReason.action);
+                    root.cancel();
+                }
+            }
+            secondary := Button {
+                visible: root.secondary-action-label != "";
+                enabled: self.visible && root.secondary-action-enabled && root.interactive;
+                width: self.visible ? self.preferred-width : 0px;
+                text: root.secondary-action-label;
+                variant: ButtonVariant.secondary;
+                fill-style: ButtonFillStyle.outline;
+                dark: root.dark;
+                activated => {
+                    root.close-overlay(OverlayDismissReason.action);
+                    root.secondary-action();
+                }
+            }
+            primary := Button {
+                text: root.primary-action-label;
+                visible: root.primary-action-label != "";
+                enabled: self.visible && root.primary-action-enabled && root.interactive;
+                dark: root.dark;
+                variant: root.variant == AlertDialogVariant.destructive ? ButtonVariant.negative
+                    : root.variant == AlertDialogVariant.confirmation ? ButtonVariant.accent : ButtonVariant.primary;
+                activated => {
+                    root.close-overlay(OverlayDismissReason.action);
+                    root.primary-action();
+                }
+            }
+        }
+    }
+}

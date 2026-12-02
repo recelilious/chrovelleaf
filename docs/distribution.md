@@ -2,14 +2,14 @@
 
 ## Cargo source package
 
-The crate contains the Rust build helper, Slint sources, package guides and the corresponding license and attribution files. The default build helper has no Cargo dependencies. Hosts can opt in to the native-preferences runtime feature. The generated Slint modules include Spectrum design values and 23 ported SVG geometries. System fonts and host-provided images come from the application environment.
+The crate contains the Rust build helper, Slint sources, package guides and the corresponding license and attribution files. The default build helper has no Cargo dependencies. Hosts can opt in to the native-preferences runtime feature. The generated Slint modules include Spectrum design values and ported SVG geometries. System fonts and host-provided images come from the application environment.
 
 | Provenance | Contents | Packaged license or attribution |
 | --- | --- | --- |
 | Chrovelleaf | Rust helper, native Slint implementation, guides and inventory | [Apache-2.0](../LICENSE) |
 | Adobe Spectrum Tokens 15.9.1 | Generated palette, geometry and typography data | [License](../ui/generated/licenses/spectrum-tokens.LICENSE) and [copyright](../ui/generated/licenses/spectrum-tokens.COPYRIGHT) |
-| React Spectrum S2 1.8.2 | Derived styles and the Asterisk, Checkmark, Cross and Dash geometries | [License](../ui/generated/licenses/react-spectrum-s2.LICENSE) and [artwork notice](../ui/generated/licenses/spectrum-artwork.NOTICE) |
-| Adobe Spectrum CSS Workflow Icons | Search and AlertTriangle geometry | [License](../ui/generated/licenses/spectrum-workflow-icons.LICENSE) and [artwork notice](../ui/generated/licenses/spectrum-artwork.NOTICE) |
+| React Spectrum S2 1.8.2 | Derived styles and the Add, Asterisk, Checkmark, Chevron, Cross and Dash geometries | [License](../ui/generated/licenses/react-spectrum-s2.LICENSE), [artwork notice](../ui/generated/licenses/spectrum-artwork.NOTICE), [number artwork notice](../ui/generated/licenses/spectrum-number-artwork.NOTICE) and [Chevron attribution](disclosure-contract.md) |
+| Adobe Spectrum CSS Workflow Icons | Search, AlertTriangle, InfoCircle, CheckmarkCircle, AlertDiamond and ChevronDown geometry | [License](../ui/generated/licenses/spectrum-workflow-icons.LICENSE), [artwork notice](../ui/generated/licenses/spectrum-artwork.NOTICE) and [notification provenance](notifications.md#geometry-and-artwork-provenance) |
 
 The [distribution inventory](../distribution-inventory.json) assigns provenance to every archive member. It records upstream revisions, original SVG paths and Git blobs, corresponding license files, and reviewed content digests for generated Slint and Rust. The native preference palette mappings record their Chromium reference revision and source paths. The archived Slint paths carry the icon data. Source SVGs, downloadable fonts, binaries, examples, Chromium fixtures and local evidence stay in development or downstream applications.
 
@@ -25,6 +25,8 @@ node tools/check-consumer-package.mjs --audit --archive (Join-Path $destination 
 ```
 
 The two reports for the same archive should match. Standard output is JSON, with the archive SHA-256, each file's size and SHA-256, and resource provenance. The verifier checks exact archive membership, pins against the checkout's upstream records, reviewed content digests for generated Slint, generated Rust, licenses and notices, relative links in shipped guides, and file-based Slint resource references. The content digest treats CRLF as LF and preserves all other bytes. Run the relevant generator checks against the pinned sources before changing a generated module. Record its new `textSha256` with `normalizedTextSha256` from `tools/distribution/inventory.mjs` and review the digest with the generated change. Update the inventory before adding any shipped file. [Token verification](https://github.com/recelilious/chrovelleaf/blob/main/docs/tokens.md) · [Artwork verification](https://github.com/recelilious/chrovelleaf/blob/main/docs/artwork-contract.md)
+
+Every embedded artwork module must also match the checkout's reviewed source records in `research/artwork-sources.json`, `research/component-artwork.json` or `research/notifications-artwork.json`. The component lock records the Add and Chevron SVGs embedded in the integrity-checked S2 source maps; the number and disclosure generator checks recompute their Git blob IDs. The archive audit rejects missing or extra artwork records, inconsistent source revisions, missing file origins and omitted mandatory license declarations. Register a new artwork module's source records before adding it to the distribution inventory.
 
 Use the inspected archive to build or run an independent example. [Consumer build guide](build.md)
 

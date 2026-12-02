@@ -1,0 +1,652 @@
+use crate::{NumericBehavior, NumericFormatStyle, NumericMatrix, NumericRange, NumericValue};
+use i_slint_backend_testing::{AccessibleRole, ElementHandle, Orientation};
+use i_slint_core::input::{InternalKeyEvent, KeyEventType};
+use slint::platform::{update_timers_and_animations, Key, PointerEventButton, WindowEvent};
+use slint::{ComponentHandle, LogicalPosition, LogicalSize, PhysicalSize, SharedString, Window};
+use std::cell::RefCell;
+use std::fs::{self, File};
+use std::path::{Path, PathBuf};
+use std::rc::Rc;
+use std::time::Duration;
+
+type Events = Rc<RefCell<Vec<String>>>;
+type Result = std::result::Result<(), Box<dyn std::error::Error>>;
+
+fn append(events: &Events, name: &str, value: impl ToString) {
+    events
+        .borrow_mut()
+        .push(format!("{name}={}", value.to_string()));
+}
+
+fn numeric(value: NumericValue) -> String {
+    if value.has_value {
+        value.value.to_string()
+    } else {
+        "null".into()
+    }
+}
+
+fn pair(value: NumericRange) -> String {
+    format!("{},{}", value.start, value.end)
+}
+
+fn verify(app: &NumericBehavior, output: &Path, isolated: bool) -> Result {
+    let events: Events = Default::default();
+    let mut trace = String::new();
+    macro_rules! connect {
+        ($method:ident, $name:expr, $format:expr) => {{
+            let events = events.clone();
+            app.$method(move |value| append(&events, $name, ($format)(value)));
+        }};
+    }
+    connect!(on_number_event, "number", numeric);
+    connect!(on_price_event, "price", numeric);
+    connect!(on_ratio_event, "ratio", numeric);
+    connect!(on_slider_event, "slider", |value| value);
+    connect!(on_slider_ended, "slider-end", |value| value);
+    connect!(on_range_event, "range", pair);
+    connect!(on_range_ended, "range-end", pair);
+    connect!(on_rtl_event, "rtl", |value| value);
+    connect!(on_rtl_ended, "rtl-end", |value| value);
+    connect!(on_vertical_event, "vertical", |value: f32| format!(
+        "{value:.2}"
+    ));
+    connect!(on_vertical_ended, "vertical-end", |value: f32| format!(
+        "{value:.2}"
+    ));
+    let mut check = |name: &str, expected: &[&str]| {
+        update_timers_and_animations();
+        let actual = events.borrow_mut().drain(..).collect::<Vec<_>>();
+        assert_eq!(actual, expected, "{name}");
+        trace.push_str(&format!("{name}\t{}\n", actual.join("\t")));
+    };
+    let w = app.window();
+    let input = node(app, "Amount");
+    let inc = node(app, "Increase Amount");
+    let low = node(app, "Window Minimum");
+    let high = node(app, "Window Maximum");
+    let slider = node(app, "Level");
+    let vertical = node(app, "Vertical");
+    assert_eq!(input.accessible_role(), Some(AccessibleRole::TextInput));
+    assert_eq!(inc.accessible_role(), Some(AccessibleRole::Button));
+    assert_eq!(slider.accessible_role(), Some(AccessibleRole::Slider));
+    assert_eq!(
+        vertical.accessible_orientation(),
+        Some(Orientation::Vertical)
+    );
+    assert_eq!(low.accessible_value_maximum(), Some(75.));
+    assert_eq!(high.accessible_value_minimum(), Some(25.));
+    assert_eq!(high.accessible_value_step(), Some(1.));
+    assert_eq!(app.get_draft(), "3");
+    assert_eq!(app.get_currency_draft(), "1.234,50\u{a0}€");
+    assert_eq!(app.get_percent_draft(), "35%");
+    assert_eq!(app.get_range_text(), "25–75");
+    app.invoke_focus_before();
+    key(w, Key::Tab);
+    assert!(app.get_number_focused(), "Tab focuses the editor");
+    check("idle", &[]);
+
+    app.invoke_edit_number();
+    key(w, "6");
+    assert_eq!(app.get_draft(), "6");
+    assert_eq!(app.get_number().value, 3.);
+    check("draft", &[]);
+    key(w, Key::Return);
+    assert_eq!(app.get_draft(), "7");
+    check("commit-tie", &["number=7"]);
+    app.invoke_edit_number();
+    key(w, Key::Backspace);
+    key(w, Key::Return);
+    assert!(!app.get_number().has_value);
+    check("commit-empty", &["number=null"]);
+    key(w, Key::UpArrow);
+    check("step-empty", &["number=1"]);
+
+    let editor = center(&input);
+    wheel(w, editor, 100.);
+    check("wheel-up", &[]);
+    wheel(w, editor, -100.);
+    check("wheel-down", &["number=3"]);
+    app.set_wheel_disabled(true);
+    wheel(w, editor, -100.);
+    check("wheel-disabled", &[]);
+    app.set_wheel_disabled(false);
+
+    let increment = center(&inc);
+    press(w, increment);
+    check("stepper-down", &["number=5"]);
+    if isolated {
+        i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(399));
+        assert!(events.borrow().is_empty());
+        i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(1));
+        assert_eq!(events.borrow().len(), 1);
+        i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(59));
+        assert_eq!(events.borrow().len(), 1);
+        i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(1));
+    } else {
+        for _ in 0..2 {
+            let target_count = events.borrow().len() + 1;
+            let deadline = std::time::Instant::now() + Duration::from_millis(650);
+            while events.borrow().len() < target_count && std::time::Instant::now() < deadline {
+                std::thread::sleep(Duration::from_millis(8));
+                update_timers_and_animations();
+            }
+        }
+    }
+    check("stepper-repeat", &["number=7", "number=9"]);
+    let outside = LogicalPosition::new(325., 32.);
+    move_to(w, outside);
+    release(w, outside);
+    check("stepper-release-outside", &[]);
+
+    app.set_number(NumericValue {
+        has_value: true,
+        value: 11.,
+    });
+    update_timers_and_animations();
+    assert_eq!(app.get_draft(), "11");
+    assert!(app.get_number_focused());
+    check("host-update", &[]);
+    app.set_read_only(true);
+    key(w, Key::UpArrow);
+    assert_eq!(input.accessible_read_only(), Some(true));
+    assert_eq!(inc.accessible_enabled(), Some(false));
+    check("read-only", &[]);
+    app.set_read_only(false);
+
+    app.invoke_edit_price();
+    key(w, "1.242,25");
+    key(w, Key::Return);
+    assert_eq!(app.get_currency_draft(), "1.242,25\u{a0}€");
+    check("currency", &["price=1242.25"]);
+    app.invoke_edit_ratio();
+    key(w, "42");
+    key(w, Key::Return);
+    assert_eq!(app.get_percent_draft(), "42%");
+    check("percent", &["ratio=0.42"]);
+
+    app.invoke_focus_slider();
+    key(w, Key::RightArrow);
+    check("slider-arrow", &["slider=41", "slider-end=41"]);
+    key_event(w, Key::Shift, true);
+    key(w, Key::UpArrow);
+    key_event(w, Key::Shift, false);
+    check("slider-shift-up", &["slider=51", "slider-end=51"]);
+    key(w, Key::PageDown);
+    check("slider-page-down", &["slider=41", "slider-end=41"]);
+    key(w, Key::Home);
+    check("slider-home", &["slider=0", "slider-end=0"]);
+    key(w, Key::Home);
+    check("slider-home-no-change", &["slider-end=0"]);
+    repeat_key(w, Key::RightArrow);
+    check("slider-repeat", &["slider=1", "slider-end=1"]);
+
+    let middle = LogicalPosition::new(136., 346.);
+    press(w, middle);
+    check("range-midpoint-down", &["range=25,50"]);
+    let exit = LogicalPosition::new(1., 392.);
+    move_to(w, exit);
+    check("range-cross-outside", &["range=25,25"]);
+    release(w, exit);
+    assert_eq!(app.get_range_text(), "~25");
+    check("range-up-outside", &["range-end=25,25"]);
+    key(w, Key::RightArrow);
+    check("range-focus-upper", &["range=25,26", "range-end=25,26"]);
+    app.set_interval(NumericRange {
+        start: 100.,
+        end: 100.,
+    });
+    press(w, LogicalPosition::new(253., 346.));
+    let position = LogicalPosition::new(196., 346.);
+    move_to(w, position);
+    release(w, position);
+    check(
+        "range-coincident-max",
+        &["range=76,100", "range-end=76,100"],
+    );
+
+    app.invoke_focus_rtl();
+    key(w, Key::RightArrow);
+    check("rtl-arrow-right", &["rtl=39", "rtl-end=39"]);
+    key(w, Key::UpArrow);
+    check("rtl-arrow-up", &["rtl=40", "rtl-end=40"]);
+    press(w, LogicalPosition::new(76., 408.));
+    release(w, LogicalPosition::new(76., 408.));
+    check("rtl-track", &["rtl=75", "rtl-end=75"]);
+
+    press(w, middle);
+    check("range-cancel-down", &["range=50,100"]);
+    app.set_disabled(true);
+    update_timers_and_animations();
+    release(w, middle);
+    check("range-cancel-up", &[]);
+    press(w, middle);
+    release(w, middle);
+    assert_eq!(high.accessible_enabled(), Some(false));
+    check("disabled-click", &[]);
+    app.set_disabled(false);
+    let tab_start = app.get_interval();
+    app.invoke_focus_slider();
+    key(w, Key::Tab);
+    key(w, Key::LeftArrow);
+    assert_eq!(app.get_interval().end, tab_start.end);
+    check("range-tab-first", &["range=49,100", "range-end=49,100"]);
+    key(w, Key::Tab);
+    key(w, Key::LeftArrow);
+    check("range-tab-second", &["range=49,99", "range-end=49,99"]);
+    high.set_accessible_value("58");
+    check("range-accessible-set", &["range=49,58", "range-end=49,58"]);
+    high.invoke_accessible_increment_action();
+    check(
+        "range-accessible-increment",
+        &["range=49,59", "range-end=49,59"],
+    );
+
+    app.invoke_focus_vertical();
+    key(w, Key::UpArrow);
+    check("vertical-arrow", &["vertical=0.40", "vertical-end=0.40"]);
+    let top = LogicalPosition::new(350., 61.);
+    press(w, top);
+    release(w, top);
+    check("vertical-track", &["vertical=1.10", "vertical-end=1.10"]);
+
+    app.invoke_edit_arabic();
+    key(w, "-");
+    key(w, Key::Return);
+    assert!(app.get_arabic_draft().is_empty());
+    let mut composition = InternalKeyEvent {
+        event_type: KeyEventType::UpdateComposition,
+        preedit_text: "١٢٣٤٫٥".into(),
+        ..Default::default()
+    };
+    w.dispatch_event(WindowEvent::internal(composition.clone()));
+    assert!(app.get_arabic_draft().is_empty());
+    composition.event_type = KeyEventType::CommitComposition;
+    composition.key_event.text = composition.preedit_text.clone();
+    composition.preedit_text = "".into();
+    w.dispatch_event(WindowEvent::internal(composition));
+    key(w, Key::Return);
+    assert_eq!(app.get_arabic_draft(), "١٬٢٣٤٫٥");
+    app.invoke_edit_validation();
+    key(w, "4");
+    key(w, Key::Return);
+    assert!(app.get_invalid());
+    app.invoke_edit_validation();
+    key(w, "5");
+    key(w, Key::Return);
+    assert!(!app.get_invalid());
+
+    app.set_interval(NumericRange {
+        start: 25.,
+        end: 75.,
+    });
+    app.set_range_style(NumericFormatStyle::Currency);
+    app.set_range_locale("de-DE".into());
+    assert_eq!(app.get_range_text(), "25,00–75,00\u{a0}€");
+    app.set_range_locale("ar-EG".into());
+    assert_eq!(app.get_range_text(), "\u{200f}٢٥٫٠٠–٧٥٫٠٠\u{a0}€");
+    check("range-localized-display", &[]);
+    verify_fractional_inputs(app);
+    check("fractional-grid-and-locale", &[]);
+    fs::write(output.join("native-events.tsv"), trace)?;
+    println!("Numeric input behavior and accessible actions passed");
+    Ok(())
+}
+
+fn verify_fractional_inputs(app: &NumericBehavior) {
+    let window = app.window();
+    let minimum = 0.15;
+    let maximum = 1.15;
+    let step = |from: f32, direction: f32, index: i32| from + direction * 0.1 * index as f32;
+    let run_keys = |command: Key, from: f32, direction, value: &dyn Fn() -> f32, name| {
+        for index in 1..=10 {
+            key(window, command);
+            let expected = step(from, direction, index);
+            let actual = value();
+            assert!(
+                (actual - expected).abs() < 0.000001,
+                "{name} step {index}: {actual} versus {expected}"
+            );
+        }
+    };
+
+    app.invoke_focus_fractional_number();
+    run_keys(
+        Key::UpArrow,
+        minimum,
+        1.,
+        &|| app.get_fractional_value().value,
+        "field up",
+    );
+    assert_eq!(app.get_fractional_value().value, maximum);
+    assert_eq!(app.get_fractional_draft(), "1.15");
+    assert_eq!(
+        node(app, "Increase Fractional field").accessible_enabled(),
+        Some(false)
+    );
+    key(window, Key::UpArrow);
+    assert_eq!(app.get_fractional_value().value, maximum);
+    run_keys(
+        Key::DownArrow,
+        maximum,
+        -1.,
+        &|| app.get_fractional_value().value,
+        "field down",
+    );
+    assert_eq!(app.get_fractional_value().value, minimum);
+    assert_eq!(app.get_fractional_draft(), "0.15");
+    assert_eq!(
+        node(app, "Decrease Fractional field").accessible_enabled(),
+        Some(false)
+    );
+    key(window, Key::DownArrow);
+    assert_eq!(app.get_fractional_value().value, minimum);
+
+    app.invoke_focus_fractional_slider();
+    run_keys(
+        Key::LeftArrow,
+        minimum,
+        1.,
+        &|| app.get_fractional_level(),
+        "RTL slider left",
+    );
+    assert_eq!(app.get_fractional_level(), maximum);
+    run_keys(
+        Key::RightArrow,
+        maximum,
+        -1.,
+        &|| app.get_fractional_level(),
+        "RTL slider right",
+    );
+    assert_eq!(app.get_fractional_level(), minimum);
+
+    app.invoke_focus_fractional_range();
+    run_keys(
+        Key::UpArrow,
+        minimum,
+        1.,
+        &|| app.get_fractional_interval().start,
+        "lower thumb up",
+    );
+    assert_eq!(app.get_fractional_interval().start, maximum);
+    assert_eq!(app.get_fractional_interval().end, maximum);
+    run_keys(
+        Key::DownArrow,
+        maximum,
+        -1.,
+        &|| app.get_fractional_interval().start,
+        "lower thumb down",
+    );
+    assert_eq!(app.get_fractional_interval().start, minimum);
+    key(window, Key::Tab);
+    run_keys(
+        Key::DownArrow,
+        maximum,
+        -1.,
+        &|| app.get_fractional_interval().end,
+        "upper thumb down",
+    );
+    assert_eq!(app.get_fractional_interval().start, minimum);
+    assert_eq!(app.get_fractional_interval().end, minimum);
+    run_keys(
+        Key::UpArrow,
+        minimum,
+        1.,
+        &|| app.get_fractional_interval().end,
+        "upper thumb up",
+    );
+    assert_eq!(app.get_fractional_interval().end, maximum);
+
+    app.invoke_edit_ungrouped();
+    key(window, "1,234.5");
+    key(window, Key::Return);
+    assert_eq!(app.get_ungrouped_value().value, 12.);
+    assert_eq!(app.get_ungrouped_draft(), "12");
+    app.invoke_edit_ungrouped();
+    key(window, "1234.5");
+    key(window, Key::Return);
+    assert_eq!(app.get_ungrouped_value().value, 1234.5);
+    assert_eq!(app.get_ungrouped_draft(), "1234.5");
+
+    app.set_ungrouped_locale("de-DE".into());
+    update_timers_and_animations();
+    app.invoke_edit_ungrouped();
+    key(window, "1.900,5");
+    key(window, Key::Return);
+    assert_eq!(app.get_ungrouped_draft(), "1234,5");
+
+    app.set_ungrouped_locale("fr-FR".into());
+    update_timers_and_animations();
+    app.invoke_edit_ungrouped();
+    key(window, "1\u{202f}900,5");
+    key(window, Key::Return);
+    assert_eq!(app.get_ungrouped_draft(), "1900,5");
+
+    app.set_ungrouped_locale("ar-EG".into());
+    update_timers_and_animations();
+    app.invoke_edit_ungrouped();
+    key(window, "١٬٢٣٤٫٥");
+    key(window, Key::Return);
+    assert_eq!(app.get_ungrouped_draft(), "١٩٠٠٫٥");
+    app.invoke_edit_ungrouped();
+    key(window, "١٢,٥");
+    key(window, Key::Return);
+    assert_eq!(app.get_ungrouped_draft(), "١٢٫٥");
+
+    app.invoke_edit_negative();
+    key(window, "-0.5");
+    key(window, Key::Return);
+    assert_eq!(app.get_negative_value().value, -1.);
+
+    for input in ["١٢,٥", "١٢،٥", "١٢٫٥", "12.5"] {
+        app.invoke_edit_arabic();
+        key(window, input);
+        assert_eq!(app.get_arabic_draft(), input);
+        key(window, Key::Return);
+        assert_eq!(app.get_arabic_draft(), "١٢٫٥");
+    }
+    app.invoke_edit_arabic();
+    key(window, "١.٢٣٤,٥");
+    key(window, Key::Return);
+    assert_eq!(app.get_arabic_draft(), "١٬٢٣٤٫٥");
+}
+
+fn node(app: &NumericBehavior, label: &str) -> ElementHandle {
+    let mut matching = ElementHandle::find_by_accessible_label(app, label);
+    let first = matching
+        .next()
+        .unwrap_or_else(|| panic!("missing accessible element {label}"));
+    assert!(
+        matching.next().is_none(),
+        "duplicate accessible element {label}"
+    );
+    first
+}
+
+fn center(node: &ElementHandle) -> LogicalPosition {
+    let position = node.absolute_position();
+    let size = node.size();
+    LogicalPosition::new(position.x + size.width / 2., position.y + size.height / 2.)
+}
+
+fn key(w: &Window, text: impl Into<SharedString>) {
+    let text = text.into();
+    key_event(w, text.clone(), true);
+    key_event(w, text, false);
+}
+
+fn key_event(w: &Window, text: impl Into<SharedString>, pressed: bool) {
+    let text = text.into();
+    w.dispatch_event(if pressed {
+        WindowEvent::KeyPressed { text }
+    } else {
+        WindowEvent::KeyReleased { text }
+    });
+    update_timers_and_animations();
+}
+
+fn repeat_key(w: &Window, text: impl Into<SharedString>) {
+    w.dispatch_event(WindowEvent::KeyPressRepeated { text: text.into() });
+    update_timers_and_animations();
+}
+
+fn move_to(w: &Window, position: LogicalPosition) {
+    w.dispatch_event(WindowEvent::PointerMoved { position });
+    update_timers_and_animations();
+}
+
+fn press(w: &Window, position: LogicalPosition) {
+    move_to(w, position);
+    w.dispatch_event(WindowEvent::PointerPressed {
+        position,
+        button: PointerEventButton::Left,
+    });
+    update_timers_and_animations();
+}
+
+fn release(w: &Window, position: LogicalPosition) {
+    w.dispatch_event(WindowEvent::PointerReleased {
+        position,
+        button: PointerEventButton::Left,
+    });
+    update_timers_and_animations();
+}
+
+fn wheel(w: &Window, position: LogicalPosition, delta_y: f32) {
+    w.dispatch_event(WindowEvent::PointerScrolled {
+        position,
+        delta_x: 0.,
+        delta_y,
+    });
+    update_timers_and_animations();
+}
+
+fn setup(w: &Window, scale: Option<f32>) {
+    if let Some(scale_factor) = scale {
+        w.dispatch_event(WindowEvent::ScaleFactorChanged { scale_factor });
+        w.set_size(PhysicalSize::new(
+            (760. * scale_factor).round() as u32,
+            (580. * scale_factor).round() as u32,
+        ));
+        w.dispatch_event(WindowEvent::Resized {
+            size: LogicalSize::new(760., 580.),
+        });
+    }
+    w.dispatch_event(WindowEvent::WindowActiveChanged(true));
+    update_timers_and_animations();
+}
+
+fn capture(matrix: &NumericMatrix, output: &Path, isolated: bool) -> Result {
+    let w = matrix.window();
+    let scale = w.scale_factor();
+    for (theme, dark) in [("light", false), ("dark", true)] {
+        matrix.set_dark(dark);
+        for (mode, label) in [(0, "idle"), (1, "variant"), (2, "disabled")] {
+            matrix.set_mode(mode);
+            let path = output.join(format!("native-{theme}-{scale}-{label}.png"));
+            snapshot(w, &path, isolated)?;
+        }
+        if scale == 1. {
+            matrix.set_mode(0);
+            update_timers_and_animations();
+            for (kind, name, tabs) in [
+                ("number", "Increase Copies", 5),
+                ("slider", "Opacity", 6),
+                ("range", "Interval Minimum", 7),
+            ] {
+                let target = ElementHandle::find_by_accessible_label(matrix, name)
+                    .nth(1)
+                    .unwrap_or_else(|| panic!("missing medium {name} after matrix reset"));
+                let position = center(&target);
+                for state in ["hover", "focus", "pressed"] {
+                    matrix.invoke_reset_focus();
+                    move_to(w, LogicalPosition::new(748., 540.));
+                    if state == "focus" {
+                        for _ in 0..tabs {
+                            key(w, Key::Tab);
+                        }
+                    } else if state == "pressed" {
+                        press(w, position);
+                    } else {
+                        move_to(w, position);
+                    }
+                    let path = output.join(format!("native-{theme}-1-{kind}-{state}.png"));
+                    snapshot(w, &path, isolated)?;
+                    if state == "pressed" {
+                        release(w, position);
+                    }
+                }
+            }
+            matrix.invoke_reset_focus();
+            move_to(w, LogicalPosition::new(748., 540.));
+        }
+    }
+    println!("Numeric state snapshots at {scale}× scale");
+    Ok(())
+}
+
+fn snapshot(w: &Window, path: &Path, isolated: bool) -> Result {
+    w.take_snapshot()?;
+    if isolated {
+        i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(170));
+    } else {
+        for _ in 0..22 {
+            std::thread::sleep(Duration::from_millis(8));
+            update_timers_and_animations();
+        }
+    }
+    let pixels = w.take_snapshot()?;
+    let scale = w.scale_factor();
+    assert_eq!(pixels.width(), (760. * scale).round() as u32);
+    assert_eq!(pixels.height(), (580. * scale).round() as u32);
+    let mut png = png::Encoder::new(File::create(path)?, pixels.width(), pixels.height());
+    png.set_color(png::ColorType::Rgba);
+    png.write_header()?.write_image_data(pixels.as_bytes())?;
+    Ok(())
+}
+
+pub fn isolated(output: PathBuf) -> Result {
+    fs::create_dir_all(&output)?;
+    let app = NumericBehavior::new()?;
+    app.invoke_configure();
+    app.show()?;
+    setup(app.window(), Some(1.));
+    verify(&app, &output, true)?;
+    app.hide()?;
+    let matrix = NumericMatrix::new()?;
+    matrix.invoke_configure();
+    matrix.show()?;
+    for scale in [1., 2.] {
+        setup(matrix.window(), Some(scale));
+        capture(&matrix, &output, true)?;
+    }
+    Ok(())
+}
+
+pub fn windowed(output: PathBuf, frameless: bool) -> Result {
+    fs::create_dir_all(&output)?;
+    let app = NumericBehavior::new()?;
+    app.invoke_configure();
+    app.set_frameless(frameless);
+    app.show()?;
+    let handle = app.as_weak();
+    slint::Timer::single_shot(Duration::from_millis(250), move || {
+        slint::invoke_from_event_loop(move || {
+            let app = handle.unwrap();
+            setup(app.window(), None);
+            verify(&app, &output, false).unwrap();
+            let matrix = NumericMatrix::new().unwrap();
+            matrix.invoke_configure();
+            matrix.set_frameless(frameless);
+            matrix.show().unwrap();
+            app.hide().unwrap();
+            slint::Timer::single_shot(Duration::from_millis(250), move || {
+                capture(&matrix, &output, false).unwrap();
+                slint::quit_event_loop().unwrap();
+            });
+        })
+        .unwrap();
+    });
+    slint::run_event_loop()?;
+    Ok(())
+}

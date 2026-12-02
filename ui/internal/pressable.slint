@@ -1,22 +1,33 @@
 // SPDX-License-Identifier: Apache-2.0
 
-export component Pressable {
+// An explicit Rectangle base makes controls outside layouts fill their parent.
+// Keep the original Pressable root sizing so intrinsic Button dimensions survive.
+component PressCore {
     in property <bool> enabled: true;
     in property <bool> pending;
-    in property <string> accessible-name;
     in property <bool> accepts-space: true;
     in property <bool> tab-stop: true;
     in property <bool> focus-on-press: true;
+    in property <bool> keyboard-start-activated: false;
+    in property <bool> mouse-start-activated: false;
 
     out property <bool> pressed: accepts-press && (armed-key != ""
         || (pointer-armed && native-pointer-pressed && pointer-inside));
     out property <bool> hovered: accepts-press && pointer-is-mouse && pointer-inside && !hover-requires-reentry;
     out property <bool> focus-visible: enabled && focus-scope.has-focus && keyboard-focus;
+    out property <bool> has-focus: focus-scope.has-focus;
+    out property <bool> focused: focus-scope.has-focus;
 
+    callback committing(KeyboardModifiers);
     callback activated();
+    callback focus-updated(bool);
+    callback unhandled-key(KeyEvent) -> EventResult;
+    unhandled-key(_) => { return reject; }
 
-    private property <bool> accepts-press: enabled && !pending;
+    out property <bool> accepts-press: enabled && !pending;
     private property <string> armed-key;
+    private property <bool> key-committed;
+    private property <bool> pointer-committed;
     private property <bool> space-started-pending;
     private property <bool> pointer-armed;
     private property <int> armed-pointer;
@@ -30,23 +41,32 @@ export component Pressable {
         && pointer.mouse-y >= 0px && pointer.mouse-y < pointer.height;
 
     forward-focus: focus-scope;
+    public function take-focus() { focus-scope.focus(); }
     @children
-
-    // The widget root owns accessibility while the FocusScope handles input.
-    accessible-role: button;
-    accessible-label: root.accessible-name;
-    accessible-enabled: root.accepts-press;
-    accessible-action-default => {
-        if (root.accepts-press) {
-            root.cancel-press();
-            root.activated();
-        }
-    }
+    accessible-role: none;
 
     function cancel-press() {
         armed-key = "";
+        key-committed = false;
+        pointer-committed = false;
         space-started-pending = false;
         pointer-armed = false;
+    }
+
+    function commit(modifiers: KeyboardModifiers) {
+        root.committing(modifiers);
+        root.activated();
+    }
+
+    pure function press-key(key: string) -> bool {
+        return key == Key.Return || (root.accepts-space && key == Key.Space);
+    }
+
+    public function activate-accessibly() {
+        if (root.accepts-press) {
+            root.cancel-press();
+            root.commit({ });
+        }
     }
 
     changed accepts-press => {
@@ -85,9 +105,13 @@ export component Pressable {
             if (reason != FocusReason.window-activation) {
                 root.keyboard-focus = reason != FocusReason.pointer-click;
             }
+            root.focus-updated(true);
         }
 
-        focus-lost(_) => { root.cancel-press(); }
+        focus-lost(_) => {
+            root.cancel-press();
+            root.focus-updated(false);
+        }
 
         key-pressed(event) => {
             if (!self.has-focus || !root.enabled) {
@@ -98,12 +122,16 @@ export component Pressable {
                 && event.text != Key.Alt && event.text != Key.AltGr) {
                 root.keyboard-focus = true;
             }
-            if ((event.text != Key.Space || !root.accepts-space) && event.text != Key.Return) {
-                return reject;
+            if (!root.press-key(event.text)) {
+                return root.unhandled-key(event);
             }
             if (!event.repeat && root.armed-key == "" && !root.pointer-armed) {
                 if (root.accepts-press) {
                     root.armed-key = event.text;
+                    root.key-committed = root.keyboard-start-activated;
+                    if (root.key-committed) {
+                        root.commit(event.modifiers);
+                    }
                 } else if (event.text == Key.Space) {
                     // Chromium can produce a virtual click on Space release once pending clears.
                     root.space-started-pending = true;
@@ -113,18 +141,21 @@ export component Pressable {
         }
 
         key-released(event) => {
-            if (!self.has-focus || !root.enabled
-                || ((event.text != Key.Space || !root.accepts-space) && event.text != Key.Return)) {
+            if (!self.has-focus || !root.enabled || !root.press-key(event.text)) {
                 return reject;
             }
             if (event.text == root.armed-key) {
                 // The pinned React Button keeps the pre-pending keyup listener.
+                let committed = root.key-committed;
                 root.armed-key = "";
-                root.activated();
+                root.key-committed = false;
+                if (!committed) {
+                    root.commit(event.modifiers);
+                }
             } else if (event.text == Key.Space && root.space-started-pending) {
                 root.space-started-pending = false;
                 if (root.accepts-press && root.armed-key == "" && !root.pointer-armed) {
-                    root.activated();
+                    root.commit(event.modifiers);
                 }
             }
             return accept;
@@ -138,6 +169,7 @@ export component Pressable {
             pointer-event(event) => {
                 if (event.kind == PointerEventKind.cancel) {
                     root.pointer-armed = false;
+                    root.pointer-committed = false;
                 } else if (event.kind == PointerEventKind.move) {
                     root.pointer-is-mouse = event.touch-finger-id == 0;
                 } else if (event.button == PointerEventButton.left) {
@@ -148,16 +180,39 @@ export component Pressable {
                         if (root.accepts-press && !root.pointer-armed && root.armed-key == "") {
                             root.pointer-armed = true;
                             root.armed-pointer = event.touch-finger-id;
+                            root.pointer-committed = root.mouse-start-activated && root.pointer-is-mouse;
+                            if (root.pointer-committed) {
+                                root.commit(event.modifiers);
+                            }
                         }
                     } else if (event.kind == PointerEventKind.up && root.pointer-armed
                         && event.touch-finger-id == root.armed-pointer) {
+                        let committed = root.pointer-committed;
                         root.pointer-armed = false;
-                        if (root.accepts-press && root.pointer-inside) {
-                            root.activated();
+                        root.pointer-committed = false;
+                        if (root.accepts-press && root.pointer-inside && !committed) {
+                            root.commit(event.modifiers);
                         }
                     }
                 }
             }
         }
     }
+}
+
+// Semantic controls such as tabs own their accessible role outside this neutral primitive.
+export component PressInteraction inherits PressCore {
+    callback navigate(KeyEvent) -> EventResult;
+    navigate(_) => { return reject; }
+    unhandled-key(event) => { return root.navigate(event); }
+}
+
+// Keep routing callbacks named `navigate` available to Link and LinkButton.
+// The widget root owns accessibility while the shared FocusScope handles input.
+export component Pressable inherits PressCore {
+    in property <string> accessible-name;
+    accessible-role: button;
+    accessible-label: accessible-name;
+    accessible-enabled: self.accepts-press;
+    accessible-action-default => { root.activate-accessibly(); }
 }
