@@ -12,33 +12,43 @@ node tools/check-consumer-package.mjs --audit --archive <retained-crate>
 
 ## Reproduce a binary inventory
 
-Run from a checkout of the candidate with this audit tooling available. Set `--checkout` to the matching candidate checkout when the audit tools live in a separate checkout. Populate Cargo's cache with `cargo fetch --locked --manifest-path examples/consumer/Cargo.toml`, and use the Transfer fixture's manifest as well when the candidate includes the chooser. Build with `--release` when auditing binaries built with the release profile. For a Windows development shell, `dumpbin.exe` can come from `PATH` or from `--dumpbin <path-to-dumpbin.exe>`.
+Run the commands from the checkout containing the audit tools. Point `--checkout` at the Git revision from which the archive was packaged. Omit it when both checkouts are the same. Populate Cargo's cache with `cargo fetch --locked --manifest-path <candidate-checkout>/examples/consumer/Cargo.toml`, and use the matching Transfer fixture's manifest as well when the candidate includes the chooser. Build with `--release` when auditing binaries built with the release profile. For a Windows development shell, `dumpbin.exe` can come from `PATH` or from `--dumpbin <path-to-dumpbin.exe>`.
 
 ```powershell
 $archive = '<retained-crate>'
+$candidate = '<candidate-checkout>'
 $proof = '<main-checkout>/.project-local/release-licenses/<candidate>'
 New-Item -ItemType Directory -Force $proof | Out-Null
-node tools/release-licenses/build.mjs --archive $archive --output "$proof/windows-consumer" --profile consumer
-node tools/release-licenses/build.mjs --archive $archive --output "$proof/windows-preferences" --profile preferences
-node tools/release-licenses/build.mjs --archive $archive --output "$proof/windows-overlay" --profile overlay
+node tools/release-licenses/build.mjs --archive $archive --checkout $candidate --output "$proof/windows-consumer" --profile consumer
+node tools/release-licenses/build.mjs --archive $archive --checkout $candidate --output "$proof/windows-preferences" --profile preferences
+node tools/release-licenses/build.mjs --archive $archive --checkout $candidate --output "$proof/windows-overlay" --profile overlay
+node tools/release-licenses/build.mjs --archive $archive --checkout $candidate --output "$proof/windows-file-dialog" --profile file-dialog
 node tools/release-licenses/inventory.mjs --output "$proof/windows-inventory" `
-  "$proof/windows-consumer" "$proof/windows-preferences" "$proof/windows-overlay"
+  "$proof/windows-consumer" "$proof/windows-preferences" "$proof/windows-overlay" "$proof/windows-file-dialog"
 ```
 
-On the project Fedora host, run build and inventory commands through `tools/with-linux.ps1`. Use `--backend wayland` for the WSLg Wayland build or `--backend x11` for an XWayland-specific build. Collect each platform's build directories on its host so that the native library names resolve against the observed system. For `--profile file-dialog`, use a retained archive from a candidate with `file-dialog` and the matching `examples/transfer/Cargo.lock`. The audit builds the Transfer binary with `chooser` enabled.
+On the project Fedora host, run build and inventory commands through `tools/with-linux.ps1`. Use `--backend wayland` for the WSLg Wayland build or `--backend x11` for an XWayland-specific build. Collect each platform's build directories on its host so that the native library names resolve against the observed system. For `--profile file-dialog`, use a retained archive from a candidate with `file-dialog` and the matching `examples/transfer/Cargo.lock`. The audit builds the Transfer binary with `chooser` enabled. For earlier candidates, omit that profile from the examples.
 
 ```powershell
-& <main-checkout>/tools/with-linux.ps1 -Worktree '<candidate-worktree>' -Command '
+$main = '<main-checkout>'
+$worktree = '<audit-tools-worktree>'
+$paths = @'
   set -e
   archive="<retained-crate-linux-path>"
+  candidate="<candidate-checkout-linux-path>"
   proof="<main-checkout-linux-path>/.project-local/release-licenses/<candidate>"
   mkdir -p "$proof"
-  for profile in consumer preferences overlay; do
-    node tools/release-licenses/build.mjs --archive "$archive" --output "$proof/fedora-$profile" --profile "$profile" --backend wayland
-  done
+'@
+$build = 'node tools/release-licenses/build.mjs --archive "$archive" --checkout "$candidate" --output "$proof/fedora-$profile" --profile "$profile" --backend wayland'
+foreach ($auditProfile in 'consumer', 'preferences', 'overlay', 'file-dialog') {
+  & "$main/tools/with-linux.ps1" -Worktree $worktree -Command ("profile=$auditProfile`n$paths`n$build")
+  if ($LASTEXITCODE) { throw "Fedora build failed for $auditProfile" }
+}
+$inventory = @'
   node tools/release-licenses/inventory.mjs --output "$proof/fedora-inventory" \
-    "$proof/fedora-consumer" "$proof/fedora-preferences" "$proof/fedora-overlay"
-'
+    "$proof/fedora-consumer" "$proof/fedora-preferences" "$proof/fedora-overlay" "$proof/fedora-file-dialog"
+'@
+& "$main/tools/with-linux.ps1" -Worktree $worktree -Command ("$paths`n$inventory")
 ```
 
 The build command audits the archive, stages an external fixture against the unpacked package, runs offline locked `cargo metadata` and `cargo build`, and records the executable, its SHA-256 and PE or ELF imports. The overlay stages its verified Slint and AccessKit source changes and permits the pinned path overrides in a derived lockfile. It then builds with `--locked`. The inventory checks the executable, archive and effective lock digests. It copies license and attribution files from checksum-verified Cargo registry archives and from the staged project sources. It also verifies supplemental notices against their pinned upstream source when the registry archive omits them. The `notices/` directory contains the captured files, and `inventory.json` maps each copy back to its source with a SHA-256. Each output command uses a new directory. To reuse Cargo artifacts from a previous audit, pass its build directory as `--cache`. The cache is exclusive for the duration of the audit build. [Cargo metadata](https://doc.rust-lang.org/cargo/commands/cargo-metadata.html) · [Cargo compiler-artifact messages](https://doc.rust-lang.org/cargo/reference/external-tools.html#json-messages) · [Pinned AccessKit notices](https://github.com/AccessKit/accesskit/tree/f3026222559c7f5f46d8f25cb7404de68eb149f0) · [Additional notice pins](../tools/release-licenses/notices/sources.json)
@@ -67,8 +77,17 @@ The overlay modifies Slint and AccessKit source. Preserve the exact modified sou
 
 ## Integrated candidate evidence
 
-The archive for `8fb8fb918dff1109aec75fe8c7dc6d5edfa11e55` contained 149 members. Both a fresh Windows package and an independent repack of `chrovelleaf-0.1.0.crate` produced SHA-256 `306e27141aae8d3df5c8b05496115bdbf9e7c1565424e66f1f1c8bf14dd3e7d8`. The source audit verified the Chrovelleaf license, all six Spectrum license, copyright and notice files, and the provenance and reviewed bytes for the generated resources. Locked metadata resolved only Chrovelleaf for the default archived crate. The candidate passed the export count at 137 of 137. [Integration PR](https://github.com/recelilious/chrovelleaf/pull/91)
+The archive for `8fb8fb918dff1109aec75fe8c7dc6d5edfa11e55` contained 149 members. Both a fresh Windows package and an independent repack of `chrovelleaf-0.1.0.crate` produced SHA-256 `306e27141aae8d3df5c8b05496115bdbf9e7c1565424e66f1f1c8bf14dd3e7d8`. The source audit verified the Chrovelleaf license, all six Spectrum license, copyright and notice files, and the provenance and reviewed bytes for the generated resources. Locked metadata resolved only Chrovelleaf for the default archived crate. The candidate passed the export count at 137 of 137. [Integration PR](https://github.com/recelilious/chrovelleaf/pull/91) · [Candidate source inventory](https://github.com/recelilious/chrovelleaf/blob/8fb8fb918dff1109aec75fe8c7dc6d5edfa11e55/distribution-inventory.json)
 
-The Windows and Fedora WSLg Wayland previews used the software renderer and Rust/Cargo 1.96.0. Native preferences resolved `windows-sys` 0.61.2 on Windows and `mundy` 0.2.3 on Fedora. The Transfer preview used `rfd` 0.17.2 and `mime_guess` 2.0.5 and retained the main `rfd` license and its nested XDG window-identifier license. The overlay used Slint 1.19.1 and the Windows or AT-SPI adapter from the pinned AccessKit revision.
+Windows winit and Fedora WSLg Wayland development previews compiled with the software renderer and Rust/Cargo 1.96.0. All eight archive audits agreed byte for byte. The portable record identifies the executable digests, the locks, the PE or ELF imports, the package sets and each notice digest. [Candidate binary license record](../research/release-licenses-8fb8fb9.json)
 
-Use the `review` entries in the candidate record to locate unresolved manifest and notice items. The final distributor still needs to document the chosen Slint terms, the exact installer contents and any bundled system components, toolchain material or downstream resources. The recorded app binaries use the development profile. Release-profile binaries, a combined optional-feature build, XWayland, native Linux outside WSLg and macOS need their own inventory if distributed.
+| Preview fixture | Windows compiled packages | Fedora WSLg Wayland compiled packages |
+| --- | ---: | ---: |
+| Default consumer | 248 | 339 |
+| Native preferences | 249 | 342 |
+| Native accessibility overlay | 248 | 339 |
+| Transfer with chooser | 251 | 343 |
+
+Native preferences resolved `windows-sys` 0.61.2 on Windows and `mundy` 0.2.3 on Fedora. The Transfer preview used `rfd` 0.17.2 and `mime_guess` 2.0.5 and retained the main `rfd` license and its nested XDG window-identifier license. The overlay used Slint 1.19.1 and the Windows or AT-SPI adapter from the pinned AccessKit revision. On Fedora, the observed direct ELF imports were supplied by the `glibc`, `fontconfig` and `libgcc` RPMs.
+
+The eight package records marked `review` use legacy slash-separated license expressions. Their license files are retained. The final distributor still needs to document the chosen Slint terms, the exact installer contents and any bundled system components, toolchain material or downstream resources. Release-profile binaries, a combined optional-feature build, XWayland, native Linux outside WSLg and macOS need their own inventory if distributed. The checks for this candidate covered app compilation and executable inspection. Opening GUI dialogs and inspecting services loaded at runtime require separate evidence.
