@@ -30,6 +30,20 @@ Every embedded artwork module must also match the checkout's reviewed source rec
 
 Use the inspected archive to build or run an independent example. [Consumer build guide](build.md)
 
+## Reproduce the same source archive on Windows and Fedora
+
+At `e31f5ecc637c246e644d73a7a521e2edbd7c3a38`, Cargo 1.96.0 produced the same 362,295-byte archive in a fresh Windows checkout and a separate Fedora 44 WSL2 checkout on the Linux filesystem. Both archives contained 156 members and had SHA-256 `6c21657235872b46f61b95132cdb80a2d9de5ef575c3042c1ded2d294da1274e`. The complete source-audit JSON reports were byte-identical as well.
+
+Check out the same Git commit on both systems. On Fedora, place the checkout under your Linux home or another native Linux filesystem. Use an absolute path for the output directory and run this command within each checkout. The verifier creates the destination directory.
+
+```sh
+node tools/check-consumer-package.mjs --audit --save-archive /path/to/output
+```
+
+The repository attributes select LF for the archived source, manifests and notices. Git checkout on a native Linux filesystem also restores the recorded executable bits. In an earlier trial, Fedora packaged a shared Windows-mounted checkout whose files appeared executable. All 156 member payloads matched the Windows archive, but the tar modes and final archive digest differed.
+
+If both Git clients must read the same linked worktree, recent Git versions support `git worktree add --relative-paths`. Windows and Fedora Git 2.54.0 both resolved a worktree prepared this way and Cargo recorded the same commit. The option enables a repository-format extension. A fresh clone in each native filesystem also works. [Git worktree options](https://git-scm.com/docs/git-worktree)
+
 ## Application binaries
 
 The optional `native-preferences` feature resolves Slint 1.19.1 and a platform adapter. It uses mundy 0.2.3 (Apache-2.0) on Linux and macOS, and windows-sys 0.61.2 (MIT OR Apache-2.0) on Windows. The inventory records these reviewed direct dependency declarations. Include the adapter and its resolved dependencies in the binary review for the chosen platform. [Mundy package](https://docs.rs/crate/mundy/0.2.3) · [Windows bindings package](https://docs.rs/crate/windows-sys/0.61.2)
