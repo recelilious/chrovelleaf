@@ -6,7 +6,7 @@ Use the locked Chromium dependencies from `reference/package-lock.json` and Slin
 
 ```powershell
 $project = 'E:/Dev/chrovelleaf'
-$artifacts = "$project/.project-local/menus"
+$artifacts = "$project/.project-local/picker-popup-geometry"
 $env:CARGO_TARGET_DIR = "$project/.project-local/cargo-target"
 $env:SLINT_SCALE_FACTOR = '1'
 node tools/quota/quota.mjs gate $project
@@ -14,7 +14,7 @@ node tools/generate-menus-tokens.mjs --check "$project/.project-local"
 cargo test --lib --locked
 cargo build --locked --manifest-path examples/menus-consumer/Cargo.toml
 node reference/menus.mjs "$project/reference" "$artifacts/reference"
-& ./tools/with-desktop.ps1 -Program "$env:CARGO_TARGET_DIR/debug/chrovelleaf-menus-consumer.exe" -ArgumentList @("$artifacts/windows")
+& "$project/tools/with-desktop.ps1" -Program "$env:CARGO_TARGET_DIR/debug/chrovelleaf-menus-consumer.exe" -ArgumentList @("$artifacts/windows")
 node tools/compare-menus.mjs "$artifacts/reference" "$artifacts/windows"
 ```
 
@@ -25,9 +25,11 @@ Build each Linux protocol through the shared Fedora queue. Each build retains a 
 ```powershell
 $linux = Join-Path $project 'tools/with-linux.ps1'
 $menus = git rev-parse --show-toplevel
-& $linux -Worktree $menus -Command 'export CARGO_TARGET_DIR="$HOME/.cache/chrovelleaf/linux-smoke"; bash tools/check-menus-wslg.sh build wayland && bash tools/check-menus-wslg.sh build x11'
-& $linux -Worktree $menus -Desktop -Command 'export CARGO_TARGET_DIR="$HOME/.cache/chrovelleaf/linux-smoke"; bash tools/check-menus-wslg.sh run wayland /mnt/e/Dev/chrovelleaf/.project-local/menus/wslg-wayland'
-& $linux -Worktree $menus -Desktop -Command 'export CARGO_TARGET_DIR="$HOME/.cache/chrovelleaf/linux-smoke"; bash tools/check-menus-wslg.sh run x11 /mnt/e/Dev/chrovelleaf/.project-local/menus/wslg-xwayland'
+& $linux -Worktree $menus -BuildOnly -Command 'export CARGO_TARGET_DIR="$HOME/.cache/chrovelleaf/linux-smoke"; bash tools/check-menus-wslg.sh build wayland && bash tools/check-menus-wslg.sh build x11'
+& $linux -Worktree $menus -Desktop -Command 'export CARGO_TARGET_DIR="$HOME/.cache/chrovelleaf/linux-smoke"; bash tools/check-menus-wslg.sh run wayland /mnt/e/Dev/chrovelleaf/.project-local/picker-popup-geometry/wslg-wayland'
+& $linux -Worktree $menus -Desktop -Command 'export CARGO_TARGET_DIR="$HOME/.cache/chrovelleaf/linux-smoke"; bash tools/check-menus-wslg.sh run x11 /mnt/e/Dev/chrovelleaf/.project-local/picker-popup-geometry/wslg-xwayland'
+node tools/compare-menus.mjs "$artifacts/reference" "$artifacts/wslg-wayland"
+node tools/compare-menus.mjs "$artifacts/reference" "$artifacts/wslg-xwayland"
 ```
 
 ## Browser reference
@@ -35,6 +37,19 @@ $menus = git rev-parse --show-toplevel
 Chromium 141.0.7390.37 on Windows 11 build 26200 passed all four profiles. It exercised keyboard opening, disabled-row skipping, two descendant menus, Escape through each level, ActionMenu pointer action and restoration, Picker pointer choice, ComboBox substring filtering and virtual-focus selection with Enter. The report captures root menu, submenu, picker and filtered combobox bounds and representative surface pixels.
 
 All four profiles passed the review traces for ComboBox query edits, single-Tab traversal and arrow press/release, and for Menu typeahead starting from the focused row and extending through Space.
+
+## Popup geometry and paint
+
+The fixture samples the actual ancestor surface with `data-placement` after its entrance has settled and checks its screenshot pixel against the computed background. The earlier RGB 17 result for the dark ComboBox came from an entering frame that exposed the page surface. The pinned `src/Popover.tsx` selects layer 2 by default. In the new dark fixture the sampled page is RGB 17/17/17 and each popup is RGB 34/34/34. The light fixture samples RGB 255/255/255 on both surfaces.
+
+| Standard M popup | Fine y / height (px) | Coarse y / height (px) |
+| --- | ---: | ---: |
+| Picker with two sections | 79 / 220 | 94 / 271 |
+| ComboBox filtered to one section | 79 / 80 | 94 / 96 |
+
+The labeled control frames begin at y=41 and y=48 px. The fixed 6 px offset follows their 32 and 40 px heights. The additional placement cases use a 232 px popup on a 192 px frame and both text directions. A preferred top popup at y=16 flips to the bottom. A preferred bottom popup at y=378 flips to the top. In RTL the popup's right edge aligns with its anchor's right edge.
+
+The grouped fixtures put an ungrouped option before the first header, include a disabled option and verify the divider against the settled popup surface. The 12 and 15 px gaps occur between the two groups. The filtered one-section ComboBox omits the divider. Escape restores the Picker trigger and leaves actual focus on the ComboBox editor after it held virtual option focus. The native regression also uses a 120 px viewport to move past the divider to the last enabled option and click its newly revealed top edge.
 
 ## Package and generated files
 
@@ -55,7 +70,7 @@ The review regression run verifies that entering `a`, moving to Apple, then ente
 
 The Windows offscreen run passed all four profiles. It exercised inline Autocomplete keyboard traversal and activation, the synthetic composition guard, and host-driven disabling of an open submenu. Disabling the branch closed its child overlay and focused the first enabled root row without dispatching an action. The trace used directed input to the software renderer.
 
-The settled browser-to-offscreen comparison matched the root Menu position, size and sampled surface pixel in all four profiles. Picker and ComboBox matched x and width. Their native popups were 4 px higher at fine density and 8 px higher at coarse density. Picker was 12 px shorter at fine density and 15 px shorter at coarse density, consistent with the pinned `ComboBox.tsx#separatorWrapper` spacing between sections. ComboBox heights matched in the filtered one-section fixture. The dark ComboBox sample was RGB 34/34/34 in Slint and 17/17/17 in Chromium. The other sampled surface pixels matched.
+The settled comparison checks exact root Menu, Picker and ComboBox bounds and sampled colors, including the popup divider and the separate backdrop in the placement cases.
 
 ## Fedora WSLg
 
@@ -64,7 +79,7 @@ Fedora 44 built and ran the dedicated Wayland and X11 consumers with winit/softw
 ## Known differences
 
 - The menu is an in-window overlay with two descendant levels. Its outside-pointer shield consumes that click. Context-menu and long-press triggers, pointer-trajectory protection and a native touch tray still need implementation.
-- The standalone item and section exports expose visual delegates. The native view exposes list, list item, button, group and text input roles. The exact web menu role variants, active-descendant relationships and equivalent screen-reader operations are unverified. No UI Automation or AT-SPI interaction is claimed for this family.
+- The geometry fixture uses directed input. Separate UI Automation and AT-SPI fixtures cover native roles and actions. [Native menu accessibility](menus-accessibility.md)
 - Filter matching is case-insensitive substring matching by default. Locale collation and diacritic equivalence depend on the host matcher. The row repeater materializes the filtered rows. Large-model virtualization, async load-more and loader spinner parity are pending.
-- Menu and option rows use a fixed height per size. Rich slots, section spacing, long labels, quiet layouts and press-scale motion have limited coverage. The comparison measures settled bounds and samples one interior pixel per captured state. Touch input, interrupted animations and the two-scale collision matrix were untested.
+- Menu and option rows use a fixed height per size. Rich slots, long labels, quiet layouts and press-scale motion have limited coverage. The popup geometry comparison covers M controls at scale 1 with synthetic labels. Touch input, interrupted animations, other control sizes and additional scale factors were untested.
 - macOS and native Linux compositor sessions were untested. The WSLg desktop tests use the winit software backend without physical timing or latency measurement.

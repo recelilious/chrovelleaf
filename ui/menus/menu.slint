@@ -26,7 +26,8 @@ export component Menu inherits MenuStyle {
     in-out property <[string]> selected-keys;
     in-out property <string> focused-key;
     out property <bool> has-focus: scope.has-focus;
-    out property <length> rows-height: root.row-height * max(1, root.displayed.length) + 2 * root.inset;
+    out property <length> rows-height: root.row-height * max(1, root.displayed.length) + 2 * root.inset
+        + (root.option-section-gaps ? max(0, root.section-count - 1) * root.section-gap : 0px);
     out property <[MenuRow]> displayed: MenuLogic.visible-rows(root.rows, root.parent-key, root.query);
     callback action(string);
     callback selection-changed();
@@ -41,6 +42,14 @@ export component Menu inherits MenuStyle {
 
     private property <length> row-height: self.control-height;
     private property <length> inset: self.padded ? T.menu-padding : 0px;
+    private property <bool> option-section-gaps: !self.command-menu && self.padded;
+    private property <length> section-gap: self.coarse-input ? T.section-gap-coarse : T.section-gap-fine;
+    private property <int> first-section: -1;
+    private property <int> section-count;
+    private property <int> collection-revision;
+    private property <string> reveal-key;
+    private property <int> reveal-request;
+    private property <length> scroll-range: list.content-height - list.height;
     private property <bool> keyboard-focus;
     private property <string> armed-key;
     private property <string> armed-row;
@@ -57,6 +66,25 @@ export component Menu inherits MenuStyle {
 
     pure function key-index(key: string) -> int { return MenuLogic.index-of(root.displayed, key); }
 
+    function report-section(index: int) {
+        if (root.first-section < 0 || index < root.first-section) { root.first-section = index; }
+        root.section-count += 1;
+    }
+
+    function reset-sections() {
+        root.first-section = -1;
+        root.section-count = 0;
+        root.collection-revision += 1;
+    }
+
+    function reveal-row(row-top: length) {
+        let row-bottom = row-top + root.row-height;
+        let current = clamp(list.content-y, -root.scroll-range, 0px);
+        let offset = row-top < -current ? -row-top
+            : row-bottom > -current + list.height ? list.height - row-bottom : current;
+        list.content-y = clamp(offset, -root.scroll-range, 0px);
+    }
+
     public pure function item-bounds(key: string) -> MenuItemBounds {
         let index = max(0, root.key-index(key));
         return {
@@ -67,13 +95,13 @@ export component Menu inherits MenuStyle {
     }
 
     function reveal-focused() {
-        let index = root.key-index(root.focused-key);
-        if (index >= 0) {
-            let row-top = root.inset + index * root.row-height;
-            let row-bottom = row-top + root.row-height;
-            if (row-top < -list.content-y) { list.content-y = -row-top; }
-            else if (row-bottom > -list.content-y + list.height) { list.content-y = list.height - row-bottom; }
+        if (root.option-section-gaps) {
+            root.reveal-key = root.focused-key;
+            root.reveal-request += 1;
+            return;
         }
+        let index = root.key-index(root.focused-key);
+        if (index >= 0) { root.reveal-row(root.inset + index * root.row-height); }
     }
 
     public function take-focus(key: string, move: MenuMovement, keyboard: bool) {
@@ -128,11 +156,16 @@ export component Menu inherits MenuStyle {
     }
 
     changed displayed => {
+        if (root.option-section-gaps) { root.reset-sections(); }
         if (root.focused-key != "") {
             root.focused-key = MenuLogic.navigate(root.displayed, root.focused-key, MenuMovement.keep, "", false);
             root.reveal-focused();
         }
     }
+
+    changed option-section-gaps => { root.reset-sections(); }
+    changed scroll-range => { list.content-y = clamp(list.content-y, -root.scroll-range, 0px); }
+    changed interactive => { if (root.option-section-gaps && !root.interactive) { list.content-y = 0px; } }
 
     typeahead-expiry := Timer {
         interval: 1000ms;
@@ -191,58 +224,96 @@ export component Menu inherits MenuStyle {
     }
 
     list := Flickable {
+        width: root.width;
+        height: root.height;
         content-width: self.width;
         content-height: max(self.height, root.rows-height);
         interactive: root.interactive && self.content-height > self.height;
 
-        for row[index] in root.displayed: Rectangle {
+        row-layout := VerticalLayout {
             x: root.inset;
-            y: root.inset + index * root.row-height;
+            y: root.inset;
             width: max(0px, list.width - 2 * root.inset);
-            height: root.row-height;
+            height: root.rows-height - 2 * root.inset;
+            for row[index] in root.displayed: row-frame := Rectangle {
+                property <length> gap: root.option-section-gaps && root.first-section >= 0 && index > root.first-section
+                    && row.kind == MenuRowKind.section ? root.section-gap : 0px;
+                property <string> section-identity: root.option-section-gaps && row.kind == MenuRowKind.section
+                    ? "\{root.collection-revision}:\{row.key}" : "";
+                property <string> reported-section;
+                property <length> row-top: row-layout.y + self.y + self.gap;
+                property <int> reveal: row.key != "" && row.key == root.reveal-key && row.key == root.focused-key
+                    ? root.reveal-request : -1;
+                height: root.row-height + self.gap;
 
-            if row.kind == MenuRowKind.section: MenuSection {
-                label: row.label;
-                separated: index != 0;
-                size: root.size;
-                coarse-input: root.coarse-input;
-                dark: root.dark;
-                rtl: root.rtl;
-            }
-            if row.kind != MenuRowKind.section: MenuItem {
-                row-data: row;
-                size: root.size;
-                coarse-input: root.coarse-input;
-                dark: root.dark;
-                rtl: root.rtl;
-                interactive: root.interactive;
-                active: root.focused-key == row.key;
-                focus-visible: self.active && root.keyboard-focus && !root.virtual-focus;
-                expanded: root.branch-key == row.key;
-                selectable: root.selection-mode != MenuSelectionMode.none && !self.branch;
-                selected: !self.branch && (root.selection-mode == MenuSelectionMode.single
-                    ? row.key == root.selected-key : root.selection-mode == MenuSelectionMode.multiple
-                        && MenuLogic.contains-key(root.selected-keys, row.key));
-                logical-index: index;
-                command-role: !root.command-menu ? 0 : !self.selectable ? 2
-                    : root.selection-mode == MenuSelectionMode.single ? 3 : 4;
-                virtual-active: root.interactive && root.virtual-focus && self.active && row.enabled;
-                activated => { root.activate-key(row.key, ""); }
-                activate-accessibly => {
-                    if (self.branch) {
-                        root.focused-key = row.key;
-                        root.branch-requested(row.key, true);
-                    } else { root.activate-key(row.key, ""); }
-                }
-                dismiss-branch => { root.branch-dismissed(row.key); }
-                hover-changed(value) => {
-                    if (value && root.interactive) {
-                        root.keyboard-focus = false;
-                        root.focused-key = row.key;
-                        root.branch-hovered(self.branch ? row.key : "");
+                function register-section() {
+                    // Reused delegates can temporarily carry rows from the previous model.
+                    if (self.section-identity != "" && self.section-identity != self.reported-section
+                        && root.displayed[index].key == row.key) {
+                        self.reported-section = self.section-identity;
+                        root.report-section(index);
                     }
-                    if (!value && self.branch) { root.cancel-hover(row.key); }
                 }
+                init => { self.register-section(); }
+                changed section-identity => { self.register-section(); }
+                changed reveal => { if (self.reveal >= 0) { root.reveal-row(self.row-top); } }
+                changed row-top => { if (self.reveal >= 0) { root.reveal-row(self.row-top); } }
+
+                if row-frame.gap > 0px: Rectangle {
+                    x: root.control-height * T.section-divider-inset-ratio;
+                    y: (row-frame.gap - self.height) / 2;
+                    width: max(0px, parent.width - 2 * self.x);
+                    height: T.section-divider-thickness;
+                    border-radius: self.height / 2;
+                    background: root.active-color;
+                }
+                if row.kind == MenuRowKind.section: MenuSection {
+                    y: row-frame.gap;
+                    height: root.row-height;
+                    label: row.label;
+                    separated: !root.option-section-gaps && index != 0;
+                    size: root.size;
+                    coarse-input: root.coarse-input;
+                    dark: root.dark;
+                    rtl: root.rtl;
+                }
+                if row.kind != MenuRowKind.section: MenuItem {
+                    height: root.row-height;
+                    row-data: row;
+                    size: root.size;
+                    coarse-input: root.coarse-input;
+                    dark: root.dark;
+                    rtl: root.rtl;
+                    interactive: root.interactive;
+                    active: root.focused-key == row.key;
+                    focus-visible: self.active && root.keyboard-focus && !root.virtual-focus;
+                    expanded: root.branch-key == row.key;
+                    selectable: root.selection-mode != MenuSelectionMode.none && !self.branch;
+                    selected: !self.branch && (root.selection-mode == MenuSelectionMode.single
+                        ? row.key == root.selected-key : root.selection-mode == MenuSelectionMode.multiple
+                            && MenuLogic.contains-key(root.selected-keys, row.key));
+                    logical-index: index;
+                    command-role: !root.command-menu ? 0 : !self.selectable ? 2
+                        : root.selection-mode == MenuSelectionMode.single ? 3 : 4;
+                    virtual-active: root.interactive && root.virtual-focus && self.active && row.enabled;
+                    activated => { root.activate-key(row.key, ""); }
+                    activate-accessibly => {
+                        if (self.branch) {
+                            root.focused-key = row.key;
+                            root.branch-requested(row.key, true);
+                        } else { root.activate-key(row.key, ""); }
+                    }
+                    dismiss-branch => { root.branch-dismissed(row.key); }
+                    hover-changed(value) => {
+                        if (value && root.interactive) {
+                            root.reveal-key = "";
+                            root.keyboard-focus = false;
+                            root.focused-key = row.key;
+                            root.branch-hovered(self.branch ? row.key : "");
+                        }
+                        if (!value && self.branch) { root.cancel-hover(row.key); }
+                    }
+            }
             }
         }
 

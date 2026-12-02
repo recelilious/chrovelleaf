@@ -115,6 +115,87 @@ fn capture(window: &MenuWindow, directory: &Path, name: &str, bounds: [f32; 4]) 
     )
 }
 
+fn option_geometry(
+    window: &MenuWindow,
+    directory: &Path,
+    name: &str,
+    control: &str,
+    coarse: bool,
+    preferred_top: bool,
+) -> Value {
+    let snapshot = capture_frame(window, directory, name);
+    let (bounds, anchor_x) = if control == "picker" {
+        (
+            [
+                window.get_picker_popup_x(),
+                window.get_picker_popup_y(),
+                window.get_picker_popup_width(),
+                window.get_picker_popup_height(),
+            ],
+            96.0,
+        )
+    } else {
+        (
+            [
+                window.get_combo_popup_x(),
+                window.get_combo_popup_y(),
+                window.get_combo_popup_width(),
+                window.get_combo_popup_height(),
+            ],
+            360.0,
+        )
+    };
+    let row = if coarse { 40.0 } else { 32.0 };
+    let gap = if coarse { 15.0 } else { 12.0 };
+    let label = if coarse { 32.0 } else { 25.0 };
+    let anchor_y = if preferred_top { 16.0 } else { 378.0 } + label;
+    let panel_height = 16.0 + 7.0 * row + gap;
+    let panel_y = if preferred_top {
+        anchor_y + row + 6.0
+    } else {
+        anchor_y - panel_height - 6.0
+    };
+    let panel_x = anchor_x - if window.get_rtl() { 40.0 } else { 0.0 };
+    assert_eq!(
+        bounds,
+        [panel_x, panel_y, 232.0, panel_height],
+        "{name} {control}"
+    );
+
+    let scale = window.window().scale_factor();
+    let mut measured = measure(&snapshot, scale, bounds, false);
+    assert_eq!(
+        measured["pixel"],
+        if window.get_dark() {
+            json!([34, 34, 34, 255])
+        } else {
+            json!([255, 255, 255, 255])
+        }
+    );
+    let pixel = |x: f32, y: f32| {
+        let value = snapshot.as_slice()
+            [((y * scale) as usize) * snapshot.width() as usize + (x * scale) as usize];
+        [value.r, value.g, value.b, value.a]
+    };
+    let divider_y = 8.0 + 4.0 * row + gap / 2.0;
+    let middle_x = panel_x + 116.0;
+    let surface = pixel(panel_x + 4.0, panel_y + divider_y);
+    let divider = pixel(middle_x, panel_y + divider_y);
+    assert_ne!(divider, surface, "{name} divider");
+    assert_eq!(pixel(middle_x, panel_y + divider_y - 3.0), surface);
+    assert_eq!(pixel(middle_x, panel_y + divider_y + 3.0), surface);
+    assert_eq!(
+        pixel(middle_x, panel_y + 8.0 + row),
+        surface,
+        "{name} no divider before the first group"
+    );
+    measured["anchor"] = json!([anchor_x, anchor_y, 192.0, row]);
+    measured["placement"] = json!(if preferred_top { "bottom" } else { "top" });
+    measured["divider"] = json!({"center": divider_y, "pixel": divider});
+    measured["backdrop"] = json!(pixel(0.0, 0.0));
+    measured
+}
+
 struct Trace {
     directory: PathBuf,
     result: Value,
@@ -136,6 +217,8 @@ impl Trace {
                 window.set_dark(dark);
                 window.set_coarse(coarse);
                 window.set_rtl(false);
+                window.set_geometry_mode(false);
+                window.set_geometry_scroll(false);
                 window.set_move_command_enabled(true);
                 window.set_last_action("".into());
                 window.set_selection_count(0);
@@ -462,10 +545,97 @@ impl Trace {
                     "dismissed": !window.get_menu_open()
                 });
             }
+            23..=38 => {
+                let stage = self.step - 23;
+                let preferred_top = stage / 4 < 2;
+                let rtl = stage / 4 % 2 == 1;
+                let direction = if preferred_top { "top" } else { "bottom" };
+                let writing = if rtl { "rtl" } else { "ltr" };
+                let scenario = format!("{direction}-{writing}");
+                match stage % 4 {
+                    0 => {
+                        window.set_geometry_mode(true);
+                        window.set_geometry_top(preferred_top);
+                        window.set_rtl(rtl);
+                        window.invoke_set_picker_choice("".into());
+                        window.invoke_set_combo_choice("".into());
+                        window.invoke_show_picker();
+                        window.window().take_snapshot().expect("first Picker frame");
+                    }
+                    1 => {
+                        assert!(window.get_picker_open());
+                        assert_eq!(window.get_picker_focus(), "first");
+                        self.result[profile]["geometry"][&scenario]["picker"] = option_geometry(
+                            window,
+                            &self.directory,
+                            &format!("{profile}-geometry-{scenario}-picker"),
+                            "picker",
+                            coarse,
+                            preferred_top,
+                        );
+                        key(window, Key::Escape);
+                        assert!(!window.get_picker_open());
+                        assert!(window.get_picker_trigger_focus());
+                        self.result[profile]["geometry"][&scenario]["picker"]["focusRestored"] =
+                            json!(true);
+                    }
+                    2 => {
+                        window.invoke_focus_combo();
+                        key(window, Key::DownArrow);
+                        window
+                            .window()
+                            .take_snapshot()
+                            .expect("first ComboBox frame");
+                    }
+                    _ => {
+                        assert!(window.get_combo_open());
+                        assert!(window.get_combo_trigger_focus());
+                        assert_eq!(window.get_combo_focus(), "first");
+                        self.result[profile]["geometry"][&scenario]["combo"] = option_geometry(
+                            window,
+                            &self.directory,
+                            &format!("{profile}-geometry-{scenario}-combo"),
+                            "combo",
+                            coarse,
+                            preferred_top,
+                        );
+                        key(window, Key::Escape);
+                        assert!(!window.get_combo_open());
+                        assert!(window.get_combo_trigger_focus());
+                        self.result[profile]["geometry"][&scenario]["combo"]["focusRestored"] =
+                            json!(true);
+                    }
+                }
+            }
+            39 => {
+                window.set_rtl(false);
+                window.set_geometry_top(true);
+                window.set_geometry_scroll(true);
+                window.invoke_show_picker();
+            }
+            40 => {
+                key(window, Key::End);
+                assert_eq!(window.get_picker_focus(), "oak");
+            }
+            41 => {
+                let row = if coarse { 40.0 } else { 32.0 };
+                click(
+                    window,
+                    window.get_picker_popup_x() + 30.0,
+                    window.get_picker_popup_y() + window.get_picker_popup_height() - row + 2.0,
+                );
+                assert_eq!(
+                    window.get_picker_key(),
+                    "oak",
+                    "last option is fully revealed past the divider"
+                );
+                assert!(!window.get_picker_open());
+                self.result[profile]["geometry"]["scrollAfterDivider"] = json!(true);
+            }
             _ => unreachable!(),
         }
         self.step += 1;
-        if self.step == 23 {
+        if self.step == 42 {
             println!("{profile}: keyboard, directed pointer and software snapshot passed");
             self.step = 0;
             self.profile += 1;

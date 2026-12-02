@@ -883,7 +883,7 @@
       "references": [
         "menus-design-sources"
       ],
-      "textSha256": "f0d8685b7f2b4007c901ca0b08835f3d439de791c1a83980e6ba6ce1227047e2"
+      "textSha256": "11e785fb387154bc41b21c54c319820f91619dab37b056c3b6b4ac0b72a7a90b"
     },
     "docs/menus.md": {
       "kind": "documentation",
@@ -907,7 +907,7 @@
       "references": [
         "menus-design-sources"
       ],
-      "textSha256": "8bcca6e76b9af6437be3af8c55c82cfb9ae0217e14d6c944331f962f65828510"
+      "textSha256": "c570ee6c01502b3884d5cd39ed198671fbe35a4584af9cabb0d568c4d7d78aae"
     },
     "ui/menus/items.slint": {
       "kind": "slint",
@@ -1524,6 +1524,22 @@
     },
     "menus-design-sources": {
       "sources": [
+        {
+          "origin": "react-spectrum-s2",
+          "path": "src/Field.tsx"
+        },
+        {
+          "origin": "react-spectrum-s2",
+          "path": "src/Popover.tsx"
+        },
+        {
+          "origin": "react-spectrum-s2",
+          "path": "src/separator-utils.ts"
+        },
+        {
+          "origin": "react-spectrum-s2",
+          "path": "style/spectrum-theme.ts"
+        },
         {
           "origin": "react-spectrum-s2",
           "path": "src/Menu.tsx"
