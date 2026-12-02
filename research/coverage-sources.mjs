@@ -67,19 +67,20 @@ const collectionVerification = status => Object.fromEntries([
     'docs/collections.md#known-differences']
 }]));
 
-const overlayVerification = status => ({
+const overlayVerification = (status, moreEvidence = []) => ({
   'windows-winit': {
     status,
     evidence: ['docs/overlays.md#local-platform-evidence', 'docs/overlays.md#comparison-scope-and-known-differences',
-      'docs/overlays.md#horizontal-overflow-and-focus-recovery']
+      'docs/overlays.md#horizontal-overflow-and-focus-recovery', ...moreEvidence]
   },
   'linux-wslg-wayland': {
-    status: 'compiled',
-    evidence: ['docs/overlays.md#local-platform-evidence', 'The follow-up returned Broken pipe on the projected Wayland connection.']
+    status,
+    evidence: ['docs/overlays.md#local-platform-evidence', 'docs/overlays.md#projected-wslg-diagnosis',
+      'The frameless WSLg Wayland fixture passed. Decorated runs coincided with a Weston/RDP process crash.', ...moreEvidence]
   },
   'linux-wslg-xwayland': {
-    status: 'compiled',
-    evidence: ['docs/overlays.md#local-platform-evidence', 'The baseline ran on XWayland. The follow-up could not open the projected X server connection.']
+    status,
+    evidence: ['docs/overlays.md#local-platform-evidence', 'docs/overlays.md#projected-wslg-diagnosis', ...moreEvidence]
   }
 });
 const indicatorVerification = Object.fromEntries(Object.entries({
@@ -91,10 +92,10 @@ const indicatorVerification = Object.fromEntries(Object.entries({
   evidence: [`docs/indicators-verification.md#${section}`, 'docs/indicators-verification.md#known-differences']
 }]));
 
-const menuVerification = (status, observation) => ({
-  'windows-winit': {status, evidence: ['docs/menus-verification.md#windows-winit', observation]},
-  'linux-wslg-wayland': {status, evidence: ['docs/menus-verification.md#fedora-wslg', observation]},
-  'linux-wslg-xwayland': {status, evidence: ['docs/menus-verification.md#fedora-wslg', observation]},
+const menuVerification = (status, observation, additionalEvidence = {}) => ({
+  'windows-winit': {status, evidence: ['docs/menus-verification.md#windows-winit', observation, ...additionalEvidence['windows-winit'] ?? []]},
+  'linux-wslg-wayland': {status, evidence: ['docs/menus-verification.md#fedora-wslg', observation, ...additionalEvidence['linux-wslg-wayland'] ?? []]},
+  'linux-wslg-xwayland': {status, evidence: ['docs/menus-verification.md#fedora-wslg', observation, ...additionalEvidence['linux-wslg-xwayland'] ?? []]},
 });
 
 const cardsVerification = observation => ({
@@ -181,6 +182,13 @@ const disclosureVerification = (status, observation, {wayland = 'launched', wind
   }
 });
 
+const accordionPartsVerification = observation => Object.fromEntries(
+  ['windows-winit', 'linux-wslg-wayland', 'linux-wslg-xwayland'].map(platform => [platform, {
+    status: 'compared',
+    evidence: ['docs/disclosure-verification.md#accordion-header-and-panel-comparison', observation]
+  }])
+);
+
 const dateVerification = observation => ({
   'windows-winit': {
     status: 'compared', evidence: ['docs/dates-verification.md#windows-results',
@@ -216,15 +224,16 @@ add({
     theme: context('return <Disclosure ', 'Inherits Disclosure chrome, including quiet presentation.')
   }),
   AccordionItemHeader: part('AccordionItem', {
-    verification: disclosureVerification('launched', 'The fixture rendered the header with one title per row. Additional header actions were exercised separately on DisclosureHeader.'),
+    verification: accordionPartsVerification(
+      'Compared centered accessory bounds, painted keyboard focus and disabled ink. Tab and pointer input reached the accessory independently of the title.'),
     size: contextualSize('return <DisclosureHeader', 'Inherits header layout and accessory action size from the disclosure context.'),
     interaction: passive('Wraps the disclosure title and optional trailing actions.', 'return <DisclosureHeader'),
     uses: ['AccordionItem', 'DisclosureHeader', 'AccordionItemTitle'],
     theme: context('return <DisclosureHeader', 'DisclosureHeader supplies layout and sizes for accessory actions.')
   }),
   AccordionItemPanel: part('AccordionItem', {
-    verification: disclosureVerification('launched', 'The example displayed the supplied bodies of expanded rows. The standalone DisclosurePanel has dedicated body assertions.',
-      {wayland: 'compiled'}),
+    verification: accordionPartsVerification(
+      'Compared collapsed, open, growing and reversing panel geometry, clipping and focus. Native content hides at the start of collapse while the browser continues painting and accepting clicks on the clipped body.'),
     size: contextualSize('return <DisclosurePanel', 'Inherits item size for panel padding.'),
     options: opts('AccordionItemPanelProps.role'), states: [['isExpanded', ['src/Disclosure.tsx', 'isExpanded']]],
     interaction: action('return <DisclosurePanel', 'Supplies the labelled group or region that follows item expansion and makes its children available.'),
@@ -524,7 +533,14 @@ add({
     theme: spectrum('#isDisabled', 'Hue gradient uses a separate treatment while disabled.')
   },
   ComboBox: {
-    verification: menuVerification('compared', 'The editor filtered a substring and committed the Maple key. Filtered popup bounds and a representative pixel were compared.'),
+    verification: menuVerification('compared', 'The editor filtered a substring and committed the Maple key. Filtered popup bounds and a representative pixel were compared.', {
+      'windows-winit': ['docs/native-ime-verification.md#windows-microsoft-pinyin',
+        'Microsoft Pinyin delivered marked text and commits without activating a ComboBox option. The native candidate position, cancellation and focus were observed.'],
+      'linux-wslg-wayland': ['docs/native-ime-verification.md#fedora-wslg-wayland-protocol',
+        'The Wayland-only client had editor focus and rendered. The compositor exposed text-input v1, so the client could not bind the required v3 protocol.'],
+      'linux-wslg-xwayland': ['docs/native-ime-verification.md#fedora-wslg-x11-protocol',
+        'A temporary XIM service delivered preedit, cancellation and a single UTF-8 edit through XWayland without selecting or accepting a ComboBox option. The protocol reported caret spots.'],
+    }),
     size: 'ComboboxStyleProps.size', options: opts('ComboBoxProps.direction ComboBoxProps.align ComboBoxProps.menuWidth'),
     states: states('isOpen isFocused isDisabled isInvalid isRequired isLoadingOrFiltering isLoading'),
     interaction: action('#isLoadingOrFiltering', 'Combines editable input, trigger, popover and async option loading. The input stays visible while options load or filter.'),
@@ -912,7 +928,7 @@ add({
     theme: context('#ListBoxSection', 'Uses shared listbox section heading and separator treatment.')
   }),
   Popover: {
-    verification: overlayVerification('compared'),
+    verification: overlayVerification('compared', ['docs/overlays.md#popover-arrow-comparison']),
     size: 'PopoverProps.size', options: opts('PopoverProps.hideArrow'),
     states: states('isArrowShown isEntering isExiting isSubmenu isMobile'),
     interaction: action('#isMobile', 'Renders a positioned overlay and arrow where applicable, with separate mobile treatment and entering/exiting styles.'),

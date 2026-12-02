@@ -180,8 +180,30 @@ try {
         await active(page.getByRole('menuitem', {name: 'Save as', exact: true}));
         assert.deepEqual(await page.evaluate(() => window.menuTrace), []);
         await reviewInput.dispose();
+        await page.goto(origin + '/?review');
+        await reviewCombo.fill('a');
+        await page.getByRole('option', {name: 'Apple', exact: true}).waitFor({timeout: 3000});
+        await reviewCombo.press('ArrowDown');
+        const composingEditor = await reviewCombo.elementHandle();
+        await page.waitForFunction(el => document.getElementById(el.getAttribute('aria-activedescendant'))?.textContent.trim() === 'Apple', composingEditor);
+        await composingEditor.dispose();
+        // Synthetic DOM events exercise React Aria without a desktop input method.
+        const composingKeys = [];
+        for (const key of ['ArrowUp', 'ArrowDown', 'Enter', 'Escape']) {
+          composingKeys.push(await reviewCombo.evaluate(async (el, key) => {
+            el.dispatchEvent(new KeyboardEvent('keydown', {key, bubbles: true, cancelable: true, isComposing: true}));
+            await new Promise(resolve => requestAnimationFrame(resolve));
+            return {key, value: el.value, focused: el === document.activeElement,
+              expanded: el.getAttribute('aria-expanded'),
+              option: document.getElementById(el.getAttribute('aria-activedescendant'))?.textContent.trim()};
+          }, key));
+        }
+        assert.deepEqual(composingKeys, ['ArrowUp', 'ArrowDown', 'Enter', 'Escape'].map(key => ({
+          key, value: 'a', focused: true, expanded: 'true', option: 'Apple',
+        })));
+        assert.deepEqual(await page.evaluate(() => window.menuTrace), []);
         assert.deepEqual(errors, []);
-        report.profiles[name] = {menu, submenu, picker: pickerPanel, combo: comboPanel, trace, review: 'passed'};
+        report.profiles[name] = {menu, submenu, picker: pickerPanel, combo: comboPanel, trace, review: 'passed', composingKeys};
       } finally {
         await context.close();
       }

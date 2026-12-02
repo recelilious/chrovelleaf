@@ -1,0 +1,103 @@
+import { Accordion, AccordionItem, AccordionItemHeader, AccordionItemTitle, AccordionItemPanel } from "@chrovelleaf";
+
+component Marker inherits Rectangle {
+    out property <bool> has-focus: focus.has-focus;
+    in property <string> name;
+    callback activated;
+    accessible-role: button;
+    accessible-label: name;
+    accessible-action-default => { root.activated(); }
+    focus := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Space || event.text == Key.Return) {
+                root.activated();
+                return accept;
+            }
+            return reject;
+        }
+        TouchArea {
+            clicked => { focus.focus(); root.activated(); }
+        }
+    }
+}
+
+export component AccordionPartsExample inherits Window {
+    title: "Chrovelleaf · Accordion parts";
+    width: 400px;
+    height: 230px;
+    default-font-family: "Arial";
+    background: white;
+
+    in property <bool> disabled;
+    in property <bool> growing;
+    in property <bool> reduced-motion;
+    out property <bool> expanded: item.expanded;
+    out property <bool> title-focus-visible: trigger.focus-visible;
+    out property <string> active-part: before.has-focus ? "before" : trigger.has-focus ? "title" :
+        accessory.has-focus ? "accessory" : body.has-focus ? "body" : after.has-focus ? "after" : "none";
+    out property <int> accessory-activations;
+    out property <int> body-activations;
+    out property <Point> header-position: header.absolute-position;
+    out property <length> header-width: header.width;
+    out property <length> header-height: header.height;
+    out property <Point> title-position: trigger.absolute-position;
+    out property <length> title-width: trigger.width;
+    out property <length> title-height: trigger.height;
+    out property <Point> accessory-position: accessory.absolute-position;
+    out property <Point> panel-position: panel.absolute-position;
+    out property <length> panel-width: panel.width;
+    out property <length> panel-height: panel.height;
+    out property <Point> body-position: body.absolute-position;
+    out property <length> body-height: body.height;
+
+    public function focus-before() { before.focus(); }
+    public function set-open(value: bool) {
+        accordion.expanded-keys = value ? accordion.key-token(item.key) : "";
+    }
+
+    before := FocusScope { x: 24px; y: 5px; width: 48px; height: 16px; }
+    accordion := Accordion {
+        x: 24px;
+        y: 32px;
+        width: 320px;
+        height: self.preferred-height;
+        item := AccordionItem {
+            key: "one";
+            enabled: !root.disabled;
+            last-item: true;
+            expanded: accordion.is-expanded(self.key);
+
+            header := AccordionItemHeader {
+                trigger := AccordionItemTitle {
+                    text: "Details";
+                    enabled: item.enabled;
+                    expanded: item.expanded;
+                    activated => { accordion.toggle-key(item.key); }
+                }
+                accessory := Marker {
+                    name: "Accessory";
+                    width: 40px;
+                    height: 20px;
+                    background: #a62080;
+                    activated => { root.accessory-activations += 1; }
+                }
+            }
+            panel := AccordionItemPanel {
+                expanded: item.expanded;
+                accessible-name: "Details";
+                reduced-motion: root.reduced-motion;
+                body := Marker {
+                    name: "Body action";
+                    horizontal-stretch: 0;
+                    min-width: 56px;
+                    preferred-width: 56px;
+                    max-width: 56px;
+                    height: root.growing ? 60px : 40px;
+                    background: #166e43;
+                    activated => { root.body-activations += 1; }
+                }
+            }
+        }
+    }
+    after := FocusScope { x: 24px; y: 195px; width: 48px; height: 16px; }
+}

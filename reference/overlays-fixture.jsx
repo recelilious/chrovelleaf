@@ -74,7 +74,7 @@ function Fixture() {
   const left = Number(params.get('x') ?? 282);
   const top = Number(params.get('y') ?? 196);
   return <Provider locale={params.has('rtl') ? 'ar' : 'en-US'} colorScheme={params.get('theme') ?? 'light'} background="base">
-    <div style={{width: '100vw', height: '100vh', position: 'relative'}}>
+    <div style={{width: '100vw', height: '100vh', position: 'relative', ...(params.has('arrowCompare') && {background: '#808080'})}}>
       <button id="before" style={{position: 'absolute', left: 12, top: 12}} onClick={() => trace.push(['background'])}>Before</button>
       <div id="anchor" style={{position: 'absolute', left, top, direction: params.has('rtl') ? 'rtl' : 'ltr'}}>
         {subject}

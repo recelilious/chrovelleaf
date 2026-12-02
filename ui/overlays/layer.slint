@@ -9,6 +9,61 @@ export enum OverlayPlacement { top, bottom, left, right, start, end }
 export enum OverlayAlignment { center, start, end }
 export struct OverlayAnchor { x: length, y: length, width: length, height: length }
 
+// Rounded tip from React Spectrum S2 1.8.2, src/Popover.tsx, Apache-2.0.
+// Convert its 18 × 10 viewBox into the 18 × 9 CSS viewport, then rotate around
+// the edge attachment point. Coordinates stay in logical pixels on winit/software.
+component PopoverArrow inherits Path {
+    in property <OverlayPlacement> side;
+    in property <length> center;
+    in property <length> panel-width;
+    in property <length> panel-height;
+    private property <bool> vertical: self.side == OverlayPlacement.top || self.side == OverlayPlacement.bottom;
+    private property <bool> reversed: self.side == OverlayPlacement.bottom || self.side == OverlayPlacement.right;
+    private property <float> direction: self.reversed ? -1 : 1;
+
+    // Allow one pixel past the base of the path for its open stroke.
+    x: self.vertical ? self.center - 9px : self.side == OverlayPlacement.right ? -9px : self.panel-width - 1px;
+    y: !self.vertical ? self.center - 9px : self.side == OverlayPlacement.bottom ? -9px : self.panel-height - 1px;
+    width: self.vertical ? 18px : 10px;
+    height: self.vertical ? 10px : 18px;
+    fit: ImageFit.preserve;
+    stroke-width: 0.9px;
+
+    pure function path-x(x: float, y: float) -> float {
+        return self.vertical ? 9 + (x - 9) * 0.9 * self.direction
+            : (self.reversed ? 9 : 1) + (y - 1) * 0.9 * self.direction;
+    }
+    pure function path-y(x: float, y: float) -> float {
+        return !self.vertical ? 9 - (x - 9) * 0.9 * self.direction
+            : (self.reversed ? 9 : 1) + (y - 1) * 0.9 * self.direction;
+    }
+
+    MoveTo { x: root.path-x(1, 1); y: root.path-y(1, 1); }
+    LineTo { x: root.path-x(7.93799, 8.52588); y: root.path-y(7.93799, 8.52588); }
+    CubicTo {
+        control-1-x: root.path-x(8.07224, 8.67448); control-1-y: root.path-y(8.07224, 8.67448);
+        control-2-x: root.path-x(8.23607, 8.79362); control-2-y: root.path-y(8.23607, 8.79362);
+        x: root.path-x(8.41895, 8.87524); y: root.path-y(8.41895, 8.87524);
+    }
+    CubicTo {
+        control-1-x: root.path-x(8.60182, 8.95687); control-1-y: root.path-y(8.60182, 8.95687);
+        control-2-x: root.path-x(8.79973, 8.9993); control-2-y: root.path-y(8.79973, 8.9993);
+        x: root.path-x(9, 9); y: root.path-y(9, 9);
+    }
+    CubicTo {
+        control-1-x: root.path-x(9.19984, 8.99882); control-1-y: root.path-y(9.19984, 8.99882);
+        control-2-x: root.path-x(9.39724, 8.95606); control-2-y: root.path-y(9.39724, 8.95606);
+        x: root.path-x(9.57959, 8.87427); y: root.path-y(9.57959, 8.87427);
+    }
+    CubicTo {
+        control-1-x: root.path-x(9.76193, 8.79248); control-1-y: root.path-y(9.76193, 8.79248);
+        control-2-x: root.path-x(9.9253, 8.67336); control-2-y: root.path-y(9.9253, 8.67336);
+        x: root.path-x(10.0591, 8.5249); y: root.path-y(10.0591, 8.5249);
+    }
+    LineTo { x: root.path-x(17, 1); y: root.path-y(17, 1); }
+}
+
+
 export component OverlayLayer inherits Rectangle {
     in-out property <bool> open;
     in property <bool> active-layer: true;
@@ -42,6 +97,7 @@ export component OverlayLayer inherits Rectangle {
     in property <length> arrow-width;
     in property <length> arrow-height;
     in property <length> arrow-center;
+    in property <bool> curved-arrow;
     in property <OverlayPlacement> arrow-side: OverlayPlacement.bottom;
     in property <color> arrow-fill: self.panel-color;
     in property <length> outline-width;
@@ -200,7 +256,7 @@ export component OverlayLayer inherits Rectangle {
         scroll-event(_) => { return accept; }
     }
 
-    if root.arrow-width > 0px && root.panel-width > 0px && root.panel-height > 0px
+    if !root.curved-arrow && root.arrow-width > 0px && root.panel-width > 0px && root.panel-height > 0px
         && (root.open || root.progress > 0): Path {
         private property <bool> vertical: root.arrow-side == OverlayPlacement.top
             || root.arrow-side == OverlayPlacement.bottom;
@@ -215,7 +271,7 @@ export component OverlayLayer inherits Rectangle {
         viewbox-height: 10;
         fill: root.arrow-fill;
 
-        // Native vector triangle in panel-local coordinates.
+        // Tooltip uses its independent triangle.
         MoveTo {
             x: root.arrow-side == OverlayPlacement.right ? 10 : 0;
             y: root.arrow-side == OverlayPlacement.bottom ? 10 : 0;
@@ -239,7 +295,8 @@ export component OverlayLayer inherits Rectangle {
         visible: root.open || root.progress > 0;
         opacity: root.progress;
 
-        // Layer the three Spectrum shadow lobes below the anchored surface.
+        // In the reference the filter values are Gaussian standard deviations.
+        // Slint box shadow blur takes twice that value.
         for shadow in [
             { y: SpectrumOverlayTokens.popover-shadow-0-y, blur: SpectrumOverlayTokens.popover-shadow-0-blur,
               color: root.dark ? SpectrumOverlayTokens.popover-shadow-0-dark : SpectrumOverlayTokens.popover-shadow-0-light },
@@ -254,7 +311,7 @@ export component OverlayLayer inherits Rectangle {
             background: root.panel-color;
             border-radius: root.panel-radius;
             drop-shadow-offset-y: shadow.y;
-            drop-shadow-blur: shadow.blur;
+            drop-shadow-blur: root.curved-arrow && root.arrow-width > 0px ? 2 * shadow.blur : shadow.blur;
             drop-shadow-color: shadow.color;
         }
         Rectangle {
@@ -270,6 +327,16 @@ export component OverlayLayer inherits Rectangle {
             height: 100%;
             background: root.panel-color;
             border-radius: root.panel-radius;
+        }
+
+        if root.curved-arrow && root.arrow-width > 0px && panel.width > 0px && panel.height > 0px
+            && (root.open || root.progress > 0): PopoverArrow {
+            side: root.arrow-side;
+            center: root.arrow-center;
+            panel-width: panel.width;
+            panel-height: panel.height;
+            fill: root.arrow-fill;
+            stroke: root.outline-color;
         }
 
         scope := OverlayKeyGate {

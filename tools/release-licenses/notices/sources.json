@@ -1,0 +1,44 @@
+[
+  {
+    "project": "clipboard-win",
+    "repository": "https://github.com/DoumanAsh/clipboard-win",
+    "revisions": [
+      "ed27008ae5d1f10cfbb266de039f0fb35fd05a56"
+    ],
+    "files": {
+      "LICENSE": "c9bff75738922193e67fa726fa225535870d2aa1059f91452c411736284ad566"
+    }
+  },
+  {
+    "project": "lyon",
+    "repository": "https://github.com/nical/lyon",
+    "revisions": [
+      "db98d26a1a90076a7a894262dcb51117eef643c8",
+      "56219c95c658d4f39de7b190d98e57d5773ba241"
+    ],
+    "files": {
+      "LICENSE-APACHE": "216486f29671a4262efe32af6d84a75bef398127f8c5f369b5c8305983887a06",
+      "LICENSE-MIT": "80f275e90d799911ed3830a7f242a2ef5a4ade2092fe0aa07bfb2d2cf2f2b95e"
+    }
+  },
+  {
+    "project": "rspolib",
+    "repository": "https://github.com/mondeja/rspolib",
+    "revisions": [
+      "8170d99ebad29d894712ccb3dc6d0be2198d3055"
+    ],
+    "files": {
+      "LICENSE": "4fe9b5fce8fd028261959d039d19ef66182be088ab48ffa97dbeaef7b35e39c3"
+    }
+  },
+  {
+    "project": "taffy",
+    "repository": "https://github.com/DioxusLabs/taffy",
+    "revisions": [
+      "0064bd54cbe38bf1d8bcd6ec6ab0704d45fb048a"
+    ],
+    "files": {
+      "LICENSE": "f97daf1a0124413dccf399a4e6626b4b74acd05282f80b6d64ac82225650b77a"
+    }
+  }
+]
