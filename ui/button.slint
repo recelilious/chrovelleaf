@@ -1,0 +1,240 @@
+// SPDX-License-Identifier: Apache-2.0
+import { ChrovelleafTheme } from "theme.slint";
+import { ControlSize, StaticColor } from "types.slint";
+import { SpectrumTokens } from "generated/tokens.slint";
+import { ButtonAppearance, ButtonGradient, ButtonMetrics, ButtonPalette, SpectrumButtonStyles } from "generated/button-styles.slint";
+import { ButtonPressMotion } from "internal/button-motion.slint";
+import { ButtonProgress } from "internal/button-progress.slint";
+import { Pressable } from "internal/pressable.slint";
+
+export enum ButtonVariant { primary, secondary, accent, negative, premium, genai }
+export enum ButtonFillStyle { fill, outline }
+
+export struct ButtonForcedColors {
+    button-face: color,
+    button-text: color,
+    button-border: color,
+    highlight: color,
+    highlight-text: color,
+    gray-text: color,
+    background: color,
+}
+
+export component Button {
+    in property <string> text;
+    in property <image> icon;
+    in property <ControlSize> size: ControlSize.m;
+    in property <ButtonVariant> variant: ButtonVariant.primary;
+    in property <ButtonFillStyle> fill-style: ButtonFillStyle.fill;
+    in property <StaticColor> static-color: StaticColor.none;
+    in property <color> container-color: dark ? SpectrumTokens.background-base-color-dark : SpectrumTokens.background-base-color-light;
+    in property <bool> enabled: true;
+    in property <bool> pending;
+    accessible-role: none;
+    accessible-label: text;
+    in property <string> pending-label: @tr("Pending");
+    in property <bool> right-to-left;
+    in property <bool> dark: ChrovelleafTheme.dark;
+    in property <bool> coarse-input: ChrovelleafTheme.coarse-input;
+    in property <bool> reduced-motion: ChrovelleafTheme.reduced-motion;
+    in property <string> font-family: ChrovelleafTheme.font-family;
+    in property <bool> forced-colors;
+    in property <ButtonForcedColors> forced-color-palette: {
+        button-face: #ffffff, button-text: #000000, button-border: #000000, highlight: #37006e,
+        highlight-text: #ffffff, gray-text: #600000, background: #ffffff,
+    };
+    out property <bool> pressed: press.pressed;
+    out property <bool> hovered: press.hovered;
+    out property <bool> focus-visible: press.focus-visible;
+    callback activated();
+
+    private property <bool> has-text: text != "";
+    private property <bool> has-icon: icon.width > 0;
+    private property <bool> show-progress;
+    private property <bool> visually-disabled: !enabled || show-progress;
+    private property <bool> outline: fill-style == ButtonFillStyle.outline;
+    private property <bool> gradient-variant: variant == ButtonVariant.premium || variant == ButtonVariant.genai;
+    private property <bool> static-white: static-color == StaticColor.white
+        || (static-color == StaticColor.auto && SpectrumTokens.static-overlay-prefers-white(container-color));
+    private property <int> size-index: size == ControlSize.s ? 0 : size == ControlSize.m ? 1 : size == ControlSize.l ? 2 : 3;
+    private property <int> variant-index: variant == ButtonVariant.primary ? 0 : variant == ButtonVariant.secondary ? 1
+        : variant == ButtonVariant.accent ? 2 : variant == ButtonVariant.negative ? 3 : variant == ButtonVariant.premium ? 4 : 5;
+    private property <int> context: static-color == StaticColor.none ? 0 : static-white ? 1 : 2;
+    private property <int> palette-index: (dark ? 36 : 0) + context * 12 + variant-index * 2 + (outline ? 1 : 0);
+    private property <ButtonPalette> palette: SpectrumButtonStyles.palettes[palette-index];
+    private property <ButtonMetrics> metrics: SpectrumButtonStyles.metrics[(coarse-input ? 4 : 0) + size-index];
+    private property <bool> active-appearance: hovered || pressed || focus-visible;
+    private property <length> stroke: outline && !gradient-variant ? SpectrumButtonStyles.outline-width : 0px;
+    private property <ButtonAppearance> appearance: forced-colors ? forced-appearance()
+        : visually-disabled ? palette.disabled : active-appearance ? palette.active : palette.idle;
+    private property <duration> transition-duration: reduced-motion ? 0ms : SpectrumButtonStyles.transition-duration;
+    private property <easing> transition-ease: cubic-bezier(0.45, 0, 0.4, 1);
+
+    private property <length> side-padding: (has-text ? metrics.padding : 0px) + stroke;
+    private property <length> icon-slot: has-icon && has-text ? metrics.icon + metrics.gap + metrics.icon-margin : 0px;
+    private property <length> label-available: max(0px, self.width - 2 * side-padding - icon-slot);
+    private property <float> line-height-factor: metrics.line-height / max(1px, measure-line.preferred-height);
+
+    min-width: metrics.minimum;
+    min-height: metrics.minimum;
+    preferred-width: max(self.min-width, measure-width.preferred-width + 2 * side-padding + icon-slot);
+    preferred-height: max(self.min-height, measure-height.preferred-height + self.min-height - metrics.line-height);
+    max-width: self.preferred-width;
+    max-height: self.preferred-height;
+    horizontal-stretch: 0;
+    vertical-stretch: 0;
+    forward-focus: press;
+
+    pure function forced-appearance() -> ButtonAppearance {
+        let p = forced-color-palette;
+        let border = visually-disabled ? p.gray-text : hovered ? p.highlight : p.button-border;
+        return outline
+            ? { background: p.button-face, foreground: visually-disabled ? p.gray-text : p.button-text, stroke: border }
+            : { background: visually-disabled ? p.gray-text : hovered ? p.highlight : p.button-text,
+                foreground: visually-disabled ? p.highlight-text : p.button-face, stroke: border };
+    }
+
+    changed pending => { if (!pending) { show-progress = false; } }
+    Timer {
+        interval: SpectrumButtonStyles.pending-delay;
+        running: root.pending && !root.show-progress;
+        triggered => { if (root.pending) { root.show-progress = true; } }
+    }
+
+    measure-width := Text {
+        visible: false;
+        text: root.text;
+        font-family: root.font-family;
+        font-size: root.metrics.font;
+        font-weight: 700;
+    }
+    measure-height := Text {
+        visible: false;
+        width: root.label-available;
+        text: root.text;
+        font-family: root.font-family;
+        font-size: root.metrics.font;
+        font-weight: 700;
+        line-height-factor: root.line-height-factor;
+        wrap: word-wrap;
+    }
+    measure-line := Text {
+        visible: false;
+        text: "M";
+        font-family: root.font-family;
+        font-size: root.metrics.font;
+        font-weight: 700;
+    }
+
+    motion := ButtonPressMotion {
+        width: 0px;
+        height: 0px;
+        pressed: root.pressed;
+        reduced-motion: root.reduced-motion;
+        perspective: max(root.height, root.width / 3) / 1px;
+        duration: SpectrumButtonStyles.transition-duration;
+    }
+
+    face := Rectangle {
+        width: root.width * motion.scale;
+        height: root.height * motion.scale;
+        x: (root.width - self.width) / 2;
+        y: (root.height - self.height) / 2;
+        border-radius: min(self.width, self.height) / 2;
+        border-width: root.stroke * motion.scale;
+        border-color: root.appearance.stroke;
+        background: root.appearance.background;
+        animate background, border-color { duration: root.transition-duration; easing: root.transition-ease; }
+
+        if root.gradient-variant && !root.visually-disabled && !root.forced-colors: Rectangle {
+            border-radius: face.border-radius;
+            private property <ButtonGradient> gradient: root.variant == ButtonVariant.premium
+                ? (root.active-appearance ? SpectrumButtonStyles.premium-active : SpectrumButtonStyles.premium-idle)
+                : (root.active-appearance ? SpectrumButtonStyles.genai-active : SpectrumButtonStyles.genai-idle);
+            private property <color> first: gradient.first;
+            private property <color> middle: gradient.middle;
+            private property <color> last: gradient.last;
+            private property <angle> direction: 180deg - Math.atan(self.height / max(self.width, 1px));
+            animate first, middle, last { duration: root.transition-duration; easing: root.transition-ease; }
+            background: @linear-gradient(direction, first 0%, middle gradient.middle-position, last 100%);
+        }
+
+        if root.focus-visible: Rectangle {
+            private property <length> spread: (SpectrumButtonStyles.focus-width + SpectrumButtonStyles.focus-offset) * motion.scale;
+            x: -spread;
+            y: -spread;
+            width: face.width + 2 * spread;
+            height: face.height + 2 * spread;
+            border-radius: face.border-radius + spread;
+            border-width: SpectrumButtonStyles.focus-width * motion.scale;
+            border-color: root.forced-colors ? root.forced-color-palette.highlight
+                : root.context != 0 ? (root.static-white ? white : black)
+                : root.dark ? SpectrumButtonStyles.focus-dark : SpectrumButtonStyles.focus-light;
+        }
+
+        content := Rectangle {
+            width: (min(measure-width.preferred-width, root.label-available) + root.icon-slot) * motion.scale;
+            height: face.height;
+            x: (face.width - self.width) / 2;
+            visible: !root.show-progress;
+            private property <color> tint: root.appearance.foreground;
+            animate tint { duration: root.transition-duration; easing: root.transition-ease; }
+
+            if root.has-icon: Image {
+                source: root.icon;
+                width: root.metrics.icon * motion.scale;
+                height: self.width;
+                x: !root.has-text ? (content.width - self.width) / 2
+                    : root.right-to-left ? content.width - self.width - root.metrics.icon-margin * motion.scale
+                    : root.metrics.icon-margin * motion.scale;
+                y: root.has-text ? caption.y + (root.metrics.line-height - root.metrics.icon) * motion.scale / 2
+                    : (content.height - self.height) / 2;
+                image-fit: contain;
+                colorize: content.tint;
+                accessible-role: none;
+            }
+
+            caption := Text {
+                accessible-role: none;
+                width: max(0px, content.width - root.icon-slot * motion.scale);
+                height: max(root.metrics.line-height, measure-height.preferred-height) * motion.scale;
+                x: root.right-to-left ? 0px : root.icon-slot * motion.scale;
+                y: (content.height - self.height) / 2;
+                text: root.text;
+                color: content.tint;
+                font-family: root.font-family;
+                font-size: root.metrics.font * motion.scale;
+                font-weight: 700;
+                line-height-factor: root.line-height-factor;
+                horizontal-alignment: root.right-to-left ? right : left;
+                vertical-alignment: center;
+                wrap: word-wrap;
+            }
+        }
+
+        if root.show-progress: ButtonProgress {
+            width: root.metrics.progress * motion.scale;
+            height: self.width;
+            x: (face.width - self.width) / 2;
+            y: (face.height - self.height) / 2;
+            stroke: (root.coarse-input ? 2.5px : 2px) * motion.scale;
+            label: root.pending-label;
+            track: root.forced-colors ? root.forced-color-palette.background
+                : root.context == 0 ? (root.dark ? SpectrumButtonStyles.progress-track-dark : SpectrumButtonStyles.progress-track-light)
+                : root.static-white ? SpectrumButtonStyles.progress-track-white : SpectrumButtonStyles.progress-track-black;
+            indicator: root.forced-colors ? root.forced-color-palette.button-text
+                : root.context == 0 ? (root.dark ? SpectrumButtonStyles.progress-indicator-dark : SpectrumButtonStyles.progress-indicator-light)
+                : root.static-white ? SpectrumButtonStyles.progress-indicator-white : SpectrumButtonStyles.progress-indicator-black;
+            reduced-motion: root.reduced-motion;
+        }
+    }
+
+    press := Pressable {
+        width: 100%;
+        height: 100%;
+        enabled: root.enabled;
+        pending: root.pending;
+        accessible-name: root.accessible-label;
+        activated => { root.activated(); }
+    }
+}

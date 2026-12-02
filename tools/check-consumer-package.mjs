@@ -9,8 +9,9 @@ import { fileURLToPath } from 'node:url';
 const args = process.argv.slice(2);
 const launch = args.length === 1 && args[0] === '--run';
 const wslg = args.length === 1 && args[0] === '--wslg';
-if (args.length > 0 && !launch && !wslg) {
-  throw new Error('Usage: node tools/check-consumer-package.mjs [--run | --wslg]');
+const buttonExample = ['--button', '--button-trace', '--button-matrix'].includes(args[0]) && args.length === 1;
+if (args.length > 0 && !launch && !wslg && !buttonExample) {
+  throw new Error('Usage: node tools/check-consumer-package.mjs [--run | --wslg | --button | --button-trace | --button-matrix]');
 }
 if (wslg && process.platform !== 'linux') {
   throw new Error('Run --wslg inside the provisioned Linux distribution.');
@@ -47,6 +48,8 @@ const files = members.map((member) => member.replace(`${archiveRoot}/`, ''));
 const required = [
   'Cargo.toml', 'src/lib.rs', 'ui/chrovelleaf.slint', 'README.md', 'LICENSE', 'docs/build.md',
   'ui/generated/tokens.slint',
+  'ui/generated/button-styles.slint',
+  'ui/button.slint',
   'ui/generated/licenses/react-spectrum-s2.LICENSE',
   'ui/generated/licenses/spectrum-tokens.LICENSE',
   'ui/generated/licenses/spectrum-tokens.COPYRIGHT',
@@ -88,8 +91,11 @@ try {
         join(target, 'debug', 'chrovelleaf-consumer')], consumer);
     }
   } else {
-    run('cargo', [launch ? 'run' : 'build', '--locked'], consumer, {
-      extraEnv: launch ? { SLINT_BACKEND: 'winit-software' } : {},
+    const launchApp = launch || buttonExample;
+    const cargoArgs = [launchApp ? 'run' : 'build', '--locked'];
+    if (buttonExample) cargoArgs.push('--', args[0]);
+    run('cargo', cargoArgs, consumer, {
+      extraEnv: launchApp ? { SLINT_BACKEND: 'winit-software' } : {},
     });
   }
 } finally {

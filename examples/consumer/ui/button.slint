@@ -1,0 +1,142 @@
+import { Button, ButtonFillStyle, ButtonVariant, ChrovelleafTheme, ControlSize, StaticColor } from "@chrovelleaf";
+export { ButtonVariant, ButtonFillStyle, ControlSize, StaticColor }
+
+export component ButtonWindow inherits Window {
+    title: "Chrovelleaf Button";
+    width: 740px;
+    height: 540px;
+    background: ChrovelleafTheme.dark ? #111111 : #ffffff;
+    default-font-family: "Arial";
+    in-out property <bool> pending;
+    in property <image> example-icon;
+
+    VerticalLayout {
+        padding: 24px;
+        spacing: 16px;
+        alignment: start;
+
+        Text { text: "Spectrum 2 Button"; font-size: 24px; font-weight: 700; color: ChrovelleafTheme.dark ? white : #292929; }
+
+        HorizontalLayout {
+            spacing: 24px;
+            alignment: start;
+            Button { text: "Before"; variant: ButtonVariant.secondary; }
+            Button {
+                text: "Reference button";
+                pending: root.pending;
+            }
+            Button { text: "After"; variant: ButtonVariant.secondary; }
+            Button { icon: root.example-icon; accessible-label: "Example icon"; }
+            Button { text: "Toggle pending"; activated => { root.pending = !root.pending; } }
+            Button { text: "Toggle dark"; activated => { ChrovelleafTheme.dark = !ChrovelleafTheme.dark; } }
+        }
+
+        for variant[index] in [ButtonVariant.primary, ButtonVariant.secondary, ButtonVariant.accent,
+            ButtonVariant.negative, ButtonVariant.premium, ButtonVariant.genai]: HorizontalLayout {
+            spacing: 16px;
+            alignment: start;
+            Button {
+                text: ["Primary", "Secondary", "Accent", "Negative", "Premium", "Gen AI"][index];
+                variant: variant;
+                size: ControlSize.s;
+            }
+            Button {
+                text: "Outline";
+                variant: variant;
+                fill-style: ButtonFillStyle.outline;
+                size: ControlSize.m;
+            }
+            Button { text: "Disabled"; variant: variant; enabled: false; size: ControlSize.l; }
+            Rectangle {
+                background: #1e3250;
+                border-radius: 6px;
+                width: 170px;
+                height: 56px;
+                Button {
+                    x: (parent.width - self.width) / 2;
+                    y: (parent.height - self.height) / 2;
+                    text: "On backdrop";
+                    variant: variant;
+                    static-color: StaticColor.auto;
+                    container-color: #1e3250;
+                    size: ControlSize.xl;
+                }
+            }
+        }
+    }
+}
+
+export component ButtonProbe inherits Window {
+    title: "Chrovelleaf Button verification";
+    width: 500px;
+    height: 230px;
+    background: root.backdrop;
+    default-font-family: "Arial";
+
+    in-out property <bool> pending;
+    in property <bool> subject-enabled: true;
+    in property <bool> reduced-motion;
+    in property <image> example-icon;
+    in property <string> label: "Reference button";
+    in property <ButtonVariant> variant;
+    in property <ButtonFillStyle> fill-style;
+    in property <ControlSize> control-size: ControlSize.m;
+    in property <StaticColor> static-color;
+    in property <color> backdrop: #ffffff;
+    in property <bool> dark;
+    in property <bool> coarse-input;
+    in property <bool> forced-colors;
+    out property <bool> subject-pressed: subject.pressed;
+    out property <bool> subject-hovered: subject.hovered;
+    out property <bool> subject-focus-visible: subject.focus-visible;
+    out property <bool> before-focus-visible: before.focus-visible;
+    out property <bool> after-focus-visible: after.focus-visible;
+    out property <length> subject-x: subject.absolute-position.x;
+    out property <length> subject-y: subject.absolute-position.y;
+    out property <length> subject-width: subject.width;
+    out property <length> subject-height: subject.height;
+    out property <length> wrapped-height: wrapped.height;
+    out property <length> icon-width: icon-only.width;
+    out property <int> activations;
+    out property <bool> pressed-at-activation;
+
+    HorizontalLayout {
+        x: 32px;
+        y: 28px;
+        width: 440px;
+        height: 64px;
+        spacing: 24px;
+        alignment: start;
+
+        before := Button { text: "Before"; variant: ButtonVariant.secondary; }
+        subject := Button {
+            text: root.label;
+            size: root.control-size;
+            variant: root.variant;
+            fill-style: root.fill-style;
+            static-color: root.static-color;
+            container-color: root.backdrop;
+            dark: root.dark;
+            coarse-input: root.coarse-input;
+            forced-colors: root.forced-colors;
+            enabled: root.subject-enabled;
+            pending: root.pending;
+            reduced-motion: root.reduced-motion;
+            activated => {
+                root.pressed-at-activation = self.pressed;
+                root.activations += 1;
+            }
+        }
+        after := Button { text: "After"; variant: ButtonVariant.secondary; }
+    }
+
+    HorizontalLayout {
+        x: 32px;
+        y: 94px;
+        width: 430px;
+        alignment: start;
+        spacing: 18px;
+        wrapped := Button { width: 144px; text: "A label that wraps"; icon: root.example-icon; }
+        icon-only := Button { icon: root.example-icon; accessible-label: "Example icon"; }
+    }
+}
