@@ -17,6 +17,7 @@ export component MenuSurface inherits Popover {
     in property <bool> coarse-input: ChrovelleafTheme.coarse-input;
     in property <bool> submenu;
     in property <bool> virtual-focus;
+    in property <bool> command-menu: true;
     in property <ControlSize> menu-size;
     in property <MenuSelectionMode> selection-mode;
     in property <length> max-menu-height: 320px;
@@ -28,6 +29,7 @@ export component MenuSurface inherits Popover {
     callback committed(string, string);
     callback selection-changed();
     callback branch-requested(string, bool);
+    callback branch-dismissed(string);
     callback branch-hovered(string);
     callback cancel-hover(string);
     callback close-requested();
@@ -71,6 +73,7 @@ export component MenuSurface inherits Popover {
             rtl: root.rtl;
             interactive: root.open;
             virtual-focus: root.virtual-focus;
+            command-menu: root.command-menu;
             padded: true;
             selected-key <=> root.selected-key;
             selected-keys <=> root.selected-keys;
@@ -79,6 +82,7 @@ export component MenuSurface inherits Popover {
             committed(key, input) => { root.committed(key, input); }
             selection-changed => { root.selection-changed(); }
             branch-requested(key, keyboard) => { root.branch-requested(key, keyboard); }
+            branch-dismissed(key) => { root.branch-dismissed(key); }
             branch-hovered(key) => { root.branch-hovered(key); }
             cancel-hover(key) => { root.cancel-hover(key); }
             close-requested => { root.close-requested(); }

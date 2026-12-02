@@ -1,4 +1,4 @@
-use crate::{install_menu_logic, MenuWindow};
+use crate::{install_menu_logic, MenuLogic, MenuWindow};
 use serde_json::json;
 use slint::{ComponentHandle, Timer, TimerMode};
 use std::path::PathBuf;
@@ -10,7 +10,7 @@ pub fn run(path: PathBuf, frameless: bool) -> Result<(), slint::PlatformError> {
         .renderer_name("software".into())
         .select()?;
     let window = MenuWindow::new()?;
-    install_menu_logic(&window);
+    install_menu_logic(window.global::<MenuLogic>());
     window.set_frameless(frameless);
     window.show()?;
     window.invoke_focus_combo();

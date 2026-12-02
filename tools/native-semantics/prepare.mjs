@@ -7,15 +7,20 @@ import {cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync,
 import {homedir} from 'node:os';
 import {join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {parseArgs} from 'node:util';
 import {accessKitLicenses, applyChanges, upstream, widgets} from './patches.mjs';
 
-const [mode, input, output, checkout, ...extra] = process.argv.slice(2);
+const {values: {menus}, positionals: [mode, input, output, checkout, ...extra]} = parseArgs({
+  allowPositionals: true,
+  options: {menus: {type: 'boolean'}},
+});
 assert(['stock', 'extended'].includes(mode) && input && output && extra.length === 0,
-  'Usage: node tools/native-semantics/prepare.mjs <stock|extended> <chrovelleaf-0.1.0.crate> <new directory> [candidate checkout]');
+  'Usage: node tools/native-semantics/prepare.mjs <stock|extended> <chrovelleaf-0.1.0.crate> <new directory> [candidate checkout] [--menus]');
 const source = resolve(input);
 const destination = resolve(output);
 const project = resolve(checkout ?? fileURLToPath(new URL('../../', import.meta.url)));
-const fixture = join(project, 'tools', 'native-semantics', 'consumer');
+const fixture = menus ? join(project, 'examples', 'menus-consumer')
+  : join(project, 'tools', 'native-semantics', 'consumer');
 const lockfile = join(project, 'examples', 'consumer', 'Cargo.lock');
 
 function extract(archive, dir) {
@@ -44,8 +49,21 @@ extract(source, destination);
 const chrovelleaf = join(destination, 'chrovelleaf-0.1.0');
 assert(existsSync(join(chrovelleaf, 'ui', 'chrovelleaf.slint')), 'Expected the Chrovelleaf 0.1.0 Cargo archive');
 const consumer = join(destination, 'consumer');
-cpSync(fixture, consumer, {recursive: true});
-cpSync(lockfile, join(consumer, 'Cargo.lock'));
+if (!menus) {
+  cpSync(fixture, consumer, {recursive: true});
+} else {
+  mkdirSync(consumer);
+  for (const entry of ['Cargo.toml', 'build.rs', 'src', 'ui']) {
+    cpSync(join(fixture, entry), join(consumer, entry), {recursive: true});
+  }
+  applyChanges(consumer, [
+    ['Cargo.toml', 'chrovelleaf = { path = "../.." }\npng',
+      'chrovelleaf = { path = "../chrovelleaf-0.1.0" }\npng'],
+    ['Cargo.toml', 'chrovelleaf = { path = "../.." }\nslint-build',
+      'chrovelleaf = { path = "../chrovelleaf-0.1.0" }\nslint-build'],
+  ]);
+}
+cpSync(menus ? join(fixture, 'Cargo.lock') : lockfile, join(consumer, 'Cargo.lock'));
 if (mode === 'extended') {
   const vendor = join(destination, 'vendor');
   mkdirSync(vendor);

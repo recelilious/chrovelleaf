@@ -14,6 +14,6 @@ Each `MenuRow` uses a stable, nonempty key. Set `enabled: true` on rows that acc
 
 The default matching helpers use Unicode lowercase for substring filtering and prefix typeahead. The text input preserves the platform editing engine and guards list movement when preedit is nonempty. `composing` exposes the same guard to the host for backends that report composition separately. The public contract and per-platform observations describe the remaining differences. [Contract](menus-contract.md) · [Token mapping](menus-tokens.md)
 
-The ComboBox input-method checks cover composition and option navigation as separate operations. [Native input method verification](native-ime-verification.md)
+The ComboBox input-method checks cover composition and option navigation as separate operations. [Native input method verification](https://github.com/recelilious/chrovelleaf/blob/main/docs/native-ime-verification.md)
 
 The overflow glyph uses circular primitives based on `icons/More.mjs` from the pinned `@react-spectrum/s2` package. The checkmark uses the project's existing licensed glyph. The menu chevron is a native line drawing. [Pinned spectrum license](../ui/generated/licenses/react-spectrum-s2.LICENSE) · [Artwork contracts](https://github.com/recelilious/chrovelleaf/blob/main/docs/artwork-contract.md)
