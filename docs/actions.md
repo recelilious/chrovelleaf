@@ -53,7 +53,7 @@ node tools/check-consumer-package.mjs --actions
 
 The native fixture dispatches actions to its own Slint window. It exercises keyboard repeats, pointer release outside, pending and disabled activation, both link presentations, grouped focus with RTL, vertical orientation, reorder and removal, multiple selection, segment registration and selection, ButtonGroup reflow, and ActionBar dismissal and focus restoration. The comparison samples flat fills, one focus ring and control foregrounds across light and dark schemes. The comparison allows a maximum error of three byte values per channel. Cross foreground checks use the packaged Cross art and verify an opaque foreground pixel in each expected glyph region.
 
-All 132 probes passed on December 2, 2026. Each backend contributed 44 probes across its two schemes, with a maximum observed channel delta of 1.
+All 132 probes passed on December 2, 2026 at the focus-fix implementation commit `58f8bcd`. Each backend contributed 44 probes across its two schemes, with a maximum observed channel delta of 1. The same native runs confirmed that the next arrow works immediately after disabling or removing the focused row, and that refreshing a group preserves focus elsewhere.
 
 ```powershell
 $projectRoot = 'E:/Dev/chrovelleaf'
@@ -67,16 +67,13 @@ cargo build --locked --manifest-path examples/actions/Cargo.toml
 )
 ```
 
-In Fedora WSL build separately for Wayland and X11. Run each capture from the Windows desktop wrapper, passing the WSL checkout and artifact paths to the capture script. The capture script saves the successful endpoint connection, verifies the Wayland toplevel framebuffer or mapped XWayland window, and checks the Slint software renderer and action assertions.
+Use the Windows Fedora launcher to build separately for Wayland and X11 with two Cargo jobs. Take the desktop lock only for capture. The capture script saves the successful endpoint connection, verifies the Wayland toplevel framebuffer or mapped XWayland window, and checks the Slint software renderer and action assertions.
 
-```sh
-export CARGO_TARGET_DIR="$HOME/.cache/chrovelleaf/linux-smoke"
-for protocol in wayland x11; do
-  cargo build --locked --manifest-path examples/actions/Cargo.toml --no-default-features --features "$protocol" || exit
-  executable="$CARGO_TARGET_DIR/debug/chrovelleaf-actions"
-  python3 -B tools/linux/capture-actions.py "$protocol" "$ARTIFACTS/$protocol" "$executable" || exit
-  /usr/bin/python3 -B tools/linux/atspi.py "$protocol" tools/linux/atspi/actions.json -- "$executable" --accessibility || exit
-done
+```powershell
+$launcher = 'E:/Dev/chrovelleaf/tools/with-linux.ps1'
+$worktree = (Get-Location).Path
+& $launcher -Worktree $worktree -Command 'set -e; export CARGO_TARGET_DIR="$HOME/.cache/chrovelleaf/linux-smoke"; for protocol in wayland x11; do cargo build --locked -j2 --manifest-path examples/actions/Cargo.toml --no-default-features --features "$protocol"; ln -f "$CARGO_TARGET_DIR/debug/chrovelleaf-actions" "$CARGO_TARGET_DIR/debug/actions-$protocol"; done'
+& $launcher -Worktree $worktree -Desktop -Command 'set -e; export CARGO_TARGET_DIR="$HOME/.cache/chrovelleaf/linux-smoke"; actions_artifacts=/mnt/e/Dev/chrovelleaf/.project-local/actions; for protocol in wayland x11; do python3 -B tools/linux/capture-actions.py "$protocol" "$actions_artifacts/$protocol" "$CARGO_TARGET_DIR/debug/actions-$protocol"; done'
 ```
 
 ```powershell
@@ -91,7 +88,7 @@ Windows 11 build 26200 ran both schemes in the Slint 1.19.1 winit software rende
 
 Fedora 44 on WSL2 kernel 6.6.114.1 and WSLg 1.0.73 ran the real Slint 1.19.1 winit software client on each projected socket. Wayland configured an xdg toplevel and committed a shared-memory buffer through `/run/user/1000/wayland-0`. XWayland exposed a mapped window owned by the fixture PID through `/tmp/.X11-unix/X0`. Both used the same 710×395 logical viewport, DPR 2, Arial, and light and dark probes as Windows.
 
-The isolated AT-SPI probe passed seven name, role, count and enabled-state assertions on each protocol. The adapter exposed the Tools and View groups as panels, the disabled initial Off segment as a checked radio, and both Pin controls as toggle buttons. The selected Pin reported the pressed state. Link and LinkButton used the button fallback and the disabled Route node lacked the enabled state.
+In the baseline run, the isolated AT-SPI probe passed seven name, role, count and enabled-state assertions on each protocol. The adapter exposed the Tools and View groups as panels, the disabled initial Off segment as a checked radio, and both Pin controls as toggle buttons. The selected Pin reported the pressed state. Link and LinkButton used the button fallback and the disabled Route node lacked the enabled state. The focus-fix follow-up covered native interaction and pixels. To reproduce the tree probe, run `/usr/bin/python3 -B tools/linux/atspi.py "$protocol" tools/linux/atspi/actions.json -- "$executable" --accessibility` through the launcher with `-Desktop` and the matching protocol binary.
 
 ## Known differences
 
