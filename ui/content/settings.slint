@@ -1,0 +1,28 @@
+import { ChrovelleafTheme } from "../theme.slint";
+import { SpectrumTokens } from "../generated/tokens.slint";
+
+export enum ContentDirection { ltr, rtl }
+export enum ProviderSurface { transparent, base, layer-1, layer-2 }
+
+export struct ContentSettings {
+    dark: bool,
+    coarse-input: bool,
+    reduced-motion: bool,
+    locale: string,
+    direction: ContentDirection,
+    font-family: string,
+    backdrop: color,
+}
+
+export global ContentDefaults {
+    out property <ContentSettings> settings: {
+        dark: ChrovelleafTheme.dark,
+        coarse-input: ChrovelleafTheme.coarse-input,
+        reduced-motion: ChrovelleafTheme.reduced-motion,
+        locale: "en-US",
+        direction: ltr,
+        font-family: ChrovelleafTheme.font-family,
+        backdrop: ChrovelleafTheme.dark ? SpectrumTokens.background-base-color-dark
+                                       : SpectrumTokens.background-base-color-light,
+    };
+}
