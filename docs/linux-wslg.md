@@ -68,3 +68,5 @@ On 2026-12-02, the Fedora provisioning script completed on Fedora 44 x86-64 with
 | X11 | `DISPLAY=:0` resolved through `/tmp/.X11-unix/X0` to `/mnt/wslg/.X11-unix/X0`. The traced client connected and its own X11 window reached `IsViewable`. | Debug build reported software and a rendered frame. |
 
 The fixture reported scale factor 1 and 320×160 physical pixels on both paths. It requested DejaVu Sans Regular with `C.UTF-8` set by the harness. These runs cover window startup, protocol, and client-side rendering. Host presentation timing, native Linux compositor behavior, input, clipboard, popup placement, IME, accessibility behavior, and component parity remain unmeasured here.
+
+Use the [isolated Fedora display server procedure](linux-servers.md) to test Weston headless and standalone Xvfb.
