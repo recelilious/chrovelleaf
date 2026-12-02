@@ -967,7 +967,7 @@
       "resume": "Merged PR 92. See docs/performance-listview.md for sample counts, DXGI matching, idle resource measurements and bounds."
     },
     {
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Reproduce the source and binary license inventories for the locked external consumer and its optional features.",
       "needs": [
         "distribution",
@@ -979,7 +979,7 @@
       "pr": 104,
       "owner": "consumer",
       "id": "release-licenses",
-      "resume": "Worktree codex/release-licenses, based on the audited complete-exports integration."
+      "resume": "PR 104 merged the native dependency and notice audit. Track new optional build profiles under issue 11."
     },
     {
       "status": "done",
@@ -996,7 +996,7 @@
       "resume": "PRs 94, 99 and 107 verify 20 pages from the same archived consumer on Windows and both projected WSLg protocols. See docs/release-verification.md."
     },
     {
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Observe actual candidate navigation, composition, commit, cancel and focus; distinguish OS delivery from directed events on available hosts.",
       "needs": [
         "text-fields",
@@ -1007,11 +1007,11 @@
       "pr": 98,
       "owner": "text-fields",
       "id": "native-ime",
-      "resume": "Worktree codex/native-ime, based on the complete-exports candidate."
+      "resume": "PR 98 records native Windows Pinyin and Fedora XIM evidence and the projected Wayland protocol limit."
     },
     {
       "owner": "collections",
-      "resume": "Worktree codex/listview-row-height, from the indexed full library.",
+      "resume": "PR 105 verifies variable-height ListView navigation and fixed-height lookup bounds.",
       "id": "listview-row-height",
       "acceptance": "Description and wrapped rows match measured scroll extents at multiple widths; keyed focus, End and bounded realization work for variable and fixed heights.",
       "issue": 95,
@@ -1020,7 +1020,7 @@
         "collections",
         "listview-performance"
       ],
-      "status": "in-progress",
+      "status": "done",
       "pr": 105
     },
     {
@@ -1029,9 +1029,9 @@
         "native-semantics"
       ],
       "issue": 96,
-      "resume": "Worktree codex/menu-accessibility; coordinate the IME sample with issue 93.",
+      "resume": "PR 109 verifies stock and extended accessibility through UIA and AT-SPI.",
       "id": "menu-accessibility",
-      "status": "in-progress",
+      "status": "done",
       "owner": "press",
       "acceptance": "Actual UIA and AT-SPI observations for the stock and applicable extended menu, option and expanded/selected states and actions.",
       "title": "Native menu and picker accessibility",
@@ -1056,17 +1056,17 @@
         "dates"
       ],
       "issue": 100,
-      "resume": "Worktree codex/date-locale; use the pinned date controls and per-backend evidence.",
+      "resume": "PR 112 ships and tests the optional CLDR profiles, calendars and IANA zone adapter.",
       "id": "date-locale",
-      "status": "in-progress",
+      "status": "done",
       "owner": "dates",
       "acceptance": "Verify locale data and real IANA zone normalization in an archived Rust and Slint consumer; document supported calendars and data licensing.",
       "title": "Native date locale and zone adapter",
-      "pr": null
+      "pr": 112
     },
     {
       "owner": "reference",
-      "resume": "Worktree codex/public-part-comparisons, starting with menu, picker and combobox parts.",
+      "resume": "PR 113 merged the initial part comparisons. Continue the remaining families in PR 115 and report scoped comparisons per backend.",
       "id": "part-comparisons",
       "status": "in-progress",
       "title": "Verify parts with incomplete reference comparisons",
@@ -1077,7 +1077,7 @@
         "reference",
         "families"
       ],
-      "pr": null
+      "pr": 115
     }
   ],
   "reviews": [

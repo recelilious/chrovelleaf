@@ -1,5 +1,25 @@
 [
   {
+    "name": "Resolved native license graph and notice files",
+    "program": "node",
+    "args": ["--test","tools/release-licenses/graph.test.mjs","tools/release-licenses/inventory.test.mjs"]
+  },
+  {
+    "name": "Generated native CLDR profiles and Unicode license",
+    "program": "node",
+    "args": ["tools/generate-date-locale.mjs","--check"]
+  },
+  {
+    "name": "Native date, locale and IANA time-zone contracts",
+    "program": "cargo",
+    "args": ["test","--locked","--lib","--features","date-locale"]
+  },
+  {
+    "name": "Packaged native date locale and time-zone consumer",
+    "program": "node",
+    "args": ["tools/check-consumer-package.mjs","--fixture","date-locale-consumer","--features","fixture","--run","--","--isolated"]
+  },
+  {
     "name": "Complete pinned upstream import surface",
     "program": "node",
     "args": ["tools/delivery-status.mjs", "--require-all-exports"]
