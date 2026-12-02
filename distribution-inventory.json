@@ -486,6 +486,54 @@
       "origins": [
         "chrovelleaf"
       ]
+    },
+    "docs/actions.md": {
+      "kind": "documentation",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/controls/action-bar.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/controls/action-buttons.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/controls/action-groups.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/controls/action-links.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/controls/button-group.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/generated/action-styles.slint": {
+      "kind": "derived-design-data",
+      "origins": [
+        "chrovelleaf",
+        "react-spectrum-s2",
+        "spectrum-tokens"
+      ],
+      "references": [
+        "spectrum-action-styles"
+      ],
+      "textSha256": "0408dec665042ca681ef1ebef5966a3dc812fb1f71066aa06f0a257ea4fedcc2"
     }
   },
   "embeddedArtwork": {
@@ -669,6 +717,31 @@
         "packages/@react-spectrum/s2/src/DragPreview.tsx",
         "packages/@react-spectrum/s2/src/ListView.tsx"
       ]
+    },
+    "spectrum-action-styles": {
+      "lock": "research/upstreams.json",
+      "generator": "tools/generate-action-styles.mjs",
+      "archiveMembers": {
+        "react-spectrum-s2": [
+          "dist/private/ActionButton.css",
+          "page.css",
+          "src/ActionBar.tsx",
+          "src/ActionButton.tsx",
+          "src/ActionButtonGroup.tsx",
+          "src/Button.tsx",
+          "src/ButtonGroup.tsx",
+          "src/CloseButton.tsx",
+          "src/Link.tsx",
+          "src/SegmentedControl.tsx",
+          "src/style-utils.ts",
+          "style/spectrum-theme.ts"
+        ],
+        "spectrum-tokens": [
+          "src/color-aliases.json",
+          "src/color-palette.json",
+          "src/semantic-color-palette.json"
+        ]
+      }
     }
   },
   "runtimeFeatures": {
