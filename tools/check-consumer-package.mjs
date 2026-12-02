@@ -10,13 +10,19 @@ import { createHash } from 'node:crypto';
 
 const { values } = parseArgs({options: {
   artwork: {type: 'boolean'}, run: {type: 'boolean'}, wslg: {type: 'boolean'}, 'save-archive': {type: 'string'},
+  button: {type: 'boolean'}, 'button-trace': {type: 'boolean'}, 'button-matrix': {type: 'boolean'},
+  'button-wslg-output': {type: 'string'},
   'linux-servers': {type: 'string'}, 'divider-reference': {type: 'string'},
 }});
 const { run: launch, wslg, 'linux-servers': linuxServers, 'divider-reference': dividerReference } = values;
 const fixtureName = values.artwork ? 'artwork' : 'consumer';
-if ([launch, wslg, linuxServers].filter(Boolean).length > 1) {
+const buttonMode = ['button', 'button-trace', 'button-matrix'].filter(mode => values[mode]);
+const buttonWslgOutput = values['button-wslg-output'];
+if ([launch, wslg, linuxServers, ...buttonMode].filter(Boolean).length > 1) {
   throw new Error('Select one window verification mode.');
 }
+if (buttonWslgOutput && !wslg) throw new Error('--button-wslg-output requires --wslg.');
+if (values.artwork && (buttonMode.length || buttonWslgOutput)) throw new Error('Select one example to verify.');
 if ((wslg || linuxServers) && process.platform !== 'linux') {
   throw new Error('Run --wslg and --linux-servers inside the provisioned Linux distribution.');
 }
@@ -56,7 +62,8 @@ function inspectArchive(archive) {
   const files = members.map((member) => member.replace(`${archiveRoot}/`, ''));
   const required = [
     'Cargo.toml', 'src/lib.rs', 'ui/chrovelleaf.slint', 'README.md', 'LICENSE', 'docs/build.md',
-    'docs/divider.md', 'ui/generated/tokens.slint',
+    'docs/divider.md', 'docs/button.md', 'docs/button-contract.md', 'ui/generated/tokens.slint',
+    'ui/button.slint', 'ui/generated/button-styles.slint',
     'ui/generated/licenses/react-spectrum-s2.LICENSE',
     'ui/generated/artwork.slint',
     'ui/internal/glyph.slint',
@@ -104,31 +111,39 @@ try {
     `chrovelleaf = { path = "../${archiveRoot}" }`));
 
   console.log(`Building the standalone ${fixtureName} example from ${archiveRoot}.crate`);
-  if (wslg || linuxServers) {
-    const artifacts = linuxServers && resolve(linuxServers);
-    if (artifacts) mkdirSync(artifacts);
+  if (linuxServers) {
+    const artifacts = resolve(linuxServers);
+    const isolated = join(root, 'tools/linux/isolated.py');
+    mkdirSync(artifacts);
     for (const protocol of ['wayland', 'x11']) {
-      const example = artifacts ? ['--example', 'divider-matrix'] : [];
-      run('cargo', ['build', '--locked', '--no-default-features', '--features', protocol, '--bins',
-        ...example], consumer);
+      run('cargo', ['build', '--locked', '--no-default-features', '--features', protocol,
+        '--bins', '--example', 'divider-matrix'], consumer);
+      const output = join(artifacts, protocol);
+      run('python3', ['-B', isolated, '--logs', join(output, 'consumer'), '--require-exit',
+        protocol, '--', join(target, 'debug/chrovelleaf-consumer')],
+      root, { extraEnv: { SLINT_SCALE_FACTOR: '1' } });
+      run('python3', ['-B', isolated, '--logs', join(output, 'matrix'), '--require-exit',
+        protocol, '--', join(target, 'debug/examples/divider-matrix'), '--smoke', output],
+      root, { extraEnv: { SLINT_SCALE_FACTOR: '2' } });
+      run(process.execPath, [join(root, 'tools/compare-divider.mjs'), resolve(dividerReference),
+        output], root);
+    }
+  } else if (wslg) {
+    for (const protocol of ['wayland', 'x11']) {
+      run('cargo', ['build', '--locked', '--no-default-features', '--features', protocol], consumer);
       const executable = join(target, 'debug', `chrovelleaf-${fixtureName}`);
-      if (artifacts) {
-        const output = join(artifacts, protocol);
-        const isolated = join(root, 'tools/linux/isolated.py');
-        run('python3', ['-B', isolated, '--logs', join(output, 'consumer'), '--require-exit',
-          protocol, '--', executable], root, { extraEnv: { SLINT_SCALE_FACTOR: '1' } });
-        run('python3', ['-B', isolated, '--logs', join(output, 'matrix'), '--require-exit',
-          protocol, '--', join(target, 'debug/examples/divider-matrix'), '--smoke', output],
-        root, { extraEnv: { SLINT_SCALE_FACTOR: '2' } });
-        run(process.execPath, [join(root, 'tools/compare-divider.mjs'), resolve(dividerReference),
-          output], root);
+      if (buttonWslgOutput) {
+        run('python3', ['-B', join(root, 'tools/linux/capture-button.py'), protocol, resolve(buttonWslgOutput), executable], consumer);
       } else {
         run('python3', [join(root, 'tools/linux/smoke.py'), protocol, '--', executable], consumer);
       }
     }
   } else {
-    run('cargo', [launch ? 'run' : 'build', '--locked'], consumer, {
-      extraEnv: launch ? { SLINT_BACKEND: 'winit-software' } : {},
+    const launchApp = launch || buttonMode.length > 0;
+    const cargoArgs = [launchApp ? 'run' : 'build', '--locked'];
+    if (buttonMode.length) cargoArgs.push('--', '--' + buttonMode[0]);
+    run('cargo', cargoArgs, consumer, {
+      extraEnv: launchApp ? { SLINT_BACKEND: 'winit-software' } : {},
     });
   }
   if (saving) {
