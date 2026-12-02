@@ -88,6 +88,8 @@ impl Trace<'_> {
             "Settings"
         } else if self.app.get_inside_focused() {
             "inside"
+        } else if self.app.get_sibling_focused() {
+            "sibling"
         } else if self.app.get_first_focused() {
             "Row A"
         } else if self.app.get_last_focused() {
@@ -357,6 +359,7 @@ fn tabs(t: &Trace<'_>) {
     app.set_entries(slint::ModelRc::new(slint::VecModel::from(reversed)));
     t.advance(240);
     assert_eq!(app.get_effective_key().as_str(), "c");
+    assert_eq!(t.focus(), "History");
     t.step("tabs-reorder");
 }
 
@@ -419,4 +422,23 @@ pub fn run(simulated: bool, output: Option<&Path>) {
         t.up(Key::Space);
         t.snapshot("reduced");
     }
+    let app = Example::new().unwrap();
+    app.set_multiple(true);
+    app.set_reduced_motion(true);
+    if !simulated {
+        app.show().unwrap();
+    }
+    let t = Trace {
+        app,
+        simulated,
+        output,
+        theme: "multiple",
+    };
+    t.advance(240);
+    t.app.invoke_focus_first();
+    t.key(Key::Return);
+    t.key(Key::Tab);
+    t.key(Key::Space);
+    assert_eq!(t.keys(), ["a", "c"]);
+    t.step("multiple");
 }

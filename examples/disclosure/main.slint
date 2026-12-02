@@ -1,9 +1,8 @@
 import {
     Accordion, AccordionItem, AccordionItemHeader, AccordionItemTitle, AccordionItemPanel,
-    ChrovelleafTheme, Disclosure, DisclosureHeader, DisclosurePanel, DisclosureTitle,
+    Button, ControlSize, Disclosure, DisclosureHeader, DisclosurePanel, DisclosureTitle,
     TabPanel, Tabs, TabEntry, TabsActivation
 } from "@chrovelleaf";
-import { Button } from "std-widgets.slint";
 
 export component Example inherits Window {
     title: "Chrovelleaf · Disclosure";
@@ -33,6 +32,7 @@ export component Example inherits Window {
     out property <bool> history-focused: history-focus.has-focus;
     out property <bool> after-focused: after.has-focus;
     out property <bool> inside-focused: inside.has-focus;
+    out property <bool> sibling-focused: help.has-focus;
     out property <string> events;
     out property <length> panel-height: panel.height;
     out property <length> title-height: toggle.height;
@@ -83,9 +83,13 @@ export component Example inherits Window {
                     rtl: root.rtl;
                     activated => { disclosure.toggle(); }
                 }
-                Button {
+                help := Button {
                     text: "Help";
-                    clicked => { root.events += "help "; }
+                    size: ControlSize.s;
+                    variant: secondary;
+                    fill-style: outline;
+                    dark: root.dark;
+                    activated => { root.events += "help "; }
                 }
             }
             panel := DisclosurePanel {

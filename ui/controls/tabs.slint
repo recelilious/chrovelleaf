@@ -150,6 +150,7 @@ export component TabList inherits Rectangle {
     private property <int> stop-index: focused-index >= 0 ? focused-index :
         selectable(selected-index) ? selected-index : first-index;
     private property <int> requested-focus-index: -1;
+    private property <string> requested-focus-key;
     private property <int> focus-serial;
     private property <TabMarker> indicator;
     private property <int> scan-serial;
@@ -244,6 +245,7 @@ export component TabList inherits Rectangle {
 
     function request-focus(index: int) {
         requested-focus-index = index;
+        requested-focus-key = entries[index].key;
         focus-serial += 1;
     }
 
@@ -292,11 +294,22 @@ export component TabList inherits Rectangle {
             navigate(event) => { return root.navigate-from(index, event); }
 
             property <int> request: root.focus-serial;
-            changed request => { if (root.requested-focus-index == index) { self.take-focus(); } }
+            property <int> handled-request;
+            function accept-focus-request() {
+                if (self.request != self.handled-request && root.requested-focus-index == index &&
+                    root.requested-focus-key == self.key) {
+                    self.handled-request = self.request;
+                    self.take-focus();
+                }
+            }
+            changed request => { self.accept-focus-request(); }
             property <int> scan-request: root.scan-serial;
             changed scan-request => { root.report(index); }
             property <TabEntry> model-entry: entry;
-            changed model-entry => { root.scan-pending = true; }
+            changed model-entry => {
+                self.accept-focus-request();
+                root.scan-pending = true;
+            }
             changed has-focus => {
                 if (self.has-focus) {
                     root.focused-key = self.key;
@@ -315,7 +328,11 @@ export component TabList inherits Rectangle {
                     root.indicator = self.target;
                 }
             }
-            init => { self.update-marker(); root.scan-pending = true; }
+            init => {
+                self.update-marker();
+                self.accept-focus-request();
+                root.scan-pending = true;
+            }
             changed target => { self.update-marker(); }
             changed selected => { self.update-marker(); }
         }

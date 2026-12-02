@@ -3,8 +3,9 @@
 import { ControlSize } from "../types.slint";
 import { ChrovelleafTheme } from "../theme.slint";
 import { SpectrumTokens } from "../generated/tokens.slint";
-import { SpectrumDisclosureTokens as Tokens } from "../generated/disclosure-tokens.slint";
+import { DisclosureChevronArtwork, SpectrumDisclosureTokens as Tokens } from "../generated/disclosure-tokens.slint";
 import { PressInteraction } from "../internal/pressable.slint";
+import { CenterBaseline } from "../content/composition.slint";
 
 export enum DisclosureDensity { compact, regular, spacious }
 
@@ -104,19 +105,18 @@ export component DisclosureTitle inherits Rectangle {
     accessible-expanded: expanded;
     accessible-action-default => { press.activate-accessibly(); }
 
-    chevron := Path {
+    chevron := CenterBaseline {
         width: root.glyph-size * root.scale;
-        height: self.width;
-        viewbox-width: root.glyph-size / 1px;
-        viewbox-height: self.viewbox-width;
+        height: root.height;
         x: root.rtl ? root.width - root.inset - self.width : root.inset;
-        y: (root.height - self.height) / 2;
-        fill: root.ink;
-        stroke-width: 0;
-        transform-rotation: root.expanded ? 90deg : root.rtl ? 180deg : 0deg;
-        animate transform-rotation { duration: Tokens.disclosure-duration; easing: Tokens.disclosure-easing; }
-        commands: root.size == ControlSize.s ? Tokens.chevron-s-path : root.size == ControlSize.l ? Tokens.chevron-l-path :
-            root.size == ControlSize.xl ? Tokens.chevron-xl-path : Tokens.chevron-m-path;
+        DisclosureChevronArtwork {
+            width: root.glyph-size * root.scale;
+            height: self.width;
+            size: root.size;
+            foreground: root.ink;
+            angle: root.expanded ? 90deg : root.rtl ? 180deg : 0deg;
+            animate angle { duration: Tokens.disclosure-duration; easing: Tokens.disclosure-easing; }
+        }
     }
 
     label := Text {
@@ -166,15 +166,12 @@ export component DisclosurePanel inherits Rectangle {
         accessible-role: AccessibleRole.region;
         accessible-label: root.accessible-name;
     }
-    if root.expanded && !root.region: Rectangle {
-        accessible-role: groupbox;
-        accessible-label: root.accessible-name;
-    }
-
     content := VerticalLayout {
         width: root.width;
         height: self.preferred-height;
         visible: root.expanded;
+        accessible-role: groupbox;
+        accessible-label: root.accessible-name;
         padding-top: Tokens.panel-top;
         padding-bottom: Tokens.panel-bottom;
         padding-left: root.size == ControlSize.s ? Tokens.panel-inset-s :

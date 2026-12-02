@@ -3,6 +3,8 @@
 // Copyright 2024 Adobe. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0. See licenses/ for upstream licenses and attribution.
 
+import { ControlSize } from "../types.slint";
+
 export global SpectrumDisclosureTokens {
     // Disclosure.css .gabY4te182 background-color
     out property <color> disclosure-hover-light: #00000017;
@@ -108,18 +110,113 @@ export global SpectrumDisclosureTokens {
     out property <easing> indicator-easing: cubic-bezier(0, 0, 0.4, 1);
     // dist/private/S2_ChevronSize75.mjs viewBox
     out property <length> chevron-s-size: 10px;
-    // dist/private/S2_ChevronSize75.mjs path
-    out property <string> chevron-s-path: "M7.483 4.406 3.86.783a.84.84 0 1 0-1.188 1.188L5.702 5l-3.03 3.03A.84.84 0 1 0 3.86 9.216l3.623-3.623a.84.84 0 0 0 0-1.188";
     // dist/private/S2_ChevronSize100.mjs viewBox
     out property <length> chevron-m-size: 10px;
-    // dist/private/S2_ChevronSize100.mjs path
-    out property <string> chevron-m-path: "M7.965 5.178C7.978 5.118 8 5.061 8 5s-.021-.118-.034-.178c-.01-.05-.01-.102-.03-.15-.023-.058-.068-.107-.104-.16-.03-.042-.047-.09-.084-.127l-.004-.003-.003-.004L3.615.303a.875.875 0 1 0-1.23 1.244L5.88 5 2.385 8.453a.875.875 0 1 0 1.23 1.244L7.74 5.622l.003-.004.004-.003c.037-.038.055-.085.084-.127.036-.053.08-.102.104-.16.02-.048.02-.1.03-.15";
     // dist/private/S2_ChevronSize200.mjs viewBox
     out property <length> chevron-l-size: 12px;
-    // dist/private/S2_ChevronSize200.mjs path
-    out property <string> chevron-l-path: "M9.301 6c0-.049-.02-.095-.028-.143-.01-.068-.013-.136-.039-.2a.9.9 0 0 0-.2-.302L4.343.663a.912.912 0 0 0-1.29 1.29L7.102 6l-4.047 4.048a.912.912 0 0 0 1.289 1.289l4.691-4.692a.9.9 0 0 0 .2-.302c.026-.064.028-.132.04-.2C9.28 6.095 9.3 6.05 9.3 6";
     // dist/private/S2_ChevronSize300.mjs viewBox
     out property <length> chevron-xl-size: 14px;
-    // dist/private/S2_ChevronSize300.mjs path
-    out property <string> chevron-xl-path: "M10.361 6.328 5.03.996a.954.954 0 0 0-1.343 0 .95.95 0 0 0 0 1.344L8.346 7l-4.66 4.66a.95.95 0 0 0 1.344 1.344l5.331-5.332a.95.95 0 0 0 0-1.344";
+}
+
+export component DisclosureChevronArtwork inherits Rectangle {
+    in property <ControlSize> size;
+    in property <angle> angle;
+    in property <color> foreground;
+    private property <float> cosine: Math.cos(angle);
+    private property <float> sine: Math.sin(angle);
+    pure function rotated-x(x: float, y: float) -> float { return x * cosine - y * sine; }
+    pure function rotated-y(x: float, y: float) -> float { return x * sine + y * cosine; }
+
+    // dist/private/S2_ChevronSize75.mjs path, rotated around the SVG viewport center.
+    if root.size == ControlSize.s: Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 10;
+        viewbox-height: 10;
+        fill: root.foreground;
+        fill-rule: nonzero;
+        MoveTo { x: root.rotated-x(2.483, -0.594) + 5; y: root.rotated-y(2.483, -0.594) + 5; }
+        LineTo { x: root.rotated-x(-1.14, -4.217) + 5; y: root.rotated-y(-1.14, -4.217) + 5; }
+        ArcTo { radius-x: 0.84; radius-y: 0.84; large-arc: true; sweep: false; x: root.rotated-x(-2.328, -3.029) + 5; y: root.rotated-y(-2.328, -3.029) + 5; }
+        LineTo { x: root.rotated-x(0.702, 0) + 5; y: root.rotated-y(0.702, 0) + 5; }
+        LineTo { x: root.rotated-x(-2.328, 3.03) + 5; y: root.rotated-y(-2.328, 3.03) + 5; }
+        ArcTo { radius-x: 0.84; radius-y: 0.84; large-arc: true; sweep: false; x: root.rotated-x(-1.14, 4.216) + 5; y: root.rotated-y(-1.14, 4.216) + 5; }
+        LineTo { x: root.rotated-x(2.483, 0.593) + 5; y: root.rotated-y(2.483, 0.593) + 5; }
+        ArcTo { radius-x: 0.84; radius-y: 0.84; large-arc: false; sweep: false; x: root.rotated-x(2.483, -0.595) + 5; y: root.rotated-y(2.483, -0.595) + 5; }
+        Close {}
+    }
+
+    // dist/private/S2_ChevronSize100.mjs path, rotated around the SVG viewport center.
+    if root.size == ControlSize.m: Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 10;
+        viewbox-height: 10;
+        fill: root.foreground;
+        fill-rule: nonzero;
+        MoveTo { x: root.rotated-x(2.965, 0.178) + 5; y: root.rotated-y(2.965, 0.178) + 5; }
+        CubicTo { control-1-x: root.rotated-x(2.978, 0.118) + 5; control-1-y: root.rotated-y(2.978, 0.118) + 5; control-2-x: root.rotated-x(3, 0.061) + 5; control-2-y: root.rotated-y(3, 0.061) + 5; x: root.rotated-x(3, 0) + 5; y: root.rotated-y(3, 0) + 5; }
+        CubicTo { control-1-x: root.rotated-x(3, -0.061) + 5; control-1-y: root.rotated-y(3, -0.061) + 5; control-2-x: root.rotated-x(2.979, -0.118) + 5; control-2-y: root.rotated-y(2.979, -0.118) + 5; x: root.rotated-x(2.966, -0.178) + 5; y: root.rotated-y(2.966, -0.178) + 5; }
+        CubicTo { control-1-x: root.rotated-x(2.956, -0.228) + 5; control-1-y: root.rotated-y(2.956, -0.228) + 5; control-2-x: root.rotated-x(2.956, -0.28) + 5; control-2-y: root.rotated-y(2.956, -0.28) + 5; x: root.rotated-x(2.936, -0.328) + 5; y: root.rotated-y(2.936, -0.328) + 5; }
+        CubicTo { control-1-x: root.rotated-x(2.913, -0.386) + 5; control-1-y: root.rotated-y(2.913, -0.386) + 5; control-2-x: root.rotated-x(2.868, -0.435) + 5; control-2-y: root.rotated-y(2.868, -0.435) + 5; x: root.rotated-x(2.832, -0.488) + 5; y: root.rotated-y(2.832, -0.488) + 5; }
+        CubicTo { control-1-x: root.rotated-x(2.802, -0.53) + 5; control-1-y: root.rotated-y(2.802, -0.53) + 5; control-2-x: root.rotated-x(2.785, -0.578) + 5; control-2-y: root.rotated-y(2.785, -0.578) + 5; x: root.rotated-x(2.748, -0.615) + 5; y: root.rotated-y(2.748, -0.615) + 5; }
+        LineTo { x: root.rotated-x(2.744, -0.618) + 5; y: root.rotated-y(2.744, -0.618) + 5; }
+        LineTo { x: root.rotated-x(2.741, -0.622) + 5; y: root.rotated-y(2.741, -0.622) + 5; }
+        LineTo { x: root.rotated-x(-1.385, -4.697) + 5; y: root.rotated-y(-1.385, -4.697) + 5; }
+        ArcTo { radius-x: 0.875; radius-y: 0.875; large-arc: true; sweep: false; x: root.rotated-x(-2.615, -3.453) + 5; y: root.rotated-y(-2.615, -3.453) + 5; }
+        LineTo { x: root.rotated-x(0.88, 0) + 5; y: root.rotated-y(0.88, 0) + 5; }
+        LineTo { x: root.rotated-x(-2.615, 3.453) + 5; y: root.rotated-y(-2.615, 3.453) + 5; }
+        ArcTo { radius-x: 0.875; radius-y: 0.875; large-arc: true; sweep: false; x: root.rotated-x(-1.385, 4.697) + 5; y: root.rotated-y(-1.385, 4.697) + 5; }
+        LineTo { x: root.rotated-x(2.74, 0.622) + 5; y: root.rotated-y(2.74, 0.622) + 5; }
+        LineTo { x: root.rotated-x(2.743, 0.618) + 5; y: root.rotated-y(2.743, 0.618) + 5; }
+        LineTo { x: root.rotated-x(2.747, 0.615) + 5; y: root.rotated-y(2.747, 0.615) + 5; }
+        CubicTo { control-1-x: root.rotated-x(2.784, 0.577) + 5; control-1-y: root.rotated-y(2.784, 0.577) + 5; control-2-x: root.rotated-x(2.802, 0.53) + 5; control-2-y: root.rotated-y(2.802, 0.53) + 5; x: root.rotated-x(2.831, 0.488) + 5; y: root.rotated-y(2.831, 0.488) + 5; }
+        CubicTo { control-1-x: root.rotated-x(2.867, 0.435) + 5; control-1-y: root.rotated-y(2.867, 0.435) + 5; control-2-x: root.rotated-x(2.911, 0.386) + 5; control-2-y: root.rotated-y(2.911, 0.386) + 5; x: root.rotated-x(2.935, 0.328) + 5; y: root.rotated-y(2.935, 0.328) + 5; }
+        CubicTo { control-1-x: root.rotated-x(2.955, 0.28) + 5; control-1-y: root.rotated-y(2.955, 0.28) + 5; control-2-x: root.rotated-x(2.955, 0.228) + 5; control-2-y: root.rotated-y(2.955, 0.228) + 5; x: root.rotated-x(2.965, 0.178) + 5; y: root.rotated-y(2.965, 0.178) + 5; }
+        Close {}
+    }
+
+    // dist/private/S2_ChevronSize200.mjs path, rotated around the SVG viewport center.
+    if root.size == ControlSize.l: Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 12;
+        viewbox-height: 12;
+        fill: root.foreground;
+        fill-rule: nonzero;
+        MoveTo { x: root.rotated-x(3.301, 0) + 6; y: root.rotated-y(3.301, 0) + 6; }
+        CubicTo { control-1-x: root.rotated-x(3.301, -0.049) + 6; control-1-y: root.rotated-y(3.301, -0.049) + 6; control-2-x: root.rotated-x(3.281, -0.095) + 6; control-2-y: root.rotated-y(3.281, -0.095) + 6; x: root.rotated-x(3.273, -0.143) + 6; y: root.rotated-y(3.273, -0.143) + 6; }
+        CubicTo { control-1-x: root.rotated-x(3.263, -0.211) + 6; control-1-y: root.rotated-y(3.263, -0.211) + 6; control-2-x: root.rotated-x(3.26, -0.279) + 6; control-2-y: root.rotated-y(3.26, -0.279) + 6; x: root.rotated-x(3.234, -0.343) + 6; y: root.rotated-y(3.234, -0.343) + 6; }
+        ArcTo { radius-x: 0.9; radius-y: 0.9; large-arc: false; sweep: false; x: root.rotated-x(3.034, -0.645) + 6; y: root.rotated-y(3.034, -0.645) + 6; }
+        LineTo { x: root.rotated-x(-1.657, -5.337) + 6; y: root.rotated-y(-1.657, -5.337) + 6; }
+        ArcTo { radius-x: 0.912; radius-y: 0.912; large-arc: false; sweep: false; x: root.rotated-x(-2.947, -4.047) + 6; y: root.rotated-y(-2.947, -4.047) + 6; }
+        LineTo { x: root.rotated-x(1.102, 0) + 6; y: root.rotated-y(1.102, 0) + 6; }
+        LineTo { x: root.rotated-x(-2.945, 4.048) + 6; y: root.rotated-y(-2.945, 4.048) + 6; }
+        ArcTo { radius-x: 0.912; radius-y: 0.912; large-arc: false; sweep: false; x: root.rotated-x(-1.656, 5.337) + 6; y: root.rotated-y(-1.656, 5.337) + 6; }
+        LineTo { x: root.rotated-x(3.035, 0.645) + 6; y: root.rotated-y(3.035, 0.645) + 6; }
+        ArcTo { radius-x: 0.9; radius-y: 0.9; large-arc: false; sweep: false; x: root.rotated-x(3.235, 0.343) + 6; y: root.rotated-y(3.235, 0.343) + 6; }
+        CubicTo { control-1-x: root.rotated-x(3.261, 0.279) + 6; control-1-y: root.rotated-y(3.261, 0.279) + 6; control-2-x: root.rotated-x(3.263, 0.211) + 6; control-2-y: root.rotated-y(3.263, 0.211) + 6; x: root.rotated-x(3.275, 0.143) + 6; y: root.rotated-y(3.275, 0.143) + 6; }
+        CubicTo { control-1-x: root.rotated-x(3.28, 0.095) + 6; control-1-y: root.rotated-y(3.28, 0.095) + 6; control-2-x: root.rotated-x(3.3, 0.05) + 6; control-2-y: root.rotated-y(3.3, 0.05) + 6; x: root.rotated-x(3.3, 0) + 6; y: root.rotated-y(3.3, 0) + 6; }
+        Close {}
+    }
+
+    // dist/private/S2_ChevronSize300.mjs path, rotated around the SVG viewport center.
+    if root.size == ControlSize.xl: Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 14;
+        viewbox-height: 14;
+        fill: root.foreground;
+        fill-rule: nonzero;
+        MoveTo { x: root.rotated-x(3.361, -0.672) + 7; y: root.rotated-y(3.361, -0.672) + 7; }
+        LineTo { x: root.rotated-x(-1.97, -6.004) + 7; y: root.rotated-y(-1.97, -6.004) + 7; }
+        ArcTo { radius-x: 0.954; radius-y: 0.954; large-arc: false; sweep: false; x: root.rotated-x(-3.313, -6.004) + 7; y: root.rotated-y(-3.313, -6.004) + 7; }
+        ArcTo { radius-x: 0.95; radius-y: 0.95; large-arc: false; sweep: false; x: root.rotated-x(-3.313, -4.66) + 7; y: root.rotated-y(-3.313, -4.66) + 7; }
+        LineTo { x: root.rotated-x(1.346, 0) + 7; y: root.rotated-y(1.346, 0) + 7; }
+        LineTo { x: root.rotated-x(-3.314, 4.66) + 7; y: root.rotated-y(-3.314, 4.66) + 7; }
+        ArcTo { radius-x: 0.95; radius-y: 0.95; large-arc: false; sweep: false; x: root.rotated-x(-1.97, 6.004) + 7; y: root.rotated-y(-1.97, 6.004) + 7; }
+        LineTo { x: root.rotated-x(3.361, 0.672) + 7; y: root.rotated-y(3.361, 0.672) + 7; }
+        ArcTo { radius-x: 0.95; radius-y: 0.95; large-arc: false; sweep: false; x: root.rotated-x(3.361, -0.672) + 7; y: root.rotated-y(3.361, -0.672) + 7; }
+        Close {}
+    }
 }
