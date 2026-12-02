@@ -48,6 +48,20 @@ async function sample(page, trace, step) {
   trace[step] = await page.evaluate(() => {
     const disclosure = document.querySelector('#disclosure [aria-expanded]');
     const tabs = [...document.querySelectorAll('#tabs [role=tab]')];
+    const accordion = [...document.querySelectorAll('#accordion [aria-expanded]')];
+    const controlled = node => document.getElementById(node.getAttribute('aria-controls'));
+    const exposed = node => !!node && !node.closest('[aria-hidden=true], [hidden]');
+    const enabled = node => !node.matches(':disabled, [aria-disabled=true]');
+    const expanded = node => node.getAttribute('aria-expanded') === 'true';
+    const selected = node => node.getAttribute('aria-selected') === 'true';
+    const body = controlled(disclosure);
+    const titleRect = disclosure.getBoundingClientRect();
+    const accessoryRect = document.querySelector('#sibling').getBoundingClientRect();
+    const list = document.querySelector('#tabs [role=tablist]');
+    const orderedTabs = ['Overview', 'Details', 'History'].map(name => tabs.find(tab => tab.textContent.trim() === name));
+    const panels = [...document.querySelectorAll('#tabs [role=tabpanel]')];
+    const panelFor = tab => panels.find(panel => exposed(panel) &&
+      panel.getAttribute('aria-labelledby')?.split(/\s+/).includes(tab.id));
     const active = document.activeElement;
     return {
       expanded: disclosure.getAttribute('aria-expanded') === 'true',
@@ -55,7 +69,26 @@ async function sample(page, trace, step) {
       selected: tabs.find(tab => tab.getAttribute('aria-selected') === 'true')?.textContent.trim() ?? '',
       focus: active === document.body ? '' :
         active.id && !active.id.startsWith('react-aria') ? active.id : active.textContent.trim(),
-      events: window.fixture.events
+      events: window.fixture.events,
+      parts: {
+        disclosure: [expanded(disclosure), exposed(body) && body.matches('[role=group]'), exposed(body.querySelector('#inside'))],
+        geometry: [document.querySelector('#disclosure > div').getBoundingClientRect().height,
+          body.getBoundingClientRect().height, accessoryRect.x - titleRect.right,
+          accessoryRect.y + accessoryRect.height / 2 - titleRect.y - titleRect.height / 2],
+        keys: window.fixture.expandedKeys,
+        commits: window.fixture.events.filter(([family]) => family === 'accordion').map(([, keys]) => keys),
+        accordion: accordion.map((title, index) => {
+          const panel = controlled(title);
+          const group = exposed(panel) && panel.matches('[role=group]');
+          return [enabled(title), expanded(title), group, group && panel.textContent.trim() === 'Body ' + 'ABC'[index]];
+        }),
+        children: [exposed(panelFor(orderedTabs[0])?.querySelector('#overview-body')),
+          exposed(panelFor(orderedTabs[2])?.querySelector('#history'))],
+        orientation: list.getAttribute('aria-orientation') ?? 'horizontal',
+        count: tabs.length,
+        selectedKey: window.fixture.selectedKey,
+        tabs: orderedTabs.map(tab => [enabled(tab), selected(tab), tabs.indexOf(tab), !!panelFor(tab)])
+      }
     };
   });
 }
@@ -93,6 +126,7 @@ async function captureDefault(page, theme) {
     animation.finished.catch(() => {}))));
   const screenshot = step => page.screenshot({path: join(output, theme + '-' + step + '.png')});
   const styles = {idle: await geometry(page)};
+  await capture('initial');
   await screenshot('idle');
   await button.hover();
   await settle();
@@ -109,9 +143,11 @@ async function captureDefault(page, theme) {
   await button.click();
   await capture('disclosure-mouse-release');
   await settle();
+  await capture('disclosure-open-settled');
   styles.expanded = await geometry(page);
   await screenshot('expanded');
   await page.locator('#inside').focus();
+  await capture('disclosure-open-child-focused');
   await page.evaluate(() => window.fixture.open(false));
   await settle();
   await capture('disclosure-host-collapse');
@@ -136,11 +172,16 @@ async function captureDefault(page, theme) {
   await page.keyboard.press('ArrowDown');
   await capture('accordion-arrow');
   await page.keyboard.press('Enter');
+  await settle();
   await capture('accordion-first');
   await page.keyboard.press('Tab');
   await capture('accordion-tab-skips-disabled');
   await page.keyboard.press('Space');
+  await settle();
   await capture('accordion-third');
+  const disabled = await page.getByRole('button', {name: 'Row B'}).boundingBox();
+  await page.mouse.click(disabled.x + 30, disabled.y + disabled.height / 2);
+  await capture('accordion-disabled-pointer');
   const overview = page.getByRole('tab', {name: 'Overview'});
   await overview.focus();
   await page.keyboard.press('ArrowRight');
@@ -162,9 +203,12 @@ async function captureDefault(page, theme) {
   await page.mouse.move(500, 40);
   await page.mouse.up();
   await capture('tabs-mouse-cancel');
+  await page.evaluate(() => window.fixture.selection('a'));
+  await page.evaluate(() => window.fixture.selection('c'));
   await settle();
   styles.indicatorSettled = await geometry(page);
   await screenshot('indicator-settled');
+  await capture('tabs-host-selection');
   await page.evaluate(() => window.fixture.reverse());
   await capture('tabs-reorder');
   await settle();
