@@ -14,5 +14,10 @@
     "commit": "a7c33c00c13b543ab75f71e0bd0360a1fed394a3",
     "tarball": "https://registry.npmjs.org/@adobe/spectrum-tokens/-/spectrum-tokens-15.9.1.tgz",
     "integrity": "sha512-Kbvm6X+IoioeO47W9T2SaHJXzEjdcdmyc/zmOzgDFT4cc1LuzJDabE4SEWnF+mFywYjC/PDWSZmQo1xk/hJXRA=="
+  },
+  "cldr": {
+    "version": "48.2.0",
+    "repository": "https://github.com/unicode-org/cldr-json",
+    "commit": "bb334e8d6250c9363e957e131bf7e6d08ec72f91"
   }
 }

@@ -3,7 +3,7 @@ export enum DateValueKind { date, date-time, zoned }
 export enum DateGranularity { day, hour, minute, second }
 export enum DateOrder { month-day-year, day-month-year, year-month-day }
 export enum DateHourCycle { h12, h24 }
-export enum DateCalendar { gregorian, buddhist }
+export enum DateCalendar { gregorian, buddhist, indian }
 export enum RangeCommitBehavior { select, reset, clear }
 
 export struct CalendarDate { year: int, month: int, day: int }
@@ -59,31 +59,90 @@ export global DateMath {
         return { year: year, month: month, day: day - self.serial({ year: year, month: month, day: 1 }) + 1 };
     }
 
-    public pure function add-months(day: int, delta: int) -> int {
-        let date = self.from-serial(max(1, min(self.last-day, day)));
-        let index = max(0, min(119987, (date.year - 1) * 12 + date.month - 1 + delta));
-        let year = floor(index / 12) + 1;
+    pure function saka-start(year: int) -> int {
+        let iso-year = year + 78;
+        return self.serial({ year: iso-year, month: 3, day: self.month-days(iso-year, 2) == 29 ? 21 : 22 });
+    }
+
+    public pure function first-year(calendar: DateCalendar) -> int { return calendar == DateCalendar.buddhist ? 544 : 1; }
+
+    public pure function last-year(calendar: DateCalendar) -> int {
+        return calendar == DateCalendar.indian ? 9919 : calendar == DateCalendar.buddhist ? 10542 : 9999;
+    }
+
+    public pure function calendar-start(calendar: DateCalendar) -> int {
+        return calendar == DateCalendar.indian ? self.saka-start(1) : 1;
+    }
+
+    public pure function calendar-end(calendar: DateCalendar) -> int {
+        return calendar == DateCalendar.indian ? self.saka-start(self.last-year(calendar) + 1) - 1 : self.last-day;
+    }
+
+    public pure function calendar-month-days(year: int, month: int, calendar: DateCalendar) -> int {
+        if (calendar == DateCalendar.indian) {
+            return month == 1 ? self.month-days(year + 78, 2) + 2 : month <= 6 ? 31 : 30;
+        }
+        return self.month-days(year - (calendar == DateCalendar.buddhist ? 543 : 0), month);
+    }
+
+    public pure function calendar-serial(date: CalendarDate, calendar: DateCalendar) -> int {
+        if (date.year < self.first-year(calendar) || date.year > self.last-year(calendar)
+            || date.month < 1 || date.month > 12 || date.day < 1
+            || date.day > self.calendar-month-days(date.year, date.month, calendar)) { return 0; }
+        if (calendar == DateCalendar.indian) {
+            let before-month = date.month == 1 ? 0 : self.calendar-month-days(date.year, 1, calendar)
+                + min(5, date.month - 2) * 31 + max(0, date.month - 7) * 30;
+            return self.saka-start(date.year) + before-month + date.day - 1;
+        }
+        return self.serial({ year: date.year - (calendar == DateCalendar.buddhist ? 543 : 0),
+            month: date.month, day: date.day });
+    }
+
+    public pure function calendar-date(day: int, calendar: DateCalendar) -> CalendarDate {
+        if (day < self.calendar-start(calendar) || day > self.calendar-end(calendar)) { return {}; }
+        let iso = self.from-serial(day);
+        if (calendar == DateCalendar.indian) {
+            let current-year = iso.year - 78;
+            let year = day < self.saka-start(current-year) ? current-year - 1 : current-year;
+            let ordinal = day - self.saka-start(year);
+            let chaitra = self.calendar-month-days(year, 1, calendar);
+            if (ordinal < chaitra) { return { year: year, month: 1, day: ordinal + 1 }; }
+            let rest = ordinal - chaitra;
+            if (rest < 155) { return { year: year, month: 2 + floor(rest / 31), day: mod(rest, 31) + 1 }; }
+            return { year: year, month: 7 + floor((rest - 155) / 30), day: mod(rest - 155, 30) + 1 };
+        }
+        return { year: iso.year + (calendar == DateCalendar.buddhist ? 543 : 0), month: iso.month, day: iso.day };
+    }
+
+    public pure function clamp-day(day: int, calendar: DateCalendar) -> int {
+        return max(self.calendar-start(calendar), min(self.calendar-end(calendar), day));
+    }
+
+    public pure function add-months(day: int, delta: int, calendar: DateCalendar) -> int {
+        let date = self.calendar-date(self.clamp-day(day, calendar), calendar);
+        let index = max(self.first-year(calendar) * 12,
+            min(self.last-year(calendar) * 12 + 11, date.year * 12 + date.month - 1 + delta));
+        let year = floor(index / 12);
         let month = mod(index, 12) + 1;
-        return self.serial({ year: year, month: month, day: min(date.day, self.month-days(year, month)) });
+        return self.calendar-serial({ year: year, month: month,
+            day: min(date.day, self.calendar-month-days(year, month, calendar)) }, calendar);
     }
 
-    public pure function month-start(day: int) -> int {
-        let date = self.from-serial(max(1, min(self.last-day, day)));
-        return day - date.day + 1;
+    public pure function month-start(day: int, calendar: DateCalendar) -> int {
+        let bounded = self.clamp-day(day, calendar);
+        return bounded - self.calendar-date(bounded, calendar).day + 1;
     }
 
-    public pure function month-end(day: int) -> int {
-        let date = self.from-serial(max(1, min(self.last-day, day)));
-        return day - date.day + self.month-days(date.year, date.month);
-    }
-
-    public pure function display-year(year: int, calendar: DateCalendar) -> int {
-        return year + (calendar == DateCalendar.buddhist ? 543 : 0);
+    public pure function month-end(day: int, calendar: DateCalendar) -> int {
+        let bounded = self.clamp-day(day, calendar);
+        let date = self.calendar-date(bounded, calendar);
+        return bounded - date.day + self.calendar-month-days(date.year, date.month, calendar);
     }
 
     public pure function month-name(index: int, locale: DateLocale) -> string {
         let month = max(0, min(11, index - 1));
-        return locale.months.length == 12 ? locale.months[month] : self.english-months[month];
+        return locale.months.length == 12 ? locale.months[month]
+            : locale.calendar == DateCalendar.indian ? self.digits(month + 1, false, locale) : self.english-months[month];
     }
 
     public pure function weekday-name(index: int, locale: DateLocale) -> string {
@@ -118,7 +177,7 @@ export global DateMath {
     }
 
     public pure function title(date: CalendarDate, locale: DateLocale) -> string {
-        return self.month-name(date.month, locale) + " " + self.digits(self.display-year(date.year, locale.calendar), false, locale);
+        return self.month-name(date.month, locale) + " " + self.digits(date.year, false, locale);
     }
 
     public pure function date-label(date: CalendarDate, locale: DateLocale) -> string {

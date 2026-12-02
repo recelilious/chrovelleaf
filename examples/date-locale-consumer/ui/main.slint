@@ -1,0 +1,75 @@
+import { Calendar, RangeCalendar, DateField, DateLocale, DateValue, DateRange, DateGranularity,
+    CalendarDate, ChrovelleafTheme } from "@chrovelleaf";
+
+export component LocaleExample inherits Window {
+    width: 660px;
+    height: 475px;
+    title: "Chrovelleaf date locale";
+    background: white;
+
+    in property <DateLocale> date-locale;
+    in property <DateLocale> clock-locale;
+    in property <int> first-weekday: -1;
+    in property <CalendarDate> minimum-date;
+    in property <CalendarDate> maximum-date;
+    in property <string> zone-error;
+    in-out property <DateValue> date-value: { date: { year: 2024, month: 3, day: 21 } };
+    in-out property <DateValue> zoned-value;
+    in-out property <DateValue> selected <=> calendar.value;
+    in-out property <DateRange> selected-range <=> range-calendar.value;
+    in-out property <CalendarDate> calendar-focus <=> calendar.focused-date;
+    in-out property <CalendarDate> range-focus <=> range-calendar.focused-date;
+    callback resolve-zone(DateValue) -> DateValue;
+    callback date-committed();
+    callback zoned-committed();
+
+    public function focus-date() { date.focus-segments(); }
+    public function focus-clock() { clock.focus-segments(); }
+    public function focus-calendar() { calendar.focus-grid(); }
+    public function focus-range() { range-calendar.focus-grid(); }
+
+    init => { ChrovelleafTheme.reduced-motion = true; }
+
+    VerticalLayout {
+        padding: 24px;
+        spacing: 16px;
+        alignment: start;
+        HorizontalLayout {
+            alignment: start;
+            spacing: 24px;
+            calendar := Calendar {
+                label: "Calendar";
+                locale: root.date-locale;
+                first-weekday: root.first-weekday;
+                min-date: root.minimum-date;
+                max-date: root.maximum-date;
+                today: { year: 2024, month: 3, day: 21 };
+            }
+            range-calendar := RangeCalendar {
+                label: "Range calendar";
+                locale: root.date-locale;
+                today: { year: 2024, month: 3, day: 21 };
+            }
+        }
+        HorizontalLayout {
+            alignment: start;
+            spacing: 24px;
+            date := DateField {
+                label: "Civil date";
+                locale: root.date-locale;
+                value <=> root.date-value;
+                value-changed(_) => { root.date-committed(); }
+            }
+            clock := DateField {
+                label: "Appointment";
+                locale: root.clock-locale;
+                value <=> root.zoned-value;
+                granularity: DateGranularity.minute;
+                invalid: root.zone-error != "";
+                error-message: root.zone-error;
+                resolve-zoned-value(value) => { return root.resolve-zone(value); }
+                value-changed(_) => { root.zoned-committed(); }
+            }
+        }
+    }
+}

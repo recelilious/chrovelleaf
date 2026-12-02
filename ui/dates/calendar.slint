@@ -2,7 +2,7 @@
 import { ChrovelleafTheme } from "../theme.slint";
 import { DateTokens } from "../generated/date-tokens.slint";
 import { Pressable } from "../internal/pressable.slint";
-import { CalendarDate, DateLocale, DateMath, DateRange, DateValue, RangeCommitBehavior } from "model.slint";
+import { CalendarDate, DateCalendar, DateLocale, DateMath, DateRange, DateValue, RangeCommitBehavior } from "model.slint";
 
 component CalendarPageButton inherits Pressable {
     in property <bool> points-left;
@@ -65,8 +65,12 @@ component CalendarSurface inherits Rectangle {
     callback cancel-preview();
     callback leave-grid();
 
-    private property <int> lower: max(1, DateMath.serial(root.min-date));
-    private property <int> upper: DateMath.serial(root.max-date) == 0 ? DateMath.last-day : max(root.lower, DateMath.serial(root.max-date));
+    private property <DateCalendar> calendar-system: root.locale.calendar;
+    private property <int> host-min: DateMath.serial(root.min-date);
+    private property <int> host-max: DateMath.serial(root.max-date);
+    private property <int> lower: max(DateMath.calendar-start(root.calendar-system), root.host-min);
+    private property <int> upper: min(DateMath.calendar-end(root.calendar-system),
+        root.host-max == 0 ? DateMath.last-day : max(root.host-min, root.host-max));
     private property <int> active-day;
     private property <int> page;
     private property <bool> grid-keyboard: true;
@@ -90,8 +94,8 @@ component CalendarSurface inherits Rectangle {
     private property <length> weekdays-height: (18px + DateTokens.weekday-gap) * root.scale;
     private property <length> grid-top: root.header-height + root.month-gap;
     private property <length> grid-height: root.weekdays-height + root.row-step
-        * (root.month-count == 1 ? root.weeks(root.page) : 6) - 2 * root.block-gap;
-    private property <string> visible-title: DateMath.title(DateMath.from-serial(max(1, root.page)), root.locale);
+        * (root.month-count == 1 ? root.weeks(root.month-at(0)) : 6) - 2 * root.block-gap;
+    private property <string> visible-title: DateMath.title(DateMath.calendar-date(root.month-at(0), root.calendar-system), root.locale);
     private property <color> text-color: root.dark ? DateTokens.text-dark : DateTokens.text-light;
     private property <color> heading-color: root.dark ? DateTokens.heading-dark : DateTokens.heading-light;
     private property <color> focus-color: root.dark ? DateTokens.focus-dark : DateTokens.focus-light;
@@ -110,6 +114,7 @@ component CalendarSurface inherits Rectangle {
     changed focused-date => { root.sync-focus(false); }
     changed lower => { root.sync-focus(false); }
     changed upper => { root.sync-focus(false); }
+    changed calendar-system => { root.sync-focus(true); }
     changed month-count => { root.sync-focus(true); }
     changed initial-selected => { if (!grid.has-focus && DateMath.serial(root.focused-date) == 0) { root.sync-focus(true); } }
     changed today => { if (!grid.has-focus && DateMath.serial(root.focused-date) == 0) { root.sync-focus(true); } }
@@ -131,7 +136,7 @@ component CalendarSurface inherits Rectangle {
         let provided = DateMath.serial(root.focused-date);
         let fallback = root.initial-selected > 0 ? root.initial-selected
             : DateMath.serial(root.today) > 0 ? DateMath.serial(root.today) : 719163;
-        let day = max(root.lower, min(root.upper, provided > 0 ? provided : fallback));
+        let day = DateMath.clamp-day(max(root.lower, min(root.upper, provided > 0 ? provided : fallback)), root.calendar-system);
         root.active-day = day;
         if (reset-page || root.page == 0 || day < root.page || day > root.last-page-day()) {
             root.page = root.safe-page(day);
@@ -139,14 +144,17 @@ component CalendarSurface inherits Rectangle {
     }
 
     pure function safe-page(day: int) -> int {
-        let last-month = DateMath.month-start(DateMath.last-day);
-        return min(DateMath.month-start(day), DateMath.add-months(last-month, 1 - root.month-count));
+        let last-month = root.month-start(DateMath.calendar-end(root.calendar-system));
+        return min(root.month-start(day), root.add-months(last-month, 1 - root.month-count));
     }
 
-    pure function month-at(index: int) -> int { return DateMath.add-months(max(1, root.page), index); }
-    pure function last-page-day() -> int { return DateMath.month-end(root.month-at(root.month-count - 1)); }
+    pure function month-start(day: int) -> int { return DateMath.month-start(day, root.calendar-system); }
+    pure function month-end(day: int) -> int { return DateMath.month-end(day, root.calendar-system); }
+    pure function add-months(day: int, delta: int) -> int { return DateMath.add-months(day, delta, root.calendar-system); }
+    pure function month-at(index: int) -> int { return root.add-months(root.page, index); }
+    pure function last-page-day() -> int { return root.month-end(root.month-at(root.month-count - 1)); }
     pure function offset(first: int) -> int { return mod(first - root.weekday-start + 7, 7); }
-    pure function weeks(first: int) -> int { return ceil((root.offset(first) + DateMath.month-end(first) - first + 1) / 7); }
+    pure function weeks(first: int) -> int { return ceil((root.offset(first) + root.month-end(first) - first + 1) / 7); }
     pure function unavailable(day: int) -> bool {
         return DateMath.includes(root.unavailable-dates, day);
     }
@@ -156,19 +164,20 @@ component CalendarSurface inherits Rectangle {
     }
 
     function move-to(next: int) {
+        if (root.lower > root.upper) { return; }
         let day = max(root.lower, min(root.upper, next));
         if (root.active-day != day) {
             root.active-day = day;
             if (day < root.page) { root.page = root.safe-page(day); }
-            if (day > root.last-page-day()) { root.page = root.safe-page(DateMath.add-months(day, 1 - root.month-count)); }
+            if (day > root.last-page-day()) { root.page = root.safe-page(root.add-months(day, 1 - root.month-count)); }
             root.focused-date = DateMath.from-serial(day);
             root.focused-date-changed(root.focused-date);
         }
     }
 
     function change-page(direction: int) {
-        let new-page = DateMath.add-months(root.page, direction * root.span);
-        let new-day = DateMath.add-months(root.active-day, direction * root.span);
+        let new-page = root.add-months(root.page, direction * root.span);
+        let new-day = root.add-months(root.active-day, direction * root.span);
         let previous-focused = previous.focus-visible;
         let next-focused = next.focus-visible;
         root.page = root.safe-page(new-page);
@@ -196,7 +205,7 @@ component CalendarSurface inherits Rectangle {
         let column = root.locale.rtl ? 6 - physical-column : physical-column;
         let month-start = root.month-at(root.locale.rtl ? root.month-count - 1 - physical-month : physical-month);
         let day = month-start + row * 7 + column - root.offset(month-start);
-        return day >= month-start && day <= DateMath.month-end(month-start) && day >= root.lower && day <= root.upper ? day : 0;
+        return day >= month-start && day <= root.month-end(month-start) && day >= root.lower && day <= root.upper ? day : 0;
     }
 
     previous := CalendarPageButton {
@@ -206,7 +215,7 @@ component CalendarSurface inherits Rectangle {
         points-left: !root.locale.rtl;
         dark: root.dark;
         reduced-motion: root.reduced-motion;
-        enabled: root.enabled && root.page > DateMath.month-start(root.lower);
+        enabled: root.enabled && root.lower <= root.upper && root.page > root.month-start(root.lower);
         activated => { root.change-page(-1); }
     }
 
@@ -217,7 +226,7 @@ component CalendarSurface inherits Rectangle {
         points-left: root.locale.rtl;
         dark: root.dark;
         reduced-motion: root.reduced-motion;
-        enabled: root.enabled && root.last-page-day() < root.upper;
+        enabled: root.enabled && root.lower <= root.upper && root.last-page-day() < root.upper;
         activated => { root.change-page(1); }
     }
 
@@ -225,7 +234,7 @@ component CalendarSurface inherits Rectangle {
         x: (root.locale.rtl ? root.month-count - 1 - month-index : month-index) * (root.month-width + root.month-gap)
             + (root.month-count == 1 ? root.header-height : 0px);
         y: 0px; width: root.month-width - (root.month-count == 1 ? 2 * root.header-height : 0px); height: root.header-height;
-        text: DateMath.title(DateMath.from-serial(root.month-at(month-index)), root.locale);
+        text: DateMath.title(DateMath.calendar-date(root.month-at(month-index), root.calendar-system), root.locale);
         color: root.heading-color;
         font-family: ChrovelleafTheme.font-family;
         font-size: ChrovelleafTheme.coarse-input ? DateTokens.heading-font-coarse : DateTokens.heading-font-fine;
@@ -253,10 +262,10 @@ component CalendarSurface inherits Rectangle {
             else if (event.text == Key.RightArrow) { root.move-to(root.active-day + (root.locale.rtl ? -1 : 1)); }
             else if (event.text == Key.UpArrow) { root.move-to(root.active-day - 7); }
             else if (event.text == Key.DownArrow) { root.move-to(root.active-day + 7); }
-            else if (event.text == Key.Home) { root.move-to(DateMath.month-start(root.active-day)); }
-            else if (event.text == Key.End) { root.move-to(DateMath.month-end(root.active-day)); }
-            else if (event.text == Key.PageUp) { root.move-to(DateMath.add-months(root.active-day, event.modifiers.shift ? -12 : -1)); }
-            else if (event.text == Key.PageDown) { root.move-to(DateMath.add-months(root.active-day, event.modifiers.shift ? 12 : 1)); }
+            else if (event.text == Key.Home) { root.move-to(root.month-start(root.active-day)); }
+            else if (event.text == Key.End) { root.move-to(root.month-end(root.active-day)); }
+            else if (event.text == Key.PageUp) { root.move-to(root.add-months(root.active-day, event.modifiers.shift ? -12 : -1)); }
+            else if (event.text == Key.PageDown) { root.move-to(root.add-months(root.active-day, event.modifiers.shift ? 12 : 1)); }
             else if (event.text == Key.Return || event.text == Key.Space) {
                 if (!event.repeat) {
                     let day = root.active-day;
@@ -276,7 +285,7 @@ component CalendarSurface inherits Rectangle {
             x: (root.locale.rtl ? root.month-count - 1 - month-index : month-index) * (root.month-width + root.month-gap);
             y: 0px; width: root.month-width; height: root.grid-height;
             private property <int> first: root.month-at(month-index);
-            private property <int> last: DateMath.month-end(self.first);
+            private property <int> last: root.month-end(self.first);
 
             for weekday in 7: Text {
                 x: (root.locale.rtl ? 6 - weekday : weekday) * root.cell-step;
@@ -293,10 +302,11 @@ component CalendarSurface inherits Rectangle {
             for index in 42: Rectangle {
                 private property <int> day: parent.first + index - root.offset(parent.first);
                 private property <int> column: root.locale.rtl ? 6 - mod(index, 7) : mod(index, 7);
-                private property <CalendarDate> date: DateMath.from-serial(self.day);
+                private property <CalendarDate> date: DateMath.calendar-date(self.day, root.calendar-system);
                 private property <bool> in-bounds: root.enabled && self.day >= root.lower && self.day <= root.upper;
                 private property <bool> unavailable: root.unavailable(self.day);
-                private property <bool> focus-visible: grid.has-focus && root.grid-keyboard && self.day == root.active-day;
+                private property <bool> focus-visible: grid.has-focus && root.grid-keyboard
+                    && root.lower <= root.upper && self.day == root.active-day;
                 private property <bool> hover: self.in-bounds && !self.unavailable && root.mouse-day == self.day;
                 private property <bool> hot: self.hover || self.focus-visible || root.pressed-day == self.day;
                 private property <bool> selected: self.in-bounds && !self.unavailable && (root.range-mode
@@ -449,6 +459,8 @@ export component RangeCalendar inherits CalendarSurface {
     callback range-activated(DateRange);
 
     private property <int> anchor-day;
+    private property <bool> anchor-outside-calendar: root.anchor-day > 0
+        && root.anchor-day != DateMath.clamp-day(root.anchor-day, root.locale.calendar);
     private property <int> preview-day: root.endpoint(DateMath.serial(root.focused-date));
     private property <int> committed-end: DateMath.serial(root.value.end.date);
     initial-selected: DateMath.serial(root.value.start.date);
@@ -458,7 +470,7 @@ export component RangeCalendar inherits CalendarSurface {
     range-end: root.anchored ? max(root.anchor-day, root.preview-day) : root.committed-end;
 
     pure function endpoint(day: int) -> int {
-        let target = day == 0 ? root.anchor-day : day;
+        let target = day == 0 ? root.anchor-day : DateMath.clamp-day(day, root.locale.calendar);
         return root.allows-non-contiguous-ranges ? target
             : DateMath.constrain-range(root.unavailable-dates, root.anchor-day, target);
     }
@@ -494,6 +506,7 @@ export component RangeCalendar inherits CalendarSurface {
 
     changed initial-selected => { root.cancel-selection(); }
     changed committed-end => { root.cancel-selection(); }
+    changed anchor-outside-calendar => { if (root.anchor-outside-calendar) { root.cancel-selection(); } }
     cancel-preview => { root.cancel-selection(); }
     leave-grid => { root.finish-selection(); }
     selected-day(day) => {

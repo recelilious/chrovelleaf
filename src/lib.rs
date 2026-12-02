@@ -2,6 +2,9 @@
 
 pub mod collection;
 
+#[cfg(feature = "date-locale")]
+pub mod date_locale;
+
 #[cfg(all(
     feature = "native-preferences",
     any(target_os = "windows", target_os = "macos", target_os = "linux")

@@ -36,6 +36,15 @@
         "ui/generated/licenses/spectrum-workflow-icons.LICENSE",
         "ui/generated/licenses/spectrum-artwork.NOTICE"
       ]
+    },
+    "unicode-cldr": {
+      "repository": "https://github.com/unicode-org/cldr-json",
+      "commit": "bb334e8d6250c9363e957e131bf7e6d08ec72f91",
+      "version": "48.2.0",
+      "license": "Unicode-3.0",
+      "licenseFiles": [
+        "ui/generated/licenses/unicode-cldr.LICENSE"
+      ]
     }
   },
   "files": {
@@ -176,11 +185,50 @@
         "chrovelleaf"
       ]
     },
+    "docs/date-locale.md": {
+      "kind": "documentation",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "docs/date-locale-contract.md": {
+      "kind": "documentation",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
     "src/lib.rs": {
       "kind": "rust",
       "origins": [
         "chrovelleaf"
       ]
+    },
+    "src/date_locale/mod.rs": {
+      "kind": "rust",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "src/date_locale/time_zone.rs": {
+      "kind": "rust",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "src/date_locale/data.rs": {
+      "kind": "derived-locale-data",
+      "origins": [
+        "chrovelleaf",
+        "unicode-cldr"
+      ],
+      "textSha256": "0d9c1796201a15af577dac972fcd29a54d8093558e7e3b708f52abe433061bdb"
+    },
+    "ui/generated/licenses/unicode-cldr.LICENSE": {
+      "kind": "license",
+      "origins": [
+        "unicode-cldr"
+      ],
+      "textSha256": "220ba0e1c43b99530d2d5bdb892a99dca0989414f51ab695ecd90163eaa1ec3b"
     },
     "src/preferences/mod.rs": {
       "kind": "rust",
@@ -1597,6 +1645,20 @@
     }
   },
   "runtimeFeatures": {
+    "date-locale": [
+      {
+        "name": "jiff",
+        "version": "1.1.0",
+        "target": null,
+        "license": "Unlicense OR MIT"
+      },
+      {
+        "name": "jiff-tzdb",
+        "version": "1.0.0",
+        "target": null,
+        "license": "Unlicense OR MIT"
+      }
+    ],
     "file-dialog": [
       {
         "name": "mime_guess",
