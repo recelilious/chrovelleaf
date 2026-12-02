@@ -1,5 +1,10 @@
 [
   {
+    "name": "Distribution runner and archive audit fixtures",
+    "program": "node",
+    "args": ["--test", "tools/distribution/distribution.test.mjs", "tools/distribution/isolation.test.mjs", "tools/distribution/archive.test.mjs"]
+  },
+  {
     "name": "Pinned upstream inventory and task graph",
     "program": "node",
     "args": [
@@ -15,10 +20,29 @@
     ]
   },
   {
+    "name": "Generated native system color mappings",
+    "program": "node",
+    "args": ["tools/generate-preference-colors.mjs", "--check"]
+  },
+  {
+    "name": "Native Windows preference contracts",
+    "platform": "win32",
+    "program": "cargo",
+    "args": ["test", "--locked", "--features", "native-preferences"]
+  },
+  {
     "name": "Generated Spectrum glyphs and source licenses",
     "program": "node",
     "args": [
       "tools/generate-artwork.mjs",
+      "--check"
+    ]
+  },
+  {
+    "name": "Generated indicator tokens and provenance",
+    "program": "node",
+    "args": [
+      "tools/generate-indicator-tokens.mjs",
       "--check"
     ]
   },
@@ -41,17 +65,30 @@
   {
     "name": "Native Button motion and pending semantics",
     "program": "cargo",
-    "args": ["test", "--locked", "--manifest-path", "examples/consumer/Cargo.toml", "--bin", "chrovelleaf-consumer"]
+    "args": [
+      "test",
+      "--locked",
+      "--manifest-path",
+      "examples/consumer/Cargo.toml",
+      "--bin",
+      "chrovelleaf-consumer"
+    ]
   },
   {
     "name": "Generated content token provenance",
     "program": "node",
-    "args": ["tools/generate-content-tokens.mjs", "--check"]
+    "args": [
+      "tools/generate-content-tokens.mjs",
+      "--check"
+    ]
   },
   {
     "name": "Packaged content and provider example",
     "program": "node",
-    "args": ["tools/check-consumer-package.mjs", "--content"]
+    "args": [
+      "tools/check-consumer-package.mjs",
+      "--content"
+    ]
   },
   {
     "name": "Pinned Windows browser pixels and input traces",
@@ -69,6 +106,14 @@
     "args": [
       "tools/check-consumer-package.mjs",
       "--artwork"
+    ]
+  },
+  {
+    "name": "Packaged progress indicators and Meter example",
+    "program": "node",
+    "args": [
+      "tools/check-consumer-package.mjs",
+      "--indicators"
     ]
   },
   {
@@ -95,8 +140,50 @@
     "program": "pwsh",
     "args": [
       "-NoProfile",
+      "-File",
+      "tools/check-divider-windows.ps1"
+    ]
+  },
+  {
+    "name": "Native preference states against the locked browser",
+    "platform": "win32",
+    "program": "pwsh",
+    "args": [
+      "-NoProfile",
       "-Command",
-      "& ./tools/with-desktop.ps1 -Program pwsh -ArgumentList @('-NoProfile','-File','tools/check-divider-windows.ps1')"
+      "& ./tools/with-desktop.ps1 -Program node -ArgumentList @('reference/preferences.mjs','--packaged')"
+    ]
+  },
+  {
+    "name": "Packaged selection example",
+    "program": "node",
+    "args": ["tools/check-consumer-package.mjs", "--fixture", "selection"]
+  },
+
+  {
+    "name": "Generated selection token provenance",
+    "program": "node",
+    "args": [
+      "tools/generate-selection-tokens.mjs",
+      "--check"
+    ]
+  },
+  {
+    "name": "Native Switch interrupted-transition timelines",
+    "program": "cargo",
+    "args": [
+      "test",
+      "--locked",
+      "--manifest-path",
+      "examples/selection/Cargo.toml"
+    ]
+  },
+  {
+    "name": "Selection behavior and 412 pinned indicator comparisons",
+    "platform": "win32",
+    "program": "node",
+    "args": [
+      "reference/check-selection.mjs"
     ]
   }
 ]

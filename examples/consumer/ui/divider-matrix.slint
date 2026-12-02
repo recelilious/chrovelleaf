@@ -42,6 +42,8 @@ component Sample inherits Rectangle {
 }
 
 export component DividerMatrix inherits Window {
+    in property <bool> frameless;
+    no-frame: frameless;
     title: "Chrovelleaf Divider matrix";
     width: 900px;
     height: 680px;

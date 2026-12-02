@@ -1,0 +1,25 @@
+{
+  "chromium": "141.0.7390.37",
+  "sources": [
+    "third_party/blink/renderer/core/layout/layout_theme.cc",
+    "ui/color/win/css_system_color_mixer_win.cc",
+    "ui/color/win/native_color_mixers_win.cc"
+  ],
+  "roles": [
+    {"role": "ButtonBorder", "property": "button-border", "systemColor": "COLOR_BTNTEXT"},
+    {"role": "ButtonFace", "property": "button-face", "systemColor": "COLOR_BTNFACE"},
+    {"role": "ButtonText", "property": "button-text", "systemColor": "COLOR_BTNTEXT"},
+    {"role": "Canvas", "property": "canvas", "systemColor": "COLOR_WINDOW"},
+    {"role": "CanvasText", "property": "canvas-text", "systemColor": "COLOR_WINDOWTEXT"},
+    {"role": "Field", "property": "field", "systemColor": "COLOR_WINDOW"},
+    {"role": "FieldText", "property": "field-text", "systemColor": "COLOR_WINDOWTEXT"},
+    {"role": "GrayText", "property": "gray-text", "systemColor": "COLOR_GRAYTEXT"},
+    {"role": "Highlight", "property": "highlight", "systemColor": "COLOR_HIGHLIGHT"},
+    {"role": "HighlightText", "property": "highlight-text", "systemColor": "COLOR_HIGHLIGHTTEXT"},
+    {"role": "LinkText", "property": "link-text", "systemColor": "COLOR_HOTLIGHT"},
+    {"role": "ActiveText", "property": "active-text", "systemColor": "COLOR_HOTLIGHT"},
+    {"role": "VisitedText", "property": "visited-text", "systemColor": "COLOR_HOTLIGHT"},
+    {"role": "Mark", "property": "mark", "blinkRgb": [255, 255, 0]},
+    {"role": "MarkText", "property": "mark-text", "blinkRgb": [0, 0, 0]}
+  ]
+}

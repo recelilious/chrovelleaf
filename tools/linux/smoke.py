@@ -19,6 +19,11 @@ RENDERED = re.compile(r"^average frames per second: .+$", re.MULTILINE)
 RENDERED_FRAME = re.compile(r"^average frames per second: [1-9]\d*\b[^\n]*$", re.MULTILINE)
 
 
+def slint_diagnostics(log):
+    # Wayland traces can interrupt fragments of a Slint line on the same stderr.
+    return re.sub(r"\[\s*(?:\d+:){0,2}\d+\.\d+\] [^\r\n]*(?:\r?\n|$)", "", log)
+
+
 def client_environment(protocol, env):
     env = env.copy()
     env.update(LC_ALL="C.UTF-8", SLINT_BACKEND="winit-software",
@@ -162,8 +167,9 @@ def smoke(protocol, command, timeout, logs, env, endpoint, server, *,
                     time.sleep(0.1)
                     continue
                 log = output.read_text(errors="replace")
-                renderer = SOFTWARE.search(log)
-                frame = frame_pattern.search(log)
+                diagnostics = slint_diagnostics(log) if protocol == "wayland" else log
+                renderer = SOFTWARE.search(diagnostics)
+                frame = frame_pattern.search(diagnostics)
                 if client_trace.exists():
                     socket = socket_pattern.search(client_trace.read_text(errors="replace"))
                 if socket and renderer and frame:
