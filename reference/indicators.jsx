@@ -6,11 +6,10 @@ import {ProgressBar} from '@react-spectrum/s2/ProgressBar';
 import {ProgressCircle} from '@react-spectrum/s2/ProgressCircle';
 import '@react-spectrum/s2/page.css';
 
-const block = {width: 208};
-function Case({id, rtl, backdrop, children}) {
+function Case({id, rtl, backdrop, width = 208, children}) {
   return (
     <I18nProvider locale={rtl ? 'ar-SA' : 'en-US'}>
-      <div id={id} dir={rtl ? 'rtl' : 'ltr'} style={{...block, ...backdrop && {
+      <div id={id} dir={rtl ? 'rtl' : 'ltr'} style={{width, ...backdrop && {
         backgroundColor: backdrop, '--s2-container-bg': backdrop
       }}}>{children}</div>
     </I18nProvider>
@@ -50,5 +49,11 @@ createRoot(document.getElementById('app')).render(<>
     <ProgressCircle aria-label="Indexing" staticColor={staticColor} value={50} />
     <Meter label="Capacity" staticColor={staticColor} variant="positive" value={50} />
   </Case>)}
+  <Case id="meter-narrow" width={163}>
+    <Meter label="Capacity" labelPosition="side" variant="positive" value={35} valueLabel="7 of 20 GB" />
+  </Case>
+  <Case id="meter-wrap-rtl" width={176} rtl>
+    <Meter label="Capacity" labelPosition="side" value={35} valueLabel="7 of 20 GB" />
+  </Case>
   <button id="after">After</button>
 </>);

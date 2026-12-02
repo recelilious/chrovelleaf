@@ -148,6 +148,17 @@ fn samples() -> Vec<Sample> {
             });
         }
     }
+    samples.extend([
+        Sample {
+            width: 163.,
+            ..meter("meter-narrow", MeterVariant::Positive)
+        },
+        Sample {
+            width: 176.,
+            rtl: true,
+            ..meter("meter-wrap-rtl", MeterVariant::Informative)
+        },
+    ]);
     samples
 }
 
@@ -157,6 +168,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     if let [command, folder] = args.as_slice() {
         if command == "--compare" {
             return comparison::capture(folder.as_ref());
+        }
+    }
+    #[cfg(feature = "comparison")]
+    if let [command, folder, profile, font] = args.as_slice() {
+        if command == "--compare-winit" {
+            return comparison::capture_winit(folder.as_ref(), profile, font);
         }
     }
     slint::BackendSelector::new()

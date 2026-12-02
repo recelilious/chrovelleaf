@@ -107,9 +107,10 @@ int verify(const wchar_t* executable) {
         RangeCase{L"bar-below", L"Transfer", 0, 100, 0, L"0%"},
         RangeCase{L"bar-above", L"Transfer", 0, 100, 100, L"100%"},
         RangeCase{L"bar-equal", L"Transfer", 8, 8, 8, L"0%"},
-        RangeCase{L"bar-reversed", L"Transfer", 8, 8, 8, L"0%"},
+        RangeCase{L"bar-reversed", L"Transfer", 8, 4, 4, L"100%"},
         RangeCase{L"circle-M-50", L"Indexing", 0, 100, 50, L"50%"},
         RangeCase{L"meter-positive", L"Capacity", 0, 100, 35, L"7 of 20 GB"},
+        RangeCase{L"meter-narrow", L"Capacity", 0, 100, 35, L"7 of 20 GB"},
     }) {
         auto element = check_node(automation.Get(), root.Get(), row.id, row.name);
         ComPtr<IUIAutomationRangeValuePattern> range;

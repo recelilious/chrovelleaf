@@ -20,6 +20,7 @@ export struct Sample {
     variant: MeterVariant,
     static-color: StaticColor,
     backdrop: color,
+    width: float,
 }
 
 export component IndicatorWindow inherits Window {
@@ -27,19 +28,21 @@ export component IndicatorWindow inherits Window {
     in property <bool> stop-indeterminate;
     in property <bool> hide-indeterminate;
     in property <bool> compact;
+    in property <bool> row-matrix;
     out property <bool> after-focused: after.has-focus;
     public function focus-before() { before.focus(); }
 
-    width: compact ? 656px : 872px;
-    height: compact ? 162px : 1160px;
+    private property <int> columns: row-matrix ? 3 : 4;
+    width: compact || row-matrix ? 656px : 872px;
+    height: compact || row-matrix ? 162px : 1264px;
     title: "Chrovelleaf indicator examples";
     background: ChrovelleafTheme.dark ? #111 : #fff;
 
     before := Button { x: 8px; y: 4px; height: 26px; text: "Before"; }
     for sample[index] in root.samples: Rectangle {
-        x: 8px + mod(index, 4) * 216px;
-        y: 36px + floor(index / 4) * 98px;
-        width: 208px;
+        x: 8px + mod(index, root.columns) * 216px;
+        y: 36px + floor(index / root.columns) * 98px;
+        width: sample.width > 0 ? sample.width * 1px : 208px;
         height: 98px;
 
         Text {

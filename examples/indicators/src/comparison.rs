@@ -5,8 +5,17 @@ use slint::{Rgba8Pixel, SharedPixelBuffer};
 use std::fs::{create_dir_all, File};
 use std::io::{BufWriter, Write};
 use std::path::Path;
+use std::sync::{Arc, Mutex};
 
 const PHASES: [u64; 8] = [0, 150, 300, 500, 750, 999, 1000, 1300];
+const PROFILES: [&str; 4] = ["light", "dark", "coarse", "reduced"];
+const MATRIX_COLUMNS: usize = 4;
+const MATRIX_WIDTH: u32 = 872;
+const MATRIX_HEIGHT: u32 = 1264;
+const ROW_SIZE: usize = 3;
+
+type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
+type Snapshot = SharedPixelBuffer<Rgba8Pixel>;
 
 fn advance(ms: u64) {
     mock_elapsed_time(Duration::from_millis(ms));
@@ -28,12 +37,12 @@ fn write_ppm(path: &Path, pixels: &SharedPixelBuffer<Rgba8Pixel>) -> std::io::Re
     file.flush()
 }
 
-fn origin(index: usize) -> (usize, usize) {
-    (8 + index % 4 * 216, 52 + index / 4 * 98)
+fn origin(index: usize, columns: usize) -> (usize, usize) {
+    (8 + index % columns * 216, 52 + index / columns * 98)
 }
 
-fn crop(pixels: &SharedPixelBuffer<Rgba8Pixel>, index: usize) -> Vec<Rgba8Pixel> {
-    let (x, y) = origin(index);
+fn crop(pixels: &SharedPixelBuffer<Rgba8Pixel>, index: usize, columns: usize) -> Vec<Rgba8Pixel> {
+    let (x, y) = origin(index, columns);
     let stride = pixels.width() as usize;
     (y..y + 80)
         .flat_map(|row| &pixels.as_slice()[row * stride + x..row * stride + x + 208])
@@ -41,140 +50,240 @@ fn crop(pixels: &SharedPixelBuffer<Rgba8Pixel>, index: usize) -> Vec<Rgba8Pixel>
         .collect()
 }
 
-pub fn capture(folder: &Path) -> Result<(), Box<dyn std::error::Error>> {
+pub fn capture(folder: &Path) -> Result<()> {
     set_platform(Box::new(TestingBackend::new(TestingBackendOptions {
         mock_time: true,
         threading: true,
         renderer_name: Some("software".into()),
     })))?;
+    let all = samples();
+    write_origins(folder, &all, MATRIX_COLUMNS)?;
+    for profile in PROFILES {
+        let window = create_window(profile, "Segoe UI", &all, false)?;
+        let frames = capture_profile(&window, profile, &all, MATRIX_COLUMNS)?;
+        write_frames(folder, profile, &frames)?;
+        window.hide()?;
+        println!("Verified native {profile} profile at {MATRIX_WIDTH}×{MATRIX_HEIGHT}");
+    }
+    Ok(())
+}
+
+pub fn capture_winit(folder: &Path, profile: &str, font: &str) -> Result<()> {
+    if !PROFILES.contains(&profile) {
+        return Err(format!("Unknown indicator comparison profile: {profile}").into());
+    }
+    slint::BackendSelector::new()
+        .backend_name("winit".into())
+        .renderer_name("software".into())
+        .select()?;
+    let all = samples();
+    write_origins(folder, &all, MATRIX_COLUMNS)?;
+    let window = create_window(profile, font, &all[..ROW_SIZE], true)?;
+    let weak = window.as_weak();
+    let folder = folder.to_owned();
+    let profile = profile.to_owned();
+    let result = Arc::new(Mutex::new(None));
+    let capture_result = result.clone();
+    slint::Timer::single_shot(Duration::from_millis(350), move || {
+        slint::invoke_from_event_loop(move || {
+            let window = weak.unwrap();
+            let outcome = capture_rows(&window, &folder, &profile);
+            *capture_result.lock().unwrap() = Some(outcome.map_err(|error| error.to_string()));
+            slint::quit_event_loop().expect("finish winit indicator comparison");
+        })
+        .expect("schedule winit indicator comparison");
+    });
+    slint::run_event_loop()?;
+    window.hide()?;
+    result
+        .lock()
+        .unwrap()
+        .take()
+        .ok_or("winit comparison did not finish")??;
+    Ok(())
+}
+
+fn capture_rows(window: &IndicatorWindow, folder: &Path, profile: &str) -> Result<()> {
+    let all = samples();
+    let mut matrix = vec![Snapshot::new(MATRIX_WIDTH, MATRIX_HEIGHT); PHASES.len()];
+    // Each cell is copied from the live winit window's software renderer.
+    // Keeping the native surface small avoids a WSLg connection reset here.
+    for (page, row) in all.chunks(ROW_SIZE).enumerate() {
+        window.set_samples(Rc::new(slint::VecModel::from(row.to_vec())).into());
+        advance(0);
+        let frames = capture_profile(window, profile, row, ROW_SIZE)?;
+        for (frame, panel) in matrix.iter_mut().zip(frames) {
+            for i in 0..row.len() {
+                let (x, y) = origin(page * ROW_SIZE + i, MATRIX_COLUMNS);
+                let cell = crop(&panel, i, ROW_SIZE);
+                let destination = frame.make_mut_slice();
+                for (dy, line) in cell.chunks_exact(208).enumerate() {
+                    let offset = (y + dy) * MATRIX_WIDTH as usize + x;
+                    destination[offset..offset + 208].copy_from_slice(line);
+                }
+            }
+        }
+    }
+    write_frames(folder, profile, &matrix)?;
+    println!(
+        "Verified native {profile} profile with {} states from a 656×162 winit window",
+        all.len()
+    );
+    Ok(())
+}
+
+fn create_window(
+    profile: &str,
+    font: &str,
+    all: &[Sample],
+    row_matrix: bool,
+) -> Result<IndicatorWindow> {
+    let window = IndicatorWindow::new()?;
+    let theme = window.global::<ChrovelleafTheme>();
+    theme.set_dark(profile == "dark");
+    theme.set_coarse_input(profile == "coarse");
+    theme.set_reduced_motion(profile == "reduced");
+    theme.set_font_family(font.into());
+    window.set_row_matrix(row_matrix);
+    window.set_samples(Rc::new(slint::VecModel::from(all.to_vec())).into());
+    window.show()?;
+    Ok(window)
+}
+
+fn write_origins(folder: &Path, all: &[Sample], columns: usize) -> Result<()> {
     create_dir_all(folder)?;
-    let samples = samples();
-    let case_index = |name| {
-        samples
-            .iter()
-            .position(|sample| sample.name == name)
-            .unwrap()
-    };
-    let bar_idx = case_index("bar-moving");
-    let circle_idx = case_index("circle-moving");
     let mut origins = BufWriter::new(File::create(folder.join("native-origins.tsv"))?);
-    for (index, sample) in samples.iter().enumerate() {
-        let (x, y) = origin(index);
+    for (index, sample) in all.iter().enumerate() {
+        let (x, y) = origin(index, columns);
         writeln!(origins, "{}\t{x}\t{y}", sample.name)?;
     }
     origins.flush()?;
-
-    for profile in ["light", "dark", "coarse", "reduced"] {
-        let window = IndicatorWindow::new()?;
-        let theme = window.global::<ChrovelleafTheme>();
-        theme.set_dark(profile == "dark");
-        theme.set_coarse_input(profile == "coarse");
-        theme.set_reduced_motion(profile == "reduced");
-        theme.set_font_family("Segoe UI".into());
-        window.set_samples(Rc::new(slint::VecModel::from(samples.clone())).into());
-        window.show()?;
-        let initial = snapshot(&window);
-        let mut previous = 0;
-        for phase in PHASES {
-            advance(phase - previous);
-            previous = phase;
-            let pixels = snapshot(&window);
-            write_ppm(
-                &folder.join(format!("native-{profile}-{phase}.ppm")),
-                &pixels,
-            )?;
-            for index in [bar_idx, circle_idx] {
-                if phase == 300 && profile != "reduced" {
-                    assert!(
-                        crop(&initial, index) != crop(&pixels, index),
-                        "animation advances"
-                    );
-                }
-                if phase == 1000 || profile == "reduced" {
-                    assert!(
-                        crop(&initial, index) == crop(&pixels, index),
-                        "repeat or reduced motion"
-                    );
-                }
-            }
-            if phase == 300 {
-                assert_eq!(
-                    window.window().has_active_animations(),
-                    profile != "reduced"
-                );
-            }
-        }
-
-        if profile == "light" {
-            window.invoke_focus_before();
-            for event in [
-                WindowEvent::KeyPressed {
-                    text: Key::Tab.into(),
-                },
-                WindowEvent::KeyReleased {
-                    text: Key::Tab.into(),
-                },
-            ] {
-                window.window().dispatch_event_with_result(event)?;
-            }
-            assert!(
-                window.get_after_focused(),
-                "indicators stay outside the focus chain"
-            );
-
-            window.set_stop_indeterminate(true);
-            let stopped = snapshot(&window);
-            advance(200);
-            let later = snapshot(&window);
-            assert!(
-                !window.window().has_active_animations(),
-                "determinate clock is idle"
-            );
-            for index in [bar_idx, circle_idx] {
-                assert!(
-                    crop(&stopped, index) == crop(&later, index),
-                    "determinate rendering is stable"
-                );
-            }
-            window.set_stop_indeterminate(false);
-            advance(0);
-            let resumed = snapshot(&window);
-            for index in [bar_idx, circle_idx] {
-                assert!(
-                    crop(&initial, index) == crop(&resumed, index),
-                    "indeterminate entry restarts the cycle"
-                );
-            }
-
-            advance(300);
-            window.set_hide_indeterminate(true);
-            let hidden = snapshot(&window);
-            advance(200);
-            let still_hidden = snapshot(&window);
-            assert!(
-                !window.window().has_active_animations(),
-                "hidden clock is idle"
-            );
-            for index in [bar_idx, circle_idx] {
-                assert!(
-                    crop(&hidden, index) == crop(&still_hidden, index),
-                    "hidden pixels do not change"
-                );
-            }
-            window.set_hide_indeterminate(false);
-            advance(0);
-            let shown = snapshot(&window);
-            for index in [bar_idx, circle_idx] {
-                assert!(
-                    crop(&initial, index) == crop(&shown, index),
-                    "showing restarts the cycle"
-                );
-            }
-        }
-        window.hide()?;
-    }
-    println!(
-        "Verified four native profiles, motion cycles, range-mode transitions, visibility and Tab"
-    );
     Ok(())
+}
+
+fn write_frames(folder: &Path, profile: &str, frames: &[Snapshot]) -> Result<()> {
+    for (phase, pixels) in PHASES.iter().zip(frames) {
+        write_ppm(
+            &folder.join(format!("native-{profile}-{phase}.ppm")),
+            pixels,
+        )?;
+    }
+    Ok(())
+}
+
+fn capture_profile(
+    window: &IndicatorWindow,
+    profile: &str,
+    samples: &[Sample],
+    columns: usize,
+) -> Result<Vec<Snapshot>> {
+    assert_eq!(window.window().scale_factor(), 1., "capture at DPR 1");
+    let animated: Vec<_> = samples
+        .iter()
+        .enumerate()
+        .filter_map(|(index, sample)| sample.indeterminate.then_some(index))
+        .collect();
+    window.set_stop_indeterminate(true);
+    advance(0);
+    window.set_stop_indeterminate(false);
+    advance(0);
+    // Winit runs one callback after the real window opens. Slint's pinned
+    // testing clock advances without returning to the OS event loop.
+    let initial = snapshot(window);
+    let mut frames = Vec::with_capacity(PHASES.len());
+    let mut previous = 0;
+    for phase in PHASES {
+        advance(phase - previous);
+        previous = phase;
+        let pixels = snapshot(window);
+        for &index in &animated {
+            if phase == 300 && profile != "reduced" {
+                assert!(
+                    crop(&initial, index, columns) != crop(&pixels, index, columns),
+                    "animation advances"
+                );
+            }
+            if phase == 1000 || profile == "reduced" {
+                assert!(
+                    crop(&initial, index, columns) == crop(&pixels, index, columns),
+                    "repeat or reduced motion"
+                );
+            }
+        }
+        if phase == 300 {
+            assert_eq!(
+                window.window().has_active_animations(),
+                profile != "reduced" && !animated.is_empty()
+            );
+        }
+        frames.push(pixels);
+    }
+
+    if profile == "light" {
+        window.invoke_focus_before();
+        for event in [
+            WindowEvent::KeyPressed {
+                text: Key::Tab.into(),
+            },
+            WindowEvent::KeyReleased {
+                text: Key::Tab.into(),
+            },
+        ] {
+            window.window().dispatch_event_with_result(event)?;
+        }
+        assert!(
+            window.get_after_focused(),
+            "indicators stay outside the focus chain"
+        );
+
+        window.set_stop_indeterminate(true);
+        let stopped = snapshot(window);
+        advance(200);
+        let later = snapshot(window);
+        assert!(
+            !window.window().has_active_animations(),
+            "determinate clock is idle"
+        );
+        for &index in &animated {
+            assert!(
+                crop(&stopped, index, columns) == crop(&later, index, columns),
+                "determinate rendering is stable"
+            );
+        }
+        window.set_stop_indeterminate(false);
+        advance(0);
+        let resumed = snapshot(window);
+        for &index in &animated {
+            assert!(
+                crop(&initial, index, columns) == crop(&resumed, index, columns),
+                "indeterminate entry restarts the cycle"
+            );
+        }
+
+        advance(300);
+        window.set_hide_indeterminate(true);
+        let hidden = snapshot(window);
+        advance(200);
+        let still_hidden = snapshot(window);
+        assert!(
+            !window.window().has_active_animations(),
+            "hidden clock is idle"
+        );
+        for &index in &animated {
+            assert!(
+                crop(&hidden, index, columns) == crop(&still_hidden, index, columns),
+                "hidden pixels do not change"
+            );
+        }
+        window.set_hide_indeterminate(false);
+        advance(0);
+        let shown = snapshot(window);
+        for &index in &animated {
+            assert!(
+                crop(&initial, index, columns) == crop(&shown, index, columns),
+                "showing restarts the cycle"
+            );
+        }
+    }
+    Ok(frames)
 }

@@ -9,6 +9,7 @@ import {chromium} from 'playwright';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const output = resolve(process.argv[2] ?? join(root, 'artifacts', 'indicators'));
+const font = process.argv[3] ?? 'Segoe UI';
 await mkdir(output, {recursive: true});
 const load = async file => JSON.parse(await readFile(join(root, file), 'utf8'));
 const {s2} = await load('../research/upstreams.json');
@@ -25,7 +26,6 @@ const server = createServer((request, response) => {
     response.writeHead(200, {'Content-Type': 'text/html'}).end(`<!doctype html>
       <html lang="en-US"><meta charset="utf-8"><link rel="icon" href="data:,">
       <link rel="stylesheet" href="/indicators.css">
-      <style>:root { --s2-font-family-sans: "Segoe UI"; }</style>
       <main id="app"></main><script type="module" src="/indicators.js"></script></html>`);
   } else if (bundle.has(request.url)) {
     response.writeHead(200, {'Content-Type': request.url.endsWith('.css') ? 'text/css' : 'text/javascript'})
@@ -42,17 +42,18 @@ const profiles = {
   coarse: {colorScheme: 'light', hasTouch: true}, reduced: {reducedMotion: 'reduce'}
 };
 const phases = [0, 150, 300, 500, 750, 999, 1000, 1300];
-const viewport = {width: 500, height: 1800};
+const viewport = {width: 500, height: 2048};
 let browser;
 try {
   browser = await chromium.launch({args: ['--force-color-profile=srgb', '--disable-gpu']});
-  const evidence = {s2, chromium: browser.version(), viewport, dpr: 1, profiles: {}};
+  const evidence = {s2, chromium: browser.version(), viewport, dpr: 1, font, profiles: {}};
   for (const [profile, options] of Object.entries(profiles)) {
     const context = await browser.newContext({viewport, deviceScaleFactor: 1, locale: 'en-US', ...options});
     await context.route('**/*', route => new URL(route.request().url()).origin === origin
       ? route.continue() : route.abort());
     const page = await context.newPage();
     await page.goto(origin);
+    await page.addStyleTag({content: `:root { --s2-font-family-sans: ${JSON.stringify(font)}; }`});
     await page.getByRole('meter').first().waitFor();
     const report = await page.evaluate(phases => {
       const cases = {};
@@ -79,6 +80,16 @@ try {
         for (const animation of animations) animation.currentTime = 300;
         const color = child => getComputedStyle(child)[svg ? 'stroke' : 'backgroundColor'];
         const labels = [...element.children].filter(child => !svg && child !== track);
+        const textLines = label => {
+          const text = document.createTreeWalker(label, NodeFilter.SHOW_TEXT);
+          const rows = new Set();
+          while (text.nextNode()) {
+            const range = document.createRange();
+            range.selectNodeContents(text.currentNode);
+            for (const box of range.getClientRects()) if (box.width > 0) rows.add(box.y);
+          }
+          return rows.size;
+        };
         (cases[wrapper.id] ??= []).push({
           role: element.getAttribute('role'), label: element.getAttribute('aria-label'),
           min: element.getAttribute('aria-valuemin'), max: element.getAttribute('aria-valuemax'),
@@ -88,6 +99,7 @@ try {
           radius: svg ? getComputedStyle(track).r : null,
           stroke: svg ? getComputedStyle(fill).strokeWidth : null,
           labels: labels.map(label => ({text: label.textContent, rect: rect(label),
+            lines: textLines(label),
             font: getComputedStyle(label.firstElementChild ?? label).font,
             color: getComputedStyle(label.firstElementChild ?? label).color})),
           duration: animations.map(animation => animation.effect.getTiming().duration), frames
@@ -110,6 +122,9 @@ try {
     assert.equal(first('bar-below').value, '0');
     assert.equal(first('bar-above').value, '100');
     assert.equal(first('bar-equal').valueText, '0%');
+    assert.deepEqual([first('bar-equal').min, first('bar-equal').max, first('bar-equal').value], ['8', '8', '8']);
+    assert.deepEqual([first('bar-reversed').min, first('bar-reversed').max, first('bar-reversed').value,
+      first('bar-reversed').valueText], ['8', '4', '4', '100%']);
     assert.equal(first('bar-moving').value, null);
     assert.equal(first('bar-moving').valueText, null);
     assert.equal(first('bar-moving').labels.length, 1);
@@ -119,6 +134,7 @@ try {
     assert.deepEqual(first('circle-moving').frames[300], first('circle-moving').frames[1300]);
     assert.equal(first('meter-positive').role, 'meter');
     assert.equal(first('meter-positive').valueText, '7 of 20 GB');
+    assert(first('meter-narrow').labels[1].lines > 1);
     assert.equal(first('circle-M-50').frames[0].dashOffset, '50px');
     assert(await page.getByRole('progressbar', {name: 'Transfer'}).count() > 0);
     assert(await page.getByRole('progressbar', {name: 'Indexing'}).count() > 0);

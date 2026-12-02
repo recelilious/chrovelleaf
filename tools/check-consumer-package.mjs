@@ -9,10 +9,14 @@ import { parseArgs } from 'node:util';
 import { createHash } from 'node:crypto';
 
 const { values } = parseArgs({options: {
-  artwork: {type: 'boolean'}, run: {type: 'boolean'}, wslg: {type: 'boolean'}, 'save-archive': {type: 'string'}
+  artwork: {type: 'boolean'}, indicators: {type: 'boolean'}, run: {type: 'boolean'},
+  wslg: {type: 'boolean'}, 'save-archive': {type: 'string'}
 }});
 const { run: launch, wslg } = values;
-const fixtureName = values.artwork ? 'artwork' : 'consumer';
+if (values.artwork && values.indicators) throw new Error('Select one application fixture.');
+const fixtureName = values.indicators ? 'indicators' : values.artwork ? 'artwork' : 'consumer';
+const binary = values.indicators ? 'chrovelleaf-indicators-example' : `chrovelleaf-${fixtureName}`;
+const smokeArgs = values.indicators ? ['--smoke'] : [];
 if (launch && wslg) throw new Error('Select one window verification mode.');
 if (wslg && process.platform !== 'linux') {
   throw new Error('Run --wslg inside the provisioned Linux distribution.');
@@ -47,7 +51,8 @@ function inspectArchive(archive) {
   const files = members.map((member) => member.replace(`${archiveRoot}/`, ''));
   const required = [
     'Cargo.toml', 'src/lib.rs', 'ui/chrovelleaf.slint', 'README.md', 'LICENSE', 'docs/build.md',
-    'docs/divider.md', 'ui/generated/tokens.slint',
+    'docs/divider.md', 'docs/indicators-contract.md', 'docs/indicators-verification.md',
+    'ui/generated/tokens.slint', 'ui/generated/indicator-tokens.slint', 'ui/indicators.slint',
     'ui/generated/licenses/react-spectrum-s2.LICENSE',
     'ui/generated/artwork.slint',
     'ui/internal/glyph.slint',
@@ -97,10 +102,10 @@ try {
     for (const protocol of ['wayland', 'x11']) {
       run('cargo', ['build', '--locked', '--no-default-features', '--features', protocol], consumer);
       run('python3', [join(root, 'tools/linux/smoke.py'), protocol, '--',
-        join(target, 'debug', `chrovelleaf-${fixtureName}`)], consumer);
+        join(target, 'debug', binary), ...smokeArgs], consumer);
     }
   } else {
-    run('cargo', [launch ? 'run' : 'build', '--locked'], consumer, {
+    run('cargo', [launch ? 'run' : 'build', '--locked', ...(launch && smokeArgs.length ? ['--', ...smokeArgs] : [])], consumer, {
       extraEnv: launch ? { SLINT_BACKEND: 'winit-software' } : {},
     });
   }
