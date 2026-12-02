@@ -55,7 +55,6 @@ export async function captureRowHeights(browser, origin, output) {
     const pageUp = await snapshot();
     await page.keyboard.press('End');
     await waitForFocus('f');
-    await waitForEnd();
     await page.evaluate(() => window.reorderFixtureRows(['e', 'a', 'b', 'c', 'd', 'f']));
     await waitForIndex('c', 4);
     const reordered = await snapshot();
@@ -65,7 +64,6 @@ export async function captureRowHeights(browser, origin, output) {
     await capture('reordered-home');
     await page.keyboard.press('End');
     await waitForFocus('f');
-    await waitForEnd();
     await page.evaluate(() => window.removeFixtureRow('e'));
     await findRow('e').waitFor({state: 'detached'});
     await waitForIndex('f', 5);
