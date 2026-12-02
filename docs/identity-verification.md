@@ -39,7 +39,7 @@ cargo run --locked --manifest-path examples/consumer/Cargo.toml --example identi
 
 The first command runs a simulated clock with Slint's testing backend.
 It covers 0/125/250/375/500 ms fade samples, fast replacement, the
-coordinator's timeout and reuse, absent/invalid/overflow count semantics,
+coordinator's timeout and reuse, mid-fade replacement, absent/invalid/overflow count semantics,
 Arabic digits, wrapping, the active status's polite liveness and group and image
 roles. Directed Tab and pointer events exercise loading and live collection
 content. The example draws synthetic solid RGB pixels. The packaged test copies
@@ -61,6 +61,8 @@ node tools/compare-identity.mjs "$artifacts/reference" "$artifacts/windows"
 )
 ```
 
+## Fedora WSLg
+
 The Linux run builds the same example separately with
 `--no-default-features --features wayland` and
 `--no-default-features --features x11` inside Fedora Linux 44 on WSL2.
@@ -69,6 +71,19 @@ and renderer evidence. Run the binary with `SLINT_SCALE_FACTOR=2` and the
 capture directory argument. Unset `DISPLAY` for Wayland and
 `WAYLAND_DISPLAY` for XWayland. Launch both native sequences through
 the Windows desktop wrapper.
+
+## Platform results
+
+| Environment | Build and observed behavior | Accessibility |
+| --- | --- | --- |
+| Windows 11 build 26200, winit software | Compiled, ran the extracted-crate consumer trace, launched the matrix and passed the three 2× browser/native pixel profiles. | UI Automation exposed the named individual and missing avatars, two Team groups, four passive Active labels, the indicator and capped count. Loading child names were absent. |
+| Fedora 44, WSLg 1.0.73, Wayland | Compiled, ran the trace, and passed all three 2× pixel profiles. The WSLg socket reported a configured xdg_toplevel and a committed shared-memory buffer from the software renderer. | Slint test-backend semantics. System assistive technology remains untested. |
+| Fedora 44, WSLg 1.0.73, XWayland | Compiled, ran the trace, observed a local XWayland connection and mapped winit window, and passed all three 2× pixel profiles. | Slint test-backend semantics. System assistive technology remains untested. |
+| Native macOS, native Linux Wayland and X11 | Untested. | Untested. |
+
+Windows and both WSLg paths measured a 1.5 logical-pixel caption-driven shift at the
+RTL group's right edge in en-US and 9.5 in ar-EG. The avatar order and relative
+overlap passed with the edge aligned. Separate Weston headless/Pixman and Xvfb software runs passed the same probes in isolated displays.
 
 ## Observations and limits
 
@@ -95,5 +110,4 @@ the Windows desktop wrapper.
   The browser can paint separate boxes for wrapped lines.
 - Image, text and gradient antialiasing, line wrapping and fractional
   positioning depend on renderer and font selection. These captures compare
-  representative states, colors, and shapes. They do not measure physical
-  presentation timing, long-list throughput, or full-frame equality.
+  representative states, colors, and shapes. Physical presentation timing, long-list throughput, and full-frame equality remain unmeasured.

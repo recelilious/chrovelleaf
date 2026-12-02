@@ -31,6 +31,21 @@ const contentVerification = (windows, wslg, observation, windowsOnly) => ({
   }
 });
 
+const identityVerification = (status, observation) => ({
+  'windows-winit': {
+    status,
+    evidence: ['docs/identity.md#locked-evidence', 'docs/identity-verification.md#platform-results', observation]
+  },
+  'linux-wslg-wayland': {
+    status,
+    evidence: ['docs/identity-verification.md#fedora-wslg', 'docs/identity-verification.md#platform-results', observation]
+  },
+  'linux-wslg-xwayland': {
+    status,
+    evidence: ['docs/identity-verification.md#fedora-wslg', 'docs/identity-verification.md#platform-results', observation]
+  }
+});
+
 add({
   Accordion: {
     size: 'AccordionProps.size', options: opts('AccordionProps.density AccordionProps.isQuiet AccordionProps.allowsMultipleExpanded'),
@@ -110,12 +125,14 @@ add({
     theme: spectrum('#variant', 'Uses a dialog surface, severity-dependent icon and action-button treatment.')
   },
   Avatar: {
+    verification: identityVerification('compared', 'Decoded and empty avatar centers, round clipping, and large-avatar paint were sampled.'),
     size: 'AvatarProps.size', options: opts('AvatarProps.isOverBackground'),
     states: states('isOverBackground isLarge isLH'),
     interaction: passive('Displays identity imagery with text alternative and size-derived presentation.'),
     theme: spectrum('#isOverBackground', 'Changes the border treatment over backgrounds and derives geometry from the avatar size.')
   },
   AvatarGroup: {
+    verification: identityVerification('compared', 'Avatar centers, overlap and mirrored order passed after aligning the right edge of the RTL group.'),
     size: 'AvatarGroupProps.size',
     states: states('isOverBackground'),
     interaction: passive('Provides a labelled group and shared avatar sizing and background treatment.'),
@@ -123,6 +140,7 @@ add({
     theme: context('AvatarContext', 'Overlapping images get a shared treatment via Avatar context.')
   },
   Badge: {
+    verification: identityVerification('compared', 'S through XL, neutral bold, informative outline, cinnamon subtle and transparent named outlines were sampled.'),
     size: 'BadgeStyleProps.size', options: opts('BadgeStyleProps.variant BadgeStyleProps.fillStyle BadgeStyleProps.overflowMode'),
     states: states('isTextOnly'),
     interaction: passive('Displays label and optional icon content with wrapping or truncation.'),
@@ -362,7 +380,7 @@ add({
     theme: context('#KeyboardContext', 'Inherits shortcut typography and layout from the slot owner.')
   }),
   Text: helper({
-    verification: contentVerification('compared', 'compared', 'Wrap and elision heights were compared. The native skeleton is a static bar.', 'The skeleton and hidden text were excluded by Windows UI Automation.'),
+    verification: contentVerification('compared', 'compared', 'Wrap and elision heights were compared. The shared native shimmer is verified in docs/identity-verification.md.', 'The skeleton and hidden text were excluded by Windows UI Automation.'),
     states: states('isHidden isSkeleton'),
     interaction: passive('Displays a text slot and makes its contents inert in a skeleton.'),
     uses: ['Skeleton'],
@@ -507,6 +525,7 @@ add({
     theme: spectrum('#variant', 'Variant changes edge and surface treatment in the fullscreen chrome.')
   },
   IllustratedMessage: {
+    verification: identityVerification('compared', 'The default vertical and explicit horizontal illustration colors were sampled. Native caller-action keyboard activation passed.'),
     size: 'IllustratedMessageStyleProps.size', options: opts('IllustratedMessageStyleProps.orientation'),
     states: states('isInDropZone isDropTarget'),
     interaction: passive('Lays out an illustration and text or action slots. DropZone context supplies drop-target treatment.'),
@@ -514,6 +533,7 @@ add({
     theme: spectrum('#isDropTarget', 'Typography, illustration color and drop-target treatment come from the surrounding context.')
   },
   Image: helper({
+    verification: identityVerification('compared', 'Ready, coordinated, failed and timed-out presentation passed. Five simulated opacity samples matched Chromium.'),
     size: intrinsicSize('#ImageProps', 'Accepts numeric width and height, responsive source information and negotiated slot geometry.'),
     options: opts('ImageProps.decoding ImageProps.fetchPriority ImageProps.loading'),
     states: states('isRevealed isTransitioning isSkeleton isAnimating'),
@@ -522,6 +542,7 @@ add({
     theme: context('#isSkeleton', 'Caller and slot own imagery, clipping and skeleton styling.')
   }),
   ImageCoordinator: helper({
+    verification: identityVerification('compared', 'Success, failure, cancellation and late reveal followed the reference trace. The native application supplies the outstanding count.'),
     options: opts('ImageCoordinatorProps.timeout'),
     states: states('loadedAll timedOut'),
     interaction: action('case \'register\'', 'Registers image groups and coordinates reveal when all images load or the group timeout elapses.'),
@@ -622,6 +643,7 @@ add({
     theme: spectrum('#isStaticColor', 'Uses severity colors and a static overlay option for its track and fill.')
   },
   NotificationBadge: {
+    verification: identityVerification('compared', 'Indicator and counts at 1, 99 and 100 were sampled. Arabic digits and invalid zero handling passed.'),
     size: 'NotificationBadgeStyleProps.size',
     states: states('isDisabled isIndicatorOnly isSingleDigit isDoubleDigit'),
     interaction: passive('Shows an indicator or numeric text with localized accessible content.'),
@@ -800,11 +822,13 @@ add({
     theme: spectrum('transitionDuration: ANIMATION_DURATION', 'Panel surface and width transition follow collapsed and expanded presentation.')
   },
   Skeleton: helper({
+    verification: identityVerification('compared', 'Reduced-motion samples and equal-width peer phase synchronization passed.'),
     states: states('isLoading isAnimating'),
     interaction: action('prefers-reduced-motion: reduce', 'Supplies loading context and suppresses loading shimmer under reduced motion. Placeholder support depends on the child.'),
     theme: spectrum('#useLoadingAnimation', 'Uses a shared skeleton shimmer and placeholder treatment when supported by descendants.')
   }),
   SkeletonCollection: helper({
+    verification: identityVerification('behavior-tested', 'The native placeholder model keeps its row sizes and excludes loading children from keyboard and pointer input.'),
     states: states('isLoading'), interaction: passive('Registers and caches loading placeholders as collection content.'),
     uses: ['Skeleton'],
     delegates: [['react-aria/CollectionBuilder', 'Collection placeholder identity and how placeholders affect focus and semantics.']],
@@ -819,6 +843,7 @@ add({
     theme: spectrum('#thumbStyle', 'Uses size-dependent track and thumb treatments with optional emphasis.')
   },
   StatusLight: {
+    verification: identityVerification('compared', 'Positive dots in S through XL, neutral paint and native polite liveness passed.'),
     size: 'StatusLightStyleProps.size', options: opts('StatusLightStyleProps.variant StatusLightProps.role'),
     states: states('isSkeleton'),
     interaction: passive('Displays a status dot and optional text. The optional status role supplies live-region semantics.'),
