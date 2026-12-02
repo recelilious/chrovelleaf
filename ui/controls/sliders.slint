@@ -43,17 +43,16 @@ component SliderThumb inherits FocusScope {
     key-pressed(event) => { root.handle-key(event) }
 
     face := Rectangle {
-        width: root.face-width;
-        height: root.face-height;
+        property <float> perspective: max(root.height / 1px, root.width / 3px, 24);
+        property <float> scale: root.dragging && !ChrovelleafTheme.reduced-motion ? self.perspective / (self.perspective + 2) : 1;
+        width: root.face-width * self.scale;
+        height: root.face-height * self.scale;
         x: (parent.width - self.width) / 2;
         y: (parent.height - self.height) / 2;
-        border-width: NumberTokens.thumb-border;
+        border-width: NumberTokens.thumb-border * self.scale;
         border-radius: min(self.width, self.height) / 2;
         border-color: root.stroke;
         background: root.surface;
-        property <float> perspective: max(root.height / 1px, root.width / 3px, 24);
-        transform-scale-x: root.dragging && !ChrovelleafTheme.reduced-motion ? self.perspective / (self.perspective + 2) : 1;
-        transform-scale-y: self.transform-scale-x;
 
         if root.show-focus && root.has-focus: Rectangle {
             x: -(NumberTokens.ring-gap + NumberTokens.ring-width);
@@ -77,6 +76,8 @@ component SliderBase inherits Rectangle {
     in property <NumericLabelPosition> label-position: NumericLabelPosition.top;
     in property <string> locale: "en-US";
     in property <NumericFormat> format-options: NumberFormat.defaults;
+    out property <string> display-text: root.interval ? root.format-range({ start: root.model-start, end: root.model-end })
+        : root.format-number(root.model-start);
     in property <float> minimum;
     in property <float> maximum: 100;
     in property <float> step: 1;
@@ -95,7 +96,7 @@ component SliderBase inherits Rectangle {
     pure callback format-range(NumericRange) -> string;
     format-number(amount) => { NumberFormat.format(amount, root.format-options, root.locale) }
     format-range(values) => {
-        root.format-number(values.start) + (root.locale.starts-with("de") ? "–" : " – ") + root.format-number(values.end)
+        NumberFormat.range(root.format-number(values.start), root.format-number(values.end), root.format-options, root.locale)
     }
 
     forward-focus: first;
@@ -230,6 +231,7 @@ component SliderBase inherits Rectangle {
         width: root.side ? max(0px, root.side-label-width - root.gap) : max(0px, root.width - value-text.width);
         height: root.side ? root.band : root.line;
         x: root.rtl ? root.width - self.width : 0px;
+        y: 0px;
         font-family: root.font-family;
         font-size: root.font-size;
         color: root.text-color;
@@ -247,12 +249,13 @@ component SliderBase inherits Rectangle {
 
     value-text := Text {
         x: root.rtl ? 0px : root.width - self.width;
+        y: 0px;
         width: min(root.width, max(self.preferred-width, probe-start.preferred-width, probe-end.preferred-width));
         height: root.side ? root.band : root.line;
         font-family: root.font-family;
         font-size: root.font-size;
         color: root.text-color;
-        text: root.interval ? root.format-range({ start: root.model-start, end: root.model-end }) : root.format-number(root.model-start);
+        text: root.display-text;
         horizontal-alignment: root.rtl ? left : right;
         vertical-alignment: center;
         accessible-role: none;

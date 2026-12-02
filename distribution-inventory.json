@@ -368,7 +368,7 @@
         "numbers-spectrum-styles",
         "numbers-spectrum-tokens"
       ],
-      "textSha256": "532320a1318e6ed2117568a11ba7c18fd321e6301ba2444acd5aaf48a837af4c"
+      "textSha256": "86d28bd56e3d93df04999a50f622079c17e4d85a3a76cd6336fe88cdd170f4c9"
     },
     "ui/generated/preference-colors.slint": {
       "kind": "derived-design-data",

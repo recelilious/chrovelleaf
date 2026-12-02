@@ -32,16 +32,18 @@ component NumberStepper inherits Rectangle {
     changed enabled => { if !root.enabled { root.stop-repeat(); } }
 
     face := Rectangle {
-        border-radius: root.radius;
+        property <float> perspective: max(root.height / 1px, 24);
+        property <float> scale: root.enabled && hit.pressed && hit.has-hover && !ChrovelleafTheme.reduced-motion
+            ? self.perspective / (self.perspective + 2) : 1;
+        width: root.width * self.scale;
+        height: root.height * self.scale;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        border-radius: root.radius * self.scale;
         background: !root.enabled ? (root.dark ? NumberTokens.disabled-background-dark : NumberTokens.disabled-background-light)
-            : hit.pressed && hit.has-hover ? (root.dark ? NumberTokens.stepper-pressed-dark : NumberTokens.stepper-pressed-light)
             : hit.has-hover ? (root.dark ? NumberTokens.stepper-hover-dark : NumberTokens.stepper-hover-light)
             : (root.dark ? NumberTokens.stepper-background-dark : NumberTokens.stepper-background-light);
-        property <float> perspective: max(root.height / 1px, 24);
-        transform-scale-x: root.enabled && hit.pressed && hit.has-hover && !ChrovelleafTheme.reduced-motion
-            ? self.perspective / (self.perspective + 2) : 1;
-        transform-scale-y: self.transform-scale-x;
-        animate background, transform-scale-x, transform-scale-y {
+        animate background, scale {
             duration: root.transition-time;
             easing: NumberTokens.transition-curve;
         }
@@ -49,8 +51,8 @@ component NumberStepper inherits Rectangle {
         if root.increase: Path {
             property <float> extent: root.size == ControlSize.s ? NumberTokens.add-viewbox-s : root.size == ControlSize.m
                 ? NumberTokens.add-viewbox-m : root.size == ControlSize.l ? NumberTokens.add-viewbox-l : NumberTokens.add-viewbox-xl;
-            width: root.size == ControlSize.s ? NumberTokens.add-extent-s : root.size == ControlSize.m
-                ? NumberTokens.add-extent-m : root.size == ControlSize.l ? NumberTokens.add-extent-l : NumberTokens.add-extent-xl;
+            width: parent.scale * (root.size == ControlSize.s ? NumberTokens.add-extent-s : root.size == ControlSize.m
+                ? NumberTokens.add-extent-m : root.size == ControlSize.l ? NumberTokens.add-extent-l : NumberTokens.add-extent-xl);
             height: self.width;
             x: (parent.width - self.width) / 2;
             y: (parent.height - self.height) / 2;
@@ -65,8 +67,8 @@ component NumberStepper inherits Rectangle {
             kind: SpectrumGlyphKind.dash;
             glyph-size: root.size == ControlSize.s ? SpectrumGlyphSize.s : root.size == ControlSize.m
                 ? SpectrumGlyphSize.m : root.size == ControlSize.l ? SpectrumGlyphSize.l : SpectrumGlyphSize.xl;
-            extent: root.size == ControlSize.s ? NumberTokens.add-extent-s : root.size == ControlSize.m
-                ? NumberTokens.add-extent-m : root.size == ControlSize.l ? NumberTokens.add-extent-l : NumberTokens.add-extent-xl;
+            extent: parent.scale * (root.size == ControlSize.s ? NumberTokens.add-extent-s : root.size == ControlSize.m
+                ? NumberTokens.add-extent-m : root.size == ControlSize.l ? NumberTokens.add-extent-l : NumberTokens.add-extent-xl);
             x: (parent.width - self.width) / 2;
             y: (parent.height - self.height) / 2;
             foreground: root.ink;
@@ -89,6 +91,7 @@ component NumberStepper inherits Rectangle {
 
     delay := Timer {
         interval: 400ms;
+        running: false;
         triggered => {
             self.stop();
             if hit.pressed && hit.has-hover && root.enabled {
@@ -100,6 +103,7 @@ component NumberStepper inherits Rectangle {
 
     repeat := Timer {
         interval: 60ms;
+        running: false;
         triggered => {
             if hit.pressed && hit.has-hover && root.enabled { root.activate(); }
             else { self.stop(); }
@@ -256,12 +260,18 @@ export component NumberField inherits Rectangle {
         }
         let current = root.parsed.value;
         let nearest = NumberFormat.snap(current, root.origin, root.minimum, root.upper, root.increment);
-        return (nearest - current) * direction > root.increment * 0.000001 ? nearest
-            : NumberFormat.snap(current + direction * root.increment, root.origin, root.minimum, root.upper, root.increment);
+        let aligned = NumberFormat.same-step-value(nearest, current, root.increment);
+        if !aligned && (nearest - current) * direction > 0 { return nearest; }
+        return NumberFormat.snap((aligned ? nearest : current) + direction * root.increment,
+            root.origin, root.minimum, root.upper, root.increment);
     }
 
     pure function can-step(direction: float) -> bool {
-        return root.editable && (!root.parsed.has-value || (root.next-step(direction) - root.parsed.value) * direction > root.increment * 0.000001);
+        if !root.editable { return false; }
+        if !root.parsed.has-value { return true; }
+        let next = root.next-step(direction);
+        return (next - root.parsed.value) * direction > 0 &&
+            !NumberFormat.same-step-value(next, root.parsed.value, root.increment);
     }
 
     function nudge(direction: float) {
@@ -276,8 +286,9 @@ export component NumberField inherits Rectangle {
 
     label-text := Text {
         x: root.rtl ? root.width - self.width : 0px;
+        y: 0px;
         width: root.side ? max(0px, root.side-inset - 12px) : root.width;
-        height: root.side ? root.band : root.field-top;
+        height: root.side ? root.band : root.label.is-empty ? 0px : root.line;
         text: root.label + (root.required && !root.label.is-empty ? " *" : "");
         font-family: root.font-family;
         font-size: root.font-size;

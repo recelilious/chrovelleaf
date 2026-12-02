@@ -28,6 +28,21 @@ function Matrix() {
   </section>;
 }
 
+function Regression() {
+  return <section id="behavior">
+    <NumberField label="Fractional field" minValue={0.15} maxValue={1.15} step={0.1} defaultValue={0.15}/>
+    <I18nProvider locale="ar-EG">
+      <div dir="rtl"><Slider label="Fractional RTL slider" minValue={0.15} maxValue={1.15}
+        step={0.1} defaultValue={0.15} UNSAFE_className="fractional-slider"/></div>
+      <NumberField label="Arabic digits" hideStepper onChange={v => report('arabic', v)}/>
+    </I18nProvider>
+    <RangeSlider label="Fractional range" minValue={0.15} maxValue={1.15} step={0.1}
+      defaultValue={{start: 0.15, end: 1.15}} UNSAFE_className="fractional-range"/>
+    <NumberField label="Ungrouped field" defaultValue={12} formatOptions={{useGrouping: false}}/>
+    <NumberField label="Negative tie field" step={1} hideStepper/>
+  </section>;
+}
+
 function Behavior() {
   const [number, setNumber] = useState(3);
   const [disabled, setDisabled] = useState(false);
@@ -58,4 +73,5 @@ function Behavior() {
   </section>;
 }
 
-createRoot(document.getElementById('app')).render(location.search === '?matrix' ? <Matrix/> : <Behavior/>);
+createRoot(document.getElementById('app')).render(location.search === '?matrix' ? <Matrix/>
+  : location.search === '?regression' ? <Regression/> : <Behavior/>);

@@ -28,6 +28,44 @@ function pixel(image, x, y, scale) {
   return '#' + image.data.subarray(position, position + 3).toString('hex');
 }
 
+function checkLabels(image, controls, scale, message) {
+  for (const [index, {root}] of controls.entries()) {
+    const background = pixel(image, root.x + 104, root.y + 1, scale);
+    let ink = 0;
+    for (let x = 0; x < 72; x++) {
+      for (let y = 0; y < 16; y++) {
+        if (pixel(image, root.x + x, root.y + y, scale) !== background) ink += 1;
+      }
+    }
+    assert(ink > 12, `${message} control ${index + 1} has visible label ink above its input`);
+  }
+}
+
+function interactiveChecks(theme, controls) {
+  const result = {};
+  for (const [index, kind, target] of [[0, 'number', 2], [1, 'slider', 3], [2, 'range', 3]]) {
+    const {parts} = controls[index];
+    const [body] = parts;
+    const part = parts[target];
+    for (const state of ['hover', 'focus', 'pressed']) {
+      const filename = `${theme}-1-${kind}-${state}.png`;
+      const upstream = PNG.sync.read(readFileSync(join(browser, filename)));
+      const surface = PNG.sync.read(readFileSync(join(native, 'native-' + filename)));
+      const x = state === 'focus' && kind === 'number' ? body.x + 72
+        : kind === 'number' ? part.x + 4 : part.x + part.width / 2;
+      const y = state === 'focus' ? (kind === 'number' ? body.y : part.y) - 3
+        : kind === 'number' ? part.y + part.height / 2 : part.y + 1;
+      const expected = pixel(upstream, x, y, 1);
+      const actual = pixel(surface, x, y, 1);
+      if (state !== 'pressed' || kind === 'number') {
+        assert.equal(actual, expected, `${theme} ${kind} ${state} pixel`);
+      }
+      result[`${kind}-${state}`] = {x, y, browser: expected, native: actual, equal: expected === actual};
+    }
+  }
+  return result;
+}
+
 function pixelChecks(controls) {
   const checks = [];
   for (const [index, {parts}] of controls.entries()) {
@@ -55,6 +93,7 @@ function pixelChecks(controls) {
 }
 
 const paint = {};
+const interactive = {};
 for (const scaleText of scales.length ? scales : ['1', '2']) {
   const scale = Number(scaleText);
   for (const theme of ['light', 'dark']) {
@@ -69,6 +108,8 @@ for (const scaleText of scales.length ? scales : ['1', '2']) {
       let total = 0;
       const mismatches = [];
       for (const {size, controls} of rows) {
+        checkLabels(upstream, controls, scale, `browser ${filename} ${size}`);
+        checkLabels(surface, controls, scale, `native ${filename} ${size}`);
         for (const [part, x, y] of pixelChecks(controls)) {
           const expected = pixel(upstream, x, y, scale);
           const actual = pixel(surface, x, y, scale);
@@ -77,16 +118,21 @@ for (const scaleText of scales.length ? scales : ['1', '2']) {
           else mismatches.push({size, part, x, y, browser: expected, native: actual});
         }
       }
-      assert(equal > total * 0.8, `${profile} ${state} sample agreement ${equal}/${total}`);
+      assert.equal(equal, total, `${profile} ${state} sample agreement ${equal}/${total}\n${JSON.stringify(mismatches)}`);
       paint[profile][state] = {equal, total, mismatches};
     }
+    if (scale === 1) interactive[theme] = interactiveChecks(theme, reference.matrix[profile].idle[1].controls);
   }
 }
 
 const result = {reference: reference.reference, comparedCallbackSequences: Object.keys(behavior).length,
-  behavior, nativeOnly: Object.fromEntries(Object.entries(observed).filter(([name]) => !(name in behavior))), paint};
+  behavior, regressions: reference.regressions,
+  nativeOnly: Object.fromEntries(Object.entries(observed).filter(([name]) => !(name in behavior))), paint, interactive};
 writeFileSync(join(native, 'comparison.json'), JSON.stringify(result, null, 2) + '\n');
 for (const [profile, states] of Object.entries(paint)) {
   console.log(profile, Object.entries(states).map(([name, {equal, total}]) => `${name} ${equal}/${total}`).join(', '));
+}
+for (const [theme, states] of Object.entries(interactive)) {
+  console.log(`${theme}-1 interactions ${Object.values(states).filter(state => state.equal).length}/${Object.keys(states).length}`);
 }
 console.log(`Matched ${result.comparedCallbackSequences} browser callback sequences`);

@@ -26,6 +26,7 @@ include = [
     "/docs/colors-contract.md",
     "/docs/indicators-contract.md",
     "/docs/indicators-verification.md",
+    "/docs/numbers-contract.md",
     "/docs/preferences.md",
     "/README.md",
     "/docs/distribution.md",
