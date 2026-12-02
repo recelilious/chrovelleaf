@@ -16,20 +16,31 @@ const readJson = async path => JSON.parse(await readFile(path, 'utf8'));
 const browser = await readJson(join(browserDirectory, 'browser.json'));
 const upstreams = await readJson(new URL('../research/upstreams.json', import.meta.url));
 assert.deepEqual(browser.upstream, upstreams.s2);
-const profiles = selectedProfiles.length ? selectedProfiles : Object.keys(browser.profiles);
+const fixtureProfiles = ['light', 'dark', 'rtl', 'disabled'];
+const profiles = selectedProfiles.length ? selectedProfiles : fixtureProfiles;
+assert(profiles.every(profile => fixtureProfiles.includes(profile)), 'Unknown color fixture profile');
+assert.equal(new Set(profiles).size, profiles.length, 'Duplicate color fixture profile');
 
 function pixel(image, x, y) {
+  assert(x >= 0 && x < image.width && y >= 0 && y < image.height,
+    `Pixel (${x}, ${y}) is outside ${image.width} × ${image.height}`);
   const offset = (y * image.width + x) * 4;
   return [...image.data.subarray(offset, offset + 4)];
 }
 function maximumDifference(first, second) {
+  for (const channels of [first, second]) {
+    assert(Array.isArray(channels) && channels.length === 4 && channels.every(Number.isFinite),
+      'Expected three finite color channels and one alpha channel');
+  }
   return Math.max(...first.map((value, index) => Math.abs(value - second[index])));
 }
 function tags(events) {
   return (events ?? []).map(({type, id}) => type + ':' + id);
 }
 async function readImage(directory, name) {
-  return PNG.sync.read(await readFile(join(directory, name + '.png')));
+  const image = PNG.sync.read(await readFile(join(directory, name + '.png')));
+  assert.deepEqual([image.width, image.height], [624, 470], name + ' fixture viewport');
+  return image;
 }
 function comparePixel(report, name, x, y, upstream, native, tolerance) {
   const fromBrowser = pixel(upstream, x, y);
@@ -55,9 +66,20 @@ const fieldValues = {
 
 const report = {};
 for (const profile of profiles) {
-  const native = await readJson(join(nativeDirectory, profile + '.json'));
   const upstream = browser.profiles[profile];
-  assert(upstream, profile);
+  assert(upstream, 'Missing browser profile ' + profile);
+  const native = await readJson(join(nativeDirectory, profile + '.json'));
+  const states = Object.keys(groups).filter(state => profile !== 'disabled' || !Object.hasOwn(fieldValues, state));
+  if (profile !== 'disabled') states.push('picker-selected');
+  for (const state of states) {
+    assert(Object.hasOwn(upstream.values, state) && Object.hasOwn(native.values, state),
+      `Missing ${profile} color state ${state}`);
+    if (!Object.hasOwn(fieldValues, state)) {
+      const browserKey = state === 'picker-selected' ? 'fields' : state;
+      assert(Array.isArray(upstream.events[browserKey]) && Array.isArray(native.events[state]),
+        `Missing ${profile} event sequence ${state}`);
+    }
+  }
   assert.equal(native.scale, 1);
   const testResult = report[profile] = {behavior: {}, pixels: {}, intentionalDifferences: {}};
   for (const [state, value] of Object.entries(fieldValues)) {

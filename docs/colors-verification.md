@@ -24,7 +24,10 @@ foreach ($profile in 'light', 'dark', 'rtl', 'disabled') {
     if ($LASTEXITCODE -ne 0) { throw "Native color fixture failed in $profile" }
 }
 node reference/compare-colors.mjs "$artifacts/browser" "$artifacts/windows" $dependencies
+node reference/check-color-comparison.mjs "$artifacts/browser" "$artifacts/windows" $dependencies
 ```
+
+The comparison uses all four reference profiles by default. The regression check works on private copies of a complete capture. It verifies rejection of a missing profile, a missing named state, a missing event sequence, an empty channel vector and matching screenshots cropped to one pixel.
 
 Close the interactive consumer when finished. From PowerShell, run WSLg validation through the project Fedora queue. The runner builds separate Cargo feature sets for the two display protocols and checks each client connection and software frame before capturing the same profiles. The Wayland test window uses `--frameless` because the decorated WSLg client lost its connection after committing its first shared-memory frame on this host.
 
