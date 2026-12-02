@@ -10,6 +10,7 @@ pub mod preferences;
 
 pub mod cards;
 mod cards_tokens;
+pub mod notifications;
 
 use std::{collections::HashMap, path::PathBuf};
 

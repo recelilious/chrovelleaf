@@ -1,0 +1,81 @@
+# Native notifications
+
+Import `InlineAlert` and `ToastContainer` from `@chrovelleaf`. The [contract](notifications-contract.md) records defaults, upstream paths and queue transitions. The [external example](https://github.com/recelilious/chrovelleaf/tree/main/examples/notifications) imports only through the public library entry and sets up the window, timer, model and callbacks.
+
+## Running the example
+
+```powershell
+$env:SLINT_BACKEND = 'winit-software'
+cargo run --locked --manifest-path examples/notifications/Cargo.toml
+```
+
+Use F6 to enter or leave the notification region. Post an actionable toast and try Undo with a mouse, Enter or Space. Post several messages to see the most recent toast first. Show all exposes the older messages. Escape or a click on the scrim collapses the list. Clear all empties the queue at once. The fixture returns focus to Post timed when the notification region requests restoration.
+
+The application supplies `ToastContainer.entries` as a newest-first model and handles `action(key)`, `dismiss(key, reason)`, `clear-all()` and `restore-focus()`. Give each entry a fresh, nonempty key and apply dismiss/clear requests synchronously to the bound model. Bind the container to fill the application layer, above the rest of the application. Hosts can disable their underlying focusable controls while `expanded` is true and wire F6 to `focus-region()`. Bind localization for the region and button captions and for the severity label when needed.
+
+Rust applications can use `chrovelleaf::notifications::ToastQueue`. Call `advance` with elapsed monotonic time and the container's expanded/hover/focus flags, then handle returned timeout dismissals. Schedule a single timer for `next_deadline` if one exists. Repeat when context changes or the queue mutates. The queue also supports programmatic dismissal and can be used without a Slint runtime dependency.
+
+## Geometry and artwork provenance
+
+Regenerate with `node tools/generate-notification-tokens.mjs <upstreams-directory>` after fetching the locked archives. Add `--check` before the directory to compare the generated file byte for byte. The check verifies archive integrity, compiled light/dark styles, the corresponding stable palette samples, the live S2 size formulas and exact workflow glyph blobs.
+
+InfoCircle, CheckmarkCircle, AlertDiamond and ChevronDown are the four 20-unit Spectrum 2 workflow SVGs used by the pinned implementation. The generator verifies that each file at the S2 pin is byte-identical to the Adobe workflow source at revision `37db6450fdc3fa8bb45b27cf6541e5e51dd946f8` before emitting Slint path commands. AlertTriangle and Cross reuse the project-wide traced artwork. The workflow files use Apache-2.0. The package includes the [workflow icon license](../ui/generated/licenses/spectrum-workflow-icons.LICENSE). [Artwork pins](https://github.com/recelilious/chrovelleaf/blob/main/research/notifications-artwork.json) · [Workflow license](https://github.com/adobe/spectrum-css-workflow-icons/blob/37db6450fdc3fa8bb45b27cf6541e5e51dd946f8/LICENSE)
+
+## Comparison commands
+
+```powershell
+cargo test --locked
+cargo test --locked --manifest-path examples/notifications/Cargo.toml external_models
+node tools/check-consumer-package.mjs --audit
+node tools/check-consumer-package.mjs --fixture notifications
+node reference/notifications.mjs
+```
+
+With `SLINT_BACKEND=winit-software`, run the example executable with `--capture DIRECTORY` to write snapshots of both schemes and with `--exercise` to dispatch pointer and key events to its own window. Run desktop-dependent operations through `tools/with-desktop.ps1`. After producing the browser and winit captures, run `node reference/notifications-comparison.mjs BROWSER_DIRECTORY NATIVE_DIRECTORY`. The comparison asserts flat fill colors, InlineAlert borders and toast size sample points and records full-control mean absolute error.
+
+## Windows winit
+
+Verified on Windows 11 build 26200 with Rust 1.96.0, Slint 1.19.1, winit software rendering and scale factor 1. The external example built from the unpacked crate archive. Its WindowEvent trace exercised autofocus and Tab, hover and focus pausing, F6 region navigation, expand and Escape collapse, action-before-close, click on the scrim, queue clearing and live five-second expiry. The trace directs events to the fixture window. The desktop wrapper serializes window launch. The native window captures compared 44 states against Chromium. UI Automation reported LiveSetting 2 for the InlineAlert group, 1 or 2 for the toast text in polite or assertive mode respectively, and one named button each for Undo and Close.
+
+```powershell
+$env:SLINT_BACKEND = 'winit-software'
+$projectRoot = Split-Path -Parent (git rev-parse --path-format=absolute --git-common-dir)
+$nativeOutput = Join-Path $projectRoot '.project-local/notifications/windows'
+$manifest = 'examples/notifications/Cargo.toml'
+cargo build --locked --manifest-path $manifest
+$target = (cargo metadata --locked --no-deps --format-version 1 --manifest-path $manifest |
+    ConvertFrom-Json).target_directory
+$exe = Join-Path $target 'debug/chrovelleaf-notifications.exe'
+& ./tools/with-desktop.ps1 -Program $exe -ArgumentList @('--capture', $nativeOutput)
+& ./tools/with-desktop.ps1 -Program $exe -ArgumentList @('--exercise')
+& ./tools/with-desktop.ps1 -Program pwsh -ArgumentList @('-NoProfile', '-File',
+    'tools/check-notifications-uia.ps1', '-Executable', $exe)
+```
+
+## WSLg checks
+
+Build on Fedora 44 WSL2 once per protocol with the same manifest and a Linux Cargo target directory. Use `--no-default-features --features wayland` for the Wayland build and `--no-default-features --features x11` for XWayland. Keep a separately named copy of each debug executable. From Windows, run `tools/linux/check-notifications.sh` through `tools/with-desktop.ps1` with the two Linux executable paths and a Linux output directory. That script verifies the backend and the actual window system before running snapshots and directed input. Use each protocol's output directory separately with the comparison script.
+
+### WSLg Wayland
+
+WSLg 1.0.73, Fedora 44, Rust 1.96.0, Slint 1.19.1 and scale factor 1. The Wayland-only build connected to the projected WSLg socket, configured an xdg toplevel and committed a shared-memory buffer. The software renderer compared 44 states. The directed window trace passed the input sequence and the live five-second expiry.
+
+### WSLg XWayland
+
+WSLg 1.0.73, Fedora 44, Rust 1.96.0, Slint 1.19.1 and scale factor 1. The smoke test connected to the WSLg X11 socket, found the XWAYLAND extension and found the fixture PID's viewable X11 window. The software-renderer capture set compared 44 states. The WindowEvent trace passed the same autofocus, keyboard and pointer sequence and live five-second expiry as the Windows fixture.
+
+## Host model updates and repeated announcements
+
+The Slint testing backend exercises host model replacement, an in-place removal, retention of an exposed key after its row moves, timer resumption after focus leaves and one restoration after the focused queue empties. Host model changes produce zero dismissal requests in this trace.
+
+The browser fixture observed separate alert nodes after two distinct keys posted identical text. The Windows UI Automation fixture invoked the application's Post actionable button twice and received two `LiveRegionChanged` events for “Document archived” from distinct runtime IDs. The Fedora testing backend passed the host-model regression. Both WSLg window protocols also passed the directed notification trace after the theme and Button integration. [Follow-up review evidence](https://github.com/recelilious/chrovelleaf/pull/75)
+
+## Known differences
+
+The Chromium 141.0.7390.37 and Slint fixtures use Arial, en-US, fine pointer settings, a 1320 × 600 viewport and DPR 1. The RTL placement scenario uses an ar-AE Spectrum provider. The 44 comparisons consist of 30 InlineAlert combinations, eight single-toasts, four additional placement/direction examples and two stack scenes. All three platform comparison reports were identical. The least exact InlineAlert region was 92.84% identical in raw RGB values. The least exact single-toast region was 90.70% identical. Single-toast horizontal fill width differed by at most 1 px. Region data includes glyph rasterization, text placement and rounded edges. The minimum across the four placement regions and two full-frame stack scenes was 72.48% exact pixels. Solid colors and geometry probes are asserted separately.
+
+InlineAlert uses a Slint group with assertive liveness. The icon's vertical placement and the wrapped text column can differ from the CSS float. Toasts expose named groups, a region, separate live text and the associated buttons. A native property selects polite or assertive liveness for the toast text and the host supplies the outside focus target. Browser alert and alert-dialog roles have no exact Slint equivalent. The browser can leave focus on the document after a removed action control. The native example prefers another toast during keyboard removal and restores focus to its outside control when requested.
+
+The native renderer uses a single shadow and two-dimensional decorative layers in the collapsed stack. Its 400 ms live-element transition and the browser's 400 ms snapshot transition draw different intermediate frames. The full browser 3D perspective, individual control repositioning and 300/600 ms Show all timing are browser-only details. The comparison covers settled stack states and the browser's interrupted transition. It does not measure native intermediate frame timing or screen reader speech.
+
+Untested conditions include macOS, native Linux outside WSLg, mixed DPI, coarse touch interaction, Linux assistive technology delivery, screen reader speech and physical presentation timing.
