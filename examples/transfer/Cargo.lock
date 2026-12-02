@@ -697,6 +697,7 @@ dependencies = [
  "rfd",
  "wayland-client",
  "windows",
+ "windows-core",
 ]
 
 [[package]]

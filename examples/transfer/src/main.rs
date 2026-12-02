@@ -4,6 +4,8 @@ mod verify;
 mod wayland_drop;
 #[cfg(all(windows, feature = "windows-drag-source"))]
 mod windows_drag;
+#[cfg(all(windows, feature = "windows-drop-target"))]
+mod windows_drop;
 mod winit_drop;
 
 use chrovelleaf::transfer::{Data, DragSession, DropPolicy, Item, Offer, Operation};
@@ -23,6 +25,15 @@ fn log(trace: &Trace, event: impl Into<String>) {
 
 fn main() -> Result<(), Box<dyn Error>> {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
+    if args
+        .first()
+        .is_some_and(|arg| arg == "--windows-drop-target")
+    {
+        #[cfg(all(windows, feature = "windows-drop-target"))]
+        return windows_drop::run(args.iter().any(|arg| arg == "--disable-right"));
+        #[cfg(not(all(windows, feature = "windows-drop-target")))]
+        return Err("Windows file drops require Windows and --features windows-drop-target".into());
+    }
     slint::BackendSelector::new()
         .backend_name("winit".into())
         .renderer_name("software".into())
