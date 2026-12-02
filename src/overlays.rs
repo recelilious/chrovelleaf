@@ -37,7 +37,16 @@ pub fn exit_paint_sampler<C: ComponentHandle + 'static>(
 
 fn sample_panel(window: &Window, bounds: [f32; 4]) -> Option<SharedPixelBuffer<Rgba8Pixel>> {
     let frame = window.take_snapshot().ok()?;
-    let [x, y, width, height] = bounds.map(|value| (value * window.scale_factor()).round() as i32);
+    crop_frame(
+        &frame,
+        bounds.map(|value| (value * window.scale_factor()).round() as i32),
+    )
+}
+
+fn crop_frame(
+    frame: &SharedPixelBuffer<Rgba8Pixel>,
+    [x, y, width, height]: [i32; 4],
+) -> Option<SharedPixelBuffer<Rgba8Pixel>> {
     if width <= 0 || height <= 0 || width as u32 > frame.width() || height as u32 > frame.height() {
         return None;
     }
@@ -86,4 +95,50 @@ fn restore_alpha(
         dark.b = dark.b.min(dark.a);
     }
     Image::from_rgba8_premultiplied(black)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn pixels(values: &[(u8, u8, u8, u8)]) -> SharedPixelBuffer<Rgba8Pixel> {
+        let mut buffer = SharedPixelBuffer::new(values.len() as u32, 1);
+        for (pixel, &(r, g, b, a)) in buffer.make_mut_slice().iter_mut().zip(values) {
+            *pixel = Rgba8Pixel::new(r, g, b, a);
+        }
+        buffer
+    }
+
+    #[test]
+    fn reconstructs_premultiplied_color_and_transparent_pixels() {
+        let black = pixels(&[(64, 0, 0, 255), (0, 0, 0, 255), (0, 0, 0, 0)]);
+        let white = pixels(&[(255, 191, 191, 255), (255, 255, 255, 255), (0, 0, 0, 0)]);
+        let alpha = restore_alpha(black, white)
+            .to_rgba8_premultiplied()
+            .unwrap();
+        assert_eq!(
+            alpha.as_slice(),
+            &[
+                Rgba8Pixel::new(64, 0, 0, 64),
+                Rgba8Pixel::default(),
+                Rgba8Pixel::default()
+            ]
+        );
+        assert_eq!(
+            restore_alpha(pixels(&[(0, 0, 0, 255)]), alpha).size().width,
+            0
+        );
+    }
+
+    #[test]
+    fn crops_without_repositioning_viewport_overflow() {
+        let frame = pixels(&[(255, 0, 0, 255), (0, 255, 0, 255)]);
+        let left = crop_frame(&frame, [-1, 0, 2, 1]).unwrap();
+        assert_eq!(
+            left.as_slice(),
+            &[Rgba8Pixel::default(), frame.as_slice()[0]]
+        );
+        assert!(crop_frame(&frame, [3, 0, 1, 1]).is_none());
+        assert!(crop_frame(&frame, [0, 0, 0, 1]).is_none());
+    }
 }

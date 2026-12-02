@@ -215,6 +215,25 @@ async fn verify_exit_paint(ui: &OverlayExitFixture) {
     ui.set_open(true);
     wait(20).await;
     verify_partial_exit_alpha(ui, "second-reversal");
+
+    let other = OverlayExitFixture::new().expect("second window");
+    other.set_frameless(ui.get_frameless());
+    other
+        .global::<OverlayExitCapture>()
+        .on_sample(chrovelleaf::overlays::exit_paint_sampler(other.as_weak()));
+    let disposed_sampler = chrovelleaf::overlays::exit_paint_sampler(other.as_weak());
+    other.show().expect("show second window");
+    other.set_open(true);
+    wait(250).await;
+    other.invoke_dismiss();
+    wait(20).await;
+    assert!(exit_paint_pixels(&other, "second-window-exit") > 0);
+    assert!(ui.get_open());
+    other.hide().expect("hide second window");
+    drop(other);
+    assert_eq!(disposed_sampler(0.0, 0.0, 1.0, 1.0, false).size().width, 0);
+    assert_eq!(disposed_sampler(0.0, 0.0, 1.0, 1.0, true).size().width, 0);
+    println!("fixture: independent windows and disposed sampler passed");
 }
 
 fn handover_step(ui: &TooltipHandoverFixture, step: &str, expected: &str, paint: &str) {
@@ -925,15 +944,56 @@ fn main() -> Result<(), Box<dyn Error>> {
             .select()?;
     }
     #[cfg(feature = "overlay-exit-paint")]
-    if mode.as_deref() == Some("--verify-exit-paint") {
+    if matches!(
+        mode.as_deref(),
+        Some("--verify-exit-paint" | "--probe-exit-paint-timing")
+    ) {
         let ui = OverlayExitFixture::new()?;
         ui.set_frameless(frameless);
-        ui.global::<OverlayExitCapture>()
-            .on_sample(chrovelleaf::overlays::exit_paint_sampler(ui.as_weak()));
+        let timing = mode.as_deref() == Some("--probe-exit-paint-timing");
+        let sample = chrovelleaf::overlays::exit_paint_sampler(ui.as_weak());
+        if timing {
+            ui.global::<OverlayExitCapture>()
+                .on_sample(move |x, y, w, h, white| {
+                    let start = std::time::Instant::now();
+                    let result = sample(x, y, w, h, white);
+                    println!(
+                        "sample {} {}",
+                        if white { "white" } else { "black" },
+                        start.elapsed().as_micros()
+                    );
+                    result
+                });
+        } else {
+            ui.global::<OverlayExitCapture>().on_sample(sample);
+        }
         let weak = ui.as_weak();
         slint::spawn_local(async move {
             wait(160).await;
-            verify_exit_paint(&weak.unwrap()).await;
+            let ui = weak.unwrap();
+            if timing {
+                ui.set_open(true);
+                wait(350).await;
+                println!(
+                    "point {} {} {}",
+                    ui.get_marker_x(),
+                    ui.get_marker_y(),
+                    ui.window().scale_factor()
+                );
+                wait(1_400).await;
+                let stamp = || {
+                    std::time::SystemTime::now()
+                        .duration_since(std::time::UNIX_EPOCH)
+                        .unwrap()
+                        .as_micros()
+                };
+                println!("dismiss {}", stamp());
+                ui.invoke_dismiss();
+                println!("returned {}", stamp());
+                wait(750).await;
+            } else {
+                verify_exit_paint(&ui).await;
+            }
             slint::quit_event_loop().expect("quit overlay exit paint fixture");
         })?;
         ui.run()?;

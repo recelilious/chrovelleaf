@@ -133,19 +133,26 @@ export component OverlayLayer inherits Rectangle {
     private property <bool> sampling-exit-paint;
     private property <bool> white-sample;
     private property <OverlayAnchor> sample-bounds;
+    private property <bool> exit-clock-pending;
+    private property <bool> holding-exit: !root.open && root.exit-clock-pending
+        && !root.reduced-motion && !root.snap-transition;
+    private property <float> held-progress;
+    private property <length> held-travel-x;
+    private property <length> held-travel-y;
 
     // Reversible transitions retain their current opacity when the host changes open mid-flight.
-    private property <float> backdrop-progress: root.open ? 1 : 0;
+    private property <float> backdrop-progress: root.open || root.holding-exit ? 1 : 0;
     animate backdrop-progress {
         duration: root.reduced-motion ? 0ms : root.open ? SpectrumOverlayTokens.modal-enter : SpectrumOverlayTokens.modal-exit;
         easing: ease;
     }
     // Keep the animation current while showing the final state of an instant handover.
     private property <float> progress: {
+        if (root.holding-exit) { return root.held-progress; }
         let motion = root.animated-progress;
         return root.snap-transition ? (root.open ? 1 : 0) : motion;
     }
-    private property <float> animated-progress: root.open ? 1 : 0;
+    private property <float> animated-progress: root.open || root.holding-exit ? 1 : 0;
     animate animated-progress {
         duration: root.reduced-motion || root.snap-transition ? 0ms : root.modal
             ? (root.open ? SpectrumOverlayTokens.modal-enter : SpectrumOverlayTokens.modal-exit)
@@ -155,15 +162,17 @@ export component OverlayLayer inherits Rectangle {
             : root.open ? ease : SpectrumOverlayTokens.ease-exit;
     }
     private property <length> travel-x: {
+        if (root.holding-exit) { return root.held-travel-x; }
         let motion = root.animated-travel-x;
         return root.snap-transition ? (root.open ? 0px : root.slide-x) : motion;
     }
     private property <length> travel-y: {
+        if (root.holding-exit) { return root.held-travel-y; }
         let motion = root.animated-travel-y;
         return root.snap-transition ? (root.open ? 0px : root.slide-y) : motion;
     }
-    private property <length> animated-travel-x: root.open ? 0px : root.slide-x;
-    private property <length> animated-travel-y: root.open ? 0px : root.slide-y;
+    private property <length> animated-travel-x: root.open || root.holding-exit ? 0px : root.slide-x;
+    private property <length> animated-travel-y: root.open || root.holding-exit ? 0px : root.slide-y;
     animate animated-travel-x, animated-travel-y {
         duration: root.reduced-motion || root.snap-transition ? 0ms : root.modal ? SpectrumOverlayTokens.modal-enter
             : SpectrumOverlayTokens.anchor-duration;
@@ -204,6 +213,9 @@ export component OverlayLayer inherits Rectangle {
     public function retain-exit-paint() {
         if (root.interactive && !root.sampling-exit-paint && !root.reduced-motion
             && !root.snap-transition && root.progress > 0) {
+            root.held-progress = root.progress;
+            root.held-travel-x = root.travel-x;
+            root.held-travel-y = root.travel-y;
             root.sample-bounds = root.surface-bounds;
             let bounds = root.sample-bounds;
             root.white-sample = false;
@@ -216,6 +228,7 @@ export component OverlayLayer inherits Rectangle {
                 root.retained-exit-paint = root.empty-exit-paint;
             }
             root.sampling-exit-paint = false;
+            root.exit-clock-pending = root.retained-exit-paint.width > 0;
         }
     }
 
@@ -233,6 +246,7 @@ export component OverlayLayer inherits Rectangle {
     function update-open() {
         root.outside-armed = false;
         if (root.open) {
+            root.exit-clock-pending = false;
             root.retained-exit-paint = root.empty-exit-paint;
             root.has-presented = !root.passive;
             if (root.interactive) { root.pending-focus = 1; }
@@ -256,6 +270,13 @@ export component OverlayLayer inherits Rectangle {
     changed open => { root.update-open(); }
     changed progress => {
         if (!root.open && root.progress <= 0) { root.retained-exit-paint = root.empty-exit-paint; }
+    }
+    // Snapshot work can span an animation interval. Start the exit on a fresh
+    // event-loop tick while logical dismissal has already excluded live input.
+    Timer {
+        interval: 1ms;
+        running: !root.open && root.exit-clock-pending;
+        triggered => { root.exit-clock-pending = false; }
     }
     changed interactive => {
         if (!root.interactive) { root.outside-armed = false; }
