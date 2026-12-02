@@ -1,18 +1,25 @@
 import { spawnSync } from 'node:child_process';
 import {
-  cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync,
+  constants, copyFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
+import { createHash } from 'node:crypto';
 
-const args = process.argv.slice(2);
-const launch = args.length === 1 && args[0] === '--run';
-const wslg = args.length === 1 && args[0] === '--wslg';
-const buttonExample = ['--button', '--button-trace', '--button-matrix'].includes(args[0]) && args.length === 1;
-if (args.length > 0 && !launch && !wslg && !buttonExample) {
-  throw new Error('Usage: node tools/check-consumer-package.mjs [--run | --wslg | --button | --button-trace | --button-matrix]');
+const { values } = parseArgs({options: {
+  run: {type: 'boolean'}, wslg: {type: 'boolean'}, 'save-archive': {type: 'string'},
+  button: {type: 'boolean'}, 'button-trace': {type: 'boolean'}, 'button-matrix': {type: 'boolean'},
+  'button-wslg-output': {type: 'string'},
+}});
+const { run: launch, wslg } = values;
+const buttonMode = ['button', 'button-trace', 'button-matrix'].filter(mode => values[mode]);
+const buttonWslgOutput = values['button-wslg-output'];
+if (Number(Boolean(launch)) + Number(Boolean(wslg)) + buttonMode.length > 1) {
+  throw new Error('Select one window verification mode.');
 }
+if (buttonWslgOutput && !wslg) throw new Error('--button-wslg-output requires --wslg.');
 if (wslg && process.platform !== 'linux') {
   throw new Error('Run --wslg inside the provisioned Linux distribution.');
 }
@@ -41,31 +48,36 @@ const metadata = JSON.parse(run('cargo', ['metadata', '--no-deps', '--format-ver
 const pkg = metadata.packages.find(({ name }) => name === 'chrovelleaf');
 const archiveRoot = `${pkg.name}-${pkg.version}`;
 
-run('cargo', ['package', '--locked', '--allow-dirty'], root);
-const archive = join(target, 'package', `${archiveRoot}.crate`);
-const members = run('tar', ['-tf', archive], root, { capture: true }).trim().split(/\r?\n/);
-const files = members.map((member) => member.replace(`${archiveRoot}/`, ''));
-const required = [
-  'Cargo.toml', 'src/lib.rs', 'ui/chrovelleaf.slint', 'README.md', 'LICENSE', 'docs/build.md',
-  'ui/generated/tokens.slint',
-  'ui/generated/button-styles.slint',
-  'ui/button.slint',
-  'ui/generated/licenses/react-spectrum-s2.LICENSE',
-  'ui/generated/licenses/spectrum-tokens.LICENSE',
-  'ui/generated/licenses/spectrum-tokens.COPYRIGHT',
-];
-const allowed = new Set([...required, '.cargo_vcs_info.json', 'Cargo.lock', 'Cargo.toml.orig']);
-for (const file of required) {
-  if (!files.includes(file)) throw new Error(`Missing from crate archive: ${file}`);
-}
-for (const file of files) {
-  if (!allowed.has(file) && !/^ui\/.+\.slint$/.test(file)) {
-    throw new Error(`Unexpected file in crate archive: ${file}`);
+function inspectArchive(archive) {
+  const members = run('tar', ['-tf', archive], root, { capture: true }).trim().split(/\r?\n/);
+  const files = members.map((member) => member.replace(`${archiveRoot}/`, ''));
+  const required = [
+    'Cargo.toml', 'src/lib.rs', 'ui/chrovelleaf.slint', 'README.md', 'LICENSE', 'docs/build.md',
+    'docs/divider.md', 'docs/button.md', 'docs/button-contract.md', 'ui/generated/tokens.slint',
+    'ui/button.slint', 'ui/generated/button-styles.slint',
+    'ui/generated/licenses/react-spectrum-s2.LICENSE',
+    'ui/generated/licenses/spectrum-tokens.LICENSE',
+    'ui/generated/licenses/spectrum-tokens.COPYRIGHT',
+  ];
+  const allowed = new Set([...required, '.cargo_vcs_info.json', 'Cargo.lock', 'Cargo.toml.orig']);
+  for (const file of required) {
+    if (!files.includes(file)) throw new Error(`Missing from crate archive: ${file}`);
+  }
+  for (const file of files) {
+    if (!allowed.has(file) && !/^ui\/.+\.slint$/.test(file)) {
+      throw new Error(`Unexpected file in crate archive: ${file}`);
+    }
   }
 }
 
 const scratch = mkdtempSync(join(tmpdir(), 'chrovelleaf-consumer-'));
 try {
+  // Separate archives across worktrees that share the compiled dependency cache.
+  const stage = join(scratch, 'stage');
+  const saving = values['save-archive'];
+  run('cargo', ['package', '--locked', '--target-dir', stage, ...(saving ? [] : ['--allow-dirty'])], root);
+  const archive = join(stage, 'package', archiveRoot + '.crate');
+  inspectArchive(archive);
   run('tar', ['-xf', archive, '-C', scratch], root);
   const consumer = join(scratch, 'consumer');
   mkdirSync(consumer);
@@ -87,16 +99,31 @@ try {
   if (wslg) {
     for (const protocol of ['wayland', 'x11']) {
       run('cargo', ['build', '--locked', '--no-default-features', '--features', protocol], consumer);
-      run('python3', [join(root, 'tools/linux/smoke.py'), protocol, '--',
-        join(target, 'debug', 'chrovelleaf-consumer')], consumer);
+      const executable = join(target, 'debug', 'chrovelleaf-consumer');
+      if (buttonWslgOutput) {
+        run('python3', [join(root, 'tools/linux/capture-button.py'), protocol, resolve(buttonWslgOutput), executable], consumer);
+      } else {
+        run('python3', [join(root, 'tools/linux/smoke.py'), protocol, '--', executable], consumer);
+      }
     }
   } else {
-    const launchApp = launch || buttonExample;
+    const launchApp = launch || buttonMode.length > 0;
     const cargoArgs = [launchApp ? 'run' : 'build', '--locked'];
-    if (buttonExample) cargoArgs.push('--', args[0]);
+    if (buttonMode.length) cargoArgs.push('--', '--' + buttonMode[0]);
     run('cargo', cargoArgs, consumer, {
       extraEnv: launchApp ? { SLINT_BACKEND: 'winit-software' } : {},
     });
+  }
+  if (saving) {
+    const destination = resolve(saving);
+    mkdirSync(destination, {recursive: true});
+    const path = join(destination, archiveRoot + '.crate');
+    try {
+      copyFileSync(archive, path, constants.COPYFILE_EXCL);
+    } catch (error) {
+      if (error.code !== 'EEXIST' || !readFileSync(archive).equals(readFileSync(path))) throw error;
+    }
+    console.log(createHash('sha256').update(readFileSync(path)).digest('hex'), path);
   }
 } finally {
   rmSync(scratch, { recursive: true, force: true });

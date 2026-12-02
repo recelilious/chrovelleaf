@@ -9,3 +9,14 @@
 | Artwork | React Spectrum's NOTICE.txt identifies three other Adobe icon packages. Their linked 1.0.1 licenses specify CC BY-ND 4.0. The pinned S2 package also contains distinct s2wf-icons, ui-icons and illustration directories. | Trace each chosen asset to its exact collection and license. Review permission for transformations before distributing converted or modified geometry. Keep reference-only assets outside the runtime crate. |
 
 [Slint role definitions](https://github.com/slint-ui/slint/blob/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/internal/common/enums.rs) · [S2 sources](https://github.com/adobe/react-spectrum/tree/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2) · [Upstream notice](https://github.com/adobe/react-spectrum/blob/064154814f6de5cd96968947b982431f8e6ff605/NOTICE.txt) · [Referenced workflow icon license](https://unpkg.com/@adobe/react-spectrum-workflow@1.0.1/LICENSE)
+
+## Apple targets
+
+On 2026-12-02, the external example with Divider at commit 191effe passed Rust target checks for Apple Silicon and Intel using Fedora 44 WSL2 and Rust 1.96.0. These checks compile the example's Slint UI and type-check its Rust dependencies for the given target. Linking, launching, native rendering, VoiceOver, IME and presentation timing require a macOS host.
+
+```sh
+rustup target add --toolchain 1.96.0 aarch64-apple-darwin x86_64-apple-darwin
+for target in aarch64-apple-darwin x86_64-apple-darwin; do
+  cargo +1.96.0 check --locked --manifest-path examples/consumer/Cargo.toml --target "$target" || exit 1
+done
+```
