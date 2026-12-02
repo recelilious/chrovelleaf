@@ -67,6 +67,8 @@ The disabled browser cases use only the public ActionButton `isDisabled` prop an
 
 Chromium's CDP sends touch start, end and cancellation for the hold trace. The native fixture sends synthetic nonzero touch IDs through Slint's pinned backend event interface and tests touch hold and cancellation. Its point mode also handles synthetic touch hold at the contact point. Desktop Chromium's CDP touch emulation did not produce a context-menu event for that case. Physical touch, browser context menus outside the app, macOS shortcuts and screen-reader activation of the new modes are outside this run.
 
+Windows winit/software, Fedora WSLg Wayland and Fedora WSLg XWayland each passed the 27 paired cases in the reviewed trigger fixture. All three also passed the ordinary menu comparison in its four theme and density profiles.
+
 ```powershell
 $out = "$project/.project-local/menu-trigger-modes"
 node reference/menus.mjs "$project/reference" "$out/browser" --trigger-modes
