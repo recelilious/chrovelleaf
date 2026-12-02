@@ -48,7 +48,7 @@ Place a nested overlay after its parent. Bind the parent layer's `active-layer` 
 
 ## Runnable consumer
 
-The example uses the same Cargo library path and Slint version as an external consumer. It uses the shared native Button and Pressable for actions, shared Heading for title layout and the shipped Spectrum cross and alert-triangle glyphs. The two shared glyphs use the existing artwork provenance and license. The information, help and notice-square artwork in this family consists of authored Slint shapes. [Shared artwork provenance](artwork-contract.md) · [Cargo consumer setup](build.md) · [Generated overlay token sources](overlays-tokens.json)
+The example uses the same Cargo library path and Slint version as an external consumer. It uses the shared native Button and Pressable for actions, shared Heading for title layout and the shipped Spectrum cross and alert-triangle glyphs. The two shared glyphs use the existing artwork provenance and license. The information, help and notice-square artwork in this family consists of authored Slint shapes. [Shared artwork provenance](https://github.com/recelilious/chrovelleaf/blob/main/docs/artwork-contract.md) · [Cargo consumer setup](build.md) · [Generated overlay token sources](overlays-tokens.json)
 
 ```powershell
 cargo run --locked --manifest-path examples/consumer/Cargo.toml --example overlays -- --demo dialog
@@ -80,15 +80,31 @@ $exe = "$env:CARGO_TARGET_DIR/debug/examples/overlays.exe"
 node tools/compare-overlays.mjs "$evidence/reference" "$evidence/windows" "$evidence/windows/comparison.json"
 ```
 
-For Fedora WSLg, invoke each protocol from Windows using the same mutex. The script builds the locked consumer with the selected protocol, injects directed events, captures both scale factors and verifies a drawable winit/software window on the selected WSLg socket. [WSLg tooling](linux-wslg.md)
+For Fedora WSLg, build each protocol variant through the Linux queue. Hold the desktop mutex only during the windowed run. The runner injects directed events, captures both scale factors and verifies a drawable winit/software window on the selected WSLg socket. [WSLg tooling](https://github.com/recelilious/chrovelleaf/blob/main/docs/linux-wslg.md)
 
 ```powershell
+$build = @'
+set -euo pipefail
+export CARGO_TARGET_DIR="$HOME/.cache/chrovelleaf/linux-smoke"
+cargo +1.96.0 build --locked -j2 --no-default-features --features PROTOCOL \
+    --manifest-path examples/consumer/Cargo.toml --example overlays
+mkdir -p "$CARGO_TARGET_DIR/overlay-review"
+cp --reflink=auto "$CARGO_TARGET_DIR/debug/examples/overlays" "$CARGO_TARGET_DIR/overlay-review/overlays-PROTOCOL"
+'@
+$verify = @'
+export CARGO_TARGET_DIR="$HOME/.cache/chrovelleaf/linux-smoke"
+bash tools/check-overlays-wslg.sh PROTOCOL \
+    /mnt/e/Dev/chrovelleaf/.project-local/overlays/review-wslg-PROTOCOL \
+    "$CARGO_TARGET_DIR/overlay-review/overlays-PROTOCOL"
+'@
+$worktree = (Get-Location).Path
 foreach ($protocol in 'wayland', 'x11') {
-    & "$project/tools/with-desktop.ps1" -Program wsl -ArgumentList @(
-        '-d', 'FedoraLinux-44', '--cd', '/mnt/e/Dev/chrovelleaf-work/overlays', '--', 'bash',
-        'tools/check-overlays-wslg.sh', $protocol, "/mnt/e/Dev/chrovelleaf/.project-local/overlays/$protocol"
-    )
-    node tools/compare-overlays.mjs "$evidence/reference" "$evidence/$protocol" "$evidence/$protocol/comparison.json"
+    & "$project/tools/with-linux.ps1" -Worktree $worktree -Command ($build.Replace('PROTOCOL', $protocol))
+    if ($LASTEXITCODE -ne 0) { throw "Build failed for $protocol." }
+    & "$project/tools/with-linux.ps1" -Worktree $worktree -Desktop -Command ($verify.Replace('PROTOCOL', $protocol))
+    if ($LASTEXITCODE -ne 0) { throw "Verification failed for $protocol." }
+    node tools/compare-overlays.mjs "$evidence/reference" "$evidence/review-wslg-$protocol"
+    if ($LASTEXITCODE -ne 0) { throw "Comparison failed for $protocol." }
 }
 ```
 
@@ -106,7 +122,7 @@ The source and captures were checked on 2026-12-02. The browser ran Playwright C
 | Fedora 44 in WSL2, WSLg projected Wayland | Built and connected, configured the top-level surface and committed a buffer. The projected connection then returned `Broken pipe` on repeated attempts. Full runtime validation on this path remains incomplete. |
 | Physical Linux hardware, macOS, other targets | Untested for this family. Native assistive technology on Linux, system IME, high-refresh presentation and input latency are unmeasured. |
 
-To repeat the isolated Wayland run after a Wayland build, use the existing isolated launcher with a fresh local log directory per command. Under Fedora, set `evidence` to the ignored output directory on the mounted Windows drive. [Isolated display servers](linux-servers.md)
+To repeat the isolated Wayland run after a Wayland build, use the existing isolated launcher with a fresh local log directory per command. Under Fedora, set `evidence` to the ignored output directory on the mounted Windows drive. [Isolated display servers](https://github.com/recelilious/chrovelleaf/blob/main/docs/linux-servers.md)
 
 ```bash
 binary="$HOME/.cache/chrovelleaf/linux-smoke/debug/examples/overlays"

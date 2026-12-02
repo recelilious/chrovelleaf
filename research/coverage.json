@@ -190,7 +190,7 @@
       "dependencies": [{"name":"Dialog","public":true,"source":{"file":"src/AlertDialog.tsx","line":20,"anchor":"Dialog"}},{"name":"Button","public":true,"source":{"file":"src/AlertDialog.tsx","line":15,"anchor":"Button"}},{"name":"ButtonGroup","public":true,"source":{"file":"src/AlertDialog.tsx","line":16,"anchor":"ButtonGroup"}},{"name":"Heading","public":true,"source":{"file":"src/AlertDialog.tsx","line":19,"anchor":"Heading"}},{"name":"Content","public":true,"source":{"file":"src/AlertDialog.tsx","line":19,"anchor":"Content"}}],
       "inheritedBehavior": [{"status":"unresolved","record":"Dialog","behavior":"Modal focus containment and restoration after choosing an action.","sources":[{"file":"src/AlertDialog.tsx","line":20,"anchor":"Dialog"}]},{"status":"unresolved","record":"Button","behavior":"Press and callback ordering for the chosen action.","sources":[{"file":"src/AlertDialog.tsx","line":15,"anchor":"Button"}]}],
       "theme": {"status":"spectrum","schemes":["light","dark"],"detail":"Uses a dialog surface, severity-dependent icon and action-button treatment.","source":{"file":"src/AlertDialog.tsx","line":39,"anchor":"variant"}},
-      "verification": {"windows-winit":{"status":"untested","evidence":[]},"macos-winit":{"status":"untested","evidence":[]},"linux-wslg-wayland":{"status":"untested","evidence":[]},"linux-wslg-xwayland":{"status":"untested","evidence":[]},"linux-native-wayland":{"status":"untested","evidence":[]},"linux-native-x11":{"status":"untested","evidence":[]}}
+      "verification": {"windows-winit":{"status":"compared","evidence":["docs/overlays.md#local-platform-evidence","docs/overlays.md#comparison-scope-and-known-differences","docs/overlays.md#horizontal-overflow-and-focus-recovery"]},"macos-winit":{"status":"untested","evidence":[]},"linux-wslg-wayland":{"status":"untested","evidence":[]},"linux-wslg-xwayland":{"status":"untested","evidence":[]},"linux-native-wayland":{"status":"untested","evidence":[]},"linux-native-x11":{"status":"untested","evidence":[]}}
     },
     {
       "name": "AssetCard",
@@ -677,7 +677,7 @@
       "dependencies": [{"name":"ActionButton","public":true,"source":{"file":"src/ContextualHelp.tsx","line":1,"anchor":"ActionButton"}},{"name":"ContextualHelpPopover","public":true,"source":{"file":"src/ContextualHelp.tsx","line":54,"anchor":"ContextualHelpPopover"}},{"name":"DialogTrigger","public":true,"source":{"file":"src/ContextualHelp.tsx","line":12,"anchor":"DialogTrigger"}}],
       "inheritedBehavior": [{"status":"unresolved","record":"DialogTrigger","behavior":"Timing and focus around open and close.","sources":[{"file":"src/ContextualHelp.tsx","line":12,"anchor":"DialogTrigger"}]}],
       "theme": {"status":"inherited","schemes":["light","dark"],"detail":"Uses quiet action button styling for the trigger and a separate help overlay surface.","source":{"file":"src/ContextualHelp.tsx","line":197,"anchor":"<ActionButton"}},
-      "verification": {"windows-winit":{"status":"untested","evidence":[]},"macos-winit":{"status":"untested","evidence":[]},"linux-wslg-wayland":{"status":"untested","evidence":[]},"linux-wslg-xwayland":{"status":"untested","evidence":[]},"linux-native-wayland":{"status":"untested","evidence":[]},"linux-native-x11":{"status":"untested","evidence":[]}}
+      "verification": {"windows-winit":{"status":"compared","evidence":["docs/overlays.md#local-platform-evidence","docs/overlays.md#comparison-scope-and-known-differences","docs/overlays.md#horizontal-overflow-and-focus-recovery"]},"macos-winit":{"status":"untested","evidence":[]},"linux-wslg-wayland":{"status":"untested","evidence":[]},"linux-wslg-xwayland":{"status":"untested","evidence":[]},"linux-native-wayland":{"status":"untested","evidence":[]},"linux-native-x11":{"status":"untested","evidence":[]}}
     },
     {
       "name": "ContextualHelpPopover",
@@ -693,7 +693,7 @@
       "dependencies": [{"name":"ContextualHelp","public":true,"source":{"file":"src/ContextualHelp.tsx","line":84,"anchor":"ContextualHelp"}},{"name":"Popover","public":true,"source":{"file":"src/ContextualHelp.tsx","line":19,"anchor":"Popover"}},{"name":"Heading","public":true,"source":{"file":"src/ContextualHelp.tsx","line":31,"anchor":"Heading"}},{"name":"Content","public":true,"source":{"file":"src/ContextualHelp.tsx","line":8,"anchor":"Content"}},{"name":"Footer","public":true,"source":{"file":"src/ContextualHelp.tsx","line":31,"anchor":"Footer"}}],
       "inheritedBehavior": [{"status":"unresolved","record":"Popover","behavior":"Overlay placement, dismissal, and focus behavior.","sources":[{"file":"src/ContextualHelp.tsx","line":19,"anchor":"Popover"}]}],
       "theme": {"status":"spectrum","schemes":["light","dark"],"detail":"Composes help content with a themed popover and individually padded slots.","source":{"file":"src/ContextualHelp.tsx","line":56,"anchor":"titleId"}},
-      "verification": {"windows-winit":{"status":"untested","evidence":[]},"macos-winit":{"status":"untested","evidence":[]},"linux-wslg-wayland":{"status":"untested","evidence":[]},"linux-wslg-xwayland":{"status":"untested","evidence":[]},"linux-native-wayland":{"status":"untested","evidence":[]},"linux-native-x11":{"status":"untested","evidence":[]}}
+      "verification": {"windows-winit":{"status":"compared","evidence":["docs/overlays.md#local-platform-evidence","docs/overlays.md#comparison-scope-and-known-differences","docs/overlays.md#horizontal-overflow-and-focus-recovery"]},"macos-winit":{"status":"untested","evidence":[]},"linux-wslg-wayland":{"status":"untested","evidence":[]},"linux-wslg-xwayland":{"status":"untested","evidence":[]},"linux-native-wayland":{"status":"untested","evidence":[]},"linux-native-x11":{"status":"untested","evidence":[]}}
     },
     {
       "name": "CustomDialog",
@@ -708,7 +708,7 @@
       "dependencies": [{"name":"Modal","public":false,"source":{"file":"src/CustomDialog.tsx","line":19,"anchor":"Modal"}}],
       "inheritedBehavior": [{"status":"unresolved","module":"react-aria-components/Dialog","packageVersion":"1.22.1","behavior":"Modal focus containment, accessible dialog naming and restoration after dismissal.","sources":[{"file":"src/CustomDialog.tsx","line":24,"anchor":"'react-aria-components/Dialog'"}]}],
       "theme": {"status":"spectrum","schemes":["light","dark"],"detail":"Uses modal chrome with optional padding and full-screen geometries.","source":{"file":"src/CustomDialog.tsx","line":43,"anchor":"padding"}},
-      "verification": {"windows-winit":{"status":"untested","evidence":[]},"macos-winit":{"status":"untested","evidence":[]},"linux-wslg-wayland":{"status":"untested","evidence":[]},"linux-wslg-xwayland":{"status":"untested","evidence":[]},"linux-native-wayland":{"status":"untested","evidence":[]},"linux-native-x11":{"status":"untested","evidence":[]}}
+      "verification": {"windows-winit":{"status":"compared","evidence":["docs/overlays.md#local-platform-evidence","docs/overlays.md#comparison-scope-and-known-differences","docs/overlays.md#horizontal-overflow-and-focus-recovery"]},"macos-winit":{"status":"untested","evidence":[]},"linux-wslg-wayland":{"status":"untested","evidence":[]},"linux-wslg-xwayland":{"status":"untested","evidence":[]},"linux-native-wayland":{"status":"untested","evidence":[]},"linux-native-x11":{"status":"untested","evidence":[]}}
     },
     {
       "name": "DateField",
@@ -768,7 +768,7 @@
       "dependencies": [{"name":"Modal","public":false,"source":{"file":"src/Dialog.tsx","line":20,"anchor":"Modal"}},{"name":"Heading","public":true,"source":{"file":"src/Dialog.tsx","line":16,"anchor":"HeadingContext"}},{"name":"Content","public":true,"source":{"file":"src/Dialog.tsx","line":16,"anchor":"ContentContext"}},{"name":"ButtonGroup","public":true,"source":{"file":"src/Dialog.tsx","line":13,"anchor":"ButtonGroupContext"}}],
       "inheritedBehavior": [{"status":"unresolved","module":"react-aria-components/Dialog","packageVersion":"1.22.1","behavior":"Accessible naming, initial focus, nesting and restoration. Modal dismissal event ordering also needs a trace.","sources":[{"file":"src/Dialog.tsx","line":25,"anchor":"'react-aria-components/Dialog'"}]}],
       "theme": {"status":"spectrum","schemes":["light","dark"],"detail":"Applies surface chrome and slot layout for Spectrum dialog sizes.","source":{"file":"src/Dialog.tsx","line":103,"anchor":"borderRadius:"}},
-      "verification": {"windows-winit":{"status":"untested","evidence":[]},"macos-winit":{"status":"untested","evidence":[]},"linux-wslg-wayland":{"status":"untested","evidence":[]},"linux-wslg-xwayland":{"status":"untested","evidence":[]},"linux-native-wayland":{"status":"untested","evidence":[]},"linux-native-x11":{"status":"untested","evidence":[]}}
+      "verification": {"windows-winit":{"status":"compared","evidence":["docs/overlays.md#local-platform-evidence","docs/overlays.md#comparison-scope-and-known-differences","docs/overlays.md#horizontal-overflow-and-focus-recovery"]},"macos-winit":{"status":"untested","evidence":[]},"linux-wslg-wayland":{"status":"untested","evidence":[]},"linux-wslg-xwayland":{"status":"untested","evidence":[]},"linux-native-wayland":{"status":"untested","evidence":[]},"linux-native-x11":{"status":"untested","evidence":[]}}
     },
     {
       "name": "DialogContainer",
@@ -783,7 +783,7 @@
       "dependencies": [],
       "inheritedBehavior": [{"status":"unresolved","module":"react-aria-components/Modal","packageVersion":"1.22.1","behavior":"Opener-free modal focus ownership, open/close timing and the interaction with overlay exit and focus restoration.","sources":[{"file":"src/DialogContainer.tsx","line":13,"anchor":"'react-aria-components/Modal'"}]}],
       "theme": {"status":"none","schemes":[],"detail":"The child dialog controls the rendered surface.","source":{"file":"src/DialogContainer.tsx","line":30,"anchor":"DialogContainer"}},
-      "verification": {"windows-winit":{"status":"untested","evidence":[]},"macos-winit":{"status":"untested","evidence":[]},"linux-wslg-wayland":{"status":"untested","evidence":[]},"linux-wslg-xwayland":{"status":"untested","evidence":[]},"linux-native-wayland":{"status":"untested","evidence":[]},"linux-native-x11":{"status":"untested","evidence":[]}}
+      "verification": {"windows-winit":{"status":"behavior-tested","evidence":["docs/overlays.md#local-platform-evidence","docs/overlays.md#comparison-scope-and-known-differences","docs/overlays.md#horizontal-overflow-and-focus-recovery"]},"macos-winit":{"status":"untested","evidence":[]},"linux-wslg-wayland":{"status":"untested","evidence":[]},"linux-wslg-xwayland":{"status":"untested","evidence":[]},"linux-native-wayland":{"status":"untested","evidence":[]},"linux-native-x11":{"status":"untested","evidence":[]}}
     },
     {
       "name": "DialogTrigger",
@@ -798,7 +798,7 @@
       "dependencies": [],
       "inheritedBehavior": [{"status":"unresolved","module":"react-aria-components/Dialog","packageVersion":"1.22.1","behavior":"Controlled open state, trigger focus bookkeeping and return after overlay close.","sources":[{"file":"src/DialogTrigger.tsx","line":16,"anchor":"'react-aria-components/Dialog'"}]}],
       "theme": {"status":"none","schemes":[],"detail":"Trigger and dialog children supply presentation.","source":{"file":"src/DialogTrigger.tsx","line":27,"anchor":"DialogTrigger"}},
-      "verification": {"windows-winit":{"status":"untested","evidence":[]},"macos-winit":{"status":"untested","evidence":[]},"linux-wslg-wayland":{"status":"untested","evidence":[]},"linux-wslg-xwayland":{"status":"untested","evidence":[]},"linux-native-wayland":{"status":"untested","evidence":[]},"linux-native-x11":{"status":"untested","evidence":[]}}
+      "verification": {"windows-winit":{"status":"behavior-tested","evidence":["docs/overlays.md#local-platform-evidence","docs/overlays.md#comparison-scope-and-known-differences","docs/overlays.md#horizontal-overflow-and-focus-recovery"]},"macos-winit":{"status":"untested","evidence":[]},"linux-wslg-wayland":{"status":"untested","evidence":[]},"linux-wslg-xwayland":{"status":"untested","evidence":[]},"linux-native-wayland":{"status":"untested","evidence":[]},"linux-native-x11":{"status":"untested","evidence":[]}}
     },
     {
       "name": "Disclosure",
@@ -982,7 +982,7 @@
       "dependencies": [{"name":"Modal","public":false,"source":{"file":"src/FullscreenDialog.tsx","line":18,"anchor":"Modal"}},{"name":"Heading","public":true,"source":{"file":"src/FullscreenDialog.tsx","line":15,"anchor":"HeadingContext"}},{"name":"Content","public":true,"source":{"file":"src/FullscreenDialog.tsx","line":15,"anchor":"ContentContext"}},{"name":"ButtonGroup","public":true,"source":{"file":"src/FullscreenDialog.tsx","line":13,"anchor":"ButtonGroupContext"}}],
       "inheritedBehavior": [{"status":"unresolved","module":"react-aria-components/Dialog","packageVersion":"1.22.1","behavior":"Initial focus, focus containment, nested overlay handling and return focus.","sources":[{"file":"src/FullscreenDialog.tsx","line":23,"anchor":"'react-aria-components/Dialog'"}]}],
       "theme": {"status":"spectrum","schemes":["light","dark"],"detail":"Variant changes edge and surface treatment in the fullscreen chrome.","source":{"file":"src/FullscreenDialog.tsx","line":35,"anchor":"variant"}},
-      "verification": {"windows-winit":{"status":"untested","evidence":[]},"macos-winit":{"status":"untested","evidence":[]},"linux-wslg-wayland":{"status":"untested","evidence":[]},"linux-wslg-xwayland":{"status":"untested","evidence":[]},"linux-native-wayland":{"status":"untested","evidence":[]},"linux-native-x11":{"status":"untested","evidence":[]}}
+      "verification": {"windows-winit":{"status":"compared","evidence":["docs/overlays.md#local-platform-evidence","docs/overlays.md#comparison-scope-and-known-differences","docs/overlays.md#horizontal-overflow-and-focus-recovery"]},"macos-winit":{"status":"untested","evidence":[]},"linux-wslg-wayland":{"status":"untested","evidence":[]},"linux-wslg-xwayland":{"status":"untested","evidence":[]},"linux-native-wayland":{"status":"untested","evidence":[]},"linux-native-x11":{"status":"untested","evidence":[]}}
     },
     {
       "name": "Header",
@@ -1332,7 +1332,7 @@
       "dependencies": [],
       "inheritedBehavior": [{"status":"unresolved","module":"react-aria-components/Popover","packageVersion":"1.22.1","behavior":"Collision, fallback and flip, anchor movement, dismissal, portal stacking and focus restoration.","sources":[{"file":"src/Popover.tsx","line":17,"anchor":"'react-aria-components/Popover'"}]}],
       "theme": {"status":"spectrum","schemes":["light","dark"],"detail":"Uses popover surface, border and shadow roles, with arrow and transition styling.","source":{"file":"src/Popover.tsx","line":93,"anchor":"isArrowShown"}},
-      "verification": {"windows-winit":{"status":"untested","evidence":[]},"macos-winit":{"status":"untested","evidence":[]},"linux-wslg-wayland":{"status":"untested","evidence":[]},"linux-wslg-xwayland":{"status":"untested","evidence":[]},"linux-native-wayland":{"status":"untested","evidence":[]},"linux-native-x11":{"status":"untested","evidence":[]}}
+      "verification": {"windows-winit":{"status":"compared","evidence":["docs/overlays.md#local-platform-evidence","docs/overlays.md#comparison-scope-and-known-differences","docs/overlays.md#horizontal-overflow-and-focus-recovery"]},"macos-winit":{"status":"untested","evidence":[]},"linux-wslg-wayland":{"status":"untested","evidence":[]},"linux-wslg-xwayland":{"status":"untested","evidence":[]},"linux-native-wayland":{"status":"untested","evidence":[]},"linux-native-x11":{"status":"untested","evidence":[]}}
     },
     {
       "name": "ProductCard",
@@ -2024,7 +2024,7 @@
       "dependencies": [{"name":"TooltipTrigger","public":true,"source":{"file":"src/Tooltip.tsx","line":16,"anchor":"TooltipTrigger"}},{"name":"Provider","public":true,"source":{"file":"src/Tooltip.tsx","line":22,"anchor":"Provider"}}],
       "inheritedBehavior": [{"status":"unresolved","module":"react-aria-components/Tooltip","packageVersion":"1.22.1","behavior":"Collision and flipping policy, overlay positioning and accessible trigger association.","sources":[{"file":"src/Tooltip.tsx","line":20,"anchor":"'react-aria-components/Tooltip'"}]}],
       "theme": {"status":"spectrum","schemes":["light","dark"],"detail":"Uses tooltip surface and arrow colors with placement-dependent motion.","source":{"file":"src/Tooltip.tsx","line":61,"anchor":"isEntering"}},
-      "verification": {"windows-winit":{"status":"untested","evidence":[]},"macos-winit":{"status":"untested","evidence":[]},"linux-wslg-wayland":{"status":"untested","evidence":[]},"linux-wslg-xwayland":{"status":"untested","evidence":[]},"linux-native-wayland":{"status":"untested","evidence":[]},"linux-native-x11":{"status":"untested","evidence":[]}}
+      "verification": {"windows-winit":{"status":"compared","evidence":["docs/overlays.md#local-platform-evidence","docs/overlays.md#comparison-scope-and-known-differences","docs/overlays.md#horizontal-overflow-and-focus-recovery"]},"macos-winit":{"status":"untested","evidence":[]},"linux-wslg-wayland":{"status":"untested","evidence":[]},"linux-wslg-xwayland":{"status":"untested","evidence":[]},"linux-native-wayland":{"status":"untested","evidence":[]},"linux-native-x11":{"status":"untested","evidence":[]}}
     },
     {
       "name": "TooltipTrigger",
@@ -2039,7 +2039,7 @@
       "dependencies": [{"name":"Tooltip","public":true,"source":{"file":"src/Tooltip.tsx","line":14,"anchor":"Tooltip"}}],
       "inheritedBehavior": [{"status":"unresolved","module":"react-aria-components/Tooltip","packageVersion":"1.22.1","behavior":"Hover and focus delays, Escape, dismissal and warm-up policy across tooltips.","sources":[{"file":"src/Tooltip.tsx","line":20,"anchor":"'react-aria-components/Tooltip'"}]}],
       "theme": {"status":"inherited","schemes":["light","dark"],"detail":"Trigger child owns chrome and Tooltip owns the surface.","source":{"file":"src/Tooltip.tsx","line":241,"anchor":"<AriaTooltipTrigger"}},
-      "verification": {"windows-winit":{"status":"untested","evidence":[]},"macos-winit":{"status":"untested","evidence":[]},"linux-wslg-wayland":{"status":"untested","evidence":[]},"linux-wslg-xwayland":{"status":"untested","evidence":[]},"linux-native-wayland":{"status":"untested","evidence":[]},"linux-native-x11":{"status":"untested","evidence":[]}}
+      "verification": {"windows-winit":{"status":"behavior-tested","evidence":["docs/overlays.md#local-platform-evidence","docs/overlays.md#comparison-scope-and-known-differences","docs/overlays.md#horizontal-overflow-and-focus-recovery"]},"macos-winit":{"status":"untested","evidence":[]},"linux-wslg-wayland":{"status":"untested","evidence":[]},"linux-wslg-xwayland":{"status":"untested","evidence":[]},"linux-native-wayland":{"status":"untested","evidence":[]},"linux-native-x11":{"status":"untested","evidence":[]}}
     },
     {
       "name": "TreeView",

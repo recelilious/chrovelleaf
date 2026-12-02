@@ -154,6 +154,27 @@
         "chrovelleaf"
       ]
     },
+    "docs/overlays-contract.md": {
+      "kind": "documentation",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "docs/overlays-tokens.json": {
+      "kind": "derived-design-data",
+      "origins": [
+        "chrovelleaf",
+        "react-spectrum-s2",
+        "spectrum-tokens"
+      ],
+      "textSha256": "6997de65ce79d87740a3d133f7045f64068e220d0a64b75d73c847cf7046c9a1"
+    },
+    "docs/overlays.md": {
+      "kind": "documentation",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
     "docs/preferences.md": {
       "kind": "documentation",
       "origins": [

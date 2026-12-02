@@ -1,6 +1,6 @@
 # Native overlay contract
 
-This contract extends [composition contracts](composition-contracts.md) for issue #31. Source paths in this document are relative to their pinned packages. Use Spectrum 2 1.8.2 at `064154814f6de5cd96968947b982431f8e6ff605`, React Aria Components 1.22.1, React Aria 3.53.1 at `740c6c5c4a717ca8c82fc4d15d199f6166cd42dc`, React Stately 3.51.0 at `1abc52dd5ad238143f168912963ff3ad932547a4`, and Spectrum Tokens 15.9.1. The React dependency tarballs are locked by the reference npm lockfile. [Upstream lock](../research/upstreams.json) · [Coverage](../research/coverage.json)
+This contract extends [composition contracts](https://github.com/recelilious/chrovelleaf/blob/main/docs/composition-contracts.md) for issue #31. Source paths in this document are relative to their pinned packages. Use Spectrum 2 1.8.2 at `064154814f6de5cd96968947b982431f8e6ff605`, React Aria Components 1.22.1, React Aria 3.53.1 at `740c6c5c4a717ca8c82fc4d15d199f6166cd42dc`, React Stately 3.51.0 at `1abc52dd5ad238143f168912963ff3ad932547a4`, and Spectrum Tokens 15.9.1. The React dependency tarballs are locked by the reference npm lockfile. [Upstream lock](https://github.com/recelilious/chrovelleaf/blob/main/research/upstreams.json) · [Coverage](https://github.com/recelilious/chrovelleaf/blob/main/research/coverage.json)
 
 ## Public Slint API
 

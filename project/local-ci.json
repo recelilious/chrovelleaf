@@ -47,6 +47,16 @@
     ]
   },
   {
+    "name": "Generated overlay tokens and provenance",
+    "program": "node",
+    "args": ["tools/generate-overlay-tokens.mjs", "--check"]
+  },
+  {
+    "name": "Packaged overlay example and headless regressions",
+    "program": "node",
+    "args": ["tools/check-consumer-package.mjs", "--fixture", "consumer", "--example", "overlays", "--run", "--", "--verify-headless"]
+  },
+  {
     "name": "Quota threshold and cooperative recovery fixtures",
     "platform": "win32",
     "program": "node",

@@ -22,6 +22,13 @@ const selectionEvidence = (status, extra = []) => Object.fromEntries(
       ...extra]
   }])
 );
+const overlayVerification = status => ({
+  'windows-winit': {
+    status,
+    evidence: ['docs/overlays.md#local-platform-evidence', 'docs/overlays.md#comparison-scope-and-known-differences',
+      'docs/overlays.md#horizontal-overflow-and-focus-recovery']
+  }
+});
 const indicatorVerification = Object.fromEntries(Object.entries({
   'windows-winit': 'windows',
   'linux-wslg-wayland': 'wslg-wayland',
@@ -125,6 +132,7 @@ add({
     theme: context('<ActionButton', 'ActionButton supplies trigger treatment and Menu supplies the overlay palette.')
   },
   AlertDialog: {
+    verification: overlayVerification('compared'),
     size: 'AlertDialogProps.size', options: opts('AlertDialogProps.variant AlertDialogProps.autoFocusButton'),
     states: states('isPrimaryActionDisabled isSecondaryActionDisabled'),
     interaction: action('#autoFocusButton', 'Configures which of the displayed actions receives autofocus and wires cancel, primary and optional secondary callbacks.'),
@@ -397,6 +405,7 @@ add({
     theme: context('#TextContext', 'Uses inherited slot typography and optional skeleton treatment.')
   }),
   ContextualHelp: {
+    verification: overlayVerification('compared'),
     size: 'ContextualHelpProps.size', options: opts('ContextualHelpStyleProps.variant ContextualHelpProps.placement'),
     states: states('isOpen isQuiet'),
     interaction: action('<ActionButton', 'An info or help trigger opens its contextual popover and accepts controlled open state and positioning overrides.'),
@@ -405,6 +414,7 @@ add({
     theme: context('<ActionButton', 'Uses quiet action button styling for the trigger and a separate help overlay surface.')
   },
   ContextualHelpPopover: part('ContextualHelp', {
+    verification: overlayVerification('compared'),
     size: contextualSize('<Popover ', 'Uses the Popover size and disables its outer padding and arrow by default.'),
     interaction: action('<Popover ', 'Provides the title association and content areas within a contextual help overlay.'),
     uses: ['ContextualHelp', 'Popover', 'Heading', 'Content', 'Footer'],
@@ -412,6 +422,7 @@ add({
     theme: spectrum('#titleId', 'Composes help content with a themed popover and individually padded slots.')
   }),
   CustomDialog: {
+    verification: overlayVerification('compared'),
     size: 'CustomDialogProps.size', options: opts('CustomDialogProps.padding CustomDialogProps.isDismissible CustomDialogProps.isKeyboardDismissDisabled'),
     states: states('isDismissible isKeyboardDismissDisabled'),
     interaction: action('#isDismissable', 'Wraps custom content in a modal and passes outside-press and Escape dismissal policy.'),
@@ -443,6 +454,7 @@ add({
     theme: spectrum('#isInvalid', 'Uses dual field treatments with validation, focus and an overlay surface.')
   },
   Dialog: {
+    verification: overlayVerification('compared'),
     size: 'DialogProps.size', options: opts('DialogProps.isDismissible DialogProps.isKeyboardDismissDisabled'),
     states: states('isDismissible isKeyboardDismissDisabled'),
     interaction: action('<Modal', 'Wraps dialog content in a modal and hands dismissal settings to the modal owner. Provides heading, content and action slots.'),
@@ -451,12 +463,14 @@ add({
     theme: spectrum('borderRadius:', 'Applies surface chrome and slot layout for Spectrum dialog sizes.')
   },
   DialogContainer: helper({
+    verification: overlayVerification('behavior-tested'),
     states: states('isOpen'),
     interaction: action('<ModalContext.Provider', 'Opens for the supplied dialog child, retains it for exit, and emits onDismiss when the overlay requests closing.'),
     delegates: [['react-aria-components/Modal', 'Opener-free modal focus ownership, open/close timing and the interaction with overlay exit and focus restoration.']],
     theme: unstyled('The child dialog controls the rendered surface.')
   }),
   DialogTrigger: helper({
+    verification: overlayVerification('behavior-tested'),
     interaction: action('<PressResponder', 'Adapts the backing trigger to clear the trigger’s pressed visual state while the dialog is open.'),
     delegates: [['react-aria-components/Dialog', 'Controlled open state, trigger focus bookkeeping and return after overlay close.']],
     theme: unstyled('Trigger and dialog children supply presentation.')
@@ -526,6 +540,7 @@ add({
     theme: context('#FormContext', 'Form context sets child control styling and the form applies a skeleton treatment.')
   },
   FullscreenDialog: {
+    verification: overlayVerification('compared'),
     options: opts('FullscreenDialogProps.variant FullscreenDialogProps.isKeyboardDismissDisabled'),
     size: intrinsicSize('#variant', 'Follows the window bounds using the fullscreen or fullscreenTakeover variant.'),
     states: states('isKeyboardDismissDisabled'),
@@ -695,6 +710,7 @@ add({
     theme: context('#ListBoxSection', 'Uses shared listbox section heading and separator treatment.')
   }),
   Popover: {
+    verification: overlayVerification('compared'),
     size: 'PopoverProps.size', options: opts('PopoverProps.hideArrow'),
     states: states('isArrowShown isEntering isExiting isSubmenu isMobile'),
     interaction: action('#isMobile', 'Renders a positioned overlay and arrow where applicable, with separate mobile treatment and entering/exiting styles.'),
@@ -1040,6 +1056,7 @@ add({
     theme: context('<ToggleButtonGroupContext.Provider', 'Toggle children receive group density, orientation, and palette options.')
   },
   Tooltip: {
+    verification: overlayVerification('compared'),
     states: states('isEntering isExiting'),
     interaction: action('<AriaTooltip', 'Renders an anchored tooltip with a directional arrow and placement-specific entering/exiting motion.'),
     uses: ['TooltipTrigger', 'Provider'],
@@ -1047,6 +1064,7 @@ add({
     theme: spectrum('#isEntering', 'Uses tooltip surface and arrow colors with placement-dependent motion.')
   },
   TooltipTrigger: helper({
+    verification: overlayVerification('behavior-tested'),
     options: opts('TooltipTriggerProps.placement'),
     states: states('isOpen'),
     interaction: delegated('<AriaTooltipTrigger', 'Supplies anchor configuration and open state to the backing trigger, with placement and flip settings forwarded by S2.'),
