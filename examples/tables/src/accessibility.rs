@@ -1,0 +1,62 @@
+// SPDX-License-Identifier: Apache-2.0
+
+use super::{node, publish_tree, State, TablesDemo};
+use slint::{
+    platform::{Key, WindowEvent},
+    ComponentHandle, SharedString, Timer, TimerMode,
+};
+use std::{cell::RefCell, fs, path::PathBuf, rc::Rc, time::Duration};
+
+pub fn run(
+    app: &TablesDemo,
+    state: &Rc<RefCell<State>>,
+    command_file: PathBuf,
+) -> Result<(), slint::PlatformError> {
+    app.set_fixture(true);
+    app.set_drag_enabled(false);
+    app.set_fixture_font("Liberation Sans".into());
+    {
+        let mut state = state.borrow_mut();
+        state
+            .tree_nodes
+            .push(node("hidden", "archive", "Archived notes", false, false));
+        state
+            .tree_nodes
+            .iter_mut()
+            .find(|item| item.key == "archive")
+            .unwrap()
+            .has_children = true;
+    }
+    publish_tree(app, state, None);
+
+    let weak = app.as_weak();
+    let input = Timer::default();
+    input.start(TimerMode::Repeated, Duration::from_millis(20), move || {
+        let Ok(command) = fs::read_to_string(&command_file) else {
+            return;
+        };
+        if let Some(app) = weak.upgrade() {
+            send_input(&app, command.trim());
+        }
+        fs::remove_file(&command_file).expect("acknowledge dispatched fixture input");
+    });
+    app.run()
+}
+
+fn send_input(app: &TablesDemo, command: &str) {
+    let key = |text: SharedString| {
+        app.window()
+            .dispatch_event(WindowEvent::KeyPressed { text: text.clone() });
+        app.window()
+            .dispatch_event(WindowEvent::KeyReleased { text });
+    };
+    match command {
+        "focus-table" => app.invoke_focus_table(),
+        "focus-tree" => app.invoke_focus_tree(),
+        "down" => key(Key::DownArrow.into()),
+        "left" => key(Key::LeftArrow.into()),
+        "space" => key(Key::Space.into()),
+        "table-tail" => app.invoke_table_jump(8, 3),
+        other => panic!("unknown fixture input {other}"),
+    }
+}

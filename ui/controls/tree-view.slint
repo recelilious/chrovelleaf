@@ -84,6 +84,11 @@ export component TreeViewItem inherits Row {
     border-radius: 4px * self.scale;
     accessible-description: item.has-children
         ? (item.expanded ? @tr("Expanded") : @tr("Collapsed")) : "";
+    accessible-expandable: item.has-children;
+    accessible-expanded: item.has-children && item.expanded;
+    accessible-action-expand => {
+        if (root.enabled && root.item.has-children && !root.item.expanded) { root.toggle-expansion(); }
+    }
 
     TreeViewItemContent {
         x: root.right-to-left ? root.leading : root.text-start;
@@ -178,6 +183,7 @@ export component TreeView inherits TablesInteraction {
     accessible-label: accessible-name;
     accessible-enabled: self.enabled;
     accessible-item-count: items.length;
+    accessible-delegate-focus: self.focused-index;
     page-size: max(1, floor(viewport.height / step));
     row-key(index) => { return index >= 0 && index < items.length && !items[index].loader ? items[index].key : ""; }
     reveal-focused => { scroll-to(self.focused-index); }

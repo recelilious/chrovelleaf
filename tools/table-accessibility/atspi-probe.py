@@ -1,0 +1,197 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+"""Exercise stock and extended table and tree semantics on a private AT-SPI bus."""
+
+import argparse
+import json
+from pathlib import Path
+import sys
+import tempfile
+import time
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "linux"))
+import atspi
+
+
+def check(ok, message):
+    if not ok:
+        raise RuntimeError(message)
+
+
+def exercise(process, command, extended):
+    desktop = atspi.Atspi.get_desktop(0)
+    tree_role = "tree-item" if extended else "list-item"
+    row_role = "table-row" if extended else "list-item"
+    header_role = "column-header" if extended else "button"
+
+    def tree():
+        apps = [desktop.get_child_at_index(i) for i in range(desktop.get_child_count())]
+        app, = [app for app in apps if app and app.get_process_id() == process.pid]
+        return list(atspi.descendants(app))
+
+    def find(name, role):
+        nodes = [node for node in tree()
+                 if node.get_role().value_nick == role and node.get_name() == name]
+        check(len(nodes) <= 1, f"Duplicate {role} named {name}")
+        return nodes[0] if nodes else None
+
+    def state(name, role, present=(), absent=()):
+        node = find(name, role)
+        if node is None:
+            return False
+        states = set(atspi.describe(node)["states"])
+        return set(present) <= states and not set(absent) & states
+
+    def attrs(name, role):
+        node = find(name, role)
+        return node.get_attributes() if node else {}
+
+    def wait(label, test):
+        deadline = time.monotonic() + 8
+        error = None
+        while time.monotonic() < deadline:
+            check(process.poll() is None, f"Client exited during {label}")
+            try:
+                if test():
+                    print(label, flush=True)
+                    return
+            except atspi.GLib.Error as current:
+                error = current
+            time.sleep(0.07)
+        raise RuntimeError(f"{label}: {[atspi.describe(node) for node in tree()]}") from error
+
+    def send(input_text):
+        temp = command.with_suffix(".new")
+        temp.write_text(input_text, encoding="utf-8")
+        temp.replace(command)
+        wait(f"dispatched directed input {input_text}", lambda: not command.exists())
+
+    def click(name, role):
+        node = find(name, role)
+        check(node is not None and node.get_n_actions() == 1, f"Expected click action on {name}")
+        check(node.do_action(0), f"Failed clicking {name} through AT-SPI")
+
+    def expansion(name, value):
+        if extended:
+            return state(name, tree_role, ("expandable", "expanded") if value else ("expandable",),
+                         () if value else ("expanded",))
+        description = find(name, tree_role).get_description()
+        return state(name, tree_role, absent=("expandable", "expanded")) and (
+            description == ("Expanded" if value else "Collapsed")
+        )
+
+    folders = find("Folders", "tree")
+    inventory = find("Inventory", "table")
+    check(folders and inventory, "expected the public tree and table containers")
+    check(("rowcount" in inventory.get_attributes()) == extended, "table count platform support")
+    interfaces = {name.rsplit(".", 1)[-1] for name in inventory.get_interfaces()}
+    check(not interfaces & {"Table", "Selection"}, "table metadata omits Table and Selection interfaces")
+    if extended:
+        check(inventory.get_attributes()["rowcount"] == "10"
+              and inventory.get_attributes()["colcount"] == "4", "logical table counts")
+        header = find("Name", header_role)
+        cell = find("10 units", "table-cell")
+        check(header and cell, "actual column-header and grid cell roles")
+        check(header.get_attributes()["colindex"] == "1"
+              and header.get_attributes()["rowindex"] == "1", "header coordinates")
+        check(header.get_parent().get_role().value_nick == "table-row"
+              and header.get_parent().get_attributes()["rowindex"] == "1", "header belongs to header row")
+        check(cell.get_parent().get_name() == "Alpha"
+              and cell.get_parent().get_role().value_nick == "table-row", "cell belongs to its table row")
+        check(cell.get_attributes()["rowindex"] == "2"
+              and cell.get_attributes()["colindex"] == "2", "data coordinates")
+        check(find("Alpha", "row-header"), "row label cell role")
+
+    send("focus-tree")
+    wait("tree delegates focus to Documents", lambda: state("Documents", tree_role, ("focused",)))
+    check(expansion("Documents", False) and ("level" in attrs("Documents", tree_role)) == extended,
+          "collapsed Documents and expected level support")
+    click("Expand Documents", "button")
+    wait("native expander publishes Reports", lambda:
+         find("Reports", tree_role) and expansion("Documents", True))
+    click("Expand Reports", "button")
+    wait("native expander publishes Year 2026", lambda:
+         find("Year 2026", tree_role) and expansion("Reports", True))
+    if extended:
+        levels = [attrs(name, tree_role).get("level") for name in ("Documents", "Reports", "Year 2026")]
+        check(levels == ["1", "2", "3"], f"Tree levels: {levels}")
+    check(state("Year 2026", tree_role, absent=("expandable", "expanded")), "leaf has no expandable state")
+    send("down")
+    wait("keyboard focus moves without selecting", lambda:
+         state("Year 2026", tree_role, ("focused",), ("selected",)))
+    click("Year 2026", "check-box")
+    wait("native checkbox selects Year 2026", lambda: state("Year 2026", tree_role, ("selected",)))
+    send("left")
+    wait("parent navigation preserves child selection", lambda:
+         state("Reports", tree_role, ("focused",)) and state("Year 2026", tree_role, ("selected",)))
+    send("down")
+    wait("selected descendant has focus before native collapse", lambda:
+         state("Year 2026", tree_role, ("focused", "selected")))
+    click("Collapse Reports", "button")
+    wait("native collapse hides descendants and keeps parent focus", lambda:
+         not find("Year 2026", tree_role) and expansion("Reports", False)
+         and state("Reports", tree_role, ("focused",)))
+    click("Expand Reports", "button")
+    wait("reopening restores child selection", lambda: state("Year 2026", tree_role, ("selected",)))
+    if extended:
+        selected_node = find("Year 2026", tree_role)
+        root = selected_node.get_parent()
+        check(root.get_name() == "Folders", "selection container for the projected tree item")
+        check(atspi.Atspi.Selection.deselect_selected_child(root, 0), "AT-SPI Selection clears Year 2026")
+        wait("direct selection removal updates the tree item",
+             lambda: state("Year 2026", tree_role, absent=("selected",)))
+        index = find("Year 2026", tree_role).get_index_in_parent()
+        check(atspi.Atspi.Selection.select_child(root, index), "AT-SPI Selection selects Year 2026")
+        wait("direct selection works when tree selection is empty",
+             lambda: state("Year 2026", tree_role, ("selected",)))
+    check(state("Archive", tree_role, absent=("enabled", "sensitive")), "Archive is disabled")
+    disabled = find("Expand Archive", "button")
+    check(disabled is not None, "disabled branch has an expander")
+    if disabled.get_n_actions():
+        try:
+            disabled.do_action(0)
+        except atspi.GLib.Error:
+            pass
+    check(expansion("Archive", False) and not find("Archived notes", tree_role),
+          "disabled native action did not expand Archive")
+
+    send("focus-table")
+    wait("table delegates focus to first row", lambda: state("Alpha", row_role, ("focused",)))
+    click("Alpha", "check-box")
+    wait("native checkbox selects Alpha", lambda: state("Alpha", row_role, ("selected",)))
+    send("down")
+    wait("table keyboard skips disabled Bravo without transferring selection", lambda:
+         state("Charlie", row_role, ("focused",), ("selected",)) and state("Alpha", row_role, ("selected",)))
+    for sort in ("ascending", "descending"):
+        click("Name", header_role)
+        wait(f"native sort {sort} updates committed metadata", lambda:
+             find("Name", header_role).get_description() == sort.capitalize()
+             and (not extended or attrs("Name", header_role).get("sort") == sort))
+    if extended:
+        check(attrs("Hotel", row_role).get("rowindex") == "2", "descending sort reindexes Hotel")
+    send("table-tail")
+    wait("scrolling exposes footer and drops the previous first row", lambda:
+         find("Summary", row_role) and not find("Hotel", row_role))
+    if extended:
+        check(attrs("Summary", row_role).get("rowindex") == "10", "footer logical row")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("mode", choices=("stock", "extended"))
+    parser.add_argument("protocol", choices=("wayland", "x11"))
+    parser.add_argument("client")
+    args = parser.parse_args()
+    with tempfile.TemporaryDirectory(prefix="chrovelleaf-table-atspi-") as directory:
+        runtime = Path(directory)
+        command = runtime / "command"
+        args.client = [args.client, "--accessibility", str(command)]
+        args.activate = None
+        args.expected = runtime / "expected.json"
+        args.expected.write_text(json.dumps([
+            {"name": "Inventory", "role": "table", "count": 1},
+            {"name": "Folders", "role": "tree", "count": 1},
+        ]), encoding="utf-8")
+        atspi.verify(args, runtime, lambda process, _nodes, _expected:
+                     exercise(process, command, args.mode == "extended"))
