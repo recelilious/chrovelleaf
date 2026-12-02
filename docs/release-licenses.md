@@ -93,3 +93,30 @@ Native preferences resolved `windows-sys` 0.61.2 on Windows and `mundy` 0.2.3 on
 Both the registry and overlay source records for `i-slint-common` 1.19.1 include `sharedfontique/Inter-VariableFont.ttf.license`. The file records the Inter font's copyright and `OFL-1.1-RFN` identifier. Cargo artifacts identify compiled packages and PE or ELF imports identify direct native dependencies. Inclusion of the Inter font in the preview executables remains unverified. Check the final executable and installer for embedded or shipped fonts and include the applicable license texts and notices. [Pinned source notice](https://github.com/slint-ui/slint/blob/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/internal/common/sharedfontique/Inter-VariableFont.ttf.license) · [Pinned license text](https://github.com/slint-ui/slint/blob/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/LICENSES/OFL-1.1-RFN.txt)
 
 The `review` field covers manifest and notice issues in the package source. The eight package records flagged for review use legacy slash-separated license expressions and their license files are retained. The final distributor still needs to document the chosen Slint terms, the exact installer contents and any bundled system components, toolchain material or downstream resources. Release-profile binaries, a combined optional-feature build, XWayland, native Linux outside WSLg and macOS need their own inventory if distributed. The checks for this candidate covered app compilation and executable inspection. Opening GUI dialogs and inspecting services loaded at runtime require separate evidence.
+
+## Date locale and menu overlay follow-up
+
+The feature audit uses the archive from main at `e07cde65513cdfda28ece83a0f1ad1345effab20`, after the date-locale and menu accessibility integrations. The locked package contained 156 members and had SHA-256 `11e34007eb02eb5d50e3c1bc16b0e6a4ad8f9a3f14b1d2996a6f6fb75b46a038`. [Date locale integration](https://github.com/recelilious/chrovelleaf/pull/112) · [Menu accessibility integration](https://github.com/recelilious/chrovelleaf/pull/109)
+
+Use `--profile date-locale` for the build and pass the resulting directory to the inventory command. The build stages the existing locked `examples/date-locale-consumer` and enables `date-locale` through the fixture's runtime manifest. Its build dependency supplies `library_paths()`. Queue the Fedora WSLg build separately with `--backend wayland` and point `--checkout` at the matching Git checkout visible to Fedora. Generate a combined portable record from the two native inventories. Then prepare the menu overlay and produce the smaller feature receipt.
+
+```powershell
+node tools/release-licenses/record.mjs --output "$proof/date-locale-record.json" `
+  "$proof/windows-inventory/inventory.json" "$proof/fedora-inventory/inventory.json"
+node tools/native-semantics/prepare.mjs extended $archive "$proof/windows-menu-overlay" $candidate --menus
+$tzdb = '<Cargo cache path to jiff-tzdb-1.0.0.crate>'
+node tools/release-licenses/date-locale-evidence.mjs --verify-candidate --output "$proof/date-locale-receipt.json" `
+  --record "$proof/date-locale-record.json" --tzdb $tzdb --overlay "$proof/windows-menu-overlay" `
+  "$proof/windows-date-locale" "$proof/fedora-date-locale"
+```
+
+`--verify-candidate` requires one Windows x64 MSVC/winit build and one Linux x64/Wayland build. If either executable lacks the complete TZif payload or the CLDR sample label, the command names the affected build and exits unsuccessfully before writing the receipt. Omit the flag to generate a report of the supplied builds and their observed assets. The native inventory command remains available for general dependency and license reporting.
+
+The receipt records the CLDR 48.2.0 subset and its Unicode-3.0 notice from the verified Chrovelleaf archive, including raw and line-ending-normalized SHA-256 values. The Windows-packaged subset has 6,979 bytes including CRLF line endings. Jiff 1.1.0, Jiff Core 1.1.0 and Jiff TZDB 1.0.0 appeared as runtime dependencies in both builds and each provided `COPYING`, `LICENSE-MIT` and `UNLICENSE`. The receipt checks the Jiff TZDB archive against the lock pin and reads its IANA release from `tzname.rs`. The IANA 2026f notice covers the public-domain data and identifies BSD-licensed files outside the bundled data. Keep the Unicode notice and applicable Jiff license files with a distribution using these assets. [Feature receipt](../research/release-licenses-date-locale-e07cde6.json) · [CLDR source and data contract](date-locale-contract.md#source-and-evidence) · [Jiff TZDB source](https://github.com/BurntSushi/jiff/blob/3b1bdf9d787e23ae840cf32e765caac32b7ad8ee/crates/jiff-tzdb/lib.rs) · [Pinned IANA notice](../tools/release-licenses/notices/iana-tzdb-2026f/LICENSE)
+
+| Development preview | Compiled packages | Complete 207,040-byte TZif payload in executable | Hindi Saka month label in executable |
+| --- | ---: | --- | --- |
+| Windows x64 MSVC with winit | 251 | Byte-for-byte match | Present |
+| Fedora WSLg x64 with Wayland | 342 | Byte-for-byte match | Present |
+
+The menu preparation check uses the same archive and verifies the written MIT, Apache and Chromium notices in both pinned AccessKit adapter trees byte for byte. It verifies the Slint Inter font notice against the locked registry source record. This check covers prepared source and notice bytes. The CLDR binary check covers a representative label. Installer contents, preview behavior and further platforms require separate evidence. [Native semantics overlay](native-semantics.md)

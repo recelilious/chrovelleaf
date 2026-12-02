@@ -19,10 +19,11 @@ const profiles = {
   preferences: {fixture: 'consumer', kind: 'example', name: 'native-preferences', feature: 'native-preferences'},
   overlay: {kind: 'bin', name: 'chrovelleaf-native-semantics'},
   'file-dialog': {fixture: 'transfer', kind: 'bin', name: 'chrovelleaf-transfer', feature: 'chooser'},
+  'date-locale': {fixture: 'date-locale-consumer', kind: 'bin', name: 'chrovelleaf-date-locale-consumer'},
 };
 const profile = profiles[values.profile];
 assert(profile && values.archive && values.output && ['winit', 'wayland', 'x11'].includes(values.backend),
-  'Usage: node tools/release-licenses/build.mjs --archive FILE --output NEW_DIRECTORY --profile consumer|preferences|overlay|file-dialog [--backend winit|wayland|x11] [--dumpbin FILE] [--release] [--checkout CANDIDATE_CHECKOUT] [--cache DIRECTORY]');
+  'Usage: node tools/release-licenses/build.mjs --archive FILE --output NEW_DIRECTORY --profile ' + Object.keys(profiles).join('|') + ' [--backend winit|wayland|x11] [--dumpbin FILE] [--release] [--checkout CANDIDATE_CHECKOUT] [--cache DIRECTORY]');
 assert(process.platform === 'win32' || process.platform === 'linux', 'Use the Windows or Fedora build host.');
 assert(process.platform !== 'win32' || values.backend === 'winit', 'Select winit on Windows.');
 
