@@ -1,0 +1,5 @@
+[
+  {"role": "button", "name": "Before Divider", "count": 1},
+  {"role": "button", "name": "After Divider", "count": 1},
+  {"role": "separator", "count": 0}
+]
