@@ -3,16 +3,13 @@ set -euo pipefail
 
 protocol=${1:?pass wayland or x11}
 output=${2:?pass an output directory outside the checkout}
+binary=${3:?pass the executable built for the selected protocol}
 case "$protocol" in
-  wayland|x11) ;;
+  wayland) unset DISPLAY ;;
+  x11) unset WAYLAND_DISPLAY WAYLAND_SOCKET ;;
   *) printf 'Unknown WSLg protocol %s\n' "$protocol" >&2; exit 2 ;;
 esac
 
-target=${CARGO_TARGET_DIR:-"$HOME/.cache/chrovelleaf/linux-smoke"}
-CARGO_TARGET_DIR="$target" cargo +1.96.0 build --locked --no-default-features --features "$protocol" \
-  --manifest-path examples/consumer/Cargo.toml --example overlays
-binary="$target/debug/examples/overlays"
-if [[ "$protocol" == wayland ]]; then unset DISPLAY; else unset WAYLAND_DISPLAY WAYLAND_SOCKET; fi
 timeout 30s "$binary" --verify
 for scale in 1 2; do
   SLINT_SCALE_FACTOR="$scale" timeout 30s "$binary" --capture "$output"
