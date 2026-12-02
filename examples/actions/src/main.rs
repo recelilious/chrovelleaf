@@ -15,11 +15,11 @@ slint::include_modules!();
 
 type Events = Rc<RefCell<Vec<String>>>;
 
-struct Offscreen(Rc<MinimalSoftwareWindow>);
+struct Offscreen;
 
 impl Platform for Offscreen {
     fn create_window_adapter(&self) -> Result<Rc<dyn WindowAdapter>, slint::PlatformError> {
-        Ok(self.0.clone())
+        Ok(MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer))
     }
 }
 
@@ -47,7 +47,7 @@ fn expect(events: &Events, expected: &[&str]) {
 struct Fixture<'a> {
     ui: &'a ActionsWindow,
     events: &'a Events,
-    dir: &'a Path,
+    dir: Option<&'a Path>,
 }
 
 impl Fixture<'_> {
@@ -96,8 +96,11 @@ impl Fixture<'_> {
     }
 
     fn snapshot(&self, name: &str) -> Result<(), Box<dyn Error>> {
+        let Some(dir) = self.dir else {
+            return Ok(());
+        };
         let pixels = self.ui.window().take_snapshot()?;
-        let mut output = File::create(self.dir.join(format!("{name}.rgba")))?;
+        let mut output = File::create(dir.join(format!("{name}.rgba")))?;
         writeln!(
             output,
             "{} {} {}",
@@ -368,13 +371,40 @@ impl Fixture<'_> {
     }
 }
 
+fn configure_probe(ui: &ActionsWindow, dark: bool, offscreen: bool) {
+    ui.set_dark(dark);
+    ui.set_probe(true);
+    if offscreen {
+        ui.window()
+            .dispatch_event(WindowEvent::ScaleFactorChanged { scale_factor: 2.0 });
+        ui.window()
+            .dispatch_event(WindowEvent::WindowActiveChanged(true));
+    }
+    ui.window().set_size(LogicalSize::new(710., 395.));
+}
+
 fn main() -> Result<(), Box<dyn Error>> {
     let args = std::env::args().skip(1).collect::<Vec<_>>();
-    let offscreen = args.first().is_some_and(|arg| arg == "--offscreen");
+    let self_test = args == ["--self-test"];
+    let offscreen = self_test || args.first().is_some_and(|arg| arg == "--offscreen");
     if offscreen {
-        slint::platform::set_platform(Box::new(Offscreen(MinimalSoftwareWindow::new(
-            RepaintBufferType::NewBuffer,
-        ))))?;
+        slint::platform::set_platform(Box::new(Offscreen))?;
+    }
+    if self_test {
+        for dark in [false, true] {
+            let ui = ActionsWindow::new()?;
+            let events = observe(&ui);
+            configure_probe(&ui, dark, true);
+            ui.show()?;
+            Fixture {
+                ui: &ui,
+                events: &events,
+                dir: None,
+            }
+            .verify()?;
+            ui.hide()?;
+        }
+        return Ok(());
     }
     let ui = ActionsWindow::new()?;
     let events = observe(&ui);
@@ -386,21 +416,13 @@ fn main() -> Result<(), Box<dyn Error>> {
         }
         let dir = PathBuf::from(directory);
         fs::create_dir_all(&dir)?;
-        ui.set_dark(scheme == "dark");
-        ui.set_probe(true);
-        if offscreen {
-            ui.window()
-                .dispatch_event(WindowEvent::ScaleFactorChanged { scale_factor: 2.0 });
-            ui.window()
-                .dispatch_event(WindowEvent::WindowActiveChanged(true));
-        }
-        ui.window().set_size(LogicalSize::new(710., 395.));
+        configure_probe(&ui, scheme == "dark", offscreen);
         if offscreen {
             ui.show()?;
             return Fixture {
                 ui: &ui,
                 events: &events,
-                dir: &dir,
+                dir: Some(&dir),
             }
             .verify();
         }
@@ -410,7 +432,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             Fixture {
                 ui: &ui,
                 events: &events,
-                dir: &dir,
+                dir: Some(&dir),
             }
             .verify()
             .expect("action fixture failed");
@@ -431,7 +453,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         return Ok(ui.run()?);
     } else {
         return Err(
-            "usage: chrovelleaf-actions [--accessibility | --verify/--offscreen light|dark directory]".into(),
+            "usage: chrovelleaf-actions [--accessibility | --self-test | --verify/--offscreen light|dark directory]".into(),
         );
     }
     Ok(ui.run()?)

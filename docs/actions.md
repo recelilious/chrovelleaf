@@ -38,7 +38,7 @@ Each native platform needs its own evidence before a comparison claim. See [the 
 
 ## External example and verification
 
-`cargo run --locked --manifest-path examples/actions/Cargo.toml` opens the action example. The program prints keyed activations, selection events and route requests. `node tools/check-consumer-package.mjs --actions` packages the build helper, validates the file allowlist and documentation, then compiles the example against the extracted Cargo archive and runs its offscreen regression in both schemes. The crate carries the generated styles and the existing Spectrum license files. The browser and native verification fixtures stay in the repository.
+`cargo run --locked --manifest-path examples/actions/Cargo.toml` opens the action example. The program prints keyed activations, selection events and route requests. The distribution runner audits the file inventory and compiles the example against the extracted crate. Pass `--self-test` to the example through the runner to exercise both schemes offscreen. The crate carries the generated styles and the existing Spectrum license files. The browser and native verification fixtures stay in the repository.
 
 Run the browser reference and regenerate or check the styles from the two locked archives. `ACTIONS_REFERENCE_DIR` can point at an existing locked dependency installation. The generator verifies both archive SHA-512 digests and reads S2 control sources, compiled CSS and Spectrum Tokens aliases.
 
@@ -48,7 +48,8 @@ $env:ACTIONS_REFERENCE_DIR = "$projectRoot/reference"
 $env:ACTIONS_OUTPUT_DIR = "$projectRoot/.project-local/actions/browser"
 node reference/actions.mjs
 node tools/generate-action-styles.mjs --check "$projectRoot/.project-local"
-node tools/check-consumer-package.mjs --actions
+node tools/check-consumer-package.mjs --audit
+node tools/check-consumer-package.mjs --fixture actions --run -- --self-test
 ```
 
 The native fixture dispatches actions to its own Slint window. It exercises keyboard repeats, pointer release outside, pending and disabled activation, both link presentations, grouped focus with RTL, vertical orientation, reorder and removal, multiple selection, segment registration and selection, ButtonGroup reflow, and ActionBar dismissal and focus restoration. The comparison samples flat fills, one focus ring and control foregrounds across light and dark schemes. The comparison allows a maximum error of three byte values per channel. Cross foreground checks use the packaged Cross art and verify an opaque foreground pixel in each expected glyph region.
