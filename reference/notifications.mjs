@@ -210,6 +210,15 @@ try {
   assert.equal(await messages(page), 0);
   behavior.events = await page.evaluate(() => window.notificationFixture.events);
   assert.deepEqual(behavior.events, [['close', 'timed'], ['action', 'action'], ['close', 'action']]);
+
+  await add(page, 'repeat-first', 'positive', 'Same message');
+  const liveToast = page.getByRole('alertdialog', {name: 'Same message'}).getByRole('alert');
+  const firstLiveNode = await liveToast.elementHandle();
+  await add(page, 'repeat-second', 'positive', 'Same message');
+  await page.waitForFunction(first => !first.isConnected, firstLiveNode);
+  assert.equal(await liveToast.count(), 1);
+  behavior.repeatedMessage = 'Distinct toast keys use separate alert nodes for identical text';
+
   assert.deepEqual(errors, []);
   await context.close();
   await writeFile(join(output, 'browser.json'), JSON.stringify(observed, null, 2) + '\n');

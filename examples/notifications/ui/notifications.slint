@@ -29,6 +29,7 @@ export component NotificationsWindow inherits Window {
     callback action(string);
     callback dismiss(string, ToastDismissReason);
     callback clear();
+    callback restore-focus();
     callback timer-context-changed();
 
     changed toast-hovered => { root.timer-context-changed(); }
@@ -117,7 +118,7 @@ export component NotificationsWindow inherits Window {
             dismiss(key, reason) => { root.dismiss(key, reason); }
             action(key) => { root.action(key); }
             clear-all => { root.clear(); }
-            restore-focus => { outside.focus(); }
+            restore-focus => { outside.focus(); root.restore-focus(); }
         }
     }
 }

@@ -106,7 +106,8 @@ component ToastCard inherits Rectangle {
     callback show-all();
     callback action(bool);
     callback close(bool);
-    callback report-focus(int, bool);
+    callback report-focus(string, int, bool);
+    private property <string> active-focus-key;
 
     private property <bool> has-icon: root.entry.variant != ToastVariant.neutral;
     private property <bool> has-action: root.entry.action-label != "";
@@ -144,12 +145,27 @@ component ToastCard inherits Rectangle {
 
     init => {
         if (root.interactive && root.focus-command != 0 && root.focus-key == root.entry.key) {
-            keyboard.focus();
+            root.focus-card();
         }
     }
+    function focus-card() {
+        let reused-focus = keyboard.has-focus;
+        keyboard.focus();
+        if (reused-focus) {
+            root.report-part-focus(1, true);
+        }
+    }
+
+    function report-part-focus(part: int, focused: bool) {
+        if (focused) {
+            root.active-focus-key = root.entry.key;
+        }
+        root.report-focus(root.active-focus-key, part, focused);
+    }
+
     changed focus-command => {
         if (root.interactive && root.focus-key == root.entry.key) {
-            keyboard.focus();
+            root.focus-card();
         }
     }
     keyboard := FocusScope {
@@ -161,12 +177,12 @@ component ToastCard inherits Rectangle {
         focus-on-click: false;
         focus-gained(reason) => {
             if (reason != FocusReason.window-activation) {
-                root.report-focus(1, true);
+                root.report-part-focus(1, true);
             }
         }
         focus-lost(reason) => {
             if (reason != FocusReason.window-activation) {
-                root.report-focus(1, false);
+                root.report-part-focus(1, false);
             }
         }
     }
@@ -221,7 +237,7 @@ component ToastCard inherits Rectangle {
         x: root.rtl ? root.start-x + root.available - self.width : root.start-x;
         y: (root.height + root.body-height) / 2 - self.height;
         activated => { root.show-all(); }
-        changed has-focus => { root.report-focus(2, self.has-focus); }
+        changed has-focus => { root.report-part-focus(2, self.has-focus); }
     }
     action-button := Button {
         visible: root.has-action && root.interactive;
@@ -239,10 +255,10 @@ component ToastCard inherits Rectangle {
         x: root.rtl ? root.start-x : root.start-x + root.available - self.width;
         y: root.second-row ? (root.height + root.body-height) / 2 - self.height : (root.height - self.height) / 2;
         activated => {
-            if (self.has-focus) { root.report-focus(3, true); }
+            if (self.has-focus) { root.report-part-focus(3, true); }
             root.action(!self.focus-visible);
         }
-        changed has-focus => { root.report-focus(3, self.has-focus); }
+        changed has-focus => { root.report-part-focus(3, self.has-focus); }
     }
     close-button := ToastButton {
         x: root.rtl ? N.toast-padding-end : root.width - N.toast-padding-end - self.width;
@@ -254,11 +270,20 @@ component ToastCard inherits Rectangle {
         control-height: root.button-height;
         enabled: root.interactive;
         activated => {
-            if (self.has-focus) { root.report-focus(4, true); }
+            if (self.has-focus) { root.report-part-focus(4, true); }
             root.close(!self.focus-visible);
         }
-        changed has-focus => { root.report-focus(4, self.has-focus); }
+        changed has-focus => { root.report-part-focus(4, self.has-focus); }
     }
+}
+
+component ToastAnnouncement inherits Rectangle {
+    in property <string> message;
+    in property <AccessibleLiveness> liveness;
+    width: 1px; height: 1px;
+    accessible-role: text;
+    accessible-label: root.message;
+    accessible-live-region: root.liveness;
 }
 
 export component ToastContainer inherits Rectangle {
@@ -278,8 +303,9 @@ export component ToastContainer inherits Rectangle {
     out property <bool> expanded: root.open;
     out property <bool> hovered: (root.open && (region-pointer.has-hover || expanded-pointer.has-hover))
         || (!root.open && collapsed-pointer.has-hover);
-    out property <bool> focus-within: root.focus-part != 0;
-    out property <string> focused-key;
+    out property <bool> focus-within: root.focus-part != 0 && !root.queue-empty
+        && (root.active-toast-key == "" || root.slot-key == root.active-toast-key);
+    out property <string> focused-key: root.focus-within ? root.active-toast-key : "";
 
     callback action(string);
     callback dismiss(string, ToastDismissReason);
@@ -302,13 +328,26 @@ export component ToastContainer inherits Rectangle {
     private property <bool> retiring-out;
     private property <length> stack-depth: root.hovered ? 8px : 5px;
     private property <int> focus-part;
+    private property <string> active-toast-key;
     private property <string> focus-key;
     private property <int> focus-command;
+    private property <bool> queue-empty: root.entries.length == 0;
+    private property <bool> alternate-announcement;
+    private property <int> recovery-command;
+    // Zero is the collapsed card. Expanded slots are one-based in visual order.
+    private property <int> focused-slot: -1;
+    private property <int> previous-focus-index: -1;
+    private property <int> slot-index: root.focused-slot < 0 ? -1 : root.focused-slot == 0
+        ? (root.open ? -1 : 0)
+        : !root.open ? -1 : root.top ? root.focused-slot - 1 : root.entries.length - root.focused-slot;
+    private property <string> slot-key: root.slot-index >= 0 && root.slot-index < root.entries.length
+        ? root.entries[root.slot-index].key : "";
 
     animate stack-depth { duration: root.reduced-motion ? 0ms : N.transition-duration; }
 
     public function focus-region() {
         if (root.entries.length > 0) {
+            root.focus-key = "";
             keyboard.focus();
         }
     }
@@ -333,42 +372,82 @@ export component ToastContainer inherits Rectangle {
         }
     }
 
-    function note-focus(key: string, part: int, focused: bool) {
+    function note-focus(key: string, part: int, focused: bool, slot: int) {
         if (focused) {
-            root.focused-key = key;
+            root.focused-slot = slot;
+            root.active-toast-key = key;
             root.focus-part = part;
-        } else if (root.focus-part == part && root.focused-key == key) {
+            root.previous-focus-index = root.slot-index;
+        } else if (root.focus-part == part && root.active-toast-key == key && root.focused-slot == slot
+            && !root.queue-empty && (key == "" || root.slot-key == key)) {
             root.focus-part = 0;
-            root.focused-key = "";
+            root.focused-slot = -1;
+            root.active-toast-key = "";
+            if (key == root.focus-key) {
+                root.focus-key = "";
+            }
         }
     }
 
     function request-restore-focus() {
         root.focus-part = 0;
-        root.focused-key = "";
+        root.focused-slot = -1;
+        root.active-toast-key = "";
+        root.focus-key = "";
         root.restore-focus();
     }
 
-    function remove(key: string, index: int, pointer: bool, reason: ToastDismissReason) {
-        let was-focused = root.focus-within && root.focused-key == key;
-        let previous = root.entries.length;
-        root.dismiss(key, reason);
-        if (was-focused && root.entries.length < previous) {
-            if (root.entries.length == 0 || (pointer && !root.open)) {
-                root.request-restore-focus();
-            } else {
-                root.focus-toast(root.open ? root.entries[max(0, index - 1)].key : root.lead.key);
+    changed slot-index => {
+        if (root.active-toast-key != "" && root.slot-key == root.active-toast-key) {
+            root.previous-focus-index = root.slot-index;
+        }
+    }
+
+    changed slot-key => {
+        if (root.active-toast-key != "" && root.slot-key != root.active-toast-key && !root.queue-empty) {
+            // A retained key may move to a different repeated card.
+            root.focus-toast(root.open ? root.active-toast-key : root.lead.key);
+            if (root.open) {
+                // Let an existing card claim the retained key before choosing a neighbor.
+                root.recovery-command += 1;
             }
         }
     }
 
-    function activate(entry: ToastEntry, index: int, pointer: bool) {
-        root.action(entry.key);
-        if (entry.close-on-action) {
-            root.remove(entry.key, index, pointer, ToastDismissReason.action);
+    changed recovery-command => {
+        if (root.open && !root.queue-empty && root.active-toast-key != "" && root.slot-key != root.active-toast-key) {
+            let index = clamp(root.previous-focus-index - 1, 0, root.entries.length - 1);
+            root.focus-toast(root.entries[index].key);
         }
     }
+
+    changed queue-empty => {
+        if (root.queue-empty) {
+            root.open = false;
+            if (root.focus-part != 0) {
+                root.request-restore-focus();
+            }
+        }
+    }
+
+    function remove(key: string, pointer: bool, reason: ToastDismissReason) {
+        let restore-outside = pointer && !root.open && root.active-toast-key == key;
+        root.dismiss(key, reason);
+        if (restore-outside && root.lead.key != key && root.active-toast-key == key) {
+            root.request-restore-focus();
+        }
+    }
+
+    function activate(entry: ToastEntry, pointer: bool) {
+        root.action(entry.key);
+        if (entry.close-on-action) {
+            root.remove(entry.key, pointer, ToastDismissReason.action);
+        }
+    }
+
     changed lead-key => {
+        // A fresh live node lets platform adapters announce equal text from distinct toasts.
+        root.alternate-announcement = !root.alternate-announcement;
         if (root.previous-lead.key != "" && !root.open) {
             root.retiring = root.previous-lead;
             root.retiring-out = false;
@@ -382,12 +461,6 @@ export component ToastContainer inherits Rectangle {
             root.entering = true;
             begin-enter.stop();
             begin-enter.start();
-        }
-        if (root.lead-key == "") {
-            root.open = false;
-            if (root.focus-within) {
-                root.request-restore-focus();
-            }
         }
     }
     enter-expanded := Timer {
@@ -416,10 +489,10 @@ export component ToastContainer inherits Rectangle {
         focus-on-click: false;
         focus-on-tab-navigation: false;
         focus-gained(reason) => {
-            if (reason != FocusReason.window-activation) { root.note-focus("", 10, true); }
+            if (reason != FocusReason.window-activation) { root.note-focus("", 10, true, -1); }
         }
         focus-lost(reason) => {
-            if (reason != FocusReason.window-activation) { root.note-focus("", 10, false); }
+            if (reason != FocusReason.window-activation) { root.note-focus("", 10, false, -1); }
         }
         capture-key-pressed(event) => {
             if (root.open && event.text == Key.Escape) {
@@ -433,11 +506,13 @@ export component ToastContainer inherits Rectangle {
             width: 1px; height: 1px;
             accessible-role: region;
             accessible-label: root.region-label;
-            Rectangle {
-                width: 1px; height: 1px;
-                accessible-role: text;
-                accessible-label: root.lead.message;
-                accessible-live-region: root.announcement-mode;
+            if !root.alternate-announcement: ToastAnnouncement {
+                message: root.lead.message;
+                liveness: root.announcement-mode;
+            }
+            if root.alternate-announcement: ToastAnnouncement {
+                message: root.lead.message;
+                liveness: root.announcement-mode;
             }
         }
 
@@ -484,10 +559,10 @@ export component ToastContainer inherits Rectangle {
                         close-label: root.close-label;
                         focus-command: root.focus-command;
                         focus-key: root.focus-key;
-                        action(pointer) => { root.activate(self.entry, self.index, pointer); }
-                        close(pointer) => { root.remove(self.entry.key, self.index, pointer, ToastDismissReason.close-button); }
-                        report-focus(part, value) => {
-                            root.note-focus(self.entry.key, part, value);
+                        action(pointer) => { root.activate(self.entry, pointer); }
+                        close(pointer) => { root.remove(self.entry.key, pointer, ToastDismissReason.close-button); }
+                        report-focus(key, part, value) => {
+                            root.note-focus(key, part, value, i + 1);
                             if (value) {
                                 let top = self.y + expanded-list.content-y;
                                 let bottom = top + self.height;
@@ -514,7 +589,7 @@ export component ToastContainer inherits Rectangle {
                     on-scrim: true;
                     enabled: root.open;
                     activated => { root.clear-all(); }
-                    changed has-focus => { root.note-focus("", 11, self.has-focus); }
+                    changed has-focus => { root.note-focus("", 11, self.has-focus, -1); }
                 }
                 ToastButton {
                     label: root.collapse-label;
@@ -524,7 +599,7 @@ export component ToastContainer inherits Rectangle {
                     on-scrim: true;
                     enabled: root.open;
                     activated => { root.collapse(); }
-                    changed has-focus => { root.note-focus("", 12, self.has-focus); }
+                    changed has-focus => { root.note-focus("", 12, self.has-focus, -1); }
                 }
             }
         }
@@ -593,9 +668,9 @@ export component ToastContainer inherits Rectangle {
                 focus-command: root.focus-command;
                 focus-key: root.focus-key;
                 show-all => { root.show-all(); }
-                action(pointer) => { root.activate(self.entry, 0, pointer); }
-                close(pointer) => { root.remove(self.entry.key, 0, pointer, ToastDismissReason.close-button); }
-                report-focus(part, value) => { root.note-focus(self.entry.key, part, value); }
+                action(pointer) => { root.activate(self.entry, pointer); }
+                close(pointer) => { root.remove(self.entry.key, pointer, ToastDismissReason.close-button); }
+                report-focus(key, part, value) => { root.note-focus(key, part, value, 0); }
             }
         }
     }

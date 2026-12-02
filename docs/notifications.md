@@ -25,6 +25,7 @@ InfoCircle, CheckmarkCircle, AlertDiamond and ChevronDown are the four 20-unit S
 
 ```powershell
 cargo test --locked
+cargo test --locked --manifest-path examples/notifications/Cargo.toml external_models
 node tools/check-consumer-package.mjs --notifications
 node reference/notifications.mjs
 ```
@@ -61,6 +62,12 @@ WSLg 1.0.73, Fedora 44, Rust 1.96.0, Slint 1.19.1 and scale factor 1. The Waylan
 ### WSLg XWayland
 
 WSLg 1.0.73, Fedora 44, Rust 1.96.0, Slint 1.19.1 and scale factor 1. The smoke test connected to the WSLg X11 socket, found the XWAYLAND extension and found the fixture PID's viewable X11 window. The software-renderer capture set compared 44 states. The WindowEvent trace passed the same autofocus, keyboard and pointer sequence and live five-second expiry as the Windows fixture.
+
+## Host model updates and repeated announcements
+
+The Slint testing backend exercises host model replacement, an in-place removal, retention of an exposed key after its row moves, timer resumption after focus leaves and one restoration after the focused queue empties. Host model changes produce zero dismissal requests in this trace.
+
+The browser fixture observed separate alert nodes after two distinct keys posted identical text. The Windows UI Automation fixture invoked the application's Post actionable button twice and received two `LiveRegionChanged` events for “Document archived” from distinct runtime IDs. Screen reader speech remains untested. The follow-up used Windows and the Slint testing backend. The WSLg results above describe the initial platform comparison.
 
 ## Known differences
 
