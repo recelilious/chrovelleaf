@@ -19,6 +19,9 @@ slint = { version = "=1.19.1", default-features = false, features = [
     "std",
 ] }
 
+[dev-dependencies]
+i-slint-backend-testing = "=1.19.1"
+
 [build-dependencies]
 chrovelleaf = { path = "../.." }
 slint-build = "=1.19.1"
