@@ -8,6 +8,7 @@ repository = "https://github.com/recelilious/chrovelleaf"
 readme = "README.md"
 include = [
     "/src/lib.rs",
+    "/src/preferences/*.rs",
     "/src/transfer.rs",
     "/src/transfer/chooser.rs",
     "/ui/**/*.slint",
@@ -23,6 +24,7 @@ include = [
     "/docs/content-contract.md",
     "/docs/indicators-contract.md",
     "/docs/indicators-verification.md",
+    "/docs/preferences.md",
     "/docs/transfer-contract.md",
     "/docs/transfer.md",
     "/README.md",
@@ -30,9 +32,19 @@ include = [
 ]
 
 [features]
+native-preferences = ["dep:slint", "dep:mundy", "dep:windows-sys"]
 file-dialog = ["dep:mime_guess", "dep:raw-window-handle", "dep:rfd"]
 
 [dependencies]
 mime_guess = { version = "=2.0.5", optional = true }
 raw-window-handle = { version = "0.6.2", optional = true }
 rfd = { version = "=0.17.2", optional = true }
+
+[target.'cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))'.dependencies]
+slint = { version = "=1.19.1", default-features = false, features = ["compat-1-2", "std"], optional = true }
+
+[target.'cfg(any(target_os = "macos", target_os = "linux"))'.dependencies]
+mundy = { version = "=0.2.3", default-features = false, features = ["async-io", "callback", "color-scheme", "reduced-motion"], optional = true }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+windows-sys = { version = "=0.61.2", features = ["Win32_Graphics_Gdi", "Win32_System_Registry", "Win32_UI_Accessibility", "Win32_UI_WindowsAndMessaging"], optional = true }
