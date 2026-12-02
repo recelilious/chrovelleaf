@@ -304,9 +304,9 @@
         "reference"
       ],
       "status": "implemented-with-gaps",
-      "pr": 49,
+      "pr": 110,
       "acceptance": "Match every upstream divider size, orientation, static color and theme, round ends and native accessibility. Ship documented Slint example, deterministic visual comparison and per-platform records.",
-      "resume": "Existing geometry and stock/extended accessibility evidence is on main. Worktree codex/divider-cap compares rasterized cap samples at multiple scales and updates consumer guidance.",
+      "resume": "PR 110 evaluated five raster profiles and three drawing methods. The guide describes remaining fractional-pixel differences and the extended separator role.",
       "controls": [
         "Divider"
       ]
@@ -615,7 +615,7 @@
       "owner": "overlays",
       "status": "implemented-with-gaps",
       "pr": 67,
-      "resume": "Merged via PR 85. The 76-name integration at 4945df0 passed all 42 configured Windows checks; the same retained source archive rendered on WSLg Wayland and XWayland. Use the family guide for per-control evidence and open differences. Follow-up PR 101 measures Popover arrows and projected displays."
+      "resume": "PR 101 verified the rounded Popover arrow. Continue scoped TooltipTrigger warm-up and handover in codex/tooltip-handover."
     },
     {
       "id": "collections",
@@ -665,7 +665,7 @@
       "owner": "menus",
       "status": "implemented-with-gaps",
       "pr": 74,
-      "resume": "Integrated via PR 91 at f4367c2. Use docs/components.md to find the family example, API, verified platforms and remaining differences."
+      "resume": "PRs 91, 98 and 109 include menus, IME and optional native roles. Continue the measured Picker and ComboBox geometry and layer differences in codex/picker-popup-geometry."
     },
     {
       "id": "navigation",
@@ -799,8 +799,8 @@
       "issue": 39,
       "owner": "transfer",
       "status": "implemented-with-gaps",
-      "pr": 72,
-      "resume": "Integrated via PR 91 at f4367c2. Use docs/components.md to find the family example, API, verified platforms and remaining differences."
+      "pr": 116,
+      "resume": "PR 116 verified chooser completion and focus on Windows and WSLg. Continue the outgoing native system drag source in codex/native-drag-source."
     },
     {
       "id": "tables",
@@ -967,7 +967,7 @@
       "resume": "Merged PR 92. See docs/performance-listview.md for sample counts, DXGI matching, idle resource measurements and bounds."
     },
     {
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Reproduce the source and binary license inventories for the locked external consumer and its optional features.",
       "needs": [
         "distribution",
@@ -979,7 +979,7 @@
       "pr": 104,
       "owner": "consumer",
       "id": "release-licenses",
-      "resume": "Worktree codex/release-licenses, based on the audited complete-exports integration."
+      "resume": "PR 104 merged the native dependency and notice audit. Track new optional build profiles under issue 11."
     },
     {
       "status": "done",
@@ -996,7 +996,7 @@
       "resume": "PRs 94, 99 and 107 verify 20 pages from the same archived consumer on Windows and both projected WSLg protocols. See docs/release-verification.md."
     },
     {
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Observe actual candidate navigation, composition, commit, cancel and focus; distinguish OS delivery from directed events on available hosts.",
       "needs": [
         "text-fields",
@@ -1007,11 +1007,11 @@
       "pr": 98,
       "owner": "text-fields",
       "id": "native-ime",
-      "resume": "Worktree codex/native-ime, based on the complete-exports candidate."
+      "resume": "PR 98 records native Windows Pinyin and Fedora XIM evidence and the projected Wayland protocol limit."
     },
     {
       "owner": "collections",
-      "resume": "Worktree codex/listview-row-height, from the indexed full library.",
+      "resume": "PR 105 verifies variable-height ListView navigation and fixed-height lookup bounds.",
       "id": "listview-row-height",
       "acceptance": "Description and wrapped rows match measured scroll extents at multiple widths; keyed focus, End and bounded realization work for variable and fixed heights.",
       "issue": 95,
@@ -1020,7 +1020,7 @@
         "collections",
         "listview-performance"
       ],
-      "status": "in-progress",
+      "status": "done",
       "pr": 105
     },
     {
@@ -1029,9 +1029,9 @@
         "native-semantics"
       ],
       "issue": 96,
-      "resume": "Worktree codex/menu-accessibility; coordinate the IME sample with issue 93.",
+      "resume": "PR 109 verifies stock and extended accessibility through UIA and AT-SPI.",
       "id": "menu-accessibility",
-      "status": "in-progress",
+      "status": "done",
       "owner": "press",
       "acceptance": "Actual UIA and AT-SPI observations for the stock and applicable extended menu, option and expanded/selected states and actions.",
       "title": "Native menu and picker accessibility",
@@ -1056,17 +1056,17 @@
         "dates"
       ],
       "issue": 100,
-      "resume": "Worktree codex/date-locale; use the pinned date controls and per-backend evidence.",
+      "resume": "PR 112 ships and tests the optional CLDR profiles, calendars and IANA zone adapter.",
       "id": "date-locale",
-      "status": "in-progress",
+      "status": "done",
       "owner": "dates",
       "acceptance": "Verify locale data and real IANA zone normalization in an archived Rust and Slint consumer; document supported calendars and data licensing.",
       "title": "Native date locale and zone adapter",
-      "pr": null
+      "pr": 112
     },
     {
       "owner": "reference",
-      "resume": "Worktree codex/public-part-comparisons, starting with menu, picker and combobox parts.",
+      "resume": "PRs 113 and 115 compared more public parts on three local clients. Continue remaining per-part observables and document exact conditions.",
       "id": "part-comparisons",
       "status": "in-progress",
       "title": "Verify parts with incomplete reference comparisons",
@@ -1077,7 +1077,48 @@
         "reference",
         "families"
       ],
-      "pr": null
+      "pr": 115
+    },
+    {
+      "id": "collection-loading",
+      "issue": 118,
+      "owner": "collections",
+      "title": "ListView default loading and append behavior",
+      "needs": [
+        "collections",
+        "listview-row-height"
+      ],
+      "status": "in-progress",
+      "acceptance": "Verify initial loading, incremental progress, completion and request rearming against the pinned reference, including an external consumer.",
+      "resume": "PR 124 in review. Verify hidden-parent behavior before merging loading and progress states.",
+      "pr": 124
+    },
+    {
+      "id": "content-flow",
+      "issue": 119,
+      "owner": "content",
+      "title": "Content child flow and text geometry",
+      "needs": [
+        "content"
+      ],
+      "status": "done",
+      "acceptance": "Verify inline children, wrapping and explicit block composition against pinned browser and native fixtures with matched fonts.",
+      "resume": "PR 123 measured matched-font child flow and shipped opt-in inline composition with bounds documented.",
+      "pr": 123
+    },
+    {
+      "id": "wayland-ime",
+      "issue": 121,
+      "owner": "linux",
+      "title": "Private text-input-v3 Wayland IME verification",
+      "needs": [
+        "native-ime",
+        "linux-public-consumer"
+      ],
+      "status": "done",
+      "acceptance": "Verify actual winit preedit, cancellation, commit, caret and focus through a private text-input-v3 compositor.",
+      "resume": "PR 125 verified ComboBox and SearchField on private Sway and records the controlled input-method peer and scope.",
+      "pr": 125
     }
   ],
   "reviews": [

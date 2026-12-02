@@ -73,7 +73,7 @@ fn main() -> Result<(), slint::PlatformError> {
 }
 ```
 
-Run `cargo run` in the application directory. Activate **Save** with a click or with Tab and Space. The label changes to **Saved**. The application owns the window, event loop and state. The standalone example also demonstrates theme selection and divider orientation. [Example consumer](https://github.com/recelilious/chrovelleaf/tree/main/examples/consumer) · [Divider API and verification](divider.md)
+Run `cargo run` in the application directory. Activate **Save** with a click or with Tab and Space. The label changes to **Saved**. The application owns the window, event loop and state. The same Git dependency built the example on Fedora 44 WSL2. On WSLg XWayland the default winit build exposed the button through AT-SPI. For a Wayland-only native client, replace `backend-winit` in the Slint features above with `backend-winit-wayland`. Both clients changed the button name to **Saved** on a native accessibility action. The standalone example also demonstrates theme selection and divider orientation. [Example consumer](https://github.com/recelilious/chrovelleaf/tree/main/examples/consumer) · [Divider API and verification](divider.md)
 
 The content family uses the same registration for its text widgets and nested theme settings. [Content and provider API](content-contract.md)
 
