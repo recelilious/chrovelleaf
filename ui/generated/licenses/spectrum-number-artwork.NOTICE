@@ -1,0 +1,11 @@
+Spectrum 2 Add glyphs
+Copyright 2024 Adobe. All rights reserved. Licensed under the Apache License,
+Version 2.0. See react-spectrum-s2.LICENSE.
+
+Source: @react-spectrum/s2 1.8.2, Adobe React Spectrum commit
+064154814f6de5cd96968947b982431f8e6ff605, package/dist/private/
+S2_AddSize75.mjs, S2_AddSize100.mjs, S2_AddSize200.mjs, and S2_AddSize300.mjs.
+The numeric token generator extracts each SVG view box and path into Slint,
+binds fill to the widget state, and uses the extents from the S2 Add stylesheet.
+The Dash and AlertTriangle parts use the shared Spectrum artwork. Their sources
+and licenses are listed in spectrum-artwork.NOTICE.

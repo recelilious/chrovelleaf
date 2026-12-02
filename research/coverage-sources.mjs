@@ -67,6 +67,15 @@ const indicatorVerification = Object.fromEntries(Object.entries({
   evidence: [`docs/indicators-verification.md#${section}`, 'docs/indicators-verification.md#known-differences']
 }]));
 
+const numericVerification = observation => Object.fromEntries(Object.entries({
+  'windows-winit': 'windows-winit',
+  'linux-wslg-wayland': 'wslg-wayland',
+  'linux-wslg-xwayland': 'wslg-xwayland'
+}).map(([target, section]) => [target, {
+  status: 'compared',
+  evidence: [`docs/numbers-verification.md#${section}`, 'docs/numbers-verification.md#known-differences', observation]
+}]));
+
 const contentVerification = (windows, wslg, observation, windowsOnly) => ({
   'windows-winit': {
     status: windows,
@@ -734,6 +743,7 @@ add({
     theme: spectrum('#isIndicatorOnly', 'Has indicator, count and disabled treatments. Static colors can be supplied through context.')
   },
   NumberField: {
+    verification: numericVerification('Localized draft and commit, focus, stepper repeat, wheel and read-only behavior passed.'),
     size: 'NumberFieldProps.size', options: opts('NumberFieldProps.hideStepper'),
     states: states('isDisabled isFocused isFocusVisible isInvalid isRequired isPressed isStepperHidden'),
     interaction: action('#hideStepper', 'Adds optional increment/decrement buttons, prefix and field validation treatment.'),
@@ -825,6 +835,7 @@ add({
 
 add({
   RangeSlider: {
+    verification: numericVerification('Equidistant selection, coincident thumbs, captured release and two named accessible values passed.'),
     size: 'Slider:SliderBaseProps.size', options: opts('Slider:SliderBaseProps.trackStyle Slider:SliderBaseProps.thumbStyle Slider:SliderBaseProps.isEmphasized'),
     states: states('isDisabled isDragging isPressed'),
     interaction: action('#startName', 'Maps the two endpoints onto slider thumbs and allows separate form names for start and end.'),
@@ -927,6 +938,7 @@ add({
     theme: context('<Skeleton isLoading>', 'The skeleton and realized child own the rendered placeholder.')
   }),
   Slider: {
+    verification: numericVerification('Track and thumb paint, key increments, RTL and change-ended ordering were compared.'),
     size: 'SliderBaseProps.size', options: opts('SliderBaseProps.trackStyle SliderBaseProps.thumbStyle SliderBaseProps.isEmphasized SliderProps.fillOffset'),
     states: states('isDisabled isHovered isDragging isPressed'),
     interaction: action('#fillOffset', 'Uses one thumb, optional fill origin, value output and themed press/drag styling.'),

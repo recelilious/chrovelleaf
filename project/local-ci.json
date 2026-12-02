@@ -299,5 +299,22 @@
       "--",
       "--verify-headless"
     ]
+  },
+  {
+    "name": "Generated numeric token provenance",
+    "program": "node",
+    "args": [
+      "tools/generate-number-tokens.mjs",
+      "--check"
+    ]
+  },
+  {
+    "name": "Packaged numeric controls example",
+    "program": "node",
+    "args": [
+      "tools/check-consumer-package.mjs",
+      "--fixture",
+      "numbers"
+    ]
   }
 ]
