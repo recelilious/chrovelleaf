@@ -1,0 +1,83 @@
+import { SpectrumTokens } from "../generated/tokens.slint";
+import { SpectrumContentTokens } from "../generated/content-tokens.slint";
+import { ContentDefaults, ContentDirection, ContentSettings } from "settings.slint";
+
+component TextAppearance inherits Rectangle {
+    in property <ContentSettings> settings: ContentDefaults.settings;
+    in property <string> slot;
+    in property <bool> hidden: false;
+    in property <string> text;
+    in property <string> font-family: settings.font-family;
+    in property <length> font-size: settings.coarse-input ? SpectrumContentTokens.base-font-coarse
+                                                        : SpectrumContentTokens.base-font-fine;
+    in property <int> font-weight: 400;
+    in property <bool> font-italic: false;
+    in property <float> line-height-factor: 1;
+    in property <color> foreground: settings.dark ? SpectrumTokens.neutral-content-color-default-dark
+                                            : SpectrumTokens.neutral-content-color-default-light;
+    in property <TextWrap> wrap: word-wrap;
+    in property <TextOverflow> overflow: clip;
+    in property <TextHorizontalAlignment> horizontal-alignment: settings.direction == ContentDirection.rtl ? right : left;
+    in property <TextVerticalAlignment> vertical-alignment: top;
+    in property <bool> skeleton: false;
+
+    min-width: hidden ? 0px : body.min-width;
+    min-height: hidden ? 0px : body.min-height;
+    max-width: hidden ? 0px : body.max-width;
+    max-height: self.preferred-height;
+    preferred-width: hidden ? 0px : body.preferred-width;
+    preferred-height: hidden ? 0px : body.preferred-height;
+
+    body := VerticalLayout {
+        if !root.hidden: Text {
+            text: root.text;
+            font-family: root.font-family;
+            font-size: root.font-size;
+            font-weight: root.font-weight;
+            font-italic: root.font-italic;
+            line-height-factor: root.line-height-factor;
+            color: root.skeleton ? transparent : root.foreground;
+            wrap: root.wrap;
+            overflow: root.overflow;
+            horizontal-alignment: root.horizontal-alignment;
+            vertical-alignment: root.vertical-alignment;
+            accessible-role: none;
+        }
+    }
+
+    if !hidden && !skeleton: Rectangle {
+        width: root.width;
+        height: root.height;
+        accessible-role: AccessibleRole.text;
+        accessible-label: root.text;
+    }
+
+    if !hidden && skeleton: Rectangle {
+        x: root.horizontal-alignment == TextHorizontalAlignment.right ? root.width - self.width :
+           root.horizontal-alignment == TextHorizontalAlignment.center ? (root.width - self.width) / 2 : 0px;
+        y: (root.height - self.height) / 2;
+        width: min(root.width, body.preferred-width);
+        height: min(root.height, root.font-size);
+        background: root.settings.dark ? SpectrumContentTokens.skeleton-dark : SpectrumContentTokens.skeleton-light;
+        border-radius: SpectrumTokens.corner-radius-100;
+    }
+}
+
+export component SpectrumText inherits TextAppearance {}
+
+export component Heading inherits TextAppearance {
+    in property <int> level: 3;
+    out property <int> normalized-level: max(1, min(6, level));
+    private property <length> base-font:
+        self.settings.coarse-input ? SpectrumContentTokens.base-font-coarse : SpectrumContentTokens.base-font-fine;
+    font-size: base-font * (normalized-level == 1 ? 2 :
+                            normalized-level == 2 ? 1.5 :
+                            normalized-level == 3 ? 1.17 :
+                            normalized-level == 4 ? 1 :
+                            normalized-level == 5 ? 0.83 : 0.67);
+    font-weight: 700;
+}
+
+export component Keyboard inherits TextAppearance {
+    font-family: self.settings.font-family == "" ? "monospace" : self.settings.font-family;
+}

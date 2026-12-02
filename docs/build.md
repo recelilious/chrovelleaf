@@ -36,6 +36,8 @@ import { ChrovelleafTheme, Divider } from "@chrovelleaf";
 
 Use `slint::include_modules!()` in the consumer's Rust application. The application owns the top-level window and event loop and selects the backend and renderer. The [example consumer](https://github.com/recelilious/chrovelleaf/tree/main/examples/consumer) sets the dark theme and shows horizontal and vertical dividers. [Divider API and verification](https://github.com/recelilious/chrovelleaf/blob/main/docs/divider.md)
 
+The content family uses the same registration for its text widgets and nested theme settings. [Content and provider API](content-contract.md)
+
 Check which [Slint license](https://slint.dev/pricing) applies to your application before distributing the binary. Chrovelleaf's own source uses Apache-2.0.
 
 ## Verify the package archive
@@ -46,6 +48,7 @@ Run from a checkout with Rust 1.95 or newer, Node 24, and `tar` on `PATH`:
 node tools/check-consumer-package.mjs
 node tools/check-consumer-package.mjs --run
 node tools/check-consumer-package.mjs --fixture artwork
+node tools/check-consumer-package.mjs --content
 node tools/check-consumer-package.mjs --fixture consumer --example divider-matrix
 ```
 
@@ -59,6 +62,6 @@ With `--run`, the runner launches the built executable using `SLINT_BACKEND=wini
 )
 ```
 
-Use `--wslg` inside the provisioned Fedora distribution to build and exercise Wayland and X11 separately. `--artwork`, `--button`, `--button-trace`, `--button-matrix` and `--wslg --button-wslg-output DIRECTORY` retain their shorthand behavior. [WSLg protocol setup](https://github.com/recelilious/chrovelleaf/blob/main/docs/linux-wslg.md)
+Use `--wslg` inside the provisioned Fedora distribution to build and exercise Wayland and X11 separately. The Content smoke opens a frameless window on Wayland. `--artwork`, `--button`, `--button-trace`, `--button-matrix` and `--wslg --button-wslg-output DIRECTORY` retain their shorthand behavior. [WSLg protocol setup](https://github.com/recelilious/chrovelleaf/blob/main/docs/linux-wslg.md)
 
 The archive, compilation intermediates and executable are private to each invocation. Set `CARGO_TARGET_DIR` to choose where the temporary build directories are created. Cargo still uses its registry cache and any configured compiler wrapper. Use a clean checkout and pass `--save-archive DIRECTORY` to retain a verified archive and print its SHA-256. Pass `--archive FILE` to use an already-created archive for the matching package version and distribution inventory. [Package and binary license audit](distribution.md)

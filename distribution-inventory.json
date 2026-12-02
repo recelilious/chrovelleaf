@@ -100,6 +100,12 @@
         "chrovelleaf"
       ]
     },
+    "docs/content-contract.md": {
+      "kind": "documentation",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
     "docs/distribution.md": {
       "kind": "documentation",
       "origins": [
@@ -130,6 +136,30 @@
         "chrovelleaf"
       ]
     },
+    "ui/content/composition.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/content/labeled-value.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/content/settings.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/content/typography.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
     "ui/controls/divider.slint": {
       "kind": "slint",
       "origins": [
@@ -146,6 +176,14 @@
       ]
     },
     "ui/generated/button-styles.slint": {
+      "kind": "derived-design-data",
+      "origins": [
+        "chrovelleaf",
+        "react-spectrum-s2",
+        "spectrum-tokens"
+      ]
+    },
+    "ui/generated/content-tokens.slint": {
       "kind": "derived-design-data",
       "origins": [
         "chrovelleaf",
