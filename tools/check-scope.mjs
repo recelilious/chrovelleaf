@@ -42,4 +42,8 @@ for (const task of tasks.values()) {
 const assigned = schedule.tasks.flatMap(task => task.controls ?? []).sort();
 const surfaces = JSON.parse(readFileSync(file)).filter(item => item.kind === 'component-or-part');
 assert.deepEqual(assigned, surfaces.map(item => item.name).sort(), 'Assign every public surface exactly once.');
+const delivery = JSON.parse(execFileSync(process.execPath, ['tools/delivery-status.mjs', '--json'],
+  {encoding: 'utf8', maxBuffer: 8 * 1024 * 1024}));
+assert.equal(delivery.total, surfaces.length);
+console.log(delivery.publicCount + '/' + delivery.total + ' scoped names exported by the Slint entry point.');
 console.log('Scope and schedule checks passed.');
