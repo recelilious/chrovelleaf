@@ -131,6 +131,7 @@ try {
       await record('select-all');
       await key('Escape');
       await key('e');
+      await page.waitForFunction(() => document.querySelector('#subject [role=grid]').scrollTop > 30);
       await record('typeahead');
       await key('End');
       await grid.evaluate(element => {
@@ -170,15 +171,15 @@ try {
       await key('End');
       await record('last');
     });
-    await run(page, 'count=0', theme, 'empty', async ({grid, capture}) => {
+    const empty = await run(page, 'count=0', theme, 'empty', async ({grid, capture}) => {
       await grid.getByText('No files').waitFor();
       await capture('empty');
     });
-    await run(page, 'count=0&loading', theme, 'loading', async ({grid, capture}) => {
+    const loading = await run(page, 'count=0&loading', theme, 'loading', async ({grid, capture}) => {
       await grid.getByRole('progressbar').waitFor();
       await capture('loading');
     });
-    all.themes[theme] = {checkbox, highlight, single, none, large};
+    all.themes[theme] = {checkbox, highlight, single, none, large, empty, loading};
     await page.close();
   }
   await writeFile(join(output, 'collections-browser.json'), JSON.stringify(all, null, 2) + '\n');

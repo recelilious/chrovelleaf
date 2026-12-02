@@ -1,0 +1,102 @@
+import { Collection, CollectionEvent, CollectionSelectionMode, CollectionSelectionStyle,
+    ListView, ListViewOverflow } from "@chrovelleaf";
+
+component FocusMarker inherits FocusScope {
+    in property <string> label;
+    Rectangle {
+        background: parent.has-focus ? #dce5ff : #eeeeee;
+        border-radius: 3px;
+        Text {
+            text: root.label;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+}
+
+export component CollectionsExample inherits Window {
+    title: "Chrovelleaf Collections";
+    preferred-width: 420px;
+    preferred-height: 240px;
+    min-width: 420px;
+    min-height: 240px;
+    max-width: 420px;
+    max-height: 240px;
+    background: dark ? #111111 : #ffffff;
+    in property <bool> dark;
+    in property <bool> use-meta-key;
+    in property <bool> coarse;
+    in property <bool> quiet;
+    in property <ListViewOverflow> overflow-mode;
+    in property <string> font-family: "Arial";
+    in property <length> row-height: coarse ? 50px : 40px;
+    in property <Collection> collection;
+    in property <CollectionSelectionMode> mode: CollectionSelectionMode.multiple;
+    in property <CollectionSelectionStyle> style;
+    in property <int> focused-index: -1;
+    in property <int> selection-revision;
+    in property <bool> loading;
+    in property <bool> loading-more;
+    in property <bool> has-more;
+    in property <int> load-generation;
+    out property <bool> list-focused: view.focused;
+    out property <int> first-realized: view.first-realized;
+    out property <int> realized-count: view.realized-count;
+    out property <length> scroll-offset: view.scroll-offset;
+    callback item-event(CollectionEvent) -> bool;
+    pure callback is-selected(string, int) -> bool;
+    callback load-more();
+    in property <string> status;
+
+    public function focus-before() { before.focus(); }
+    public function scroll-to-row(index: int) { view.scroll-to(index); }
+    public function focus-list() { view.grab-focus(); }
+
+    before := FocusMarker {
+        label: "Before";
+        x: 0px;
+        y: 0px;
+        width: 72px;
+        height: 28px;
+    }
+    view := ListView {
+        x: 0px;
+        y: 32px;
+        width: 320px;
+        height: 160px;
+        accessible-name: "Files";
+        selection-mode: root.mode;
+        selection-style: root.style;
+        overflow-mode: root.overflow-mode;
+        quiet: root.quiet;
+        dark: root.dark;
+        coarse-input: root.coarse;
+        font-family: root.font-family;
+        row-height: root.row-height;
+        use-meta-key: root.use-meta-key;
+        collection: root.collection;
+        focused-index: root.focused-index;
+        selection-revision: root.selection-revision;
+        empty-text: "No files";
+        loading: root.loading;
+        loading-more: root.loading-more;
+        has-more: root.has-more;
+        load-generation: root.load-generation;
+        is-selected(key, revision) => { return root.is-selected(key, revision); }
+        item-event(event) => { return root.item-event(event); }
+        load-more => { root.load-more(); }
+    }
+    FocusMarker {
+        label: "After";
+        x: 0px;
+        y: 200px;
+        width: 72px;
+        height: 28px;
+    }
+    Text {
+        x: 90px;
+        y: 204px;
+        text: root.status;
+        color: root.dark ? #ffffff : #131313;
+    }
+}

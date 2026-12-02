@@ -1,0 +1,312 @@
+use super::*;
+use slint::platform::{Key, PointerEventButton, WindowEvent};
+use slint::{ComponentHandle, LogicalPosition, SharedString};
+use std::{fs, future::poll_fn, path::PathBuf, task::Poll, time::Duration};
+
+struct Trace {
+    window: CollectionsExample,
+    state: Rc<RefCell<State>>,
+    output: PathBuf,
+    theme: &'static str,
+    lines: String,
+}
+
+impl Trace {
+    fn reset(&self, count: usize, action: bool, mode: Mode, style: Style) -> Rc<LazyRows> {
+        self.window.invoke_focus_before();
+        self.move_to(400.0, 230.0);
+        self.window.set_loading(false);
+        self.window.set_loading_more(false);
+        self.window.set_has_more(false);
+        let items = Rc::new(LazyRows::new(count, action));
+        configure(
+            &self.window,
+            &self.state,
+            ModelRc::from(items.clone()),
+            mode,
+            style,
+        );
+        self.window.invoke_scroll_to_row(0);
+        items
+    }
+
+    fn send(&self, event: WindowEvent) {
+        self.window.window().dispatch_event(event);
+    }
+
+    fn press(&self, text: impl Into<SharedString>) {
+        self.send(WindowEvent::KeyPressed { text: text.into() });
+    }
+
+    fn release(&self, text: impl Into<SharedString>) {
+        self.send(WindowEvent::KeyReleased { text: text.into() });
+    }
+
+    fn key(&self, text: impl Into<SharedString>) {
+        let text = text.into();
+        self.press(text.clone());
+        self.release(text);
+    }
+
+    fn modified(&self, modifier: Key, key: impl Into<SharedString>) {
+        self.press(modifier);
+        self.key(key);
+        self.release(modifier);
+    }
+
+    fn move_to(&self, x: f32, y: f32) {
+        self.send(WindowEvent::PointerMoved {
+            position: LogicalPosition::new(x, y),
+        });
+    }
+
+    fn down(&self, x: f32, y: f32) {
+        self.move_to(x, y);
+        self.send(WindowEvent::PointerPressed {
+            position: LogicalPosition::new(x, y),
+            button: PointerEventButton::Left,
+        });
+    }
+
+    fn up(&self, x: f32, y: f32) {
+        self.send(WindowEvent::PointerReleased {
+            position: LogicalPosition::new(x, y),
+            button: PointerEventButton::Left,
+        });
+    }
+
+    fn click(&self, x: f32, y: f32) {
+        self.down(x, y);
+        self.up(x, y);
+    }
+
+    fn record(&mut self, group: &str, step: &str) {
+        let state = self.state.borrow();
+        let focus = if self.window.get_list_focused() {
+            state.controller.focused_key().unwrap_or("")
+        } else {
+            ""
+        };
+        let model = state.model.as_ref().unwrap();
+        let mut selected = Vec::new();
+        if model.len() <= 6 {
+            for index in 0..model.len() {
+                let row = model.row(index).unwrap();
+                if !row.disabled && state.controller.selection().contains(&row.key) {
+                    selected.push(row.key)
+                }
+            }
+            selected.sort();
+        }
+        self.lines.push_str(&format!(
+            "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\n",
+            self.theme,
+            group,
+            step,
+            focus,
+            selected.join(","),
+            state.actions.join(","),
+            self.window.get_scroll_offset(),
+            self.window.get_realized_count()
+        ));
+    }
+
+    fn snapshot(&self, name: &str) -> Result<u128, Box<dyn Error>> {
+        let start = Instant::now();
+        let image = self.window.window().take_snapshot()?;
+        let time_us = start.elapsed().as_micros();
+        if (image.width(), image.height()) != (420, 240) {
+            return Err(format!(
+                "set SLINT_SCALE_FACTOR=1, got {}×{}",
+                image.width(),
+                image.height()
+            )
+            .into());
+        }
+        fs::write(
+            self.output.join(format!("{}-{name}.rgba", self.theme)),
+            image.as_bytes(),
+        )?;
+        Ok(time_us)
+    }
+
+    fn capture(&mut self, group: &str, step: &str) -> Result<(), Box<dyn Error>> {
+        self.record(group, step);
+        self.snapshot(&format!("{group}-{step}"))?;
+        Ok(())
+    }
+
+    async fn scenario(&mut self) -> Result<(), Box<dyn Error>> {
+        let group = "checkbox";
+        self.reset(6, true, Mode::Multiple, Style::Checkbox);
+        self.capture(group, "idle")?;
+        self.move_to(130.0, 53.0);
+        self.capture(group, "hover")?;
+        self.down(130.0, 53.0);
+        wait(160).await;
+        self.capture(group, "pressed")?;
+        self.move_to(400.0, 230.0);
+        self.up(400.0, 230.0);
+        self.record(group, "cancelled");
+        self.click(130.0, 53.0);
+        self.record(group, "primary-action");
+        self.click(20.0, 53.0);
+        self.move_to(400.0, 230.0);
+        self.capture(group, "checked")?;
+        self.press(Key::Shift);
+        self.click(130.0, 133.0);
+        self.release(Key::Shift);
+        self.record(group, "pointer-range");
+        self.key(Key::Home);
+        self.capture(group, "keyboard-focus")?;
+        self.key(Key::Return);
+        self.record(group, "enter-with-selection");
+        self.key(Key::Escape);
+        self.click(130.0, 93.0);
+        self.record(group, "disabled");
+        self.window.invoke_focus_before();
+        self.key(Key::Tab);
+        self.key(Key::DownArrow);
+        self.record(group, "skip-disabled");
+        self.key(Key::Space);
+        self.record(group, "space");
+        self.modified(Key::Shift, Key::DownArrow);
+        self.record(group, "keyboard-range");
+        self.modified(Key::Control, "a");
+        self.record(group, "select-all");
+        self.key(Key::Escape);
+        self.key("e");
+        self.record(group, "typeahead");
+        self.key(Key::End);
+        assert!(self.window.get_scroll_offset() > 0.0);
+        self.record(group, "end");
+        self.key(Key::Tab);
+        self.record(group, "tab-out");
+
+        let group = "highlight";
+        self.reset(6, true, Mode::Multiple, Style::Highlight);
+        self.key(Key::Tab);
+        self.record(group, "enter");
+        self.key(Key::DownArrow);
+        self.capture(group, "arrow-selection")?;
+        self.click(130.0, 53.0);
+        self.click(130.0, 53.0);
+        self.move_to(400.0, 230.0);
+        self.capture(group, "double-action")?;
+        self.press(Key::Control);
+        self.click(130.0, 133.0);
+        self.release(Key::Control);
+        self.record(group, "modifier-selection");
+
+        let group = "single";
+        self.reset(6, false, Mode::Single, Style::Checkbox);
+        self.click(130.0, 53.0);
+        self.record(group, "single-selected");
+        self.click(130.0, 133.0);
+        self.record(group, "single-replaced");
+        self.click(130.0, 133.0);
+        self.record(group, "single-cleared");
+        self.reset(6, true, Mode::None, Style::Checkbox);
+        self.click(130.0, 53.0);
+        self.record("none", "action-only");
+
+        for (group, count) in [("large", 10_000), ("million", 1_000_000)] {
+            let rows = self.reset(count, false, Mode::Multiple, Style::Checkbox);
+            self.key(Key::Tab);
+            self.record(group, "first");
+            self.key(Key::Space);
+            let before = rows.reads.get();
+            self.key(Key::End);
+            assert_eq!(self.window.get_focused_index(), (count - 1) as i32);
+            assert!(self.window.get_first_realized() >= count as i32 - 7);
+            assert!(self.window.get_realized_count() <= 6);
+            let capture_us = self.snapshot(&format!("{group}-last"))?;
+            let reads = rows.reads.get() - before;
+            assert!(reads < 100, "{reads} model reads for End");
+            self.lines.push_str(&format!(
+                "metric\t{}\t{count}\t{reads}\t{capture_us}\n",
+                self.theme
+            ));
+            self.record(group, "last");
+            self.key(Key::Home);
+            assert!(self.state.borrow().controller.selection().contains("a"));
+            assert!(self.window.get_first_realized() <= 1);
+        }
+        self.reset(0, false, Mode::Multiple, Style::Checkbox);
+        self.snapshot("empty")?;
+        self.window.set_loading(true);
+        self.snapshot("loading")?;
+        Ok(())
+    }
+
+    async fn check_loading(&self) {
+        self.reset(3, false, Mode::Multiple, Style::Checkbox);
+        self.window.set_has_more(true);
+        wait(30).await;
+        assert_eq!(self.state.borrow().load_requests, 1);
+        self.window.set_loading_more(true);
+        self.window.set_load_generation(1);
+        wait(30).await;
+        assert_eq!(self.state.borrow().load_requests, 1);
+        self.window.set_loading_more(false);
+        wait(30).await;
+        assert_eq!(self.state.borrow().load_requests, 2);
+        wait(30).await;
+        assert_eq!(self.state.borrow().load_requests, 2);
+    }
+}
+
+async fn wait(milliseconds: u64) {
+    let fired = Rc::new(Cell::new(false));
+    let mut scheduled = false;
+    poll_fn(|cx| {
+        if fired.get() {
+            return Poll::Ready(());
+        }
+        if !scheduled {
+            let fired = fired.clone();
+            let waker = cx.waker().clone();
+            slint::Timer::single_shot(Duration::from_millis(milliseconds), move || {
+                fired.set(true);
+                waker.wake();
+            });
+            scheduled = true;
+        }
+        Poll::Pending
+    })
+    .await;
+}
+
+pub fn run(
+    window: CollectionsExample,
+    state: Rc<RefCell<State>>,
+    output: PathBuf,
+) -> Result<(), Box<dyn Error>> {
+    fs::create_dir_all(&output)?;
+    let mut trace = Trace {
+        window: window.clone_strong(),
+        state,
+        output,
+        theme: "light",
+        lines: String::new(),
+    };
+    let (sender, receiver) = std::sync::mpsc::channel();
+    slint::spawn_local(async move {
+        let result: Result<(), Box<dyn Error>> = async {
+            wait(100).await;
+            for (theme, dark) in [("light", false), ("dark", true)] {
+                trace.theme = theme;
+                trace.window.set_dark(dark);
+                trace.scenario().await?;
+            }
+            trace.check_loading().await;
+            fs::write(trace.output.join("collections-native.tsv"), trace.lines)?;
+            Ok(())
+        }
+        .await;
+        sender.send(result).unwrap();
+        slint::quit_event_loop().unwrap();
+    })?;
+    window.run()?;
+    receiver.recv()?
+}

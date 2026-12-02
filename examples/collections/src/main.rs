@@ -1,0 +1,283 @@
+use chrovelleaf::collection::{
+    Collection as Controller, Direction, Input, Mode, Model, Modifiers, Options, Row, Selection,
+    Style,
+};
+use slint::{Model as SlintModel, ModelRc, VecModel};
+use std::{
+    cell::{Cell, RefCell},
+    error::Error,
+    rc::Rc,
+    time::Instant,
+};
+
+mod trace;
+slint::include_modules!();
+
+struct Rows {
+    items: ModelRc<ListViewRow>,
+}
+
+impl Model for Rows {
+    fn len(&self) -> usize {
+        self.items.row_count()
+    }
+
+    fn row(&self, index: usize) -> Option<Row> {
+        self.items.row_data(index).map(|row| Row {
+            key: row.key.to_string(),
+            search_text: if row.text_value.is_empty() {
+                row.label
+            } else {
+                row.text_value
+            }
+            .to_string(),
+            disabled: row.disabled,
+            has_action: row.has_action,
+        })
+    }
+
+    fn index_of(&self, key: &str) -> Option<usize> {
+        // The generated example keys encode their indices. Real applications can use
+        // their existing key index and model notifications instead.
+        if let Some(index) = key
+            .strip_prefix("row-")
+            .and_then(|index| index.parse::<usize>().ok())
+        {
+            return self.row(index).filter(|row| row.key == key).map(|_| index);
+        }
+        (0..self.len().min(6)).find(|&index| self.row(index).is_some_and(|row| row.key == key))
+    }
+}
+
+fn row(index: usize, action: bool) -> ListViewRow {
+    let data = [
+        ("a", "Alpha"),
+        ("b", "Bravo"),
+        ("c", "Charlie"),
+        ("d", "Delta"),
+        ("e", "Echo"),
+        ("f", "Foxtrot"),
+    ];
+    let (key, label) = match data.get(index) {
+        Some(&(key, label)) => (key.into(), label.into()),
+        None => (format!("row-{index}").into(), format!("Row {index}").into()),
+    };
+    ListViewRow {
+        key,
+        label,
+        disabled: index == 1,
+        has_action: action && index == 0,
+        description: if index == 4 {
+            "A secondary description".into()
+        } else {
+            "".into()
+        },
+        ..Default::default()
+    }
+}
+
+struct LazyRows {
+    count: usize,
+    action: bool,
+    reads: Cell<usize>,
+}
+
+impl LazyRows {
+    fn new(count: usize, action: bool) -> Self {
+        Self {
+            count,
+            action,
+            reads: Cell::new(0),
+        }
+    }
+}
+
+impl SlintModel for LazyRows {
+    type Data = ListViewRow;
+
+    fn row_count(&self) -> usize {
+        self.count
+    }
+    fn row_data(&self, index: usize) -> Option<ListViewRow> {
+        self.reads.set(self.reads.get() + 1);
+        (index < self.count).then(|| row(index, self.action))
+    }
+    fn model_tracker(&self) -> &dyn slint::ModelTracker {
+        &()
+    }
+}
+
+#[derive(Default)]
+struct State {
+    model: Option<Rows>,
+    controller: Controller,
+    actions: Vec<String>,
+    load_requests: usize,
+}
+
+fn input(event: &CollectionEvent) -> Input<'_> {
+    use CollectionIntent::*;
+    let mods = Modifiers {
+        extend: event.extend,
+        toggle: event.toggle,
+    };
+    let page = event.page_size.max(1) as usize;
+    let index = event.index.try_into().unwrap_or(usize::MAX);
+    match event.intent {
+        EnterView => Input::EnterView,
+        LeaveView => Input::LeaveView,
+        Previous => Input::Navigate(Direction::Previous, mods),
+        Next => Input::Navigate(Direction::Next, mods),
+        First => Input::Navigate(Direction::First, mods),
+        Last => Input::Navigate(Direction::Last, mods),
+        PageUp => Input::Navigate(Direction::PageUp(page), mods),
+        PageDown => Input::Navigate(Direction::PageDown(page), mods),
+        Search => Input::Search(&event.text),
+        SelectAll => Input::SelectAll,
+        Clear => Input::Clear,
+        Space => Input::SelectKey(mods),
+        EnterDown => Input::EnterDown(mods),
+        EnterUp => Input::EnterUp,
+        PointerDown => Input::PointerDown(index, &event.key, mods),
+        PointerUp => Input::PointerUp(&event.key),
+        PointerCancel => Input::PointerCancel,
+        Checkbox => Input::Checkbox(index, &event.key),
+        DoubleClick => Input::DoubleClick(index, &event.key),
+        AccessibleDefault => Input::AccessibleDefault(index, &event.key),
+    }
+}
+
+fn connect(window: &CollectionsExample) -> Rc<RefCell<State>> {
+    let state = Rc::new(RefCell::new(State::default()));
+    let read_state = state.clone();
+    window.on_is_selected(move |key, _| read_state.borrow().controller.selection().contains(&key));
+    let write_state = state.clone();
+    let weak = window.as_weak();
+    window.on_item_event(move |event| {
+        let Some(window) = weak.upgrade() else {
+            return false;
+        };
+        let (result, focused) = {
+            let mut state = write_state.borrow_mut();
+            let State {
+                model,
+                controller,
+                actions,
+                ..
+            } = &mut *state;
+            let Some(model) = model.as_ref() else {
+                return false;
+            };
+            let result = controller.apply(model, input(&event), Instant::now());
+            if let Some(key) = &result.action {
+                actions.push(key.clone());
+            }
+            (result, controller.focused_index())
+        };
+        window.set_focused_index(focused.map_or(-1, |index| index as i32));
+        if result.selection_changed {
+            window.set_selection_revision(window.get_selection_revision().wrapping_add(1));
+        }
+        if let Some(key) = &result.action {
+            window.set_status(format!("Opened {key}").into());
+        }
+        result.handled
+    });
+    let load_state = state.clone();
+    window.on_load_more(move || load_state.borrow_mut().load_requests += 1);
+    state
+}
+
+fn configure(
+    window: &CollectionsExample,
+    state: &RefCell<State>,
+    items: ModelRc<ListViewRow>,
+    mode: Mode,
+    style: Style,
+) {
+    {
+        let mut state = state.borrow_mut();
+        state.controller = Controller::new(Options {
+            mode,
+            style,
+            disallow_empty: false,
+        });
+        state.model = Some(Rows {
+            items: items.clone(),
+        });
+        state.actions.clear();
+        state.load_requests = 0;
+    }
+    window.set_collection(Collection { rows: items });
+    window.set_mode(match mode {
+        Mode::None => CollectionSelectionMode::None,
+        Mode::Single => CollectionSelectionMode::Single,
+        Mode::Multiple => CollectionSelectionMode::Multiple,
+    });
+    window.set_style(match style {
+        Style::Checkbox => CollectionSelectionStyle::Checkbox,
+        Style::Highlight => CollectionSelectionStyle::Highlight,
+    });
+    window.set_focused_index(-1);
+    window.set_status("".into());
+    window.set_selection_revision(window.get_selection_revision().wrapping_add(1));
+}
+
+fn main() -> Result<(), Box<dyn Error>> {
+    slint::BackendSelector::new()
+        .backend_name("winit".into())
+        .renderer_name("software".into())
+        .select()?;
+    let window = CollectionsExample::new()?;
+    window.set_use_meta_key(cfg!(target_os = "macos"));
+    let state = connect(&window);
+    match std::env::args().nth(1).as_deref() {
+        Some("--trace") => trace::run(
+            window,
+            state,
+            std::env::args_os()
+                .nth(2)
+                .ok_or("missing capture directory")?
+                .into(),
+        )?,
+        Some("--probe") => {
+            configure(
+                &window,
+                &state,
+                ModelRc::new(LazyRows::new(10_000, true)),
+                Mode::Multiple,
+                Style::Checkbox,
+            );
+            {
+                let mut state = state.borrow_mut();
+                let State {
+                    model, controller, ..
+                } = &mut *state;
+                controller.set_selection(
+                    model.as_ref().unwrap(),
+                    Selection::Keys(["a".to_owned()].into()),
+                );
+            }
+            window.set_selection_revision(window.get_selection_revision().wrapping_add(1));
+            slint::Timer::single_shot(std::time::Duration::from_secs(15), || {
+                slint::quit_event_loop().unwrap()
+            });
+            window.run()?;
+        }
+        Some(other) => return Err(format!("unrecognized option {other}").into()),
+        None => {
+            let rows = Rc::new(VecModel::from(
+                (0..60).map(|i| row(i, true)).collect::<Vec<_>>(),
+            ));
+            configure(
+                &window,
+                &state,
+                ModelRc::from(rows),
+                Mode::Multiple,
+                Style::Checkbox,
+            );
+            window.run()?;
+        }
+    }
+    Ok(())
+}
