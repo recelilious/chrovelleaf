@@ -43,6 +43,7 @@ const medium = styles.split('const controlSizeM = {')[1].split('} as const')[0];
 const page = s2('page.css');
 const typography = JSON.parse(tokens('src/typography.json'));
 const palette = JSON.parse(tokens('src/color-palette.json'));
+const spectrumTheme = s2('style/spectrum-theme.ts');
 
 const sizes = [['xs', 'XS', -2], ['s', 'S', -1], ['m', 'default', 0], ['l', 'L', 1], ['xl', 'XL', 2]];
 const output = [];
@@ -55,12 +56,33 @@ function add(name, type, value, source) {
 
 const densityScales = [...page.matchAll(/--s2-scale:\s*([\d.]+);/g)].map(match => Number(match[1]));
 assert.deepEqual(densityScales, [1, 1.25]);
+const separator = combo.split('const separatorWrapper = style({')[1].split('const avatar')[0];
+const separatorHeight = Number(separator.match(/height: (\d+),/)?.[1]);
+add('section-divider-thickness', 'length', separator.match(/height: '\[(\d+px)\]'/)?.[1],
+  'S2 `src/ComboBox.tsx#dividerStyle`');
+const edgeRatio = spectrumTheme.match(/baseSpacing\[height\]\} \* (\d+) \/ (\d+)/);
+add('section-divider-inset-ratio', 'float', Number(edgeRatio?.[1]) / Number(edgeRatio?.[2]),
+  'S2 `style/spectrum-theme.ts#edgeToText`');
+const lineHeight = Object.fromEntries([...spectrumTheme.matchAll(/const ((?:min|max)Font(?:Scale|Size)) = ([\d.]+);/g)]
+  .map(([, name, value]) => [name, Number(value)]));
+const lineStep = Number(spectrumTheme.match(/const lineHeightCalc = .*\), (\d+)px\)`/)?.[1]);
+assert(styles.includes("value: centerPadding('var(--field-height)')"));
 for (const [index, density] of ['fine', 'coarse'].entries()) {
   const base = parseFloat(typography['font-size-100'].sets[index ? 'mobile' : 'desktop'].value);
+  add(`section-gap-${density}`, 'length', separatorHeight * densityScales[index] + 'px',
+    'S2 `src/ComboBox.tsx#separatorWrapper`, `page.css`');
   for (const [name, key, factor] of sizes) {
     const value = Number(new RegExp('\\b' + key + ': (\\d+)').exec(medium)?.[1]);
+    const unroundedFont = base * 1.125 ** factor;
+    const font = Math.round(unroundedFont);
     add(`height-${name}-${density}`, 'length', value * densityScales[index] + 'px', 'S2 `src/style-utils.ts#controlSizeM`, `page.css`');
-    add(`font-${name}-${density}`, 'length', Math.round(base * 1.125 ** factor) + 'px', 'Tokens `src/typography.json#font-size-100`, S2 `src/style-utils.ts`');
+    add(`font-${name}-${density}`, 'length', font + 'px', 'Tokens `src/typography.json#font-size-100`, S2 `src/style-utils.ts`');
+    if (name !== 'xs') {
+      const {minFontScale, maxFontScale, minFontSize, maxFontSize} = lineHeight;
+      const mix = (Math.min(maxFontSize, unroundedFont) - minFontSize) / (maxFontSize - minFontSize);
+      const line = lineStep * Math.round(font * (minFontScale + (1 - mix) * (maxFontScale - minFontScale)) / lineStep);
+      add(`label-line-${name}-${density}`, 'length', line + 'px', 'S2 `style/spectrum-theme.ts#lineHeightCalc`');
+    }
   }
 }
 

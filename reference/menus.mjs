@@ -47,7 +47,8 @@ async function waitForPaint(page, selector) {
   try {
     await page.waitForFunction(element => {
       for (let node = element; node; node = node.parentElement) {
-        if (node.hasAttribute('data-entering') || getComputedStyle(node).opacity !== '1') return false;
+        const style = getComputedStyle(node);
+        if (node.hasAttribute('data-entering') || style.opacity !== '1' || style.visibility !== 'visible') return false;
       }
       return true;
     }, handle, {timeout: 3000});
@@ -60,7 +61,7 @@ async function metrics(page, selector, file, heading = false) {
   await waitForPaint(page, selector);
   const bounds = await selector.boundingBox();
   assert(bounds, file);
-  const pixels = await page.screenshot({path: join(output, file + '.png')});
+  const pixels = await page.screenshot({path: join(output, file + '.png'), animations: 'disabled'});
   const image = PNG.sync.read(pixels);
   const offset = (x, y) => 4 * (y * image.width + x);
   const first = offset(Math.floor(bounds.x + 4), Math.floor(bounds.y + (heading ? 3 : bounds.height / 2)));
@@ -73,6 +74,79 @@ async function metrics(page, selector, file, heading = false) {
     }
   }
   return {bounds, pixel, ink};
+}
+
+async function optionSurface(page, anchor, file) {
+  const list = page.getByRole('listbox');
+  const popup = list.locator('xpath=ancestor::*[@data-placement][1]');
+  await popup.waitFor();
+  await popup.evaluate(() => new Promise(resolve =>
+    requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  const panel = await metrics(page, popup, file);
+  const background = await popup.evaluate(element =>
+    getComputedStyle(element).backgroundColor.match(/\d+/g).map(Number));
+  assert.deepEqual(panel.pixel, [...background, 255], `${file} painted popup`);
+  const anchorBounds = await anchor.boundingBox();
+  const placement = await popup.getAttribute('data-placement');
+  return {...panel, anchor: anchorBounds, placement};
+}
+
+async function groupBoundary(page, panel, file, coarse) {
+  const first = await page.getByRole('option', {name: 'First', exact: true}).boundingBox();
+  const stone = await page.getByText('Stone', {exact: true}).boundingBox();
+  const marble = await page.getByRole('option', {name: 'Marble', exact: true}).boundingBox();
+  const wood = await page.getByText('Wood', {exact: true}).boundingBox();
+  assert.equal(stone.y, first.y + first.height, `${file} no divider before the first group`);
+  const gap = wood.y - marble.y - marble.height;
+  assert.equal(gap, coarse ? 15 : 12, `${file} divider gap`);
+  const center = wood.y - gap / 2 - panel.bounds.y;
+  const image = PNG.sync.read(await readFile(join(output, file + '.png')));
+  const at = (x, y) => {
+    const offset = 4 * (Math.floor(y) * image.width + Math.floor(x));
+    return [...image.data.subarray(offset, offset + 4)];
+  };
+  const x = panel.bounds.x + panel.bounds.width / 2;
+  const y = panel.bounds.y + center;
+  const pixel = at(x, y);
+  assert.notDeepEqual(pixel, panel.pixel, `${file} divider pixel`);
+  assert.deepEqual(at(x, y - 3), panel.pixel);
+  assert.deepEqual(at(x, y + 3), panel.pixel);
+  return {divider: {center, pixel}, backdrop: at(0, 0)};
+}
+
+async function geometryCases(page, name, active) {
+  const result = {};
+  for (const direction of ['top', 'bottom']) {
+    for (const rtl of [false, true]) {
+      const scenario = `${direction}-${rtl ? 'rtl' : 'ltr'}`;
+      await page.goto(`${origin}/?geometry=${direction}${rtl ? '&rtl' : ''}`);
+      const picker = page.getByRole('button', {name: /Material/}).first();
+      await picker.press('ArrowDown');
+      const pickerFile = `${name}-geometry-${scenario}-picker`;
+      const pickerPanel = await optionSurface(page, picker, pickerFile);
+      const pickerBoundary = await groupBoundary(page, pickerPanel, pickerFile, name.endsWith('-coarse'));
+      const first = page.getByRole('option', {name: 'First', exact: true});
+      await active(first);
+      await first.press('Escape');
+      await active(picker);
+      await page.getByRole('listbox').waitFor({state: 'hidden'});
+
+      const combo = page.getByRole('combobox', {name: 'Search materials'});
+      await combo.press('ArrowDown');
+      const comboFile = `${name}-geometry-${scenario}-combo`;
+      const comboPanel = await optionSurface(page, combo.locator('xpath=..'), comboFile);
+      const comboBoundary = await groupBoundary(page, comboPanel, comboFile, name.endsWith('-coarse'));
+      await active(combo);
+      assert(await combo.evaluate(element =>
+        document.getElementById(element.getAttribute('aria-activedescendant'))?.textContent === 'First'));
+      await combo.press('Escape');
+      await active(combo);
+      await page.getByRole('listbox').waitFor({state: 'hidden'});
+      result[scenario] = {picker: {...pickerPanel, ...pickerBoundary, focusRestored: true},
+        combo: {...comboPanel, ...comboBoundary, focusRestored: true}};
+    }
+  }
+  return result;
 }
 
 await mkdir(output, {recursive: true});
@@ -185,7 +259,7 @@ try {
         await picker.click();
         const maple = page.getByRole('option', {name: 'Maple', exact: true});
         await maple.waitFor();
-        const pickerPanel = await metrics(page, page.getByRole('listbox'), name + '-picker');
+        const pickerPanel = await optionSurface(page, picker, name + '-picker');
         parts.PickerSection = await measure('PickerSection', page.getByText('Wood', {exact: true}));
         await maple.click();
         assert.match(await picker.textContent(), /Maple/);
@@ -200,7 +274,7 @@ try {
         await combo.fill('apl');
         await page.getByRole('option', {name: 'Maple', exact: true}).waitFor();
         assert.equal(await page.getByRole('option', {name: 'Granite', exact: true}).count(), 0);
-        const comboPanel = await metrics(page, page.getByRole('listbox'), name + '-combo');
+        const comboPanel = await optionSurface(page, combo.locator('xpath=..'), name + '-combo');
         parts.ComboBoxSection = await measure('ComboBoxSection', page.getByText('Wood', {exact: true}));
         await combo.press('ArrowDown');
         const input = await combo.elementHandle();
@@ -311,9 +385,10 @@ try {
           key, value: 'a', focused: true, expanded: 'true', option: 'Apple',
         })));
         assert.deepEqual(await page.evaluate(() => window.menuTrace), []);
+        const geometry = await geometryCases(page, name, active);
         assert.deepEqual(errors, []);
         report.profiles[name] = {menu, submenu, picker: pickerPanel, combo: comboPanel,
-          trace, parts, review: 'passed', composingKeys};
+          trace, parts, review: 'passed', composingKeys, geometry};
       } finally {
         await context.close();
       }
