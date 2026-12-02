@@ -123,6 +123,25 @@ test('the WSLg probe can require both a rendered window and successful exit', ()
     /requires the ordinary --wslg probe/);
 });
 
+test('isolated servers accept a selected archive example and preserve its arguments', () => {
+  const options = parseConsumerOptions(['--archive', 'retained.crate',
+    '--linux-servers', 'captures', '--example', 'public-api', '--features', 'public-api',
+    '--', '--profile', 'fine dark'], 'linux');
+  assert.equal(options.archive, 'retained.crate');
+  assert.equal(options.linuxServers, 'captures');
+  assert.equal(options.dividerReference, undefined);
+  assert.deepEqual(options.target, {kind: 'example', name: 'public-api'});
+  assert.equal(options.features, 'public-api');
+  assert.deepEqual(options.fixtureArgs, ['--profile', 'fine dark']);
+
+  assert.throws(() => parseConsumerOptions(['--divider-reference', 'reference'], 'linux'),
+    /requires --linux-servers/);
+  assert.throws(() => parseConsumerOptions(['--linux-servers', 'captures',
+    '--divider-reference', 'reference', '--example', 'public-api'], 'linux'), /exercises the Divider/);
+  assert.throws(() => parseConsumerOptions(['--linux-servers', 'captures',
+    '--example', 'public-api', '--wslg'], 'linux'), /Select one verification mode/);
+});
+
 test('generic selection passes fixture arguments verbatim and identifies the saved archive', () => {
   const options = parseConsumerOptions(['--archive', 'retained.crate', '--fixture', 'other',
     '--example', 'probe', '--run', '--', '--profile', 'fine dark']);
