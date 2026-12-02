@@ -53,6 +53,13 @@ python3 tools/linux/smoke.py --timeout 20 x11 -- /path/to/consumer-x11 [args...]
 
 ## Local evidence
 
+To verify a standalone application from the distribution archive on both protocols, run the command below from the repository root in Fedora with Node.js installed. It packages the crate, validates its contents, extracts it outside the checkout and compiles the example against those files for each protocol. Both resulting winit/software clients passed the socket and drawable-window checks on the launch host with the theme-only consumer on 2026-12-02.
+
+```bash
+export CARGO_TARGET_DIR="$HOME/.cache/chrovelleaf/linux-smoke"
+node tools/check-consumer-package.mjs --wslg
+```
+
 On 2026-12-02, the Fedora provisioning script completed on Fedora 44 x86-64 with Rust 1.96.0, GCC 16.0.1 and Fontconfig 2.17.0. The host ran Windows 11 build 26200.8655, WSL 2.7.3.0, kernel `6.6.114.1-microsoft-standard-WSL2` and WSLg 1.0.73. WSLg used Weston 9.0.0 with its RDP backend. The X server advertised `XWAYLAND` and reported X.Org 24.1.6 with a 4480×1440, 96 DPI X screen. [WSLg architecture](https://github.com/microsoft/wslg#wslg-architecture-overview)
 
 | Path | Observed protocol evidence | Slint render evidence |
