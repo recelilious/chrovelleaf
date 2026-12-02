@@ -1,0 +1,67 @@
+{
+  "controls": {
+    "One date, February 2024": {
+      "patterns": [],
+      "role": "ControlType.Group",
+      "value": null
+    },
+    "Date range, February 2024": {
+      "patterns": [],
+      "role": "ControlType.Group",
+      "value": null
+    },
+    "Date, Month": {
+      "patterns": [
+        "ValuePatternIdentifiers.Pattern"
+      ],
+      "role": "ControlType.Spinner",
+      "value": "mm"
+    },
+    "Time, Hour": {
+      "patterns": [
+        "ValuePatternIdentifiers.Pattern",
+        "RangeValuePatternIdentifiers.Pattern"
+      ],
+      "role": "ControlType.Spinner",
+      "value": "11"
+    },
+    "Pick a date, Month": {
+      "patterns": [
+        "ValuePatternIdentifiers.Pattern",
+        "RangeValuePatternIdentifiers.Pattern"
+      ],
+      "role": "ControlType.Spinner",
+      "value": "2"
+    },
+    "Pick a range, Start date, Month": {
+      "patterns": [
+        "ValuePatternIdentifiers.Pattern"
+      ],
+      "role": "ControlType.Spinner",
+      "value": "mm"
+    },
+    "Pick a range, End date, Month": {
+      "patterns": [
+        "ValuePatternIdentifiers.Pattern"
+      ],
+      "role": "ControlType.Spinner",
+      "value": "mm"
+    },
+    "Previous month": {
+      "patterns": [
+        "InvokePatternIdentifiers.Pattern"
+      ],
+      "role": "ControlType.Button",
+      "value": null
+    },
+    "Calendar": {
+      "patterns": [
+        "ExpandCollapsePatternIdentifiers.Pattern"
+      ],
+      "role": "ControlType.Button",
+      "value": null
+    }
+  },
+  "previousMonth": "One date, January 2024",
+  "expandedCalendar": "Pick a date, February 2024"
+}

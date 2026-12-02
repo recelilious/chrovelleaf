@@ -74,7 +74,8 @@ const state = page => page.evaluate(() => {
 
 try {
   browser = await chromium.launch({headless: true, args: ['--force-color-profile=srgb', '--disable-gpu']});
-  const result = {browser: browser.version(), viewport, fixedTime, timezoneId, font: 'Arial', cases: {}, traces: {}};
+  const result = {browser: browser.version(), upstream: {version: s2.version, commit: s2.commit},
+    viewport, fixedTime, timezoneId, font: 'Arial', cases: {}, traces: {}};
   for (const theme of ['light', 'dark']) {
     const {page, context} = await open({theme});
     for (const control of controls) {
@@ -121,6 +122,7 @@ try {
       await popover.screenshot({path: join(output, 'browser-light-date-picker-open.png'), animations: 'disabled'});
       await page.keyboard.press('Escape');
       await grid(page).waitFor({state: 'hidden'});
+      await page.waitForFunction(() => document.activeElement?.matches('#date-picker [contenteditable]'));
       result.traces.pickerEscape = await state(page);
       await button(page, 'date-picker').click();
       await waitForPopupFocus(page);

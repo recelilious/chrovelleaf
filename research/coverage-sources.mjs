@@ -59,6 +59,13 @@ const textFieldVerification = (status, observation, windowsOnly = []) => {
   };
 };
 
+const dateVerification = observation => ({
+  'windows-winit': {
+    status: 'compared', evidence: ['docs/dates-verification.md#windows-results',
+      'docs/dates-verification.md#known-differences', 'research/dates-windows-comparison.json', observation]
+  }
+});
+
 add({
   Accordion: {
     size: 'AccordionProps.size', options: opts('AccordionProps.density AccordionProps.isQuiet AccordionProps.allowsMultipleExpanded'),
@@ -202,6 +209,7 @@ add({
     theme: context('#ButtonContext', 'Supplies geometry and state defaults to button-family children.')
   },
   Calendar: {
+    verification: dateVerification('Matched the sampled leap-day navigation and commit. Compared idle light/dark and unavailable-date keyboard focus.'),
     size: intrinsicSize('visibleMonths?:', 'Layout follows the number of visible months and the fixed cell grid.'),
     options: opts('CalendarProps.visibleMonths'),
     states: states('isSelected isUnavailable isToday isOutsideMonth isDisabled isFocusVisible isInvalid isSelectionStart isSelectionEnd'),
@@ -422,6 +430,7 @@ add({
     theme: spectrum('#padding', 'Uses modal chrome with optional padding and full-screen geometries.')
   },
   DateField: {
+    verification: dateVerification('Matched typed leap-day commit. Compared idle light/dark and active date entry. Exercised locale, read-only, disabled and error semantics.'),
     size: 'DateFieldProps.size', states: states('isFocused isDisabled isInvalid isRequired isPunctuation'),
     interaction: action('#DateSegment', 'Renders individually styled date segments, separating editable segments from punctuation.'),
     uses: ['Form', 'DateSegment'],
@@ -429,6 +438,7 @@ add({
     theme: spectrum('#isPunctuation', 'Uses field border and focus roles with separate label, segment and validation treatments.')
   },
   DatePicker: {
+    verification: dateVerification('Matched date commit, Escape return to the editable segment and the host-resolved DST boundary. Compared the light/dark field and open two-month popover.'),
     size: 'DatePickerProps.size', options: opts('DatePickerProps.maxVisibleMonths'),
     states: states('isOpen isDisabled isInvalid isRequired isPressed'),
     interaction: action('#maxVisibleMonths', 'Connects segmented date input to a calendar overlay and constrains the visible month count.'),
@@ -437,6 +447,7 @@ add({
     theme: spectrum('#isInvalid', 'Uses field and trigger chrome with validation and keyboard focus, plus the popover surface.')
   },
   DateRangePicker: {
+    verification: dateVerification('Matched staggered endpoint commit and chronological ordering. Compared the light/dark field and open popover with a provisional range.'),
     size: 'DateRangePickerProps.size', options: opts('DateRangePickerProps.maxVisibleMonths'),
     states: states('isOpen isDisabled isInvalid isRequired'),
     interaction: action('#RangeCalendar', 'Composes start/end date segments with a range calendar in a popover.'),
@@ -738,6 +749,7 @@ add({
     theme: spectrum('#isEmphasized', 'Uses state-dependent indicator, selected accent, focus and validation treatment.')
   }),
   RangeCalendar: {
+    verification: dateVerification('Matched provisional range cancellation and reverse keyboard commit. Compared idle light/dark and anchored preview. Exercised contiguous and noncontiguous selection.'),
     size: intrinsicSize('visibleMonths?:', 'Uses Calendar cell geometry with a configurable visible month count.'),
     options: opts('RangeCalendarProps.visibleMonths'),
     states: states('isMultiMonth isDisabled isInvalid'),
@@ -1004,6 +1016,7 @@ add({
     theme: spectrum('#TextAreaProps', 'Uses the shared input palette and multi-line text layout.')
   },
   TimeField: {
+    verification: dateVerification('Matched minute wrapping from 23:59 to 23:00. Compared idle light/dark and checked 24-hour semantics with a host-supplied locale.'),
     size: 'TimeFieldProps.size', states: states('isDisabled isInvalid isRequired'),
     interaction: action('<DateInput />', 'Displays editable time segments using shared date-segment styling.'),
     uses: ['Form', 'DateInput'],

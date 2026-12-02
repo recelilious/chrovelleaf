@@ -23,8 +23,13 @@ pub fn run_windowed(app: DatesExample, output: PathBuf) -> Result<(), slint::Pla
     slint::Timer::single_shot(Duration::from_millis(120), {
         let weak = app.as_weak();
         move || {
-            verify(&weak.unwrap(), Some(&output), false);
-            slint::quit_event_loop().unwrap();
+            // Overlay initial focus uses a timer. Run the fixture outside the timer dispatch
+            // so settling a directed input event can deliver that timer.
+            slint::invoke_from_event_loop(move || {
+                verify(&weak.unwrap(), Some(&output), false);
+                slint::quit_event_loop().unwrap();
+            })
+            .unwrap();
         }
     });
     slint::run_event_loop()

@@ -1,0 +1,474 @@
+{
+  "browser": "141.0.7390.37",
+  "upstream": {
+    "version": "1.8.2",
+    "commit": "064154814f6de5cd96968947b982431f8e6ff605"
+  },
+  "font": "Arial",
+  "scale": 1,
+  "platform": "windows",
+  "backend": "winit-software",
+  "viewport": {
+    "width": 720,
+    "height": 650
+  },
+  "timezoneId": "America/New_York",
+  "fixedTime": "2024-02-28T17:00:00Z",
+  "commits": {
+    "calendar": "2024-03-01",
+    "rangeCommitted": [
+      "2024-02-26",
+      "2024-02-28"
+    ],
+    "dateField": "2024-02-29",
+    "timeField": "23:00:00",
+    "pickerCommitted": "2024-02-27",
+    "rangePicker": [
+      "2024-02-26",
+      "2024-02-28"
+    ],
+    "dst": "2024-03-10T12:00:00-04:00[America/New_York]"
+  },
+  "focusRestoredToSegment": true,
+  "unavailableCommit": false,
+  "canceledRangeCommit": false,
+  "nativeExtended": {
+    "calendarBounds": [
+      "1900-03-01",
+      "2000-01-01",
+      "2000-02-29"
+    ],
+    "locale": {
+      "buddhistYear": 2567,
+      "firstWeekday": 1,
+      "h24": 23,
+      "rtlRight": "2024-03-03"
+    },
+    "nonContiguousRange": [
+      "2024-02-28",
+      "2024-03-01"
+    ]
+  },
+  "nativeBounds": {
+    "dark-calendar": {
+      "height": 262,
+      "width": 272,
+      "x": 24,
+      "y": 24
+    },
+    "dark-date-field": {
+      "height": 58,
+      "width": 208,
+      "x": 24,
+      "y": 310
+    },
+    "dark-date-picker": {
+      "height": 58,
+      "width": 208,
+      "x": 24,
+      "y": 392
+    },
+    "dark-date-range-picker": {
+      "height": 58,
+      "width": 223.25,
+      "x": 256,
+      "y": 392
+    },
+    "dark-range-calendar": {
+      "height": 262,
+      "width": 272,
+      "x": 320,
+      "y": 24
+    },
+    "dark-time-field": {
+      "height": 58,
+      "width": 208,
+      "x": 256,
+      "y": 310
+    },
+    "light-calendar": {
+      "height": 262,
+      "width": 272,
+      "x": 24,
+      "y": 24
+    },
+    "light-date-field": {
+      "height": 58,
+      "width": 208,
+      "x": 24,
+      "y": 310
+    },
+    "light-date-picker": {
+      "height": 58,
+      "width": 208,
+      "x": 24,
+      "y": 392
+    },
+    "light-date-range-picker": {
+      "height": 58,
+      "width": 223.25,
+      "x": 256,
+      "y": 392
+    },
+    "light-range-calendar": {
+      "height": 262,
+      "width": 272,
+      "x": 320,
+      "y": 24
+    },
+    "light-time-field": {
+      "height": 58,
+      "width": 208,
+      "x": 256,
+      "y": 310
+    }
+  },
+  "browserBounds": {
+    "light-calendar": {
+      "x": 24,
+      "y": 24,
+      "width": 272,
+      "height": 262
+    },
+    "light-range-calendar": {
+      "x": 320,
+      "y": 24,
+      "width": 272,
+      "height": 262
+    },
+    "light-date-field": {
+      "x": 24,
+      "y": 310,
+      "width": 208,
+      "height": 58
+    },
+    "light-time-field": {
+      "x": 256,
+      "y": 310,
+      "width": 208,
+      "height": 58
+    },
+    "light-date-picker": {
+      "x": 24,
+      "y": 392,
+      "width": 208,
+      "height": 58
+    },
+    "light-date-range-picker": {
+      "x": 256,
+      "y": 392,
+      "width": 208,
+      "height": 58
+    },
+    "dark-calendar": {
+      "x": 24,
+      "y": 24,
+      "width": 272,
+      "height": 262
+    },
+    "dark-range-calendar": {
+      "x": 320,
+      "y": 24,
+      "width": 272,
+      "height": 262
+    },
+    "dark-date-field": {
+      "x": 24,
+      "y": 310,
+      "width": 208,
+      "height": 58
+    },
+    "dark-time-field": {
+      "x": 256,
+      "y": 310,
+      "width": 208,
+      "height": 58
+    },
+    "dark-date-picker": {
+      "x": 24,
+      "y": 392,
+      "width": 208,
+      "height": 58
+    },
+    "dark-date-range-picker": {
+      "x": 256,
+      "y": 392,
+      "width": 208,
+      "height": 58
+    }
+  },
+  "images": {
+    "dark-calendar": {
+      "browser": [
+        272,
+        262
+      ],
+      "native": [
+        272,
+        262
+      ],
+      "overlap": [
+        272,
+        262
+      ],
+      "percentPixelsOver10": 4.34,
+      "meanAbsoluteRgb": 2.14
+    },
+    "dark-date-field": {
+      "browser": [
+        208,
+        58
+      ],
+      "native": [
+        208,
+        58
+      ],
+      "overlap": [
+        208,
+        58
+      ],
+      "percentPixelsOver10": 7.427,
+      "meanAbsoluteRgb": 6.768
+    },
+    "dark-date-picker": {
+      "browser": [
+        208,
+        58
+      ],
+      "native": [
+        208,
+        58
+      ],
+      "overlap": [
+        208,
+        58
+      ],
+      "percentPixelsOver10": 10.337,
+      "meanAbsoluteRgb": 8.417
+    },
+    "dark-date-range-picker": {
+      "browser": [
+        208,
+        58
+      ],
+      "native": [
+        223,
+        58
+      ],
+      "overlap": [
+        208,
+        58
+      ],
+      "percentPixelsOver10": 17.507,
+      "meanAbsoluteRgb": 13.283
+    },
+    "dark-range-calendar": {
+      "browser": [
+        272,
+        262
+      ],
+      "native": [
+        272,
+        262
+      ],
+      "overlap": [
+        272,
+        262
+      ],
+      "percentPixelsOver10": 4.225,
+      "meanAbsoluteRgb": 2.138
+    },
+    "dark-time-field": {
+      "browser": [
+        208,
+        58
+      ],
+      "native": [
+        208,
+        58
+      ],
+      "overlap": [
+        208,
+        58
+      ],
+      "percentPixelsOver10": 5.496,
+      "meanAbsoluteRgb": 5.072
+    },
+    "light-calendar-focus": {
+      "browser": [
+        272,
+        262
+      ],
+      "native": [
+        272,
+        262
+      ],
+      "overlap": [
+        272,
+        262
+      ],
+      "percentPixelsOver10": 4.271,
+      "meanAbsoluteRgb": 1.882
+    },
+    "light-calendar": {
+      "browser": [
+        272,
+        262
+      ],
+      "native": [
+        272,
+        262
+      ],
+      "overlap": [
+        272,
+        262
+      ],
+      "percentPixelsOver10": 4.168,
+      "meanAbsoluteRgb": 1.865
+    },
+    "light-date-field-edit": {
+      "browser": [
+        208,
+        58
+      ],
+      "native": [
+        208,
+        58
+      ],
+      "overlap": [
+        208,
+        58
+      ],
+      "percentPixelsOver10": 12.226,
+      "meanAbsoluteRgb": 10.768
+    },
+    "light-date-field": {
+      "browser": [
+        208,
+        58
+      ],
+      "native": [
+        208,
+        58
+      ],
+      "overlap": [
+        208,
+        58
+      ],
+      "percentPixelsOver10": 7.452,
+      "meanAbsoluteRgb": 6.625
+    },
+    "light-date-picker-open": {
+      "browser": [
+        600,
+        346
+      ],
+      "native": [
+        600,
+        346
+      ],
+      "overlap": [
+        600,
+        346
+      ],
+      "percentPixelsOver10": 3.237,
+      "meanAbsoluteRgb": 2.552
+    },
+    "light-date-picker": {
+      "browser": [
+        208,
+        58
+      ],
+      "native": [
+        208,
+        58
+      ],
+      "overlap": [
+        208,
+        58
+      ],
+      "percentPixelsOver10": 10.386,
+      "meanAbsoluteRgb": 8.642
+    },
+    "light-date-range-picker-open": {
+      "browser": [
+        304,
+        310
+      ],
+      "native": [
+        304,
+        310
+      ],
+      "overlap": [
+        304,
+        310
+      ],
+      "percentPixelsOver10": 3.32,
+      "meanAbsoluteRgb": 1.466
+    },
+    "light-date-range-picker": {
+      "browser": [
+        208,
+        58
+      ],
+      "native": [
+        223,
+        58
+      ],
+      "overlap": [
+        208,
+        58
+      ],
+      "percentPixelsOver10": 17.581,
+      "meanAbsoluteRgb": 13.209
+    },
+    "light-range-calendar-preview": {
+      "browser": [
+        272,
+        262
+      ],
+      "native": [
+        272,
+        298
+      ],
+      "overlap": [
+        272,
+        262
+      ],
+      "percentPixelsOver10": 4.663,
+      "meanAbsoluteRgb": 2.137
+    },
+    "light-range-calendar": {
+      "browser": [
+        272,
+        262
+      ],
+      "native": [
+        272,
+        262
+      ],
+      "overlap": [
+        272,
+        262
+      ],
+      "percentPixelsOver10": 4.05,
+      "meanAbsoluteRgb": 1.852
+    },
+    "light-time-field": {
+      "browser": [
+        208,
+        58
+      ],
+      "native": [
+        208,
+        58
+      ],
+      "overlap": [
+        208,
+        58
+      ],
+      "percentPixelsOver10": 5.545,
+      "meanAbsoluteRgb": 5.027
+    }
+  }
+}

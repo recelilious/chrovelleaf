@@ -23,6 +23,8 @@ $env:SLINT_SCALE_FACTOR = '1'
 & "$project/tools/with-desktop.ps1" -Program "$env:CARGO_TARGET_DIR/debug/chrovelleaf-dates-consumer.exe" `
     -ArgumentList @('--fixture', "$artifacts/windows")
 node reference/compare-dates.mjs "$artifacts/browser" "$artifacts/windows" "$artifacts/windows-comparison.json"
+& "$project/tools/with-desktop.ps1" -Program pwsh -ArgumentList @('-NoProfile','-File',
+    'tools/check-dates-uia.ps1','-Fixture',"$env:CARGO_TARGET_DIR/debug/chrovelleaf-dates-consumer.exe")
 
 foreach ($protocol in 'wayland', 'x11') {
     wsl.exe -d FedoraLinux-44 -- bash tools/check-dates-wslg.sh build $protocol
@@ -39,10 +41,36 @@ The Rust fixture sends `WindowEvent` keyboard and pointer input to its own windo
 
 The fixture pairs February 28, February 29 unavailable, and March 1 for keyboard reachability and commit. It checks press release outside a single-date cell and the following release inside, provisional range selection and cancellation, sorted endpoints, typed leap day, time stepping, picker Escape and commitment, host-controlled assignments, and read-only or disabled edits. It also checks 24-hour display, the Buddhist year and RTL ArrowRight. The zoned case compares noon March 9 and 10, 2024 in America/New_York. Chromium computes the offset from its zone data. The native fixture supplies the expected offset through the resolver while independently asserting the civil date, preserved hour and zone.
 
+## Windows results
+
+Windows 11 25H2 build 26200.8655 ran the isolated fixture and the real winit software renderer with directed events. Chromium 141.0.7390.37 and the native window used a 720 × 650 viewport, Arial, DPR 1 and reduced motion. Seven compared commit outputs agreed. Escape restored the original date segment. Unavailable-date activation and canceling a provisional range emitted no commit. Native-only assertions covered year rollover, the 1900 and 2000 leap rules, minimum and maximum date navigation, and noncontiguous range selection. [Comparison record](../research/dates-windows-comparison.json)
+
+Windows UI Automation exposed the two calendar groups, the date and time spinners, the separately named range endpoints, and the calendar trigger. The probe invoked the previous-month button and expanded the date picker. It observed numeric range actions on filled segments and a string value on empty segments. [UI Automation record](../research/dates-windows-uia.json)
+
+| Control | Compared states | Fraction of overlapping pixels with an RGB channel difference above 10 |
+| --- | --- | ---: |
+| Calendar | Idle light/dark and unavailable date with keyboard focus | 4.17–4.34% |
+| RangeCalendar | Idle light/dark and keyboard preview | 4.05–4.66% |
+| DateField | Idle light/dark and active typed date | 7.43–12.23% |
+| TimeField | Idle light/dark | 5.50–5.55% |
+| DatePicker | Idle light/dark and open two-month popover | 3.24–10.39% |
+| DateRangePicker | Idle light/dark and open range preview | 3.32–17.58% |
+
+Idle Calendar and RangeCalendar measured 272 × 262 in both renderers. DateField, TimeField and DatePicker measured 208 × 58. The native DateRangePicker preferred width was 223.25 px to show both draft endpoints while the S2 field stayed at 208 px. The outer open popovers measured 600 × 346 and 304 × 310 in both fixtures. The native range preview inherited a taller row from the adjacent calendar after that calendar moved to March. The comparison record preserves both sizes.
+
+To verify the archive, run `cargo package --locked`, extract the `.crate`, copy `examples/dates-consumer` to a sibling directory and point its `chrovelleaf` build dependency at the extracted package. Run `cargo check --locked` on the copied manifest. The Windows check found all five date implementation sources in the archive, and compiled the copied example with the named import. The archive excluded the reference fixtures, generators and examples.
+
+The local Windows CI suite also passed the repository scope, generated artifacts, package and existing native and browser checks.
+
+## WSLg and other targets
+
+An earlier development snapshot built on Fedora 44 with the Wayland feature. A WSL host incident interrupted the window run. Wayland and XWayland rendering, input and native accessibility remain unverified for this revision. The separately built WSLg clients can be run when the host queue resumes. macOS, native Linux Wayland and native Linux X11 are untested.
+
 ## Known differences
 
 - Locale data is host supplied. Gregorian and Buddhist year display share Gregorian month and day arithmetic. Upstream uses `Intl` calendars, calendar-specific fields and locale-specific date, digit, week and day-period data. Other calendar algorithms, period names and localized punctuation need separate work. Native zoned values retain the chosen zone and offset, with DST resolution delegated to the host callback.
 - The native spinbox segments take committed digit and shortcut events. Chromium uses editable segments and processes `beforeinput`. Native preedit, marked-text recovery and IME candidate-window placement are unverified. The native segments expose labels, values and accessibility actions through Slint. Calendar uses a named group, one native tab stop for the date table, and buttons for accessible date actions. The React grid uses roving DOM focus and live selection announcements.
+- The Windows UI Automation adapter handles Expand for the picker trigger. Slint 1.19.1 `i-slint-backend-winit/accesskit.rs` maps Expand and has no corresponding Collapse action mapping. Escape remains available from the popup keyboard scope.
 - Single-value and range pickers share the project overlay layer. The time portion is editable in the anchor’s segments for time granularities. The S2 popover additionally includes time fields beneath the month grids. The compact native trigger and pager use simple original Slint paths. Glyph outlines, native text rasterization, focus geometry and some border and spacing measurements differ. Accent and range fills use locked tokens. Per-state raster evidence measures the resulting difference.
 - Standalone RangeCalendar handles keyboard departure from its grid and pointer release in its capture area. `finish-selection()` connects a host-level dismissal path. The browser handles document-wide pointer release and focus departure, and delays some touch-drag transitions. S2 forced colors and native system focus/IME paths need platform-specific verification.
 - The captured matrices use DPR 1, Arial, fine input and reduced motion. Coarse input, additional scale factors, platform fonts, system contrast settings, physical timing and high-refresh presentation need independent measurements. macOS, native Linux Wayland and native Linux X11 require suitable hosts.

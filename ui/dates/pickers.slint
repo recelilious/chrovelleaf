@@ -93,6 +93,7 @@ component DatePickerFrame inherits DateFieldFrame {
             accessible-name: root.calendar-button-label;
             accessible-expandable: true;
             accessible-expanded: root.open;
+            accessible-action-expand => { root.request-open(false); }
             enabled: root.enabled && !root.read-only;
             activated => { root.request-open(false); }
             Rectangle {

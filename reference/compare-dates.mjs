@@ -56,9 +56,12 @@ for (const name of (await readdir(browserDir)).filter(file => file.startsWith('b
 }
 assert.equal(Object.keys(images).length, 17, 'All six idle controls in two themes and five interactive captures.');
 
-const results = {browser: browser.browser, font: browser.font, scale: native.scale, platform: native.platform, backend: native.backend,
+const results = {browser: browser.browser, upstream: browser.upstream,
+  font: browser.font, scale: native.scale, platform: native.platform, backend: native.backend,
   viewport: browser.viewport, timezoneId: browser.timezoneId, fixedTime: browser.fixedTime,
   commits: expected, focusRestoredToSegment: true, unavailableCommit: false, canceledRangeCommit: false,
+  nativeExtended: {calendarBounds: native.traces.calendarBounds, locale: native.traces.locale,
+    nonContiguousRange: native.traces.nonContiguousRange},
   nativeBounds: native.cases, browserBounds: browser.cases, images};
 const document = JSON.stringify(results, null, 2) + '\n';
 if (output) await writeFile(output, document);
