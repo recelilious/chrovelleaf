@@ -338,7 +338,8 @@
         "cards",
         "transfer",
         "tables",
-        "notifications"
+        "notifications",
+        "menu-installer"
       ],
       "status": "in-progress",
       "pr": 91,
@@ -373,7 +374,7 @@
       "status": "in-progress",
       "pr": 134,
       "acceptance": "Audit packaged sources and third-party material, validate a standalone consumer on all target platforms, record known differences and release readiness.",
-      "resume": "Draft v0.1.0-preview.2 stages the independently reproduced e31f5ec source archive and receipts. PR 134 records exact-host validation; later feature changes require a new candidate."
+      "resume": "Preview.2 retains the reproducible e31f5ec archive. PR 142 audited the Linux file-drop binary. Full local CI for the next source revision is running on Windows and Fedora after the GNU tar fix in PR 141."
     },
     {
       "id": "press",
@@ -588,7 +589,7 @@
       "owner": "disclosure",
       "status": "implemented-with-gaps",
       "pr": 130,
-      "resume": "PR 130 verifies distinct named-part observations across the three local clients. The disclosure guide retains the stock accessibility and collapse-rendering differences."
+      "resume": "PR 130 compared all public parts. Reproduce and fix prematurely hidden content during an interrupted close, including focus and reduced motion. The native semantic relations and narrow-tab picker remain outstanding."
     },
     {
       "id": "overlays",
@@ -615,7 +616,7 @@
       "owner": "overlays",
       "status": "implemented-with-gaps",
       "pr": 127,
-      "resume": "PR 127 verified tooltip warm-up and handover. Issue 108 tracks remaining DialogContainer, DialogTrigger and TooltipTrigger comparisons."
+      "resume": "PRs 101, 127 and 132 recorded horizontal geometry, tooltip timing and the remaining overlay parts. Match the fading interactive content during exit while preserving dismissal and focus restoration."
     },
     {
       "id": "collections",
@@ -665,7 +666,7 @@
       "owner": "menus",
       "status": "implemented-with-gaps",
       "pr": 131,
-      "resume": "PR 131 matched the tested Picker/ComboBox geometry and surface samples and repaired grouped-row bounds and reopening scroll."
+      "resume": "PR 131 matched tested Picker and ComboBox geometry. The menu owner is implementing context-menu and long-press triggers from the pinned reference. The standard Rust binding is tracked separately in #143."
     },
     {
       "id": "navigation",
@@ -1146,6 +1147,19 @@
       "acceptance": "Suppress duplicate same-window thresholds across reset jitter, preserve legacy ledgers and recognize genuine rollovers using the highest valid window.",
       "resume": "PR 139 shipped reset-time jitter matching, legacy receipt migration and outage retry validation. The installed Windows task held its notification history across three live reads.",
       "pr": 139
+    },
+    {
+      "id": "menu-installer",
+      "issue": 143,
+      "owner": "navigation",
+      "title": "Ship the default menu model adapter for external Slint applications",
+      "needs": [
+        "menus",
+        "consumer"
+      ],
+      "status": "in-progress",
+      "acceptance": "A packaged consumer registers the default MenuLogic once, filters grouped rows, navigates enabled items and changes selection. Document overrides and retain the default runtime dependency profile.",
+      "resume": "The navigation owner is adapting the existing navigation installer pattern. The menus owner retains the independent context-trigger implementation."
     }
   ],
   "reviews": [
