@@ -5,7 +5,8 @@ param(
     [switch]$OleOnly,
     [switch]$SkipOle,
     [switch]$CancelOnly,
-    [switch]$AcceptOnly
+    [switch]$AcceptOnly,
+    [switch]$FocusOnly
 )
 $ErrorActionPreference = 'Stop'
 if ($CancelOnly -or $AcceptOnly) { $SkipOle = $true }
@@ -185,7 +186,7 @@ function Start-App($Tag, $Argument) {
     try {
         $window = Wait-For 'transfer source' { Top-Window 'Chrovelleaf Transfer Source' $process.Id }
         $script:target = $null
-        if ($Argument -notcontains '--chooser-probe') {
+        if ($Argument -notcontains '--chooser-probe' -and $Argument -notcontains '--chooser-focus') {
             $script:target = Wait-For 'transfer destination' { Top-Window 'Chrovelleaf Transfer Destination' $process.Id }
         }
         return $process, $window, $stdout
@@ -206,6 +207,63 @@ function Stop-App($Process, $Source, $Target) {
         }
         if (!$Process.WaitForExit(3000)) { $Process.Kill(); $Process.WaitForExit() }
     }
+}
+function Wait-ChooserFocus($App, $Source, $Button, $Outcome) {
+    $handle = [IntPtr]$Source.Current.NativeWindowHandle
+    $state = @{}
+    try {
+        [void](Wait-For "foreground and UIA focus $Outcome" {
+            $state.foreground = [TransferInput]::GetForegroundWindow() -eq $handle
+            try {
+                $focused = [System.Windows.Automation.AutomationElement]::FocusedElement
+                $state.element = if ($focused -and $focused.Current.ProcessId -eq $App.Id) {
+                    $focused.Current.Name
+                }
+                $state.uia = $state.element -ceq $Button -and $focused.Current.HasKeyboardFocus
+            } catch [System.Windows.Automation.ElementNotAvailableException] {
+                $state.element = $null
+                $state.uia = $false
+            }
+            $state.foreground -and $state.uia
+        })
+    } finally {
+        Write-Host ("{0} foreground-parent={1} focused-element={2} keyboard-focus={3}" -f `
+            $Outcome, $state.foreground, $state.element, $state.uia)
+    }
+}
+function Test-ChooserFocus($Button, $File) {
+    $app, $source, $log = Start-App 'windows-focus' '--chooser-focus'
+    try {
+        Activate $source
+        Button $source $Button
+        Wait-ChooserFocus $app $source $Button 'before native open'
+        Key 0x0d
+        $dialog = Wait-Dialog $app 'visible native chooser opened by Enter'
+        $dialogHandle = [IntPtr]$dialog.Current.NativeWindowHandle
+        [void](Wait-For 'native chooser foreground before cancellation' { [TransferInput]::GetForegroundWindow() -eq $dialogHandle })
+        Key 0x1b
+        Wait-Log $log 'cancel-chooser'
+        Wait-ChooserFocus $app $source $Button 'after cancellation'
+
+        Key 0x0d
+        Wait-Log $log 'choose:2'
+        $dialog = Wait-Dialog $app 'native chooser reopened by the first key after cancellation'
+        $dialogHandle = [IntPtr]$dialog.Current.NativeWindowHandle
+        [void](Wait-For 'native chooser foreground before selection' { [TransferInput]::GetForegroundWindow() -eq $dialogHandle })
+        $fixtures = (Lines $log) -match '^fixtures:' | Select-Object -First 1
+        Set-FileName $dialog (Join-Path $fixtures.Substring('fixtures:'.Length) $File)
+        Wait-Log $log "selected:$File"
+        Wait-ChooserFocus $app $source $Button 'after selection'
+
+        Key 0x0d
+        Wait-Log $log 'choose:3'
+        $dialog = Wait-Dialog $app 'native chooser reopened by the first key after selection'
+        Assert-ChooserTrace $log @('choose:1','restore-chooser','cancel-chooser',
+            'choose:2','restore-chooser',"selected:$File",'choose:3')
+        [void][TransferInput]::PostMessage([IntPtr]$dialog.Current.NativeWindowHandle, 0x10, [UIntPtr]::Zero, [IntPtr]::Zero)
+        Wait-Log $log 'cancel-chooser' 2
+        Write-Output 'The first foreground Enter after each completion reopened the native picker from the focused trigger.'
+    } finally { Stop-App $app $source $null }
 }
 function Drag-Files($Sender, $Destination, $LogPath, $SourceLog, [bool]$Cancel, [int]$Count, [int]$Attempt) {
     $senderRect = $Sender.Current.BoundingRectangle
@@ -275,6 +333,10 @@ $file = 'Sample ' + [char]0x6587 + '.txt'
 $folder = 'Sample folder ' + [char]0x6587
 $chooseButton = 'Choose files' + [char]0x2026
 try {
+    if ($FocusOnly) {
+        Test-ChooserFocus $chooseButton $file
+        return
+    }
     $initialMode = if ($AcceptOnly) { @('--chooser-probe','--chooser-repeat') }
         elseif ($SkipOle) { '--chooser-probe' } else { '--desktop' }
     $app, $source, $log = Start-App 'windows-chooser' $initialMode

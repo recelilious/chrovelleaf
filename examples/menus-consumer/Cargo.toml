@@ -12,6 +12,21 @@ x11 = ["slint/backend-winit-x11"]
 ime-probe = []
 ime-winit-trace = ["ime-probe", "slint/unstable-winit-030"]
 
+ime-wayland = ["wayland", "dep:i-slint-backend-winit", "dep:wayland-client", "dep:wayland-protocols-misc"]
+
+[[example]]
+name = "wayland-ime-client"
+required-features = ["ime-wayland"]
+
+[[example]]
+name = "wayland-ime-peer"
+required-features = ["ime-wayland"]
+
+[target.'cfg(target_os = "linux")'.dependencies]
+i-slint-backend-winit = { version = "=1.19.1", default-features = false, optional = true }
+wayland-client = { version = "=0.31.15", optional = true }
+wayland-protocols-misc = { version = "=0.3.12", features = ["client"], optional = true }
+
 [dependencies]
 chrovelleaf = { path = "../.." }
 png = "=0.18.1"

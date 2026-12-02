@@ -30,6 +30,8 @@ export component TablesDemo inherits Window {
     in property <bool> tree-loading;
     in property <bool> has-more;
     in property <bool> measured-rows;
+    in property <bool> sample-footer;
+    in property <string> footer-text: "Summary";
     in property <bool> drag-enabled: true;
     in property <TableDensity> density;
 
@@ -46,6 +48,11 @@ export component TablesDemo inherits Window {
     out property <length> header-size: table.header-height;
     out property <length> table-row-size: table.row-height;
     out property <length> tree-row-size: tree.row-height;
+    out property <string> footer-sample-text: footer-cell.cell-data.text;
+    out property <[length]> footer-sample-bounds: [
+        footer-cell.absolute-position.x, footer-cell.absolute-position.y,
+        footer-cell.width, footer-cell.height,
+    ];
 
     pure callback table-selected(string, int) -> bool;
     pure callback tree-selected(string, int) -> bool;
@@ -152,6 +159,15 @@ export component TablesDemo inherits Window {
         drag-event(event) => { root.tree-drag(event); }
     }
 
+    TableFooter {
+        visible: root.sample-footer;
+        x: 20px; y: 320px; width: 320px; height: self.preferred-height;
+        settings: root.ui-settings;
+        footer-cell := Cell {
+            cell-data: {text: root.footer-text};
+            settings: root.ui-settings;
+        }
+    }
     if !fixture: HorizontalLayout {
         x: 20px;
         y: 298px;

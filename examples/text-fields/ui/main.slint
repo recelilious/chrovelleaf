@@ -10,6 +10,8 @@ export component FieldWindow inherits Window {
     height: 680px;
     default-font-family: "Arial";
     background: ChrovelleafTheme.dark ? #1d1d1d : #f8f8f8;
+    in property <bool> frameless;
+    no-frame: root.frameless;
 
     in-out property <string> title-value;
     in-out property <string> note-value: "First line\nSecond line";

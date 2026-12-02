@@ -99,7 +99,18 @@ try {
             return {rect: rect(el), color: css.backgroundColor, backdrop: css.getPropertyValue('--s2-container-bg').trim(),
               scheme: css.colorScheme, lang: el.lang, direction: el.dir};
           };
+          const flow = [...document.querySelectorAll('[data-flow-case]')].map(el => {
+            const bounds = rect(el);
+            const relative = ({x, y, width, height}) =>
+              ({x: x - bounds.x, y: y - bounds.y, width, height});
+            return {
+              name: el.dataset.flowCase, box: relative(bounds), font: font(el),
+              children: [...el.children].map(child => relative(rect(child))),
+              fragments: [...el.children].map(child => [...child.getClientRects()].map(relative)),
+            };
+          });
           return {
+            flow,
             dpr: devicePixelRatio, fine: matchMedia('(pointer: fine)').matches,
             header: describe('header'), footer: describe('footer'),
             content: {tag: get('content').localName, slot: get('content').slot, rect: rect(get('content')),
@@ -116,6 +127,15 @@ try {
           };
         });
         const cdp = await context.newCDPSession(page);
+        await cdp.send('DOM.enable');
+        await cdp.send('CSS.enable');
+        const {root} = await cdp.send('DOM.getDocument');
+        const {nodeId} = await cdp.send('DOM.querySelector', {
+          nodeId: root.nodeId, selector: '[data-flow-case="single"] span',
+        });
+        const {fonts} = await cdp.send('CSS.getPlatformFontsForNode', {nodeId});
+        assert.deepEqual(fonts.map(font => [font.familyName, font.postScriptName, font.isCustomFont]),
+          [['Arial', 'ArialMT', false]], 'Use the installed Arial Regular face');
         const tree = await cdp.send('Accessibility.getFullAXTree');
         metrics.roles = tree.nodes.filter(node => !node.ignored &&
           ['banner', 'contentinfo', 'heading', 'kbd'].includes(node.role?.value)).map(node => ({

@@ -49,7 +49,7 @@ const origin = 'http://127.0.0.1:' + server.address().port;
 let browser;
 try {
   browser = await chromium.launch({headless: true, args: ['--force-color-profile=srgb', '--disable-gpu']});
-  const result = {os: platform(), release: release(), browser: browser.version(), profiles: {}};
+  const result = {upstream: pins.s2, os: platform(), release: release(), browser: browser.version(), profiles: {}};
   for (const profile of ['light', 'dark', 'rtl', 'disabled']) {
     const page = await browser.newPage({
       viewport: {width: 624, height: 470}, deviceScaleFactor: 1, locale: 'en-US',

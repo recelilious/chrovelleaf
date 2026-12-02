@@ -39,7 +39,14 @@ function Fixture() {
       <SideNav aria-label="Workspace" selectedRoute={route} expandedKeys={expanded}
         disabledKeys={new Set(['blocked'])}
         onExpandedChange={keys => {record('expanded', [...keys]); setExpanded(keys);}}>
-        <SideNavSection id="workspace">
+        {query.has('parts') ? <SideNavSection id="standalone">
+          <SideNavHeader>Standalone parts</SideNavHeader>
+          <SideNavItem id="content" textValue="Content"><SideNavItemContent><Text>Content</Text></SideNavItemContent></SideNavItem>
+          <SideNavItem id="activity" href="#activity" textValue="Activity">
+            <SideNavItemContent><SideNavItemLink><Text>Activity</Text></SideNavItemLink></SideNavItemContent>
+          </SideNavItem>
+          <SideNavItem id="auxiliary" textValue="Auxiliary item"><SideNavItemContent><Text>Auxiliary item</Text></SideNavItemContent></SideNavItem>
+        </SideNavSection> : <SideNavSection id="workspace">
           <SideNavHeader>Workspace</SideNavHeader>
           <SideNavItem id="home" href="#home" textValue="Home"><SideNavItemContent><SideNavItemLink><Marker /><Text>Home</Text></SideNavItemLink></SideNavItemContent></SideNavItem>
           <SideNavItem id="reports" textValue="Reports" hasChildItems>
@@ -48,7 +55,7 @@ function Fixture() {
           </SideNavItem>
           <SideNavItem id="blocked" textValue="Blocked" href="#blocked"><SideNavItemContent><SideNavItemLink><Marker /><Text>Blocked</Text></SideNavItemLink></SideNavItemContent></SideNavItem>
           <SideNavItem id="settings" textValue="Settings" href="#settings"><SideNavItemContent><SideNavItemLink><Marker /><Text>Settings</Text></SideNavItemLink></SideNavItemContent></SideNavItem>
-        </SideNavSection>
+        </SideNavSection>}
       </SideNav>
     </SideNavPanel>
     <div id="tags" style={{width: Math.min(width, 240)}}>

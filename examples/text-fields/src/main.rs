@@ -23,7 +23,13 @@ fn main() -> Result<(), slint::PlatformError> {
     let app = application()?;
     #[cfg(feature = "fixture")]
     if mode.as_deref().is_some_and(|arg| arg == "--capture") {
-        return fixture::run_windowed_fixture(app, args.next().expect("capture directory").into());
+        let output = args.next().expect("capture directory");
+        app.set_frameless(
+            args.next()
+                .as_deref()
+                .is_some_and(|arg| arg == "--frameless"),
+        );
+        return fixture::run_windowed_fixture(app, output.into());
     }
     #[cfg(all(feature = "fixture", target_os = "windows"))]
     if mode.as_deref().is_some_and(|arg| arg == "--ime-observe") {

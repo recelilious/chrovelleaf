@@ -267,6 +267,20 @@ fn interaction(
     window.set_has_more(true);
     window.invoke_table_jump(8, 0);
     let footer = capture(window, output, "footer")?;
+    window.set_sample_footer(true);
+    let footer_bounds: Vec<_> = window.get_footer_sample_bounds().iter().collect();
+    let footer_part =
+        json!({"text": window.get_footer_sample_text().as_str(), "bounds": footer_bounds});
+    capture(window, output, "table-footer-part")?;
+    window.set_footer_text("".into());
+    assert_eq!(
+        window.get_footer_sample_bounds().iter().collect::<Vec<_>>(),
+        footer_bounds,
+        "clearing the footer label must preserve cell bounds"
+    );
+    capture(window, output, "table-footer-empty")?;
+    window.set_footer_text("Summary".into());
+    window.set_sample_footer(false);
     assert!(shared.borrow().events.contains(&json!(["table-load"])));
     shared.borrow_mut().tree_nodes.insert(
         0,
@@ -281,28 +295,29 @@ fn interaction(
     publish_tree(window, shared, None);
     window.invoke_tree_jump(0);
     let loader = capture(window, output, "tree-loading")?;
-    assert!(!shared
+    let pending_requests = shared
         .borrow()
         .events
         .iter()
-        .any(|event| event[0] == "tree-load"));
+        .filter(|event| event[0] == "tree-load")
+        .count();
+    assert_eq!(pending_requests, 0);
     shared.borrow_mut().tree_nodes[0].loading = false;
     publish_tree(window, shared, None);
     capture(window, output, "tree-load-request")?;
-    assert_eq!(
-        shared
-            .borrow()
-            .events
-            .iter()
-            .filter(|event| **event == json!(["tree-load", "root-loader", 2]))
-            .count(),
-        1
-    );
+    let requests = shared
+        .borrow()
+        .events
+        .iter()
+        .filter(|event| **event == json!(["tree-load", "root-loader", 2]))
+        .count();
+    assert_eq!(requests, 1);
     publish_tree(window, shared, None);
-    assert!(window
+    let loaded = window
         .get_tree_items()
         .iter()
-        .any(|item| item.key == "loaded"));
+        .find(|item| item.key == "loaded")
+        .expect("the loader was replaced by its returned child");
     let (events, first_row) = {
         let state = shared.borrow();
         (
@@ -313,7 +328,11 @@ fn interaction(
     assert_eq!(first_row, "r7");
     Ok(
         json!({"sorted":sorted, "resized": resized, "editing": editing, "dropTarget": drop_target, "footer": footer,
-            "treeLoading": loader, "events":events}),
+        "treeLoading": loader, "events":events, "parts": {
+            "footer": footer_part, "treeLoader": {
+                "pendingRequests": pending_requests, "requests": requests, "loaded": loaded.label.as_str()
+            }
+        }}),
     )
 }
 

@@ -14,6 +14,8 @@ const load = createRequire(join(resolve(dependencyArgument), 'package.json'));
 const {PNG} = load('pngjs');
 const readJson = async path => JSON.parse(await readFile(path, 'utf8'));
 const browser = await readJson(join(browserDirectory, 'browser.json'));
+const upstreams = await readJson(new URL('../research/upstreams.json', import.meta.url));
+assert.deepEqual(browser.upstream, upstreams.s2);
 const profiles = selectedProfiles.length ? selectedProfiles : Object.keys(browser.profiles);
 
 function pixel(image, x, y) {
@@ -44,6 +46,12 @@ const groups = {
   'hex-carry': 'ColorField', 'hex-shorthand': 'ColorField', 'hex-incomplete': 'ColorField',
   'channel-commit': 'ColorField',
 };
+const fieldValues = {
+  'hex-carry': '#000100',
+  'hex-shorthand': '#AA33FF',
+  'hex-incomplete': '#AA33FF',
+  'channel-commit': '72\u00a0%',
+};
 
 const report = {};
 for (const profile of profiles) {
@@ -52,6 +60,11 @@ for (const profile of profiles) {
   assert(upstream, profile);
   assert.equal(native.scale, 1);
   const testResult = report[profile] = {behavior: {}, pixels: {}, intentionalDifferences: {}};
+  for (const [state, value] of Object.entries(fieldValues)) {
+    const expected = profile === 'disabled' ? undefined : value;
+    assert.equal(upstream.values[state], expected, `${profile} ColorField reference ${state}`);
+    assert.equal(native.values[state], expected, `${profile} ColorField native ${state}`);
+  }
   for (const [state, expected] of Object.entries(upstream.values)) {
     const observed = native.values[state];
     if (state === 'picker-selected') {

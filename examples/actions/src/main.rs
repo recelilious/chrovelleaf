@@ -2,7 +2,7 @@ use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferTyp
 use slint::platform::{
     update_timers_and_animations, Key, Platform, PointerEventButton, WindowAdapter, WindowEvent,
 };
-use slint::{ComponentHandle, LogicalPosition, LogicalSize, SharedString, VecModel};
+use slint::{ComponentHandle, LogicalPosition, LogicalSize, Model, SharedString, VecModel};
 use std::cell::RefCell;
 use std::error::Error;
 use std::fs::{self, File};
@@ -200,16 +200,21 @@ impl Fixture<'_> {
         ui.invoke_focus_before_toolbar();
         self.key(Key::Tab);
         assert_eq!(ui.get_focused_tool(), "first");
+        let mut toolbar_focus = vec![ui.get_focused_tool().to_string()];
         self.key(Key::RightArrow);
         assert_eq!(ui.get_focused_tool(), "last");
+        toolbar_focus.push(ui.get_focused_tool().to_string());
         self.key(Key::RightArrow);
         assert_eq!(ui.get_focused_tool(), "last");
+        toolbar_focus.push(ui.get_focused_tool().to_string());
         self.key(Key::Tab);
         assert!(ui.get_after_toolbar_focused());
+        toolbar_focus.push("group-after".into());
         self.key_down(Key::Shift);
         self.key(Key::Tab);
         self.key_up(Key::Shift);
         assert_eq!(ui.get_focused_tool(), "last");
+        toolbar_focus.push(ui.get_focused_tool().to_string());
         self.key(Key::Space);
         expect(events, &["tool:last"]);
         ui.set_rtl(true);
@@ -218,6 +223,7 @@ impl Fixture<'_> {
         assert_eq!(ui.get_focused_tool(), "first");
         self.key(Key::LeftArrow);
         assert_eq!(ui.get_focused_tool(), "last");
+        let toolbar_rtl = ui.get_focused_tool();
         ui.set_rtl(false);
         ui.set_vertical(true);
         update_timers_and_animations();
@@ -311,12 +317,22 @@ impl Fixture<'_> {
             ui.get_after_toolbar_focused(),
             "a model refresh must leave outside focus alone"
         );
+        let selected_filters = || {
+            ui.get_filters()
+                .iter()
+                .map(|key| format!("filter-{key}"))
+                .collect::<Vec<_>>()
+                .join(",")
+        };
         self.click(475., 165.);
         expect(events, &["filter:one:true"]);
+        let mut filters = vec![selected_filters()];
         self.click(565., 165.);
         expect(events, &["filter:two:true"]);
+        filters.push(selected_filters());
         self.click(475., 165.);
         expect(events, &["filter:one:false"]);
+        filters.push(selected_filters());
 
         ui.invoke_focus_segments();
         self.key(Key::Tab);
@@ -328,7 +344,23 @@ impl Fixture<'_> {
         );
         self.key(Key::Space);
         assert_eq!(ui.get_selected_segment(), "many");
-        expect(events, &["segment:many"]);
+        let segment_events = events.take();
+        assert_eq!(segment_events, ["segment:many"]);
+        if let Some(dir) = self.dir {
+            let mut parts = File::create(dir.join("public-parts.tsv"))?;
+            writeln!(
+                parts,
+                "ActionButtonGroup\t{}\t{toolbar_rtl}",
+                toolbar_focus.join(",")
+            )?;
+            writeln!(parts, "ToggleButtonGroup\t{}", filters.join("\t"))?;
+            writeln!(
+                parts,
+                "SegmentedControlItem\t{}\t{}",
+                ui.get_selected_segment(),
+                segment_events.join(",")
+            )?;
+        }
         self.key(Key::Space);
         expect(events, &[]);
         self.snapshot("segment")?;

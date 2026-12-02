@@ -1,0 +1,94 @@
+import { Content, ContentDirection, InlineContent, InlineText, Text as SpectrumText } from "@chrovelleaf";
+
+export struct FlowBounds { x: length, y: length, width: length, height: length }
+export struct FlowSample { name: string, box: FlowBounds, children: [FlowBounds] }
+
+component ProbeText inherits SpectrumText {
+    out property <FlowBounds> box: {
+        x: self.absolute-position.x, y: self.absolute-position.y, width: self.width, height: self.height,
+    };
+}
+
+component ProbeInlineText inherits InlineText {
+    out property <FlowBounds> box: {
+        x: self.absolute-position.x, y: self.absolute-position.y, width: self.width, height: self.height,
+    };
+}
+
+component ProbeSlot inherits Content {
+    in property <string> name;
+    in property <string> test-font;
+    in property <length> test-size;
+    out property <FlowBounds> bounds: {
+        x: self.absolute-position.x, y: self.absolute-position.y, width: self.width, height: self.height,
+    };
+}
+
+component FlowProbe inherits ProbeSlot {
+    in property <ContentDirection> direction: ltr;
+    out property <FlowSample> sample: {
+        name: self.name, box: self.bounds, children: [first.box, second.box],
+    };
+    InlineContent {
+        direction: root.direction;
+        first := ProbeInlineText { text: "First child"; font-family: root.test-font; font-size: root.test-size; }
+        second := ProbeInlineText { text: "Second child"; font-family: root.test-font; font-size: root.test-size; }
+    }
+}
+
+component SingleFlowProbe inherits ProbeSlot {
+    out property <FlowSample> sample: {
+        name: self.name, box: self.bounds, children: [first.box],
+    };
+    InlineContent {
+        first := ProbeInlineText { text: "First child"; font-family: root.test-font; font-size: root.test-size; }
+    }
+}
+
+export component ContentFlowWindow inherits Window {
+    no-frame: true;
+    width: 360px;
+    height: 480px;
+    title: "Content child flow";
+    in property <string> test-font: "Arial";
+    in property <length> test-size: 14px;
+    out property <[FlowSample]> samples: [
+        single.sample, inline.sample, wrap.sample, word.sample, rtl.sample,
+        {
+            name: "block",
+            box: {x: block.absolute-position.x, y: block.absolute-position.y, width: block.width, height: block.height},
+            children: [block-first.box, block-second.box],
+        },
+    ];
+
+    VerticalLayout {
+        padding: 12px;
+        spacing: 8px;
+        alignment: start;
+        single := SingleFlowProbe {
+            name: "single"; width: 220px;
+            test-font: root.test-font; test-size: root.test-size;
+        }
+        inline := FlowProbe {
+            name: "inline"; width: 220px;
+            test-font: root.test-font; test-size: root.test-size;
+        }
+        wrap := FlowProbe {
+            name: "wrap"; width: 110px;
+            test-font: root.test-font; test-size: root.test-size;
+        }
+        word := SingleFlowProbe {
+            name: "word"; width: 48px;
+            test-font: root.test-font; test-size: root.test-size;
+        }
+        rtl := FlowProbe {
+            name: "rtl"; width: 220px; direction: ContentDirection.rtl;
+            test-font: root.test-font; test-size: root.test-size;
+        }
+        block := Content {
+            width: 220px;
+            block-first := ProbeText { text: "First child"; font-family: root.test-font; font-size: root.test-size; }
+            block-second := ProbeText { text: "Second child"; font-family: root.test-font; font-size: root.test-size; }
+        }
+    }
+}

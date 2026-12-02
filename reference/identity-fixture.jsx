@@ -122,4 +122,22 @@ function Fixture() {
   </Provider>;
 }
 
-createRoot(document.getElementById('root')).render(<Fixture/>);
+function CollectionFixture() {
+  const [ready, setReady] = useState(false);
+  window.identityCollectionActivations ??= 0;
+  window.readyIdentityCollection = () => setReady(true);
+  const theme = new URLSearchParams(location.search).get('theme') ?? 'light';
+  return <Provider colorScheme={theme} locale="en-US" UNSAFE_style={{'--s2-font-family-sans': 'Arial'}}>
+    <button id="before">Before</button>
+    <Cell name="skeleton-collection" x={416} y={465} width={255}>
+      {ready ? <ActionButton onPress={() => { window.identityCollectionActivations++; }}>Loaded action</ActionButton>
+      : <CardView size="XS" aria-label="Loading cards" UNSAFE_style={{width: 255, height: 44}}>
+        <SkeletonCollection>{placeholderCards}</SkeletonCollection>
+      </CardView>}
+    </Cell>
+    <button id="after">After</button>
+  </Provider>;
+}
+
+const collectionOnly = new URLSearchParams(location.search).has('collection-only');
+createRoot(document.getElementById('root')).render(collectionOnly ? <CollectionFixture/> : <Fixture/>);

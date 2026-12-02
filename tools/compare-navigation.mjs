@@ -9,6 +9,7 @@ assert(referenceDir && nativeDir && dependencies,
 const {PNG} = createRequire(join(dependencies, 'package.json'))('pngjs');
 const read = path => JSON.parse(readFileSync(path, 'utf8'));
 const reference = read(join(referenceDir, 'reference.json'));
+assert.deepEqual(reference.upstream, read(new URL('../research/upstreams.json', import.meta.url)).s2);
 const nativeFile = join(nativeDir, 'native.json');
 const native = existsSync(nativeFile) ? read(nativeFile) : Object.assign({},
   ...Object.keys(reference.profiles).map(name => read(join(nativeDir, `native-${name}.json`))));
@@ -24,6 +25,14 @@ assert.equal(nativeNarrow.rail.navRows, referenceNarrow.rail.nav.length);
 assert.equal(nativeNarrow.removed.tagFocus, referenceNarrow.removed.focus);
 assert(referenceNarrow.tagKeys, 'Missing the pinned tag keyboard trace');
 assert.deepEqual(nativeNarrow.tagKeys, referenceNarrow.tagKeys);
+const labels = ['Standalone parts', 'Content', 'Activity', 'Auxiliary item'];
+assert.deepEqual(referenceNarrow.sideParts.labels, labels);
+assert.deepEqual(nativeNarrow.sideParts.labels, labels);
+assert.deepEqual(referenceNarrow.sideParts.routes, ['#activity']);
+assert.deepEqual(nativeNarrow.sideParts.routes, referenceNarrow.sideParts.routes,
+  'Standalone SideNavItemLink navigation callback sequence');
+const linkHeights = [referenceNarrow.sideParts.height, nativeNarrow.sideParts.height];
+assert.deepEqual(linkHeights, [32, 32]);
 const routed = nativeNarrow.events.find(([kind]) => kind === 'route');
 assert(routed && referenceNarrow.route.events.some(([kind, target]) => kind === 'route' && target === `#${routed[1]}`));
 
@@ -63,6 +72,7 @@ const summary = {
     .map(([name, trace]) => [name, trace.currentCrumbRendered])),
   commonEvents: nativeEvents,
   tagKeys: nativeNarrow.tagKeys,
+  sideParts: {labels, linkHeights, routes: nativeNarrow.sideParts.routes},
 };
 writeFileSync(join(nativeDir, 'comparison.json'), JSON.stringify(summary, null, 2) + '\n');
 console.log('Matched shared directional focus, navigation and tag events, rail width and profile counts. Recorded pixel differences.');

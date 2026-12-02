@@ -435,10 +435,27 @@ fn capture_profiles(ui: &IdentityMatrix, output: &Path) -> Result<(), Box<dyn st
         ui.set_locale(locale.into());
         capture(ui, &output.join(format!("{name}.rgba")))?;
     }
-    println!("software snapshots and directed Tab verification succeeded");
+    let locale = ui.get_locale();
+    ui.set_locale("en-US".into());
     ui.invoke_focus_before();
     tab(ui);
-    assert!(ui.get_after_focused());
+    let skipped = ui.get_after_focused();
+    assert!(skipped);
+    click(ui, LogicalPosition::new(440., 475.));
+    let pending = ui.get_activations();
+    ui.set_loading(false);
+    ui.invoke_focus_before();
+    tab(ui);
+    let ready = ui.get_skeleton_focused();
+    click(ui, LogicalPosition::new(440., 475.));
+    let activations = ui.get_activations();
+    capture(ui, &output.join("collection-ready.rgba"))?;
+    fs::write(output.join("collection-part.json"), format!(
+        "{{\"skipped\":{skipped},\"pendingActivations\":{pending},\"readyFocus\":{ready},\"readyActivations\":{activations}}}\n"
+    ))?;
+    ui.set_loading(true);
+    ui.set_locale(locale);
+    println!("software snapshots and directed collection checks succeeded");
     Ok(())
 }
 

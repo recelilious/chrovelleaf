@@ -1,0 +1,293 @@
+{
+  "builds": [
+    {
+      "archive": {
+        "sourceRevision": "e07cde65513cdfda28ece83a0f1ad1345effab20",
+        "sha256": "11e34007eb02eb5d50e3c1bc16b0e6a4ad8f9a3f14b1d2996a6f6fb75b46a038"
+      },
+      "target": "x86_64-pc-windows-msvc",
+      "backend": "winit",
+      "buildProfile": "dev",
+      "lock": {
+        "original": "96758d7d01e99a92ab0d0647635ba4533e4c65b47125920057c23a23ffba4265",
+        "effective": "96758d7d01e99a92ab0d0647635ba4533e4c65b47125920057c23a23ffba4265"
+      },
+      "application": {
+        "binary": "chrovelleaf-date-locale-consumer.exe",
+        "sha256": "1e3b052f5598f6ad5ff4027749a679f1fc3a8389e7d0573a43c081e48a35226d",
+        "targetKind": "bin"
+      },
+      "packagesCompiled": 251,
+      "tzifPresent": true,
+      "cldr": {
+        "origin": {
+          "repository": "https://github.com/unicode-org/cldr-json",
+          "commit": "bb334e8d6250c9363e957e131bf7e6d08ec72f91",
+          "version": "48.2.0",
+          "license": "Unicode-3.0",
+          "licenseFiles": [
+            "ui/generated/licenses/unicode-cldr.LICENSE"
+          ]
+        },
+        "files": [
+          {
+            "path": "src/date_locale/data.rs",
+            "bytes": 6979,
+            "sha256": "a02f5e524e215940b885ffe314822daeb53b9b8b346e282df58cf3f9cc4c59a9",
+            "normalizedTextSha256": "0d9c1796201a15af577dac972fcd29a54d8093558e7e3b708f52abe433061bdb"
+          },
+          {
+            "path": "ui/generated/licenses/unicode-cldr.LICENSE",
+            "bytes": 2074,
+            "sha256": "10b95fd1e1d038754b36461a309e968af61f7b853f23818459b82d51d2daef1f",
+            "normalizedTextSha256": "220ba0e1c43b99530d2d5bdb892a99dca0989414f51ab695ecd90163eaa1ec3b"
+          }
+        ],
+        "sampleLabel": {
+          "text": "फाल्गुन",
+          "present": true
+        }
+      }
+    },
+    {
+      "archive": {
+        "sourceRevision": "e07cde65513cdfda28ece83a0f1ad1345effab20",
+        "sha256": "11e34007eb02eb5d50e3c1bc16b0e6a4ad8f9a3f14b1d2996a6f6fb75b46a038"
+      },
+      "target": "x86_64-unknown-linux-gnu",
+      "backend": "wayland",
+      "buildProfile": "dev",
+      "lock": {
+        "original": "96758d7d01e99a92ab0d0647635ba4533e4c65b47125920057c23a23ffba4265",
+        "effective": "96758d7d01e99a92ab0d0647635ba4533e4c65b47125920057c23a23ffba4265"
+      },
+      "application": {
+        "binary": "chrovelleaf-date-locale-consumer",
+        "sha256": "9c01d7fca040a295df636578993d6c7a0ba6297f90829367fbaa612e8dd5e5f0",
+        "targetKind": "bin"
+      },
+      "packagesCompiled": 342,
+      "tzifPresent": true,
+      "cldr": {
+        "origin": {
+          "repository": "https://github.com/unicode-org/cldr-json",
+          "commit": "bb334e8d6250c9363e957e131bf7e6d08ec72f91",
+          "version": "48.2.0",
+          "license": "Unicode-3.0",
+          "licenseFiles": [
+            "ui/generated/licenses/unicode-cldr.LICENSE"
+          ]
+        },
+        "files": [
+          {
+            "path": "src/date_locale/data.rs",
+            "bytes": 6979,
+            "sha256": "a02f5e524e215940b885ffe314822daeb53b9b8b346e282df58cf3f9cc4c59a9",
+            "normalizedTextSha256": "0d9c1796201a15af577dac972fcd29a54d8093558e7e3b708f52abe433061bdb"
+          },
+          {
+            "path": "ui/generated/licenses/unicode-cldr.LICENSE",
+            "bytes": 2074,
+            "sha256": "10b95fd1e1d038754b36461a309e968af61f7b853f23818459b82d51d2daef1f",
+            "normalizedTextSha256": "220ba0e1c43b99530d2d5bdb892a99dca0989414f51ab695ecd90163eaa1ec3b"
+          }
+        ],
+        "sampleLabel": {
+          "text": "फाल्गुन",
+          "present": true
+        }
+      }
+    }
+  ],
+  "datePackages": [
+    {
+      "key": "jiff-core@1.1.0:registry+https://github.com/rust-lang/crates.io-index",
+      "name": "jiff-core",
+      "version": "1.1.0",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "repository": "https://github.com/BurntSushi/jiff",
+      "revision": "cc6b064d0e412a4553030d4ac324d392e1f3b283",
+      "archiveSha256": "0df46fc314b4f458aee614afcd8676ed6cb3637413aa359d47d2646cbc038b79",
+      "declaredLicense": "Unlicense OR MIT",
+      "manifestLicenseFile": null,
+      "review": null,
+      "files": [
+        {
+          "sourcePath": "COPYING",
+          "sha256": "01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f"
+        },
+        {
+          "sourcePath": "LICENSE-MIT",
+          "sha256": "0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f"
+        },
+        {
+          "sourcePath": "UNLICENSE",
+          "sha256": "7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c"
+        }
+      ],
+      "builds": [
+        {
+          "index": 0,
+          "roles": [
+            "runtime"
+          ]
+        },
+        {
+          "index": 1,
+          "roles": [
+            "runtime"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "jiff-tzdb@1.0.0:registry+https://github.com/rust-lang/crates.io-index",
+      "name": "jiff-tzdb",
+      "version": "1.0.0",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "repository": "https://github.com/BurntSushi/jiff",
+      "revision": "3b1bdf9d787e23ae840cf32e765caac32b7ad8ee",
+      "archiveSha256": "12e71a1b68a875a44a33bb7a1dd84392cb77145a3367a552a3cfe6a4f5cf3afc",
+      "declaredLicense": "Unlicense OR MIT",
+      "manifestLicenseFile": null,
+      "review": null,
+      "files": [
+        {
+          "sourcePath": "COPYING",
+          "sha256": "01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f"
+        },
+        {
+          "sourcePath": "LICENSE-MIT",
+          "sha256": "0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f"
+        },
+        {
+          "sourcePath": "UNLICENSE",
+          "sha256": "7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c"
+        }
+      ],
+      "builds": [
+        {
+          "index": 0,
+          "roles": [
+            "runtime"
+          ]
+        },
+        {
+          "index": 1,
+          "roles": [
+            "runtime"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "jiff@1.1.0:registry+https://github.com/rust-lang/crates.io-index",
+      "name": "jiff",
+      "version": "1.1.0",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "repository": "https://github.com/BurntSushi/jiff",
+      "revision": "cc6b064d0e412a4553030d4ac324d392e1f3b283",
+      "archiveSha256": "379ed44bd4e16d3926160e2b3a78b79ca0952ef5c037f124f554842ba272ef92",
+      "declaredLicense": "Unlicense OR MIT",
+      "manifestLicenseFile": null,
+      "review": null,
+      "files": [
+        {
+          "sourcePath": "COPYING",
+          "sha256": "01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f"
+        },
+        {
+          "sourcePath": "LICENSE-MIT",
+          "sha256": "0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f"
+        },
+        {
+          "sourcePath": "UNLICENSE",
+          "sha256": "7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c"
+        }
+      ],
+      "builds": [
+        {
+          "index": 0,
+          "roles": [
+            "runtime"
+          ]
+        },
+        {
+          "index": 1,
+          "roles": [
+            "runtime"
+          ]
+        }
+      ]
+    }
+  ],
+  "tzdb": {
+    "version": "2026f",
+    "path": "concatenated-zoneinfo.dat",
+    "bytes": 207040,
+    "sha256": "f18ce0898d6f44ff21e354da0a100ff3bb4eadd2376727be57fc495879fd30be",
+    "notice": {
+      "path": "tools/release-licenses/notices/iana-tzdb-2026f/LICENSE",
+      "sha256": "0613408568889f5739e5ae252b722a2659c02002839ad970a63dc5e9174b27cf",
+      "upstream": "https://data.iana.org/time-zones/tzdb-2026f/LICENSE"
+    }
+  },
+  "menuOverlay": {
+    "sourceRevision": "e07cde65513cdfda28ece83a0f1ad1345effab20",
+    "accessKit": [
+      {
+        "name": "accesskit_atspi_common",
+        "version": "0.21.1",
+        "revision": "f3026222559c7f5f46d8f25cb7404de68eb149f0",
+        "archiveSha256": "24f5baf62e34a4a6c30e3d697e4782f821a7337049c44c3b40576a27dfbb580d",
+        "files": [
+          {
+            "path": "LICENSE-APACHE",
+            "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+            "upstream": "https://github.com/AccessKit/accesskit/blob/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE-APACHE"
+          },
+          {
+            "path": "LICENSE-MIT",
+            "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+            "upstream": "https://github.com/AccessKit/accesskit/blob/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE-MIT"
+          },
+          {
+            "path": "LICENSE.chromium",
+            "sha256": "845022e0c1db1abb41a6ba4cd3c4b674ec290f3359d9d3c78ae558d4c0ed9308",
+            "upstream": "https://github.com/AccessKit/accesskit/blob/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE.chromium"
+          }
+        ]
+      },
+      {
+        "name": "accesskit_windows",
+        "version": "0.35.2",
+        "revision": "f3026222559c7f5f46d8f25cb7404de68eb149f0",
+        "archiveSha256": "498668b90da9995302a0055aaecad4756932333da2ddef6baee1c00844c430fc",
+        "files": [
+          {
+            "path": "LICENSE-APACHE",
+            "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+            "upstream": "https://github.com/AccessKit/accesskit/blob/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE-APACHE"
+          },
+          {
+            "path": "LICENSE-MIT",
+            "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+            "upstream": "https://github.com/AccessKit/accesskit/blob/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE-MIT"
+          },
+          {
+            "path": "LICENSE.chromium",
+            "sha256": "845022e0c1db1abb41a6ba4cd3c4b674ec290f3359d9d3c78ae558d4c0ed9308",
+            "upstream": "https://github.com/AccessKit/accesskit/blob/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE.chromium"
+          }
+        ]
+      }
+    ],
+    "slint": {
+      "name": "i-slint-common",
+      "version": "1.19.1",
+      "revision": "5d235f5fbf237c74d18c1c6af4dd1821fe46acd0",
+      "path": "sharedfontique/Inter-VariableFont.ttf.license",
+      "sha256": "ca9503edfbd471111ee0beffef07104aa45c5ded6764ba3e8c1f381bcaa641c1"
+    }
+  }
+}

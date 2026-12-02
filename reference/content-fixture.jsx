@@ -24,9 +24,36 @@ function Baseline({id, fontFamily, fontSize, lineHeight, height}) {
   );
 }
 
+const fine = matchMedia('(pointer: fine)').matches;
+
+function ContentFlowCases() {
+  const boxes = {display: 'inline-block', maxWidth: '100%'};
+  const cases = [
+    ['single', 220, null, false],
+    ['inline', 220, null, true],
+    ['wrap', 110, boxes, true],
+    ['word', 48, boxes, false],
+    ['rtl', 220, boxes, true],
+    ['block', 220, {display: 'block'}, true],
+    ['raw-wrap', 110, null, true],
+  ];
+  return (
+    <div aria-hidden="true" id="flow-probes">
+      {cases.map(([name, width, childStyle, two]) => (
+        <Content key={name} data-flow-case={name}
+          UNSAFE_style={{width, fontSize: fine ? 14 : 17, direction: name === 'rtl' ? 'rtl' : 'ltr'}}>
+          <Text UNSAFE_style={childStyle}>First child</Text>
+          {two && <Text UNSAFE_style={childStyle}>Second child</Text>}
+        </Content>
+      ))}
+    </div>
+  );
+}
+
 function Fixture() {
   return (
     <Provider id="outer" background="base" locale="en-US">
+      <ContentFlowCases />
       <Header id="header" isHidden={hidden}><Heading id="heading" level={2}>Content and typography</Heading></Header>
       <Content id="content" slot="body" isHidden={hidden}><Text id="slot-child-one">First child</Text><Text id="slot-child-two">Second child</Text></Content>
       <div id="typography">
