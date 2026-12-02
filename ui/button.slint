@@ -20,7 +20,7 @@ export struct ButtonForcedColors {
     background: color,
 }
 
-export component Button {
+export component Button inherits Pressable {
     in property <string> text;
     in property <image> icon;
     in property <ControlSize> size: ControlSize.m;
@@ -28,11 +28,9 @@ export component Button {
     in property <ButtonFillStyle> fill-style: ButtonFillStyle.fill;
     in property <StaticColor> static-color: StaticColor.none;
     in property <color> container-color: dark ? SpectrumTokens.background-base-color-dark : SpectrumTokens.background-base-color-light;
-    in property <bool> enabled: true;
-    in property <bool> pending;
-    accessible-role: none;
+    accessible-role: button;
     accessible-label: text;
-    in property <string> pending-label: @tr("Pending");
+    in property <string> pending-label: @tr("pending");
     in property <bool> right-to-left;
     in property <bool> dark: ChrovelleafTheme.dark;
     in property <bool> coarse-input: ChrovelleafTheme.coarse-input;
@@ -43,15 +41,10 @@ export component Button {
         button-face: #ffffff, button-text: #000000, button-border: #000000, highlight: #37006e,
         highlight-text: #ffffff, gray-text: #600000, background: #ffffff,
     };
-    out property <bool> pressed: press.pressed;
-    out property <bool> hovered: press.hovered;
-    out property <bool> focus-visible: press.focus-visible;
-    callback activated();
-
     private property <bool> has-text: text != "";
     private property <bool> has-icon: icon.width > 0;
     private property <bool> show-progress;
-    private property <bool> visually-disabled: !enabled || show-progress;
+    private property <bool> visually-disabled: !self.enabled || show-progress;
     private property <bool> outline: fill-style == ButtonFillStyle.outline;
     private property <bool> gradient-variant: variant == ButtonVariant.premium || variant == ButtonVariant.genai;
     private property <bool> static-white: static-color == StaticColor.white
@@ -63,7 +56,7 @@ export component Button {
     private property <int> palette-index: (dark ? 36 : 0) + context * 12 + variant-index * 2 + (outline ? 1 : 0);
     private property <ButtonPalette> palette: SpectrumButtonStyles.palettes[palette-index];
     private property <ButtonMetrics> metrics: SpectrumButtonStyles.metrics[(coarse-input ? 4 : 0) + size-index];
-    private property <bool> active-appearance: hovered || pressed || focus-visible;
+    private property <bool> active-appearance: self.hovered || self.pressed || self.focus-visible;
     private property <length> stroke: outline && !gradient-variant ? SpectrumButtonStyles.outline-width : 0px;
     private property <ButtonAppearance> appearance: forced-colors ? forced-appearance()
         : visually-disabled ? palette.disabled : active-appearance ? palette.active : palette.idle;
@@ -83,18 +76,17 @@ export component Button {
     max-height: self.preferred-height;
     horizontal-stretch: 0;
     vertical-stretch: 0;
-    forward-focus: press;
 
     pure function forced-appearance() -> ButtonAppearance {
         let p = forced-color-palette;
-        let border = visually-disabled ? p.gray-text : hovered ? p.highlight : p.button-border;
+        let border = visually-disabled ? p.gray-text : self.hovered ? p.highlight : p.button-border;
         return outline
             ? { background: p.button-face, foreground: visually-disabled ? p.gray-text : p.button-text, stroke: border }
-            : { background: visually-disabled ? p.gray-text : hovered ? p.highlight : p.button-text,
+            : { background: visually-disabled ? p.gray-text : self.hovered ? p.highlight : p.button-text,
                 foreground: visually-disabled ? p.highlight-text : p.button-face, stroke: border };
     }
 
-    changed pending => { if (!pending) { show-progress = false; } }
+    changed pending => { if (!self.pending) { show-progress = false; } }
     Timer {
         interval: SpectrumButtonStyles.pending-delay;
         running: root.pending && !root.show-progress;
@@ -102,6 +94,7 @@ export component Button {
     }
 
     measure-width := Text {
+        accessible-role: none;
         visible: false;
         text: root.text;
         font-family: root.font-family;
@@ -109,6 +102,7 @@ export component Button {
         font-weight: 700;
     }
     measure-height := Text {
+        accessible-role: none;
         visible: false;
         width: root.label-available;
         text: root.text;
@@ -119,6 +113,7 @@ export component Button {
         wrap: word-wrap;
     }
     measure-line := Text {
+        accessible-role: none;
         visible: false;
         text: "M";
         font-family: root.font-family;
@@ -227,14 +222,5 @@ export component Button {
                 : root.static-white ? SpectrumButtonStyles.progress-indicator-white : SpectrumButtonStyles.progress-indicator-black;
             reduced-motion: root.reduced-motion;
         }
-    }
-
-    press := Pressable {
-        width: 100%;
-        height: 100%;
-        enabled: root.enabled;
-        pending: root.pending;
-        accessible-name: root.accessible-label;
-        activated => { root.activated(); }
     }
 }

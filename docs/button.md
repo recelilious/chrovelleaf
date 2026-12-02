@@ -45,6 +45,13 @@ node tools/check-consumer-package.mjs --button-matrix | Set-Content (Join-Path $
 node tools/compare-button.mjs (Join-Path $buttonOutput 'native.jsonl') (Join-Path $buttonOutput 'native-matrix.jsonl') (Join-Path $buttonOutput 'browser-styles.json')
 ```
 
+After building the checkout example, run the Windows UI Automation check through the desktop lock.
+
+```powershell
+cargo build --locked --manifest-path examples/consumer/Cargo.toml
+& ./tools/with-desktop.ps1 -Program powershell.exe -ArgumentList @('-NoProfile', '-File', 'tools/press-uia.ps1', '-FixturePath', (Join-Path $env:CARGO_TARGET_DIR 'debug/chrovelleaf-consumer.exe'))
+```
+
 To regenerate the Slint mapping, omit `--check` from the generator command. The mapping follows the CSS emitted from `src/Button.tsx` for paint and state, `src/style-utils.ts` and `page.css` for geometry and density, `style/spectrum-theme.ts` for theme values and transitions, `style/index.ts` for the focus ring, and `src/ProgressCircle.tsx` for the pending indicator. The crate ships the upstream Apache-2.0 license under `ui/generated/licenses`. The Node tools and the reference fixture are development-only. [Pinned S2 sources](https://github.com/adobe/react-spectrum/tree/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2)
 
 ## Verification record
@@ -57,6 +64,6 @@ Windows 11 x64 build 26200, with Slint 1.19.1 and winit software rendering, was 
 | Variants, fills, palettes and static color | 540 rendered combinations of six variants, two fills, five surface cases, three palettes and three states. All 332 opaque or transparent body checks matched exactly. Maximum 8-bit channel deltas were 2 for 128 translucent body checks, 1 for 160 gradient checks and 2 for 180 stroke checks. Gradient samples compare the interpolated browser stops at two interior points. |
 | Density, content and wrapping | Browser minimum heights are 24/32/40/48 px fine and 30/40/50/60 px coarse. A deterministic Slint test checks all eight heights, and the executable verifies that a constrained label wraps and an M icon-only button stays square. Browser line heights, gaps and the negative icon margin come from the measured styles. |
 | Interrupted motion | The mock Slint clock at 0, 37, 75 and 150 ms matches the recorded browser samples at 0, 37.5, 75 and 150 ms within 0.06 logical px after normalizing for the idle width. The release at 50 ms preserves its starting width and settles within the bracket from 35 ms to 43 ms after release. Chromium reported a reversal duration of 40.934 ms. The CSS transition remains 150 ms under Chromium’s reduced-motion emulation. Binding the native `reduced-motion` property bypasses visual transitions and freezes the pending arc. |
-| Native semantics and pending | Slint’s accessibility tree exposes a named Button, enabled state and default action, including the host-supplied icon-only name. The mock clock verified suppression of pending input and early completions, the progress indicator and its name at 1,000 ms, stable geometry, and focus retention. The press fixture covers the keyboard-release exceptions in the pinned reference. |
+| Native semantics and pending | Windows UI Automation observed one node named “Reference button” with Button role. Invoke activated the enabled Button once, and pending and disabled exposed `IsEnabled=False` and rejected activation. The mock clock verified the icon-only accessible name, suppression of pending input and early completions, the progress indicator and its name at 1,000 ms, stable geometry, and focus retention. The press fixture covers the keyboard-release exceptions in the pinned reference. |
 
 Font shaping, line rounding, pill-edge antialiasing and arc rasterization can differ between Chromium and the native renderer. The native spinner uses round segments so it can render with the default software backend. Timed focus and color samples cover the listed fixtures. Physical presentation timing, Adobe Clean, operating-system high-contrast settings, screen reader announcement timing, macOS, Fedora WSLg/Wayland, Fedora WSLg/XWayland, and native Linux are untested for this control.

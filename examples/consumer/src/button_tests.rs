@@ -18,16 +18,17 @@ fn button_motion_and_pending_semantics() {
     tick(0);
 
     let window = &frame.window;
-    let mut matches = ElementHandle::find_by_accessible_label(window, "Reference button")
-        .filter(|element| element.accessible_role() == Some(AccessibleRole::Button));
+    let mut matches = ElementHandle::find_by_accessible_label(window, "Reference button");
     let button = matches
         .next()
         .expect("button role and default accessible name");
+    assert_eq!(button.accessible_role(), Some(AccessibleRole::Button));
     assert!(matches.next().is_none());
     let icon = ElementHandle::find_by_accessible_label(window, "Example icon")
         .find(|element| element.accessible_role() == Some(AccessibleRole::Button))
         .expect("icon-only button has the host-supplied name");
     assert_eq!(icon.size().width, 32.0);
+    assert_eq!(icon.size().height, 32.0);
     assert_eq!(button.accessible_enabled(), Some(true));
     button.invoke_accessible_default_action();
     assert_eq!(window.get_activations(), 1);
@@ -98,7 +99,7 @@ fn button_motion_and_pending_semantics() {
     assert!(window.get_subject_focus_visible());
 
     let progress = || {
-        ElementHandle::find_by_accessible_label(window, "Pending")
+        ElementHandle::find_by_accessible_label(window, "pending")
             .find(|element| element.accessible_role() == Some(AccessibleRole::ProgressIndicator))
     };
     window.set_pending(true);
