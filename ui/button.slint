@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { ChrovelleafTheme } from "theme.slint";
+import { SystemForcedColorMode } from "preferences.slint";
 import { ControlSize, StaticColor } from "types.slint";
 import { SpectrumTokens } from "generated/tokens.slint";
 import { ButtonAppearance, ButtonGradient, ButtonMetrics, ButtonPalette, SpectrumButtonStyles } from "generated/button-styles.slint";
@@ -36,11 +37,23 @@ export component Button inherits Pressable {
     in property <bool> coarse-input: ChrovelleafTheme.coarse-input;
     in property <bool> reduced-motion: ChrovelleafTheme.reduced-motion;
     in property <string> font-family: ChrovelleafTheme.font-family;
-    in property <bool> forced-colors;
-    in property <ButtonForcedColors> forced-color-palette: {
-        button-face: #ffffff, button-text: #000000, button-border: #000000, highlight: #37006e,
-        highlight-text: #ffffff, gray-text: #600000, background: #ffffff,
-    };
+    in property <bool> forced-colors: ChrovelleafTheme.forced-colors;
+    in property <ButtonForcedColors> forced-color-palette: use-theme-forced-palette
+        ? {
+            button-face: ChrovelleafTheme.button-face,
+            button-text: ChrovelleafTheme.button-text,
+            button-border: ChrovelleafTheme.button-border,
+            highlight: ChrovelleafTheme.highlight,
+            highlight-text: ChrovelleafTheme.highlight-text,
+            gray-text: ChrovelleafTheme.gray-text,
+            background: ChrovelleafTheme.canvas,
+        }
+        : {
+            button-face: #ffffff, button-text: #000000, button-border: #000000, highlight: #37006e,
+            highlight-text: #ffffff, gray-text: #600000, background: #ffffff,
+        };
+    private property <bool> use-theme-forced-palette: ChrovelleafTheme.forced-colors
+        || ChrovelleafTheme.system-preferences.forced-color-mode == SystemForcedColorMode.active;
     private property <bool> has-text: text != "";
     private property <bool> has-icon: icon.width > 0;
     private property <bool> show-progress;
