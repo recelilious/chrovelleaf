@@ -31,6 +31,12 @@
     "name": "Pinned Windows browser pixels and input traces",
     "platform": "win32",
     "program": "node",
-    "args": ["reference/capture.mjs", "--verify"]
+    "args": ["reference/capture.mjs", "--verify", "--press-trace"]
+  },
+  {
+    "name": "Native Pressable event trace against the locked Button",
+    "platform": "win32",
+    "program": "node",
+    "args": ["tools/compare-press.mjs", "--ci"]
   }
 ]
