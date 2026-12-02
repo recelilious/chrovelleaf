@@ -80,7 +80,7 @@ $exe = "$env:CARGO_TARGET_DIR/debug/examples/overlays.exe"
 node tools/compare-overlays.mjs "$evidence/reference" "$evidence/windows" "$evidence/windows/comparison.json"
 ```
 
-For Fedora WSLg, build each protocol variant through the Linux queue. Hold the desktop mutex only during the windowed run. The runner injects directed events, captures both scale factors and verifies a drawable winit/software window on the selected WSLg socket. [WSLg tooling](https://github.com/recelilious/chrovelleaf/blob/main/docs/linux-wslg.md)
+For Fedora WSLg, build each protocol variant through the Linux queue. Hold the desktop mutex only during the windowed run. The runner traces the directed behavior test through a drawable winit/software window and a successful process exit, then captures both scale factors. [WSLg tooling](https://github.com/recelilious/chrovelleaf/blob/main/docs/linux-wslg.md)
 
 ```powershell
 $build = @'
@@ -123,12 +123,24 @@ The source and captures were checked on 2026-12-02. The browser ran Playwright C
 
 | Platform | Observed result |
 | --- | --- |
-| Windows 11 build 26200.8655 | Built and ran the external example. Passed directed focus, pointer, collision, motion and tooltip tests. The comparator passed 60 panel-fill and sampled modal-backdrop cases at scales 1 and 2. |
-| Fedora 44 in WSL2, isolated Weston 15.0.1/Pixman | The Wayland software client committed a shared-memory buffer to its configured top-level surface and received a compositor frame callback. The directed follow-up, 14 horizontal raster cases and 60 panel-fill and sampled backdrop comparisons passed. |
-| Fedora 44 in WSL2, isolated X.Org Xvfb 21.1.26 | The X11 software client connected to the private socket and mapped an `IsViewable` window. The directed follow-up, 14 horizontal raster cases and 60 panel-fill and sampled backdrop comparisons passed. |
-| Fedora 44 in WSL2, WSLg projected Wayland | The follow-up built. Winit returned `Broken pipe (os error 32)` during event-loop startup. The window assertions and capture stages were blocked. |
-| Fedora 44 in WSL2, WSLg 1.0.73 XWayland | The baseline mapped an `IsViewable` window, passed its directed assertions and passed 60 comparisons. The follow-up built, then winit failed to open the projected X server connection during startup. The follow-up window assertions and capture stages were blocked. |
+| Windows 11 build 26200.8655 | Built and ran the external example. Passed directed focus, pointer, collision, motion and tooltip tests. The comparator passed 60 panel-fill and sampled modal-backdrop cases at scales 1 and 2. The updated Popover passed the 24-state [arrow comparison](#popover-arrow-comparison). |
+| Fedora 44 in WSL2, isolated Weston 15.0.1/Pixman | The #67 Wayland software client committed a shared-memory buffer to its configured top-level surface and received a compositor frame callback. Its directed suite, 14 horizontal raster cases and 60 panel-fill and sampled backdrop comparisons passed. |
+| Fedora 44 in WSL2, isolated X.Org Xvfb 21.1.26 | The #67 X11 software client connected to the private socket and mapped an `IsViewable` window. Its directed suite, 14 horizontal raster cases and 60 panel-fill and sampled backdrop comparisons passed. |
+| Fedora 44 in WSL2, WSLg projected Wayland | The updated frameless host window passed the directed suite with successful exit and passed the 60 panel and 24 arrow comparisons at scales 1 and 2. WSLGd reported Weston/RDP terminated with signal 11 during both the cached and updated decorated runs. See [projected WSLg diagnosis](#projected-wslg-diagnosis). |
+| Fedora 44 in WSL2, WSLg 1.0.73 XWayland | Both the cached #67 and updated clients mapped an `IsViewable` window, passed the directed suite with a successful exit and passed all 60 comparisons at scales 1 and 2. The updated client also passed the 24-state arrow comparison. |
 | Physical Linux hardware, macOS, other targets | Untested for this family. Native assistive technology on Linux, system IME, high-refresh presentation and input latency are unmeasured. |
+
+### Projected WSLg diagnosis
+
+The first retest reused the two existing protocol-specific #67 binaries on the current Fedora project launcher. On projected Wayland, the decorated `--probe` connected and reported a drawable software window. The decorated `--verify` client acknowledged its top-level configuration, committed 640 × 440 shared-memory buffers and received two compositor frame callbacks. A subsequent commit was followed by `Broken pipe (os error 32)` before the first completed dialog assertion and before client teardown. The next two Wayland processes reported `Could not find wayland compositor` at startup. The first connection and frames establish that the dedicated Wayland build and the 640 × 440 buffer worked initially. The connection loss occurred during the run.
+
+WSLGd's `/mnt/wslg/stderr.log` recorded its Weston process with the RDP backend terminating with signal 11 during both decorated runs (20:25:51 and 20:32:05 Sydney time). `/mnt/wslg/weston.log` recorded new compositor startup after both incidents. The updated decorated client also exited with status 1. The server restart accounts for the pipe error and temporarily missing socket. The logs establish a compositor process crash. They contain no crash stack that identifies the failing Weston function.
+
+With `--frameless`, the updated Wayland client used the same dedicated feature, 640 × 440 logical content and directed test. It connected to the projected socket, configured an xdg toplevel, committed a shared-memory buffer and exited successfully after the test. The scale-2 captures contain 1280 × 880 physical pixels. Those captures and the decorated client’s initial 640 × 440 buffers establish that those buffer sizes can render on this host. The successful frameless runs isolate the observed failure to the decorated window condition. The host application owns window decorations.
+
+Pass `--frameless` as the fourth argument to `tools/check-overlays-wslg.sh` for the projected Wayland verification. For the separate arrow comparison, run the executable as `overlays --frameless --capture-arrows <output>` at each scale. Run the projected XWayland fixture with its default decorations.
+
+### Isolated display servers
 
 To repeat the isolated runs, use the two binaries prepared above. Run the block in Fedora through `with-linux.ps1` without `-Desktop`. Set `evidence` to a fresh ignored output directory on the mounted Windows drive. Each invocation starts a private display server and uses directed input. [Isolated display servers](https://github.com/recelilious/chrovelleaf/blob/main/docs/linux-servers.md)
 
@@ -159,7 +171,7 @@ node tools/check-consumer-package.mjs --fixture consumer --example overlays --ru
 | AlertDialog | The primary autofocus and close-before-action trace passed. The tested confirmation panel was 1 px taller on Windows and 4 px shorter on both tested Fedora paths. Other action variants are implemented, with the destructive primary action covered by the keyboard trace. Warning glyph rasterization and all variant/theme combinations remain unmeasured. |
 | CustomDialog, DialogContainer | The tested fit-content frame matched Chromium's 184 × 100 px. Programmatic opening and Escape dismissal passed. A user request originating inside a bound surface is delivered through the surface's `closed` callback. |
 | FullscreenDialog | The inset variant matched 600 × 400 px. Both takeovers covered the visible viewport. Chromium's element extended another 440 px below it due to the S2 mobile-browser toolbar allowance. |
-| Popover | The centered case, four edge flips and RTL start alignment matched within 0.02 logical px with the fixture's 70 × 32 px anchor. Native tests also disabled flipping, moved the anchor while open and reversed an in-progress animation. The native arrow uses straight segments. The source uses curved geometry and applies the elevated shadow to the combined shape when its arrow is visible. |
+| Popover | The centered case, four edge flips and RTL start alignment matched within 0.02 logical px with the fixture's 70 × 32 px anchor. Native tests also disabled flipping, moved the anchor while open and reversed an in-progress animation. The rounded arrow uses the pinned path geometry. The arrow and panel share paint order and opacity. See [Popover arrow comparison](#popover-arrow-comparison) for the shadow limits. |
 | ContextualHelp, ContextualHelpPopover | Both settled panels were 2 px taller on Windows and matched Chromium on both tested Fedora paths. Pointer activation and Escape passed for the integrated trigger. The authored help and information glyphs approximate the upstream icons. |
 | Tooltip, TooltipTrigger | Keyboard focus showed the tooltip immediately. Cold hover, delayed leave, Escape and press were exercised in the native client. The native panel was 4.45 logical px narrower and its left edge was 2 px farther right in the label sample. Timers are per trigger. Cross-trigger warm-up and instant handover still differ from React Stately. |
 
@@ -192,3 +204,30 @@ Each panel retains its 336 px width, including when the viewport clips its entir
 The browser's sole-action regression disables the focused button after removing the other action. Chromium removes focus from the dialog and keeps focus on `BODY` through the next Tab and Escape. The native host deliberately recovers on Tab into the top modal, using the surface itself when there are no enabled actions. The following Escape dismisses only that modal and restores the host-supplied origin. The native fixture also removes a focused descendant, attempts programmatic focus on a disabled background or covered trigger, and exercises recovery and return focus with a nested layer. If Slint has already cleared all focus, a bare Escape before traversal has no focus scope to receive it. Without the host's background and covered-layer bindings, Slint can programmatically focus arbitrary widgets outside the modal.
 
 Windows, private Weston and private Xvfb passed the directed focus and horizontal raster regressions. A clean Windows downstream Cargo consumer built the audited crate archive and passed the headless focus and geometry checks. The projected WSLg startup results are recorded in the platform table.
+
+## Popover arrow comparison
+
+The matrix uses Chromium 141.0.7390.37 and Slint 1.19.1 winit/software, a 640 × 440 viewport, a neutral sRGB background of `#808080` and a 70 × 32 logical px anchor. Captures cover all four resolved sides in light and dark at DPR 1 and 2, plus an arrow-hidden control. The browser JSON records the SVG viewport, its path transform, the outline width and the computed filter or box shadow. For visible arrows, the path scales by 0.9 and the inner edge of the SVG viewport sits against the panel after rotation and translation.
+
+```powershell
+node reference/overlays.mjs "$evidence/arrow-browser" --arrows-only
+# Run both scales with the software-rendered example under the desktop mutex.
+# For each scale, set SLINT_SCALE_FACTOR to 1 or 2 before starting the executable.
+& $exe --capture-arrows "$evidence/arrow-native"
+node tools/compare-popover-arrows.mjs "$evidence/arrow-browser" "$evidence/arrow-native" "$evidence/arrow-comparison.json" --check
+```
+
+The comparator aligns each crop to the panel edge and reference arrow center. It measures silhouette disagreement in logical px² and tip reach for the thresholded visible arrow. It also reports mean absolute RGB error at the arrow-panel junction and from 9 to 15 logical px past the edge. The hidden control measures the shadow from 2 to 7 px to avoid the closer trigger. The metrics are local samples of settled paint.
+
+| Windows measure | Prior triangle | Rounded arrow |
+| --- | ---: | ---: |
+| Mean silhouette disagreement, logical px² | 18.60 | 0.38 |
+| Mean absolute RGB error inside the arrow crop | 17.48 | 3.70 |
+| Mean absolute RGB error at the panel junction | 17.04 | 0.24 |
+| Mean absolute RGB error in the distal shadow | 4.09 | 1.14 |
+| Mean tip reach, logical px | 8.25 | 7.38 |
+
+All 20 visible-arrow cases matched Chromium's sampled tip reach and had at most 2 logical px² of silhouette disagreement. The four arrow-hidden cases returned equal metrics before and after the change.
+Projected XWayland and frameless Wayland returned the same arrow metrics as Windows.
+
+Slint's box shadows cast from rectangles. The native implementation converts the three visible-arrow filter standard deviations into box shadow blur lengths. Chromium applies the three filters to the alpha of the painted panel and rounded arrow together. Between 9 and 12 px out from the panel edge, the Chromium tip shadow darkened the center relative to the flanks by a mean 2.02 RGB values. The native mean was 0.31. This difference measures the remaining shadow contribution around the arrow.

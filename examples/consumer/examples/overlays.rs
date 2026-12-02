@@ -457,8 +457,13 @@ async fn verify(ui: &OverlaysFixture) {
     verify_horizontal_placement(ui, true).await;
 }
 
-async fn capture(ui: &OverlaysFixture, output: &Path) -> Result<(), Box<dyn Error>> {
+async fn capture(
+    ui: &OverlaysFixture,
+    output: &Path,
+    arrows_only: bool,
+) -> Result<(), Box<dyn Error>> {
     fs::create_dir_all(output)?;
+    ui.set_arrow_comparison(arrows_only);
     let scale = ui.window().scale_factor();
     let mut geometry = String::from("theme,scale,case,x,y,width,height\n");
     for (theme, dark) in [("light", false), ("dark", true)] {
@@ -601,6 +606,9 @@ async fn capture(ui: &OverlaysFixture, output: &Path) -> Result<(), Box<dyn Erro
                 true,
             ),
         ] {
+            if arrows_only && scenario != 4 {
+                continue;
+            }
             ui.set_scenario(scenario);
             ui.set_placement(placement);
             ui.set_anchor_x(x);
@@ -643,7 +651,8 @@ async fn capture(ui: &OverlaysFixture, output: &Path) -> Result<(), Box<dyn Erro
 }
 
 fn main() -> Result<(), Box<dyn Error>> {
-    let mut args = std::env::args().skip(1);
+    let mut args = std::env::args().skip(1).peekable();
+    let frameless = args.next_if(|arg| arg == "--frameless").is_some();
     let mode = args.next();
     if mode.as_deref() == Some("--verify-headless") {
         i_slint_backend_testing::init_integration_test_with_system_time();
@@ -654,6 +663,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             .select()?;
     }
     let ui = OverlaysFixture::new()?;
+    ui.set_frameless(frameless);
     if mode.as_deref() == Some("--probe") {
         ui.global::<ChrovelleafTheme>().set_reduced_motion(true);
         ui.set_dialog_open(true);
@@ -691,10 +701,14 @@ fn main() -> Result<(), Box<dyn Error>> {
                 verify_focus(&ui).await;
                 verify_horizontal_placement(&ui, false).await;
             }
-            Some("--capture") => capture(&ui, Path::new(&args.next().expect("capture directory")))
-                .await
-                .expect("capture overlay fixture"),
-            _ => panic!("expected --probe, --verify, --verify-headless or --capture <directory>"),
+            Some("--capture" | "--capture-arrows") => capture(
+                &ui,
+                Path::new(&args.next().expect("capture directory")),
+                mode.as_deref() == Some("--capture-arrows"),
+            )
+            .await
+            .expect("capture overlay fixture"),
+            _ => panic!("expected --probe, --verify, --verify-headless, --capture <directory> or --capture-arrows <directory>"),
         }
         slint::quit_event_loop().expect("quit overlay fixture");
     })?;

@@ -345,7 +345,7 @@
         "react-spectrum-s2",
         "workflow-icons"
       ],
-      "textSha256": "946b2b24e8f0fc16d3bf60f2994ae82a44f6261ca2bf2de0b586c2acdf75eadf"
+      "textSha256": "7c69f232c585562789f23cd0279cf4b39d59f936c4bfa90a0c8048f5f8819e37"
     },
     "ui/generated/licenses/spectrum-tokens.COPYRIGHT": {
       "kind": "notice",
@@ -493,7 +493,8 @@
     "ui/overlays/layer.slint": {
       "kind": "slint",
       "origins": [
-        "chrovelleaf"
+        "chrovelleaf",
+        "react-spectrum-s2"
       ]
     },
     "ui/overlays/popovers.slint": {
