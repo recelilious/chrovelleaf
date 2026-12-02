@@ -108,7 +108,13 @@ try {
       await record('cancelled');
       await row('a').click({position: {x: 130, y: 20}});
       await record('primary-action');
-      await row('a').locator('label').click();
+      const checkbox = row('a').locator('label');
+      await checkbox.hover();
+      await page.mouse.down();
+      await row('a').hover({position: {x: 130, y: 20}});
+      await page.mouse.up();
+      await record('checkbox-cancelled');
+      await checkbox.click();
       await page.mouse.move(400, 230);
       await capture('checked');
       await row('c').click({position: {x: 130, y: 20}, modifiers: ['Shift']});

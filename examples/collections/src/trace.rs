@@ -150,6 +150,11 @@ impl Trace {
         self.record(group, "cancelled");
         self.click(130.0, 53.0);
         self.record(group, "primary-action");
+        self.down(20.0, 53.0);
+        wait(160).await;
+        self.move_to(130.0, 53.0);
+        self.up(130.0, 53.0);
+        self.record(group, "checkbox-cancelled");
         self.click(20.0, 53.0);
         self.move_to(400.0, 230.0);
         self.capture(group, "checked")?;
