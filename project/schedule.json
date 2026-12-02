@@ -665,8 +665,8 @@
       "issue": 33,
       "owner": "menus",
       "status": "implemented-with-gaps",
-      "pr": 131,
-      "resume": "PR 131 matched tested Picker and ComboBox geometry. The menu owner is implementing context-menu and long-press triggers from the pinned reference. The standard Rust binding is tracked separately in #143."
+      "pr": 145,
+      "resume": "PR 145 added context and long-press triggers. Thirty paired geometry and focus scenarios passed on Windows and both WSLg protocols, including disabled pointer activation and releases that crossed the trigger. Track touch-specific differences, deeper submenu navigation and pointer trajectory."
     },
     {
       "id": "navigation",
