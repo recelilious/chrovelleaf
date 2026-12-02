@@ -1,0 +1,6 @@
+html, body { margin: 0; }
+.navigation-reference { --s2-font-family-sans: Arial; padding: 16px; }
+.navigation-reference > * + * { margin-block-start: 12px; }
+#crumbs { display: flex; }
+#crumbs > ol { width: calc(100% - 12px); flex: none; }
+.fixture-panel { width: 232px; }

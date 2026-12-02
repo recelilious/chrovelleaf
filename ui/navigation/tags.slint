@@ -1,0 +1,326 @@
+// SPDX-License-Identifier: Apache-2.0
+import { ControlSize } from "../types.slint";
+import { NavigationTokens } from "../generated/navigation-tokens.slint";
+import { SpectrumGlyph } from "../internal/glyph.slint";
+import { Pressable } from "../internal/pressable.slint";
+import { NavigationAction, NavigationStyle } from "base.slint";
+import { NavigationModel, TagData, TagLayout, TagMeasure, TagSelectionMode } from "model.slint";
+
+export component Tag inherits NavigationStyle {
+    in property <TagData> item;
+    in property <bool> selected;
+    in property <bool> selectable;
+    in property <bool> emphasized;
+    in property <bool> removable;
+    in property <bool> collection-managed;
+    in property <bool> keyboard-focused;
+    in property <string> remove-label: @tr("Remove {}", item.label);
+    out property <length> measured-width: max(root.metrics.minimum, 2 * inset + icon-width
+        + (removable ? root.metrics.minimum - inset + root.metrics.gap : 0px) + caption.preferred-width);
+    callback activated();
+    callback remove-requested();
+
+    private property <length> inset: root.metrics.minimum * 3 / 8;
+    private property <length> icon-width: item.icon.width > 0 ? root.metrics.line-height + root.metrics.gap : 0px;
+    private property <length> remove-width: removable ? root.metrics.minimum : 0px;
+    private property <length> text-inset: inset + icon-width;
+    private property <bool> active: main.hovered || main.focus-visible || keyboard-focused;
+    private property <color> normal-bg: root.settings.dark ? NavigationTokens.idle-dark : NavigationTokens.idle-light;
+    private property <color> accent: root.settings.dark ? NavigationTokens.accent-dark : NavigationTokens.accent-light;
+    private property <color> accent-hover: root.settings.dark ? NavigationTokens.accent-hover-dark : NavigationTokens.accent-hover-light;
+    private property <color> inverse: root.settings.dark ? NavigationTokens.unselected-dark : NavigationTokens.unselected-light;
+    private property <color> foreground: item.disabled ? root.disabled-ink : selected ? (emphasized ? white : inverse) : root.ink;
+
+    preferred-width: measured-width;
+    preferred-height: root.metrics.minimum;
+    forward-focus: main;
+    border-radius: round(NavigationTokens.tag-radius / 1px * (root.size == ControlSize.s ? 1 / 1.125
+        : root.size == ControlSize.l ? 1.125 : 1)) * 1px;
+    background: item.disabled ? normal-bg : selected ? (emphasized ? (active || main.pressed ? accent-hover : accent) : root.ink)
+        : active ? root.hover-ink : normal-bg;
+    animate background { duration: root.transition; easing: cubic-bezier(0.45, 0, 0.4, 1); }
+
+    main := Pressable {
+        x: root.rtl ? root.remove-width : 0px;
+        width: max(0px, root.width - root.remove-width);
+        height: 100%;
+        enabled: !root.item.disabled;
+        accessible-role: list-item;
+        accessible-item-selected: root.selected;
+        accessible-item-selectable: root.selectable;
+        accessible-name: root.item.accessible-label == "" ? root.item.label : root.item.accessible-label;
+        tab-stop: !root.collection-managed;
+        focus-on-press: !root.collection-managed;
+        activated => { root.activated(); }
+    }
+    if item.icon.width > 0: Image {
+        x: root.rtl ? root.width - root.inset - self.width : root.inset;
+        y: (root.height - self.height) / 2;
+        width: root.metrics.line-height; height: self.width;
+        source: root.item.icon;
+        accessible-role: none;
+    }
+    caption := Text {
+        x: root.rtl ? self.tail : root.text-inset;
+        width: max(0px, root.width - root.text-inset - self.tail);
+        height: 100%;
+        private property <length> tail: root.removable ? root.remove-width + root.metrics.gap : root.inset;
+        horizontal-alignment: root.rtl ? right : left;
+        vertical-alignment: center;
+        accessible-role: none;
+        color: root.foreground;
+        text: root.item.label;
+        font-family: root.settings.font-family;
+        font-size: root.metrics.font;
+        overflow: elide;
+    }
+    if !item.disabled && (keyboard-focused || main.focus-visible): Rectangle {
+        x: -3px; y: -3px;
+        width: root.width + 6px; height: root.height + 6px;
+        border-radius: root.border-radius + 3px;
+        border-width: 2px;
+        border-color: root.ring;
+    }
+    if removable: Pressable {
+        x: root.rtl ? 0px : root.width - self.width;
+        width: min(root.width, root.remove-width); height: 100%;
+        enabled: !root.item.disabled;
+        accessible-name: root.remove-label;
+        tab-stop: !root.collection-managed;
+        focus-on-press: !root.collection-managed;
+        activated => { root.remove-requested(); }
+        Rectangle {
+            width: min(parent.width, root.metrics.minimum - 4px); height: self.width;
+            x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2;
+            border-radius: 4px;
+            background: parent.hovered ? #22000000 : transparent;
+            border-width: parent.focus-visible ? 2px : 0px;
+            border-color: root.ring;
+            SpectrumGlyph {
+                kind: cross; size: root.size;
+                extent: max(8px, root.metrics.icon / 2);
+                x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2;
+                foreground: root.foreground;
+                accessible-role: none;
+            }
+        }
+    }
+    @children
+}
+
+export component TagGroup inherits NavigationStyle {
+    in property <[TagData]> items;
+    in property <[TagMeasure]> measurements;
+    in property <[string]> selected-keys;
+    in property <TagSelectionMode> selection-mode;
+    in property <bool> removable;
+    in property <bool> emphasized;
+    in property <string> label;
+    in property <string> accessible-name;
+    in property <string> description;
+    in property <bool> invalid;
+    in property <string> error-message;
+    in property <int> max-rows;
+    in property <string> empty-text: @tr("None");
+    in property <string> show-less-label: @tr("Show less");
+    in property <string> show-all-label: @tr("Show all ({})", root.items.length);
+    in property <string> group-action-label;
+    in-out property <bool> expanded;
+    out property <int> visible-count: arrangement.tags.length;
+    out property <int> hidden-count: arrangement.hidden;
+    out property <string> focused-key: focus-key;
+    callback selection-changed([string]);
+    callback activated(string, string);
+    callback remove-requested([string]);
+    callback group-action();
+    callback tag-measured(string, length);
+    public function focus-tags() { keys.focus(); }
+
+    private property <length> gap: 2 * NavigationTokens.tag-margin;
+    private property <length> caption-height: label == "" ? 0px : root.metrics.line-height + 13px;
+    private property <string> help: invalid && error-message != "" ? error-message : description;
+    private property <bool> show-toggle: arrangement.hidden > 0;
+    private property <length> content-height: items.length == 0 && group-action-label == "" ? root.metrics.minimum : arrangement.height;
+    private property <TagLayout> arrangement: NavigationModel.tag-layout(items, measurements, selected-keys,
+        root.width, root.metrics.minimum, gap, max-rows > 0 ? toggle-width.preferred-width : 0px,
+        max-rows > 0 ? collapse-width.preferred-width : 0px,
+        group-action-label != "" ? group-button.preferred-width : 0px, max-rows, expanded, NavigationModel.installed);
+    private property <string> focus-key;
+    private property <int> last-index;
+    private property <int> focus-index: NavigationModel.find-tag(arrangement.tags, focus-key);
+    private property <bool> keyboard-focus: true;
+    private property <string> action-key;
+    private property <string> action-type;
+    private property <string> search;
+
+    preferred-height: caption-height + content-height + (help == "" ? 0px : root.metrics.line-height + 11px);
+    accessible-role: list;
+    accessible-label: root.accessible-name == "" ? label : root.accessible-name;
+    accessible-description: help;
+    forward-focus: keys;
+
+    function place-focus(index: int) {
+        if (index >= 0 && index < arrangement.tags.length && !arrangement.tags[index].entry.disabled) {
+            last-index = index;
+            focus-key = arrangement.tags[index].entry.key;
+        }
+    }
+    function pointer-focus(index: int) {
+        keys.focus();
+        keyboard-focus = false;
+        place-focus(index);
+    }
+    function select(index: int) {
+        if (index >= 0 && !arrangement.tags[index].entry.disabled && selection-mode != TagSelectionMode.none) {
+            root.selection-changed(NavigationModel.select-tag(selected-keys, arrangement.tags[index].entry.key, selection-mode));
+        }
+    }
+    function action(index: int) {
+        if (index < 0 || arrangement.tags[index].entry.disabled) { return; }
+        let item = items[arrangement.tags[index].index];
+        if (item.target != "") { root.activated(item.key, item.target); }
+    }
+    function remove(index: int, selection: bool) {
+        if (index >= 0 && removable && !arrangement.tags[index].entry.disabled) {
+            let key = arrangement.tags[index].entry.key;
+            root.remove-requested(selection && arrangement.tags[index].selected ? selected-keys : [key]);
+        }
+    }
+    changed arrangement => {
+        if (focus-index < 0) {
+            let next = NavigationModel.next-tag(arrangement.tags, last-index - 1, 1, false);
+            if (next >= 0) { place-focus(next); }
+            else {
+                let previous = NavigationModel.next-tag(arrangement.tags, min(last-index, arrangement.tags.length), -1, false);
+                if (previous >= 0) { place-focus(previous); } else { focus-key = ""; }
+            }
+        } else { last-index = focus-index; }
+    }
+    Timer { interval: 500ms; running: root.search != ""; triggered => { root.search = ""; } }
+
+    for item in root.items: Tag {
+        visible: false;
+        item: item;
+        settings: root.settings;
+        size: root.size;
+        removable: root.removable;
+        init => { root.tag-measured(self.item.key, self.measured-width); }
+        changed measured-width => { root.tag-measured(self.item.key, self.measured-width); }
+        changed item => { root.tag-measured(self.item.key, self.measured-width); }
+    }
+    toggle-width := NavigationAction {
+        visible: false; label: root.show-all-label; settings: root.settings; size: root.size;
+    }
+    collapse-width := NavigationAction {
+        visible: false; label: root.show-less-label; settings: root.settings; size: root.size;
+    }
+
+    Text {
+        visible: root.label != ""; width: 100%; height: root.caption-height;
+        text: root.label; accessible-role: none;
+        font-size: root.metrics.font; font-family: root.settings.font-family; color: root.subdued;
+        horizontal-alignment: root.rtl ? right : left;
+    }
+    keys := FocusScope {
+        y: root.caption-height;
+        width: 100%; height: root.content-height;
+        focus-gained(reason) => {
+            if (reason != FocusReason.window-activation) { root.keyboard-focus = reason != FocusReason.pointer-click; }
+            if (root.focus-index < 0) { root.place-focus(NavigationModel.next-tag(root.arrangement.tags, -1, 1, false)); }
+        }
+        focus-lost(_) => { root.action-key = ""; root.action-type = ""; root.search = ""; }
+        key-pressed(event) => {
+            if (!self.has-focus || event.modifiers.alt || event.modifiers.control || event.modifiers.meta) { return reject; }
+            let here = root.focus-index;
+            let forward = root.rtl ? Key.LeftArrow : Key.RightArrow;
+            let backward = root.rtl ? Key.RightArrow : Key.LeftArrow;
+            if (event.text == forward || event.text == backward || event.text == Key.DownArrow || event.text == Key.UpArrow) {
+                root.keyboard-focus = true;
+                root.place-focus(NavigationModel.next-tag(root.arrangement.tags, here,
+                    event.text == forward || event.text == Key.DownArrow ? 1 : -1,
+                    event.text == Key.UpArrow || event.text == Key.DownArrow));
+                return accept;
+            }
+            if (event.text == Key.Home || event.text == Key.End) {
+                root.keyboard-focus = true;
+                root.place-focus(NavigationModel.next-tag(root.arrangement.tags,
+                    event.text == Key.Home ? -1 : root.arrangement.tags.length, event.text == Key.Home ? 1 : -1, false));
+                return accept;
+            }
+            if (here >= 0 && (event.text == Key.Space || event.text == Key.Return)) {
+                root.keyboard-focus = true;
+                if (!event.repeat) { root.action-key = root.focus-key; root.action-type = event.text; }
+                return accept;
+            }
+            if (here >= 0 && root.removable && (event.text == Key.Delete || event.text == Key.Backspace)) {
+                if (!event.repeat) { root.remove(here, true); }
+                return accept;
+            }
+            if (NavigationModel.search-character(event.text)) {
+                root.keyboard-focus = true;
+                root.search = root.search + event.text;
+                root.place-focus(NavigationModel.search-tag(root.arrangement.tags, here, root.search));
+                return accept;
+            }
+            return reject;
+        }
+        key-released(event) => {
+            if (root.action-type != "" && event.text == root.action-type) {
+                if (root.action-key == root.focus-key) {
+                    if (event.text == Key.Space) { root.select(root.focus-index); }
+                    else { root.action(root.focus-index); }
+                }
+                root.action-key = ""; root.action-type = "";
+                return accept;
+            }
+            return reject;
+        }
+
+        for tag[index] in root.arrangement.tags: Tag {
+            x: root.rtl ? root.width - tag.left - tag.width : tag.left;
+            y: tag.top;
+            width: tag.width; height: root.metrics.minimum;
+            item: root.items[tag.index];
+            size: root.size; settings: root.settings; emphasized: root.emphasized;
+            selected: tag.selected; removable: root.removable; collection-managed: true;
+            selectable: root.selection-mode != TagSelectionMode.none;
+            keyboard-focused: keys.has-focus && root.keyboard-focus && tag.entry.key == root.focus-key;
+            activated => { root.pointer-focus(index); root.select(index); root.action(index); }
+            remove-requested => { root.pointer-focus(index); root.remove(index, false); }
+        }
+        toggle := NavigationAction {
+            visible: root.show-toggle;
+            x: root.rtl ? root.width - root.arrangement.toggle-x - self.width : root.arrangement.toggle-x;
+            y: root.arrangement.toggle-y;
+            width: min(root.width, root.expanded ? self.preferred-width : toggle-width.preferred-width);
+            height: self.preferred-height;
+            settings: root.settings; size: root.size;
+            label: root.expanded ? root.show-less-label : root.show-all-label;
+            enabled: self.visible;
+            activated => { root.expanded = !root.expanded; }
+        }
+        group-button := NavigationAction {
+            visible: root.group-action-label != "";
+            x: root.rtl ? root.width - root.arrangement.action-x - self.width : root.arrangement.action-x;
+            y: root.arrangement.action-y;
+            width: min(root.width, self.preferred-width); height: self.preferred-height;
+            settings: root.settings; size: root.size;
+            label: root.group-action-label;
+            enabled: self.visible;
+            activated => { root.group-action(); }
+        }
+    }
+    if items.length == 0: Text {
+        width: 100%; y: root.caption-height; height: root.metrics.minimum;
+        vertical-alignment: center; horizontal-alignment: root.rtl ? right : left;
+        text: root.empty-text; font-size: root.metrics.font; font-family: root.settings.font-family; color: root.subdued;
+    }
+    if help != "": Text {
+        width: 100%; y: root.caption-height + root.content-height + 4px; height: root.metrics.line-height + 7px;
+        text: root.help; font-size: root.metrics.font; font-family: root.settings.font-family;
+        color: root.invalid ? (root.settings.dark ? #ff9187 : #c7271b) : root.subdued;
+        horizontal-alignment: root.rtl ? right : left;
+        vertical-alignment: center;
+        accessible-role: none;
+    }
+}

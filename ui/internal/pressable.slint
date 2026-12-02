@@ -4,6 +4,9 @@ export component Pressable {
     in property <bool> enabled: true;
     in property <bool> pending;
     in property <string> accessible-name;
+    in property <bool> accepts-space: true;
+    in property <bool> tab-stop: true;
+    in property <bool> focus-on-press: true;
 
     out property <bool> pressed: accepts-press && (armed-key != ""
         || (pointer-armed && native-pointer-pressed && pointer-inside));
@@ -75,6 +78,8 @@ export component Pressable {
         width: 100%;
         height: 100%;
         enabled: root.enabled;
+        focus-on-tab-navigation: root.tab-stop;
+        focus-on-click: root.focus-on-press;
 
         focus-gained(reason) => {
             if (reason != FocusReason.window-activation) {
@@ -93,7 +98,7 @@ export component Pressable {
                 && event.text != Key.Alt && event.text != Key.AltGr) {
                 root.keyboard-focus = true;
             }
-            if (event.text != Key.Space && event.text != Key.Return) {
+            if ((event.text != Key.Space || !root.accepts-space) && event.text != Key.Return) {
                 return reject;
             }
             if (!event.repeat && root.armed-key == "" && !root.pointer-armed) {
@@ -108,7 +113,8 @@ export component Pressable {
         }
 
         key-released(event) => {
-            if (!self.has-focus || !root.enabled || (event.text != Key.Space && event.text != Key.Return)) {
+            if (!self.has-focus || !root.enabled
+                || ((event.text != Key.Space || !root.accepts-space) && event.text != Key.Return)) {
                 return reject;
             }
             if (event.text == root.armed-key) {
@@ -137,7 +143,7 @@ export component Pressable {
                 } else if (event.button == PointerEventButton.left) {
                     root.pointer-is-mouse = event.touch-finger-id == 0;
                     if (event.kind == PointerEventKind.down && root.pointer-inside) {
-                        focus-scope.focus();
+                        if (root.focus-on-press) { focus-scope.focus(); }
                         root.keyboard-focus = false;
                         if (root.accepts-press && !root.pointer-armed && root.armed-key == "") {
                             root.pointer-armed = true;
