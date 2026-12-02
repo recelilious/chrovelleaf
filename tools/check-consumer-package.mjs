@@ -13,22 +13,29 @@ const { values } = parseArgs({options: {
   wslg: {type: 'boolean'}, 'save-archive': {type: 'string'},
   button: {type: 'boolean'}, 'button-trace': {type: 'boolean'}, 'button-matrix': {type: 'boolean'},
   'button-wslg-output': {type: 'string'},
+  'linux-servers': {type: 'string'}, 'divider-reference': {type: 'string'},
 }});
-const { run: launch, wslg } = values;
+const { run: launch, wslg, 'linux-servers': linuxServers, 'divider-reference': dividerReference } = values;
 const fixtureOptions = ['artwork', 'content', 'indicators'].filter(mode => values[mode]);
 const fixtureName = values.content ? 'content-consumer' : fixtureOptions[0] ?? 'consumer';
 const binary = values.indicators ? 'chrovelleaf-indicators-example' : `chrovelleaf-${fixtureName}`;
 const buttonMode = ['button', 'button-trace', 'button-matrix'].filter(mode => values[mode]);
 const buttonWslgOutput = values['button-wslg-output'];
-if (Number(Boolean(launch)) + Number(Boolean(wslg)) + buttonMode.length > 1) {
+if ([launch, wslg, linuxServers, ...buttonMode].filter(Boolean).length > 1) {
   throw new Error('Select one window verification mode.');
 }
 if (buttonWslgOutput && !wslg) throw new Error('--button-wslg-output requires --wslg.');
 if (fixtureOptions.length > 1 || (fixtureOptions.length && (buttonMode.length || buttonWslgOutput))) {
   throw new Error('Select one example to verify.');
 }
-if (wslg && process.platform !== 'linux') {
-  throw new Error('Run --wslg inside the provisioned Linux distribution.');
+if ((wslg || linuxServers) && process.platform !== 'linux') {
+  throw new Error('Run --wslg and --linux-servers inside the provisioned Linux distribution.');
+}
+if (Boolean(linuxServers) !== Boolean(dividerReference)) {
+  throw new Error('--linux-servers ARTIFACTS requires --divider-reference REFERENCE.');
+}
+if (linuxServers && fixtureName !== 'consumer') {
+  throw new Error('--linux-servers exercises the Divider consumer and matrix.');
 }
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -114,7 +121,9 @@ try {
   const consumer = join(scratch, 'consumer');
   mkdirSync(consumer);
   const fixture = join(root, 'examples', fixtureName);
-  for (const file of ['Cargo.toml', 'Cargo.lock', 'build.rs', 'src', 'ui']) {
+  const fixtureFiles = ['Cargo.toml', 'Cargo.lock', 'build.rs', 'src', 'ui'];
+  if (linuxServers) fixtureFiles.push('examples');
+  for (const file of fixtureFiles) {
     cpSync(join(fixture, file), join(consumer, file), { recursive: true });
   }
 
@@ -128,7 +137,24 @@ try {
     `chrovelleaf = { path = "../${archiveRoot}" }`));
 
   console.log(`Building the standalone ${fixtureName} example from ${archiveRoot}.crate`);
-  if (wslg) {
+  if (linuxServers) {
+    const artifacts = resolve(linuxServers);
+    const isolated = join(root, 'tools/linux/isolated.py');
+    mkdirSync(artifacts);
+    for (const protocol of ['wayland', 'x11']) {
+      run('cargo', ['build', '--locked', '--no-default-features', '--features', protocol,
+        '--bins', '--example', 'divider-matrix'], consumer);
+      const output = join(artifacts, protocol);
+      run('python3', ['-B', isolated, '--logs', join(output, 'consumer'), '--require-exit',
+        protocol, '--', join(target, 'debug/chrovelleaf-consumer')],
+      root, { extraEnv: { SLINT_SCALE_FACTOR: '1' } });
+      run('python3', ['-B', isolated, '--logs', join(output, 'matrix'), '--require-exit',
+        protocol, '--', join(target, 'debug/examples/divider-matrix'), '--smoke', output],
+      root, { extraEnv: { SLINT_SCALE_FACTOR: '2' } });
+      run(process.execPath, [join(root, 'tools/compare-divider.mjs'), resolve(dividerReference),
+        output], root);
+    }
+  } else if (wslg) {
     for (const protocol of ['wayland', 'x11']) {
       run('cargo', ['build', '--locked', '--no-default-features', '--features', protocol], consumer);
       const executable = join(target, 'debug', binary);

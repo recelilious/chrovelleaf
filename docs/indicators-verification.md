@@ -46,7 +46,9 @@ At 300 ms a fine 208 px Chromium indeterminate track has a fill start of approxi
 
 ### Windows
 
-Windows 11 build 26200.8655 ran the four 872×1264 software snapshot profiles, at scale factor 1 and with Segoe UI in both renderers. The native Win32 winit UI Automation check queried the running example and verified control type, names, absence of keyboard focus and Invoke, nine read-only ranges with descriptions, and four indeterminate nodes. The standalone indicator example also compiled from the packaged sources.
+Windows 11 build 26200.8655 ran the four 872×1264 software snapshot profiles, at scale factor 1 and with Segoe UI in both renderers. A separate run captured the same four profiles from the real Win32 winit window in 656×162 batches and returned the same comparison results. The native UI Automation check verified control type, names, absence of keyboard focus and Invoke, nine read-only ranges with descriptions, and four indeterminate nodes. The standalone indicator example also compiled from the packaged sources.
+
+To repeat the live Win32 capture, run the example with `--features comparison -- --compare-winit <output> <profile> 'Segoe UI'` once for each of `light`, `dark`, `coarse` and `reduced`. Run the same comparator with the capture directory and the Chromium reference directory as its two arguments.
 
 To reproduce the Windows accessibility check, open a Visual Studio x64 developer shell. The program starts its own example instance and inspects only that client's window. It sends no keyboard or mouse input.
 
