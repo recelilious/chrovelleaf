@@ -20,6 +20,50 @@ Use one Slint focus scope for keyboard entry and exit. Realize at most the visib
 
 The native tree exposes a List, ListItem nodes with label, description, enabled and selected state, and the applicable default activation action. Spectrum is a grid with row and gridcell semantics, a selection checkbox and child actions. Slint has List and ListItem plus selection metadata, and no gridcell role or public active-descendant relation. Verify the accessibility adapter independently of the logical focus and record its actual subtree.
 
+## Build and use
+
+```powershell
+cargo run --locked --manifest-path examples/collections/Cargo.toml
+cargo test --locked
+node tools/generate-collections-tokens.mjs E:/Dev/chrovelleaf/.project-local --check
+```
+
+The example imports `@chrovelleaf` through `library_paths()` and uses Slint 1.19.1 with winit/software, system fonts and accessibility. Keep the application model in a Slint `ModelRc<ListViewRow>`. Implement `chrovelleaf::collection::Model` over that same model and map `CollectionEvent` to the controller's `Input`. The example includes an observable `VecModel` and a model that calculates rows on demand. Pass `use-meta-key` on macOS. Use a `ContentSettings` value from `Provider` to share direction, fonts, colors and density.
+
+After applying an event, update `focused-index` using the controller and advance `selection-revision` only when selection changes. The selected-by-key query receives the revision so visible delegates refresh. Forward the returned action key to application logic. After reordering, removing or disabling rows, call `reconcile` and publish the resulting focus and selection state. `focus_key` moves logical focus without a selection event. `scroll-to(index)` scrolls without changing focus, and `grab-focus()` focuses the list's single keyboard entry.
+
+The view supports an optional primary action on model rows. The standalone `ListViewItem` reserves `action-width` for caller-owned trailing children positioned at `action-x`. Set `custom-empty-content` and add children to the ListView to replace default empty or initial loading text. Set `has-more` while another load can run and `loading-more` while it is pending. Increment `load-generation` to rearm a request when a retry or new page has the same row count.
+
 ## Comparison
 
 `npm ci --prefix reference` installs the pinned browser fixture. Run `node reference/collections-capture.mjs <output-directory>` with a Playwright Chromium installation. It uses fine input, en-US, Windows Arial where available, 1 device pixel per CSS px, and both color schemes. Mouse and keyboard sequences are targeted to a dedicated headless page. Fixture data and exact transitions live beside that script. The native fixture uses directed Slint window input and winit/software snapshots. Keep captures in the main checkout's ignored `.project-local/collections` directory.
+
+```powershell
+$collectionsLocal = 'E:/Dev/chrovelleaf/.project-local/collections'
+$env:CARGO_TARGET_DIR = 'E:/Dev/chrovelleaf/.project-local/cargo-target'
+$env:SLINT_SCALE_FACTOR = '1'
+cargo build --locked --manifest-path examples/collections/Cargo.toml
+node reference/collections-capture.mjs "$collectionsLocal/browser"
+$fixture = "$env:CARGO_TARGET_DIR/debug/chrovelleaf-collections-example.exe"
+& ./tools/with-desktop.ps1 -Program $fixture -ArgumentList @('--trace', "$collectionsLocal/windows")
+node reference/collections-compare.mjs "$collectionsLocal/browser" "$collectionsLocal/windows"
+& ./tools/with-desktop.ps1 -Program pwsh -ArgumentList @('-NoProfile','-File','tools/check-collections-uia.ps1','-Fixture',$fixture)
+node tools/check-collections-package.mjs "$collectionsLocal/package-windows"
+```
+
+From the same checkout in Fedora WSL, run the preparation command below. Run the trace command through the Windows desktop wrapper. Pass each protocol's trace folder to `reference/collections-compare.mjs` with the same browser baseline.
+
+```bash
+bash tools/collections-wslg.sh --build /mnt/e/Dev/chrovelleaf/.project-local/collections/wslg
+bash tools/collections-wslg.sh --trace /mnt/e/Dev/chrovelleaf/.project-local/collections/wslg
+```
+
+The family token generator validates both archive hashes. It checks the theme colors against compiled `dist/private/ListView.css`, verifies the original sRGB mix rules and records each dimension and color lookup in `ui/generated/collections-tokens.slint`. Selection and content dependencies carry their existing upstream attribution. No fonts are shipped by this family.
+
+## Known differences
+
+- The visible index is computed from a uniform, host-configurable row height. Upstream grows each row independently with its content. The description in the browser fixture adds 12 px to the list's scroll range. At the same viewport height, the native list scrolls 82 px to the last of six rows, and the browser scrolls 94 px. Wrapping can use a taller host-selected row height shared by all rows.
+- The default loading presentation supplies localized text. Spectrum uses an indeterminate progress circle. A caller can supply its own initial loading content. The trailing load area uses the same text and triggers one request per row count or host generation while in range.
+- The controller's default prefix match uses Unicode lowercase. A host can implement locale-aware prefix matching through `Model::search`. The React reference uses an internationalized collator. Initial reverse Tab uses the first eligible native row when the list has no remembered focus. Native scope focus does not carry the adjacent control's location.
+- The row model covers a single primary action. The reference also supports link routing, per-row menus, an action bar, drag and drop, and multiple independently focusable cell controls. These are outside the native model surface. Pointer long press and the reference's touch selection-mode switching have not been implemented.
+- The viewport scrolls by touch and wheel through Slint Flickable. Native persistent scrollbar geometry, the browser's exact CSS line metrics, forced colors, and physical touch and trackpad sequences are unverified.
