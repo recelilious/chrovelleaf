@@ -52,7 +52,7 @@ $checkout = (Get-Location).Path
     export SLINT_SCALE_FACTOR=1
     for mode in stock extended; do
         for protocol in wayland x11; do
-            /usr/bin/python3 -B tools/table-accessibility/atspi-probe.py "$mode" "$protocol" +                "$HOME/.cache/chrovelleaf/table-accessibility-$mode/client-$protocol"
+            /usr/bin/python3 -B tools/table-accessibility/atspi-probe.py "$mode" "$protocol" "$HOME/.cache/chrovelleaf/table-accessibility-$mode/client-$protocol"
         done
     done
 '
