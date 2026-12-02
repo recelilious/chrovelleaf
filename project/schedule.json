@@ -1133,6 +1133,19 @@
       "acceptance": "Verify native tree levels, expansion and selection plus table rows, columns and sort state with local UIA and AT-SPI evidence.",
       "resume": "Worktree codex/native-tree-table-semantics. Compare the stock and extended adapters on available hosts.",
       "pr": null
+    },
+    {
+      "id": "quota-window-dedup",
+      "issue": 136,
+      "owner": "quota",
+      "title": "Stable window identity across quota timestamp jitter",
+      "needs": [
+        "quota"
+      ],
+      "status": "in-progress",
+      "acceptance": "Suppress duplicate same-window thresholds across reset jitter, preserve legacy ledgers and recognize genuine rollovers using the highest valid window.",
+      "resume": "Use codex/quota-window-dedup. Root reviews and reinstalls the monitor from main, then checks its independent live reads.",
+      "pr": null
     }
   ],
   "reviews": [
