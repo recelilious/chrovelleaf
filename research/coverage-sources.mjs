@@ -746,7 +746,7 @@ add({
     theme: context('#SliderBase', 'Shares size, track, thumb and emphasis styling with the slider primitives.')
   },
   SearchField: {
-    verification: textFieldVerification('compared', 'The pill field and read-only decoration were sampled. Clear order, focus and marked-text delivery were checked.', ['Windows UI Automation invoked the clear button. Microsoft Pinyin candidate selection, cancellation, focus and popup bounds were observed on the desktop.', 'docs/text-fields-verification.md#windows-microsoft-pinyin-desktop-check']),
+    verification: textFieldVerification('compared', 'The pill field and read-only decoration were sampled. Clear order, focus and marked-text delivery were checked.', ['Directed and browser fixtures checked all delivered modifier combinations for Enter and Escape. Windows UI Automation invoked the clear button. Microsoft Pinyin candidate selection, cancellation, focus and popup bounds were observed on the desktop.', 'docs/text-fields-verification.md#windows-microsoft-pinyin-desktop-check']),
     size: 'SearchFieldProps.size', states: states('isDisabled isInvalid isEmpty isRequired isReadOnly'),
     interaction: action('#isEmpty', 'Combines a search input and a clear affordance with visual treatment that depends on emptiness and read-only state.'),
     uses: ['ClearButton', 'Form'],
@@ -975,7 +975,7 @@ add({
     theme: spectrum('#isSelected', 'Uses selected, pressed, disabled and focus treatments, with contextual removal styles.')
   }),
   TextField: {
-    verification: textFieldVerification('compared', 'Sampled idle, focus, invalid, disabled and size states. Directed caret, selection, clipboard and error/help checks passed.', ['Windows UI Automation exposed the label and placeholder.']),
+    verification: textFieldVerification('compared', 'Sampled idle, focus, invalid, disabled and size states. Directed caret, selection, clipboard and error/help checks passed.', ['Windows UI Automation exposed the label and placeholder. Held Enter submitted a valid form twice in the directed and browser fixtures.']),
     size: 'TextFieldProps.size', states: states('isDisabled isInvalid isRequired'),
     interaction: action('#prefix', 'Composes a single-line input with optional prefix, field label and validation messages.'),
     uses: ['Form'],
