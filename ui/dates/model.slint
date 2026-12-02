@@ -10,7 +10,7 @@ export struct CalendarDate { year: int, month: int, day: int }
 export struct ClockTime { valid: bool, hour: int, minute: int, second: int }
 export struct DateValue {
     date: CalendarDate, time: ClockTime, kind: DateValueKind,
-    time-zone: string, offset-minutes: int,
+    calendar: DateCalendar, time-zone: string, offset-minutes: int,
 }
 export struct DateRange { start: DateValue, end: DateValue }
 export struct DateLocale {
@@ -165,11 +165,28 @@ export global DateMath {
     }
 
     public pure function with-date(value: DateValue, date: CalendarDate) -> DateValue {
-        return { date: date, time: value.time, kind: value.kind,
+        return { date: date, time: value.time, kind: value.kind, calendar: value.calendar,
             time-zone: value.time-zone, offset-minutes: value.offset-minutes };
+    }
+
+    public pure function with-time(value: DateValue, time: ClockTime) -> DateValue {
+        return { date: value.date, time: time, kind: value.kind, calendar: value.calendar,
+            time-zone: value.time-zone, offset-minutes: value.offset-minutes };
+    }
+
+    public pure function date-time(value: DateValue) -> DateValue {
+        return !value.time.valid ? { date: value.date, time: { valid: true },
+            kind: value.kind == DateValueKind.zoned ? DateValueKind.zoned : DateValueKind.date-time, calendar: value.calendar,
+            time-zone: value.time-zone, offset-minutes: value.offset-minutes } : value;
     }
 
     public pure function time-seconds(time: ClockTime) -> int {
         return time.valid ? time.hour * 3600 + time.minute * 60 + time.second : -1;
+    }
+
+    public pure function value-equals(a: DateValue, b: DateValue) -> bool {
+        return a.date.year == b.date.year && a.date.month == b.date.month && a.date.day == b.date.day
+            && self.time-seconds(a.time) == self.time-seconds(b.time) && a.kind == b.kind
+            && a.calendar == b.calendar && a.time-zone == b.time-zone && a.offset-minutes == b.offset-minutes;
     }
 }

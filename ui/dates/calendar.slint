@@ -57,6 +57,7 @@ component CalendarSurface inherits Rectangle {
     in property <[CalendarDate]> selected-dates;
     in property <bool> use-multiple;
     in property <bool> range-mode;
+    in property <bool> defer-tab-commit;
     in property <int> range-start;
     in property <int> range-end;
     in property <bool> anchored;
@@ -101,17 +102,24 @@ component CalendarSurface inherits Rectangle {
     accessible-role: groupbox;
     accessible-label: root.label + ", " + root.visible-title;
     accessible-enabled: root.enabled;
+    accessible-read-only: root.read-only;
 
     init => { root.sync-focus(true); }
     changed focused-date => { root.sync-focus(false); }
     changed lower => { root.sync-focus(false); }
     changed upper => { root.sync-focus(false); }
+    changed month-count => { root.sync-focus(true); }
     changed initial-selected => { if (!grid.has-focus && DateMath.serial(root.focused-date) == 0) { root.sync-focus(true); } }
     changed today => { if (!grid.has-focus && DateMath.serial(root.focused-date) == 0) { root.sync-focus(true); } }
     changed enabled => { if (!root.enabled) { root.cancel-preview(); grid.clear-focus(); } }
 
     public function focus-grid() {
         if (root.enabled) { root.grid-keyboard = true; grid.focus(); }
+    }
+
+    public function reset-grid-focus() {
+        root.focused-date = {};
+        root.sync-focus(true);
     }
 
     public function focus-first() { if (previous.enabled) { previous.focus(); } else { root.focus-grid(); } }
@@ -124,8 +132,13 @@ component CalendarSurface inherits Rectangle {
         let day = max(root.lower, min(root.upper, provided > 0 ? provided : fallback));
         root.active-day = day;
         if (reset-page || root.page == 0 || day < root.page || day > root.last-page-day()) {
-            root.page = DateMath.month-start(day);
+            root.page = root.safe-page(day);
         }
+    }
+
+    pure function safe-page(day: int) -> int {
+        let last-month = DateMath.month-start(DateMath.last-day);
+        return min(DateMath.month-start(day), DateMath.add-months(last-month, 1 - root.month-count));
     }
 
     pure function month-at(index: int) -> int { return DateMath.add-months(max(1, root.page), index); }
@@ -136,12 +149,16 @@ component CalendarSurface inherits Rectangle {
         return DateMath.includes(root.unavailable-dates, day);
     }
 
+    pure function selectable(day: int) -> bool {
+        return day >= root.lower && day <= root.upper && !root.unavailable(day);
+    }
+
     function move-to(next: int) {
         let day = max(root.lower, min(root.upper, next));
         if (root.active-day != day) {
             root.active-day = day;
-            if (day < root.page) { root.page = DateMath.month-start(day); }
-            if (day > root.last-page-day()) { root.page = DateMath.month-start(DateMath.add-months(day, 1 - root.month-count)); }
+            if (day < root.page) { root.page = root.safe-page(day); }
+            if (day > root.last-page-day()) { root.page = root.safe-page(DateMath.add-months(day, 1 - root.month-count)); }
             root.focused-date = DateMath.from-serial(day);
             root.focused-date-changed(root.focused-date);
         }
@@ -152,13 +169,13 @@ component CalendarSurface inherits Rectangle {
         let new-day = DateMath.add-months(root.active-day, direction * root.span);
         let previous-focused = previous.focus-visible;
         let next-focused = next.focus-visible;
-        root.page = new-page;
+        root.page = root.safe-page(new-page);
         root.move-to(new-day);
         if ((previous-focused && !previous.enabled) || (next-focused && !next.enabled)) { root.focus-grid(); }
     }
 
     function choose(day: int) {
-        if (root.enabled && !root.read-only && day >= root.lower && day <= root.upper && !root.unavailable(day)) {
+        if (root.enabled && !root.read-only && root.selectable(day)) {
             root.selected-day(day);
         }
     }
@@ -225,7 +242,7 @@ component CalendarSurface inherits Rectangle {
         key-pressed(event) => {
             if (!self.has-focus || event.modifiers.control || event.modifiers.alt || event.modifiers.meta) { return reject; }
             if (event.text == Key.Tab || event.text == Key.Backtab) {
-                if (!event.modifiers.shift && event.text != Key.Backtab) { root.leave-grid(); }
+                if (!root.defer-tab-commit && !event.modifiers.shift && event.text != Key.Backtab) { root.leave-grid(); }
                 return reject;
             }
             if (event.text == Key.Escape) { root.cancel-preview(); return reject; }
@@ -238,7 +255,17 @@ component CalendarSurface inherits Rectangle {
             else if (event.text == Key.End) { root.move-to(DateMath.month-end(root.active-day)); }
             else if (event.text == Key.PageUp) { root.move-to(DateMath.add-months(root.active-day, event.modifiers.shift ? -12 : -1)); }
             else if (event.text == Key.PageDown) { root.move-to(DateMath.add-months(root.active-day, event.modifiers.shift ? 12 : 1)); }
-            else if (event.text == Key.Return || event.text == Key.Space) { if (!event.repeat) { root.choose(root.active-day); } }
+            else if (event.text == Key.Return || event.text == Key.Space) {
+                if (!event.repeat) {
+                    let day = root.active-day;
+                    let begin = root.range-mode && !root.anchored && root.selectable(day) && !root.read-only;
+                    root.choose(day);
+                    if (begin) {
+                        let nearby = root.selectable(day + 1) ? day + 1 : root.selectable(day - 1) ? day - 1 : day;
+                        root.move-to(nearby);
+                    }
+                }
+            }
             else { return reject; }
             return accept;
         }
@@ -290,6 +317,8 @@ component CalendarSurface inherits Rectangle {
                 accessible-role: button;
                 accessible-label: DateMath.date-label(self.date, root.locale) + (self.unavailable ? ", " + root.unavailable-label : "");
                 accessible-enabled: self.in-bounds && !self.unavailable;
+                accessible-read-only: root.read-only;
+                accessible-description: self.day == DateMath.serial(root.today) ? @tr("Today") : "";
                 accessible-item-selectable: self.in-bounds && !self.unavailable;
                 accessible-item-selected: self.selected;
                 accessible-action-default => { if (self.in-bounds) { root.move-to(self.day); root.choose(self.day); } }
@@ -389,6 +418,7 @@ export component Calendar inherits CalendarSurface {
     in-out property <DateValue> value;
     in property <bool> multiple;
     callback value-changed(DateValue);
+    callback day-activated(DateValue);
     callback date-toggled(CalendarDate, bool);
 
     initial-selected: DateMath.serial(root.value.date);
@@ -397,9 +427,12 @@ export component Calendar inherits CalendarSurface {
     selected-day(day) => {
         if (root.multiple) {
             root.date-toggled(DateMath.from-serial(day), !DateMath.includes(root.selected-dates, day));
-        } else if (day != root.initial-selected) {
-            root.value = DateMath.with-date(root.value, DateMath.from-serial(day));
-            root.value-changed(root.value);
+        } else {
+            if (day != root.initial-selected) {
+                root.value = DateMath.with-date(root.value, DateMath.from-serial(day));
+                root.value-changed(root.value);
+            }
+            root.day-activated(root.value);
         }
     }
 }
@@ -411,6 +444,7 @@ export component RangeCalendar inherits CalendarSurface {
     out property <CalendarDate> anchor-date: DateMath.from-serial(root.anchor-day);
     out property <CalendarDate> preview-date: DateMath.from-serial(root.anchored ? root.preview-day : 0);
     callback value-changed(DateRange);
+    callback range-activated(DateRange);
 
     private property <int> anchor-day;
     private property <int> preview-day: root.endpoint(DateMath.serial(root.focused-date));
@@ -437,6 +471,7 @@ export component RangeCalendar inherits CalendarSurface {
                 end: DateMath.with-date(root.value.end, DateMath.from-serial(last)) };
             root.value-changed(root.value);
         }
+        root.range-activated(root.value);
     }
 
     public function cancel-selection() { root.anchor-day = 0; }
@@ -449,6 +484,7 @@ export component RangeCalendar inherits CalendarSurface {
                 if (root.commit-behavior == RangeCommitBehavior.clear && (root.initial-selected != 0 || root.committed-end != 0)) {
                     root.value = {};
                     root.value-changed(root.value);
+                    root.range-activated(root.value);
                 }
             }
         }
