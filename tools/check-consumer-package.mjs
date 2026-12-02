@@ -9,23 +9,24 @@ import { parseArgs } from 'node:util';
 import { createHash } from 'node:crypto';
 
 const { values } = parseArgs({options: {
-  artwork: {type: 'boolean'}, content: {type: 'boolean'}, numbers: {type: 'boolean'}, run: {type: 'boolean'},
+  artwork: {type: 'boolean'}, content: {type: 'boolean'}, indicators: {type: 'boolean'},
+  numbers: {type: 'boolean'}, run: {type: 'boolean'},
   wslg: {type: 'boolean'}, 'save-archive': {type: 'string'},
   button: {type: 'boolean'}, 'button-trace': {type: 'boolean'}, 'button-matrix': {type: 'boolean'},
   'button-wslg-output': {type: 'string'},
   'linux-servers': {type: 'string'}, 'divider-reference': {type: 'string'},
 }});
 const { run: launch, wslg, 'linux-servers': linuxServers, 'divider-reference': dividerReference } = values;
-const familyExamples = [values.artwork && 'artwork', values.content && 'content-consumer',
-  values.numbers && 'numbers'].filter(Boolean);
-const fixtureName = familyExamples[0] ?? 'consumer';
+const fixtureOptions = ['artwork', 'content', 'indicators', 'numbers'].filter(mode => values[mode]);
+const fixtureName = values.content ? 'content-consumer' : fixtureOptions[0] ?? 'consumer';
+const binary = values.indicators ? 'chrovelleaf-indicators-example' : `chrovelleaf-${fixtureName}`;
 const buttonMode = ['button', 'button-trace', 'button-matrix'].filter(mode => values[mode]);
 const buttonWslgOutput = values['button-wslg-output'];
 if ([launch, wslg, linuxServers, ...buttonMode].filter(Boolean).length > 1) {
   throw new Error('Select one window verification mode.');
 }
 if (buttonWslgOutput && !wslg) throw new Error('--button-wslg-output requires --wslg.');
-if (familyExamples.length > 1 || (familyExamples.length && (buttonMode.length || buttonWslgOutput))) {
+if (fixtureOptions.length > 1 || (fixtureOptions.length && (buttonMode.length || buttonWslgOutput))) {
   throw new Error('Select one example to verify.');
 }
 if ((wslg || linuxServers) && process.platform !== 'linux') {
@@ -66,7 +67,8 @@ function inspectArchive(archive) {
   const members = run('tar', ['-tf', archive], root, { capture: true }).trim().split(/\r?\n/);
   const files = members.map((member) => member.replace(`${archiveRoot}/`, ''));
   const userGuides = ['README.md', 'docs/build.md', 'docs/divider.md', 'docs/content-contract.md',
-    'docs/button.md', 'docs/button-contract.md', 'docs/numbers-contract.md'];
+    'docs/button.md', 'docs/button-contract.md', 'docs/indicators-contract.md', 'docs/indicators-verification.md',
+    'docs/numbers-contract.md'];
   const required = [
     'Cargo.toml', 'src/lib.rs', 'ui/chrovelleaf.slint', 'LICENSE', ...userGuides,
     'ui/generated/tokens.slint',
@@ -77,6 +79,8 @@ function inspectArchive(archive) {
     'ui/content/labeled-value.slint',
     'ui/content/typography.slint',
     'ui/generated/content-tokens.slint',
+    'ui/indicators.slint',
+    'ui/generated/indicator-tokens.slint',
     'ui/generated/licenses/react-spectrum-s2.LICENSE',
     'ui/generated/artwork.slint',
     'ui/internal/glyph.slint',
@@ -160,18 +164,20 @@ try {
   } else if (wslg) {
     for (const protocol of ['wayland', 'x11']) {
       run('cargo', ['build', '--locked', '--no-default-features', '--features', protocol], consumer);
-      const executable = join(target, 'debug', `chrovelleaf-${fixtureName}`);
+      const executable = join(target, 'debug', binary);
       if (buttonWslgOutput) {
         run('python3', ['-B', join(root, 'tools/linux/capture-button.py'), protocol, resolve(buttonWslgOutput), executable], consumer);
       } else {
-        run('python3', [join(root, 'tools/linux/smoke.py'), protocol, '--', executable,
-          ...((values.content || values.numbers) && protocol === 'wayland' ? ['--frameless'] : [])], consumer);
+        const frameless = (values.content || values.numbers) && protocol === 'wayland';
+        const args = values.indicators ? ['--smoke'] : frameless ? ['--frameless'] : [];
+        run('python3', [join(root, 'tools/linux/smoke.py'), protocol, '--', executable, ...args], consumer);
       }
     }
   } else {
     const launchApp = launch || buttonMode.length > 0;
     const cargoArgs = [launchApp ? 'run' : 'build', '--locked'];
     if (buttonMode.length) cargoArgs.push('--', '--' + buttonMode[0]);
+    if (launch && values.indicators) cargoArgs.push('--', '--smoke');
     run('cargo', cargoArgs, consumer, {
       extraEnv: launchApp ? { SLINT_BACKEND: 'winit-software' } : {},
     });

@@ -177,4 +177,6 @@ software. Tab and Shift+Tab skipped Divider in all five native matrices.
 - The Windows, WSLg, isolated Fedora and browser comparisons use software rendering at scale factor
   2 and record client pixels. Physical Linux desktops and macOS, fractional display
   scales, physical display presentation and assistive technology behavior
-  outside the tested UI Automation tree remain unverified.
+  outside the tested UI Automation and AT-SPI trees remain unverified.
+
+The AT-SPI probes on WSLg Wayland and XWayland found both positive button controls and zero separator nodes. [Linux AT-SPI verification](https://github.com/recelilious/chrovelleaf/blob/main/docs/linux-accessibility.md)
