@@ -158,7 +158,9 @@ const OUTSIDE: LogicalPosition = LogicalPosition { x: 480.0, y: 110.0 };
 type Step = (u64, fn(&Frame));
 
 const STEPS: &[Step] = &[
-    (180, |f| {
+    // Let the compositor deliver its initial resize and pointer-enter events before input.
+    (600, |f| {
+        f.move_to(OUTSIDE);
         f.state("idle", true);
         assert!(
             f.window.get_wrapped_height() > 32.0,

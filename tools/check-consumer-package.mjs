@@ -101,7 +101,7 @@ try {
       run('cargo', ['build', '--locked', '--no-default-features', '--features', protocol], consumer);
       const executable = join(target, 'debug', 'chrovelleaf-consumer');
       if (buttonWslgOutput) {
-        run('python3', [join(root, 'tools/linux/capture-button.py'), protocol, resolve(buttonWslgOutput), executable], consumer);
+        run('python3', ['-B', join(root, 'tools/linux/capture-button.py'), protocol, resolve(buttonWslgOutput), executable], consumer);
       } else {
         run('python3', [join(root, 'tools/linux/smoke.py'), protocol, '--', executable], consumer);
       }

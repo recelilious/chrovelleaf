@@ -1,9 +1,17 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 
-const [nativeTracePath, nativeMatrixPath, browserMatrixPath] = process.argv.slice(2);
+const [nativeTracePath, nativeMatrixPath, browserMatrixPath, nativeFont, browserFont] = process.argv.slice(2);
 assert(nativeTracePath && nativeMatrixPath && browserMatrixPath,
-  'Usage: node tools/compare-button.mjs <native trace JSONL> <native matrix JSONL> <browser styles JSON>');
+  'Usage: node tools/compare-button.mjs <native trace JSONL> <native matrix JSONL> <browser styles JSON> [<native Arial Bold> <browser Arial Bold>]');
+if (process.platform !== 'win32' || nativeFont || browserFont) {
+  assert(nativeFont && browserFont, 'Supply both Arial Bold files before comparing text widths across platforms');
+  const sha256 = path => createHash('sha256').update(readFileSync(path)).digest('hex');
+  const digest = sha256(nativeFont);
+  assert.equal(digest, sha256(browserFont), 'Arial Bold files differ');
+  console.log(`Matched Arial Bold SHA-256 ${digest}`);
+}
 const json = path => JSON.parse(readFileSync(path, 'utf8'));
 const jsonl = path => new Map(readFileSync(path, 'utf8').split(/\r?\n/).filter(line => line.startsWith('{'))
   .map(line => { const row = JSON.parse(line); return [row.step, row]; }));
