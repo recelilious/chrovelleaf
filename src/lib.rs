@@ -1,6 +1,12 @@
-//! Named Slint library paths and reusable native collection state.
+//! Named Slint library paths, reusable collection state, and opt-in native settings.
 
 pub mod collection;
+
+#[cfg(all(
+    feature = "native-preferences",
+    any(target_os = "windows", target_os = "macos", target_os = "linux")
+))]
+pub mod preferences;
 
 use std::{collections::HashMap, path::PathBuf};
 
