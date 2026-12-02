@@ -1,0 +1,91 @@
+// SPDX-License-Identifier: Apache-2.0
+import { ChrovelleafTheme, MenuRow, MenuTrigger, MenuTriggerMode, OverlayAnchor } from "@chrovelleaf";
+
+component TestTrigger inherits MenuTrigger {
+    trigger-width: 128px;
+    menu-width: 160px;
+    reduced-motion: true;
+    rows: [
+        { key: "disabled", label: "Disabled" },
+        { key: "first", label: "First", enabled: true },
+        { key: "last", label: "Last", enabled: true },
+    ];
+}
+
+export component TriggerModesWindow inherits Window {
+    in property <bool> coarse;
+    in property <bool> frameless;
+    in property <bool> hold-enabled: true;
+    in property <bool> hold-uses-press;
+    out property <bool> point-open: point.open;
+    out property <bool> hold-open: hold.open;
+    out property <bool> edge-open: edge.open;
+    out property <bool> disabled-point-open: disabled-point.open;
+    out property <bool> disabled-hold-open: disabled-hold.open;
+    out property <OverlayAnchor> disabled-hold-bounds: disabled-hold.popup-bounds;
+    out property <string> disabled-hold-focused-key: disabled-hold.focused-key;
+    out property <bool> disabled-hold-focused: disabled-hold.trigger-focused;
+    out property <bool> disabled-press-open: disabled-press.open;
+    out property <OverlayAnchor> disabled-point-bounds: disabled-point.popup-bounds;
+    out property <string> disabled-point-focused-key: disabled-point.focused-key;
+    out property <bool> disabled-point-focused: disabled-point.trigger-focused;
+    out property <OverlayAnchor> point-bounds: point.popup-bounds;
+    out property <OverlayAnchor> hold-bounds: hold.popup-bounds;
+    out property <OverlayAnchor> edge-bounds: edge.popup-bounds;
+    out property <string> point-focused-key: point.focused-key;
+    out property <string> hold-focused-key: hold.focused-key;
+    out property <bool> point-restored: point.trigger-focused;
+    out property <bool> hold-restored: hold.trigger-focused;
+    out property <bool> edge-focused: edge.trigger-focused;
+
+    width: 640px;
+    height: 470px;
+    title: "Chrovelleaf MenuTrigger modes";
+    background: white;
+    no-frame: root.frameless;
+    init => { ChrovelleafTheme.font-family = "Arial"; }
+
+    public function focus-point() { point.focus-trigger(); }
+    public function focus-hold() { hold.focus-trigger(); }
+
+    point := TestTrigger {
+        trigger-mode: MenuTriggerMode.context-menu;
+        trigger-text: "Point";
+        trigger-x: 96px; trigger-y: 56px;
+        coarse-input: root.coarse;
+    }
+    hold := TestTrigger {
+        trigger-mode: root.hold-uses-press ? MenuTriggerMode.press : MenuTriggerMode.long-press;
+        trigger-text: "Hold";
+        trigger-x: 256px; trigger-y: 56px;
+        coarse-input: root.coarse;
+        enabled: root.hold-enabled;
+    }
+    disabled-point := TestTrigger {
+        trigger-mode: MenuTriggerMode.context-menu;
+        trigger-text: "Disabled point";
+        trigger-x: 96px; trigger-y: 160px;
+        coarse-input: root.coarse;
+        enabled: false;
+    }
+    disabled-hold := TestTrigger {
+        trigger-mode: MenuTriggerMode.long-press;
+        trigger-text: "Disabled hold";
+        trigger-x: 256px; trigger-y: 160px;
+        coarse-input: root.coarse;
+        enabled: false;
+        restore-fallback => { point.focus-trigger(); }
+    }
+    disabled-press := TestTrigger {
+        trigger-text: "Disabled press";
+        trigger-x: 416px; trigger-y: 160px;
+        coarse-input: root.coarse;
+        enabled: false;
+    }
+    edge := TestTrigger {
+        trigger-mode: MenuTriggerMode.context-menu;
+        trigger-text: "Edge";
+        trigger-x: 498px; trigger-y: 420px;
+        coarse-input: root.coarse;
+    }
+}

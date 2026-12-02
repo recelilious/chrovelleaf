@@ -121,6 +121,12 @@ export component Menu inherits MenuStyle {
         root.take-focus(root.focused-key, move, true);
     }
 
+    public function focus-panel(keyboard: bool) {
+        root.keyboard-focus = keyboard;
+        root.focused-key = "";
+        if (!root.virtual-focus && root.interactive) { scope.focus(); }
+    }
+
     public function clear-highlight() { root.focused-key = ""; }
 
     public function commit-focus(keyboard-key: string) {
