@@ -33,8 +33,8 @@ const indicatorVerification = Object.fromEntries(Object.entries({
 
 const cardsVerification = observation => ({
   'windows-winit': {
-    status: 'compiled',
-    evidence: ['docs/cards.md#platform-results', `The Windows headless software comparison checked ${observation}.`]
+    status: 'compared',
+    evidence: ['docs/cards.md#platform-results', `The Windows winit/software comparison checked ${observation}.`]
   }
 });
 

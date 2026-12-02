@@ -24,7 +24,7 @@ Set `has-more` when a page can be requested and bind `loading` or `loading-more`
 
 ## Reproducing the checks
 
-Run the browser and Windows checks from this worktree. Use the main checkout's ignored directory for artifacts. Select a separate output path for each run if retaining captures. The browser fixture uses synthetic solid art, Arial, en-US, fine input, both schemes and a 1280 × 920 viewport at DPR 1. `cards-capture.mjs` checks the locked package versions and source revisions before starting an isolated headless page. Slint uses directed window events and renderer snapshots. Launches and the Windows UI Automation probe use the desktop wrapper. [Desktop test conditions](desktop-tests.md)
+Run the browser and Windows checks from this worktree. Use the main checkout's ignored directory for artifacts. Select a separate output path for each run if retaining captures. The browser fixture uses synthetic solid art, Arial, en-US, fine input, both schemes and a 1280 × 920 viewport at DPR 1. `cards-capture.mjs` checks the locked package versions and source revisions before starting an isolated headless page. Slint uses directed window events and renderer snapshots. Launches and the Windows UI Automation probe use the desktop wrapper. [Desktop test conditions](https://github.com/recelilious/chrovelleaf/blob/main/docs/desktop-tests.md)
 
 ```powershell
 $local = 'E:/Dev/chrovelleaf/.project-local'
@@ -44,23 +44,34 @@ node reference/cards-compare.mjs "$local/cards/browser" "$local/cards/windows"
 & ./tools/with-desktop.ps1 -Program pwsh -ArgumentList @('-NoProfile','-File','tools/check-cards-uia.ps1','-Fixture',$fixture)
 ```
 
-Fedora WSLg uses separate Wayland-only and X11-only builds. The protocol probe checks the socket and winit/software surface before native input and pixels are captured. [Fedora provisioning and protocol conditions](linux-wslg.md)
+Fedora WSLg uses separate Wayland-only and X11-only builds. The protocol probe checks the socket and winit/software surface before native input and pixels are captured. [Fedora provisioning and protocol conditions](https://github.com/recelilious/chrovelleaf/blob/main/docs/linux-wslg.md)
 
 ```powershell
-wsl -d FedoraLinux-44 --cd /mnt/e/Dev/chrovelleaf-work/cards -- bash tools/cards-wslg.sh --build /mnt/e/Dev/chrovelleaf/.project-local/cards/wslg
-& ./tools/with-desktop.ps1 -Program wsl -ArgumentList @('-d','FedoraLinux-44','--cd','/mnt/e/Dev/chrovelleaf-work/cards','--','bash','tools/cards-wslg.sh','--trace','/mnt/e/Dev/chrovelleaf/.project-local/cards/wslg')
+$linux = 'E:/Dev/chrovelleaf/tools/with-linux.ps1'
+$worktree = (Get-Location).Path
+& $linux -Worktree $worktree -Command 'bash tools/cards-wslg.sh --build /mnt/e/Dev/chrovelleaf/.project-local/cards/wslg'
+& $linux -Worktree $worktree -Desktop -Command 'bash tools/cards-wslg.sh --trace /mnt/e/Dev/chrovelleaf/.project-local/cards/wslg'
 node reference/cards-compare.mjs "$local/cards/browser" "$local/cards/wslg/wayland"
 node reference/cards-compare.mjs "$local/cards/browser" "$local/cards/wslg/xwayland"
 ```
 
-The family generator validates the SHA-512 hashes for both pinned archives. It reads the card dimensions, preview geometry, shadow layers, layout thresholds, option geometry and typography from the component sources and Spectrum token aliases. Generated Slint and Rust files retain their upstream provenance. The shared glyph and token notices cover the checked mark and themed values. The fixture's solid art is generated locally. No fonts or external image assets are distributed. [Upstream lock](../research/upstreams.json) · [Generated token trace](../ui/generated/cards-tokens.slint)
+The family generator validates the SHA-512 hashes for both pinned archives. It reads the card dimensions, preview geometry, shadow layers, layout thresholds, option geometry and typography from the component sources and Spectrum token aliases. Generated Slint and Rust files retain their upstream provenance. The shared glyph and token notices cover the checked mark and themed values. The fixture's solid art is generated locally. [Upstream lock](https://github.com/recelilious/chrovelleaf/blob/main/research/upstreams.json) · [Generated token trace](../ui/generated/cards-tokens.slint)
+
+Use the shared verifier to audit the actual source archive and build the example against the extracted crate. For a renderer check on the packaged build, pass the example's `--headless-trace` flag with an absolute output path.
+
+```powershell
+node tools/check-consumer-package.mjs --audit
+node tools/check-consumer-package.mjs --fixture cards
+node tools/check-consumer-package.mjs --run --fixture cards -- --headless-trace "$local/cards/archive-headless"
+node reference/cards-compare.mjs "$local/cards/browser" "$local/cards/archive-headless"
+```
 
 ## Platform results
 
 | Target | Observed result on 2 December 2026 |
 | --- | --- |
 | Windows, Slint MinimalSoftwareWindow | The finished directed trace and Chromium 141.0.7390.37 comparison passed in both color schemes at 1280 × 920 and scale 1. The same comparison passed from a separate Cargo consumer that built against an unpublished archive containing the review branches' shared modules. The software window runs inside the fixture and uses no desktop focus, OS input, or accessibility bridge. |
-| Windows, winit/software | The example compiled with the collection and identity modules from their review branches. The earlier desktop trace ran before the preview alignment and nested hit-area fixes. The final winit trace and UI Automation probe await the shared desktop lock. |
+| Windows, winit/software | The directed trace and comparison passed in both schemes. UI Automation exposed both named lists, selectable items and the disabled `Berth` item. The selected `Amber` card had an independent `Card details` button and a checkbox whose Toggle action cleared selection. The SelectBox option had a SelectionItem pattern and a single semantic node. |
 | WSLg Wayland and XWayland, Fedora 44 | Both winit feature variants compiled before the host's WSL stall. The earlier Wayland trace ran inside isolated Weston 15.0.1/Pixman and proved top-level configure, shared-memory buffer commit and a compositor frame callback. The finished fixture still needs a run on each WSLg display protocol. |
 | macOS, physical Linux Wayland and physical Linux X11 | Untested. |
 
