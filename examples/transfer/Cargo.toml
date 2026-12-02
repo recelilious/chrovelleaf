@@ -13,9 +13,10 @@ chooser = ["chrovelleaf/file-dialog"]
 
 [dependencies]
 chrovelleaf = { path = "../.." }
+i-slint-backend-winit = { version = "=1.19.1", default-features = false }
 slint = { version = "=1.19.1", default-features = false, features = [
     "accessibility", "compat-1-2", "renderer-software", "software-renderer-systemfonts",
-    "std", "unstable-winit-030",
+    "std",
 ] }
 
 [build-dependencies]

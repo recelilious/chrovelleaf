@@ -88,5 +88,26 @@
       "-Command",
       "& ./tools/with-desktop.ps1 -Program pwsh -ArgumentList @('-NoProfile','-File','tools/check-divider-windows.ps1')"
     ]
+  },
+  {
+    "name": "Transfer token provenance",
+    "program": "node",
+    "args": ["tools/generate-transfer-tokens.mjs", "--check"]
+  },
+  {
+    "name": "Transfer negotiation and file type hints",
+    "program": "cargo",
+    "args": ["test", "--locked", "--features", "file-dialog"]
+  },
+  {
+    "name": "Transfer example from the package archive",
+    "program": "node",
+    "args": ["tools/check-consumer-package.mjs", "--transfer"]
+  },
+  {
+    "name": "Pinned browser transfer control trace",
+    "platform": "win32",
+    "program": "node",
+    "args": ["reference/transfer.mjs"]
   }
 ]

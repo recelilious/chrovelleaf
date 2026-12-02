@@ -1,5 +1,5 @@
-import { ChrovelleafTheme, DragPreview, DragPreviewItem, DragPreviewOverflow, DropZone, DropZoneSize, DropOperation, FileTrigger, TransferItem, TransferKind } from "@chrovelleaf";
-import { Button, CheckBox } from "std-widgets.slint";
+import { Button, ChrovelleafTheme, DragPreview, DragPreviewItem, DragPreviewOverflow, DropZone, DropZoneSize, DropOperation, FileTrigger, TransferItem, TransferKind } from "@chrovelleaf";
+import { CheckBox } from "std-widgets.slint";
 
 export { ChrovelleafTheme, DragPreviewItem, DragPreviewOverflow, DropZoneSize, DropOperation, TransferItem, TransferKind }
 
@@ -7,6 +7,8 @@ export component TransferSource inherits Window {
     title: "Chrovelleaf Transfer Source";
     width: 400px;
     height: 300px;
+    in property <bool> undecorated;
+    no-frame: undecorated;
     in property <string> status: "Activate the drag button with Enter.";
     in property <[DragPreviewItem]> preview-items;
     in property <bool> dragging;
@@ -14,6 +16,7 @@ export component TransferSource inherits Window {
     in-out property <bool> multiple <=> multiple-box.checked;
     in-out property <bool> directory <=> directory-box.checked;
     callback offer();
+    callback navigate-from-source(bool);
     callback cancel();
     callback choose(int);
     callback selected([string]);
@@ -28,14 +31,34 @@ export component TransferSource inherits Window {
         padding: 16px;
         spacing: 10px;
         alignment: start;
-        source := Button {
-            text: "Start transfer";
-            clicked => { root.offer(); }
+        FocusScope {
+            min-height: source.preferred-height;
+            preferred-height: source.preferred-height;
+            vertical-stretch: 0;
+            key-pressed(event) => {
+                if (!root.dragging) { return reject; }
+                if (event.text == Key.Escape) {
+                    root.cancel();
+                    return accept;
+                }
+                if ((event.text == Key.Tab || event.text == Key.Backtab) && !event.modifiers.control
+                    && !event.modifiers.meta && !event.modifiers.alt) {
+                    root.navigate-from-source(event.text == Key.Backtab || event.modifiers.shift);
+                    return accept;
+                }
+                return reject;
+            }
+            source := Button {
+                x: 0px;
+                y: 0px;
+                text: "Start transfer";
+                activated => { root.offer(); }
+            }
         }
         Button {
             text: "Cancel transfer";
             enabled: root.dragging;
-            clicked => { root.cancel(); }
+            activated => { root.cancel(); }
         }
         HorizontalLayout {
             spacing: 10px;
@@ -55,7 +78,7 @@ export component TransferSource inherits Window {
             cancelled => { root.cancelled(); }
             choose-button := Button {
                 text: "Choose files…";
-                clicked => { trigger.open(); }
+                activated => { trigger.open(); }
             }
         }
         if root.dragging: DragPreview { items: root.preview-items; }
@@ -67,6 +90,8 @@ export component TransferDestination inherits Window {
     title: "Chrovelleaf Transfer Destination";
     width: 400px;
     height: 360px;
+    in property <bool> undecorated;
+    no-frame: undecorated;
     in property <string> status: "Waiting for an offer.";
     in property <bool> filled;
     in-out property <[string]> first-types <=> first.accepted-types;
@@ -140,6 +165,7 @@ export component TransferVisuals inherits Window {
     title: "Chrovelleaf Transfer Matrix";
     width: 640px;
     height: 440px;
+    no-frame: true;
     background: ChrovelleafTheme.dark ? #1b1b1b : #f8f8f8;
     public function prepare() {
         focus.focus();
@@ -187,5 +213,60 @@ export component TransferVisuals inherits Window {
         width: 176px;
         height: 24px;
         Rectangle { background: #496570; }
+    }
+}
+
+export component TransferPointer inherits Window {
+    title: "Chrovelleaf In-window Pointer Transfer";
+    width: 440px;
+    height: 240px;
+    no-frame: true;
+    in property <data-transfer> payload;
+    in property <image> preview-image;
+    out property <bool> target-active: zone.drop-target;
+    out property <bool> pointer-dragging: drag.dragging;
+    in-out property <[string]> types <=> zone.accepted-types;
+    callback operation(data-transfer, DropOperation) -> DropOperation;
+    callback items(data-transfer) -> [TransferItem];
+    callback received([TransferItem], DropOperation);
+    callback entered();
+    callback exited();
+    callback finished(DragAction);
+
+    drag := DragArea {
+        x: 16px;
+        y: 16px;
+        width: 206px;
+        height: 46px;
+        allow-copy: true;
+        allow-move: true;
+        data: root.payload;
+        drag-image: root.preview-image;
+        drag-image-offset-x: 12;
+        drag-image-offset-y: 12;
+        drag-finished(action) => { root.finished(action); }
+        DragPreview {
+            x: 0px;
+            y: 0px;
+            items: [{ key: "caption", label: "Transfer text" }, { key: "file", label: "Sample 文.txt" }];
+        }
+    }
+    zone := DropZone {
+        x: 258px;
+        y: 64px;
+        width: 164px;
+        height: 128px;
+        pointer-drop-enabled: true;
+        pointer-operation(data, proposed) => { return root.operation(data, proposed); }
+        pointer-items(data) => { return root.items(data); }
+        drop-entered(_, _, _) => { root.entered(); }
+        drop-exited => { root.exited(); }
+        dropped(items, operation) => { root.received(items, operation); }
+        Text { text: "Drop here"; horizontal-alignment: center; }
+    }
+    Text {
+        x: 16px;
+        y: 208px;
+        text: "Drag the two-item preview into the destination.";
     }
 }

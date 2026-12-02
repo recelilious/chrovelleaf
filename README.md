@@ -6,6 +6,8 @@ The library is in development. Build the local Cargo package and import its Slin
 
 See the [Button guide](docs/button.md) for its Slint API, example, and browser-to-native verification.
 
+See the [transfer guide](docs/transfer.md) for the drag preview, drop zone and native file chooser example.
+
 ## License and attribution
 
 Original Chrovelleaf material is licensed under [Apache-2.0](LICENSE). The generated theme includes values derived from Spectrum design data and React Spectrum S2. The package carries their licenses and attribution in [ui/generated/licenses](https://github.com/recelilious/chrovelleaf/tree/main/ui/generated/licenses). Adobe Spectrum is a design system by Adobe. Chrovelleaf is developed independently of Adobe and Slint.

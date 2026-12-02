@@ -21,13 +21,15 @@ include = [
     "/docs/button-contract.md",
     "/docs/divider.md",
     "/docs/transfer-contract.md",
+    "/docs/transfer.md",
     "/README.md",
     "/LICENSE",
 ]
 
 [features]
-file-dialog = ["dep:raw-window-handle", "dep:rfd"]
+file-dialog = ["dep:mime_guess", "dep:raw-window-handle", "dep:rfd"]
 
 [dependencies]
+mime_guess = { version = "=2.0.5", optional = true }
 raw-window-handle = { version = "0.6.2", optional = true }
 rfd = { version = "=0.17.2", optional = true }

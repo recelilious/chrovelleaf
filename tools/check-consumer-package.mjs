@@ -9,19 +9,23 @@ import { parseArgs } from 'node:util';
 import { createHash } from 'node:crypto';
 
 const { values } = parseArgs({options: {
-  artwork: {type: 'boolean'}, run: {type: 'boolean'}, wslg: {type: 'boolean'}, 'save-archive': {type: 'string'},
+  artwork: {type: 'boolean'}, transfer: {type: 'boolean'}, run: {type: 'boolean'},
+  wslg: {type: 'boolean'}, 'save-archive': {type: 'string'},
   button: {type: 'boolean'}, 'button-trace': {type: 'boolean'}, 'button-matrix': {type: 'boolean'},
   'button-wslg-output': {type: 'string'},
 }});
 const { run: launch, wslg } = values;
-const fixtureName = values.artwork ? 'artwork' : 'consumer';
+if (values.artwork && values.transfer) throw new Error('Select one example to verify.');
+const fixtureName = values.transfer ? 'transfer' : values.artwork ? 'artwork' : 'consumer';
 const buttonMode = ['button', 'button-trace', 'button-matrix'].filter(mode => values[mode]);
 const buttonWslgOutput = values['button-wslg-output'];
 if (Number(Boolean(launch)) + Number(Boolean(wslg)) + buttonMode.length > 1) {
   throw new Error('Select one window verification mode.');
 }
 if (buttonWslgOutput && !wslg) throw new Error('--button-wslg-output requires --wslg.');
-if (values.artwork && (buttonMode.length || buttonWslgOutput)) throw new Error('Select one example to verify.');
+if (fixtureName !== 'consumer' && (buttonMode.length || buttonWslgOutput)) {
+  throw new Error('Select one example to verify.');
+}
 if (wslg && process.platform !== 'linux') {
   throw new Error('Run --wslg inside the provisioned Linux distribution.');
 }
@@ -64,6 +68,8 @@ function inspectArchive(archive) {
     'ui/generated/licenses/spectrum-workflow-icons.LICENSE',
     'ui/generated/licenses/spectrum-tokens.LICENSE',
     'ui/generated/licenses/spectrum-tokens.COPYRIGHT',
+    'docs/transfer.md', 'docs/transfer-contract.md', 'src/transfer.rs', 'src/transfer/chooser.rs',
+    'ui/controls/transfer.slint', 'ui/generated/transfer.slint',
   ];
   const allowed = new Set([...required, '.cargo_vcs_info.json', 'Cargo.lock', 'Cargo.toml.orig']);
   for (const file of required) {
@@ -98,13 +104,14 @@ try {
   if (!manifest.includes(checkoutDependency)) {
     throw new Error('The consumer fixture no longer uses the expected checkout path');
   }
-  writeFileSync(manifestFile, manifest.replace(checkoutDependency,
+  writeFileSync(manifestFile, manifest.replaceAll(checkoutDependency,
     `chrovelleaf = { path = "../${archiveRoot}" }`));
 
   console.log(`Building the standalone ${fixtureName} example from ${archiveRoot}.crate`);
   if (wslg) {
     for (const protocol of ['wayland', 'x11']) {
-      run('cargo', ['build', '--locked', '--no-default-features', '--features', protocol], consumer);
+      run('cargo', ['build', '--locked', '--no-default-features', '--features',
+        values.transfer ? protocol + ',chooser' : protocol], consumer);
       const executable = join(target, 'debug', `chrovelleaf-${fixtureName}`);
       if (buttonWslgOutput) {
         run('python3', ['-B', join(root, 'tools/linux/capture-button.py'), protocol, resolve(buttonWslgOutput), executable], consumer);
@@ -115,6 +122,7 @@ try {
   } else {
     const launchApp = launch || buttonMode.length > 0;
     const cargoArgs = [launchApp ? 'run' : 'build', '--locked'];
+    if (values.transfer) cargoArgs.push('--features', 'chooser');
     if (buttonMode.length) cargoArgs.push('--', '--' + buttonMode[0]);
     run('cargo', cargoArgs, consumer, {
       extraEnv: launchApp ? { SLINT_BACKEND: 'winit-software' } : {},

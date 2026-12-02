@@ -1,6 +1,6 @@
 use crate::{policy, slint_operation, transfer_rows, DropOperation, TransferDestination};
 use chrovelleaf::transfer::{DragSession, Item, Offer, Operation};
-use slint::winit_030::{winit::event::WindowEvent, EventResult, WinitWindowAccessor};
+use i_slint_backend_winit::{winit::event::WindowEvent, EventResult, WinitWindowAccessor};
 use slint::{ComponentHandle, Timer};
 use std::{cell::RefCell, path::PathBuf, rc::Rc, time::Duration};
 

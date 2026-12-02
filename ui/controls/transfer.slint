@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 import { ChrovelleafTheme } from "../theme.slint";
 import { TransferTokens as T } from "../generated/transfer.slint";
 
@@ -28,6 +29,8 @@ export component DragPreview inherits Rectangle {
     private property <bool> multiple: items.length > 1;
     private property <length> line-height: coarse-input ? T.line-coarse : T.line-fine;
     private property <length> small-line: coarse-input ? T.small-line-coarse : T.small-line-fine;
+    private property <float> line-factor: line-height / max(1px, label-line.preferred-height);
+    private property <float> small-line-factor: small-line / max(1px, description-line.preferred-height);
     private property <length> label-height: overflow == DragPreviewOverflow.wrap
         ? max(line-height, primary.preferred-height) : line-height;
     private property <length> details-height: description == "" ? 0px
@@ -39,15 +42,30 @@ export component DragPreview inherits Rectangle {
     private property <length> content-end: T.preview-border-width + 10px * scale
         + (multiple ? badge-text.preferred-width + 16px : 0px);
 
-    preferred-width: card-width + (multiple ? T.preview-offset : 0px);
-    preferred-height: card-height + (multiple ? T.preview-offset : 0px);
+    private property <length> rear-extent: multiple ? T.preview-offset + 2 * T.preview-border-width : 0px;
+    preferred-width: card-width + rear-extent;
+    preferred-height: card-height + rear-extent;
     accessible-role: none;
 
+    label-line := Text {
+        visible: false;
+        accessible-role: none;
+        text: "M";
+        font-family: ChrovelleafTheme.font-family;
+        font-size: root.coarse-input ? T.font-coarse : T.font-fine;
+    }
+    description-line := Text {
+        visible: false;
+        accessible-role: none;
+        text: "M";
+        font-family: ChrovelleafTheme.font-family;
+        font-size: root.coarse-input ? T.small-font-coarse : T.small-font-fine;
+    }
     if multiple: Rectangle {
         x: T.preview-offset;
         y: T.preview-offset;
-        width: root.card-width;
-        height: root.card-height;
+        width: root.card-width + 2 * T.preview-border-width;
+        height: root.card-height + 2 * T.preview-border-width;
         border-radius: T.card-radius;
         border-width: T.preview-border-width;
         border-color: root.edge-color;
@@ -81,6 +99,7 @@ export component DragPreview inherits Rectangle {
             text: root.label;
             font-family: ChrovelleafTheme.font-family;
             font-size: root.coarse-input ? T.font-coarse : T.font-fine;
+            line-height-factor: root.line-factor;
             color: root.text-color;
             horizontal-alignment: root.right-to-left ? right : left;
             vertical-alignment: center;
@@ -96,6 +115,7 @@ export component DragPreview inherits Rectangle {
             visible: root.description != "";
             font-family: ChrovelleafTheme.font-family;
             font-size: root.coarse-input ? T.small-font-coarse : T.small-font-fine;
+            line-height-factor: root.small-line-factor;
             color: root.dark ? T.preview-description-dark : T.preview-description-light;
             horizontal-alignment: root.right-to-left ? right : left;
             vertical-alignment: center;
@@ -138,13 +158,13 @@ component TransferDashedBorder inherits Rectangle {
     for i in columns: Rectangle {
         x: T.zone-radius + root.horizontal-run * (i + 0.2) / root.columns;
         width: root.horizontal-run * 0.6 / root.columns;
-        Rectangle { width: 100%; height: T.zone-border-width; background: root.ink; }
+        Rectangle { y: 0px; width: 100%; height: T.zone-border-width; background: root.ink; }
         Rectangle { y: parent.height - self.height; width: 100%; height: T.zone-border-width; background: root.ink; }
     }
     for i in rows: Rectangle {
         y: T.zone-radius + root.vertical-run * (i + 0.2) / root.rows;
         height: root.vertical-run * 0.6 / root.rows;
-        Rectangle { width: T.zone-border-width; height: 100%; background: root.ink; }
+        Rectangle { x: 0px; width: T.zone-border-width; height: 100%; background: root.ink; }
         Rectangle { x: parent.width - self.width; width: T.zone-border-width; height: 100%; background: root.ink; }
     }
     for i in 4: Path {
@@ -164,13 +184,15 @@ component TransferDashedBorder inherits Rectangle {
 export component DropZone inherits Rectangle {
     in property <DropZoneSize> size: DropZoneSize.m;
     in property <bool> filled;
-    in property <string> replace-message: "Drop file to replace";
-    in property <string> accessible-name: "Drop zone";
+    in property <string> replace-message: @tr("Drop file to replace");
+    in property <string> accessible-name: @tr("Drop zone");
+    in property <length> banner-font-size: 16px;
     in property <bool> enabled: true;
     in property <bool> dark: ChrovelleafTheme.dark;
     in property <bool> coarse-input: ChrovelleafTheme.coarse-input;
     in property <[string]> accepted-types;
     in property <[DropOperation]> accepted-operations: [DropOperation.copy];
+    in property <bool> pointer-drop-enabled;
     out property <DropOperation> operation: DropOperation.cancel;
     out property <bool> drop-target: operation != DropOperation.cancel;
     out property <bool> focus-visible: focus-scope.has-focus && keyboard-focus;
@@ -184,11 +206,16 @@ export component DropZone inherits Rectangle {
     callback drop-requested();
     callback cancel-requested();
     callback navigate-drop(bool);
+    callback pointer-operation(data-transfer, DropOperation) -> DropOperation;
+    callback pointer-items(data-transfer) -> [TransferItem];
 
     private property <bool> keyboard-focus: true;
     private property <bool> committing;
     private property <bool> enter-armed;
     private property <bool> alt-enter;
+    private property <bool> pointer-active;
+    private property <length> pointer-x;
+    private property <length> pointer-y;
     private property <float> scale: coarse-input ? T.scale-coarse : T.scale-fine;
     private property <length> banner-max: (size == DropZoneSize.s ? T.banner-width-s
         : size == DropZoneSize.l ? T.banner-width-l : T.banner-width-m) * scale;
@@ -248,6 +275,16 @@ export component DropZone inherits Rectangle {
             self.leave-drop();
         }
     }
+    pure function operation-for(action: DragAction) -> DropOperation {
+        return action == DragAction.copy ? DropOperation.copy
+            : action == DragAction.move ? DropOperation.move
+            : action == DragAction.link ? DropOperation.link : DropOperation.cancel;
+    }
+    pure function drag-action-for(operation: DropOperation) -> DragAction {
+        return operation == DropOperation.copy ? DragAction.copy
+            : operation == DropOperation.move ? DragAction.move
+            : operation == DropOperation.link ? DragAction.link : DragAction.none;
+    }
     changed enabled => {
         if (!self.enabled) {
             self.leave-drop();
@@ -256,6 +293,41 @@ export component DropZone inherits Rectangle {
     }
 
     if !drop-target: TransferDashedBorder { ink: root.edge; }
+    drop-area := DropArea {
+        enabled: root.enabled && root.pointer-drop-enabled;
+        can-drop(event) => {
+            let requested = root.drag-action-for(root.pointer-operation(
+                event.data, root.operation-for(event.proposed-action)));
+            root.pointer-x = event.position.x;
+            root.pointer-y = event.position.y;
+            if (requested == self.current-action && self.has-drag) {
+                root.move-drop(root.pointer-x, root.pointer-y);
+            }
+            return requested;
+        }
+        changed current-action => {
+            if (self.has-drag && self.current-action != DragAction.none) {
+                root.pointer-active = true;
+                root.enter-drop(root.operation-for(self.current-action), root.pointer-x, root.pointer-y);
+            } else if (root.pointer-active) {
+                root.pointer-active = false;
+                root.leave-drop();
+            }
+        }
+        dropped(event) => {
+            let action = self.current-action;
+            let items = root.pointer-items(event.data);
+            root.pointer-active = false;
+            if (root.enabled && action != DragAction.none && items.length > 0) {
+                root.enter-drop(root.operation-for(action), event.position.x, event.position.y);
+                root.commit-drop(items);
+                return action;
+            } else {
+                root.leave-drop();
+                return DragAction.none;
+            }
+        }
+    }
     pointer := TouchArea {
         width: 100%;
         height: 100%;
@@ -332,9 +404,9 @@ export component DropZone inherits Rectangle {
         message := Text {
             x: root.banner-padding;
             width: max(0px, parent.width - self.x * 2);
-            text: root.replace-message;
+            text: root.replace-message == "" ? @tr("Drop file to replace") : root.replace-message;
             font-family: ChrovelleafTheme.font-family;
-            font-size: root.coarse-input ? T.font-coarse : T.font-fine;
+            font-size: root.banner-font-size;
             font-weight: 700;
             wrap: word-wrap;
             horizontal-alignment: center;

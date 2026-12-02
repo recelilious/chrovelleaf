@@ -15,10 +15,23 @@ pub fn run(
     target: &TransferDestination,
     trace: Trace,
 ) -> Result<(), Box<dyn Error>> {
+    if cfg!(target_os = "linux") {
+        source.set_undecorated(true);
+        target.set_undecorated(true);
+    }
     source.show()?;
     target.show()?;
     let source_ref = source.as_weak();
     let target_ref = target.as_weak();
+    let requests = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+    source.on_choose({
+        let requests = requests.clone();
+        let trace = trace.clone();
+        move |id| {
+            requests.borrow_mut().push(id);
+            log(&trace, format!("test-choose:{id}"));
+        }
+    });
     target.on_entered({
         let trace = trace.clone();
         move |index| log(&trace, format!("enter:{index}"))
@@ -57,8 +70,8 @@ pub fn run(
         key(source.window(), Key::Return);
         let skipped = !target.invoke_is_active(0) && target.invoke_is_focused(1);
         key(target.window(), Key::Tab);
-        let wrapped = target.invoke_is_active(1) && target.invoke_is_focused(1);
-        key(target.window(), Key::Escape);
+        let wrapped = !target.invoke_is_active(1) && source.get_dragging();
+        key(source.window(), Key::Escape);
         let canceled = !source.get_dragging() && !target.invoke_is_active(1);
         key(source.window(), Key::Return);
         key(target.window(), Key::Return);
@@ -78,7 +91,34 @@ pub fn run(
                 "exit:1",
             ];
         println!("managed-assertions accepted={accepted} retained={retained} skipped={skipped} wrapped={wrapped} canceled={canceled} events={correct_events}");
-        if accepted && retained && skipped && wrapped && canceled && correct_events {
+        trace.borrow_mut().clear();
+        let file = slint::SharedString::from("Sample 文.txt");
+        source.invoke_focus_chooser();
+        key(source.window(), Key::Return);
+        source.invoke_request_chooser();
+        let request = requests.borrow().first().copied();
+        if let Some(id) = request {
+            source.invoke_finish(id + 1, [file.clone()].as_slice().into());
+            source.invoke_finish(id, [file.clone()].as_slice().into());
+            key(source.window(), Key::Space);
+            source.invoke_finish(id + 1, [file].as_slice().into());
+            key(source.window(), Key::Return);
+            source.invoke_finish(id + 2, Default::default());
+        }
+        let chooser = trace.borrow().as_slice()
+            == [
+                "test-choose:1",
+                "restore-chooser",
+                "selected:Sample 文.txt",
+                "test-choose:2",
+                "restore-chooser",
+                "selected:Sample 文.txt",
+                "test-choose:3",
+                "restore-chooser",
+                "cancel-chooser",
+            ];
+        println!("chooser-assertions scoped-keyboard-and-completion={chooser}");
+        if accepted && retained && skipped && wrapped && canceled && correct_events && chooser {
             *timer_outcome.borrow_mut() = Ok(());
         }
         slint::quit_event_loop().expect("stop managed trace");

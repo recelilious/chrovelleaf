@@ -1,8 +1,9 @@
+mod pointer;
 mod verify;
 mod winit_drop;
 
 use chrovelleaf::transfer::{Data, DragSession, DropPolicy, Item, Offer, Operation};
-use slint::winit_030::WinitWindowAccessor;
+use i_slint_backend_winit::WinitWindowAccessor;
 use slint::{ComponentHandle, Model, ModelRc, SharedString};
 use std::{cell::RefCell, error::Error, fs, path::PathBuf, rc::Rc};
 
@@ -32,6 +33,12 @@ fn main() -> Result<(), Box<dyn Error>> {
     let target = TransferDestination::new()?;
     let trace = Trace::default();
     let fixtures = FixtureFiles::new()?;
+    if args
+        .first()
+        .is_some_and(|arg| arg == "--pointer" || arg == "--pointer-verify")
+    {
+        return pointer::run(&fixtures, args[0] == "--pointer-verify");
+    }
     if args.first().is_some_and(|arg| arg == "--chooser-directory") {
         source.set_directory(true);
     }
@@ -86,7 +93,10 @@ impl FixtureFiles {
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap_or_default()
             .as_nanos();
-        let directory = std::env::temp_dir().join(format!(
+        let fixture_root = std::env::var_os("TRANSFER_FIXTURE_DIR")
+            .map(PathBuf::from)
+            .unwrap_or_else(std::env::temp_dir);
+        let directory = fixture_root.join(format!(
             "chrovelleaf-transfer-{}-{unique}",
             std::process::id()
         ));
@@ -155,20 +165,40 @@ fn connect_managed_drag(
             let (Some(source), Some(target)) = (source.upgrade(), target.upgrade()) else {
                 return;
             };
-            if session.borrow_mut().begin(offer.clone()) {
+            let started = session.borrow_mut().begin(offer.clone());
+            if started {
                 log(&trace, "start");
                 source.set_dragging(true);
                 source
                     .set_status("Drag started. Switch to the destination window if needed.".into());
-                focus_next(&target, &session.borrow(), 0, false);
+                focus_next(&source, &target, &session.borrow(), 0, 1);
+            } else {
+                source.invoke_cancel();
+            }
+        }
+    });
+    source.on_navigate_from_source({
+        let (session, source, target) = (session.clone(), source_ref.clone(), target_ref.clone());
+        move |backwards| {
+            if let (Some(source), Some(target)) = (source.upgrade(), target.upgrade()) {
+                let start = if backwards { 1 } else { 0 };
+                let direction = if backwards { -1 } else { 1 };
+                focus_next(&source, &target, &session.borrow(), start, direction);
             }
         }
     });
     target.on_navigate({
-        let (session, target) = (session.clone(), target_ref.clone());
+        let (session, source, target) = (session.clone(), source_ref.clone(), target_ref.clone());
         move |index, backwards| {
-            if let Some(target) = target.upgrade() {
-                focus_next(&target, &session.borrow(), (index + 1) % 2, backwards);
+            if let (Some(source), Some(target)) = (source.upgrade(), target.upgrade()) {
+                let direction = if backwards { -1 } else { 1 };
+                focus_next(
+                    &source,
+                    &target,
+                    &session.borrow(),
+                    index + direction,
+                    direction,
+                );
             }
         }
     });
@@ -226,16 +256,29 @@ fn policy(target: &TransferDestination, index: i32) -> DropPolicy {
     }
 }
 
-fn focus_next(target: &TransferDestination, session: &DragSession, start: i32, backwards: bool) {
+fn focus_next(
+    source: &TransferSource,
+    target: &TransferDestination,
+    session: &DragSession,
+    start: i32,
+    direction: i32,
+) {
     let Some(offer) = session.offer() else { return };
     let chosen = (0..2).find_map(|offset| {
-        let index = (start + if backwards { -offset } else { offset }).rem_euclid(2);
+        let index = start + direction * offset;
+        if !(0..2).contains(&index) {
+            return None;
+        }
         policy(target, index)
             .negotiate(offer)
             .map(|operation| (index, operation))
     });
     let Some((index, operation)) = chosen else {
         target.invoke_clear();
+        source.invoke_focus_source();
+        source
+            .window()
+            .with_winit_window(|window| window.focus_window());
         return;
     };
     if !target.invoke_is_active(index) {
@@ -311,7 +354,6 @@ fn connect_chooser(source: &TransferSource, directory: PathBuf, trace: &Trace) {
             #[cfg(feature = "chooser")]
             {
                 use chrovelleaf::transfer::{choose_paths, FileDialogOptions};
-                let weak = weak.clone();
                 let options = FileDialogOptions {
                     title: Some("Chrovelleaf Choose Transfer Files".into()),
                     start_directory: Some(directory.clone()),
@@ -323,22 +365,20 @@ fn connect_chooser(source: &TransferSource, directory: PathBuf, trace: &Trace) {
                     allows_multiple: source.get_multiple(),
                     accept_directory: source.get_directory(),
                 };
+                let Some(future) = source
+                    .window()
+                    .with_winit_window(|parent| choose_paths(parent, options))
+                else {
+                    source.invoke_finish(id, Default::default());
+                    return;
+                };
                 slint::spawn_local(async move {
-                    let Ok(parent) = source.window().winit_window().await else {
-                        source.invoke_finish(id, Default::default());
-                        return;
-                    };
-                    drop(source);
-                    let paths = choose_paths(&*parent, options).await;
-                    if let Some(source) = weak.upgrade() {
-                        let paths: Vec<SharedString> = paths
-                            .into_iter()
-                            .filter_map(|path| {
-                                path.into_os_string().into_string().ok().map(Into::into)
-                            })
-                            .collect();
-                        source.invoke_finish(id, paths.as_slice().into());
-                    }
+                    let paths: Vec<SharedString> = future
+                        .await
+                        .into_iter()
+                        .filter_map(|path| path.into_os_string().into_string().ok().map(Into::into))
+                        .collect();
+                    source.invoke_finish(id, paths.as_slice().into());
                 })
                 .expect("schedule native file chooser");
             }

@@ -15,36 +15,23 @@ fn extensions(types: &[String]) -> Option<Vec<String>> {
     let mut extensions = Vec::new();
     for file_type in types {
         let file_type = file_type.trim().to_ascii_lowercase();
-        let values: &[&str] = match file_type.as_str() {
-            "text/plain" => &["txt", "text"],
-            "text/csv" => &["csv"],
-            "application/json" => &["json"],
-            "application/pdf" => &["pdf"],
-            "application/zip" => &["zip"],
-            "image/png" => &["png"],
-            "image/jpeg" => &["jpg", "jpeg"],
-            "image/gif" => &["gif"],
-            "image/webp" => &["webp"],
-            "image/svg+xml" => &["svg"],
-            "audio/mpeg" => &["mp3"],
-            "video/mp4" => &["mp4"],
-            _ => match file_type.strip_prefix('.') {
-                Some(extension)
-                    if !extension.is_empty()
-                        && extension.split('.').all(|segment| {
-                            !segment.is_empty()
-                                && segment
-                                    .chars()
-                                    .all(|c| c.is_ascii_alphanumeric() || c == '-')
-                        }) =>
-                {
-                    extensions.push(extension.to_owned());
-                    continue;
-                }
-                // Keep a chooser with unknown hints usable for all requested types.
-                _ => return None,
-            },
-        };
+        if let Some(extension) = file_type.strip_prefix('.') {
+            if !extension.split('.').all(|segment| {
+                !segment.is_empty()
+                    && segment
+                        .chars()
+                        .all(|c| c.is_ascii_alphanumeric() || c == '-')
+            }) {
+                return None;
+            }
+            extensions.push(extension.to_owned());
+            continue;
+        }
+        if file_type.starts_with("*/") {
+            return None;
+        }
+        // If a MIME hint is unknown, keep the requested types reachable.
+        let values = mime_guess::get_mime_extensions_str(&file_type)?;
         extensions.extend(values.iter().map(|entry| (*entry).to_owned()));
     }
     extensions.sort_unstable();
@@ -95,11 +82,24 @@ mod tests {
     #[test]
     fn chooser_filters_map_hints_and_leave_unknown_types_selectable() {
         let types = |items: &[&str]| items.iter().map(|x| (*x).to_owned()).collect::<Vec<_>>();
+        let mapped = extensions(&types(&[" .PNG ", "image/png", "IMAGE/JPEG", ".tar.gz"])).unwrap();
+        for extension in ["jpeg", "jpg", "png", "tar.gz"] {
+            assert_eq!(
+                mapped
+                    .iter()
+                    .filter(|value| value.as_str() == extension)
+                    .count(),
+                1
+            );
+        }
+        let wildcard = extensions(&types(&["image/*"])).unwrap();
+        assert!(wildcard.contains(&"png".into()));
+        assert!(!wildcard.contains(&"txt".into()));
         assert_eq!(
-            extensions(&types(&[" .PNG ", "image/png", "IMAGE/JPEG", ".tar.gz"])),
-            Some(types(&["jpeg", "jpg", "png", "tar.gz"]))
+            extensions(&types(&["image/png", "image/example-unknown"])),
+            None
         );
-        assert_eq!(extensions(&types(&["image/png", "image/*"])), None);
+        assert_eq!(extensions(&types(&["image/png", "*/*"])), None);
         assert_eq!(extensions(&types(&["."])), None);
         assert_eq!(extensions(&types(&[".x;*.y"])), None);
         assert_eq!(extensions(&[]), None);
