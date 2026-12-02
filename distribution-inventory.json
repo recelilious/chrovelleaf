@@ -100,6 +100,18 @@
         "chrovelleaf"
       ]
     },
+    "docs/cards-contract.md": {
+      "kind": "documentation",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "docs/cards.md": {
+      "kind": "documentation",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
     "docs/content-contract.md": {
       "kind": "documentation",
       "origins": [
@@ -135,6 +147,20 @@
       "origins": [
         "chrovelleaf"
       ]
+    },
+    "src/cards.rs": {
+      "kind": "rust",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "src/cards_tokens.rs": {
+      "kind": "derived-design-data",
+      "origins": [
+        "chrovelleaf",
+        "react-spectrum-s2"
+      ],
+      "textSha256": "e2e7f9e67eac5f1732c3107aadf16528ed638106821d6efda8832b915e1b7177"
     },
     "src/lib.rs": {
       "kind": "rust",
@@ -206,7 +232,37 @@
         "chrovelleaf"
       ]
     },
+    "ui/controls/card-paint.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/controls/card-preview.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/controls/card-view.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/controls/card.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
     "ui/controls/divider.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/controls/select-box.slint": {
       "kind": "slint",
       "origins": [
         "chrovelleaf"
@@ -230,6 +286,15 @@
         "spectrum-tokens"
       ],
       "textSha256": "02a37cbabcfd7f40c5011f065e6b7992397ea8f7efc31889d2c8cf38cd9b18f0"
+    },
+    "ui/generated/cards-tokens.slint": {
+      "kind": "derived-design-data",
+      "origins": [
+        "chrovelleaf",
+        "react-spectrum-s2",
+        "spectrum-tokens"
+      ],
+      "textSha256": "3faac62017de1486db512e782464bca922a975b08f8c53ba8d8b29d0988c9041"
     },
     "ui/generated/content-tokens.slint": {
       "kind": "derived-design-data",

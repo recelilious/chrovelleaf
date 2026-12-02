@@ -185,5 +185,15 @@
     "args": [
       "reference/check-selection.mjs"
     ]
+  },
+  {
+    "name": "Generated Cards token provenance",
+    "program": "node",
+    "args": ["tools/generate-cards-tokens.mjs", "--check"]
+  },
+  {
+    "name": "Packaged Cards and SelectBox example",
+    "program": "node",
+    "args": ["tools/check-consumer-package.mjs", "--fixture", "cards"]
   }
 ]
