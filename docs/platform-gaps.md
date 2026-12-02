@@ -20,3 +20,7 @@ for target in aarch64-apple-darwin x86_64-apple-darwin; do
   cargo +1.96.0 check --locked --manifest-path examples/consumer/Cargo.toml --target "$target" || exit 1
 done
 ```
+
+## Available runtime hosts
+
+The project can run local Windows 11 and Fedora 44 WSL2 clients. WSLg Wayland, WSLg XWayland, independent Weston headless and standalone X.Org Xvfb each have their own evidence. No Mac or physical Linux graphical desktop was available for the current verification cycle. Keep their runtime cells untested until an actual local run is available. [Isolated Fedora servers](linux-servers.md) · [Linux accessibility](linux-accessibility.md)

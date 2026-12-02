@@ -43,7 +43,8 @@ export component Divider inherits Rectangle {
         height: root.vertical ? parent.height : root.thickness;
         x: (parent.width - self.width) / 2;
         y: (parent.height - self.height) / 2;
-        background: root.static-color == StaticColor.none ? root.regular-color : root.overlay-color;
+        background: ChrovelleafTheme.forced-colors ? ChrovelleafTheme.button-border
+            : root.static-color == StaticColor.none ? root.regular-color : root.overlay-color;
         border-radius: min(self.width, self.height) * SpectrumTokens.corner-radius-full;
     }
 }
