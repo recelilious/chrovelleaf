@@ -42,6 +42,8 @@ The control frame is the popup anchor. A top label reserves its UI line box and 
 
 The flat row model can start with ungrouped options. A visible section starts at its header and extends to the next header. A boundary between visible groups adds a 12 px fine or 15 px coarse band with a centered 2 px divider. A single visible group has no boundary band. Filtering removes empty groups before layout. The divider is decorative and keyboard focus moves directly between enabled options. The scroll viewport reveals the complete focused row, including when a divider shifts it. See `src/Picker.tsx#PickerSection`, `src/ComboBox.tsx#ComboBoxSection`, `src/ComboBox.tsx#separatorWrapper` and `src/separator-utils.ts#isSeparatorHidden`.
 
+`Menu.item-bounds(key)` reports the laid-out row in window coordinates. Its top includes preceding divider bands and follows the current scroll offset. A submenu uses that row as its anchor before applying its placement offsets.
+
 ## Native accessibility (issue #96)
 
 Use the named trigger button for Menu and Picker and a single named editor for ComboBox. Treat the ComboBox disclosure button as its own control. Report availability and expanded state on trigger nodes. The Picker trigger exposes the committed label as its value. The ComboBox editor exposes its current text. The popup's option names come from row labels. Selected state represents the committed key, while active state follows navigation or pointer hover. Disabled items never activate. A submenu's expanded state belongs to its branch row.

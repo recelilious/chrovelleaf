@@ -43,6 +43,7 @@ for (const profile of profiles) {
     };
   }
   assert.equal(app.geometry.scrollAfterDivider, true, `${profile} last focused row is visible`);
+  assert.equal(app.geometry.reportedRowHitTests, 'passed', `${profile} reported row and submenu bounds`);
   result[profile].optionGeometry = {};
   for (const scenario of scenarios) {
     result[profile].optionGeometry[scenario] = {};

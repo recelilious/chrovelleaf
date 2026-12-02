@@ -6,6 +6,7 @@ import { MenuItem, MenuSection } from "items.slint";
 import { MenuLogic, MenuRow, MenuRowKind, MenuSelectionMode, MenuMovement } from "model.slint";
 
 export struct MenuItemBounds { x: length, y: length, width: length, height: length }
+struct OptionRowPosition { key: string, revision: int, top: length }
 
 export component Menu inherits MenuStyle {
     in property <[MenuRow]> rows;
@@ -47,6 +48,8 @@ export component Menu inherits MenuStyle {
     private property <int> first-section: -1;
     private property <int> section-count;
     private property <int> collection-revision;
+    // Reuse the delegates' content coordinates. Scrolling translates them at lookup time.
+    private property <[OptionRowPosition]> option-positions: [{ revision: -1 }];
     private property <string> reveal-key;
     private property <int> reveal-request;
     private property <length> scroll-range: list.content-height - list.height;
@@ -87,9 +90,12 @@ export component Menu inherits MenuStyle {
 
     public pure function item-bounds(key: string) -> MenuItemBounds {
         let index = max(0, root.key-index(key));
+        let position = root.option-section-gaps ? root.option-positions[index] : { revision: -1 };
+        let top = position.revision == root.collection-revision
+            && position.key == key && key != "" ? position.top : root.inset + index * root.row-height;
         return {
             x: root.absolute-position.x + root.inset,
-            y: root.absolute-position.y + root.inset + index * root.row-height + list.content-y,
+            y: root.absolute-position.y + top + list.content-y,
             width: max(0px, root.width - 2 * root.inset), height: root.row-height
         };
     }
@@ -242,6 +248,11 @@ export component Menu inherits MenuStyle {
                     ? "\{root.collection-revision}:\{row.key}" : "";
                 property <string> reported-section;
                 property <length> row-top: row-layout.y + self.y + self.gap;
+                property <int> position-slot: root.option-section-gaps && index < root.option-positions.length ? index : -1;
+                property <int> next-position-slot: root.option-section-gaps && index == root.option-positions.length ? index : -1;
+                property <OptionRowPosition> position: self.position-slot >= 0
+                    ? { key: row.key, revision: root.collection-revision, top: self.row-top }
+                    : { revision: -1 };
                 property <int> reveal: row.key != "" && row.key == root.reveal-key && row.key == root.focused-key
                     ? root.reveal-request : -1;
                 height: root.row-height + self.gap;
@@ -255,8 +266,19 @@ export component Menu inherits MenuStyle {
                         root.report-section(index);
                     }
                 }
-                init => { self.register-section(); }
+                function reserve-position() {
+                    if (self.next-position-slot >= 0) { root.option-positions.push({ revision: -1 }); }
+                }
+                function update-position() {
+                    if (self.position-slot >= 0 && root.displayed[self.position-slot].key == row.key) {
+                        root.option-positions[self.position-slot] = self.position;
+                    }
+                }
+                init => { self.register-section(); self.reserve-position(); }
                 changed section-identity => { self.register-section(); }
+                changed next-position-slot => { self.reserve-position(); }
+                changed position-slot => { self.update-position(); }
+                changed position => { self.update-position(); }
                 changed reveal => { if (self.reveal >= 0) { root.reveal-row(self.row-top); } }
                 changed row-top => { if (self.reveal >= 0) { root.reveal-row(self.row-top); } }
 
@@ -314,7 +336,7 @@ export component Menu inherits MenuStyle {
                         }
                         if (!value && self.branch) { root.cancel-hover(row.key); }
                     }
-            }
+                }
             }
         }
 

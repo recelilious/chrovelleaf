@@ -632,10 +632,98 @@ impl Trace {
                 assert!(!window.get_picker_open());
                 self.result[profile]["geometry"]["scrollAfterDivider"] = json!(true);
             }
+            42 => {
+                window.set_bounds_case(1);
+                window.set_bounds_scrolled(false);
+                window.set_bounds_query("".into());
+                let _ = window
+                    .window()
+                    .take_snapshot()
+                    .expect("grouped bounds layout");
+            }
+            43 => {
+                let row = if coarse { 40.0 } else { 32.0 };
+                let gap = if coarse { 15.0 } else { 12.0 };
+                for (key_name, top, expected) in [
+                    ("bounds-b", window.get_bounds_b_y(), 28.0 + 3.0 * row + gap),
+                    (
+                        "bounds-c",
+                        window.get_bounds_c_y(),
+                        28.0 + 5.0 * row + 2.0 * gap,
+                    ),
+                ] {
+                    assert_eq!(
+                        top, expected,
+                        "{key_name} includes preceding group dividers"
+                    );
+                    window.set_last_action("".into());
+                    click(window, 52.0, top + 1.0);
+                    assert_eq!(
+                        window.get_last_action(),
+                        key_name,
+                        "{key_name} reported top hits the row"
+                    );
+                }
+                window.set_bounds_scrolled(true);
+                window.invoke_focus_bounds_c();
+            }
+            44 => {
+                let row = if coarse { 40.0 } else { 32.0 };
+                let top = window.get_bounds_c_y();
+                assert_eq!(top, 170.0 - row, "item-bounds includes the scroll offset");
+                window.set_last_action("".into());
+                click(window, 52.0, top + 1.0);
+                assert_eq!(window.get_last_action(), "bounds-c");
+                window.set_bounds_scrolled(false);
+                window.set_bounds_query("C".into());
+                let _ = window
+                    .window()
+                    .take_snapshot()
+                    .expect("filtered bounds layout");
+            }
+            45 => {
+                let row = if coarse { 40.0 } else { 32.0 };
+                let top = window.get_bounds_c_y();
+                assert_eq!(
+                    top,
+                    28.0 + row,
+                    "the retained key moves after filtering removes two groups"
+                );
+                window.set_last_action("".into());
+                click(window, 52.0, top + 1.0);
+                assert_eq!(window.get_last_action(), "bounds-c");
+                window.set_bounds_case(2);
+                window.invoke_show_bounds_trigger();
+                let _ = window
+                    .window()
+                    .take_snapshot()
+                    .expect("grouped submenu layout");
+            }
+            46 => {
+                key(window, Key::End);
+            }
+            47 => {
+                assert_eq!(window.get_bounds_submenu_focus(), "bounds-branch");
+                key(window, Key::RightArrow);
+            }
+            48 => {
+                let row = if coarse { 40.0 } else { 32.0 };
+                let gap = if coarse { 15.0 } else { 12.0 };
+                assert_eq!(window.get_bounds_submenu_focus(), "bounds-child");
+                // The -8 px submenu cross offset cancels the parent menu's 8 px inset.
+                assert_eq!(
+                    window.get_bounds_submenu_y(),
+                    window.get_bounds_popup_y() + 6.0 * row + 2.0 * gap
+                );
+                key(window, Key::Escape);
+                key(window, Key::Escape);
+                window.set_bounds_case(0);
+                self.result[profile]["geometry"]["reportedRowHitTests"] = json!("passed");
+            }
             _ => unreachable!(),
         }
         self.step += 1;
-        if self.step == 42 {
+        if self.step == 49 {
             println!("{profile}: keyboard, directed pointer and software snapshot passed");
             self.step = 0;
             self.profile += 1;
