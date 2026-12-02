@@ -120,3 +120,25 @@ The receipt records the CLDR 48.2.0 subset and its Unicode-3.0 notice from the v
 | Fedora WSLg x64 with Wayland | 342 | Byte-for-byte match | Present |
 
 The menu preparation check uses the same archive and verifies the written MIT, Apache and Chromium notices in both pinned AccessKit adapter trees byte for byte. It verifies the Slint Inter font notice against the locked registry source record. This check covers prepared source and notice bytes. The CLDR binary check covers a representative label. Installer contents, preview behavior and further platforms require separate evidence. [Native semantics overlay](native-semantics.md)
+
+## Windows drag source follow-up
+
+The candidate is the source archive from main at `158bb4d6773fe4f7a3135e6640bc0d7d31ef7cd9`. The locked package contains 157 members and has SHA-256 `56b3f40c5e9181ea1b084ee439688e141926b9d0718e3bcd72de06668c7cd95a`. The optional `windows-drag-source` feature is enabled by the Transfer fixture on Windows. [Windows drag source integration](https://github.com/recelilious/chrovelleaf/pull/126)
+
+Use the matching candidate checkout and the Windows development shell. The audit builds the fixture's drag-enabled executable with its existing lock, inspects PE imports, and copies the registry notices using the package checksums. Use the archive's own manifest to check the default feature graph.
+
+```powershell
+node tools/release-licenses/build.mjs --archive $archive --checkout $candidate `
+  --output "$proof/windows-drag-source" --profile windows-drag-source
+node tools/release-licenses/inventory.mjs --output "$proof/windows-drag-inventory" "$proof/windows-drag-source"
+node tools/release-licenses/record.mjs --output "$proof/windows-drag-record.json" `
+  "$proof/windows-drag-inventory/inventory.json"
+cargo metadata --locked --offline --format-version 1 --filter-platform x86_64-pc-windows-msvc `
+  --manifest-path "$proof/windows-drag-source/sources/chrovelleaf-0.1.0/Cargo.toml"
+```
+
+The archived package's default graph resolved Chrovelleaf alone with zero dependency edges. The external Transfer development build used x64 MSVC, winit and Slint's software renderer. Its graph contained 248 compiled packages, including 178 with a runtime role. The archived Chrovelleaf runtime enabled `windows-drag-source` and resolved `windows` 0.62.2 as its sole direct runtime dependency. Cargo's compiled binding features included `Win32_System_Ole`, `Win32_UI_Shell` and `Win32_UI_Shell_Common`. The preview's PE imports included `ole32.dll` and `shell32.dll`.
+
+The `windows` runtime binding came from revision `32c3144490c016fe496a0aed769bce60987a2e9d` and declared `MIT OR Apache-2.0`. The audit retained `license-mit` and `license-apache-2.0` from its checksum-verified registry archive. The repeatable receipt records the entire compiled graph, notice hashes, OS imports and five legacy manifest entries that still require manual review. [Windows drag license receipt](../research/release-licenses-windows-drag-158bb4d.json) · [Pinned MIT text](https://raw.githubusercontent.com/microsoft/windows-rs/32c3144490c016fe496a0aed769bce60987a2e9d/license-mit) · [Packaged Apache text](https://docs.rs/crate/windows/0.62.2/source/license-apache-2.0)
+
+The source preview consists of the `.crate`. The executable and extracted notices remain local audit evidence. The check covers archive contents, compilation and PE imports. The desktop drag observations are recorded separately. [Windows drag behavior](transfer.md#outgoing-windows-drag)

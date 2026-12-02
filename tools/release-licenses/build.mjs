@@ -20,11 +20,15 @@ const profiles = {
   overlay: {kind: 'bin', name: 'chrovelleaf-native-semantics'},
   'file-dialog': {fixture: 'transfer', kind: 'bin', name: 'chrovelleaf-transfer', feature: 'chooser'},
   'date-locale': {fixture: 'date-locale-consumer', kind: 'bin', name: 'chrovelleaf-date-locale-consumer'},
+  'windows-drag-source': {
+    fixture: 'transfer', kind: 'bin', name: 'chrovelleaf-transfer', feature: 'windows-drag-source', windowsOnly: true,
+  },
 };
 const profile = profiles[values.profile];
 assert(profile && values.archive && values.output && ['winit', 'wayland', 'x11'].includes(values.backend),
   'Usage: node tools/release-licenses/build.mjs --archive FILE --output NEW_DIRECTORY --profile ' + Object.keys(profiles).join('|') + ' [--backend winit|wayland|x11] [--dumpbin FILE] [--release] [--checkout CANDIDATE_CHECKOUT] [--cache DIRECTORY]');
 assert(process.platform === 'win32' || process.platform === 'linux', 'Use the Windows or Fedora build host.');
+assert(!profile.windowsOnly || process.platform === 'win32', values.profile + ' requires a Windows build host.');
 assert(process.platform !== 'win32' || values.backend === 'winit', 'Select winit on Windows.');
 
 function run(file, args, cwd = root, env = process.env) {
