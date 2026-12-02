@@ -9,6 +9,7 @@ fn main() -> Result<(), slint::PlatformError> {
         Some("--button") => return button::show(),
         Some("--button-trace") => return button::trace(),
         Some("--button-matrix") => return button::matrix(),
+        Some("--interactive") => return button::show_uia_probe(),
         _ => {}
     }
     let window = ConsumerWindow::new()?;

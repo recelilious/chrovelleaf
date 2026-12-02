@@ -33,6 +33,20 @@ fn circle_icon() -> Image {
 pub fn show() -> Result<(), PlatformError> {
     let window = ButtonWindow::new()?;
     window.set_example_icon(circle_icon());
+    window
+        .global::<ChrovelleafTheme>()
+        .set_font_family("Arial".into());
+    window.run()
+}
+
+pub fn show_uia_probe() -> Result<(), PlatformError> {
+    let window = ButtonProbe::new()?;
+    window.set_example_icon(circle_icon());
+    match std::env::args().nth(2).as_deref() {
+        Some("--pending") => window.set_pending(true),
+        Some("--disabled") => window.set_subject_enabled(false),
+        _ => {}
+    }
     window.run()
 }
 

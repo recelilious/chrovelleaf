@@ -139,4 +139,10 @@ export component ButtonProbe inherits Window {
         wrapped := Button { width: 144px; text: "A label that wraps"; icon: root.example-icon; }
         icon-only := Button { icon: root.example-icon; accessible-label: "Example icon"; }
     }
+
+    Text {
+        x: 32px;
+        y: 190px;
+        text: "Activations: " + root.activations;
+    }
 }
