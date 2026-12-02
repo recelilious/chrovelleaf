@@ -50,4 +50,4 @@ fixtures draw synthetic solid shapes to compare fills, masks, and stacking.
 Consumer photos, artwork, and fallbacks are application inputs.
 
 Native accessibility uses the available Slint 1.19.1 roles. Platform observations
-and exact reproduction commands are recorded with the implementation evidence.
+and exact reproduction commands are recorded in [identity verification](identity-verification.md).

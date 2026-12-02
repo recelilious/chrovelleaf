@@ -101,6 +101,20 @@ fn verify() {
     flush(1);
     assert!(!ui.get_first_visible());
     assert_eq!(ui.get_first_opacity(), 0.);
+    flush(220);
+    ui.set_first_state(ImageLoadState::Loaded);
+    flush(0);
+    flush(125);
+    assert!((0.05..0.9).contains(&ui.get_first_opacity()));
+    ui.set_first_request(2);
+    ui.set_first_state(ImageLoadState::Loading);
+    flush(1);
+    assert!(!ui.get_first_visible());
+    assert_eq!(
+        ui.get_first_opacity(),
+        0.,
+        "replacement interrupts the outgoing fade"
+    );
     ui.set_first_state(ImageLoadState::Loaded);
     flush(10);
     assert_eq!(

@@ -41,7 +41,7 @@ const server = createServer((request, response) => {
     response.writeHead(404).end();
   }
 });
-const output = resolve(process.argv[2] ?? new URL('./artifacts/identity', import.meta.url).pathname.replace(/^\/(\w:)/, '$1'));
+const output = resolve(process.argv[2] ?? fileURLToPath(new URL('./artifacts/identity', import.meta.url)));
 await mkdir(output, {recursive: true});
 server.listen(0, '127.0.0.1');
 await once(server, 'listening');

@@ -1,0 +1,99 @@
+# Identity verification
+
+The browser comparison uses the exact S2 and token archives listed in
+[the upstream lock](../research/upstreams.json). It runs the published
+React controls in Playwright Chromium 141.0.7390.37 on Windows, with a
+740 × 550 logical-pixel viewport, 2× scaling, sRGB and fine input.
+The profiles are en-US light with normal motion, en-US dark with reduced
+motion, and ar-EG light with reduced motion. Both runtimes request Arial
+for the comparisons where the respective font resolver honors it.
+
+## Browser reference and token generation
+
+Run from the checkout. Set `$artifacts` to a private directory such as the
+main checkout's ignored `.project-local/identity`. The default token command
+looks for the pinned archives in that checkout's `.project-local`.
+Pass the archive directory explicitly when reproducing in a different tree.
+
+```powershell
+npm ci --prefix reference
+npx --prefix reference playwright install chromium
+node tools/generate-identity-tokens.mjs --check
+node reference/identity-capture.mjs "$artifacts/reference"
+```
+
+The browser runner verifies the image release gate with controlled requests
+and records five opacity samples, response cancellation, fallback and timeout.
+It checks the two synchronized shimmer instances, reduced motion, loading
+settlement, cached placeholder factories inside CardView and focus traversal.
+The ARIA snapshot and computed geometry cover both group directions, the
+notification indicator, invalid zero, overflow, and the two message orientations.
+
+## External native consumer and deterministic behavior
+
+```powershell
+cargo run --locked --manifest-path examples/consumer/Cargo.toml --example identity-matrix -- --verify
+node tools/check-consumer-package.mjs --identity
+cargo run --locked --manifest-path examples/consumer/Cargo.toml --example identity-matrix
+```
+
+The first command runs a simulated clock with Slint's testing backend.
+It covers 0/125/250/375/500 ms fade samples, fast replacement, the
+coordinator's timeout and reuse, absent/invalid/overflow count semantics,
+Arabic digits, wrapping, the active status's polite liveness and group and image
+roles. Directed Tab and pointer events exercise loading and live collection
+content. The example draws synthetic solid RGB pixels. The packaged test copies
+the consumer to a clean directory, links the extracted crate through
+`library_paths()`, and runs the same trace. The last command launches an
+interactive visual example.
+
+## Windows native captures and UI Automation
+
+Build the example with a configured Cargo target directory. Set `$identity` to
+the resulting `debug/examples/identity-matrix.exe` file.
+
+```powershell
+$env:SLINT_SCALE_FACTOR = '2'
+& ./tools/with-desktop.ps1 -Program $identity -ArgumentList @("$artifacts/windows")
+node tools/compare-identity.mjs "$artifacts/reference" "$artifacts/windows"
+& ./tools/with-desktop.ps1 -Program pwsh -ArgumentList @(
+    '-NoProfile', '-File', 'tools/check-identity-uia.ps1', '-Executable', $identity
+)
+```
+
+The Linux run builds the same example separately with
+`--no-default-features --features wayland` and
+`--no-default-features --features x11` inside Fedora Linux 44 on WSL2.
+Use `tools/linux/smoke.py PROTOCOL -- EXECUTABLE --probe` for protocol
+and renderer evidence. Run the binary with `SLINT_SCALE_FACTOR=2` and the
+capture directory argument. Unset `DISPLAY` for Wayland and
+`WAYLAND_DISPLAY` for XWayland. Launch both native sequences through
+the Windows desktop wrapper.
+
+## Observations and limits
+
+- The native image fade sampled 0, 0.140577, 0.613687, 0.926698 and 1
+  at the reference's five offsets. Reduced motion makes shimmer static.
+  The upstream opacity fade also runs in the reduced-motion browser profile.
+- The pixel checker verifies mask and interior RGBA samples in three profiles
+  and matching per-frame shimmer scanlines across native peers. It measures
+  the RTL stack relative to its right edge. The Arabic browser caption selects
+  locale-specific typography and shifts that edge relative to native Arial.
+- Use host formatting for locale numbering systems beyond the built-in cases
+  and host-supplied sources for browser-style responsive source and fetch
+  selection. Native count zero collapses and exposes `valid-value: false`.
+  The reference throws for zero.
+- A native ImageCoordinator receives the host's pending set as a count.
+  The application owns stable source identity, deduplication and cancellation.
+  The browser provider registers URLs internally. Native SkeletonCollection
+  receives stable dimensions directly. Browser collection caching operates on
+  renderer nodes inside CardView.
+- Slint's text role with polite liveness represents the upstream status role.
+  Shared Heading exposes text and keeps its normalized level on the Slint API.
+  Screen-reader announcements and heading level exposure are outside the
+  evidence here. Shared Text paints one shimmer silhouette for its text box.
+  The browser can paint separate boxes for wrapped lines.
+- Image, text and gradient antialiasing, line wrapping and fractional
+  positioning depend on renderer and font selection. These captures compare
+  representative states, colors, and shapes. They do not measure physical
+  presentation timing, long-list throughput, or full-frame equality.
