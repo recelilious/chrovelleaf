@@ -15,13 +15,12 @@ const intrinsicSize = (anchor, detail) => ['intrinsic', anchor, detail];
 const part = (parent, data) => ({kind: 'part', parent, ...data});
 const helper = data => ({kind: 'helper', ...data});
 const navigationVerification = (standalone = false) => Object.fromEntries([
-  ['windows-winit', 'compared', 'windows-verification'],
-  ['linux-wslg-wayland', 'launched', 'wslg-verification'],
-  ['linux-wslg-xwayland', 'behavior-tested', 'wslg-verification']
-].map(([target, status, anchor]) => [target, {
-  status: standalone ? (target === 'windows-winit' ? 'behavior-tested' : 'compiled') : status,
-  evidence: [`docs/navigation-verification.md#${anchor}`,
-    ...(standalone && target !== 'windows-winit' ? [] : ['docs/navigation-verification.md#known-differences'])]
+  ['windows-winit', 'windows-verification'],
+  ['linux-wslg-wayland', 'wslg-verification'],
+  ['linux-wslg-xwayland', 'wslg-verification']
+].map(([target, anchor]) => [target, {
+  status: standalone ? 'behavior-tested' : 'compared',
+  evidence: [`docs/navigation-verification.md#${anchor}`, 'docs/navigation-verification.md#known-differences']
 }]));
 const selectionEvidence = (status, extra = []) => Object.fromEntries(
   ['windows-winit', 'linux-wslg-wayland', 'linux-wslg-xwayland'].map(target => [target, {

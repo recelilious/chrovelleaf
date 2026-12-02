@@ -74,7 +74,9 @@ foreach ($protocol in 'x11', 'wayland') {
 }
 ```
 
-On 2026-12-02, the Wayland fixture compiled, connected to `wayland-0` and committed a 640 × 560 shared-memory buffer. A single-process run produced the expanded, rail, selected and removed screenshots before WSLg Weston terminated with signal 11. The Fedora instance then stopped responding to new maintenance commands, including `uptime`. A complete Wayland comparison is pending. The XWayland-only build, with `WAYLAND_DISPLAY` unset, completed directed input at DPR 1 on the earlier fixture. Its trace verified opening and dismissal, route focus and the disabled row, rail restore, selecting Beta and moving focus to Delta after removal. The corrected fixture resets properties between the five profiles. A final XWayland rerun is pending on a responsive instance.
+On 2026-12-02, the Fedora 44 Wayland and XWayland clients passed the full five-profile capture and the same Chromium comparator used for Windows. Both used Slint 1.19.1, the winit software renderer, Arial Regular and DPR 1 at 640 × 560. The feature trees confirmed one protocol per build. The narrow traces agreed on navigation and tag events, the 42 px rail and focus restoration. In both WSLg runs, the standalone section routed through its host-supplied link. The paired captures differed by 4,481 to 19,842 of 358,400 pixels per image on each protocol.
+
+The Wayland clients connected through `/run/user/1000/wayland-0` to `/mnt/wslg/runtime-dir/wayland-0`. The narrow, dark RTL, coarse and disabled profiles recorded a configured `xdg_toplevel`, committed `wl_shm` buffer and compositor frame callback. A previous single-process run ended with Weston signal 11. The X server advertised `XWAYLAND` and the X11 client connected through `/tmp/.X11-unix/X0` and reported a software rendering frame.
 
 ## Known differences
 
