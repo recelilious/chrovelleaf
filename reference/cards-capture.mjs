@@ -81,9 +81,14 @@ async function trace(page, root, role, filename, run) {
       const png = PNG.sync.read(await root.screenshot({path: join(output, filename + '-' + name + '.png')}));
       if (id) {
         const rootBox = await root.boundingBox();
-        const {x, y} = state[name].visual;
-        const offset = ((y - Math.round(rootBox.y) + 40) * png.width + x - Math.round(rootBox.x) + 12) * 4;
-        state[name].sample = '#' + png.data.subarray(offset, offset + 3).toString('hex');
+        const {x, y, width} = state[name].visual;
+        const sample = (dx, dy) => {
+          const offset = ((y - Math.round(rootBox.y) + dy) * png.width + x - Math.round(rootBox.x) + dx) * 4;
+          return '#' + png.data.subarray(offset, offset + 3).toString('hex');
+        };
+        state[name].sample = sample(12, 40);
+        state[name].edge = sample(Math.floor(width / 2), 1);
+        state[name].ring = sample(-3, 56);
       }
     }
   };
@@ -103,7 +108,12 @@ try {
     const matrix = await load(page, 'scene=matrix');
     await matrix.locator('img').last().waitFor();
     await page.waitForFunction(() => [...document.images].every(image => image.complete && image.naturalWidth));
-    await matrix.screenshot({path: join(output, theme + '-matrix.png')});
+    const matrixBox = await matrix.boundingBox();
+    const image = PNG.sync.read(await matrix.screenshot({path: join(output, theme + '-matrix.png')}));
+    const recipePixels = [100, 350, 600, 850, 1100].map(x => {
+      const offset = ((56 - Math.round(matrixBox.y)) * image.width + x - Math.round(matrixBox.x)) * 4;
+      return '#' + image.data.subarray(offset, offset + 3).toString('hex');
+    });
     const recipes = {};
     for (const id of ['card', 'asset', 'product', 'user', 'collection']) {
       const card = matrix.locator('#' + id);
@@ -124,6 +134,7 @@ try {
       await page.mouse.up();
       await log('cancelled', 'a');
       await tabIn();
+      await page.waitForTimeout(180);
       await log('tab', 'a', true);
       await key('ArrowRight'); await log('right');
       await key('Space'); await log('space', 'c', true);
@@ -146,8 +157,8 @@ try {
       await log('idle', 'a', true);
       await item('a').getByRole('button', {name: 'Card details'}).click(); await log('nested');
       await item('a').click({position: {x: 90, y: 80}}); await log('primary');
-      await item('a').locator('label').click(); await log('checkbox', 'a', true);
-      await tabIn(); await key('Home'); await log('focus', 'a', true);
+      await item('a').locator('label').click(); await page.waitForTimeout(180); await log('checkbox', 'a', true);
+      await tabIn(); await key('Home'); await page.waitForTimeout(180); await log('focus', 'a', true);
       await key('ArrowRight'); await log('right');
       await key('Shift+ArrowDown'); await log('range');
       await page.evaluate(() => window.reorderCards()); await log('reorder');
@@ -155,7 +166,30 @@ try {
       await grid.getByRole('grid').evaluate(element => element.scrollTop = 0);
       await page.waitForTimeout(180); await log('narrow', 'a');
     });
-    results.themes[theme] = {recipes, options, single, cards};
+    const highlight = await trace(page, await load(page, 'scene=grid&highlight'), '[role=row]',
+      theme + '-highlight', async (item, key, tabIn, log) => {
+        await tabIn(); await log('tab', 'a', true);
+        await key('ArrowRight'); await log('right');
+        await item('c').dblclick({position: {x: 90, y: 80}}); await log('double');
+        await key('Escape'); await log('escape');
+      });
+    const waterfall = await load(page, 'scene=grid&waterfall');
+    const waterfalls = await trace(page, waterfall, '[role=row]', theme + '-waterfall', async (item, key, tabIn, log) => {
+      await page.waitForFunction(() => document.querySelector('#subject [data-key="a"] img')?.complete);
+      await page.waitForTimeout(200);
+      await log('first', 'a', true);
+      await log('second', 'b');
+      await tabIn(); await key('End'); await log('end', 'h');
+    });
+    await page.emulateMedia({reducedMotion: 'reduce'});
+    const reduced = await trace(page, await load(page, 'scene=boxes&multiple'), '[role=option]',
+      theme + '-reduced', async (item, key, tabIn, log) => {
+        await log('idle', 'a');
+        await item('a').hover(); await page.mouse.down();
+        await page.waitForTimeout(180); await log('press', 'a');
+        await page.mouse.up();
+      });
+    results.themes[theme] = {recipes, recipePixels, options, single, cards, highlight, waterfalls, reduced};
     await page.close();
   }
   await writeFile(join(output, 'cards-browser.json'), JSON.stringify(results, null, 2) + '\n');

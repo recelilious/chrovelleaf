@@ -1,0 +1,62 @@
+# Cards and SelectBox controls
+
+Import `AssetCard`, `Card`, `CardPreview`, `CardView`, `CollectionCardPreview`, `ProductCard`, `UserCard`, `SelectBox` and `SelectBoxGroup` from `@chrovelleaf`. The example uses Slint 1.19.1, winit, software rendering and application-supplied image pixels. [Public contract and locked source paths](cards-contract.md) · [Cargo setup](build.md)
+
+```powershell
+cargo run --locked --manifest-path examples/cards/Cargo.toml
+```
+
+## Composition
+
+`Card` uses `title`, `description`, `footer` and `media` for the common slots. Its child slot sits beside the title by default. Set `action-width` and `action-height` and size the child to fit. `ProductCard` places the action slot in the footer and binds `thumbnail` to its overlapping product image. `UserCard` places the same image input in an Avatar. Both also accept `thumbnail-alt`. `AssetCard` accepts an `illustration` for empty or failed media. Bind `has-action` for a standalone navigation card and handle `activated`; leave it absent for a static summary or a card with its own nested controls. The application owns link routing.
+
+`CardImage` carries `source`, `alt`, `load-state`, `request-id` and optional `aspect-ratio`. Set `preview-visible` to reserve a preview before an image arrives. Use a new `request-id` when replacing a request, and pass `loading`, `loaded`, `empty` or `failed` from the host. `CardPreview` can show fallback children on failure or display arbitrary children with `custom-content`. For a collage, set the Card's `media-tiles` or use `CollectionCardPreview` directly with its `images` model. Bind `coordinated-reveal` to the shared ImageCoordinator when a group of requests should reveal together. Detached previews derive preferred height from their width and ratio or tile geometry. When positioning a preview manually, bind its height to its preferred height.
+
+`SelectBox` takes a label, description and native `illustration`. Its child slot can provide custom illustration content. The horizontal orientation shows the description; the vertical orientation shows the label and optional media. Standalone callers bind `selected` and receive `activated`. Inside `SelectBoxGroup`, the group maps enabled rows and selection onto each tile.
+
+## Model-backed views
+
+`CardView` and `SelectBoxGroup` draw a model of `CardPlacement` values. Each contains a `CardRow`, its model `index`, and its position and size. The host owns the full indexed model and unique nonempty keys. Pass the total `item-count`, `content-height` and only the placed `visible-items` from `chrovelleaf::cards::Layout::visible`. Cache the Rust layout between model or viewport geometry changes. Recompute placements when `viewport-changed` reports a new size or scroll offset. `Layout::grid` uses a common row height and supports a lazy host row source. `Layout::waterfall` accepts the host's variable-height measurements or estimates. It places cards below the current shortest column and searches each cached column for the visible items. `Layout::options` centers equal-width tiles according to `SelectBoxOrientation`.
+
+Adapt `CardRow` to `chrovelleaf::collection::Model`, mark skeleton rows disabled in that model, and pass `CardViewEvent` into the shared collection controller. Use `Layout::navigate` for spatial arrows and the ordinary collection intents for typeahead, Space, Enter and pointer input. Forward `secondary-action` directly to the nested action handler. Publish the controller's `focused-index` and use `scroll-to` with `Rect::reveal` after keyboard movement. The selected-by-key query is pure and uses `selection-revision` to refresh the visible delegates. The example binds both views, shows routing for each input intent and demonstrates a keyed reorder. Call `reconcile` after a host model edit or replacement. A host value change updates the views through the same bindings without emitting a user event.
+
+Set `has-more` when a page can be requested and bind `loading` or `loading-more` while it is outstanding. A hit in the trailing prefetch band requests one page per row count or `load-generation`. Increment the generation to rearm the same row count. Set `custom-status` and provide children to replace the centered empty and initial loading presentation. Place an application bulk action bar beside the view if it depends on selected keys. Reserve its space when calculating the viewport.
+
+## Reproducing the checks
+
+Run the browser and Windows checks from this worktree. Use the main checkout's ignored directory for artifacts. Select a separate output path for each run if retaining captures. The browser fixture uses synthetic solid art, Arial, en-US, fine input, both schemes and a 1280 × 920 viewport at DPR 1. `cards-capture.mjs` checks the locked package versions and source revisions before starting an isolated headless page. Slint uses directed window events and renderer snapshots. Launches and the Windows UI Automation probe use the desktop wrapper. [Desktop test conditions](desktop-tests.md)
+
+```powershell
+$local = 'E:/Dev/chrovelleaf/.project-local'
+$env:CARGO_TARGET_DIR = "$local/cargo-target"
+$env:SLINT_SCALE_FACTOR = '1'
+node tools/generate-cards-tokens.mjs $local --check
+node tools/coverage.mjs --check --s2-dir "$local/s2/package"
+cargo test --locked
+cargo build --locked --manifest-path examples/cards/Cargo.toml
+npm ci --prefix reference
+node reference/cards-capture.mjs "$local/cards/browser"
+$fixture = "$env:CARGO_TARGET_DIR/debug/chrovelleaf-cards-example.exe"
+& ./tools/with-desktop.ps1 -Program $fixture -ArgumentList @('--trace', "$local/cards/windows")
+node reference/cards-compare.mjs "$local/cards/browser" "$local/cards/windows"
+& ./tools/with-desktop.ps1 -Program pwsh -ArgumentList @('-NoProfile','-File','tools/check-cards-uia.ps1','-Fixture',$fixture)
+```
+
+Fedora WSLg uses separate Wayland-only and X11-only builds. The protocol probe checks the socket and winit/software surface before native input and pixels are captured. [Fedora provisioning and protocol conditions](linux-wslg.md)
+
+```powershell
+wsl -d FedoraLinux-44 --cd /mnt/e/Dev/chrovelleaf-work/cards -- bash tools/cards-wslg.sh --build /mnt/e/Dev/chrovelleaf/.project-local/cards/wslg
+& ./tools/with-desktop.ps1 -Program wsl -ArgumentList @('-d','FedoraLinux-44','--cd','/mnt/e/Dev/chrovelleaf-work/cards','--','bash','tools/cards-wslg.sh','--trace','/mnt/e/Dev/chrovelleaf/.project-local/cards/wslg')
+node reference/cards-compare.mjs "$local/cards/browser" "$local/cards/wslg/wayland"
+node reference/cards-compare.mjs "$local/cards/browser" "$local/cards/wslg/xwayland"
+```
+
+The family generator validates the SHA-512 hashes for both pinned archives. It reads the card dimensions, preview geometry, shadow layers, layout thresholds, option geometry and typography from the component sources and Spectrum token aliases. Generated Slint and Rust files retain their upstream provenance. The shared glyph and token notices cover the checked mark and themed values. The fixture's solid art is generated locally. No fonts or external image assets are distributed. [Upstream lock](../research/upstreams.json) · [Generated token trace](../ui/generated/cards-tokens.slint)
+
+## Known differences
+
+- Grid uses the supplied uniform row height or the upstream initial square estimate. Spectrum measures each browser row after laying out its content. Waterfall accepts independent host measurements, and reassigns columns when the host rebuilds the layout. Browser WaterfallLayout retains some previously measured placements on resize. The comparator records both row heights.
+- The native view uses one keyboard focus scope for the collection and native focusable child buttons. Accessibility exposes List and ListItem plus the card's selection checkbox and independent child button. Slint 1.19.1 lacks the browser's GridList row/cell and ListBox option roles. A standalone card navigation action is a Button and the shared press primitive also accepts Space. A disabled skeleton card can leave a named disabled group or item in the native tree.
+- The native layout supports a fixed action slot and an application-owned bulk action bar. React render callbacks, arbitrary collection row delegates, embedded drag/drop and link navigation are outside the model-backed API. Text clamp, line wrapping and shadows can differ by renderer and font. Pixel checks sample solid media, tile surfaces, selection strokes and focus rings.
+- The example uses the shared default typeahead matcher, which lowercases Unicode. Applications can implement `Model::search` with their own locale-aware matching. CardView's page keys use an estimated count derived from the viewport. Group focus, physical keyboard routing, touch drag, forced colors and full press interruption timing have not been compared for this family.
+- The browser applies the 150 ms option press transform under Chromium's reduced-motion setting. Native reduced motion takes the new endpoint immediately. The reference uses image coordination and measured CSS content heights. The native image input takes request state and aspect ratio from the application.

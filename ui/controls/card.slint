@@ -1,0 +1,388 @@
+import { ContentDefaults, ContentDirection, ContentSettings } from "../content/settings.slint";
+import { CardsTokens } from "../generated/cards-tokens.slint";
+import { ButtonPressMotion } from "../internal/button-motion.slint";
+import { Pressable } from "../internal/pressable.slint";
+import { CardCheck, CardDensity, CardElevation, CardFocusRing, CardLayout, CardMetrics, CardRecipe, CardSize, CardVariant } from "card-paint.slint";
+import { CardImage, CardPreview, CollectionCardPreview } from "card-preview.slint";
+import { Avatar } from "identity-display.slint";
+import { IdentityImage } from "identity-loading.slint";
+
+/// A card with reserved media, descriptive text and a caller-owned action slot.
+export component Card inherits Rectangle {
+    in property <ContentSettings> settings: ContentDefaults.settings;
+    in property <CardSize> size: CardSize.m;
+    in property <CardDensity> density: CardDensity.regular;
+    in property <CardVariant> variant: CardVariant.primary;
+    in property <CardLayout> layout: CardLayout.grid;
+    in property <CardRecipe> recipe: CardRecipe.standard;
+    in property <string> title;
+    in property <string> description;
+    in property <string> footer;
+    in property <string> label: title;
+    in property <CardImage> media;
+    in property <[CardImage]> media-tiles;
+    in property <image> illustration;
+    in property <image> thumbnail;
+    in property <string> thumbnail-alt;
+    in property <bool> preview-visible: media.source.width > 0 || media-tiles.length > 0 || illustration.width > 0;
+    in property <bool> coordinated-reveal: true;
+    in property <bool> enabled: true;
+    in property <bool> skeleton;
+    in property <bool> has-action;
+    in property <bool> managed;
+    in property <int> item-index;
+    in property <bool> selectable;
+    in property <bool> checkbox-selection;
+    in property <bool> selected;
+    in property <bool> focus-visible;
+    in property <length> action-width;
+    in property <length> action-height;
+    in property <bool> action-in-footer: recipe == CardRecipe.product;
+    out property <length> preview-height: preview-visible ? media-height : 0px;
+    out property <length> supporting-image-size: emblem-size;
+    out property <bool> hovered: active && (standalone.hovered || (managed && pointer.has-hover && pointer-inside));
+    out property <bool> pressed: active && (standalone.pressed || (managed && pointer.pressed && pointer-inside));
+    callback activated();
+    callback item-pointer(PointerEvent, bool);
+    callback checked();
+    callback double-clicked();
+
+    private property <bool> active: enabled && !skeleton;
+    private property <bool> pointer-inside: pointer.mouse-x >= 0px && pointer.mouse-x < pointer.width
+        && pointer.mouse-y >= 0px && pointer.mouse-y < pointer.height;
+    private property <bool> rtl: settings.direction == ContentDirection.rtl;
+    private property <bool> has-emblem: (recipe == CardRecipe.user || recipe == CardRecipe.product) && thumbnail.width > 0;
+    private property <bool> permits-quiet: recipe == CardRecipe.standard || recipe == CardRecipe.asset;
+    private property <CardVariant> style: variant == CardVariant.quiet && !permits-quiet ? CardVariant.primary : variant;
+    private property <CardDensity> spacing-density: recipe == CardRecipe.standard ? density
+        : recipe == CardRecipe.asset ? CardDensity.regular : CardDensity.spacious;
+    private property <bool> quiet: style == CardVariant.quiet;
+    private property <float> scale: settings.coarse-input ? CardsTokens.coarse-scale : 1;
+    private property <length> spacing: CardMetrics.spacing(size, spacing-density) * scale;
+    private property <length> pad: quiet ? 0px : spacing;
+    private property <length> radius: CardMetrics.radius(size);
+    private property <bool> highlighted: hovered || selected || focus-visible || standalone.focus-visible;
+    private property <color> paper: style == CardVariant.secondary
+        ? (settings.dark ? CardsTokens.card-secondary-dark : CardsTokens.card-secondary-light)
+        : style == CardVariant.primary ? (settings.dark ? CardsTokens.card-primary-dark : CardsTokens.card-primary-light)
+        : settings.backdrop;
+    private property <float> aspect: recipe == CardRecipe.user ? 3 : recipe == CardRecipe.product ? 5
+        : layout == CardLayout.waterfall && media.aspect-ratio > 0 ? media.aspect-ratio
+        : recipe == CardRecipe.asset ? 1 : 1.5;
+    private property <length> emblem-size: recipe == CardRecipe.user ? CardMetrics.avatar(size)
+        : recipe == CardRecipe.product ? CardMetrics.thumbnail(size) * scale : 0px;
+    private property <length> emblem-overlap: preview-visible ? emblem-size / 2 : 0px;
+    private property <length> emblem-end: has-emblem ? emblem-size - emblem-overlap : 0px;
+    private property <length> tile-gap: (size == CardSize.xs || size == CardSize.s ? 2px : 4px) * scale;
+    private property <int> tile-rows: ceil(media-tiles.length / 3);
+    private property <length> tile-size: max(0px, (self.width - 2 * tile-gap) / 3);
+    private property <length> media-height: media-tiles.length == 4 ? self.width * 2 / 3 + tile-gap + tile-size
+        : media-tiles.length > 0 ? tile-rows * tile-size + max(0, tile-rows - 1) * tile-gap
+        : self.width / aspect;
+    private property <length> title-font: CardMetrics.title(size, settings.coarse-input);
+    private property <length> body-font: CardMetrics.body(size, settings.coarse-input);
+    private property <length> title-line: CardMetrics.text-line(title-font);
+    private property <length> body-line: round(1.5 * body-font / 1px) * 1px;
+    private property <length> label-gap: (size == CardSize.xs || size == CardSize.s ? 4px : size == CardSize.xl ? 8px : 6px) * scale;
+    private property <length> title-width: max(0px, self.width - 2 * pad - (action-in-footer || action-width <= 0px ? 0px : action-width + 4px));
+    private property <length> description-width: max(0px, self.width - 2 * pad);
+    private property <length> title-height: title == "" ? 0px : clamp(title-measure.preferred-height, title-line, 3 * title-line);
+    private property <length> description-height: description == "" ? 0px
+        : clamp(description-measure.preferred-height, body-line, 3 * body-line);
+    private property <length> metadata-top: preview-height + (preview-visible || has-emblem ? max(emblem-end, spacing) : pad);
+    private property <length> footer-height: footer != "" || (action-in-footer && action-width > 0px)
+        ? max(footer == "" ? 0px : body-line, action-in-footer ? action-height : 0px) : 0px;
+    private property <length> labels-height: max(title-height, action-in-footer ? 0px : action-height)
+        + (title-height > 0px && description-height > 0px ? label-gap : 0px) + description-height;
+    private property <bool> has-metadata: labels-height > 0px || footer-height > 0px;
+    private property <length> natural-height: has-metadata ? metadata-top + labels-height
+        + (footer-height > 0px && labels-height > 0px ? spacing * 1.5 : 0px) + footer-height + pad
+        : preview-height + emblem-end + (has-emblem ? pad : 0px);
+    private property <length> stroke: style == CardVariant.tertiary ? CardsTokens.border : 0px;
+    private property <color> title-ink: !enabled ? (settings.dark ? CardsTokens.ink-disabled-dark : CardsTokens.ink-disabled-light)
+        : settings.dark ? CardsTokens.title-ink-dark : CardsTokens.title-ink-light;
+    private property <color> body-ink: !enabled ? title-ink : settings.dark ? CardsTokens.body-ink-dark : CardsTokens.body-ink-light;
+
+    preferred-width: CardMetrics.width(size) * scale;
+    preferred-height: natural-height;
+    accessible-role: groupbox;
+    accessible-label: label;
+    accessible-description: description;
+    accessible-enabled: active;
+    accessible-item-index: item-index;
+    accessible-item-selectable: managed && selectable && active;
+    accessible-item-selected: managed && selectable && selected;
+    accessible-action-default => { if (active && managed && (has-action || selectable)) { activated(); } }
+    forward-focus: standalone;
+
+    title-measure := Text {
+        width: root.title-width;
+        visible: false;
+        text: root.title;
+        font-family: root.settings.font-family;
+        font-size: root.title-font;
+        font-weight: 700;
+        wrap: word-wrap;
+        accessible-role: none;
+    }
+    description-measure := Text {
+        width: root.description-width;
+        visible: false;
+        text: root.description;
+        font-family: root.settings.font-family;
+        font-size: root.body-font;
+        wrap: word-wrap;
+        accessible-role: none;
+    }
+
+    standalone := Pressable {
+        width: root.width;
+        height: root.height;
+        enabled: root.active && root.has-action && !root.managed;
+        accessible-role: none;
+        activated => { root.activated(); }
+    }
+    if root.has-action && !root.managed && !root.skeleton: Rectangle {
+        width: root.width;
+        height: root.height;
+        accessible-role: button;
+        accessible-label: root.label;
+        accessible-enabled: root.active;
+        accessible-action-default => { if (root.active) { root.activated(); } }
+    }
+    pointer := TouchArea {
+        width: root.width;
+        height: root.height;
+        enabled: root.active && root.managed;
+        pointer-event(event) => {
+            root.item-pointer(event, root.pointer-inside);
+        }
+        double-clicked => { root.double-clicked(); }
+    }
+
+    motion := ButtonPressMotion {
+        pressed: root.pressed && !root.quiet;
+        reduced-motion: root.settings.reduced-motion;
+        duration: CardsTokens.motion-time;
+        perspective: max(root.height / 1px, root.width / 3px);
+    }
+
+    skin := Rectangle {
+        x: (root.width - self.width) / 2;
+        y: (root.height - self.height) / 2;
+        width: root.width * motion.scale;
+        height: root.height * motion.scale;
+        if root.style == CardVariant.primary || root.style == CardVariant.secondary: CardElevation {
+            width: parent.width;
+            height: parent.height;
+            settings: root.settings;
+            elevated: root.highlighted;
+            radius: root.radius;
+            surface: root.paper;
+        }
+        if root.stroke > 0px: Rectangle {
+            x: -root.stroke;
+            y: self.x;
+            width: parent.width - 2 * self.x;
+            height: parent.height - 2 * self.y;
+            border-radius: root.radius + root.stroke;
+            border-width: root.stroke;
+            border-color: root.highlighted
+                ? (root.settings.dark ? CardsTokens.tertiary-active-dark : CardsTokens.tertiary-active-light)
+                : root.settings.dark ? CardsTokens.tertiary-dark : CardsTokens.tertiary-light;
+            opacity: root.selected ? 0 : 1;
+        }
+
+        Rectangle {
+            width: parent.width;
+            height: parent.height;
+            border-radius: root.radius;
+            clip: !root.quiet;
+
+            if root.preview-visible && root.media-tiles.length == 0: CardPreview {
+                y: 0px;
+                width: parent.width;
+                height: root.preview-height * motion.scale;
+                settings: root.settings;
+                size: root.size;
+                variant: root.style;
+                media: root.media;
+                aspect-ratio: root.aspect;
+                image-fit: root.recipe == CardRecipe.asset ? contain : cover;
+                fallback-image: root.illustration;
+                illustration-fallback: root.recipe == CardRecipe.asset;
+                coordinated-reveal: root.coordinated-reveal;
+                skeleton: root.skeleton;
+                selected: root.selected;
+                hovered: root.hovered;
+                focus-visible: root.focus-visible || standalone.focus-visible;
+                pressed: root.pressed;
+                checkbox-selection: root.checkbox-selection;
+            }
+            if root.preview-visible && root.media-tiles.length > 0: CollectionCardPreview {
+                y: 0px;
+                width: parent.width;
+                height: root.preview-height * motion.scale;
+                settings: root.settings;
+                size: root.size;
+                variant: root.style;
+                images: root.media-tiles;
+                coordinated-reveal: root.coordinated-reveal;
+                skeleton: root.skeleton;
+                selected: root.selected;
+                hovered: root.hovered;
+                focus-visible: root.focus-visible || standalone.focus-visible;
+                pressed: root.pressed;
+                checkbox-selection: root.checkbox-selection;
+            }
+
+            if root.has-emblem && root.recipe == CardRecipe.user: Avatar {
+                x: root.rtl ? parent.width - root.pad - self.width : root.pad;
+                y: max(0px, root.preview-height - root.emblem-overlap) * motion.scale;
+                size: root.emblem-size * motion.scale;
+                settings: { dark: root.settings.dark, coarse-input: root.settings.coarse-input,
+                    reduced-motion: root.settings.reduced-motion, locale: root.settings.locale,
+                    direction: root.settings.direction, font-family: root.settings.font-family, backdrop: root.paper };
+                over-background: root.preview-visible;
+                source: root.thumbnail;
+                alt: root.thumbnail-alt;
+            }
+            if root.has-emblem && root.recipe == CardRecipe.product: Rectangle {
+                x: root.rtl ? parent.width - root.pad - self.width : root.pad;
+                y: max(0px, root.preview-height - root.emblem-overlap) * motion.scale;
+                width: root.emblem-size * motion.scale;
+                height: self.width;
+                border-radius: root.size == CardSize.xs || root.size == CardSize.s ? CardsTokens.radius-s : CardsTokens.radius-m;
+
+                Rectangle {
+                    private property <length> stroke: root.size == CardSize.xs ? 1px : 2px;
+                    x: -stroke;
+                    y: -stroke;
+                    width: parent.width + 2 * stroke;
+                    height: self.width;
+                    border-radius: parent.border-radius + stroke;
+                    background: root.paper;
+                }
+                IdentityImage {
+                    width: parent.width;
+                    height: parent.height;
+                    border-radius: parent.border-radius;
+                    settings: root.settings;
+                    source: root.thumbnail;
+                    alt: root.thumbnail-alt;
+                    image-fit: cover;
+                    skeleton: root.skeleton;
+                }
+            }
+
+            if !root.skeleton && root.title-height > 0px: Text {
+                x: root.rtl ? parent.width - self.width - root.pad * motion.scale : root.pad * motion.scale;
+                y: root.metadata-top * motion.scale;
+                width: root.title-width * motion.scale;
+                height: root.title-height * motion.scale;
+                text: root.title;
+                font-family: root.settings.font-family;
+                font-size: root.title-font * motion.scale;
+                font-weight: 700;
+                color: root.title-ink;
+                horizontal-alignment: root.rtl ? right : left;
+                wrap: word-wrap;
+                overflow: elide;
+                accessible-role: none;
+            }
+            if !root.skeleton && root.description-height > 0px: Text {
+                x: root.pad * motion.scale;
+                y: (root.metadata-top + root.labels-height - root.description-height) * motion.scale;
+                width: root.description-width * motion.scale;
+                height: root.description-height * motion.scale;
+                text: root.description;
+                font-family: root.settings.font-family;
+                font-size: root.body-font * motion.scale;
+                color: root.body-ink;
+                horizontal-alignment: root.rtl ? right : left;
+                wrap: word-wrap;
+                overflow: elide;
+                accessible-role: none;
+            }
+            if !root.skeleton && root.footer != "": Text {
+                x: root.pad * motion.scale;
+                y: (root.height - root.pad - root.footer-height) * motion.scale;
+                width: max(0px, parent.width - (2 * root.pad + (root.action-in-footer ? root.action-width : 0px)) * motion.scale);
+                height: root.footer-height * motion.scale;
+                text: root.footer;
+                font-family: root.settings.font-family;
+                font-size: root.body-font * motion.scale;
+                color: root.body-ink;
+                horizontal-alignment: root.rtl != (root.recipe == CardRecipe.product) ? right : left;
+                vertical-alignment: bottom;
+                overflow: elide;
+            }
+        }
+
+        if !root.quiet && root.managed: Rectangle {
+            width: parent.width;
+            height: parent.height;
+            border-radius: root.radius;
+            border-width: CardsTokens.border;
+            border-color: root.settings.dark ? CardsTokens.selected-card-dark : CardsTokens.selected-card-light;
+            opacity: root.selected ? 1 : 0;
+            animate opacity {
+                duration: root.settings.reduced-motion ? 0ms : CardsTokens.motion-time;
+                easing: CardsTokens.motion-curve;
+            }
+        }
+        if !root.quiet && (root.focus-visible || standalone.focus-visible): CardFocusRing {
+            settings: root.settings;
+            radius: root.radius;
+            target-width: parent.width;
+            target-height: parent.height;
+        }
+    }
+
+    if root.managed && root.checkbox-selection && root.selectable && (!root.quiet || root.preview-visible): Rectangle {
+        x: root.rtl ? root.width - root.spacing - self.width : root.spacing;
+        y: root.spacing;
+        width: check.width + 8px;
+        height: self.width;
+        border-radius: CardsTokens.radius-m;
+        background: root.settings.dark ? CardsTokens.over-image-dark : CardsTokens.over-image-light;
+        accessible-role: checkbox;
+        accessible-label: @tr("Select {}", root.label);
+        accessible-enabled: root.active;
+        accessible-checked: root.selected;
+        accessible-action-default => { if (root.active) { root.checked(); } }
+        check := CardCheck {
+            settings: root.settings;
+            size: CardMetrics.check-size(root.size);
+            checked: root.selected;
+            enabled: root.active;
+            active: check-input.has-hover;
+            x: 4px;
+            y: 4px;
+        }
+        check-input := TouchArea {
+            width: parent.width;
+            height: parent.height;
+            enabled: root.active;
+            clicked => { root.checked(); }
+        }
+    }
+
+    Rectangle {
+        x: root.rtl ? root.pad : root.width - root.pad - self.width;
+        y: root.action-in-footer ? root.height - root.pad - self.height : root.metadata-top;
+        width: root.action-width;
+        height: root.action-height;
+        visible: root.active && root.action-width > 0px;
+        @children
+    }
+}
+
+/// A square, contained asset preview with a centered illustration fallback.
+export component AssetCard inherits Card { recipe: CardRecipe.asset; }
+
+/// A banner preview with an overlapping product thumbnail and end-aligned footer.
+export component ProductCard inherits Card { recipe: CardRecipe.product; }
+
+/// A cover preview with an overlapping avatar.
+export component UserCard inherits Card { recipe: CardRecipe.user; }
