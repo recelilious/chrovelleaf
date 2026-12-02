@@ -6,6 +6,7 @@ import {platform, release} from 'node:os';
 import {createRequire} from 'node:module';
 import {basename, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {triggerModes} from './menu-trigger-modes.mjs';
 
 const fixture = fileURLToPath(new URL('.', import.meta.url));
 const dependencies = resolve(process.argv[2] ?? fixture);
@@ -157,7 +158,9 @@ let browser;
 try {
   browser = await chromium.launch({headless: true, args: ['--force-color-profile=srgb', '--disable-gpu']});
   const report = {upstream: pins.s2, os: platform(), release: release(), browser: browser.version(), profiles: {}};
-  for (const theme of ['light', 'dark']) {
+  if (process.argv[4] === '--trigger-modes') {
+    report.triggerModes = await triggerModes(browser, origin, output, waitForPaint);
+  } else for (const theme of ['light', 'dark']) {
     for (const density of ['fine', 'coarse']) {
       const name = `${theme}-${density}`;
       const context = await browser.newContext({

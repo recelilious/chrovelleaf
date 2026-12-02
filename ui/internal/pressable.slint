@@ -6,6 +6,7 @@ component PressCore {
     in property <bool> enabled: true;
     in property <bool> pending;
     in property <bool> accepts-space: true;
+    in property <bool> handles-activation-keys: true;
     in property <bool> tab-stop: true;
     in property <bool> focus-on-press: true;
     in property <bool> keyboard-start-activated: false;
@@ -122,7 +123,7 @@ component PressCore {
                 && event.text != Key.Alt && event.text != Key.AltGr) {
                 root.keyboard-focus = true;
             }
-            if (!root.press-key(event.text)) {
+            if (!root.handles-activation-keys || !root.press-key(event.text)) {
                 return root.unhandled-key(event);
             }
             if (!event.repeat && root.armed-key == "" && !root.pointer-armed) {
@@ -141,7 +142,7 @@ component PressCore {
         }
 
         key-released(event) => {
-            if (!self.has-focus || !root.enabled || !root.press-key(event.text)) {
+            if (!self.has-focus || !root.enabled || !root.handles-activation-keys || !root.press-key(event.text)) {
                 return reject;
             }
             if (event.text == root.armed-key) {

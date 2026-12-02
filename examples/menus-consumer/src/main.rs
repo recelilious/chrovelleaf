@@ -4,6 +4,7 @@ use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 mod accessibility;
 #[cfg(feature = "ime-probe")]
 mod ime_probe;
+mod trigger_modes;
 mod verify;
 
 slint::include_modules!();
@@ -88,6 +89,12 @@ fn main() -> Result<(), slint::PlatformError> {
         .backend_name("winit".into())
         .renderer_name("software".into())
         .select()?;
+    if flags.iter().any(|argument| argument == "--trigger-modes") {
+        return trigger_modes::run(
+            directory.expect("artifact directory").into(),
+            flags.iter().any(|argument| argument == "--frameless"),
+        );
+    }
     let window = MenuWindow::new()?;
     install_menu_logic(window.global::<MenuLogic>());
     if let Some(directory) = directory {

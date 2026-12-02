@@ -78,6 +78,26 @@ const params = new URLSearchParams(location.search);
 const review = params.has('review');
 const geometry = params.get('geometry');
 
+function TriggerModes() {
+  return [
+    ['contextMenu', 'Point', 96, 56, false],
+    ['longPress', 'Hold', 256, 56, false],
+    ['contextMenu', 'Disabled point', 96, 160, true],
+    ['longPress', 'Disabled hold', 256, 160, true],
+    ['contextMenu', 'Edge', 498, 420, false],
+  ].map(([trigger, label, x, y, disabled]) =>
+    <Anchor key={label} x={x} y={y}>
+      <MenuTrigger trigger={trigger} isDisabled={disabled} onOpenChange={open => trace.push([label, open])}>
+        <ActionButton isDisabled={disabled} UNSAFE_style={{width: 128}}>{label}</ActionButton>
+        <Menu aria-label={label} onAction={action} UNSAFE_style={{width: 160}}>
+          <MenuItem id="disabled" isDisabled>Disabled</MenuItem>
+          <MenuItem id="first">First</MenuItem>
+          <MenuItem id="last">Last</MenuItem>
+        </Menu>
+      </MenuTrigger>
+    </Anchor>);
+}
+
 function Geometry() {
   const y = geometry === 'top' ? 16 : 378;
   return <>
@@ -107,7 +127,7 @@ function Review() {
 createRoot(document.getElementById('app')).render(
   <Provider locale={params.has('rtl') ? 'ar' : 'en-US'} background="base"
     UNSAFE_style={{width: 640, height: 470, fontFamily: 'Arial'}}>
-    {geometry ? <Geometry /> : review ? <Review /> : <>
+    {params.has('triggers') ? <TriggerModes /> : geometry ? <Geometry /> : review ? <Review /> : <>
       <Anchor x={32} y={32}><MenuExample /></Anchor>
       <Anchor x={148} y={32}><ActionMenu onAction={action}><MenuItem id="edit">Edit</MenuItem></ActionMenu></Anchor>
       <Anchor x={215} y={16}><PickerExample /></Anchor>

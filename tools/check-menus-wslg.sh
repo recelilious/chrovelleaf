@@ -19,7 +19,8 @@ case "$action" in
     ;;
   run)
     artifacts=${3:?Pass an output directory}
-    exec env -u "$other" SLINT_SCALE_FACTOR=1 LC_ALL=C.UTF-8 "$client" "$artifacts" "${frame[@]}"
+    shift 3
+    exec env -u "$other" SLINT_SCALE_FACTOR=1 LC_ALL=C.UTF-8 "$client" "$artifacts" "${frame[@]}" "$@"
     ;;
   *) printf 'Unsupported action %s\n' "$action" >&2; exit 2 ;;
 esac
