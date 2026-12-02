@@ -1,0 +1,235 @@
+use crate::MenuWindow;
+use serde_json::{json, Value};
+use slint::{
+    platform::{Key, PointerEventButton, WindowEvent},
+    ComponentHandle, LogicalPosition, Timer,
+};
+use std::{
+    cell::RefCell,
+    fs,
+    path::{Path, PathBuf},
+    rc::Rc,
+    time::Duration,
+};
+
+fn key(window: &MenuWindow, text: impl Into<slint::SharedString>) {
+    let text = text.into();
+    window
+        .window()
+        .dispatch_event(WindowEvent::KeyPressed { text: text.clone() });
+    window
+        .window()
+        .dispatch_event(WindowEvent::KeyReleased { text });
+}
+
+fn click(window: &MenuWindow, x: f32, y: f32) {
+    let position = LogicalPosition::new(x, y);
+    let button = PointerEventButton::Left;
+    window
+        .window()
+        .dispatch_event(WindowEvent::PointerMoved { position });
+    window
+        .window()
+        .dispatch_event(WindowEvent::PointerPressed { position, button });
+    window
+        .window()
+        .dispatch_event(WindowEvent::PointerReleased { position, button });
+}
+
+fn capture(window: &MenuWindow, directory: &Path, name: &str, bounds: [f32; 4]) -> Value {
+    let snapshot = window
+        .window()
+        .take_snapshot()
+        .expect("winit software screenshot");
+    let scale = window.window().scale_factor();
+    let [x, y, width, height] = bounds;
+    assert!(
+        width > 0.0 && height > 0.0,
+        "{name} has no content: {bounds:?}"
+    );
+    let x = ((x + 4.0) * scale) as usize;
+    let y = ((y + height / 2.0) * scale) as usize;
+    let pixel = snapshot.as_slice()[y * snapshot.width() as usize + x];
+    let file = fs::File::create(directory.join(format!("{name}.png"))).unwrap();
+    let mut png = png::Encoder::new(file, snapshot.width(), snapshot.height());
+    png.set_color(png::ColorType::Rgba);
+    png.set_depth(png::BitDepth::Eight);
+    png.write_header()
+        .unwrap()
+        .write_image_data(snapshot.as_bytes())
+        .unwrap();
+    json!({"bounds": bounds, "pixel": [pixel.r, pixel.g, pixel.b, pixel.a], "scale": scale})
+}
+
+struct Trace {
+    directory: PathBuf,
+    result: Value,
+    step: usize,
+    profile: usize,
+}
+
+impl Trace {
+    fn advance(&mut self, window: &MenuWindow) -> bool {
+        let (dark, coarse, profile) = [
+            (false, false, "light-fine"),
+            (false, true, "light-coarse"),
+            (true, false, "dark-fine"),
+            (true, true, "dark-coarse"),
+        ][self.profile];
+        match self.step {
+            0 => {
+                window.set_dark(dark);
+                window.set_coarse(coarse);
+                window.set_rtl(false);
+                window.set_last_action("".into());
+                window.set_selection_count(0);
+                window.invoke_set_combo_choice("".into());
+                window.invoke_set_picker_choice("".into());
+                window.invoke_focus_menu();
+                key(window, Key::DownArrow);
+            }
+            1 => {
+                assert!(window.get_menu_open());
+                assert_eq!(window.get_menu_focus(), "edit");
+                let bounds = [
+                    window.get_menu_popup_x(),
+                    window.get_menu_popup_y(),
+                    window.get_menu_popup_width(),
+                    window.get_menu_popup_height(),
+                ];
+                assert_eq!(
+                    [bounds[0], bounds[1], bounds[2]],
+                    [32.0, if coarse { 80.0 } else { 72.0 }, 180.0]
+                );
+                self.result[profile]["menu"] =
+                    capture(window, &self.directory, &format!("{profile}-menu"), bounds);
+                key(window, Key::DownArrow);
+                assert_eq!(
+                    window.get_menu_focus(),
+                    "more",
+                    "disabled Archive is skipped"
+                );
+                key(window, Key::RightArrow);
+            }
+            2 => {
+                assert_eq!(window.get_menu_focus(), "folder");
+                assert!(window.get_submenu_popup_x() > window.get_menu_popup_x());
+                key(window, Key::RightArrow);
+            }
+            3 => {
+                assert_eq!(window.get_menu_focus(), "local");
+                key(window, Key::Escape);
+                assert_eq!(window.get_menu_focus(), "folder");
+                key(window, Key::Escape);
+                assert_eq!(window.get_menu_focus(), "more");
+                key(window, Key::Escape);
+                assert!(!window.get_menu_open());
+                assert!(window.get_menu_trigger_focus());
+                click(window, 158.0, 42.0);
+            }
+            4 => {
+                assert!(window.get_action_menu_open());
+                let y = if coarse { 80.0 } else { 72.0 };
+                click(window, 170.0, y + 20.0);
+                assert!(!window.get_action_menu_open());
+                assert_eq!(window.get_last_action(), "edit");
+                window.invoke_show_picker();
+            }
+            5 => {
+                assert!(window.get_picker_open());
+                let bounds = [
+                    window.get_picker_popup_x(),
+                    window.get_picker_popup_y(),
+                    window.get_picker_popup_width(),
+                    window.get_picker_popup_height(),
+                ];
+                self.result[profile]["picker"] = capture(
+                    window,
+                    &self.directory,
+                    &format!("{profile}-picker"),
+                    bounds,
+                );
+                key(window, Key::DownArrow);
+                key(window, Key::Return);
+                assert_eq!(window.get_picker_key(), "maple");
+                assert!(!window.get_picker_open());
+                window.invoke_focus_combo();
+                key(window, "a");
+                key(window, "p");
+                key(window, "l");
+            }
+            6 => {
+                assert_eq!(window.get_combo_query(), "apl");
+                assert!(window.get_combo_open());
+                assert!(window.get_combo_trigger_focus());
+                let bounds = [
+                    window.get_combo_popup_x(),
+                    window.get_combo_popup_y(),
+                    window.get_combo_popup_width(),
+                    window.get_combo_popup_height(),
+                ];
+                self.result[profile]["combo"] =
+                    capture(window, &self.directory, &format!("{profile}-combo"), bounds);
+                window.set_composition(true);
+                let prior = window.get_combo_focus();
+                key(window, Key::DownArrow);
+                assert_eq!(window.get_combo_focus(), prior);
+                window.set_composition(false);
+                key(window, Key::DownArrow);
+                assert_eq!(window.get_combo_focus(), "maple");
+                key(window, Key::Return);
+                assert_eq!(window.get_combo_query(), "Maple");
+                assert_eq!(window.get_combo_key(), "maple");
+                assert!(!window.get_combo_open());
+                self.result[profile]["selectionCount"] = json!(window.get_selection_count());
+                window.invoke_focus_search();
+                key(window, Key::DownArrow);
+                key(window, Key::Return);
+                assert_eq!(window.get_last_action(), "granite");
+            }
+            _ => unreachable!(),
+        }
+        self.step += 1;
+        if self.step == 7 {
+            println!("{profile}: keyboard, directed pointer and software snapshot passed");
+            self.step = 0;
+            self.profile += 1;
+            if self.profile == 4 {
+                let report = json!({"input": "Slint WindowEvent", "platform": std::env::consts::OS, "profiles": self.result});
+                fs::write(
+                    self.directory.join("observed.json"),
+                    serde_json::to_vec_pretty(&report).unwrap(),
+                )
+                .unwrap();
+                return false;
+            }
+        }
+        true
+    }
+}
+
+fn schedule(window: slint::Weak<MenuWindow>, trace: Rc<RefCell<Trace>>) {
+    Timer::single_shot(Duration::from_millis(75), move || {
+        let Some(app) = window.upgrade() else {
+            return;
+        };
+        if trace.borrow_mut().advance(&app) {
+            schedule(window, trace);
+        } else {
+            slint::quit_event_loop().unwrap();
+        }
+    });
+}
+
+pub fn run(window: &MenuWindow, directory: PathBuf) {
+    fs::create_dir_all(&directory).unwrap();
+    schedule(
+        window.as_weak(),
+        Rc::new(RefCell::new(Trace {
+            directory,
+            result: json!({}),
+            step: 0,
+            profile: 0,
+        })),
+    );
+}

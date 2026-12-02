@@ -1,0 +1,144 @@
+import { ActionMenu, Autocomplete, ComboBox, ComboBoxItem, ComboBoxSection, Menu, MenuItem, MenuSection,
+    MenuTrigger, MenuRow, MenuRowKind, Picker, PickerItem, PickerSection, SubmenuTrigger,
+    UnavailableMenuItemTrigger, MenuLogic, MenuMovement, ChrovelleafTheme } from "@chrovelleaf";
+
+export { MenuLogic, MenuMovement, MenuRow, MenuRowKind }
+
+export component MenuWindow inherits Window {
+    in property <bool> dark;
+    in property <bool> rtl;
+    in property <bool> coarse;
+    in property <bool> composition;
+    in property <bool> loading;
+    in property <string> font-family: "Arial";
+    in-out property <string> last-action;
+    in-out property <int> selection-count;
+    out property <bool> menu-open: menu-trigger.open;
+    out property <bool> action-menu-open: action-menu.open;
+    out property <bool> picker-open: picker.open;
+    out property <bool> combo-open: combo.open;
+    out property <string> menu-focus: menu-trigger.focused-key;
+    out property <string> combo-focus: combo.focused-key;
+    out property <string> picker-key: picker.selected-key;
+    out property <string> combo-key: combo.selected-key;
+    out property <string> combo-query: combo.query;
+    out property <string> search-query: search.query;
+    out property <bool> combo-trigger-focus: combo.trigger-focused;
+    out property <bool> menu-trigger-focus: menu-trigger.trigger-focused;
+    out property <length> menu-popup-x: menu-trigger.popup-bounds.x;
+    out property <length> menu-popup-y: menu-trigger.popup-bounds.y;
+    out property <length> menu-popup-width: menu-trigger.popup-bounds.width;
+    out property <length> menu-popup-height: menu-trigger.popup-bounds.height;
+    out property <length> submenu-popup-x: menu-trigger.submenu-bounds.x;
+    out property <length> picker-popup-y: picker.popup-bounds.y;
+    out property <length> picker-popup-x: picker.popup-bounds.x;
+    out property <length> picker-popup-height: picker.popup-bounds.height;
+    out property <length> picker-popup-width: picker.popup-bounds.width;
+    out property <length> combo-popup-x: combo.popup-bounds.x;
+    out property <length> combo-popup-y: combo.popup-bounds.y;
+    out property <length> combo-popup-width: combo.popup-bounds.width;
+    out property <length> combo-popup-height: combo.popup-bounds.height;
+
+    width: 640px;
+    height: 470px;
+    background: root.dark ? #222222 : white;
+    title: "Chrovelleaf menu and picker consumer";
+
+    private property <[MenuRow]> commands: [
+        { key: "edit", label: "Edit", shortcut: "Ctrl+E", enabled: true },
+        { key: "archive", label: "Archive" },
+        { key: "more", label: "Move to", kind: MenuRowKind.submenu, enabled: true },
+        { key: "folder", parent-key: "more", label: "Folder", kind: MenuRowKind.submenu, enabled: true },
+        { key: "local", parent-key: "folder", label: "Local", enabled: true },
+        { key: "cloud", parent-key: "more", label: "Cloud", enabled: true },
+        { key: "export", label: "Export", kind: MenuRowKind.unavailable, enabled: true },
+        { key: "explanation", parent-key: "export", label: "Save the file before exporting.", kind: MenuRowKind.section },
+        { key: "ok", parent-key: "export", label: "Back to document", enabled: true },
+        { key: "tools", label: "Tools", kind: MenuRowKind.section },
+        { key: "rename", label: "Rename", enabled: true },
+    ];
+    private property <[MenuRow]> options: [
+        { key: "stone", label: "Stone", kind: MenuRowKind.section },
+        { key: "granite", label: "Granite", enabled: true },
+        { key: "marble", label: "Marble" },
+        { key: "wood", label: "Wood", kind: MenuRowKind.section },
+        { key: "maple", label: "Maple", enabled: true },
+        { key: "oak", label: "Oak", enabled: true },
+    ];
+
+    init => {
+        ChrovelleafTheme.dark = root.dark;
+        ChrovelleafTheme.coarse-input = root.coarse;
+        ChrovelleafTheme.font-family = root.font-family;
+        ChrovelleafTheme.reduced-motion = true;
+    }
+
+    public function focus-menu() { menu-trigger.focus-trigger(); }
+    public function focus-picker() { picker.focus-trigger(); }
+    public function focus-combo() { combo.focus-trigger(); }
+    public function focus-search() { search.focus-trigger(); }
+    public function open-menu() { menu-trigger.show(); }
+    public function show-picker() { picker.show(); }
+    public function set-combo-choice(key: string) { combo.selected-key = key; }
+    public function set-picker-choice(key: string) { picker.selected-key = key; }
+
+    Menu {
+        x: 32px; y: 232px; width: 192px; height: 160px;
+        accessible-name: "Commands";
+        rows: root.commands;
+        dark: root.dark; coarse-input: root.coarse; rtl: root.rtl;
+        action(key) => { root.last-action = key; }
+    }
+    MenuSection { x: 260px; y: 232px; width: 168px; height: 30px; label: "Menu section"; }
+    MenuItem { x: 260px; y: 262px; width: 168px; height: 30px; row-data: { label: "Menu item", enabled: true }; }
+    SubmenuTrigger { x: 260px; y: 292px; width: 168px; height: 30px; row-data: { label: "Submenu trigger", enabled: true }; }
+    UnavailableMenuItemTrigger {
+        x: 260px; y: 322px; width: 168px; height: 30px;
+        row-data: { label: "Unavailable trigger", enabled: true };
+        unavailable: true;
+    }
+    PickerSection { x: 448px; y: 232px; width: 160px; height: 30px; label: "Picker section"; }
+    PickerItem { x: 448px; y: 262px; width: 160px; height: 30px; row-data: { label: "Picker item", enabled: true }; selected: true; }
+    ComboBoxSection { x: 448px; y: 292px; width: 160px; height: 30px; label: "ComboBox section"; }
+    ComboBoxItem { x: 448px; y: 322px; width: 160px; height: 30px; row-data: { label: "ComboBox item" }; }
+
+    menu-trigger := MenuTrigger {
+        trigger-x: 32px; trigger-y: 32px;
+        trigger-width: 100px;
+        menu-width: 180px;
+        trigger-text: "Actions";
+        rows: root.commands;
+        rtl: root.rtl; dark: root.dark; coarse-input: root.coarse;
+        action(key) => { root.last-action = key; }
+    }
+    action-menu := ActionMenu {
+        trigger-x: 148px; trigger-y: 32px;
+        menu-width: 180px;
+        rows: root.commands;
+        rtl: root.rtl; dark: root.dark; coarse-input: root.coarse;
+        action(key) => { root.last-action = key; }
+    }
+    picker := Picker {
+        trigger-x: 215px; trigger-y: 16px;
+        label: "Material";
+        rows: root.options;
+        rtl: root.rtl; dark: root.dark; coarse-input: root.coarse;
+        selection-changed => { root.selection-count += 1; }
+    }
+    combo := ComboBox {
+        trigger-x: 423px; trigger-y: 16px;
+        label: "Search materials";
+        rows: root.options;
+        composing: root.composition;
+        loading: root.loading;
+        rtl: root.rtl; dark: root.dark; coarse-input: root.coarse;
+        selection-changed => { root.selection-count += 1; }
+    }
+    search := Autocomplete {
+        trigger-x: 215px; trigger-y: 90px;
+        label: "Autocomplete";
+        rows: root.options;
+        rtl: root.rtl; dark: root.dark; coarse-input: root.coarse;
+        action(key) => { root.last-action = key; }
+    }
+}

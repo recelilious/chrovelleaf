@@ -2,6 +2,8 @@
 
 use std::{collections::HashMap, path::PathBuf};
 
+pub mod menus;
+
 /// Maps the Slint import `"@chrovelleaf"` to the library's packaged entry file.
 ///
 /// Pass the map to `slint_build::CompilerConfiguration::with_library_paths`.

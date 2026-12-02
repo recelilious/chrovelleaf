@@ -1,0 +1,88 @@
+// SPDX-License-Identifier: Apache-2.0
+import { Popover } from "../overlays/popovers.slint";
+import { OverlayAnchor, OverlayPlacement } from "../overlays/layer.slint";
+import { ControlSize } from "../types.slint";
+import { ChrovelleafTheme } from "../theme.slint";
+import { Menu } from "menu.slint";
+import { MenuMovement, MenuRow, MenuSelectionMode } from "model.slint";
+
+export component MenuSurface inherits Popover {
+    in property <[MenuRow]> rows;
+    in property <string> parent-key;
+    in property <string> query;
+    in property <string> branch-key;
+    in property <string> empty-label;
+    in property <string> loading-label;
+    in property <bool> loading;
+    in property <bool> coarse-input: ChrovelleafTheme.coarse-input;
+    in property <bool> submenu;
+    in property <bool> virtual-focus;
+    in property <ControlSize> menu-size;
+    in property <MenuSelectionMode> selection-mode;
+    in property <length> max-menu-height: 320px;
+    in-out property <string> selected-key;
+    in-out property <[string]> selected-keys;
+    out property <string> focused-key: view.focused-key;
+    out property <length> desired-height: view.rows-height;
+    callback action(string);
+    callback committed(string, string);
+    callback selection-changed();
+    callback branch-requested(string, bool);
+    callback branch-hovered(string);
+    callback cancel-hover(string);
+    callback close-requested();
+    callback back-requested();
+    callback tab-requested();
+
+    // Shared paint, clamping and motion. A separate root shield keeps siblings reachable.
+    passive: true;
+    hide-arrow: true;
+    padded: false;
+    requested-height: min(self.max-menu-height, self.desired-height);
+    slide-x: self.submenu ? 0px : (self.resolved-placement == OverlayPlacement.left ? 4px
+        : self.resolved-placement == OverlayPlacement.right ? -4px : 0px);
+    slide-y: self.submenu ? 0px : (self.resolved-placement == OverlayPlacement.top ? 4px
+        : self.resolved-placement == OverlayPlacement.bottom ? -4px : 0px);
+
+    public pure function item-anchor(key: string) -> OverlayAnchor {
+        let bounds = view.item-bounds(key);
+        return { x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height };
+    }
+    public function take-focus(key: string, move: MenuMovement, keyboard: bool) { view.take-focus(key, move, keyboard); }
+    public function move-focus(move: MenuMovement) { view.move-focus(move); }
+    public function commit-focus(keyboard-key: string) { view.commit-focus(keyboard-key); }
+
+    Rectangle {
+        min-height: 0px;
+        preferred-height: root.panel-height;
+        view := Menu {
+            rows: root.rows;
+            parent-key: root.parent-key;
+            query: root.query;
+            branch-key: root.branch-key;
+            loading: root.loading;
+            loading-label: root.loading-label;
+            empty-label: root.empty-label;
+            accessible-name: root.accessible-name;
+            size: root.menu-size;
+            dark: root.dark;
+            coarse-input: root.coarse-input;
+            rtl: root.rtl;
+            interactive: root.open;
+            virtual-focus: root.virtual-focus;
+            padded: true;
+            selected-key <=> root.selected-key;
+            selected-keys <=> root.selected-keys;
+            selection-mode: root.selection-mode;
+            action(key) => { root.action(key); }
+            committed(key, input) => { root.committed(key, input); }
+            selection-changed => { root.selection-changed(); }
+            branch-requested(key, keyboard) => { root.branch-requested(key, keyboard); }
+            branch-hovered(key) => { root.branch-hovered(key); }
+            cancel-hover(key) => { root.cancel-hover(key); }
+            close-requested => { root.close-requested(); }
+            back-requested => { root.back-requested(); }
+            tab-requested => { root.tab-requested(); }
+        }
+    }
+}
