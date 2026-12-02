@@ -1,0 +1,425 @@
+use crate::FieldWindow;
+use i_slint_backend_testing::{AccessibleRole, ElementHandle};
+use i_slint_core::input::{InternalKeyEvent, KeyEventType};
+use i_slint_core::platform::Clipboard;
+use i_slint_core::window::WindowInner;
+use slint::platform::{Key, PointerEventButton, WindowEvent};
+use slint::{ComponentHandle, LogicalPosition, Model, SharedString, Window};
+use std::fs::File;
+use std::path::Path;
+use std::time::Duration;
+
+pub fn verify(app: &FieldWindow, private_clipboard: bool) {
+    let window = app.window();
+    let title = node(app, "Title Map");
+    let notes = node(app, "Notes");
+    let query = node(app, "Search");
+    let clear = node(app, "Clear search");
+    assert_eq!(
+        node(app, "Map details").accessible_role(),
+        Some(AccessibleRole::Form)
+    );
+    assert_eq!(title.accessible_role(), Some(AccessibleRole::TextInput));
+    assert_eq!(
+        title.accessible_placeholder_text().as_deref(),
+        Some("Add a title")
+    );
+    assert_eq!(
+        title.accessible_description().as_deref(),
+        Some("Required. Shown in your library")
+    );
+    assert_eq!(
+        notes.accessible_value().as_deref(),
+        Some("First line\nSecond line")
+    );
+    assert_eq!(query.accessible_enabled(), Some(true));
+    assert_eq!(clear.accessible_role(), Some(AccessibleRole::Button));
+
+    app.invoke_focus_title();
+    assert!(app.get_title_focused());
+    key(window, Key::Return);
+    assert_eq!(events(app), ["invalid:title"]);
+    assert!(app.get_title_focused());
+    assert_eq!(
+        title.accessible_description().as_deref(),
+        Some("Required. Invalid. Enter a title.")
+    );
+
+    app.set_title_value("Alpha Beta".into());
+    assert_eq!(events(app), ["invalid:title"]);
+    assert_eq!(title.accessible_value().as_deref(), Some("Alpha Beta"));
+    key(window, Key::End);
+    key_with_modifiers(window, Key::LeftArrow, true, true);
+    if private_clipboard {
+        key_with_modifiers(window, "c", true, false);
+        assert_eq!(clipboard(window).as_deref(), Some("Beta"));
+        key_with_modifiers(window, "x", true, false);
+        assert_eq!(app.get_title_value(), "Alpha ");
+        key_with_modifiers(window, "v", true, false);
+        assert_eq!(app.get_title_value(), "Alpha Beta");
+        key_with_modifiers(window, Key::LeftArrow, true, true);
+    }
+    key(window, "Z");
+    assert_eq!(app.get_title_value(), "Alpha Z");
+    key_with_modifiers(window, "z", true, false);
+    assert_eq!(app.get_title_value(), "Alpha ");
+    key_with_modifiers(window, "z", true, false);
+    assert_eq!(app.get_title_value(), "Alpha Beta");
+    for _ in 0..2 {
+        #[cfg(target_os = "windows")]
+        key_with_modifiers(window, "y", true, false);
+        #[cfg(not(target_os = "windows"))]
+        key_with_modifiers(window, "z", true, true);
+    }
+    assert_eq!(app.get_title_value(), "Alpha Z");
+
+    let start = title.absolute_position();
+    let y = start.y + title.size().height / 2.0;
+    press(window, start.x + 70.0, y);
+    window.dispatch_event(WindowEvent::PointerMoved {
+        position: LogicalPosition::new(start.x + 1.0, y),
+    });
+    release(window, start.x + 1.0, y);
+    key(window, "Q");
+    assert_eq!(app.get_title_value(), "Q");
+    app.invoke_select_title();
+    key(window, "Fixture");
+    assert_eq!(app.get_title_value(), "Fixture");
+    key(window, Key::Home);
+    key(window, "A");
+    assert_eq!(app.get_title_value(), "AFixture");
+    key(window, Key::Return);
+    assert_eq!(events(app).last().map(String::as_str), Some("form-submit"));
+    assert_eq!(
+        submission(app),
+        [
+            ("title".into(), "AFixture".into()),
+            ("notes".into(), "First line\nSecond line".into()),
+            ("query".into(), "maps".into()),
+            ("title".into(), "original".into()),
+        ]
+    );
+
+    app.set_title_value("W".repeat(200).into());
+    key(window, Key::Home);
+    let at_start = title.absolute_position().x;
+    key(window, Key::End);
+    assert!(
+        title.absolute_position().x < at_start - 100.0,
+        "caret scrolls a long single line"
+    );
+    app.set_title_value("AFixture".into());
+
+    key(window, Key::Tab);
+    assert!(app.get_note_focused());
+    key_with_modifiers(window, Key::End, true, false);
+    key(window, Key::Return);
+    key(window, "第三行");
+    assert_eq!(app.get_note_value(), "First line\nSecond line\n第三行");
+    app.set_expanded_area(true);
+    let three_lines = app.get_area_height();
+    app.set_note_value(
+        (1..=22)
+            .map(|line| format!("Line {line}"))
+            .collect::<Vec<_>>()
+            .join("\n")
+            .into(),
+    );
+    assert!(app.get_area_height() > three_lines);
+    app.set_expanded_area(false);
+    assert!(app.get_area_height() <= 98.0);
+    key_with_modifiers(window, Key::Home, true, false);
+    let area_start = notes.absolute_position();
+    window.dispatch_event(WindowEvent::PointerScrolled {
+        position: LogicalPosition::new(area_start.x + 12.0, area_start.y + 12.0),
+        delta_x: 0.0,
+        delta_y: -80.0,
+    });
+    assert!(
+        notes.absolute_position().y < area_start.y,
+        "wheel scrolls the capped textarea"
+    );
+    key_with_modifiers(window, Key::End, true, false);
+    assert!(
+        notes.absolute_position().y < area_start.y - 100.0,
+        "caret scrolls to the last row"
+    );
+    key(window, "!");
+    assert!(app.get_note_value().ends_with("Line 22!"));
+
+    key(window, Key::Tab);
+    assert!(app.get_search_focused());
+    let before = events(app).len();
+    key(window, Key::Return);
+    window.dispatch_event(WindowEvent::KeyPressRepeated {
+        text: Key::Return.into(),
+    });
+    assert_eq!(events(app)[before..], ["search-submit:maps"]);
+    key(window, Key::Tab);
+    assert!(
+        !app.get_search_focused(),
+        "Tab skips the search clear button"
+    );
+    app.invoke_focus_search();
+    let pos = clear.absolute_position();
+    let size = clear.size();
+    let (x, y) = (pos.x + size.width / 2.0, pos.y + size.height / 2.0);
+    press(window, x, y);
+    window.dispatch_event(WindowEvent::PointerMoved {
+        position: LogicalPosition::new(390.0, y),
+    });
+    release(window, 390.0, y);
+    assert_eq!(app.get_search_value(), "maps");
+    press(window, x, y);
+    release(window, x, y);
+    assert!(app.get_search_focused());
+    assert_eq!(app.get_search_value(), "");
+    let before = events(app).len() - 2;
+    assert_eq!(events(app)[before..], ["search-edit:", "search-clear"]);
+    assert_eq!(
+        ElementHandle::find_by_accessible_label(app, "Clear search").count(),
+        0
+    );
+
+    key(window, "nearby");
+    key(window, Key::Escape);
+    let after_clear = events(app).len();
+    assert_eq!(
+        events(app)[after_clear - 2..],
+        ["search-edit:", "search-clear"]
+    );
+    key(window, Key::Escape);
+    assert_eq!(events(app).len(), after_clear);
+
+    app.set_search_value("fixed".into());
+    app.set_readonly_search(true);
+    assert_eq!(query.accessible_read_only(), Some(true));
+    assert_eq!(
+        ElementHandle::find_by_accessible_label(app, "Clear search").count(),
+        0
+    );
+    assert_eq!(events(app).len(), after_clear);
+    key_with_modifiers(window, "a", true, false);
+    if private_clipboard {
+        key_with_modifiers(window, "c", true, false);
+        assert_eq!(clipboard(window).as_deref(), Some("fixed"));
+        key_with_modifiers(window, "x", true, false);
+        key_with_modifiers(window, "v", true, false);
+    }
+    query.set_accessible_value("edited by AT".to_owned());
+    key(window, Key::Escape);
+    key(window, "x");
+    assert_eq!(app.get_search_value(), "fixed");
+    assert_eq!(events(app).len(), after_clear);
+    key(window, Key::Return);
+    assert_eq!(events(app)[after_clear..], ["form-submit"]);
+
+    app.set_readonly_search(false);
+    app.set_enable_search(false);
+    assert_eq!(query.accessible_enabled(), Some(false));
+    node(app, "Clear search").invoke_accessible_default_action();
+    app.invoke_focus_note();
+    key(window, Key::Tab);
+    assert!(
+        !app.get_search_focused(),
+        "Tab skips a disabled search field"
+    );
+    assert_eq!(app.get_search_value(), "fixed");
+    app.set_enable_search(true);
+    app.invoke_focus_search();
+    node(app, "Clear search").invoke_accessible_default_action();
+    let before = events(app).len();
+    assert_eq!(events(app)[before - 2..], ["search-edit:", "search-clear"]);
+
+    let mut preedit = InternalKeyEvent {
+        event_type: KeyEventType::UpdateComposition,
+        preedit_text: "にほん".into(),
+        preedit_selection: Some(9..9),
+        ..Default::default()
+    };
+    window.dispatch_event(WindowEvent::internal(preedit.clone()));
+    assert_eq!(app.get_search_value(), "");
+    key(window, Key::Return);
+    key(window, Key::Escape);
+    assert_eq!(
+        events(app).len(),
+        before,
+        "preedit and candidate keystrokes emit no field action"
+    );
+    preedit.event_type = KeyEventType::CommitComposition;
+    preedit.key_event.text = "日本".into();
+    preedit.preedit_text = "".into();
+    preedit.preedit_selection = None;
+    window.dispatch_event(WindowEvent::internal(preedit));
+    assert_eq!(app.get_search_value(), "日本");
+    assert_eq!(events(app)[before..], ["search-edit:日本"]);
+
+    app.set_show_aria_decoration(true);
+    app.invoke_submit_form();
+    assert!(app.get_search_focused());
+    assert_eq!(
+        events(app).last().map(String::as_str),
+        Some("invalid:query")
+    );
+    app.set_validation_mode(crate::FormValidation::Aria);
+    app.invoke_submit_form();
+    assert_eq!(submission(app)[2], ("query".into(), "日本".into()));
+    let before = events(app).len();
+    app.invoke_reset_form();
+    assert_eq!(app.get_search_value(), "maps");
+    assert_eq!(app.get_title_value(), "");
+    assert_eq!(app.get_note_value(), "First line\nSecond line");
+    assert_eq!(events(app)[before..], ["form-reset"]);
+    println!("Native caret, selection, field actions, composition and form checks passed.");
+}
+
+pub fn capture(app: &FieldWindow, output: &Path) {
+    std::fs::create_dir_all(output).unwrap();
+    app.global::<crate::ChrovelleafTheme>()
+        .set_reduced_motion(true);
+    let scale = app.window().scale_factor();
+    println!("Software renderer scale factor {scale}");
+    for (name, dark) in [("light", false), ("dark", true)] {
+        app.global::<crate::ChrovelleafTheme>().set_dark(dark);
+        app.invoke_reset_form();
+        app.invoke_clear_fixture_focus();
+        snapshot(app, output, name, "idle");
+        for (state, code) in [("invalid-top", 1), ("disabled-side", 2)] {
+            app.set_matrix_state(code);
+            snapshot(app, output, name, state);
+        }
+        app.set_matrix_state(0);
+        app.set_readonly_search(true);
+        snapshot(app, output, name, "readonly");
+        app.set_readonly_search(false);
+        let title = node(app, "Title Map");
+        let position = title.absolute_position();
+        app.window().dispatch_event(WindowEvent::PointerMoved {
+            position: LogicalPosition::new(
+                position.x + 4.0,
+                position.y + title.size().height / 2.0,
+            ),
+        });
+        snapshot(app, output, name, "hover");
+        app.window().dispatch_event(WindowEvent::PointerExited);
+        app.invoke_focus_title();
+
+        snapshot(app, output, name, "focus");
+        app.invoke_submit_form();
+        snapshot(app, output, name, "invalid");
+        app.set_title_value("Alpha Beta Beta".into());
+        title.set_accessible_selection_offsets(0, 10);
+        snapshot(app, output, name, "selection");
+    }
+}
+
+fn snapshot(app: &FieldWindow, output: &Path, theme: &str, state: &str) {
+    let pixels = app
+        .window()
+        .take_snapshot()
+        .expect("native software-rendered snapshot");
+    let file = File::create(output.join(format!("native-{theme}-{state}.png"))).unwrap();
+    let mut png = png::Encoder::new(file, pixels.width(), pixels.height());
+    png.set_color(png::ColorType::Rgba);
+    png.write_header()
+        .unwrap()
+        .write_image_data(pixels.as_bytes())
+        .unwrap();
+}
+
+pub fn run_windowed_fixture(
+    app: FieldWindow,
+    output: std::path::PathBuf,
+) -> Result<(), slint::PlatformError> {
+    app.show()?;
+    slint::Timer::single_shot(Duration::from_millis(180), {
+        let app = app.as_weak();
+        move || {
+            let app = app.unwrap();
+            capture(&app, &output);
+            app.global::<crate::ChrovelleafTheme>().set_dark(false);
+            app.invoke_reset_form();
+            app.set_events(slint::ModelRc::new(slint::VecModel::default()));
+            verify(&app, false);
+            slint::quit_event_loop().unwrap();
+        }
+    });
+    slint::run_event_loop()
+}
+
+fn node(app: &FieldWindow, name: &str) -> ElementHandle {
+    let mut matches = ElementHandle::find_by_accessible_label(app, name);
+    let node = matches
+        .next()
+        .unwrap_or_else(|| panic!("missing accessible element {name}"));
+    assert!(
+        matches.next().is_none(),
+        "duplicate accessible element {name}"
+    );
+    node
+}
+
+fn events(app: &FieldWindow) -> Vec<String> {
+    app.get_events()
+        .iter()
+        .map(|event| event.to_string())
+        .collect()
+}
+
+fn submission(app: &FieldWindow) -> Vec<(String, String)> {
+    app.get_last_submission()
+        .iter()
+        .map(|entry| (entry.name.to_string(), entry.value.to_string()))
+        .collect()
+}
+
+fn key(window: &Window, text: impl Into<SharedString>) {
+    let text = text.into();
+    window.dispatch_event(WindowEvent::KeyPressed { text: text.clone() });
+    window.dispatch_event(WindowEvent::KeyReleased { text });
+}
+
+fn key_with_modifiers(window: &Window, text: impl Into<SharedString>, control: bool, shift: bool) {
+    if control {
+        window.dispatch_event(WindowEvent::KeyPressed {
+            text: Key::Control.into(),
+        });
+    }
+    if shift {
+        window.dispatch_event(WindowEvent::KeyPressed {
+            text: Key::Shift.into(),
+        });
+    }
+    key(window, text);
+    if shift {
+        window.dispatch_event(WindowEvent::KeyReleased {
+            text: Key::Shift.into(),
+        });
+    }
+    if control {
+        window.dispatch_event(WindowEvent::KeyReleased {
+            text: Key::Control.into(),
+        });
+    }
+}
+
+fn press(window: &Window, x: f32, y: f32) {
+    window.dispatch_event(WindowEvent::PointerPressed {
+        position: LogicalPosition::new(x, y),
+        button: PointerEventButton::Left,
+    });
+}
+
+fn release(window: &Window, x: f32, y: f32) {
+    window.dispatch_event(WindowEvent::PointerReleased {
+        position: LogicalPosition::new(x, y),
+        button: PointerEventButton::Left,
+    });
+}
+
+fn clipboard(window: &Window) -> Option<String> {
+    WindowInner::from_pub(window)
+        .context()
+        .platform()
+        .clipboard_text(Clipboard::DefaultClipboard)
+}

@@ -1,0 +1,29 @@
+[package]
+name = "chrovelleaf-text-fields"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[features]
+default = ["winit"]
+fixture = ["dep:i-slint-core", "dep:i-slint-backend-testing", "dep:png"]
+winit = ["slint/backend-winit"]
+wayland = ["slint/backend-winit-wayland"]
+x11 = ["slint/backend-winit-x11"]
+
+[dependencies]
+chrovelleaf = { path = "../.." }
+i-slint-core = { version = "=1.19.1", optional = true }
+i-slint-backend-testing = { version = "=1.19.1", optional = true, features = ["renderer-software"] }
+png = { version = "=0.18.1", optional = true }
+slint = { version = "=1.19.1", default-features = false, features = [
+    "accessibility",
+    "compat-1-2",
+    "renderer-software",
+    "software-renderer-systemfonts",
+    "std",
+] }
+
+[build-dependencies]
+chrovelleaf = { path = "../.." }
+slint-build = "=1.19.1"

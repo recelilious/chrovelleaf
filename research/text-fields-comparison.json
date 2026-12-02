@@ -1,0 +1,514 @@
+{
+  "scale": 2,
+  "viewport": [800,680],
+  "themes": {
+    "light": {
+      "idle": {
+        "title": {
+          "browser": [49,32,"#dadada"],
+          "native": [49,32,"#dadada"]
+        },
+        "notes": {
+          "browser": [155,54,"#dadada"],
+          "native": [155,53,"#dadada"]
+        },
+        "search": {
+          "browser": [258,32,"#dadada"],
+          "native": [257,32,"#dadada"]
+        },
+        "S": {
+          "browser": [24,24,"#dadada"],
+          "native": [24,24,"#dadada"]
+        },
+        "M": {
+          "browser": [86,32,"#dadada"],
+          "native": [86,32,"#dadada"]
+        },
+        "L": {
+          "browser": [161,40,"#d73220"],
+          "native": [161,40,"#d73220"]
+        },
+        "XL": {
+          "browser": [249,48,"#dadada"],
+          "native": [249,48,"#dadada"]
+        }
+      },
+      "hover": {
+        "title": {
+          "browser": [49,32,"#c6c6c6"],
+          "native": [49,32,"#c6c6c6"]
+        },
+        "notes": {
+          "browser": [155,54,"#dadada"],
+          "native": [155,53,"#dadada"]
+        },
+        "search": {
+          "browser": [258,32,"#dadada"],
+          "native": [257,32,"#dadada"]
+        },
+        "S": {
+          "browser": [24,24,"#dadada"],
+          "native": [24,24,"#dadada"]
+        },
+        "M": {
+          "browser": [86,32,"#dadada"],
+          "native": [86,32,"#dadada"]
+        },
+        "L": {
+          "browser": [161,40,"#d73220"],
+          "native": [161,40,"#d73220"]
+        },
+        "XL": {
+          "browser": [249,48,"#dadada"],
+          "native": [249,48,"#dadada"]
+        }
+      },
+      "focus": {
+        "title": {
+          "browser": [49,32,"#131313"],
+          "native": [49,32,"#131313"]
+        },
+        "notes": {
+          "browser": [155,54,"#dadada"],
+          "native": [155,53,"#dadada"]
+        },
+        "search": {
+          "browser": [258,32,"#dadada"],
+          "native": [257,32,"#dadada"]
+        },
+        "S": {
+          "browser": [24,24,"#dadada"],
+          "native": [24,24,"#dadada"]
+        },
+        "M": {
+          "browser": [86,32,"#dadada"],
+          "native": [86,32,"#dadada"]
+        },
+        "L": {
+          "browser": [161,40,"#d73220"],
+          "native": [161,40,"#d73220"]
+        },
+        "XL": {
+          "browser": [249,48,"#dadada"],
+          "native": [249,48,"#dadada"]
+        },
+        "titleOutline": {
+          "browser": true,
+          "native": true
+        }
+      },
+      "invalid": {
+        "title": {
+          "browser": [49,32,"#b72818"],
+          "native": [49,32,"#b72818"]
+        },
+        "notes": {
+          "browser": [155,54,"#dadada"],
+          "native": [155,53,"#dadada"]
+        },
+        "search": {
+          "browser": [258,32,"#dadada"],
+          "native": [257,32,"#dadada"]
+        },
+        "S": {
+          "browser": [24,24,"#dadada"],
+          "native": [24,24,"#dadada"]
+        },
+        "M": {
+          "browser": [86,32,"#dadada"],
+          "native": [86,32,"#dadada"]
+        },
+        "L": {
+          "browser": [161,40,"#d73220"],
+          "native": [161,40,"#d73220"]
+        },
+        "XL": {
+          "browser": [249,48,"#dadada"],
+          "native": [249,48,"#dadada"]
+        },
+        "titleOutline": {
+          "browser": true,
+          "native": true
+        }
+      },
+      "selection": {
+        "title": {
+          "browser": [49,32,"#131313"],
+          "native": [49,32,"#131313"]
+        },
+        "notes": {
+          "browser": [155,54,"#dadada"],
+          "native": [155,53,"#dadada"]
+        },
+        "search": {
+          "browser": [258,32,"#dadada"],
+          "native": [257,32,"#dadada"]
+        },
+        "S": {
+          "browser": [24,24,"#dadada"],
+          "native": [24,24,"#dadada"]
+        },
+        "M": {
+          "browser": [86,32,"#dadada"],
+          "native": [86,32,"#dadada"]
+        },
+        "L": {
+          "browser": [161,40,"#d73220"],
+          "native": [161,40,"#d73220"]
+        },
+        "XL": {
+          "browser": [249,48,"#dadada"],
+          "native": [249,48,"#dadada"]
+        },
+        "titleOutline": {
+          "browser": false,
+          "native": true
+        }
+      },
+      "readonly": {
+        "title": {
+          "browser": [49,32,"#dadada"],
+          "native": [49,32,"#dadada"]
+        },
+        "notes": {
+          "browser": [155,54,"#dadada"],
+          "native": [155,53,"#dadada"]
+        },
+        "search": {
+          "browser": [258,32,"#dadada"],
+          "native": [257,32,"#dadada"]
+        },
+        "S": {
+          "browser": [24,24,"#dadada"],
+          "native": [24,24,"#dadada"]
+        },
+        "M": {
+          "browser": [86,32,"#dadada"],
+          "native": [86,32,"#dadada"]
+        },
+        "L": {
+          "browser": [161,40,"#d73220"],
+          "native": [161,40,"#d73220"]
+        },
+        "XL": {
+          "browser": [249,48,"#dadada"],
+          "native": [249,48,"#dadada"]
+        }
+      },
+      "invalid-top": {
+        "title": {
+          "browser": [49,32,"#dadada"],
+          "native": [49,32,"#dadada"]
+        },
+        "notes": {
+          "browser": [155,54,"#dadada"],
+          "native": [155,53,"#dadada"]
+        },
+        "search": {
+          "browser": [258,32,"#dadada"],
+          "native": [257,32,"#dadada"]
+        },
+        "S": {
+          "browser": [44,24,"#d73220"],
+          "native": [44,24,"#d73220"]
+        },
+        "M": {
+          "browser": [131,32,"#d73220"],
+          "native": [131,32,"#d73220"]
+        },
+        "L": {
+          "browser": [236,40,"#d73220"],
+          "native": [236,40,"#d73220"]
+        },
+        "XL": {
+          "browser": [359,48,"#d73220"],
+          "native": [359,48,"#d73220"]
+        }
+      },
+      "disabled-side": {
+        "title": {
+          "browser": [49,32,"#dadada"],
+          "native": [49,32,"#dadada"]
+        },
+        "notes": {
+          "browser": [155,54,"#dadada"],
+          "native": [155,53,"#dadada"]
+        },
+        "search": {
+          "browser": [258,32,"#dadada"],
+          "native": [257,32,"#dadada"]
+        },
+        "S": {
+          "browser": [24,24,"#dadada"],
+          "native": [24,24,"#dadada"]
+        },
+        "M": {
+          "browser": [86,32,"#dadada"],
+          "native": [86,32,"#dadada"]
+        },
+        "L": {
+          "browser": [161,40,"#dadada"],
+          "native": [161,40,"#dadada"]
+        },
+        "XL": {
+          "browser": [249,48,"#dadada"],
+          "native": [249,48,"#dadada"]
+        }
+      }
+    },
+    "dark": {
+      "idle": {
+        "title": {
+          "browser": [49,32,"#393939"],
+          "native": [49,32,"#393939"]
+        },
+        "notes": {
+          "browser": [155,54,"#393939"],
+          "native": [155,53,"#393939"]
+        },
+        "search": {
+          "browser": [258,32,"#393939"],
+          "native": [257,32,"#393939"]
+        },
+        "S": {
+          "browser": [24,24,"#393939"],
+          "native": [24,24,"#393939"]
+        },
+        "M": {
+          "browser": [86,32,"#393939"],
+          "native": [86,32,"#393939"]
+        },
+        "L": {
+          "browser": [161,40,"#fc432e"],
+          "native": [161,40,"#fc432e"]
+        },
+        "XL": {
+          "browser": [249,48,"#393939"],
+          "native": [249,48,"#393939"]
+        }
+      },
+      "hover": {
+        "title": {
+          "browser": [49,32,"#444444"],
+          "native": [49,32,"#444444"]
+        },
+        "notes": {
+          "browser": [155,54,"#393939"],
+          "native": [155,53,"#393939"]
+        },
+        "search": {
+          "browser": [258,32,"#393939"],
+          "native": [257,32,"#393939"]
+        },
+        "S": {
+          "browser": [24,24,"#393939"],
+          "native": [24,24,"#393939"]
+        },
+        "M": {
+          "browser": [86,32,"#393939"],
+          "native": [86,32,"#393939"]
+        },
+        "L": {
+          "browser": [161,40,"#fc432e"],
+          "native": [161,40,"#fc432e"]
+        },
+        "XL": {
+          "browser": [249,48,"#393939"],
+          "native": [249,48,"#393939"]
+        }
+      },
+      "focus": {
+        "title": {
+          "browser": [49,32,"#f2f2f2"],
+          "native": [49,32,"#f2f2f2"]
+        },
+        "notes": {
+          "browser": [155,54,"#393939"],
+          "native": [155,53,"#393939"]
+        },
+        "search": {
+          "browser": [258,32,"#393939"],
+          "native": [257,32,"#393939"]
+        },
+        "S": {
+          "browser": [24,24,"#393939"],
+          "native": [24,24,"#393939"]
+        },
+        "M": {
+          "browser": [86,32,"#393939"],
+          "native": [86,32,"#393939"]
+        },
+        "L": {
+          "browser": [161,40,"#fc432e"],
+          "native": [161,40,"#fc432e"]
+        },
+        "XL": {
+          "browser": [249,48,"#393939"],
+          "native": [249,48,"#393939"]
+        },
+        "titleOutline": {
+          "browser": true,
+          "native": true
+        }
+      },
+      "invalid": {
+        "title": {
+          "browser": [49,32,"#ff6756"],
+          "native": [49,32,"#ff6756"]
+        },
+        "notes": {
+          "browser": [155,54,"#393939"],
+          "native": [155,53,"#393939"]
+        },
+        "search": {
+          "browser": [258,32,"#393939"],
+          "native": [257,32,"#393939"]
+        },
+        "S": {
+          "browser": [24,24,"#393939"],
+          "native": [24,24,"#393939"]
+        },
+        "M": {
+          "browser": [86,32,"#393939"],
+          "native": [86,32,"#393939"]
+        },
+        "L": {
+          "browser": [161,40,"#fc432e"],
+          "native": [161,40,"#fc432e"]
+        },
+        "XL": {
+          "browser": [249,48,"#393939"],
+          "native": [249,48,"#393939"]
+        },
+        "titleOutline": {
+          "browser": true,
+          "native": true
+        }
+      },
+      "selection": {
+        "title": {
+          "browser": [49,32,"#f2f2f2"],
+          "native": [49,32,"#f2f2f2"]
+        },
+        "notes": {
+          "browser": [155,54,"#393939"],
+          "native": [155,53,"#393939"]
+        },
+        "search": {
+          "browser": [258,32,"#393939"],
+          "native": [257,32,"#393939"]
+        },
+        "S": {
+          "browser": [24,24,"#393939"],
+          "native": [24,24,"#393939"]
+        },
+        "M": {
+          "browser": [86,32,"#393939"],
+          "native": [86,32,"#393939"]
+        },
+        "L": {
+          "browser": [161,40,"#fc432e"],
+          "native": [161,40,"#fc432e"]
+        },
+        "XL": {
+          "browser": [249,48,"#393939"],
+          "native": [249,48,"#393939"]
+        },
+        "titleOutline": {
+          "browser": false,
+          "native": true
+        }
+      },
+      "readonly": {
+        "title": {
+          "browser": [49,32,"#393939"],
+          "native": [49,32,"#393939"]
+        },
+        "notes": {
+          "browser": [155,54,"#393939"],
+          "native": [155,53,"#393939"]
+        },
+        "search": {
+          "browser": [258,32,"#393939"],
+          "native": [257,32,"#393939"]
+        },
+        "S": {
+          "browser": [24,24,"#393939"],
+          "native": [24,24,"#393939"]
+        },
+        "M": {
+          "browser": [86,32,"#393939"],
+          "native": [86,32,"#393939"]
+        },
+        "L": {
+          "browser": [161,40,"#fc432e"],
+          "native": [161,40,"#fc432e"]
+        },
+        "XL": {
+          "browser": [249,48,"#393939"],
+          "native": [249,48,"#393939"]
+        }
+      },
+      "invalid-top": {
+        "title": {
+          "browser": [49,32,"#393939"],
+          "native": [49,32,"#393939"]
+        },
+        "notes": {
+          "browser": [155,54,"#393939"],
+          "native": [155,53,"#393939"]
+        },
+        "search": {
+          "browser": [258,32,"#393939"],
+          "native": [257,32,"#393939"]
+        },
+        "S": {
+          "browser": [44,24,"#fc432e"],
+          "native": [44,24,"#fc432e"]
+        },
+        "M": {
+          "browser": [131,32,"#fc432e"],
+          "native": [131,32,"#fc432e"]
+        },
+        "L": {
+          "browser": [236,40,"#fc432e"],
+          "native": [236,40,"#fc432e"]
+        },
+        "XL": {
+          "browser": [359,48,"#fc432e"],
+          "native": [359,48,"#fc432e"]
+        }
+      },
+      "disabled-side": {
+        "title": {
+          "browser": [49,32,"#393939"],
+          "native": [49,32,"#393939"]
+        },
+        "notes": {
+          "browser": [155,54,"#393939"],
+          "native": [155,53,"#393939"]
+        },
+        "search": {
+          "browser": [258,32,"#393939"],
+          "native": [257,32,"#393939"]
+        },
+        "S": {
+          "browser": [24,24,"#393939"],
+          "native": [24,24,"#393939"]
+        },
+        "M": {
+          "browser": [86,32,"#393939"],
+          "native": [86,32,"#393939"]
+        },
+        "L": {
+          "browser": [161,40,"#393939"],
+          "native": [161,40,"#393939"]
+        },
+        "XL": {
+          "browser": [249,48,"#393939"],
+          "native": [249,48,"#393939"]
+        }
+      }
+    }
+  }
+}
