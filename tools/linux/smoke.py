@@ -194,7 +194,7 @@ def smoke(protocol, command, timeout, logs, env, endpoint, server, *,
     print(f"PASS {protocol}: {server} connect {socket['path']}")
     print(f"  {evidence}")
     print(f"  {renderer[0]}; {frame[0]}")
-    for line in log.splitlines():
+    for line in output.read_text(errors="replace").splitlines():
         if line.startswith("fixture: "):
             print(f"  {line}")
 
