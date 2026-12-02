@@ -33,6 +33,7 @@ export component PressInteraction inherits Rectangle {
 
     forward-focus: focus-scope;
     public function take-focus() { focus-scope.focus(); }
+    @children
 
     function cancel-press() {
         armed-key = "";
@@ -167,6 +168,7 @@ export component PressInteraction inherits Rectangle {
     }
 }
 
+// The widget root owns accessibility while the FocusScope handles input.
 export component Pressable inherits PressInteraction {
     in property <string> accessible-name;
     accessible-role: button;
