@@ -287,6 +287,16 @@
     ]
   },
   {
+    "name": "Generated disclosure tokens and chevron provenance",
+    "program": "node",
+    "args": ["tools/generate-disclosure-tokens.mjs", "--check"]
+  },
+  {
+    "name": "Packaged disclosure behavior and model focus fixture",
+    "program": "node",
+    "args": ["tools/check-consumer-package.mjs", "--fixture", "disclosure", "--run", "--", "--headless"]
+  },
+  {
     "name": "Native Switch interrupted-transition timelines",
     "program": "cargo",
     "args": [

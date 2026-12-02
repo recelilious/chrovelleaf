@@ -28,6 +28,7 @@ include = [
     "/docs/collections.md",
     "/docs/notifications.md",
     "/docs/notifications-contract.md",
+    "/docs/disclosure-contract.md",
     "/docs/content-contract.md",
     "/docs/indicators-contract.md",
     "/docs/indicators-verification.md",

@@ -2,14 +2,13 @@
 
 ## Cargo source package
 
-| React Spectrum S2 1.8.2 | Derived styles and the Add, Asterisk, Checkmark, Cross and Dash geometries | [License](../ui/generated/licenses/react-spectrum-s2.LICENSE), [artwork notice](../ui/generated/licenses/spectrum-artwork.NOTICE) and [number artwork notice](../ui/generated/licenses/spectrum-number-artwork.NOTICE) |
-| Adobe Spectrum CSS Workflow Icons | Search, AlertTriangle, InfoCircle, CheckmarkCircle, AlertDiamond and ChevronDown geometry | [License](../ui/generated/licenses/spectrum-workflow-icons.LICENSE), [artwork notice](../ui/generated/licenses/spectrum-artwork.NOTICE) and [notification provenance](notifications.md#geometry-and-artwork-provenance) |
+The crate contains the Rust build helper, Slint sources, package guides and the corresponding license and attribution files. The default build helper has no Cargo dependencies. Hosts can opt in to the native-preferences runtime feature. The generated Slint modules include Spectrum design values and ported SVG geometries. System fonts and host-provided images come from the application environment.
 
 | Provenance | Contents | Packaged license or attribution |
 | --- | --- | --- |
 | Chrovelleaf | Rust helper, native Slint implementation, guides and inventory | [Apache-2.0](../LICENSE) |
 | Adobe Spectrum Tokens 15.9.1 | Generated palette, geometry and typography data | [License](../ui/generated/licenses/spectrum-tokens.LICENSE) and [copyright](../ui/generated/licenses/spectrum-tokens.COPYRIGHT) |
-| React Spectrum S2 1.8.2 | Derived styles and the Add, Asterisk, Checkmark, Cross and Dash geometries | [License](../ui/generated/licenses/react-spectrum-s2.LICENSE), [artwork notice](../ui/generated/licenses/spectrum-artwork.NOTICE) and [number artwork notice](../ui/generated/licenses/spectrum-number-artwork.NOTICE) |
+| React Spectrum S2 1.8.2 | Derived styles and the Add, Asterisk, Checkmark, Chevron, Cross and Dash geometries | [License](../ui/generated/licenses/react-spectrum-s2.LICENSE), [artwork notice](../ui/generated/licenses/spectrum-artwork.NOTICE), [number artwork notice](../ui/generated/licenses/spectrum-number-artwork.NOTICE) and [Chevron attribution](disclosure-contract.md) |
 | Adobe Spectrum CSS Workflow Icons | Search, AlertTriangle, InfoCircle, CheckmarkCircle, AlertDiamond and ChevronDown geometry | [License](../ui/generated/licenses/spectrum-workflow-icons.LICENSE), [artwork notice](../ui/generated/licenses/spectrum-artwork.NOTICE) and [notification provenance](notifications.md#geometry-and-artwork-provenance) |
 
 The [distribution inventory](../distribution-inventory.json) assigns provenance to every archive member. It records upstream revisions, original SVG paths and Git blobs, corresponding license files, and reviewed content digests for generated Slint and Rust. The native preference palette mappings record their Chromium reference revision and source paths. The archived Slint paths carry the icon data. Source SVGs, downloadable fonts, binaries, examples, Chromium fixtures and local evidence stay in development or downstream applications.

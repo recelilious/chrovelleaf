@@ -689,6 +689,33 @@
         "notification-spectrum-design-data"
       ],
       "textSha256": "d469f548e166641b0f66fe703dce99aa862b452c8d8a7a96df49997252893dfc"
+    },
+    "docs/disclosure-contract.md": {
+      "kind": "documentation",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/controls/disclosure.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/controls/tabs.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/generated/disclosure-tokens.slint": {
+      "kind": "derived-artwork",
+      "origins": [
+        "chrovelleaf",
+        "react-spectrum-s2",
+        "spectrum-tokens"
+      ],
+      "textSha256": "71d2edb2721cba4572967fe645b672540924285a1762f899e5a0a04a41238bbb"
     }
   },
   "embeddedArtwork": {
@@ -851,6 +878,28 @@
         "origin": "workflow-icons",
         "source": "icons/assets/svg/S2_Icon_ChevronDown_20_N.svg",
         "blob": "fdd0ec27a1c6be97b33edaff094a32539b965475"
+      }
+    ],
+    "ui/generated/disclosure-tokens.slint": [
+      {
+        "origin": "react-spectrum-s2",
+        "source": "packages/@react-spectrum/s2/ui-icons/S2_ChevronSize75.svg",
+        "blob": "ab538918da1d1b1007c0146800e269ed67f0171a"
+      },
+      {
+        "origin": "react-spectrum-s2",
+        "source": "packages/@react-spectrum/s2/ui-icons/S2_ChevronSize100.svg",
+        "blob": "2c9651d4a76a46968f2b279141ef4ea1977c6763"
+      },
+      {
+        "origin": "react-spectrum-s2",
+        "source": "packages/@react-spectrum/s2/ui-icons/S2_ChevronSize200.svg",
+        "blob": "432a261200a93a4390fd77eabdb35ee12039c9de"
+      },
+      {
+        "origin": "react-spectrum-s2",
+        "source": "packages/@react-spectrum/s2/ui-icons/S2_ChevronSize300.svg",
+        "blob": "d73f848a1e7d3387ba9dd8a771584ace5c706b2d"
       }
     ]
   },
