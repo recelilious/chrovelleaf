@@ -1,0 +1,3 @@
+[
+  {"role": "button", "name": "Reference button", "requiredStates": ["enabled", "focusable"], "count": 1}
+]
