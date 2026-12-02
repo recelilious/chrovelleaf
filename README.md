@@ -2,11 +2,11 @@
 
 Chrovelleaf is an independent open-source project to bring Adobe Spectrum 2 controls to native Slint applications. The target is an importable Slint component library backed by Rust and winit on Windows, macOS, Wayland and X11.
 
-The first control is [Divider](docs/divider.md). No crate has been released. Use the [build guide](docs/build.md) to try the local Cargo package with a standalone Slint consumer. The [project charter](https://github.com/recelilious/chrovelleaf/blob/main/docs/charter.md) defines the intended API, verification and distribution work.
+The library is in development. Build the local Cargo package and import its Slint entry in a standalone application using the [build guide](docs/build.md). The [Divider guide](docs/divider.md) documents the first native control. The release baseline covers 137 upstream components and parts. The [schedule](https://github.com/recelilious/chrovelleaf/blob/main/project/schedule.json) tracks implementation and the [charter](https://github.com/recelilious/chrovelleaf/blob/main/docs/charter.md) defines acceptance. The crate has not been published to a registry.
 
 ## License and attribution
 
-Original Chrovelleaf material is licensed under [Apache-2.0](LICENSE). Adobe Spectrum is a design system by Adobe. Chrovelleaf is developed independently of Adobe and Slint. Generated Spectrum design tokens are distributed with the upstream copyright and license notices.
+Original Chrovelleaf material is licensed under [Apache-2.0](LICENSE). The generated theme includes values derived from Spectrum design data and React Spectrum S2. The package carries their licenses and attribution in [ui/generated/licenses](https://github.com/recelilious/chrovelleaf/tree/main/ui/generated/licenses). Adobe Spectrum is a design system by Adobe. Chrovelleaf is developed independently of Adobe and Slint.
 
 ## AI participation
 

@@ -8,8 +8,12 @@ import { fileURLToPath } from 'node:url';
 
 const args = process.argv.slice(2);
 const launch = args.length === 1 && args[0] === '--run';
-if (args.length > 0 && !launch) {
-  throw new Error('Usage: node tools/check-consumer-package.mjs [--run]');
+const wslg = args.length === 1 && args[0] === '--wslg';
+if (args.length > 0 && !launch && !wslg) {
+  throw new Error('Usage: node tools/check-consumer-package.mjs [--run | --wslg]');
+}
+if (wslg && process.platform !== 'linux') {
+  throw new Error('Run --wslg inside the provisioned Linux distribution.');
 }
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -77,9 +81,17 @@ try {
     `chrovelleaf = { path = "../${archiveRoot}" }`));
 
   console.log(`Building a standalone consumer from ${archiveRoot}.crate`);
-  run('cargo', [launch ? 'run' : 'build', '--locked'], consumer, {
-    extraEnv: launch ? { SLINT_BACKEND: 'winit-software' } : {},
-  });
+  if (wslg) {
+    for (const protocol of ['wayland', 'x11']) {
+      run('cargo', ['build', '--locked', '--no-default-features', '--features', protocol], consumer);
+      run('python3', [join(root, 'tools/linux/smoke.py'), protocol, '--',
+        join(target, 'debug', 'chrovelleaf-consumer')], consumer);
+    }
+  } else {
+    run('cargo', [launch ? 'run' : 'build', '--locked'], consumer, {
+      extraEnv: launch ? { SLINT_BACKEND: 'winit-software' } : {},
+    });
+  }
 } finally {
   rmSync(scratch, { recursive: true, force: true });
 }

@@ -1,0 +1,9 @@
+# Serialized desktop tests
+
+Run any test that moves global focus, injects system input, uses the IME candidate UI or relies on foreground-window ownership through the same Windows session mutex. Start WSLg tests that require exclusive desktop input through the Windows wrapper as well. Use a single wrapper invocation for the full sequence, including capture and assertions. The wrapper checks the quota gate after acquiring the mutex and forwards the child exit code. A timeout leaves the active test running.
+
+```powershell
+& ./tools/with-desktop.ps1 -Program node -ArgumentList @('tools/check-consumer-package.mjs', '--run')
+```
+
+Run the command from the checkout under test. The wrapper preserves the current working directory. Tests using Slint WindowEvent dispatch or Playwright on a dedicated headless page can exercise sequences without moving the user's pointer. Mark that input source in evidence. Native IME candidate placement and global focus restoration require separate native observations.
