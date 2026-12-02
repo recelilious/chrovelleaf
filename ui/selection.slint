@@ -3,6 +3,7 @@ import { ChrovelleafTheme } from "theme.slint";
 import { SelectionTokens } from "generated/selection-tokens.slint";
 import { SpectrumGlyph, SpectrumGlyphKind } from "internal/glyph.slint";
 import { SpectrumGlyphMetrics } from "generated/artwork.slint";
+import { SwitchMotion } from "internal/switch-motion.slint";
 
 export enum SelectionOrientation { vertical, horizontal }
 
@@ -137,6 +138,8 @@ component SelectionControl inherits SelectionSettings {
         : root.neutral-color;
     private property <color> selected-ink: !root.enabled ? root.disabled-color
         : root.invalid && kind == SelectionKind.checkbox ? negative : root.emphasized ? accent : ink;
+    private property <color> switch-off-ink: ink;
+    private property <color> switch-on-ink: selected-ink;
     private property <length> mark-size: root.density * (root.size == ControlSize.s ? SelectionTokens.mark-s
         : root.size == ControlSize.l ? SelectionTokens.mark-l
         : root.size == ControlSize.xl ? SelectionTokens.mark-xl : SelectionTokens.mark-m);
@@ -156,6 +159,16 @@ component SelectionControl inherits SelectionSettings {
     preferred-width: content.preferred-width;
     preferred-height: content.preferred-height;
     forward-focus: keys;
+
+    switch-motion := SwitchMotion {
+        checked: root.kind == SelectionKind.switch && root.checked;
+        reduced-motion: root.reduced-motion;
+        duration: SelectionTokens.transition-time;
+    }
+    animate switch-off-ink, switch-on-ink {
+        duration: root.transition-time;
+        easing: SelectionTokens.transition-curve;
+    }
     accessible-checkable: true;
     accessible-checked: checked;
     accessible-description: (mixed-state ? @tr("Mixed. ") : "") + root.state-description;
@@ -268,14 +281,18 @@ component SelectionControl inherits SelectionSettings {
                             ? (root.mark-size - SelectionTokens.radio-center) / 2
                             : root.kind == SelectionKind.switch ? SelectionTokens.switch-border
                             : SelectionTokens.border) * indicator.body-scale;
-                        border-color: root.kind != SelectionKind.radio && root.selected-mark ? transparent
+                        border-color: root.kind == SelectionKind.switch
+                            ? root.switch-off-ink.transparentize(switch-motion.amount)
+                            : root.kind != SelectionKind.radio && root.selected-mark ? transparent
                             : !root.enabled ? root.disabled-color
                             : root.kind != SelectionKind.switch && root.invalid ? root.negative
                             : root.kind == SelectionKind.radio && root.checked ? root.selected-ink : root.ink;
-                        background: root.kind == SelectionKind.radio || !root.selected-mark
+                        background: root.kind == SelectionKind.switch
+                            ? root.switch-on-ink.mix(root.surface, switch-motion.amount)
+                            : root.kind == SelectionKind.radio || !root.selected-mark
                             ? root.surface : root.selected-ink;
                         animate border-color, background {
-                            duration: root.transition-time;
+                            duration: root.kind == SelectionKind.switch ? 0ms : root.transition-time;
                             easing: SelectionTokens.transition-curve;
                         }
 
@@ -288,29 +305,24 @@ component SelectionControl inherits SelectionSettings {
                             y: (parent.height - self.height) / 2;
                             foreground: root.surface;
                         }
-                        if root.kind == SelectionKind.switch : Rectangle {
-                            private property <length> base-diameter: root.mark-size - (root.checked
-                                ? SelectionTokens.thumb-on-inset-total : SelectionTokens.thumb-off-inset-total);
-                            private property <length> thumb-center: SelectionTokens.switch-border
-                                + (root.mark-size - 2 * SelectionTokens.switch-border) / 2;
+                        if root.kind == SelectionKind.switch : switch-thumb := Rectangle {
+                            private property <length> thumb-center: root.mark-size / 2;
                             private property <length> inner-diameter: root.mark-size - 2 * SelectionTokens.switch-border;
-                            private property <length> base-perspective: SelectionTokens.thumb-perspective-depth
-                                * (base-diameter / (inner-diameter - base-diameter));
+                            private property <length> off-diameter: root.mark-size - SelectionTokens.thumb-off-inset-total;
+                            private property <length> on-diameter: root.mark-size - SelectionTokens.thumb-on-inset-total;
+                            // For the CSS perspective matrix the reciprocal distance interpolates.
+                            private property <float> depth-ratio: inner-diameter / off-diameter - 1
+                                + switch-motion.amount * (inner-diameter / on-diameter - inner-diameter / off-diameter);
                             private property <float> press-projection: 1 + indicator.press-depth / indicator.perspective;
                             private property <float> projection: press-projection
-                                + (SelectionTokens.thumb-perspective-depth * press-projection
-                                + indicator.press-depth) / base-perspective;
-                            private property <float> travel: root.checked != root.right-to-left ? 1 : 0;
+                                + depth-ratio * (press-projection + indicator.press-depth / SelectionTokens.thumb-perspective-depth);
+                            private property <float> travel: root.right-to-left ? 1 - switch-motion.amount : switch-motion.amount;
                             x: thumb-center + travel * (face.width - 2 * thumb-center) - self.width / 2;
                             y: (parent.height - self.height) / 2;
                             width: inner-diameter / projection;
                             height: self.width;
                             border-radius: self.width / 2;
-                            background: root.checked ? root.surface : root.ink;
-                            animate base-diameter, travel, background {
-                                duration: root.transition-time;
-                                easing: SelectionTokens.transition-curve;
-                            }
+                            background: root.surface.mix(root.switch-off-ink, switch-motion.amount);
                         }
                     }
                 }

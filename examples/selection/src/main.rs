@@ -2,6 +2,8 @@ use slint::ComponentHandle;
 
 mod behavior;
 mod capture;
+#[cfg(test)]
+mod motion_tests;
 
 slint::include_modules!();
 

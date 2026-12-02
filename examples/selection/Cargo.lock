@@ -697,6 +697,7 @@ name = "chrovelleaf-selection-example"
 version = "0.1.0"
 dependencies = [
  "chrovelleaf",
+ "i-slint-backend-testing",
  "slint",
  "slint-build",
 ]

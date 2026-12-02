@@ -2,7 +2,6 @@ use slint::platform::{update_timers_and_animations, Key, PointerEventButton, Win
 use slint::{ComponentHandle, LogicalPosition, LogicalSize};
 use std::fs;
 use std::path::Path;
-use std::time::{Duration, Instant};
 
 use crate::{ControlSize, SelectionSample};
 
@@ -124,68 +123,7 @@ pub fn run(directory: &Path) -> Result<(), slint::PlatformError> {
             }
         }
     }
-    motion(&sample, directory)?;
     sample.hide()?;
     println!("Saved 48×36 RGBA indicator crops using winit and the software renderer.");
-    Ok(())
-}
-
-fn motion(sample: &SelectionSample, directory: &Path) -> Result<(), slint::PlatformError> {
-    sample.set_kind("switch".into());
-    sample.set_size(ControlSize::M);
-    sample.set_line_height(18.0);
-    sample.set_mark_width(26.0);
-    sample.set_state("off".into());
-    sample.set_dark(false);
-    sample.set_live(true);
-    sample.invoke_start_focus();
-    let mut timing = String::from("direction\tpreference\tstep\telapsed-ms\n");
-    for (direction, rtl) in [("ltr", false), ("rtl", true)] {
-        for (preference, reduce) in [("no-preference", false), ("reduce", true)] {
-            sample.set_reduced_motion(reduce);
-            sample.set_right_to_left(rtl);
-            sample.set_live_checked(false);
-            let file =
-                |step| directory.join(format!("motion-{direction}-{preference}-{step}.rgba"));
-            sample.window().take_snapshot()?;
-            std::thread::sleep(Duration::from_millis(170));
-            update_timers_and_animations();
-            save(sample, &file("off"))?;
-            sample.set_live_checked(true);
-            let mut start = Instant::now();
-            sample.window().take_snapshot()?;
-            std::thread::sleep(Duration::from_millis(50));
-            update_timers_and_animations();
-            save(sample, &file("moving"))?;
-            timing.push_str(&format!(
-                "{direction}\t{preference}\tmoving\t{}\n",
-                start.elapsed().as_millis()
-            ));
-            sample.set_live_checked(false);
-            start = Instant::now();
-            sample.window().take_snapshot()?;
-            std::thread::sleep(Duration::from_millis(50));
-            update_timers_and_animations();
-            save(sample, &file("reversing"))?;
-            timing.push_str(&format!(
-                "{direction}\t{preference}\treversing\t{}\n",
-                start.elapsed().as_millis()
-            ));
-            std::thread::sleep(Duration::from_millis(170));
-            update_timers_and_animations();
-            save(sample, &file("settled"))?;
-            assert!(
-                fs::read(file("off")).unwrap() == fs::read(file("settled")).unwrap(),
-                "{direction} {preference} did not return to the starting frame"
-            );
-            if reduce {
-                assert!(
-                    fs::read(file("reversing")).unwrap() == fs::read(file("off")).unwrap(),
-                    "{direction} still animated with reduced motion"
-                );
-            }
-        }
-    }
-    fs::write(directory.join("motion.tsv"), timing).unwrap();
     Ok(())
 }

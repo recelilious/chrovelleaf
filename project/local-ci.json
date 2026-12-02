@@ -23,6 +23,22 @@
     ]
   },
   {
+    "name": "Generated selection token provenance",
+    "program": "node",
+    "args": ["tools/generate-selection-tokens.mjs", "--check"]
+  },
+  {
+    "name": "Native Switch interrupted-transition timelines",
+    "program": "cargo",
+    "args": ["test", "--locked", "--manifest-path", "examples/selection/Cargo.toml"]
+  },
+  {
+    "name": "Selection behavior and 412 pinned indicator comparisons",
+    "platform": "win32",
+    "program": "node",
+    "args": ["reference/check-selection.mjs"]
+  },
+  {
     "name": "Quota threshold and cooperative recovery fixtures",
     "platform": "win32",
     "program": "node",

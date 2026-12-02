@@ -12,14 +12,15 @@ npm --prefix reference ci --ignore-scripts
 cd reference
 npm exec -- playwright install --only-shell chromium
 cd ..
-node reference/selection.mjs --output=.project-local/selection/reference
+node reference/selection.mjs --verify --output=.project-local/selection/reference
 cargo run --locked --manifest-path examples/selection/Cargo.toml
 cargo run --locked --manifest-path examples/selection/Cargo.toml -- --verify
+cargo test --locked --manifest-path examples/selection/Cargo.toml
 cargo run --locked --manifest-path examples/selection/Cargo.toml -- --capture .project-local/selection/native
-node reference/selection-comparison.mjs .project-local/selection/reference .project-local/selection/native .project-local/selection/comparison.json
+node reference/selection-comparison.mjs .project-local/selection/reference .project-local/selection/native .project-local/selection/comparison.json --self-test
 ```
 
-Use `SLINT_SCALE_FACTOR=1` when capturing. The native commands inject events into their own Slint window and read back its software-rendered pixels. Run the Windows UI Automation test through the project desktop lock with the built `chrovelleaf-selection-example.exe`.
+Use `SLINT_SCALE_FACTOR=1` when capturing. The native commands inject events into their own Slint window and read back its software-rendered pixels. The Windows local CI runner runs the behavior probe, Chromium reference, 412-case comparison and regression self-test. Local CI also verifies generated selection tokens and runs the deterministic Rust motion test. Run the Windows UI Automation test through the project desktop lock with the built `chrovelleaf-selection-example.exe`.
 
 ```powershell
 & ./tools/with-desktop.ps1 -Program powershell.exe -ArgumentList @(
@@ -41,7 +42,9 @@ The reference used React Spectrum S2 1.8.2, Chromium 141.0.7390.37 and Playwrigh
 | Fedora 44 x64 under WSL2, WSLg XWayland | Built with the X11-only Slint backend. Launched and passed the same directed behavior trace. All 412 indicator crops were byte-identical to the Windows software crops. |
 | Native Linux Wayland, native Linux X11, macOS | Untested. Linux accessibility adapters, high DPI, forced colors, coarse touch, non-Arial fonts and physical input or frame latency are also untested for this family. |
 
-The comparison covers S/M/L/XL resting states and M keyboard focus, hover and press. Each combination runs in both themes and directions. The Node report stores per-case mean absolute RGB channel error, pixels with any channel more than 12 values apart, painted coverage, and the reference dimensions. It measures the indicator and focus ring. Group captions, wrapping and help text layout are outside the pixel measurement.
+## Indicator regression check
+
+The comparison covers S/M/L/XL resting states and M keyboard focus, hover and press. Each combination runs in both themes and directions. The Node report stores per-case mean absolute RGB channel error, pixels with any channel more than 12 values apart, painted coverage, and the reference dimensions. Each of the 412 cases is subject to its own verified baseline, with a budget of 0.6 additional mean RGB error and 12 additional mismatched pixels. The self-test replaces three otherwise valid crops with a checkmark for mixed, an empty radio for selected, and an RTL switch for LTR. All three substitutions must fail the budget even though each image contains visible indicator pixels. The crop measures the indicator and focus ring. Group captions, wrapping and help text layout are outside the pixel measurement. [Recorded per-case baselines](../reference/selection-pixels.json)
 
 | Indicator | Cases | Mean channel error on a 0–255 scale | Largest case error |
 | --- | ---: | ---: | --- |
@@ -51,6 +54,10 @@ The comparison covers S/M/L/XL resting states and M keyboard focus, hover and pr
 
 At M, Chromium measured a 16 px Checkbox or Radio mark at rest and 14.77 px on press. Slint starts from the same logical dimensions. At DPR 1 its software renderer paints a thinner fractional pressed outline than Chromium. Rounding of the fractionally sized switch track and differences at rounded antialiased edges are visible in the switch crops. Under narrow layouts, native labels and help text elide. The browser's wider slots and HTML form validation UI have separate layout and semantics.
 
-Switch motion samples in both directions reverse the host value after approximately 50–68 ms and capture the state about 55–63 ms after reversal. Chromium's reversing transition had already returned to off by the second sample, including with the browser reduced-motion preference. Native animation was still returning in the no-preference trace and settled by the 170 ms follow-up. Setting native reduced motion disables interpolation and the second sample already matches the original off frame. The traces report sampled frame intervals and endpoints rather than physical animation latency.
+## Switch motion
+
+The browser fixture pauses and seeks the actual CSS transform at 50 ms and 100 ms into a 150 ms transition. The measured reverse spans are 40.934 ms and 128.572 ms, in LTR and RTL and from both initially checked and initially unchecked. Native tests step the Slint animation clock and compare the thumb's center and diameter immediately before and after reversal, at the reversal midpoint and at its measured endpoint. The midpoint allows 0.15 logical px for browser transform decomposition and the native clock's integer millisecond steps. A 75% reverse sample must still be moving and the thumb must settle by the next whole millisecond after the Chromium duration. Setting native reduced motion snaps to the endpoint, including midway through a transition. The browser fixture reports the same animation with either browser motion preference. These are sampled animation timelines. Physical latency remains unmeasured. [Chromium Switch motion baseline](../reference/selection-motion.tsv)
+
+## Windows accessibility
 
 Windows UI Automation exposed Checkbox through CheckBox with TogglePattern, Switch through a toggle-capable Button, and Radio through RadioButton with SelectionItemPattern. Invoking both toggles changed their values, and selecting another radio cleared the previous selection. Slint's AccessKit bridge emits a Boolean toggle state, so the mixed checkbox starts with UI Automation value Off when `checked=false`. The Slint description supplies “Mixed” alongside any help. The managed UI Automation probe could not read the full description property. Chromium exposes an actual mixed state. Native required, invalid, and read-only accessibility ultimately depend on what the target adapter presents to assistive technology.
