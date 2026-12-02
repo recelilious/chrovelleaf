@@ -1,0 +1,194 @@
+# Overlays and dialogs
+
+Issue #31 provides eleven Slint imports for in-window overlays. Render the trigger alongside application content, and declare the overlay later in the window's paint order. Slint `absolute-position` gives an anchor in window-local logical pixels. Use the public `anchor` output when the trigger is a `DialogTrigger`. The window hosts both the trigger and panel. [Native API contract](overlays-contract.md)
+
+```slint
+import { Button, Dialog, DialogTrigger, OverlayFocusBackground, OverlayFocusHost } from "@chrovelleaf";
+
+export component Example inherits Window {
+    width: 640px;
+    height: 440px;
+
+    focus-host := OverlayFocusHost {
+        modal-active: dialog.open;
+        focus-request(request) => { dialog.handle-focus-request(request); }
+
+        OverlayFocusBackground {
+            blocking: focus-host.modal-active;
+            focus-request(request) => { dialog.handle-focus-request(request); }
+            origin := DialogTrigger {
+                x: 24px;
+                y: 24px;
+                label: "Open";
+                enabled: focus-host.background-enabled;
+            }
+        }
+
+        dialog := Dialog {
+            open <=> origin.open;
+            heading: "Edit settings";
+            restore-focus => { origin.restore-focus(); }
+            focus-content-first => { done.focus(); }
+            focus-content-last => { done.focus(); }
+
+            done := Button {
+                text: "Done";
+                activated => { dialog.dismiss(); }
+            }
+        }
+    }
+}
+```
+
+Place an `OverlayFocusHost` around the window content and the layers, with `OverlayFocusBackground` around the base content. Bind background widget `enabled` properties to `background-enabled` so Slint rejects programmatic focus while a modal is open. Forward the host and background focus requests to the top modal. The sentinels before and after the host content recover traversal after Slint clears a disabled or removed focused item.
+
+Place a nested overlay after its parent. Bind the parent layer's `active-layer` to false while its child is open. The parent keeps its rendered surface and the child owns keyboard dismissal and pointer interception. Bind covered focusable widgets to their layer's `interactive` output and forward its `covered-focus-request` to the active layer. Closing the child restores its own origin. Supply explicit fallback focus when the original trigger may be hidden, disabled or removed. To programmatically close both layers, close the child before its parent. With arbitrary child layouts, wire the first/last focus callbacks to enabled descendants. An empty layout retains focus on the named surface. AlertDialog wires its own action endpoints.
+
+`DialogContainer` owns a programmatic binding and exposes explicit `show()` and `dismiss()` calls. When the bound surface dismisses itself, observe its `closed(reason)` callback. State written through `open` remains silent. `TooltipTrigger` wraps a host trigger and binds its `hovered`, `focus-visible` and `pressed` signals. Bind the passive Tooltip to the state owner, and supply its text as the anchor's accessible description while showing if the anchor supports it. Tooltip adds no tab stop. For a tooltip hovered while focus is outside the wrapper, a window-level Escape handler can call `TooltipTrigger.dismiss()`.
+
+## Runnable consumer
+
+The example uses the same Cargo library path and Slint version as an external consumer. It uses the shared native Button and Pressable for actions, shared Heading for title layout and the shipped Spectrum cross and alert-triangle glyphs. The two shared glyphs use the existing artwork provenance and license. The information, help and notice-square artwork in this family consists of authored Slint shapes. [Shared artwork provenance](https://github.com/recelilious/chrovelleaf/blob/main/docs/artwork-contract.md) · [Cargo consumer setup](build.md) · [Generated overlay token sources](overlays-tokens.json)
+
+```powershell
+cargo run --locked --manifest-path examples/consumer/Cargo.toml --example overlays -- --demo dialog
+```
+
+The other demo names are `alert`, `custom`, `fullscreen`, `takeover`, `popover`, `help`, `help-popover`, `container`, `tooltip` and `nested`. Use Enter or Space on the trigger, Tab and Shift+Tab within a dialog, and Escape to dismiss. In the tooltip demo, hover for 1.5 seconds or Tab to the Open button.
+
+## Reproduction
+
+Run the quota gate with the main checkout before each validation phase. Use the shared desktop wrapper for launches and keep the output under the main checkout's ignored `.project-local` directory. The browser uses a dedicated headless Chromium page. Native verification uses Slint WindowEvent dispatch targeting the example window.
+
+```powershell
+$project = 'E:/Dev/chrovelleaf'
+$evidence = "$project/.project-local/overlays"
+$env:CARGO_TARGET_DIR = "$project/.project-local/cargo-target"
+node "$project/tools/quota/quota.mjs" gate $project
+node tools/generate-overlay-tokens.mjs --check "$project/.project-local"
+npm ci --prefix reference
+npm exec --prefix reference -- playwright install chromium
+node reference/overlays.mjs "$evidence/reference"
+cargo build --locked --manifest-path examples/consumer/Cargo.toml --example overlays
+$exe = "$env:CARGO_TARGET_DIR/debug/examples/overlays.exe"
+& "$project/tools/with-desktop.ps1" -Program pwsh -ArgumentList @(
+    '-NoProfile', '-File', 'tools/check-overlays-windows.ps1', '-Executable', $exe, '-Output', "$evidence/windows"
+)
+& "$project/tools/with-desktop.ps1" -Program powershell.exe -ArgumentList @(
+    '-NoProfile', '-File', 'tools/check-overlays-uia.ps1', '-Executable', $exe
+)
+node tools/compare-overlays.mjs "$evidence/reference" "$evidence/windows" "$evidence/windows/comparison.json"
+```
+
+For Fedora WSLg, build each protocol variant through the Linux queue. Hold the desktop mutex only during the windowed run. The runner injects directed events, captures both scale factors and verifies a drawable winit/software window on the selected WSLg socket. [WSLg tooling](https://github.com/recelilious/chrovelleaf/blob/main/docs/linux-wslg.md)
+
+```powershell
+$build = @'
+set -euo pipefail
+export CARGO_TARGET_DIR="$HOME/.cache/chrovelleaf/linux-smoke"
+cargo +1.96.0 build --locked -j2 --no-default-features --features PROTOCOL \
+    --manifest-path examples/consumer/Cargo.toml --example overlays
+mkdir -p "$CARGO_TARGET_DIR/overlay-review"
+cp --reflink=auto "$CARGO_TARGET_DIR/debug/examples/overlays" "$CARGO_TARGET_DIR/overlay-review/overlays-PROTOCOL"
+'@
+$verify = @'
+export CARGO_TARGET_DIR="$HOME/.cache/chrovelleaf/linux-smoke"
+bash tools/check-overlays-wslg.sh PROTOCOL \
+    /mnt/e/Dev/chrovelleaf/.project-local/overlays/review-wslg-PROTOCOL \
+    "$CARGO_TARGET_DIR/overlay-review/overlays-PROTOCOL"
+'@
+$worktree = (Get-Location).Path
+foreach ($protocol in 'wayland', 'x11') {
+    & "$project/tools/with-linux.ps1" -Worktree $worktree -Command ($build.Replace('PROTOCOL', $protocol))
+    if ($LASTEXITCODE -ne 0) { throw "Build failed for $protocol." }
+}
+$failed = @()
+foreach ($protocol in 'wayland', 'x11') {
+    & "$project/tools/with-linux.ps1" -Worktree $worktree -Desktop -Command ($verify.Replace('PROTOCOL', $protocol))
+    if ($LASTEXITCODE -ne 0) {
+        $failed += $protocol
+        continue
+    }
+    node tools/compare-overlays.mjs "$evidence/reference" "$evidence/review-wslg-$protocol"
+    if ($LASTEXITCODE -ne 0) { $failed += $protocol }
+}
+if ($failed) { throw "Verification failed for $($failed -join ', ')." }
+```
+
+The browser fixture saves settled screenshots, DOM geometry and styles in both themes at DPR 1 and 2 with a 640 × 440 CSS-pixel viewport. It also saves observations of focus, outside dismissal, alert action order, nested Escape, disabled and removed origins, and tooltip cold hover. The native fixture saves RGBA framebuffers and surface rectangles at scales 1 and 2. The comparator asserts sampled interior and modal backdrop colors and reports the geometry delta for each case. Text, shadow and arrow rasterization remain visible in the artifacts for further comparison.
+
+## Local platform evidence
+
+The source and captures were checked on 2026-12-02. The browser ran Playwright Chromium 141.0.7390.37 with sRGB, en-US, a fine pointer and no remote fonts. The 60 browser states are 15 scenes at each combination of light/dark and DPR 1/2. Native clients use Slint 1.19.1, winit, the software renderer and the environment's system fonts.
+
+| Platform | Observed result |
+| --- | --- |
+| Windows 11 build 26200.8655 | Built and ran the external example. Passed directed focus, pointer, collision, motion and tooltip tests. The comparator passed 60 panel-fill and sampled modal-backdrop cases at scales 1 and 2. |
+| Fedora 44 in WSL2, isolated Weston 15.0.1/Pixman | The Wayland software client committed a shared-memory buffer to its configured top-level surface and received a compositor frame callback. The directed follow-up, 14 horizontal raster cases and 60 panel-fill and sampled backdrop comparisons passed. |
+| Fedora 44 in WSL2, isolated X.Org Xvfb 21.1.26 | The X11 software client connected to the private socket and mapped an `IsViewable` window. The directed follow-up, 14 horizontal raster cases and 60 panel-fill and sampled backdrop comparisons passed. |
+| Fedora 44 in WSL2, WSLg projected Wayland | The follow-up built. Winit returned `Broken pipe (os error 32)` during event-loop startup. The window assertions and capture stages were blocked. |
+| Fedora 44 in WSL2, WSLg 1.0.73 XWayland | The baseline mapped an `IsViewable` window, passed its directed assertions and passed 60 comparisons. The follow-up built, then winit failed to open the projected X server connection during startup. The follow-up window assertions and capture stages were blocked. |
+| Physical Linux hardware, macOS, other targets | Untested for this family. Native assistive technology on Linux, system IME, high-refresh presentation and input latency are unmeasured. |
+
+To repeat the isolated runs, use the two binaries prepared above. Run the block in Fedora through `with-linux.ps1` without `-Desktop`. Set `evidence` to a fresh ignored output directory on the mounted Windows drive. Each invocation starts a private display server and uses directed input. [Isolated display servers](https://github.com/recelilious/chrovelleaf/blob/main/docs/linux-servers.md)
+
+```bash
+for protocol in wayland x11; do
+  binary="$HOME/.cache/chrovelleaf/linux-smoke/overlay-review/overlays-$protocol"
+  python3 -B tools/linux/isolated.py --logs "$evidence/$protocol-verify" \
+    --require-exit --timeout 30 "$protocol" -- "$binary" --verify
+  for scale in 1 2; do
+    python3 -B tools/linux/isolated.py --logs "$evidence/$protocol-capture-$scale" \
+      --require-exit --timeout 30 "$protocol" -- env SLINT_SCALE_FACTOR="$scale" "$binary" --capture "$evidence/isolated-$protocol"
+  done
+done
+```
+
+Run `node tools/compare-overlays.mjs <reference> <isolated-wayland>` and its X11 equivalent on the development host. The audit and consumer verification use the shared packaging tool. From a clean source checkout, run:
+
+```powershell
+node tools/check-consumer-package.mjs --audit
+node tools/check-consumer-package.mjs --fixture consumer --example overlays --run -- --verify-headless
+```
+
+## Comparison scope and known differences
+
+| Control or part | Compared states and observed differences |
+| --- | --- |
+| Dialog, DialogTrigger | Opening focuses the dialog, Tab wraps in both directions, Escape closes the active layer, and the host example restores focus or uses its fallback. The settled M dialog was 6 logical px taller on Windows and 3 taller on both tested Fedora paths than Chromium. The reference moves initial focus after entering unless a child requested focus. The native layer moves focus on its next timer tick. |
+| AlertDialog | The primary autofocus and close-before-action trace passed. The tested confirmation panel was 1 px taller on Windows and 4 px shorter on both tested Fedora paths. Other action variants are implemented, with the destructive primary action covered by the keyboard trace. Warning glyph rasterization and all variant/theme combinations remain unmeasured. |
+| CustomDialog, DialogContainer | The tested fit-content frame matched Chromium's 184 × 100 px. Programmatic opening and Escape dismissal passed. A user request originating inside a bound surface is delivered through the surface's `closed` callback. |
+| FullscreenDialog | The inset variant matched 600 × 400 px. Both takeovers covered the visible viewport. Chromium's element extended another 440 px below it due to the S2 mobile-browser toolbar allowance. |
+| Popover | The centered case, four edge flips and RTL start alignment matched within 0.02 logical px with the fixture's 70 × 32 px anchor. Native tests also disabled flipping, moved the anchor while open and reversed an in-progress animation. The native arrow uses straight segments. The source uses curved geometry and applies the elevated shadow to the combined shape when its arrow is visible. |
+| ContextualHelp, ContextualHelpPopover | Both settled panels were 2 px taller on Windows and matched Chromium on both tested Fedora paths. Pointer activation and Escape passed for the integrated trigger. The authored help and information glyphs approximate the upstream icons. |
+| Tooltip, TooltipTrigger | Keyboard focus showed the tooltip immediately. Cold hover, delayed leave, Escape and press were exercised in the native client. The native panel was 4.45 logical px narrower and its left edge was 2 px farther right in the label sample. Timers are per trigger. Cross-trigger warm-up and instant handover still differ from React Stately. |
+
+The comparator checks interior surface RGB exactly and modal backdrop RGB within one channel value. It reports the browser and native rectangles separately from those assertions. Typography, focus-ring, shadow, arrow and full-frame pixel parity remain unverified. The closed interactive content leaves the native focus and accessibility tree as soon as the layer closes, so the native exit transition retains the chrome while the reference can retain painted content. The reduced-motion binding disables native transition delays and durations. The pinned Chromium dialog trace retained a 250 ms entrance and 160 ms panel delay with its reduced-motion preference enabled.
+
+Slint 1.19.1 exposes Group and Text as the closest accessible roles here. The reference exposes dialog, alertdialog and tooltip roles with linked labels and hides the background tree while modal. In-window pointer interception and Tab containment are implemented. Windows UI Automation exposed the named Overlay group and its Done and Continue buttons. It also exposed the background Before button while the modal was open. The host must manage assistive-technology isolation. Browser removal of a trigger leaves focus on the document. The native fixture verifies explicit host fallback for disabled or hidden triggers.
+
+## Horizontal overflow and focus recovery
+
+Run the directed focus and horizontal geometry regressions without opening a desktop window:
+
+```powershell
+cargo run --locked --manifest-path examples/consumer/Cargo.toml --example overlays -- --verify-headless
+```
+
+The headless mode checks viewport intersection in logical coordinates. Use the winit fixture to count painted pixels.
+
+The horizontal check uses a 640 × 440 viewport, a 336 × 68 S popover, a 70 × 32 anchor at y=196, the 16 px arrow offset, dark colors and a fine mouse pointer. Run the Chromium subset with `node reference/overlays.mjs <output> --horizontal-only`. It records the 14 full panel rectangles, chosen sides, viewport hit-test widths, and matching screenshots at DPR 1. The native `--verify` example asserts the same rectangles and counts dark panel fill pixels below the rounded corners and away from the arrow, then compares the physical-pixel count with the expected visible width.
+
+| Case | Right panel x | Left panel x | Visible panel width |
+| --- | --- | --- | --- |
+| x=282, flipping disabled | 368 | −70 | 272 px on the right, 266 px on the left |
+| 1 px of usable room after the 12 px inset | 627 | −323 | 13 px on either side |
+| No usable room after the inset | 628 | −324 | 12 px on either side |
+| Negative room with a 1 px viewport intersection | 639 | −335 | 1 px on either side |
+| Entire panel past the viewport | 654 | −340 | 0 px on either side |
+
+Each panel retains its 336 px width, including when the viewport clips its entire fill. The arrow, outline or shadow can still touch the viewport. With flipping enabled, either side can win when neither fits. For x=282, React Aria chooses right. For x=288 it chooses left. This follows `getAvailableSpace` and `calculatePositionInternal` in the pinned React Aria `src/overlays/calculatePosition.ts` and S2's viewport-wide maximum in `src/Popover.tsx`.
+
+The browser's sole-action regression disables the focused button after removing the other action. Chromium removes focus from the dialog and keeps focus on `BODY` through the next Tab and Escape. The native host deliberately recovers on Tab into the top modal, using the surface itself when there are no enabled actions. The following Escape dismisses only that modal and restores the host-supplied origin. The native fixture also removes a focused descendant, attempts programmatic focus on a disabled background or covered trigger, and exercises recovery and return focus with a nested layer. If Slint has already cleared all focus, a bare Escape before traversal has no focus scope to receive it. Without the host's background and covered-layer bindings, Slint can programmatically focus arbitrary widgets outside the modal.
+
+Windows, private Weston and private Xvfb passed the directed focus and horizontal raster regressions. A clean Windows downstream Cargo consumer built the audited crate archive and passed the headless focus and geometry checks. The projected WSLg startup results are recorded in the platform table.

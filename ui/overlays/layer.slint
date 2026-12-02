@@ -1,0 +1,345 @@
+// SPDX-License-Identifier: Apache-2.0
+import { OverlayFocusRequest, OverlayKeyGate } from "focus-host.slint";
+import { ChrovelleafTheme } from "../theme.slint";
+import { SpectrumTokens } from "../generated/tokens.slint";
+import { SpectrumOverlayTokens } from "../generated/overlay-tokens.slint";
+
+export enum OverlayDismissReason { escape, outside, close-button, action, programmatic }
+export enum OverlayPlacement { top, bottom, left, right, start, end }
+export enum OverlayAlignment { center, start, end }
+export struct OverlayAnchor { x: length, y: length, width: length, height: length }
+
+export component OverlayLayer inherits Rectangle {
+    in-out property <bool> open;
+    in property <bool> active-layer: true;
+    in property <bool> dismiss-on-outside;
+    in property <bool> keyboard-dismiss-disabled;
+    in property <bool> dark: ChrovelleafTheme.dark;
+    in property <bool> reduced-motion: ChrovelleafTheme.reduced-motion;
+    in property <string> accessible-name;
+    in property <string> description;
+    callback open-changed(bool);
+    callback closed(OverlayDismissReason);
+    callback initial-focus();
+    callback first-focus();
+    callback last-focus();
+    callback restore-focus();
+    callback covered-focus-request(OverlayFocusRequest);
+
+    in property <bool> modal;
+    in property <bool> passive;
+    in property <bool> elevated;
+    in property <length> panel-x;
+    in property <length> panel-y;
+    in property <length> panel-width;
+    in property <length> panel-height;
+    in property <length> panel-padding;
+    in property <length> panel-radius;
+    in property <color> panel-color: root.dark ? SpectrumTokens.background-layer-2-color-dark
+        : SpectrumTokens.background-layer-2-color-light;
+    in property <length> slide-x;
+    in property <length> slide-y;
+    in property <length> arrow-width;
+    in property <length> arrow-height;
+    in property <length> arrow-center;
+    in property <OverlayPlacement> arrow-side: OverlayPlacement.bottom;
+    in property <color> arrow-fill: self.panel-color;
+    in property <length> outline-width;
+    in property <color> outline-color;
+    out property <OverlayAnchor> surface-bounds: {
+        x: panel.x + root.absolute-position.x, y: panel.y + root.absolute-position.y,
+        width: panel.width, height: panel.height
+    };
+    in property <length> panel-block-padding: self.panel-padding;
+    out property <length> content-width;
+    out property <length> content-height;
+
+    // The preferred height may depend on the width allocated to child text.
+    // Measure after layout so a collision-driven resize can reflow the content.
+    private property <length> measured-width: body.preferred-width;
+    private property <length> measured-height: max(body.preferred-height, body.min-height);
+    changed measured-width => { root.content-width = root.measured-width; }
+    changed measured-height => { root.content-height = root.measured-height; }
+    out property <bool> dialog-focused: scope.has-focus;
+    out property <float> surface-opacity: progress;
+    out property <bool> interactive: root.open && root.active-layer && !root.passive;
+
+    private property <bool> outside-armed;
+    private property <bool> has-presented;
+    private property <int> pending-focus;
+
+    // Reversible transitions retain their current opacity when the host changes open mid-flight.
+    private property <float> backdrop-progress: root.open ? 1 : 0;
+    animate backdrop-progress {
+        duration: root.reduced-motion ? 0ms : root.open ? SpectrumOverlayTokens.modal-enter : SpectrumOverlayTokens.modal-exit;
+        easing: ease;
+    }
+    private property <float> progress: root.open ? 1 : 0;
+    animate progress {
+        duration: root.reduced-motion ? 0ms : root.modal
+            ? (root.open ? SpectrumOverlayTokens.modal-enter : SpectrumOverlayTokens.modal-exit)
+            : SpectrumOverlayTokens.anchor-duration;
+        delay: root.modal && root.open && !root.reduced-motion ? SpectrumOverlayTokens.modal-delay : 0ms;
+        easing: root.modal ? SpectrumOverlayTokens.ease-modal
+            : root.open ? ease : SpectrumOverlayTokens.ease-exit;
+    }
+    private property <length> travel-x: root.open ? 0px : root.slide-x;
+    private property <length> travel-y: root.open ? 0px : root.slide-y;
+    animate travel-x, travel-y {
+        duration: root.reduced-motion ? 0ms : root.modal ? SpectrumOverlayTokens.modal-enter
+            : SpectrumOverlayTokens.anchor-duration;
+        delay: root.modal && root.open && !root.reduced-motion ? SpectrumOverlayTokens.modal-delay : 0ms;
+        easing: root.modal ? SpectrumOverlayTokens.ease-modal
+            : root.open ? ease : SpectrumOverlayTokens.ease-exit;
+    }
+
+    x: 0px;
+    y: 0px;
+    width: 100%;
+    height: 100%;
+
+    public function focus-dialog() {
+        if (root.interactive) { scope.focus(); }
+    }
+
+    public function handle-focus-request(request: OverlayFocusRequest) {
+        if (!root.interactive) { return; }
+        if (request == OverlayFocusRequest.escape) {
+            if (!root.keyboard-dismiss-disabled) { root.close-overlay(OverlayDismissReason.escape); }
+        } else {
+            root.focus-dialog();
+            if (request == OverlayFocusRequest.backward) { root.last-focus(); }
+            else { root.first-focus(); }
+        }
+    }
+
+    public function show() {
+        if (!root.open) {
+            root.open = true;
+            root.open-changed(true);
+        }
+    }
+
+    public function dismiss() { root.close-overlay(OverlayDismissReason.programmatic); }
+
+    public function close-overlay(reason: OverlayDismissReason) {
+        if (root.open && root.active-layer) {
+            root.open = false;
+            root.open-changed(false);
+            root.closed(reason);
+        }
+    }
+
+    function update-open() {
+        root.outside-armed = false;
+        if (root.open) {
+            root.has-presented = !root.passive;
+            if (root.interactive) { root.pending-focus = 1; }
+        } else {
+            root.pending-focus = 0;
+            if (root.has-presented) {
+                root.has-presented = false;
+                root.restore-focus();
+            }
+        }
+    }
+
+    init => {
+        root.update-open();
+        root.content-width = root.measured-width;
+        root.content-height = root.measured-height;
+    }
+    changed open => { root.update-open(); }
+    changed interactive => {
+        if (!root.interactive) { root.outside-armed = false; }
+    }
+
+    Timer {
+        interval: 1ms;
+        running: root.interactive && root.pending-focus != 0;
+        triggered => {
+            let target = root.pending-focus;
+            root.pending-focus = 0;
+            root.focus-dialog();
+            if (target == 1) { root.initial-focus(); }
+            else if (target == 2) { root.first-focus(); }
+            else { root.last-focus(); }
+        }
+    }
+
+    if root.modal && (root.open || root.backdrop-progress > 0): Rectangle {
+        width: 100%;
+        height: 100%;
+        background: SpectrumOverlayTokens.backdrop;
+        opacity: root.backdrop-progress;
+    }
+
+    shield := TouchArea {
+        width: 100%;
+        height: 100%;
+        enabled: root.interactive;
+
+        function outside() -> bool {
+            return self.mouse-x < panel.x || self.mouse-x >= panel.x + panel.width
+                || self.mouse-y < panel.y || self.mouse-y >= panel.y + panel.height;
+        }
+
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.cancel) {
+                root.outside-armed = false;
+            } else if (event.button == PointerEventButton.left) {
+                if (event.kind == PointerEventKind.down) {
+                    root.outside-armed = root.dismiss-on-outside && self.outside();
+                } else if (event.kind == PointerEventKind.up) {
+                    let dismiss = root.outside-armed && self.outside();
+                    root.outside-armed = false;
+                    if (dismiss) { root.close-overlay(OverlayDismissReason.outside); }
+                }
+            }
+        }
+        scroll-event(_) => { return accept; }
+    }
+
+    if root.arrow-width > 0px && root.panel-width > 0px && root.panel-height > 0px
+        && (root.open || root.progress > 0): Path {
+        private property <bool> vertical: root.arrow-side == OverlayPlacement.top
+            || root.arrow-side == OverlayPlacement.bottom;
+        x: root.panel-x + root.travel-x + (self.vertical ? root.arrow-center - self.width / 2
+            : root.arrow-side == OverlayPlacement.right ? -self.width : root.panel-width);
+        y: root.panel-y + root.travel-y + (!self.vertical ? root.arrow-center - self.height / 2
+            : root.arrow-side == OverlayPlacement.bottom ? -self.height : root.panel-height);
+        width: self.vertical ? root.arrow-width : root.arrow-height;
+        height: self.vertical ? root.arrow-height : root.arrow-width;
+        opacity: root.progress;
+        viewbox-width: 10;
+        viewbox-height: 10;
+        fill: root.arrow-fill;
+
+        // Native vector triangle in panel-local coordinates.
+        MoveTo {
+            x: root.arrow-side == OverlayPlacement.right ? 10 : 0;
+            y: root.arrow-side == OverlayPlacement.bottom ? 10 : 0;
+        }
+        LineTo {
+            x: parent.vertical ? 10 : root.arrow-side == OverlayPlacement.right ? 10 : 0;
+            y: parent.vertical ? (root.arrow-side == OverlayPlacement.bottom ? 10 : 0) : 10;
+        }
+        LineTo {
+            x: parent.vertical ? 5 : root.arrow-side == OverlayPlacement.right ? 0 : 10;
+            y: !parent.vertical ? 5 : root.arrow-side == OverlayPlacement.bottom ? 0 : 10;
+        }
+        Close {}
+    }
+
+    panel := Rectangle {
+        x: root.panel-x + root.travel-x;
+        y: root.panel-y + (root.modal && !root.open ? 0px : root.travel-y);
+        width: max(0px, root.panel-width);
+        height: max(0px, root.panel-height);
+        visible: root.open || root.progress > 0;
+        opacity: root.progress;
+
+        // Layer the three Spectrum shadow lobes below the anchored surface.
+        for shadow in [
+            { y: SpectrumOverlayTokens.popover-shadow-0-y, blur: SpectrumOverlayTokens.popover-shadow-0-blur,
+              color: root.dark ? SpectrumOverlayTokens.popover-shadow-0-dark : SpectrumOverlayTokens.popover-shadow-0-light },
+            { y: SpectrumOverlayTokens.popover-shadow-1-y, blur: SpectrumOverlayTokens.popover-shadow-1-blur,
+              color: root.dark ? SpectrumOverlayTokens.popover-shadow-1-dark : SpectrumOverlayTokens.popover-shadow-1-light },
+            { y: SpectrumOverlayTokens.popover-shadow-2-y, blur: SpectrumOverlayTokens.popover-shadow-2-blur,
+              color: root.dark ? SpectrumOverlayTokens.popover-shadow-2-dark : SpectrumOverlayTokens.popover-shadow-2-light }
+        ]: Rectangle {
+            width: parent.width;
+            height: parent.height;
+            visible: root.elevated;
+            background: root.panel-color;
+            border-radius: root.panel-radius;
+            drop-shadow-offset-y: shadow.y;
+            drop-shadow-blur: shadow.blur;
+            drop-shadow-color: shadow.color;
+        }
+        Rectangle {
+            x: -root.outline-width;
+            y: -root.outline-width;
+            width: parent.width + 2 * root.outline-width;
+            height: parent.height + 2 * root.outline-width;
+            background: root.outline-color;
+            border-radius: root.panel-radius + root.outline-width;
+        }
+        Rectangle {
+            width: 100%;
+            height: 100%;
+            background: root.panel-color;
+            border-radius: root.panel-radius;
+        }
+
+        scope := OverlayKeyGate {
+            x: 0px;
+            y: 0px;
+            width: 100%;
+            height: 100%;
+            visible: root.open || root.passive;
+            enabled: root.interactive;
+            blocking: root.open && !root.active-layer && !root.passive;
+            focus-request(request) => { root.covered-focus-request(request); }
+            focus-on-click: false;
+            focus-on-tab-navigation: false;
+            accessible-role: AccessibleRole.groupbox;
+            accessible-label: root.passive ? "" : root.accessible-name;
+            accessible-description: root.description;
+
+            key-pressed(event) => {
+                if (root.interactive && event.text == Key.Escape) {
+                    if (!event.repeat) {
+                        root.handle-focus-request(OverlayFocusRequest.escape);
+                    }
+                    return accept;
+                }
+                // Reverse traversal starts before the scope itself, so handle this
+                // case before Slint moves to the application behind it.
+                if (root.interactive && self.has-focus && (event.text == Key.Backtab || event.text == Key.Tab)
+                    && !event.modifiers.control && !event.modifiers.alt && !event.modifiers.meta) {
+                    if (event.modifiers.shift || event.text == Key.Backtab) { root.last-focus(); }
+                    else { root.first-focus(); }
+                    return accept;
+                }
+                return reject;
+            }
+
+            start := FocusScope {
+                width: 1px;
+                height: 1px;
+                enabled: root.interactive;
+                focus-on-click: false;
+                focus-gained(reason) => {
+                    if (reason == FocusReason.tab-navigation) { root.pending-focus = 3; }
+                }
+            }
+
+            scroll := Flickable {
+                width: 100%;
+                height: 100%;
+                content-width: self.width;
+                content-height: max(self.height, root.content-height);
+                interactive: root.interactive && self.content-height > self.height;
+
+                body := VerticalLayout {
+                    width: scroll.content-width;
+                    height: scroll.content-height;
+                    padding-left: root.panel-padding; padding-right: root.panel-padding;
+                    padding-top: root.panel-block-padding; padding-bottom: root.panel-block-padding;
+                    @children
+                }
+            }
+
+            end := FocusScope {
+                width: 1px;
+                height: 1px;
+                enabled: root.interactive;
+                focus-on-click: false;
+                focus-gained(reason) => {
+                    if (reason == FocusReason.tab-navigation) { root.pending-focus = 2; }
+                }
+            }
+        }
+    }
+}

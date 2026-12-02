@@ -1,0 +1,86 @@
+import React from 'react';
+import {createRoot} from 'react-dom/client';
+import {
+  ActionButton, AlertDialog, Button, ButtonGroup, Content, ContextualHelp, CustomDialog,
+  Dialog, DialogContainer, DialogTrigger, FullscreenDialog, Heading, Popover, Provider,
+  Tooltip, TooltipTrigger
+} from '@react-spectrum/s2';
+import {ContextualHelpPopover} from '@react-spectrum/s2/ContextualHelp';
+import '@react-spectrum/s2/page.css';
+
+const params = new URLSearchParams(location.search);
+const scenario = params.get('scenario');
+const placement = params.get('placement') ?? undefined;
+const variant = params.get('variant') ?? undefined;
+const trace = [];
+const horizontal = params.has('horizontal');
+if (horizontal) document.documentElement.style.overflow = 'clip';
+window.overlayTrace = trace;
+
+function Fixture() {
+  const [open, setOpen] = React.useState(false);
+  const [nested, setNested] = React.useState(false);
+  const [origin, setOrigin] = React.useState('present');
+  window.overlaySetOrigin = setOrigin;
+  const set = (name, setter) => value => {
+    trace.push([name, value]);
+    setter(value);
+  };
+  const body = <Content><div style={{width: 120, height: 36}} /></Content>;
+  const title = <Heading slot="title">Overlay</Heading>;
+  const trigger = <Button id="origin" UNSAFE_style={horizontal ? {width: 70} : undefined} isDisabled={origin === 'disabled'}>Open</Button>;
+  const visibleTrigger = origin === 'removed' ? <span /> : trigger;
+  const actions = close => <ButtonGroup><Button id="first" variant="secondary" onPress={close}>Done</Button><Button id="last" variant="accent" onPress={close}>Continue</Button></ButtonGroup>;
+  let subject;
+  if (scenario === 'tooltip') {
+    subject = <TooltipTrigger placement={placement} shouldFlip={!params.has('noFlip')} onOpenChange={value => trace.push(['open', value])}>
+      {trigger}<Tooltip id="surface">Overlay tip</Tooltip>
+    </TooltipTrigger>;
+  } else if (scenario === 'help') {
+    subject = <ContextualHelp variant={variant} placement={placement} onOpenChange={set('open', setOpen)} isOpen={open}>
+      {title}{body}
+    </ContextualHelp>;
+  } else if (scenario === 'container') {
+    subject = <>
+      <Button id="origin" onPress={() => setOpen(true)}>Open</Button>
+      <DialogContainer onDismiss={() => {trace.push(['dismissed']); setOpen(false);}}>
+        {open && <CustomDialog aria-label="Overlay">{body}</CustomDialog>}
+      </DialogContainer>
+    </>;
+  } else {
+    const surface = scenario === 'popover'
+      ? <Popover id="surface" size="S" placement={placement} hideArrow={params.has('noArrow')} shouldFlip={!params.has('noFlip')}><div style={{width: 120, height: horizontal ? 52 : 36}} /></Popover>
+      : scenario === 'help-popover'
+      ? <ContextualHelpPopover id="surface" placement={placement ?? 'bottom start'}>{title}{body}</ContextualHelpPopover>
+      : scenario === 'custom'
+      ? <CustomDialog aria-label="Overlay" padding={params.has('unpadded') ? 'none' : 'default'}>{body}</CustomDialog>
+      : scenario === 'alert'
+      ? <AlertDialog title="Overlay" variant={variant} primaryActionLabel="Continue" secondaryActionLabel="More" cancelLabel="Cancel" autoFocusButton="primary"
+          onPrimaryAction={() => trace.push(['action', 'primary'])} onSecondaryAction={() => trace.push(['action', 'secondary'])} onCancel={() => trace.push(['action', 'cancel'])}>Review the change.</AlertDialog>
+      : scenario === 'fullscreen'
+      ? <FullscreenDialog variant={variant}>{close => <>{title}{body}{actions(close)}</>}</FullscreenDialog>
+      : <Dialog isDismissible={params.has('dismissible')} isKeyboardDismissDisabled={params.has('blockEscape')}>{close => <>
+        {title}{body}{scenario === 'nested' ? <Content>
+          <DialogTrigger isOpen={nested} onOpenChange={set('nested', setNested)}>
+            <ActionButton id="nested-origin">Nested</ActionButton>
+            <Dialog><Heading slot="title">Nested</Heading>{body}</Dialog>
+          </DialogTrigger>
+        </Content> : actions(close)}
+      </>}</Dialog>;
+    subject = <DialogTrigger isOpen={open} onOpenChange={set('open', setOpen)}>
+      {visibleTrigger}{surface}
+    </DialogTrigger>;
+  }
+  const left = Number(params.get('x') ?? 282);
+  const top = Number(params.get('y') ?? 196);
+  return <Provider locale={params.has('rtl') ? 'ar' : 'en-US'} colorScheme={params.get('theme') ?? 'light'} background="base">
+    <div style={{width: '100vw', height: '100vh', position: 'relative'}}>
+      <button id="before" style={{position: 'absolute', left: 12, top: 12}} onClick={() => trace.push(['background'])}>Before</button>
+      <div id="anchor" style={{position: 'absolute', left, top, direction: params.has('rtl') ? 'rtl' : 'ltr'}}>
+        {subject}
+      </div>
+    </div>
+  </Provider>;
+}
+
+createRoot(document.getElementById('app')).render(<Fixture />);

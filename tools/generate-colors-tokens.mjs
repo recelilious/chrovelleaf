@@ -25,6 +25,19 @@ function reader(folder) {
 
 const s2 = reader('s2');
 const token = reader('tokens');
+const artworkPath = 'ui/internal/color-parts.slint';
+const {modules} = JSON.parse(readFileSync(join(root, 'research/component-artwork.json'), 'utf8'));
+const handlePath = 'src/ColorHandle.tsx';
+const handle = s2(handlePath);
+const gitBlob = createHash('sha1').update('blob ' + Buffer.byteLength(handle) + '\0').update(handle).digest('hex');
+assert.deepEqual(modules[artworkPath], [{
+  origin: 'react-spectrum-s2',
+  source: 'packages/@react-spectrum/s2/' + handlePath,
+  blob: gitBlob,
+}]);
+const loupe = /\bd="(M25 1a24 24[^"]+)"/.exec(handle)?.[1];
+assert(loupe && readFileSync(join(root, artworkPath), 'utf8').includes('commands: "' + loupe + '"'),
+  'The native outer loupe path differs from the pinned S2 source.');
 const palette = JSON.parse(token('src/color-palette.json'));
 const aliases = JSON.parse(token('src/color-aliases.json'));
 const radius = JSON.parse(token('src/layout.json'));

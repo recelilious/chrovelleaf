@@ -138,13 +138,23 @@ for (const [name, type, value, source] of [
   ['transition-curve', 'easing', 'cubic-bezier(' + extract(styleTheme, /default: 'cubic-bezier\(([^)]+)\)'/)[0] + ')', 'style/spectrum-theme.ts#timingFunction']
 ]) emit(name, type, value, 'S2 ' + source);
 
+const artwork = [];
 for (const [size, tier, extent] of [['s', 75, 8], ['m', 100, 10], ['l', 200, 12], ['xl', 300, 12]]) {
   const file = `dist/private/S2_AddSize${tier}.mjs`;
+  const source = `packages/@react-spectrum/s2/ui-icons/S2_AddSize${tier}.svg`;
+  const map = JSON.parse(s2(file + '.map'));
+  assert.deepEqual(map.sources, [source]);
+  assert.equal(map.sourcesContent.length, 1);
+  const svg = Buffer.from(map.sourcesContent[0], 'utf8');
+  const blob = createHash('sha1').update(`blob ${svg.length}\0`).update(svg).digest('hex');
+  artwork.push({origin: 'react-spectrum-s2', source, blob});
   const [viewbox, path] = extract(s2(file), /viewBox: "0 0 (\d+) \d+",[\s\S]*?\bd: "([^"]+)"/);
   emit(`add-extent-${size}`, 'length', `${extent}px`, 'S2 dist/private/Add.css and ' + file);
   emit(`add-viewbox-${size}`, 'float', viewbox, 'S2 ' + file);
   emit(`add-path-${size}`, 'string', JSON.stringify(path), 'S2 ' + file);
 }
+const artworkLock = JSON.parse(readFileSync(join(root, 'research/component-artwork.json'), 'utf8'));
+assert.deepEqual(artworkLock.modules['ui/generated/number-tokens.slint'], artwork);
 
 const output = join(root, 'ui/generated/number-tokens.slint');
 const result = [

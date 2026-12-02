@@ -1,0 +1,9 @@
+[
+  {"name":"Tools","count":1},
+  {"name":"View","count":1},
+  {"name":"Few","role":"radio-button","requiredStates":["enabled"],"count":1},
+  {"name":"Off","role":"radio-button","requiredStates":["checked"],"absentStates":["enabled"],"count":1},
+  {"name":"Route","role":"button","requiredStates":["enabled"],"count":2},
+  {"name":"Route","role":"button","absentStates":["enabled"],"count":1},
+  {"name":"Dismiss","role":"button","requiredStates":["enabled"],"count":4}
+]

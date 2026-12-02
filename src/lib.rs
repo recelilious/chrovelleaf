@@ -1,10 +1,14 @@
-//! Named Slint library paths and opt-in native settings for Slint hosts.
+//! Named Slint library paths, reusable collection state, and opt-in native settings.
+
+pub mod collection;
 
 #[cfg(all(
     feature = "native-preferences",
     any(target_os = "windows", target_os = "macos", target_os = "linux")
 ))]
 pub mod preferences;
+
+pub mod notifications;
 
 use std::{collections::HashMap, path::PathBuf};
 
@@ -15,3 +19,4 @@ pub fn library_paths() -> HashMap<String, PathBuf> {
     let entry = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("ui/chrovelleaf.slint");
     HashMap::from([(String::from("chrovelleaf"), entry)])
 }
+pub mod text_fields;

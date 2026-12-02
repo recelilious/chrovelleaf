@@ -33,7 +33,7 @@ function expectedArtwork(artwork) {
   ];
 }
 
-function checkProvenance(inventory, root) {
+export function checkProvenance(inventory, root) {
   const locks = readJson(join(root, 'research/upstreams.json'));
   const preferences = readJson(join(root, 'research/preferences-system-colors.json'));
   const chromium = inventory.referenceInputs['chromium-system-colors'];
@@ -46,17 +46,67 @@ function checkProvenance(inventory, root) {
       throw new Error(`Inventory source disagrees with research/upstreams.json for ${origin}`);
     }
   }
+  for (const [reference, lock] of [['spectrum-2-list-view', locks.s2],
+    ['notification-spectrum-2-styles', locks.s2], ['notification-spectrum-design-data', locks.tokens],
+    ['colors-spectrum-styles', locks.s2], ['colors-spectrum-tokens', locks.tokens]]) {
+    const source = inventory.referenceInputs[reference];
+    if (source && ['repository', 'commit', 'version'].some(key => source[key] !== lock[key])) {
+      throw new Error(`Reference source disagrees with research/upstreams.json: ${reference}`);
+    }
+  }
   const artwork = readJson(join(root, 'research/artwork-sources.json'));
   const {workflow} = artwork;
   const icons = inventory.origins['workflow-icons'];
-  if (icons.repository !== `https://github.com/${workflow.repository}` || icons.commit !== workflow.commit ||
-      !isDeepStrictEqual(inventory.embeddedArtwork['ui/generated/artwork.slint'], expectedArtwork(artwork))) {
+  if (icons.repository !== `https://github.com/${workflow.repository}` || icons.commit !== workflow.commit) {
     throw new Error('Inventory artwork disagrees with research/artwork-sources.json');
+  }
+  const componentArtwork = readJson(join(root, 'research/component-artwork.json'));
+  if (['repository', 'commit', 'version', 'integrity'].some(key => componentArtwork[key] !== locks.s2[key])) {
+    throw new Error('Component artwork sources disagree with research/upstreams.json');
+  }
+  const embedded = {'ui/generated/artwork.slint': expectedArtwork(artwork)};
+  for (const [path, records] of Object.entries(componentArtwork.modules)) {
+    if (Object.hasOwn(inventory.files, path)) embedded[path] = records;
+  }
+  const notifications = 'ui/generated/notification-tokens.slint';
+  if (Object.hasOwn(inventory.files, notifications)) {
+    embedded[notifications] = Object.entries(readJson(join(root, 'research/notifications-artwork.json')))
+      .map(([name, blob]) => ({origin: 'workflow-icons', source: `icons/assets/svg/S2_Icon_${name}_20_N.svg`, blob}));
+  }
+  if (!isDeepStrictEqual(inventory.embeddedArtwork, embedded)) {
+    throw new Error('Embedded artwork inventory disagrees with the reviewed source pins.');
+  }
+  for (const [path, records] of Object.entries(embedded)) {
+    const entry = inventory.files[path];
+    if (!entry || !records.length || records.some(record => !entry.origins.includes(record.origin) ||
+        !inventory.origins[record.origin]?.commit || !/^[0-9a-f]{40}$/.test(record.blob))) {
+      throw new Error(`Missing artwork origin or source revision: ${path}`);
+    }
+  }
+  const mandatoryLicenses = {
+    chrovelleaf: ['LICENSE'],
+    'react-spectrum-s2': ['ui/generated/licenses/react-spectrum-s2.LICENSE',
+      'ui/generated/licenses/spectrum-artwork.NOTICE',
+      ...(Object.hasOwn(embedded, 'ui/generated/number-tokens.slint')
+        ? ['ui/generated/licenses/spectrum-number-artwork.NOTICE'] : [])],
+    'spectrum-tokens': ['ui/generated/licenses/spectrum-tokens.LICENSE',
+      'ui/generated/licenses/spectrum-tokens.COPYRIGHT'],
+    'workflow-icons': ['ui/generated/licenses/spectrum-workflow-icons.LICENSE',
+      'ui/generated/licenses/spectrum-artwork.NOTICE'],
+  };
+  for (const [origin, files] of Object.entries(mandatoryLicenses)) {
+    const source = inventory.origins[origin];
+    if (source?.license !== 'Apache-2.0' || files.some(file => !source.licenseFiles?.includes(file))) {
+      throw new Error(`Missing required license declaration for ${origin}`);
+    }
   }
   for (const [path, entry] of Object.entries(inventory.files)) {
     const derived = entry.kind.startsWith('derived-') || /^ui\/generated\/.+\.slint$/.test(path);
     if ((derived || entry.textSha256 !== undefined) && !/^[0-9a-f]{64}$/.test(entry.textSha256 ?? '')) {
       throw new Error(`Missing or invalid reviewed text digest: ${path}`);
+    }
+    if (entry.kind === 'derived-artwork' && !Object.hasOwn(embedded, path)) {
+      throw new Error(`Missing reviewed artwork sources: ${path}`);
     }
     for (const reference of entry.references ?? []) {
       if (!Object.hasOwn(inventory.referenceInputs, reference)) throw new Error(`Unknown reference for ${path}: ${reference}`);
