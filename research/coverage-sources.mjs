@@ -15,6 +15,16 @@ const intrinsicSize = (anchor, detail) => ['intrinsic', anchor, detail];
 const part = (parent, data) => ({kind: 'part', parent, ...data});
 const helper = data => ({kind: 'helper', ...data});
 
+const collectionVerification = status => Object.fromEntries([
+  ['windows-winit', 'windows-evidence'],
+  ['linux-wslg-wayland', 'wslg-evidence'],
+  ['linux-wslg-xwayland', 'wslg-evidence']
+].map(([target, platform]) => [target, {
+  status,
+  evidence: ['docs/collections.md#' + platform, 'docs/collections.md#virtualization-evidence',
+    'docs/collections.md#known-differences']
+}]));
+
 const contentVerification = (windows, wslg, observation, windowsOnly) => ({
   'windows-winit': {
     status: windows,
@@ -558,7 +568,8 @@ add({
     interaction: action('#renderActionBar', 'Provides a scrolling collection with an optional selection action bar, drag/drop and asynchronous loading.'),
     uses: ['ListViewItem', 'Collection', 'ActionBar', 'DragPreview', 'ProgressCircle'],
     delegates: [['react-aria-components/GridList', 'Arrow navigation, selection and drag/drop semantics.'], ['react-aria-components/Virtualizer', 'Scrolling, realization and load-more timing.']],
-    theme: spectrum('#isQuiet', 'Quiet treatment changes separators and surface styling, with collection focus and drop treatment.')
+    theme: spectrum('#isQuiet', 'Quiet treatment changes separators and surface styling, with collection focus and drop treatment.'),
+    verification: collectionVerification('compared')
   },
   ListViewItem: part('ListView', {
     size: contextualSize('#overflowMode', 'Row geometry derives from ListView layout and its overflow setting.'),
@@ -567,7 +578,8 @@ add({
     interaction: action('#hasChildItems', 'Renders row content, selection affordance, drag state and optional link or child indication.'),
     uses: ['ListView', 'Checkbox', 'ActionButtonGroup', 'Text'],
     delegates: [['react-aria-components/GridList', 'Row action vs selection, focus changes and pointer/keyboard drag.']],
-    theme: spectrum('#isNextSelected', 'Uses list row surface and state colors, with contiguous selected rows sharing boundaries.')
+    theme: spectrum('#isNextSelected', 'Uses list row surface and state colors, with contiguous selected rows sharing boundaries.'),
+    verification: collectionVerification('compared')
   }),
   Menu: {
     size: 'MenuProps.size', options: opts('MenuProps.isVirtualized MenuProps.hideLinkOutIcon'),
@@ -1047,7 +1059,8 @@ add({
   Collection: helper({
     interaction: delegated(null, 'S2 re-exports the React Aria collection builder for collection children.'),
     delegates: [['react-aria/Collection', 'Item identity, dynamic rebuild and caching, child relationships and how collection consumers observe changes.']],
-    theme: unstyled('The S2 re-export supplies no palette. Collection consumers render their items.')
+    theme: unstyled('The S2 re-export supplies no palette. Collection consumers render their items.'),
+    verification: collectionVerification('behavior-tested')
   }),
   FileTrigger: helper({
     interaction: delegated(null, 'S2 re-exports the React Aria file trigger.'),
