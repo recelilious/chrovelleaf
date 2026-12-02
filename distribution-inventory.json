@@ -339,7 +339,7 @@
         "react-spectrum-s2",
         "workflow-icons"
       ],
-      "textSha256": "43abc8f634b29e9ea8f53d2eb8c77dc06d185aabcf119053a1c77a747cbcccfe"
+      "textSha256": "946b2b24e8f0fc16d3bf60f2994ae82a44f6261ca2bf2de0b586c2acdf75eadf"
     },
     "ui/generated/licenses/spectrum-tokens.COPYRIGHT": {
       "kind": "notice",
@@ -1015,6 +1015,42 @@
         "react-spectrum-s2"
       ],
       "textSha256": "5898ba32732eda49ee5cc8aefc58b3620ebe36882187e7f7f4504cae095f09c6"
+    },
+    "ui/controls/table-parts.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/controls/table-view.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/controls/tables-interaction.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/generated/tables-tokens.slint": {
+      "kind": "derived-design-data",
+      "origins": [
+        "chrovelleaf",
+        "react-spectrum-s2",
+        "spectrum-tokens"
+      ],
+      "references": [
+        "spectrum-s2-table-tree"
+      ],
+      "textSha256": "03fe9b4929cabca46a53b16cc94e5da45cb9fb1f96b502dff43bbab3664b0510"
+    },
+    "ui/controls/tree-view.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
     }
   },
   "embeddedArtwork": {
@@ -1213,6 +1249,13 @@
         "origin": "react-spectrum-s2",
         "source": "packages/@react-spectrum/s2/src/ColorHandle.tsx",
         "blob": "814c3b011b33ed1707f5ba355d0ba68690e8cfbc"
+      }
+    ],
+    "ui/generated/tables-tokens.slint": [
+      {
+        "origin": "react-spectrum-s2",
+        "source": "packages/@react-spectrum/s2/ui-icons/S2_ChevronSize100.svg",
+        "blob": "2c9651d4a76a46968f2b279141ef4ea1977c6763"
       }
     ]
   },
@@ -1443,6 +1486,16 @@
         "src/color-aliases.json",
         "src/color-palette.json",
         "src/layout.json"
+      ]
+    },
+    "spectrum-s2-table-tree": {
+      "repository": "https://github.com/adobe/react-spectrum",
+      "version": "1.8.2",
+      "commit": "064154814f6de5cd96968947b982431f8e6ff605",
+      "sources": [
+        "packages/@react-spectrum/s2/src/TableView.tsx",
+        "packages/@react-spectrum/s2/src/TreeView.tsx",
+        "packages/@react-spectrum/s2/ui-icons/S2_ChevronSize100.svg"
       ]
     }
   },

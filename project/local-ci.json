@@ -139,6 +139,16 @@
     ]
   },
   {
+    "name": "Generated table and tree tokens",
+    "program": "node",
+    "args": ["tools/generate-tables-tokens.mjs", "--check"]
+  },
+  {
+    "name": "Packaged table and tree example",
+    "program": "node",
+    "args": ["tools/check-consumer-package.mjs", "--fixture", "tables"]
+  },
+  {
     "name": "Native Button motion and pending semantics",
     "program": "cargo",
     "args": [

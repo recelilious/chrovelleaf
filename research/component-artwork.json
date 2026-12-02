@@ -61,6 +61,13 @@
         "source": "packages/@react-spectrum/s2/src/ColorHandle.tsx",
         "blob": "814c3b011b33ed1707f5ba355d0ba68690e8cfbc"
       }
+    ],
+    "ui/generated/tables-tokens.slint": [
+      {
+        "origin": "react-spectrum-s2",
+        "source": "packages/@react-spectrum/s2/ui-icons/S2_ChevronSize100.svg",
+        "blob": "2c9651d4a76a46968f2b279141ef4ea1977c6763"
+      }
     ]
   }
 }

@@ -1,0 +1,245 @@
+import { CollectionEvent, CollectionIntent, CollectionSelectionMode, CollectionSelectionStyle } from "list-view.slint";
+import { DropOperation } from "transfer.slint";
+import { TablesSurface, TableDragPhase, TableDropPosition } from "table-parts.slint";
+
+export struct TableDrag {
+    phase: TableDragPhase,
+    source-key: string,
+    target-key: string,
+    position: TableDropPosition,
+    operation: DropOperation,
+}
+
+export component TableDragHandle inherits Rectangle {
+    callback drag();
+    callback move-pointer(length, length);
+    callback release-pointer(bool);
+    in property <string> label: @tr("Drag row");
+    in property <color> foreground;
+    in property <bool> enabled: true;
+    accessible-role: button;
+    accessible-label: label;
+    accessible-enabled: enabled;
+    accessible-action-default => { if (root.enabled) { root.drag(); } }
+    forward-focus: handle-keys;
+
+    handle-keys := FocusScope {
+        width: parent.width;
+        height: parent.height;
+        enabled: root.enabled;
+        focus-on-click: false;
+        private property <bool> armed;
+        focus-lost => { self.armed = false; }
+        key-pressed(event) => {
+            if (event.text != Key.Return) { return reject; }
+            if (!event.repeat) { self.armed = true; }
+            return accept;
+        }
+        key-released(event) => {
+            if (event.text != Key.Return) { return reject; }
+            if (self.armed) {
+                self.armed = false;
+                root.drag();
+            }
+            return accept;
+        }
+    }
+
+    for dot in 6: Rectangle {
+        width: 2px;
+        height: 2px;
+        x: parent.width / 2 - 3px + mod(dot, 2) * 4px;
+        y: parent.height / 2 - 5px + floor(dot / 2) * 4px;
+        background: root.foreground;
+        border-radius: 1px;
+    }
+
+    TouchArea {
+        width: parent.width;
+        height: parent.height;
+        enabled: root.enabled;
+        mouse-cursor: grab;
+        private property <length> origin-x;
+        private property <length> origin-y;
+        private property <bool> tracking;
+        private property <bool> moved-beyond-threshold;
+
+        function update-target() {
+            let x = self.absolute-position.x + self.mouse-x;
+            let y = self.absolute-position.y + self.mouse-y;
+            if (!self.moved-beyond-threshold && max(abs(x - self.origin-x), abs(y - self.origin-y)) >= 4px) {
+                self.moved-beyond-threshold = true;
+                root.drag();
+            }
+            if (self.moved-beyond-threshold) { root.move-pointer(x, y); }
+        }
+
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                self.origin-x = self.absolute-position.x + self.mouse-x;
+                self.origin-y = self.absolute-position.y + self.mouse-y;
+                self.tracking = true;
+                self.moved-beyond-threshold = false;
+            } else if (self.tracking && event.kind == PointerEventKind.up && event.button == PointerEventButton.left) {
+                self.tracking = false;
+                if (self.moved-beyond-threshold) {
+                    self.update-target();
+                    root.release-pointer(true);
+                }
+            } else if (self.tracking && event.kind == PointerEventKind.cancel) {
+                self.tracking = false;
+                if (self.moved-beyond-threshold) { root.release-pointer(false); }
+            }
+        }
+        moved => { if (self.tracking && self.pressed) { self.update-target(); } }
+        clicked => { if (!self.moved-beyond-threshold) { root.drag(); } }
+    }
+}
+
+export component TablesInteraction inherits TablesSurface {
+    in property <CollectionSelectionMode> selection-mode;
+    in property <CollectionSelectionStyle> selection-style;
+    in property <bool> enabled: true;
+    in property <bool> use-meta-key;
+    in property <int> focused-index: -1;
+    in property <int> selection-revision;
+    in property <int> page-size: 1;
+    in property <bool> drag-enabled;
+    in property <DropOperation> drop-operation: DropOperation.move;
+    out property <bool> focused: keys.has-focus;
+    out property <bool> keyboard-focus-visible: focused && keyboard-focus;
+    out property <string> drag-source-key;
+    out property <string> drag-target-key;
+    out property <TableDropPosition> drag-position: TableDropPosition.on;
+    out property <bool> dragging: drag-source-key != "";
+    pure callback is-selected(string, int) -> bool;
+    pure callback row-key(int) -> string;
+    callback item-event(CollectionEvent) -> bool;
+    callback special-key(KeyEvent) -> bool;
+    callback drag-event(TableDrag);
+    callback reveal-focused();
+    private property <bool> keyboard-focus: true;
+    private property <bool> pointer-focusing;
+
+    forward-focus: keys;
+
+    public function grab-focus() { keys.focus(); }
+
+    public function begin-drag(key: string) {
+        if (drag-enabled && enabled && key != "") {
+            if (dragging) { end-drag(false); }
+            keys.focus();
+            drag-source-key = key;
+            drag-target-key = "";
+            drag-position = TableDropPosition.on;
+            notify-drag(TableDragPhase.start);
+        }
+    }
+
+    public function target-drag(key: string, position: TableDropPosition) {
+        if (dragging && (drag-target-key != key || drag-position != position)) {
+            drag-target-key = key;
+            drag-position = position;
+            notify-drag(TableDragPhase.target);
+        }
+    }
+
+    public pure function drop-position(offset: length, height: length) -> TableDropPosition {
+        return offset <= 10px ? TableDropPosition.before
+            : offset >= height - 10px ? TableDropPosition.after : TableDropPosition.on;
+    }
+
+    public function end-drag(commit: bool) {
+        if (dragging) {
+            let dropping = commit && drop-operation != DropOperation.cancel;
+            let end = {phase: dropping ? TableDragPhase.commit : TableDragPhase.cancel,
+                source-key: drag-source-key, target-key: drag-target-key, position: drag-position,
+                operation: dropping ? drop-operation : DropOperation.cancel};
+            drag-source-key = "";
+            drag-target-key = "";
+            drag-position = TableDropPosition.on;
+            drag-event(end);
+        }
+    }
+
+    changed enabled => { if (!enabled) { end-drag(false); } }
+    changed drag-enabled => { if (!drag-enabled) { end-drag(false); } }
+
+    function notify-drag(phase: TableDragPhase) {
+        drag-event({phase: phase, source-key: drag-source-key, target-key: drag-target-key,
+            position: drag-position, operation: drop-operation});
+    }
+
+    pure function modifier(modifiers: KeyboardModifiers) -> bool {
+        return use-meta-key ? modifiers.meta : modifiers.control;
+    }
+
+    public function send(intent: CollectionIntent, index: int, key: string, text: string, mods: KeyboardModifiers) -> bool {
+        return item-event({intent: intent, index: index, key: key, text: text, page-size: page-size,
+            extend: mods.shift, toggle: modifier(mods)});
+    }
+
+    public function point-focus() {
+        pointer-focusing = true;
+        keyboard-focus = false;
+        keys.focus();
+        pointer-focusing = false;
+    }
+
+    keys := FocusScope {
+        enabled: root.enabled;
+        focus-on-click: false;
+        focus-gained => {
+            if (!root.pointer-focusing) {
+                root.keyboard-focus = true;
+                root.send(CollectionIntent.enter-view, root.focused-index, "", "", {});
+                root.reveal-focused();
+            }
+        }
+        focus-lost => { root.send(CollectionIntent.leave-view, root.focused-index, "", "", {}); }
+        key-pressed(event) => {
+            let key = event.text;
+            if (key == Key.Tab || key == Key.Backtab || key == Key.Shift || key == Key.Control
+                || key == Key.Meta || key == Key.Alt || key == Key.AltGr) { return reject; }
+            root.keyboard-focus = true;
+            if (event.repeat && (key == Key.Space || key == Key.Return || key == Key.Escape || key == Key.F2)) { return accept; }
+            if (root.dragging) {
+                if (key == Key.Escape) { root.end-drag(false); return accept; }
+                if (key == Key.Return || key == Key.Space) { root.end-drag(true); return accept; }
+                if (key == Key.LeftArrow || key == Key.RightArrow) {
+                    let later = (key == Key.RightArrow) != root.right-to-left;
+                    root.target-drag(root.row-key(root.focused-index), later
+                        ? (root.drag-position == TableDropPosition.before ? TableDropPosition.on : TableDropPosition.after)
+                        : (root.drag-position == TableDropPosition.after ? TableDropPosition.on : TableDropPosition.before));
+                    return accept;
+                }
+            } else if (root.special-key(event)) { return accept; }
+
+            let intent = key == Key.UpArrow ? CollectionIntent.previous
+                : key == Key.DownArrow ? CollectionIntent.next
+                : key == Key.Home ? CollectionIntent.first
+                : key == Key.End ? CollectionIntent.last
+                : key == Key.PageUp ? CollectionIntent.page-up
+                : key == Key.PageDown ? CollectionIntent.page-down
+                : key == Key.Escape ? CollectionIntent.clear
+                : key == Key.Return ? CollectionIntent.enter-down
+                : (key == "a" || key == "A") && root.modifier(event.modifiers) ? CollectionIntent.select-all
+                : CollectionIntent.search;
+            if (intent != CollectionIntent.search || !(event.modifiers.control || event.modifiers.meta || event.modifiers.alt)) {
+                if (root.send(intent, root.focused-index, "", key, event.modifiers)) {
+                    if (root.dragging) { root.target-drag(root.row-key(root.focused-index), root.drag-position); }
+                    return accept;
+                }
+            }
+            if (key == Key.Space && root.send(CollectionIntent.space, root.focused-index, "", key, event.modifiers)) { return accept; }
+            return reject;
+        }
+        key-released(event) => {
+            if (event.text == Key.Return) {
+                root.send(CollectionIntent.enter-up, root.focused-index, "", "", {});
+                return accept;
+            }
+            return reject;
+        }
+    }
+}
