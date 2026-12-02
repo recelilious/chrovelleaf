@@ -35,3 +35,5 @@ Use unique nonempty string keys. Concatenate `DisclosureKeys.token(key)` results
 When the tab model changes, preserve focus on the same enabled key if it survives. If it is removed or replaced, restore focus to the selected enabled tab or the first enabled tab. An empty list clears the reported focus key. An arrow sent with the model update moves from the recovered key. Model reconciliation updates `focused-key` without committing a selection.
 
 The shared `CenterBaseline` positions the disclosure glyph. The shared press primitive supplies cancellation, focus and activation. The native example exercises the same public named-library import used by downstream code.
+
+The embedded chevrons use Adobe's `S2_ChevronSize75.svg`, `S2_ChevronSize100.svg`, `S2_ChevronSize200.svg` and `S2_ChevronSize300.svg`. Chrovelleaf converts the distributed path commands to animated Slint coordinates. The distribution inventory records the original SVG blobs from the pinned tarball's source maps. Copyright 2024 Adobe. Licensed under Apache-2.0. [Distribution inventory](../distribution-inventory.json) · [React Spectrum S2 license](../ui/generated/licenses/react-spectrum-s2.LICENSE)

@@ -106,6 +106,12 @@
         "chrovelleaf"
       ]
     },
+    "docs/disclosure-contract.md": {
+      "kind": "documentation",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
     "docs/distribution.md": {
       "kind": "documentation",
       "origins": [
@@ -206,7 +212,19 @@
         "chrovelleaf"
       ]
     },
+    "ui/controls/disclosure.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
     "ui/controls/divider.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "ui/controls/tabs.slint": {
       "kind": "slint",
       "origins": [
         "chrovelleaf"
@@ -239,6 +257,15 @@
         "spectrum-tokens"
       ],
       "textSha256": "6cbc69ab295afefe20711ec5e128f6379b41bd1f3220f3797e48e4b0a1946b26"
+    },
+    "ui/generated/disclosure-tokens.slint": {
+      "kind": "derived-artwork",
+      "origins": [
+        "chrovelleaf",
+        "react-spectrum-s2",
+        "spectrum-tokens"
+      ],
+      "textSha256": "71d2edb2721cba4572967fe645b672540924285a1762f899e5a0a04a41238bbb"
     },
     "ui/generated/indicator-tokens.slint": {
       "kind": "derived-design-data",
@@ -491,6 +518,28 @@
         "origin": "react-spectrum-s2",
         "source": "packages/@react-spectrum/s2/ui-icons/S2_DashSize300.svg",
         "blob": "47cdc5441abc7d9ad2c44fa735a2642b370bd022"
+      }
+    ],
+    "ui/generated/disclosure-tokens.slint": [
+      {
+        "origin": "react-spectrum-s2",
+        "source": "packages/@react-spectrum/s2/ui-icons/S2_ChevronSize75.svg",
+        "blob": "ab538918da1d1b1007c0146800e269ed67f0171a"
+      },
+      {
+        "origin": "react-spectrum-s2",
+        "source": "packages/@react-spectrum/s2/ui-icons/S2_ChevronSize100.svg",
+        "blob": "2c9651d4a76a46968f2b279141ef4ea1977c6763"
+      },
+      {
+        "origin": "react-spectrum-s2",
+        "source": "packages/@react-spectrum/s2/ui-icons/S2_ChevronSize200.svg",
+        "blob": "432a261200a93a4390fd77eabdb35ee12039c9de"
+      },
+      {
+        "origin": "react-spectrum-s2",
+        "source": "packages/@react-spectrum/s2/ui-icons/S2_ChevronSize300.svg",
+        "blob": "d73f848a1e7d3387ba9dd8a771584ace5c706b2d"
       }
     ]
   },

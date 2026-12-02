@@ -23,6 +23,13 @@ node reference/compare-disclosure.mjs (Join-Path $evidence 'browser') (Join-Path
 
 The fixture checks the npm version, tarball integrity in the lock, and installed S2 revision. Chromium renders at 1× with Arial, a fine mouse and sRGB in separate light and dark contexts. The native example uses Arial and logical coordinates. The comparator checks expansion, selection, focus, callback order, title height and indicator thickness. It records corresponding panel and indicator bounds and samples the title fill, divider and indicator pixels. Pointer events target the Slint window. Headless captures and the Windows window trace leave the system cursor untouched. A browser capture records the selected bar during reversal, including the CSS transition timing, and the native trace captures moving, reversed and settled bar geometry.
 
+Use the shared distribution runner to audit the source archive and run the fixture with the extracted crate in an independent downstream checkout.
+
+```powershell
+node tools/check-consumer-package.mjs --audit
+node tools/check-consumer-package.mjs --fixture disclosure --run -- --headless
+```
+
 For WSLg, build and run separately with `--no-default-features --features wayland` and `--no-default-features --features x11`. Run the window through the Windows desktop wrapper. Set `SLINT_BACKEND=winit-software` in the guest and use `python3 tools/linux/smoke.py wayland|x11 -- <executable>` for socket and mapped-window verification.
 
 ## Windows and Chromium results
