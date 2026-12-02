@@ -101,6 +101,42 @@ export component DialogTrigger inherits Button {
     activated => { root.show(); }
 }
 
+export struct TooltipTimingState {
+    active-id: int,
+    pending-id: int,
+    cooldown: duration,
+    revision: int,
+}
+
+export component TooltipTimingScope inherits Rectangle {
+    in-out property <TooltipTimingState> timing;
+
+    public function forget(id: int) {
+        if (id > 0 && (root.timing.active-id == id || root.timing.pending-id == id)) {
+            root.timing = {
+                active-id: root.timing.active-id == id ? 0 : root.timing.active-id,
+                pending-id: root.timing.pending-id == id ? 0 : root.timing.pending-id,
+                cooldown: root.timing.active-id == id ? 0ms : root.timing.cooldown,
+                revision: root.timing.revision + 1,
+            };
+        }
+    }
+
+    changed timing => {
+        if (root.timing.cooldown > 0ms) { cooldown-clock.restart(); }
+    }
+
+    cooldown-clock := Timer {
+        interval: max(1ms, root.timing.cooldown);
+        running: root.timing.cooldown > 0ms;
+        triggered => {
+            if (root.timing.cooldown > 0ms) { root.forget(root.timing.active-id); }
+        }
+    }
+
+    @children
+}
+
 export component TooltipTrigger inherits FocusScope {
     in-out property <bool> open;
     in property <bool> trigger-enabled: true;
@@ -111,10 +147,18 @@ export component TooltipTrigger inherits FocusScope {
     in property <bool> close-on-press: true;
     in property <duration> delay: 1500ms;
     in property <duration> close-delay: 500ms;
+    in property <int> timing-id;
+    in-out property <TooltipTimingState> timing;
+    out property <bool> showing: root.open && !root.replaced;
+    out property <bool> skip-animation: root.instant-transition || root.replaced;
     callback open-changed(bool);
 
     private property <bool> waiting-to-open;
     private property <bool> waiting-to-close;
+    private property <bool> claimed;
+    private property <bool> instant-transition;
+    private property <bool> replaced: root.claimed && root.timing.active-id > 0
+        && root.timing.active-id != root.timing-id;
 
     // The actual trigger owns focus. This scope can receive its key events.
     enabled: false;
@@ -130,7 +174,45 @@ export component TooltipTrigger inherits FocusScope {
         }
     }
 
-    public function dismiss() { root.set-open(false); }
+    function set-timing(active: int, pending: int, cooldown: duration) {
+        root.timing = {
+            active-id: active, pending-id: pending, cooldown: cooldown,
+            revision: root.timing.revision + 1,
+        };
+    }
+
+    function claim-tooltip() {
+        root.instant-transition = root.timing.active-id > 0;
+        root.claimed = true;
+        root.set-timing(root.timing-id, 0, 0ms);
+        root.set-open(true);
+    }
+
+    function request-open(immediate: bool) {
+        if (immediate || root.delay <= 0ms || root.waiting-to-close || root.timing.active-id > 0) {
+            if (!root.open || root.waiting-to-close || immediate) { root.claim-tooltip(); }
+        } else if (!root.open) {
+            root.set-timing(0, root.timing-id, 0ms);
+            root.waiting-to-open = true;
+        }
+    }
+
+    function request-close(immediate: bool) {
+        if (root.timing.pending-id == root.timing-id) { root.set-timing(0, 0, 0ms); }
+        root.waiting-to-open = false;
+        if (root.timing.active-id == root.timing-id) {
+            root.instant-transition = false;
+            root.set-timing(root.timing-id, 0, max(500ms, root.close-delay));
+        }
+        if (root.replaced) { return; }
+        if (immediate || root.close-delay <= 0ms) { root.set-open(false); }
+        else if (root.open) { root.waiting-to-close = true; }
+    }
+
+    public function dismiss() {
+        if (root.timing-id > 0) { root.request-close(true); }
+        else { root.set-open(false); }
+    }
     public function trigger-pressed() { if (root.close-on-press) { root.dismiss(); } }
 
     capture-key-pressed(event) => {
@@ -146,10 +228,27 @@ export component TooltipTrigger inherits FocusScope {
 
     changed pressed => { if (root.pressed) { root.trigger-pressed(); } }
     changed trigger-enabled => { if (!root.trigger-enabled) { root.dismiss(); } }
-    changed focus-visible => { root.set-open(root.trigger-enabled && root.focus-visible); }
+    changed timing => {
+        if (root.timing-id > 0) {
+            if (root.timing.pending-id != root.timing-id) { root.waiting-to-open = false; }
+            if (root.claimed && root.timing.active-id != root.timing-id) {
+                root.instant-transition = root.replaced;
+                root.claimed = false;
+                root.set-open(false);
+            }
+        }
+    }
+    changed focus-visible => {
+        if (root.timing-id <= 0) { root.set-open(root.trigger-enabled && root.focus-visible); }
+        else if (root.trigger-enabled && root.focus-visible) { root.request-open(true); }
+        else { root.request-close(true); }
+    }
     changed hovered => {
         if (root.trigger-enabled && !root.focus-only) {
-            if (root.hovered) {
+            if (root.timing-id > 0) {
+                if (root.hovered) { root.request-open(false); }
+                else { root.request-close(false); }
+            } else if (root.hovered) {
                 if (root.waiting-to-close || root.delay <= 0ms) { root.set-open(true); }
                 else if (!root.open) { root.waiting-to-open = true; }
             } else {
@@ -165,12 +264,17 @@ export component TooltipTrigger inherits FocusScope {
     Timer {
         interval: max(1ms, root.delay);
         running: root.waiting-to-open;
-        triggered => { root.set-open(root.trigger-enabled && root.hovered); }
+        triggered => {
+            if (root.timing-id <= 0) { root.set-open(root.trigger-enabled && root.hovered); }
+            else if (root.timing.pending-id == root.timing-id && root.trigger-enabled && root.hovered) {
+                root.claim-tooltip();
+            } else { root.waiting-to-open = false; }
+        }
     }
     Timer {
         interval: max(1ms, root.close-delay);
         running: root.waiting-to-close;
-        triggered => { root.dismiss(); }
+        triggered => { root.set-open(false); }
     }
 
     @children

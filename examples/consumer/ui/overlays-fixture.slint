@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 import {
-    AlertDialog, AlertDialogFocus, AlertDialogVariant, ChrovelleafTheme, ContextualHelp,
+    AlertDialog, AlertDialogFocus, AlertDialogVariant, Button, ChrovelleafTheme, ContextualHelp,
     ContextualHelpPopover, CustomDialog, Dialog, DialogContainer, DialogTrigger, FullscreenDialog,
     FullscreenDialogVariant, OverlayAlignment, OverlayAnchor, OverlayFocusBackground, OverlayFocusHost, OverlayFocusRequest, OverlayPlacement, Popover, PopoverSize,
-    Tooltip, TooltipTrigger
+    Tooltip, TooltipTimingScope, TooltipTrigger
 } from "@chrovelleaf";
 
 component TemporaryAction inherits DialogTrigger {
@@ -344,4 +344,75 @@ export component OverlaysFixture inherits Window {
     }
 
     public function focus-dialog-close() { dialog.focus-close-button(); }
+}
+
+component TooltipExampleTrigger inherits TooltipTrigger {
+    in property <string> label;
+    out property <OverlayAnchor> anchor: {
+        x: action.absolute-position.x, y: action.absolute-position.y,
+        width: action.width, height: action.height,
+    };
+    width: 64px;
+    height: 32px;
+    delay: 360ms;
+    close-delay: 160ms;
+    hovered: action.hovered;
+    pressed: action.pressed;
+    focus-visible: action.focus-visible;
+    action := Button {
+        text: root.label;
+        width: 100%;
+        height: 100%;
+        accessible-description: root.showing ? root.label + " tip" : "";
+    }
+}
+
+component TooltipExamplePair inherits TooltipTimingScope {
+    out property <bool> a-open: first.showing;
+    out property <bool> b-open: second.showing;
+    out property <float> a-opacity: first-tip.surface-opacity;
+    out property <float> b-opacity: second-tip.surface-opacity;
+
+    first := TooltipExampleTrigger {
+        x: 40px;
+        label: "A";
+        timing-id: 1;
+        timing <=> root.timing;
+    }
+    second := TooltipExampleTrigger {
+        x: 120px;
+        label: "B";
+        timing-id: 2;
+        timing <=> root.timing;
+    }
+    first-tip := Tooltip {
+        open: first.showing;
+        skip-transition: first.skip-animation;
+        anchor: first.anchor;
+        text: "A tip";
+    }
+    second-tip := Tooltip {
+        open: second.showing;
+        skip-transition: second.skip-animation;
+        anchor: second.anchor;
+        text: "B tip";
+    }
+}
+
+export component TooltipHandoverFixture inherits Window {
+    title: "Chrovelleaf tooltip handover";
+    width: 640px;
+    height: 440px;
+    in property <bool> frameless;
+    no-frame: root.frameless;
+    out property <bool> a-open: primary.a-open;
+    out property <bool> b-open: primary.b-open;
+    out property <bool> independent-open: independent.a-open;
+    out property <float> a-opacity: primary.a-opacity;
+    out property <float> b-opacity: primary.b-opacity;
+    public function focus-before() { before.focus(); }
+
+    before := Button { x: 12px; y: 12px; text: "Before"; }
+    primary := TooltipExamplePair { y: 100px; width: 100%; height: 32px; }
+    independent := TooltipExamplePair { y: 200px; width: 100%; height: 32px; }
 }

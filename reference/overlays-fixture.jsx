@@ -31,6 +31,17 @@ function Fixture() {
   const trigger = <Button id="origin" UNSAFE_style={horizontal ? {width: 70} : undefined} isDisabled={origin === 'disabled'}>Open</Button>;
   const visibleTrigger = origin === 'removed' ? <span /> : trigger;
   const actions = close => <ButtonGroup><Button id="first" variant="secondary" onPress={close}>Done</Button><Button id="last" variant="accent" onPress={close}>Continue</Button></ButtonGroup>;
+  if (scenario === 'tooltip-handover') {
+    return <Provider locale="en-US" colorScheme="light" background="base">
+      <button id="before" style={{position: 'absolute', left: 12, top: 12}}>Before</button>
+      {['a', 'b'].map((id, index) => <div key={id} style={{position: 'absolute', left: 40 + 80 * index, top: 100}}>
+        <TooltipTrigger delay={360} closeDelay={160} onOpenChange={value => trace.push([id, value])}>
+          <Button id={id}>{id.toUpperCase()}</Button>
+          <Tooltip>{id.toUpperCase()} tip</Tooltip>
+        </TooltipTrigger>
+      </div>)}
+    </Provider>;
+  }
   let subject;
   if (scenario === 'tooltip') {
     subject = <TooltipTrigger placement={placement} shouldFlip={!params.has('noFlip')} onOpenChange={value => trace.push(['open', value])}>

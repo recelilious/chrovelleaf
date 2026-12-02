@@ -153,6 +153,8 @@ export component ContextualHelp inherits Rectangle {
 }
 
 export component Tooltip inherits AnchoredOverlay {
+    in property <bool> skip-transition;
+    snap-transition: self.skip-transition;
     in property <string> text;
     in property <length> text-size: ChrovelleafTheme.coarse-input ? 14px : 12px;
     private property <length> min-body-height: SpectrumOverlayTokens.tooltip-min-height
