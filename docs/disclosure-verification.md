@@ -95,6 +95,30 @@ On the Windows baseline the accessory had a 0px top offset, the 64px panel's con
 
 Chromium still painted clipped content and accepted a pointer press on its exposed portion as it collapsed, even with `aria-hidden=true`. Slint 1.19.1 uses the same `visible` state for paint and accessibility exposure and hides the native children at the start of collapse. The panel geometry still transitions. The comparator exercises the pointer difference and verifies closed-state focus exclusion. It also records Chromium clearing focus on a click outside an enabled control and Slint preserving accessory focus. This focused comparison leaves dark, RTL, other sizes, touch, forced colors, native assistive technology and macOS untested.
 
+## Named disclosure and tab parts
+
+The part trace extends the runnable family consumer with 61 matched checkpoints over light and dark M/regular, horizontal automatic and manual activation, horizontal RTL, vertical navigation, and multiple expansion. It uses pinned S2 1.8.2 and the same 1× Chromium reference and winit/software fixture as above. The comparator reads named Slint elements and their scoped descendants through `ElementHandle`. It reads reference roles, relationships and exposed descendants through Chromium's DOM and ARIA state. The trace uses targeted input. These are accessibility metadata observations in the fixtures. External screen-reader behavior and OS accessibility bridges have separate results.
+
+| Export | Pinned recipe | Assertion in the matched trace |
+| --- | --- | --- |
+| `Accordion` | `src/Accordion.tsx` `Accordion` and the controlled expanded-key set | Single mode emitted `[a]` then `[c]`. Multiple mode emitted `[a]` then `[a,c]`. The disabled B pointer press emitted no additional key set. |
+| `AccordionItem` | `src/Accordion.tsx` `AccordionItem` delegates to `Disclosure` | Expanded A and C each exposed their own named group and matching body text. A became absent when C replaced it in single mode. Closed and disabled B stayed absent. |
+| `AccordionItemTitle` | `src/Accordion.tsx` `AccordionItemTitle` and `src/Disclosure.tsx` `DisclosureTitle` | The named A/B/C buttons reported enabled and expanded state separately. Enter and Space changed the keyed state, a standalone arrow left focus on A, Tab skipped B, and a targeted B click did not toggle. Chromium can clear focus on the disabled click while native focus stays put. |
+| `Disclosure` | `src/Disclosure.tsx` `Disclosure` | Pointer cancellation and a repeated Enter produced no extra commit. A host collapse was silent. At rest, both outer layouts measured 34px closed and gained exactly their respective body height when open. |
+| `DisclosureHeader` | `src/Disclosure.tsx` `DisclosureHeaderWithForwardRef` | Checked the 4px title-to-Help gap and centered child bounds within 0.5px in light and dark. An independent Help activation kept the body closed. |
+| `DisclosurePanel` | `src/Disclosure.tsx` `DisclosurePanel` and React Aria 3.53.1 `dist/private/disclosure/useDisclosure.mjs` | The `Settings` group contained the `Inside` input and accepted focus after opening. Closing excluded the group and input. Open and grown heights remained specific to each fixture's child widgets. Early in opening, the browser can expose the group or child in ARIA before the native clip reveals it. |
+| `DisclosureTitle` | `src/Disclosure.tsx` `DisclosureTitle`, `buttonStyles` and `chevronStyles` | The title exposed expanded state at each action phase. Both renderers measured a 32px title and matched selected title-fill samples and chevron orientation across captured light and dark states. |
+| `Tabs` | `src/Tabs.tsx` `Tabs` | Compared the controlled selected key and commit sequence under automatic and manual activation. A host write was silent, and reordering items preserved selected key C. |
+| `TabList` | `src/Tabs.tsx` `TabListInner` | The `Sections` list reported orientation and three ordinal tabs. Arrow navigation skipped disabled Details, wrapped, and respected RTL and vertical orientation. Home and End reached the endpoints. |
+| `Tab` | `src/Tabs.tsx` `Tab` | Compared enabled and selected state for all three named tabs, along with the selected 2px indicator thickness and its sampled RGB. Selection on pointer-down survived a drag-out release. |
+| `TabPanel` | `src/Tabs.tsx` `TabPanel` | Only the selected tab exposed its named panel and matching child. Tab reached the Overview panel itself or the History action. The inactive panel and its child stayed absent from the probe. |
+
+Use `node reference/capture-disclosure.mjs <browser-directory>` and `cargo build --locked --manifest-path examples/disclosure/Cargo.toml`. For each of `light`, `dark`, `manual`, `rtl`, `vertical`, and `multiple`, run `chrovelleaf-disclosure-example --trace-profile <profile> <native-directory>` and collect its standard output in one TSV per platform. On Windows wrap the native runs with `tools/with-desktop.ps1`. On Fedora compile separate protocol binaries with `--no-default-features --features wayland` or `--no-default-features --features x11`. Use `tools/with-linux.ps1` without `-Desktop` for compilation and with `-Desktop` for the projected window tests. Run `python3 -B tools/linux/smoke.py --require-exit wayland|x11 -- <client and trace arguments>` to verify the selected socket, mapped window, software renderer, and clean fixture exit. Compare with `node reference/compare-disclosure.mjs <browser-directory> <trace.tsv> <native-directory>`. Pass the PNG directory to assert the 42 fill, divider and indicator RGB samples, and chevron orientation in the window traces.
+
+| Runtime | Result on 2026-12-02 |
+| --- | --- |
+| Windows 11 winit/software | All 61 checkpoints and 42 RGB samples passed at 1× against Chromium 141.0.7390.37. The headless run also passed the part trace and the separate focus-model regression. |
+
 ## Known differences
 
 - Horizontal Tabs retain the tab strip at narrow widths. The reference replaces the strip with a picker. The reference fixture captures the picker at 110 CSS px.
