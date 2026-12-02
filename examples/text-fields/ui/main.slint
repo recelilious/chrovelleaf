@@ -1,0 +1,153 @@
+import { Button } from "std-widgets.slint";
+import { ChrovelleafTheme, ControlSize, Form, FormSupport, FormEvaluation, FormValidation, SearchField, TextArea, TextField,
+    FieldLabelPosition, FieldLabelAlignment, FieldNecessityIndicator, FormField, FormValue } from "@chrovelleaf";
+
+export { ChrovelleafTheme, FormSupport, FormEvaluation, FormValidation, FormField, FormValue }
+
+export component FieldWindow inherits Window {
+    title: "Chrovelleaf text fields";
+    width: 800px;
+    height: 680px;
+    default-font-family: "Arial";
+    background: ChrovelleafTheme.dark ? #1d1d1d : #f8f8f8;
+
+    in-out property <string> title-value;
+    in-out property <string> note-value: "First line\nSecond line";
+    in-out property <string> search-value: "maps";
+    in-out property <bool> show-validation;
+    in-out property <bool> readonly-search;
+    in-out property <bool> enable-search: true;
+    in-out property <bool> show-aria-decoration;
+    in-out property <bool> expanded-area;
+    in-out property <int> matrix-state;
+    out property <bool> title-focused: title-field.has-focus;
+    out property <bool> note-focused: notes.has-focus;
+    out property <bool> search-focused: query.has-focus;
+    out property <length> area-height: notes.height;
+    in-out property <[FormValue]> last-submission;
+    in-out property <[string]> events: [];
+    in-out property <FormValidation> validation-mode: FormValidation.native;
+
+    public function focus-title() { title-field.focus(); }
+    public function focus-note() { notes.focus(); }
+    public function focus-search() { query.focus(); }
+    public function select-title() { title-field.select-all(); }
+    public function submit-form() { details.submit(); }
+    public function reset-form() { details.reset(); }
+    public function clear-fixture-focus() {
+        title-field.clear-focus();
+        notes.clear-focus();
+        query.clear-focus();
+    }
+
+    details := Form {
+        x: 24px;
+        y: 24px;
+        width: 336px;
+        height: self.preferred-height;
+        size: ControlSize.m;
+        accessible-label: "Map details";
+        validation: root.validation-mode;
+        fields: [title-field.form-field, notes.form-field, query.form-field, {
+            name: "title", value: "original", enabled: true, read-only: true,
+        }, {
+            name: "disabled", value: "excluded", enabled: false,
+        }, {
+            value: "unnamed", enabled: true,
+        }];
+        submitted(values) => {
+            root.last-submission = values;
+            root.events.push("form-submit");
+        }
+        invalid-field(index, name) => {
+            root.events.push("invalid:" + name);
+            root.show-validation = true;
+            if index == 0 { title-field.focus(); }
+            if index == 1 { notes.focus(); }
+            if index == 2 { query.focus(); }
+        }
+        reset-requested => {
+            root.title-value = "";
+            root.note-value = "First line\nSecond line";
+            root.search-value = "maps";
+            root.show-validation = false;
+            root.show-aria-decoration = false;
+            root.events.push("form-reset");
+        }
+
+        title-field := TextField {
+            form-context: details.field-context;
+            name: "title";
+            label: "Title";
+            prefix: "Map";
+            placeholder: "Add a title";
+            description: "Shown in your library";
+            required: true;
+            invalid: root.show-validation && self.text.is-empty;
+            error-message: "Enter a title.";
+            text <=> root.title-value;
+            accepted(_) => { details.submit(); }
+            edited(value) => { root.events.push("title-edit:" + value); }
+        }
+
+        notes := TextArea {
+            form-context: details.field-context;
+            name: "notes";
+            label: "Notes";
+            placeholder: "Add notes";
+            max-height: root.expanded-area ? 260px : 98px;
+            text <=> root.note-value;
+            edited(value) => { root.events.push("note-edit:" + value); }
+        }
+
+        query := SearchField {
+            form-context: details.field-context;
+            name: "query";
+            label: "Search";
+            placeholder: "Search places";
+            description: "Search by place.";
+            invalid: root.show-aria-decoration;
+            error-message: "Choose another query.";
+            text <=> root.search-value;
+            enabled: root.enable-search;
+            read-only: root.readonly-search;
+            edited(value) => { root.events.push("search-edit:" + value); }
+            submitted(value) => { root.events.push("search-submit:" + value); }
+            form-accepted(_) => { details.submit(); }
+            cleared => { root.events.push("search-clear"); }
+        }
+
+        HorizontalLayout {
+            spacing: 12px;
+            Button { text: "Submit"; clicked => { details.submit(); } }
+            Button { text: "Reset"; clicked => { details.reset(); } }
+            Button {
+                text: "Theme";
+                clicked => { ChrovelleafTheme.dark = !ChrovelleafTheme.dark; }
+            }
+        }
+    }
+
+    VerticalLayout {
+        x: 400px;
+        y: 24px;
+        width: 376px;
+        height: self.preferred-height;
+        spacing: 18px;
+
+        for size[index] in [ControlSize.s, ControlSize.m, ControlSize.l, ControlSize.xl]: TextField {
+            size: size;
+            label: "Account";
+            label-position: root.matrix-state == 1 ? FieldLabelPosition.top : FieldLabelPosition.side;
+            label-alignment: FieldLabelAlignment.end;
+            necessity-indicator: index == 0 || index == 2 ? FieldNecessityIndicator.label : FieldNecessityIndicator.icon;
+            side-label-width: 136px;
+            required: root.matrix-state == 1 || index != 0;
+            enabled: root.matrix-state != 2 && (root.matrix-state != 0 || index != 3);
+            invalid: root.matrix-state == 1 || (root.matrix-state == 0 && index == 2);
+            placeholder: "Enter an account";
+            description: "Help text.";
+            error-message: "Error text.";
+        }
+    }
+}

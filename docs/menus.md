@@ -6,7 +6,7 @@ Run the example from a checkout containing the menu and overlay exports.
 cargo run --locked --manifest-path examples/menus-consumer/Cargo.toml
 ```
 
-Import the widgets from `@chrovelleaf` and use `chrovelleaf::library_paths()` in the application's build script. Register the exported `MenuLogic` callbacks once per Slint window. The example's `install_menu_logic` adapts its `MenuRow` model to the Rust navigation and filtering helpers. Applications can use `visible_rows_by` to plug in their locale's collation. The application owns its event loop and row data.
+Import the widgets from `@chrovelleaf` and use `chrovelleaf::library_paths()` in the application's build script. Register the exported `MenuLogic` callbacks once per Slint window. The example's `install_menu_logic` adapts its `MenuRow` model to the Rust navigation and filtering helpers. Navigation uses the shared collection controller. Applications can use `visible_rows_by` to plug in their locale's collation. The application owns its event loop and row data.
 
 `Menu` can sit directly in a normal layout. Place `MenuTrigger`, `ActionMenu`, `Picker` and `ComboBox` as window-sized siblings on the overlay plane and set their `trigger-x`, `trigger-y` and width. Open controls rise above closed siblings. `Autocomplete` uses the same anchor coordinates and keeps its suggestions inline. A `MenuTrigger` accepts decorative content in its trigger slot. An application can bind `open`, selection and query with `<=>`, handle the user callbacks, and focus another application surface from `restore-fallback` when the original trigger is removed or disabled.
 

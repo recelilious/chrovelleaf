@@ -1,0 +1,47 @@
+import React from 'react';
+import {createRoot} from 'react-dom/client';
+import {Collection} from '@react-spectrum/s2/ActionMenu';
+import {ListView, ListViewItem} from '@react-spectrum/s2/ListView';
+import {Text} from '@react-spectrum/s2/Text';
+import '@react-spectrum/s2/page.css';
+
+const small = [{id: 'a', label: 'Alpha'}, {id: 'b', label: 'Bravo', disabled: true},
+  {id: 'c', label: 'Charlie'}, {id: 'd', label: 'Delta'},
+  {id: 'e', label: 'Echo', description: 'A secondary description'}, {id: 'f', label: 'Foxtrot'}];
+
+function Fixture() {
+  const params = new URLSearchParams(location.search);
+  const mode = params.get('mode') ?? 'multiple';
+  const style = params.get('style') ?? 'checkbox';
+  const count = Number(params.get('count') ?? small.length);
+  const action = params.has('action');
+  const [items, setItems] = React.useState(() => count <= small.length
+    ? small.slice(0, count)
+    : [...small, ...Array.from({length: count - small.length}, (_, i) => ({
+      id: 'row-' + (i + small.length), label: 'Row ' + (i + small.length)
+    }))]);
+  window.fixtureEvents ??= [];
+  window.removeFixtureRow = id => setItems(current => current.filter(row => row.id !== id));
+  window.reorderFixtureRows = ids => setItems(current => ids.map(id => current.find(row => row.id === id)));
+  return <>
+    <button id="before">Before</button>
+    <div id="subject" style={{width: 320, height: 160, display: 'grid'}}>
+      <ListView aria-label="Files" selectionMode={mode} selectionStyle={style}
+        disabledKeys={['b']} loadingState={params.has('loading') ? 'loading' : undefined}
+        isQuiet={params.has('quiet')} onSelectionChange={keys => {
+          window.fixtureEvents.push(['selection', keys === 'all' ? 'all' : [...keys].sort()]);
+        }} renderEmptyState={() => 'No files'}>
+        <Collection items={items}>
+          {row => <ListViewItem id={row.id} textValue={row.label}
+            onAction={action && row.id === 'a' ? () => window.fixtureEvents.push(['action', row.id]) : undefined}>
+            <Text slot="label">{row.label}</Text>
+            {row.description && <Text slot="description">{row.description}</Text>}
+          </ListViewItem>}
+        </Collection>
+      </ListView>
+    </div>
+    <button id="after">After</button>
+  </>;
+}
+
+createRoot(document.getElementById('app')).render(<Fixture />);

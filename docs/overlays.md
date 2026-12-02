@@ -101,11 +101,18 @@ $worktree = (Get-Location).Path
 foreach ($protocol in 'wayland', 'x11') {
     & "$project/tools/with-linux.ps1" -Worktree $worktree -Command ($build.Replace('PROTOCOL', $protocol))
     if ($LASTEXITCODE -ne 0) { throw "Build failed for $protocol." }
-    & "$project/tools/with-linux.ps1" -Worktree $worktree -Desktop -Command ($verify.Replace('PROTOCOL', $protocol))
-    if ($LASTEXITCODE -ne 0) { throw "Verification failed for $protocol." }
-    node tools/compare-overlays.mjs "$evidence/reference" "$evidence/review-wslg-$protocol"
-    if ($LASTEXITCODE -ne 0) { throw "Comparison failed for $protocol." }
 }
+$failed = @()
+foreach ($protocol in 'wayland', 'x11') {
+    & "$project/tools/with-linux.ps1" -Worktree $worktree -Desktop -Command ($verify.Replace('PROTOCOL', $protocol))
+    if ($LASTEXITCODE -ne 0) {
+        $failed += $protocol
+        continue
+    }
+    node tools/compare-overlays.mjs "$evidence/reference" "$evidence/review-wslg-$protocol"
+    if ($LASTEXITCODE -ne 0) { $failed += $protocol }
+}
+if ($failed) { throw "Verification failed for $($failed -join ', ')." }
 ```
 
 The browser fixture saves settled screenshots, DOM geometry and styles in both themes at DPR 1 and 2 with a 640 × 440 CSS-pixel viewport. It also saves observations of focus, outside dismissal, alert action order, nested Escape, disabled and removed origins, and tooltip cold hover. The native fixture saves RGBA framebuffers and surface rectangles at scales 1 and 2. The comparator asserts sampled interior and modal backdrop colors and reports the geometry delta for each case. Text, shadow and arrow rasterization remain visible in the artifacts for further comparison.
@@ -117,24 +124,32 @@ The source and captures were checked on 2026-12-02. The browser ran Playwright C
 | Platform | Observed result |
 | --- | --- |
 | Windows 11 build 26200.8655 | Built and ran the external example. Passed directed focus, pointer, collision, motion and tooltip tests. The comparator passed 60 panel-fill and sampled modal-backdrop cases at scales 1 and 2. |
-| Fedora 44 in WSL2, WSLg 1.0.73 XWayland | The software client mapped an `IsViewable` window on the projected X11 socket. Directed focus, dismissal, placement and tooltip traces passed. The comparator passed all 60 panel-fill and sampled modal-backdrop cases at scales 1 and 2. |
-| Fedora 44 in WSL2, isolated Weston 15.0.1/Pixman | The Wayland client connected to a private socket, configured its top-level surface, committed a shared-memory buffer and received a compositor frame callback. Directed assertions and all 60 panel-fill and sampled modal-backdrop comparisons passed at scales 1 and 2. |
-| Fedora 44 in WSL2, WSLg projected Wayland | Built and connected, configured the top-level surface and committed a buffer. The projected connection then returned `Broken pipe` on repeated attempts. Full runtime validation on this path remains incomplete. |
+| Fedora 44 in WSL2, isolated Weston 15.0.1/Pixman | The Wayland software client committed a shared-memory buffer to its configured top-level surface and received a compositor frame callback. The directed follow-up, 14 horizontal raster cases and 60 panel-fill and sampled backdrop comparisons passed. |
+| Fedora 44 in WSL2, isolated X.Org Xvfb 21.1.26 | The X11 software client connected to the private socket and mapped an `IsViewable` window. The directed follow-up, 14 horizontal raster cases and 60 panel-fill and sampled backdrop comparisons passed. |
+| Fedora 44 in WSL2, WSLg projected Wayland | The follow-up built. Winit returned `Broken pipe (os error 32)` during event-loop startup. The window assertions and capture stages were blocked. |
+| Fedora 44 in WSL2, WSLg 1.0.73 XWayland | The baseline mapped an `IsViewable` window, passed its directed assertions and passed 60 comparisons. The follow-up built, then winit failed to open the projected X server connection during startup. The follow-up window assertions and capture stages were blocked. |
 | Physical Linux hardware, macOS, other targets | Untested for this family. Native assistive technology on Linux, system IME, high-refresh presentation and input latency are unmeasured. |
 
-To repeat the isolated Wayland run after a Wayland build, use the existing isolated launcher with a fresh local log directory per command. Under Fedora, set `evidence` to the ignored output directory on the mounted Windows drive. [Isolated display servers](https://github.com/recelilious/chrovelleaf/blob/main/docs/linux-servers.md)
+To repeat the isolated runs, use the two binaries prepared above. Run the block in Fedora through `with-linux.ps1` without `-Desktop`. Set `evidence` to a fresh ignored output directory on the mounted Windows drive. Each invocation starts a private display server and uses directed input. [Isolated display servers](https://github.com/recelilious/chrovelleaf/blob/main/docs/linux-servers.md)
 
 ```bash
-binary="$HOME/.cache/chrovelleaf/linux-smoke/debug/examples/overlays"
-python3 -B tools/linux/isolated.py --logs "$evidence/isolated-verify" --require-exit --timeout 30 wayland -- "$binary" --verify
-for scale in 1 2; do
-  python3 -B tools/linux/isolated.py --logs "$evidence/isolated-capture-$scale" \
-    --require-exit --timeout 30 wayland -- env SLINT_SCALE_FACTOR="$scale" "$binary" --capture "$evidence/isolated-wayland"
+for protocol in wayland x11; do
+  binary="$HOME/.cache/chrovelleaf/linux-smoke/overlay-review/overlays-$protocol"
+  python3 -B tools/linux/isolated.py --logs "$evidence/$protocol-verify" \
+    --require-exit --timeout 30 "$protocol" -- "$binary" --verify
+  for scale in 1 2; do
+    python3 -B tools/linux/isolated.py --logs "$evidence/$protocol-capture-$scale" \
+      --require-exit --timeout 30 "$protocol" -- env SLINT_SCALE_FACTOR="$scale" "$binary" --capture "$evidence/isolated-$protocol"
+  done
 done
-node tools/compare-overlays.mjs "$evidence/reference" "$evidence/isolated-wayland"
 ```
 
-The configured Windows local CI suite also completed successfully. It verified the packed Cargo crate in a clean downstream consumer along with the pinned baseline controls and reference fixtures.
+Run `node tools/compare-overlays.mjs <reference> <isolated-wayland>` and its X11 equivalent on the development host. The audit and consumer verification use the shared packaging tool. From a clean source checkout, run:
+
+```powershell
+node tools/check-consumer-package.mjs --audit
+node tools/check-consumer-package.mjs --fixture consumer --example overlays --run -- --verify-headless
+```
 
 ## Comparison scope and known differences
 
@@ -176,4 +191,4 @@ Each panel retains its 336 px width, including when the viewport clips its entir
 
 The browser's sole-action regression disables the focused button after removing the other action. Chromium removes focus from the dialog and keeps focus on `BODY` through the next Tab and Escape. The native host deliberately recovers on Tab into the top modal, using the surface itself when there are no enabled actions. The following Escape dismisses only that modal and restores the host-supplied origin. The native fixture also removes a focused descendant, attempts programmatic focus on a disabled background or covered trigger, and exercises recovery and return focus with a nested layer. If Slint has already cleared all focus, a bare Escape before traversal has no focus scope to receive it. Without the host's background and covered-layer bindings, Slint can programmatically focus arbitrary widgets outside the modal.
 
-The Windows follow-up passed the full winit/software verification, all 14 horizontal raster checks, all 60 baseline panel and backdrop comparisons, and the headless focus and geometry checks. UI Automation reported the background button as visible and disabled while the modal was open. A clean downstream Cargo consumer built the updated crate archive. The isolated X11 run passed the review-specific focus and raster assertions. The full Fedora and WSLg follow-up runs are deferred while the shared development host recovers its WSL session.
+Windows, private Weston and private Xvfb passed the directed focus and horizontal raster regressions. A clean Windows downstream Cargo consumer built the audited crate archive and passed the headless focus and geometry checks. The projected WSLg startup results are recorded in the platform table.

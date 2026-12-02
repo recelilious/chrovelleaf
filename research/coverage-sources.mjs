@@ -1,4 +1,6 @@
 // Curated observations over the locked S2 package. The generator resolves these anchors.
+import actionEvidence from './actions-platforms.json' with {type: 'json'};
+
 export const entries = [];
 
 const add = records => entries.push(...Object.entries(records));
@@ -14,6 +16,14 @@ const contextualSize = (anchor, detail) => ['inherited', anchor, detail];
 const intrinsicSize = (anchor, detail) => ['intrinsic', anchor, detail];
 const part = (parent, data) => ({kind: 'part', parent, ...data});
 const helper = data => ({kind: 'helper', ...data});
+const actionVerification = name => {
+  const {status, observation} = actionEvidence.controls[name];
+  return Object.fromEntries(Object.entries(actionEvidence.platforms).filter(([, data]) => data.evidence)
+    .map(([target, data]) => [target, {
+      status,
+      evidence: [data.evidence, 'docs/actions.md#known-differences', observation]
+    }]));
+};
 const selectionEvidence = (status, extra = []) => Object.fromEntries(
   ['windows-winit', 'linux-wslg-wayland', 'linux-wslg-xwayland'].map(target => [target, {
     status,
@@ -22,11 +32,30 @@ const selectionEvidence = (status, extra = []) => Object.fromEntries(
       ...extra]
   }])
 );
+
+const collectionVerification = status => Object.fromEntries([
+  ['windows-winit', 'windows-evidence'],
+  ['linux-wslg-wayland', 'wslg-evidence'],
+  ['linux-wslg-xwayland', 'wslg-evidence']
+].map(([target, platform]) => [target, {
+  status,
+  evidence: ['docs/collections.md#' + platform, 'docs/collections.md#virtualization-evidence',
+    'docs/collections.md#known-differences']
+}]));
+
 const overlayVerification = status => ({
   'windows-winit': {
     status,
     evidence: ['docs/overlays.md#local-platform-evidence', 'docs/overlays.md#comparison-scope-and-known-differences',
       'docs/overlays.md#horizontal-overflow-and-focus-recovery']
+  },
+  'linux-wslg-wayland': {
+    status: 'compiled',
+    evidence: ['docs/overlays.md#local-platform-evidence', 'The follow-up returned Broken pipe on the projected Wayland connection.']
+  },
+  'linux-wslg-xwayland': {
+    status: 'compiled',
+    evidence: ['docs/overlays.md#local-platform-evidence', 'The baseline ran on XWayland. The follow-up could not open the projected X server connection.']
   }
 });
 const indicatorVerification = Object.fromEntries(Object.entries({
@@ -44,6 +73,15 @@ const menuVerification = (status, observation) => ({
   'linux-wslg-xwayland': {status, evidence: ['docs/menus-verification.md#fedora-wslg', observation]},
 });
 
+const numericVerification = observation => Object.fromEntries(Object.entries({
+  'windows-winit': 'windows-winit',
+  'linux-wslg-wayland': 'wslg-wayland',
+  'linux-wslg-xwayland': 'wslg-xwayland'
+}).map(([target, section]) => [target, {
+  status: 'compared',
+  evidence: [`docs/numbers-verification.md#${section}`, 'docs/numbers-verification.md#known-differences', observation]
+}]));
+
 const contentVerification = (windows, wslg, observation, windowsOnly) => ({
   'windows-winit': {
     status: windows,
@@ -60,8 +98,54 @@ const contentVerification = (windows, wslg, observation, windowsOnly) => ({
   }
 });
 
+const textFieldVerification = (status, observation, windowsOnly = []) => {
+  const records = ['docs/text-fields-verification.md#results', 'docs/text-fields-contract.md', observation];
+  const pixels = status === 'compared' ? ['research/text-fields-comparison.json'] : [];
+  return {
+    'windows-winit': {status, evidence: [...records, ...pixels, 'research/text-fields-browser.json', ...windowsOnly]},
+    'linux-wslg-wayland': {status, evidence: [...records, ...pixels,
+      'Directed input and software-rendered captures passed. One rerun reported a compositor disconnect on exit.']},
+    'linux-wslg-xwayland': {status, evidence: [...records, ...pixels,
+      'The separate X11 build ran on the WSLg server advertising XWAYLAND.']}
+  };
+};
+const identityVerification = (status, observation) => ({
+  'windows-winit': {
+    status,
+    evidence: ['docs/identity.md#locked-evidence', 'docs/identity-verification.md#platform-results', observation]
+  },
+  'linux-wslg-wayland': {
+    status,
+    evidence: ['docs/identity-verification.md#fedora-wslg', 'docs/identity-verification.md#platform-results', observation]
+  },
+  'linux-wslg-xwayland': {
+    status,
+    evidence: ['docs/identity-verification.md#fedora-wslg', 'docs/identity-verification.md#platform-results', observation]
+  }
+});
+
+const disclosureVerification = (status, observation, {wayland = 'launched', windowsOnly} = {}) => ({
+  'windows-winit': {
+    status,
+    evidence: ['docs/disclosure-verification.md#windows-and-chromium-results', observation,
+      ...(windowsOnly ? [windowsOnly] : [])]
+  },
+  'linux-wslg-wayland': {
+    status: wayland,
+    evidence: ['docs/disclosure-verification.md#fedora-display-server-results',
+      wayland === 'compiled'
+        ? 'Included in the separate Wayland build. The panel was collapsed during the live launch.'
+        : 'The containing fixture presented a software frame. The display disconnected before the live input trace.']
+  },
+  'linux-wslg-xwayland': {
+    status,
+    evidence: ['docs/disclosure-verification.md#fedora-display-server-results', observation]
+  }
+});
+
 add({
   Accordion: {
+    verification: disclosureVerification('behavior-tested', 'The fixture compared single and multiple expansion, committed keys, and Tab traversal past a disabled item.'),
     size: 'AccordionProps.size', options: opts('AccordionProps.density AccordionProps.isQuiet AccordionProps.allowsMultipleExpanded'),
     states: states('expandedKeys isDisabled'),
     interaction: action('<DisclosureGroup', 'Tracks expanded item keys and passes single or multiple expansion and disabled state to the group.'),
@@ -70,6 +154,7 @@ add({
     theme: context('<DisclosureGroup', 'The group supplies item density, size and quiet styling through Disclosure context.')
   },
   AccordionItem: part('Accordion', {
+    verification: disclosureVerification('behavior-tested', 'Opening C closed A in single-expansion mode and kept A open in multiple-expansion mode. The disabled B item was skipped.'),
     size: 'AccordionItemProps.size', options: opts('AccordionItemProps.density AccordionItemProps.isQuiet'),
     states: states('isExpanded isDisabled isFocusVisibleWithin'),
     interaction: action('return <Disclosure ', 'Forwards per-item expansion state and changes to Disclosure. The title supplies the activation target within an optional header.'),
@@ -78,12 +163,15 @@ add({
     theme: context('return <Disclosure ', 'Inherits Disclosure chrome, including quiet presentation.')
   }),
   AccordionItemHeader: part('AccordionItem', {
+    verification: disclosureVerification('launched', 'The fixture rendered the header with one title per row. Additional header actions were exercised separately on DisclosureHeader.'),
     size: contextualSize('return <DisclosureHeader', 'Inherits header layout and accessory action size from the disclosure context.'),
     interaction: passive('Wraps the disclosure title and optional trailing actions.', 'return <DisclosureHeader'),
     uses: ['AccordionItem', 'DisclosureHeader', 'AccordionItemTitle'],
     theme: context('return <DisclosureHeader', 'DisclosureHeader supplies layout and sizes for accessory actions.')
   }),
   AccordionItemPanel: part('AccordionItem', {
+    verification: disclosureVerification('launched', 'The example displayed the supplied bodies of expanded rows. The standalone DisclosurePanel has dedicated body assertions.',
+      {wayland: 'compiled'}),
     size: contextualSize('return <DisclosurePanel', 'Inherits item size for panel padding.'),
     options: opts('AccordionItemPanelProps.role'), states: [['isExpanded', ['src/Disclosure.tsx', 'isExpanded']]],
     interaction: action('return <DisclosurePanel', 'Supplies the labelled group or region that follows item expansion and makes its children available.'),
@@ -92,6 +180,7 @@ add({
     theme: context('return <DisclosurePanel', 'Uses Disclosure panel geometry and child styling.')
   }),
   AccordionItemTitle: part('AccordionItemHeader', {
+    verification: disclosureVerification('behavior-tested', 'The trace checked Enter and Space activation, the disabled title skip, and that an arrow alone left accordion focus in place.'),
     size: contextualSize('return <DisclosureTitle', 'Inherits item size and density for the heading and trigger.'),
     options: opts('AccordionItemTitleProps.level'),
     states: [['isExpanded', ['src/Disclosure.tsx', 'chevronStyles({isExpanded, isRTL})']]],
@@ -101,12 +190,14 @@ add({
     theme: context('return <DisclosureTitle', 'Inherits the heading, focus ring and chevron styling from DisclosureTitle.')
   }),
   ActionBar: {
+    verification: actionVerification('ActionBar'),
     options: opts('ActionBarProps.isEmphasized'), states: states('selectedItemCount isEntering isExiting isOpen'),
     interaction: action('onClearSelection?.()', 'Shows contextual actions while the selection has items. The clear control calls onClearSelection and the previous selection count remains available during dismissal.'),
     uses: ['ActionButtonGroup', 'CloseButton'],
     theme: spectrum('#isEmphasized', 'Selection bar uses emphasized or regular surfaces with transition styles.')
   },
   ActionButton: {
+    verification: actionVerification('ActionButton'),
     size: 'ActionButtonStyleProps.size', options: opts('ActionButtonStyleProps.staticColor ActionButtonStyleProps.isQuiet'),
     states: states('isHovered isPressed isFocusVisible isDisabled isPending isProgressVisible'),
     interaction: action('#usePendingState', 'Renders a press transform and shows progress after one second continuously pending.'),
@@ -115,6 +206,7 @@ add({
     theme: spectrum('isStaticColor:', 'Regular and quiet treatments use neutral roles with static black, white or auto overlays.')
   },
   ActionButtonGroup: {
+    verification: actionVerification('ActionButtonGroup'),
     size: 'ActionButtonGroupProps.size', options: opts('ActionButtonGroupProps.density ActionButtonGroupProps.isQuiet ActionButtonGroupProps.isJustified ActionButtonGroupProps.staticColor ActionButtonGroupProps.orientation'),
     states: states('isDisabled'),
     interaction: action('ActionButtonGroupContext.Provider', 'Supplies layout, size and disabled context to child action buttons. Their ordinary press behavior remains on the child controls.'),
@@ -141,12 +233,14 @@ add({
     theme: spectrum('#variant', 'Uses a dialog surface, severity-dependent icon and action-button treatment.')
   },
   Avatar: {
+    verification: identityVerification('compared', 'Decoded and empty avatar centers, round clipping, and large-avatar paint were sampled.'),
     size: 'AvatarProps.size', options: opts('AvatarProps.isOverBackground'),
     states: states('isOverBackground isLarge isLH'),
     interaction: passive('Displays identity imagery with text alternative and size-derived presentation.'),
     theme: spectrum('#isOverBackground', 'Changes the border treatment over backgrounds and derives geometry from the avatar size.')
   },
   AvatarGroup: {
+    verification: identityVerification('compared', 'Avatar centers, overlap and mirrored order passed after aligning the right edge of the RTL group.'),
     size: 'AvatarGroupProps.size',
     states: states('isOverBackground'),
     interaction: passive('Provides a labelled group and shared avatar sizing and background treatment.'),
@@ -154,6 +248,7 @@ add({
     theme: context('AvatarContext', 'Overlapping images get a shared treatment via Avatar context.')
   },
   Badge: {
+    verification: identityVerification('compared', 'S through XL, neutral bold, informative outline, cinnamon subtle and transparent named outlines were sampled.'),
     size: 'BadgeStyleProps.size', options: opts('BadgeStyleProps.variant BadgeStyleProps.fillStyle BadgeStyleProps.overflowMode'),
     states: states('isTextOnly'),
     interaction: passive('Displays label and optional icon content with wrapping or truncation.'),
@@ -190,6 +285,7 @@ add({
     theme: spectrum('#isStaticColor', 'Variant and fill style define button colors. A static overlay palette can be opted in.')
   },
   LinkButton: {
+    verification: actionVerification('LinkButton'),
     size: 'ButtonStyleProps.size', options: opts('ButtonStyleProps.variant ButtonStyleProps.fillStyle ButtonStyleProps.staticColor'),
     states: [['isHovered', '#isHovered'], ['isPressed', '#isPressed'], ['isFocusVisible', '#isFocusVisible']],
     interaction: action('#LinkButtonProps', 'Uses button presentation with link behavior and an href supplied through the link props.'),
@@ -198,6 +294,7 @@ add({
     theme: spectrum('#ButtonStyleProps', 'Shares button variant, fill style and static overlay palettes.')
   },
   ButtonGroup: {
+    verification: actionVerification('ButtonGroup'),
     size: 'ButtonGroupStyleProps.size', options: opts('ButtonGroupStyleProps.orientation ButtonGroupStyleProps.align'),
     states: states('isDisabled isHidden'),
     interaction: action('#useResizeObserver', 'Provides shared disabled and size settings and switches horizontal layout when available width is insufficient.'),
@@ -290,6 +387,7 @@ add({
     theme: context('#CheckboxContext', 'Checkbox styling follows shared group context and field label styles.')
   },
   CloseButton: {
+    verification: actionVerification('CloseButton'),
     size: 'CloseButtonProps.size', options: opts('CloseButtonProps.staticColor'),
     states: states('isDisabled isHovered isFocusVisible isPressed'),
     interaction: action('#onPress', 'Displays a close icon with a localized accessible label and exposes onPress.'),
@@ -398,7 +496,7 @@ add({
     theme: context('#KeyboardContext', 'Inherits shortcut typography and layout from the slot owner.')
   }),
   Text: helper({
-    verification: contentVerification('compared', 'compared', 'Wrap and elision heights were compared. The native skeleton is a static bar.', 'The skeleton and hidden text were excluded by Windows UI Automation.'),
+    verification: contentVerification('compared', 'compared', 'Wrap and elision heights were compared. The shared native shimmer is verified in docs/identity-verification.md.', 'The skeleton and hidden text were excluded by Windows UI Automation.'),
     states: states('isHidden isSkeleton'),
     interaction: passive('Displays a text slot and makes its contents inert in a skeleton.'),
     uses: ['Skeleton'],
@@ -476,6 +574,7 @@ add({
     theme: unstyled('Trigger and dialog children supply presentation.')
   }),
   Disclosure: {
+    verification: disclosureVerification('behavior-tested', 'The trace checked pointer cancellation, committed expansion changes, silent host collapse, and keyboard repeats.'),
     size: 'DisclosureProps.size', options: opts('DisclosureProps.density DisclosureProps.isQuiet'),
     states: states('isExpanded isDisabled isInGroup'),
     interaction: action('#DisclosurePanel', 'Links expandable content with a header activation surface, allowing use alone or in a group.'),
@@ -484,12 +583,15 @@ add({
     theme: spectrum('#isQuiet', 'Quiet, grouped and standalone treatments affect the separator and layout.')
   },
   DisclosureHeader: part('Disclosure', {
+    verification: disclosureVerification('behavior-tested', 'The separately focusable Help action fired without toggling the disclosure.'),
     size: contextualSize('const shift = density', 'Accessory action buttons step down two sizes in compact density and one size otherwise, with XS as the minimum.'),
     interaction: passive('Wraps the disclosure title and optional additional controls within a shared header.', '#DisclosureHeaderWithForwardRef'),
     uses: ['Disclosure', 'DisclosureTitle', ['ActionButton', '#ActionButtonContext']],
     theme: context('const shift = density', 'Accessory actions inherit scaled sizing and quiet treatment from Disclosure.')
   }),
   DisclosureTitle: part('DisclosureHeader', {
+    verification: disclosureVerification('compared', 'Compared the M regular title height, sampled fills and chevron orientation in light and dark. The input trace checked focus and activation.',
+      {windowsOnly: 'UI Automation exposed the named Expand operation and state. The adapter did not dispatch Collapse.'}),
     size: contextualSize('buttonStyles({...renderProps, size, density, isQuiet}', 'Trigger typography, spacing and chevron use the Disclosure size and density.'),
     options: opts('DisclosureTitleProps.level'),
     states: states('isExpanded isDisabled isFocusVisible isHovered isPressed isRTL'),
@@ -499,6 +601,8 @@ add({
     theme: spectrum('chevronStyles({isExpanded, isRTL})', 'Focus ring and chevron treatment follow expanded, disabled and quiet contexts.')
   }),
   DisclosurePanel: part('Disclosure', {
+    verification: disclosureVerification('behavior-tested', 'The fixture checked exclusion of closed focusable content, host collapse, content growth, and recorded panel heights with different body widgets.',
+      {wayland: 'compiled', windowsOnly: 'UI Automation exposed the open named group and its text input.'}),
     size: contextualSize('panelInner({size})', 'Panel padding follows the parent size. Height follows content and expansion.'),
     states: states('isExpanded'),
     interaction: action('#RACDisclosurePanel', 'Supplies the content panel and its labelling with sizing coordinated with the expanded state.'),
@@ -532,6 +636,7 @@ add({
 
 add({
   Form: {
+    verification: textFieldVerification('behavior-tested', 'First-invalid routing, ordered named values with duplicates, ARIA submission and reset were exercised in the external consumer.'),
     size: 'FormStyleProps.size', options: opts('FormStyleProps.isDisabled FormStyleProps.isEmphasized'),
     states: states('isDisabled isRequired isSkeleton'),
     interaction: action('#FormContext', 'Provides field label, size, validation presentation and disabled/emphasized context to compatible inputs.'),
@@ -550,6 +655,7 @@ add({
     theme: spectrum('#variant', 'Variant changes edge and surface treatment in the fullscreen chrome.')
   },
   IllustratedMessage: {
+    verification: identityVerification('compared', 'The default vertical and explicit horizontal illustration colors were sampled. Native caller-action keyboard activation passed.'),
     size: 'IllustratedMessageStyleProps.size', options: opts('IllustratedMessageStyleProps.orientation'),
     states: states('isInDropZone isDropTarget'),
     interaction: passive('Lays out an illustration and text or action slots. DropZone context supplies drop-target treatment.'),
@@ -557,6 +663,7 @@ add({
     theme: spectrum('#isDropTarget', 'Typography, illustration color and drop-target treatment come from the surrounding context.')
   },
   Image: helper({
+    verification: identityVerification('compared', 'Ready, coordinated, failed and timed-out presentation passed. Five simulated opacity samples matched Chromium.'),
     size: intrinsicSize('#ImageProps', 'Accepts numeric width and height, responsive source information and negotiated slot geometry.'),
     options: opts('ImageProps.decoding ImageProps.fetchPriority ImageProps.loading'),
     states: states('isRevealed isTransitioning isSkeleton isAnimating'),
@@ -565,6 +672,7 @@ add({
     theme: context('#isSkeleton', 'Caller and slot own imagery, clipping and skeleton styling.')
   }),
   ImageCoordinator: helper({
+    verification: identityVerification('compared', 'Success, failure, cancellation and late reveal followed the reference trace. The native application supplies the outstanding count.'),
     options: opts('ImageCoordinatorProps.timeout'),
     states: states('loadedAll timedOut'),
     interaction: action('case \'register\'', 'Registers image groups and coordinates reveal when all images load or the group timeout elapses.'),
@@ -572,6 +680,11 @@ add({
     theme: unstyled('State provider for a group of images.')
   }),
   InlineAlert: {
+    verification: {
+      'windows-winit': {status: 'compared', evidence: ['docs/notifications.md#windows-winit', 'docs/notifications.md#known-differences']},
+      'linux-wslg-wayland': {status: 'compared', evidence: ['docs/notifications.md#wslg-wayland', 'docs/notifications.md#known-differences']},
+      'linux-wslg-xwayland': {status: 'compared', evidence: ['docs/notifications.md#wslg-xwayland', 'docs/notifications.md#known-differences']}
+    },
     options: opts('InlineStylesProps.variant InlineStylesProps.fillStyle'),
     states: states('isFocusVisible'),
     interaction: action('#autoFocus', 'Displays an inline status message with heading and content slots and an optional autofocus target.'),
@@ -587,6 +700,7 @@ add({
     theme: spectrum('#LabeledValueStyleProps', 'Applies label and value typography, using field context alignment and sizing.')
   },
   Link: {
+    verification: actionVerification('Link'),
     options: opts('LinkStyleProps.variant LinkStyleProps.staticColor LinkStyleProps.isStandalone LinkStyleProps.isQuiet'),
     states: states('isHovered isFocusVisible isSkeleton'),
     interaction: action('#isStandalone', 'Provides inline or standalone link styling and switches to inert text in a skeleton.'),
@@ -601,7 +715,8 @@ add({
     interaction: action('#renderActionBar', 'Provides a scrolling collection with an optional selection action bar, drag/drop and asynchronous loading.'),
     uses: ['ListViewItem', 'Collection', 'ActionBar', 'DragPreview', 'ProgressCircle'],
     delegates: [['react-aria-components/GridList', 'Arrow navigation, selection and drag/drop semantics.'], ['react-aria-components/Virtualizer', 'Scrolling, realization and load-more timing.']],
-    theme: spectrum('#isQuiet', 'Quiet treatment changes separators and surface styling, with collection focus and drop treatment.')
+    theme: spectrum('#isQuiet', 'Quiet treatment changes separators and surface styling, with collection focus and drop treatment.'),
+    verification: collectionVerification('compared')
   },
   ListViewItem: part('ListView', {
     size: contextualSize('#overflowMode', 'Row geometry derives from ListView layout and its overflow setting.'),
@@ -610,7 +725,8 @@ add({
     interaction: action('#hasChildItems', 'Renders row content, selection affordance, drag state and optional link or child indication.'),
     uses: ['ListView', 'Checkbox', 'ActionButtonGroup', 'Text'],
     delegates: [['react-aria-components/GridList', 'Row action vs selection, focus changes and pointer/keyboard drag.']],
-    theme: spectrum('#isNextSelected', 'Uses list row surface and state colors, with contiguous selected rows sharing boundaries.')
+    theme: spectrum('#isNextSelected', 'Uses list row surface and state colors, with contiguous selected rows sharing boundaries.'),
+    verification: collectionVerification('compared')
   }),
   Menu: {
     verification: menuVerification('compared', 'Directed Down skipped Archive and traversal entered two descendant panels. Root popup bounds and a representative pixel matched.'),
@@ -672,12 +788,14 @@ add({
     theme: spectrum('#isStaticColor', 'Uses severity colors and a static overlay option for its track and fill.')
   },
   NotificationBadge: {
+    verification: identityVerification('compared', 'Indicator and counts at 1, 99 and 100 were sampled. Arabic digits and invalid zero handling passed.'),
     size: 'NotificationBadgeStyleProps.size',
     states: states('isDisabled isIndicatorOnly isSingleDigit isDoubleDigit'),
     interaction: passive('Shows an indicator or numeric text with localized accessible content.'),
     theme: spectrum('#isIndicatorOnly', 'Has indicator, count and disabled treatments. Static colors can be supplied through context.')
   },
   NumberField: {
+    verification: numericVerification('Localized draft and commit, focus, stepper repeat, wheel and read-only behavior passed.'),
     size: 'NumberFieldProps.size', options: opts('NumberFieldProps.hideStepper'),
     states: states('isDisabled isFocused isFocusVisible isInvalid isRequired isPressed isStepperHidden'),
     interaction: action('#hideStepper', 'Adds optional increment/decrement buttons, prefix and field validation treatment.'),
@@ -772,6 +890,7 @@ add({
 
 add({
   RangeSlider: {
+    verification: numericVerification('Equidistant selection, coincident thumbs, captured release and two named accessible values passed.'),
     size: 'Slider:SliderBaseProps.size', options: opts('Slider:SliderBaseProps.trackStyle Slider:SliderBaseProps.thumbStyle Slider:SliderBaseProps.isEmphasized'),
     states: states('isDisabled isDragging isPressed'),
     interaction: action('#startName', 'Maps the two endpoints onto slider thumbs and allows separate form names for start and end.'),
@@ -780,6 +899,7 @@ add({
     theme: context('#SliderBase', 'Shares size, track, thumb and emphasis styling with the slider primitives.')
   },
   SearchField: {
+    verification: textFieldVerification('compared', 'The pill field and read-only decoration were sampled. Clear order, focus and marked-text delivery were checked.', ['Directed and browser fixtures checked all delivered modifier combinations for Enter and Escape. Windows UI Automation invoked the clear button. Microsoft Pinyin candidate selection, cancellation, focus and popup bounds were observed on the desktop.', 'docs/text-fields-verification.md#windows-microsoft-pinyin-desktop-check']),
     size: 'SearchFieldProps.size', states: states('isDisabled isInvalid isEmpty isRequired isReadOnly'),
     interaction: action('#isEmpty', 'Combines a search input and a clear affordance with visual treatment that depends on emptiness and read-only state.'),
     uses: ['ClearButton', 'Form'],
@@ -787,6 +907,7 @@ add({
     theme: spectrum('#isInvalid', 'Uses field focus and validation roles with search and clear accessory treatments.')
   },
   SegmentedControl: {
+    verification: actionVerification('SegmentedControl'),
     options: opts('SegmentedControlProps.isJustified'), states: states('isDisabled isSelected isRegistered'),
     interaction: action('onSelectionChange(firstKey)', 'Registers segment IDs and selects the first when appropriate. Synchronizes the selection indicator with the selected segment.'),
     uses: ['SegmentedControlItem'],
@@ -794,6 +915,7 @@ add({
     theme: spectrum('#isSelected', 'Styles the group track and uses a distinct selection indicator.')
   },
   SegmentedControlItem: part('SegmentedControl', {
+    verification: actionVerification('SegmentedControlItem'),
     states: states('isDisabled isSelected isPressed'),
     interaction: action('#isPressed', 'Displays a labelled segment with selected and pressed treatments and reports selection through the group.'),
     uses: ['SegmentedControl'],
@@ -858,17 +980,20 @@ add({
     theme: spectrum('transitionDuration: ANIMATION_DURATION', 'Panel surface and width transition follow collapsed and expanded presentation.')
   },
   Skeleton: helper({
+    verification: identityVerification('compared', 'Reduced-motion samples and equal-width peer phase synchronization passed.'),
     states: states('isLoading isAnimating'),
     interaction: action('prefers-reduced-motion: reduce', 'Supplies loading context and suppresses loading shimmer under reduced motion. Placeholder support depends on the child.'),
     theme: spectrum('#useLoadingAnimation', 'Uses a shared skeleton shimmer and placeholder treatment when supported by descendants.')
   }),
   SkeletonCollection: helper({
+    verification: identityVerification('behavior-tested', 'The native placeholder model keeps its row sizes and excludes loading children from keyboard and pointer input.'),
     states: states('isLoading'), interaction: passive('Registers and caches loading placeholders as collection content.'),
     uses: ['Skeleton'],
     delegates: [['react-aria/CollectionBuilder', 'Collection placeholder identity and how placeholders affect focus and semantics.']],
     theme: context('<Skeleton isLoading>', 'The skeleton and realized child own the rendered placeholder.')
   }),
   Slider: {
+    verification: numericVerification('Track and thumb paint, key increments, RTL and change-ended ordering were compared.'),
     size: 'SliderBaseProps.size', options: opts('SliderBaseProps.trackStyle SliderBaseProps.thumbStyle SliderBaseProps.isEmphasized SliderProps.fillOffset'),
     states: states('isDisabled isHovered isDragging isPressed'),
     interaction: action('#fillOffset', 'Uses one thumb, optional fill origin, value output and themed press/drag styling.'),
@@ -877,6 +1002,7 @@ add({
     theme: spectrum('#thumbStyle', 'Uses size-dependent track and thumb treatments with optional emphasis.')
   },
   StatusLight: {
+    verification: identityVerification('compared', 'Positive dots in S through XL, neutral paint and native polite liveness passed.'),
     size: 'StatusLightStyleProps.size', options: opts('StatusLightStyleProps.variant StatusLightProps.role'),
     states: states('isSkeleton'),
     interaction: passive('Displays a status dot and optional text. The optional status role supplies live-region semantics.'),
@@ -960,6 +1086,7 @@ add({
 
 add({
   Tabs: {
+    verification: disclosureVerification('behavior-tested', 'Compared automatic and manual selection, panel association and selection across model changes. The narrow picker is a known gap.'),
     options: opts('TabsProps.density TabsProps.labelBehavior'),
     states: states('isDisabled disabledKeys isEveryTabDisabled'),
     interaction: action('#CollapsedTabPanel', 'Coordinates tab IDs and panels and switches to a picker presentation when the layout collapses.'),
@@ -968,6 +1095,8 @@ add({
     theme: spectrum('#labelBehavior', 'Uses density, orientation and label visibility to choose the tab layout.')
   },
   TabList: part('Tabs', {
+    verification: disclosureVerification('behavior-tested', 'Checked wrapping arrows, disabled skips, Home and End, RTL and vertical traversal, and focused-key updates after removal, replacement and reorder.',
+      {windowsOnly: 'UI Automation exposed the named TabList.'}),
     size: contextualSize('#InternalTabsContext', 'Tab list layout follows the orientation, density and available area of Tabs.'),
     states: [['expanded', '#TabListInner'], ['collapsed', '<TabsMenu']],
     interaction: action('#InternalTabsContext', 'Renders the normal tab collection or its collapsed presentation.'),
@@ -976,6 +1105,8 @@ add({
     theme: context('#InternalTabsContext', 'Uses Tabs context for density, orientation and label treatment.')
   }),
   Tab: part('TabList', {
+    verification: disclosureVerification('compared', 'Compared the selected underline dimensions and sampled ink on the default visible-label tabs. The trace checked mouse-down selection and keyboard activation.',
+      {windowsOnly: 'UI Automation exposed the TabItem role, selected Overview and disabled Details.'}),
     size: contextualSize('#InternalTabsContext', 'Tab geometry follows parent density, orientation and visible content.'),
     states: states('isSelected isDisabled'),
     interaction: action('#SelectionIndicator', 'Shows the active tab indicator and supplies slot content for the normal and collapsed presentations.'),
@@ -984,6 +1115,7 @@ add({
     theme: spectrum('#selectedIndicator', 'Applies selected, disabled, orientation and keyboard focus treatments.')
   }),
   TabPanel: part('Tabs', {
+    verification: disclosureVerification('behavior-tested', 'Tab reached the active Overview panel itself or went directly to the focusable History child. The native fixture checked inactive panel exclusion.'),
     size: intrinsicSize('#TabPanelProps', 'Panel follows available space, supplied content and optional height styles.'),
     states: states('isInert shouldForceMount'),
     interaction: action('#CollapsedTabPanel', 'Uses the backing tab panel normally and coordinates selected/force-mounted panel content with the collapsed presentation.'),
@@ -1009,6 +1141,7 @@ add({
     theme: spectrum('#isSelected', 'Uses selected, pressed, disabled and focus treatments, with contextual removal styles.')
   }),
   TextField: {
+    verification: textFieldVerification('compared', 'Sampled idle, focus, invalid, disabled and size states. Directed caret, selection, clipboard and error/help checks passed.', ['Windows UI Automation exposed the label and placeholder. Held Enter submitted a valid form twice in the directed and browser fixtures.']),
     size: 'TextFieldProps.size', states: states('isDisabled isInvalid isRequired'),
     interaction: action('#prefix', 'Composes a single-line input with optional prefix, field label and validation messages.'),
     uses: ['Form'],
@@ -1016,6 +1149,7 @@ add({
     theme: spectrum('#isInvalid', 'Uses shared input, focus, invalid and disabled roles.')
   },
   TextArea: {
+    verification: textFieldVerification('compared', 'Sampled multiline height and field paint. Directed capped wheel and caret scrolling, line breaks and CJK editing were exercised.'),
     size: 'TextFieldProps.size', states: states('isDisabled isInvalid isRequired'),
     interaction: action('#isFirefox', 'Composes the multiline editor with field semantics, label and validation and applies browser-specific textarea sizing treatment.'),
     uses: ['Form'],
@@ -1030,6 +1164,11 @@ add({
     theme: spectrum('#isInvalid', 'Uses segmented field, label, disabled and validation roles.')
   },
   ToastContainer: {
+    verification: {
+      'windows-winit': {status: 'compared', evidence: ['docs/notifications.md#windows-winit', 'docs/notifications.md#known-differences']},
+      'linux-wslg-wayland': {status: 'compared', evidence: ['docs/notifications.md#wslg-wayland', 'docs/notifications.md#known-differences']},
+      'linux-wslg-xwayland': {status: 'compared', evidence: ['docs/notifications.md#wslg-xwayland', 'docs/notifications.md#known-differences']}
+    },
     options: opts('ToastContainerProps.placement SpectrumToastValue.variant'),
     states: states('isExpanded isSingle isOpen isHovered'),
     interaction: action('startViewTransition(() => toggle()', 'Groups queued toasts into a stack with expand/collapse, close and optional action controls. Honors reduced motion for transitions.'),
@@ -1038,6 +1177,7 @@ add({
     theme: spectrum('#isExpanded', 'Uses toast surface, severity icons, stack chrome and enter/exit treatment.')
   },
   ToggleButton: {
+    verification: actionVerification('ToggleButton'),
     size: 'ActionButton:ActionButtonStyleProps.size',
     options: opts('ToggleButtonProps.isEmphasized ActionButton:ActionButtonStyleProps.isQuiet ActionButton:ActionButtonStyleProps.staticColor'),
     states: states('isDisabled isPending isInGroup'),
@@ -1047,6 +1187,7 @@ add({
     theme: spectrum('#isStaticColor', 'Shares regular, quiet, emphasized and static overlay treatment with action buttons.')
   },
   ToggleButtonGroup: {
+    verification: actionVerification('ToggleButtonGroup'),
     size: 'ActionButtonGroup:ActionButtonGroupProps.size',
     options: opts('ToggleButtonGroupProps.isEmphasized ActionButtonGroup:ActionButtonGroupProps.orientation ActionButtonGroup:ActionButtonGroupProps.density ActionButtonGroup:ActionButtonGroupProps.isJustified ActionButtonGroup:ActionButtonGroupProps.isQuiet ActionButtonGroup:ActionButtonGroupProps.staticColor'),
     states: states('isEmphasized isJustified'),
@@ -1109,7 +1250,8 @@ add({
   Collection: helper({
     interaction: delegated(null, 'S2 re-exports the React Aria collection builder for collection children.'),
     delegates: [['react-aria/Collection', 'Item identity, dynamic rebuild and caching, child relationships and how collection consumers observe changes.']],
-    theme: unstyled('The S2 re-export supplies no palette. Collection consumers render their items.')
+    theme: unstyled('The S2 re-export supplies no palette. Collection consumers render their items.'),
+    verification: collectionVerification('behavior-tested')
   }),
   FileTrigger: helper({
     interaction: delegated(null, 'S2 re-exports the React Aria file trigger.'),

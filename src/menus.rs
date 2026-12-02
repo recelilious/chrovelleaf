@@ -1,5 +1,8 @@
 //! Keyed navigation and filtering for the native menu family.
 
+use crate::collection::{self, Collection, Direction, Input, Model, Modifiers};
+use std::time::Instant;
+
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum Kind {
     #[default]
@@ -29,6 +32,28 @@ impl Row<'_> {
 
     fn can_focus(&self) -> bool {
         !self.key.is_empty() && self.enabled && self.kind != Kind::Section
+    }
+}
+
+struct MenuRows<'a, 'text>(&'a [Row<'text>]);
+
+impl Model for MenuRows<'_, '_> {
+    fn len(&self) -> usize {
+        self.0.len()
+    }
+
+    fn row(&self, index: usize) -> Option<collection::Row> {
+        let row = self.0.get(index)?;
+        Some(collection::Row {
+            key: row.key.to_owned(),
+            search_text: row.search_text().to_owned(),
+            disabled: !row.can_focus(),
+            has_action: false,
+        })
+    }
+
+    fn index_of(&self, key: &str) -> Option<usize> {
+        self.0.iter().position(|row| row.key == key)
     }
 }
 
@@ -78,33 +103,37 @@ pub fn navigate<'a>(
     movement: Movement<'_>,
     wrap: bool,
 ) -> Option<&'a str> {
-    let position = rows
-        .iter()
-        .position(|row| row.key == key && row.can_focus());
-    let forward = |range: std::ops::Range<usize>| range.filter(|&index| rows[index].can_focus());
-    let len = rows.len();
-    let first = || forward(0..len).next();
-    let last = || forward(0..len).next_back();
-    let next = || forward(position.map_or(0, |index| index + 1)..len).next();
-    let previous = || forward(0..position.unwrap_or(len)).next_back();
-    let index = match movement {
-        Movement::First => first(),
-        Movement::Last => last(),
-        Movement::Keep => position.or_else(first),
-        Movement::Next => next().or_else(|| if wrap { first() } else { position }),
-        Movement::Previous => previous().or_else(|| if wrap { last() } else { position }),
+    let model = MenuRows(rows);
+    let mut collection = Collection::default();
+    collection.focus_key(&model, key);
+    let position = collection.focused_index();
+    let (direction, wrap_to) = match movement {
+        Movement::First => (Direction::First, None),
+        Movement::Last => (Direction::Last, None),
+        Movement::Keep if position.is_some() => return position.map(|index| rows[index].key),
+        Movement::Keep => (Direction::First, None),
+        Movement::Next => (Direction::Next, Some(Direction::First)),
+        Movement::Previous => (Direction::Previous, Some(Direction::Last)),
         Movement::Search(input) => {
-            let prefix = input.to_lowercase();
-            let start = position.unwrap_or(0);
-            forward(start..len).chain(forward(0..start)).find(|&index| {
-                rows[index]
-                    .search_text()
-                    .to_lowercase()
-                    .starts_with(&prefix)
-            })
+            return model
+                .search(input, position.unwrap_or(0))
+                .map(|index| rows[index].key);
         }
-    }?;
-    Some(rows[index].key)
+    };
+    let now = Instant::now();
+    collection.apply(
+        &model,
+        Input::Navigate(direction, Modifiers::default()),
+        now,
+    );
+    if let Some(direction) = wrap_to.filter(|_| wrap && collection.focused_index() == position) {
+        collection.apply(
+            &model,
+            Input::Navigate(direction, Modifiers::default()),
+            now,
+        );
+    }
+    collection.focused_index().map(|index| rows[index].key)
 }
 
 #[cfg(test)]

@@ -2,3 +2,4 @@
 /node_modules/
 /.project-local/
 /examples/consumer/target/
+/examples/collections/target/

@@ -483,7 +483,7 @@ export component MenuTrigger inherits MenuStyle {
             height: parent.height;
             enabled: root.enabled && !root.inline;
             tab-stop: !root.editable;
-            activate-on-pointer-down: root.editable;
+            mouse-start-activated: root.editable;
             accessible-name: root.editable ? @tr("Show suggestions") : root.field-name;
             accessible-description: root.editable ? "" : root.help;
             accessible-expanded: root.open;

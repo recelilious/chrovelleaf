@@ -2,13 +2,35 @@
   {
     "name": "Distribution runner and archive audit fixtures",
     "program": "node",
-    "args": ["--test", "tools/distribution/distribution.test.mjs", "tools/distribution/isolation.test.mjs", "tools/distribution/archive.test.mjs"]
+    "args": [
+      "--test",
+      "tools/distribution/distribution.test.mjs",
+      "tools/distribution/isolation.test.mjs",
+      "tools/distribution/archive.test.mjs"
+    ]
   },
   {
     "name": "Pinned upstream inventory and task graph",
     "program": "node",
     "args": [
       "tools/check-scope.mjs"
+    ]
+  },
+  {
+    "name": "Native collection key and selection regressions",
+    "program": "cargo",
+    "args": [
+      "test",
+      "--locked",
+      "--lib"
+    ]
+  },
+  {
+    "name": "ListView reference trace and bounded model access",
+    "platform": "win32",
+    "program": "node",
+    "args": [
+      "reference/check-collections.mjs"
     ]
   },
   {
@@ -22,13 +44,21 @@
   {
     "name": "Generated native system color mappings",
     "program": "node",
-    "args": ["tools/generate-preference-colors.mjs", "--check"]
+    "args": [
+      "tools/generate-preference-colors.mjs",
+      "--check"
+    ]
   },
   {
     "name": "Native Windows preference contracts",
     "platform": "win32",
     "program": "cargo",
-    "args": ["test", "--locked", "--features", "native-preferences"]
+    "args": [
+      "test",
+      "--locked",
+      "--features",
+      "native-preferences"
+    ]
   },
   {
     "name": "Generated Spectrum glyphs and source licenses",
@@ -39,6 +69,32 @@
     ]
   },
   {
+    "name": "Generated notification tokens and workflow artwork",
+    "program": "node",
+    "args": ["tools/generate-notification-tokens.mjs", "--check"]
+  },
+  {
+    "name": "Native toast queue clock and lifecycle",
+    "program": "cargo",
+    "args": ["test", "--locked", "--lib", "notifications::tests"]
+  },
+  {
+    "name": "Host toast model updates and focus recovery",
+    "program": "cargo",
+    "args": ["test", "--locked", "--manifest-path", "examples/notifications/Cargo.toml", "external_models"]
+  },
+  {
+    "name": "Packaged external notification example",
+    "program": "node",
+    "args": ["tools/check-consumer-package.mjs", "--fixture", "notifications"]
+  },
+  {
+    "name": "Pinned notification placement and browser input traces",
+    "platform": "win32",
+    "program": "node",
+    "args": ["reference/notifications.mjs"]
+  },
+  {
     "name": "Generated indicator tokens and provenance",
     "program": "node",
     "args": [
@@ -47,14 +103,24 @@
     ]
   },
   {
-    "name": "Generated overlay tokens and provenance",
+    "name": "Generated action geometry and appearance tokens",
     "program": "node",
-    "args": ["tools/generate-overlay-tokens.mjs", "--check"]
+    "args": [
+      "tools/generate-action-styles.mjs",
+      "--check"
+    ]
   },
   {
-    "name": "Packaged overlay example and headless regressions",
+    "name": "Packaged action family consumer",
     "program": "node",
-    "args": ["tools/check-consumer-package.mjs", "--fixture", "consumer", "--example", "overlays", "--run", "--", "--verify-headless"]
+    "args": [
+      "tools/check-consumer-package.mjs",
+      "--fixture",
+      "actions",
+      "--run",
+      "--",
+      "--self-test"
+    ]
   },
   {
     "name": "Quota threshold and cooperative recovery fixtures",
@@ -165,6 +231,28 @@
     ]
   },
   {
+    "name": "Generated identity token provenance",
+    "program": "node",
+    "args": [
+      "tools/generate-identity-tokens.mjs",
+      "--check"
+    ]
+  },
+  {
+    "name": "Packaged identity controls and deterministic behavior",
+    "program": "node",
+    "args": [
+      "tools/check-consumer-package.mjs",
+      "--fixture",
+      "consumer",
+      "--example",
+      "identity-matrix",
+      "--run",
+      "--",
+      "--verify"
+    ]
+  },
+  {
     "name": "Native preference states against the locked browser",
     "platform": "win32",
     "program": "pwsh",
@@ -175,11 +263,31 @@
     ]
   },
   {
+    "name": "Generated text field tokens and provenance",
+    "program": "node",
+    "args": [
+      "tools/generate-text-field-tokens.mjs",
+      "--check"
+    ]
+  },
+  {
+    "name": "Packaged text fields and form example",
+    "program": "node",
+    "args": [
+      "tools/check-consumer-package.mjs",
+      "--fixture",
+      "text-fields"
+    ]
+  },
+  {
     "name": "Packaged selection example",
     "program": "node",
-    "args": ["tools/check-consumer-package.mjs", "--fixture", "selection"]
+    "args": [
+      "tools/check-consumer-package.mjs",
+      "--fixture",
+      "selection"
+    ]
   },
-
   {
     "name": "Generated selection token provenance",
     "program": "node",
@@ -187,6 +295,16 @@
       "tools/generate-selection-tokens.mjs",
       "--check"
     ]
+  },
+  {
+    "name": "Generated disclosure tokens and chevron provenance",
+    "program": "node",
+    "args": ["tools/generate-disclosure-tokens.mjs", "--check"]
+  },
+  {
+    "name": "Packaged disclosure behavior and model focus fixture",
+    "program": "node",
+    "args": ["tools/check-consumer-package.mjs", "--fixture", "disclosure", "--run", "--", "--headless"]
   },
   {
     "name": "Native Switch interrupted-transition timelines",
@@ -204,6 +322,45 @@
     "program": "node",
     "args": [
       "reference/check-selection.mjs"
+    ]
+  },
+  {
+    "name": "Generated overlay tokens and provenance",
+    "program": "node",
+    "args": [
+      "tools/generate-overlay-tokens.mjs",
+      "--check"
+    ]
+  },
+  {
+    "name": "Packaged overlay example and headless regressions",
+    "program": "node",
+    "args": [
+      "tools/check-consumer-package.mjs",
+      "--fixture",
+      "consumer",
+      "--example",
+      "overlays",
+      "--run",
+      "--",
+      "--verify-headless"
+    ]
+  },
+  {
+    "name": "Generated numeric token provenance",
+    "program": "node",
+    "args": [
+      "tools/generate-number-tokens.mjs",
+      "--check"
+    ]
+  },
+  {
+    "name": "Packaged numeric controls example",
+    "program": "node",
+    "args": [
+      "tools/check-consumer-package.mjs",
+      "--fixture",
+      "numbers"
     ]
   }
 ]

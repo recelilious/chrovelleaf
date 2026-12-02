@@ -1,0 +1,124 @@
+import { Button } from "std-widgets.slint";
+import {
+    ChrovelleafTheme, InlineAlert, InlineAlertVariant, InlineAlertFillStyle,
+    ToastContainer, ToastEntry, ToastVariant, ToastPlacement, ToastDismissReason
+} from "@chrovelleaf";
+
+export { ChrovelleafTheme, ToastEntry, ToastVariant, ToastPlacement, ToastDismissReason }
+
+export component NotificationsWindow inherits Window {
+    title: "Chrovelleaf Notifications";
+    width: 1320px;
+    height: 600px;
+    background: root.dark ? #111111 : #ffffff;
+
+    in property <bool> dark;
+    in property <bool> rtl;
+    in property <bool> coarse;
+    in property <bool> reduced: true;
+    in property <bool> capture-mode;
+    in property <bool> polite;
+    in property <[ToastEntry]> toasts;
+    in property <ToastPlacement> placement;
+    out property <bool> toast-hovered: notifications.hovered;
+    out property <bool> toast-focused: notifications.focus-within;
+    out property <bool> toast-expanded: notifications.expanded;
+    out property <string> focused-key: notifications.focused-key;
+    out property <bool> inline-focused: live-alert.has-focus;
+    callback post(string);
+    callback action(string);
+    callback dismiss(string, ToastDismissReason);
+    callback clear();
+    callback restore-focus();
+    callback timer-context-changed();
+
+    changed toast-hovered => { root.timer-context-changed(); }
+    changed toast-focused => { root.timer-context-changed(); }
+    changed toast-expanded => { root.timer-context-changed(); }
+
+    public function open-notifications() { notifications.show-all(); }
+    public function focus-notifications() { notifications.focus-region(); }
+    public function focus-toast(key: string) { notifications.focus-toast(key); }
+    public function focus-outside() { outside.focus(); }
+
+    shortcut-scope := FocusScope {
+        width: 100%; height: 100%;
+        focus-on-tab-navigation: false;
+        capture-key-pressed(event) => {
+            if (event.text == Key.F6 && !root.toast-expanded) {
+                if (root.toast-focused) {
+                    outside.focus();
+                } else {
+                    root.focus-notifications();
+                }
+                return accept;
+            }
+            return reject;
+        }
+
+        for fill[row] in [InlineAlertFillStyle.border, InlineAlertFillStyle.subtle-fill, InlineAlertFillStyle.bold-fill]: Rectangle {
+            for tone[col] in [InlineAlertVariant.neutral, InlineAlertVariant.informative,
+                InlineAlertVariant.positive, InlineAlertVariant.notice, InlineAlertVariant.negative]: InlineAlert {
+                width: 248px;
+                height: 105px;
+                x: 16px + col * 260px;
+                y: 16px + row * 117px;
+                heading: "Changes saved";
+                description: "Your document is ready.";
+                font-family: "Arial";
+                dark: root.dark;
+                variant: tone;
+                fill-style: fill;
+                right-to-left: root.rtl;
+                coarse-input: root.coarse;
+            }
+        }
+
+        live-alert := InlineAlert {
+            visible: !root.capture-mode;
+            x: 16px; y: 380px; width: 480px; height: 196px;
+            heading: "Your changes have been checked";
+            description: "Review this inline message or send a new notification.";
+            font-family: "Arial";
+            dark: root.dark;
+            right-to-left: root.rtl;
+            variant: informative;
+            auto-focus: !root.capture-mode;
+            HorizontalLayout {
+                spacing: 8px;
+                alignment: start;
+                outside := Button {
+                    enabled: !root.toast-expanded;
+                    text: "Post timed";
+                    clicked => { root.post("timed"); }
+                }
+                Button {
+                    enabled: !root.toast-expanded;
+                    text: "Post actionable";
+                    clicked => { root.post("actionable"); }
+                }
+                Button {
+                    enabled: !root.toast-expanded;
+                    text: "Post notice";
+                    clicked => { root.post("notice"); }
+                }
+            }
+        }
+
+        notifications := ToastContainer {
+            width: 100%; height: 100%;
+            entries: root.toasts;
+            dark: root.dark;
+            coarse-input: root.coarse;
+            font-family: "Arial";
+            right-to-left: root.rtl;
+            reduced-motion: root.reduced;
+            announcement-mode: root.polite ? AccessibleLiveness.polite : AccessibleLiveness.assertive;
+            placement: root.placement;
+            dismiss(key, reason) => { root.dismiss(key, reason); }
+            action(key) => { root.action(key); }
+            clear-all => { root.clear(); }
+            restore-focus => { outside.focus(); root.restore-focus(); }
+        }
+    }
+}
