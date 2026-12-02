@@ -286,3 +286,42 @@ export component TransferPointer inherits Window {
         text: "Drag the two-item preview into the destination.";
     }
 }
+
+export component TransferSystemSource inherits Window {
+    title: "Chrovelleaf Native Drag Source";
+    width: 250px;
+    height: 114px;
+    background: #f8f8f8;
+    in property <string> status: "Drag this preview to another window.";
+    callback start-drag();
+
+    TouchArea {
+        x: 16px;
+        y: 16px;
+        width: 206px;
+        height: 46px;
+        private property <bool> armed;
+        private property <length> press-x;
+        private property <length> press-y;
+
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                self.armed = true;
+                self.press-x = self.mouse-x;
+                self.press-y = self.mouse-y;
+            } else if (event.kind == PointerEventKind.move && self.armed
+                && (abs(self.mouse-x - self.press-x) > 8px || abs(self.mouse-y - self.press-y) > 8px)) {
+                self.armed = false;
+                root.start-drag();
+            } else if (event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel) {
+                self.armed = false;
+            }
+        }
+        DragPreview {
+            x: 0px;
+            y: 0px;
+            items: [{ key: "one", label: "Native drag 文.txt" }, { key: "two", label: "Second.txt" }];
+        }
+    }
+    Text { x: 16px; y: 80px; text: root.status; }
+}

@@ -75,8 +75,15 @@ pub fn run(fixtures: &FixtureFiles, verify: bool) -> Result<(), Box<dyn Error>> 
 }
 
 fn set_preview_image(ui: &TransferPointer) -> Result<(), Box<dyn Error>> {
-    let rgba = ui.window().take_snapshot()?;
-    let scale = ui.window().scale_factor();
+    ui.set_preview_image(slint::Image::from_rgba8(preview_bitmap(ui.window())?));
+    Ok(())
+}
+
+pub(crate) fn preview_bitmap(
+    window: &slint::Window,
+) -> Result<SharedPixelBuffer<Rgba8Pixel>, Box<dyn Error>> {
+    let rgba = window.take_snapshot()?;
+    let scale = window.scale_factor();
     let pixel = |logical: u32| (logical as f32 * scale).round() as usize;
     let (x, y, width, height) = (pixel(16), pixel(16), pixel(206), pixel(46));
     let stride = rgba.width() as usize;
@@ -88,8 +95,7 @@ fn set_preview_image(ui: &TransferPointer) -> Result<(), Box<dyn Error>> {
         let start = (y + index) * stride + x;
         row.copy_from_slice(&rgba.as_slice()[start..start + width]);
     }
-    ui.set_preview_image(slint::Image::from_rgba8(preview));
-    Ok(())
+    Ok(preview)
 }
 
 fn press_and_drag(ui: &TransferPointer) {

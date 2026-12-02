@@ -10,6 +10,7 @@ winit = ["slint/backend-winit"]
 wayland = ["slint/backend-winit-wayland"]
 x11 = ["slint/backend-winit-x11"]
 chooser = ["chrovelleaf/file-dialog"]
+windows-drag-source = ["chrovelleaf/windows-drag-source"]
 
 [dependencies]
 chrovelleaf = { path = "../.." }

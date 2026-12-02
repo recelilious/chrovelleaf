@@ -366,6 +366,7 @@ dependencies = [
  "raw-window-handle",
  "rfd",
  "slint",
+ "windows",
  "windows-sys 0.61.2",
 ]
 

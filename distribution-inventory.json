@@ -276,6 +276,10 @@
         "chrovelleaf"
       ]
     },
+    "src/transfer/windows_drag.rs": {
+      "kind": "rust",
+      "origins": ["chrovelleaf"]
+    },
     "ui/button.slint": {
       "kind": "slint",
       "origins": [
@@ -1645,6 +1649,14 @@
     }
   },
   "runtimeFeatures": {
+    "windows-drag-source": [
+      {
+        "name": "windows",
+        "version": "0.62.2",
+        "target": "cfg(target_os = \"windows\")",
+        "license": "MIT OR Apache-2.0"
+      }
+    ],
     "date-locale": [
       {
         "name": "jiff",
