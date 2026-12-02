@@ -5,23 +5,34 @@ import argparse
 import asyncio
 import os
 
-from dbus_next import Variant
+from dbus_next import Message, MessageType, Variant
 from dbus_next.aio import MessageBus
 from dbus_next.service import ServiceInterface, method, signal
 
 
 NAMESPACE = "org.freedesktop.appearance"
+SETTINGS = "org.freedesktop.portal.Settings"
+PORTAL_PATH = "/org/freedesktop/portal/desktop"
 
 
 class Settings(ServiceInterface):
     def __init__(self):
-        super().__init__("org.freedesktop.portal.Settings")
+        super().__init__(SETTINGS)
         self.values = {"color-scheme": 2, "reduced-motion": 0}
 
     @method()
     def Read(self, namespace: "s", key: "s") -> "v":
-        assert namespace == NAMESPACE
         return Variant("v", Variant("u", self.values[key]))
+
+    def reject_missing_setting(self, message):
+        if (message.message_type == MessageType.METHOD_CALL
+                and message.path == PORTAL_PATH
+                and message.interface == SETTINGS and message.member == "Read"
+                and message.signature == "ss"):
+            namespace, key = message.body
+            if namespace != NAMESPACE or key not in self.values:
+                return Message.new_error(message, "org.freedesktop.portal.Error.NotFound", "Setting unavailable")
+        return None
 
     @signal()
     def SettingChanged(self, namespace: "s", key: "s", value: "v") -> "ssv":
@@ -50,7 +61,8 @@ async def main(binary):
         address = (await asyncio.wait_for(bus.stdout.readline(), 5)).decode().strip()
         portal = await MessageBus(bus_address=address).connect()
         settings = Settings()
-        portal.export("/org/freedesktop/portal/desktop", settings)
+        portal.add_message_handler(settings.reject_missing_setting)
+        portal.export(PORTAL_PATH, settings)
         await portal.request_name("org.freedesktop.portal.Desktop")
         env = {**os.environ, "DBUS_SESSION_BUS_ADDRESS": address, "SLINT_BACKEND": "winit-software"}
         client = await asyncio.create_subprocess_exec(

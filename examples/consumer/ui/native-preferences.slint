@@ -9,11 +9,22 @@ export {
 
 export component PreferencesWindow inherits Window {
     in property <string> status: "Waiting for the system preferences";
+    in property <bool> motion-end;
+    out property <length> motion-position: motion-probe.x;
     title: "Chrovelleaf native preferences";
     width: 360px;
     height: 180px;
     background: ChrovelleafTheme.forced-colors ? ChrovelleafTheme.canvas
         : ChrovelleafTheme.dark ? #111111 : #ffffff;
+
+    // The comparison reads the live animation value without painting an extra element.
+    motion-probe := Rectangle {
+        x: root.motion-end ? 100px : 0px;
+        animate x {
+            duration: 500ms;
+            enabled: !ChrovelleafTheme.reduced-motion;
+        }
+    }
 
     Text {
         x: 24px;

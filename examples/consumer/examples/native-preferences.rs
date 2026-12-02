@@ -205,6 +205,32 @@ fn compare(window: &PreferencesWindow, cases: &[String]) -> Result<(), PlatformE
         println!("{name}: matched browser Divider pixels");
     }
 
+    theme.set_system_preferences(Default::default());
+    assert_eq!(window.get_motion_position(), 0.0);
+    window.set_motion_end(true);
+    let full_motion_position = window.get_motion_position();
+    #[cfg(target_os = "windows")]
+    if preferences::read_windows_preferences().reduced_motion == Some(false) {
+        assert!(
+            full_motion_position < 100.0,
+            "ordinary motion starts a transition"
+        );
+    }
+    theme.set_system_preferences(forced_dark_snapshot.clone());
+    window.set_motion_end(false);
+    assert_eq!(
+        window.get_motion_position(),
+        0.0,
+        "reduced motion jumps to the new value"
+    );
+    window.set_motion_end(true);
+    assert_eq!(
+        window.get_motion_position(),
+        100.0,
+        "reduced motion skips the transition"
+    );
+    println!("native motion: position after starting full motion = {full_motion_position}, reduced motion snaps");
+
     let custom_border = parse_rgb("12ef90");
     theme.set_dark(false);
     theme.set_reduced_motion(false);

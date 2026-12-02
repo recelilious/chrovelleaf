@@ -73,6 +73,10 @@ comparison sends no system input and reads no desktop screenshots.
 | Forced dark / reduced | All four Divider samples use `ButtonBorder` `#ffffff`. |
 | Host overrides | Explicit light, full motion, mode and custom `#12ef90` border survive snapshot changes. The custom border paints every sample when the host enables it. |
 
+The Windows motion probe starts a 500 ms transition from 0 to 100 logical
+pixels. The first read with full motion requested reports 0. After requesting
+reduced motion, both target changes immediately read their destination.
+
 The forced-color cases sample ordinary M, static-white L, static-black S and
 static-auto vertical Divider. The Windows unit tests separately inject distinct
 Win32 color indices to distinguish the button border from button shadow and
@@ -88,9 +92,22 @@ in both isolated palettes.
 | Native Linux Wayland and X11 | Untested. |
 | macOS | AppKit access paths inspected. Build and runtime untested. |
 
-The Windows run preserved the desktop settings. An active Windows contrast
+The Windows run used read-only queries and isolated preferences. An active Windows contrast
 theme and an actual Windows settings change remain untested on the production
 reader. The two Chromium forced palettes and the synthetic Win32 palette cover
-those branches in isolation. The optional integration watches preferences
-while its guard is alive. It does not take over the renderer or animate controls
-that have no motion of their own.
+those branches in isolation. The application owns the renderer and animation
+implementation. Windows subscriptions share the same UI-thread polling interval
+and each reads a snapshot, so a host with several windows can use one subscription
+and distribute the results.
+
+The Fedora reference used a disposable D-Bus on XWayland. It observed the
+initial light snapshot, a change to dark, a reduced-motion request and a return
+to an unspecified motion preference. The native callback asserted its UI thread
+on every delivery. The system portal service was unavailable on this WSLg
+installation. With `dbus-daemon` and `uv` installed, reproduce the isolated test
+with the Linux example built for either window protocol:
+
+```sh
+uv run --no-project --with dbus-next==0.2.3 python3 \
+  tools/linux/preferences-portal.py /path/to/native-preferences
+```
