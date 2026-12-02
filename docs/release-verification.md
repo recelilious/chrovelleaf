@@ -1,5 +1,13 @@
 # Release verification
 
+## Integration snapshot at a6b1005
+
+Windows and Fedora each packaged the reviewed source at `a6b1005cde71ebf3f9bf841d8c6f897b844121af` on its native filesystem. Both produced a 381,061-byte crate with 158 members and SHA-256 `5b3045d44bd6c6b0a9edc5cad0329d88ec7a307f0b06fd3dc9fdff266228b94a`. The per-file audits matched byte for byte. A Windows `cargo publish --locked --dry-run --registry crates-io` verified the same archive. The registry upload stopped at the dry run.
+
+A separate application compiled its build and runtime paths against the extracted archive. The Windows winit/software client and four Fedora clients each rendered 20 page markers, mounted 136 named components and checked Collection data. The Fedora runs used WSLg Wayland, WSLg XWayland, a private Weston 15.0.1 headless/Pixman compositor and a private X.Org Xvfb 21.1.26 server. For each WSLg run, the receipt tied the executable hash to its client PID, connected socket, rendered window and successful exit. Every pinned upstream name also has a scoped comparison on Windows and both WSLg protocols. The component index describes which behavior or visual property each comparison covers. [Component index at this revision](https://github.com/recelilious/chrovelleaf/blob/a6b1005cde71ebf3f9bf841d8c6f897b844121af/docs/components.md)
+
+An independent first-window application resolved the same public Git revision through Cargo. Windows UI Automation identified the application window by process and title, then a foreground Space press changed its button label from **Save** to **Saved**. The Wayland-only and X11-only Fedora builds both exposed the button to AT-SPI and changed the label after its native activation action.
+
 ## Reproducible source preview
 
 The release draft `v0.1.0-preview.2` contains the audited source crate, SHA256SUMS and source-audit.json. The remote size and SHA-256 of all three assets matched their local files. The Windows host passed all 66 local CI checks configured for this revision. The package at `e31f5ecc637c246e644d73a7a521e2edbd7c3a38` has SHA-256 `6c21657235872b46f61b95132cdb80a2d9de5ef575c3042c1ded2d294da1274e`. Windows and Fedora produced identical archives from independent checkouts. A Windows registry dry run verified the same bytes. [Source reproducibility and commands](distribution.md#reproduce-the-same-source-archive-on-windows-and-fedora)

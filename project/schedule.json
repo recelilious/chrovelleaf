@@ -1157,9 +1157,9 @@
         "menus",
         "consumer"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "A packaged consumer registers the default MenuLogic once, filters grouped rows, navigates enabled items and changes selection. Document overrides and retain the default runtime dependency profile.",
-      "resume": "PR 146 provides the default callbacks. An external packaged consumer verified filtering, selection and overrides. Review the optional type-alias form before merging.",
+      "resume": "PR 146 shipped the standard installer and the optional explicit-type form. An external archive consumer verified renamed exports, grouped filtering, disabled-row skipping, selection and custom callback precedence.",
       "pr": 146
     }
   ],
