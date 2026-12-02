@@ -620,7 +620,7 @@
       "references": [
         "spectrum-2-list-view"
       ],
-      "textSha256": "add9fab88382668304cb2568b5b8106d7490925f25d22e632c94b45318d8dde9"
+      "textSha256": "7e0d12715f7d3e1792a6467f6260d249577d382f8270695622d8629d30c2afef"
     },
     "ui/controls/identity-display.slint": {
       "kind": "slint",

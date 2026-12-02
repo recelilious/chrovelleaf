@@ -1,0 +1,91 @@
+import { DisclosurePanel, ListView, TabPanel, Tabs } from "@chrovelleaf";
+
+component LoadingList inherits ListView {
+    width: 260px;
+    height: 100px;
+    collection: { rows: [{key: "a", label: "Alpha"}, {key: "b", label: "Bravo"}] };
+    has-more: true;
+}
+
+export component CollectionsPages inherits Window {
+    title: "Retained Collection Pages";
+    preferred-width: 640px;
+    preferred-height: 220px;
+    in-out property <string> selected-key: "overview";
+    in property <bool> rectangle-shown;
+    in-out property <bool> details-expanded;
+    in property <bool> pending;
+    in property <int> generation;
+    callback request(string, int);
+
+    host := Rectangle {
+        width: 280px;
+        height: 110px;
+        visible: root.rectangle-shown;
+        LoadingList {
+            width: parent.width;
+            height: parent.height;
+            accessible-name: "Recent files";
+            presented: host.visible;
+            loading-more: root.pending;
+            load-generation: root.generation;
+            load-more => { root.request("rectangle", root.generation); }
+        }
+    }
+
+    tabs := Tabs {
+        x: 300px;
+        width: 330px;
+        height: 210px;
+        entries: [{key: "overview", label: "Overview"}, {key: "files", label: "Files"},
+            {key: "details", label: "Details"}];
+        selected-key <=> root.selected-key;
+        reduced-motion: true;
+
+        TabPanel {
+            key: "overview";
+            selected-key: tabs.effective-selected-key;
+            accessible-name: "Overview";
+            Text { text: "Select a page to view files."; }
+        }
+
+        files := TabPanel {
+            key: "files";
+            selected-key: tabs.effective-selected-key;
+            accessible-name: "Files";
+            has-tabbable-content: true;
+            Rectangle {
+                width: 260px;
+                height: 100px;
+                LoadingList {
+                    accessible-name: "Files";
+                    presented: files.active;
+                    load-generation: root.generation;
+                    load-more => { root.request("tab", root.generation); }
+                }
+            }
+        }
+
+        details := TabPanel {
+            key: "details";
+            selected-key: tabs.effective-selected-key;
+            accessible-name: "Details";
+            has-tabbable-content: true;
+            disclosure := DisclosurePanel {
+                expanded: root.details-expanded;
+                reduced-motion: true;
+                accessible-name: "Archived files";
+                Rectangle {
+                    width: 260px;
+                    height: 100px;
+                    LoadingList {
+                        accessible-name: "Archived files";
+                        presented: details.active && disclosure.expanded;
+                        load-generation: root.generation;
+                        load-more => { root.request("disclosure", root.generation); }
+                    }
+                }
+            }
+        }
+    }
+}
