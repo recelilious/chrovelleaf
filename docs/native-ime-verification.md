@@ -71,3 +71,5 @@ $artifacts = '/mnt/e/Dev/chrovelleaf/.project-local/native-ime'
 & $linux -Worktree $PWD.Path -Desktop -Command "bash tools/check-native-ime-wslg.sh wayland '$artifacts'"
 & $linux -Worktree $PWD.Path -Desktop -Command "NATIVE_IME_SYSROOT='$artifacts/xim-rpm' bash tools/check-native-ime-wslg.sh xwayland '$artifacts'"
 ```
+
+See the [private Sway text-input-v3 verification](wayland-ime-verification.md) for the controlled Wayland composition run.

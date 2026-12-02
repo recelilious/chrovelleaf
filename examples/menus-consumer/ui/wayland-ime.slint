@@ -1,0 +1,40 @@
+import { ComboBox, SearchField } from "@chrovelleaf";
+
+export component WaylandImeWindow inherits Window {
+    title: "Chrovelleaf Wayland IME";
+    width: 580px;
+    height: 320px;
+    no-frame: true;
+
+    in property <bool> use-search;
+    out property <string> value: root.use-search ? search.text : combo.query;
+    out property <bool> editor-focused: root.use-search ? search.has-focus : combo.trigger-focused;
+    out property <int> edits;
+    out property <int> actions;
+    public function focus-editor() {
+        if (root.use-search) { search.focus(); } else { combo.focus-trigger(); }
+    }
+
+    public function blur-editor() { sink.focus(); }
+
+    sink := FocusScope { }
+    combo := ComboBox {
+        trigger-x: 48px;
+        trigger-y: 70px;
+        label: "Material";
+        edited => { root.edits += 1; }
+        accepted => { root.actions += 1; }
+        selection-changed => { root.actions += 1; }
+    }
+
+    search := SearchField {
+        x: 280px;
+        y: 160px;
+        width: 240px;
+        label: "Search";
+        edited => { root.edits += 1; }
+        submitted => { root.actions += 1; }
+        form-accepted => { root.actions += 1; }
+        cleared => { root.actions += 1; }
+    }
+}
