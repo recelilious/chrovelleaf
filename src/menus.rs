@@ -136,6 +136,86 @@ pub fn navigate<'a>(
     collection.focused_index().map(|index| rows[index].key)
 }
 
+/// Connects the exported `MenuLogic` global to this crate's native menu model helpers.
+///
+/// Re-export `MenuLogic`, `MenuRow`, `MenuRowKind` and `MenuMovement` from the
+/// application's root Slint file. Bring the generated row and enum types into
+/// scope where you call `chrovelleaf::install_menu_logic!(window.global::<MenuLogic>())`.
+/// If you rename the Slint exports, pass the generated row, kind and movement
+/// types explicitly as the second, third and fourth arguments:
+/// `chrovelleaf::install_menu_logic!(logic, MaterialRow, MaterialKind, MaterialMovement)`.
+/// Install once per window. Handlers on the public callbacks, such as
+/// `on_visible_rows`, take precedence regardless of registration order.
+#[macro_export]
+macro_rules! install_menu_logic {
+    ($global:expr $(,)?) => {
+        $crate::install_menu_logic!($global, MenuRow, MenuRowKind, MenuMovement)
+    };
+    ($global:expr, $menu_row:ty, $row_kind:ty, $menu_movement:ty $(,)?) => {{
+        use ::slint::{Model, ModelRc, SharedString, VecModel};
+        use $crate::menus::{self, Kind, Movement, Row};
+
+        fn model_row(row: &$menu_row) -> Row<'_> {
+            Row {
+                key: row.key.as_str(),
+                parent_key: row.parent_key.as_str(),
+                label: row.label.as_str(),
+                search_text: row.search_text.as_str(),
+                enabled: row.enabled,
+                kind: match row.kind {
+                    <$row_kind>::Item => Kind::Item,
+                    <$row_kind>::Section => Kind::Section,
+                    <$row_kind>::Submenu => Kind::Submenu,
+                    <$row_kind>::Unavailable => Kind::Unavailable,
+                },
+            }
+        }
+
+        let logic = $global;
+        logic.on_default_visible_rows(|model, parent, query| {
+            let rows: Vec<_> = model.iter().collect();
+            let model: Vec<_> = rows.iter().map(model_row).collect();
+            let visible = menus::visible_rows(&model, parent.as_str(), query.as_str());
+            ModelRc::new(VecModel::from(
+                visible
+                    .into_iter()
+                    .map(|index| rows[index].clone())
+                    .collect::<Vec<_>>(),
+            ))
+        });
+        logic.on_default_index_of(|rows, key| {
+            rows.iter()
+                .position(|row| row.key == key)
+                .map_or(-1, |index| index as i32)
+        });
+        logic.on_default_navigate(|model, key, movement, query, wrap| {
+            let rows: Vec<_> = model.iter().collect();
+            let model: Vec<_> = rows.iter().map(model_row).collect();
+            let movement = match movement {
+                <$menu_movement>::First => Movement::First,
+                <$menu_movement>::Last => Movement::Last,
+                <$menu_movement>::Next => Movement::Next,
+                <$menu_movement>::Previous => Movement::Previous,
+                <$menu_movement>::Keep => Movement::Keep,
+                <$menu_movement>::Search => Movement::Search(query.as_str()),
+            };
+            SharedString::from(
+                menus::navigate(&model, key.as_str(), movement, wrap).unwrap_or_default(),
+            )
+        });
+        logic.on_default_contains_key(|keys, key| keys.iter().any(|candidate| candidate == key));
+        logic.on_default_toggle_key(|keys, key| {
+            let mut keys: Vec<_> = keys.iter().collect();
+            if let Some(index) = keys.iter().position(|candidate| *candidate == key) {
+                keys.remove(index);
+            } else {
+                keys.push(key);
+            }
+            ModelRc::new(VecModel::from(keys))
+        });
+    }};
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
