@@ -15,6 +15,17 @@
     ]
   },
   {
+    "name": "Generated native system color mappings",
+    "program": "node",
+    "args": ["tools/generate-preference-colors.mjs", "--check"]
+  },
+  {
+    "name": "Native Windows preference contracts",
+    "platform": "win32",
+    "program": "cargo",
+    "args": ["test", "--locked", "--features", "native-preferences"]
+  },
+  {
     "name": "Generated Spectrum glyphs and source licenses",
     "program": "node",
     "args": [
@@ -137,6 +148,16 @@
     "name": "Packaged identity controls and deterministic behavior",
     "program": "node",
     "args": ["tools/check-consumer-package.mjs", "--identity"]
+  },
+  {
+    "name": "Native preference states against the locked browser",
+    "platform": "win32",
+    "program": "pwsh",
+    "args": [
+      "-NoProfile",
+      "-Command",
+      "& ./tools/with-desktop.ps1 -Program node -ArgumentList @('reference/preferences.mjs')"
+    ]
   },
   {
     "name": "Generated selection token provenance",
