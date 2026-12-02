@@ -30,7 +30,7 @@ node tools/check-consumer-package.mjs --audit
 node tools/check-consumer-package.mjs --fixture disclosure --run -- --headless
 ```
 
-For WSLg, build and run separately with `--no-default-features --features wayland` and `--no-default-features --features x11`. Run the window through the Windows desktop wrapper. Set `SLINT_BACKEND=winit-software` in the guest and use `python3 tools/linux/smoke.py wayland|x11 -- <executable>` for socket and mapped-window verification.
+For WSLg, use the Fedora queue in `tools/with-linux.ps1` to build separate clients with `--no-default-features --features wayland` and `--no-default-features --features x11`. Add `-Desktop` only when launching. Set `SLINT_BACKEND=winit-software` in the guest and use `python3 tools/linux/smoke.py wayland|x11 -- <executable>` for socket and mapped-window verification.
 
 ## Windows and Chromium results
 
@@ -47,11 +47,13 @@ On 2026-12-02, Windows 11 x64 build 26200 with Rust 1.96.0 and Slint 1.19.1 wini
 
 The PR #73 follow-up reran the browser comparator and the native trace on the Windows testing backend and winit/software. The model regression in `examples/disclosure/src/trace.rs` checks removal, in-place replacement, replacement with identical rows, reorder, an empty model and immediate arrows. An external Slint change listener observes the new focus key after removal or replacement, sees no duplicate notification when the focused key survives reorder, and observes no manual selection commit.
 
+After the distribution integration, the shared runner audited the retained Cargo archive of `bab298e0ca26786f3a483751ee1a6db4e75ce225`, containing 54 files with SHA-256 `f61efd1f4180d53b28184ad29ad2b0c71c02e0b85f8de98bd42734598cc5e3dc`. Auditing that archive again produced the same report. The staged `--fixture disclosure --run -- --headless` example built from that exact archive and passed the model regression and all 51 browser behavioral comparisons. The archive contains the four Chevron source records, reviewed generated-text digest and existing license text.
+
 ## Fedora display-server results
 
-Fedora Linux 44 under WSL2 kernel 6.6.114.1 built separate Wayland-only and X11-only winit/software clients with Rust 1.96.0. The isolated Weston 15.0.1 headless/Pixman run committed a shared-memory buffer and received a compositor frame callback. The isolated X.Org Xvfb 21.1.26 run mapped a viewable window. Both clients exited successfully after the targeted Slint trace and passed the same 51 behavior checkpoints, title/underline geometry and chevron image checks against the reference.
+Fedora Linux 44 under WSL2 kernel 6.6.114.1 built separate Wayland-only and X11-only winit/software clients with Rust 1.96.0. The isolated Weston 15.0.1 headless/Pixman run committed a shared-memory buffer and received a compositor frame callback. The isolated X.Org Xvfb 21.1.26 run mapped a viewable window. Both clients exited successfully after the targeted Slint trace and passed the same 51 behavior checkpoints, title/underline geometry and chevron image checks against the reference. After the focus fix, the isolated Weston run also passed the model regression.
 
-Live WSLg presentation remains unverified. The Wayland smoke exited before registering a rendered frame on the shared desktop. A follow-up timed out after 150 seconds waiting for the shared desktop mutex. The XWayland run did not reach verified presentation. The isolated results above exercise the same respective winit backends on private display servers.
+On the recovered live WSLg session, both protocol smoke checks verified Slint software presentation. Wayland configured an `xdg_toplevel` and committed a shared-memory buffer on `wayland-0`. XWayland exposed the XWAYLAND extension and mapped a viewable window on `:0`. Its 1× trace passed the 51 behavioral comparisons, the sampled pixel checks and the new model-focus regression. Live Wayland's interactive trace remains unverified. Both attempts lost the display connection before the trace could start.
 
 ## Known differences
 
