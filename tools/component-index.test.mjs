@@ -24,6 +24,8 @@ test('the checked-in guide reproduces every current upstream control and exact a
     assert.ok(names.includes(name));
     assert.ok(!names.includes(internal));
   }
+  assert.match(markdown, /\| `Collection` \| Model \(struct\) \|/);
+  if (expected.length === 137) assert.match(markdown, /137 of 137 pinned upstream entries through 136 components and 1 model struct/);
   for (const name of ['OverlayFocusHost', 'OverlayFocusBackground', 'SpectrumGlyph']) {
     assert.ok(markdown.includes('`' + name + '`'));
     assert.ok(!names.includes(name));
@@ -62,7 +64,7 @@ function fullWaveFixture(t) {
   for (const path of ['project/component-index.json', 'project/schedule.json', 'distribution-inventory.json']) {
     put(path, read(path));
   }
-  put('ui/fixture.slint', names.map(name => 'export component ' + name + ' {}').join('\n'));
+  put('ui/fixture.slint', names.map(name => 'export ' + (name === 'Collection' ? 'struct ' : 'component ') + name + ' {}').join('\n'));
   // Keep extra exports in dedicated modules so the synthetic shared module has
   // no extra component whose owning family would be ambiguous.
   put('ui/chrovelleaf.slint', 'export { ' + names.join(', ') + ' } from "fixture.slint";\n' +
@@ -92,9 +94,9 @@ test('all remaining families appear automatically when their upstream controls e
   const markdown = generateComponentIndex(dir);
   assert.match(markdown, new RegExp(names.length + ' of ' + names.length));
   assert.deepEqual(rows(markdown).sort(), names.sort());
-  assert.match(markdown, /\| `Divider` \| Compared \| Untested \|/);
+  assert.match(markdown, /\| `Divider` \| Component \| Compared \| Untested \|/);
   assert.match(markdown, /--manifest-path examples\/transfer\/Cargo.toml --features chooser/);
-  assert.match(markdown, /This family also exposes `NativeControl`/);
+  assert.match(markdown, /Additional native support component\*\* `NativeControl`/);
   assert.ok(!markdown.includes('`Context`'));
 });
 

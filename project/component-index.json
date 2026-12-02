@@ -1,5 +1,5 @@
 {
-  "sourceRevision": "4945df0da32bd61d5bf02504a77d2d091e58ce86",
+  "sourceRevision": "8fb8fb918dff1109aec75fe8c7dc6d5edfa11e55",
   "additionalModules": {
     "ui/internal/glyph.slint": "artwork",
     "ui/overlays/focus-host.slint": "overlays"
@@ -43,8 +43,7 @@
       "differences": "cards.md#known-differences",
       "example": {
         "fixture": "cards"
-      },
-      "revision": "fa85a6db0f18f7b7d11642cd32f8f499db5a013e"
+      }
     },
     "collections": {
       "title": "Collections and list views",
@@ -62,8 +61,7 @@
       "differences": "colors-verification.md#known-differences",
       "example": {
         "fixture": "colors-consumer"
-      },
-      "revision": "ff8fe3a6bde542453f7c7286235f22dc74c6a8f5"
+      }
     },
     "content": {
       "title": "Content, typography and provider",
@@ -77,12 +75,11 @@
     "dates": {
       "title": "Calendars and date or time fields",
       "api": "dates-contract.md",
-      "verification": "dates-verification.md",
+      "verification": "dates-verification.md#reproduction",
       "differences": "dates-verification.md#known-differences",
       "example": {
         "fixture": "dates-consumer"
-      },
-      "revision": "c644ca16f9a24870f5ee0e546722e11f3ac04302"
+      }
     },
     "disclosure": {
       "title": "Disclosure, accordion and tabs",
@@ -131,12 +128,11 @@
     "menus": {
       "title": "Menus and pickers",
       "api": "menus-contract.md",
-      "verification": "menus-verification.md",
+      "verification": "menus-verification.md#reproduce",
       "differences": "menus-verification.md#known-differences",
       "example": {
         "fixture": "menus-consumer"
-      },
-      "revision": "645abd4fdfde028a0c896d80527b30ac60c971fb"
+      }
     },
     "navigation": {
       "title": "Navigation and tags",
@@ -145,8 +141,7 @@
       "differences": "navigation-verification.md#known-differences",
       "example": {
         "fixture": "navigation"
-      },
-      "revision": "64c6f920dcd12e00b229c0f873235243ef51806e"
+      }
     },
     "notifications": {
       "title": "Alerts and toasts",
@@ -198,8 +193,7 @@
       "differences": "tables-verification.md#known-differences",
       "example": {
         "fixture": "tables"
-      },
-      "revision": "fedac5aac0452de51322b200ab057133d831746f"
+      }
     },
     "text-fields": {
       "title": "Text fields and forms",
@@ -221,8 +215,7 @@
           "--features",
           "chooser"
         ]
-      },
-      "revision": "a5c93099f5950d226011909299c575e6c814efc6"
+      }
     }
   }
 }
