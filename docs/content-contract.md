@@ -44,3 +44,31 @@ elision, and host number formatting. [Standalone content example](https://github
 The project records token derivation and the scope of each platform test.
 [Generated token mapping](https://github.com/recelilious/chrovelleaf/blob/main/docs/content-tokens.md) ·
 [Verification and platform differences](https://github.com/recelilious/chrovelleaf/blob/main/docs/content-verification.md)
+
+## Inline child flow
+
+The default Content, Header and Footer keep their vertical layout. Use the
+supplemental `InlineContent` layout inside a slot when sibling boxes should
+share a row and continue on the next row at the available width. Its default
+spacing is zero and its rows start at the top and leading edge. Pass the
+provider's direction through `direction` for RTL. The surrounding slot owns
+visibility, padding and accessibility landmarks.
+
+S2 Content renders a div with the surrounding or supplied CSS. Its Text
+delegate renders a span by default, so adjacent text fragments can share a line
+and can split inside a span. The native helper wraps whole child boxes and
+leaves each text control's word wrapping to Slint. A single Text gives Slint
+control of word breaks across the whole string. Explicit block stacking
+continues to use direct children of Content. [S2 Content source](https://github.com/adobe/react-spectrum/blob/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2/src/Content.tsx) · [React Aria Text delegate](https://github.com/adobe/react-spectrum/blob/740c6c5c4a717ca8c82fc4d15d199f6166cd42dc/packages/react-aria-components/src/Text.tsx)
+
+```slint
+import { Content, InlineContent, Text as SpectrumText } from "@chrovelleaf";
+
+Content {
+    width: 110px;
+    InlineContent {
+        SpectrumText { text: "First child"; }
+        SpectrumText { text: "Second child"; }
+    }
+}
+```
