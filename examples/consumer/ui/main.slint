@@ -1,12 +1,13 @@
-import { ChrovelleafTheme } from "@chrovelleaf";
-export { ChrovelleafTheme }
+import { ChrovelleafTheme, Divider, DividerOrientation, DividerSize, StaticColor } from "@chrovelleaf";
+import { DividerMatrix } from "divider-matrix.slint";
+export { ChrovelleafTheme, DividerMatrix }
 export { ButtonWindow, ButtonProbe } from "button.slint";
 
 export component ConsumerWindow inherits Window {
     title: "Chrovelleaf consumer";
     width: 360px;
     height: 180px;
-    background: ChrovelleafTheme.dark ? #1c1c1e : #f6f6f7;
+    background: ChrovelleafTheme.dark ? #111111 : #ffffff;
 
     VerticalLayout {
         padding: 28px;
@@ -20,9 +21,26 @@ export component ConsumerWindow inherits Window {
             color: ChrovelleafTheme.dark ? #ffffff : #202022;
         }
 
-        Text {
-            text: ChrovelleafTheme.dark ? "Dark theme" : "Light theme";
-            color: ChrovelleafTheme.dark ? #d8d8da : #4b4b4e;
+        Divider {}
+
+        HorizontalLayout {
+            height: 24px;
+            spacing: 8px;
+            Text {
+                text: ChrovelleafTheme.dark ? "Dark theme" : "Light theme";
+                vertical-alignment: center;
+                color: ChrovelleafTheme.dark ? #d8d8da : #4b4b4e;
+            }
+            Divider {
+                orientation: DividerOrientation.vertical;
+                size: DividerSize.l;
+                static-color: StaticColor.auto;
+            }
+            Text {
+                text: "Divider";
+                vertical-alignment: center;
+                color: ChrovelleafTheme.dark ? #d8d8da : #4b4b4e;
+            }
         }
     }
 }

@@ -1,0 +1,96 @@
+use std::{
+    error::Error,
+    fs,
+    path::{Path, PathBuf},
+    time::Duration,
+};
+
+slint::include_modules!();
+
+fn capture(window: &DividerMatrix, output: &Path) -> Result<(), Box<dyn Error>> {
+    fs::create_dir_all(output)?;
+    for (theme, dark) in [("light", false), ("dark", true)] {
+        window.global::<ChrovelleafTheme>().set_dark(dark);
+        let snapshot = window.window().take_snapshot()?;
+        if (snapshot.width(), snapshot.height()) != (1800, 1360) {
+            return Err(format!(
+                "set SLINT_SCALE_FACTOR=2 (got {}x{})",
+                snapshot.width(),
+                snapshot.height()
+            )
+            .into());
+        }
+        fs::write(
+            output.join(format!("divider-{theme}.rgba")),
+            snapshot.as_bytes(),
+        )?;
+    }
+    Ok(())
+}
+
+fn verify_tab_order(matrix: &DividerMatrix) -> Result<(), &'static str> {
+    use slint::platform::{Key, WindowEvent};
+
+    let window = matrix.window();
+    matrix.invoke_focus_before();
+    if !matrix.get_before_focused() {
+        return Err("could not focus the first button");
+    }
+
+    window.dispatch_event(WindowEvent::KeyPressed {
+        text: Key::Tab.into(),
+    });
+    window.dispatch_event(WindowEvent::KeyReleased {
+        text: Key::Tab.into(),
+    });
+    if !matrix.get_after_focused() {
+        return Err("Tab did not skip the Divider");
+    }
+
+    window.dispatch_event(WindowEvent::KeyPressed {
+        text: Key::Shift.into(),
+    });
+    window.dispatch_event(WindowEvent::KeyPressed {
+        text: Key::Tab.into(),
+    });
+    window.dispatch_event(WindowEvent::KeyReleased {
+        text: Key::Tab.into(),
+    });
+    window.dispatch_event(WindowEvent::KeyReleased {
+        text: Key::Shift.into(),
+    });
+    if !matrix.get_before_focused() {
+        return Err("Shift+Tab did not skip the Divider");
+    }
+    Ok(())
+}
+
+fn main() -> Result<(), Box<dyn Error>> {
+    slint::BackendSelector::new()
+        .backend_name("winit".into())
+        .renderer_name("software".into())
+        .select()?;
+    let output = std::env::args_os()
+        .nth(1)
+        .ok_or("pass an output directory or --probe")?;
+    let matrix = DividerMatrix::new()?;
+    if output == "--probe" {
+        slint::Timer::single_shot(Duration::from_secs(20), || {
+            slint::quit_event_loop().expect("quit the accessibility probe")
+        });
+        matrix.run()?;
+        return Ok(());
+    }
+
+    let output = PathBuf::from(output);
+    let weak = matrix.as_weak();
+    let (sender, receiver) = std::sync::mpsc::channel();
+    slint::Timer::single_shot(Duration::from_millis(100), move || {
+        let window = weak.unwrap();
+        let result = capture(&window, &output).and_then(|()| Ok(verify_tab_order(&window)?));
+        sender.send(result).expect("send capture result");
+        slint::quit_event_loop().expect("quit the native capture");
+    });
+    matrix.run()?;
+    receiver.recv()?
+}

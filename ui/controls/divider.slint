@@ -1,0 +1,49 @@
+import { SpectrumTokens } from "../generated/tokens.slint";
+import { ChrovelleafTheme } from "../theme.slint";
+import { StaticColor } from "../types.slint";
+
+export enum DividerSize { s, m, l }
+export enum DividerOrientation { horizontal, vertical }
+
+/// A non-interactive separator. Its parent supplies the length of the major axis.
+export component Divider inherits Rectangle {
+    in property <DividerSize> size: DividerSize.m;
+    in property <DividerOrientation> orientation: DividerOrientation.horizontal;
+    in property <StaticColor> static-color: StaticColor.none;
+    in property <bool> dark: ChrovelleafTheme.dark;
+    /// The effective opaque sRGB backdrop when using StaticColor.auto.
+    in property <color> container-color: dark ? SpectrumTokens.background-base-color-dark : SpectrumTokens.background-base-color-light;
+
+    private property <bool> vertical: orientation == DividerOrientation.vertical;
+    private property <bool> large: size == DividerSize.l;
+    private property <length> thickness: size == DividerSize.s ? SpectrumTokens.divider-thickness-s
+        : large ? SpectrumTokens.divider-thickness-l : SpectrumTokens.divider-thickness-m;
+    private property <bool> white-overlay: static-color == StaticColor.white
+        || (static-color == StaticColor.auto && SpectrumTokens.static-overlay-prefers-white(container-color));
+    private property <color> regular-color: large
+        ? (dark ? SpectrumTokens.gray-800-dark : SpectrumTokens.gray-800-light)
+        : (dark ? SpectrumTokens.gray-200-dark : SpectrumTokens.gray-200-light);
+    private property <color> overlay-color: large
+        ? (white-overlay ? SpectrumTokens.static-overlay-white-800 : SpectrumTokens.static-overlay-black-800)
+        : (white-overlay ? SpectrumTokens.static-overlay-white-200 : SpectrumTokens.static-overlay-black-200);
+
+    // Use the available extent on the major axis without imposing a practical limit.
+    horizontal-stretch: vertical ? 0 : 1;
+    vertical-stretch: vertical ? 1 : 0;
+    min-width: vertical ? thickness : 0px;
+    min-height: vertical ? 0px : thickness;
+    max-width: vertical ? thickness : 2147483647px;
+    max-height: vertical ? 2147483647px : thickness;
+
+    // Slint 1.19.1 cannot expose a separator or its orientation (docs/divider.md).
+    accessible-role: none;
+
+    Rectangle {
+        width: root.vertical ? root.thickness : parent.width;
+        height: root.vertical ? parent.height : root.thickness;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        background: root.static-color == StaticColor.none ? root.regular-color : root.overlay-color;
+        border-radius: min(self.width, self.height) * SpectrumTokens.corner-radius-full;
+    }
+}
