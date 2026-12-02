@@ -30,6 +30,8 @@ Expose one named button focus stop for the zone, with independently accessible c
 
 Setting `enabled` to false suppresses new `open()` calls. A pending chooser still completes once using its request ID. When the trigger is disabled at completion, it skips the request to restore focus.
 
+Handle `restore-focus` by returning the host's widget focus to the pressable child. The desktop window manager controls whether the parent window becomes active again. Test the result callback, the focused widget and window activation independently on each platform.
+
 The optional native chooser uses the parent window and returns owned `PathBuf` values in Rust. Slint string conversion requires a UTF-8 path. File type entries are picker hints. Extension filters and MIME mapping use the native adapter's supported filter syntax. Directory mode selects directory roots and leaves enumeration to the application. The source's webkit directory input returns descendant files and its mobile camera hint has no desktop equivalent. Check no duplicate focus stop, Enter/Space/pointer activation, cancellation, selecting the same path twice, multi-selection and directories with spaces and Unicode.
 
 ## Platform boundary
