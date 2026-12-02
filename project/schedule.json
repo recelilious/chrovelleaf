@@ -92,6 +92,12 @@
       "parent": "root",
       "model": "gpt-6.2-sol",
       "effort": "high"
+    },
+    {
+      "alias": "artwork",
+      "parent": "root",
+      "model": "gpt-6.2-sol",
+      "effort": "high"
     }
   ],
   "tasks": [
@@ -256,7 +262,8 @@
       "owner": "root",
       "needs": [
         "families",
-        "linux"
+        "linux",
+        "artwork"
       ],
       "status": "queued",
       "pr": null,
@@ -339,7 +346,8 @@
       ],
       "needs": [
         "tokens",
-        "coverage"
+        "coverage",
+        "artwork"
       ],
       "acceptance": "Caret, selection, clipboard, read-only, placeholder, required/error/help relationships, composition and search clear behavior.",
       "issue": 25,
@@ -360,7 +368,8 @@
       ],
       "needs": [
         "tokens",
-        "coverage"
+        "coverage",
+        "artwork"
       ],
       "acceptance": "Stable checked values, mixed state, roving group focus, activation and disabled item skips, RTL and accessible toggles.",
       "issue": 26,
@@ -735,6 +744,19 @@
       "status": "queued",
       "pr": null,
       "resume": "Review pinned family inputs and agree a native contract before dispatch."
+    },
+    {
+      "id": "artwork",
+      "title": "Trace and package field and selection glyphs",
+      "issue": 43,
+      "owner": "artwork",
+      "needs": [
+        "research"
+      ],
+      "status": "in-progress",
+      "pr": null,
+      "acceptance": "Trace and license the specific workflow and UI icons, regenerate exact geometry for each size, verify the rendered native glyphs and audit the packaged files.",
+      "resume": "Continue on codex/artwork. Integrate SpectrumGlyph from ui/internal/glyph.slint."
     }
   ]
 }
