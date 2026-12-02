@@ -97,6 +97,15 @@ const menuVerification = (status, observation) => ({
   'linux-wslg-xwayland': {status, evidence: ['docs/menus-verification.md#fedora-wslg', observation]},
 });
 
+const publicPartEvidence = (verification, anchor) => Object.fromEntries(
+  Object.entries(verification).map(([target, cell]) => [target, {
+    ...cell,
+    evidence: [...cell.evidence, 'docs/public-part-comparisons.md#' + anchor]
+  }])
+);
+const menuPartVerification = observation =>
+  publicPartEvidence(menuVerification('compared', observation), 'menu-results');
+
 const cardsVerification = observation => ({
   'windows-winit': {
     status: 'compared',
@@ -267,7 +276,7 @@ add({
     theme: context('ActionButtonGroupContext.Provider', 'Group presentation is applied through child density, quiet mode and static colors.')
   },
   ActionMenu: {
-    verification: menuVerification('behavior-tested', 'The overflow trigger opened by directed pointer and emitted the keyed Edit action.'),
+    verification: menuPartVerification('Pointer activation opened the overflow menu, emitted Edit and returned focus to the overflow trigger.'),
     size: 'ActionButton:ActionButtonStyleProps.size',
     options: opts('ActionMenuProps.menuSize Menu:MenuTriggerProps.align Menu:MenuTriggerProps.direction Menu:MenuTriggerProps.shouldFlip ActionButton:ActionButtonStyleProps.isQuiet'),
     states: states('isOpen isDisabled disabledKeys'),
@@ -533,7 +542,7 @@ add({
     theme: spectrum('#isInvalid', 'Field and trigger have input, focus, validation and disabled treatments. The list uses the overlay palette.')
   },
   ComboBoxItem: part('ComboBox', {
-    verification: menuVerification('launched', 'The external window renders the disabled option delegate.'),
+    verification: menuPartVerification('Compared the Maple option at virtual focus, its height and sampled fill, and the committed key.'),
     size: contextualSize('#ListBoxItem', 'The item uses the shared listbox size supplied by the ComboBox.'),
     interaction: delegated('#ListBoxItem', 'Registers an option with the shared listbox implementation.'),
     uses: ['ComboBox', 'ListBoxItem'],
@@ -541,24 +550,24 @@ add({
     theme: context('#ListBoxItem', 'Option palette and content slots use the shared ListBoxItem.')
   }),
   ComboBoxSection: part('ComboBox', {
-    verification: menuVerification('launched', 'The external window renders a named option section delegate.'),
+    verification: menuPartVerification('Compared the painted Wood section heading height and backing pixel after filtering to Maple.'),
     size: contextualSize('#ListBoxSection', 'The shared listbox section uses ComboBox sizing for section chrome.'),
     interaction: passive('Groups options in a named section through the shared listbox section.'),
     uses: ['ComboBox', 'ListBoxSection'],
     theme: context('#ListBoxSection', 'Uses shared section and heading styles from the list box.')
   }),
   Content: helper({
-    verification: contentVerification('behavior-tested', 'behavior-tested', 'The named slot and live hidden-height change passed.', 'Windows UI Automation verified child order and hidden child removal.'),
+    verification: publicPartEvidence(contentVerification('compared', 'compared', 'Compared the named body slot, child text and order, and visible and hidden layout.', 'Windows UI Automation verified child order and hidden child removal.'), 'compositions-and-collection'),
     states: states('isHidden'), interaction: passive('Supplies a content slot. Slot context can hide the content completely.'),
     theme: context('#ContentContext', 'Uses layout and text styles supplied by the owning component.')
   }),
   Header: helper({
-    verification: contentVerification('behavior-tested', 'behavior-tested', 'Live hidden-height change passed.', 'Windows UI Automation exposed the named group and excluded it when hidden.'),
+    verification: publicPartEvidence(contentVerification('compared', 'compared', 'Compared the visible header child and the hidden header layout.', 'Windows UI Automation exposed the named group and excluded it when hidden.'), 'compositions-and-collection'),
     states: states('isHidden'), interaction: passive('Supplies a header slot and allows its owner to suppress it.'),
     theme: context('#HeaderContext', 'Uses header slot layout and inherited content color.')
   }),
   Footer: helper({
-    verification: contentVerification('behavior-tested', 'behavior-tested', 'Live hidden-height change passed.', 'Windows UI Automation exposed the named group and excluded it when hidden.'),
+    verification: publicPartEvidence(contentVerification('compared', 'compared', 'Compared the visible footer child and the hidden footer layout.', 'Windows UI Automation exposed the named group and excluded it when hidden.'), 'compositions-and-collection'),
     states: states('isHidden'), interaction: passive('Supplies a footer slot and allows its owner to suppress it.'),
     theme: context('#FooterContext', 'Uses the owning component’s footer layout and text color.')
   }),
@@ -569,7 +578,7 @@ add({
     theme: context('#HeadingContext', 'Typography is provided through the applicable heading slot and styles.')
   }),
   Keyboard: helper({
-    verification: contentVerification('behavior-tested', 'launched', 'The shortcut was shown in the native fixture.', 'Windows UI Automation checked the passive label and excluded the hidden shortcut.'),
+    verification: publicPartEvidence(contentVerification('compared', 'compared', 'Compared the shortcut text and the shown and hidden layout.', 'Windows UI Automation checked the passive label and excluded the hidden shortcut.'), 'compositions-and-collection'),
     states: states('isHidden'),
     interaction: passive('Displays the keyboard shortcut slot. Shortcut handling belongs to the component displaying it.'),
     theme: context('#KeyboardContext', 'Inherits shortcut typography and layout from the slot owner.')
@@ -822,7 +831,7 @@ add({
     theme: spectrum('#isPopover', 'Uses menu, scroll area and popover styling in the relevant context.')
   },
   MenuItem: part('Menu', {
-    verification: menuVerification('behavior-tested', 'Shared rows skipped a disabled item and accepted a directed primary click on an enabled item.'),
+    verification: menuPartVerification('Compared the focused Edit row height and sampled fill. Directed navigation skipped a disabled row.'),
     size: contextualSize('#MenuItemProps', 'Item typography and spacing follow Menu size.'),
     states: states('isDisabled isSelected isHovered isFocusVisible isSubmenu isLinkOut'),
     interaction: action('#isSubmenu', 'Displays selection, submenu and outbound-link affordances based on the menu item state and slots.'),
@@ -831,14 +840,14 @@ add({
     theme: spectrum('#isSelected', 'Uses selected, hover, disabled and focus roles for the option and its accessory icons.')
   }),
   MenuSection: part('Menu', {
-    verification: menuVerification('launched', 'The external window renders the named heading and menu separator.'),
+    verification: menuPartVerification('Compared the painted Tools section heading height and backing pixel.'),
     size: contextualSize('#MenuSectionProps', 'Uses the enclosing menu size for collection content.'),
     interaction: passive('Groups items with a section heading and separator treatment.'),
     uses: ['Menu', 'MenuItem', ['Header', '#HeaderContext']],
     theme: context('#MenuSectionProps', 'Gets heading typography and separators from the menu.')
   }),
   MenuTrigger: helper({
-    verification: menuVerification('behavior-tested', 'Down opened at the first row and Escape restored focus to the trigger.'),
+    verification: menuPartVerification('Compared Down opening at Edit and Escape restoring focus to Actions.'),
     options: opts('MenuTriggerProps.align MenuTriggerProps.direction MenuTriggerProps.shouldFlip'),
     states: states('isOpen'),
     interaction: action('#shouldFlip', 'Provides menu popup positioning and open state to the backing trigger and overlay.'),
@@ -847,7 +856,7 @@ add({
     theme: context('#MenuTrigger', 'Trigger and Menu descendants provide visible chrome.')
   }),
   SubmenuTrigger: part('Menu', {
-    verification: menuVerification('behavior-tested', 'Right opened two nested levels and Escape restored each parent row.'),
+    verification: menuPartVerification('Compared the Move to delegate height and sampled fill, both child destinations and each Escape restoration.'),
     states: states('isSubmenu'),
     interaction: action('#AriaSubmenuTrigger', 'Connects a menu item to a nested menu and supplies Spectrum submenu positioning behavior.'),
     uses: ['Menu', 'MenuItem', 'Popover'],
@@ -855,7 +864,7 @@ add({
     theme: context('#AriaSubmenuTrigger', 'Nested Menu and the submenu item apply their own styling.')
   }),
   UnavailableMenuItemTrigger: part('MenuItem', {
-    verification: menuVerification('launched', 'The external window displays the unavailable row and its branch affordance.'),
+    verification: menuPartVerification('Compared the Export delegate, explanatory child, outside dismissal and suppressed command. The browser uses a dialog and the native model uses a menu list.'),
     options: opts('UnavailableMenuItemTriggerProps.isUnavailable'),
     states: states('isUnavailable'),
     interaction: action('#isUnavailable', 'Provides an explanation overlay for an unavailable item through its trigger wrapper.'),
@@ -897,7 +906,7 @@ add({
     theme: spectrum('#isQuiet', 'Applies quiet or filled field treatment, focus and invalid state styling, and popover chrome.')
   },
   PickerItem: part('Picker', {
-    verification: menuVerification('launched', 'The external window renders the selected option delegate.'),
+    verification: menuPartVerification('Compared the selected Maple option height and paint and the committed key.'),
     size: contextualSize('#ListBoxItem', 'The item inherits the Picker listbox size.'),
     interaction: delegated('#ListBoxItem', 'Creates an option using the shared listbox item.'),
     uses: ['Picker', 'ListBoxItem'],
@@ -905,7 +914,7 @@ add({
     theme: context('#ListBoxItem', 'Uses shared listbox option and selection roles.')
   }),
   PickerSection: part('Picker', {
-    verification: menuVerification('launched', 'The external window renders a named picker section delegate.'),
+    verification: menuPartVerification('Compared the painted Wood section heading height and backing pixel in the two-section Picker.'),
     size: contextualSize('#ListBoxSection', 'The shared listbox section uses the Picker sizing.'),
     interaction: passive('Supplies a named section of picker options through the shared ListBoxSection.'),
     uses: ['Picker', 'ListBoxSection'],
@@ -1351,7 +1360,7 @@ add({
     theme: context('#ProgressCircle', 'Loading affordance uses the progress indicator within the tree layout.')
   }),
   Autocomplete: helper({
-    verification: menuVerification('behavior-tested', 'The inline search editor kept focus during arrow traversal and activated its focused option.'),
+    verification: menuPartVerification('Compared editor focus, the Granite option highlighted with Down and the key emitted by Enter.'),
     interaction: delegated(null, 'S2 re-exports React Aria Autocomplete.'),
     delegates: [['react-aria-components/Autocomplete', 'Local options, collection filtering, keyboard focus/active-descendant behavior, text composition, selection and announcements.']],
     theme: unstyled('The S2 re-export supplies no styling. Child styling and any delegated theme behavior need review.')
@@ -1360,7 +1369,7 @@ add({
     interaction: delegated(null, 'S2 re-exports the React Aria collection builder for collection children.'),
     delegates: [['react-aria/Collection', 'Item identity, dynamic rebuild and caching, child relationships and how collection consumers observe changes.']],
     theme: unstyled('The S2 re-export supplies no palette. Collection consumers render their items.'),
-    verification: collectionVerification('behavior-tested')
+    verification: publicPartEvidence(collectionVerification('compared'), 'compositions-and-collection')
   }),
   FileTrigger: helper({
     interaction: delegated(null, 'S2 re-exports the React Aria file trigger.'),

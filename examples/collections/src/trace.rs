@@ -89,9 +89,13 @@ impl Trace {
         };
         let model = state.model.as_ref().unwrap();
         let mut selected = Vec::new();
+        let mut ordered = Vec::new();
         if model.len() <= 6 {
             for index in 0..model.len() {
                 let row = model.row(index).unwrap();
+                if group == "mutations" {
+                    ordered.push(row.key.clone());
+                }
                 if !row.disabled && state.controller.selection().contains(&row.key) {
                     selected.push(row.key)
                 }
@@ -99,7 +103,7 @@ impl Trace {
             selected.sort();
         }
         self.lines.push_str(&format!(
-            "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\n",
+            "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\n",
             self.theme,
             group,
             step,
@@ -107,7 +111,8 @@ impl Trace {
             selected.join(","),
             state.actions.join(","),
             self.window.get_scroll_offset(),
-            self.window.get_realized_count()
+            self.window.get_realized_count(),
+            ordered.join(",")
         ));
     }
 

@@ -42,16 +42,37 @@ const server = createServer((request, response) => {
   else response.writeHead(404).end();
 });
 
-async function metrics(page, selector, file) {
-  await selector.evaluate(el => Promise.all(el.closest('[data-placement]')?.getAnimations().map(animation => animation.finished.catch(() => {})) ?? []));
+async function waitForPaint(page, selector) {
+  const handle = await selector.elementHandle();
+  try {
+    await page.waitForFunction(element => {
+      for (let node = element; node; node = node.parentElement) {
+        if (node.hasAttribute('data-entering') || getComputedStyle(node).opacity !== '1') return false;
+      }
+      return true;
+    }, handle, {timeout: 3000});
+  } finally {
+    await handle.dispose();
+  }
+}
+
+async function metrics(page, selector, file, heading = false) {
+  await waitForPaint(page, selector);
   const bounds = await selector.boundingBox();
   assert(bounds, file);
   const pixels = await page.screenshot({path: join(output, file + '.png')});
   const image = PNG.sync.read(pixels);
-  const x = Math.floor(bounds.x + 4);
-  const y = Math.floor(bounds.y + bounds.height / 2);
-  const first = (y * image.width + x) * 4;
-  return {bounds, pixel: [...image.data.subarray(first, first + 4)]};
+  const offset = (x, y) => 4 * (y * image.width + x);
+  const first = offset(Math.floor(bounds.x + 4), Math.floor(bounds.y + (heading ? 3 : bounds.height / 2)));
+  const pixel = [...image.data.subarray(first, first + 4)];
+  if (!heading) return {bounds, pixel};
+  let ink = 0;
+  for (let y = Math.ceil(bounds.y + bounds.height / 4); y < Math.floor(bounds.y + bounds.height * 3 / 4); y++) {
+    for (let x = Math.ceil(bounds.x + 4); x < Math.floor(bounds.x + bounds.width - 4); x++) {
+      if (Math.abs(image.data[offset(x, y)] - pixel[0]) >= 20) ink++;
+    }
+  }
+  return {bounds, pixel, ink};
 }
 
 await mkdir(output, {recursive: true});
@@ -71,7 +92,7 @@ try {
       });
       try {
         await context.route('**/*', route => route.request().url().startsWith(origin + '/') ? route.continue() : route.abort());
-        const page = await context.newPage();
+        let page = await context.newPage();
         const errors = [];
         page.on('pageerror', error => errors.push(error.message));
         await page.goto(origin);
@@ -81,56 +102,139 @@ try {
         const more = page.getByRole('menuitem', {name: 'Move to', exact: true});
         const folder = page.getByRole('menuitem', {name: 'Folder', exact: true});
         const local = page.getByRole('menuitem', {name: 'Local', exact: true});
+        const parts = {};
+        const measure = (part, locator) => metrics(page, locator, `${name}-${part}`, part.endsWith('Section'));
+        const focusKey = () => page.evaluate(() => {
+          const label = document.activeElement?.textContent.trim();
+          return label === 'Move to' ? 'more' : label?.toLowerCase();
+        });
         const active = async locator => {
           const handle = await locator.elementHandle();
-          await page.waitForFunction(el => el === document.activeElement, handle, {timeout: 3000});
-          await handle.dispose();
+          try {
+            await page.waitForFunction(el => el === document.activeElement, handle, {timeout: 3000});
+          } catch (error) {
+            const focus = await page.evaluate(() => {
+              const el = document.activeElement;
+              return [el?.tagName, el?.getAttribute('role'), el?.textContent.trim().slice(0, 60)];
+            });
+            throw new Error(`${name} ${locator}: active element ${JSON.stringify(focus)}`, {cause: error});
+          } finally {
+            await handle.dispose();
+          }
         };
         await actions.focus();
         await actions.press('ArrowDown');
         await edit.waitFor();
         const menu = await metrics(page, palette, name + '-menu');
         await active(edit);
+        parts.MenuTrigger = {opened: await palette.isVisible(), initial: await focusKey()};
+        parts.MenuItem = await measure('MenuItem', edit);
+        parts.MenuSection = await measure('MenuSection', page.getByText('Tools', {exact: true}));
         await page.keyboard.press('ArrowDown');
         await active(more);
+        parts['SubmenuTrigger.anchor'] = await measure('SubmenuTrigger.anchor', more);
         await page.keyboard.press('ArrowRight');
         await active(folder);
         const submenu = await metrics(page, folder, name + '-submenu');
+        parts.SubmenuTrigger = {first: await focusKey()};
         await page.keyboard.press('ArrowRight');
         await active(local);
+        parts.SubmenuTrigger.second = await focusKey();
         await page.keyboard.press('Escape');
         await active(folder);
+        parts.SubmenuTrigger.innerReturn = await focusKey();
         await page.keyboard.press('Escape');
         await active(more);
+        parts.SubmenuTrigger.outerReturn = await focusKey();
         await page.keyboard.press('Escape');
         await active(actions);
+        parts.MenuTrigger.restored = await focusKey();
+
+        await actions.press('ArrowDown');
+        await active(edit);
+        await page.keyboard.press('ArrowDown');
+        await active(more);
+        await page.keyboard.press('ArrowDown');
+        const unavailable = page.getByRole('menuitem', {name: /Export/});
+        await active(unavailable);
+        parts['UnavailableMenuItemTrigger.anchor'] = await measure('UnavailableMenuItemTrigger.anchor', unavailable);
+        const beforeUnavailable = await page.evaluate(() => window.menuTrace.filter(([event]) => event === 'action').length);
+        await page.keyboard.press('ArrowRight');
+        const explanation = page.getByText('Save the file before exporting.', {exact: true});
+        await explanation.waitFor({timeout: 3000});
+        await page.screenshot({path: join(output, name + '-unavailable.png')});
+        parts.UnavailableMenuItemTrigger = {
+          explained: await explanation.isVisible(),
+          committed: await page.evaluate(before => window.menuTrace.filter(([event]) => event === 'action').length > before, beforeUnavailable),
+          child: await explanation.evaluate(element => element.closest('[role]')?.getAttribute('role')),
+        };
+        await page.mouse.click(620, 440);
+        await explanation.waitFor({state: 'hidden', timeout: 3000});
+        parts.UnavailableMenuItemTrigger.dismissed = await explanation.isHidden();
+        await palette.waitFor({state: 'hidden', timeout: 3000});
 
         const actionMenu = page.getByRole('button', {name: 'More actions'});
         await actionMenu.click();
+        parts.ActionMenu = {opened: await edit.isVisible()};
         await edit.click();
         await active(actionMenu);
+        parts.ActionMenu.restored = await actionMenu.evaluate(el => el === document.activeElement);
+        parts.ActionMenu.action = await page.evaluate(() => window.menuTrace.filter(([event]) => event === 'action').at(-1)?.[1]);
 
         const picker = page.getByRole('button', {name: /Material/}).first();
         await picker.click();
         const maple = page.getByRole('option', {name: 'Maple', exact: true});
         await maple.waitFor();
         const pickerPanel = await metrics(page, page.getByRole('listbox'), name + '-picker');
+        parts.PickerSection = await measure('PickerSection', page.getByText('Wood', {exact: true}));
         await maple.click();
         assert.match(await picker.textContent(), /Maple/);
+        await picker.click();
+        await maple.waitFor();
+        parts.PickerItem = await measure('PickerItem', maple);
+        parts.PickerItem.selected = await maple.getAttribute('aria-selected') === 'true';
+        await page.mouse.click(620, 440);
+        await maple.waitFor({state: 'hidden', timeout: 3000});
 
         const combo = page.getByRole('combobox', {name: 'Search materials'});
         await combo.fill('apl');
         await page.getByRole('option', {name: 'Maple', exact: true}).waitFor();
         assert.equal(await page.getByRole('option', {name: 'Granite', exact: true}).count(), 0);
         const comboPanel = await metrics(page, page.getByRole('listbox'), name + '-combo');
+        parts.ComboBoxSection = await measure('ComboBoxSection', page.getByText('Wood', {exact: true}));
         await combo.press('ArrowDown');
         const input = await combo.elementHandle();
         await page.waitForFunction(el => document.getElementById(el.getAttribute('aria-activedescendant'))?.textContent === 'Maple', input, {timeout: 3000});
+        parts.ComboBoxItem = await measure('ComboBoxItem', page.getByRole('option', {name: 'Maple', exact: true}));
+        parts.ComboBoxItem.active = await combo.evaluate(element =>
+          document.getElementById(element.getAttribute('aria-activedescendant'))?.textContent === 'Maple');
         await combo.press('Enter');
         await page.waitForFunction(el => el.value === 'Maple', input, {timeout: 3000});
         await input.dispose();
         await active(combo);
+        const search = page.getByRole('searchbox', {name: 'Autocomplete'});
+        await search.focus();
+        await search.press('ArrowDown');
+        const editor = await search.elementHandle();
+        const apparentFocus = el => document.getElementById(el.getAttribute('aria-activedescendant'))?.textContent.trim();
+        try {
+          await page.waitForFunction(el => document.getElementById(el.getAttribute('aria-activedescendant'))
+            ?.textContent.trim() === 'Granite', editor, {timeout: 3000});
+          parts.Autocomplete = {
+            active: (await search.evaluate(apparentFocus)).toLowerCase(),
+            editorFocused: await search.evaluate(el => el === document.activeElement),
+          };
+          await search.press('Enter');
+          parts.Autocomplete.action = await page.evaluate(() => window.menuTrace.filter(([event]) => event === 'action').at(-1)?.[1]);
+        } finally {
+          await editor.dispose();
+        }
         const trace = await page.evaluate(() => window.menuTrace);
+        parts.PickerItem.committed = trace.find(([event]) => event === 'picker')?.[1];
+        parts.ComboBoxItem.committed = trace.find(([event]) => event === 'combo')?.[1];
+        await page.close();
+        page = await context.newPage();
+        page.on('pageerror', error => errors.push(error.message));
         await page.goto(origin + '/?review');
         const reviewCombo = page.getByRole('combobox', {name: 'Review combo'});
         await reviewCombo.click();
@@ -166,14 +270,19 @@ try {
         assert.equal(await reviewCombo.getAttribute('aria-expanded'), 'false');
         await page.mouse.up();
         assert.equal(await reviewCombo.getAttribute('aria-expanded'), 'false');
+        await page.locator('[data-placement]').waitFor({state: 'detached', timeout: 3000});
         const reviewMenu = page.getByRole('button', {name: 'Review menu'});
+        await reviewMenu.focus();
         await reviewMenu.press('ArrowDown');
         const apple = page.getByRole('menuitem', {name: 'Apple', exact: true});
         await active(apple);
-        await apple.press('a');
+        await waitForPaint(page, apple);
+        await page.keyboard.press('a');
         await active(apple);
-        await apple.press('Escape');
-        await active(reviewMenu);
+        assert.deepEqual(await page.evaluate(() => window.menuTrace), []);
+        // Start the second typeahead check with a new search buffer.
+        await page.reload();
+        await reviewMenu.focus();
         await reviewMenu.press('ArrowDown');
         await active(apple);
         for (const key of ['s', 'a', 'v', 'e', 'Space']) await page.keyboard.press(key);
@@ -181,7 +290,7 @@ try {
         assert.deepEqual(await page.evaluate(() => window.menuTrace), []);
         await reviewInput.dispose();
         assert.deepEqual(errors, []);
-        report.profiles[name] = {menu, submenu, picker: pickerPanel, combo: comboPanel, trace, review: 'passed'};
+        report.profiles[name] = {menu, submenu, picker: pickerPanel, combo: comboPanel, trace, parts, review: 'passed'};
       } finally {
         await context.close();
       }

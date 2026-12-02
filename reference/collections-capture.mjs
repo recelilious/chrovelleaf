@@ -63,14 +63,15 @@ async function run(page, query, theme, name, body) {
   const row = id => grid.locator('[role=row][data-key=' + JSON.stringify(id) + ']');
   const key = shortcut => page.keyboard.press(shortcut);
   const trace = {};
-  const state = () => grid.evaluate(element => {
+  const state = () => grid.evaluate((element, compareModel) => {
     const rows = [...element.querySelectorAll('[role=row][data-key]')];
     return {focus: document.activeElement?.closest('[role=row]')?.getAttribute('data-key') ?? '',
       selected: rows.filter(row => row.getAttribute('aria-selected') === 'true')
         .map(row => row.getAttribute('data-key')).sort(),
       actions: window.fixtureEvents.filter(([kind]) => kind === 'action').map(([, id]) => id),
-      scrollTop: element.scrollTop, realized: rows.length};
-  });
+      scrollTop: element.scrollTop, realized: rows.length,
+      ...(compareModel && {visibleKeys: rows.map(row => [+row.getAttribute('aria-rowindex'), row.dataset.key])})};
+  }, name === 'mutations');
   const record = async step => { trace[step] = await state(); };
   const capture = async step => {
     await record(step);
