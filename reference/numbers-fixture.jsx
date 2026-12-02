@@ -1,0 +1,61 @@
+import React, {useState} from 'react';
+import {createRoot} from 'react-dom/client';
+import {I18nProvider} from 'react-aria/I18nProvider';
+import {NumberField} from '@react-spectrum/s2/NumberField';
+import {RangeSlider} from '@react-spectrum/s2/RangeSlider';
+import {Slider} from '@react-spectrum/s2/Slider';
+import '@react-spectrum/s2/page.css';
+
+const events = [];
+window.numericEvents = events;
+const report = (type, value) => events.push([type, Number.isNaN(value) ? null : value]);
+
+function Matrix() {
+  const [state, setState] = useState('idle');
+  window.setNumericMatrix = setState;
+  return <section id="matrix" data-state={state}>
+    {['S', 'M', 'L', 'XL'].map((size, index) => <div className="row" key={size} data-size={size}>
+      <NumberField size={size} label="Copies" defaultValue={4} minValue={0} maxValue={12}
+        isDisabled={state === 'disabled'} isInvalid={state === 'variant'} hideStepper={index === 3}
+        UNSAFE_className="number"/>
+      <Slider size={size} label="Opacity" defaultValue={40} isDisabled={state === 'disabled'}
+        trackStyle={state === 'variant' ? 'thick' : 'thin'} thumbStyle={state === 'variant' ? 'precise' : 'default'}
+        isEmphasized={state === 'variant'} UNSAFE_className="slider"/>
+      <RangeSlider size={size} label="Interval" defaultValue={{start: 25, end: 75}} isDisabled={state === 'disabled'}
+        trackStyle={state === 'variant' ? 'thick' : 'thin'} thumbStyle={state === 'variant' ? 'precise' : 'default'}
+        isEmphasized={state === 'variant'} UNSAFE_className="range"/>
+    </div>)}
+  </section>;
+}
+
+function Behavior() {
+  const [number, setNumber] = useState(3);
+  const [disabled, setDisabled] = useState(false);
+  const [readOnly, setReadOnly] = useState(false);
+  const [range, setRange] = useState({start: 25, end: 75});
+  window.setNumericNumber = setNumber;
+  window.setNumericDisabled = setDisabled;
+  window.setNumericReadOnly = setReadOnly;
+  window.setNumericRange = setRange;
+  return <section id="behavior">
+    <button id="before">Before</button>
+    <NumberField label="Amount" value={number} minValue={1} maxValue={15} step={2} isReadOnly={readOnly}
+      isDisabled={disabled} onChange={v => {setNumber(v); report('number', v);}} UNSAFE_className="number"/>
+    <I18nProvider locale="de-DE">
+      <NumberField label="Price" defaultValue={1234.5} minValue={-10000} maxValue={10000}
+        formatOptions={{style: 'currency', currency: 'EUR'}} onChange={v => report('price', v)}/>
+    </I18nProvider>
+    <NumberField label="Ratio" defaultValue={0.35} formatOptions={{style: 'percent'}} onChange={v => report('ratio', v)}/>
+    <Slider label="Level" defaultValue={40} isDisabled={disabled} UNSAFE_className="slider"
+      onChange={v => report('slider', v)} onChangeEnd={v => report('slider-end', v)}/>
+    <RangeSlider label="Window" value={range} UNSAFE_className="range" isDisabled={disabled}
+      onChange={v => {setRange(v); report('range', v);}} onChangeEnd={v => report('range-end', v)}/>
+    <I18nProvider locale="ar-EG">
+      <div dir="rtl"><Slider label="RTL level" defaultValue={40} UNSAFE_className="rtl-slider"
+        onChange={v => report('rtl', v)} onChangeEnd={v => report('rtl-end', v)}/></div>
+    </I18nProvider>
+    <button id="after">After</button>
+  </section>;
+}
+
+createRoot(document.getElementById('app')).render(location.search === '?matrix' ? <Matrix/> : <Behavior/>);
