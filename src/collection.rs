@@ -50,6 +50,52 @@ pub trait Model {
     }
 }
 
+/// Prefix offsets for a measured projection, in logical pixels. Build once per change in
+/// row order or geometry, then use indexed lookups while the viewport moves.
+pub struct RowOffsets {
+    edges: Vec<f32>,
+}
+
+impl RowOffsets {
+    /// Returns `None` if a height is invalid or its trailing edge cannot be represented.
+    pub fn from_heights(heights: impl IntoIterator<Item = f32>) -> Option<Self> {
+        let heights = heights.into_iter();
+        let mut edges = Vec::with_capacity(heights.size_hint().0.saturating_add(1));
+        let mut offset = 0.0_f32;
+        edges.push(offset);
+        for height in heights {
+            let next = offset + height;
+            if !next.is_finite() || height < 1.0 || next <= offset {
+                return None;
+            }
+            offset = next;
+            edges.push(offset);
+        }
+        Some(Self { edges })
+    }
+
+    pub fn len(&self) -> usize {
+        self.edges.len() - 1
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+
+    /// A row's leading edge, or the total extent when `index == len()`.
+    pub fn offset(&self, index: usize) -> Option<f32> {
+        self.edges.get(index).copied()
+    }
+
+    /// A row starts at its leading edge and ends just before the next edge.
+    /// Offsets outside the extent resolve to the nearest row.
+    pub fn index_at(&self, offset: f32) -> Option<usize> {
+        let last = self.len().checked_sub(1)?;
+        let end = self.edges.partition_point(|edge| *edge <= offset);
+        Some(end.saturating_sub(1).min(last))
+    }
+}
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Mode {
     #[default]
@@ -678,6 +724,38 @@ fn seek(model: &impl Model, mut indices: impl Iterator<Item = usize>) -> Option<
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn row_offsets_use_half_open_intervals() {
+        use super::RowOffsets;
+        let offsets = RowOffsets::from_heights([40.0, 52.0, 40.0]).unwrap();
+        assert_eq!(offsets.len(), 3);
+        assert_eq!(offsets.offset(3), Some(132.0));
+        assert_eq!(offsets.offset(4), None);
+        for (offset, index) in [
+            (-1.0, 0),
+            (39.9, 0),
+            (40.0, 1),
+            (91.9, 1),
+            (92.0, 2),
+            (132.0, 2),
+        ] {
+            assert_eq!(offsets.index_at(offset), Some(index));
+        }
+    }
+
+    #[test]
+    fn row_offsets_handle_empty_and_reject_invalid_geometry() {
+        use super::RowOffsets;
+        let empty = RowOffsets::from_heights([]).unwrap();
+        assert!(empty.is_empty());
+        assert_eq!(empty.offset(0), Some(0.0));
+        assert_eq!(empty.index_at(0.0), None);
+        for invalid in [0.0, -1.0, f32::NAN, f32::INFINITY] {
+            assert!(RowOffsets::from_heights([40.0, invalid]).is_none());
+        }
+        assert!(RowOffsets::from_heights([f32::MAX, 40.0]).is_none());
+    }
+
     use super::*;
     use std::cell::Cell;
 
