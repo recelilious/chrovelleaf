@@ -138,6 +138,14 @@ Slint 1.19.1 exposes Group and Text as the closest accessible roles here. The re
 
 ## Horizontal overflow and focus recovery
 
+Run the directed focus and horizontal geometry regressions without opening a desktop window:
+
+```powershell
+cargo run --locked --manifest-path examples/consumer/Cargo.toml --example overlays -- --verify-headless
+```
+
+The headless mode checks viewport intersection in logical coordinates. Use the winit fixture to count painted pixels.
+
 The horizontal check uses a 640 × 440 viewport, a 336 × 68 S popover, a 70 × 32 anchor at y=196, the 16 px arrow offset, dark colors and a fine mouse pointer. Run the Chromium subset with `node reference/overlays.mjs <output> --horizontal-only`. It records the 14 full panel rectangles, chosen sides, viewport hit-test widths, and matching screenshots at DPR 1. The native `--verify` example asserts the same rectangles and counts dark panel fill pixels below the rounded corners and away from the arrow, then compares the physical-pixel count with the expected visible width.
 
 | Case | Right panel x | Left panel x | Visible panel width |
