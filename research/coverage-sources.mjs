@@ -91,10 +91,10 @@ const indicatorVerification = Object.fromEntries(Object.entries({
   evidence: [`docs/indicators-verification.md#${section}`, 'docs/indicators-verification.md#known-differences']
 }]));
 
-const menuVerification = (status, observation) => ({
-  'windows-winit': {status, evidence: ['docs/menus-verification.md#windows-winit', observation]},
-  'linux-wslg-wayland': {status, evidence: ['docs/menus-verification.md#fedora-wslg', observation]},
-  'linux-wslg-xwayland': {status, evidence: ['docs/menus-verification.md#fedora-wslg', observation]},
+const menuVerification = (status, observation, additionalEvidence = {}) => ({
+  'windows-winit': {status, evidence: ['docs/menus-verification.md#windows-winit', observation, ...additionalEvidence['windows-winit'] ?? []]},
+  'linux-wslg-wayland': {status, evidence: ['docs/menus-verification.md#fedora-wslg', observation, ...additionalEvidence['linux-wslg-wayland'] ?? []]},
+  'linux-wslg-xwayland': {status, evidence: ['docs/menus-verification.md#fedora-wslg', observation, ...additionalEvidence['linux-wslg-xwayland'] ?? []]},
 });
 
 const cardsVerification = observation => ({
@@ -524,7 +524,10 @@ add({
     theme: spectrum('#isDisabled', 'Hue gradient uses a separate treatment while disabled.')
   },
   ComboBox: {
-    verification: menuVerification('compared', 'The editor filtered a substring and committed the Maple key. Filtered popup bounds and a representative pixel were compared.'),
+    verification: menuVerification('compared', 'The editor filtered a substring and committed the Maple key. Filtered popup bounds and a representative pixel were compared.', {
+      'windows-winit': ['docs/native-ime-verification.md#windows-microsoft-pinyin',
+        'Microsoft Pinyin delivered marked text and commits without activating a ComboBox option. The native candidate position, cancellation and focus were observed.'],
+    }),
     size: 'ComboboxStyleProps.size', options: opts('ComboBoxProps.direction ComboBoxProps.align ComboBoxProps.menuWidth'),
     states: states('isOpen isFocused isDisabled isInvalid isRequired isLoadingOrFiltering isLoading'),
     interaction: action('#isLoadingOrFiltering', 'Combines editable input, trigger, popover and async option loading. The input stays visible while options load or filter.'),

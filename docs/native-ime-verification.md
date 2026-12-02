@@ -24,6 +24,8 @@ Windows 11 build 26200, Slint 1.19.1, winit 0.30.13, software renderer, 640 × 4
 
 The empty editor's UI Automation bounds were `(519, 146)–(665, 178)` in physical screen pixels. The leading edge and vertical center put the insertion estimate at `(519, 162)`. In the captured Windows frame the visible candidate strip began at approximately `(520, 171)`, an offset of about `(1, 9)` pixels. The strip extended past the fixture's right edge, so this measures its visible upper-left corner. `ImmGetCandidateWindow` did not return an anchor and the UI Automation candidate lookup returned no rectangle in this run. The position and candidate highlight come from the screen captures. The run restored the fixture layout and prior foreground window. The original foreground thread's layout and the clipboard sequence were unchanged.
 
+The same script also passed against a fresh build of the integrated SearchField fixture. UI Automation exposed `ni'hao` while the application query remained empty. The first candidate committed `你好` with one edit and Escape canceled a separate `shi'jie` sequence without an edit. Focus returned from Notes to Search. [Text-field reproduction](text-fields-verification.md)
+
 ### Reproduce on Windows
 
 Run from the checkout under test in PowerShell 7 with Microsoft Pinyin already enabled. Put captures and traces under the main checkout's ignored `.project-local` directory.
