@@ -102,7 +102,7 @@ try {
           return {
             dpr: devicePixelRatio, fine: matchMedia('(pointer: fine)').matches,
             header: describe('header'), footer: describe('footer'),
-            content: {tag: get('content').localName, slot: get('content').slot,
+            content: {tag: get('content').localName, slot: get('content').slot, rect: rect(get('content')),
               children: [...get('content').children].map(child => child.textContent)},
             hiddenText: ['hidden-text', 'hidden-heading', 'hidden-keyboard'].map(id => Boolean(get(id))),
             heading: describe('heading'), defaultHeading: describe('heading-default'),
@@ -129,7 +129,9 @@ try {
         metrics.graphicPixels = metrics.baselines.map(({icon}) => sample(snapshot, icon.x + 3, icon.y + 3));
         await page.goto(origin + '/?hidden', {waitUntil: 'networkidle'});
         await page.locator('#typography').waitFor();
-        assert.equal(await page.locator('#header, #footer, #content').count(), 0);
+        metrics.hiddenSlots = await page.evaluate(() =>
+          ['header', 'content', 'footer'].map(id => document.getElementById(id) === null));
+        assert.deepEqual(metrics.hiddenSlots, [true, true, true]);
         assert.deepEqual(errors, []);
         assert.equal(metrics.fine, density === 'fine');
         assert.equal(metrics.dpr, 1);

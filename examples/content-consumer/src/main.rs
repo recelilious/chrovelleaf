@@ -94,6 +94,16 @@ fn capture(window: &ContentWindow, directory: &Path, name: &str, dark: bool, coa
     );
     assert!(window.get_in_form_height() >= if coarse { 40.0 } else { 32.0 });
 
+    let part_heights = window.get_part_heights().iter().collect::<Vec<_>>();
+    let child_order = window.get_content_child_order();
+    window.set_hide_slots(true);
+    let hidden_part_heights = [
+        window.get_hidden_header_height(),
+        window.get_hidden_content_height(),
+        window.get_hidden_footer_height(),
+        window.get_hidden_keyboard_height(),
+    ];
+    window.set_hide_slots(false);
     let result = json!({
         "font": main.font_family.as_str(),
         "displayFont": window.get_display_font().as_str(),
@@ -110,6 +120,13 @@ fn capture(window: &ContentWindow, directory: &Path, name: &str, dark: bool, coa
         "baselineOffsets": baseline_offsets,
         "graphicOffsets": [window.get_short_graphic_offset(), window.get_tall_graphic_offset()],
         "localeValue": window.get_formatted_euro().as_str(),
+        "parts": {
+            "children": window.get_part_text().iter().map(|text| text.to_string()).collect::<Vec<_>>(),
+            "contentSlot": window.get_body_slot().as_str(),
+            "contentChildOrder": child_order,
+            "heights": part_heights,
+            "hiddenHeights": hidden_part_heights,
+        },
     });
     fs::write(
         directory.join(format!("{name}.json")),

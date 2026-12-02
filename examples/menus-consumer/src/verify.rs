@@ -2,7 +2,8 @@ use crate::MenuWindow;
 use serde_json::{json, Value};
 use slint::{
     platform::{Key, PointerEventButton, WindowEvent},
-    ComponentHandle, LogicalPosition, ModelRc, Timer, VecModel,
+    ComponentHandle, LogicalPosition, Model, ModelRc, Rgba8Pixel, SharedPixelBuffer, Timer,
+    VecModel,
 };
 use std::{
     cell::RefCell,
@@ -51,20 +52,15 @@ fn scroll_rows(last_first: bool) -> ModelRc<crate::MenuRow> {
     ModelRc::new(VecModel::from(rows))
 }
 
-fn capture(window: &MenuWindow, directory: &Path, name: &str, bounds: [f32; 4]) -> Value {
+fn capture_frame(
+    window: &MenuWindow,
+    directory: &Path,
+    name: &str,
+) -> SharedPixelBuffer<Rgba8Pixel> {
     let snapshot = window
         .window()
         .take_snapshot()
         .expect("winit software screenshot");
-    let scale = window.window().scale_factor();
-    let [x, y, width, height] = bounds;
-    assert!(
-        width > 0.0 && height > 0.0,
-        "{name} has no content: {bounds:?}"
-    );
-    let x = ((x + 4.0) * scale) as usize;
-    let y = ((y + height / 2.0) * scale) as usize;
-    let pixel = snapshot.as_slice()[y * snapshot.width() as usize + x];
     let file = fs::File::create(directory.join(format!("{name}.png"))).unwrap();
     let mut png = png::Encoder::new(file, snapshot.width(), snapshot.height());
     png.set_color(png::ColorType::Rgba);
@@ -73,7 +69,50 @@ fn capture(window: &MenuWindow, directory: &Path, name: &str, bounds: [f32; 4]) 
         .unwrap()
         .write_image_data(snapshot.as_bytes())
         .unwrap();
-    json!({"bounds": bounds, "pixel": [pixel.r, pixel.g, pixel.b, pixel.a], "scale": scale})
+    snapshot
+}
+
+fn measure(
+    snapshot: &SharedPixelBuffer<Rgba8Pixel>,
+    scale: f32,
+    bounds: [f32; 4],
+    heading: bool,
+) -> Value {
+    let [x, y, width, height] = bounds;
+    assert!(width > 0.0 && height > 0.0, "no content at {bounds:?}");
+    let pixel_at = |x: usize, y: usize| snapshot.as_slice()[y * snapshot.width() as usize + x];
+    let sample_y = if heading { 3.0 } else { height / 2.0 };
+    let pixel = pixel_at(
+        ((x + 4.0) * scale) as usize,
+        ((y + sample_y) * scale) as usize,
+    );
+    let mut result =
+        json!({"bounds": bounds, "pixel": [pixel.r, pixel.g, pixel.b, pixel.a], "scale": scale});
+    if heading {
+        let mut ink = 0;
+        let left = ((x + 4.0) * scale).ceil() as usize;
+        let right = ((x + width - 4.0) * scale).floor() as usize;
+        let top = ((y + height / 4.0) * scale).ceil() as usize;
+        let bottom = ((y + height * 3.0 / 4.0) * scale).floor() as usize;
+        for row in top..bottom {
+            for column in left..right {
+                if pixel_at(column, row).r.abs_diff(pixel.r) >= 20 {
+                    ink += 1;
+                }
+            }
+        }
+        result["ink"] = json!(ink);
+    }
+    result
+}
+
+fn capture(window: &MenuWindow, directory: &Path, name: &str, bounds: [f32; 4]) -> Value {
+    measure(
+        &capture_frame(window, directory, name),
+        window.window().scale_factor(),
+        bounds,
+        false,
+    )
 }
 
 struct Trace {
@@ -120,6 +159,10 @@ impl Trace {
                 );
                 self.result[profile]["menu"] =
                     capture(window, &self.directory, &format!("{profile}-menu"), bounds);
+                self.result[profile]["parts"]["MenuTrigger"] = json!({
+                    "opened": window.get_menu_open(),
+                    "initial": window.get_menu_focus().as_str()
+                });
                 key(window, Key::DownArrow);
                 assert_eq!(
                     window.get_menu_focus(),
@@ -130,26 +173,43 @@ impl Trace {
             }
             2 => {
                 assert_eq!(window.get_menu_focus(), "folder");
+                self.result[profile]["parts"]["SubmenuTrigger"]["first"] =
+                    json!(window.get_menu_focus().as_str());
                 assert!(window.get_submenu_popup_x() > window.get_menu_popup_x());
                 key(window, Key::RightArrow);
             }
             3 => {
                 assert_eq!(window.get_menu_focus(), "local");
+                let parts = &mut self.result[profile]["parts"];
+                parts["SubmenuTrigger"]["second"] = json!(window.get_menu_focus().as_str());
                 key(window, Key::Escape);
                 assert_eq!(window.get_menu_focus(), "folder");
+                parts["SubmenuTrigger"]["innerReturn"] = json!(window.get_menu_focus().as_str());
                 key(window, Key::Escape);
                 assert_eq!(window.get_menu_focus(), "more");
+                parts["SubmenuTrigger"]["outerReturn"] = json!(window.get_menu_focus().as_str());
                 key(window, Key::Escape);
                 assert!(!window.get_menu_open());
                 assert!(window.get_menu_trigger_focus());
+                parts["MenuTrigger"]["restored"] = json!(if window.get_menu_trigger_focus() {
+                    "actions"
+                } else {
+                    ""
+                });
                 click(window, 158.0, 42.0);
             }
             4 => {
                 assert!(window.get_action_menu_open());
+                let opened = window.get_action_menu_open();
                 let y = if coarse { 80.0 } else { 72.0 };
                 click(window, 170.0, y + 20.0);
                 assert!(!window.get_action_menu_open());
                 assert_eq!(window.get_last_action(), "edit");
+                self.result[profile]["parts"]["ActionMenu"] = json!({
+                    "opened": opened,
+                    "action": window.get_last_action().as_str(),
+                    "restored": window.get_action_menu_trigger_focus()
+                });
                 window.invoke_show_picker();
             }
             5 => {
@@ -169,6 +229,10 @@ impl Trace {
                 key(window, Key::DownArrow);
                 key(window, Key::Return);
                 assert_eq!(window.get_picker_key(), "maple");
+                self.result[profile]["parts"]["PickerItem"]["selected"] =
+                    json!(window.get_picker_key() == "maple");
+                self.result[profile]["parts"]["PickerItem"]["committed"] =
+                    json!(window.get_picker_key().as_str());
                 assert!(!window.get_picker_open());
                 window.invoke_focus_combo();
                 key(window, "a");
@@ -205,22 +269,49 @@ impl Trace {
                 window.set_composition(false);
                 key(window, Key::DownArrow);
                 assert_eq!(window.get_combo_focus(), "maple");
+                self.result[profile]["parts"]["ComboBoxItem"]["active"] =
+                    json!(window.get_combo_focus() == "maple");
                 key(window, Key::Return);
                 assert_eq!(window.get_combo_query(), "Maple");
                 assert_eq!(window.get_combo_key(), "maple");
+                self.result[profile]["parts"]["ComboBoxItem"]["committed"] =
+                    json!(window.get_combo_key().as_str());
                 assert!(!window.get_combo_open());
                 self.result[profile]["selectionCount"] = json!(window.get_selection_count());
                 window.invoke_focus_search();
             }
             7 => {
+                window.set_capture_parts(true);
+                let snapshot = capture_frame(window, &self.directory, &format!("{profile}-parts"));
+                let scale = window.window().scale_factor();
+                for part in window.get_part_bounds().iter() {
+                    let measured = measure(
+                        &snapshot,
+                        scale,
+                        [part.x, part.y, part.width, part.height],
+                        part.name.as_str().ends_with("Section"),
+                    );
+                    for (key, value) in measured.as_object().unwrap() {
+                        self.result[profile]["parts"][part.name.as_str()][key.as_str()] =
+                            value.clone();
+                    }
+                }
+                window.set_capture_parts(false);
                 assert!(
                     window.get_search_trigger_focus(),
                     "Autocomplete should keep editor focus"
                 );
                 key(window, Key::DownArrow);
                 assert_eq!(window.get_search_focus(), "granite");
+                let active = window.get_search_focus();
+                let editor_focused = window.get_search_trigger_focus();
                 key(window, Key::Return);
                 assert_eq!(window.get_last_action(), "granite");
+                self.result[profile]["parts"]["Autocomplete"] = json!({
+                    "active": active.as_str(),
+                    "editorFocused": editor_focused,
+                    "action": window.get_last_action().as_str()
+                });
                 window.invoke_focus_menu();
                 key(window, Key::DownArrow);
             }
@@ -346,10 +437,35 @@ impl Trace {
                 window.set_scroll_rows(ModelRc::default());
                 window.set_review_mode(false);
             }
+            20 => {
+                window.set_move_command_enabled(true);
+                window.set_last_action("".into());
+                window.invoke_focus_menu();
+                key(window, Key::DownArrow);
+            }
+            21 => {
+                assert_eq!(window.get_menu_focus(), "edit");
+                key(window, Key::DownArrow);
+                key(window, Key::DownArrow);
+                assert_eq!(window.get_menu_focus(), "export");
+                key(window, Key::RightArrow);
+            }
+            22 => {
+                let explained =
+                    window.get_submenu_popup_width() > 0.0 && window.get_menu_focus() == "ok";
+                capture_frame(window, &self.directory, &format!("{profile}-unavailable"));
+                click(window, 620.0, 440.0);
+                self.result[profile]["parts"]["UnavailableMenuItemTrigger"] = json!({
+                    "explained": explained,
+                    "committed": !window.get_last_action().is_empty(),
+                    "child": "menu list",
+                    "dismissed": !window.get_menu_open()
+                });
+            }
             _ => unreachable!(),
         }
         self.step += 1;
-        if self.step == 20 {
+        if self.step == 23 {
             println!("{profile}: keyboard, directed pointer and software snapshot passed");
             self.step = 0;
             self.profile += 1;

@@ -1,0 +1,250 @@
+{
+  "light-fine": {
+    "MenuItem": {
+      "height": [32, 32],
+      "rgba": [
+        [225, 225, 225, 255],
+        [233, 233, 233, 255]
+      ]
+    },
+    "MenuSection": {
+      "height": [32, 32],
+      "rgba": [
+        [255, 255, 255, 255],
+        [255, 255, 255, 255]
+      ]
+    },
+    "PickerItem": {
+      "height": [32, 32],
+      "rgba": [
+        [255, 255, 255, 255],
+        [255, 255, 255, 255]
+      ]
+    },
+    "PickerSection": {
+      "height": [32, 32],
+      "rgba": [
+        [255, 255, 255, 255],
+        [255, 255, 255, 255]
+      ]
+    },
+    "ComboBoxItem": {
+      "height": [32, 32],
+      "rgba": [
+        [225, 225, 225, 255],
+        [233, 233, 233, 255]
+      ]
+    },
+    "ComboBoxSection": {
+      "height": [32, 32],
+      "rgba": [
+        [255, 255, 255, 255],
+        [255, 255, 255, 255]
+      ]
+    },
+    "SubmenuTrigger.anchor": {
+      "height": [32, 32],
+      "rgba": [
+        [225, 225, 225, 255],
+        [233, 233, 233, 255]
+      ]
+    },
+    "UnavailableMenuItemTrigger.anchor": {
+      "height": [32, 32],
+      "rgba": [
+        [225, 225, 225, 255],
+        [233, 233, 233, 255]
+      ]
+    },
+    "unavailableChild": [
+      "dialog",
+      "menu list"
+    ]
+  },
+  "light-coarse": {
+    "MenuItem": {
+      "height": [40, 40],
+      "rgba": [
+        [225, 225, 225, 255],
+        [233, 233, 233, 255]
+      ]
+    },
+    "MenuSection": {
+      "height": [40, 40],
+      "rgba": [
+        [255, 255, 255, 255],
+        [255, 255, 255, 255]
+      ]
+    },
+    "PickerItem": {
+      "height": [40, 40],
+      "rgba": [
+        [255, 255, 255, 255],
+        [255, 255, 255, 255]
+      ]
+    },
+    "PickerSection": {
+      "height": [40, 40],
+      "rgba": [
+        [255, 255, 255, 255],
+        [255, 255, 255, 255]
+      ]
+    },
+    "ComboBoxItem": {
+      "height": [40, 40],
+      "rgba": [
+        [225, 225, 225, 255],
+        [233, 233, 233, 255]
+      ]
+    },
+    "ComboBoxSection": {
+      "height": [40, 40],
+      "rgba": [
+        [255, 255, 255, 255],
+        [255, 255, 255, 255]
+      ]
+    },
+    "SubmenuTrigger.anchor": {
+      "height": [40, 40],
+      "rgba": [
+        [225, 225, 225, 255],
+        [233, 233, 233, 255]
+      ]
+    },
+    "UnavailableMenuItemTrigger.anchor": {
+      "height": [40, 40],
+      "rgba": [
+        [225, 225, 225, 255],
+        [233, 233, 233, 255]
+      ]
+    },
+    "unavailableChild": [
+      "dialog",
+      "menu list"
+    ]
+  },
+  "dark-fine": {
+    "MenuItem": {
+      "height": [32, 32],
+      "rgba": [
+        [50, 50, 50, 255],
+        [44, 44, 44, 255]
+      ]
+    },
+    "MenuSection": {
+      "height": [32, 32],
+      "rgba": [
+        [34, 34, 34, 255],
+        [34, 34, 34, 255]
+      ]
+    },
+    "PickerItem": {
+      "height": [32, 32],
+      "rgba": [
+        [34, 34, 34, 255],
+        [34, 34, 34, 255]
+      ]
+    },
+    "PickerSection": {
+      "height": [32, 32],
+      "rgba": [
+        [34, 34, 34, 255],
+        [34, 34, 34, 255]
+      ]
+    },
+    "ComboBoxItem": {
+      "height": [32, 32],
+      "rgba": [
+        [50, 50, 50, 255],
+        [44, 44, 44, 255]
+      ]
+    },
+    "ComboBoxSection": {
+      "height": [32, 32],
+      "rgba": [
+        [34, 34, 34, 255],
+        [34, 34, 34, 255]
+      ]
+    },
+    "SubmenuTrigger.anchor": {
+      "height": [32, 32],
+      "rgba": [
+        [50, 50, 50, 255],
+        [44, 44, 44, 255]
+      ]
+    },
+    "UnavailableMenuItemTrigger.anchor": {
+      "height": [32, 32],
+      "rgba": [
+        [50, 50, 50, 255],
+        [44, 44, 44, 255]
+      ]
+    },
+    "unavailableChild": [
+      "dialog",
+      "menu list"
+    ]
+  },
+  "dark-coarse": {
+    "MenuItem": {
+      "height": [40, 40],
+      "rgba": [
+        [50, 50, 50, 255],
+        [44, 44, 44, 255]
+      ]
+    },
+    "MenuSection": {
+      "height": [40, 40],
+      "rgba": [
+        [34, 34, 34, 255],
+        [34, 34, 34, 255]
+      ]
+    },
+    "PickerItem": {
+      "height": [40, 40],
+      "rgba": [
+        [34, 34, 34, 255],
+        [34, 34, 34, 255]
+      ]
+    },
+    "PickerSection": {
+      "height": [40, 40],
+      "rgba": [
+        [34, 34, 34, 255],
+        [34, 34, 34, 255]
+      ]
+    },
+    "ComboBoxItem": {
+      "height": [40, 40],
+      "rgba": [
+        [50, 50, 50, 255],
+        [44, 44, 44, 255]
+      ]
+    },
+    "ComboBoxSection": {
+      "height": [40, 40],
+      "rgba": [
+        [34, 34, 34, 255],
+        [34, 34, 34, 255]
+      ]
+    },
+    "SubmenuTrigger.anchor": {
+      "height": [40, 40],
+      "rgba": [
+        [50, 50, 50, 255],
+        [44, 44, 44, 255]
+      ]
+    },
+    "UnavailableMenuItemTrigger.anchor": {
+      "height": [40, 40],
+      "rgba": [
+        [50, 50, 50, 255],
+        [44, 44, 44, 255]
+      ]
+    },
+    "unavailableChild": [
+      "dialog",
+      "menu list"
+    ]
+  }
+}

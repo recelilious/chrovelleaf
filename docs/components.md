@@ -105,7 +105,7 @@ cargo run --locked --manifest-path examples/collections/Cargo.toml
 
 | Import | Slint API | Windows | macOS | WSLg Wayland | WSLg XWayland | Native Linux Wayland | Native Linux X11 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `Collection` | Model (struct) | Behavior tested | Untested | Behavior tested | Behavior tested | Untested | Untested |
+| `Collection` | Model (struct) | Compared | Untested | Compared | Compared | Untested | Untested |
 | `ListView` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `ListViewItem` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 
@@ -137,11 +137,11 @@ cargo run --locked --manifest-path examples/content-consumer/Cargo.toml
 | Import | Slint API | Windows | macOS | WSLg Wayland | WSLg XWayland | Native Linux Wayland | Native Linux X11 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `CenterBaseline` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
-| `Content` | Component | Behavior tested | Untested | Behavior tested | Behavior tested | Untested | Untested |
-| `Footer` | Component | Behavior tested | Untested | Behavior tested | Behavior tested | Untested | Untested |
-| `Header` | Component | Behavior tested | Untested | Behavior tested | Behavior tested | Untested | Untested |
+| `Content` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
+| `Footer` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
+| `Header` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `Heading` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
-| `Keyboard` | Component | Behavior tested | Untested | Launched | Launched | Untested | Untested |
+| `Keyboard` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `LabeledValue` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `Provider` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `Text` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
@@ -246,20 +246,20 @@ cargo run --locked --manifest-path examples/menus-consumer/Cargo.toml
 
 | Import | Slint API | Windows | macOS | WSLg Wayland | WSLg XWayland | Native Linux Wayland | Native Linux X11 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `ActionMenu` | Component | Behavior tested | Untested | Behavior tested | Behavior tested | Untested | Untested |
-| `Autocomplete` | Component | Behavior tested | Untested | Behavior tested | Behavior tested | Untested | Untested |
+| `ActionMenu` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
+| `Autocomplete` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `ComboBox` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
-| `ComboBoxItem` | Component | Launched | Untested | Launched | Launched | Untested | Untested |
-| `ComboBoxSection` | Component | Launched | Untested | Launched | Launched | Untested | Untested |
+| `ComboBoxItem` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
+| `ComboBoxSection` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `Menu` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
-| `MenuItem` | Component | Behavior tested | Untested | Behavior tested | Behavior tested | Untested | Untested |
-| `MenuSection` | Component | Launched | Untested | Launched | Launched | Untested | Untested |
-| `MenuTrigger` | Component | Behavior tested | Untested | Behavior tested | Behavior tested | Untested | Untested |
+| `MenuItem` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
+| `MenuSection` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
+| `MenuTrigger` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `Picker` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
-| `PickerItem` | Component | Launched | Untested | Launched | Launched | Untested | Untested |
-| `PickerSection` | Component | Launched | Untested | Launched | Launched | Untested | Untested |
-| `SubmenuTrigger` | Component | Behavior tested | Untested | Behavior tested | Behavior tested | Untested | Untested |
-| `UnavailableMenuItemTrigger` | Component | Launched | Untested | Launched | Launched | Untested | Untested |
+| `PickerItem` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
+| `PickerSection` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
+| `SubmenuTrigger` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
+| `UnavailableMenuItemTrigger` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 
 ## Navigation and tags
 

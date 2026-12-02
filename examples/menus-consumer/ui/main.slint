@@ -5,6 +5,8 @@ import { ActionMenu, Autocomplete, ComboBox, ComboBoxItem, ComboBoxSection, Menu
 export { MenuLogic, MenuMovement, MenuRow, MenuRowKind }
 export { AccessibleMenuWindow } from "accessibility.slint";
 
+export struct PartBounds { name: string, x: length, y: length, width: length, height: length }
+
 export component MenuWindow inherits Window {
     in property <bool> dark;
     in property <bool> rtl;
@@ -13,6 +15,7 @@ export component MenuWindow inherits Window {
     in property <bool> loading;
     in property <bool> move-command-enabled: true;
     in property <bool> review-mode;
+    in property <bool> capture-parts;
     in property <[MenuRow]> scroll-rows;
     in property <bool> frameless;
     in property <string> font-family: "Arial";
@@ -22,6 +25,7 @@ export component MenuWindow inherits Window {
     out property <int> combo-accepts;
     out property <bool> menu-open: menu-trigger.open;
     out property <bool> action-menu-open: action-menu.open;
+    out property <bool> action-menu-trigger-focus: action-menu.trigger-focused;
     out property <bool> picker-open: picker.open;
     out property <bool> combo-open: combo.open;
     out property <string> menu-focus: menu-trigger.focused-key;
@@ -41,6 +45,7 @@ export component MenuWindow inherits Window {
     out property <length> menu-popup-width: menu-trigger.popup-bounds.width;
     out property <length> menu-popup-height: menu-trigger.popup-bounds.height;
     out property <length> submenu-popup-x: menu-trigger.submenu-bounds.x;
+    out property <length> submenu-popup-width: menu-trigger.submenu-bounds.width;
     out property <length> picker-popup-y: picker.popup-bounds.y;
     out property <length> picker-popup-x: picker.popup-bounds.x;
     out property <length> picker-popup-height: picker.popup-bounds.height;
@@ -49,6 +54,16 @@ export component MenuWindow inherits Window {
     out property <length> combo-popup-y: combo.popup-bounds.y;
     out property <length> combo-popup-width: combo.popup-bounds.width;
     out property <length> combo-popup-height: combo.popup-bounds.height;
+    out property <[PartBounds]> part-bounds: [
+        { name: "MenuItem", x: part-menu-item.x, y: part-menu-item.y, width: part-menu-item.width, height: part-menu-item.height },
+        { name: "MenuSection", x: part-menu-section.x, y: part-menu-section.y, width: part-menu-section.width, height: part-menu-section.height },
+        { name: "PickerItem", x: part-picker-item.x, y: part-picker-item.y, width: part-picker-item.width, height: part-picker-item.height },
+        { name: "PickerSection", x: part-picker-section.x, y: part-picker-section.y, width: part-picker-section.width, height: part-picker-section.height },
+        { name: "ComboBoxItem", x: part-combo-item.x, y: part-combo-item.y, width: part-combo-item.width, height: part-combo-item.height },
+        { name: "ComboBoxSection", x: part-combo-section.x, y: part-combo-section.y, width: part-combo-section.width, height: part-combo-section.height },
+        { name: "SubmenuTrigger.anchor", x: part-submenu.x, y: part-submenu.y, width: part-submenu.width, height: part-submenu.height },
+        { name: "UnavailableMenuItemTrigger.anchor", x: part-unavailable.x, y: part-unavailable.y, width: part-unavailable.width, height: part-unavailable.height },
+    ];
 
     width: 640px;
     height: 470px;
@@ -120,18 +135,53 @@ export component MenuWindow inherits Window {
         x: 32px; y: 232px; width: 192px; height: 120px;
         rows: root.scroll-rows;
     }
-    MenuSection { x: 260px; y: 232px; width: 168px; height: 30px; label: "Menu section"; }
-    MenuItem { x: 260px; y: 262px; width: 168px; height: 30px; row-data: { label: "Menu item", enabled: true }; }
-    SubmenuTrigger { x: 260px; y: 292px; width: 168px; height: 30px; row-data: { label: "Submenu trigger", enabled: true }; }
-    UnavailableMenuItemTrigger {
-        x: 260px; y: 322px; width: 168px; height: 30px;
-        row-data: { label: "Unavailable trigger", enabled: true };
+    Rectangle {
+        visible: root.capture-parts;
+        x: 250px; y: 220px; width: 370px; height: 200px; z: 4;
+        background: root.dark ? #222222 : white;
+    }
+    part-menu-section := MenuSection {
+        z: root.capture-parts ? 5 : 0;
+        x: 260px; y: 232px; width: 168px; height: self.min-height;
+        label: "Tools"; separated: true;
+    }
+    part-menu-item := MenuItem {
+        z: root.capture-parts ? 5 : 0;
+        x: 260px; y: 276px; width: 168px; height: self.min-height;
+        row-data: { label: "Edit", enabled: true }; active: true; focus-visible: true;
+    }
+    part-submenu := SubmenuTrigger {
+        z: root.capture-parts ? 5 : 0;
+        x: 260px; y: 320px; width: 168px; height: self.min-height;
+        row-data: { label: "Move to", enabled: true }; active: true; focus-visible: true;
+    }
+    part-unavailable := UnavailableMenuItemTrigger {
+        z: root.capture-parts ? 5 : 0;
+        x: 260px; y: 364px; width: 168px; height: self.min-height;
+        row-data: { label: "Export", enabled: true }; active: true; focus-visible: true;
         unavailable: true;
     }
-    PickerSection { x: 448px; y: 232px; width: 160px; height: 30px; label: "Picker section"; }
-    PickerItem { x: 448px; y: 262px; width: 160px; height: 30px; row-data: { label: "Picker item", enabled: true }; selected: true; }
-    ComboBoxSection { x: 448px; y: 292px; width: 160px; height: 30px; label: "ComboBox section"; }
-    ComboBoxItem { x: 448px; y: 322px; width: 160px; height: 30px; row-data: { label: "ComboBox item" }; }
+    part-picker-section := PickerSection {
+        z: root.capture-parts ? 5 : 0;
+        x: 448px; y: 232px; width: 160px; height: self.min-height;
+        label: "Wood"; separated: true;
+    }
+    part-picker-item := PickerItem {
+        z: root.capture-parts ? 5 : 0;
+        x: 448px; y: 276px; width: 160px; height: self.min-height;
+        row-data: { label: "Maple", enabled: true };
+        selected: picker.selected-key == "maple";
+    }
+    part-combo-section := ComboBoxSection {
+        z: root.capture-parts ? 5 : 0;
+        x: 448px; y: 320px; width: 160px; height: self.min-height;
+        label: "Wood";
+    }
+    part-combo-item := ComboBoxItem {
+        z: root.capture-parts ? 5 : 0;
+        x: 448px; y: 364px; width: 160px; height: self.min-height;
+        row-data: { label: "Maple", enabled: true }; active: true;
+    }
 
     menu-trigger := MenuTrigger {
         trigger-x: 32px; trigger-y: 32px;

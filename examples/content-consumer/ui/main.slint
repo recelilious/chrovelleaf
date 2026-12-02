@@ -39,6 +39,10 @@ export component ContentWindow inherits Window {
     out property <length> hidden-header-height: header.height;
     out property <length> hidden-content-height: content-slot.height;
     out property <length> hidden-footer-height: footer.height;
+    out property <[length]> part-heights: [header.height, content-slot.height, footer.height, keyboard.height];
+    out property <length> hidden-keyboard-height: hidden-keyboard.height;
+    out property <[string]> part-text: [heading.text, first-child.text, second-child.text, summary.text, keyboard.text];
+    out property <bool> content-child-order: first-child.absolute-position.y < second-child.absolute-position.y;
     out property <[length]> field-heights: [small.height, medium.height, large.height, extra-large.height];
     out property <length> bare-value-height: no-label.height;
     out property <length> in-form-height: form-value.height;
@@ -77,8 +81,8 @@ export component ContentWindow inherits Window {
         content-slot := Content {
             slot: "body";
             hidden: root.hide-slots;
-            SpectrumText { text: "First child"; settings: outer.settings; }
-            SpectrumText { text: "Second child"; settings: outer.settings; }
+            first-child := SpectrumText { text: "First child"; settings: outer.settings; }
+            second-child := SpectrumText { text: "Second child"; settings: outer.settings; }
         }
 
         wrapped := SpectrumText {
@@ -96,8 +100,8 @@ export component ContentWindow inherits Window {
             settings: outer.settings;
         }
         hidden-text := SpectrumText { text: "Hidden body copy"; hidden: true; settings: outer.settings; }
-        Keyboard { text: "Ctrl + S"; settings: outer.settings; }
-        Keyboard { text: "Hidden shortcut"; hidden: true; settings: outer.settings; }
+        keyboard := Keyboard { text: "Ctrl + S"; settings: outer.settings; }
+        hidden-keyboard := Keyboard { text: "Hidden shortcut"; hidden: true; settings: outer.settings; }
         pending := SpectrumText { text: "A pending message"; skeleton: true; settings: outer.settings; }
         default-heading := Heading { text: "Default heading"; settings: outer.settings; level: root.probe-heading-level; }
         Heading { text: "Hidden heading"; hidden: true; settings: outer.settings; }
@@ -186,7 +190,7 @@ export component ContentWindow inherits Window {
         footer := Footer {
             hidden: root.hide-slots;
             landmark-label: "Document footer";
-            SpectrumText { text: "Read-only summary"; settings: outer.settings; }
+            summary := SpectrumText { text: "Read-only summary"; settings: outer.settings; }
         }
     }
 
