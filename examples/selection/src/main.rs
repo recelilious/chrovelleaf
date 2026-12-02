@@ -1,0 +1,28 @@
+use slint::ComponentHandle;
+
+mod behavior;
+mod capture;
+#[cfg(test)]
+mod motion_tests;
+
+slint::include_modules!();
+
+fn main() -> Result<(), slint::PlatformError> {
+    slint::BackendSelector::new()
+        .backend_name("winit".into())
+        .renderer_name("software".into())
+        .select()?;
+    let mut arguments = std::env::args_os().skip(1);
+    match arguments
+        .next()
+        .as_deref()
+        .and_then(std::ffi::OsStr::to_str)
+    {
+        Some("--verify") => behavior::run(),
+        Some("--capture") => {
+            let directory = arguments.next().expect("output directory");
+            capture::run(std::path::Path::new(&directory))
+        }
+        _ => SelectionExample::new()?.run(),
+    }
+}
