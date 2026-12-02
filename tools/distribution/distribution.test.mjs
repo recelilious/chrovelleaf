@@ -103,6 +103,17 @@ test('existing switches still select the same fixture, launch mode and arguments
   assert.throws(() => parseConsumerOptions(['--button-wslg-output', 'captures']), /requires --wslg/);
 });
 
+test('the WSLg probe can require both a rendered window and successful exit', () => {
+  const options = parseConsumerOptions(['--example', 'public-api', '--features', 'public-api',
+    '--wslg', '--require-exit'], 'linux');
+  assert.equal(options.requireExit, true);
+  assert.equal(options.wslg, true);
+  assert.deepEqual(options.target, {kind: 'example', name: 'public-api'});
+  assert.throws(() => parseConsumerOptions(['--require-exit'], 'linux'), /requires the ordinary --wslg probe/);
+  assert.throws(() => parseConsumerOptions(['--wslg', '--require-exit', '--button-wslg-output', 'logs'], 'linux'),
+    /requires the ordinary --wslg probe/);
+});
+
 test('generic selection passes fixture arguments verbatim and identifies the saved archive', () => {
   const options = parseConsumerOptions(['--archive', 'retained.crate', '--fixture', 'other',
     '--example', 'probe', '--run', '--', '--profile', 'fine dark']);
