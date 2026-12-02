@@ -40,6 +40,13 @@ impl Fixture {
         self.click(title.x + 80., title.y + 14.);
     }
 
+    fn tab_from_before(&self, stops: usize) {
+        self.app.invoke_focus_before();
+        for _ in 0..stops {
+            self.key(Key::Tab);
+        }
+    }
+
     fn record(&mut self, step: &'static str) {
         let app = &self.app;
         let header = app.get_header_position();
@@ -125,12 +132,21 @@ const STEPS: &[Step] = &[
     }),
     (33, |f| f.record("reopening")),
     (230, |f| f.record("reopened")),
-    (0, |f| f.app.invoke_set_open(false)),
+    (0, |f| {
+        f.tab_from_before(3);
+        f.app.invoke_set_open(false);
+    }),
+    (55, |f| {
+        f.record("closing-focused");
+        let body = f.app.get_body_position();
+        f.click(body.x + 5., body.y + f.app.get_body_height() - 2.);
+        f.record("closing-outside");
+        f.tab_from_before(3);
+        f.record("closing-tab");
+    }),
     (230, |f| {
-        f.app.invoke_focus_before();
-        f.key(Key::Tab);
-        f.key(Key::Tab);
-        f.key(Key::Tab);
+        f.record("closed-focus");
+        f.tab_from_before(3);
         f.record("closed-tab");
     }),
     (0, |f| {
@@ -166,7 +182,16 @@ const STEPS: &[Step] = &[
         f.record("reduced-pointer-open");
         f.click_title();
     }),
-    (16, |f| f.record("reduced-pointer-closed")),
+    (16, |f| {
+        f.record("reduced-pointer-closed");
+        f.app.invoke_set_open(true);
+        f.tab_from_before(3);
+        assert_eq!(f.app.get_active_part(), "body");
+        f.app.invoke_set_open(false);
+        // The first traversal after the host update must already skip the collapsed body.
+        f.tab_from_before(3);
+        f.record("reduced-host-closed");
+    }),
 ];
 
 fn next(mut fixture: Fixture, steps: &'static [Step]) {

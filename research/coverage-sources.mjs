@@ -233,7 +233,7 @@ add({
   }),
   AccordionItemPanel: part('AccordionItem', {
     verification: accordionPartsVerification(
-      'Compared collapsed, open, growing and reversing panel geometry, clipping and focus. Native content hides at the start of collapse while the browser continues painting and accepting clicks on the clipped body.'),
+      'Compared clipped paint through collapse and reversal, exposed and outside pointer hits, focus while closing, and immediate body exclusion on reduced-motion host close.'),
     size: contextualSize('return <DisclosurePanel', 'Inherits item size for panel padding.'),
     options: opts('AccordionItemPanelProps.role'), states: [['isExpanded', ['src/Disclosure.tsx', 'isExpanded']]],
     interaction: action('return <DisclosurePanel', 'Supplies the labelled group or region that follows item expansion and makes its children available.'),

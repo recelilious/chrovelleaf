@@ -17,7 +17,14 @@ for (const line of (await readFile(join(nativeDir, 'trace.tsv'), 'utf8')).trim()
     panel: parseBounds(panel), body: parseBounds(body)
   };
 }
-assert.deepEqual(Object.keys(native), Object.keys(browser), 'same checkpoints');
+const checkpoints = [
+  'closed', 'title-focus', 'opening', 'open', 'accessory-input', 'body-input', 'grow-start', 'grown',
+  'closing', 'closing-hit', 'reopening', 'reopened', 'closing-focused', 'closing-outside', 'closing-tab',
+  'closed-focus', 'closed-tab', 'disabled-tab', 'disabled-click', 'disabled-accessory', 'disabled-open-body',
+  'reduced-pointer-open', 'reduced-pointer-closed', 'reduced-host-closed'
+];
+assert.deepEqual(Object.keys(browser), checkpoints, 'required reference checkpoints');
+assert.deepEqual(Object.keys(native), checkpoints, 'required native checkpoints');
 
 async function pixels(directory, name, row) {
   const png = PNG.sync.read(await readFile(join(directory, `${name}.png`)));
@@ -57,18 +64,17 @@ function near(actual, expected, tolerance, label) {
   }
 }
 
-const motion = new Set(['opening', 'closing', 'closing-hit', 'reopening']);
+const motion = new Set(['opening', 'closing', 'closing-hit', 'reopening', 'closing-focused', 'closing-outside', 'closing-tab']);
+const blankClickFocus = {'closing-outside': 'body', 'disabled-click': 'accessory'};
 const comparisons = {};
-let extraBrowserClick = 0;
 for (const [name, expected] of Object.entries(browser)) {
   const actual = native[name];
   assert.equal(actual.expanded, expected.expanded, `${name} expansion`);
-  assert.equal(actual.titleFocus, name === 'closing-hit' || expected.titleFocus, `${name} keyboard focus indicator`);
-  // Browser clicks on empty space clear focus; native clicks outside a FocusScope preserve it.
-  const target = name === 'disabled-click' ? 'accessory' : name === 'closing-hit' ? 'title' : expected.active;
-  assert.equal(actual.active, target, `${name} focused child`);
-  if (name === 'closing-hit') extraBrowserClick = 1;
-  assert.deepEqual(actual.counts, [expected.counts[0], expected.counts[1] - extraBrowserClick], `${name} activations`);
+  assert.equal(actual.titleFocus, expected.titleFocus, `${name} keyboard focus indicator`);
+  // Chromium clears focus on a blank click. Slint preserves focus outside a FocusScope.
+  if (blankClickFocus[name]) assert.equal(expected.active, 'none', `${name} browser blank click focus`);
+  assert.equal(actual.active, blankClickFocus[name] ?? expected.active, `${name} focused child`);
+  assert.deepEqual(actual.counts, expected.counts, `${name} activations`);
 
   near(actual.header, expected.header, 0.05, `${name} header`);
   near(actual.title, expected.title, 0.05, `${name} title`);
@@ -100,11 +106,14 @@ assert.ok(disabled.s2Pixels.disabledInk > 0 && disabled.nativePixels.disabledInk
 assert.ok(disabled.s2Pixels.disabledInk > closed.s2Pixels.disabledInk &&
   disabled.nativePixels.disabledInk > closed.nativePixels.disabledInk, 'disabled ink appears on disable');
 assert.equal(disabled.s2Pixels.focus + disabled.nativePixels.focus, 0, 'disabled title has no focus outline');
-assert.deepEqual(browser['closing-hit'].counts, [1, 2], 'browser body receives the closing click');
-assert.deepEqual(native['closing-hit'].counts, [1, 1], 'native body rejects the closing click');
+assert.deepEqual(browser['closing-hit'].counts, [1, 2], 'exposed body receives the closing click');
+assert.deepEqual(browser['closing-outside'].counts, browser['closing-focused'].counts, 'clipped body point rejects a click');
+assert.equal(browser['closing-focused'].active, 'body', 'host collapse preserves focus while the body is visible');
+assert.equal(browser['closing-tab'].active, 'body', 'Tab reaches the exposed body during host collapse');
+assert.equal(browser['closed-focus'].active, 'none', 'focus leaves the hidden body');
+assert.equal(browser['closed-tab'].active, 'after', 'Tab skips the fully collapsed body');
+assert.equal(browser['reduced-host-closed'].active, 'after', 'the first Tab traversal skips the reduced-motion host close');
 assert.equal(browser.closing.bodyHidden, true, 'browser panel is aria-hidden during exit');
-assert.ok(comparisons.closing.s2Pixels.body[3] > 0 && comparisons.closing.s2Pixels.body[3] < 60, 'browser paints clipped exiting content');
-assert.equal(comparisons.closing.nativePixels.body, null, 'native hides exiting content');
 assert.equal(browser.opening.duration, 150, 'reference full transition duration');
 assert.ok(browser.reopening.duration > 33 && browser.reopening.duration < 150, 'reference shortened reversal');
 for (const [trace, prefix] of [[browser, 's2'], [native, 'native']]) {
@@ -112,10 +121,14 @@ for (const [trace, prefix] of [[browser, 's2'], [native, 'native']]) {
   assert.ok(height('opening') > 8 && height('opening') < 48, `${prefix} opening intermediate height`);
   assert.ok(height('closing') > 8 && height('closing') < height('grown'), `${prefix} closing intermediate height`);
   assert.ok(height('reopening') > height('closing-hit') && height('reopening') < height('reopened'), `${prefix} reversal direction`);
-  const openingBody = comparisons.opening[`${prefix}Pixels`].body;
-  assert.ok(openingBody && openingBody[3] > 0 && openingBody[3] < 40, `${prefix} paints clipped entering content`);
-  near(openingBody.slice(0, 3), trace.opening.body.slice(0, 3), 1, `${prefix} painted opening body anchor and width`);
-  assert.ok(Math.abs(openingBody[3] - (height('opening') - 8)) <= 2, `${prefix} body pixels follow the panel clip`);
+  for (const step of motion) {
+    const body = comparisons[step][`${prefix}Pixels`].body;
+    const paintedHeight = Math.min(trace[step].body[3], height(step) - 8);
+    assert.ok(body && paintedHeight > 0, `${prefix} ${step} paints the exposed body`);
+    near(body.slice(0, 3), trace[step].body.slice(0, 3), 1, `${prefix} ${step} painted body anchor and width`);
+    assert.ok(Math.abs(body[3] - paintedHeight) <= 2, `${prefix} ${step} body pixels follow the panel clip`);
+  }
+  assert.equal(height('reduced-host-closed'), 0, `${prefix} reduced-motion host close has no intermediate height`);
 }
 
 console.log(JSON.stringify({
