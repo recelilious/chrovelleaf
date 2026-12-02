@@ -89,6 +89,7 @@ export component MenuTrigger inherits MenuStyle {
     private property <length> gesture-y;
     private property <bool> has-gesture-anchor;
     private property <bool> restore-context-trigger;
+    private property <bool> disabled-mouse-hold;
     private property <OverlayAnchor> gesture-anchor;
     private property <bool> show-loading;
     private property <bool> input-blur-pending;
@@ -142,7 +143,10 @@ export component MenuTrigger inherits MenuStyle {
 
     function open-with(move: MenuMovement, keyboard: bool) {
         if (!root.enabled) { return; }
-        if (!root.open) { root.has-gesture-anchor = false; }
+        if (!root.open) {
+            root.has-gesture-anchor = false;
+            root.disabled-mouse-hold = false;
+        }
         root.begin-open(move, keyboard);
     }
 
@@ -172,11 +176,12 @@ export component MenuTrigger inherits MenuStyle {
     }
 
     function open-hold() {
-        if (!root.enabled || root.open) { return; }
+        if (root.open) { return; }
+        root.disabled-mouse-hold = !root.enabled && root.gesture-finger == 0;
         // Spectrum positions a held ActionButton from its perspective-scaled frame.
         let anchor = root.anchor;
         let perspective = max(anchor.height, anchor.width / 3, 24px);
-        let scale = perspective / (perspective + 2px);
+        let scale = root.enabled ? perspective / (perspective + 2px) : 1.0;
         root.gesture-anchor = {
             x: anchor.x + anchor.width * (1 - scale) / 2,
             y: anchor.y + anchor.height * (1 - scale) / 2,
@@ -220,7 +225,7 @@ export component MenuTrigger inherits MenuStyle {
         if (revert) { root.revert-query(); }
         root.open = false;
         root.reset-branches();
-        if (restore) {
+        if (restore && !(root.hold-mode && root.has-gesture-anchor && root.disabled-mouse-hold)) {
             if (root.context-mode && root.has-gesture-anchor && !root.restore-context-trigger) {
                 root.restore-fallback();
             } else { root.focus-trigger(); }
@@ -403,7 +408,7 @@ export component MenuTrigger inherits MenuStyle {
 
     Timer {
         interval: 500ms;
-        running: root.hold-armed && root.enabled && !root.open;
+        running: root.hold-armed && (root.enabled || root.hold-mode) && !root.open;
         triggered => {
             root.cancel-gesture();
             if (root.context-mode) { root.open-context(root.gesture-x, root.gesture-y, false, false); }
@@ -561,7 +566,7 @@ export component MenuTrigger inherits MenuStyle {
         y: root.field-y;
         width: root.editable ? root.trigger-height : root.field-width;
         height: root.trigger-height;
-        enabled: (root.enabled || root.context-mode) && !root.inline;
+        enabled: (root.enabled || root.alternate-mode) && !root.inline;
         visible: !root.inline;
         focus-on-tab-navigation: false;
         focus-on-click: false;
@@ -685,7 +690,7 @@ export component MenuTrigger inherits MenuStyle {
         mode-hit := TouchArea {
             width: 100%;
             height: 100%;
-            enabled: root.alternate-mode && (root.enabled || root.context-mode) && !root.open;
+            enabled: root.alternate-mode && !root.open;
             property <bool> inside: self.mouse-x >= 0px && self.mouse-x < self.width
                 && self.mouse-y >= 0px && self.mouse-y < self.height;
             pointer-event(event) => {
@@ -696,12 +701,12 @@ export component MenuTrigger inherits MenuStyle {
                 let secondary = event.button == PointerEventButton.right
                     || (root.mac-context && event.button == PointerEventButton.left
                         && event.touch-finger-id == 0 && event.modifiers.control);
-                let can-hold = root.enabled && event.button == PointerEventButton.left
-                    && (root.hold-mode || (root.context-mode && event.touch-finger-id != 0));
+                let can-hold = event.button == PointerEventButton.left
+                    && (root.hold-mode || (root.enabled && root.context-mode && event.touch-finger-id != 0));
                 if (event.kind == PointerEventKind.down) {
                     if (root.enabled) { button.focus(); }
-                    else if (root.context-mode && secondary) {
-                        // A disabled context target transfers no focus to its button.
+                    else if ((root.context-mode && secondary) || (can-hold && event.touch-finger-id == 0)) {
+                        // Mouse down on a disabled button clears the prior focus; touch preserves it.
                         button-keys.focus();
                         button-keys.clear-focus();
                     }

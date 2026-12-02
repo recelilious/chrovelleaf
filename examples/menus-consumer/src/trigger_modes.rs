@@ -203,12 +203,36 @@ async fn trace(ui: &TriggerModesWindow, directory: &Path, coarse: bool) -> Value
     assert!(!ui.get_disabled_press_open());
     result["disabledPressOpens"] = json!(false);
 
+    ui.invoke_focus_point();
+    key(window, Key::Tab, None);
+    assert!(ui.get_hold_restored());
+    key(window, Key::Tab, None);
+    assert!(
+        ui.get_edge_focused(),
+        "Tab skips the three disabled buttons"
+    );
+    ui.invoke_focus_point();
+    for shortcut in [Key::UpArrow, Key::DownArrow, Key::Return, Key::Space] {
+        key(window, shortcut, Some(Key::Alt));
+        assert!(!ui.get_disabled_hold_open() && ui.get_point_restored());
+    }
     pointer_move(window, 295.0, 177.0);
     pointer(window, true, Left, 295.0, 177.0);
-    wait(620).await;
-    pointer(window, false, Left, 295.0, 177.0);
+    wait(200).await;
     assert!(!ui.get_disabled_hold_open());
-    result["disabledHoldOpens"] = json!(false);
+    assert!(!ui.get_point_restored() && !ui.get_disabled_hold_focused());
+    wait(400).await;
+    assert!(ui.get_disabled_hold_open());
+    assert_eq!(ui.get_disabled_hold_focused_key(), "first");
+    result["disabledHold"] = record(ui.get_disabled_hold_bounds(), "First");
+    capture(window, directory, density, "disabledHold");
+    pointer(window, false, Left, 295.0, 177.0);
+    assert!(ui.get_disabled_hold_open());
+    key(window, Key::Escape, None);
+    wait(80).await;
+    assert!(!ui.get_disabled_hold_open());
+    assert!(!ui.get_point_restored() && !ui.get_disabled_hold_focused());
+    result["disabledHold"]["restored"] = json!("none");
 
     pointer_move(window, 141.0, 73.0);
     pointer(window, true, Left, 141.0, 73.0);
@@ -337,6 +361,23 @@ async fn trace(ui: &TriggerModesWindow, directory: &Path, coarse: bool) -> Value
         touch(window, false, 295.0, 73.0);
         assert!(ui.get_hold_open());
         key(window, Key::Escape, None);
+        ui.invoke_focus_point();
+        touch(window, true, 295.0, 177.0);
+        wait(160).await;
+        assert!(!ui.get_disabled_hold_open());
+        assert!(ui.get_point_restored() && !ui.get_disabled_hold_focused());
+        wait(440).await;
+        assert!(ui.get_disabled_hold_open());
+        assert_eq!(ui.get_disabled_hold_focused_key(), "first");
+        result["disabledTouchHold"] = record(ui.get_disabled_hold_bounds(), "First");
+        capture(window, directory, density, "disabledTouchHold");
+        touch(window, false, 295.0, 177.0);
+        assert!(ui.get_disabled_hold_open());
+        key(window, Key::Escape, None);
+        wait(80).await;
+        assert!(!ui.get_disabled_hold_open());
+        assert!(ui.get_point_restored() && !ui.get_disabled_hold_focused());
+        result["disabledTouchHold"]["restored"] = json!("previous");
         touch(window, true, 141.0, 73.0);
         wait(570).await;
         assert!(ui.get_point_open());

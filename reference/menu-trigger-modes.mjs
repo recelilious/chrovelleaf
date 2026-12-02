@@ -115,6 +115,10 @@ export async function triggerModes(browser, origin, output, waitForPaint) {
       for (const label of ['Disabled point', 'Disabled hold', 'Disabled press']) {
         assert(await trigger(label).evaluate(el => el instanceof HTMLButtonElement && el.disabled && el.matches(':disabled')));
       }
+      for (const label of ['Point', 'Hold', 'Edge']) {
+        await page.keyboard.press('Tab');
+        assert.equal((await active()).text, label);
+      }
       await trigger('Point').focus();
       await trigger('Disabled point').evaluate(el => el.focus());
       assert.equal((await active()).text, 'Point');
@@ -134,11 +138,24 @@ export async function triggerModes(browser, origin, output, waitForPaint) {
       result.disabledPressOpens = false;
 
       await fresh();
+      await trigger('Point').focus();
+      await trigger('Disabled hold').evaluate(el => el.focus());
+      assert.equal((await active()).text, 'Point');
+      for (const keys of ['Enter', 'Space', 'Alt+ArrowDown', 'Alt+ArrowUp', 'Alt+Enter', 'Alt+Space']) {
+        await page.keyboard.press(keys);
+        assert.equal(await menu.count(), 0);
+      }
       await page.mouse.move(295, 177);
       await page.mouse.down();
-      await record('disabledHold', 'First');
+      await delay(page, 200);
+      assert.equal(await menu.count(), 0);
+      assert(await page.evaluate(() => document.activeElement === document.body));
+      await record('disabledHold', 'First', true);
       await page.mouse.up();
-      result.disabledHoldOpens = true;
+      await page.keyboard.press('Escape');
+      await closed();
+      await page.waitForFunction(() => document.activeElement === document.body);
+      result.disabledHold.restored = 'none';
 
       await fresh();
       await page.mouse.click(141, 73);
@@ -220,6 +237,17 @@ export async function triggerModes(browser, origin, output, waitForPaint) {
         await stop('touchEnd');
         await page.waitForFunction(() => document.activeElement?.textContent.trim() === 'First');
         await escape('Hold');
+        await fresh();
+        await trigger('Point').focus();
+        await start(295, 177);
+        await delay(page, 160);
+        assert.equal(await menu.count(), 0);
+        assert.equal((await active()).text, 'Point');
+        await record('disabledTouchHold', 'First', true);
+        await stop('touchEnd');
+        await page.waitForFunction(() => document.activeElement?.textContent.trim() === 'First');
+        await escape('Point');
+        result.disabledTouchHold.restored = 'previous';
         await fresh();
         await start(141, 73);
         await delay(page, 600);

@@ -63,11 +63,11 @@ The hold cases check early release, the 500 ms opening path, leaving and reenter
 
 The native fixture switches an armed ordinary trigger to long-press before key release. The canceled activation leaves the menu closed. A fresh key press opens the menu after switching back to ordinary mode.
 
-The disabled browser cases use only the public ActionButton `isDisabled` prop and assert a real HTML disabled button. The pinned public MenuTrigger types expose no independent disabled prop. In context mode the disabled button cannot take focus, and secondary release opens at (140, 177) in both fixtures. Dismissal leaves the trigger unfocused. The separate disabled ordinary press opens neither menu. The browser's delegated long-press handler still opens a menu on the disabled ActionButton, while the native disabled long-press mode rejects the hold.
+The disabled browser cases use only the public ActionButton `isDisabled` prop and assert a real HTML disabled button. The pinned public MenuTrigger types expose no independent disabled prop. In context mode the disabled button cannot take focus, and secondary release opens at (140, 177) in both fixtures. Dismissal leaves the trigger unfocused. Both fixtures exclude the disabled buttons from Tab navigation and reject an ordinary disabled press and long-press keyboard opening. A pointer hold on a disabled long-press trigger opens at the unscaled frame and focuses the first option. Mouse down clears the previous focus and dismissal leaves the window focused. Touch leaves the previous button focused until opening, and dismissal returns to that button. The native fixture supplies that return target using `restore-fallback`.
 
 Chromium's CDP sends touch start, end and cancellation for the hold trace. The native fixture sends synthetic nonzero touch IDs through Slint's pinned backend event interface and tests touch hold and cancellation. Its point mode also handles synthetic touch hold at the contact point. Desktop Chromium's CDP touch emulation did not produce a context-menu event for that case. Physical touch, browser context menus outside the app, macOS shortcuts and screen-reader activation of the new modes are outside this run.
 
-Windows winit/software, Fedora WSLg Wayland and Fedora WSLg XWayland each passed the 27 paired cases in the reviewed trigger fixture. All three also passed the ordinary menu comparison in its four theme and density profiles.
+Windows winit/software, Fedora WSLg Wayland and Fedora WSLg XWayland each passed the original 27 paired cases and the ordinary menu comparison in its four theme and density profiles.
 
 ```powershell
 $out = "$project/.project-local/menu-trigger-modes"

@@ -22,6 +22,9 @@ export component TriggerModesWindow inherits Window {
     out property <bool> edge-open: edge.open;
     out property <bool> disabled-point-open: disabled-point.open;
     out property <bool> disabled-hold-open: disabled-hold.open;
+    out property <OverlayAnchor> disabled-hold-bounds: disabled-hold.popup-bounds;
+    out property <string> disabled-hold-focused-key: disabled-hold.focused-key;
+    out property <bool> disabled-hold-focused: disabled-hold.trigger-focused;
     out property <bool> disabled-press-open: disabled-press.open;
     out property <OverlayAnchor> disabled-point-bounds: disabled-point.popup-bounds;
     out property <string> disabled-point-focused-key: disabled-point.focused-key;
@@ -33,6 +36,7 @@ export component TriggerModesWindow inherits Window {
     out property <string> hold-focused-key: hold.focused-key;
     out property <bool> point-restored: point.trigger-focused;
     out property <bool> hold-restored: hold.trigger-focused;
+    out property <bool> edge-focused: edge.trigger-focused;
 
     width: 640px;
     height: 470px;
@@ -70,6 +74,7 @@ export component TriggerModesWindow inherits Window {
         trigger-x: 256px; trigger-y: 160px;
         coarse-input: root.coarse;
         enabled: false;
+        restore-fallback => { point.focus-trigger(); }
     }
     disabled-press := TestTrigger {
         trigger-text: "Disabled press";

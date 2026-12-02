@@ -12,7 +12,7 @@ const pins = JSON.parse(readFileSync(new URL('../research/upstreams.json', impor
 assert.deepEqual(browser.upstream, pins.s2);
 assert.equal(native.backend, 'winit/software');
 
-const exact = ['right', 'enteredRight', 'shiftF10', 'menuKey', 'edge', 'disabledRight',
+const exact = ['right', 'enteredRight', 'shiftF10', 'menuKey', 'edge', 'disabledRight', 'disabledHold',
   'altDown', 'altUp', 'altEnter', 'altSpace'];
 const result = {};
 for (const density of ['fine', 'coarse']) {
@@ -20,16 +20,15 @@ for (const density of ['fine', 'coarse']) {
   const app = native.triggerModes[density];
   assert.equal(upstream.disabledPressOpens, false);
   assert.equal(app.disabledPressOpens, false);
-  assert.equal(upstream.disabledHoldOpens, true);
-  assert.equal(app.disabledHoldOpens, false);
   assert.equal(upstream.cancellation, 'passed');
   assert.equal(app.cancellation, 'passed');
   const deltas = result[density] = {};
   const holds = ['hold', 'mixedHold', 'reenter', ...(density === 'coarse' ? ['touchHold'] : [])];
-  for (const name of [...exact, ...holds]) {
+  for (const name of [...exact, ...holds, ...(density === 'coarse' ? ['disabledTouchHold'] : [])]) {
     const expected = upstream[name];
     const actual = app[name];
     assert.equal(actual.focus, expected.focus, `${density} ${name} focus`);
+    assert.equal(actual.restored, expected.restored, `${density} ${name} restored focus`);
     const difference = Object.fromEntries(['x', 'y', 'width', 'height']
       .map(axis => [axis, actual.bounds[axis] - expected.bounds[axis]]));
     for (const [axis, delta] of Object.entries(difference)) {
