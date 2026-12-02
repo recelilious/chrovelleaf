@@ -587,7 +587,7 @@
       "owner": "disclosure",
       "status": "implemented-with-gaps",
       "pr": 73,
-      "resume": "Merged via PR 85. The 76-name integration at 4945df0 passed all 42 configured Windows checks; the same retained source archive rendered on WSLg Wayland and XWayland. Use the family guide for per-control evidence and open differences."
+      "resume": "Merged via PR 85. The 76-name integration at 4945df0 passed all 42 configured Windows checks; the same retained source archive rendered on WSLg Wayland and XWayland. Use the family guide for per-control evidence and open differences. Follow-up PR 102 checks standalone header and panel geometry and motion."
     },
     {
       "id": "overlays",
@@ -614,7 +614,7 @@
       "owner": "overlays",
       "status": "implemented-with-gaps",
       "pr": 67,
-      "resume": "Merged via PR 85. The 76-name integration at 4945df0 passed all 42 configured Windows checks; the same retained source archive rendered on WSLg Wayland and XWayland. Use the family guide for per-control evidence and open differences."
+      "resume": "Merged via PR 85. The 76-name integration at 4945df0 passed all 42 configured Windows checks; the same retained source archive rendered on WSLg Wayland and XWayland. Use the family guide for per-control evidence and open differences. Follow-up PR 101 measures Popover arrows and projected displays."
     },
     {
       "id": "collections",
@@ -975,13 +975,13 @@
       ],
       "title": "Audit resolved native consumer licenses and notices",
       "issue": 88,
-      "pr": null,
+      "pr": 104,
       "owner": "consumer",
       "id": "release-licenses",
       "resume": "Worktree codex/release-licenses, based on the audited complete-exports integration."
     },
     {
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Instantiate every component and bind the public Collection data type from an independent Cargo archive, with explicit runtime evidence.",
       "needs": [
         "families",
@@ -992,7 +992,7 @@
       "pr": 94,
       "owner": "content",
       "id": "public-consumer",
-      "resume": "PR 94 added the 20-page archived consumer. Windows ran every public component and the Collection binding. Track WSLg runs and any follow-up in issue 90."
+      "resume": "PRs 94, 99 and 107 verify 20 pages from the same archived consumer on Windows and both projected WSLg protocols. See docs/release-verification.md."
     },
     {
       "status": "in-progress",
@@ -1020,7 +1020,7 @@
         "listview-performance"
       ],
       "status": "in-progress",
-      "pr": null
+      "pr": 105
     },
     {
       "needs": [
@@ -1048,7 +1048,7 @@
       "owner": "linux",
       "acceptance": "Twenty pages and the Collection binding finish on private Weston and X.Org with protocol and drawable evidence.",
       "title": "Run the full archived API consumer on private Linux displays",
-      "pr": null
+      "pr": 103
     },
     {
       "needs": [
