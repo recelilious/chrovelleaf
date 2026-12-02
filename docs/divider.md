@@ -43,3 +43,110 @@ currently covers the regular and static palettes in light and dark themes.
 [Spectrum tokens 15.9.1](https://github.com/adobe/spectrum-design-data/tree/a7c33c00c13b543ab75f71e0bd0360a1fed394a3) ·
 [Slint 1.19.1](https://github.com/slint-ui/slint/blob/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/internal/common/enums.rs) ·
 [Upstream lock](../research/upstreams.json)
+
+## Slint example
+
+The [standalone consumer](../examples/consumer/ui/main.slint) includes a
+default horizontal Divider and an L vertical Divider with automatic
+contrast. The layout gives the vertical Divider 24 logical pixels of
+height. The application supplies its theme through `ChrovelleafTheme`.
+
+```slint
+import { Divider, DividerOrientation, DividerSize, StaticColor } from "@chrovelleaf";
+
+VerticalLayout {
+    spacing: 8px;
+    Divider {}
+
+    HorizontalLayout {
+        height: 24px;
+        spacing: 8px;
+        Text { text: "Left"; }
+        Divider {
+            size: DividerSize.l;
+            orientation: DividerOrientation.vertical;
+            static-color: StaticColor.auto;
+        }
+        Text { text: "Right"; }
+    }
+}
+```
+
+## Reproduce the local comparison
+
+Generate `reference/artifacts` using the pinned
+[browser fixture](reference.md), then run from the repository root on a
+graphical Windows desktop with PowerShell 7. Point the artifact and Cargo
+target paths at the main checkout's ignored `.project-local` directory when
+using a Git worktree.
+
+```powershell
+$private = Resolve-Path .project-local
+$env:CARGO_TARGET_DIR = Join-Path $private cargo-target
+$env:SLINT_SCALE_FACTOR = '2'
+$artifacts = Join-Path $private divider/windows
+cargo run --locked --manifest-path examples/consumer/Cargo.toml --example divider-matrix -- $artifacts
+node tools/compare-divider.mjs reference/artifacts $artifacts
+pwsh -NoProfile -File tools/check-divider-uia.ps1 -Fixture "$env:CARGO_TARGET_DIR/debug/examples/divider-matrix.exe"
+node tools/check-consumer-package.mjs --run
+```
+
+The matrix runs in a native winit window and captures the Slint software
+renderer at 900 × 680 logical px (1800 × 1360 device px). The Chromium
+viewport is 1120 × 780 CSS px at DPR 2. The comparator pairs each 128 px
+horizontal or 64 px vertical swatch by ID and uses coordinates within its
+bounds. The fixtures use the same backdrop and scale for each swatch. Text
+is outside the comparison. Chromium uses en-US, fine pointer, no forced
+colors and ordinary motion. The native fixture uses no physical input and
+sets the light and dark theme of the same window in sequence.
+
+The comparator checks 37 samples per theme against the Chromium artifact
+and ten additional native cases per theme. The native-only cases cover
+saturated red and blue, black and white, neutral values `#757575` and
+`#767676` on either side of the D50 threshold, the default auto backdrop,
+a local dark override, and explicit white and black against backgrounds
+that would yield the opposite automatic choice. The comparison verifies
+major-axis length, minor-axis thickness, backdrop, full-coverage pixels,
+and rounded corners at both ends. It counts all cap pixels and allows up
+to 0.20 absolute difference in normalized edge coverage between rasterizers.
+Separately, the native fixture injects Tab and Shift+Tab into its own window
+and asserts that focus moves between the two buttons, skipping the Divider.
+
+On Fedora WSLg, use the [protocol setup](linux-wslg.md). Build the matrix
+once per backend and collect a protocol trace before each comparison.
+With `private` set to the absolute path of the main checkout's ignored
+project-local directory and the browser capture available:
+
+```bash
+export SLINT_SCALE_FACTOR=2
+export CARGO_TARGET_DIR="$HOME/.cache/chrovelleaf/linux-smoke"
+for protocol in wayland x11; do
+  artifacts="$private/divider/$protocol"
+  mkdir -p "$artifacts/tmp"
+  cargo build --locked --no-default-features --features "$protocol" \
+    --manifest-path examples/consumer/Cargo.toml --example divider-matrix
+  fixture="$CARGO_TARGET_DIR/debug/examples/divider-matrix"
+  TMPDIR="$artifacts/tmp" python3 tools/linux/smoke.py "$protocol" -- "$fixture" --probe
+  if [[ "$protocol" == wayland ]]; then other=DISPLAY; else other=WAYLAND_DISPLAY; fi
+  env -u "$other" LC_ALL=C.UTF-8 "$fixture" "$artifacts"
+  node tools/compare-divider.mjs reference/artifacts "$artifacts"
+done
+```
+
+The comparator writes `comparison.json` and PNGs to the native artifact
+directory. The winit matrix and Chromium fixture are development tools
+outside the published Cargo archive. The archive carries the generated
+token data, its upstream copyright and license notices, and the Slint
+control.
+
+## Release gaps
+
+- Slint 1.19.1 cannot expose a native separator node or its orientation.
+  Exposing the equivalent of the reference accessibility tree requires a
+  Slint role and an adapter mapping for the platform accessibility APIs.
+- The browser's forced-colors `ButtonBorder` behavior has no native Divider
+  mapping in this release.
+- The Windows, WSLg and browser runs use software rendering at scale factor
+  2 and record client pixels. Native Linux and macOS, fractional display
+  scales, physical display presentation and assistive technology behavior
+  outside the tested UI Automation tree remain unverified.
