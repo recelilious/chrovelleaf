@@ -252,10 +252,33 @@ fn disclosure(t: &Trace<'_>) {
     assert!(app.get_expanded());
     app.set_growing(true);
     t.advance(170);
-    assert!(app.get_panel_height() > height);
+    let grown_height = app.get_panel_height();
+    assert!(grown_height > height);
     t.snapshot("grown");
     app.set_expanded(false);
     t.advance(170);
+
+    app.set_expanded(true);
+    t.advance(0);
+    t.advance(60);
+    let opening = app.get_panel_height();
+    app.set_expanded(false);
+    t.advance(0);
+    t.advance(25);
+    let reversing = app.get_panel_height();
+    if t.simulated {
+        assert!(
+            opening > 0. && opening < grown_height,
+            "intermediate panel height {opening}"
+        );
+        assert!(
+            reversing > 0. && reversing < opening,
+            "reversed panel height {reversing}"
+        );
+    }
+    t.advance(170);
+    assert_eq!(app.get_panel_height(), 0.);
+    println!("panel-motion\t{}\t{opening}\t{reversing}", t.theme);
 }
 
 fn accordion(t: &Trace<'_>) {

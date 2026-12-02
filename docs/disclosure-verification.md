@@ -18,18 +18,38 @@ New-Item -ItemType Directory -Force $native | Out-Null
 $env:SLINT_BACKEND = 'winit-software'
 & (Join-Path $project 'tools/with-desktop.ps1') -Program $exe -ArgumentList @('--trace', $native) > (Join-Path $native 'trace.tsv')
 node reference/compare-disclosure.mjs (Join-Path $evidence 'browser') (Join-Path $native 'trace.tsv') $native
+& (Join-Path $project 'tools/with-desktop.ps1') -Program pwsh -ArgumentList @('-NoProfile', '-File', 'tools/check-disclosure-uia.ps1', '-FixturePath', $exe)
 ```
 
 The fixture checks the npm version, tarball integrity in the lock, and installed S2 revision. Chromium renders at 1× with Arial, a fine mouse and sRGB in separate light and dark contexts. The native example uses Arial and logical coordinates. The comparator checks expansion, selection, focus, callback order, title height and indicator thickness. It records corresponding panel and indicator bounds and samples the title fill, divider and indicator pixels. Pointer events target the Slint window. Headless captures and the Windows window trace leave the system cursor untouched. A browser capture records the selected bar during reversal, including the CSS transition timing, and the native trace captures moving, reversed and settled bar geometry.
 
 For WSLg, build and run separately with `--no-default-features --features wayland` and `--no-default-features --features x11`. Run the window through the Windows desktop wrapper. Set `SLINT_BACKEND=winit-software` in the guest and use `python3 tools/linux/smoke.py wayland|x11 -- <executable>` for socket and mapped-window verification.
 
+## Windows and Chromium results
+
+On 2026-12-02, Windows 11 x64 build 26200 with Rust 1.96.0 and Slint 1.19.1 winit/software ran the standalone fixture from the Cargo archive of `c596534`. The tested SHA-256 is `3a7705ea0be02995364f3952a0967fe7537db58c5a359b3613cbfb37cd47a355`. The archive contains the generated Slint source and its license. The external application built under a separate path with the extracted archive as its dependency and passed the headless and window traces. Playwright Chromium 141.0.7390.37 supplied the locked browser comparison.
+
+| Check at 1× | Windows result |
+| --- | --- |
+| Input trace | 51 checkpoints matched expansion, selection, focus and committed callback order across light, dark, manual activation, RTL, vertical tabs and multiple expansion. |
+| Default disclosure | Both measured a 32px title and zero closed body height. The reference title is 272.58px wide and the native title 261px beside their different Help buttons. The body measured 72px expanded and 96px grown in Chromium, and 58px and 74px in the native fixture. |
+| Title fill, divider and underline | All 42 sampled RGB triplets matched across the measured light and dark states. The default underline measured 58.36 × 2px in Chromium and 59 × 2px natively. The settled History underline measured 43.56 × 2px and 44 × 2px. |
+| Motion | The reference records a 150ms opening, an approximately 61ms reversed height transition at the sampled interruption, and a 200ms indicator transition. The native simulated clock sampled the growing panel at 30.13px after 60ms and 28.43px after another 25ms reversing. The indicator moved and reversed between settled positions. The pixel fixture also confirms rotation of the software-rendered chevron. |
+| Windows UI Automation | Confirmed the named button, the collapsed and expanded states, the Expand action, the named group and its input, the TabList and TabItem roles, Overview selected, and Details disabled. The adapter did not dispatch Collapse. |
+| Regression coverage | Pinned upstream inventory and schedule, replayed browser Divider and Button checks, shared Pressable headless trace and disclosure token regeneration passed. |
+
+## Fedora display-server results
+
+Fedora Linux 44 under WSL2 kernel 6.6.114.1 built separate Wayland-only and X11-only winit/software clients with Rust 1.96.0. The isolated Weston 15.0.1 headless/Pixman run committed a shared-memory buffer and received a compositor frame callback. The isolated X.Org Xvfb 21.1.26 run mapped a viewable window. Both clients exited successfully after the targeted Slint trace and passed the same 51 behavior checkpoints, title/underline geometry and chevron image checks against the reference.
+
 ## Known differences
 
 - Horizontal Tabs retain the tab strip at narrow widths. The reference replaces the strip with a picker. The reference fixture captures the picker at 110 CSS px.
 - Native panel bodies use host-provided Slint content. The bundled example uses a native text input and buttons, so their dimensions and text metrics produce panel-height and trigger-width differences. Chromium and Slint also rasterize text independently.
-- The collapsed native disclosure body is hidden at the start of its height transition. The browser animates the clipped content before applying its final `hidden` attribute. Slint animates from the current native height on reversal; Chromium may shorten a reversed transition. Browser find-in-page reveal is browser-specific.
-- The native title exposes button name, enabled and expanded state. The native adapters lack the DOM heading level, labelled-by and controls relations. Native panels use explicit names supplied by the host. A Disclosure panel configured as a region also retains the content group.
+- The collapsed native disclosure body is hidden at the start of its height transition. The browser animates the clipped content before applying its final `hidden` attribute. Slint animates from the current native height on reversal, and Chromium may shorten a reversed transition. A native body with new content animates to its new height while open. Browser find-in-page reveal is browser-specific.
+- The native title exposes button name, enabled and expanded state. The native adapters lack the DOM heading level, labelled-by and controls relations. Native panels use explicit names supplied by the host. A Disclosure panel configured as a region also retains the content group. Windows UI Automation provides Expand through Slint 1.19.1, whose winit adapter exposes no corresponding Collapse callback.
 - Native root layout and icon inputs use explicit Slint composition. They support host labels, images and child panels. React-specific link tabs, routing, and arbitrary tab render props fall outside this native API.
+
+The comparison covers fine density, M disclosure, regular tabs, two schemes and the listed focus variants. Coarse pointers, touch, forced colors, screen readers outside the reported platform adapter, physical timing measurements, macOS and Linux on bare metal remain untested for this family.
 
 The incorporated chevrons come from pinned S2 1.8.2 `dist/private/Chevron.mjs` and `S2_ChevronSize75.mjs`, `S2_ChevronSize100.mjs`, `S2_ChevronSize200.mjs`, and `S2_ChevronSize300.mjs`. The package includes Adobe's Apache-2.0 license in `ui/generated/licenses/react-spectrum-s2.LICENSE`. The generated source identifies each geometry and its pin. The fixture uses system Arial without redistributing it.

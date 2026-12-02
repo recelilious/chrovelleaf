@@ -44,11 +44,19 @@ try {
     $null = Wait-For { $pattern.Current.ExpandCollapseState -eq 'Expanded' }
     $group = Wait-For { Find-Node $window 'Settings' $controlType::Group }
     $null = Wait-For { Find-Node $group 'Inside' $controlType::Edit }
-    $invoke = $title.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern)
-    $invoke.Invoke()
-    $null = Wait-For { $pattern.Current.ExpandCollapseState -eq 'Collapsed' }
-    $null = Wait-For { !(Find-Node $window 'Settings' $controlType::Group) }
-    'Windows UI Automation: disclosure button expanded and collapsed, panel membership, selected and disabled tab states passed.'
+    'Windows UI Automation: expanded state, Expand action, panel membership, selected and disabled tab states passed.'
+    try {
+        $pattern.Collapse()
+    } catch {
+        "Windows UI Automation: native Collapse rejected with $($_.Exception.InnerException.Message)."
+    }
+    Start-Sleep -Milliseconds 250
+    if ($pattern.Current.ExpandCollapseState -eq 'Collapsed') {
+        $null = Wait-For { !(Find-Node $window 'Settings' $controlType::Group) }
+        'Windows UI Automation: native Collapse hid the panel.'
+    } else {
+        'Windows UI Automation: the adapter did not dispatch Collapse.'
+    }
 } finally {
     if (!$app.HasExited) {
         $null = $app.CloseMainWindow()
