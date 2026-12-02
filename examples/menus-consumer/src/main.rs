@@ -1,6 +1,7 @@
 use chrovelleaf::menus::{self, Kind, Movement, Row};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
+mod accessibility;
 mod verify;
 
 slint::include_modules!();
@@ -21,8 +22,7 @@ fn model_row(row: &MenuRow) -> Row<'_> {
     }
 }
 
-fn install_menu_logic(window: &MenuWindow) {
-    let logic = window.global::<MenuLogic>();
+fn install_menu_logic(logic: MenuLogic<'_>) {
     logic.on_visible_rows(|model, parent, query| {
         let rows: Vec<_> = model.iter().collect();
         let keys: Vec<_> = rows.iter().map(model_row).collect();
@@ -68,6 +68,12 @@ fn main() -> Result<(), slint::PlatformError> {
     let mut options = std::env::args_os().skip(1);
     let directory = options.next();
     let flags: Vec<_> = options.collect();
+    if directory.as_deref() == Some(std::ffi::OsStr::new("--accessibility")) {
+        let path = flags
+            .first()
+            .expect("command file for the accessibility fixture");
+        return accessibility::run(path.into());
+    }
     if flags.iter().any(|argument| argument == "--offscreen") {
         return verify::run_offscreen(directory.expect("artifact directory").into());
     }
@@ -76,7 +82,7 @@ fn main() -> Result<(), slint::PlatformError> {
         .renderer_name("software".into())
         .select()?;
     let window = MenuWindow::new()?;
-    install_menu_logic(&window);
+    install_menu_logic(window.global::<MenuLogic>());
     if let Some(directory) = directory {
         window.set_frameless(flags.iter().any(|argument| argument == "--frameless"));
         verify::run(&window, directory.into());

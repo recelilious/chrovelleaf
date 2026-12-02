@@ -12,11 +12,16 @@ export component MenuItem inherits MenuStyle {
     in property <bool> selected;
     in property <bool> selectable;
     in property <bool> expanded;
+    in property <int> logical-index: -1;
+    in property <int> command-role: 2;
+    in property <bool> virtual-active;
     in property <bool> interactive: true;
     in property <bool> branch: row-data.kind == MenuRowKind.submenu || row-data.kind == MenuRowKind.unavailable;
     in property <bool> unavailable: row-data.kind == MenuRowKind.unavailable;
     out property <bool> hovered: hit.has-hover;
     callback activated();
+    callback activate-accessibly();
+    callback dismiss-branch();
     callback hover-changed(bool);
 
     min-height: root.control-height;
@@ -27,9 +32,16 @@ export component MenuItem inherits MenuStyle {
     accessible-label: root.row-data.label;
     accessible-description: root.unavailable ? T.unavailable : root.row-data.description;
     accessible-enabled: root.interactive && root.row-data.enabled;
+    accessible-expandable: root.branch;
+    accessible-expanded: root.expanded;
+    accessible-item-index: root.logical-index;
     accessible-item-selectable: root.selectable;
     accessible-item-selected: root.selected;
-    accessible-action-default => { if (root.interactive && root.row-data.enabled) { root.activated(); } }
+    accessible-action-default => { if (root.interactive && root.row-data.enabled) { root.activate-accessibly(); } }
+    accessible-action-expand => {
+        if (root.branch && !root.expanded && root.interactive && root.row-data.enabled) { root.activate-accessibly(); }
+    }
+    activate-accessibly => { root.activated(); }
 
     if root.focus-visible: Rectangle {
         border-radius: root.border-radius;
@@ -112,9 +124,9 @@ export component MenuItem inherits MenuStyle {
     }
 }
 
-export component PickerItem inherits MenuItem { selectable: true; }
+export component PickerItem inherits MenuItem { selectable: true; command-role: 0; }
 export component ComboBoxItem inherits PickerItem { }
-export component SubmenuTrigger inherits MenuItem { branch: true; accessible-expanded: self.expanded; }
+export component SubmenuTrigger inherits MenuItem { branch: true; }
 export component UnavailableMenuItemTrigger inherits SubmenuTrigger { unavailable: false; branch: self.unavailable; }
 
 export component MenuSection inherits MenuStyle {

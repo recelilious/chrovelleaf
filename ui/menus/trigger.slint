@@ -112,6 +112,13 @@ export component MenuTrigger inherits MenuStyle {
 
     public function dismiss() { root.close-menu(true, true); }
 
+    function open-accessibly() {
+        if (root.enabled && !root.inline) {
+            if (root.editable) { editor.focus(); }
+            root.open-with(MenuMovement.keep, true);
+        }
+    }
+
     function open-with(move: MenuMovement, keyboard: bool) {
         if (root.enabled && !root.open && !root.inline) {
             root.opening-move = move;
@@ -392,9 +399,11 @@ export component MenuTrigger inherits MenuStyle {
             accessible-label: root.field-name;
             accessible-description: root.help;
             accessible-placeholder-text: root.placeholder;
+            accessible-expandable: root.editable && !root.inline;
             accessible-expanded: root.open;
             accessible-enabled: root.enabled;
             accessible-value: root.query;
+            accessible-action-expand => { root.open-accessibly(); }
 
             key-pressed(event) => {
                 if (root.composing || !self.preedit-text.is-empty
@@ -485,10 +494,20 @@ export component MenuTrigger inherits MenuStyle {
             tab-stop: !root.editable;
             mouse-start-activated: root.editable;
             accessible-name: root.editable ? @tr("Show suggestions") : root.field-name;
+            accessible-label: self.accessible-name;
             accessible-description: root.editable ? "" : root.help;
+            accessible-expandable: true;
             accessible-expanded: root.open;
+            accessible-enabled: root.enabled;
             accessible-role: AccessibleRole.button;
             accessible-value: root.option-trigger && !root.editable ? root.committed-label : "";
+            accessible-action-default => {
+                if (root.enabled) {
+                    if (root.open) { root.close-menu(true, true); }
+                    else { root.open-accessibly(); }
+                }
+            }
+            accessible-action-expand => { root.open-accessibly(); }
             activated => {
                 if (root.open) { root.close-menu(true, true); }
                 else {
@@ -573,6 +592,7 @@ export component MenuTrigger inherits MenuStyle {
         rtl: root.rtl;
         menu-size: root.menu-size;
         virtual-focus: root.editable;
+        command-menu: !root.option-trigger && !root.editable;
         selected-key <=> root.selected-key;
         selected-keys <=> root.selected-keys;
         selection-mode: root.selection-mode;
@@ -580,6 +600,7 @@ export component MenuTrigger inherits MenuStyle {
         committed(key, input) => { root.finalize(key, input); }
         selection-changed => { root.selection-changed(); }
         branch-requested(key, keyboard) => { root.open-branch(0, key, keyboard); }
+        branch-dismissed(key) => { if (root.first-key == key) { root.close-branch(1); } }
         branch-hovered(key) => { root.hover-branch(0, key); }
         cancel-hover(key) => { if (root.pending-branch == key) { root.pending-branch = ""; } }
         close-requested => {
@@ -619,6 +640,7 @@ export component MenuTrigger inherits MenuStyle {
         committed(key, input) => { root.finalize(key, input); }
         selection-changed => { root.selection-changed(); }
         branch-requested(key, keyboard) => { root.open-branch(1, key, keyboard); }
+        branch-dismissed(key) => { if (root.second-key == key) { root.close-branch(2); } }
         branch-hovered(key) => { root.hover-branch(1, key); }
         cancel-hover(key) => { if (root.pending-branch == key) { root.pending-branch = ""; } }
         close-requested => { root.close-branch(1); }
@@ -661,6 +683,7 @@ export component MenuTrigger inherits MenuStyle {
         visible: root.inline;
         interactive: root.inline && root.enabled;
         virtual-focus: true;
+        command-menu: false;
         x: root.field-x;
         y: root.field-y + root.trigger-height + MenuMetrics.option-offset(root.size) + (root.help == "" ? 0px : root.control-height);
         width: root.field-width;
@@ -704,16 +727,10 @@ export component Picker inherits MenuTrigger {
 export component ComboBox inherits Picker {
     editable: true;
     placeholder: "";
-    accessible-role: AccessibleRole.combobox;
-    accessible-label: self.accessible-name == "" ? self.label : self.accessible-name;
-    accessible-value: self.query;
-    accessible-expanded: self.open;
-    accessible-enabled: self.enabled;
 }
 
 export component Autocomplete inherits ComboBox {
     inline: true;
     option-trigger: false;
     selection-mode: MenuSelectionMode.none;
-    accessible-role: AccessibleRole.none;
 }

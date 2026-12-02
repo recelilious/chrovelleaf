@@ -1,0 +1,63 @@
+# Native accessibility for Menu, Picker and ComboBox
+
+Issue [#96](https://github.com/recelilious/chrovelleaf/issues/96) exercises the published Slint controls in a separate consumer unpacked from the Chrovelleaf Cargo archive. Both modes use a single winit/AccessKit accessibility tree. Each native probe reads the OS tree and invokes actual accessibility operations. The fixture's command file delivers keyboard and pointer events to its own Slint window for the input synchronization cases. It does not drive the desktop pointer, global keyboard or an IME.
+
+The [menu contract](menus-contract.md) records the locked S2 and React Aria source paths. Stock Slint 1.19.1 supports options, text input, expanded state and the Expand callback. Its native adapter maps a stock command menu and its command rows to a listbox and listbox options. It has no Collapse callback, no editable ComboBox role and no way to expose an active option outside of the editor's accessibility subtree. AccessKit's stock AT-SPI adapter does not publish expanded state even when a node has it. [Slint winit adapter](https://github.com/slint-ui/slint/blob/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/internal/backends/winit/accesskit.rs) · [AccessKit AT-SPI adapter](https://github.com/AccessKit/accesskit/blob/f3026222559c7f5f46d8f25cb7404de68eb149f0/adapters/atspi-common/src/node.rs)
+
+The [optional source overlay](native-semantics.md) adds command menu roles and submenu relations, an editable ComboBox role on the actual editor, native Collapse, and AT-SPI expandable and expanded states. It delegates accessible focus to the current eligible option inside the ComboBox's own suggestion scope. Real keyboard focus remains on the editor. The option stays unselected until commit. This exposes the active option through native focus and leaves the editor's name, text and selection available on that same editor node. Author labels and IDs keep their normal meaning.
+
+## Windows UI Automation
+
+In PowerShell, use the existing [overlay prerequisites](native-semantics.md). Prepare two fresh directories. Save each binary before building the second mode because both builds use the same Cargo output name.
+
+```powershell
+$ErrorActionPreference = 'Stop'
+$PSNativeCommandUseErrorActionPreference = $true
+$out = 'E:/Dev/chrovelleaf/.project-local/menu-accessibility-check'
+$env:CARGO_TARGET_DIR = 'E:/Dev/chrovelleaf/.project-local/cargo-target'
+New-Item -ItemType Directory -Path $out -Force | Out-Null
+cargo package --locked --no-verify
+$archive = Join-Path $env:CARGO_TARGET_DIR 'package/chrovelleaf-0.1.0.crate'
+Copy-Item -LiteralPath $archive -Destination "$out/source.crate"
+foreach ($mode in @('stock', 'extended')) {
+    $dir = Join-Path $out "win-$mode"
+    node tools/native-semantics/prepare.mjs $mode "$out/source.crate" $dir --menus
+    cargo build --offline --manifest-path "$dir/consumer/Cargo.toml"
+    Copy-Item -LiteralPath "$env:CARGO_TARGET_DIR/debug/chrovelleaf-menus-consumer.exe" -Destination "$out/$mode-client.exe"
+    & ./tools/with-desktop.ps1 -Program pwsh -ArgumentList @(
+        '-NoProfile', '-File', 'tools/menu-accessibility/uia-probe.ps1',
+        '-Client', "$out/$mode-client.exe", '-Mode', $mode
+    )
+}
+```
+
+The UIA probe first finds an ordinary Button by name in the fixture's real window. It then checks Menu expansion, disabled actions, submenu focus and close, native command activation, Picker selection and value, and ComboBox expansion, text, option selection and focus. It uses ExpandCollapse, Invoke, SelectionItem and Value patterns. Stock UIA uses Escape to close where the missing Collapse mapping prevents a native Collapse. Extended UIA uses Collapse on the submenu branch and editable combobox. Keyboard Down must skip disabled rows without selecting. A pointer selection must update the Picker's native value.
+
+Both modes passed on Windows 11 build 26200. The stock Menu surfaced as a List whose command rows were ListItems. The extended tree exposed Menu and MenuItem instead. Stock kept the ComboBox editor's native focus during suggestion navigation. Extended UIA reported focus on the active option, then on the editor after Collapse or commit. The same editor accepted keyboard text in both modes. The packaged menus consumer also passed its offscreen keyboard, directed pointer and software snapshot checks in light and dark modes with both fine and coarse input settings.
+
+## WSLg AT-SPI
+
+Build in the project's Fedora queue. Take the Windows desktop lease only for the graphical validation. Use the system Python and isolated bus requirements from [Linux accessibility](linux-accessibility.md).
+
+```powershell
+$checkout = (Get-Location).Path
+& E:/Dev/chrovelleaf/tools/with-linux.ps1 -Worktree $checkout -Command '
+    set -e
+    export CARGO_TARGET_DIR="$HOME/.cache/chrovelleaf/linux-smoke"
+    archive=/mnt/e/Dev/chrovelleaf/.project-local/menu-accessibility-check/source.crate
+    bash tools/menu-accessibility/build-wslg.sh stock "$archive" "$HOME/.cache/chrovelleaf/menu-a11y-stock"
+    bash tools/menu-accessibility/build-wslg.sh extended "$archive" "$HOME/.cache/chrovelleaf/menu-a11y-extended"
+'
+& E:/Dev/chrovelleaf/tools/with-linux.ps1 -Worktree $checkout -Desktop -Command '
+    set -e
+    for mode in stock extended; do
+        for protocol in wayland x11; do
+            /usr/bin/python3 tools/menu-accessibility/atspi-probe.py "$mode" "$protocol" "$HOME/.cache/chrovelleaf/menu-a11y-$mode/client-$protocol"
+        done
+    done
+'
+```
+
+The probe attaches to one application by PID on a private bus. It invokes the menu trigger, submenu, command and Picker and ComboBox options through AT-SPI Action. It checks editor text through AT-SPI Text. Picker selection is visible as the selected option on reopen. The probe reads expanded state in the extended mode. Acknowledging a disabled action at the bridge must have no widget side effect.
+
+The fixture uses a 640 × 380 logical-pixel frameless window, reduced motion, winit with the software renderer, system fonts and synthetic English labels. The graphical test scripts do not exercise physical input devices, screen-reader speech, OS IME, macOS or native Linux outside WSLg.

@@ -30,6 +30,8 @@ On Windows substitute absolute scratch paths. If `CARGO_TARGET_DIR` is set, use 
 
 To adopt this overlay in another application, use its patched source directories from the application's top-level Cargo manifest and set the Chrovelleaf build dependency to the prepared Chrovelleaf directory. Use the sample's `build.rs` and regular import path. Cargo applies `[patch.crates-io]` at the workspace root. Keep the resulting application lockfile and source preparation instructions together. [Cargo patch reference](https://doc.rust-lang.org/cargo/reference/overriding-dependencies.html#the-patch-section)
 
+With `--menus`, the same preparer emits the menus consumer for the Menu, Picker and ComboBox probes. See [native menu accessibility](menus-accessibility.md) for their roles, actions and verification commands.
+
 ## Probe the existing native tree
 
 On Windows, use a Visual Studio x64 Developer PowerShell. This sequence prepares and builds both consumers, saves the two executables before reusing Cargo's output path, and runs each fixture under the project's desktop mutex. Choose a fresh output directory if the consumer directories already exist.

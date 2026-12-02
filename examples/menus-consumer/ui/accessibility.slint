@@ -1,0 +1,59 @@
+// SPDX-License-Identifier: Apache-2.0
+
+import { Button, ChrovelleafTheme, ComboBox, MenuRow, MenuRowKind, MenuTrigger, Picker } from "@chrovelleaf";
+
+export component AccessibleMenuWindow inherits Window {
+    title: "Chrovelleaf native menu accessibility";
+    width: 640px;
+    height: 380px;
+    no-frame: true;
+    out property <length> picker-x: picker.popup-bounds.x;
+    out property <length> picker-y: picker.popup-bounds.y;
+    out property <length> picker-height: picker.popup-bounds.height;
+    private property <string> last-action: "None";
+    private property <int> action-count;
+    private property <[MenuRow]> options: [
+        { key: "granite", label: "Granite", enabled: true },
+        { key: "marble", label: "Marble" },
+        { key: "maple", label: "Maple", enabled: true },
+        { key: "oak", label: "Oak", enabled: true },
+    ];
+
+    init => { ChrovelleafTheme.reduced-motion = true; }
+
+    Button { x: 14px; y: 310px; width: 150px; text: "Accessibility anchor"; }
+    Text {
+        x: 14px; y: 348px;
+        text: "Command " + root.action-count + ": " + root.last-action;
+    }
+
+    MenuTrigger {
+        trigger-x: 14px; trigger-y: 40px; trigger-width: 155px;
+        trigger-text: "Document actions";
+        rows: [
+            { key: "heading", label: "File commands", kind: MenuRowKind.section },
+            { key: "edit", label: "Edit document", enabled: true },
+            { key: "archive", label: "Archive document" },
+            { key: "move", label: "Move document", enabled: true, kind: MenuRowKind.submenu },
+            { key: "folder", parent-key: "move", label: "Move to folder", enabled: true },
+        ];
+        action(key) => { root.action-count += 1; root.last-action = key; }
+    }
+    MenuTrigger {
+        trigger-x: 14px; trigger-y: 220px; trigger-width: 155px;
+        trigger-text: "Disabled actions";
+        enabled: false;
+        rows: [{ key: "never", label: "Disabled-only row", enabled: true }];
+    }
+    picker := Picker {
+        trigger-x: 245px; trigger-y: 18px; trigger-width: 140px;
+        label: "Material";
+        rows: root.options;
+        selected-key: "granite";
+    }
+    ComboBox {
+        trigger-x: 421px; trigger-y: 18px; trigger-width: 190px;
+        label: "Search materials";
+        rows: root.options;
+    }
+}

@@ -10,12 +10,14 @@ import {fileURLToPath} from 'node:url';
 import {applyChanges, upstream, widgets} from './patches.mjs';
 
 const [mode, input, output, ...extra] = process.argv.slice(2);
-assert(['stock', 'extended'].includes(mode) && input && output && extra.length === 0,
-  'Usage: node tools/native-semantics/prepare.mjs <stock|extended> <chrovelleaf-0.1.0.crate> <new directory>');
+const menus = extra.length === 1 && extra[0] === '--menus';
+assert(['stock', 'extended'].includes(mode) && input && output && (extra.length === 0 || menus),
+  'Usage: node tools/native-semantics/prepare.mjs <stock|extended> <chrovelleaf-0.1.0.crate> <new directory> [--menus]');
 const source = resolve(input);
 const destination = resolve(output);
 const project = fileURLToPath(new URL('../../', import.meta.url));
-const fixture = fileURLToPath(new URL('consumer/', import.meta.url));
+const fixture = menus ? join(project, 'examples', 'menus-consumer')
+  : fileURLToPath(new URL('consumer/', import.meta.url));
 const lockfile = join(project, 'examples', 'consumer', 'Cargo.lock');
 
 function extract(archive, dir) {
@@ -44,8 +46,19 @@ extract(source, destination);
 const chrovelleaf = join(destination, 'chrovelleaf-0.1.0');
 assert(existsSync(join(chrovelleaf, 'ui', 'chrovelleaf.slint')), 'Expected the Chrovelleaf 0.1.0 Cargo archive');
 const consumer = join(destination, 'consumer');
-cpSync(fixture, consumer, {recursive: true});
-cpSync(lockfile, join(consumer, 'Cargo.lock'));
+mkdirSync(consumer);
+for (const entry of ['Cargo.toml', 'build.rs', 'src', 'ui']) {
+  cpSync(join(fixture, entry), join(consumer, entry), {recursive: true});
+}
+cpSync(menus ? join(fixture, 'Cargo.lock') : lockfile, join(consumer, 'Cargo.lock'));
+if (menus) {
+  applyChanges(consumer, [
+    ['Cargo.toml', 'chrovelleaf = { path = "../.." }\npng',
+      'chrovelleaf = { path = "../chrovelleaf-0.1.0" }\npng'],
+    ['Cargo.toml', 'chrovelleaf = { path = "../.." }\nslint-build',
+      'chrovelleaf = { path = "../chrovelleaf-0.1.0" }\nslint-build'],
+  ]);
+}
 if (mode === 'extended') {
   const vendor = join(destination, 'vendor');
   mkdirSync(vendor);

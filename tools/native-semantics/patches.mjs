@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
+import {menuExtensions, menuWidgets} from './menu-patches.mjs';
 
 const slintCommit = '5d235f5fbf237c74d18c1c6af4dd1821fe46acd0';
 const accessKitCommit = 'f3026222559c7f5f46d8f25cb7404de68eb149f0';
@@ -88,6 +89,8 @@ export const upstream = {
   }
 };
 
+for (const [name, changes] of Object.entries(menuExtensions)) upstream[name].changes.push(...changes);
+
 export function applyChanges(root, changes) {
   for (const [file, original, replacement] of changes) {
     const path = join(root, file);
@@ -97,7 +100,7 @@ export function applyChanges(root, changes) {
   }
 }
 
-const textSemantics = (role, level = '', qualifier = 'self.') => `    if !${qualifier}hidden && !${qualifier}skeleton: Rectangle {
+const textSemantics = (role, level = '', qualifier = 'self.') => `    if !${qualifier}hidden && !${qualifier}skeleton && ${qualifier}expose-accessibility: Rectangle {
         width: root.width;
         height: root.height;
         accessible-role: ${role};
@@ -119,5 +122,6 @@ export const widgets = [
   ['ui/indicators.slint', 'export component Meter inherits LinearIndicator {',
     'export component Meter inherits LinearIndicator {\n    accessible-role: meter;'],
   ['ui/selection.slint', '    accessible-role: checkbox;',
-    '    accessible-role: checkbox;\n    accessible-indeterminate: mixed;\n    accessible-description: root.state-description;']
+    '    accessible-role: checkbox;\n    accessible-indeterminate: mixed;\n    accessible-description: root.state-description;'],
+  ...menuWidgets
 ];

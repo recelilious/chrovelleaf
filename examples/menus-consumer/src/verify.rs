@@ -400,7 +400,7 @@ pub fn run_offscreen(directory: PathBuf) -> Result<(), slint::PlatformError> {
     slint::platform::set_platform(Box::new(Offscreen(surface.clone())))
         .expect("set the offscreen Slint backend");
     let window = MenuWindow::new()?;
-    crate::install_menu_logic(&window);
+    crate::install_menu_logic(window.global::<crate::MenuLogic>());
     window.show()?;
     surface.set_size(slint::PhysicalSize::new(640, 470));
     window
