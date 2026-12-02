@@ -204,6 +204,8 @@ On Fedora build with `--no-default-features --features wayland,overlay-exit-pain
 
 On 2026-12-02 the Windows winit/software debug example passed at scale 1. It retained 4204 red pixels from a 4202-pixel settled frame, and retained all 2880 visible pixels in the clipped case. On two forced 2× runs, the first post-dismissal probe observed a fully faded surface. Those runs establish the settled capture size and leave timed intermediate frames at 2× unverified on this host.
 
+The Windows timing probe samples one owned window pixel through the desktop under the project mutex and records the two sampler calls separately. It reports the first observed desktop change, with polling delay and concurrent build load. At revision `60facc8`, the 1× black and white calls took 22.7 and 23.4 ms including crop and alpha work, dismissal returned after 51.6 ms, and the first changed pixel was intermediate at 89.2 ms. At 2× the calls took 84.3 and 88.4 ms, dismissal returned after 177.8 ms, and the first observed change was already fully faded at 246.0 ms. These are diagnostic samples from the shared host with a debug build and a polling observer.
+
 ## Horizontal overflow and focus recovery
 
 Run the directed focus and horizontal geometry regressions without opening a desktop window:
