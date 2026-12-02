@@ -80,7 +80,7 @@ $exe = "$env:CARGO_TARGET_DIR/debug/examples/overlays.exe"
 node tools/compare-overlays.mjs "$evidence/reference" "$evidence/windows" "$evidence/windows/comparison.json"
 ```
 
-For Fedora WSLg, build each protocol variant through the Linux queue. Hold the desktop mutex only during the windowed run. The runner injects directed events, captures both scale factors and verifies a drawable winit/software window on the selected WSLg socket. [WSLg tooling](https://github.com/recelilious/chrovelleaf/blob/main/docs/linux-wslg.md)
+For Fedora WSLg, build each protocol variant through the Linux queue. Hold the desktop mutex only during the windowed run. The runner traces the directed behavior test through a drawable winit/software window and a successful process exit, then captures both scale factors. [WSLg tooling](https://github.com/recelilious/chrovelleaf/blob/main/docs/linux-wslg.md)
 
 ```powershell
 $build = @'

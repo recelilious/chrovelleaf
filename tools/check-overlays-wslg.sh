@@ -10,9 +10,7 @@ case "$protocol" in
   *) printf 'Unknown WSLg protocol %s\n' "$protocol" >&2; exit 2 ;;
 esac
 
-timeout 30s "$binary" --verify
+python3 -B tools/linux/smoke.py --require-exit --timeout 30 "$protocol" -- "$binary" --verify
 for scale in 1 2; do
   SLINT_SCALE_FACTOR="$scale" timeout 30s "$binary" --capture "$output"
 done
-
-python3 tools/linux/smoke.py --timeout 20 "$protocol" -- "$binary" --probe
