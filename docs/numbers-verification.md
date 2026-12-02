@@ -16,10 +16,14 @@ npm ci --prefix reference
 npm exec --prefix reference -- playwright install chromium
 node reference/numbers.mjs
 cargo build --locked --features fixture --manifest-path examples/numbers/Cargo.toml
-$exe = "$env:CARGO_TARGET_DIR/debug/chrovelleaf-numbers.exe"
+$exe = "$local/numbers/windows-fixture.exe"
+Copy-Item -LiteralPath "$env:CARGO_TARGET_DIR/debug/chrovelleaf-numbers.exe" -Destination $exe
 & $exe --isolated "$local/numbers/isolated-windows"
 node reference/compare-numbers.mjs "$local/numbers/isolated-windows" $env:NUMBERS_REFERENCE_OUTPUT
-node tools/check-consumer-package.mjs --numbers
+
+$archiveDirectory = "$local/distributions/numbers-$(git rev-parse HEAD)"
+node tools/check-consumer-package.mjs --audit --save-archive $archiveDirectory
+node tools/check-consumer-package.mjs --fixture numbers --archive "$archiveDirectory/chrovelleaf-0.1.0.crate"
 ```
 
 The isolated fixture uses window-directed Slint events, the software renderer and a mocked clock. Its assertions include the 400/60 ms stepper repeat, locale-dependent drafts and commits, pointer capture, out-of-track release, cancellation by disabling, tab order, repeated keys, fractional vertical input and accessible actions. It sends preedit and commit events to the native editor. System IME candidate positioning requires a desktop IME run.
@@ -42,24 +46,25 @@ On 2026-12-02, a Windows 11 build 26200 winit/software window passed the directe
 
 ## Fedora WSLg
 
-Build each protocol independently. Run the WSLg verification through the Windows desktop wrapper. The WSLg harness verifies the projected socket and a drawable software-rendered window, then a second launch runs the directed-input fixture and captures the client surface. The Wayland variant uses the example's frameless mode for the WSLg decoration limitation documented in [the content verification](content-verification.md#fedora-wslg).
-
-```bash
-export CARGO_TARGET_DIR=~/.cache/chrovelleaf/linux-smoke
-mkdir -p ~/.cache/chrovelleaf/numbers
-for protocol in wayland x11; do
-    cargo +1.96.0 build --locked --no-default-features --features "$protocol,fixture" \
-        --manifest-path examples/numbers/Cargo.toml
-    cp "$CARGO_TARGET_DIR/debug/chrovelleaf-numbers" ~/.cache/chrovelleaf/numbers/"$protocol"
-done
-```
-
-From the numbers worktree in PowerShell:
+Build each protocol independently through the shared Fedora queue. Enable the desktop lock only for the launches. The WSLg harness verifies the projected socket and a drawable software-rendered window, then a second launch runs the directed-input fixture and captures the client surface. The Wayland variant uses the example's frameless mode for the WSLg decoration limitation documented in [the content verification](content-verification.md#fedora-wslg).
 
 ```powershell
+$linux = "$env:CHROVELLEAF_PROJECT/tools/with-linux.ps1"
+$linuxLocal = '/mnt/{0}/{1}' -f $local.Substring(0, 1).ToLowerInvariant(), $local.Substring(3).Replace('\', '/')
+$build = @'
+set -e
+export CARGO_TARGET_DIR="$HOME/.cache/chrovelleaf/linux-smoke"
+mkdir -p "$HOME/.cache/chrovelleaf/numbers"
+for protocol in wayland x11; do
+    cargo +1.96.0 build -j2 --locked --no-default-features --features "$protocol,fixture" \
+        --manifest-path examples/numbers/Cargo.toml
+    cp "$CARGO_TARGET_DIR/debug/chrovelleaf-numbers" "$HOME/.cache/chrovelleaf/numbers/$protocol"
+done
+'@
+& $linux -Worktree $PWD.Path -Command $build
 foreach ($protocol in 'wayland', 'x11') {
-    $command = "cd /mnt/e/Dev/chrovelleaf-work/numbers && python3 -B tools/check-numbers-wslg.py $protocol ~/.cache/chrovelleaf/numbers/$protocol /mnt/e/Dev/chrovelleaf/.project-local/numbers/wslg-$protocol"
-    & $desktop -Program wsl.exe -ArgumentList @('-d', 'FedoraLinux-44', '--', 'bash', '-lc', $command)
+    $command = 'python3 -B tools/check-numbers-wslg.py {0} "$HOME/.cache/chrovelleaf/numbers/{0}" "{1}/numbers/wslg-{0}"' -f $protocol, $linuxLocal
+    & $linux -Worktree $PWD.Path -Desktop -Command $command
     node reference/compare-numbers.mjs "$local/numbers/wslg-$protocol" $env:NUMBERS_REFERENCE_OUTPUT 1
 }
 ```

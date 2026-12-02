@@ -9,7 +9,6 @@ slint = { version = "=1.19.1", default-features = false, features = [
     "backend-winit",
     "compat-1-2",
     "renderer-software",
-    "software-renderer-path",
     "software-renderer-systemfonts",
     "std",
 ] }
@@ -35,43 +34,44 @@ Import Divider and the theme global in `ui/main.slint`. The host can set `Chrove
 import { ChrovelleafTheme, Divider } from "@chrovelleaf";
 ```
 
-Use `slint::include_modules!()` in the consumer's Rust application. The application owns the top-level window and event loop and selects the backend and renderer. The [example consumer](https://github.com/recelilious/chrovelleaf/tree/main/examples/consumer) sets the dark theme and shows horizontal and vertical dividers. [Divider API and verification](divider.md)
+Use `slint::include_modules!()` in the consumer's Rust application. The application owns the top-level window and event loop and selects the backend and renderer. The [example consumer](https://github.com/recelilious/chrovelleaf/tree/main/examples/consumer) sets the dark theme and shows horizontal and vertical dividers. [Divider API and verification](https://github.com/recelilious/chrovelleaf/blob/main/docs/divider.md)
 
-The content family uses the same library registration. The guide shows how to import the text widgets and pass nested theme settings. [Content and provider API](content-contract.md)
+The content family uses the same registration for its text widgets and nested theme settings. [Content and provider API](content-contract.md)
 
-`ProgressBar`, `ProgressCircle` and `Meter` use the same named import. Keep Slint's `software-renderer-path` feature enabled when using the software renderer for `ProgressCircle`, which draws the circular track and indicator as paths. [Indicator API](indicators-contract.md) · [Example and verification](indicators-verification.md)
+`ProgressBar`, `ProgressCircle` and `Meter` use the same named import. Enable Slint's `software-renderer-path` feature to render `ProgressCircle` with software. [Indicator API](indicators-contract.md) · [Example and verification](indicators-verification.md)
 
 Check which [Slint license](https://slint.dev/pricing) applies to your application before distributing the binary. Chrovelleaf's own source uses Apache-2.0.
 
-Hosts can enable optional native appearance and accessibility sources in the
-runtime dependency. The build dependency keeps its existing configuration. See
-[native host preferences](preferences.md) for setup and platform behavior.
+Hosts can enable native appearance and accessibility settings in a runtime dependency. Keep the existing build dependency for library registration. [Native host preferences](preferences.md)
 
 ## Verify the package archive
 
-Run from a checkout with Rust and Cargo, Node.js, and `tar` on `PATH`:
+Run from a checkout with Rust 1.95 or newer, Node 24, and `tar` on `PATH`:
 
 ```sh
 node tools/check-consumer-package.mjs
 node tools/check-consumer-package.mjs --run
+node tools/check-consumer-package.mjs --fixture artwork
 node tools/check-consumer-package.mjs --content
 node tools/check-consumer-package.mjs --indicators
-node tools/check-consumer-package.mjs --preferences
+node tools/check-consumer-package.mjs --fixture selection
+node tools/check-consumer-package.mjs --fixture consumer --example divider-matrix
 ```
 
-The first command packages the current working tree, checks the archive contents, and uses the archive as the path dependency of a standalone consumer in a temporary directory. Cargo builds with the example's lockfile. An existing Cargo cache may be reused through `CARGO_TARGET_DIR`. The second command also opens the native example window on a graphical desktop using `SLINT_BACKEND=winit-software`. The window should display “Chrovelleaf” and “Dark theme” on a dark background, show horizontal and vertical lines, and exit automatically after eight seconds.
+The verifier inspects the actual Cargo archive, extracts it beside a standalone fixture and builds the fixture with its lockfile. Build is the default. Select a directory under `examples/` with `--fixture`. Each fixture declares a Chrovelleaf path build dependency pointing to the checkout root. The runner redirects matching runtime, build, dev and target-specific declarations to the extracted crate and preserves their Cargo options and other dependency paths. The runner selects the fixture's only binary or Cargo's `default-run` target. Pass `--bin NAME` to select a named executable or `--example NAME` for a Cargo example target. Use Cargo-compatible `--features LIST` and `--no-default-features` when the fixture requires them.
 
-The `--content` check compiles the separate content fixture with the same packaged Slint entry. The archive check also verifies that relative links in the packaged user guides resolve inside the crate.
-
-The `--indicators` check builds the standalone indicator example from the archive. Add `--run` for a compact preview on the local desktop or `--wslg` from the provisioned WSL distribution for both protocol smoke checks.
-
-The `--preferences` mode launches the native host preferences example from the
-archive and prints the observed snapshot. Use the desktop wrapper for window
-launches on Windows.
-
-To retain the tested archive locally, use a clean checkout and pass a destination directory. The verifier prints the SHA-256 of the saved file. This command also works with any window verification mode.
+With `--run`, the runner launches the built executable using `SLINT_BACKEND=winit-software`. The default consumer displays the dark theme and horizontal and vertical dividers, then exits after eight seconds. Pass arguments after `--` to replace the fixture's smoke arguments. Use absolute paths for input or output arguments because the executable runs from the staged fixture. Wrap Windows foreground runs in the desktop mutex. [Desktop test setup](https://github.com/recelilious/chrovelleaf/blob/main/docs/desktop-tests.md)
 
 ```powershell
-$revision = git rev-parse HEAD
-node tools/check-consumer-package.mjs --save-archive ".project-local/distributions/$revision"
+& ./tools/with-desktop.ps1 -Program node -ArgumentList @(
+    'tools/check-consumer-package.mjs', '--run', '--fixture', 'consumer', '--example', 'divider-matrix', '--', '--probe'
+)
 ```
+
+Use `--wslg` inside the provisioned Fedora distribution to build and exercise Wayland and X11 separately. The Content smoke opens a frameless window on Wayland. The `--indicators` shortcut uses the five-second compact smoke window with either `--run` or `--wslg`. `--artwork`, `--button`, `--button-trace`, `--button-matrix` and `--wslg --button-wslg-output DIRECTORY` retain their shorthand behavior. [WSLg protocol setup](https://github.com/recelilious/chrovelleaf/blob/main/docs/linux-wslg.md)
+
+The `--preferences` shortcut launches the `native-preferences` Cargo example with that feature enabled and passes `--smoke`. [Preferences demo and comparison](preferences.md#run-the-downstream-example)
+
+Use `--linux-servers ARTIFACTS --divider-reference REFERENCE` to build the consumer and Divider matrix for isolated Weston and Xvfb servers. [Isolated Fedora display-server setup](https://github.com/recelilious/chrovelleaf/blob/main/docs/linux-servers.md)
+
+The archive, compilation intermediates and executable are private to each invocation. Set `CARGO_TARGET_DIR` to choose where the temporary build directories are created. Cargo still uses its registry cache and any configured compiler wrapper. Use a clean checkout and pass `--save-archive DIRECTORY` to retain a verified archive and print its SHA-256. Pass `--archive FILE` to use an already-created archive from the matching source revision. The verifier requires the same package version and distribution inventory. [Package and binary license audit](distribution.md)
