@@ -74,7 +74,8 @@ fn main() -> Result<(), Box<dyn Error>> {
         .nth(1)
         .ok_or("pass an output directory or --probe")?;
     let matrix = DividerMatrix::new()?;
-    if output == "--probe" {
+    if output == "--probe" || output == "--probe-frameless" {
+        matrix.set_frameless(output == "--probe-frameless");
         slint::Timer::single_shot(Duration::from_secs(20), || {
             slint::quit_event_loop().expect("quit the accessibility probe")
         });
