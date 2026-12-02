@@ -9,16 +9,22 @@ import { parseArgs } from 'node:util';
 import { createHash } from 'node:crypto';
 
 const { values } = parseArgs({options: {
-  artwork: {type: 'boolean'}, run: {type: 'boolean'}, wslg: {type: 'boolean'},
+  artwork: {type: 'boolean'}, run: {type: 'boolean'}, wslg: {type: 'boolean'}, 'save-archive': {type: 'string'},
   preferences: {type: 'boolean'},
-  'save-archive': {type: 'string'}
+  button: {type: 'boolean'}, 'button-trace': {type: 'boolean'}, 'button-matrix': {type: 'boolean'},
+  'button-wslg-output': {type: 'string'},
 }});
 const { artwork, run: launch, wslg, preferences } = values;
 const fixtureName = artwork ? 'artwork' : 'consumer';
-if ([launch, wslg, preferences].filter(Boolean).length > 1) {
+const buttonMode = ['button', 'button-trace', 'button-matrix'].filter(mode => values[mode]);
+const buttonWslgOutput = values['button-wslg-output'];
+if ([launch, wslg, preferences, ...buttonMode].filter(Boolean).length > 1) {
   throw new Error('Select one window verification mode.');
 }
-if (artwork && preferences) throw new Error('The artwork and preferences fixtures run separately.');
+if (buttonWslgOutput && !wslg) throw new Error('--button-wslg-output requires --wslg.');
+if (artwork && (preferences || buttonMode.length || buttonWslgOutput)) {
+  throw new Error('Select one example to verify.');
+}
 if (wslg && process.platform !== 'linux') {
   throw new Error('Run --wslg inside the provisioned Linux distribution.');
 }
@@ -52,7 +58,8 @@ function inspectArchive(archive) {
   const files = members.map((member) => member.replace(`${archiveRoot}/`, ''));
   const required = [
     'Cargo.toml', 'src/lib.rs', 'ui/chrovelleaf.slint', 'README.md', 'LICENSE', 'docs/build.md',
-    'docs/divider.md', 'docs/preferences.md', 'ui/generated/tokens.slint',
+    'docs/divider.md', 'docs/button.md', 'docs/button-contract.md', 'docs/preferences.md',
+    'ui/generated/tokens.slint', 'ui/button.slint', 'ui/generated/button-styles.slint',
     'src/preferences/mod.rs', 'src/preferences/mundy_settings.rs', 'src/preferences/system_colors.rs',
     'src/preferences/windows.rs', 'ui/generated/preference-colors.slint', 'ui/preferences.slint',
     'ui/generated/licenses/react-spectrum-s2.LICENSE',
@@ -105,8 +112,12 @@ try {
   if (wslg) {
     for (const protocol of ['wayland', 'x11']) {
       run('cargo', ['build', '--locked', '--no-default-features', '--features', protocol], consumer);
-      run('python3', [join(root, 'tools/linux/smoke.py'), protocol, '--',
-        join(target, 'debug', `chrovelleaf-${fixtureName}`)], consumer);
+      const executable = join(target, 'debug', `chrovelleaf-${fixtureName}`);
+      if (buttonWslgOutput) {
+        run('python3', ['-B', join(root, 'tools/linux/capture-button.py'), protocol, resolve(buttonWslgOutput), executable], consumer);
+      } else {
+        run('python3', [join(root, 'tools/linux/smoke.py'), protocol, '--', executable], consumer);
+      }
     }
   } else if (preferences) {
     run('cargo', ['run', '--locked', '--features', 'native-preferences', '--example',
@@ -114,8 +125,11 @@ try {
       extraEnv: { SLINT_BACKEND: 'winit-software' },
     });
   } else {
-    run('cargo', [launch ? 'run' : 'build', '--locked'], consumer, {
-      extraEnv: launch ? { SLINT_BACKEND: 'winit-software' } : {},
+    const launchApp = launch || buttonMode.length > 0;
+    const cargoArgs = [launchApp ? 'run' : 'build', '--locked'];
+    if (buttonMode.length) cargoArgs.push('--', '--' + buttonMode[0]);
+    run('cargo', cargoArgs, consumer, {
+      extraEnv: launchApp ? { SLINT_BACKEND: 'winit-software' } : {},
     });
   }
   if (saving) {

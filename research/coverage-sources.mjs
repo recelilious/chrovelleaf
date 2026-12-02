@@ -130,6 +130,11 @@ add({
     theme: spectrum('#isCurrent', 'Current and ancestor items have distinct text treatments with hover and focus styling.')
   }),
   Button: {
+    verification: {
+      'windows-winit': {status: 'compared', evidence: ['docs/button.md#windows-verification', 'docs/button.md#known-differences']},
+      'linux-wslg-wayland': {status: 'compared', evidence: ['docs/button.md#wslg-verification', 'docs/button.md#known-differences']},
+      'linux-wslg-xwayland': {status: 'compared', evidence: ['docs/button.md#wslg-verification', 'docs/button.md#known-differences']}
+    },
     size: 'ButtonStyleProps.size', options: opts('ButtonStyleProps.variant ButtonStyleProps.fillStyle ButtonStyleProps.staticColor'),
     states: states('isDisabled isHovered isPressed isFocusVisible isPending isProgressVisible'),
     interaction: action('}, 1000);', 'Adds a press transform. The progress indicator appears after one second of continuous pending state and its timer is cleared when pending ends.'),

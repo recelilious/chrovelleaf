@@ -128,6 +128,30 @@
       "parent": "root",
       "model": "gpt-6.2-sol",
       "effort": "high"
+    },
+    {
+      "alias": "actions",
+      "parent": "root",
+      "model": "gpt-6.2-sol",
+      "effort": "high"
+    },
+    {
+      "alias": "numbers",
+      "parent": "root",
+      "model": "gpt-6.2-sol",
+      "effort": "high"
+    },
+    {
+      "alias": "transfer",
+      "parent": "root",
+      "model": "gpt-6.2-sol",
+      "effort": "high"
+    },
+    {
+      "alias": "notifications",
+      "parent": "root",
+      "model": "gpt-6.2-sol",
+      "effort": "high"
     }
   ],
   "tasks": [
@@ -294,7 +318,9 @@
         "families",
         "linux",
         "artwork",
-        "preferences"
+        "preferences",
+        "linux-servers",
+        "distribution"
       ],
       "status": "queued",
       "pr": null,
@@ -342,10 +368,10 @@
         "consumer",
         "divider"
       ],
-      "status": "in-progress",
+      "status": "done",
       "pr": 46,
       "acceptance": "Provide a repeatable native winit benchmark with a real imported control, growing populations, virtualized long-list scrolling, idle CPU/memory and measured frame intervals. Label measurement endpoints; collect actual Windows display timing where available and avoid equating render submission with photon latency.",
-      "resume": "Continue on codex/performance and compare the integrated implementation before acceptance."
+      "resume": "Merged. Reproduce matched native input and desktop-image timing with docs/performance.md."
     },
     {
       "id": "indicators",
@@ -363,7 +389,7 @@
       "issue": 24,
       "owner": "indicators",
       "status": "in-progress",
-      "pr": null,
+      "pr": 53,
       "resume": "Follow docs/foundation-families.md and document the family-specific native and reference evidence."
     },
     {
@@ -431,7 +457,7 @@
       "issue": 27,
       "owner": "content",
       "status": "in-progress",
-      "pr": null,
+      "pr": 54,
       "resume": "Follow docs/foundation-families.md and document the family-specific native and reference evidence."
     },
     {
@@ -482,10 +508,10 @@
       ],
       "acceptance": "Pressed and selected behavior, link activation and host routing, grouped focus, spacing, icons and overflow.",
       "issue": 29,
-      "owner": "root",
-      "status": "queued",
+      "owner": "actions",
+      "status": "in-progress",
       "pr": null,
-      "resume": "Review pinned family inputs and agree a native contract before dispatch."
+      "resume": "Start from docs/input-families.md in worktree codex/actions. Verify the shared dependencies before integration."
     },
     {
       "id": "disclosure",
@@ -634,10 +660,10 @@
       ],
       "acceptance": "Localized numeric parsing, repeat stepping, thumb selection, drag capture, keyboard increments and RTL.",
       "issue": 35,
-      "owner": "root",
-      "status": "queued",
+      "owner": "numbers",
+      "status": "in-progress",
       "pr": null,
-      "resume": "Review pinned family inputs and agree a native contract before dispatch."
+      "resume": "Start from docs/input-families.md in worktree codex/numbers. Verify the shared dependencies before integration."
     },
     {
       "id": "colors",
@@ -723,10 +749,10 @@
       ],
       "acceptance": "Cross-window data negotiation, drag images, keyboard drag/drop, cancel, native file dialog and return focus.",
       "issue": 39,
-      "owner": "root",
-      "status": "queued",
+      "owner": "transfer",
+      "status": "in-progress",
       "pr": null,
-      "resume": "Review pinned family inputs and agree a native contract before dispatch."
+      "resume": "Start from docs/input-families.md in worktree codex/transfer. Verify the shared dependencies before integration."
     },
     {
       "id": "tables",
@@ -771,10 +797,10 @@
       ],
       "acceptance": "Polite/assertive semantics, queue priority, dismissal, timed updates and keyboard interaction.",
       "issue": 41,
-      "owner": "root",
-      "status": "queued",
+      "owner": "notifications",
+      "status": "in-progress",
       "pr": null,
-      "resume": "Review pinned family inputs and agree a native contract before dispatch."
+      "resume": "Start from docs/input-families.md in worktree codex/notifications. Verify the shared dependencies before integration."
     },
     {
       "id": "artwork",
@@ -784,10 +810,10 @@
       "needs": [
         "research"
       ],
-      "status": "in-progress",
-      "pr": null,
+      "status": "done",
+      "pr": 52,
       "acceptance": "Trace and license the specific workflow and UI icons, regenerate exact geometry for each size, verify the rendered native glyphs and audit the packaged files.",
-      "resume": "Continue on codex/artwork. Integrate SpectrumGlyph from ui/internal/glyph.slint."
+      "resume": "Merged. See docs/artwork-contract.md and tools/generate-artwork.mjs."
     },
     {
       "id": "preferences",
@@ -802,6 +828,34 @@
       "pr": null,
       "acceptance": "Implement an optional native preference bridge and a forced-colors Divider. Verify system palette, preference updates and reduced-motion behavior with documented platform evidence.",
       "resume": "Worktree codex/preferences; coordinate public theme properties with root."
+    },
+    {
+      "id": "linux-servers",
+      "issue": 55,
+      "title": "Exercise isolated Weston and X.Org virtual servers",
+      "owner": "linux",
+      "needs": [
+        "linux",
+        "divider"
+      ],
+      "status": "in-progress",
+      "pr": null,
+      "acceptance": "Independent Fedora Weston and X.Org connections, verified packaged app, reproducible Divider comparison and explicit WSL2 virtual display limitations.",
+      "resume": "Worktree codex/linux-servers."
+    },
+    {
+      "id": "distribution",
+      "issue": 56,
+      "title": "Verify downstream fixtures and audit the distribution inventory",
+      "owner": "consumer",
+      "needs": [
+        "consumer",
+        "artwork"
+      ],
+      "status": "in-progress",
+      "pr": null,
+      "acceptance": "Repeatable isolated package testing across family applications, retained files and notices, documented downstream Slint attribution obligations.",
+      "resume": "Worktree codex/distribution. Preserve existing CLI shortcuts when integrating family PRs."
     }
   ]
 }
