@@ -16,10 +16,11 @@ import time
 WSLG = Path("/mnt/wslg")
 SOFTWARE = re.compile(r"^Slint: Build config: \w+; Backend: software$", re.MULTILINE)
 RENDERED = re.compile(r"^average frames per second: .+$", re.MULTILINE)
+RENDERED_FRAME = re.compile(r"^average frames per second: [1-9]\d*\b[^\n]*$", re.MULTILINE)
 
 
-def session(protocol):
-    env = os.environ.copy()
+def client_environment(protocol, env):
+    env = env.copy()
     env.update(LC_ALL="C.UTF-8", SLINT_BACKEND="winit-software",
                SLINT_DEBUG_PERFORMANCE="refresh_lazy,console")
     env.pop("WAYLAND_SOCKET", None)
@@ -28,12 +29,18 @@ def session(protocol):
     if protocol == "wayland":
         env.pop("DISPLAY", None)
         env["WAYLAND_DEBUG"] = "client"
+    else:
+        env.pop("WAYLAND_DISPLAY", None)
+    return env
+
+
+def wslg_endpoint(protocol, env):
+    if protocol == "wayland":
         display = Path(env["WAYLAND_DISPLAY"])
         if not display.is_absolute():
             display = Path(env["XDG_RUNTIME_DIR"]) / display
         endpoint = display
     else:
-        env.pop("WAYLAND_DISPLAY", None)
         number = re.fullmatch(r":(\d+)(?:\.\d+)?", env["DISPLAY"])
         if not number:
             raise ValueError("DISPLAY must name a local X11 socket, such as :0")
@@ -42,7 +49,7 @@ def session(protocol):
     projected = endpoint.resolve()
     if not projected.is_relative_to(WSLG) or not projected.is_socket():
         raise ValueError(f"{endpoint} does not resolve to a WSLg socket")
-    return env, endpoint, projected
+    return endpoint
 
 
 def query(env, *command):
@@ -58,16 +65,18 @@ def mapped_x11_window(env, pid):
             continue
         info = query(env, "xwininfo", "-id", window)
         if "Map State: IsViewable" in info:
-            return f"{window} _NET_WM_PID={pid} Map State: IsViewable; XWAYLAND extension present"
+            return f"{window} _NET_WM_PID={pid} Map State: IsViewable"
     return None
 
 
-def wayland_toplevel_frame(log):
+def wayland_toplevel_frame(log, require_callback=False):
     surfaces = {}
     toplevels = set()
     configured = set()
     shm_buffers = set()
     attached = {}
+    pending_callbacks = {}
+    committed_callbacks = {}
 
     for line in log.splitlines():
         if match := re.search(r"\.get_xdg_surface\(new id (xdg_surface[@#]\d+), (wl_surface[@#]\d+)\)", line):
@@ -83,14 +92,25 @@ def wayland_toplevel_frame(log):
             attached.pop(match[1], None)
             if match[2] in shm_buffers:
                 attached[match[1]] = match[2]
+        elif match := re.search(r"(wl_surface[@#]\d+)\.frame\(new id (wl_callback[@#]\d+)\)", line):
+            pending_callbacks.setdefault(match[1], []).append(match[2])
         elif match := re.search(r"(wl_surface[@#]\d+)\.commit\(", line):
-            if match[1] in configured and match[1] in attached:
-                return f"configured xdg_toplevel {match[1]} committed wl_shm buffer {attached[match[1]]}"
+            surface = match[1]
+            callbacks = pending_callbacks.pop(surface, ())
+            buffer = attached.pop(surface, None)
+            if surface in configured and buffer:
+                evidence = f"configured xdg_toplevel {surface} committed wl_shm buffer {buffer}"
+                if not require_callback:
+                    return evidence
+                for callback in callbacks:
+                    committed_callbacks[callback] = evidence
+        elif match := re.search(r"(wl_callback[@#]\d+)\.done\(", line):
+            if match[1] in committed_callbacks:
+                return f"{committed_callbacks[match[1]]}; compositor frame callback {match[1]} done"
     return None
 
 
-def stop_client(client):
-    # strace -D keeps the client PID and puts the tracer in the same process group.
+def stop_process_group(client):
     with suppress(ProcessLookupError):
         os.killpg(client.pid, signal.SIGTERM)
     try:
@@ -101,21 +121,25 @@ def stop_client(client):
         client.wait()
 
 
-def smoke(protocol, command, timeout, logs):
-    env, endpoint, projected = session(protocol)
-    if protocol == "x11":
-        extensions = query(env, "xdpyinfo", "-queryExtensions")
-        if not re.search(r"^\s+XWAYLAND\s+\(opcode:", extensions, re.MULTILINE):
-            raise RuntimeError("the X server did not advertise XWAYLAND")
+def xwayland_extension(server_info):
+    return re.search(r"^\s+XWAYLAND\s+\(opcode:", server_info, re.MULTILINE) is not None
+
+
+def smoke(protocol, command, timeout, logs, env, endpoint, server, *,
+          allow_abstract=False, require_exit=False, require_live_frame=False):
+    projected = endpoint.resolve()
+    # Abstract X11 sockets are meaningful only in the private network namespace.
+    socket_prefix = "@?" if allow_abstract else ""
 
     trace = logs / f"{protocol}.connect"
     output = logs / f"{protocol}.log"
     socket_pattern = re.compile(
-        r'connect\(.*sa_family=AF_UNIX, sun_path="'
+        r'connect\(.*sa_family=AF_UNIX, sun_path=' + socket_prefix + r'"'
         + r'(?P<path>' + "|".join(re.escape(str(path)) for path in {endpoint, projected})
         + r')".*\)\s+= 0$',
         re.MULTILINE,
     )
+    frame_pattern = RENDERED_FRAME if require_live_frame else RENDERED
     evidence = socket = renderer = frame = None
     with output.open("wb") as stream:
         client = subprocess.Popen(
@@ -129,20 +153,30 @@ def smoke(protocol, command, timeout, logs):
             deadline = time.monotonic() + timeout
             while time.monotonic() < deadline:
                 if (status := client.poll()) is not None:
-                    raise RuntimeError(f"client exited before passing, status {status}")
+                    if require_exit and status == 0 and evidence:
+                        break
+                    phase = "after rendering" if evidence else "before rendering was verified"
+                    raise RuntimeError(f"client exited {phase} (status {status})")
+                if evidence:
+                    time.sleep(0.1)
+                    continue
                 log = output.read_text(errors="replace")
                 renderer = SOFTWARE.search(log)
-                frame = RENDERED.search(log)
+                frame = frame_pattern.search(log)
                 if client_trace.exists():
                     socket = socket_pattern.search(client_trace.read_text(errors="replace"))
                 if socket and renderer and frame:
-                    evidence = (wayland_toplevel_frame(log) if protocol == "wayland"
+                    evidence = (wayland_toplevel_frame(log, require_callback=require_live_frame)
+                                if protocol == "wayland"
                                 else mapped_x11_window(env, client.pid))
-                    if evidence:
+                    if evidence and not require_exit:
                         break
                 time.sleep(0.1)
+            else:
+                if evidence and require_exit:
+                    raise RuntimeError("timed out waiting for the client to exit successfully")
         finally:
-            stop_client(client)
+            stop_process_group(client)
 
     if not evidence:
         missing = [label for label, observed in (
@@ -150,7 +184,7 @@ def smoke(protocol, command, timeout, logs):
             ("frame report", frame), ("drawable window", evidence),
         ) if not observed]
         raise RuntimeError(f"timed out waiting for {', '.join(missing)}")
-    print(f"PASS {protocol}: WSLg connect {socket['path']}")
+    print(f"PASS {protocol}: {server} connect {socket['path']}")
     print(f"  {evidence}")
     print(f"  {renderer[0]}; {frame[0]}")
     for line in log.splitlines():
@@ -182,7 +216,12 @@ def main():
     failed = False
     for protocol in protocols:
         try:
-            smoke(protocol, args.client, args.timeout, logs)
+            env = client_environment(protocol, os.environ)
+            endpoint = wslg_endpoint(protocol, env)
+            if protocol == "x11" and not xwayland_extension(query(env, "xdpyinfo", "-queryExtensions")):
+                raise RuntimeError("the X server did not advertise XWAYLAND")
+            server = "WSLg XWayland" if protocol == "x11" else "WSLg"
+            smoke(protocol, args.client, args.timeout, logs, env, endpoint, server)
         except (KeyError, OSError, ValueError, RuntimeError, subprocess.TimeoutExpired) as error:
             print(f"FAIL {protocol}: {error}")
             failed = True

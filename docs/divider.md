@@ -143,9 +143,11 @@ outside the published Cargo archive. The archive carries the generated
 token data, its upstream copyright and license notices, and the Slint
 control.
 
+Use the [isolated Fedora display server procedure](linux-servers.md) to compare the matrix from the unpacked archive on Weston headless and standalone Xvfb.
+
 ## Local platform evidence
 
-Recorded on 2026-12-02 with Rust 1.96.0 and Slint 1.19.1. All three
+Recorded on 2026-12-02 with Rust 1.96.0 and Slint 1.19.1. All five
 native matrices passed the 74 Chromium comparisons and the 20 additional
 native cases. On each, regular solid pixels matched exactly. Static
 overlay solid pixels differed by at most 1 per sRGB channel. Of 1,024 cap
@@ -153,14 +155,16 @@ pixels per theme, 148 matched exactly. Maximum cap channel deltas were
 24 in light and 23 in dark. The maximum normalized edge coverage
 differences were 0.167 and 0.182, respectively. Rounded-rectangle edge
 sampling and 8-bit overlay blending differ between Chromium and Slint
-software. Tab and Shift+Tab skipped Divider in all three native matrices.
+software. Tab and Shift+Tab skipped Divider in all five native matrices.
 
 | Target | Observed result |
 | --- | --- |
 | Windows 11 x64 build 26200.8655 | winit/software matrix compared. The unpacked Cargo archive built and launched a standalone consumer. UI Automation exposed two neighboring button controls and zero separator nodes. |
 | Fedora 44 WSLg Wayland | Wayland-only build compared. The capture connected to the WSLg Wayland socket, acknowledged its top-level configure and committed a 1800 × 1360 shared-memory buffer. The separate long-running lazy-refresh probe disconnected before its frame report. |
 | Fedora 44 WSLg XWayland | X11-only build compared. A scale-1 smoke run connected to the WSLg X11 socket, identified an IsViewable window on XWayland and reported a software-rendered frame. The comparison used scale 2. |
-| Native Linux Wayland and X11 | Untested. |
+| Fedora 44 WSL2, Weston headless | The packaged matrix compared at scale 2. The standalone Weston 15.0.1 compositor used Pixman, and the Wayland client committed a shared-memory buffer and reported software rendering. |
+| Fedora 44 WSL2, X.Org Xvfb | The packaged matrix compared at scale 2. The X11 client mapped to Xvfb 21.1.26 and reported software rendering. |
+| Physical Linux desktops (Wayland and X11) | Untested. |
 | macOS | Untested. |
 
 ## Release gaps
@@ -170,7 +174,7 @@ software. Tab and Shift+Tab skipped Divider in all three native matrices.
   Slint role and an adapter mapping for the platform accessibility APIs.
 - The browser's forced-colors `ButtonBorder` behavior has no native Divider
   mapping in this release.
-- The Windows, WSLg and browser runs use software rendering at scale factor
-  2 and record client pixels. Native Linux and macOS, fractional display
+- The Windows, WSLg, isolated Fedora and browser comparisons use software rendering at scale factor
+  2 and record client pixels. Physical Linux desktops and macOS, fractional display
   scales, physical display presentation and assistive technology behavior
   outside the tested UI Automation tree remain unverified.

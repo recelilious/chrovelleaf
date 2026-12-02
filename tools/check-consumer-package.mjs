@@ -9,13 +9,22 @@ import { parseArgs } from 'node:util';
 import { createHash } from 'node:crypto';
 
 const { values } = parseArgs({options: {
-  artwork: {type: 'boolean'}, run: {type: 'boolean'}, wslg: {type: 'boolean'}, 'save-archive': {type: 'string'}
+  artwork: {type: 'boolean'}, run: {type: 'boolean'}, wslg: {type: 'boolean'}, 'save-archive': {type: 'string'},
+  'linux-servers': {type: 'string'}, 'divider-reference': {type: 'string'},
 }});
-const { run: launch, wslg } = values;
+const { run: launch, wslg, 'linux-servers': linuxServers, 'divider-reference': dividerReference } = values;
 const fixtureName = values.artwork ? 'artwork' : 'consumer';
-if (launch && wslg) throw new Error('Select one window verification mode.');
-if (wslg && process.platform !== 'linux') {
-  throw new Error('Run --wslg inside the provisioned Linux distribution.');
+if ([launch, wslg, linuxServers].filter(Boolean).length > 1) {
+  throw new Error('Select one window verification mode.');
+}
+if ((wslg || linuxServers) && process.platform !== 'linux') {
+  throw new Error('Run --wslg and --linux-servers inside the provisioned Linux distribution.');
+}
+if (Boolean(linuxServers) !== Boolean(dividerReference)) {
+  throw new Error('--linux-servers ARTIFACTS requires --divider-reference REFERENCE.');
+}
+if (linuxServers && values.artwork) {
+  throw new Error('--linux-servers exercises the Divider consumer and matrix.');
 }
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -79,7 +88,9 @@ try {
   const consumer = join(scratch, 'consumer');
   mkdirSync(consumer);
   const fixture = join(root, 'examples', fixtureName);
-  for (const file of ['Cargo.toml', 'Cargo.lock', 'build.rs', 'src', 'ui']) {
+  const fixtureFiles = ['Cargo.toml', 'Cargo.lock', 'build.rs', 'src', 'ui'];
+  if (linuxServers) fixtureFiles.push('examples');
+  for (const file of fixtureFiles) {
     cpSync(join(fixture, file), join(consumer, file), { recursive: true });
   }
 
@@ -93,11 +104,27 @@ try {
     `chrovelleaf = { path = "../${archiveRoot}" }`));
 
   console.log(`Building the standalone ${fixtureName} example from ${archiveRoot}.crate`);
-  if (wslg) {
+  if (wslg || linuxServers) {
+    const artifacts = linuxServers && resolve(linuxServers);
+    if (artifacts) mkdirSync(artifacts);
     for (const protocol of ['wayland', 'x11']) {
-      run('cargo', ['build', '--locked', '--no-default-features', '--features', protocol], consumer);
-      run('python3', [join(root, 'tools/linux/smoke.py'), protocol, '--',
-        join(target, 'debug', `chrovelleaf-${fixtureName}`)], consumer);
+      const example = artifacts ? ['--example', 'divider-matrix'] : [];
+      run('cargo', ['build', '--locked', '--no-default-features', '--features', protocol, '--bins',
+        ...example], consumer);
+      const executable = join(target, 'debug', `chrovelleaf-${fixtureName}`);
+      if (artifacts) {
+        const output = join(artifacts, protocol);
+        const isolated = join(root, 'tools/linux/isolated.py');
+        run('python3', ['-B', isolated, '--logs', join(output, 'consumer'), '--require-exit',
+          protocol, '--', executable], root, { extraEnv: { SLINT_SCALE_FACTOR: '1' } });
+        run('python3', ['-B', isolated, '--logs', join(output, 'matrix'), '--require-exit',
+          protocol, '--', join(target, 'debug/examples/divider-matrix'), '--smoke', output],
+        root, { extraEnv: { SLINT_SCALE_FACTOR: '2' } });
+        run(process.execPath, [join(root, 'tools/compare-divider.mjs'), resolve(dividerReference),
+          output], root);
+      } else {
+        run('python3', [join(root, 'tools/linux/smoke.py'), protocol, '--', executable], consumer);
+      }
     }
   } else {
     run('cargo', [launch ? 'run' : 'build', '--locked'], consumer, {
