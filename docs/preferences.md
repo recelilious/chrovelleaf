@@ -90,6 +90,10 @@ canvas text. They exercise missing, inactive and active states, contrast
 luminance and the palette aliases. The browser fixture checks alias equality
 in both isolated palettes.
 
+The same window-level Button and Divider assertions passed on Fedora 44 WSLg
+with separate Wayland and XWayland builds at Slint scale 1. Both runs reused
+the pinned Chromium palettes as test inputs and exercised override removal.
+
 | Environment | Observed on 2026-12-02 |
 | --- | --- |
 | Windows 11 build 26200.8655 x64 | Packaged consumer launched. The UI-thread callback reported Dark, full motion and forced colors inactive. The registry and .NET high-contrast read agreed with the appearance and contrast results. Isolated comparison and unit tests passed. |
