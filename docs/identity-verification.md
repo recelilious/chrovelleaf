@@ -70,15 +70,20 @@ Use `tools/linux/smoke.py PROTOCOL -- EXECUTABLE --probe` for protocol
 and renderer evidence. Run the binary with `SLINT_SCALE_FACTOR=2` and the
 capture directory argument. Unset `DISPLAY` for Wayland and
 `WAYLAND_DISPLAY` for XWayland. Launch both native sequences through
-the Windows desktop wrapper.
+the Windows desktop wrapper. Use the installed AT-SPI bindings on Fedora
+and run the same role checks on each protocol. [AT-SPI setup](linux-accessibility.md)
+
+```sh
+/usr/bin/python3 tools/linux/atspi.py PROTOCOL tools/linux/atspi/identity.json -- EXECUTABLE --probe
+```
 
 ## Platform results
 
 | Environment | Build and observed behavior | Accessibility |
 | --- | --- | --- |
 | Windows 11 build 26200, winit software | Compiled, ran the extracted-crate consumer trace, launched the matrix and passed the three 2× browser/native pixel profiles. | UI Automation exposed the named individual and missing avatars, two Team groups, four passive Active labels, the indicator and capped count. Loading child names were absent. |
-| Fedora 44, WSLg 1.0.73, Wayland | Compiled, ran the trace, and passed all three 2× pixel profiles. The WSLg socket reported a configured xdg_toplevel and a committed shared-memory buffer from the software renderer. | Slint test-backend semantics. System assistive technology remains untested. |
-| Fedora 44, WSLg 1.0.73, XWayland | Compiled, ran the trace, observed a local XWayland connection and mapped winit window, and passed all three 2× pixel profiles. | Slint test-backend semantics. System assistive technology remains untested. |
+| Fedora 44, WSLg 1.0.73, Wayland | Compiled, ran the trace, and passed all three 2× pixel profiles. The WSLg socket reported a configured xdg_toplevel and a committed shared-memory buffer from the software renderer. | AT-SPI exposed image roles for both named avatars and the indicator, panels for the groups, and labels for the active status and capped count. Loading children were absent. |
+| Fedora 44, WSLg 1.0.73, XWayland | Compiled, ran the trace, observed a local XWayland connection and mapped winit window, and passed all three 2× pixel profiles. | AT-SPI exposed image roles for both named avatars and the indicator, panels for the groups, and labels for the active status and capped count. Loading children were absent. |
 | Native macOS, native Linux Wayland and X11 | Untested. | Untested. |
 
 Windows and both WSLg paths measured a 1.5 logical-pixel caption-driven shift at the
@@ -105,8 +110,7 @@ overlap passed with the edge aligned. Separate Weston headless/Pixman and Xvfb s
   renderer nodes inside CardView.
 - Slint's text role with polite liveness represents the upstream status role.
   Shared Heading exposes text and keeps its normalized level on the Slint API.
-  Screen-reader announcements and heading level exposure are outside the
-  evidence here. Shared Text paints one shimmer silhouette for its text box.
+  Screen-reader announcements and heading-level exposure remain unverified. Shared Text paints one shimmer silhouette for its text box.
   The browser can paint separate boxes for wrapped lines.
 - Image, text and gradient antialiasing, line wrapping and fractional
   positioning depend on renderer and font selection. These captures compare
