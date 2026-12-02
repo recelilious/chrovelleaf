@@ -24,16 +24,21 @@ function Read-Node($Element) {
     }
 }
 
-$process = Start-Process -FilePath (Resolve-Path -LiteralPath $Executable).Path -WindowStyle Hidden -PassThru
+$start = [Diagnostics.ProcessStartInfo]::new((Resolve-Path -LiteralPath $Executable).Path)
+$start.UseShellExecute = $false
+$start.CreateNoWindow = $true
+$process = [Diagnostics.Process]::Start($start)
 try {
     $deadline = [DateTime]::UtcNow.AddSeconds(10)
     do {
         if ($process.HasExited) { throw "The selection example exited before UI Automation attached" }
         $process.Refresh()
-        if ($process.MainWindowHandle -ne [IntPtr]::Zero) { break }
+        if ($process.MainWindowHandle -ne [IntPtr]::Zero -and $process.MainWindowTitle -eq 'Chrovelleaf selection') { break }
         Start-Sleep -Milliseconds 50
     } while ([DateTime]::UtcNow -lt $deadline)
-    if ($process.MainWindowHandle -eq [IntPtr]::Zero) { throw 'Selection window handle was not published' }
+    if ($process.MainWindowHandle -eq [IntPtr]::Zero -or $process.MainWindowTitle -ne 'Chrovelleaf selection') {
+        throw "Selection window was not published. Found '$($process.MainWindowTitle)'"
+    }
 
     $root = [Windows.Automation.AutomationElement]::FromHandle($process.MainWindowHandle)
     $target = [Windows.Automation.PropertyCondition]::new(
@@ -44,6 +49,14 @@ try {
         if ($item) { break }
         Start-Sleep -Milliseconds 100
     } while ([DateTime]::UtcNow -lt $deadline)
+    if (!$item) {
+        $visibleNodes = $root.FindAll([Windows.Automation.TreeScope]::Descendants,
+            [Windows.Automation.Condition]::TrueCondition)
+        $names = @($visibleNodes | ForEach-Object {
+            "$($_.Current.ControlType.ProgrammaticName) '$($_.Current.Name)'"
+        })
+        throw "UI Automation did not expose the named checkbox in '$($root.Current.Name)'. Descendants: $($names -join ', ')"
+    }
     $checkbox = Find-Named $root 'Use preferences on every device'
     $switch = Find-Named $root 'Do not disturb'
     $channels = Find-Named $root 'Channels'

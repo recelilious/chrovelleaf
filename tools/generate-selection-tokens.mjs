@@ -67,6 +67,7 @@ const radioSource = readS2('src/RadioGroup.tsx');
 const pressSource = readS2('src/pressScale.ts');
 const focusSource = readS2('style/index.ts');
 const pageCss = readS2('page.css');
+const fieldSource = readS2('src/Field.tsx');
 const typography = JSON.parse(readTokens('src/typography.json'));
 function capture(source, pattern) {
   const match = pattern.exec(source);
@@ -89,6 +90,11 @@ for (const [index, suffix] of suffixes.entries()) {
   add('font-' + suffix, 'length', fontSize);
 }
 add('font-xs', 'length', typography['font-size-50'].sets.desktop.value);
+const errorSizes = capture(fieldSource, /props.showErrorIcon && ([\s\S]*?)<\/CenterBaseline>/);
+for (const size of suffixes) {
+  add('error-icon-' + size, 'length', number(errorSizes, new RegExp('\\b' + size.toUpperCase() + ': (\\d+)')) + 'px');
+}
+add('error-icon-gap', 'length', number(theme, /'text-to-visual': \{\s*default: fontRelative\((\d+)\)/) + 'px');
 for (const [name, suffix] of [['mark', 'S'], ['field', 'M']]) {
   const sizes = controlSizes('controlSize' + suffix);
   for (const [index, size] of sizes.entries()) add(name + '-' + suffixes[index], 'length', size + 'px');

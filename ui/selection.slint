@@ -1,6 +1,8 @@
 import { ControlSize } from "types.slint";
 import { ChrovelleafTheme } from "theme.slint";
 import { SelectionTokens } from "generated/selection-tokens.slint";
+import { SpectrumGlyph, SpectrumGlyphKind } from "internal/glyph.slint";
+import { SpectrumGlyphMetrics } from "generated/artwork.slint";
 
 export enum SelectionOrientation { vertical, horizontal }
 
@@ -14,6 +16,41 @@ export struct SelectionOption {
 }
 
 enum SelectionKind { checkbox, switch, radio }
+
+component SelectionCaption inherits FlexboxLayout {
+    in property <string> text;
+    in property <string> font-family;
+    in property <length> font-size;
+    in property <color> color;
+    in property <bool> right-to-left;
+    in property <bool> required-marker;
+    in property <length> error-icon-extent;
+    in property <ControlSize> size;
+
+    flex-direction: right-to-left != required-marker ? row-reverse : row;
+    flex-wrap: no-wrap;
+    alignment: start;
+    cross-axis-alignment: center;
+    spacing: SelectionTokens.error-icon-gap * (font-size / SelectionTokens.baseline-font);
+    vertical-stretch: 0;
+
+    if root.required-marker || root.error-icon-extent > 0px : SpectrumGlyph {
+        kind: root.required-marker ? SpectrumGlyphKind.asterisk : SpectrumGlyphKind.alert-triangle;
+        size: root.size;
+        extent: root.error-icon-extent;
+        foreground: root.color;
+    }
+
+    Text {
+        accessible-role: none;
+        text: root.text;
+        font-family: root.font-family;
+        font-size: root.font-size;
+        color: root.color;
+        horizontal-alignment: root.right-to-left ? right : left;
+        overflow: elide;
+    }
+}
 
 component SelectionSettings inherits Rectangle {
     in property <string> label;
@@ -43,7 +80,7 @@ component SelectionSettings inherits Rectangle {
     out property <length> field-gap: max(0px, field-height - line-height);
     out property <float> density: coarse-input ? SelectionTokens.coarse-scale : 1;
     property <float> font-scale: coarse-input ? SelectionTokens.coarse-font-scale : 1;
-    property <bool> show-error: invalid && error-message != "";
+    out property <bool> show-error: invalid && error-message != "";
     out property <string> help-text: show-error ? error-message : description;
     out property <string> state-description: (required ? @tr("Required. ") : "")
         + (invalid ? @tr("Invalid. ") : "") + help-text;
@@ -52,6 +89,9 @@ component SelectionSettings inherits Rectangle {
     out property <color> neutral-color: dark ? SelectionTokens.neutral-dark : SelectionTokens.neutral-light;
     out property <color> help-color: !enabled ? disabled-color : show-error ? invalid-color
         : dark ? SelectionTokens.help-dark : SelectionTokens.help-light;
+    out property <length> error-icon-extent: show-error ? density * (size == ControlSize.s
+        ? SelectionTokens.error-icon-s : size == ControlSize.l ? SelectionTokens.error-icon-l
+        : size == ControlSize.xl ? SelectionTokens.error-icon-xl : SelectionTokens.error-icon-m) : 0px;
 
     accessible-label: label;
     accessible-enabled: enabled;
@@ -161,6 +201,7 @@ component SelectionControl inherits SelectionSettings {
             if (event.text != " " && (root.kind != SelectionKind.radio || event.text != Key.Return)) {
                 return reject;
             }
+            root.focus-ring = true;
             if (root.actionable && !event.repeat && root.armed-key == "") {
                 root.armed-key = event.text;
             }
@@ -188,123 +229,123 @@ component SelectionControl inherits SelectionSettings {
                 horizontal-stretch: 1;
                 vertical-stretch: 0;
 
-                    indicator := Rectangle {
-                        x: root.right-to-left ? parent.width - self.width : 0px;
-                        y: (max(root.mark-size, root.label == "" ? 0px : root.line-height) - self.height) / 2;
-                        width: root.mark-width;
-                        height: root.mark-size;
-                        private property <length> perspective: max(root.mark-size, root.mark-width / 3,
-                            SelectionTokens.press-perspective);
-                        private property <length> press-depth: root.pressed ? SelectionTokens.press-depth : 0px;
-                        private property <float> body-scale: root.kind == SelectionKind.switch
-                            ? 1 : perspective / (perspective + press-depth);
-                        private property <length> radius: root.kind == SelectionKind.checkbox
-                            ? root.mark-radius : root.mark-size / 2;
+                indicator := Rectangle {
+                    x: root.right-to-left ? parent.width - self.width : 0px;
+                    y: (max(root.mark-size, root.label == "" ? 0px : root.line-height) - self.height) / 2;
+                    width: root.mark-width;
+                    height: root.mark-size;
+                    private property <length> perspective: max(root.mark-size, root.mark-width / 3,
+                        SelectionTokens.press-perspective);
+                    private property <length> press-depth: root.pressed ? SelectionTokens.press-depth : 0px;
+                    private property <float> body-scale: root.kind == SelectionKind.switch
+                        ? 1 : perspective / (perspective + press-depth);
+                    private property <length> radius: root.kind == SelectionKind.checkbox
+                        ? root.mark-radius : root.mark-size / 2;
 
-                        animate press-depth {
+                    animate press-depth {
+                        duration: root.transition-time;
+                        easing: SelectionTokens.transition-curve;
+                    }
+
+                    Rectangle {
+                        visible: root.focus-ring && root.enabled;
+                        width: face.width + 2 * root.ring-inset;
+                        height: face.height + 2 * root.ring-inset;
+                        x: (parent.width - self.width) / 2;
+                        y: (parent.height - self.height) / 2;
+                        border-radius: indicator.radius + root.ring-inset;
+                        border-width: SelectionTokens.ring-width;
+                        border-color: root.dark ? SelectionTokens.focus-dark : SelectionTokens.focus-light;
+                    }
+
+                    face := Rectangle {
+                        width: parent.width * indicator.body-scale;
+                        height: parent.height * indicator.body-scale;
+                        x: (parent.width - self.width) / 2;
+                        y: (parent.height - self.height) / 2;
+                        border-radius: indicator.radius * indicator.body-scale;
+                        border-width: (root.kind == SelectionKind.radio && root.checked
+                            ? (root.mark-size - SelectionTokens.radio-center) / 2
+                            : root.kind == SelectionKind.switch ? SelectionTokens.switch-border
+                            : SelectionTokens.border) * indicator.body-scale;
+                        border-color: root.kind != SelectionKind.radio && root.selected-mark ? transparent
+                            : !root.enabled ? root.disabled-color
+                            : root.kind != SelectionKind.switch && root.invalid ? root.negative
+                            : root.kind == SelectionKind.radio && root.checked ? root.selected-ink : root.ink;
+                        background: root.kind == SelectionKind.radio || !root.selected-mark
+                            ? root.surface : root.selected-ink;
+                        animate border-color, background {
                             duration: root.transition-time;
                             easing: SelectionTokens.transition-curve;
                         }
 
-                        Rectangle {
-                            visible: root.focus-ring && root.enabled;
-                            width: face.width + 2 * root.ring-inset;
-                            height: face.height + 2 * root.ring-inset;
+                        if root.kind == SelectionKind.checkbox && root.selected-mark : SpectrumGlyph {
+                            kind: root.mixed-state ? SpectrumGlyphKind.dash : SpectrumGlyphKind.checkmark;
+                            size: root.size;
+                            extent: SpectrumGlyphMetrics.source-extent(self.kind,
+                                SpectrumGlyphMetrics.control-tier(self.kind, root.size)) * indicator.body-scale;
                             x: (parent.width - self.width) / 2;
                             y: (parent.height - self.height) / 2;
-                            border-radius: indicator.radius + root.ring-inset;
-                            border-width: SelectionTokens.ring-width;
-                            border-color: root.dark ? SelectionTokens.focus-dark : SelectionTokens.focus-light;
+                            foreground: root.surface;
                         }
-
-                        face := Rectangle {
-                            width: parent.width * indicator.body-scale;
-                            height: parent.height * indicator.body-scale;
-                            x: (parent.width - self.width) / 2;
+                        if root.kind == SelectionKind.switch : Rectangle {
+                            private property <length> base-diameter: root.mark-size - (root.checked
+                                ? SelectionTokens.thumb-on-inset-total : SelectionTokens.thumb-off-inset-total);
+                            private property <length> thumb-center: SelectionTokens.switch-border
+                                + (root.mark-size - 2 * SelectionTokens.switch-border) / 2;
+                            private property <length> inner-diameter: root.mark-size - 2 * SelectionTokens.switch-border;
+                            private property <length> base-perspective: SelectionTokens.thumb-perspective-depth
+                                * (base-diameter / (inner-diameter - base-diameter));
+                            private property <float> press-projection: 1 + indicator.press-depth / indicator.perspective;
+                            private property <float> projection: press-projection
+                                + (SelectionTokens.thumb-perspective-depth * press-projection
+                                + indicator.press-depth) / base-perspective;
+                            private property <float> travel: root.checked != root.right-to-left ? 1 : 0;
+                            x: thumb-center + travel * (face.width - 2 * thumb-center) - self.width / 2;
                             y: (parent.height - self.height) / 2;
-                            border-radius: indicator.radius * indicator.body-scale;
-                            border-width: (root.kind == SelectionKind.radio && root.checked
-                                ? (root.mark-size - SelectionTokens.radio-center) / 2
-                                : root.kind == SelectionKind.switch ? SelectionTokens.switch-border
-                                : SelectionTokens.border) * indicator.body-scale;
-                            border-color: root.kind != SelectionKind.radio && root.selected-mark ? transparent
-                                : !root.enabled ? root.disabled-color
-                                : root.kind != SelectionKind.switch && root.invalid ? root.negative
-                                : root.kind == SelectionKind.radio && root.checked ? root.selected-ink : root.ink;
-                            background: root.kind == SelectionKind.radio || !root.selected-mark
-                                ? root.surface : root.selected-ink;
-                            animate border-color, background {
+                            width: inner-diameter / projection;
+                            height: self.width;
+                            border-radius: self.width / 2;
+                            background: root.checked ? root.surface : root.ink;
+                            animate base-diameter, travel, background {
                                 duration: root.transition-time;
                                 easing: SelectionTokens.transition-curve;
                             }
-
-                            if root.kind == SelectionKind.checkbox && root.selected-mark : Text {
-                                // Replace with SpectrumGlyph when the shared artwork lands.
-                                accessible-role: none;
-                                text: root.mixed-state ? "−" : "✓";
-                                font-size: root.small-font-size * indicator.body-scale;
-                                font-weight: 700;
-                                horizontal-alignment: center;
-                                vertical-alignment: center;
-                                color: root.surface;
-                            }
-                            if root.kind == SelectionKind.switch : Rectangle {
-                                private property <length> base-diameter: root.mark-size - (root.checked
-                                    ? SelectionTokens.thumb-on-inset-total : SelectionTokens.thumb-off-inset-total);
-                                private property <length> thumb-center: SelectionTokens.switch-border
-                                    + (root.mark-size - 2 * SelectionTokens.switch-border) / 2;
-                                private property <length> inner-diameter: root.mark-size - 2 * SelectionTokens.switch-border;
-                                private property <length> base-perspective: SelectionTokens.thumb-perspective-depth
-                                    * (base-diameter / (inner-diameter - base-diameter));
-                                private property <float> press-projection: 1 + indicator.press-depth / indicator.perspective;
-                                private property <float> projection: press-projection
-                                    + (SelectionTokens.thumb-perspective-depth * press-projection
-                                    + indicator.press-depth) / base-perspective;
-                                private property <float> travel: root.checked != root.right-to-left ? 1 : 0;
-                                x: thumb-center + travel * (face.width - 2 * thumb-center) - self.width / 2;
-                                y: (parent.height - self.height) / 2;
-                                width: inner-diameter / projection;
-                                height: self.width;
-                                border-radius: self.width / 2;
-                                background: root.checked ? root.surface : root.ink;
-                                animate base-diameter, travel, background {
-                                    duration: root.transition-time;
-                                    easing: SelectionTokens.transition-curve;
-                                }
-                            }
                         }
                     }
+                }
 
-                    label-measure := Text {
-                        x: 0px;
-                        visible: false;
-                        accessible-role: none;
-                        text: root.label;
-                        font-family: root.font-family;
-                        font-size: root.font-size;
-                    }
+                label-measure := Text {
+                    x: 0px;
+                    visible: false;
+                    accessible-role: none;
+                    text: root.label;
+                    font-family: root.font-family;
+                    font-size: root.font-size;
+                }
 
-                    label-text := Text {
-                        visible: root.label != "";
-                        x: root.right-to-left ? 0px : root.mark-width + root.text-gap;
-                        y: 0px;
-                        width: max(0px, parent.width - root.mark-width - root.text-gap);
-                        accessible-role: none;
-                        text: root.label;
-                        overflow: elide;
-                        horizontal-alignment: root.right-to-left ? right : left;
-                        vertical-alignment: center;
-                        height: parent.height;
-                        font-family: root.font-family;
-                        font-size: root.font-size;
-                        color: root.ink;
-                        animate color { duration: root.transition-time; easing: SelectionTokens.transition-curve; }
-                    }
+                label-text := Text {
+                    visible: root.label != "";
+                    x: root.right-to-left ? 0px : root.mark-width + root.text-gap;
+                    y: 0px;
+                    width: max(0px, parent.width - root.mark-width - root.text-gap);
+                    accessible-role: none;
+                    text: root.label;
+                    overflow: elide;
+                    horizontal-alignment: root.right-to-left ? right : left;
+                    vertical-alignment: center;
+                    height: parent.height;
+                    font-family: root.font-family;
+                    font-size: root.font-size;
+                    color: root.ink;
+                    animate color { duration: root.transition-time; easing: SelectionTokens.transition-curve; }
+                }
                 touch := TouchArea {
                     enabled: root.enabled;
                     pointer-event(event) => {
                         if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
                             root.armed-pointer = root.actionable;
+                            root.focus-ring = false;
                         }
                         if (event.kind == PointerEventKind.cancel) {
                             root.armed-pointer = false;
@@ -323,14 +364,13 @@ component SelectionControl inherits SelectionSettings {
                 }
             }
 
-            if root.help-text != "" : Text {
-                accessible-role: none;
+            if root.help-text != "" : SelectionCaption {
                 text: root.help-text;
-                overflow: elide;
-                horizontal-alignment: root.right-to-left ? right : left;
+                right-to-left: root.right-to-left;
                 font-family: root.font-family;
                 font-size: root.group-option ? root.small-font-size : root.font-size;
                 color: root.help-color;
+                error-icon-extent: root.group-option ? 0px : root.error-icon-extent;
             }
         }
     }
@@ -368,14 +408,14 @@ component SelectionGroup inherits SelectionSettings {
         alignment: start;
         spacing: root.field-gap;
 
-        if root.label != "" : Text {
-            accessible-role: none;
-            text: root.label + (root.required ? " *" : "");
-            overflow: elide;
-            horizontal-alignment: root.right-to-left ? right : left;
+        if root.label != "" : SelectionCaption {
+            text: root.label;
+            right-to-left: root.right-to-left;
             font-family: root.font-family;
             font-size: root.small-font-size;
             color: root.enabled ? root.neutral-color : root.disabled-color;
+            required-marker: root.required;
+            size: root.size;
         }
 
         FlexboxLayout {
@@ -389,14 +429,13 @@ component SelectionGroup inherits SelectionSettings {
             @children
         }
 
-        if root.help-text != "" : Text {
-            accessible-role: none;
+        if root.help-text != "" : SelectionCaption {
             text: root.help-text;
-            overflow: elide;
-            horizontal-alignment: root.right-to-left ? right : left;
+            right-to-left: root.right-to-left;
             font-family: root.font-family;
-            font-size: root.small-font-size;
+            font-size: root.font-size;
             color: root.help-color;
+            error-icon-extent: root.error-icon-extent;
         }
     }
 }
