@@ -3,6 +3,7 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 slint::include_modules!();
+mod accordion_parts;
 mod trace;
 
 fn main() -> Result<(), slint::PlatformError> {
@@ -15,9 +16,16 @@ fn main() -> Result<(), slint::PlatformError> {
         trace::run(true, None);
         return Ok(());
     }
+    if mode == "--accordion-parts" {
+        let output = args
+            .next()
+            .map(PathBuf::from)
+            .expect("supply an output directory");
+        return accordion_parts::run(output);
+    }
     assert_eq!(
         mode, "--trace",
-        "use --headless or --trace [output-directory]"
+        "use --headless, --trace [output-directory], or --accordion-parts <output-directory>"
     );
     let output = args.next().map(PathBuf::from);
     let app = Example::new()?;

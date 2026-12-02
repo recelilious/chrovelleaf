@@ -50,6 +50,7 @@ export component Disclosure inherits VerticalLayout {
 }
 
 export component DisclosureHeader inherits HorizontalLayout {
+    cross-axis-alignment: center;
     spacing: Tokens.header-gap;
     @children
 }
@@ -151,10 +152,20 @@ export component DisclosurePanel inherits Rectangle {
     in property <string> accessible-name;
     in property <ControlSize> size: ControlSize.m;
     in property <bool> reduced-motion: ChrovelleafTheme.reduced-motion;
-    private property <length> visible-height: expanded ? content.preferred-height : 0px;
-    animate visible-height {
-        duration: root.reduced-motion ? 0ms : Tokens.disclosure-duration;
+    private property <float> reveal;
+    private property <duration> reveal-duration: 0ms;
+    private property <length> visible-height: reveal * content.preferred-height;
+    animate reveal {
+        duration: root.reveal-duration;
         easing: Tokens.disclosure-easing;
+    }
+
+    init => { reveal = expanded ? 1 : 0; }
+    changed expanded => {
+        let target = expanded ? 1 : 0;
+        // A reversal covers only the remaining fraction of the full transition.
+        reveal-duration = reduced-motion ? 0ms : Tokens.disclosure-duration * abs(target - reveal);
+        reveal = target;
     }
 
     min-height: visible-height;
@@ -169,6 +180,7 @@ export component DisclosurePanel inherits Rectangle {
         accessible-label: root.accessible-name;
     }
     content := VerticalLayout {
+        y: 0px;
         width: root.width;
         height: self.preferred-height;
         visible: root.expanded;

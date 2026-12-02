@@ -55,11 +55,32 @@ Fedora Linux 44 under WSL2 kernel 6.6.114.1 built separate Wayland-only and X11-
 
 On the recovered live WSLg session, both protocol smoke checks verified Slint software presentation. Wayland configured an `xdg_toplevel` and committed a shared-memory buffer on `wayland-0`. XWayland exposed the XWAYLAND extension and mapped a viewable window on `:0`. Its 1× trace passed the 51 behavioral comparisons, the sampled pixel checks and the new model-focus regression. Live Wayland's interactive trace remains unverified. Both attempts lost the display connection before the trace could start.
 
+## Accordion header and panel comparison
+
+The standalone consumer imports the two named exports and gives the accessory and the panel action distinct solid colors and fixed sizes. The browser uses S2 1.8.2 at commit `064154814f6de5cd96968947b982431f8e6ff605`. `src/Accordion.tsx` delegates the parts to `DisclosureHeader` and `DisclosurePanel`. `src/Disclosure.tsx` sets center alignment, a 4px gap and panel insets. The locked `react-aria` 3.53.1 `dist/private/disclosure/useDisclosure.mjs` sets the panel CSS height, restores `auto` when open, marks the closing panel `aria-hidden`, and applies `hidden` after the animation. The comparison runs M/regular, light, fine pointer, LTR, a 320px row and a 400 × 230 logical pixel window. Chromium uses Arial at 1×. The native fixture captures software-rendered PNGs at its window's reported scale.
+
+```powershell
+$parts = Join-Path $evidence 'accordion-parts'
+node reference/capture-accordion-parts.mjs (Join-Path $parts 's2')
+& (Join-Path $project 'tools/with-desktop.ps1') -Program $exe -ArgumentList @('--accordion-parts', (Join-Path $parts 'windows'))
+node reference/compare-accordion-parts.mjs (Join-Path $parts 's2') (Join-Path $parts 'windows')
+```
+
+The comparator checks 19 checkpoints. It compares layout bounds and solid-pixel extents, confirms that the keyboard focus outline and disabled ink are painted, and compares Tab traversal, activation and callback counts. Enter opens the row, Space closes and reverses it, keyboard activation on the accessory leaves the panel open, and the open body receives input. A disabled title is skipped and ignores pointer input, while an enabled accessory and a host-opened body remain operable. Reduced motion snaps both directions on pointer activation. The browser seeks the height transition at 65ms and the reversed transition at 33ms. The native trace samples at those nominal delays on the real event loop. The comparator checks the direction, anchor and clip during motion. Native capture overhead and compositor frames affect the sampling times.
+
+| Platform | Result on 2026-12-02 |
+| --- | --- |
+| Windows 11 x64 winit/software | All 19 checkpoints passed against locked Chromium. Header and title heights were 32px. The 40 × 20px accessory was centered with a 6px top offset and a 4px gap. The panel was 0px closed and 64px open, and resizing its open body added 20px in the same update. Its body remained anchored 8px below the panel top during motion. The focus outline used `#4b75ff` and the disabled ink used `#c6c6c6` on both. |
+
+On the Windows baseline the accessory had a 0px top offset, the 64px panel's content began approximately 8px above its top during opening, and open content growth started from the previous 64px height. The follow-up corrected the centering, top anchor and live resize. The simulated clock regression checks that a 60ms opening interrupted for 25ms has already moved more than a quarter of its distance back to zero. The 65ms Chromium collapse sample reversed with a CSS duration of approximately 72ms. The native reversal uses the fraction of height left to travel and both traces settled at 84px after reopening.
+
+Chromium still painted clipped content and accepted a pointer press on its exposed portion as it collapsed, even with `aria-hidden=true`. Slint 1.19.1 uses the same `visible` state for paint and accessibility exposure and hides the native children at the start of collapse. The panel geometry still transitions. The comparator exercises the pointer difference and verifies closed-state focus exclusion. It also records Chromium clearing focus on a click outside an enabled control and Slint preserving accessory focus. This focused comparison leaves dark, RTL, other sizes, touch, forced colors, native assistive technology and macOS untested.
+
 ## Known differences
 
 - Horizontal Tabs retain the tab strip at narrow widths. The reference replaces the strip with a picker. The reference fixture captures the picker at 110 CSS px.
 - Native panel bodies use host-provided Slint content. The bundled example uses a native text input and buttons, so their dimensions and text metrics produce panel-height and trigger-width differences. Chromium and Slint also rasterize text independently.
-- The collapsed native disclosure body is hidden at the start of its height transition. The browser animates the clipped content before applying its final `hidden` attribute. Slint animates from the current native height on reversal, and Chromium may shorten a reversed transition. A native body with new content animates to its new height while open. Browser find-in-page reveal is browser-specific.
+- The collapsed native disclosure body is hidden at the start of its height transition. The browser animates the clipped content before applying its final `hidden` attribute. Browser find-in-page reveal is browser-specific.
 - The native title exposes button name, enabled and expanded state. The native adapters lack the DOM heading level, labelled-by and controls relations. Native panels use explicit names supplied by the host. A Disclosure panel configured as a region also retains the content group. Windows UI Automation provides Expand through Slint 1.19.1, whose winit adapter exposes no corresponding Collapse callback.
 - Native root layout and icon inputs use explicit Slint composition. They support host labels, images and child panels. React-specific link tabs, routing, and arbitrary tab render props fall outside this native API.
 
