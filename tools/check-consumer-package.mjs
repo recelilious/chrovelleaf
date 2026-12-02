@@ -42,6 +42,10 @@ const members = run('tar', ['-tf', archive], root, { capture: true }).trim().spl
 const files = members.map((member) => member.replace(`${archiveRoot}/`, ''));
 const required = [
   'Cargo.toml', 'src/lib.rs', 'ui/chrovelleaf.slint', 'README.md', 'LICENSE', 'docs/build.md',
+  'ui/generated/tokens.slint',
+  'ui/generated/licenses/react-spectrum-s2.LICENSE',
+  'ui/generated/licenses/spectrum-tokens.LICENSE',
+  'ui/generated/licenses/spectrum-tokens.COPYRIGHT',
 ];
 const allowed = new Set([...required, '.cargo_vcs_info.json', 'Cargo.lock', 'Cargo.toml.orig']);
 for (const file of required) {

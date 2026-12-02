@@ -58,9 +58,13 @@ output or invalid input.
 ## Redistribution
 
 The generated global incorporates Apache-2.0 Spectrum token values
-and React Spectrum S2 style rules. Both npm license texts are retained
-with the generated code. [Spectrum tokens license](../ui/generated/licenses/spectrum-tokens.LICENSE)
-· [React Spectrum S2 license](../ui/generated/licenses/react-spectrum-s2.LICENSE)
+and React Spectrum S2 style rules. The crate includes both npm
+license texts and the Spectrum design data repository's copyright
+notice. The notice is copied from the pinned source revision.
+[Spectrum tokens license](../ui/generated/licenses/spectrum-tokens.LICENSE) ·
+[React Spectrum S2 license](../ui/generated/licenses/react-spectrum-s2.LICENSE) ·
+[Packaged copyright notice](../ui/generated/licenses/spectrum-tokens.COPYRIGHT) ·
+[Pinned upstream copyright notice](https://github.com/adobe/spectrum-design-data/blob/a7c33c00c13b543ab75f71e0bd0360a1fed394a3/COPYRIGHT)
 
 The outputs are Slint declarations and source mappings. The generator
 requires no npm dependencies. The generated UI has no JavaScript
