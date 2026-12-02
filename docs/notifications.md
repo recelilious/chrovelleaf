@@ -31,4 +31,43 @@ node reference/notifications.mjs
 
 With `SLINT_BACKEND=winit-software`, run the example executable with `--capture DIRECTORY` to write snapshots of both schemes and with `--exercise` to dispatch pointer and key events to its own window. Run desktop-dependent operations through `tools/with-desktop.ps1`. After producing the browser and winit captures, run `node reference/notifications-comparison.mjs BROWSER_DIRECTORY NATIVE_DIRECTORY`. The comparison asserts flat fill colors, InlineAlert borders and toast size sample points and records full-control mean absolute error.
 
-Slint's current accessible role set maps InlineAlert to a live group and toasts to named groups associated with a named region. The host can configure assertive or polite toast liveness. The software renderer uses a single drop shadow and two-dimensional background layers for the collapsed stack. Native motion runs on live elements. Headless Chromium's View Transitions interpolate snapshots of the whole stack, including individual controls. Text uses native line metrics with Arial in the fixtures. See the final observation table for measured differences.
+## Windows winit
+
+Verified on Windows 11 build 26200 with Rust 1.96.0, Slint 1.19.1, winit software rendering and scale factor 1. The external example built from the unpacked crate archive. Its WindowEvent trace exercised autofocus and Tab, hover and focus pausing, F6 region navigation, expand and Escape collapse, action-before-close, click on the scrim, queue clearing and live five-second expiry. The trace directs events to the fixture window. The desktop wrapper serializes window launch. The native window captures compared 44 states against Chromium. UI Automation reported LiveSetting 2 for the InlineAlert group, 1 or 2 for the toast text in polite or assertive mode respectively, and one named button each for Undo and Close.
+
+```powershell
+$env:SLINT_BACKEND = 'winit-software'
+$projectRoot = Split-Path -Parent (git rev-parse --path-format=absolute --git-common-dir)
+$nativeOutput = Join-Path $projectRoot '.project-local/notifications/windows'
+$manifest = 'examples/notifications/Cargo.toml'
+cargo build --locked --manifest-path $manifest
+$target = (cargo metadata --locked --no-deps --format-version 1 --manifest-path $manifest |
+    ConvertFrom-Json).target_directory
+$exe = Join-Path $target 'debug/chrovelleaf-notifications.exe'
+& ./tools/with-desktop.ps1 -Program $exe -ArgumentList @('--capture', $nativeOutput)
+& ./tools/with-desktop.ps1 -Program $exe -ArgumentList @('--exercise')
+& ./tools/with-desktop.ps1 -Program pwsh -ArgumentList @('-NoProfile', '-File',
+    'tools/check-notifications-uia.ps1', '-Executable', $exe)
+```
+
+## WSLg checks
+
+Build on Fedora 44 WSL2 once per protocol with the same manifest and a Linux Cargo target directory. Use `--no-default-features --features wayland` for the Wayland build and `--no-default-features --features x11` for XWayland. Keep a separately named copy of each debug executable. From Windows, run `tools/linux/check-notifications.sh` through `tools/with-desktop.ps1` with the two Linux executable paths and a Linux output directory. That script verifies the backend and the actual window system before running snapshots and directed input. Use each protocol's output directory separately with the comparison script.
+
+### WSLg Wayland
+
+WSLg 1.0.73, Fedora 44, Rust 1.96.0, Slint 1.19.1 and scale factor 1. The Wayland-only build connected to the projected WSLg socket, configured an xdg toplevel and committed a shared-memory buffer. The software renderer compared 44 states. The directed window trace passed the input sequence and the live five-second expiry.
+
+### WSLg XWayland
+
+WSLg 1.0.73, Fedora 44, Rust 1.96.0, Slint 1.19.1 and scale factor 1. The smoke test connected to the WSLg X11 socket, found the XWAYLAND extension and found the fixture PID's viewable X11 window. The software-renderer capture set compared 44 states. The WindowEvent trace passed the same autofocus, keyboard and pointer sequence and live five-second expiry as the Windows fixture.
+
+## Known differences
+
+The Chromium 141.0.7390.37 and Slint fixtures use Arial, en-US, fine pointer settings, a 1320 × 600 viewport and DPR 1. The RTL placement scenario uses an ar-AE Spectrum provider. The 44 comparisons consist of 30 InlineAlert combinations, eight single-toasts, four additional placement/direction examples and two stack scenes. All three platform comparison reports were identical. The least exact InlineAlert region was 92.84% identical in raw RGB values. The least exact single-toast region was 90.70% identical. Single-toast horizontal fill width differed by at most 1 px. Region data includes glyph rasterization, text placement and rounded edges. The minimum across the four placement regions and two full-frame stack scenes was 72.48% exact pixels. Solid colors and geometry probes are asserted separately.
+
+InlineAlert uses a Slint group with assertive liveness. The icon's vertical placement and the wrapped text column can differ from the CSS float. Toasts expose named groups, a region, separate live text and the associated buttons. A native property selects polite or assertive liveness for the toast text and the host supplies the outside focus target. Browser alert and alert-dialog roles have no exact Slint equivalent. The browser can leave focus on the document after a removed action control. The native example prefers another toast during keyboard removal and restores focus to its outside control when requested.
+
+The native renderer uses a single shadow and two-dimensional decorative layers in the collapsed stack. Its 400 ms live-element transition and the browser's 400 ms snapshot transition draw different intermediate frames. The full browser 3D perspective, individual control repositioning and 300/600 ms Show all timing are browser-only details. The comparison covers settled stack states and the browser's interrupted transition. It does not measure native intermediate frame timing or screen reader speech.
+
+Untested conditions include macOS, native Linux outside WSLg, mixed DPI, coarse touch interaction, Linux assistive technology delivery, screen reader speech and physical presentation timing.

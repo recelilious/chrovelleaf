@@ -537,6 +537,11 @@ add({
     theme: unstyled('State provider for a group of images.')
   }),
   InlineAlert: {
+    verification: {
+      'windows-winit': {status: 'compared', evidence: ['docs/notifications.md#windows-winit', 'docs/notifications.md#known-differences']},
+      'linux-wslg-wayland': {status: 'compared', evidence: ['docs/notifications.md#wslg-wayland', 'docs/notifications.md#known-differences']},
+      'linux-wslg-xwayland': {status: 'compared', evidence: ['docs/notifications.md#wslg-xwayland', 'docs/notifications.md#known-differences']}
+    },
     options: opts('InlineStylesProps.variant InlineStylesProps.fillStyle'),
     states: states('isFocusVisible'),
     interaction: action('#autoFocus', 'Displays an inline status message with heading and content slots and an optional autofocus target.'),
@@ -982,6 +987,11 @@ add({
     theme: spectrum('#isInvalid', 'Uses segmented field, label, disabled and validation roles.')
   },
   ToastContainer: {
+    verification: {
+      'windows-winit': {status: 'compared', evidence: ['docs/notifications.md#windows-winit', 'docs/notifications.md#known-differences']},
+      'linux-wslg-wayland': {status: 'compared', evidence: ['docs/notifications.md#wslg-wayland', 'docs/notifications.md#known-differences']},
+      'linux-wslg-xwayland': {status: 'compared', evidence: ['docs/notifications.md#wslg-xwayland', 'docs/notifications.md#known-differences']}
+    },
     options: opts('ToastContainerProps.placement SpectrumToastValue.variant'),
     states: states('isExpanded isSingle isOpen isHovered'),
     interaction: action('startViewTransition(() => toggle()', 'Groups queued toasts into a stack with expand/collapse, close and optional action controls. Honors reduced motion for transitions.'),
