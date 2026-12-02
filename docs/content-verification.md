@@ -62,8 +62,8 @@ capture_root=/mnt/e/Dev/chrovelleaf/.project-local/content
 client="$CARGO_TARGET_DIR/debug/chrovelleaf-content-consumer"
 
 cargo +1.96.0 build --locked --no-default-features --features wayland --manifest-path examples/content-consumer/Cargo.toml
-python3 tools/linux/smoke.py --timeout 20 wayland -- "$client"
-env -u DISPLAY "$client" --capture "$capture_root/wslg-wayland"
+python3 tools/linux/smoke.py --timeout 20 wayland -- "$client" --frameless
+env -u DISPLAY "$client" --frameless --capture "$capture_root/wslg-wayland"
 node tools/compare-content.mjs "$capture_root/reference" "$capture_root/wslg-wayland"
 
 cargo +1.96.0 build --locked --no-default-features --features x11 --manifest-path examples/content-consumer/Cargo.toml
@@ -75,3 +75,12 @@ node tools/compare-content.mjs "$capture_root/reference" "$capture_root/wslg-xwa
 ## Differences and platform evidence
 
 Different font engines and installed faces can give different line boxes and glyph pixels. Native wrap and ellipsis use the renderer's text layout. The named slot requires explicit host placement, and hiding a slot leaves its parent's layout spacing until the host conditionally removes the wrapper. HTML heading margins, section-driven landmark detection, the `kbd` semantic role, and automatic locale direction detection use explicit native control properties or remain adapter gaps. The text placeholder is a static bar, while the web skeleton paints per-line boxes with a two-second shimmer when motion is enabled. The fixture does not exercise physical display timing, screen readers, or other installed font families.
+
+On 2 December 2026, the launch host produced the following evidence. The browser was Chromium 141.0.7390.37 with the pinned Playwright installation. For the three four-profile native runs, the 120 px wrap sample measured 49 px high and the elided line measured 17 px, versus 48 and 16 px in Chromium. The four LabeledValue heights were 36, 43, 50 and 57 px at fine density and 42, 53, 61 and 69 px at coarse density in both renderers.
+
+| Platform | Observed result |
+| --- | --- |
+| Windows 11 build 26200, winit/software | All four profiles passed. Base, layer-1, layer-2, and graphic pixel probes matched Chromium. CenterBaseline row sizes, graphic offsets and supplied baseline offsets matched. The Windows UIA fixture verified named groups, text names, passive semantics, and LTR and RTL side-label position and reading order. The separate consumer compiled against the extracted Cargo crate. |
+| Fedora 44 WSLg XWayland, winit/software | All four profiles passed with the same sampled colors and geometry as Windows. The smoke harness traced the X11 socket, confirmed an IsViewable top-level on an XWAYLAND server, and received Slint software frame evidence. Platform accessibility was untested. |
+| Fedora 44 WSLg Wayland, winit/software | All four profiles passed using the example's `--frameless` option. The smoke harness traced the Wayland socket, a configured top-level and a committed 640 × 820 shared-memory buffer. Slint reported a software-rendered frame. With window decorations enabled, the compositor connection repeatedly reset before the full sequence completed. The library leaves window decorations to the host. Platform accessibility was untested. |
+| macOS winit, native Linux Wayland, native Linux X11 | Untested. |

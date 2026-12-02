@@ -41,7 +41,7 @@ await mkdir(output, {recursive: true});
 server.listen(0, '127.0.0.1');
 await once(server, 'listening');
 const origin = 'http://127.0.0.1:' + server.address().port;
-const browser = await chromium.launch({headless: true, args: ['--force-color-profile=srgb', '--disable-gpu']});
+let browser;
 
 function sample(image, x, y) {
   const start = (Math.floor(y) * image.width + Math.floor(x)) * 4;
@@ -49,6 +49,7 @@ function sample(image, x, y) {
 }
 
 try {
+  browser = await chromium.launch({headless: true, args: ['--force-color-profile=srgb', '--disable-gpu']});
   const results = {upstream: pins.s2, os: platform(), release: release(), browser: browser.version(), profiles: {}};
   for (const theme of ['light', 'dark']) {
     for (const density of ['fine', 'coarse']) {
@@ -162,6 +163,6 @@ try {
   await writeFile(join(output, 'observed.json'), JSON.stringify(results, null, 2) + '\n');
   console.log('Verified the pinned content reference in four Chromium profiles.');
 } finally {
-  await browser.close();
+  await browser?.close();
   server.close();
 }

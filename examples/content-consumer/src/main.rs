@@ -180,7 +180,11 @@ fn main() -> Result<(), slint::PlatformError> {
         }
     });
     window.invoke_try_navigation();
-    let mut args = env::args_os().skip(1);
+    let mut args = env::args_os().skip(1).peekable();
+    if args.peek().is_some_and(|arg| arg == "--frameless") {
+        args.next();
+        window.set_frameless(true);
+    }
     let mode = args.next();
     if mode.as_deref() == Some("--hidden".as_ref()) {
         window.set_hide_slots(true);
