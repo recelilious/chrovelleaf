@@ -13,9 +13,6 @@ export component AnchoredOverlay inherits OverlayLayer {
     in property <length> cross-offset;
     in property <length> requested-width: self.content-width;
     in property <length> requested-height: self.content-height;
-    in property <length> arrow-width;
-    in property <length> arrow-height;
-    in property <color> arrow-fill: self.panel-color;
     out property <OverlayPlacement> resolved-placement: self.can-flip ? self.opposite : self.preferred-side;
 
     private property <OverlayPlacement> preferred-side: self.placement == OverlayPlacement.start
@@ -73,38 +70,9 @@ export component AnchoredOverlay inherits OverlayLayer {
 
     private property <length> cross-size: self.vertical ? self.panel-width : self.panel-height;
     private property <length> arrow-edge: min(self.cross-size / 2, self.panel-radius + self.arrow-width / 2);
-    private property <length> arrow-center: max(self.arrow-edge, min(self.cross-size - self.arrow-edge,
+    arrow-center: max(self.arrow-edge, min(self.cross-size - self.arrow-edge,
         self.vertical ? self.base-x + self.anchor.width / 2 - self.panel-x
                       : self.base-y + self.anchor.height / 2 - self.panel-y));
 
-    if root.arrow-width > 0px && root.panel-width > 0px && root.panel-height > 0px
-        && (root.open || root.surface-opacity > 0): Path {
-        private property <length> motion-x: root.slide-x * (1 - root.surface-opacity);
-        private property <length> motion-y: root.slide-y * (1 - root.surface-opacity);
-        x: root.panel-x + motion-x + (root.vertical ? root.arrow-center - self.width / 2
-            : root.resolved-placement == OverlayPlacement.right ? -self.width : root.panel-width);
-        y: root.panel-y + motion-y + (!root.vertical ? root.arrow-center - self.height / 2
-            : root.resolved-placement == OverlayPlacement.bottom ? -self.height : root.panel-height);
-        width: root.vertical ? root.arrow-width : root.arrow-height;
-        height: root.vertical ? root.arrow-height : root.arrow-width;
-        opacity: root.surface-opacity;
-        viewbox-width: 10;
-        viewbox-height: 10;
-        fill: root.arrow-fill;
-
-        // Native vector triangle in panel-local coordinates.
-        MoveTo {
-            x: root.resolved-placement == OverlayPlacement.right ? 10 : 0;
-            y: root.resolved-placement == OverlayPlacement.bottom ? 10 : 0;
-        }
-        LineTo {
-            x: root.vertical ? 10 : root.resolved-placement == OverlayPlacement.right ? 10 : 0;
-            y: root.vertical ? (root.resolved-placement == OverlayPlacement.bottom ? 10 : 0) : 10;
-        }
-        LineTo {
-            x: root.vertical ? 5 : root.resolved-placement == OverlayPlacement.right ? 0 : 10;
-            y: !root.vertical ? 5 : root.resolved-placement == OverlayPlacement.bottom ? 0 : 10;
-        }
-        Close {}
-    }
+    arrow-side: self.resolved-placement;
 }

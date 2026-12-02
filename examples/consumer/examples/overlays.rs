@@ -1,14 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 use std::{
-    cell::Cell,
-    error::Error,
-    fs,
-    future::poll_fn,
-    path::Path,
-    rc::Rc,
-    task::Poll,
-    time::Duration,
+    cell::Cell, error::Error, fs, future::poll_fn, path::Path, rc::Rc, task::Poll, time::Duration,
 };
 
 use slint::{
@@ -42,12 +35,16 @@ async fn wait(milliseconds: u64) {
 fn key(ui: &OverlaysFixture, key: Key, shift: bool) {
     let window = ui.window();
     if shift {
-        window.dispatch_event(WindowEvent::KeyPressed { text: Key::Shift.into() });
+        window.dispatch_event(WindowEvent::KeyPressed {
+            text: Key::Shift.into(),
+        });
     }
     window.dispatch_event(WindowEvent::KeyPressed { text: key.into() });
     window.dispatch_event(WindowEvent::KeyReleased { text: key.into() });
     if shift {
-        window.dispatch_event(WindowEvent::KeyReleased { text: Key::Shift.into() });
+        window.dispatch_event(WindowEvent::KeyReleased {
+            text: Key::Shift.into(),
+        });
     }
 }
 
@@ -73,8 +70,16 @@ async fn verify(ui: &OverlaysFixture) {
     for (shift, first) in [(false, true), (false, false), (false, true), (true, false)] {
         key(ui, Key::Tab, shift);
         wait(20).await;
-        assert_eq!(ui.get_first_focused(), first, "first focus after Tab ({shift})");
-        assert_eq!(ui.get_last_focused(), !first, "last focus after Tab ({shift})");
+        assert_eq!(
+            ui.get_first_focused(),
+            first,
+            "first focus after Tab ({shift})"
+        );
+        assert_eq!(
+            ui.get_last_focused(),
+            !first,
+            "last focus after Tab ({shift})"
+        );
     }
     ui.set_block_escape(true);
     key(ui, Key::Escape, false);
@@ -112,7 +117,9 @@ async fn verify(ui: &OverlaysFixture) {
     key(ui, Key::Return, false);
     assert!(!ui.get_dialog_open(), "dismiss button");
     ui.set_dismissible(false);
-    println!("outside: right-click, both drag directions, release, backdrop isolation, close button");
+    println!(
+        "outside: right-click, both drag directions, release, backdrop isolation, close button"
+    );
 
     ui.set_scenario(9);
     ui.invoke_show_case();
@@ -121,12 +128,18 @@ async fn verify(ui: &OverlaysFixture) {
     key(ui, Key::Return, false);
     wait(25).await;
     assert!(ui.get_nested_open() && ui.get_nested_focused() && ui.get_dialog_open());
-    ui.window().dispatch_event(WindowEvent::KeyPressed { text: Key::Escape.into() });
+    ui.window().dispatch_event(WindowEvent::KeyPressed {
+        text: Key::Escape.into(),
+    });
     assert!(!ui.get_nested_open() && ui.get_dialog_open());
     assert!(ui.get_nested_origin_focused());
-    ui.window().dispatch_event(WindowEvent::KeyPressRepeated { text: Key::Escape.into() });
+    ui.window().dispatch_event(WindowEvent::KeyPressRepeated {
+        text: Key::Escape.into(),
+    });
     assert!(ui.get_dialog_open(), "repeat after closing nested");
-    ui.window().dispatch_event(WindowEvent::KeyReleased { text: Key::Escape.into() });
+    ui.window().dispatch_event(WindowEvent::KeyReleased {
+        text: Key::Escape.into(),
+    });
     key(ui, Key::Escape, false);
     assert!(!ui.get_dialog_open() && ui.get_origin_focused());
     println!("nested: active layer, held Escape and independent return targets");
@@ -164,9 +177,19 @@ async fn verify(ui: &OverlaysFixture) {
     ui.invoke_show_case();
     for (requested, x, y, expected) in [
         (OverlayPlacement::Top, 282.0, 12.0, OverlayPlacement::Bottom),
-        (OverlayPlacement::Bottom, 282.0, 395.0, OverlayPlacement::Top),
+        (
+            OverlayPlacement::Bottom,
+            282.0,
+            395.0,
+            OverlayPlacement::Top,
+        ),
         (OverlayPlacement::Left, 12.0, 196.0, OverlayPlacement::Right),
-        (OverlayPlacement::Right, 574.0, 196.0, OverlayPlacement::Left),
+        (
+            OverlayPlacement::Right,
+            574.0,
+            196.0,
+            OverlayPlacement::Left,
+        ),
     ] {
         ui.set_placement(requested);
         ui.set_anchor_x(x);
@@ -182,7 +205,7 @@ async fn verify(ui: &OverlaysFixture) {
     ui.set_aligned_start(true);
     assert_eq!(ui.get_left_edge(), 282.0);
     ui.set_rtl(true);
-    assert_eq!(ui.get_left_edge(), 12.0);
+    assert_eq!(ui.get_left_edge(), 16.0);
     ui.set_no_arrow(true);
     assert_eq!(ui.get_top_edge(), 236.0);
     ui.set_popover_open(false);
@@ -196,7 +219,10 @@ async fn verify(ui: &OverlaysFixture) {
     ui.set_popover_open(true);
     wait(85).await;
     let entrance = ui.get_popover_opacity();
-    assert!(0.0 < entrance && entrance < 1.0, "animated entrance {entrance}");
+    assert!(
+        0.0 < entrance && entrance < 1.0,
+        "animated entrance {entrance}"
+    );
     ui.set_popover_open(false);
     wait(55).await;
     let exit = ui.get_popover_opacity();
@@ -236,21 +262,141 @@ async fn capture(ui: &OverlaysFixture, output: &Path) -> Result<(), Box<dyn Erro
         ui.global::<ChrovelleafTheme>().set_dark(dark);
         ui.global::<ChrovelleafTheme>().set_reduced_motion(true);
         for (name, scenario, placement, x, y, takeover, rtl) in [
-            ("dialog", 0, OverlayPlacement::Bottom, 282.0, 196.0, false, false),
-            ("alert", 1, OverlayPlacement::Bottom, 282.0, 196.0, false, false),
-            ("custom", 2, OverlayPlacement::Bottom, 282.0, 196.0, false, false),
-            ("fullscreen", 3, OverlayPlacement::Bottom, 282.0, 196.0, false, false),
-            ("fullscreen-fullscreenTakeover", 3, OverlayPlacement::Bottom, 282.0, 196.0, true, false),
-            ("popover", 4, OverlayPlacement::Bottom, 282.0, 196.0, false, false),
-            ("help-popover", 5, OverlayPlacement::Bottom, 282.0, 196.0, false, false),
-            ("help", 6, OverlayPlacement::Bottom, 282.0, 196.0, false, false),
-            ("container", 7, OverlayPlacement::Bottom, 282.0, 196.0, false, false),
-            ("tooltip", 8, OverlayPlacement::Top, 282.0, 196.0, false, false),
-            ("popover-top-12", 4, OverlayPlacement::Top, 282.0, 12.0, false, false),
-            ("popover-bottom-395", 4, OverlayPlacement::Bottom, 282.0, 395.0, false, false),
-            ("popover-left-12", 4, OverlayPlacement::Left, 12.0, 196.0, false, false),
-            ("popover-right-574", 4, OverlayPlacement::Right, 574.0, 196.0, false, false),
-            ("popover-bottom-start-1-1", 4, OverlayPlacement::Bottom, 282.0, 196.0, false, true),
+            (
+                "dialog",
+                0,
+                OverlayPlacement::Bottom,
+                282.0,
+                196.0,
+                false,
+                false,
+            ),
+            (
+                "alert",
+                1,
+                OverlayPlacement::Bottom,
+                282.0,
+                196.0,
+                false,
+                false,
+            ),
+            (
+                "custom",
+                2,
+                OverlayPlacement::Bottom,
+                282.0,
+                196.0,
+                false,
+                false,
+            ),
+            (
+                "fullscreen",
+                3,
+                OverlayPlacement::Bottom,
+                282.0,
+                196.0,
+                false,
+                false,
+            ),
+            (
+                "fullscreen-fullscreenTakeover",
+                3,
+                OverlayPlacement::Bottom,
+                282.0,
+                196.0,
+                true,
+                false,
+            ),
+            (
+                "popover",
+                4,
+                OverlayPlacement::Bottom,
+                282.0,
+                196.0,
+                false,
+                false,
+            ),
+            (
+                "help-popover",
+                5,
+                OverlayPlacement::Bottom,
+                282.0,
+                196.0,
+                false,
+                false,
+            ),
+            (
+                "help",
+                6,
+                OverlayPlacement::Bottom,
+                282.0,
+                196.0,
+                false,
+                false,
+            ),
+            (
+                "container",
+                7,
+                OverlayPlacement::Bottom,
+                282.0,
+                196.0,
+                false,
+                false,
+            ),
+            (
+                "tooltip",
+                8,
+                OverlayPlacement::Top,
+                282.0,
+                196.0,
+                false,
+                false,
+            ),
+            (
+                "popover-top-12",
+                4,
+                OverlayPlacement::Top,
+                282.0,
+                12.0,
+                false,
+                false,
+            ),
+            (
+                "popover-bottom-395",
+                4,
+                OverlayPlacement::Bottom,
+                282.0,
+                395.0,
+                false,
+                false,
+            ),
+            (
+                "popover-left-12",
+                4,
+                OverlayPlacement::Left,
+                12.0,
+                196.0,
+                false,
+                false,
+            ),
+            (
+                "popover-right-574",
+                4,
+                OverlayPlacement::Right,
+                574.0,
+                196.0,
+                false,
+                false,
+            ),
+            (
+                "popover-bottom-start-1-1",
+                4,
+                OverlayPlacement::Bottom,
+                282.0,
+                196.0,
+                false,
+                true,
+            ),
         ] {
             ui.set_scenario(scenario);
             ui.set_placement(placement);
@@ -263,10 +409,19 @@ async fn capture(ui: &OverlaysFixture, output: &Path) -> Result<(), Box<dyn Erro
             ui.invoke_show_case();
             wait(45).await;
             let snapshot = ui.window().take_snapshot()?;
-            assert_eq!((snapshot.width(), snapshot.height()), ((640.0 * scale) as u32, (440.0 * scale) as u32));
-            fs::write(output.join(format!("{theme}-{scale}-{name}.rgba")), snapshot.as_bytes())?;
+            assert_eq!(
+                (snapshot.width(), snapshot.height()),
+                ((640.0 * scale) as u32, (440.0 * scale) as u32)
+            );
+            fs::write(
+                output.join(format!("{theme}-{scale}-{name}.rgba")),
+                snapshot.as_bytes(),
+            )?;
             let panel = ui.get_surface_bounds();
-            geometry.push_str(&format!("{theme},{scale},{name},{},{},{},{}\n", panel.x, panel.y, panel.width, panel.height));
+            geometry.push_str(&format!(
+                "{theme},{scale},{name},{},{},{},{}\n",
+                panel.x, panel.y, panel.width, panel.height
+            ));
             ui.set_dialog_open(false);
             ui.set_alert_open(false);
             ui.set_custom_open(false);

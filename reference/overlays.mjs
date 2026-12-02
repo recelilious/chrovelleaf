@@ -52,7 +52,8 @@ const getSurface = page => page.locator('#surface, [role="dialog"], [role="alert
 async function inspect(page) {
   return page.evaluate(() => {
     const surface = [...document.querySelectorAll('#surface, [role="dialog"], [role="alertdialog"], [role="tooltip"]')].at(-1);
-    const visual = surface?.closest('[data-rac].react-aria-Modal, [data-rac][data-placement]') ?? surface;
+    const visual = surface?.closest('[data-placement]')
+      ?? (surface?.parentElement?.hasAttribute('data-rac') ? surface.parentElement : surface);
     const anchor = document.querySelector('#origin, #anchor button');
     const geometry = element => {
       if (!element) return null;
@@ -65,7 +66,8 @@ async function inspect(page) {
       surface: geometry(visual), anchor: geometry(anchor), placement: visual?.getAttribute('data-placement'),
       role: surface?.getAttribute('role'), label: surface?.getAttribute('aria-label'),
       labelled: surface?.hasAttribute('aria-labelledby'), described: anchor?.hasAttribute('aria-describedby'),
-      focused: active.id || active.getAttribute('role') || active.textContent.trim().slice(0, 36),
+      focused: active.getAttribute('data-testid') ?? active.getAttribute('role')
+        ?? (active.id && !active.id.startsWith('react-aria') ? active.id : active.textContent.trim().slice(0, 36)),
       style: computed && {
         fill: computed.backgroundColor, radius: computed.borderTopLeftRadius, opacity: computed.opacity,
         duration: computed.transitionDuration, delay: computed.transitionDelay, easing: computed.transitionTimingFunction
@@ -77,9 +79,10 @@ async function inspect(page) {
 
 async function shown(page) {
   await getSurface(page).waitFor();
+  await page.locator('[data-entering]').first().waitFor({state: 'hidden'});
   await getSurface(page).evaluate(async element => {
     await new Promise(requestAnimationFrame);
-    const modal = element.closest('.react-aria-ModalOverlay');
+    const modal = element.closest('[data-entering]') ?? element.parentElement;
     const animations = (modal ?? element).getAnimations({subtree: true});
     await Promise.allSettled(animations.map(animation => animation.finished));
   });

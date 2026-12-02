@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 import { ChrovelleafTheme } from "../theme.slint";
-import { ControlSize } from "../types.slint";
 import { SpectrumOverlayTokens } from "../generated/overlay-tokens.slint";
 import { AnchoredOverlay } from "anchored.slint";
-import { DialogTrigger, OverlayHeading } from "controls.slint";
+import { OverlayAction, OverlayHeading } from "controls.slint";
 import { OverlayAlignment, OverlayAnchor, OverlayDismissReason, OverlayPlacement } from "layer.slint";
 
 export enum PopoverSize { fit, s, m, l }
@@ -68,7 +67,10 @@ export component ContextualHelp inherits Rectangle {
     in property <length> cross-offset;
     in property <bool> dark: ChrovelleafTheme.dark;
     in property <bool> reduced-motion: ChrovelleafTheme.reduced-motion;
-    out property <OverlayAnchor> anchor: trigger.anchor;
+    out property <OverlayAnchor> anchor: {
+        x: trigger.absolute-position.x, y: trigger.absolute-position.y,
+        width: trigger.width, height: trigger.height
+    };
     out property <OverlayAnchor> surface-bounds: surface.surface-bounds;
     out property <bool> trigger-focused: trigger.focus-visible;
     callback open-changed(bool);
@@ -83,20 +85,22 @@ export component ContextualHelp inherits Rectangle {
     height: 100%;
     forward-focus: trigger;
 
-    trigger := DialogTrigger {
+    trigger := OverlayAction {
         x: root.trigger-x;
         y: root.trigger-y;
         width: self.control-height;
         height: self.control-height;
-        control-height: root.size == ContextualHelpSize.xs ? 24px : root.size == ContextualHelpSize.s ? 28px
+        control-height: root.size == ContextualHelpSize.xs ? 20px : root.size == ContextualHelpSize.s ? 28px
             : root.size == ContextualHelpSize.m ? 32px : root.size == ContextualHelpSize.l ? 40px : 48px;
-        open <=> root.open;
         label: root.trigger-label;
         enabled: root.enabled;
         dark: root.dark;
-        quiet: true;
-        icon-only: true;
-        open-changed(value) => { root.open-changed(value); }
+        activated => {
+            if (!root.open) {
+                root.open = true;
+                root.open-changed(true);
+            }
+        }
 
         Rectangle {
             width: 14px;
@@ -125,7 +129,7 @@ export component ContextualHelp inherits Rectangle {
         dark: root.dark;
         reduced-motion: root.reduced-motion;
         heading: root.heading;
-        anchor: trigger.anchor;
+        anchor: root.anchor;
         placement: root.placement;
         alignment: root.alignment;
         rtl: root.rtl;
@@ -138,7 +142,7 @@ export component ContextualHelp inherits Rectangle {
         first-focus => { root.focus-content-first(); }
         last-focus => { root.focus-content-last(); }
         restore-focus => {
-            if (trigger.enabled) { trigger.restore-focus(); }
+            if (trigger.enabled) { trigger.focus(); }
             else { root.restore-fallback(); }
         }
 
@@ -163,12 +167,11 @@ export component Tooltip inherits AnchoredOverlay {
     panel-padding: self.min-body-height * 3 / 8;
     panel-color: self.dark ? SpectrumOverlayTokens.tooltip-fill-dark : SpectrumOverlayTokens.tooltip-fill-light;
     panel-block-padding: 4px;
-    requested-width: min(self.max-body-width, label.preferred-width + 2 * self.panel-padding);
-    requested-height: max(self.min-body-height, label.preferred-height + self.min-body-height - self.text-size * 1.3);
+    requested-width: min(self.max-body-width, self.content-width);
+    requested-height: max(self.min-body-height, self.content-height);
     accessible-name: self.text;
 
     label := Text {
-        height: max(0px, root.panel-height - 2 * root.panel-block-padding);
         text: root.text;
         font-family: ChrovelleafTheme.font-family;
         font-size: root.text-size;
@@ -176,6 +179,6 @@ export component Tooltip inherits AnchoredOverlay {
         wrap: char-wrap;
         horizontal-alignment: center;
         vertical-alignment: center;
-        accessible-role: none;
+        accessible-role: AccessibleRole.text;
     }
 }

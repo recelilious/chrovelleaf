@@ -2,6 +2,7 @@
 import { ChrovelleafTheme } from "../theme.slint";
 import { SpectrumTokens } from "../generated/tokens.slint";
 import { SpectrumOverlayTokens } from "../generated/overlay-tokens.slint";
+import { Button } from "../button.slint";
 import { Pressable } from "../internal/pressable.slint";
 import { OverlayAnchor } from "layer.slint";
 
@@ -9,45 +10,28 @@ export component OverlayAction inherits Pressable {
     in property <string> label;
     in property <bool> dark: ChrovelleafTheme.dark;
     in property <length> control-height: 32px;
-    in property <bool> icon-only;
-    in property <bool> quiet;
-    in property <color> accent;
 
     accessible-name: self.label;
     preferred-height: self.control-height;
-    preferred-width: self.icon-only ? self.control-height : max(self.control-height, text.preferred-width + 24px);
-    private property <color> ink: self.dark ? SpectrumTokens.gray-800-dark : SpectrumTokens.gray-800-light;
-    private property <color> neutral-fill: self.dark ? SpectrumTokens.gray-200-dark : SpectrumTokens.gray-200-light;
-    private property <bool> accented: self.accent.alpha > 0;
-
-    background: !self.enabled ? self.neutral-fill :
-        self.accented ? self.accent.darker(self.pressed ? 22% : self.hovered ? 12% : 0%)
-        : self.quiet || (!self.pressed && !self.hovered) ? transparent : self.neutral-fill;
-    border-radius: self.control-height / (self.quiet ? 4 : 2);
-    border-width: self.quiet || self.accented ? 0px : 2px;
-    border-color: self.enabled ? self.ink : self.neutral-fill;
+    preferred-width: self.control-height;
 
     Rectangle {
+        width: 100%;
+        height: 100%;
+        border-radius: root.control-height / 4;
+        background: root.pressed || root.hovered
+            ? (root.dark ? SpectrumTokens.gray-200-dark : SpectrumTokens.gray-200-light) : transparent;
+        opacity: root.enabled ? 1 : 0.55;
+    }
+
+    if root.focus-visible: Rectangle {
         x: -3px;
         y: -3px;
         width: parent.width + 6px;
         height: parent.height + 6px;
-        border-radius: root.border-radius + 3px;
-        border-width: root.focus-visible ? 2px : 0px;
+        border-radius: root.control-height / 4 + 3px;
+        border-width: 2px;
         border-color: #378ef0;
-    }
-
-    text := Text {
-        horizontal-alignment: center;
-        vertical-alignment: center;
-        font-family: ChrovelleafTheme.font-family;
-        font-size: root.icon-only ? 16px : 14px;
-        font-weight: 700;
-        color: root.accented && root.enabled ? white : root.ink;
-        opacity: root.enabled ? 1 : 0.55;
-        text: root.label;
-        visible: !root.icon-only;
-        accessible-role: none;
     }
 
     @children
@@ -99,7 +83,9 @@ export component DialogContainer inherits Rectangle {
     @children
 }
 
-export component DialogTrigger inherits OverlayAction {
+export component DialogTrigger inherits Button {
+    in property <string> label;
+    text: self.label;
     in-out property <bool> open;
     out property <OverlayAnchor> anchor: {
         x: self.absolute-position.x, y: self.absolute-position.y, width: self.width, height: self.height

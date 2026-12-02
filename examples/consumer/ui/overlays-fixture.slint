@@ -55,7 +55,7 @@ export component OverlaysFixture inherits Window {
         : self.scenario == 5 ? help-popover.surface-bounds : self.scenario == 6 ? help.surface-bounds
         : self.scenario == 7 ? container-surface.surface-bounds : tooltip.surface-bounds;
     private property <OverlayAnchor> anchor: {
-        x: root.anchor-x, y: root.anchor-y, width: 64px, height: 32px
+        x: root.anchor-x, y: root.anchor-y, width: 70px, height: 32px
     };
 
     public function focus-origin() { origin.focus(); }
@@ -81,7 +81,7 @@ export component OverlaysFixture inherits Window {
     fallback := DialogTrigger {
         x: 12px;
         y: 12px;
-        width: 64px;
+        width: 70px;
         height: 32px;
         label: "Before";
         open-changed(_) => {
@@ -93,7 +93,7 @@ export component OverlaysFixture inherits Window {
     tooltip-controller := TooltipTrigger {
         x: root.anchor-x;
         y: root.anchor-y;
-        width: 64px;
+        width: 70px;
         height: 32px;
         hovered: root.scenario == 8 && origin.hovered;
         focus-visible: root.scenario == 8 && origin.focus-visible;
@@ -198,7 +198,7 @@ export component OverlaysFixture inherits Window {
         open <=> root.custom-open;
         accessible-name: "Overlay";
         restore-focus => { root.restore-origin(); }
-        Rectangle { min-height: 36px; }
+        Rectangle { min-width: 120px; min-height: 36px; }
     }
 
     container-surface := CustomDialog {
@@ -206,7 +206,7 @@ export component OverlaysFixture inherits Window {
         accessible-name: "Overlay";
         closed(_) => { root.trace += "container-dismissed "; }
         restore-focus => { root.restore-origin(); }
-        Rectangle { min-height: 36px; }
+        Rectangle { min-width: 120px; min-height: 36px; }
     }
 
     fullscreen := FullscreenDialog {

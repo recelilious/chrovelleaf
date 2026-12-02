@@ -36,6 +36,11 @@ export component OverlayLayer inherits Rectangle {
         : SpectrumTokens.background-layer-2-color-light;
     in property <length> slide-x;
     in property <length> slide-y;
+    in property <length> arrow-width;
+    in property <length> arrow-height;
+    in property <length> arrow-center;
+    in property <OverlayPlacement> arrow-side: OverlayPlacement.bottom;
+    in property <color> arrow-fill: self.panel-color;
     in property <length> outline-width;
     in property <color> outline-color;
     out property <OverlayAnchor> surface-bounds: {
@@ -43,8 +48,15 @@ export component OverlayLayer inherits Rectangle {
         width: panel.width, height: panel.height
     };
     in property <length> panel-block-padding: self.panel-padding;
-    out property <length> content-width: body.preferred-width;
-    out property <length> content-height: max(body.preferred-height, body.min-height);
+    out property <length> content-width;
+    out property <length> content-height;
+
+    // The preferred height may depend on the width allocated to child text.
+    // Measure after layout so a collision-driven resize can reflow the content.
+    private property <length> measured-width: body.preferred-width;
+    private property <length> measured-height: max(body.preferred-height, body.min-height);
+    changed measured-width => { root.content-width = root.measured-width; }
+    changed measured-height => { root.content-height = root.measured-height; }
     out property <bool> dialog-focused: scope.has-focus;
     out property <float> surface-opacity: progress;
     out property <bool> interactive: root.open && root.active-layer && !root.passive;
@@ -118,7 +130,11 @@ export component OverlayLayer inherits Rectangle {
         }
     }
 
-    init => { root.update-open(); }
+    init => {
+        root.update-open();
+        root.content-width = root.measured-width;
+        root.content-height = root.measured-height;
+    }
     changed open => { root.update-open(); }
     changed interactive => {
         if (!root.interactive) { root.outside-armed = false; }
@@ -170,6 +186,37 @@ export component OverlayLayer inherits Rectangle {
         scroll-event(_) => { return accept; }
     }
 
+    if root.arrow-width > 0px && root.panel-width > 0px && root.panel-height > 0px
+        && (root.open || root.progress > 0): Path {
+        private property <bool> vertical: root.arrow-side == OverlayPlacement.top
+            || root.arrow-side == OverlayPlacement.bottom;
+        x: root.panel-x + root.travel-x + (self.vertical ? root.arrow-center - self.width / 2
+            : root.arrow-side == OverlayPlacement.right ? -self.width : root.panel-width);
+        y: root.panel-y + root.travel-y + (!self.vertical ? root.arrow-center - self.height / 2
+            : root.arrow-side == OverlayPlacement.bottom ? -self.height : root.panel-height);
+        width: self.vertical ? root.arrow-width : root.arrow-height;
+        height: self.vertical ? root.arrow-height : root.arrow-width;
+        opacity: root.progress;
+        viewbox-width: 10;
+        viewbox-height: 10;
+        fill: root.arrow-fill;
+
+        // Native vector triangle in panel-local coordinates.
+        MoveTo {
+            x: root.arrow-side == OverlayPlacement.right ? 10 : 0;
+            y: root.arrow-side == OverlayPlacement.bottom ? 10 : 0;
+        }
+        LineTo {
+            x: parent.vertical ? 10 : root.arrow-side == OverlayPlacement.right ? 10 : 0;
+            y: parent.vertical ? (root.arrow-side == OverlayPlacement.bottom ? 10 : 0) : 10;
+        }
+        LineTo {
+            x: parent.vertical ? 5 : root.arrow-side == OverlayPlacement.right ? 0 : 10;
+            y: !parent.vertical ? 5 : root.arrow-side == OverlayPlacement.bottom ? 0 : 10;
+        }
+        Close {}
+    }
+
     panel := Rectangle {
         x: root.panel-x + root.travel-x;
         y: root.panel-y + (root.modal && !root.open ? 0px : root.travel-y);
@@ -203,8 +250,8 @@ export component OverlayLayer inherits Rectangle {
             enabled: root.interactive;
             focus-on-click: false;
             focus-on-tab-navigation: false;
-            accessible-role: root.passive ? AccessibleRole.text : AccessibleRole.groupbox;
-            accessible-label: root.accessible-name;
+            accessible-role: AccessibleRole.groupbox;
+            accessible-label: root.passive ? "" : root.accessible-name;
             accessible-description: root.description;
 
             key-pressed(event) => {

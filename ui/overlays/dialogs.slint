@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { ChrovelleafTheme } from "../theme.slint";
+import { Button, ButtonFillStyle, ButtonVariant } from "../button.slint";
+import { SpectrumGlyph, SpectrumGlyphKind } from "../internal/glyph.slint";
 import { ControlSize } from "../types.slint";
 import { SpectrumTokens } from "../generated/tokens.slint";
 import { SpectrumOverlayTokens } from "../generated/overlay-tokens.slint";
@@ -15,6 +17,7 @@ component ModalSurface inherits OverlayLayer {
     in property <bool> rtl;
     in property <bool> fullscreen;
     in property <bool> takeover;
+    in property <bool> fit-content;
 
     modal: true;
     slide-y: SpectrumOverlayTokens.modal-slide;
@@ -23,7 +26,7 @@ component ModalSurface inherits OverlayLayer {
         : self.size == ControlSize.xl ? SpectrumOverlayTokens.modal-width-xl : SpectrumOverlayTokens.modal-width-m;
     private property <length> inset: self.takeover ? 0px : SpectrumOverlayTokens.fullscreen-total-inset;
 
-    panel-width: self.fullscreen ? max(0px, self.width - self.inset) : min(self.width * 90%, self.size-width);
+    panel-width: self.fullscreen ? max(0px, self.width - self.inset) : min(self.width * 90%, self.fit-content ? self.content-width : self.size-width);
     panel-height: self.fullscreen ? max(0px, self.height - self.inset) : min(self.height * 90%, self.content-height);
     panel-x: (self.width - self.panel-width) / 2;
     panel-y: (self.height - self.panel-height) / 2;
@@ -32,6 +35,7 @@ component ModalSurface inherits OverlayLayer {
 
 export component CustomDialog inherits ModalSurface {
     in property <bool> padded: true;
+    fit-content: true;
     panel-padding: !self.padded ? 0px : self.width >= 640px
         ? SpectrumOverlayTokens.custom-padding-wide : SpectrumOverlayTokens.custom-padding-fine;
 }
@@ -77,19 +81,12 @@ export component Dialog inherits ModalSurface {
             visible: root.dismissible;
             enabled: root.dismissible && root.interactive;
             dark: root.dark;
-            quiet: true;
-            icon-only: true;
             label: root.close-label;
             activated => { root.close-overlay(OverlayDismissReason.close-button); }
-            Text {
-                width: 100%;
-                height: 100%;
-                text: "×";
-                horizontal-alignment: center;
-                vertical-alignment: center;
-                font-size: 20px;
-                color: root.dark ? white : #292929;
-                accessible-role: none;
+            SpectrumGlyph {
+                kind: SpectrumGlyphKind.cross;
+                extent: 14px;
+                foreground: root.dark ? #dbdbdb : #292929;
             }
         }
     }
@@ -160,35 +157,39 @@ export component AlertDialog inherits Dialog {
         HorizontalLayout {
             spacing: 8px;
             alignment: root.rtl ? start : end;
-            cancel-action := OverlayAction {
+            cancel-action := Button {
                 visible: root.cancel-label != "";
                 enabled: self.visible && root.interactive;
                 width: self.visible ? self.preferred-width : 0px;
-                label: root.cancel-label;
+                text: root.cancel-label;
+                variant: ButtonVariant.secondary;
+                fill-style: ButtonFillStyle.outline;
                 dark: root.dark;
                 activated => {
                     root.close-overlay(OverlayDismissReason.action);
                     root.cancel();
                 }
             }
-            secondary := OverlayAction {
+            secondary := Button {
                 visible: root.secondary-action-label != "";
                 enabled: self.visible && root.secondary-action-enabled && root.interactive;
                 width: self.visible ? self.preferred-width : 0px;
-                label: root.secondary-action-label;
+                text: root.secondary-action-label;
+                variant: ButtonVariant.secondary;
+                fill-style: ButtonFillStyle.outline;
                 dark: root.dark;
                 activated => {
                     root.close-overlay(OverlayDismissReason.action);
                     root.secondary-action();
                 }
             }
-            primary := OverlayAction {
-                label: root.primary-action-label;
+            primary := Button {
+                text: root.primary-action-label;
                 visible: root.primary-action-label != "";
                 enabled: self.visible && root.primary-action-enabled && root.interactive;
                 dark: root.dark;
-                accent: root.variant == AlertDialogVariant.destructive ? #d31510
-                    : root.variant == AlertDialogVariant.confirmation ? #1473e6 : #292929;
+                variant: root.variant == AlertDialogVariant.destructive ? ButtonVariant.negative
+                    : root.variant == AlertDialogVariant.confirmation ? ButtonVariant.accent : ButtonVariant.primary;
                 activated => {
                     root.close-overlay(OverlayDismissReason.action);
                     root.primary-action();
