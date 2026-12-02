@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 
-const root = '.project-local/s2/package/exports';
+const root = process.argv[2] ?? '.project-local/s2/package/exports';
 const entries = new Map();
 for (const file of readdirSync(root).filter(f => f.endsWith('.ts')).sort()) {
   const entry = file === 'index.ts' ? '.' : './' + file.slice(0, -3);
@@ -21,5 +21,5 @@ for (const file of readdirSync(root).filter(f => f.endsWith('.ts')).sort()) {
   if (/\bexport\b/.test(tail)) throw new Error('Unclassified export in ' + file);
 }
 const sorted = [...entries.values()].sort((a,b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
-writeFileSync('research/exports.json', JSON.stringify(sorted, null, 2) + '\n');
+writeFileSync(process.argv[3] ?? 'research/exports.json', JSON.stringify(sorted, null, 2) + '\n');
 console.log(Object.fromEntries([...new Set(sorted.map(i => i.kind))].map(k => [k, sorted.filter(i => i.kind === k).length])));
