@@ -20,7 +20,7 @@ use windows::Win32::UI::WindowsAndMessaging::{PostMessageW, WM_KEYDOWN, WM_KEYUP
 use crate::metrics::summary;
 use crate::{InputProbeWindow, WARMUP};
 
-mod duplication;
+pub(crate) mod duplication;
 
 const MARKER_CENTER: f64 = 44.0;
 const CAPTURE_LEAD: Duration = Duration::from_millis(250);
@@ -70,7 +70,7 @@ fn update_marker(window: &InputProbeWindow, sequence: u8) {
     window.set_phase(!sequence.is_multiple_of(2));
 }
 
-fn qpc() -> windows::core::Result<i64> {
+pub(crate) fn qpc() -> windows::core::Result<i64> {
     let mut counter = 0;
     // The pointer points to an initialized 64-bit counter.
     unsafe { QueryPerformanceCounter(&mut counter) }?;
@@ -144,7 +144,7 @@ fn measure(window: isize, marker_center: i32, keys: u8, interval: Duration) -> W
     }
 }
 
-fn interval_ms(start: i64, end: i64, frequency: i64) -> Option<f64> {
+pub(crate) fn interval_ms(start: i64, end: i64, frequency: i64) -> Option<f64> {
     end.checked_sub(start)
         .filter(|&delta| delta >= 0)
         .map(|delta| delta as f64 * 1000.0 / frequency as f64)
