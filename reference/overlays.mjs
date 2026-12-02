@@ -47,6 +47,7 @@ await once(server, 'listening');
 const base = 'http://127.0.0.1:' + server.address().port;
 const viewport = {width: 640, height: 440};
 const arrowsOnly = process.argv.includes('--arrows-only');
+const handoverOnly = process.argv.includes('--tooltip-handover-only');
 let browser;
 const getSurface = page => page.locator('#surface, [role="dialog"], [role="alertdialog"], [role="tooltip"]').last();
 
@@ -174,14 +175,103 @@ async function captureHorizontal(browser) {
   return results;
 }
 
+async function tooltipHandover(browser) {
+  const context = await browser.newContext({viewport});
+  const result = [];
+  async function start() {
+    const page = await context.newPage();
+    await page.goto(base + '/?scenario=tooltip-handover');
+    await page.locator('#b').waitFor();
+    return page;
+  }
+  async function sample(page, step, expected, paint) {
+    const snapshot = await page.evaluate(() => ({
+      open: ['a', 'b'].filter(id => document.getElementById(id).hasAttribute('aria-describedby')).join(''),
+      surfaces: [...document.querySelectorAll('[role=tooltip]')].map(tip => ({
+        label: tip.textContent.trim()[0].toLowerCase(),
+        opacity: Number(getComputedStyle(tip).opacity)
+      }))
+    }));
+    assert.equal(snapshot.open, expected, step);
+    if (paint === 'instant') assert.deepEqual(snapshot.surfaces, [{label: expected, opacity: 1}], step);
+    if (paint === 'enter') {
+      assert.ok(snapshot.surfaces.some(surface => surface.label === expected && surface.opacity < 1), step);
+    }
+    if (paint === 'exit' || paint === 'exit-b') {
+      const label = paint === 'exit' ? 'a' : 'b';
+      assert.ok(snapshot.surfaces.some(surface => surface.label === label && surface.opacity > 0), step);
+    }
+    result.push({step, open: expected, ...(paint && {paint})});
+  }
+  const a = page => page.mouse.move(64, 114);
+  const b = page => page.mouse.move(144, 114);
+  const out = page => page.mouse.move(5, 64);
+  const page = await start();
+  await a(page);
+  await page.waitForTimeout(150);
+  await sample(page, 'cold-wait', '');
+  await b(page);
+  await page.waitForTimeout(235);
+  await sample(page, 'replace-pending', '');
+  await page.waitForTimeout(150);
+  await sample(page, 'cold-open', 'b', 'enter');
+  await a(page);
+  await page.waitForTimeout(33);
+  await sample(page, 'pointer-handover', 'a', 'instant');
+  await out(page);
+  await page.waitForTimeout(85);
+  await sample(page, 'delayed-leave', 'a');
+  await a(page);
+  await page.waitForTimeout(125);
+  await sample(page, 'reenter', 'a', 'instant');
+  await out(page);
+  await page.waitForTimeout(185);
+  await sample(page, 'ordinary-exit', '', 'exit');
+  await a(page);
+  await page.waitForTimeout(34);
+  await sample(page, 'reverse-exit', 'a', 'instant');
+  await b(page);
+  await page.waitForTimeout(34);
+  await sample(page, 'warm-replacement', 'b', 'instant');
+  await page.mouse.down();
+  await page.mouse.up();
+  await page.waitForTimeout(35);
+  await sample(page, 'press-dismiss', '', 'exit-b');
+  await out(page);
+  await page.waitForTimeout(525);
+  await a(page);
+  await page.waitForTimeout(70);
+  await sample(page, 'cooldown-expired', '');
+  await page.mouse.down();
+  await page.mouse.up();
+  await page.waitForTimeout(380);
+  await sample(page, 'pending-press', '');
+  await page.close();
+
+  const keyboard = await start();
+  await keyboard.locator('#before').focus();
+  await keyboard.keyboard.press('Tab');
+  await keyboard.waitForTimeout(33);
+  await sample(keyboard, 'cold-focus', 'a', 'enter');
+  await keyboard.keyboard.press('Tab');
+  await keyboard.waitForTimeout(33);
+  await sample(keyboard, 'focus-handover', 'b', 'instant');
+  await keyboard.keyboard.press('Escape');
+  await keyboard.waitForTimeout(33);
+  await sample(keyboard, 'escape-dismiss', '');
+  await context.close();
+  return result;
+}
+
 try {
   browser = await chromium.launch({headless: true, args: ['--force-color-profile=srgb', '--disable-gpu']});
   const result = {browser: browser.version(), viewport, locale: 'en-US', cases: {}, traces: {}};
-  if (!arrowsOnly && !process.argv.includes('--traces-only')) {
+  if (handoverOnly) result.traces.tooltipHandover = await tooltipHandover(browser);
+  if (!handoverOnly && !arrowsOnly && !process.argv.includes('--traces-only')) {
     result.horizontal = await captureHorizontal(browser);
     await writeFile(join(output, 'horizontal.json'), JSON.stringify(result.horizontal, null, 2) + '\n');
   }
-  if (!process.argv.includes('--horizontal-only')) {
+  if (!handoverOnly && !process.argv.includes('--horizontal-only')) {
     for (const dpr of process.argv.includes("--traces-only") ? [] : [1, 2]) {
       for (const theme of ['light', 'dark']) {
         const context = await browser.newContext({viewport, deviceScaleFactor: dpr, colorScheme: theme});
@@ -206,7 +296,7 @@ try {
       }
     }
   }
-  if (!arrowsOnly && !process.argv.includes('--horizontal-only')) {
+  if (!handoverOnly && !arrowsOnly && !process.argv.includes('--horizontal-only')) {
     const context = await browser.newContext({viewport, reducedMotion: 'reduce'});
     const dialog = await openCase(context, {scenario: 'dialog'}, true);
     result.traces.dialog = [await inspect(dialog)];

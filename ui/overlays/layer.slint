@@ -71,6 +71,7 @@ export component OverlayLayer inherits Rectangle {
     in property <bool> keyboard-dismiss-disabled;
     in property <bool> dark: ChrovelleafTheme.dark;
     in property <bool> reduced-motion: ChrovelleafTheme.reduced-motion;
+    in property <bool> snap-transition;
     in property <string> accessible-name;
     in property <string> description;
     callback open-changed(bool);
@@ -130,19 +131,32 @@ export component OverlayLayer inherits Rectangle {
         duration: root.reduced-motion ? 0ms : root.open ? SpectrumOverlayTokens.modal-enter : SpectrumOverlayTokens.modal-exit;
         easing: ease;
     }
-    private property <float> progress: root.open ? 1 : 0;
-    animate progress {
-        duration: root.reduced-motion ? 0ms : root.modal
+    // Keep the animation current while showing the final state of an instant handover.
+    private property <float> progress: {
+        let motion = root.animated-progress;
+        return root.snap-transition ? (root.open ? 1 : 0) : motion;
+    }
+    private property <float> animated-progress: root.open ? 1 : 0;
+    animate animated-progress {
+        duration: root.reduced-motion || root.snap-transition ? 0ms : root.modal
             ? (root.open ? SpectrumOverlayTokens.modal-enter : SpectrumOverlayTokens.modal-exit)
             : SpectrumOverlayTokens.anchor-duration;
         delay: root.modal && root.open && !root.reduced-motion ? SpectrumOverlayTokens.modal-delay : 0ms;
         easing: root.modal ? SpectrumOverlayTokens.ease-modal
             : root.open ? ease : SpectrumOverlayTokens.ease-exit;
     }
-    private property <length> travel-x: root.open ? 0px : root.slide-x;
-    private property <length> travel-y: root.open ? 0px : root.slide-y;
-    animate travel-x, travel-y {
-        duration: root.reduced-motion ? 0ms : root.modal ? SpectrumOverlayTokens.modal-enter
+    private property <length> travel-x: {
+        let motion = root.animated-travel-x;
+        return root.snap-transition ? (root.open ? 0px : root.slide-x) : motion;
+    }
+    private property <length> travel-y: {
+        let motion = root.animated-travel-y;
+        return root.snap-transition ? (root.open ? 0px : root.slide-y) : motion;
+    }
+    private property <length> animated-travel-x: root.open ? 0px : root.slide-x;
+    private property <length> animated-travel-y: root.open ? 0px : root.slide-y;
+    animate animated-travel-x, animated-travel-y {
+        duration: root.reduced-motion || root.snap-transition ? 0ms : root.modal ? SpectrumOverlayTokens.modal-enter
             : SpectrumOverlayTokens.anchor-duration;
         delay: root.modal && root.open && !root.reduced-motion ? SpectrumOverlayTokens.modal-delay : 0ms;
         easing: root.modal ? SpectrumOverlayTokens.ease-modal

@@ -33,7 +33,10 @@ async fn wait(milliseconds: u64) {
 }
 
 fn key(ui: &OverlaysFixture, key: Key, shift: bool) {
-    let window = ui.window();
+    window_key(ui.window(), key, shift);
+}
+
+fn window_key(window: &slint::Window, key: Key, shift: bool) {
     if shift {
         window.dispatch_event(WindowEvent::KeyPressed {
             text: Key::Shift.into(),
@@ -49,13 +52,126 @@ fn key(ui: &OverlaysFixture, key: Key, shift: bool) {
 }
 
 fn pointer(ui: &OverlaysFixture, x: f32, y: f32, event: Option<bool>, button: PointerEventButton) {
+    window_pointer(ui.window(), x, y, event, button);
+}
+
+fn window_pointer(
+    window: &slint::Window,
+    x: f32,
+    y: f32,
+    event: Option<bool>,
+    button: PointerEventButton,
+) {
     let position = LogicalPosition::new(x, y);
     let event = match event {
         Some(true) => WindowEvent::PointerPressed { position, button },
         Some(false) => WindowEvent::PointerReleased { position, button },
         None => WindowEvent::PointerMoved { position },
     };
-    ui.window().dispatch_event(event);
+    window.dispatch_event(event);
+}
+
+fn handover_step(ui: &TooltipHandoverFixture, step: &str, expected: &str, paint: &str) {
+    let open = match (ui.get_a_open(), ui.get_b_open()) {
+        (false, false) => "",
+        (true, false) => "a",
+        (false, true) => "b",
+        (true, true) => "ab",
+    };
+    assert_eq!(open, expected, "{step}");
+    let (a, b) = (ui.get_a_opacity(), ui.get_b_opacity());
+    match (paint, expected) {
+        ("instant", "a") => assert_eq!((a, b), (1.0, 0.0), "{step}"),
+        ("instant", "b") => assert_eq!((a, b), (0.0, 1.0), "{step}"),
+        ("enter", "a") => assert!(a < 1.0, "{step}: opacity {a}"),
+        ("enter", "b") => assert!(b < 1.0, "{step}: opacity {b}"),
+        ("exit", "") => assert!(a > 0.0, "{step}: opacity {a}"),
+        ("exit-b", "") => assert!(b > 0.0, "{step}: opacity {b}"),
+        _ => {}
+    }
+    let paint = if paint.is_empty() {
+        String::new()
+    } else {
+        format!(r#","paint":"{paint}""#)
+    };
+    println!(r#"handover {{ "step":"{step}", "open":"{open}"{paint} }}"#);
+}
+
+async fn verify_tooltip_handover(ui: &TooltipHandoverFixture, frameless: bool) {
+    use PointerEventButton::Left;
+    let target = |x, y, event| window_pointer(ui.window(), x, y, event, Left);
+    target(64.0, 114.0, None);
+    wait(150).await;
+    handover_step(ui, "cold-wait", "", "");
+    target(144.0, 114.0, None);
+    wait(235).await;
+    handover_step(ui, "replace-pending", "", "");
+    wait(150).await;
+    handover_step(ui, "cold-open", "b", "enter");
+    target(64.0, 114.0, None);
+    wait(33).await;
+    handover_step(ui, "pointer-handover", "a", "instant");
+    target(5.0, 64.0, None);
+    wait(85).await;
+    handover_step(ui, "delayed-leave", "a", "");
+    target(64.0, 114.0, None);
+    wait(125).await;
+    handover_step(ui, "reenter", "a", "instant");
+    target(5.0, 64.0, None);
+    wait(185).await;
+    handover_step(ui, "ordinary-exit", "", "exit");
+    target(64.0, 114.0, None);
+    wait(34).await;
+    handover_step(ui, "reverse-exit", "a", "instant");
+    target(144.0, 114.0, None);
+    wait(34).await;
+    handover_step(ui, "warm-replacement", "b", "instant");
+    target(144.0, 114.0, Some(true));
+    wait(15).await;
+    target(144.0, 114.0, Some(false));
+    wait(35).await;
+    handover_step(ui, "press-dismiss", "", "exit-b");
+    target(5.0, 64.0, None);
+    wait(525).await;
+    target(64.0, 114.0, None);
+    wait(70).await;
+    handover_step(ui, "cooldown-expired", "", "");
+    target(64.0, 114.0, Some(true));
+    wait(15).await;
+    target(64.0, 114.0, Some(false));
+    wait(380).await;
+    handover_step(ui, "pending-press", "", "");
+
+    target(5.0, 64.0, None);
+    wait(15).await;
+    target(64.0, 114.0, None);
+    wait(385).await;
+    assert!(ui.get_a_open());
+    target(64.0, 214.0, None);
+    wait(85).await;
+    assert!(
+        ui.get_a_open() && !ui.get_independent_open(),
+        "independent host stays cold"
+    );
+    wait(315).await;
+    assert!(!ui.get_a_open() && ui.get_independent_open());
+    println!("fixture: independent host uses its own warm-up");
+
+    let keyboard = TooltipHandoverFixture::new().expect("second tooltip window");
+    keyboard.set_frameless(frameless);
+    keyboard.show().expect("show second tooltip window");
+    wait(150).await;
+    keyboard.invoke_focus_before();
+    window_key(keyboard.window(), Key::Tab, false);
+    wait(33).await;
+    handover_step(&keyboard, "cold-focus", "a", "enter");
+    window_key(keyboard.window(), Key::Tab, false);
+    wait(33).await;
+    handover_step(&keyboard, "focus-handover", "b", "instant");
+    window_key(keyboard.window(), Key::Escape, false);
+    wait(33).await;
+    handover_step(&keyboard, "escape-dismiss", "", "");
+    keyboard.hide().expect("hide second tooltip window");
 }
 
 async fn verify_horizontal_placement(ui: &OverlaysFixture, sample_pixels: bool) {
@@ -661,6 +777,18 @@ fn main() -> Result<(), Box<dyn Error>> {
             .backend_name("winit".into())
             .renderer_name("software".into())
             .select()?;
+    }
+    if mode.as_deref() == Some("--verify-tooltip-handover") {
+        let ui = TooltipHandoverFixture::new()?;
+        ui.set_frameless(frameless);
+        let weak = ui.as_weak();
+        slint::spawn_local(async move {
+            wait(160).await;
+            verify_tooltip_handover(&weak.unwrap(), frameless).await;
+            slint::quit_event_loop().expect("quit tooltip handover fixture");
+        })?;
+        ui.run()?;
+        return Ok(());
     }
     let ui = OverlaysFixture::new()?;
     ui.set_frameless(frameless);

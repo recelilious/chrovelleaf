@@ -46,6 +46,8 @@ Place a nested overlay after its parent. Bind the parent layer's `active-layer` 
 
 `DialogContainer` owns a programmatic binding and exposes explicit `show()` and `dismiss()` calls. When the bound surface dismisses itself, observe its `closed(reason)` callback. State written through `open` remains silent. `TooltipTrigger` wraps a host trigger and binds its `hovered`, `focus-visible` and `pressed` signals. Bind the passive Tooltip to the state owner, and supply its text as the anchor's accessible description while showing if the anchor supports it. Tooltip adds no tab stop. For a tooltip hovered while focus is outside the wrapper, a window-level Escape handler can call `TooltipTrigger.dismiss()`.
 
+Place adjacent or related tooltips in a `TooltipTimingScope` to share warm-up and handover. Give each trigger a distinct positive `timing-id` within its scope. Bind `timing <=> scope.timing` on each trigger and bind the surface's `open` and `skip-transition` to the trigger's `showing` and `skip-animation`. Each window or independent host can instantiate its own scope. The default trigger ID of zero preserves standalone timers. Call `scope.forget(id)` before removing a grouped member. [Tooltip timing contract](overlays-contract.md#tooltip-timing-scope)
+
 ## Runnable consumer
 
 The example uses the same Cargo library path and Slint version as an external consumer. It uses the shared native Button and Pressable for actions, shared Heading for title layout and the shipped Spectrum cross and alert-triangle glyphs. The two shared glyphs use the existing artwork provenance and license. The information, help and notice-square artwork in this family consists of authored Slint shapes. [Shared artwork provenance](https://github.com/recelilious/chrovelleaf/blob/main/docs/artwork-contract.md) · [Cargo consumer setup](build.md) · [Generated overlay token sources](overlays-tokens.json)
@@ -173,7 +175,7 @@ node tools/check-consumer-package.mjs --fixture consumer --example overlays --ru
 | FullscreenDialog | The inset variant matched 600 × 400 px. Both takeovers covered the visible viewport. Chromium's element extended another 440 px below it due to the S2 mobile-browser toolbar allowance. |
 | Popover | The centered case, four edge flips and RTL start alignment matched within 0.02 logical px with the fixture's 70 × 32 px anchor. Native tests also disabled flipping, moved the anchor while open and reversed an in-progress animation. The rounded arrow uses the pinned path geometry. The arrow and panel share paint order and opacity. See [Popover arrow comparison](#popover-arrow-comparison) for the shadow limits. |
 | ContextualHelp, ContextualHelpPopover | Both settled panels were 2 px taller on Windows and matched Chromium on both tested Fedora paths. Pointer activation and Escape passed for the integrated trigger. The authored help and information glyphs approximate the upstream icons. |
-| Tooltip, TooltipTrigger | Keyboard focus showed the tooltip immediately. Cold hover, delayed leave, Escape and press were exercised in the native client. The native panel was 4.45 logical px narrower and its left edge was 2 px farther right in the label sample. Timers are per trigger. Cross-trigger warm-up and instant handover still differ from React Stately. |
+| Tooltip, TooltipTrigger | Keyboard focus showed the tooltip immediately. Cold hover, delayed leave, Escape and press were exercised in the native client. Grouped triggers share warm-up and can hand over immediately. The native panel was 4.45 logical px narrower and its left edge was 2 px farther right in the label sample. |
 
 The comparator checks interior surface RGB exactly and modal backdrop RGB within one channel value. It reports the browser and native rectangles separately from those assertions. Typography, focus-ring, shadow, arrow and full-frame pixel parity remain unverified. The closed interactive content leaves the native focus and accessibility tree as soon as the layer closes, so the native exit transition retains the chrome while the reference can retain painted content. The reduced-motion binding disables native transition delays and durations. The pinned Chromium dialog trace retained a 250 ms entrance and 160 ms panel delay with its reduced-motion preference enabled.
 
@@ -231,3 +233,19 @@ All 20 visible-arrow cases matched Chromium's sampled tip reach and had at most 
 Projected XWayland and frameless Wayland returned the same arrow metrics as Windows.
 
 Slint's box shadows cast from rectangles. The native implementation converts the three visible-arrow filter standard deviations into box shadow blur lengths. Chromium applies the three filters to the alpha of the painted panel and rounded arrow together. Between 9 and 12 px out from the panel edge, the Chromium tip shadow darkened the center relative to the flanks by a mean 2.02 RGB values. The native mean was 0.31. This difference measures the remaining shadow contribution around the arrow.
+
+## Tooltip handover comparison
+
+The local Chromium trace uses pinned React Stately 3.51.0 and React Aria Components 1.22.1. Two adjacent buttons in a 640 × 440 viewport use a 360 ms cold delay and a 160 ms close delay. The trace samples the shared 500 ms cooldown floor, cancellation of a pending hover, ordinary animated exit, reversal, instant replacement, press and Escape dismissal, and keyboard Tab. The browser records the trigger's `aria-describedby` state and the tooltip surface opacity. The native fixture checks the same open and paint states after sending directed events to its window. Its additional assertions exercise an independent group inside the first window and a cold focus entry in a second window.
+
+```powershell
+node reference/overlays.mjs "$evidence/tooltip-browser" --tooltip-handover-only
+& "$project/tools/with-desktop.ps1" -Program pwsh -ArgumentList @(
+    '-NoProfile', '-Command', '& $env:CHROVELLEAF_OVERLAYS --verify-tooltip-handover > $env:CHROVELLEAF_TOOLTIP_LOG'
+)
+node tools/compare-tooltip-handover.mjs "$evidence/tooltip-browser/browser.json" "$env:CHROVELLEAF_TOOLTIP_LOG"
+```
+
+Set `CHROVELLEAF_OVERLAYS` to the built Windows example and `CHROVELLEAF_TOOLTIP_LOG` to the desired local trace path. For Fedora, build each protocol separately as above and run `tools/linux/smoke.py --require-exit <protocol> -- <binary> [--frameless] --verify-tooltip-handover` through the project queue with the desktop mutex. Pass `--frameless` on projected Wayland. Use the smoke harness's client log to compare the native steps.
+
+On 2026-12-02, Windows winit/software, Fedora 44 WSLg projected Wayland with a frameless host, and Fedora 44 WSLg XWayland all matched Chromium 141.0.7390.37 in the 15 sampled states. Both Fedora runs presented a software-rendered window and exited successfully. The native tests passed both scope-isolation assertions on all three paths. The Windows standalone tooltip and full overlay regression also passed. Decorated WSLg Wayland, physical Linux desktops and macOS were outside this handover run.
