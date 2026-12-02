@@ -39,6 +39,11 @@
     ]
   },
   {
+    "name": "Native Button motion and pending semantics",
+    "program": "cargo",
+    "args": ["test", "--locked", "--manifest-path", "examples/consumer/Cargo.toml", "--bin", "chrovelleaf-consumer"]
+  },
+  {
     "name": "Pinned Windows browser pixels and input traces",
     "platform": "win32",
     "program": "node",
