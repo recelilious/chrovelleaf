@@ -39,26 +39,11 @@ for (const line of stdout.trim().split(/\r?\n/)) {
   });
 }
 
-let previousBrowser = 0;
-let previousNative = 0;
-let matching = 0;
 for (const [step, browser] of Object.entries(browserRows)) {
   const native = nativeRows.get(step);
   assert(native, 'Missing native step ' + step);
-  const browserDelta = browser.activations - previousBrowser;
-  const nativeDelta = native.activations - previousNative;
-  previousBrowser = browser.activations;
-  previousNative = native.activations;
-  for (const field of ['pressed', 'hovered', 'focusVisible']) {
+  for (const field of ['pressed', 'hovered', 'focusVisible', 'activations']) {
     assert.equal(native[field], browser[field], step + ' ' + field);
   }
-  if (step === 'pending-release') {
-    assert.equal(browserDelta, 1, 'Pinned React releases a previously armed key during pending');
-    assert.equal(nativeDelta, 0, 'Native pending cancels the armed key');
-  } else {
-    assert.equal(nativeDelta, browserDelta, step + ' activations');
-    matching++;
-  }
 }
-assert(Object.hasOwn(browserRows, 'pending-release'));
-console.log(matching + ' matching states and activation deltas, plus the documented pending-release difference.');
+console.log(Object.keys(browserRows).length + ' matching states and activation counts.');
