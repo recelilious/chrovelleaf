@@ -1,0 +1,66 @@
+import { Checkbox, Radio, Switch, ControlSize } from "@chrovelleaf";
+
+export component SelectionSample inherits Window {
+    width: 320px;
+    height: 96px;
+    title: "Selection comparison fixture";
+    background: dark ? #111 : #fff;
+
+    in property <string> kind: "checkbox";
+    in property <string> state: "off";
+    in property <ControlSize> size: ControlSize.m;
+    in property <bool> dark;
+    in property <bool> right-to-left;
+    in property <bool> reduced-motion: true;
+    in property <bool> live;
+    in-out property <bool> live-checked;
+    in property <length> mark-width: 16px;
+    in property <length> line-height: 18px;
+    private property <length> left: 160px - (right-to-left ? 128px - mark-width / 2 : mark-width / 2);
+    private property <bool> checked-state: state == "on" || state.starts-with("on-") || state == "emphasized";
+    private property <bool> disabled-state: state == "disabled" || state == "on-disabled";
+    private property <bool> invalid-state: state == "invalid" || state == "on-invalid";
+    public function start-focus() { before.focus(); }
+
+    before := FocusScope { x: 0px; y: 0px; width: 1px; height: 1px; }
+    if root.kind == "checkbox" : Checkbox {
+        x: root.left; y: 48px - root.line-height / 2; width: 128px; height: root.line-height;
+        label: "Sample";
+        checked: root.checked-state;
+        enabled: !root.disabled-state;
+        invalid: root.invalid-state;
+        mixed: root.state == "mixed";
+        emphasized: root.state == "emphasized";
+        size: root.size;
+        dark: root.dark;
+        right-to-left: root.right-to-left;
+        font-family: "Arial";
+        reduced-motion: root.reduced-motion;
+    }
+    if root.kind == "switch" : Switch {
+        x: root.left; y: 48px - root.line-height / 2; width: 128px; height: root.line-height;
+        label: "Sample";
+        checked: root.live ? root.live-checked : root.checked-state;
+        enabled: !root.disabled-state;
+        invalid: root.invalid-state;
+        emphasized: root.state == "emphasized";
+        size: root.size;
+        dark: root.dark;
+        right-to-left: root.right-to-left;
+        font-family: "Arial";
+        reduced-motion: root.reduced-motion;
+    }
+    if root.kind == "radio" : Radio {
+        x: root.left; y: 48px - root.line-height / 2; width: 128px; height: root.line-height;
+        label: "Sample";
+        checked: root.checked-state;
+        enabled: !root.disabled-state;
+        invalid: root.invalid-state;
+        emphasized: root.state == "emphasized";
+        size: root.size;
+        dark: root.dark;
+        right-to-left: root.right-to-left;
+        font-family: "Arial";
+        reduced-motion: root.reduced-motion;
+    }
+}

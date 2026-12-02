@@ -1,0 +1,77 @@
+import { Checkbox, CheckboxGroup, RadioGroup, Switch, SelectionOrientation, SelectionOption } from "@chrovelleaf";
+
+export component SelectionBehavior inherits Window {
+    width: 460px;
+    height: 390px;
+    title: "Selection behavior fixture";
+    in-out property <bool> checked <=> check.checked;
+    in-out property <bool> mixed: true;
+    in-out property <bool> switched <=> toggle.checked;
+    in property <bool> read-only;
+    in property <bool> checkbox-enabled: true;
+    in property <bool> right-to-left;
+    in property <bool> horizontal;
+    in-out property <[string]> checked-values <=> boxes.checked-values;
+    in-out property <string> selected-value <=> radios.selected-value;
+    in property <[SelectionOption]> options: [
+        { key: "a", label: "Option A" },
+        { key: "b", label: "Option B", disabled: true },
+        { key: "c", label: "Option C" },
+        { key: "d", label: "Option D" },
+    ];
+    in-out property <int> checkbox-changes;
+    in-out property <int> switch-changes;
+    in-out property <int> boxes-changes;
+    in-out property <int> radio-changes;
+    out property <bool> after-focused: after.has-focus;
+    out property <bool> checkbox-focused: check.focused;
+    out property <bool> switch-focused: toggle.focused;
+    out property <string> radio-focused: radios.focused-value;
+    public function focus-before() { before.focus(); }
+    public function focus-after() { after.focus(); }
+    public function focus-box() { check.focus(); }
+    public function focus-switch() { toggle.focus(); }
+
+    before := FocusScope { x: 0px; y: 0px; width: 1px; height: 1px; }
+    check := Checkbox {
+        x: 20px; y: 28px; width: 180px; height: 18px;
+        label: "Checkbox";
+        mixed: root.mixed;
+        read-only: root.read-only;
+        enabled: root.checkbox-enabled;
+        reduced-motion: true;
+        toggled(value) => {
+            if (self.checked == value) { root.checkbox-changes += 1; }
+        }
+    }
+    toggle := Switch {
+        x: 20px; y: 64px; width: 180px; height: 18px;
+        label: "Switch";
+        read-only: root.read-only;
+        reduced-motion: true;
+        toggled(value) => {
+            if (self.checked == value) { root.switch-changes += 1; }
+        }
+    }
+    boxes := CheckboxGroup {
+        x: 20px; y: 100px; width: 380px; height: 44px;
+        options: root.options;
+        orientation: SelectionOrientation.horizontal;
+        reduced-motion: true;
+        changed(values) => {
+            if (values.length == self.checked-values.length) { root.boxes-changes += 1; }
+        }
+    }
+    radios := RadioGroup {
+        x: 20px; y: 150px; width: 380px; height: 180px;
+        options: root.options;
+        right-to-left: root.right-to-left;
+        read-only: root.read-only;
+        orientation: root.horizontal ? SelectionOrientation.horizontal : SelectionOrientation.vertical;
+        reduced-motion: true;
+        changed(value) => {
+            if (self.selected-value == value && self.focused-value == value) { root.radio-changes += 1; }
+        }
+    }
+    after := FocusScope { x: 0px; y: 380px; width: 1px; height: 1px; }
+}
