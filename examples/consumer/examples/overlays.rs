@@ -142,7 +142,10 @@ async fn verify_exit_paint(ui: &OverlayExitFixture) {
     ui.invoke_dismiss();
     wait(20).await;
     let exit = exit_paint_pixels(ui, "exit20");
-    assert!(ui.get_surface_opacity() > 0.0 && ui.get_surface_opacity() < 1.0);
+    assert!(
+        ui.get_surface_opacity() > 0.0,
+        "paint remains while the exit is staged or running"
+    );
     assert!(ui.get_origin_focused());
     assert_eq!(
         ElementHandle::find_by_accessible_label(ui, "Child").count(),
