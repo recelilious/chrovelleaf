@@ -60,6 +60,20 @@ bash tools/collections-wslg.sh --trace /mnt/e/Dev/chrovelleaf/.project-local/col
 
 The family token generator validates both archive hashes. It checks the theme colors against compiled `dist/private/ListView.css`, verifies the original sRGB mix rules and records each dimension and color lookup in `ui/generated/collections-tokens.slint`. Selection and content dependencies carry their existing upstream attribution. No fonts are shipped by this family.
 
+## Windows evidence
+
+Windows build 10.0.26200, Rust 1.96.0, Slint 1.19.1, winit/software, 420 × 240 logical px, scale 1, Arial. The reference was headless Chromium 141.0.7390.37 at DPR 1 with en-US and sRGB. The traces compare logical focus keys, selected keys, row actions and scroll offsets in both color schemes. Surface, border, separator, focus and row-state colors are sampled at deterministic coordinates. The tool also reports every mismatched pixel over the full 320 × 160 image. The native-only tests cover repeated keys, wheel scrolling, same-count model reorder, focus fallback after deletion, RTL checkbox hit testing, load-generation gating and a coarse quiet/wrapped viewport.
+
+UI Automation exposed a list named Files and four visible ListItems in the 10,000-row fixture. It reported Bravo disabled and Alpha selected through SelectionItemPattern. The row did not expose InvokePattern. The browser exposed a grid with labeled rows, gridcells and selection checkboxes. The native view uses a single focus scope and updates a logical focus index; moving that index does not expose a gridcell active descendant.
+
+## WSLg evidence
+
+Fedora Linux 44 on WSL2 kernel 6.6.114.1, WSLg 1.0.73, Rust 1.96.0, Slint 1.19.1 winit/software and locally installed Arial. The separate Wayland binary connected to `/run/user/1000/wayland-0` and configured an xdg_toplevel that committed a shared-memory frame. The separate X11 binary connected to `/tmp/.X11-unix/X0` and mapped an XWayland window. Both ran the same directed input and software snapshots as Windows. WSLg accessibility was not measured.
+
+## Virtualization evidence
+
+The native trace runs a lazy model with 10,000 and 1,000,000 rows on each backend. At 160 logical px and 40 px rows, it realizes six delegates at the top and five after End. It asserts the final focus, subsequent scroll back to the first row and survival of the first selected key through recycling. The trace prints the actual number of model reads between End and the returned software-renderer snapshot. That interval includes a synchronous 420 × 240 snapshot and is reported separately from presentation latency. macOS, standalone Linux Wayland/X11, high-refresh presentation and physical input latency were not tested.
+
 ## Known differences
 
 - The visible index is computed from a uniform, host-configurable row height. Upstream grows each row independently with its content. The description in the browser fixture adds 12 px to the list's scroll range. At the same viewport height, the native list scrolls 82 px to the last of six rows, and the browser scrolls 94 px. Wrapping can use a taller host-selected row height shared by all rows.
