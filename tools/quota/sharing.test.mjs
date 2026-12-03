@@ -221,3 +221,96 @@ test('a locked alert ledger preserves the pending toast and its original tag for
   assert.equal(attempted[0], attempted[1]);
   await noTemporaryFiles(directory);
 });
+
+const realMonitorInterval = process.env.QUOTA_SHARING_REAL_INTERVAL === '1';
+
+test('the same monitor recovers on a later poll after a locked gate exhausts its write attempts', {
+  ...windows, timeout: realMonitorInterval ? 95_000 : 25_000,
+}, async t => {
+  const fixtureRoot = await fixture(t);
+  const project = join(fixtureRoot.local, 'monitor-project');
+  const local = join(project, '.project-local');
+  const scripts = join(project, 'scripts');
+  const gateFile = join(local, 'quota', 'gate.json');
+  const requests = join(project, 'fixture-requests.log');
+  const toasts = join(project, 'fixture-toasts.log');
+  const interval = realMonitorInterval ? 60_000 : 4_000;
+  await fs.mkdir(scripts, { recursive: true });
+  for (const name of ['app-server.mjs', 'policy.mjs', 'quota.mjs', 'recovery.mjs']) {
+    await fs.copyFile(new URL(`./${name}`, import.meta.url), join(scripts, name));
+  }
+  if (!realMonitorInterval) {
+    const policy = join(scripts, 'policy.mjs');
+    const source = await readFile(policy, 'utf8');
+    const fast = source.replace('pollIntervalMs = 60_000;', `pollIntervalMs = ${interval};`);
+    assert.notEqual(fast, source, 'The fixture should shorten only its polling cadence');
+    await fs.writeFile(policy, fast);
+  }
+  await fs.writeFile(join(project, 'app-server'), `
+    const { appendFileSync } = require('node:fs');
+    const { createInterface } = require('node:readline');
+    createInterface({ input: process.stdin }).on('line', line => {
+      const { id, method } = JSON.parse(line);
+      if (method === 'initialize') console.log(JSON.stringify({ id, result: {} }));
+      if (method === 'account/rateLimits/read') {
+        appendFileSync(process.env.QUOTA_FIXTURE_REQUESTS, Date.now() + '\\n');
+        const rateLimits = { primary: { usedPercent: 82, windowDurationMins: 300, resetsAt: 1925107200 } };
+        console.log(JSON.stringify({ id, result: { rateLimits } }));
+      }
+    });
+  `);
+  await fs.writeFile(join(scripts, 'toast.ps1'), `
+    $alert = $env:CHROVELLEAF_QUOTA_TOAST | ConvertFrom-Json
+    [IO.File]::AppendAllText($env:QUOTA_FIXTURE_TOASTS, "$($alert.threshold)\n")
+  `);
+  await observe(local, reading(10), () => {});
+  const previous = await readFile(gateFile, 'utf8');
+  const release = await fixtureRoot.hold(gateFile);
+  const child = spawn(process.execPath, [join(scripts, 'quota.mjs'), 'monitor', project, process.execPath], {
+    windowsHide: true, cwd: project, stdio: ['ignore', 'ignore', 'pipe'],
+    env: { ...process.env, QUOTA_FIXTURE_REQUESTS: requests, QUOTA_FIXTURE_TOASTS: toasts },
+  });
+  let stderr = '';
+  child.stderr.setEncoding('utf8').on('data', chunk => { stderr += chunk; });
+  const done = new Promise((resolve, reject) => {
+    child.once('close', resolve);
+    child.once('error', reject);
+  });
+  done.catch(() => {});
+
+  async function waitFor(predicate, timeout) {
+    const deadline = performance.now() + timeout;
+    while (performance.now() < deadline) {
+      assert.equal(child.exitCode, null, stderr);
+      assert.equal(child.signalCode, null, stderr);
+      if (await predicate()) return;
+      await delay(25);
+    }
+    assert.fail(`The monitor did not reach its next checkpoint. ${stderr}`);
+  }
+
+  try {
+    await waitFor(() => stderr.includes('Quota state is locked. Retrying on the next poll.'), 10_000);
+    assert.equal(await readFile(gateFile, 'utf8'), previous);
+    assert.equal((await checkGate(local)).reason, 'threshold');
+    assert.equal((await readFile(requests, 'utf8')).trim().split('\n').length, 1);
+    await assert.rejects(readFile(toasts, 'utf8'), { code: 'ENOENT' });
+    await release();
+
+    await waitFor(async () => {
+      const ledger = await readJson(join(local, 'quota', 'alerts.json'));
+      return Object.keys(ledger?.delivered ?? {}).length === 2;
+    }, interval + 12_000);
+    const polls = (await readFile(requests, 'utf8')).trim().split('\n').map(Number);
+    const pollDelay = polls[1] - polls[0];
+    assert.ok(pollDelay >= interval - Math.max(500, interval * 0.02), 'The next poll should keep the configured cadence');
+    if (realMonitorInterval) t.diagnostic(`Observed ${pollDelay} ms between reads in the same monitor process.`);
+    assert.equal((await readJson(gateFile)).reason, 'threshold');
+    assert.equal(await readJson(join(local, 'quota', 'gate-write-block.json')), null);
+    assert.deepEqual((await readFile(toasts, 'utf8')).trim().split('\n'), ['80', '60']);
+    assert.equal(child.exitCode, null);
+  } finally {
+    child.kill();
+    await done;
+  }
+});

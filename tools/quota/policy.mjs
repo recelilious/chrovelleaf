@@ -162,6 +162,11 @@ export async function readJson(file) {
   }
 }
 
+export function isSharingConflict(error) {
+  return process.platform === 'win32' && (sharingErrors.has(error?.code) ||
+    (error instanceof AggregateError && error.errors.length > 0 && error.errors.every(isSharingConflict)));
+}
+
 async function retrySharing(operation, onFirstConflict) {
   let deadline;
   let backoff = 25;
@@ -169,7 +174,7 @@ async function retrySharing(operation, onFirstConflict) {
     try {
       return await operation();
     } catch (error) {
-      if (process.platform !== 'win32' || !sharingErrors.has(error.code)) throw error;
+      if (!isSharingConflict(error)) throw error;
       if (deadline === undefined) {
         deadline = performance.now() + sharingBudgetMs;
         await onFirstConflict?.();
