@@ -107,6 +107,16 @@ node tools/compare-nested-menus.mjs "$out/browser" "$out/x11"
 
 The external trace opens a Picker and a ComboBox with Alpha active, then disables or removes it in the same `VecModel`. It checks no action, selection or accepted callback for the invalid option on Enter or Tab. Picker stays open after Enter with no eligible option. Tab dismisses Picker without selecting, including when Alpha is eligible. ComboBox restores the empty committed value when the active option disappears. Tab reaches the next text field.
 
+### Results by client
+
+| Client | Four deep submenu profiles | In-place menu and option updates | Existing menu trace |
+| --- | --- | --- | --- |
+| Windows 11 build 26200, winit/software, standalone consumer from the audited Cargo archive | Passed | 7 menu and 9 option cases passed | 4 profiles passed |
+| Fedora 44 WSLg, Wayland-only winit/software | Passed | 7 menu and 9 option cases passed | 4 profiles passed |
+| Fedora 44 WSLg, XWayland-only winit/software | Passed | 7 menu and 9 option cases passed | 4 profiles passed |
+
+The two WSLg receipts confirm the protocol socket, a drawable window, a software-rendered frame and a clean fixture exit. The window traces use directed input. Physical touch, screen-reader traversal at depth, macOS and Linux desktop sessions outside WSLg remain untested for this comparison.
+
 ## Package and generated files
 
 All 27 Rust library tests and six coverage tests passed. The menu token generator reproduced the committed Slint and Markdown files from the two pinned archives. The unified package runner audited the archive and built an isolated external consumer against the extracted crate. The archive retained the Slint imports and Spectrum license. The JavaScript browser fixture remains in the checkout.
