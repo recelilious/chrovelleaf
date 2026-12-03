@@ -135,7 +135,7 @@ Available UIA and AT-SPI results establish named actions and pending/disabled st
 
 **Reproduce** Hold and release around the 1,000 ms pending threshold in the external fixture. Record focus, spoken progress, cancellation and the return to an enabled action.
 
-**Areas** accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](button.md#known-differences) · [#10](https://github.com/recelilious/chrovelleaf/issues/10)
+**Areas** accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](button.md#known-differences) · [#10](https://github.com/recelilious/chrovelleaf/issues/10) · [#277](https://github.com/recelilious/chrovelleaf/issues/277)
 
 ## Cards and select boxes
 
@@ -542,13 +542,15 @@ Named groups and live text are represented in Slint. Real speech, Linux assistiv
 
 ### Toast stack frames and interruption
 
-The lead width and interrupted expansion and collapse now have sampled frame comparisons. Replacing the host model can remove the outgoing toast before its exit paint completes. Physical presentation remains unmeasured.
+**Recorded evidence** Each tested native path supplied 84 frames, six observations of the preceding publication and twelve directed input probes. The exiting queue retained its paint while only the live actions received input.
 
-**Reproduce** Replace the model during exit and verify outgoing paint, focus and final removal. Repeat at several scales and record input and presentation timing.
+The comparisons use captured software frames at the recorded scale and observed time intervals. Physical presentation, mixed DPI, touch and spoken output require separate measurements.
+
+**Reproduce** Reproduce the mutation sequence at other scales and measure actual input and presentation endpoints during interruption.
 
 **Entries** `ToastContainer`.
 
-**Areas** visual, motion, performance. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](notifications.md#known-differences) · [#236](https://github.com/recelilious/chrovelleaf/issues/236)
+**Areas** visual, motion, performance. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](notifications.md#retained-paint-on-queue-changes) · [#10](https://github.com/recelilious/chrovelleaf/issues/10)
 
 ## Numeric fields and sliders
 
@@ -787,10 +789,10 @@ Remaining work covers desktop file-manager interoperability, projected WSLg Move
 - Drag, drop and file triggers [#39](https://github.com/recelilious/chrovelleaf/issues/39)
 - General Popover exit hit testing [#182](https://github.com/recelilious/chrovelleaf/issues/182)
 - Disclosure and Accordion interruption profiles [#201](https://github.com/recelilious/chrovelleaf/issues/201)
-- Interrupted Show all transitions [#236](https://github.com/recelilious/chrovelleaf/issues/236)
 - Windows IME placement for TextField and TextArea [#265](https://github.com/recelilious/chrovelleaf/issues/265)
 - Match the two-dimensional ColorArea gradient across channel pairs [#268](https://github.com/recelilious/chrovelleaf/issues/268)
 - Verify exiting collection actions inside a modal provider workspace [#272](https://github.com/recelilious/chrovelleaf/issues/272)
+- Verify pending Button announcements with a Windows screen reader [#277](https://github.com/recelilious/chrovelleaf/issues/277)
 
 Issue links reflect the 2026-12-03 acceptance review. The linked issue keeps its current status.
 
