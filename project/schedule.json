@@ -1415,7 +1415,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare pending, completed and superseded requests with the reference ComboBox and Autocomplete, including focus, announcements and selection.",
-      "resume": "Review the pinned loading sequence, superseded requests, visibility and announcements. Complete packaged client checks on both Fedora protocols.",
+      "resume": "Packaged behavior passed on Windows and both Fedora WSLg protocols. The documented UI Automation and AT-SPI checks passed. PR 198 is ready for final review.",
       "pr": 198
     },
     {

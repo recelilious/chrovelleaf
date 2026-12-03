@@ -14,6 +14,10 @@ export component MenuSurface inherits Popover {
     in property <string> empty-label;
     in property <string> loading-label;
     in property <bool> loading;
+    in property <bool> loading-more;
+    in property <string> loading-more-label;
+    in property <bool> has-more;
+    in property <int> load-generation;
     in property <bool> coarse-input: ChrovelleafTheme.coarse-input;
     in property <bool> submenu;
     in property <bool> virtual-focus;
@@ -35,6 +39,7 @@ export component MenuSurface inherits Popover {
     callback close-requested();
     callback back-requested();
     callback tab-requested();
+    callback load-more();
 
     // Shared paint, clamping and motion. A separate root shield keeps siblings reachable.
     passive: true;
@@ -66,10 +71,15 @@ export component MenuSurface inherits Popover {
             branch-key: root.branch-key;
             loading: root.loading;
             loading-label: root.loading-label;
+            loading-more: root.loading-more;
+            loading-more-label: root.loading-more-label;
+            has-more: root.has-more;
+            load-generation: root.load-generation;
             empty-label: root.empty-label;
             accessible-name: root.accessible-name;
             size: root.menu-size;
             dark: root.dark;
+            reduced-motion: root.reduced-motion;
             coarse-input: root.coarse-input;
             rtl: root.rtl;
             interactive: root.open;
@@ -89,6 +99,7 @@ export component MenuSurface inherits Popover {
             close-requested => { root.close-requested(); }
             back-requested => { root.back-requested(); }
             tab-requested => { root.tab-requested(); }
+            load-more => { root.load-more(); }
         }
     }
 }
