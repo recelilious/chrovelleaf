@@ -152,8 +152,14 @@ macro_rules! install_menu_logic {
         $crate::install_menu_logic!($global, MenuRow, MenuRowKind, MenuMovement)
     };
     ($global:expr, $menu_row:ty, $row_kind:ty, $menu_movement:ty $(,)?) => {{
-        use ::slint::{Model, ModelRc, SharedString, VecModel};
+        use ::slint::{Model, ModelExt, ModelRc, SharedString, VecModel};
         use $crate::menus::{self, Kind, Movement, Row};
+
+        fn tracked_rows(model: &ModelRc<$menu_row>) -> impl Iterator<Item = $menu_row> + '_ {
+            // A snapshot computed in a Slint binding must follow edits to the same source model.
+            model.model_tracker().track_row_count_changes();
+            (0..model.row_count()).map_while(move |index| model.row_data_tracked(index))
+        }
 
         fn model_row(row: &$menu_row) -> Row<'_> {
             Row {
@@ -173,7 +179,7 @@ macro_rules! install_menu_logic {
 
         let logic = $global;
         logic.on_default_visible_rows(|model, parent, query| {
-            let rows: Vec<_> = model.iter().collect();
+            let rows: Vec<_> = tracked_rows(&model).collect();
             let model: Vec<_> = rows.iter().map(model_row).collect();
             let visible = menus::visible_rows(&model, parent.as_str(), query.as_str());
             ModelRc::new(VecModel::from(
@@ -184,7 +190,7 @@ macro_rules! install_menu_logic {
             ))
         });
         logic.on_default_index_of(|rows, key| {
-            rows.iter()
+            tracked_rows(&rows)
                 .position(|row| row.key == key)
                 .map_or(-1, |index| index as i32)
         });

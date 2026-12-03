@@ -183,6 +183,10 @@ Slint 1.19.1 exposes Group and Text as the closest accessible roles here. The re
 
 ## Retained exit paint
 
+The pinned S2 `src/Popover.tsx` fades and translates the same mounted content over 200 ms with the exit ease and `pointer-events: none`. React Aria keeps the popover mounted through `isExiting`. S2's pointer rule establishes the pointer behavior. Browser focus and accessible descendants during that interval need separate verification. [Pinned S2 Popover](https://github.com/adobe/react-spectrum/blob/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2/src/Popover.tsx) · [React Aria exit lifecycle](https://github.com/adobe/react-spectrum/blob/740c6c5c4a717ca8c82fc4d15d199f6166cd42dc/packages/react-aria-components/src/Popover.tsx)
+
+The current native adapter samples the content at close, including changes since the previous frame. It draws the clipped retained image over the current backdrop while the live descendants leave normal focus traversal, pointer input and the accessible tree. The final frame removes the content. Reopening restores the live child tree at the current animation progress. Reduced motion skips sampling and hides the child tree immediately.
+
 Enable the crate's `overlay-exit-paint` feature and import and re-export `OverlayExitCapture` in the host Slint file. Register the sampler once on each winit/software window:
 
 ```rust
@@ -193,6 +197,10 @@ ui.global::<OverlayExitCapture>()
 The library calls the sampler while the overlay is open when it dismisses the surface. A host that writes `open: false` directly calls `retain-exit-paint()` before changing the binding. The adapter renders two full software snapshots, then retains a cropped RGBA bitmap at four bytes per device pixel for the duration of the exit. It rounds panel bounds at the current device scale and leaves off-window pixels transparent. Sampling requires the active panel to be unobscured. The alpha reconstruction targets Slint 1.19.1's winit/software renderer. An unregistered callback or unavailable snapshot uses the default chrome-only exit.
 
 The image is clipped to the panel and follows its opacity and slide. Chrome and the current application backdrop remain live. Reopening switches to the live subtree, and reduced motion skips sampling entirely. Host focus targets that can be called programmatically bind their `enabled` to the layer's `interactive` state. Slint 1.19.1 permits a direct programmatic focus request to a hidden item.
+
+During the two capture passes, the active surface skips chrome covered by the opaque capture plate. Alpha reconstruction reads the white snapshot directly into the cropped black buffer and rejects changed origins, dimensions or window sizes between passes. A repaint of both backplates at close samples same-turn child changes. The software adapter produces a fixed copy of the child at dismissal, while S2 keeps rendering the mounted child until its exit finishes.
+
+Slint 1.19.1 exposes a full-window `Window::take_snapshot()` and no region or live subtree snapshot API. The software renderer allocates a premultiplied frame, renders the full window and converts it to straight RGBA for every call. A pixel already composited over a single opaque color cannot recover both the child color and its alpha. The two backplates preserve arbitrary child transparency and allow the backdrop to change during exit. [Window API](https://github.com/slint-ui/slint/blob/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/internal/core/api.rs#L838-L852) · [Software snapshot](https://github.com/slint-ui/slint/blob/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/internal/renderers/software/lib.rs#L1197-L1249)
 
 ```powershell
 node reference/overlays.mjs "$evidence/exit-browser" --exit-paint-only
@@ -209,6 +217,41 @@ On 2026-12-03, Fedora 44 WSLg ran the `99b394d` external example at 1× using fr
 The Windows timing probe samples one owned window pixel through the desktop under the project mutex and records the two sampler calls separately. It reports the first observed desktop change, with polling delay and concurrent build load. At revision `60facc8`, the 1× black and white calls took 22.7 and 23.4 ms including crop and alpha work, dismissal returned after 51.6 ms, and the first changed pixel was intermediate at 89.2 ms. At 2× the calls took 84.3 and 88.4 ms, dismissal returned after 177.8 ms, and the first observed change was already fully faded at 246.0 ms. These are diagnostic samples from the shared host with a debug build and a polling observer.
 
 With the primed targets at `2f9be9f`, the black and white calls took 22.2 and 23.3 ms at 1× and 83.8 and 90.4 ms at 2×. The desktop observer saw an intermediate pixel at 128.1 ms and 338.8 ms, respectively, after the dismissal call began. Dismissal returned in 50.8 and 180.5 ms. The scheduling fix preserves the opportunity for intermediate frames. Synchronous sampling still delays dismissal, especially at 2× on this shared host.
+
+### Release exit latency
+
+Build both revisions with `cargo build --release --locked --manifest-path examples/consumer/Cargo.toml --features overlay-exit-paint --example overlays` using Rust 1.96.0. The release probe presents a 640 × 440 logical-pixel winit/software window with an elevated 336 px Popover, a 120 × 36 red marker and a button. Escape is dispatched into the test window after the entry settles. The polling observer checks a center pixel owned by the window and records both the first green value above its settled baseline and the first green value above 10. The elapsed time starts before Escape dispatch. The two sampler call times include capture and crop or alpha work. Desktop pixel samples include polling delay. Use the desktop mutex for every run.
+
+```powershell
+foreach ($trial in 1..9) {
+    foreach ($scale in @(1, 2)) {
+        & "$project/tools/with-desktop.ps1" -Program pwsh.exe -ArgumentList @(
+            '-NoProfile', '-File', 'tools/measure-overlay-exit-windows.ps1',
+            '-Executable', $exe, '-Output', "$evidence/scale-$scale-trial-$trial", '-Scale', "$scale"
+        )
+    }
+}
+node reference/overlays.mjs "$evidence/browser" --exit-paint-only --exit-latency-only
+```
+
+The Chromium comparator opens the pinned S2 fixture in a 640 × 440 viewport. It times a direct controlled close through the first `requestAnimationFrame` that reports opacity below `1 - 10/255`. This estimates the same color threshold but measures computed style on a browser frame callback. The native probe measures a desktop pixel change after directed input.
+
+The Windows 11 build 26200 run on 2026-12-03 used the shared development desktop with a reported 164 Hz refresh rate. It alternated the order of baseline `a4b3f39` and optimized `9e3a433` on successive trials. There were nine new processes per revision and scale. The physical buffers were 640 × 440 and 1280 × 880 at forced 1× and 2×. All 36 first changed pixels were intermediate colors.
+
+| Scale | First desktop change before, ms | First desktop change after, ms | Two sampler calls before, ms | Two sampler calls after, ms |
+| --- | ---: | ---: | ---: | ---: |
+| 1× | 67.3 (60.8–83.3) | 67.2 (55.6–85.4) | 5.85 (4.78–7.16) | 5.50 (4.49–7.91) |
+| 2× | 88.6 (72.4–98.0) | 81.8 (70.5–100.6) | 18.89 (17.97–25.70) | 17.67 (17.27–24.36) |
+
+Values are medians with observed ranges. The table uses the green-above-10 endpoint. With nine samples, the nearest-rank p95 is the observed maximum. That maximum increased slightly at each scale, and the 1× desktop median barely moved. The paired median sampler time fell by 0.66 ms at 1× and 0.84 ms at 2×, with lower sampler times in seven of nine pairs at each scale. At 2× the Escape dispatch returned in a median 22.7 ms after the change, including both sampler calls.
+
+A second set of nine interleaved trials per revision and scale measured the first observable pixel change from settled green 0. At 1× the median moved from 37.1 ms (31.3–58.6) to 38.5 ms (30.3–55.2). At 2× it moved from 53.8 ms (44.7–79.5) to 51.1 ms (47.3–74.2). In this set the green-above-10 median moved from 66.5 to 68.6 ms at 1× and from 89.4 to 83.9 ms at 2×. The two sets suggest a modest improvement for this 2× workload. Both 1× results fall within observed variation.
+
+Chromium 141.0.7390.37 at nine runs per scale reported median style changes at 56.3 ms (41.1–66.1) at 1× and 55.4 ms (49.9–66.8) at 2×. Its fixed 20 ms exit sample retained all 4320 marker pixels at opacity 0.987. Native 2× still showed a later median desktop change under this workload. The different clocks and polling prevent interpreting the gap as renderer time alone.
+
+The external example built in release mode from the clean `83c0903` archive passed `--verify-exit-paint` at Windows 1× and 2× and the general `--verify` suite at 1×. The new dynamic check changes a settled red child to semi-transparent blue immediately before Escape and changes the live child to green immediately after it. The first and intermediate exit samples show the blue child at the expected alpha, the final sample shows only the backdrop, and reopening shows green. The fixture also checks that reduced motion makes zero sampler calls and that a normal close makes two.
+
+Fedora 44 WSLg passed both suites at 1× on frameless projected Wayland and XWayland. All four runs presented software frames and exited successfully. The dynamic first and intermediate samples followed the expected alpha, with opacity 0.983 and 0.883 on Wayland and 0.988 and 0.903 on XWayland. Both retained 2880 pixels in the clipped case and passed the general modal and nested focus tests. These were debug behavior runs. Fedora release latency, Fedora 2×, decorated Wayland, physical Linux and macOS were outside this follow-up.
 
 ## Horizontal overflow and focus recovery
 

@@ -73,12 +73,16 @@ try {
     $returned = [long](($lines | Where-Object { $_ -like 'returned *' }) -split ' ')[1]
     $baseline = $pixels | Where-Object { $_.time -lt $dismiss -and $_.green -ge 0 -and $_.green -le 10 } | Select-Object -Last 1
     if (!$baseline -or $dismiss -le 0 -or $returned -lt $dismiss) { throw 'Missing red baseline or dismissal timestamps.' }
+    $pixelChange = $pixels | Where-Object { $_.time -ge $dismiss -and $_.green -gt $baseline.green } | Select-Object -First 1
     $changed = $pixels | Where-Object { $_.time -ge $dismiss -and $_.green -gt 10 } | Select-Object -First 1
     $intermediate = $pixels | Where-Object { $_.time -ge $dismiss -and $_.green -gt 10 -and $_.green -lt 245 } | Select-Object -First 1
     [pscustomobject]@{
         scale = $Scale
         sampleCalls = @($lines | Where-Object { $_ -like 'sample *' })
         dismissWallMs = ($returned - $dismiss) / 1000
+        baselineGreen = $baseline.green
+        firstChangedPixelDesktopMs = if ($pixelChange) { ($pixelChange.time - $dismiss) / 1000 }
+        firstChangedPixelGreen = if ($pixelChange) { $pixelChange.green }
         firstChangedDesktopMs = if ($changed) { ($changed.time - $dismiss) / 1000 }
         firstChangedGreen = if ($changed) { $changed.green }
         firstIntermediateDesktopMs = if ($intermediate) { ($intermediate.time - $dismiss) / 1000 }
