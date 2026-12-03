@@ -224,18 +224,18 @@ const accordionPartsVerification = observation => Object.fromEntries(
   }])
 );
 
-const dateVerification = observation => ({
+const dateVerification = (observation, ...additionalEvidence) => ({
   'windows-winit': {
     status: 'compared', evidence: ['docs/dates-verification.md#windows-results',
-      'docs/dates-verification.md#known-differences', 'research/dates-windows-comparison.json', observation]
+      'docs/dates-verification.md#known-differences', 'research/dates-windows-comparison.json', observation, ...additionalEvidence]
   },
   'linux-wslg-wayland': {
     status: 'compared', evidence: ['docs/dates-verification.md#wslg-results',
-      'research/dates-wslg-comparison.json', 'Fedora 44 Wayland client with winit software rendering.', observation]
+      'research/dates-wslg-comparison.json', 'Fedora 44 Wayland client with winit software rendering.', observation, ...additionalEvidence]
   },
   'linux-wslg-xwayland': {
     status: 'compared', evidence: ['docs/dates-verification.md#wslg-results',
-      'research/dates-wslg-comparison.json', 'Fedora 44 X11 client on the WSLg XWAYLAND server.', observation]
+      'research/dates-wslg-comparison.json', 'Fedora 44 X11 client on the WSLg XWAYLAND server.', observation, ...additionalEvidence]
   }
 });
 
@@ -685,7 +685,8 @@ add({
     theme: spectrum('#isPunctuation', 'Uses field border and focus roles with separate label, segment and validation treatments.')
   },
   DatePicker: {
-    verification: dateVerification('Matched date commit, Escape return to the editable segment and the host-resolved DST boundary. Compared the light/dark field and open two-month popover.'),
+    verification: dateVerification('Matched date commit, Escape return to the editable segment and the host-resolved DST boundary. Compared the light/dark field and open two-month popover.',
+      'docs/picker-popup-time-verification.md#desktop-results'),
     size: 'DatePickerProps.size', options: opts('DatePickerProps.maxVisibleMonths'),
     states: states('isOpen isDisabled isInvalid isRequired isPressed'),
     interaction: action('#maxVisibleMonths', 'Connects segmented date input to a calendar overlay and constrains the visible month count.'),
@@ -694,7 +695,8 @@ add({
     theme: spectrum('#isInvalid', 'Uses field and trigger chrome with validation and keyboard focus, plus the popover surface.')
   },
   DateRangePicker: {
-    verification: dateVerification('Matched staggered endpoint commit and chronological ordering. Compared the light/dark field and open popover with a provisional range.'),
+    verification: dateVerification('Matched staggered endpoint commit and chronological ordering. Compared the light/dark field and open popover with a provisional range.',
+      'docs/picker-popup-time-verification.md#desktop-results'),
     size: 'DateRangePickerProps.size', options: opts('DateRangePickerProps.maxVisibleMonths'),
     states: states('isOpen isDisabled isInvalid isRequired'),
     interaction: action('#RangeCalendar', 'Composes start/end date segments with a range calendar in a popover.'),
