@@ -11,7 +11,7 @@ import {nestedMenus} from './nested-menus.mjs';
 import {menuLayouts} from './menu-layouts.mjs';
 import {localizedOptions} from './menu-locale-filter.mjs';
 import {asyncLoading} from './menu-async-loading.mjs';
-import {virtualRows} from './menu-virtual-rows.mjs';
+import {virtualRows, virtualProviderFocus} from './menu-virtual-rows.mjs';
 
 const fixture = fileURLToPath(new URL('.', import.meta.url));
 const dependencies = resolve(process.argv[2] ?? fixture);
@@ -175,6 +175,8 @@ try {
     report.asyncLoading = await asyncLoading(browser, origin);
   } else if (process.argv[4] === '--virtual-rows') {
     report.virtualRows = await virtualRows(browser, origin);
+  } else if (process.argv[4] === '--virtual-provider') {
+    report.virtualProvider = await virtualProviderFocus(browser, origin);
   } else for (const theme of ['light', 'dark']) {
     for (const density of ['fine', 'coarse']) {
       const name = `${theme}-${density}`;

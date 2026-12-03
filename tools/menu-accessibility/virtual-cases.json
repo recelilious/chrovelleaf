@@ -1,0 +1,19 @@
+[
+  {"step":"ready","key":"","option":""},
+  {"step":"first","key":"row-1","option":"Result 1"},
+  {"step":"end","key":"row-16383","option":"Special result","wrong":"Result 16382"},
+  {"step":"home","key":"row-1","option":"Result 1"},
+  {"step":"before-gap","key":"row-63","option":"Result 63"},
+  {"step":"skip-gap","key":"row-65","option":"Result 65","wrong":"Result 66"},
+  {"step":"close","key":"","option":""},
+  {"step":"far","key":"row-16383","option":"Special result","wrong":"Result 16382"},
+  {"step":"wheel-away","key":"row-16383","option":"Special result","clipped":true},
+  {"step":"wheel-back","key":"row-16383","option":"Special result","wrong":"Result 16382"},
+  {"step":"pointer-hover","key":"row-16382","option":"Result 16382","wrong":"Special result"},
+  {"step":"restore-by-key","key":"row-16383","option":"Special result","wrong":"Result 16382"},
+  {"step":"rename","key":"row-16383","option":"Renamed result","absent":"Special result"},
+  {"step":"replace","key":"","option":"","absent":"Renamed result","open":true},
+  {"step":"close","key":"","option":""},
+  {"step":"far","key":"replacement","option":"Replacement result","wrong":"Result 16382"},
+  {"step":"commit","key":"","option":"","selection":"replacement","value":"Replacement result"}
+]

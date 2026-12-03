@@ -81,16 +81,25 @@ const geometry = params.get('geometry');
 
 function LargeOptions() {
   const count = Number(params.get('virtual-rows'));
+  const [variant, setVariant] = React.useState('initial');
+  React.useEffect(() => {
+    if (!params.has('provider-focus')) return;
+    window.setVirtualRows = setVariant;
+    return () => { delete window.setVirtualRows; };
+  }, []);
   const groups = React.useMemo(() => Array.from({length: count / 64}, (_, group) => {
     const first = group * 64;
     return <ComboBoxSection key={first}><Header>Section {first}</Header>
       {Array.from({length: 64}, (_, offset) => {
         const index = first + offset;
-        const label = index === count - 1 ? 'Special result' : `Result ${index}`;
-        return <ComboBoxItem key={index} id={`row-${index}`} textValue={label} isDisabled={offset === 0}>{label}</ComboBoxItem>;
+        const last = index === count - 1;
+        const label = last ? ({initial: 'Special result', rename: 'Renamed result', replace: 'Replacement result'})[variant]
+          : `Result ${index}`;
+        const key = last && variant === 'replace' ? 'replacement' : `row-${index}`;
+        return <ComboBoxItem key={last && variant === 'replace' ? key : index} id={key} textValue={label} isDisabled={offset === 0}>{label}</ComboBoxItem>;
       })}
     </ComboBoxSection>;
-  }), [count]);
+  }), [count, variant]);
   return <ComboBox label="Large options" onSelectionChange={key => trace.push(['large-choice', key])}>{groups}</ComboBox>;
 }
 

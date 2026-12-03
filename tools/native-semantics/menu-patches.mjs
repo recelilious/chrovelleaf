@@ -22,6 +22,8 @@ export const menuExtensions = {
         ("accessible-active-option", Type::Bool),`]
   ],
   'i-slint-core': [
+    ['item_tree.rs', '    pub(crate) fn is_visible_or_clipped_by_flickable(&self) -> bool {',
+      '    pub fn is_visible_or_clipped_by_flickable(&self) -> bool {'],
     ['accessibility.rs', '    Indeterminate,\n}',
       '    Indeterminate,\n    MenuKind,\n    EditableComboBox,\n    PopupKind,\n    SuggestionScope,\n    ActiveOption,\n}'],
     ['accessibility.rs', '    Expand,\n    /// This is currently unused',
@@ -47,7 +49,7 @@ export const menuExtensions = {
         let mut child = item.first_child();
         while let Some(current) = child {
             child = current.next_sibling();
-            if suggestion_scope(&current) || !current.is_visible() {
+            if suggestion_scope(&current) || !current.is_visible_or_clipped_by_flickable() {
                 continue;
             }
             if current.accessible_string_property(AccessibleStringProperty::ActiveOption)
