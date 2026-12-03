@@ -2,23 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {join, parse, resolve} from 'node:path';
-import {fileURLToPath} from 'node:url';
-
-assert(process.argv.length === 3 || process.argv.length === 4,
-  'Usage: node reference/measure-windows-ime-editors.mjs <probe.json> [reference-dependencies]');
-const {dir, name, base} = parse(resolve(process.argv[2]));
-const load = createRequire(resolve(process.argv[3] ?? fileURLToPath(new URL('.', import.meta.url)), 'package.json'));
-const {PNG} = load('pngjs');
-const probe = JSON.parse(readFileSync(join(dir, base), 'utf8'));
-assert(!probe.failure && probe.focusRestored && probe.testLayoutRestored && probe.foregroundRestored &&
-  probe.originalLayoutUnchanged && probe.clipboardUnchanged, 'Expected a completed and cleaned-up desktop probe.');
-assert.equal(probe.cases.length, 4);
-
-function read(sample, state, bounds) {
-  const png = PNG.sync.read(readFileSync(join(dir, `${name}-${sample.name}-${state}.png`)));
-  assert.deepEqual([png.width, png.height], [bounds[2] - bounds[0], bounds[3] - bounds[1]]);
-  return png;
-}
+import {fileURLToPath, pathToFileURL} from 'node:url';
 
 function findPanel(before, active) {
   // The tested Windows theme renders the opaque Pinyin surface dark and the shadow lighter.
@@ -75,43 +59,125 @@ function blink(before, after) {
   return width > 0 && width <= 5 && height >= 8 && height <= 44 ? [left, top, right, bottom] : null;
 }
 
-function paintedCaret(sample, prefix, rect, baseline) {
+function paintedCaret(read, sample, prefix, rect, baseline) {
   const frames = [baseline, ...[1, 2].map(frame => read(sample, prefix + '-blink-' + frame, rect))];
   const bounds = blink(frames[0], frames[1]) ?? blink(frames[0], frames[2]) ?? blink(frames[1], frames[2]);
   assert(bounds, `No isolated painted caret blink in ${sample.name} ${prefix}.`);
   return bounds.map((point, i) => point + rect[i % 2]);
 }
 
-const cases = probe.cases.map(sample => {
-  const baseline = read(sample, 'baseline', sample.client);
-  const caret = paintedCaret(sample, 'baseline', sample.client, baseline);
-  const first = paintedCaret(sample, 'first', sample.firstClient, read(sample, 'first', sample.firstClient));
-  if (['newline', 'wrapped'].includes(sample.name)) assert(caret[1] > first[1], 'Expected a later visible row.');
-  if (sample.name === 'scrolled') {
-    assert(caret[1] >= first[1] && caret[3] - first[1] <= 102 * probe.slintScale,
-      'The last-line caret did not scroll into the field viewport.');
+function intersection(a, b) {
+  return [Math.max(a[0], b[0]), Math.max(a[1], b[1]), Math.min(a[2], b[2]), Math.min(a[3], b[3])];
+}
+
+function assertCaretVisible(caret, viewport, name) {
+  assert.deepEqual(intersection(caret, viewport), caret, `Painted caret lies outside the independent ${name} viewport.`);
+}
+
+function rowTops(image, client, viewport, scale) {
+  // The scrolled case starts each row with "Line ". Sample its first few letters,
+  // away from the insertion point, so a moved blink cannot also move the row evidence.
+  const left = Math.ceil(viewport[0] - client[0] + 3 * scale);
+  const right = Math.floor(viewport[0] - client[0] + 29 * scale);
+  const glyphGap = Math.ceil(3 * scale);
+  const rows = [];
+  let lastInk = -Infinity;
+  for (let y = Math.ceil(viewport[1]); y < Math.floor(viewport[3]); y++) {
+    let hasInk = false;
+    for (let x = left; x < right; x++) {
+      const i = ((y - client[1]) * image.width + x) * 4;
+      if (Math.max(image.data[i], image.data[i + 1], image.data[i + 2]) < 150) {
+        hasInk = true;
+        break;
+      }
+    }
+    if (hasInk) {
+      if (y - lastInk > glyphGap) rows.push(y);
+      lastInk = y;
+    }
   }
-  assert.deepEqual(sample.postCancelClient, sample.client, 'Window moved during cancel.');
-  assert.equal(findPanel(baseline, read(sample, 'post-cancel', sample.postCancelClient)), null,
-    'The candidate surface remained after Escape.');
-  const candidate = (state, rect) => {
-    assert.deepEqual(rect, sample.client, 'Window moved mid-composition.');
-    const panel = findPanel(baseline, read(sample, state, rect));
-    assert(panel, `No opaque dark Pinyin candidate surface in ${sample.name} ${state}.`);
-    const bounds = panel.map((point, i) => point + rect[i % 2]);
-    const fromCaretBottom = [bounds[0] - caret[0], bounds[1] - caret[3]];
-    assert(Math.abs(fromCaretBottom[0]) <= 3 && fromCaretBottom[1] >= 0 && fromCaretBottom[1] <= 4,
-      `Candidate surface detached from the painted caret in ${sample.name} ${state}: ${fromCaretBottom}.`);
-    return {bounds, fromCaretBottom};
-  };
-  return {
-    name: sample.name, editor: sample.editor, first, caret, uiaCaret: sample.caret,
-    selection: candidate('selection-preedit', sample.selectionClient),
-    cancellation: candidate('cancel-preedit', sample.cancelClient),
-    uiaCandidate: sample.uiaCandidate ?? null, immAnchor: sample.immAnchor ?? null,
-  };
-});
-console.log(JSON.stringify({
-  client: probe.cases[0].client, slintScale: probe.slintScale, winitScale: probe.winitScale,
-  windowDpi: probe.windowDpi, cases,
-}, null, 2));
+  return rows;
+}
+
+function scrolledRow(sample, baseline, firstFrame, viewport, first, caret, scale) {
+  assert.equal(sample.firstCaret.offset, 0, 'The initial UIA caret did not identify the document start.');
+  const scroll = viewport[1] - sample.editor[1];
+  assert(scroll > viewport[3] - viewport[1], 'UIA did not report scrolling past the first visible page.');
+  const initialRows = rowTops(firstFrame, sample.client, viewport, scale);
+  const scrolledRows = rowTops(baseline, sample.client, viewport, scale);
+  assert(initialRows.length >= 2 && scrolledRows.length >= 2, 'Could not resolve the TextArea ink rows.');
+  const step = (initialRows.at(-1) - initialRows[0]) / (initialRows.length - 1);
+  const inkTop = scrolledRows.at(-1);
+  const row = Math.round((inkTop - initialRows[0] + scroll) / step);
+  const {offset} = sample.caret;
+  const {value, commit} = sample.selected;
+  assert(commit && value.slice(offset, offset + commit.length) === commit && !value.slice(offset).includes('\n'),
+    'The committed text did not identify the last document row.');
+  const documentRow = value.slice(0, offset).split('\n').length - 1;
+  assert.equal(row, documentRow, 'The last visible ink row did not match the UIA insertion row.');
+  const expectedTop = inkTop - (initialRows[0] - first[1]);
+  const expectedBottom = expectedTop + (first[3] - first[1]);
+  assert(Math.abs(caret[1] - expectedTop) <= 2 && Math.abs(caret[3] - expectedBottom) <= 2,
+    'The painted caret did not align with the actual scrolled ink row.');
+  return {scroll, documentRow, inkTop, expectedCaretY: [expectedTop, expectedBottom]};
+}
+
+export function measureWindowsImeEditors(probe, read) {
+  assert(!probe.failure && probe.focusRestored && probe.testLayoutRestored && probe.foregroundRestored &&
+    probe.originalLayoutUnchanged && probe.clipboardUnchanged, 'Expected a completed and cleaned-up desktop probe.');
+  assert.deepEqual(probe.cases.map(sample => sample.name), ['single', 'newline', 'wrapped', 'scrolled']);
+  const [single, newline, wrapped] = probe.cases;
+  const client = single.client;
+  assert.deepEqual(newline.editor, wrapped.editor, 'The unscrolled Notes samples did not agree on the viewport.');
+  const notesViewport = intersection(newline.editor, client);
+  const cases = probe.cases.map(sample => {
+    assert.deepEqual(sample.client, client, 'Window moved between editor cases.');
+    assert.deepEqual(sample.firstClient, client, 'Window moved before caret placement.');
+    const viewport = sample.name === 'single' ? intersection(sample.editor, client) : notesViewport;
+    const baseline = read(sample, 'baseline', client);
+    const firstFrame = read(sample, 'first', client);
+    const caret = paintedCaret(read, sample, 'baseline', client, baseline);
+    const first = paintedCaret(read, sample, 'first', client, firstFrame);
+    assertCaretVisible(first, viewport, sample.name);
+    assertCaretVisible(caret, intersection(viewport, sample.editor), sample.name);
+    if (['newline', 'wrapped'].includes(sample.name)) assert(caret[1] > first[1], 'Expected a later visible row.');
+    const scrollEvidence = sample.name === 'scrolled'
+      ? scrolledRow(sample, baseline, firstFrame, viewport, first, caret, probe.slintScale)
+      : undefined;
+    assert.deepEqual(sample.postCancelClient, client, 'Window moved during cancel.');
+    assert.equal(findPanel(baseline, read(sample, 'post-cancel', client)), null,
+      'The candidate surface remained after Escape.');
+    const candidate = (state, rect) => {
+      assert.deepEqual(rect, client, 'Window moved mid-composition.');
+      const panel = findPanel(baseline, read(sample, state, client));
+      assert(panel, `No opaque dark Pinyin candidate surface in ${sample.name} ${state}.`);
+      const bounds = panel.map((point, i) => point + client[i % 2]);
+      const fromCaretBottom = [bounds[0] - caret[0], bounds[1] - caret[3]];
+      assert(Math.abs(fromCaretBottom[0]) <= 3 && fromCaretBottom[1] >= 0 && fromCaretBottom[1] <= 4,
+        `Candidate surface detached from the painted caret in ${sample.name} ${state}: ${fromCaretBottom}.`);
+      return {bounds, fromCaretBottom};
+    };
+    return {
+      name: sample.name, editor: sample.editor, viewport, first, caret, uiaCaret: sample.caret, scrollEvidence,
+      selection: candidate('selection-preedit', sample.selectionClient),
+      cancellation: candidate('cancel-preedit', sample.cancelClient),
+      uiaCandidate: sample.uiaCandidate ?? null, immAnchor: sample.immAnchor ?? null,
+    };
+  });
+  return {client, slintScale: probe.slintScale, winitScale: probe.winitScale, windowDpi: probe.windowDpi, cases};
+}
+
+if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
+  assert(process.argv.length === 3 || process.argv.length === 4,
+    'Usage: node reference/measure-windows-ime-editors.mjs <probe.json> [reference-dependencies]');
+  const {dir, name, base} = parse(resolve(process.argv[2]));
+  const load = createRequire(resolve(process.argv[3] ?? fileURLToPath(new URL('.', import.meta.url)), 'package.json'));
+  const {PNG} = load('pngjs');
+  const probe = JSON.parse(readFileSync(join(dir, base), 'utf8'));
+  const result = measureWindowsImeEditors(probe, (sample, state, bounds) => {
+    const png = PNG.sync.read(readFileSync(join(dir, `${name}-${sample.name}-${state}.png`)));
+    assert.deepEqual([png.width, png.height], [bounds[2] - bounds[0], bounds[3] - bounds[1]]);
+    return png;
+  });
+  console.log(JSON.stringify(result, null, 2));
+}

@@ -63,6 +63,16 @@ At Slint scale 1.5 the moved client measured (168, 141, 1668, 741). Winit contin
 
 The scaled single-line candidate panel began two physical pixels below the caret. The TextArea cases remained one pixel below. Both panels began one physical pixel to the right of the caret's left edge in each case. Per-monitor DPI transitions, additional Windows IMEs and other operating systems remain untested in this probe.
 
+### Independent viewport and scrolled-row checks
+
+The comparison intersects the window client rectangle with the Notes viewport reported by UIA in the two unscrolled cases. The baseline, moved and scaled Notes viewports were (94, 237, 384, 296), (214, 307, 504, 366) and (237, 390, 672, 478). The comparator requires the entire painted caret to fit within that viewport and the current Edit bounds. For the scrolled case it measures the repeated text prefix away from the blinking caret, derives the scroll from the UIA Edit's translated top, and checks the visible glyph row against the document row at the reported insertion offset. The three profiles reported 156, 156 and 234 physical pixels of scrolling. The independent caret y intervals were [277, 295), [347, 365) and [450, 477), matching the painted caret in document line 12. The candidate checks run after these position checks.
+
+Replay all three saved desktop profiles with the pixel comparison command above. An altered baseline with the caret and both candidate panels shifted down by 20 pixels was rejected at the viewport boundary. The synthetic regressions also move all three together to another row inside the viewport and require the row check to reject that placement.
+
+```powershell
+node --test reference/measure-windows-ime-editors.test.mjs
+```
+
 ## Pinned Chromium comparison
 
 Chromium 141.0.7390.37 ran the locked S2 1.8.2 fields in an 800 × 680 en-US viewport. S2 `src/TextField.tsx` uses a browser input or textarea. The fixture stages composition through Chromium's DevTools Protocol (CDP). Explicit cancellation restored the original text and selection focus in all four cases. Explicit commit inserted `你好` at the target selection, and the following ordinary Enter submitted the title form or inserted a newline in Notes. Chromium reported an intermediate change on preedit and another when cancellation restored the value. A key dispatched separately by CDP while preedit was active submitted the title form or inserted a newline in Notes. This trace applies to the CDP path. Windows candidate selection, keyboard ownership and screen coordinates come from the real desktop probe.
