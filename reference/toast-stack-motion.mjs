@@ -52,7 +52,12 @@ function checkStackTransition(trace, phase, reduced) {
     assert.deepEqual([...new Set(named('toast-list-').map(a => a.duration))], [400]);
   } else {
     assert.deepEqual([...new Set(named('toast-expand').map(a => a.duration))], [phase === 'expand' ? 300 : 600]);
-    assert(named('view-transition-group').some(a => a.duration === 400 && a.frames[0]?.transform));
+    const groups = named('view-transition-group');
+    assert(groups.some(a => a.duration === 400 && a.frames[0]?.transform && a.presented.z === '1'));
+    assert(groups.some(a => a.pseudo.includes('toast-controls') && a.presented.z === '2'));
+    for (const part of ['toast-action', 'toast-close', 'toast-content']) {
+      assert(groups.some(a => a.pseudo.includes(part) && a.presented.z === '3'), phase + ' ' + part);
+    }
   }
 }
 
@@ -158,6 +163,9 @@ export async function traceToastStack(browser, openPage, add, output, reference)
         }
         trace.finalFocus = await page.evaluate(() => document.activeElement.getAttribute('role') || document.activeElement.tagName);
         trace.events = await page.evaluate(() => window.notificationFixture.events);
+        assert.equal(trace.finalFocus, scenario === 'arrival' ? 'alertdialog' : 'region');
+        assert.deepEqual(trace.events, scenario === 'steady' ? [['action', 'lead']]
+          : scenario === 'dismissal' ? [['close', 'lead']] : []);
         assert.deepEqual(errors, []);
       } finally {
         await context.close();

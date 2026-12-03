@@ -85,14 +85,8 @@ async function paint(locator) {
   });
 }
 
-await mkdir(output, {recursive: true});
-const browser = await chromium.launch({headless: true, args: ['--force-color-profile=srgb', '--disable-gpu']});
-try {
-  const observed = {reference: {version: s2.version, commit: s2.commit, chromium: browser.version(),
-    viewport: [1320, 600], font: 'Arial', dpr: 1}, themes: {}, behavior: {}};
-  if (process.argv.includes('--stack-motion')) {
-    await traceToastStack(browser, openPage, add, output, observed.reference);
-  } else {
+async function traceNotifications(browser, reference) {
+  const observed = {reference, themes: {}, behavior: {}};
   for (const theme of ['light', 'dark']) {
     const {page, context, errors} = await openPage(browser, theme);
     const alerts = page.getByRole('alert');
@@ -227,6 +221,17 @@ try {
   await context.close();
   await writeFile(join(output, 'browser.json'), JSON.stringify(observed, null, 2) + '\n');
   console.log(JSON.stringify({reference: observed.reference, behavior}, null, 2));
+}
+
+await mkdir(output, {recursive: true});
+const browser = await chromium.launch({headless: true, args: ['--force-color-profile=srgb', '--disable-gpu']});
+try {
+  const reference = {version: s2.version, commit: s2.commit, chromium: browser.version(),
+    viewport: [1320, 600], font: 'Arial', dpr: 1};
+  if (process.argv.includes('--stack-motion')) {
+    await traceToastStack(browser, openPage, add, output, reference);
+  } else {
+    await traceNotifications(browser, reference);
   }
 } finally {
   await browser.close();

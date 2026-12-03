@@ -22,6 +22,13 @@ function readNative(bytes) {
   return {width, height, data: bytes.subarray(header + 1)};
 }
 
+function scene(image) {
+  return {
+    backdrop: Array.from(image.data.subarray(4 * (300 * image.width + 20), 4 * (300 * image.width + 20) + 3)),
+    cards: geometry(image),
+  };
+}
+
 function geometry(image) {
   const colors = Object.fromEntries(['lead', 'middle', 'old'].map(
     key => [key, {left: Infinity, top: Infinity, right: -1, bottom: -1, count: 0}],
@@ -50,7 +57,7 @@ function geometry(image) {
 
 async function browserGeometry(name) {
   try {
-    return geometry(PNG.sync.read(await readFile(join(browserDir, name + '.png'))));
+    return scene(PNG.sync.read(await readFile(join(browserDir, name + '.png'))));
   } catch (error) {
     if (error.code !== 'ENOENT' || !/-(?:arrival|dismissal|reversal)-(100|300)$/.test(name)) throw error;
     return null;
@@ -72,7 +79,7 @@ for (const frame of frames) {
     rows: Number(rows),
     actions: Number(actions),
     browser: await browserGeometry(name),
-    native: geometry(native),
+    native: scene(native),
   };
 }
 
@@ -88,11 +95,12 @@ for (const mode of ['normal', 'reduced']) {
   assert(arrival.expanded && arrival.rows === 4 && arrival.focusedKey === 'lead');
   assert(!dismissal.expanded && dismissal.rows === 2 && dismissal.focusedKey === '');
   for (const variant of ['browser', 'native']) {
-    const {lead, middle, old} = settled[variant];
+    const {lead, middle, old} = settled[variant].cards;
+    assert(settled[variant].backdrop[0] < collapsed[variant].backdrop[0], mode + ' ' + variant + ' scrim');
     assert(old.box[1] < middle.box[1] && middle.box[1] < lead.box[1], mode + ' ' + variant);
-    assert(lead.box[3] < collapsed[variant].lead.box[3], mode + ' ' + variant);
-    assert(arrival[variant].lead.box[1] < lead.box[1], mode + ' ' + variant + ' newest toast leads after arrival');
-    assert(dismissal[variant].middle.box[1] > middle.box[1], mode + ' ' + variant + ' next toast leads after dismissal');
+    assert(lead.box[3] < collapsed[variant].cards.lead.box[3], mode + ' ' + variant);
+    assert(arrival[variant].cards.lead.box[1] < lead.box[1], mode + ' ' + variant + ' newest toast leads after arrival');
+    assert(dismissal[variant].cards.middle.box[1] > middle.box[1], mode + ' ' + variant + ' next toast leads after dismissal');
   }
 }
 
