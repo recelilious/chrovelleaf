@@ -474,7 +474,11 @@ export component SideNavPanel inherits NavigationStyle {
                 height: self.preferred-height;
                 icon-only: true; glyph: panel; glyph-open: root.collapsed;
                 label: root.collapsed ? root.expand-label : root.collapse-label;
-                activated => { root.collapsed = !root.collapsed; root.collapsed-changed(root.collapsed); }
+                activated => {
+                    root.collapsed = !root.collapsed;
+                    root.retarget();
+                    root.collapsed-changed(root.collapsed);
+                }
             }
         }
     }
