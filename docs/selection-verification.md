@@ -58,7 +58,7 @@ At M, Chromium measured a 16 px Checkbox or Radio mark at rest and 14.77 px on p
 
 The browser fixture pauses and seeks the actual CSS transform at 50 ms and 100 ms into a 150 ms transition. The measured reverse spans are 40.934 ms and 128.572 ms, in LTR and RTL and from both initially checked and initially unchecked. Native tests step the Slint animation clock and compare the thumb's center and diameter immediately before and after reversal, at the reversal midpoint and at its measured endpoint. The midpoint allows 0.15 logical px for browser transform decomposition and the native clock's integer millisecond steps. A 75% reverse sample must still be moving and the thumb must settle by the next whole millisecond after the Chromium duration. Setting native reduced motion snaps to the endpoint, including midway through a transition. The browser fixture reports the same animation with either browser motion preference. These are sampled animation timelines. Physical latency remains unmeasured. [Chromium Switch motion baseline](../reference/selection-motion.tsv)
 
-The separate Windows live fixture records displayed crops for interrupted pointer presses, re-entry, release and mid-press reduced motion with a consumer built from the crate archive. [Live press verification](switch-live-reversal.md)
+The live fixture records displayed crops for interrupted pointer presses, re-entry, release and mid-press reduced motion with consumers built from the crate archive. Windows, projected WSLg Wayland and projected WSLg XWayland passed separate comparisons. [Live press verification](switch-live-reversal.md)
 
 ## Windows accessibility
 

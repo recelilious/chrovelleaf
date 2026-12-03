@@ -8,10 +8,12 @@ import {setTimeout as wait} from 'node:timers/promises';
 import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 import {chromium} from 'playwright';
+import {switchSchedule, switchScheduleTsv} from './selection-live-schedule.mjs';
 
 const [outputArg, app, capture] = process.argv.slice(2);
-assert(outputArg && ((!app && !capture) || (app && capture)),
-  'Usage: node reference/selection-live.mjs OUTPUT [PACKAGED_EXE DXGI_CAPTURE_EXE]');
+const referenceOnly = app === '--reference-only';
+assert(outputArg && (referenceOnly ? !capture : Boolean(app) === Boolean(capture)),
+  'Usage: node reference/selection-live.mjs OUTPUT [--reference-only | PACKAGED_EXE DXGI_CAPTURE_EXE]');
 const output = resolve(outputArg);
 const fixture = fileURLToPath(new URL('.', import.meta.url));
 const readJson = async name => JSON.parse(await readFile(join(fixture, name), 'utf8'));
@@ -24,32 +26,6 @@ assert.equal(pinned.integrity, s2.integrity);
 assert.equal((await readJson('node_modules/' + s2.name + '/package.json')).gitHead, s2.commit);
 for (const name of ['react-aria', 'react-aria-components', 'react-stately']) {
   assert.equal((await readJson('node_modules/' + name + '/package.json')).version, npm['node_modules/' + name].version);
-}
-
-function schedule() {
-  const steps = [];
-  const cases = [];
-  for (const rtl of [false, true]) {
-    for (const checked of [false, true]) {
-      for (const kind of ['fast', 'slow', 'reduced', 'commit']) {
-        const span = kind === 'fast' ? 50 : kind === 'slow' ? 100 : 75;
-        const caseSteps = [[90, 'reset'], [180, 'enter'], [50, 'down']];
-        if (kind === 'commit') {
-          caseSteps.push([span, 'up-inside']);
-        } else if (kind === 'reduced') {
-          caseSteps.push([span, 'reduce'], [55, 'exit'], [15, 'up-outside']);
-        } else {
-          caseSteps.push([span, 'exit'], [kind === 'fast' ? 90 : 85, 'enter'],
-            [185, 'exit'], [190, 'up-outside']);
-        }
-        caseSteps.push([230, 'observe'], [30, 'exit']);
-        const first = steps.length + 1;
-        steps.push(...caseSteps.map(([wait, action]) => ({wait, action, rtl, checked})));
-        cases.push({rtl, checked, kind, first, last: steps.length});
-      }
-    }
-  }
-  return {steps, cases};
 }
 
 const {outputFiles} = await build({
@@ -191,8 +167,7 @@ async function referenceLive(page, context, {steps, cases}) {
 async function nativeLive(trace) {
   const directory = join(output, 'native');
   await mkdir(directory);
-  await writeFile(join(directory, 'schedule.tsv'), 'wait_ms\taction\trtl\tchecked\n'
-    + trace.steps.map(({wait, action, rtl, checked}) => [wait, action, rtl, checked].join('\t')).join('\n') + '\n');
+  await writeFile(join(directory, 'schedule.tsv'), switchScheduleTsv(trace.steps));
   const native = spawn(resolve(app), ['--live-switch', directory], {
     stdio: 'inherit', windowsHide: true, env: {...process.env, SLINT_SCALE_FACTOR: '1'}
   });
@@ -235,12 +210,12 @@ try {
   }
   await writeFile(join(output, 'press-oracle.tsv'), observed);
   if (app) {
-    const trace = schedule();
+    const trace = switchSchedule();
     await writeFile(join(output, 'schedule.json'), JSON.stringify(trace, null, 2));
     await referenceLive(page, context, trace);
     await browser.close();
     browser = undefined;
-    await nativeLive(trace);
+    if (!referenceOnly) await nativeLive(trace);
   }
   assert.deepEqual(errors, []);
 } finally {
