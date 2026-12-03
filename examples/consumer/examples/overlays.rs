@@ -82,6 +82,24 @@ async fn verify_modal_live_exit(ui: &ModalLiveExitFixture) {
     ui.set_changed(true);
     wait(18).await;
     assert!(ui.get_surface_opacity() > 0.0 && ui.get_surface_opacity() < 1.0);
+    assert_eq!(ui.get_dismissals(), 1);
+    ui.window().dispatch_event(WindowEvent::KeyPressed {
+        text: Key::Escape.into(),
+    });
+    assert_eq!(
+        ui.get_app_escape_presses(),
+        0,
+        "a new Escape inside the exiting dialog stays in its scope"
+    );
+    ui.window().dispatch_event(WindowEvent::KeyPressRepeated {
+        text: Key::Escape.into(),
+    });
+    ui.window().dispatch_event(WindowEvent::KeyReleased {
+        text: Key::Escape.into(),
+    });
+    assert_eq!(ui.get_app_escape_repeats(), 1);
+    assert_eq!(ui.get_dismissals(), 1);
+    assert!(!ui.get_open() && ui.get_first_focused());
     assert_eq!(
         ElementHandle::find_by_accessible_label(ui, "Updated child").count(),
         1
@@ -135,15 +153,41 @@ async fn verify_modal_live_exit(ui: &ModalLiveExitFixture) {
         ui.set_reduced(false);
         ui.set_open(true);
         wait(320).await;
-        ui.set_open(false);
+        window_key(ui.window(), Key::Escape, false);
         wait(20).await;
+        assert!(!ui.get_open() && ui.get_surface_opacity() > 0.0);
         ui.invoke_focus_outside();
         assert!(ui.get_outside_focused());
+        ui.window().dispatch_event(WindowEvent::KeyPressed {
+            text: Key::Escape.into(),
+        });
+        ui.window().dispatch_event(WindowEvent::KeyPressRepeated {
+            text: Key::Escape.into(),
+        });
+        ui.window().dispatch_event(WindowEvent::KeyReleased {
+            text: Key::Escape.into(),
+        });
+        assert_eq!(ui.get_app_escape_presses(), 1);
+        assert_eq!(ui.get_app_escape_repeats(), 2);
+        assert_eq!(ui.get_dismissals(), 2);
         wait(240).await;
         assert!(ui.get_outside_focused() && !ui.get_origin_focused());
     }
+    ui.set_reduced(false);
+    ui.set_keyboard_dismiss_disabled(true);
+    ui.set_open(true);
+    wait(320).await;
+    ui.set_open(false);
+    wait(18).await;
+    assert!(ui.get_surface_opacity() > 0.0 && ui.get_first_focused());
+    let presses = ui.get_app_escape_presses();
+    let dismissals = ui.get_dismissals();
+    window_key(ui.window(), Key::Escape, false);
+    assert_eq!(ui.get_app_escape_presses(), presses + 1);
+    assert_eq!(ui.get_dismissals(), dismissals);
+    wait(180).await;
     println!(
-        "fixture: modal child paint, updated AX name, pointer, Tab, reversal and return focus"
+        "fixture: modal child paint, updated AX name, pointer, Tab, scoped Escape, reversal and return focus"
     );
 }
 

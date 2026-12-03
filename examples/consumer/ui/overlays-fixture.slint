@@ -486,12 +486,16 @@ export component ModalLiveExitFixture inherits Window {
     in-out property <bool> open;
     in property <bool> reduced;
     in property <bool> changed;
+    in property <bool> keyboard-dismiss-disabled;
     out property <float> surface-opacity: dialog.surface-opacity;
     out property <bool> origin-focused: origin.focus-visible;
     out property <bool> first-focused: first.focus-visible;
     out property <bool> next-focused: next.focus-visible;
     out property <bool> outside-focused: outside.focus-visible;
     out property <int> activations;
+    out property <int> dismissals;
+    out property <int> app-escape-presses;
+    out property <int> app-escape-repeats;
     out property <length> marker-x: marker.absolute-position.x + marker.width / 2;
     out property <length> marker-y: marker.absolute-position.y + marker.height / 2;
     out property <length> first-x: first.absolute-position.x + first.width / 2;
@@ -500,20 +504,35 @@ export component ModalLiveExitFixture inherits Window {
     public function focus-child() { first.focus(); }
     public function focus-outside() { outside.focus(); }
 
-    origin := Button { x: 12px; y: 12px; text: "Origin"; }
-    outside := Button { x: 110px; y: 12px; text: "Outside"; }
-    dialog := Dialog {
-        open <=> root.open;
-        heading: "Live exit";
-        reduced-motion: root.reduced;
-        initial-focus => { first.focus(); }
-        restore-focus => { origin.focus(); }
-        marker := Rectangle { width: 120px; height: 36px; background: root.changed ? blue : red; }
-        first := Button {
-            text: root.changed ? "Updated child" : "Original child";
-            enabled: dialog.interactive;
-            activated => { root.activations += 1; }
+    FocusScope {
+        width: 100%;
+        height: 100%;
+        focus-on-click: false;
+        focus-on-tab-navigation: false;
+        key-pressed(event) => {
+            if (event.text != Key.Escape) { return reject; }
+            if (event.repeat) { root.app-escape-repeats += 1; }
+            else { root.app-escape-presses += 1; }
+            return accept;
         }
-        next := Button { text: "Next child"; enabled: dialog.interactive; }
+
+        origin := Button { x: 12px; y: 12px; text: "Origin"; }
+        outside := Button { x: 110px; y: 12px; text: "Outside"; }
+        dialog := Dialog {
+            open <=> root.open;
+            heading: "Live exit";
+            reduced-motion: root.reduced;
+            keyboard-dismiss-disabled: root.keyboard-dismiss-disabled;
+            initial-focus => { first.focus(); }
+            restore-focus => { origin.focus(); }
+            closed(_) => { root.dismissals += 1; }
+            marker := Rectangle { width: 120px; height: 36px; background: root.changed ? blue : red; }
+            first := Button {
+                text: root.changed ? "Updated child" : "Original child";
+                enabled: dialog.interactive;
+                activated => { root.activations += 1; }
+            }
+            next := Button { text: "Next child"; enabled: dialog.interactive; }
+        }
     }
 }

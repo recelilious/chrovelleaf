@@ -183,7 +183,7 @@ Slint 1.19.1 exposes Group and Text as the closest accessible roles here. The re
 
 ## Dialog live exit
 
-`Dialog` keeps its children live during the fade, including their accessibility names, keyboard actions and pointer input. Dismissal releases focus containment immediately. The `restore-focus` callback runs when the children leave the window. Explicit host reduced motion still closes immediately. Keep `Dialog` mounted and bind its `open` property when composing it through a trigger. Alert, custom and fullscreen dialogs keep their existing lifecycle.
+`Dialog` keeps its children live during the fade, including their accessibility names, keyboard actions and pointer input. Dismissal releases Tab containment immediately. While focus is still inside, a fresh Escape press is consumed without another close notification when the shortcut is enabled. Auto-repeat and Escape from outside the dialog reach the application. The `restore-focus` callback can run when the children leave the window. Explicit host reduced motion still closes immediately. Keep `Dialog` mounted and bind its `open` property when composing it through a trigger. Alert, custom and fullscreen dialogs keep their existing lifecycle.
 
 If the application can move focus elsewhere during the fade, its existing `restore-focus` handler can check whether it should move focus back. With the `overlay-exit-paint` Cargo feature, a window can instead register a focus query against the pinned Slint runtime. This query also works in a window that never uses the paint sampler.
 

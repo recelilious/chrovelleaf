@@ -481,6 +481,11 @@ export component OverlayLayer inherits Rectangle {
                     }
                     return accept;
                 }
+                // The live scope still owns a fresh Escape from its descendants.
+                // The logical close has already happened, and repeat can bubble.
+                if (root.live-exiting && !root.keyboard-dismiss-disabled && event.text == Key.Escape && !event.repeat) {
+                    return accept;
+                }
                 // Reverse traversal starts before the scope itself, so handle this
                 // case before Slint moves to the application behind it.
                 if (root.open && root.interactive && self.has-focus && (event.text == Key.Backtab || event.text == Key.Tab)
