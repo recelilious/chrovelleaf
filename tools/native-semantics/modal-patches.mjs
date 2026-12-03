@@ -2,7 +2,9 @@
 
 export const modalExtensions = {
   'i-slint-common': [
-    ['enums.rs', '                Search,\n', `                Search,
+    ['enums.rs', '                /// A read-only measurement with a bounded range.\n                Meter,\n',
+      `                /// A read-only measurement with a bounded range.
+                Meter,
                 /// A dialog surface with its own accessible name and content.
                 Dialog,
                 /// A dialog that requests attention to an alert.

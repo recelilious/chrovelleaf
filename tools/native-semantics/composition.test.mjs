@@ -29,6 +29,7 @@ test('standard and specialized fixtures use the same combined native semantics',
   assert.match(core, /^    CompactTabPanel,$/m);
   assert.match(core, /^    TableRole,$/m);
   assert.match(core, /^    TreeLevel,$/m);
+  assert.match(core, /^    Modal,$/m);
   const bridge = staged('vendor/i-slint-backend-winit-1.19.1/accesskit.rs');
   assert.match(bridge, /node\.set_labelled_by\(vec!\[title_id\]\)/);
   assert.match(bridge, /node\.set_described_by\(vec!\[id\]\)/);
@@ -37,12 +38,14 @@ test('standard and specialized fixtures use the same combined native semantics',
   assert.match(staged('vendor/accesskit_atspi_common-0.21.1/src/node.rs'), /RelationType::DescribedBy/);
   assert.match(bridge, /node\.set_column_count\(count\)/);
   assert.match(bridge, /node\.set_level\(level\)/);
+  assert.match(bridge, /AccessibleRole::AlertDialog => Role::AlertDialog/);
   assert.match(staged('chrovelleaf-0.1.0/ui/controls/disclosure.slint'), /accessible-disclosure-part: "title"/);
   assert.match(staged('chrovelleaf-0.1.0/ui/controls/table-view.slint'), /accessible-column-count: column-count/);
   assert.match(staged('chrovelleaf-0.1.0/ui/controls/tree-view.slint'), /accessible-tree-level: max\(1, item\.level\)/);
   assert.match(staged('chrovelleaf-0.1.0/ui/controls/text-fields.slint'), /accessible-form-invalid: root\.is-invalid/);
   assert.match(staged('chrovelleaf-0.1.0/ui/controls/table-parts.slint'), /accessible-focusable-table-cell: root\.cell-focus-enabled/);
   assert.match(staged('chrovelleaf-0.1.0/ui/overlays/popovers.slint'), /live-content-exit: true/);
+  assert.match(staged('chrovelleaf-0.1.0/ui/overlays/layer.slint'), /accessible-modal: root\.modal && root\.open && root\.active-layer/);
   assert.match(staged('vendor/i-slint-compiler-1.19.1/builtin_elements.rs'), /in property <bool> pointer-pass-through/);
   assert.doesNotMatch(staged('vendor/i-slint-core-1.19.1/input.rs'), /\r\n/,
     'Prepared pointer sources should have the same bytes with Windows checkout settings');
