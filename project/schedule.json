@@ -1674,6 +1674,32 @@
       "acceptance": "Reproduce the exact same source kit on Windows and Fedora from identical frozen inputs, confirm canonical member metadata and contents, and verify independent preparation and changed-input rejection.",
       "resume": "PR 251 reproduced the 24- and 25-member source kits on Windows and Fedora. Both hosts passed the external workspace regression with their locally assembled kits. See research/extended-bundle-reproduction.json.",
       "pr": 251
+    },
+    {
+      "id": "progress-cycle-preferences",
+      "issue": 259,
+      "title": "Match indeterminate progress cycles and preference changes",
+      "owner": "indicators",
+      "branch": "codex/progress-cycle-preferences",
+      "needs": [
+        "indicators"
+      ],
+      "status": "in-progress",
+      "acceptance": "Match source-backed cycle phase, visibility and accessibility value semantics across live preference changes in the browser and the archived Windows and WSLg consumers. Verify reduced motion and idle behavior.",
+      "resume": "Measure pinned bar and circle phases and record the host preference contract."
+    },
+    {
+      "id": "wrapped-selection-labels",
+      "issue": 260,
+      "title": "Verify wrapped selection labels and group descriptions",
+      "owner": "selection",
+      "branch": "codex/wrapped-selection-labels",
+      "needs": [
+        "selection"
+      ],
+      "status": "in-progress",
+      "acceptance": "Compare complete caption, help and wrapped selection rows across theme, direction, density and scale factors. Probe group naming and selected values through UIA and both AT-SPI clients.",
+      "resume": "Create the narrow-width reference matrix and establish the supported group description contract."
     }
   ],
   "reviews": [
