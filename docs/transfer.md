@@ -137,6 +137,26 @@ done
 
 The adapter offers Copy, Move and Link when the host includes them. The receiving application may choose Copy when the requested action is unavailable and Copy is allowed. The host decides how to handle a confirmed Move. The drop uses the first sampled root point with the button up, so rapid motion between samples can affect the final coordinates. Custom desktop drag cursors and icons, cross-server or Wayland destinations, Direct Save, modifier-driven selection of actions, touch, and incremental data beyond the single-property limit are outside this transport. The host can keep its DragPreview visible inside the source window. [X11 outgoing file and text contract](transfer-contract.md#x11-outgoing-text-and-files)
 
+### Outgoing Wayland drag
+
+Enable the optional `wayland-drag-source` feature in a native Wayland session. Drag the preview into a separate native Wayland application. The example offers UTF-8 text and two local files, and reports Copy or Move when the recipient finishes. The host can request cancellation before release. Escape depends on whether the compositor handles it or delivers it to the source. [Wayland outgoing contract](transfer-contract.md#wayland-outgoing-text-and-files)
+
+```sh
+cargo run --locked --manifest-path examples/transfer/Cargo.toml \
+  --no-default-features --features wayland-drag-source -- --wayland-drag-source
+```
+
+A Slint/winit host keeps the native window alive, attaches `chrovelleaf::transfer::wayland_drag::WaylandDragSource` on its UI thread, and calls `begin` from its recognized primary-pointer gesture. Supply the raw Wayland display and surface from the winit window. The transport observes the real button serial on that connection. Continue driving the normal event loop and poll the adapter until it returns the result. The host owns any filesystem changes after a confirmed Move.
+
+Use the [archive staging recipe](#outgoing-x11-drag) with `--no-default-features --features wayland-drag-source` for the standalone build. Set `binary` to that executable and use fresh ignored output directories. The private test uses nested Weston with its own Xvfb display and GTK 3, PyGObject and Cairo. The projected test uses the real WSLg Wayland socket and a separate GTK process. Run the projected command through the project's desktop launcher. The receipt records the input route and the requested pointer serials.
+
+```sh
+python3 -B tools/linux/check-wayland-outgoing.py "$binary" "$TRANSFER_OUTPUT/wayland-private"
+python3 -B tools/linux/check-wayland-outgoing.py --wslg "$binary" "$TRANSFER_OUTPUT/wayland-wslg"
+```
+
+The native adapter uses the initial single seat and the origin surface's primary pointer. The compositor owns destination tracking. The source reports a confirmed Copy or Move, cancellation or a finish timeout. Touch, pen, desktop drag icons, Link, other seats and transfers above the serialized byte cap are outside this transport.
+
 ### Incoming Wayland files
 
 Run `cargo run --locked --manifest-path examples/transfer/Cargo.toml --no-default-features --features wayland,wayland-file-drop -- --wayland-file-drop` in a native Wayland session. The example attaches the recipient to a live Slint/winit surface and routes surface coordinates to a `DropZone`. Keep the native window alive until the adapter stops. Copy an existing file into the zone from a Wayland file manager or another client that offers `text/uri-list` and Copy.

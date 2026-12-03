@@ -695,6 +695,7 @@ dependencies = [
  "mime_guess",
  "raw-window-handle",
  "rfd",
+ "rustix 1.1.6",
  "wayland-client",
  "windows",
  "windows-core",

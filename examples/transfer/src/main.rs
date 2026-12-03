@@ -1,5 +1,7 @@
 mod pointer;
 mod verify;
+#[cfg(all(target_os = "linux", feature = "wayland-drag-source"))]
+mod wayland_drag;
 #[cfg(all(target_os = "linux", feature = "wayland-file-drop"))]
 mod wayland_drop;
 #[cfg(all(windows, feature = "windows-drag-source"))]
@@ -46,6 +48,12 @@ fn main() -> Result<(), Box<dyn Error>> {
         }
     }
 
+    if args.first().is_some_and(|arg| arg == "--wayland-drag-source") {
+        #[cfg(all(target_os = "linux", feature = "wayland-drag-source"))]
+        return wayland_drag::run(&FixtureFiles::new()?);
+        #[cfg(not(all(target_os = "linux", feature = "wayland-drag-source")))]
+        return Err("Wayland dragging requires Linux and --features wayland-drag-source".into());
+    }
     if args.first().is_some_and(|arg| arg == "--wayland-file-drop") {
         #[cfg(all(target_os = "linux", feature = "wayland-file-drop"))]
         return wayland_drop::run();
