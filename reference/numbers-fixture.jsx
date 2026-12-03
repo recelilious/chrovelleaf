@@ -43,7 +43,7 @@ function Regression() {
   </section>;
 }
 
-function Behavior() {
+function Behavior({focusTest}) {
   const [number, setNumber] = useState(3);
   const [disabled, setDisabled] = useState(false);
   const [readOnly, setReadOnly] = useState(false);
@@ -56,6 +56,7 @@ function Behavior() {
     <button id="before">Before</button>
     <NumberField label="Amount" value={number} minValue={1} maxValue={15} step={2} isReadOnly={readOnly}
       isDisabled={disabled} onChange={v => {setNumber(v); report('number', v);}} UNSAFE_className="number"/>
+    {focusTest && <button id="after-amount">After amount</button>}
     <I18nProvider locale="de-DE">
       <NumberField label="Price" defaultValue={1234.5} minValue={-10000} maxValue={10000}
         formatOptions={{style: 'currency', currency: 'EUR'}} onChange={v => report('price', v)}/>
@@ -74,4 +75,4 @@ function Behavior() {
 }
 
 createRoot(document.getElementById('app')).render(location.search === '?matrix' ? <Matrix/>
-  : location.search === '?regression' ? <Regression/> : <Behavior/>);
+  : location.search === '?regression' ? <Regression/> : <Behavior focusTest={location.search === '?focus'}/>);
