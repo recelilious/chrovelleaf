@@ -196,13 +196,17 @@ test('stale revalidation releases an acquired slot and reacquires before launchi
   assert.equal(f.commands().length, 1);
 });
 
-test('initial closure and hard quota decisions exit immediately without launching', platform, async t => {
-  for (const [reason, fields, queued] of [
-    ['unavailable', {}, false], ['threshold', {}, true], ['backend', {}, true],
-    ['unavailable', { blockingReason: 'backend' }, true],
-    ['unavailable', { quotaPause: { id: 'earlier-threshold' }, blockingReason: null }, true],
-    ['unavailable', { blockingReason: undefined, pauseSince: new Date(Date.now() - 60_000).toISOString() }, true],
-  ]) {
+for (const [scenario, reason, fields, queued] of [
+  ['unavailable before entering the queue', 'unavailable', {}, false],
+  ['threshold pause', 'threshold', {}, true],
+  ['backend denial', 'backend', {}, true],
+  ['unavailable after a backend denial', 'unavailable', { blockingReason: 'backend' }, true],
+  ['unavailable after a threshold pause', 'unavailable', { quotaPause: { id: 'earlier-threshold' }, blockingReason: null }, true],
+  ['unavailable with an unverified legacy pause', 'unavailable', {
+    blockingReason: undefined, pauseSince: new Date(Date.now() - 60_000).toISOString(),
+  }, true],
+]) {
+  test(`exits immediately without launching when ${scenario}`, platform, async t => {
     const f = fixture(t);
     await f.gate(reason, fields);
     const result = await f.launcher({ firstOpen: queued }).done;
@@ -210,8 +214,8 @@ test('initial closure and hard quota decisions exit immediately without launchin
     assert.equal(f.reads().length, queued ? 2 : 1);
     assert.deepEqual(f.commands(), []);
     assert.equal((await f.probe()).code, 0);
-  }
-});
+  });
+}
 
 test('a queued helper can recheck an unavailable episode from the older gate format', platform, async t => {
   const f = fixture(t);
