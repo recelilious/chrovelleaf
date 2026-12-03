@@ -119,6 +119,7 @@ component ToastCard inherits Rectangle {
     in property <bool> expanded;
     in property <bool> interactive: true;
     in property <bool> paint-show-all: true;
+    in property <float> collapsed-content;
     in property <string> family;
     in property <string> close-label;
     in property <string> show-all-label;
@@ -152,11 +153,13 @@ component ToastCard inherits Rectangle {
             > (root.fill-width ? root.limit - root.fixed-width : root.available));
     private property <length> action-extent: min(root.available, action-button.preferred-width);
     private property <length> text-area: max(1px, root.available
-        - (root.has-action && !root.second-row ? root.action-extent + 24px : 0px) - root.decoration-width);
+        - (root.has-action && !root.second-row ? (root.action-extent + 24px) * (1 - root.collapsed-content) : 0px)
+        - root.decoration-width);
     private property <length> message-height: max(root.has-icon ? 20px : 18px, message.preferred-height);
     private property <length> body-height: root.second-row
         ? root.message-height + N.toast-content-gap + root.button-height
         : max(root.message-height, root.button-height);
+    private property <length> stacked-message-y: (root.height - root.message-height - N.toast-content-gap - root.button-height) / 2;
     private property <length> start-x: root.rtl ? root.button-height + N.toast-padding-end + N.toast-gap : N.toast-padding-start;
 
     width: root.fill-width ? root.limit : min(root.limit, root.fixed-width + (root.stacked
@@ -223,7 +226,9 @@ component ToastCard inherits Rectangle {
 
     icon := Rectangle {
         x: root.rtl ? root.start-x + root.available - self.width : root.start-x;
-        y: (root.height - root.body-height) / 2 + (root.second-row ? 0px : (root.body-height - self.height) / 2);
+        private property <length> resting-y: (root.height - root.body-height) / 2
+            + (root.second-row ? 0px : (root.body-height - self.height) / 2);
+        y: self.resting-y + root.collapsed-content * (root.stacked-message-y - self.resting-y);
         width: 20px; height: 20px;
         visible: root.has-icon;
         if root.entry.variant == ToastVariant.negative: SpectrumGlyph {
@@ -238,7 +243,9 @@ component ToastCard inherits Rectangle {
     message := Text {
         x: root.rtl ? root.start-x + root.available - root.decoration-width - self.width
             : root.start-x + root.decoration-width;
-        y: (root.height - root.body-height) / 2 + (root.second-row ? 0px : (root.body-height - self.height) / 2);
+        private property <length> resting-y: (root.height - root.body-height) / 2
+            + (root.second-row ? 0px : (root.body-height - self.height) / 2);
+        y: self.resting-y + root.collapsed-content * (root.stacked-message-y - self.resting-y);
         width: root.text-area;
         height: root.message-height;
         text: root.entry.message;
@@ -635,6 +642,7 @@ export component ToastContainer inherits Rectangle {
                             top: root.top;
                             expanded: true;
                             interactive: root.open;
+                            collapsed-content: parent.index == 0 ? root.collapsed-position : 0;
                             family: root.font-family;
                             close-label: root.close-label;
                             focus-command: root.focus-command;
