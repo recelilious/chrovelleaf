@@ -17,14 +17,16 @@ slint = { version = "=1.19.1", default-features = false, features = [
 ] }
 
 [build-dependencies]
-chrovelleaf = { path = "../chrovelleaf" }
+chrovelleaf = { path = "../chrovelleaf", default-features = false }
 slint-build = "=1.19.1"
 ```
+
+The build-only declaration uses the zero-dependency helper. Applications that install `MenuLogic` add Chrovelleaf to `[dependencies]` with the default features for native localized matching.
 
 To build directly from GitHub, replace the local Chrovelleaf dependency in the same `[build-dependencies]` table with this pinned revision. A fresh Windows Rust application resolved the public repository at this revision and built a winit/software window containing Button and Divider. Keep the application's `Cargo.lock` for subsequent `cargo build --locked` runs.
 
 ```toml
-chrovelleaf = { git = "https://github.com/recelilious/chrovelleaf", rev = "f5c0164efd010958dad701b32b101fa6b2b0d853" }
+chrovelleaf = { git = "https://github.com/recelilious/chrovelleaf", rev = "f5c0164efd010958dad701b32b101fa6b2b0d853", default-features = false }
 ```
 
 Create `build.rs` beside `Cargo.toml` to register the packaged Slint entry file.

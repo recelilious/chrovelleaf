@@ -3,6 +3,7 @@ use slint::ComponentHandle;
 mod accessibility;
 #[cfg(feature = "ime-probe")]
 mod ime_probe;
+mod menu_locale_filter;
 mod nested_menus;
 mod trigger_modes;
 mod verify;
@@ -43,6 +44,12 @@ fn main() -> Result<(), slint::PlatformError> {
     }
     if flags.iter().any(|argument| argument == "--nested") {
         return nested_menus::run(
+            directory.expect("artifact directory").into(),
+            flags.iter().any(|argument| argument == "--frameless"),
+        );
+    }
+    if flags.iter().any(|argument| argument == "--locale-filter") {
+        return menu_locale_filter::run(
             directory.expect("artifact directory").into(),
             flags.iter().any(|argument| argument == "--frameless"),
         );

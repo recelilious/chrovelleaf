@@ -1,6 +1,7 @@
 # Native performance benchmark
 
 See the [packaged ListView benchmark](performance-listview.md) for wheel scrolling, End navigation, and idle measurements with the public collection controller.
+See the [packaged TableView and TreeView benchmark](performance-table-tree.md) for editing, column width, expansion, and million-row navigation measurements.
 
 The fixture builds a separate Rust application and selects Slint 1.19.1 winit with the software renderer. It imports `Divider` from `@chrovelleaf` using `chrovelleaf::library_paths()`. The workload uses the public horizontal, medium Divider with regular theme colors. The pinned Spectrum 2 1.8.2 implementation defines those defaults and the 2 px thickness. The benchmark uses system fonts for its synthetic row labels. [Pinned Divider source](https://github.com/adobe/react-spectrum/blob/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2/src/Divider.tsx) · [Upstream lock](../research/upstreams.json)
 

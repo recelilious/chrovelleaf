@@ -8,9 +8,11 @@
     "31": "Popover, tooltip and dialogs",
     "33": "Menus and pickers",
     "39": "Drag, drop and file triggers",
-    "155": "Remaining outgoing X11 drag verification",
-    "165": "Table resize and keyboard gestures",
-    "168": "Standard extended table and tree semantics setup"
+    "176": "Native validation relationships and focus",
+    "182": "General Popover exit hit testing",
+    "188": "WSLg table and tree workloads",
+    "189": "Native table cell focus and lookup",
+    "190": "Async loading in editable menus"
   },
   "availableTargets": [
     "windows-winit",
@@ -24,8 +26,8 @@
       "areas": [
         "performance"
       ],
-      "remaining": "Available Windows measurements cover selected Divider and ListView workloads, directed Win32 messages and desktop image timestamps. Candidate-wide timing, mixed-DPI transitions, hardware input and optical presentation still need separate evidence.",
-      "check": "Repeat the archived workloads at the recorded refresh rate. Add representative overlay, editing, collection and multi-instance workloads. Record the candidate archive, render backend, p50/p95/p99, missed refreshes, process idle counters and which input and presentation endpoints were measured.",
+      "remaining": "Windows measurements cover selected Divider, ListView, TableView and TreeView workloads. Candidate-wide timing, mixed-DPI transitions, hardware input and optical presentation still need separate evidence.",
+      "check": "Repeat the archived workloads at their recorded refresh rates. Add overlay animation, mixed controls and DPI changes. Record the candidate archive, render backend, time distributions, unmatched images, idle counters and the input and presentation endpoints used.",
       "targets": [
         "windows-winit"
       ],
@@ -161,6 +163,9 @@
           "TextField",
           "TextArea",
           "SearchField"
+        ],
+        "issues": [
+          176
         ]
       }
     ],
@@ -366,7 +371,8 @@
           "FullscreenDialog"
         ],
         "issues": [
-          31
+          31,
+          182
         ],
         "source": "docs/overlays.md#retained-exit-paint"
       }
@@ -433,6 +439,7 @@
           "Menu"
         ],
         "issues": [
+          190,
           33
         ]
       },
@@ -639,10 +646,10 @@
           "DropZone"
         ],
         "issues": [
-          155
+          39
         ],
         "source": "docs/transfer.md#local-platform-evidence",
-        "observed": "From the audited de2518e archive, private Fedora X.Org Xvfb 21.1.26 passed all six XDND modes, including Move, Link through a proxy, peer destruction and both timeouts. Fedora WSLg XWayland 24.1.6 passed the basic six-outcome sequence with separate mapped source and recipient processes. The fd06807 foreground RAIL check passed twice, each with one Win32 Escape cancellation followed by a fresh Copy."
+        "observed": "From the audited de2518e archive, private Fedora X.Org Xvfb 21.1.26 passed all six XDND modes, including Move, Link through a proxy, peer destruction and both timeouts. Fedora WSLg XWayland 24.1.6 passed the basic six-outcome sequence with separate mapped source and recipient processes. The fd06807 foreground RAIL check passed twice, each with one Win32 Escape cancellation followed by a fresh Copy. The final d6772cb binary repeated the six standard outcomes on Xvfb and the projected Escape followed by Copy on WSLg XWayland."
       }
     ],
     "tables": [
@@ -653,16 +660,18 @@
           "input",
           "accessibility"
         ],
-        "remaining": "The native resize hit target and F2 entry differ from the reference column menu. Keyboard bounds, focus, commit/cancel and operation order need their own traces.",
-        "check": "Reproduce the header resize menu, min/max clamp, RTL keyboard steps, Escape, Return and focus return in the pinned reference and the extracted-archive fixture.",
+        "remaining": "Physical touch and pen, held-key repeat, external capture interruption, custom header actions and intrinsic column sizing still need evidence.",
+        "check": "Exercise touch and pen resize at both bounds, interrupt capture outside the window, and compare repeated keys, custom actions and intrinsic widths against the pinned table.",
         "entries": [
           "TableView",
           "TableHeader",
           "Column"
         ],
         "issues": [
-          165
-        ]
+          10
+        ],
+        "observed": "The packaged controls reproduced the column menu, ten-pixel resize steps, RTL and limit behavior. Live model probes verified tightened bounds, host width updates and command identity on Windows and both WSLg paths.",
+        "source": "docs/table-column-resize.md#review-recheck"
       },
       {
         "id": "table-tree-layout",
@@ -681,8 +690,8 @@
         "areas": [
           "performance"
         ],
-        "remaining": "Large lazy projections have bounded-delegate evidence. High-refresh frame cost during measured-width changes, editing and expanding still needs evidence.",
-        "check": "Replay the million-row table and tree jump, width changes and collapse/reopen under a measured frame endpoint, retaining row reads, delegate counts and idle/active memory.",
+        "remaining": "The WSLg benchmark still needs protocol-specific timing and resource measurements. Physical input latency and native compositor presentation need separate evidence.",
+        "check": "Record editing, resize, expansion, jumps and idle on each projected client with its timestamp endpoints, observed model reads, viewport ranges and memory.",
         "entries": [
           "TableView",
           "TableBody",
@@ -691,16 +700,21 @@
           "TreeViewItem",
           "TreeViewLoadMoreItem"
         ],
-        "source": "docs/tables-verification.md#windows-evidence"
+        "source": "docs/performance-table-tree.md#windows-results",
+        "issues": [
+          188,
+          10
+        ],
+        "observed": "At the nominal 165 Hz Windows setting, all 600 directed actions at 24 ms spacing matched a DXGI desktop image. At 8 ms spacing all 200 actions completed and 132 matched an image. The fixture also recorded public viewport ranges, lazy reads and idle resources."
       },
       {
-        "id": "table-accessibility-setup",
-        "title": "Standard downstream table and tree accessibility setup",
+        "id": "table-native-navigation",
+        "title": "Native table cell focus and lookup",
         "areas": [
           "accessibility"
         ],
-        "remaining": "The table and tree opt-in fixture has UIA and AT-SPI receipts. The standard external setup still needs a single compatible Slint and AccessKit patch tree including these mappings.",
-        "check": "Prepare the standard extended source tree and build an independent consumer from the audited package. Confirm the actual patched table and tree sources and rerun the realized cells, headers and node navigation probes.",
+        "remaining": "The extended adapter delegates focus to the active realized row. Individual body cells and header focus still need distinct native focus, and lookup of a cell by its logical coordinates remains unavailable.",
+        "check": "Navigate from the header through cells and across a virtualized boundary. Compare row and cell focus, logical coordinates and native table lookup on UIA and AT-SPI.",
         "entries": [
           "TableView",
           "TableHeader",
@@ -711,9 +725,11 @@
           "TreeViewItem"
         ],
         "issues": [
-          168
+          189,
+          10
         ],
-        "source": "docs/tables-verification.md#known-differences"
+        "source": "docs/tables-accessibility.md#standard-consumer-verification",
+        "observed": "The standard extended sources exposed seven roles in one mixed-family window on Windows, WSLg Wayland and XWayland. A separate table consumer using those sources exercised tree expansion, selection, sorting and scrolling."
       }
     ],
     "notifications": [

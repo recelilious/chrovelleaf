@@ -78,6 +78,30 @@ const params = new URLSearchParams(location.search);
 const review = params.has('review');
 const geometry = params.get('geometry');
 
+function LocalizedOption() {
+  const {contains} = useFilter({sensitivity: 'base'});
+  const [query, setQuery] = React.useState('');
+  const mode = params.get('option-kind');
+  const label = params.get('option-label');
+  const custom = params.has('option-custom') ? (_, input) => input === '' || input === 'match' : undefined;
+  if (mode === 'combo') {
+    const choose = key => trace.push(['choice', key]);
+    if (custom) return <ComboBox label="Localized option" onInputChange={setQuery} onSelectionChange={choose}
+      items={custom(label, query) ? [{id: 'candidate', label}] : []}>
+      {item => <ComboBoxItem id={item.id}>{item.label}</ComboBoxItem>}
+    </ComboBox>;
+    return <ComboBox label="Localized option" onSelectionChange={choose}>
+      <ComboBoxItem id="candidate">{label}</ComboBoxItem>
+    </ComboBox>;
+  }
+  return <Autocomplete filter={mode === 'unfiltered' ? undefined : custom ?? contains}>
+    <SearchField label="Localized option" />
+    <Menu aria-label="Localized results" onAction={action}>
+      <MenuItem id="candidate">{label}</MenuItem>
+    </Menu>
+  </Autocomplete>;
+}
+
 function NestedMenus() {
   function Panel({level}) {
     return <Menu onAction={action} UNSAFE_style={{width: 104}}>
@@ -173,9 +197,10 @@ function LayoutExamples() {
 }
 
 createRoot(document.getElementById('app')).render(
-  <Provider locale={params.has('rtl') ? 'ar' : 'en-US'} background="base"
+  <Provider locale={params.get('option-locale') ?? (params.has('rtl') ? 'ar' : 'en-US')} background="base"
     UNSAFE_style={{width: 640, height: params.has('layout') ? 390 : 470, fontFamily: 'Arial'}}>
-    {params.has('layout') ? <LayoutExamples /> : params.has('nested') ? <NestedMenus /> :
+    {params.has('option-kind') ? <Anchor x={24} y={24}><LocalizedOption /></Anchor> :
+      params.has('layout') ? <LayoutExamples /> : params.has('nested') ? <NestedMenus /> :
       params.has('triggers') ? <TriggerModes /> : geometry ? <Geometry /> : review ? <Review /> : <>
       <Anchor x={32} y={32}><MenuExample /></Anchor>
       <Anchor x={148} y={32}><ActionMenu onAction={action}><MenuItem id="edit">Edit</MenuItem></ActionMenu></Anchor>

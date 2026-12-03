@@ -7,6 +7,7 @@ import {join} from 'node:path';
 import {disclosureExtensions, disclosureWidgets} from './disclosure-patches.mjs';
 import {menuExtensions, menuWidgets} from './menu-patches.mjs';
 import {tabsPanelExtensions, tabsPanelWidgets} from './tabs-panel-patches.mjs';
+import {adapters as tableExtensions, controls as tableWidgets} from '../table-accessibility/patches.mjs';
 
 const slintCommit = '5d235f5fbf237c74d18c1c6af4dd1821fe46acd0';
 const accessKitCommit = 'f3026222559c7f5f46d8f25cb7404de68eb149f0';
@@ -109,6 +110,7 @@ export const upstream = {
 for (const [name, changes] of Object.entries(menuExtensions)) upstream[name].changes.push(...changes);
 for (const [name, changes] of Object.entries(disclosureExtensions)) upstream[name].changes.push(...changes);
 for (const [name, changes] of Object.entries(tabsPanelExtensions)) upstream[name].changes.push(...changes);
+for (const [name, changes] of Object.entries(tableExtensions)) upstream[name].changes.push(...changes);
 
 export function applyChanges(root, changes) {
   for (const [file, original, replacement] of changes) {
@@ -144,5 +146,6 @@ export const widgets = [
     '    accessible-role: checkbox;\n    accessible-indeterminate: mixed;\n    accessible-description: root.state-description;'],
   ...menuWidgets,
   ...disclosureWidgets,
-  ...tabsPanelWidgets
+  ...tabsPanelWidgets,
+  ...tableWidgets
 ];

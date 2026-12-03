@@ -4,7 +4,7 @@ Use the exact `.crate`, application fixture, lockfile, features, target and buil
 
 ## Source crate
 
-The `.crate` is the Apache-2.0 Chrovelleaf source distribution. Its verified member inventory includes the source and pinned notices for the Spectrum tokens, the Spectrum 2 styles and SVG geometries, and the Spectrum workflow artwork. Keep the root `LICENSE` and the six files under `ui/generated/licenses/` with the source. The default helper has no Cargo dependencies. Optional dependencies appear in the manifest as a means to build downstream integrations. The `source-audit.json` from each run records the actual source members, origins and file digests. [Source archive inventory and license files](distribution.md)
+The `.crate` is the Apache-2.0 Chrovelleaf source distribution. Its verified member inventory includes the source and pinned notices for the Spectrum tokens, the Spectrum 2 styles and SVG geometries, and the Spectrum workflow artwork. Keep the root `LICENSE` and the six files under `ui/generated/licenses/` with the source. The helper has no Cargo dependencies with `default-features = false`. The default `menu-locale` runtime feature uses registry ICU4X 2.4.0 under Unicode-3.0. The Chrovelleaf archive bundles generated ICU and CLDR search data with both source notices. Preserve those notices and the resolved dependency notices when redistributing a binary that includes the feature. The `source-audit.json` from each run records the source members, origins, feature declarations and file digests. [Source archive inventory and license files](distribution.md)
 
 ```sh
 node tools/check-consumer-package.mjs --audit --archive <retained-crate>
@@ -186,3 +186,43 @@ The crates.io registry lists `pin-project-lite` 0.2.18 as yanked and 0.2.19 as a
 | `windows-drop-target` | The Windows drop-target and drag-source Transfer graphs resolved the same package sources. The drop target directly references `windows` and `windows-core` 0.62.2, both already covered by the drag-source receipt with `MIT OR Apache-2.0` and matching license files. |
 
 This comparison covers resolved Cargo sources and archive membership. Review a final application's imports, bundled resources and chosen Slint terms using its own distribution configuration. [Overlay capture](overlays.md#retained-exit-paint) · [Windows drop target](transfer.md#incoming-windows-files) · [Windows drag receipt](../research/release-licenses-windows-drag-158bb4d.json)
+
+## X11 drag source follow-up
+
+The audit uses the 161-member Fedora Cargo archive retained for pull request #158's merged head `d6772cbf0c8fa9758d588737ff46bd9fa6f38406`. Its SHA-256 is `983919a024483c26fa21b6324734ccb5a9b66502fcb09ce6540b43582d8f684e`. Use a separate checkout of that revision for the fixture and the source inventory. Build the external Transfer fixture with `x11,x11-drag-source` on Fedora. [X11 drag source integration](https://github.com/recelilious/chrovelleaf/pull/158)
+
+Queue the build and license collection in the Fedora build slot. Run the loader probe separately in the session slot. The private Xvfb fixture verifies the running executable digest, X11 socket connection and rendered frame. The probe records the X11 libraries initialized by that process, their owning RPMs and the Fedora license file digests. The Cargo receipt records each compiled package's runtime or build roles, its verified registry notices and the executable's direct ELF imports.
+
+```powershell
+$main = '<main-checkout>'
+$worktree = '<audit-tools-worktree>'
+$paths = @'
+set -e
+proof="<Linux path to the local candidate proof directory>"
+archive="<Linux path to the retained .crate>"
+candidate="<Linux path to the matching checkout>"
+'@
+$build = @'
+export PATH="$HOME/.cargo/bin:$PATH"
+node tools/release-licenses/build.mjs --archive "$archive" --checkout "$candidate" \
+  --output "$proof/fedora-x11-drag" --profile x11-drag-source --backend x11
+node tools/release-licenses/inventory.mjs --output "$proof/fedora-inventory" "$proof/fedora-x11-drag"
+node tools/release-licenses/record.mjs --output "$proof/fedora-record.json" "$proof/fedora-inventory/inventory.json"
+cargo metadata --locked --offline --format-version 1 \
+  --filter-platform "$(rustc -vV | sed -n 's/^host: //p')" \
+  --manifest-path "$proof/fedora-x11-drag/sources/chrovelleaf-0.1.0/Cargo.toml" > "$proof/fedora-default-metadata.json"
+'@
+& "$main/tools/with-linux.ps1" -BuildOnly -Worktree $worktree -Command ("$paths`n$build")
+if ($LASTEXITCODE) { throw 'Fedora build or inventory failed' }
+$probe = 'node tools/release-licenses/x11-drag-evidence.mjs "$proof/fedora-x11-drag" "$proof/native-loader"'
+& "$main/tools/with-linux.ps1" -Worktree $worktree -Command ("$paths`n$probe")
+if ($LASTEXITCODE) { throw 'Fedora X11 loader probe failed' }
+```
+
+The default archived crate resolved zero dependency edges. The Fedora 44 development build targeted `x86_64-unknown-linux-gnu` with Rust and Cargo 1.96.0. It compiled 309 packages, including 235 with a runtime role and 227 with a build role. No compiled package was unclassified. Chrovelleaf's sole direct runtime dependency with `x11-drag-source` enabled was `x11rb` 0.13.2, which depends on `x11rb-protocol` 0.13.2. Cargo produced both host and target artifacts for these two packages. [X11 drag Cargo receipt](../research/release-licenses-x11-drag-d6772cb.json)
+
+Both X11 registry sources declare `MIT OR Apache-2.0` at revision `1b73245acc5dce4c4987c80dd7589e7b60af3532`. The checksum-verified `LICENSE-APACHE` and `LICENSE-MIT` files match the previous Fedora Wayland drop receipt. The audit verified 608 notice and toolchain file digests and retains five legacy manifest entries for manual review. [Packaged x11rb sources](https://docs.rs/crate/x11rb/0.13.2/source/) · [Packaged x11rb-protocol sources](https://docs.rs/crate/x11rb-protocol/0.13.2/source/) · [Wayland drop Cargo receipt](../research/release-licenses-wayland-drop-c97977e.json)
+
+The same executable opened a window and rendered a software frame on Fedora's private X.Org Xvfb 21.1.26 server. Its process initialized 12 X11-related shared libraries. The loader recorded explicit runtime loads of `libX11.so.6`, `libX11-xcb.so.1`, `libXcursor.so.1`, `libXi.so.6` and `libxkbcommon-x11.so.0`. Direct ELF imports were the dynamic loader, libc, Fontconfig, libgcc and libm. The native receipt records each library's owning RPM, source RPM and declared license. Nine distinct notice files cover the 12 observed libraries. Fedora supplies the `libX11` and `libX11-xcb` notice through `libX11-common` and the `libxkbcommon-x11` notice through `libxkbcommon`. The receipt identifies the installed provider and digest for each file. [X11 drag native loader receipt](../research/release-licenses-x11-drag-native-d6772cb.json)
+
+The source preview consists of the `.crate`. The development executable, loader trace and RPM notice bytes stay in local audit storage. This loader probe covers startup on one Fedora Xvfb installation. The transfer verification covers the observed drag behavior on Xvfb and projected XWayland. [Outgoing X11 transfer verification](transfer.md#outgoing-x11-drag)

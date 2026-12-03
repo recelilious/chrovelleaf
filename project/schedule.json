@@ -373,12 +373,22 @@
         "disclosure-semantics",
         "x11-drag-source",
         "table-column-resize",
-        "release-acceptance-index"
+        "release-acceptance-index",
+        "full-native-semantics",
+        "in-flow-menu-controls",
+        "table-tree-frame-cost",
+        "form-validation-semantics",
+        "default-menu-license-audit",
+        "wslg-table-tree-benchmark",
+        "native-table-cell-lookup",
+        "menu-async-loading",
+        "wayland-drag-source",
+        "popover-general-hit-testing"
       ],
       "status": "in-progress",
       "pr": 147,
       "acceptance": "Audit packaged sources and third-party material, validate a standalone consumer on all target platforms, record known differences and release readiness.",
-      "resume": "Preview.3 contains the reproducible 9fcfcec archive. PR 147 validates later changes on Windows and Fedora. PR 163 repaired the packaged example link. Run the combined checks again on the next candidate."
+      "resume": "Preview.4 stages the verified 161-member 6f70c48 archive on five display paths. PR 147 records frozen candidate suites. Recheck the default menu dependency distribution after PR 173."
     },
     {
       "id": "press",
@@ -592,8 +602,8 @@
       "issue": 30,
       "owner": "disclosure",
       "status": "implemented-with-gaps",
-      "pr": 162,
-      "resume": "PR 162 retained the same editor, caret and keyboard focus when a TabPanel switches presentation. Update the public responsive example to use the verified single-panel pattern."
+      "pr": 170,
+      "resume": "PR 170 verified the public single-panel example, stateful resizing, stock accessibility roles and retained focus on the three available clients."
     },
     {
       "id": "overlays",
@@ -619,8 +629,8 @@
       "issue": 31,
       "owner": "overlays",
       "status": "implemented-with-gaps",
-      "pr": 161,
-      "resume": "PR 157 measured retained-exit rendering costs. PR 161 compares live child state, accessibility, pointer input and focus during exit and reversal against the pinned reference."
+      "pr": 177,
+      "resume": "PR 177 verified live exit for cooperating Popover descendants. Issue 182 tracks arbitrary children, native hit testing and assistive technology."
     },
     {
       "id": "collections",
@@ -669,8 +679,8 @@
       "issue": 33,
       "owner": "menus",
       "status": "implemented-with-gaps",
-      "pr": 154,
-      "resume": "PR 154 covered deep submenus and stale item commits. Check default text matching against the pinned React Aria behavior for locale and combining characters."
+      "pr": 173,
+      "resume": "PR 173 verified locale filtering, packaged search data, custom matching and the optional dependency-free build helper. Issue 190 tracks asynchronous loading."
     },
     {
       "id": "navigation",
@@ -1190,10 +1200,10 @@
         "linux-servers",
         "distribution"
       ],
-      "status": "in-progress",
+      "status": "done",
       "pr": 158,
       "acceptance": "Verify a packaged native X11 drag source with a separate text and multi-file target on Xvfb and WSLg XWayland. Exercise negotiation, replacement, rejection, cancellation and single completion.",
-      "resume": "PR 158 recorded two projected Escape cancellations and a successful subsequent drag using the actual host window. Review the source and external Xvfb and XWayland evidence."
+      "resume": "PR 158 verified the final bounded source in a clean archive at d6772cb on Xvfb and WSLg XWayland. The broader interoperability work remains under #39 and the dependency inventory under #11."
     },
     {
       "id": "resumable-local-ci",
@@ -1218,9 +1228,10 @@
       "needs": [
         "tables"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Record pinned upstream constraints, direction, keyboard actions, cancellation and focus. Compare the external table consumer on Windows and both WSLg protocols.",
-      "resume": "Capture the pinned S2 behavior identified in the existing table verification guide."
+      "resume": "PR 175 compared live width and bounds, stable menu command identity and range activation. Physical touch, pen and external capture still need verification.",
+      "pr": 175
     },
     {
       "id": "release-acceptance-index",
@@ -1232,9 +1243,168 @@
         "component-index",
         "part-comparisons"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Account for 137 names using scoped evidence, family contracts, specific outstanding acceptance checks and target environments. Demonstrate reproducibility.",
-      "resume": "Reconcile the existing family evidence and known differences before updating the release matrix."
+      "resume": "PR 171 mapped 137 names to family evidence and the remaining available-host and physical desktop checks.",
+      "pr": 171
+    },
+    {
+      "id": "full-native-semantics",
+      "issue": 168,
+      "title": "Include table and tree semantics in the standard extended consumer setup",
+      "owner": "root",
+      "branch": "codex/complete-native-semantics",
+      "needs": [
+        "native-semantics",
+        "tree-table-semantics",
+        "disclosure-semantics"
+      ],
+      "status": "done",
+      "acceptance": "Prepare all supported mappings through the standard entry point, preserve source pins and notices, and compile a separate application using the prepared sources.",
+      "resume": "The standard extended source setup includes table, tree, menu and panel mappings. Windows UIA and the two WSLg AT-SPI clients verified the mixed window and navigation probes.",
+      "pr": 169
+    },
+    {
+      "id": "in-flow-menu-controls",
+      "issue": 172,
+      "title": "Place Picker and menu triggers in ordinary Slint layouts",
+      "owner": "navigation",
+      "branch": "codex/in-flow-menu-controls",
+      "needs": [
+        "menus"
+      ],
+      "status": "in-progress",
+      "acceptance": "Compile an external vertical and horizontal layout with the public controls and verify popup placement, pointer and keyboard interactions, cancellation and focus on available clients. Retain the explicit viewport API.",
+      "resume": "An external VerticalLayout failed at the MenuTrigger y binding under Slint 1.19.1. Compare the viewport and ordinary layout contracts."
+    },
+    {
+      "id": "table-tree-frame-cost",
+      "issue": 174,
+      "title": "Measure native table and tree frame cost during editing and expansion",
+      "owner": "performance",
+      "branch": "codex/table-tree-frame-cost",
+      "needs": [
+        "tables",
+        "listview-performance"
+      ],
+      "status": "done",
+      "acceptance": "Measure frames, latency endpoints, model access and idle resources in release builds during verified resize, edit, expansion and lazy jumps. Record actual presentation coverage.",
+      "resume": "PR 184 recorded the Windows release workload at 165 Hz, including unmatched images and idle resources. Issue 188 tracks the projected Fedora clients.",
+      "pr": 184
+    },
+    {
+      "id": "form-validation-semantics",
+      "issue": 176,
+      "title": "Verify native form validation relationships and focus",
+      "owner": "text-fields",
+      "branch": "codex/form-validation-semantics",
+      "needs": [
+        "text-fields",
+        "full-native-semantics"
+      ],
+      "status": "in-progress",
+      "acceptance": "Compare required and invalid states, field descriptions and error relations, first-invalid focus and error clearing with the pinned form. Record native stock and extended results.",
+      "resume": "Capture the pinned form sequence and record the public API contract.",
+      "pr": 186
+    },
+    {
+      "id": "queued-quota-recovery",
+      "issue": 178,
+      "title": "Retain queued local checks across a transient quota read failure",
+      "owner": "quota",
+      "branch": "codex/queued-quota-recovery",
+      "needs": [
+        "quota-window-dedup",
+        "resumable-local-ci"
+      ],
+      "status": "done",
+      "acceptance": "Wait without a model before running queued work through a temporary unavailable reading. Verify no dispatch while closed, bounded exit, revalidation, cancellation and threshold blocking.",
+      "resume": "PR 181 passed 26 isolated Windows cases, including gate disappearance during desktop handoff. The installed supervisor and queue now retain the reason for a previous hard block.",
+      "pr": 181
+    },
+    {
+      "id": "wayland-drag-source",
+      "issue": 180,
+      "title": "Send text and files from a native Wayland drag source",
+      "owner": "transfer",
+      "branch": "codex/wayland-drag-source",
+      "needs": [
+        "transfer",
+        "linux-servers",
+        "distribution"
+      ],
+      "status": "in-progress",
+      "acceptance": "Start a real seat-driven drag from a packaged Wayland app, transfer UTF-8 text and local file URIs to a separate peer, verify completion and cancellation on Weston and WSLg Wayland, and record protocol and dependency limits.",
+      "resume": "Map the gesture, ownership and protocol to pinned sources. Preserve incoming, X11 and Windows behavior."
+    },
+    {
+      "id": "popover-general-hit-testing",
+      "issue": 182,
+      "title": "Keep arbitrary Popover children live while pointer input passes through on exit",
+      "owner": "overlays",
+      "branch": "codex/popover-general-hit-testing",
+      "needs": [
+        "overlays"
+      ],
+      "status": "in-progress",
+      "acceptance": "Verify pointer and wheel delivery underneath a closing Popover while arbitrary descendants remain available for keyboard and native accessibility. Reproduce reversal and dismissal on the packaged Windows and WSLg clients.",
+      "resume": "Reproduce the default behavior with a nested input and unmodified scrollable content. Compare the pinned reference and native hit-testing rules."
+    },
+    {
+      "id": "default-menu-license-audit",
+      "issue": 187,
+      "title": "Audit the default ICU menu search distribution and build-only opt-out",
+      "owner": "consumer",
+      "branch": "codex/default-menu-license-audit",
+      "needs": [
+        "release-licenses",
+        "menus"
+      ],
+      "status": "in-progress",
+      "acceptance": "Audit the packaged data and compiled dependency roles in a consumer that invokes localized search. Verify locked notice bytes and the opt-out dependency graph.",
+      "resume": "Use the audited 8add4da archive and the matching external menu fixture."
+    },
+    {
+      "id": "wslg-table-tree-benchmark",
+      "issue": 188,
+      "title": "Measure table and tree workloads on both WSLg client paths",
+      "owner": "performance",
+      "branch": "codex/wslg-table-tree-benchmark",
+      "needs": [
+        "table-tree-frame-cost",
+        "linux-servers"
+      ],
+      "status": "in-progress",
+      "acceptance": "Repeat the archived editing, resize, expansion, jump and idle workloads on both WSLg protocols. Record native timing endpoints, range sizes, reads and memory.",
+      "resume": "Retain existing Fedora queue positions and compare the same packaged controls."
+    },
+    {
+      "id": "native-table-cell-lookup",
+      "issue": 189,
+      "title": "Expose logical table cell focus and lookup through native accessibility APIs",
+      "owner": "tables",
+      "branch": "codex/native-table-cell-lookup",
+      "needs": [
+        "tables",
+        "full-native-semantics",
+        "table-column-resize"
+      ],
+      "status": "in-progress",
+      "acceptance": "Verify focused header and body cells, logical coordinates and native lookup in a packaged app, including navigation across a virtualized viewport.",
+      "resume": "Read the pinned grid navigation and provider contracts before changing the adapters."
+    },
+    {
+      "id": "menu-async-loading",
+      "issue": 190,
+      "title": "Match asynchronous loading and stale result behavior in editable menus",
+      "owner": "menus",
+      "branch": "codex/menu-async-loading",
+      "needs": [
+        "menus"
+      ],
+      "status": "in-progress",
+      "acceptance": "Compare pending, completed and superseded requests with the reference ComboBox and Autocomplete, including focus, announcements and selection.",
+      "resume": "Determine the host and widget responsibilities from the pinned async loading example."
     }
   ],
   "reviews": [

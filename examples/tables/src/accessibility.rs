@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
-use super::{node, publish_tree, State, TablesDemo};
+use super::{node, publish_tree, update_first_column, State, TablesDemo};
 use slint::{
     platform::{Key, WindowEvent},
     ComponentHandle, SharedString, Timer, TimerMode,
@@ -30,20 +30,21 @@ pub fn run(
     publish_tree(app, state, None);
 
     let weak = app.as_weak();
+    let state = state.clone();
     let input = Timer::default();
     input.start(TimerMode::Repeated, Duration::from_millis(20), move || {
         let Ok(command) = fs::read_to_string(&command_file) else {
             return;
         };
         if let Some(app) = weak.upgrade() {
-            send_input(&app, command.trim());
+            send_input(&app, &state, command.trim());
         }
         fs::remove_file(&command_file).expect("acknowledge dispatched fixture input");
     });
     app.run()
 }
 
-fn send_input(app: &TablesDemo, command: &str) {
+fn send_input(app: &TablesDemo, state: &Rc<RefCell<State>>, command: &str) {
     let key = |text: SharedString| {
         app.window()
             .dispatch_event(WindowEvent::KeyPressed { text: text.clone() });
@@ -55,6 +56,18 @@ fn send_input(app: &TablesDemo, command: &str) {
         "focus-tree" => app.invoke_focus_tree(),
         "down" => key(Key::DownArrow.into()),
         "left" => key(Key::LeftArrow.into()),
+        "escape" => key(Key::Escape.into()),
+        "end" => key(Key::End.into()),
+        "remove-sort-options" => update_first_column(app, state, |column| column.sortable = false),
+        "restore-sort-options" => update_first_column(app, state, |column| column.sortable = true),
+        "tighten-column-bounds" => update_first_column(app, state, |column| {
+            column.min_width = 146.0;
+            column.max_width = 150.0;
+        }),
+        "widen-column-bounds" => update_first_column(app, state, |column| {
+            column.min_width = 96.0;
+            column.max_width = 220.0;
+        }),
         "space" => key(Key::Space.into()),
         "table-tail" => app.invoke_table_jump(8, 3),
         other => panic!("unknown fixture input {other}"),

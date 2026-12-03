@@ -126,6 +126,7 @@ export component OverlayLayer inherits Rectangle {
     out property <bool> dialog-focused: scope.has-focus;
     out property <float> surface-opacity: progress;
     out property <bool> interactive: (root.open || root.live-exiting) && root.active-layer && !root.passive;
+    out property <bool> pointer-interactive: root.interactive && (root.open || root.modal);
 
     private property <bool> outside-armed;
     private property <bool> has-presented;
@@ -325,7 +326,7 @@ export component OverlayLayer inherits Rectangle {
     shield := TouchArea {
         width: 100%;
         height: 100%;
-        enabled: root.interactive;
+        enabled: root.pointer-interactive;
 
         function outside() -> bool {
             return self.mouse-x < panel.x || self.mouse-x >= panel.x + panel.width
@@ -512,7 +513,7 @@ export component OverlayLayer inherits Rectangle {
                 height: 100%;
                 content-width: self.width;
                 content-height: max(self.height, root.content-height);
-                interactive: root.interactive && self.content-height > self.height;
+                interactive: root.pointer-interactive && self.content-height > self.height;
 
                 body := VerticalLayout {
                     width: scroll.content-width;

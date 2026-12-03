@@ -1,6 +1,6 @@
 # Native date locale and time-zone adapter
 
-The optional `date-locale` Cargo feature exposes `chrovelleaf::date_locale` to Rust applications. An application selects a locale profile and maps its values to the `DateLocale` type generated from its own Slint imports. Code may override the profile or supply an entirely different `DateLocale`. The existing locale defaults, host-supplied `today`, explicit `first-weekday`, and `resolve-zoned-value` callback remain available with or without the feature. The base crate retains a dependency-free default configuration.
+The optional `date-locale` Cargo feature exposes `chrovelleaf::date_locale` to Rust applications. An application selects a locale profile and maps its values to the `DateLocale` type generated from its own Slint imports. Code may override the profile or supply an entirely different `DateLocale`. The existing locale defaults, host-supplied `today`, explicit `first-weekday`, and `resolve-zoned-value` callback remain available with or without the feature. Set `default-features = false` for the dependency-free build helper configuration.
 
 ## Date model
 

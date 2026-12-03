@@ -71,6 +71,153 @@ fn window_pointer(
     window.dispatch_event(event);
 }
 
+async fn verify_popover_live_exit(ui: &PopoverLiveExitFixture) {
+    use i_slint_backend_testing::ElementHandle;
+
+    let pointer = |press| {
+        window_pointer(
+            ui.window(),
+            ui.get_first_x(),
+            ui.get_first_y(),
+            Some(press),
+            PointerEventButton::Left,
+        );
+    };
+    let click = || {
+        pointer(true);
+        pointer(false);
+    };
+    let escape = || window_key(ui.window(), Key::Escape, false);
+
+    ui.set_open(true);
+    wait(260).await;
+    assert!(ui.get_first_focused() && ui.get_pointer_interactive());
+    click();
+    assert_eq!(
+        (ui.get_first_activations(), ui.get_under_activations()),
+        (1, 0)
+    );
+    pointer(true);
+    assert!(ui.get_first_pressed());
+    escape();
+    assert!(!ui.get_open() && !ui.get_pointer_interactive() && !ui.get_first_pressed());
+    pointer(false);
+    assert_eq!(
+        (ui.get_first_activations(), ui.get_under_activations()),
+        (1, 0)
+    );
+    assert_eq!(ui.get_dismissals(), 1);
+
+    wait(24).await;
+    assert!(ui.get_surface_opacity() > 0.0 && ui.get_surface_opacity() < 1.0);
+    assert!(ui.get_first_focused());
+    escape();
+    assert_eq!(ui.get_dismissals(), 1);
+    ui.set_changed(true);
+    click();
+    assert_eq!(
+        (ui.get_first_activations(), ui.get_under_activations()),
+        (1, 1)
+    );
+    assert!(ui.get_under_focused());
+    ui.window().dispatch_event(WindowEvent::PointerScrolled {
+        position: LogicalPosition::new(ui.get_first_x(), ui.get_first_y()),
+        delta_x: 0.0,
+        delta_y: -24.0,
+    });
+    assert_eq!(ui.get_under_scrolls(), 1);
+
+    ui.invoke_focus_first();
+    assert!(ui.get_first_focused());
+    window_key(ui.window(), Key::Tab, false);
+    assert!(ui.get_next_focused());
+    ui.invoke_focus_first();
+    window_key(ui.window(), Key::Return, false);
+    assert_eq!(ui.get_first_activations(), 2);
+    ElementHandle::find_by_accessible_label(ui, "Updated child")
+        .next()
+        .expect("the updated live button has an accessibility node")
+        .invoke_accessible_default_action();
+    assert_eq!(ui.get_first_activations(), 3);
+
+    window_key(ui.window(), Key::Tab, false);
+    assert!(ui.get_next_focused());
+    let partial_opacity = ui.get_surface_opacity();
+    ui.set_open(true);
+    assert!(
+        ui.get_pointer_interactive() && (ui.get_surface_opacity() - partial_opacity).abs() < 0.15
+    );
+    wait(30).await;
+    assert!(ui.get_next_focused());
+    click();
+    assert_eq!(
+        (ui.get_first_activations(), ui.get_under_activations()),
+        (4, 1)
+    );
+
+    wait(220).await;
+    ui.set_changed(false);
+    let activations = ui.get_first_activations();
+    ui.window().dispatch_event(WindowEvent::KeyPressed {
+        text: Key::Return.into(),
+    });
+    ui.set_open(false);
+    ui.window().dispatch_event(WindowEvent::KeyReleased {
+        text: Key::Return.into(),
+    });
+    assert_eq!(ui.get_first_activations(), activations + 1);
+    wait(45).await;
+    ui.set_changed(true);
+    ui.set_occluded(true);
+    let image = ui
+        .window()
+        .take_snapshot()
+        .expect("live popover framebuffer");
+    let scale = ui.window().scale_factor();
+    let y = (ui.get_marker_y() * scale).round() as usize;
+    let sample = |offset: f32| {
+        let x = ((ui.get_marker_x() + offset) * scale).round() as usize;
+        image.as_slice()[y * image.width() as usize + x]
+    };
+    let covered = sample(30.0);
+    let exposed = sample(90.0);
+    assert_eq!((covered.r, covered.g, covered.b), (0, 170, 0));
+    assert!(
+        exposed.b > exposed.r.saturating_add(30),
+        "updated blue survives under the fading surface"
+    );
+    ui.set_occluded(false);
+    wait(220).await;
+    assert!(ui.get_origin_focused());
+    assert_eq!(
+        ElementHandle::find_by_accessible_label(ui, "Updated child").count(),
+        0
+    );
+
+    #[cfg(feature = "overlay-exit-paint")]
+    {
+        ui.set_open(true);
+        wait(250).await;
+        ui.set_open(false);
+        wait(24).await;
+        click();
+        wait(220).await;
+        assert!(ui.get_under_focused() && !ui.get_origin_focused());
+    }
+
+    ui.set_reduced(true);
+    ui.set_open(true);
+    wait(25).await;
+    ui.set_open(false);
+    wait(22).await;
+    assert!(ui.get_origin_focused() && ui.get_surface_opacity() == 0.0);
+    assert_eq!(
+        ElementHandle::find_by_accessible_label(ui, "Updated child").count(),
+        0
+    );
+    println!("fixture: live popover pointer-through, keyboard and AX actions, updated paint, reversal and focus");
+}
+
 async fn verify_modal_live_exit(ui: &ModalLiveExitFixture) {
     use i_slint_backend_testing::ElementHandle;
 
@@ -1127,6 +1274,22 @@ fn main() -> Result<(), Box<dyn Error>> {
             .backend_name("winit".into())
             .renderer_name("software".into())
             .select()?;
+    }
+    if mode.as_deref() == Some("--verify-popover-live-exit") {
+        let ui = PopoverLiveExitFixture::new()?;
+        ui.set_frameless(frameless);
+        #[cfg(feature = "overlay-exit-paint")]
+        ui.global::<OverlayExitCapture>()
+            .on_has_visible_focus(chrovelleaf::overlays::exit_focus_guard(ui.as_weak()));
+        let weak = ui.as_weak();
+        slint::spawn_local(async move {
+            wait(160).await;
+            verify_popover_live_exit(&weak.unwrap()).await;
+            wait(350).await;
+            slint::quit_event_loop().expect("quit live popover fixture");
+        })?;
+        ui.run()?;
+        return Ok(());
     }
     if mode.as_deref() == Some("--verify-modal-live-exit") {
         let ui = ModalLiveExitFixture::new()?;

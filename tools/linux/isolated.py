@@ -91,7 +91,7 @@ def run(args):
                     args.protocol, args.client, args.timeout, args.logs,
                     client_env, endpoint, identity,
                     allow_abstract=args.protocol == "x11", require_exit=args.require_exit,
-                    require_live_frame=True,
+                    require_live_frame=True, record_receipt=args.record_receipt,
                 )
                 if server.poll() is not None:
                     raise RuntimeError("the display server stopped during the smoke")
@@ -104,6 +104,7 @@ def main():
     parser.add_argument("--logs", type=Path, required=True, help="new log directory outside /tmp")
     parser.add_argument("--timeout", type=int, default=15, help="client timeout in seconds")
     parser.add_argument("--require-exit", action="store_true", help="require a clean client exit after rendering")
+    parser.add_argument("--record-receipt", action="store_true", help="record the traced client and rendered frame")
     parser.add_argument("--parent-mount", help=argparse.SUPPRESS)
     parser.add_argument("protocol", choices=("wayland", "x11"))
     parser.add_argument("client", metavar="CLIENT", nargs=argparse.REMAINDER)
