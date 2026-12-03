@@ -81,9 +81,25 @@ function Motion() {
   </div>;
 }
 
+function Live() {
+  const [checked, setChecked] = useState(false);
+  window.setMotion = value => flushSync(() => setChecked(value));
+  return <>
+    <div id="live-switch" style={{position: 'absolute', display: 'flex', width: 128, top: 39,
+      left: direction === 'rtl' ? 45 : 147}}>
+      <Switch isSelected={checked} onChange={value => {
+        setChecked(value);
+        changes.push(value);
+      }}>Sample</Switch>
+    </div>
+    <div id="phase" style={{position: 'absolute', left: 136, top: 72, width: 12, height: 8,
+      background: 'rgb(12, 12, 12)'}} />
+  </>;
+}
+
 document.documentElement.dir = direction;
 createRoot(document.getElementById('app')).render(
   <Provider colorScheme={theme} locale={direction === 'rtl' ? 'ar-AE' : 'en-US'}>
-    {query.has('matrix') ? <Matrix /> : query.has('motion') ? <Motion /> : <Behavior />}
+    {query.has('live') ? <Live /> : query.has('matrix') ? <Matrix /> : query.has('motion') ? <Motion /> : <Behavior />}
   </Provider>
 );

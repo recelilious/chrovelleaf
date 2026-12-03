@@ -14,6 +14,7 @@ const sha = git(['rev-parse', 'HEAD']);
 const common = git(['rev-parse', '--path-format=absolute', '--git-common-dir']);
 const local = resolve(common, '..', '.project-local');
 const gatePath = join(local, 'quota', 'gate.json');
+const gateBlockPath = join(local, 'quota', 'gate-write-block.json');
 const checks = JSON.parse(readFileSync('project/local-ci.json', 'utf8'));
 if (!Array.isArray(checks) || !checks.length || !checks.every(check => typeof check?.name === 'string' &&
     typeof check.program === 'string' && Array.isArray(check.args) && check.args.every(arg => typeof arg === 'string') &&
@@ -25,7 +26,7 @@ const receipts = receiptStore(join(local, 'ci'), sha, platform, process.arch, ch
 class GateClosed extends Error {}
 
 async function requireOpenGate() {
-  if (existsSync(gatePath) || existsSync(join(local, 'chat-map.json'))) {
+  if (existsSync(gatePath) || existsSync(gateBlockPath) || existsSync(join(local, 'chat-map.json'))) {
     const gate = await checkGate(local);
     if (gate.paused) throw new GateClosed('Project quota gate closed: ' + gate.reason);
   }

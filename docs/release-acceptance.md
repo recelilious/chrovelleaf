@@ -24,7 +24,7 @@ The Windows and Fedora WSLg columns refer to distinct runtime paths. The family 
 
 ### Physical Windows presentation and input
 
-Windows measurements cover selected Divider, ListView, TableView and TreeView workloads. Candidate-wide timing, mixed-DPI transitions, hardware input and optical presentation still need separate evidence.
+Windows measurements cover selected Divider, Switch, ListView, TableView and TreeView workloads. Candidate-wide timing, mixed-DPI transitions, hardware input and optical presentation still need separate evidence.
 
 **Reproduce** Repeat the archived workloads at their recorded refresh rates. Add overlay animation, mixed controls and DPI changes. Record the candidate archive, render backend, time distributions, unmatched images, idle counters and the input and presentation endpoints used.
 
@@ -317,13 +317,15 @@ Run the example with `cargo run --locked --manifest-path examples/disclosure/Car
 
 ### Disclosure coarse, dark and RTL profiles
 
-Partial collapse and reversal samples use the observed fine input profile. Expanded and clipped child behavior under coarse touch, forced colors, dark RTL and additional sizes needs evidence.
+**Recorded evidence** A standalone Windows application built from the audited 08999fb archive passed 108 checkpoints across eight Accordion and Disclosure profiles. Pinned Chromium and winit/software covered clipped and exposed input, reversal, coarse touch simulation, dark RTL and reduced motion at scale 1. The 24-checkpoint Accordion parts comparison used the existing worktree fixture.
 
-**Reproduce** Extend the existing transition fixture with touch cancel and disabled accessory changes during a reversal. Capture clipped paint, focus, pointer reachability and reduced-motion collapse in the additional profiles.
+The Windows probes recorded focus differences for a click beyond the clip, a disabled accessory click and the first reduced-motion close sample. The interruption matrix still needs both WSLg protocols, physical touch, forced colors, additional sizes and elapsed-time measurements against the reference.
+
+**Reproduce** Replay the packaged example and pinned reference for each input profile. Check clipped and exposed children, per-step focus and reversal. Record the input path, geometry and frame endpoints separately on each platform.
 
 **Entries** `Accordion`, `AccordionItem`, `AccordionItemHeader`, `AccordionItemPanel`, `AccordionItemTitle`, `Disclosure`, `DisclosureHeader`, `DisclosurePanel`, `DisclosureTitle`.
 
-**Areas** visual, input, motion. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](disclosure-verification.md#accordion-header-and-panel-comparison) · [#30](https://github.com/recelilious/chrovelleaf/issues/30)
+**Areas** visual, input, motion. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](disclosure-verification.md#interruption-profiles) · [#30](https://github.com/recelilious/chrovelleaf/issues/30) · [#201](https://github.com/recelilious/chrovelleaf/issues/201)
 
 ### Responsive tab typography and screen readers
 
@@ -610,7 +612,7 @@ Run the example with `cargo run --locked --manifest-path examples/selection/Carg
 | `CheckboxGroup` | Compared [70][evidence-70] [71][evidence-71] [4][evidence-4] | Compared [70][evidence-70] [71][evidence-71] [4][evidence-4] | Compared [70][evidence-70] [71][evidence-71] [4][evidence-4] | [Selection labels, wrapping and group paint](#selection-labels-wrapping-and-group-paint) |
 | `Radio` | Compared [70][evidence-70] [71][evidence-71] | Compared [70][evidence-70] [71][evidence-71] | Compared [70][evidence-70] [71][evidence-71] | [Selection labels, wrapping and group paint](#selection-labels-wrapping-and-group-paint) |
 | `RadioGroup` | Compared [70][evidence-70] [71][evidence-71] [4][evidence-4] | Compared [70][evidence-70] [71][evidence-71] [4][evidence-4] | Compared [70][evidence-70] [71][evidence-71] [4][evidence-4] | [Selection labels, wrapping and group paint](#selection-labels-wrapping-and-group-paint) |
-| `Switch` | Compared [70][evidence-70] [71][evidence-71] [72][evidence-72] | Compared [70][evidence-70] [71][evidence-71] [72][evidence-72] | Compared [70][evidence-70] [71][evidence-71] [72][evidence-72] | [Selection labels, wrapping and group paint](#selection-labels-wrapping-and-group-paint), [Switch reversal on a live display](#switch-reversal-on-a-live-display) |
+| `Switch` | Compared [70][evidence-70] [71][evidence-71] [72][evidence-72] [73][evidence-73] | Compared [70][evidence-70] [71][evidence-71] [72][evidence-72] | Compared [70][evidence-70] [71][evidence-71] [72][evidence-72] | [Selection labels, wrapping and group paint](#selection-labels-wrapping-and-group-paint), [Switch reversal on a live display](#switch-reversal-on-a-live-display) |
 
 ### Selection labels, wrapping and group paint
 
@@ -622,13 +624,15 @@ The 412 comparisons cover indicator crops and focus rings. Group captions, help 
 
 ### Switch reversal on a live display
 
-Controlled timeline samples cover reversal points. The display endpoint for a user interruption remains unmeasured.
+**Recorded evidence** The packaged Windows consumer passed 16 directed pointer and reduced-motion cases. Desktop Duplication recorded thumb geometry, compositor image intervals and painted endpoints.
 
-**Reproduce** Repeat a reversal during both directions of physical press animation. Record intermediate thumb geometry and frame intervals with normal motion and while toggling reduce motion.
+Live press reversal still needs separate Wayland and XWayland presentation evidence. Physical mouse latency and panel scanout remain unmeasured.
+
+**Reproduce** Replay the directed press schedule with the packaged consumer on each WSLg display path. Record intermediate thumb geometry, frame intervals and endpoints with normal motion and while toggling reduced motion.
 
 **Entries** `Switch`.
 
-**Areas** motion, performance. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](selection-verification.md#switch-motion) · [#10](https://github.com/recelilious/chrovelleaf/issues/10)
+**Areas** motion, performance. **Targets** WSLg Wayland, WSLg XWayland. [Source and limits](switch-live-reversal.md#observed-on-windows) · [#202](https://github.com/recelilious/chrovelleaf/issues/202)
 
 ## Table and tree views
 
@@ -638,18 +642,18 @@ Run the example with `cargo run --locked --manifest-path examples/tables/Cargo.t
 
 | Import | Windows | WSLg Wayland | WSLg XWayland | Remaining family checks |
 | --- | --- | --- | --- | --- |
-| `Cell` | Compared [73][evidence-73] [74][evidence-74] [75][evidence-75] | Compared [76][evidence-76] [74][evidence-74] [75][evidence-75] | Compared [77][evidence-77] [74][evidence-74] [75][evidence-75] | [Table and tree composition, editor and focus](#table-and-tree-composition-editor-and-focus), [Native table cell focus and lookup](#native-table-cell-focus-and-lookup) |
-| `Column` | Compared [73][evidence-73] [74][evidence-74] [75][evidence-75] | Compared [76][evidence-76] [74][evidence-74] [75][evidence-75] | Compared [77][evidence-77] [74][evidence-74] [75][evidence-75] | [Table column resize and keyboard gestures](#table-column-resize-and-keyboard-gestures), [Table and tree composition, editor and focus](#table-and-tree-composition-editor-and-focus), [Native table cell focus and lookup](#native-table-cell-focus-and-lookup) |
-| `EditableCell` | Compared [73][evidence-73] [74][evidence-74] [75][evidence-75] | Compared [76][evidence-76] [74][evidence-74] [75][evidence-75] | Compared [77][evidence-77] [74][evidence-74] [75][evidence-75] | [Table and tree composition, editor and focus](#table-and-tree-composition-editor-and-focus) |
-| `Row` | Compared [73][evidence-73] [74][evidence-74] [75][evidence-75] | Compared [76][evidence-76] [74][evidence-74] [75][evidence-75] | Compared [77][evidence-77] [74][evidence-74] [75][evidence-75] | [Table and tree composition, editor and focus](#table-and-tree-composition-editor-and-focus), [Large table and tree frame cost](#large-table-and-tree-frame-cost), [Native table cell focus and lookup](#native-table-cell-focus-and-lookup) |
-| `TableBody` | Compared [73][evidence-73] [74][evidence-74] [75][evidence-75] | Compared [76][evidence-76] [74][evidence-74] [75][evidence-75] | Compared [77][evidence-77] [74][evidence-74] [75][evidence-75] | [Table and tree composition, editor and focus](#table-and-tree-composition-editor-and-focus), [Large table and tree frame cost](#large-table-and-tree-frame-cost) |
-| `TableFooter` | Compared [73][evidence-73] [74][evidence-74] [75][evidence-75] [53][evidence-53] | Compared [76][evidence-76] [74][evidence-74] [75][evidence-75] [53][evidence-53] | Compared [77][evidence-77] [74][evidence-74] [75][evidence-75] [53][evidence-53] | [Table and tree composition, editor and focus](#table-and-tree-composition-editor-and-focus) |
-| `TableHeader` | Compared [73][evidence-73] [74][evidence-74] [75][evidence-75] | Compared [76][evidence-76] [74][evidence-74] [75][evidence-75] | Compared [77][evidence-77] [74][evidence-74] [75][evidence-75] | [Table column resize and keyboard gestures](#table-column-resize-and-keyboard-gestures), [Table and tree composition, editor and focus](#table-and-tree-composition-editor-and-focus), [Native table cell focus and lookup](#native-table-cell-focus-and-lookup) |
-| `TableView` | Compared [73][evidence-73] [74][evidence-74] [75][evidence-75] | Compared [76][evidence-76] [74][evidence-74] [75][evidence-75] | Compared [77][evidence-77] [74][evidence-74] [75][evidence-75] | [Table column resize and keyboard gestures](#table-column-resize-and-keyboard-gestures), [Table and tree composition, editor and focus](#table-and-tree-composition-editor-and-focus), [Large table and tree frame cost](#large-table-and-tree-frame-cost), [Native table cell focus and lookup](#native-table-cell-focus-and-lookup) |
-| `TreeView` | Compared [73][evidence-73] [74][evidence-74] [75][evidence-75] | Compared [76][evidence-76] [74][evidence-74] [75][evidence-75] | Compared [77][evidence-77] [74][evidence-74] [75][evidence-75] | [Table and tree composition, editor and focus](#table-and-tree-composition-editor-and-focus), [Large table and tree frame cost](#large-table-and-tree-frame-cost), [Native table cell focus and lookup](#native-table-cell-focus-and-lookup) |
-| `TreeViewItem` | Compared [73][evidence-73] [74][evidence-74] [75][evidence-75] | Compared [76][evidence-76] [74][evidence-74] [75][evidence-75] | Compared [77][evidence-77] [74][evidence-74] [75][evidence-75] | [Table and tree composition, editor and focus](#table-and-tree-composition-editor-and-focus), [Large table and tree frame cost](#large-table-and-tree-frame-cost), [Native table cell focus and lookup](#native-table-cell-focus-and-lookup) |
-| `TreeViewItemContent` | Compared [73][evidence-73] [74][evidence-74] [75][evidence-75] | Compared [76][evidence-76] [74][evidence-74] [75][evidence-75] | Compared [77][evidence-77] [74][evidence-74] [75][evidence-75] | [Table and tree composition, editor and focus](#table-and-tree-composition-editor-and-focus) |
-| `TreeViewLoadMoreItem` | Compared [73][evidence-73] [74][evidence-74] [75][evidence-75] [53][evidence-53] | Compared [76][evidence-76] [74][evidence-74] [75][evidence-75] [53][evidence-53] | Compared [77][evidence-77] [74][evidence-74] [75][evidence-75] [53][evidence-53] | [Table and tree composition, editor and focus](#table-and-tree-composition-editor-and-focus), [Large table and tree frame cost](#large-table-and-tree-frame-cost) |
+| `Cell` | Compared [74][evidence-74] [75][evidence-75] [76][evidence-76] | Compared [77][evidence-77] [75][evidence-75] [76][evidence-76] | Compared [78][evidence-78] [75][evidence-75] [76][evidence-76] | [Table and tree composition, editor and focus](#table-and-tree-composition-editor-and-focus), [Native table cell focus and lookup](#native-table-cell-focus-and-lookup) |
+| `Column` | Compared [74][evidence-74] [75][evidence-75] [76][evidence-76] | Compared [77][evidence-77] [75][evidence-75] [76][evidence-76] | Compared [78][evidence-78] [75][evidence-75] [76][evidence-76] | [Table column resize and keyboard gestures](#table-column-resize-and-keyboard-gestures), [Table and tree composition, editor and focus](#table-and-tree-composition-editor-and-focus), [Native table cell focus and lookup](#native-table-cell-focus-and-lookup) |
+| `EditableCell` | Compared [74][evidence-74] [75][evidence-75] [76][evidence-76] | Compared [77][evidence-77] [75][evidence-75] [76][evidence-76] | Compared [78][evidence-78] [75][evidence-75] [76][evidence-76] | [Table and tree composition, editor and focus](#table-and-tree-composition-editor-and-focus) |
+| `Row` | Compared [74][evidence-74] [75][evidence-75] [76][evidence-76] | Compared [77][evidence-77] [75][evidence-75] [76][evidence-76] | Compared [78][evidence-78] [75][evidence-75] [76][evidence-76] | [Table and tree composition, editor and focus](#table-and-tree-composition-editor-and-focus), [Large table and tree frame cost](#large-table-and-tree-frame-cost), [Native table cell focus and lookup](#native-table-cell-focus-and-lookup) |
+| `TableBody` | Compared [74][evidence-74] [75][evidence-75] [76][evidence-76] | Compared [77][evidence-77] [75][evidence-75] [76][evidence-76] | Compared [78][evidence-78] [75][evidence-75] [76][evidence-76] | [Table and tree composition, editor and focus](#table-and-tree-composition-editor-and-focus), [Large table and tree frame cost](#large-table-and-tree-frame-cost) |
+| `TableFooter` | Compared [74][evidence-74] [75][evidence-75] [76][evidence-76] [53][evidence-53] | Compared [77][evidence-77] [75][evidence-75] [76][evidence-76] [53][evidence-53] | Compared [78][evidence-78] [75][evidence-75] [76][evidence-76] [53][evidence-53] | [Table and tree composition, editor and focus](#table-and-tree-composition-editor-and-focus) |
+| `TableHeader` | Compared [74][evidence-74] [75][evidence-75] [76][evidence-76] | Compared [77][evidence-77] [75][evidence-75] [76][evidence-76] | Compared [78][evidence-78] [75][evidence-75] [76][evidence-76] | [Table column resize and keyboard gestures](#table-column-resize-and-keyboard-gestures), [Table and tree composition, editor and focus](#table-and-tree-composition-editor-and-focus), [Native table cell focus and lookup](#native-table-cell-focus-and-lookup) |
+| `TableView` | Compared [74][evidence-74] [75][evidence-75] [76][evidence-76] | Compared [77][evidence-77] [75][evidence-75] [76][evidence-76] | Compared [78][evidence-78] [75][evidence-75] [76][evidence-76] | [Table column resize and keyboard gestures](#table-column-resize-and-keyboard-gestures), [Table and tree composition, editor and focus](#table-and-tree-composition-editor-and-focus), [Large table and tree frame cost](#large-table-and-tree-frame-cost), [Native table cell focus and lookup](#native-table-cell-focus-and-lookup) |
+| `TreeView` | Compared [74][evidence-74] [75][evidence-75] [76][evidence-76] | Compared [77][evidence-77] [75][evidence-75] [76][evidence-76] | Compared [78][evidence-78] [75][evidence-75] [76][evidence-76] | [Table and tree composition, editor and focus](#table-and-tree-composition-editor-and-focus), [Large table and tree frame cost](#large-table-and-tree-frame-cost), [Native table cell focus and lookup](#native-table-cell-focus-and-lookup) |
+| `TreeViewItem` | Compared [74][evidence-74] [75][evidence-75] [76][evidence-76] | Compared [77][evidence-77] [75][evidence-75] [76][evidence-76] | Compared [78][evidence-78] [75][evidence-75] [76][evidence-76] | [Table and tree composition, editor and focus](#table-and-tree-composition-editor-and-focus), [Large table and tree frame cost](#large-table-and-tree-frame-cost), [Native table cell focus and lookup](#native-table-cell-focus-and-lookup) |
+| `TreeViewItemContent` | Compared [74][evidence-74] [75][evidence-75] [76][evidence-76] | Compared [77][evidence-77] [75][evidence-75] [76][evidence-76] | Compared [78][evidence-78] [75][evidence-75] [76][evidence-76] | [Table and tree composition, editor and focus](#table-and-tree-composition-editor-and-focus) |
+| `TreeViewLoadMoreItem` | Compared [74][evidence-74] [75][evidence-75] [76][evidence-76] [53][evidence-53] | Compared [77][evidence-77] [75][evidence-75] [76][evidence-76] [53][evidence-53] | Compared [78][evidence-78] [75][evidence-75] [76][evidence-76] [53][evidence-53] | [Table and tree composition, editor and focus](#table-and-tree-composition-editor-and-focus), [Large table and tree frame cost](#large-table-and-tree-frame-cost) |
 
 ### Table column resize and keyboard gestures
 
@@ -703,10 +707,10 @@ Run the example with `cargo run --locked --manifest-path examples/text-fields/Ca
 
 | Import | Windows | WSLg Wayland | WSLg XWayland | Remaining family checks |
 | --- | --- | --- | --- | --- |
-| `Form` | Compared [78][evidence-78] [79][evidence-79] [80][evidence-80] [81][evidence-81] [82][evidence-82] | Compared [78][evidence-78] [79][evidence-79] [83][evidence-83] [82][evidence-82] | Compared [78][evidence-78] [79][evidence-79] [83][evidence-83] [82][evidence-82] | [Form error and required-state relationships](#form-error-and-required-state-relationships) |
-| `SearchField` | Compared [78][evidence-78] [79][evidence-79] [84][evidence-84] [80][evidence-80] [85][evidence-85] [81][evidence-81] | Compared [78][evidence-78] [79][evidence-79] [84][evidence-84] [83][evidence-83] | Compared [78][evidence-78] [79][evidence-79] [84][evidence-84] [83][evidence-83] | [Physical text editing and composition](#physical-text-editing-and-composition), [Form error and required-state relationships](#form-error-and-required-state-relationships) |
-| `TextArea` | Compared [78][evidence-78] [79][evidence-79] [84][evidence-84] [80][evidence-80] [81][evidence-81] | Compared [78][evidence-78] [79][evidence-79] [84][evidence-84] [83][evidence-83] | Compared [78][evidence-78] [79][evidence-79] [84][evidence-84] [83][evidence-83] | [Physical text editing and composition](#physical-text-editing-and-composition), [Form error and required-state relationships](#form-error-and-required-state-relationships) |
-| `TextField` | Compared [78][evidence-78] [79][evidence-79] [84][evidence-84] [80][evidence-80] [81][evidence-81] | Compared [78][evidence-78] [79][evidence-79] [84][evidence-84] [83][evidence-83] | Compared [78][evidence-78] [79][evidence-79] [84][evidence-84] [83][evidence-83] | [Physical text editing and composition](#physical-text-editing-and-composition), [Form error and required-state relationships](#form-error-and-required-state-relationships) |
+| `Form` | Compared [79][evidence-79] [80][evidence-80] [81][evidence-81] [82][evidence-82] [83][evidence-83] | Compared [79][evidence-79] [80][evidence-80] [84][evidence-84] [83][evidence-83] | Compared [79][evidence-79] [80][evidence-80] [84][evidence-84] [83][evidence-83] | [Form error and required-state relationships](#form-error-and-required-state-relationships) |
+| `SearchField` | Compared [79][evidence-79] [80][evidence-80] [85][evidence-85] [81][evidence-81] [86][evidence-86] [82][evidence-82] | Compared [79][evidence-79] [80][evidence-80] [85][evidence-85] [84][evidence-84] | Compared [79][evidence-79] [80][evidence-80] [85][evidence-85] [84][evidence-84] | [Physical text editing and composition](#physical-text-editing-and-composition), [Form error and required-state relationships](#form-error-and-required-state-relationships) |
+| `TextArea` | Compared [79][evidence-79] [80][evidence-80] [85][evidence-85] [81][evidence-81] [82][evidence-82] | Compared [79][evidence-79] [80][evidence-80] [85][evidence-85] [84][evidence-84] | Compared [79][evidence-79] [80][evidence-80] [85][evidence-85] [84][evidence-84] | [Physical text editing and composition](#physical-text-editing-and-composition), [Form error and required-state relationships](#form-error-and-required-state-relationships) |
+| `TextField` | Compared [79][evidence-79] [80][evidence-80] [85][evidence-85] [81][evidence-81] [82][evidence-82] | Compared [79][evidence-79] [80][evidence-80] [85][evidence-85] [84][evidence-84] | Compared [79][evidence-79] [80][evidence-80] [85][evidence-85] [84][evidence-84] | [Physical text editing and composition](#physical-text-editing-and-composition), [Form error and required-state relationships](#form-error-and-required-state-relationships) |
 
 ### Physical text editing and composition
 
@@ -736,9 +740,9 @@ Run the example with `cargo run --locked --manifest-path examples/transfer/Cargo
 
 | Import | Windows | WSLg Wayland | WSLg XWayland | Remaining family checks |
 | --- | --- | --- | --- | --- |
-| `DragPreview` | Compared [86][evidence-86] [87][evidence-87] [88][evidence-88] | Compared [86][evidence-86] [87][evidence-87] [88][evidence-88] | Compared [86][evidence-86] [87][evidence-87] [88][evidence-88] | [External transfer peers and negotiated operations](#external-transfer-peers-and-negotiated-operations), [Transfer geometry and chooser focus](#transfer-geometry-and-chooser-focus), [Outgoing X11 desktop interoperability and WSLg extensions](#outgoing-x11-desktop-interoperability-and-wslg-extensions) |
-| `DropZone` | Compared [86][evidence-86] [87][evidence-87] [88][evidence-88] | Compared [86][evidence-86] [87][evidence-87] [88][evidence-88] | Compared [86][evidence-86] [87][evidence-87] [88][evidence-88] | [External transfer peers and negotiated operations](#external-transfer-peers-and-negotiated-operations), [Transfer geometry and chooser focus](#transfer-geometry-and-chooser-focus), [Outgoing X11 desktop interoperability and WSLg extensions](#outgoing-x11-desktop-interoperability-and-wslg-extensions) |
-| `FileTrigger` | Compared [86][evidence-86] [87][evidence-87] [88][evidence-88] | Compared [86][evidence-86] [87][evidence-87] [88][evidence-88] | Compared [86][evidence-86] [87][evidence-87] [88][evidence-88] | [Transfer geometry and chooser focus](#transfer-geometry-and-chooser-focus) |
+| `DragPreview` | Compared [87][evidence-87] [88][evidence-88] [89][evidence-89] | Compared [87][evidence-87] [88][evidence-88] [89][evidence-89] | Compared [87][evidence-87] [88][evidence-88] [89][evidence-89] | [External transfer peers and negotiated operations](#external-transfer-peers-and-negotiated-operations), [Transfer geometry and chooser focus](#transfer-geometry-and-chooser-focus), [Outgoing X11 desktop interoperability and WSLg extensions](#outgoing-x11-desktop-interoperability-and-wslg-extensions) |
+| `DropZone` | Compared [87][evidence-87] [88][evidence-88] [89][evidence-89] | Compared [87][evidence-87] [88][evidence-88] [89][evidence-89] | Compared [87][evidence-87] [88][evidence-88] [89][evidence-89] | [External transfer peers and negotiated operations](#external-transfer-peers-and-negotiated-operations), [Transfer geometry and chooser focus](#transfer-geometry-and-chooser-focus), [Outgoing X11 desktop interoperability and WSLg extensions](#outgoing-x11-desktop-interoperability-and-wslg-extensions) |
+| `FileTrigger` | Compared [87][evidence-87] [88][evidence-88] [89][evidence-89] | Compared [87][evidence-87] [88][evidence-88] [89][evidence-89] | Compared [87][evidence-87] [88][evidence-88] [89][evidence-89] | [Transfer geometry and chooser focus](#transfer-geometry-and-chooser-focus) |
 
 ### External transfer peers and negotiated operations
 
@@ -784,6 +788,8 @@ Remaining work covers desktop file-manager interoperability, projected WSLg Move
 - WSLg table and tree workloads [#188](https://github.com/recelilious/chrovelleaf/issues/188)
 - Native table cell focus and lookup [#189](https://github.com/recelilious/chrovelleaf/issues/189)
 - Async loading in editable menus [#190](https://github.com/recelilious/chrovelleaf/issues/190)
+- Disclosure and Accordion interruption profiles [#201](https://github.com/recelilious/chrovelleaf/issues/201)
+- Live Switch press reversal [#202](https://github.com/recelilious/chrovelleaf/issues/202)
 
 Issue links reflect the 2026-12-03 acceptance review. The linked issue keeps its current status.
 
@@ -859,19 +865,20 @@ Issue links reflect the 2026-12-03 acceptance review. The linked issue keeps its
 [evidence-70]: selection-verification.md#observed-on-2026-12-02
 [evidence-71]: selection-verification.md#indicator-regression-check
 [evidence-72]: selection-verification.md#switch-motion
-[evidence-73]: tables-verification.md#windows-evidence
-[evidence-74]: ../research/tables-evidence.json
-[evidence-75]: tables-verification.md#known-differences
-[evidence-76]: tables-verification.md#wslg-wayland-evidence
-[evidence-77]: tables-verification.md#wslg-xwayland-evidence
-[evidence-78]: text-fields-verification.md#results
-[evidence-79]: text-fields-contract.md
-[evidence-80]: ../research/text-fields-browser.json
-[evidence-81]: form-validation-verification.md#windows-uia
-[evidence-82]: public-part-comparisons.md#form
-[evidence-83]: form-validation-verification.md#fedora-wslg-at-spi
-[evidence-84]: ../research/text-fields-comparison.json
-[evidence-85]: text-fields-verification.md#windows-microsoft-pinyin-desktop-check
-[evidence-86]: transfer.md#local-platform-evidence
-[evidence-87]: transfer.md#per-state-pixel-comparison
-[evidence-88]: transfer.md#known-differences
+[evidence-73]: switch-live-reversal.md#observed-on-windows
+[evidence-74]: tables-verification.md#windows-evidence
+[evidence-75]: ../research/tables-evidence.json
+[evidence-76]: tables-verification.md#known-differences
+[evidence-77]: tables-verification.md#wslg-wayland-evidence
+[evidence-78]: tables-verification.md#wslg-xwayland-evidence
+[evidence-79]: text-fields-verification.md#results
+[evidence-80]: text-fields-contract.md
+[evidence-81]: ../research/text-fields-browser.json
+[evidence-82]: form-validation-verification.md#windows-uia
+[evidence-83]: public-part-comparisons.md#form
+[evidence-84]: form-validation-verification.md#fedora-wslg-at-spi
+[evidence-85]: ../research/text-fields-comparison.json
+[evidence-86]: text-fields-verification.md#windows-microsoft-pinyin-desktop-check
+[evidence-87]: transfer.md#local-platform-evidence
+[evidence-88]: transfer.md#per-state-pixel-comparison
+[evidence-89]: transfer.md#known-differences

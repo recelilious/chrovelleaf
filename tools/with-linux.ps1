@@ -24,11 +24,13 @@ $config = if (Test-Path -LiteralPath $configPath) {
     [pscustomobject]@{ distro = 'FedoraLinux-44'; mode = 'normal' }
 }
 $gatePath = Join-Path $local 'quota/gate.json'
+$gateBlockPath = Join-Path $local 'quota/gate-write-block.json'
 $chatMapPath = Join-Path $local 'chat-map.json'
 $script:quotaGateRequired = $false
 function Read-QuotaGate([int]$TimeoutMs = 5000) {
     if (-not $script:quotaGateRequired) {
-        $script:quotaGateRequired = (Test-Path -LiteralPath $chatMapPath) -or (Test-Path -LiteralPath $gatePath)
+        $script:quotaGateRequired = (Test-Path -LiteralPath $chatMapPath) -or (Test-Path -LiteralPath $gatePath) -or
+            (Test-Path -LiteralPath $gateBlockPath)
         if (-not $script:quotaGateRequired) { return @{ Code = 0 } }
     }
     $probe = [Diagnostics.Process]::new()

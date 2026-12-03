@@ -2,8 +2,17 @@ import React, {useState} from 'react';
 import {flushSync} from 'react-dom';
 import {createRoot} from 'react-dom/client';
 import {Accordion, AccordionItem, AccordionItemHeader, AccordionItemTitle, AccordionItemPanel} from '@react-spectrum/s2/Accordion';
+import {Disclosure, DisclosureHeader, DisclosurePanel, DisclosureTitle} from '@react-spectrum/s2/Disclosure';
 import {Provider} from '@react-spectrum/s2/Provider';
 import '@react-spectrum/s2/page.css';
+
+const params = new URLSearchParams(location.search);
+const standalone = params.get('control') === 'disclosure';
+const darkRtl = params.get('profile') === 'dark-rtl';
+const accessoryDisabled = params.get('profile') === 'disabled-accessory';
+const Header = standalone ? DisclosureHeader : AccordionItemHeader;
+const Title = standalone ? DisclosureTitle : AccordionItemTitle;
+const Panel = standalone ? DisclosurePanel : AccordionItemPanel;
 
 function Fixture() {
   const [open, setOpen] = useState(false);
@@ -17,21 +26,25 @@ function Fixture() {
     grow: () => flushSync(() => setGrowing(true)),
     counts: [accessory, body]
   };
-  return <Provider locale="en-US" colorScheme="light">
+  const parts = <>
+    <Header UNSAFE_className="header">
+      <Title>Details</Title>
+      <button className="marker" id="accessory" disabled={accessoryDisabled}
+        onClick={() => setAccessory(count => count + 1)}>Accessory</button>
+    </Header>
+    <Panel id="panel">
+      <button className="marker" id="body" style={{height: growing ? 60 : 40}}
+        onClick={() => setBody(count => count + 1)}>Body action</button>
+    </Panel>
+  </>;
+  return <Provider locale={darkRtl ? 'ar-EG' : 'en-US'} colorScheme={darkRtl ? 'dark' : 'light'}>
     <button id="before" className="sentinel">Before</button>
     <section id="subject">
-      <Accordion expandedKeys={open ? ['one'] : []} onExpandedChange={keys => setOpen(keys.has('one'))}>
-        <AccordionItem id="one" isDisabled={disabled}>
-          <AccordionItemHeader UNSAFE_className="header">
-            <AccordionItemTitle>Details</AccordionItemTitle>
-            <button className="marker" id="accessory" onClick={() => setAccessory(accessory + 1)}>Accessory</button>
-          </AccordionItemHeader>
-          <AccordionItemPanel id="panel">
-            <button className="marker" id="body" style={{height: growing ? 60 : 40}}
-              onClick={() => setBody(body + 1)}>Body action</button>
-          </AccordionItemPanel>
-        </AccordionItem>
-      </Accordion>
+      {standalone ?
+        <Disclosure isExpanded={open} onExpandedChange={setOpen} isDisabled={disabled}>{parts}</Disclosure> :
+        <Accordion expandedKeys={open ? ['one'] : []} onExpandedChange={keys => setOpen(keys.has('one'))}>
+          <AccordionItem id="one" isDisabled={disabled}>{parts}</AccordionItem>
+        </Accordion>}
     </section>
     <button id="after" className="sentinel">After</button>
   </Provider>;
