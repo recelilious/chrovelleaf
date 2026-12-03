@@ -1870,7 +1870,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Measure and reduce repeated reads when the editable result model and query are unchanged. Preserve localization, selection, sections, same-length changes and asynchronous replacement. Compare release-mode access counts and timing on available native clients.",
-      "resume": "Use PR 293 as the realized-row baseline. Isolate reads per input step and model invalidation, then compare matching archived release consumers."
+      "resume": "PR 305 records matched release runs against the PR 293 runtime. The candidate passed the single-pass publication and query bound on Windows and both WSLg protocols, plus native provider regressions. Independent review remains."
     }
   ],
   "reviews": [
