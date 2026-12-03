@@ -5,10 +5,12 @@ use slint::{
     ComponentHandle, LogicalPosition, ModelRc, Rgba8Pixel, SharedPixelBuffer, Timer, VecModel,
 };
 use std::{
+    cell::Cell,
     error::Error,
     fs,
     future::poll_fn,
-    path::PathBuf,
+    path::{Path, PathBuf},
+    rc::Rc,
     task::Poll,
     time::{Duration, Instant},
 };
@@ -112,7 +114,7 @@ fn measure_ink(frame: &SharedPixelBuffer<Rgba8Pixel>) -> (Vec<f32>, u32) {
     (icons, header)
 }
 
-fn save_frame(directory: &PathBuf, name: &str, frame: &SharedPixelBuffer<Rgba8Pixel>) {
+fn save_frame(directory: &Path, name: &str, frame: &SharedPixelBuffer<Rgba8Pixel>) {
     let file = fs::File::create(directory.join(format!("{name}.png"))).unwrap();
     let mut encoder = png::Encoder::new(file, frame.width(), frame.height());
     encoder.set_color(png::ColorType::Rgba);
@@ -129,7 +131,7 @@ async fn trace(
     start_collapsed: bool,
     reverse_at: Option<f64>,
     check_blocked_pointer: bool,
-    output: &PathBuf,
+    output: &Path,
     name: &str,
 ) -> Value {
     ui.set_route("#usage".into());
@@ -141,7 +143,6 @@ async fn trace(
     );
     ui.invoke_focus_nav();
     key(ui, Key::Tab);
-    let start = Instant::now();
     let mut samples = Vec::new();
     let before = ui.window().take_snapshot().unwrap();
     let (icons, heading) = measure_ink(&before);
@@ -151,22 +152,26 @@ async fn trace(
     );
     let panel_count = ui.get_panel_activations();
     let route_count = ui.get_route_activations();
+    let start = Instant::now();
     key(ui, Key::Return);
-    let mut reversed = None;
+    let reversal = Rc::new(Cell::new(None));
+    if let Some(deadline) = reverse_at {
+        let reversal = Rc::clone(&reversal);
+        let weak = ui.as_weak();
+        Timer::single_shot(Duration::from_secs_f64(deadline / 1000.0), move || {
+            let ui = weak.unwrap();
+            if !ui.get_reduced_motion() && deadline > 200.0 {
+                assert!(!ui.get_rail(), "reverse during the reveal");
+            }
+            reversal.set(Some(millis(start)));
+            key(&ui, Key::Return);
+        });
+    }
     let mut tested_pointer = false;
     let mut image = None;
     while millis(start) < 610.0 {
         wait(16).await;
         let time = millis(start);
-        if let Some(deadline) =
-            reverse_at.filter(|deadline| time >= *deadline && reversed.is_none())
-        {
-            if !ui.get_reduced_motion() && deadline > 200.0 {
-                assert!(!ui.get_rail(), "{name} reversed during the reveal");
-            }
-            reversed = Some(time);
-            key(ui, Key::Return);
-        }
         if check_blocked_pointer && !ui.get_rail() && time < 335.0 && !tested_pointer {
             click(ui, 72., 56.);
             assert_eq!(
@@ -184,6 +189,12 @@ async fn trace(
             image = Some(snapshot);
         }
     }
+    let reversed = reversal.get();
+    assert_eq!(
+        reversed.is_some(),
+        reverse_at.is_some(),
+        "{name} reversal input"
+    );
     let expected_rail = !start_collapsed || reversed.is_some();
     assert_eq!(
         ui.get_panel_width(),
