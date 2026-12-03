@@ -17,7 +17,9 @@
     "235": "Time fields in picker popovers",
     "236": "Interrupted Show all transitions",
     "242": "SideNav panel and row motion",
-    "243": "Wrapped Text skeleton line geometry"
+    "243": "Wrapped Text skeleton line geometry",
+    "248": "Modal provider roles and background isolation",
+    "252": "Complete date-time bounds in picker edits"
   },
   "availableTargets": [
     "windows-winit",
@@ -347,7 +349,8 @@
         "remaining": "The comparison asserts interior and backdrop samples. Typography, warning glyphs, arrow shadow, decorated projected Wayland and Linux assistive-technology interactions have separate limits.",
         "check": "Exercise opening, focus restoration and animated dismissal in client-decorated windows. Compare full geometry, typography and shadows at 1× and 2× and capture real OS focus, UIA and AT-SPI roles.",
         "issues": [
-          31
+          31,
+          248
         ]
       },
       {
@@ -566,7 +569,7 @@
         "areas": [
           "visual"
         ],
-        "remaining": "Native time segments remain in the anchors, while S2 can put time fields below the grid. Glyph, border, spacing and focus geometry differ across the sampled states.",
+        "remaining": "Date-only bounds omit the clock at the boundary date. Native read-only guards block the Alt+Down edit allowed by the pinned reference. Glyph, locale-label and multi-scale details remain open.",
         "check": "Capture both pickers with time granularity and both themes, coarse touch, multiple scale factors and a forced-color profile. Record trigger/pager geometry and focus separately from calendar accent fills.",
         "entries": [
           "Calendar",
@@ -575,8 +578,11 @@
           "DateRangePicker"
         ],
         "issues": [
-          235
-        ]
+          235,
+          252
+        ],
+        "observed": "PR 246 compared single and range popup time editors on Windows and both WSLg clients, including range preview commitment by Tab and pointer.",
+        "source": "docs/picker-popup-time-verification.md#known-differences-and-scope"
       }
     ],
     "cards": [

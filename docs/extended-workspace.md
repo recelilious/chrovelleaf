@@ -1,0 +1,44 @@
+# Extended Chrovelleaf in an existing Cargo workspace
+
+The extended runtime uses the normal `@chrovelleaf` import and the host's `build.rs`, Slint sources, window backend, and entry point. It composes the native accessibility additions with live Popover exit routing. The supported source set uses Chrovelleaf 0.1.0, Slint and `slint-build` 1.19.1, and the exact patched Slint and AccessKit packages listed in the bundle manifest. The same preparation works for a standalone package and for members of a Cargo workspace.
+
+## Release bundle contract
+
+The version 1 source preparation bundle contains the exact audited Chrovelleaf `.crate`, a manifest identifying the source revision and file digests, the preparation commands, the reviewed overlay changes and the applicable notices. The copies under `licenses/slint/` come from the checksum-verified Slint compiler package. Keep the archive SHA-256 from the release alongside the downloaded archive and check it before extraction or execution. The bundle contains source preparation code. The application needs its ordinary Rust and Slint dependencies at runtime.
+
+Use Node.js, Git, `tar`, and the application's Cargo toolchain. The `fetch` command populates a directory with the checksum-pinned Slint and AccessKit registry archives. The application fetches its own dependencies with Cargo. `prepare` and `verify` work offline. Preparation leaves the release archive, input cache, application source and manifests untouched. It creates a source directory and `cargo-overlay.toml`. An identical prepared directory can be verified and reused. A changed input or edited prepared directory is an error. Use a new destination to prepare a different bundle.
+
+```sh
+node /path/to/bundle/tools/native-semantics/workspace.mjs fetch /path/to/overlay-inputs
+node /path/to/bundle/tools/native-semantics/workspace.mjs prepare /path/to/extended /path/to/overlay-inputs
+```
+
+## Connect an existing application
+
+Point the application's Chrovelleaf build dependency at `<extended>/chrovelleaf-0.1.0`. If Rust application code uses Chrovelleaf, point that runtime dependency at the same prepared directory and keep its chosen features. Use `default-features = false` on the build-only helper. Keep `slint` and `slint-build` pinned to `=1.19.1`. Select the applicable winit and accessibility features on `slint`. The usual `chrovelleaf::library_paths()` call continues to register the Slint library.
+
+Pass the generated config to Cargo from the workspace root. It supplies the registry patches without writing a `[patch]` section into the application. Cargo creates or updates the application's own lock when fetching the newly configured graph. Keep that lock at the workspace root. Apply the same backend, package and feature selections to all builds of the chosen application.
+
+```sh
+cargo fetch --config /path/to/extended/cargo-overlay.toml
+node /path/to/bundle/tools/native-semantics/workspace.mjs verify /path/to/extended /path/to/workspace/Cargo.toml --package my-app
+cargo build --offline --locked --config /path/to/extended/cargo-overlay.toml --package my-app
+```
+
+Use the application's member `Cargo.toml` to select it directly, or pass the workspace root manifest and `--package` with the application package name. A virtual root requires `--package`. The verifier requires Slint, winit and accessibility in the selected target's normal dependency tree. It also checks that the selected app's `slint-build` build dependency reaches the prepared compiler. Run verification with the native target and the feature flags used by that package. Resolve version conflicts, conflicting Cargo overrides or an out-of-date workspace lock before building the extended application. The standard crate can still be used with stock Slint through the normal Cargo and Slint import configuration. [Cargo package selection](https://doc.rust-lang.org/cargo/commands/cargo-tree.html#package-selection)
+
+## Redistribution records
+
+Keep the exact release bundle and its digest, the workspace lock and build configuration, the input archive identities, the prepared source and modification notices, and the license texts applicable to the resulting application. Select the upstream Slint license that covers the distribution and supply any corresponding source and attribution it requires. The bundle's reviewed deltas and pinned inputs reconstruct the modified dependencies. Retain the application's own source and build instructions with any corresponding-source distribution. [Cargo patch behavior](https://doc.rust-lang.org/cargo/reference/overriding-dependencies.html#the-patch-section)
+
+## Assemble the source bundle
+
+Run the release tooling from a clean checkout. Use a Cargo archive and a clean source checkout of its recorded revision. Populate Cargo's archive cache with the source checkout's locked consumer dependencies. The release builder uses that lock to verify the patched crate pins. It stages the source once to record the expected prepared tree digest and outputs the bundle SHA-256. The existing Cargo package and its source inventory remain the standard release artifact.
+
+```sh
+cargo fetch --locked --manifest-path /path/to/candidate/examples/consumer/Cargo.toml
+node tools/native-semantics/bundle.mjs /path/to/chrovelleaf-0.1.0.crate \
+  /path/to/chrovelleaf-extended-0.1.0-v1.tar.gz /path/to/candidate
+```
+
+Retain that exact archive and check its SHA-256 with `sha256sum` or `Get-FileHash -Algorithm SHA256`. Extract it into a fresh directory and use the commands above from the consuming workspace.

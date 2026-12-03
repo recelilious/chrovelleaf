@@ -1515,8 +1515,8 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare standalone and collection embedding, last visible count, reselect during exit, focus, input and motion in a packaged consumer.",
-      "resume": "PR 225 merged the collection lifecycle. PR 233 verifies anchoring, motion overrides, retained keyboard focus, early native provider activation and rejection after dismissal. Keep issue 220 open for late exit accessibility. Stock UIA and AT-SPI omit the fully clipped buttons while the Chromium Playwright snapshot includes them. Compare Chromium's full AX tree and same-host provider actionability before changing the adapter.",
-      "pr": 233
+      "resume": "PR 247 merged. The independent optional adapter retained both clipped actions for UIA and both AT-SPI clients through late exit, including activation and final removal. Stock Slint still hides fully clipped buttons.",
+      "pr": 247
     },
     {
       "id": "numberfield-focus-modality",
@@ -1529,7 +1529,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare editor and stepper focus rings, modality changes, repeated pointer stepping and traversal in Chromium and the archived native consumer.",
-      "resume": "PR 231 merged the optional window modality. PR 241 exercises a held stepper key across in-window focus changes with host release and deactivation events.",
+      "resume": "PR 241 verifies the opt-in held stepper across in-window focus loss and release. The native adapter cancels on window deactivation. Standalone sibling modality and the mixed-sequence outline remain open in issue 221.",
       "pr": 241
     },
     {
@@ -1542,9 +1542,9 @@
         "full-native-semantics",
         "combined-overlay-semantics"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Prepare existing independent single- and multi-crate Slint applications from a pinned distributable artifact, verify real extended behavior and input integrity, and retain licenses and source instructions.",
-      "resume": "PR 234 supplies independent workspace preparation. Verify the selected application in a multi-member workspace when a sibling supplies an unrelated dependency.",
+      "resume": "PR 234 merged. The independent bundle selects a specific Cargo member and verifies its target runtime and host compiler roles. The 893dc71 provider-tested source and later candidates have separate release receipts.",
       "pr": 234
     },
     {
@@ -1572,9 +1572,10 @@
         "dates",
         "overlays"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Compare single and range popup edits, precision, focus, read-only and locale behavior in Chromium and the packaged native fixture on all three available client paths.",
-      "resume": "Trace pinned picker composition, then record the public contract and paired input sequences."
+      "resume": "PR 246 verified popup time fields, including a pending range completing on entry to the time row on Windows and both WSLg clients. Issue 252 covers complete date-time bounds. The native read-only guard and host zone resolver are documented in the picker guide.",
+      "pr": 246
     },
     {
       "id": "toast-stack-show-all",
@@ -1587,7 +1588,8 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare time, geometry, layering, focus, hit testing and interruption under both motion preferences for Show all in the browser and the packaged native fixture.",
-      "resume": "Capture the pinned stacked notification behavior and agree on the interruption and reduced-motion contract before editing the control."
+      "resume": "Verify stack transition and pointer behavior. Correct the lead width that grows during nominal expansion while the pinned browser lead shrinks, and validate the complete frame set.",
+      "pr": 245
     },
     {
       "id": "release-source-reproduction",
@@ -1628,6 +1630,33 @@
       "status": "in-progress",
       "acceptance": "Compare wrapped line silhouettes, last-line width, loading, resize, direction, intrinsic size and accessibility in the reference and a packaged external Text consumer.",
       "resume": "Measure the source behavior and determine the line box contract before editing the native loading surface."
+    },
+    {
+      "id": "modal-provider-isolation",
+      "title": "Isolate covered native accessibility controls through nested modal dialogs",
+      "owner": "overlays",
+      "issue": 248,
+      "branch": "codex/modal-provider-isolation",
+      "needs": [
+        "overlays",
+        "extended-workspace-distribution"
+      ],
+      "status": "in-progress",
+      "acceptance": "Compare modal roles, naming, background actions, nested restoration and window isolation in the browser, UIA and both WSLg AT-SPI clients using the archived external application.",
+      "resume": "Trace the pinned modal provider and imperative action semantics, including the initial stock runtime observation."
+    },
+    {
+      "id": "picker-date-time-bounds",
+      "issue": 252,
+      "title": "Apply complete date-time bounds to picker anchors and popup time edits",
+      "owner": "dates",
+      "branch": "codex/picker-date-time-bounds",
+      "needs": [
+        "picker-popup-time-fields"
+      ],
+      "status": "in-progress",
+      "acceptance": "Compare time validity at the bound date across anchor, calendar and popup edits, separate range endpoints, precision and zoned input on each locally available native path.",
+      "resume": "Determine the reference models for date availability, complete date-time validation and empty time placeholders."
     }
   ],
   "reviews": [

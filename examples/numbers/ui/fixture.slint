@@ -1,5 +1,5 @@
 import { ChrovelleafTheme, ControlSize, NumberField, NumericCommitBehavior, NumericFocusModality, NumericFormatStyle,
-    NumericRange, NumericValue, RangeSlider, Slider, SliderThumbStyle, SliderTrackStyle } from "@chrovelleaf";
+    NumericRange, NumericStepperRepeatState, NumericValue, RangeSlider, Slider, SliderThumbStyle, SliderTrackStyle } from "@chrovelleaf";
 
 export component NumericBehavior inherits Window {
     width: 760px;
@@ -16,6 +16,10 @@ export component NumericBehavior inherits Window {
     in property <bool> dark;
     in property <bool> focus-fixture;
     in property <NumericFocusModality> window-modality;
+    in property <NumericStepperRepeatState> window-stepper-repeat;
+    in property <bool> repeat-fixture;
+    in-out property <NumericValue> first-count: { has-value: true, value: 0 };
+    in-out property <NumericValue> second-count: { has-value: true, value: 0 };
     in property <bool> focus-number-on-host-key;
     in property <bool> focus-number-on-host-click;
     in-out property <bool> read-only;
@@ -39,6 +43,8 @@ export component NumericBehavior inherits Window {
     out property <NumericValue> negative-value: negative.value;
 
     callback number-event(NumericValue);
+    callback first-count-event(NumericValue);
+    callback second-count-event(NumericValue);
     callback price-event(NumericValue);
     callback ratio-event(NumericValue);
     callback slider-event(float);
@@ -87,6 +93,7 @@ export component NumericBehavior inherits Window {
         label: "Amount";
         dark: root.dark;
         focus-entry-modality: root.window-modality;
+        stepper-repeat-state: root.window-stepper-repeat;
         minimum: 1; maximum: 15; step: 2;
         enabled: !root.disabled;
         read-only: root.read-only;
@@ -98,6 +105,28 @@ export component NumericBehavior inherits Window {
     after-amount := FocusScope {
         x: 16px; y: 102px; width: 20px; height: 1px;
         enabled: root.focus-fixture;
+    }
+
+    NumberField {
+        x: 500px; y: 25px; width: 200px;
+        visible: root.repeat-fixture;
+        enabled: root.repeat-fixture;
+        label: "First count";
+        minimum: 0; maximum: 10;
+        value <=> root.first-count;
+        stepper-repeat-state: root.window-stepper-repeat;
+        changed(value) => { root.first-count-event(value); }
+    }
+
+    NumberField {
+        x: 500px; y: 95px; width: 200px;
+        visible: root.repeat-fixture;
+        enabled: root.repeat-fixture;
+        label: "Second count";
+        minimum: 0; maximum: 10;
+        value <=> root.second-count;
+        stepper-repeat-state: root.window-stepper-repeat;
+        changed(value) => { root.second-count-event(value); }
     }
 
     price := NumberField {

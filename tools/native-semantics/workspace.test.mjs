@@ -1,0 +1,152 @@
+// SPDX-License-Identifier: Apache-2.0
+import assert from 'node:assert/strict';
+import {execFileSync, spawnSync} from 'node:child_process';
+import {appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync,
+  writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join, resolve} from 'node:path';
+import {test} from 'node:test';
+import {fileURLToPath} from 'node:url';
+import {bundledFiles} from './workspace.mjs';
+
+const bundle = process.env.CHROVELLEAF_TEST_EXTENDED_BUNDLE;
+const inputs = process.env.CHROVELLEAF_TEST_EXTENDED_INPUTS;
+const stage = fileURLToPath(new URL('./stage-external-app.mjs', import.meta.url));
+
+test('the shipped bundle prepares and verifies independently owned Cargo workspaces', {
+  skip: !bundle || !inputs ? 'Supply the retained release bundle and fetched overlay archives' : false,
+}, t => {
+  const scratch = mkdtempSync(join(tmpdir(), 'extended-external-'));
+  t.after(() => rmSync(scratch, {recursive: true, force: true}));
+  const options = {cwd: scratch, encoding: 'utf8'};
+  const release = join(scratch, 'release');
+  const prepared = join(scratch, 'prepared sources');
+  mkdirSync(release);
+  const listing = execFileSync('tar', ['-tf', resolve(bundle)], options).trim().split(/\r?\n/);
+  assert.deepEqual(listing.sort(), [...bundledFiles, 'bundle.json'].sort());
+  execFileSync('tar', ['-xf', resolve(bundle), '-C', release], options);
+  const cli = join(release, 'tools', 'native-semantics', 'workspace.mjs');
+  const config = join(prepared, 'cargo-overlay.toml');
+  const run = args => execFileSync(process.execPath, [cli, ...args], options);
+  function fail(args, message) {
+    const result = spawnSync(process.execPath, [cli, ...args], options);
+    assert.notEqual(result.status, 0, 'The changed preparation input was accepted');
+    assert.match(result.stderr, message);
+  }
+
+  const manifests = new Map();
+  for (const layout of ['single', 'workspace']) {
+    const directory = join(scratch, `${layout} app`);
+    execFileSync(process.execPath, [stage, layout, directory, prepared], options);
+    if (layout === 'workspace') writeFileSync(join(directory, 'support/src/main.rs'), 'fn main() {}\n');
+    const entries = layout === 'single' ? ['Cargo.toml'] : ['Cargo.toml', 'client/Cargo.toml', 'support/Cargo.toml'];
+    for (const file of entries) manifests.set(join(directory, file), readFileSync(join(directory, file)));
+  }
+
+  run(['prepare', prepared, resolve(inputs)]);
+  assert.match(readFileSync(join(prepared, 'chrovelleaf-0.1.0/ui/controls/action-bar.slint'), 'utf8'),
+    /keep-clipped-accessibility: root\.presented && !root\.shown;/);
+  assert.match(readFileSync(join(prepared, 'vendor/i-slint-backend-winit-1.19.1/accesskit.rs'), 'utf8'),
+    /if !item\.is_visible_to_accessibility\(\)/);
+  const metadata = statSync(config);
+  run(['prepare', prepared, resolve(inputs)]);
+  assert.equal(statSync(config).mtimeMs, metadata.mtimeMs, 'Retry should reuse the prepared tree');
+
+  const audit = JSON.parse(readFileSync(join(release, 'bundle.json'), 'utf8'));
+  const modified = join(scratch, 'modified-archives');
+  cpSync(resolve(inputs), modified, {recursive: true});
+  appendFileSync(join(modified, audit.sources[0].file), 'changed input');
+  const rejected = join(scratch, 'rejected');
+  fail(['prepare', rejected, modified], /Archive checksum mismatch/);
+  assert(!existsSync(rejected), 'Preparation left a destination after rejection');
+  fail(['prepare', prepared, modified], /Archive checksum mismatch/);
+
+  const readme = join(release, 'README.md');
+  const originalReadme = readFileSync(readme);
+  appendFileSync(readme, 'changed distributable');
+  fail(['prepare', prepared, resolve(inputs)], /Changed extended bundle files/);
+  writeFileSync(readme, originalReadme);
+
+  const actionBarModule = join(release, 'tools', 'native-semantics', 'action-bar-patches.mjs');
+  const displacedModule = join(scratch, 'action-bar-patches.mjs');
+  renameSync(actionBarModule, displacedModule);
+  try {
+    fail(['prepare', prepared, resolve(inputs)], /Changed extended bundle files/);
+  } finally {
+    renameSync(displacedModule, actionBarModule);
+  }
+
+  const originalConfig = readFileSync(config);
+  appendFileSync(config, '# changed link configuration\n');
+  fail(['prepare', prepared, resolve(inputs)], /Changed Cargo overlay link paths/);
+  writeFileSync(config, originalConfig);
+
+  const notice = join(prepared, 'chrovelleaf-0.1.0', 'CHROVELLEAF-PATCH.md');
+  const originalNotice = readFileSync(notice);
+  appendFileSync(notice, 'changed prepared source');
+  fail(['prepare', prepared, resolve(inputs)], /Prepared extended sources differ/);
+  writeFileSync(notice, originalNotice);
+
+  const target = execFileSync('rustc', ['-vV'], options).match(/^host: (.+)$/m)[1].trim();
+  const fetch = cwd => execFileSync('cargo', ['fetch', '--offline', '--target', target, '--config', config], {...options, cwd});
+  for (const layout of ['single', 'workspace']) {
+    const directory = join(scratch, `${layout} app`);
+    fetch(directory);
+    assert(existsSync(join(directory, 'Cargo.lock')));
+    assert(!existsSync(join(directory, 'client', 'Cargo.lock')));
+    const manifest = join(directory, layout === 'single' ? 'Cargo.toml' : 'client/Cargo.toml');
+    const verified = JSON.parse(run(['verify', prepared, manifest]));
+    assert.equal(verified.package, 'independent-overlay-client');
+    assert.deepEqual(verified.edges.filter(edge => edge.dependency === 'chrovelleaf').map(edge => edge.kind).sort(),
+      ['build', 'runtime']);
+    if (layout === 'workspace') {
+      const root = join(directory, 'Cargo.toml');
+      const sibling = join(directory, 'support/Cargo.toml');
+      assert.deepEqual(JSON.parse(run(['verify', prepared, root, '--package', verified.package])), verified);
+      fail(['verify', prepared, root], /virtual workspace manifest requires --package/);
+      fail(['verify', prepared, root, '--package', 'absent'], /Unknown workspace package absent/);
+      fail(['verify', prepared, sibling, '--package', verified.package], /member manifest does not belong to/);
+      // The client has all required edges and shares the lock with this application.
+      const missing = /Missing build edge to chrovelleaf for package independent-overlay-support/;
+      fail(['verify', prepared, sibling], missing);
+      fail(['verify', prepared, root, '--package', 'independent-overlay-support'], missing);
+    }
+  }
+  const single = join(scratch, 'single app', 'Cargo.toml');
+  writeFileSync(single, manifests.get(single).toString().replace('slint-build = "=1.19.1"', 'slint-build = "=999.0.0"'));
+  fail(['verify', prepared, single], /slint-build.*999\.0\.0/);
+  writeFileSync(single, manifests.get(single));
+  for (const [file, original] of manifests) assert.deepEqual(readFileSync(file), original);
+
+  const directory = join(scratch, 'workspace app');
+  const incomplete = join(directory, 'support/Cargo.toml');
+  const client = readFileSync(join(directory, 'client/Cargo.toml'), 'utf8');
+  const buildDependencies = client.slice(client.indexOf('[build-dependencies]'));
+  const minimalSlint = 'slint = { version = "=1.19.1", default-features = false, features = ["compat-1-2", "std"] }';
+  writeFileSync(incomplete, manifests.get(incomplete).toString() + '\n[dependencies]\n' + minimalSlint + '\n\n' + buildDependencies);
+  fetch(directory);
+  fail(['verify', prepared, incomplete], /Missing i-slint-backend-winit in the runtime graph for package independent-overlay-support/);
+
+  const standalone = manifests.get(single).toString();
+  const runtimeDeclaration = /slint = \{[\s\S]*?\]\s*\}/;
+  const hostSlint = standalone.match(runtimeDeclaration)[0].replace('"accessibility"', '"accessibility", "backend-winit"');
+  const splitRoles = standalone.replace('default = ["winit"]', 'default = []')
+    .replace(runtimeDeclaration, minimalSlint) + '\n' + hostSlint + '\n';
+  writeFileSync(single, splitRoles);
+  const singleDirectory = join(scratch, 'single app');
+  fetch(singleDirectory);
+  const tree = edges => execFileSync('cargo', ['tree', '--offline', '--locked', '--config', config,
+    '--target', target, '--edges', edges, '--prefix', 'none'], {...options, cwd: singleDirectory});
+  assert.match(tree('normal,build'), /i-slint-backend-winit/);
+  assert.doesNotMatch(tree('normal'), /i-slint-backend-winit/);
+  fail(['verify', prepared, single], /Missing i-slint-backend-winit in the runtime graph for package independent-overlay-client/);
+
+  const compilerless = join(scratch, 'compilerless-slint-build');
+  mkdirSync(join(compilerless, 'src'), {recursive: true});
+  writeFileSync(join(compilerless, 'Cargo.toml'), '[package]\nname = "slint-build"\nversion = "1.19.1"\nedition = "2021"\n');
+  writeFileSync(join(compilerless, 'src/lib.rs'), '');
+  writeFileSync(single, standalone.replace('slint-build = "=1.19.1"', 'slint-build = { path = "../compilerless-slint-build" }'));
+  fetch(singleDirectory);
+  assert.match(tree('normal,build'), /i-slint-compiler/);
+  fail(['verify', prepared, single], /Missing the prepared i-slint-compiler on the slint-build dependency path/);
+});

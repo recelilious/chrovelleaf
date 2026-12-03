@@ -12,13 +12,19 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::time::Duration;
 
+pub mod popup_times;
+
 type Results = Map<String, Value>;
 
 thread_local! {
     static ISOLATED: Cell<bool> = const { Cell::new(false) };
 }
 
-pub fn run_windowed(app: DatesExample, output: PathBuf) -> Result<(), slint::PlatformError> {
+pub fn run_windowed(
+    app: DatesExample,
+    output: PathBuf,
+    verify: fn(&DatesExample, Option<&Path>, bool),
+) -> Result<(), slint::PlatformError> {
     app.show()?;
     slint::Timer::single_shot(Duration::from_millis(120), {
         let weak = app.as_weak();
