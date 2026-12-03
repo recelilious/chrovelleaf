@@ -1308,9 +1308,9 @@
         "text-fields",
         "full-native-semantics"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Compare required and invalid states, field descriptions and error relations, first-invalid focus and error clearing with the pinned form. Record native stock and extended results.",
-      "resume": "The Windows probes include the review corrections for reverted edits, Enter and retained errors. Complete the corrected package runs in all four Fedora accessibility configurations.",
+      "resume": "PR 186 merged after the pinned editing regressions and six archived provider runs passed. Recheck first-invalid focus, edit commits and native relations when the shared text fields or semantics adapter change.",
       "pr": 186
     },
     {
@@ -1383,9 +1383,9 @@
         "table-tree-frame-cost",
         "linux-servers"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Repeat the archived editing, resize, expansion, jump and idle workloads on both WSLg protocols. Record native timing endpoints, range sizes, reads and memory.",
-      "resume": "Review the projected workload reports, the lower-load Wayland retry, and the named row and cell read counters. Retain measured dispatch and redraw endpoints.",
+      "resume": "PR 210 merged after independent replay of the 14 accepted reports and retained 9 + 9 Linux and 11 Windows tests. Reproduce the documented workload before changing table or tree virtualization. Physical presentation timing remains open.",
       "pr": 210
     },
     {
