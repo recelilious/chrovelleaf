@@ -38,6 +38,7 @@ test('the shipped bundle prepares and verifies independently owned Cargo workspa
   for (const layout of ['single', 'workspace']) {
     const directory = join(scratch, `${layout} app`);
     execFileSync(process.execPath, [stage, layout, directory, prepared], options);
+    if (layout === 'workspace') writeFileSync(join(directory, 'support/src/main.rs'), 'fn main() {}\n');
     const entries = layout === 'single' ? ['Cargo.toml'] : ['Cargo.toml', 'client/Cargo.toml', 'support/Cargo.toml'];
     for (const file of entries) manifests.set(join(directory, file), readFileSync(join(directory, file)));
   }
@@ -79,9 +80,23 @@ test('the shipped bundle prepares and verifies independently owned Cargo workspa
     execFileSync('cargo', ['fetch', '--offline', '--target', target, '--config', config], {...options, cwd: directory});
     assert(existsSync(join(directory, 'Cargo.lock')));
     assert(!existsSync(join(directory, 'client', 'Cargo.lock')));
-    const verified = JSON.parse(run(['verify', prepared, join(directory, 'Cargo.toml')]));
+    const manifest = join(directory, layout === 'single' ? 'Cargo.toml' : 'client/Cargo.toml');
+    const verified = JSON.parse(run(['verify', prepared, manifest]));
+    assert.equal(verified.package, 'independent-overlay-client');
     assert.deepEqual(verified.edges.filter(edge => edge.dependency === 'chrovelleaf').map(edge => edge.kind).sort(),
       ['build', 'runtime']);
+    if (layout === 'workspace') {
+      const root = join(directory, 'Cargo.toml');
+      const sibling = join(directory, 'support/Cargo.toml');
+      assert.deepEqual(JSON.parse(run(['verify', prepared, root, '--package', verified.package])), verified);
+      fail(['verify', prepared, root], /virtual workspace manifest requires --package/);
+      fail(['verify', prepared, root, '--package', 'absent'], /Unknown workspace package absent/);
+      fail(['verify', prepared, sibling, '--package', verified.package], /member manifest does not belong to/);
+      // The client has all required edges and shares the lock with this application.
+      const missing = /Missing build edge to chrovelleaf for package independent-overlay-support/;
+      fail(['verify', prepared, sibling], missing);
+      fail(['verify', prepared, root, '--package', 'independent-overlay-support'], missing);
+    }
   }
   const single = join(scratch, 'single app', 'Cargo.toml');
   writeFileSync(single, manifests.get(single).toString().replace('slint-build = "=1.19.1"', 'slint-build = "=999.0.0"'));

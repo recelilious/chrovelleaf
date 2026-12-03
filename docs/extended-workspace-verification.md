@@ -8,7 +8,7 @@ $env:CHROVELLEAF_TEST_EXTENDED_INPUTS = '<absolute path to the fetched registry 
 node --test tools/native-semantics/workspace.test.mjs
 ```
 
-The test checks the original bundle, deterministic retry, rejection of changed registry, bundle and prepared files, rejection of an incompatible Cargo version, and the application's build and runtime edges. It creates a standalone app and a two-member workspace with a root lock. The test compares each application manifest before and after preparation.
+The test checks the original bundle, deterministic retry, rejection of changed registry, bundle and prepared files, rejection of an incompatible Cargo version, and the application's build and runtime edges. It creates a standalone app and a two-member workspace with a root lock. It verifies member selection by manifest and by package name, then checks that the incomplete sibling fails verification even though it shares a lock with a valid application. The test compares each application manifest before and after preparation.
 
 To build the native test app, extract the bundle in a separate directory and use `stage-external-app.mjs` to create the app or workspace. Set `$outside` to a directory outside the development checkout.
 
@@ -21,7 +21,7 @@ node $cli prepare $prepared $env:CHROVELLEAF_TEST_EXTENDED_INPUTS
 Push-Location $app
 try {
   cargo fetch --config "$prepared/cargo-overlay.toml"
-  node $cli verify $prepared "$app/Cargo.toml"
+  node $cli verify $prepared "$app/Cargo.toml" --package independent-overlay-client
   cargo build --workspace --locked --offline --config "$prepared/cargo-overlay.toml"
 } finally { Pop-Location }
 ```

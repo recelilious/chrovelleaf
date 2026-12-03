@@ -134,6 +134,22 @@ function prepare(root, destination, inputs, manifest, preparation) {
   console.log(verifyPrepared(destination, manifest));
 }
 
+function selectPackage(metadata, requestedManifest, packageName) {
+  const members = metadata.packages.filter(pkg => metadata.workspace_members.includes(pkg.id));
+  const requested = realpathSync(requestedManifest);
+  const workspace = realpathSync(join(metadata.workspace_root, 'Cargo.toml'));
+  const manifestMember = members.find(pkg => relative(requested, realpathSync(pkg.manifest_path)) === '');
+  if (packageName === undefined) {
+    assert(manifestMember, 'A virtual workspace manifest requires --package NAME');
+    return manifestMember;
+  }
+  const selected = members.find(pkg => pkg.name === packageName);
+  assert(selected, `Unknown workspace package ${packageName}`);
+  assert(relative(requested, workspace) === '' || selected.id === manifestMember?.id,
+    `The member manifest does not belong to ${packageName}`);
+  return selected;
+}
+
 function verifyWorkspace(destination, workspace, manifest, flags) {
   const config = verifyPrepared(destination, manifest);
   const options = {encoding: 'utf8', cwd: dirname(workspace), stdio: ['ignore', 'pipe', 'inherit'],
@@ -144,53 +160,68 @@ function verifyWorkspace(destination, workspace, manifest, flags) {
   const rust = execFileSync('rustc', ['-vV'], cargoOptions);
   const target = flags.target ?? rust.match(/^host: (.+)$/m)?.[1].trim();
   assert(target?.includes('-windows-') || target?.includes('-linux-'), 'Verify a Windows or Linux Rust target');
-  const metadata = JSON.parse(execFileSync('cargo', ['metadata', '--locked', '--offline', '--format-version', '1',
-    '--manifest-path', workspace, '--config', config, '--filter-platform', target,
+  const metadataArgs = ['metadata', '--locked', '--offline', '--format-version', '1', '--config', config];
+  const membership = JSON.parse(execFileSync('cargo', [...metadataArgs, '--no-deps', '--manifest-path', workspace], cargoOptions));
+  const selected = selectPackage(membership, workspace, flags.package);
+  const metadata = JSON.parse(execFileSync('cargo', [...metadataArgs,
+    '--manifest-path', selected.manifest_path, '--filter-platform', target,
     ...(flags.features ? ['--features', flags.features] : []),
     ...(flags['no-default-features'] ? ['--no-default-features'] : [])], cargoOptions));
   assert.equal(relative(workspaceRoot, metadata.workspace_root), '', 'Cargo selected another workspace root');
   assert(lstatSync(join(workspaceRoot, 'Cargo.lock')).isFile(), 'Expected the lockfile at the workspace root');
+
+  const packages = new Map(metadata.packages.map(pkg => [pkg.id, pkg]));
+  const nodes = new Map(metadata.resolve.nodes.map(node => [node.id, node]));
+  const direct = nodes.get(selected.id).deps;
+  const edges = direct.filter(dep => ['chrovelleaf', 'slint', 'slint-build'].includes(packages.get(dep.pkg).name))
+    .flatMap(dep => dep.dep_kinds.filter(({kind}) => kind === null || kind === 'build')
+      .map(({kind}) => ({package: selected.name, dependency: packages.get(dep.pkg).name, kind: kind ?? 'runtime'})));
+  for (const [dependency, kind] of [['chrovelleaf', 'build'], ['slint-build', 'build'], ['slint', 'runtime']]) {
+    assert(edges.some(edge => edge.dependency === dependency && edge.kind === kind),
+      `Missing ${kind} edge to ${dependency} for package ${selected.name}`);
+  }
+
+  const reachable = new Set([selected.id]);
+  for (const id of reachable) {
+    for (const dep of nodes.get(id).deps) {
+      if (dep.dep_kinds.some(({kind}) => kind === null || kind === 'build')) reachable.add(dep.pkg);
+    }
+  }
   const prepared = new Map(manifest.sources.map(source => [source.name, {...source, directory: join('vendor', source.stem)}]));
   prepared.set('chrovelleaf', {version: '0.1.0', directory: 'chrovelleaf-0.1.0'});
-  const byName = new Map();
-  for (const pkg of metadata.packages) {
+  const names = new Set();
+  for (const id of reachable) {
+    const pkg = packages.get(id);
     const expected = prepared.get(pkg.name);
     if (pkg.name === 'slint' || pkg.name === 'slint-build' || pkg.name.startsWith('i-slint-')) {
-      assert.equal(pkg.version, '1.19.1', `Incompatible ${pkg.name} version in the workspace`);
+      assert.equal(pkg.version, '1.19.1', `Incompatible ${pkg.name} version for package ${selected.name}`);
     }
     if (expected) {
-      assert.equal(pkg.version, expected.version, `Incompatible ${pkg.name} version in the workspace`);
+      assert.equal(pkg.version, expected.version, `Incompatible ${pkg.name} version for package ${selected.name}`);
       const path = realpathSync(join(destination, expected.directory, 'Cargo.toml'));
       assert(pkg.source === null && relative(path, realpathSync(pkg.manifest_path)) === '',
         `Cargo did not select the prepared ${pkg.name} source`);
     }
-    byName.set(pkg.name, pkg);
+    names.add(pkg.name);
   }
 
   const adapter = target.includes('-windows-') ? 'accesskit_windows' : 'accesskit_atspi_common';
   for (const name of ['slint', 'slint-build', 'chrovelleaf', 'i-slint-common', 'i-slint-core',
     'i-slint-compiler', 'i-slint-backend-winit', 'accesskit_consumer', adapter]) {
-    assert(byName.has(name), `Missing ${name} in the selected graph. Check the workspace dependencies and winit accessibility features.`);
+    assert(names.has(name), `Missing ${name} in the graph for package ${selected.name}. Check its winit accessibility features.`);
   }
-  const members = new Set(metadata.workspace_members);
-  const packages = new Map(metadata.packages.map(pkg => [pkg.id, pkg.name]));
-  const edges = metadata.resolve.nodes.filter(node => members.has(node.id)).flatMap(node =>
-    node.deps.filter(dep => ['chrovelleaf', 'slint', 'slint-build'].includes(packages.get(dep.pkg)))
-      .flatMap(dep => dep.dep_kinds.map(({kind}) => ({package: packages.get(node.id),
-        dependency: packages.get(dep.pkg), kind: kind ?? 'runtime'}))));
-  for (const [dependency, kind] of [['chrovelleaf', 'build'], ['slint-build', 'build'], ['slint', 'runtime']]) {
-    assert(edges.some(edge => edge.dependency === dependency && edge.kind === kind), `Missing workspace ${kind} edge to ${dependency}`);
-  }
-  console.log(JSON.stringify({target, sources: [...prepared.keys()].filter(name => byName.has(name)), edges}, null, 2));
+  console.log(JSON.stringify({package: selected.name, target,
+    sources: [...prepared.keys()].filter(name => names.has(name)), edges}, null, 2));
 }
 
 async function main() {
   const {values, positionals: [mode, path, second, ...extra]} = parseArgs({allowPositionals: true, options: {
-    target: {type: 'string'}, features: {type: 'string'}, 'no-default-features': {type: 'boolean'},
+    package: {type: 'string', short: 'p'}, target: {type: 'string'}, features: {type: 'string'},
+    'no-default-features': {type: 'boolean'},
   }});
   assert(path && !extra.length && ((mode === 'fetch' && !second) || (['prepare', 'verify'].includes(mode) && second))
     && (mode === 'verify' || !Object.keys(values).length),
-  'Usage: node workspace.mjs fetch INPUTS | prepare OUTPUT INPUTS | verify OUTPUT MANIFEST [--target TRIPLE] [--features LIST] [--no-default-features]');
+  'Usage: node workspace.mjs fetch INPUTS | prepare OUTPUT INPUTS | verify OUTPUT MANIFEST [--package NAME] [--target TRIPLE] [--features LIST] [--no-default-features]');
   const root = fileURLToPath(new URL('../../', import.meta.url));
   const manifest = readBundle(root);
   const preparation = await import('./sources.mjs');

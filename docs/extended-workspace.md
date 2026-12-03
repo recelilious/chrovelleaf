@@ -21,11 +21,11 @@ Pass the generated config to Cargo from the workspace root. It supplies the regi
 
 ```sh
 cargo fetch --config /path/to/extended/cargo-overlay.toml
-node /path/to/bundle/tools/native-semantics/workspace.mjs verify /path/to/extended /path/to/workspace/Cargo.toml
-cargo build --offline --locked --config /path/to/extended/cargo-overlay.toml
+node /path/to/bundle/tools/native-semantics/workspace.mjs verify /path/to/extended /path/to/workspace/Cargo.toml --package my-app
+cargo build --offline --locked --config /path/to/extended/cargo-overlay.toml --package my-app
 ```
 
-Run verification with the native target and the feature flags used by the application. The verifier checks that Cargo resolved the prepared Chrovelleaf, the pinned Slint compiler and runtime, and the applicable winit accessibility sources. Resolve version conflicts, conflicting Cargo overrides or an out-of-date workspace lock before building the extended application. The standard crate can still be used with stock Slint through the normal Cargo and Slint import configuration.
+Use the application's member `Cargo.toml` to select it directly, or pass the workspace root manifest and `--package` with the application package name. A virtual root requires `--package`. The verifier checks the selected package's direct build and runtime edges and the sources reachable through those dependency kinds. Run verification with the native target and the feature flags used by that package. Resolve version conflicts, conflicting Cargo overrides or an out-of-date workspace lock before building the extended application. The standard crate can still be used with stock Slint through the normal Cargo and Slint import configuration.
 
 ## Redistribution records
 
