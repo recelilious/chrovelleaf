@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
+import {disclosureExtensions, disclosureWidgets} from './disclosure-patches.mjs';
 import {menuExtensions, menuWidgets} from './menu-patches.mjs';
 
 const slintCommit = '5d235f5fbf237c74d18c1c6af4dd1821fe46acd0';
@@ -105,6 +106,7 @@ export const upstream = {
 };
 
 for (const [name, changes] of Object.entries(menuExtensions)) upstream[name].changes.push(...changes);
+for (const [name, changes] of Object.entries(disclosureExtensions)) upstream[name].changes.push(...changes);
 
 export function applyChanges(root, changes) {
   for (const [file, original, replacement] of changes) {
@@ -138,5 +140,6 @@ export const widgets = [
     'export component Meter inherits LinearIndicator {\n    accessible-role: meter;'],
   ['ui/selection.slint', '    accessible-role: checkbox;',
     '    accessible-role: checkbox;\n    accessible-indeterminate: mixed;\n    accessible-description: root.state-description;'],
-  ...menuWidgets
+  ...menuWidgets,
+  ...disclosureWidgets
 ];
