@@ -118,15 +118,14 @@ cargo build --locked --manifest-path "$X11_DRAG_OUTPUT/staged/fixture/Cargo.toml
   --no-default-features --features x11-drag-source
 ```
 
-Run these checks with `binary` set to the archive-built executable. Use the project desktop launcher for the projected WSLg run. For Xvfb the input stays in the private X.Org server. The test requires Xvfb, Xauth, xdpyinfo and Python Xlib with XTEST. It uses real X11 pointer/button/key events and starts the native recipient in a separate process.
+Run these checks with `binary` set to the archive-built executable. Use the project desktop launcher for the projected WSLg run. For Xvfb the input stays in the private X.Org server. That check requires bubblewrap, Xvfb, Xauth and xdpyinfo. Both checks use Python Xlib with XTEST to deliver real X11 pointer, button and key events and start the native recipient in a separate process.
 
 ```sh
-xvfb-run -a -s '-screen 0 1024x768x24 -nolisten tcp' \
-  python3 -B tools/linux/check-x11-outgoing.py xvfb "$binary" "$X11_DRAG_OUTPUT/xvfb"
+python3 -B tools/linux/check-x11-outgoing.py xvfb "$binary" "$X11_DRAG_OUTPUT/xvfb"
 python3 -B tools/linux/check-x11-outgoing.py wslg "$binary" "$X11_DRAG_OUTPUT/wslg"
 ```
 
-The adapter offers Copy, Move and Link when the host includes them. The receiving application may choose Copy when the requested action is unavailable and Copy is allowed. The host decides how to handle a confirmed Move. Native drag icons, cross-server or Wayland destinations, Direct Save, modifier-driven selection of actions, touch, and incremental data beyond the single-property limit are outside this transport. The host can keep its DragPreview visible inside the source window. [X11 outgoing file and text contract](transfer-contract.md#x11-outgoing-text-and-files)
+The adapter offers Copy, Move and Link when the host includes them. The receiving application may choose Copy when the requested action is unavailable and Copy is allowed. The host decides how to handle a confirmed Move. The drop uses the first sampled root point with the button up, so rapid motion between samples can affect the final coordinates. Custom desktop drag cursors and icons, cross-server or Wayland destinations, Direct Save, modifier-driven selection of actions, touch, and incremental data beyond the single-property limit are outside this transport. The host can keep its DragPreview visible inside the source window. [X11 outgoing file and text contract](transfer-contract.md#x11-outgoing-text-and-files)
 
 ### Incoming Wayland files
 

@@ -8,11 +8,13 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import tempfile
 import time
 
 from Xlib import X, XK, Xatom, display, protocol
 from Xlib.ext import xtest
-from smoke import client_environment, session
+from isolated import server_command, wait_for_server
+from smoke import client_environment, session, stop_client
 
 
 TEXT = "Chrovelleaf XDND 文"
@@ -157,13 +159,7 @@ class Peer:
                 self.received(event)
 
 
-def run_check(args):
-    if args.server == "wslg":
-        env, socket, projected = session("x11")
-    else:
-        env = client_environment("x11", os.environ)
-        socket = projected = None
-    args.output.mkdir(parents=True, exist_ok=False)
+def run_check(args, env, socket, projected=None, server_pid=None):
     output = args.output.resolve()
     env.update(TRANSFER_FIXTURE_DIR=str(output), SLINT_SCALE_FACTOR="1")
     connection = display.Display(env["DISPLAY"])
@@ -177,6 +173,7 @@ def run_check(args):
         receipt = {
             "server": args.server, "display": env["DISPLAY"], "socket": str(socket) if socket else None,
             "projected_socket": str(projected) if projected else None, "root": root.id,
+            "server_pid": server_pid,
             "binary_sha256": hashlib.file_digest(executable, "sha256").hexdigest(),
         }
     source_log = output / "source.log"
@@ -340,10 +337,44 @@ def main():
         Peer().run()
         return
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--parent-mount", help=argparse.SUPPRESS)
     parser.add_argument("server", choices=("xvfb", "wslg"))
     parser.add_argument("executable", type=Path)
     parser.add_argument("output", type=Path)
-    run_check(parser.parse_args())
+    args = parser.parse_args()
+    args.output = args.output.resolve()
+    if args.server == "wslg":
+        args.output.mkdir(parents=True, exist_ok=False)
+        run_check(args, *session("x11"))
+        return
+    scope = os.readlink("/proc/self/ns/mnt")
+    if args.parent_mount is None:
+        if args.output.is_relative_to("/tmp") or args.executable.resolve().is_relative_to("/tmp"):
+            parser.error("put the executable and logs outside the private /tmp mount")
+        os.execvp("bwrap", [
+            "bwrap", "--unshare-user", "--unshare-net", "--unshare-pid", "--die-with-parent",
+            "--bind", "/", "/", "--proc", "/proc", "--dev", "/dev", "--perms", "1777", "--tmpfs", "/tmp",
+            "--perms", "1777", "--dir", "/tmp/.X11-unix", "--",
+            sys.executable, "-B", str(Path(__file__).resolve()), "--parent-mount", scope, *sys.argv[1:],
+        ])
+    if scope == args.parent_mount or not Path("/tmp").is_mount():
+        raise RuntimeError("Xvfb requires a private /tmp and display socket")
+    args.output.mkdir(parents=True, exist_ok=False)
+    env = os.environ.copy()
+    env.pop("DBUS_SESSION_BUS_ADDRESS", None)
+    env.pop("AT_SPI_BUS_ADDRESS", None)
+    with tempfile.TemporaryDirectory(prefix="cl-xdnd-", dir="/tmp") as directory:
+        env["XDG_RUNTIME_DIR"] = directory
+        socket, command = server_command("x11", env, Path(directory))
+        logfile = args.output / "xvfb.log"
+        with logfile.open("wb") as log:
+            server = subprocess.Popen(command, env=env, stdout=log, stderr=log, start_new_session=True)
+            try:
+                identity = wait_for_server("x11", server, socket, logfile, env)
+                print(f"Server: {identity}", flush=True)
+                run_check(args, client_environment("x11", env), socket, server_pid=server.pid)
+            finally:
+                stop_client(server)
 
 
 if __name__ == "__main__":
