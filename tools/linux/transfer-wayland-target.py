@@ -43,7 +43,6 @@ class Target:
         self.window.connect("drag-leave", self.leave)
         self.window.connect("drag-drop", self.dropped)
         self.window.connect("drag-data-received", self.received)
-        self.window.connect("destroy", self.destroyed)
         self.window.show_all()
         GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, signal.SIGUSR1, self.close)
         emit("ready", pid=os.getpid(), surface=self.window.get_display().get_name())
@@ -106,11 +105,11 @@ class Target:
         Gtk.drag_finish(context, True, False, self.drop["time"])
         self.drop = None
 
-    def destroyed(self, _window):
-        emit("destroyed")
-
     def close(self):
+        display = self.window.get_display()
         self.window.destroy()
+        display.sync()
+        emit("destroyed")
         return GLib.SOURCE_REMOVE
 
 

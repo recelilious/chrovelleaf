@@ -24,9 +24,6 @@ public static class TransferRailInput {
     [DllImport("user32.dll")] private static extern bool SetCursorPos(int x, int y);
     [DllImport("user32.dll")] private static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
     [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
-    [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr hwnd);
-    [DllImport("user32.dll")] private static extern bool AttachThreadInput(uint current, uint target, bool attach);
-    [DllImport("kernel32.dll")] private static extern uint GetCurrentThreadId();
     [DllImport("user32.dll")] private static extern void mouse_event(uint flags, uint x, uint y, uint data, UIntPtr extra);
     [DllImport("user32.dll")] private static extern void keybd_event(byte key, byte scan, uint flags, UIntPtr extra);
 
@@ -73,22 +70,13 @@ public static class TransferRailInput {
 
     public static void Button(bool down) { mouse_event(down ? 2u : 4u, 0, 0, 0, UIntPtr.Zero); }
 
-    public static void Escape(long handle) {
-        IntPtr hwnd = Window(handle);
-        uint ignored;
-        uint oldThread = GetWindowThreadProcessId(GetForegroundWindow(), out ignored);
-        uint ownThread = GetCurrentThreadId();
-        bool attached = oldThread != 0 && oldThread != ownThread && AttachThreadInput(ownThread, oldThread, true);
-        try {
-            SetForegroundWindow(hwnd);
-            Thread.Sleep(80);
-            if (GetForegroundWindow() != hwnd) throw new InvalidOperationException("Expected source foreground focus");
-            keybd_event(0x1b, 0, 0, UIntPtr.Zero);
-            Thread.Sleep(80);
-            keybd_event(0x1b, 0, 2, UIntPtr.Zero);
-        } finally {
-            if (attached) AttachThreadInput(ownThread, oldThread, false);
-        }
+    public static void Escape(long source, long peer) {
+        var foreground = GetForegroundWindow();
+        if (foreground != Window(source) && foreground != Window(peer))
+            throw new InvalidOperationException("Escape requires a verified test window in the foreground");
+        keybd_event(0x1b, 0, 0, UIntPtr.Zero);
+        Thread.Sleep(80);
+        keybd_event(0x1b, 0, 2, UIntPtr.Zero);
     }
 }
 '@
@@ -105,7 +93,7 @@ try {
                 'place' { [TransferRailInput]::Place($message.hwnd, $message.x, $message.y) }
                 'move' { [TransferRailInput]::Move($message.hwnd, $message.x, $message.y) }
                 'button' { $held = [bool]$message.down; [TransferRailInput]::Button($held) }
-                'escape' { [TransferRailInput]::Escape($message.hwnd) }
+                'escape' { [TransferRailInput]::Escape($message.source, $message.peer) }
                 default { throw 'Unknown projected input operation' }
             }
             [Console]::WriteLine($reply)

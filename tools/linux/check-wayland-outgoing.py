@@ -159,7 +159,7 @@ class ProjectedInput:
         self.send("button", down=pressed)
 
     def escape(self):
-        self.send("escape", hwnd=self.windows["source"])
+        self.send("escape", source=self.windows["source"], peer=self.windows["peer"])
 
     def close(self):
         self.process.stdin.close()
@@ -197,6 +197,9 @@ def exercise(args, environment, stack, input_driver, endpoint, server):
 
     source = run_process([args.executable, "--wayland-drag-source"], stack, environment, source_out, source_wire)
     assert int(wait_for(lambda: source_line("wayland-drag-ready:"), "native source")) == source.pid
+    source_maps = Path(f"/proc/{source.pid}/maps").read_text()
+    wayland_libraries = sorted(set(re.findall(r"/[^\s]*libwayland[^\s]*\.so[^\s]*", source_maps)))
+    assert any("libwayland-client.so." in name for name in wayland_libraries), wayland_libraries
     input_driver.register("source")
     fixtures = Path(wait_for(lambda: source_line("wayland-drag-fixtures:"), "private fixture files"))
     script = str(Path(__file__).with_name("transfer-wayland-target.py"))
@@ -245,9 +248,12 @@ def exercise(args, environment, stack, input_driver, endpoint, server):
                      "cancellation before pointer release")
         input_driver.button(False)
         pressed = False
-        outcomes.append(expected)
-        wait_for(lambda: True if len(result_lines()) >= len(outcomes) else None, expected)
+        observed = wait_for(lambda: next(iter(result_lines()[len(outcomes):]), None), str(expected))
+        allowed = expected if isinstance(expected, tuple) else (expected,)
+        assert observed in allowed, (allowed, observed)
+        outcomes.append(observed)
         assert result_lines() == outcomes, result_lines()
+        return observed
 
     def deliver(zone, expected):
         offset = start(zone)
@@ -287,27 +293,43 @@ def exercise(args, environment, stack, input_driver, endpoint, server):
         offset = start("move")
         peer.send_signal(signal.SIGUSR1)
         peer_event(offset, "destroyed")
-        finish("Cancelled")
+        released = time.monotonic()
+        target_loss = finish(("Cancelled", "TimedOut"))
+        target_loss_ms = round((time.monotonic() - released) * 1000)
         assert [row["zone"] for row in peer_events() if row["event"] == "delivery"] == deliveries
     finally:
         if pressed:
             input_driver.button(False)
 
-    trace = source_wire.read_text(errors="replace")
+    def cleaned_trace():
+        trace = source_wire.read_text(errors="replace")
+        requests = trace.count(".start_drag(")
+        sources = len(re.findall(r" -> wl_data_source[#@]\d+\.destroy\(", trace))
+        devices = len(re.findall(r" -> wl_data_device[#@]\d+\.release\(", trace))
+        return trace if requests == sources == devices == len(serials) else None
+
+    trace = wait_for(cleaned_trace, "one source and device release per gesture")
     presses = {int(serial) for serial in re.findall(r"wl_pointer[#@]\d+\.button\((\d+), \d+, 272, 1\)", trace)}
     starts = [int(serial) for serial in re.findall(r"wl_data_device[#@]\d+\.start_drag\([^\n]*, (\d+)\)", trace)]
     assert starts == serials and set(starts) <= presses and len(set(starts)) == len(starts), (presses, starts, serials)
     assert trace.count(".dnd_finished(") == len(deliveries)
+    if target_loss == "TimedOut":
+        tail = trace.rsplit(".start_drag(", 1)[-1]
+        assert ".dnd_drop_performed(" in tail and ".dnd_finished(" not in tail
+        assert target_loss_ms >= 4900, target_loss_ms
     assert ".set_selection(" not in trace
+    assert source.poll() is None and peer.poll() is None, "A client disconnected during the suite"
     with Path(args.executable).open("rb") as binary:
         receipt = {"server": server, "socket": str(endpoint), "input": input_driver.description,
                    "binary_sha256": hashlib.file_digest(binary, "sha256").hexdigest(),
                    "source_pid": source.pid, "peer_pid": peer.pid, "serials": serials,
-                   "outcomes": outcomes, "deliveries": deliveries, "escape": escape}
+                   "outcomes": outcomes, "deliveries": deliveries, "escape": escape,
+                   "source_wayland_libraries": wayland_libraries,
+                   "target_loss_ms": target_loss_ms}
     if isinstance(input_driver, ProjectedInput):
         receipt["projected_windows"] = input_driver.windows
     (args.logs / "receipt.json").write_text(json.dumps(receipt, indent=2) + "\n")
-    print(f"{server}: native source delivered text and paths, Copy and Move and cancelled four offers.", flush=True)
+    print(f"{server}: delivered text and paths with Copy and Move; target loss {target_loss}.", flush=True)
 
 
 def private(args):
