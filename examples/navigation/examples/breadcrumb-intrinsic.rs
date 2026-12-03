@@ -25,13 +25,16 @@ const SHORT: [&str; 6] = [
     "Summary",
     "Details",
 ];
-const LONG: [&str; 6] = [
+const LONG: [&str; 9] = [
     "Start",
     "A long project library",
     "Quarterly archive for the whole organization",
     "One more long folder",
     "Final review and supporting records",
     "Published details for this report",
+    "Revisions for the next release",
+    "Supporting decisions and notes",
+    "Final published version",
 ];
 const FULL_SWEEP: [u32; 17] = [
     600, 420, 340, 300, 280, 260, 240, 220, 210, 200, 190, 180, 160, 120, 80, 200, 600,

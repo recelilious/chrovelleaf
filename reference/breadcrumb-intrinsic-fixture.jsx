@@ -9,7 +9,8 @@ document.documentElement.dir = rtl ? 'rtl' : 'ltr';
 const original = ['Home', 'Documents', 'Shared', 'Reports', 'Summary', 'Details'];
 const labels = query.has('long')
   ? ['Start', 'A long project library', 'Quarterly archive for the whole organization',
-    'One more long folder', 'Final review and supporting records', 'Published details for this report']
+    'One more long folder', 'Final review and supporting records', 'Published details for this report',
+    'Revisions for the next release', 'Supporting decisions and notes', 'Final published version']
   : original;
 const count = Number(query.get('count') ?? labels.length);
 const keys = labels.slice(0, count).map((label, index) => ({key: `k${index}`, label}));
