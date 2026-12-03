@@ -1,7 +1,7 @@
 import { SpectrumTokens } from "../generated/tokens.slint";
 import { SpectrumContentTokens } from "../generated/content-tokens.slint";
 import { ContentDefaults, ContentDirection, ContentSettings } from "settings.slint";
-import { SkeletonSurface } from "../internal/skeleton-surface.slint";
+import { TextSkeletonLines } from "text-skeleton-lines.slint";
 
 component TextAppearance inherits Rectangle {
     in property <ContentSettings> settings: ContentDefaults.settings;
@@ -54,15 +54,25 @@ component TextAppearance inherits Rectangle {
         accessible-label: root.text;
     }
 
-    if !hidden && skeleton: SkeletonSurface {
-        x: root.horizontal-alignment == TextHorizontalAlignment.right ? root.width - self.width :
-           root.horizontal-alignment == TextHorizontalAlignment.center ? (root.width - self.width) / 2 : 0px;
-        y: (root.height - self.height) / 2;
-        width: min(root.width, body.preferred-width);
-        height: min(root.height, root.font-size);
+    if !hidden && skeleton && !text.is-empty: TextSkeletonLines {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.height;
+        style: {
+            text: root.text,
+            font-family: root.font-family,
+            font-size: root.font-size,
+            font-weight: root.font-weight,
+            font-italic: root.font-italic,
+            line-height-factor: root.line-height-factor,
+            wrap: root.wrap,
+            horizontal-alignment: root.horizontal-alignment,
+            vertical-alignment: root.vertical-alignment,
+            right-to-left: root.settings.direction == ContentDirection.rtl,
+        };
         dark: root.settings.dark;
         reduced-motion: root.settings.reduced-motion;
-        radius: SpectrumTokens.corner-radius-100;
     }
 }
 

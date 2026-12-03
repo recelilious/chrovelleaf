@@ -346,6 +346,12 @@
         "chrovelleaf"
       ]
     },
+    "ui/content/text-skeleton-lines.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
     "ui/content/typography.slint": {
       "kind": "slint",
       "origins": [

@@ -20,7 +20,7 @@ function Fixture() {
     <div id="box" dir={sample.direction} style={{
       width: sample.width, position: 'absolute', top: 20, left: 20,
       font: `20px/${sample.lineHeight}px Arial`, textAlign: sample.align,
-      whiteSpace: sample.mode === 'elide' ? 'nowrap' : sample.copy.includes('\n') ? 'pre-wrap' : 'normal',
+      whiteSpace: sample.mode === 'elide' ? 'nowrap' : sample.copy.includes('\n') ? 'pre-line' : 'normal',
       overflowWrap: sample.mode === 'character' ? 'anywhere' : 'normal',
       overflow: 'hidden', textOverflow: sample.mode === 'elide' ? 'ellipsis' : 'clip'
     }}>

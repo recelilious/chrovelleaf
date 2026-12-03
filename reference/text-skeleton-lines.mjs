@@ -44,15 +44,18 @@ await once(server, 'listening');
 const origin = 'http://127.0.0.1:' + server.address().port;
 const viewport = {width: 330, height: 240};
 const dpr = 2;
+const arabic = 'تتساقط أوراق الشجر الحمراء أمام بوابة الحديقة.';
 const samples = [
   ['wrap', {}],
   ['resize', {width: 222}],
-  ['rtl', {direction: 'rtl', width: 178, copy: 'تتساقط أوراق الشجر الحمراء أمام بوابة الحديقة.'}],
+  ['arabic-ltr', {width: 178, copy: arabic}],
+  ['rtl', {direction: 'rtl', width: 178, copy: arabic}],
   ['center', {align: 'center'}],
   ['leading', {lineHeight: 34, dark: true}],
   ['hard-break', {copy: 'Bright leaves\n\nUnder the garden gate.', width: 159}],
   ['elide', {mode: 'elide', width: 125}],
   ['character', {mode: 'character', width: 117, copy: 'Extraordinaryamberleaf'}],
+  ['restored-wrap', {}],
   ['settled', {loading: false}],
 ];
 const measurements = {};
@@ -102,6 +105,7 @@ try {
   assert(measurements.wrap.lines.length >= 2);
   assert(measurements.resize.lines.length < measurements.wrap.lines.length);
   assert.deepEqual(measurements.wrap.lines, measurements.settled.lines);
+  assert.deepEqual(measurements.wrap.lines, measurements['restored-wrap'].lines);
   assert(measurements.rtl.lines.every(line => line.x + line.width > 177.9));
   await page.emulateMedia({reducedMotion: 'no-preference'});
   await page.reload();

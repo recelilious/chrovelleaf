@@ -85,4 +85,14 @@ foreach ($text in 'First child', 'Second child', 'Content and typography', 'Read
     if ($hidden.name -ccontains $text) { throw "Child of a hidden slot survived: $text" }
 }
 
-@{ visible = $visible; hidden = $hidden } | ConvertTo-Json -Depth 4
+$pending = @(Read-ContentTree -Arguments @('--skeleton-lines-a11y', 'loading') -ExpectedText 'Text skeleton probe')
+$settled = @(Read-ContentTree -Arguments @('--skeleton-lines-a11y', 'settled') -ExpectedText 'Text skeleton probe')
+$copy = 'Bright red leaves drift past the garden gate.'
+if (@($pending | Where-Object { $_.name -ceq $copy -or $_.type -ceq 'ControlType.Edit' -or $_.focusable }).Count) {
+    throw 'Loading Text exposes an accessible name, editor or tab stop.'
+}
+$realized = @($settled | Where-Object { $_.name -ceq $copy })
+if ($realized.Count -ne 1 -or $realized[0].type -cne 'ControlType.Text' -or $realized[0].focusable) {
+    throw 'Settled Text must expose one passive text node with the full copy.'
+}
+@{ visible = $visible; hidden = $hidden; pending = $pending; settled = $settled } | ConvertTo-Json -Depth 4
