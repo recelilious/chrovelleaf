@@ -54,6 +54,15 @@ assert.deepEqual(actual.localized, {popup: segments(reference.localized), rtl: t
 assert.deepEqual(actual['keyboard-reverse'].grid, commit(reference['single-reverse']));
 assert.deepEqual(actual['keyboard-reverse'].endPeriod, commit(reference['range-reverse'].edit));
 assert.deepEqual(reference['range-reverse'].stops, ['Next', 'Previous', 'dayPeriod']);
+for (const method of ['tab', 'pointer']) {
+  const {preview, departed} = reference['range-preview-' + method];
+  assert.equal(commit(preview), undefined, method);
+  const tested = actual['range-preview-departure'][method];
+  assert.equal(tested.open, departed.open, method);
+  assert.deepEqual(tested.value, commit(departed), method);
+  assert.deepEqual(tested.events, departed.events.map(([event, value]) =>
+    'date-range-picker:' + (event === 'value' ? 'changed' : value ? 'open' : 'close')), method);
+}
 
 const images = {};
 for (const kind of ['single', 'range']) {

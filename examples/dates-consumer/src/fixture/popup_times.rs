@@ -407,6 +407,44 @@ fn verify_reverse(app: &DatesExample) -> Value {
     json!({"grid": values(app, false), "endPeriod": range})
 }
 
+fn verify_calendar_departure(app: &DatesExample, events: &RefCell<Vec<String>>) -> Value {
+    let window = app.window();
+    let mut results = Results::new();
+    for keep_open in [false, true] {
+        app.set_keep_picker_open(keep_open);
+        filled(app, true);
+        events.borrow_mut().clear();
+        let surface = open(app, true);
+        key(window, Key::RightArrow);
+        key(window, Key::Return);
+        assert_eq!(
+            values(app, true),
+            json!(["2024-02-27T13:25:37", "2024-02-28T16:45:52"])
+        );
+        if keep_open {
+            pick(app, &popup_piece(app, &surface, "Start time, Hour"));
+        } else {
+            key(window, Key::Tab);
+        }
+        assert_eq!(
+            values(app, true),
+            json!(["2024-02-28T13:25:37", "2024-02-29T16:45:52"])
+        );
+        assert_eq!(app.get_range_picker_open(), keep_open);
+        let trace = if keep_open { "pointer" } else { "tab" };
+        results.insert(
+            trace.into(),
+            json!({"value": values(app, true), "open": keep_open,
+            "events": *events.borrow()}),
+        );
+        if keep_open {
+            key(window, Key::Escape);
+        }
+    }
+    app.set_keep_picker_open(false);
+    results.into()
+}
+
 fn verify_partial_range(app: &DatesExample) -> Value {
     let window = app.window();
     app.set_range_picker_value(DateRange {
@@ -453,6 +491,10 @@ pub fn verify(app: &DatesExample, output: Option<&Path>, isolated: bool) {
     verify_filled(app, output, &mut results, &event_log, false);
     verify_filled(app, output, &mut results, &event_log, true);
     results.insert("keyboard-reverse".into(), verify_reverse(app));
+    results.insert(
+        "range-preview-departure".into(),
+        verify_calendar_departure(app, &event_log),
+    );
 
     let h24 = DateLocale {
         order: DateOrder::DayMonthYear,

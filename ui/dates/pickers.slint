@@ -346,6 +346,7 @@ component PopupTimeField inherits DateFieldFrame {
     in property <DateValue> placeholder-value;
     in property <DatePickerTimeSettings> time-settings;
     callback time-edited(DateValue);
+    callback focus-entered();
 
     segment-focused: editor.has-segment-focus;
     focus-field => { editor.focus-first(); }
@@ -356,6 +357,7 @@ component PopupTimeField inherits DateFieldFrame {
     }
     init => { root.sync-value(); }
     changed value => { root.sync-value(); }
+    changed segment-focused => { if (root.segment-focused) { root.focus-entered(); } }
 
     editor := SegmentedDateInput {
         time-only: true;
@@ -449,6 +451,9 @@ export component DateRangePickerPopover inherits DatePopover {
     initial-focus => { calendar.focus-grid(); }
     first-focus => { calendar.focus-first(); }
     last-focus => { if (root.time-enabled) { end-time.focus-last(); } else { calendar.focus-last(); } }
+    function enter-time-row() {
+        if (root.open && root.time-enabled && !root.time-settings.read-only) { calendar.finish-selection(); }
+    }
     closed(reason) => {
         if (reason == OverlayDismissReason.outside) { calendar.finish-selection(); }
         else { calendar.cancel-selection(); }
@@ -479,6 +484,7 @@ export component DateRangePickerPopover inherits DatePopover {
             value: root.time-value.start; placeholder-value: root.placeholder-value.start;
             time-settings: root.time-settings; locale: root.settings.locale; enabled: root.time-enabled;
             read-only: root.time-settings.read-only; dark: root.dark; reduced-motion: root.reduced-motion;
+            focus-entered => { root.enter-time-row(); }
             time-edited(value) => { root.time-edited(value, true); }
         }
         end-time := PopupTimeField {
@@ -489,6 +495,7 @@ export component DateRangePickerPopover inherits DatePopover {
             value: root.time-value.end; placeholder-value: root.placeholder-value.end;
             time-settings: root.time-settings; locale: root.settings.locale; enabled: root.time-enabled;
             read-only: root.time-settings.read-only; dark: root.dark; reduced-motion: root.reduced-motion;
+            focus-entered => { root.enter-time-row(); }
             time-edited(value) => { root.time-edited(value, false); }
         }
     }
