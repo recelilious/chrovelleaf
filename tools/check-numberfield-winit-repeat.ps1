@@ -106,6 +106,7 @@ try {
         if ($hwnd -eq 0) { Start-Sleep -Milliseconds 50 }
     }
     if ($hwnd -eq 0) { throw 'Missing winit window.' }
+    Activate-Fixture
     $null = Wait-Log '^active 0$'
 
     Start-BlurredHold
