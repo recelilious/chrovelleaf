@@ -151,6 +151,12 @@ for (const [i, density] of ['fine', 'coarse'].entries()) {
 const duration = Number(/&::view-transition-group\(\*\) \{\s*animation-duration: (\d+)ms/.exec(motion)?.[1]);
 const slide = Number(/--slideY: calc\(100% \+ (\d+)px\)/.exec(motion)?.[1]);
 add('transition-duration', duration, 'Toast.module.css view-transition-group(*)', 'ms');
+for (const [phase, css] of [['expand', 'toast-expand'], ['collapse', 'toast-collapse']]) {
+  const scoped = motion.slice(motion.indexOf('html.' + css + ',\nhtml:active-view-transition-type'));
+  const button = /^html\.[^\n]+\n[^\n]+\n\s*&::view-transition-group\(toast-expand\) \{\s*animation-duration: (\d+)ms/.exec(scoped);
+  add('show-all-' + phase + '-duration', Number(button?.[1]),
+    'Toast.module.css ' + css + ' view-transition-group(toast-expand)', 'ms');
+}
 add('slide-inset', slide, 'Toast.module.css --slideY');
 const scrim = color(declaration(toast, 'g8182', 'background-color'));
 properties.push('    // Toast.css backdrop from transparent-black-500.\n    out property <color> scrim: ' + scrim + ';');

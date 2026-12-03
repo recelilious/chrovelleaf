@@ -140,7 +140,7 @@
     "args": ["test", "--locked", "--lib", "notifications::tests"]
   },
   {
-    "name": "Host toast model updates and focus recovery",
+    "name": "Host toast model, stack motion and focus recovery",
     "program": "cargo",
     "args": ["test", "--locked", "--manifest-path", "examples/notifications/Cargo.toml", "external_models"]
   },
@@ -154,6 +154,12 @@
     "platform": "win32",
     "program": "node",
     "args": ["reference/notifications.mjs"]
+  },
+  {
+    "name": "Pinned Show all and interrupted stack transitions",
+    "platform": "win32",
+    "program": "node",
+    "args": ["reference/notifications.mjs", "--stack-motion"]
   },
   {
     "name": "Generated indicator tokens and provenance",
