@@ -6,9 +6,13 @@ import {basename, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 import {chromium} from 'playwright';
+import {captureInterruption, validateProfile} from './disclosure-interruption.mjs';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const output = resolve(process.argv[2] ?? join(root, 'artifacts/accordion-parts'));
+const [control, profile] = process.argv.slice(3);
+const profiled = control !== undefined || profile !== undefined;
+if (profiled) validateProfile(control, profile);
 const readJson = async name => JSON.parse(await readFile(join(root, name), 'utf8'));
 const {s2} = await readJson('../research/upstreams.json');
 const {packages} = await readJson('package-lock.json');
@@ -25,7 +29,8 @@ const html = `<!doctype html><html lang="en-US"><meta charset="utf-8">
   <link rel="stylesheet" href="/accordion-parts-fixture.css">
   <style>
     :root { --s2-font-family-sans: Arial; font-family: Arial, sans-serif; }
-    body { margin: 0; background: white; }
+    body { margin: 0; background: ${profile === 'dark-rtl' ? '#111111' : 'white'}; }
+    ${profiled ? '#subject .header [aria-expanded] { font-family: Arial, sans-serif; }' : ''}
     #subject { position: absolute; left: 24px; top: 32px; width: 320px; }
     .sentinel { position: absolute; left: 24px; }
     #before { top: 5px; } #after { top: 195px; }
@@ -44,11 +49,17 @@ server.listen(0, '127.0.0.1');
 await once(server, 'listening');
 
 let browser;
-try {
+async function capture() {
   await mkdir(output, {recursive: true});
   browser = await chromium.launch({args: ['--force-color-profile=srgb']});
-  const page = await browser.newPage({viewport: {width: 400, height: 230}, deviceScaleFactor: 1});
-  await page.goto('http://127.0.0.1:' + server.address().port);
+  const page = await browser.newPage({
+    viewport: {width: 400, height: 230}, deviceScaleFactor: 1, hasTouch: profile === 'coarse',
+    colorScheme: profile === 'dark-rtl' ? 'dark' : 'light',
+    reducedMotion: profile === 'reduced-motion' ? 'reduce' : 'no-preference'
+  });
+  const url = new URL('http://127.0.0.1:' + server.address().port);
+  if (profiled) url.search = new URLSearchParams({control, profile});
+  await page.goto(url.href);
   const title = page.getByRole('button', {name: 'Details'});
   const key = name => page.keyboard.press(name);
   const before = () => page.locator('#before').focus();
@@ -82,7 +93,8 @@ try {
         panel: bounds(panel),
         body: bounds(element('#body')),
         duration: heightTransition?.effect.getTiming().duration ?? 0,
-        bodyHidden: panel.getAttribute('aria-hidden') === 'true'
+        bodyHidden: panel.getAttribute('aria-hidden') === 'true',
+        hidden: panel.getAttribute('hidden') !== null
       };
     });
     await page.screenshot({path: join(output, `${name}.png`)});
@@ -104,6 +116,24 @@ try {
   }
 
   await title.waitFor();
+  if (profiled) {
+    await captureInterruption({page, steps, record, freezeAt, unfreeze, settle, tabFromBefore, profile});
+    await writeFile(join(output, 'profile.json'), JSON.stringify({
+      control, profile, chromium: browser.version(), s2: s2.version, commit: s2.commit,
+      ...await page.evaluate(() => ({
+        coarse: matchMedia('(pointer: coarse)').matches,
+        dark: matchMedia('(prefers-color-scheme: dark)').matches,
+        rtl: getComputedStyle(document.querySelector('.header')).direction === 'rtl',
+        reduced: matchMedia('(prefers-reduced-motion: reduce)').matches,
+        accessoryDisabled: document.querySelector('#accessory').disabled,
+        font: getComputedStyle(document.querySelector('.header button')).fontFamily,
+        pointerEvents: window.fixturePointerEvents
+      }))
+    }, null, 2) + '\n');
+    await writeFile(join(output, 'trace.json'), JSON.stringify(steps, null, 2) + '\n');
+    return;
+  }
+
   await before();
   await record('closed');
   await key('Tab');
@@ -189,6 +219,10 @@ try {
   await tabFromBefore(3);
   await record('reduced-host-closed');
   await writeFile(join(output, 'trace.json'), JSON.stringify(steps, null, 2) + '\n');
+}
+
+try {
+  await capture();
 } finally {
   await browser?.close();
   server.close();

@@ -13,7 +13,11 @@ if ($LASTEXITCODE -ne 0) { throw 'Cannot resolve the project checkout.' }
 $projectRoot = Split-Path -Parent $gitDir
 $chatMap = Join-Path $projectRoot '.project-local/chat-map.json'
 $gateFile = Join-Path $projectRoot '.project-local/quota/gate.json'
-$checkQuota = $RequireQuotaGate -or (Test-Path -LiteralPath $chatMap) -or (Test-Path -LiteralPath $gateFile)
+$gateBlock = Join-Path $projectRoot '.project-local/quota/gate-write-block.json'
+function Test-QuotaState {
+    (Test-Path -LiteralPath $chatMap) -or (Test-Path -LiteralPath $gateFile) -or (Test-Path -LiteralPath $gateBlock)
+}
+$checkQuota = $RequireQuotaGate -or (Test-QuotaState)
 $mutex = [Threading.Mutex]::new($false, 'Local\Chrovelleaf.Desktop.Input')
 $owns = $false
 try {
@@ -23,7 +27,7 @@ try {
         $owns = $true
     }
     if (!$owns) { throw 'Timed out waiting for another Chrovelleaf desktop test.' }
-    if ($checkQuota -or (Test-Path -LiteralPath $chatMap) -or (Test-Path -LiteralPath $gateFile)) {
+    if ($checkQuota -or (Test-QuotaState)) {
         & node (Join-Path $PSScriptRoot 'quota/quota.mjs') gate $projectRoot | Out-Null
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     }
