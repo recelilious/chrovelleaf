@@ -298,6 +298,8 @@ const REDUCED: &[Step] = &[
         f.click_center_of_title();
         f.record("pointer-closed");
     }),
+    // Keep the window available for Slint's first frame report after the last sample.
+    (500, |_| {}),
 ];
 
 // Keep the compiled consumer layout covered when direction or the wrapped title changes.
