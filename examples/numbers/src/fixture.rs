@@ -834,6 +834,121 @@ fn verify_focus(app: &NumericBehavior, output: &Path, dark: bool, isolated: bool
     Ok(())
 }
 
+fn verify_mixed_focus(app: &NumericBehavior, output: &Path, dark: bool, isolated: bool) -> Result {
+    let w = app.window();
+    let window = WindowInner::from_pub(w);
+    let input_item = focus_fixture_item(w, "Amount");
+    let stepper_item = focus_fixture_item(w, "Increase Amount");
+    let input = node(app, "Amount");
+    app.set_window_modality(NumericFocusModality::Keyboard);
+    move_to(w, LogicalPosition::new(740., 520.));
+    let changes = Rc::new(Cell::new(0_u32));
+    let callbacks = changes.clone();
+    app.on_number_event(move |_| callbacks.set(callbacks.get() + 1));
+    let mut trace = String::new();
+    let y = center(&input).y.round() as usize;
+    let outline_color = if dark { [64, 105, 253] } else { [75, 117, 255] };
+    let mut mark = |scenario: &str, state: &str| -> Result {
+        w.take_snapshot()?;
+        if isolated {
+            i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(175));
+        } else {
+            let until = std::time::Instant::now() + Duration::from_millis(175);
+            while std::time::Instant::now() < until {
+                std::thread::sleep(Duration::from_millis(8));
+                update_timers_and_animations();
+            }
+        }
+        let pixels = w.take_snapshot()?;
+        let pixel = |x| {
+            let offset = (y * pixels.width() as usize + x) * 4;
+            &pixels.as_bytes()[offset..offset + 3]
+        };
+        let stroke = (11..16)
+            .filter(|x| pixel(*x) == outline_color)
+            .collect::<Vec<_>>();
+        assert!(
+            stroke.is_empty() || stroke == [12, 13],
+            "native mixed focus outline geometry"
+        );
+        let ring = stroke.len();
+        let border = pixel(16);
+        let owner = if app.get_number_focused() {
+            "editor"
+        } else if app.get_before_focused() {
+            "before"
+        } else if window.text_input_focused() {
+            "other-editor"
+        } else {
+            "body"
+        };
+        trace.push_str(&format!(
+            "{scenario}\t{state}\t{owner}\t{ring}\t{},{},{}\t{}\t{}\n",
+            border[0],
+            border[1],
+            border[2],
+            app.get_draft(),
+            changes.replace(0)
+        ));
+        Ok(())
+    };
+    for (scenario, path) in [
+        ("editor-entry", &["editor"][..]),
+        ("stepper-entry", &["increase", "editor"][..]),
+        ("editor-first", &["editor", "increase", "editor"][..]),
+        ("outside-reset", &["increase", "before", "editor"][..]),
+        ("explicit-blur", &["increase", "editor", "blur"][..]),
+        ("editor-draft", &["editor", "edit"][..]),
+        ("stepper-draft", &["increase", "editor", "edit"][..]),
+    ] {
+        app.set_number(NumericValue::default());
+        app.set_number(NumericValue {
+            has_value: true,
+            value: 3.,
+        });
+        update_timers_and_animations();
+        for action in path {
+            match *action {
+                "editor" => app.invoke_request_number_focus(),
+                "increase" => window.set_focus_item(&stepper_item, true, FocusReason::Programmatic),
+                "before" => app.invoke_focus_before(),
+                "blur" => window.set_focus_item(&input_item, false, FocusReason::Programmatic),
+                "edit" => {
+                    app.invoke_edit_number();
+                    key(w, "6");
+                }
+                _ => unreachable!(),
+            }
+            update_timers_and_animations();
+        }
+        mark(scenario, "before-disable")?;
+        app.set_disabled(true);
+        mark(scenario, "disabled")?;
+        app.invoke_focus_number();
+        mark(scenario, "focus-while-disabled")?;
+        app.set_disabled(false);
+        mark(scenario, "reenabled")?;
+        app.invoke_focus_before();
+        mark(scenario, "outside-focus")?;
+    }
+    app.set_disabled(true);
+    update_timers_and_animations();
+    app.invoke_request_number_focus();
+    mark("slint-forward-focus", "focus-while-disabled")?;
+    app.set_disabled(false);
+    app.invoke_focus_before();
+    fs::write(
+        output.join(if dark {
+            "native-mixed-dark.tsv"
+        } else {
+            "native-mixed-light.tsv"
+        }),
+        trace,
+    )?;
+    app.set_window_modality(NumericFocusModality::Local);
+    Ok(())
+}
+
 fn verify_stepper_repeat(app: &NumericBehavior, output: &Path, isolated: bool) -> Result {
     let w = app.window();
     let window = WindowInner::from_pub(w);
@@ -1176,6 +1291,10 @@ pub fn isolated(output: PathBuf) -> Result {
     verify_focus(&app, &output, true, true)?;
     app.set_dark(false);
     verify(&app, &output, true)?;
+    verify_mixed_focus(&app, &output, false, true)?;
+    app.set_dark(true);
+    verify_mixed_focus(&app, &output, true, true)?;
+    app.set_dark(false);
     verify_stepper_repeat(&app, &output, true)?;
     app.hide()?;
     let matrix = NumericMatrix::new()?;
@@ -1204,6 +1323,10 @@ pub fn windowed(output: PathBuf, frameless: bool) -> Result {
             verify_focus(&app, &output, true, false).unwrap();
             app.set_dark(false);
             verify(&app, &output, false).unwrap();
+            verify_mixed_focus(&app, &output, false, false).unwrap();
+            app.set_dark(true);
+            verify_mixed_focus(&app, &output, true, false).unwrap();
+            app.set_dark(false);
             verify_stepper_repeat(&app, &output, false).unwrap();
             let matrix = NumericMatrix::new().unwrap();
             matrix.invoke_configure();
