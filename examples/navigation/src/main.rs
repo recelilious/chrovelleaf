@@ -311,8 +311,13 @@ fn trace(window: &NavigationExample, out: &Path, events: &RefCell<Vec<Value>>) -
         !window.get_overflow_open(),
         "resize removes the open folder"
     );
+    let before_enter = events.borrow().len();
     key(window, Key::Return);
-    assert_eq!(events.borrow().last(), Some(&json!(["breadcrumb", "Home"])));
+    assert_eq!(
+        events.borrow().len(),
+        before_enter,
+        "Enter after the folder disappears has no route"
+    );
     window.set_crumbs(original);
     window.set_fixture_width(200.);
 

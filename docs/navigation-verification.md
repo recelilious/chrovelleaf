@@ -136,9 +136,78 @@ The separate WSLg runs labeled `final` used the same audited crate with the earl
 
 The four Rust navigation model tests and the established five-profile Windows navigation and tagging comparison also passed.
 
+## Breadcrumbs intrinsic overflow
+
+The independent observer uses pinned S2 1.8.2 in Chromium 141.0.7390.37 at DPR 1 with reduced motion and blocked external requests. It waits for `document.fonts.ready` and samples the actual list children, pointer hit geometry, and Chromium accessibility tree by DOM identity. It separately reads the inert measurement row geometry and opens the real overflow menu to read each key. [Public contract](navigation-contract.md#breadcrumbs)
+
+| Legacy host width | Measured list width | Visible trail | Open folder keys |
+| --- | ---: | --- | --- |
+| 200 px | 188 px | Home, folder, Details as current text | Documents, Shared, Reports, Summary |
+| 600 px | 588 px | Home, folder | Documents, Shared, Reports, Summary, Details |
+
+Both sizes showed this pattern at initial mount. All six hidden measurement rows remained inert and hidden at both widths. Chromium's accessibility tree contained the Details text at 200 px and had no Details node in the closed trail at 600 px. The separate renderer diagnostic observed two valid wide-layout writes of a two-item suffix, followed by a write of zero from the initially empty collection captured by the font-ready effect. The narrow callback instead returned a one-item suffix. After resizing the populated six-item trail back to 600 px, Chromium showed Home, the folder, Summary and Details. Native uses that measured suffix from first layout.
+
+### Folder keyboard and resize
+
+The paired example sweeps widths from 80 to 600 px and back with zero, one, two, four, six and nine long labels in M and L, LTR and RTL. It measures inline candidates in logical model order. The native fixture drives Tab and Enter through the actual downstream control, opens and activates each menu entry at 120, 200 and 600 px, and clicks the settled root link. A software snapshot probe checks that each direction paints its separator tip on the expected side. The resize probe checks a surviving menu selection, a menu item moving inline and a folder disappearing. With a surviving folder, Escape closes the menu and restores the trigger. If the focused row moves inline, Chromium can focus the menu or its first row while native clears the active option. Enter emits no route. If the folder disappears, Chromium focuses the document body and native clears keyboard focus. Enter emits no route in either control and the inline root link still responds to a click.
+
+In all four M/L and LTR/RTL keyboard profiles, ArrowDown opens on the first enabled option and ArrowUp opens on the last. Navigation skips a disabled middle row in both directions. A disabled option ignores a pointer release and an adjacent enabled option routes. When every option is disabled, Chromium focuses the first disabled row and native keeps focus in the popup without an active option. Enter leaves the popup open and emits no route in both implementations. Tab skips a fully disabled group, and a pointer click, the arrow keys and resizing cannot activate it. Escape after resize restores an enabled surviving trigger, verified in native by reopening it without moving focus in the host. The pinned trigger strategies are in `react-aria@3.53.1/dist/private/menu/useMenuTrigger.mjs`. The native resize test exercises the public control with Slint 1.19.1, whose popup close restores a saved focus item through the ordinary focus search. [Slint popup focus implementation](https://github.com/slint-ui/slint/blob/v1.19.1/internal/core/window.rs)
+
+```powershell
+$shared = 'E:/Dev/chrovelleaf'
+$out = "$shared/.project-local/navigation/breadcrumb-intrinsic"
+node "$shared/tools/quota/quota.mjs" gate $shared
+node reference/breadcrumb-intrinsic.mjs "$shared/reference" "$out/browser-comparison"
+node reference/breadcrumb-intrinsic.mjs "$shared/reference" "$out/browser-folder" --folder-keys
+node reference/breadcrumb-intrinsic.mjs "$shared/reference" "$out/browser-renderer" --trace-renderer
+```
+
+Follow the [archive staging commands](#sidenavpanel-motion) with this evidence directory and build the staged consumer with `--example breadcrumb-intrinsic`. On Windows, run `debug/examples/breadcrumb-intrinsic.exe <report-dir>` through `tools/with-desktop.ps1`. On WSLg, build each feature separately through `tools/with-linux.ps1 -BuildOnly` with `-j 2 --no-default-features --features wayland` or `--features x11`. Capture with the desktop guard using `python3 tools/linux/smoke.py --timeout 55 --logs <new-log-dir> --require-exit <protocol> -- <binary> <report-dir>`. Pass `--frameless` on Wayland. Compare the reports with `node tools/compare-breadcrumb-intrinsic.mjs <reference.json> <native.json> ...` and `node tools/compare-breadcrumb-folder.mjs <folder-keys.json> <native.json> ...`. The reports must each cover the full profile set and exact width order. Run `node --test tools/compare-breadcrumb-evidence.test.mjs` to exercise rejected incomplete or incorrect evidence.
+
+On 2026-12-04, the independently staged Windows 11 build 26200 consumer used the audited `9d927f5` archive at scale 1. It matched 250 of 252 inline width samples exactly, passed all menu key, focus, activation and separator direction assertions, and recorded the following width samples where the browser font stack and the native Arial fixture split the suffix differently. The established five-profile Windows navigation and tagging comparison passed from the same archive.
+
+| Profile | Sample width | Browser measured two-crumb boundary | Additional native inline key |
+| --- | ---: | ---: | --- |
+| M, RTL, four short labels | 220 px | 224 px | Shared |
+| L, RTL, six short labels | 260 px | 262 px | Summary |
+
+Chromium reported the Adobe Clean Arabic and Myriad Arabic fallback stack for the RTL labels. At both sampled widths, the current item remained inline and the additional native inline ancestor was a folder entry in Chromium. The comparison separately records the cold-layout browser profiles and uses the post-resize 600 px state as their wide baseline.
+
+Both Fedora 44 WSLg clients replayed the full width matrix, including the nine-long-label profiles, from the same audited crate. Each also matched 250 of 252 inline samples, with the same two RTL residuals. Wayland configured an `xdg_toplevel` and committed a `wl_shm` buffer. XWayland mapped the process-owned window with `IsViewable`. Both reported software frames and exited 0 after checking focus, routing, menu keys, disabled states and separator direction. The guarded width and keyboard receipts are `wayland-review-protocol/wayland.receipt.json` and `x11-review-protocol/x11.receipt.json` under the private evidence directory.
+
+### Mount and font-ready boundary
+
+The separate mount observer captured the first DOM mutations, the first locator snapshot, layout with the font still loading, font completion and the settled trail. It tested M and L at actual list widths of 200 and 600 px. The fixture used a real local font load under a separate font name, held its response on the loopback server, and kept the crumb typeface and measured row widths the same. It covered six items already present at mount and a model assigned after mount, on either side of font completion.
+
+| Six-crumb case | Chromium before font completion at 600 px | Chromium after completion and any model assignment | Archived native after model assignment |
+| --- | --- | --- | --- |
+| Font ready at mount, items present | Home, folder, Summary, Details | Home, folder, Summary, Details | Home, folder, Summary, Details |
+| Font held, items present at mount | Home, folder, Summary, Details | Home, folder | Home, folder, Summary, Details |
+| Font held, items assigned before completion | Home, folder, Summary, Details | Home, folder | Home, folder, Summary, Details |
+| Items assigned after the held font completes | Empty | Home, folder, Summary, Details | Home, folder, Summary, Details |
+
+In the two held-font cases with populated data at 600 px, the browser moved Summary and Details into the folder at font completion. The first opened folder contained k1–k5, including Details. Details activated through its ordinary folder route. A live resize back to 600 px brought both items inline and left k1–k3 in the folder. The native mount probe opened the folder before any resize and measured k1–k3. Both fixtures separately reopened it after the resize. At 200 px all four populated cases kept Details inline and k1–k4 in the folder. A mutation trace can show Home and the folder before the measured suffix is applied. Mutation records identify DOM changes.
+
+The archived mount probe read the public counts before show, immediately after show, after its first software snapshot, immediately on either side of a successful unrelated font registration, after host model assignment and after resize. The optional consumer feature exercises Slint's Rust `fontique_012::shared_collection().register_fonts(...)` API, which returns the registered families synchronously to its caller. The Breadcrumbs component can observe the model, width and host `ContentSettings.font-family` binding. Slint's public `WindowEvent` provides no font-ready notification. Windows, WSLg Wayland and XWayland produced the same layout on either side of registration. An unrelated pending document font changes the Chromium result while all these control inputs and intrinsic row widths remain identical. The four held-font cases at 600 px remain open in [#299](https://github.com/recelilious/chrovelleaf/issues/299). [Slint Rust font registration](https://github.com/slint-ui/slint/blob/v1.19.1/api/rs/lib.rs) · [Slint window events](https://github.com/slint-ui/slint/blob/v1.19.1/internal/core/platform.rs)
+
+An earlier WSLg mount replay completed its layout assertions before the protocol harness saw a periodic software frame report. The fixture keeps its first window mapped after recording the timing observations. Both WSLg clients produced software frames and exited 0 using the current archive. The mount receipts are `wayland-mount-review-protocol/wayland.receipt.json` and `x11-mount-review-protocol/x11.receipt.json` under the private evidence directory.
+
+These width, keyboard and mount probes have no results for macOS, standalone Linux or desktop assistive technology.
+
+Use a local font file for the browser probe and a different installed face from the trail's Arial for the native registration probe. The font files stay on the development host.
+
+```powershell
+node reference/breadcrumb-intrinsic.mjs "$shared/reference" "$out/browser-mount" --mount "$env:SystemRoot/Fonts/arial.ttf"
+cargo build -j 2 --locked --manifest-path "$out/package/fixture/Cargo.toml" --features mount-font-probe --example breadcrumb-intrinsic
+& "$shared/tools/with-desktop.ps1" -Program "$env:CARGO_TARGET_DIR/debug/examples/breadcrumb-intrinsic.exe" `
+  -ArgumentList @("$out/native-windows-mount", '--mount', "$env:SystemRoot/Fonts/consola.ttf")
+node tools/compare-breadcrumb-mount.mjs "$out/browser-mount/mount.json" "$out/native-windows-mount/mount-native.json"
+```
+
 ## Known differences
 
-- The pinned browser fixture renders `Home`, the folder and `Details` at 200 px. At 600 px it rendered `Home` and the folder in the observed fine and coarse profiles. The native version retains the current item at every width, following the pinned source's visible-suffix rule.
+- The pinned Breadcrumbs font-ready callback can calculate from its initially empty collection and leave the current item in the folder until the next resize. The native component sizes the populated trail and keeps its current item out of the menu and tab chain. [Reproduction and measurements](#breadcrumbs-intrinsic-overflow)
+- Pinned S2 passes a per-item disabled flag through to the overflow menu. Its inline breadcrumb ignores that flag if the item moves inline. Native `BreadcrumbData.disabled` applies in both positions. When all hidden items are disabled, the browser retains DOM focus on its first disabled item and native keeps focus in the popup. [Public contract](navigation-contract.md#breadcrumbs)
 - Native named navigation, tree, list, list item, text and button roles carry available semantic properties. Slint 1.19.1 has no link, treegrid row, menu item or current-page role in this surface. Direct fixture input and screenshots do not verify assistive technology or announcements.
 - Native paths draw the breadcrumb chevron, overflow folder and panel glyph. The tag remove mark reuses the licensed Spectrum cross from the [artwork package](artwork-contract.md). Font rasterization, geometric glyphs, popup surface and spacing contribute to per-state pixel differences.
 - The browser composites captured old and new row images. Native moves the live rows and interpolates labels, chevrons and rail selection paint. The browser can briefly hold the rail during its reduced-motion root view transition handshake. Native updates its width and content together.

@@ -4,6 +4,8 @@
 
 Windows and Fedora independently packaged revision `06e3b93cdae53415a30f0d1f3c0aefb3c2675972`. Fedora fetched this public commit into a fresh ext4 checkout. The 165-member Cargo archives matched byte for byte (781,256 bytes, SHA-256 `7d829bc574cc6d0b0e15f0357b4498254c2f9297f6475f1a8b83a934b16ccd7c`). A Windows downstream resolved the extracted manifest, built with Cargo locked and offline in release mode, and passed grouped menu filtering, keyboard selection and host-provided callbacks. A separate application resolved the exact public Git revision, opened a Windows winit software window and rendered all 20 pages, 136 components and the Collection binding. [Public consumer source](https://github.com/recelilious/chrovelleaf/tree/06e3b93cdae53415a30f0d1f3c0aefb3c2675972/examples/consumer)
 
+An online Windows Cargo publication dry run verified the locked package, compiled the archive and stopped before upload. Its 165-member source archive matched the SHA-256 above. [Cargo publishing guide](https://doc.rust-lang.org/cargo/reference/publishing.html)
+
 Both hosts produced the same 26-member extended bundle (848,441 bytes, SHA-256 `fe2ee3f50abbd88d586da94535e225e2ea4a21894313a19e04597b1351548ffe`). Its embedded crate matched the standalone archive on each host. The extracted workspace test passed on Windows and Fedora, including standalone and workspace-member selection, repeat preparation, modified inputs and compiler/backend dependency role checks. [Extended workspace guide](extended-workspace.md)
 
 ## Source preview 7 at 4afdc7c

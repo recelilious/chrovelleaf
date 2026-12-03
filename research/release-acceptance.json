@@ -11,9 +11,10 @@
     "280": "Match Divider straight-body placement at fractional origins",
     "299": "Match Breadcrumbs inline and overflow items across resize",
     "309": "Verify outgoing X11 drag negotiation and cleanup on WSLg XWayland",
-    "313": "Verify native indicator motion through Fedora's installed settings portal",
     "318": "Verify the extended Windows UIA submenu endpoint in an external application",
-    "321": "Match first-invalid Form status at the Windows focus event"
+    "321": "Match first-invalid Form status at the Windows focus event",
+    "324": "Match keyboard wrapping in the Breadcrumbs overflow folder",
+    "325": "Match indicator label layout in a full-size native window"
   },
   "availableTargets": [
     "windows-winit",
@@ -146,14 +147,14 @@
           "motion",
           "accessibility"
         ],
-        "remaining": "Label metrics and stock Meter semantics differ. The captured clock phases leave actual system preference notifications, full-size Wayland layout and physical frame presentation open.",
-        "check": "Exercise the real host preference notification and repeat at full size on Wayland. Compare formatted value text, label baselines and physical presentation timing.",
+        "remaining": "Label metrics and stock Meter semantics differ. Full-size Wayland layout and physical frame presentation remain open.",
+        "check": "Compare formatted value text and label baselines at matched widths, including a full-size Wayland window. Measure physical presentation separately.",
         "issues": [
           10,
-          313
+          325
         ],
-        "observed": "Pinned Chromium and three packaged native paths verified continuous indeterminate cycles across preference changes. The native fixture tested explicit stationary and host-bound modes, idle drivers and accessible range values through eight lifecycle stages.",
-        "source": "docs/indicators-verification.md#motion-lifecycle-from-the-crate-archive"
+        "observed": "Pinned Chromium and three packaged native paths verified continuous indeterminate cycles across preference changes. The native fixture tested explicit stationary and host-bound modes, idle drivers and accessible range values through eight lifecycle stages. On both WSLg paths, notifications from the installed Fedora portal reached the UI thread and rendered indicators stopped and restarted according to their configured policy.",
+        "source": "docs/linux-indicator-portal.md#observed-on-2026-12-04"
       }
     ],
     "text-fields": [
@@ -539,11 +540,13 @@
           "input",
           "accessibility"
         ],
-        "remaining": "The browser breadcrumb width profile and native current-item rule give different results. The native tree uses available roles and a host navigation policy.",
-        "check": "Repeat the overflow trace at 200 and 600 px with matched fonts, routing modifiers and current-item changes. Record current, selected, collapsed and removal semantics during desktop assistive-technology navigation.",
+        "observed": "Packaged Breadcrumbs compared 252 inline width samples per client, mirrored separators, closed-folder arrow keys, disabled options and group behavior, Escape focus and routing after live resize on Windows and both WSLg protocols. Chromium and archived native probes measured folder keys before and after resize and isolated four held-font startup differences at 600 px on all three clients.",
+        "remaining": "The browser can move the current crumb into the folder when an unrelated document font finishes loading. The native public contract exposes layout and font settings without the browser's font-ready event. The native tree uses available roles and a host navigation policy.",
+        "check": "Keep the held-font mount cases open in #299 and rerun them if a corresponding native readiness event becomes available. Compare arrow keys at both ends of the open folder, then record current, selected, collapsed and removal semantics during desktop assistive-technology navigation.",
         "issues": [
           10,
-          299
+          299,
+          324
         ]
       },
       {
