@@ -2,7 +2,10 @@
 param (
     [Parameter(Mandatory)][string]$Fixture,
     [Parameter(Mandatory)][string]$Output,
-    [switch]$ComboBox
+    [switch]$ComboBox,
+    [switch]$EditorPlacement,
+    [ValidateRange(1.0, 2.0)][double]$Scale = 1,
+    [switch]$Moved
 )
 
 $ErrorActionPreference = 'Stop'
@@ -56,6 +59,10 @@ public static class FieldImeWindows {
     [DllImport("imm32.dll")] private static extern bool ImmReleaseContext(IntPtr window, IntPtr context);
     [DllImport("imm32.dll")] private static extern bool ImmGetCandidateWindow(IntPtr context, uint index, out CandidateForm form);
     [DllImport("user32.dll")] private static extern bool ClientToScreen(IntPtr window, ref Point point);
+    [DllImport("user32.dll")] private static extern IntPtr WindowFromPoint(Point point);
+    [DllImport("user32.dll")] private static extern IntPtr GetAncestor(IntPtr window, uint flags);
+    [DllImport("user32.dll")] private static extern bool GetCursorPos(out Point point);
+    [DllImport("user32.dll")] private static extern bool SetCursorPos(int x, int y);
     [StructLayout(LayoutKind.Sequential)]
     public struct Point { public int X, Y; }
     [StructLayout(LayoutKind.Sequential)]
@@ -126,6 +133,33 @@ public static class FieldImeWindows {
         inputs[1].Data.Key.Flags = 2;
         if (SendInput(2, inputs, Marshal.SizeOf<Input>()) != 2) {
             throw new Win32Exception(Marshal.GetLastWin32Error());
+        }
+    }
+
+    public static bool OwnedPoint(IntPtr window, int x, int y) {
+        return GetAncestor(WindowFromPoint(new Point { X = x, Y = y }), 2) == window;
+    }
+
+    public static void ClickOwned(IntPtr window, int x, int y) {
+        AssertIdleKeys();
+        if (!OwnedPoint(window, x, y) || !GetCursorPos(out Point original) || !SetCursorPos(x, y)) {
+            throw new InvalidOperationException("The test window does not own the activation point.");
+        }
+        try {
+            AssertIdleKeys();
+            if (!GetCursorPos(out Point current) || current.X != x || current.Y != y || !OwnedPoint(window, x, y)) {
+                throw new InvalidOperationException("The activation hit target changed. No pointer button was sent.");
+            }
+            var inputs = new Input[2];
+            inputs[0].Data.Mouse.Flags = 2;
+            inputs[1].Data.Mouse.Flags = 4;
+            if (SendInput(2, inputs, Marshal.SizeOf<Input>()) != 2) {
+                throw new Win32Exception(Marshal.GetLastWin32Error());
+            }
+        } finally {
+            if (GetCursorPos(out Point current) && current.X == x && current.Y == y) {
+                SetCursorPos(original.X, original.Y);
+            }
         }
     }
 }
@@ -261,6 +295,12 @@ function Enter-Phonetic([string]$Text) {
         [FieldImeWindows]::Press($testWindow, [ushort]$letter)
         Start-Sleep -Milliseconds 45
     }
+}
+
+if ($EditorPlacement) {
+    if ($ComboBox) { throw 'Select one IME fixture.' }
+    & "$PSScriptRoot/windows-ime-editor-placement.ps1" -Fixture $Fixture -Output $Output -Scale $Scale -Moved:$Moved
+    exit $LASTEXITCODE
 }
 
 $originalWindow = [FieldImeWindows]::GetForegroundWindow()

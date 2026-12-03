@@ -1,0 +1,73 @@
+// SPDX-License-Identifier: Apache-2.0
+use slint::{ComponentHandle, ModelRc, Timer, TimerMode, VecModel};
+use std::{
+    error::Error,
+    fs,
+    path::PathBuf,
+    rc::Rc,
+    time::{Duration, Instant},
+};
+
+slint::include_modules!();
+
+fn main() -> Result<(), Box<dyn Error>> {
+    let mut args = std::env::args_os().skip(1);
+    let directory = PathBuf::from(args.next().ok_or("supply an existing receipt directory")?);
+    let frameless = args.next().is_some_and(|arg| arg == "--frameless");
+    slint::BackendSelector::new()
+        .backend_name("winit".into())
+        .renderer_name("software".into())
+        .select()?;
+    let host = MainWindow::new()?;
+    let sibling = SiblingWindow::new()?;
+    host.set_frameless(frameless);
+    sibling.set_frameless(frameless);
+    let rows: Vec<_> = (0..16)
+        .map(|i| ListViewRow {
+            key: i.to_string().into(),
+            label: format!("Item {}", i + 1).into(),
+            ..Default::default()
+        })
+        .collect();
+    host.set_rows(ModelRc::from(Rc::new(VecModel::from(rows))));
+    host.show()?;
+
+    let main = host.as_weak();
+    let side = sibling.as_weak();
+    let delayed_sibling = side.clone();
+    Timer::single_shot(Duration::from_millis(300), move || {
+        if let Some(window) = delayed_sibling.upgrade() {
+            window.show().expect("show the fixture sibling");
+        }
+    });
+    let receipt = directory.join("state.json");
+    let command = directory.join("quit");
+    let mut exit_started: Option<Instant> = None;
+    let timer = Timer::default();
+    Timer::single_shot(Duration::from_secs(100), || {
+        slint::quit_event_loop().expect("timed fixture shutdown");
+    });
+    timer.start(TimerMode::Repeated, Duration::from_millis(23), move || {
+        let (Some(main), Some(side)) = (main.upgrade(), side.upgrade()) else { return };
+        if command.is_file() {
+            slint::quit_event_loop().expect("requested fixture shutdown");
+            return;
+        }
+        let shown = main.get_shown();
+        let presented = main.get_presented();
+        let exit_ms = if presented && !shown {
+            exit_started.get_or_insert_with(Instant::now).elapsed().as_millis()
+        } else {
+            exit_started = None;
+            0
+        };
+        let payload = format!(
+            "{{\"shown\":{},\"presented\":{},\"modalOpen\":{},\"modalFocus\":{},\"originFocus\":{},\"copies\":{},\"exitingCopies\":{},\"modalActions\":{},\"siblingActions\":{},\"exitMs\":{}}}",
+            shown, presented, main.get_modal_open(), main.get_modal_focus(), main.get_origin_focus(),
+            main.get_copies(), main.get_exiting_copies(), main.get_modal_actions(), side.get_actions(), exit_ms,
+        );
+        fs::write(&receipt, payload).expect("write fixture state");
+    });
+    slint::run_event_loop()?;
+    Ok(())
+}

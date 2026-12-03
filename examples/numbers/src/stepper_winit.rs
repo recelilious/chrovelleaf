@@ -1,10 +1,10 @@
 use crate::{fixture::focus_fixture_item, window_input::WindowInput, NumericBehavior};
-use i_slint_core::{items::FocusReason, window::WindowInner};
-use slint::winit_030::winit::{
+use i_slint_backend_winit::winit::{
     event::{ElementState, WindowEvent},
     keyboard::{Key, NamedKey},
 };
-use slint::winit_030::{EventResult, WinitWindowAccessor};
+use i_slint_backend_winit::{EventResult, WinitWindowAccessor};
+use i_slint_core::{items::FocusReason, window::WindowInner};
 use slint::ComponentHandle;
 use std::{fs::OpenOptions, io::Write, path::PathBuf};
 
