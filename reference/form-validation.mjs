@@ -1,14 +1,16 @@
 import assert from 'node:assert/strict';
 import {once} from 'node:events';
-import {mkdir, readFile, writeFile} from 'node:fs/promises';
+import {access, mkdir, readFile, rename, writeFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {createRequire} from 'node:module';
 import {basename, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {setTimeout as sleep} from 'node:timers/promises';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const dependencies = resolve(process.argv[2] ?? here);
 const output = resolve(process.argv[3] ?? join(here, 'artifacts/form-validation'));
+const reader = process.argv[4] === '--reader';
 const load = createRequire(join(dependencies, 'package.json'));
 const {build} = load('esbuild');
 const {chromium} = load('playwright');
@@ -38,7 +40,7 @@ const server = createServer((request, response) => {
   const path = new URL(request.url, 'http://127.0.0.1').pathname;
   if (path === '/') {
     response.writeHead(200, {'Content-Type': 'text/html; charset=utf-8'}).end(
-      '<!doctype html><html lang="en-US"><meta charset="utf-8"><div id="app"></div>' +
+      '<!doctype html><html lang="en-US"><meta charset="utf-8"><title>Form Validation Browser Fixture</title><div id="app"></div>' +
       '<link rel="stylesheet" href="/form-validation-fixture.css">' +
       '<script type="module" src="/form-validation-fixture.js"></script>');
   } else if (resources.has(path)) {
@@ -53,7 +55,62 @@ server.listen(0, '127.0.0.1');
 await once(server, 'listening');
 const origin = `http://127.0.0.1:${server.address().port}`;
 let browser;
-try {
+let context;
+
+async function readValidationSnapshot(page, visible = false) {
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  return page.getByRole('form', {name: 'Validation form'}).evaluate((form, includeVisible) => ({
+    focus: document.activeElement?.form === form
+      ? document.activeElement.name || document.activeElement.textContent.trim() : '',
+    events: window.validationTrace,
+    fields: Array.from(form.querySelectorAll('input, textarea'), input => {
+      const targets = (input.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean)
+        .map(id => document.getElementById(id));
+      return {
+        name: input.name,
+        value: input.value,
+        required: input.required || input.getAttribute('aria-required') === 'true',
+        validates: input.willValidate,
+        invalid: input.getAttribute('aria-invalid') === 'true',
+        describedBy: targets.map(element => element?.textContent.trim() ?? ''),
+        errorMessage: input.getAttribute('aria-errormessage'),
+        ...(includeVisible ? {visible: targets.filter(element => element?.checkVisibility({visibilityProperty: true}))
+          .map(element => element.textContent.trim())} : {}),
+      };
+    }),
+  }), visible);
+}
+
+async function runReader() {
+  context = await chromium.launchPersistentContext(join(output, 'browser-profile'), {
+    headless: false, locale: 'en-US', serviceWorkers: 'block',
+    args: ['--app=' + origin, '--force-renderer-accessibility=complete', '--disable-gpu'],
+  });
+  await context.route('**/*', route => new URL(route.request().url()).origin === origin
+    ? route.continue() : route.abort());
+  const page = context.pages()[0];
+  await page.goto(origin + '/?reader');
+  await page.getByRole('textbox', {name: 'Title', exact: true}).waitFor();
+  const browserVersion = context.browser().version();
+  assert.equal(browserVersion, '141.0.7390.37');
+  const cdp = await context.browser().newBrowserCDPSession();
+  const {processInfo} = await cdp.send('SystemInfo.getProcessInfo');
+  const processId = processInfo.find(info => info.type === 'browser')?.id;
+  assert(processId);
+  console.log(JSON.stringify({event: 'browser-ready', browserVersion, versions, processId, upstream: pins.s2.commit}));
+  const limit = Date.now() + 70_000;
+  const stateFile = join(output, 'browser-state.json');
+  while (Date.now() < limit) {
+    if (await access(join(output, 'form-stop')).then(() => true, () => false)) return;
+    const state = await readValidationSnapshot(page, true);
+    await writeFile(stateFile + '.next', JSON.stringify({...state, ms: Date.now()}));
+    await rename(stateFile + '.next', stateFile);
+    await sleep(75);
+  }
+  assert.fail('The isolated desktop runner did not finish the browser Form sequence.');
+}
+
+async function runDirected() {
   browser = await chromium.launch({headless: true});
   const page = await browser.newPage({locale: 'en-US', viewport: {width: 800, height: 680}});
   await page.route('**/*', route => new URL(route.request().url()).origin === origin
@@ -61,24 +118,7 @@ try {
   const click = name => page.getByRole('button', {name, exact: true}).click();
   const title = page.getByRole('textbox', {name: 'Title', exact: true});
   const notes = page.getByRole('textbox', {name: 'Notes', exact: true});
-  const snapshot = async () => {
-    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-    return page.getByRole('form', {name: 'Validation form'}).evaluate(form => ({
-      focus: document.activeElement?.form === form
-        ? document.activeElement.name || document.activeElement.textContent.trim() : '',
-      events: window.validationTrace,
-      fields: Array.from(form.querySelectorAll('input, textarea'), input => ({
-        name: input.name,
-        value: input.value,
-        required: input.required || input.getAttribute('aria-required') === 'true',
-        validates: input.willValidate,
-        invalid: input.getAttribute('aria-invalid') === 'true',
-        describedBy: (input.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean)
-          .map(id => document.getElementById(id)?.textContent.trim() ?? ''),
-        errorMessage: input.getAttribute('aria-errormessage'),
-      })),
-    }));
-  };
+  const snapshot = () => readValidationSnapshot(page);
 
   await page.goto(origin);
   const native = {initial: await snapshot()};
@@ -173,7 +213,13 @@ try {
     assert.deepEqual(field(shown, 'title').describedBy, ['Enter a title.']);
   }
   console.log(`Pinned form validation trace recorded with Chromium ${browser.version()}.`);
+}
+
+try {
+  if (reader) await runReader();
+  else await runDirected();
 } finally {
+  await context?.close();
   await browser?.close();
   server.close();
 }

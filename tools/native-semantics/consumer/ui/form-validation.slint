@@ -8,7 +8,7 @@ export { FormEvaluation, FormField, FormSupport, FormValidation, FormValue }
 
 export component FormValidationWindow inherits Window {
     width: 520px;
-    height: 510px;
+    height: root.reader-profile ? 575px : 510px;
     no-frame: true;
     title: "Chrovelleaf form validation";
 
@@ -23,6 +23,12 @@ export component FormValidationWindow inherits Window {
     private property <string> result: "Ready";
     private property <bool> server-rejected;
     private property <bool> aria-mode;
+
+    if root.reader-profile: Rectangle {
+        width: parent.width;
+        height: parent.height;
+        background: #fafafa;
+    }
 
     details := Form {
         x: 24px;

@@ -4,7 +4,11 @@ param(
     [string]$NativeExe,
     [Parameter(Mandatory)][string]$SessionDir,
     [ValidateSet('both','browser','native')][string]$Mode = 'both',
-    [switch]$ObserveUia
+    [switch]$ObserveUia,
+    [switch]$FormValidation,
+    [ValidateSet('stock','extended')][string]$FormMode = 'stock',
+    [string]$UiaProbe,
+    [string]$ReferenceDependencies
 )
 
 $ErrorActionPreference = 'Stop'
@@ -19,6 +23,7 @@ if (!$SessionDir.StartsWith(($localRoot + [IO.Path]::DirectorySeparatorChar), [S
 if ((Test-Path -LiteralPath $SessionDir) -or (Get-Process -Name nvda,narrator -ErrorAction SilentlyContinue)) {
     throw 'Use a new session directory and leave any active personal screen reader running.'
 }
+if ($FormValidation) { . (Join-Path $checkout 'tools/form-validation-reader/sequence.ps1') }
 
 Add-Type @'
 using System;
@@ -107,7 +112,17 @@ function Stop-Observer {
 function Start-Fixture([string]$name) {
     $stdout = Join-Path $SessionDir "$name.jsonl"
     $stderr = Join-Path $SessionDir "$name.stderr.log"
-    if ($name -eq 'browser') {
+    if ($name -eq 'browser' -and $FormValidation) {
+        $entry = Join-Path $checkout 'reference/form-validation.mjs'
+        $arguments = @(('"' + $entry + '"'), ('"' + $ReferenceDependencies + '"'), ('"' + $SessionDir + '"'), '--reader')
+        $process = Start-Process -FilePath node -ArgumentList $arguments -WorkingDirectory $checkout `
+            -WindowStyle Hidden -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+        $titles = @('Form Validation Browser Fixture', 'Form Validation Browser Fixture - Chromium')
+    } elseif ($name -eq 'native' -and $FormValidation) {
+        $process = Start-Process -FilePath $NativeExe -ArgumentList '--form-validation-reader' -WindowStyle Hidden -PassThru `
+            -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+        $titles = @('Chrovelleaf form validation')
+    } elseif ($name -eq 'browser') {
         $entry = Join-Path $checkout 'reference/pending-reader.mjs'
         $profile = Join-Path $SessionDir 'browser-profile'
         $arguments = @(('"' + $entry + '"'), ('"' + $profile + '"'))
@@ -134,6 +149,26 @@ function Start-Fixture([string]$name) {
     $target = @{ phase = $name; window = $window.ToInt64(); process = $owner } | ConvertTo-Json -Compress
     [IO.File]::WriteAllText($targetFile, $target)
     [void][ReaderWindow]::ShowWindow($window, 5)
+    if ($FormValidation) {
+        [void](Wait-For "$name foreground" { Switch-Foreground $window } 3000)
+        Start-Reader
+        if ($name -eq 'browser') {
+            $ready = Wait-For 'the pinned Chromium Form fixture' {
+                Fixture-Records $stdout | Where-Object event -eq 'browser-ready' | Select-Object -First 1
+            }
+            if ($ready.processId -ne $owner) { throw 'A different process owns the Chromium fixture title.' }
+        }
+        Invoke-FormReaderSequence $name $window $owner
+        if ($name -eq 'browser') {
+            [IO.File]::WriteAllText((Join-Path $SessionDir 'form-stop'), '')
+        } else {
+            [void]$process.CloseMainWindow()
+        }
+        if (!$process.WaitForExit(5000) -or $process.ExitCode -ne 0) { throw "The $name Form fixture did not close cleanly." }
+        $script:fixtureProcess = $null
+        $script:fixtureWindow = [IntPtr]::Zero
+        return
+    }
     if ($name -eq 'browser') {
         [void](Wait-For "$name foreground" { Switch-Foreground $window } 3000)
         [IO.File]::WriteAllText((Join-Path $SessionDir 'browser-focus'), '')

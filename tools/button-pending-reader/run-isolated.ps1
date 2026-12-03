@@ -4,7 +4,11 @@ param(
     [string]$NativeExe,
     [Parameter(Mandatory)][string]$SessionDir,
     [ValidateSet('both','browser','native')][string]$Mode = 'both',
-    [switch]$ObserveUia
+    [switch]$ObserveUia,
+    [switch]$FormValidation,
+    [ValidateSet('stock','extended')][string]$FormMode = 'stock',
+    [string]$UiaProbe,
+    [string]$ReferenceDependencies
 )
 $ErrorActionPreference = 'Stop'
 Add-Type @"
@@ -98,6 +102,15 @@ if ($Mode -ne 'browser') {
     $command += ' -NativeExe "{0}"' -f $native
 }
 if ($ObserveUia) { $command += ' -ObserveUia' }
+if ($FormValidation) {
+    if ($Mode -eq 'both' -or $ObserveUia) { throw 'Select one Form fixture per reader session.' }
+    $probe = (Resolve-Path -LiteralPath $UiaProbe).Path
+    $command += ' -FormValidation -FormMode {0} -UiaProbe "{1}"' -f $FormMode, $probe
+    if ($Mode -eq 'browser') {
+        $dependencies = (Resolve-Path -LiteralPath $ReferenceDependencies).Path
+        $command += ' -ReferenceDependencies "{0}"' -f $dependencies
+    }
+}
 $code = [CleanReaderDesktop]::Run($executable, $command, $checkout)
 Write-Output 'Restored the original desktop and any original foreground window that is still open.'
 if ($code) { throw "The fixture runner exited with code $code. Review the private session directory." }

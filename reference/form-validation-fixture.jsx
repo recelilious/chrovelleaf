@@ -1,12 +1,16 @@
 import React from 'react';
 import {createRoot} from 'react-dom/client';
 import {Form} from '@react-spectrum/s2/Form';
+import {SearchField} from '@react-spectrum/s2/SearchField';
 import {TextArea} from '@react-spectrum/s2/TextArea';
 import {TextField} from '@react-spectrum/s2/TextField';
 import '@react-spectrum/s2/page.css';
 
 window.validationTrace = [];
-const mode = new URLSearchParams(location.search).get('mode') ?? 'native';
+const options = new URLSearchParams(location.search);
+const mode = options.get('mode') ?? 'native';
+const reader = options.has('reader');
+const titleError = reader ? 'Escribe un título.' : 'Enter a title.';
 
 function Fixture() {
   const [serverError, setServerError] = React.useState(false);
@@ -26,9 +30,10 @@ function Fixture() {
       isDisabled={constraint === 'disabled'} isReadOnly={constraint === 'readonly'}
       description="Shown in your library."
       errorMessage={({validationErrors}) => validationErrors.includes('Already assigned.')
-        ? 'Already assigned.' : 'Enter a title.'} />
+        ? 'Already assigned.' : titleError} />
     <TextArea name="notes" label="Notes" isRequired description="Shared with your team."
       errorMessage="Enter notes." />
+    {reader && <SearchField name="query" label="Search term" description="Search by place." />}
     <button type="submit">Submit</button>
     <button type="reset">Reset</button>
     <button type="button" onClick={() => setServerError(true)}>Reject title</button>
