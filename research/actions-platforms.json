@@ -85,6 +85,119 @@
       "Native animated-exit UI Automation and AT-SPI trees, screen-reader speech, physical input timing, coarse profiles and forced colors were outside this lifecycle replay."
     ]
   },
+  "collectionAnchorAndMotion": {
+    "issue": 220,
+    "checkedOn": "2026-12-03",
+    "fixture": "examples/actions",
+    "archive": {
+      "sourceRevision": "c320d2eaa70f7475e0afd394423fc77994bb6c78",
+      "sha256": "430c32e856bd2731127cc561a585a8d75a76dde8df11fc514b83254d70e324ba",
+      "members": 164,
+      "audit": "Passed on Windows and Fedora",
+      "consumer": "The default Windows distribution fixture passed --self-test. Native preference runs used the same archive."
+    },
+    "browser": {
+      "fixture": "reference/action-bar-lifecycle.mjs",
+      "engine": "Chromium 141.0.7390.37",
+      "devicePixelRatio": 1,
+      "anchoredStandaloneHostCssPx": [384, 220],
+      "standaloneBarCssPx": [384, 56],
+      "standaloneBottomGapCssPx": 8,
+      "standaloneEntranceTransitionCount": 0,
+      "nominalExitMs": 200,
+      "mediaPreferences": ["no-preference", "reduce"],
+      "copyKeyboardSampleMs": [133.29, 133.3]
+    },
+    "native": {
+      "renderer": "Slint 1.19.1 winit/software",
+      "input": "Directed keyboard and pointer events in a frameless Provider window",
+      "windowLogicalPx": [424, 344],
+      "anchoredStandaloneHostLogicalPx": [384, 220],
+      "standaloneBarLogicalPx": [384, 56],
+      "standaloneBottomGapLogicalPx": 8,
+      "cases": [
+        "The Provider receives reduced motion from the native preference reader.",
+        "The default collection slide still runs, with the label, scroll inset and actual Copy focus retained after its pointer region is clipped.",
+        "Enter activates Copy late in the unpaused exit. Focus returns to the opening trigger after dismissal.",
+        "Explicit host reduced-motion makes both transitions immediate in the same reduced-motion Provider.",
+        "The standalone bar paints immediately at the measured 8 px offset, fills the anchored width and accepts real keyboard focus."
+      ]
+    },
+    "platforms": {
+      "windows-winit": {
+        "status": "passed",
+        "motionSource": "Windows Animation effects session setting via SystemParametersInfoW, restored after the run",
+        "copyKeyboardSampleMs": 134
+      },
+      "linux-wslg-wayland": {
+        "status": "passed",
+        "motionSource": "XDG Settings portal on an isolated session bus",
+        "copyKeyboardSampleMs": 135
+      },
+      "linux-wslg-xwayland": {
+        "status": "passed",
+        "motionSource": "XDG Settings portal on an isolated session bus",
+        "copyKeyboardSampleMs": 135
+      },
+      "macos-winit": {"status": "untested"},
+      "linux-native-wayland": {"status": "untested"},
+      "linux-native-x11": {"status": "untested"}
+    },
+    "limits": [
+      "Chromium motion profiles were selected by Playwright. The Linux portal values were served by a disposable test service.",
+      "Physical input timing and native accessibility trees during the exit were outside this follow-up."
+    ]
+  },
+  "collectionAccessibility": {
+    "issue": 220,
+    "checkedOn": "2026-12-03",
+    "fixture": "examples/actions --collection-accessibility",
+    "nativeProbeRevision": "e2b9a4a277ff1f749474dd9c2327faa5b25b708c",
+    "archive": {
+      "sourceRevision": "b7f04c1416197474d35669a9cfc57e4abd5d13ff",
+      "sha256": "7c3f725ed3d528161a7b8a81f6994dc9ab5717427ce4dec1f4a62ca698fc8ff4",
+      "members": 164,
+      "audit": "Passed on Windows and Fedora"
+    },
+    "browser": {
+      "fixture": "reference/action-bar-lifecycle.mjs",
+      "engine": "Chromium 141.0.7390.37",
+      "lateSampleAnimationMs": 150,
+      "query": "Playwright locator.ariaSnapshot()",
+      "copyTopBelowClipCssPx": 7.31,
+      "accessibleChildren": ["Copy", "Clear selection", "All selected"]
+    },
+    "native": {
+      "renderer": "Slint 1.19.1 winit/software",
+      "animationSlowdown": 24,
+      "action": "The live provider invoked enabled Copy and delivered exactly one callback during the exit.",
+      "lateExit": "Both buttons were absent from fresh provider queries while the bar was still exiting. The 1 selected label stayed exposed.",
+      "dismissed": "The Copy and Clear selection buttons, count and Actions groups were absent. A cached provider action delivered no callback."
+    },
+    "platforms": {
+      "windows-winit": {
+        "status": "passed-with-observed-gap",
+        "provider": "UI Automation InvokePattern",
+        "earlyWallMs": 38,
+        "lateWallMs": 3623,
+        "staleAction": "System.Windows.Automation.ElementNotEnabledException"
+      },
+      "linux-wslg-wayland": {
+        "status": "passed-with-observed-gap",
+        "provider": "AT-SPI Action on an isolated bus",
+        "earlyWallMs": 361,
+        "lateWallMs": 3667,
+        "staleAction": "atspi_error: The application no longer exists (0)"
+      },
+      "linux-wslg-xwayland": {
+        "status": "passed-with-observed-gap",
+        "provider": "AT-SPI Action on an isolated bus",
+        "earlyWallMs": 282,
+        "lateWallMs": 3660,
+        "staleAction": "atspi_error: The application no longer exists (0)"
+      }
+    }
+  },
   "browser": {
     "fixture": "reference/actions.mjs",
     "engine": "Chromium 141.0.7390.37",

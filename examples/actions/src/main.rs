@@ -419,6 +419,9 @@ fn configure_probe(ui: &ActionsWindow, dark: bool, offscreen: bool) {
 
 fn main() -> Result<(), Box<dyn Error>> {
     let args = std::env::args().skip(1).collect::<Vec<_>>();
+    if args == ["--collection-accessibility"] {
+        return collection_lifecycle::run_accessibility();
+    }
     let self_test = args == ["--self-test"];
     let collection_offscreen = args
         .first()

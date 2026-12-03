@@ -13,7 +13,11 @@
     "188": "WSLg table and tree workloads",
     "189": "Native table cell focus and lookup",
     "190": "Async loading in editable menus",
-    "201": "Disclosure and Accordion interruption profiles"
+    "201": "Disclosure and Accordion interruption profiles",
+    "235": "Time fields in picker popovers",
+    "236": "Interrupted Show all transitions",
+    "242": "SideNav panel and row motion",
+    "243": "Wrapped Text skeleton line geometry"
   },
   "availableTargets": [
     "windows-winit",
@@ -224,7 +228,10 @@
           "accessibility"
         ],
         "remaining": "Representative samples cover masks, fills and shapes. Text wrapping, locale glyphs and spoken status remain narrower than the release target.",
-        "check": "Repeat full card, status and badge regions with matched and fallback fonts in LTR and RTL. Compare accessible names and live status while replacing a badge value or image fallback."
+        "check": "Repeat full card, status and badge regions with matched and fallback fonts in LTR and RTL. Compare accessible names and live status while replacing a badge value or image fallback.",
+        "issues": [
+          243
+        ]
       }
     ],
     "actions": [
@@ -486,6 +493,9 @@
           "SideNavPanel",
           "SideNavHeader",
           "SideNavSection"
+        ],
+        "issues": [
+          242
         ]
       }
     ],
@@ -563,6 +573,9 @@
           "RangeCalendar",
           "DatePicker",
           "DateRangePicker"
+        ],
+        "issues": [
+          235
         ]
       }
     ],
@@ -750,6 +763,9 @@
         "check": "Replay expand, collapse and interruption at several scales. Capture intermediate paint, input-to-mutation and presentation timestamps and test reduced motion without changing focus.",
         "entries": [
           "ToastContainer"
+        ],
+        "issues": [
+          236
         ]
       }
     ]
