@@ -173,10 +173,12 @@ The remaining 1px in the matched font follows reproducible layout rounding. Slin
 | Runtime | Responsive comparison on 2026-12-03 |
 | --- | --- |
 | Windows 11 winit/software | All five profiles passed the 71 checkpoints and five boundaries. UI Automation exposed the wide `Pane` and narrow `Group`, each with its own body label. It also verified the named list's option descendants, disabled precedence, delegated keyboard focus, and selected state after commit. The six-profile family regression and staged package consumer passed. |
-| Fedora Linux 44 WSLg Wayland | All five profiles passed the 71 checkpoints and five boundaries. Each client opened `wayland-0`, configured an `xdg_toplevel`, committed a software-rendered shared-memory buffer and exited successfully. |
-| Fedora Linux 44 WSLg XWayland | All five profiles passed the 71 checkpoints and five boundaries. Each client opened display `:0` on the XWAYLAND server, mapped a viewable software-rendered window with the expected PID and exited successfully. |
+| Fedora Linux 44 WSLg Wayland | All five profiles passed the 71 checkpoints and five boundaries. Each client opened `wayland-0`, configured an `xdg_toplevel`, committed a software-rendered shared-memory buffer and exited successfully. AT-SPI passed the role, descendants, precedence, focus and selected state checks. |
+| Fedora Linux 44 WSLg XWayland | All five profiles passed the 71 checkpoints and five boundaries. Each client opened display `:0` on the XWAYLAND server, mapped a viewable software-rendered window with the expected PID and exited successfully. AT-SPI passed the same tree checks. |
 
 Each WSLg comparison uses the TSV produced by the same native invocation as its protocol receipt. The retained hashes cover the original and compared TSVs, client executable, receipt, raw connection and client logs, and Chromium trace.
+
+Both separate AT-SPI 2.60.6 sessions exposed the wide tab-panel role as `scroll-pane` and the narrow group role as `panel`. Their probes verified the panel's own body label and all three options under the named list, distinct focus and selection, Backtab containment, list focus when the focused key becomes disabled, and the selected content after Enter and widening. The probe repeats a snapshot when the bus invalidates an old node during replacement, while requiring the same application to remain running.
 
 ## Known differences
 

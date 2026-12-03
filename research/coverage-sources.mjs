@@ -1206,7 +1206,7 @@ add({
   Tabs: {
     verification: disclosureVerification('Compared controlled selected keys and commits in automatic and manual modes, a silent host write, and key preservation after reorder.', {
       additionalEvidence: ['docs/disclosure-verification.md#responsive-horizontal-tabs',
-        'Compared picker thresholds and rounding, fixed-width label edits, Tab traversal, disabled key and row precedence, and keyed focus across model changes.']
+        'Compared picker thresholds and rounding, fixed-width label edits, Tab traversal, disabled key and row precedence, and keyed focus across model changes. The native accessibility tree confirmed owned options, disabled precedence and delegated focus.']
     }),
     options: opts('TabsProps.density TabsProps.labelBehavior'),
     states: states('isDisabled disabledKeys isEveryTabDisabled'),
@@ -1238,7 +1238,7 @@ add({
   TabPanel: part('Tabs', {
     verification: disclosureVerification('Only the selected tab exposed its named panel and own child. Tab reached the Overview panel or the History action. The inactive panel and child stayed absent.', {
       additionalEvidence: ['docs/disclosure-verification.md#responsive-horizontal-tabs',
-        'The independent public composition compared the wide tab panel and narrow named group with their own children.']
+        'The independent public composition compared the wide tab panel and narrow named group with their own children and verified the corresponding native accessibility roles.']
     }),
     size: intrinsicSize('#TabPanelProps', 'Panel follows available space, supplied content and optional height styles.'),
     states: states('isInert shouldForceMount'),
