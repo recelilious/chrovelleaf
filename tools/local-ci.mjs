@@ -5,6 +5,7 @@ import { checkGate } from './quota/policy.mjs';
 
 const run = (file, args) => execFileSync(file, args, {encoding: 'utf8'}).trim();
 const reporting = process.argv.includes('--report');
+const statusContext = process.platform === 'win32' ? 'local/verification' : 'local/verification/' + process.platform;
 const sha = run('git', ['rev-parse', 'HEAD']);
 const common = run('git', ['rev-parse', '--path-format=absolute', '--git-common-dir']);
 const local = resolve(common, '..', '.project-local');
@@ -28,7 +29,7 @@ function requireCleanCommit() {
 function report(state, description) {
   if (reporting) {
     execFileSync('gh', ['api', '--method', 'POST', 'repos/recelilious/chrovelleaf/statuses/' + sha,
-      '-f', 'context=local/verification', '-f', 'state=' + state, '-f', 'description=' + description],
+      '-f', 'context=' + statusContext, '-f', 'state=' + state, '-f', 'description=' + description],
       {stdio: ['ignore', 'ignore', 'inherit']});
   }
 }

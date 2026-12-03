@@ -19,7 +19,7 @@ function openArchive(key) {
   const archive = readFileSync(join(upstreams, key, new URL(pin.tarball).pathname.split('/').at(-1)));
   const integrity = 'sha512-' + createHash('sha512').update(archive).digest('base64');
   if (integrity !== pin.integrity) throw new Error('Archive digest mismatch for ' + pin.name);
-  return member => execFileSync('tar', ['-xOf', '-', 'package/' + member], {
+  return member => execFileSync('tar', ['-xzOf', '-', 'package/' + member], {
     input: archive, encoding: 'utf8', windowsHide: true
   }).replaceAll('\r\n', '\n');
 }

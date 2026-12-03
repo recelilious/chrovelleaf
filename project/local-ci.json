@@ -311,6 +311,30 @@
     "args": ["tools/check-consumer-package.mjs", "--fixture", "transfer", "--features", "chooser"]
   },
   {
+    "name": "Windows drag source library contracts",
+    "platform": "win32",
+    "program": "cargo",
+    "args": ["test", "--locked", "--lib", "--features", "windows-drag-source"]
+  },
+  {
+    "name": "Packaged Windows system drag source consumer",
+    "platform": "win32",
+    "program": "node",
+    "args": ["tools/check-consumer-package.mjs", "--fixture", "transfer", "--features", "windows-drag-source"]
+  },
+  {
+    "name": "Wayland file drop library contracts",
+    "platform": "linux",
+    "program": "cargo",
+    "args": ["test", "--locked", "--lib", "--features", "wayland-file-drop"]
+  },
+  {
+    "name": "Packaged Wayland file drop consumer",
+    "platform": "linux",
+    "program": "node",
+    "args": ["tools/check-consumer-package.mjs", "--fixture", "transfer", "--no-default-features", "--features", "wayland,wayland-file-drop"]
+  },
+  {
     "name": "Pinned browser transfer control trace",
     "platform": "win32",
     "program": "node",

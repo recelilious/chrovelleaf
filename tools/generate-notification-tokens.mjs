@@ -19,7 +19,7 @@ const iconLock = await json('research/notifications-artwork.json');
 async function archive(key, pin) {
   const bytes = await readFile(join(cache, key, new URL(pin.tarball).pathname.split('/').at(-1)));
   assert.equal('sha512-' + createHash('sha512').update(bytes).digest('base64'), pin.integrity, pin.name);
-  return file => execFileSync('tar', ['-xOf', '-', 'package/' + file], {
+  return file => execFileSync('tar', ['-xzOf', '-', 'package/' + file], {
     input: bytes, encoding: 'utf8', windowsHide: true
   }).replaceAll('\r\n', '\n');
 }

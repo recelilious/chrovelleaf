@@ -14,7 +14,7 @@ function readArchive(name) {
   const path = join(resolve(upstreams), name, new URL(pin.tarball).pathname.split('/').at(-1));
   const archive = readFileSync(path);
   assert.equal('sha512-' + createHash('sha512').update(archive).digest('base64'), pin.integrity);
-  return path => execFileSync('tar', ['-xOf', '-', 'package/' + path], {
+  return path => execFileSync('tar', ['-xzOf', '-', 'package/' + path], {
     input: archive, encoding: 'utf8'
   }).replaceAll('\r\n', '\n');
 }

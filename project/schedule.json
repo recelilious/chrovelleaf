@@ -343,7 +343,7 @@
       "status": "in-progress",
       "pr": 91,
       "acceptance": "Split the remaining surface into dependency-ordered family PRs, match public behavior, provide examples and local verification per control; collect frame, latency, scrolling and idle evidence.",
-      "resume": "All 137 upstream names are on main. PR 91 and the per-family histories provide the initial implementation. Review #108 and the tracked platform and behavior follow-ups before concluding parity."
+      "resume": "All 137 upstream entries have scoped comparisons on Windows, WSLg Wayland and WSLg XWayland. PR 141 integrates the index. Continue the family-specific interaction gaps and platform verification."
     },
     {
       "id": "release",
@@ -588,7 +588,7 @@
       "owner": "disclosure",
       "status": "implemented-with-gaps",
       "pr": 130,
-      "resume": "Continue remaining per-part disclosure and tab observations in PR 130 for issue 108."
+      "resume": "PR 130 verifies distinct named-part observations across the three local clients. The disclosure guide retains the stock accessibility and collapse-rendering differences."
     },
     {
       "id": "overlays",
@@ -665,7 +665,7 @@
       "owner": "menus",
       "status": "implemented-with-gaps",
       "pr": 131,
-      "resume": "PR 131 addresses Picker and ComboBox popup position, section spacing, surface color and reopening scroll state."
+      "resume": "PR 131 matched the tested Picker/ComboBox geometry and surface samples and repaired grouped-row bounds and reopening scroll."
     },
     {
       "id": "navigation",
@@ -799,8 +799,8 @@
       "issue": 39,
       "owner": "transfer",
       "status": "implemented-with-gaps",
-      "pr": 126,
-      "resume": "PR 126 added the Windows OLE drag source. Continue incoming external Wayland URI-list offers in codex/wayland-file-drop."
+      "pr": 137,
+      "resume": "PRs 116 and 126 added chooser focus evidence and Windows outgoing drag. PR 137 added and verified a private Weston incoming file-copy adapter."
     },
     {
       "id": "tables",
@@ -1066,9 +1066,9 @@
     },
     {
       "owner": "reference",
-      "resume": "PRs 113, 115 and 132 cover composition, action, input and overlay parts. PR 130 verifies the remaining disclosure and tab parts.",
+      "resume": "PRs 113, 115, 132 and 130 close the per-part comparison gaps on Windows and the two WSLg clients. All 137 names have a scoped comparison. See research/coverage.json for the observed profile of each part.",
       "id": "part-comparisons",
-      "status": "in-progress",
+      "status": "done",
       "title": "Verify parts with incomplete reference comparisons",
       "acceptance": "Reproduce a pinned browser and native observable for each newly compared part, with the actual profile and a meaningful per-part assertion.",
       "issue": 108,
@@ -1077,7 +1077,7 @@
         "reference",
         "families"
       ],
-      "pr": 132
+      "pr": 130
     },
     {
       "id": "collection-loading",
@@ -1129,10 +1129,23 @@
         "tables",
         "menu-accessibility"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Verify native tree levels, expansion and selection plus table rows, columns and sort state with local UIA and AT-SPI evidence.",
-      "resume": "Worktree codex/native-tree-table-semantics. Compare the stock and extended adapters on available hosts.",
-      "pr": null
+      "resume": "PR 138 documents stock and optional tree/table semantics, local native provider observations and the remaining limitations.",
+      "pr": 138
+    },
+    {
+      "id": "quota-window-dedup",
+      "issue": 136,
+      "owner": "quota",
+      "title": "Stable window identity across quota timestamp jitter",
+      "needs": [
+        "quota"
+      ],
+      "status": "done",
+      "acceptance": "Suppress duplicate same-window thresholds across reset jitter, preserve legacy ledgers and recognize genuine rollovers using the highest valid window.",
+      "resume": "PR 139 shipped reset-time jitter matching, legacy receipt migration and outage retry validation. The installed Windows task held its notification history across three live reads.",
+      "pr": 139
     }
   ],
   "reviews": [

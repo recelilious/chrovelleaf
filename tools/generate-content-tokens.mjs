@@ -19,7 +19,7 @@ function openArchive(pin) {
   const folder = pin === pins.s2 ? 's2' : 'tokens';
   const input = readFileSync(join(archives, folder, name));
   assert.equal('sha512-' + createHash('sha512').update(input).digest('base64'), pin.integrity, name);
-  return member => execFileSync('tar', ['-xOf', '-', 'package/' + member], {
+  return member => execFileSync('tar', ['-xzOf', '-', 'package/' + member], {
     input, encoding: 'utf8', windowsHide: true,
   }).replaceAll('\r\n', '\n');
 }

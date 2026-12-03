@@ -23,7 +23,7 @@ function openArchive(key) {
   if (integrity !== pin.integrity) {
     throw new Error('Archive digest mismatch for ' + pin.name);
   }
-  return (member) => execFileSync('tar', ['-xOf', '-', 'package/' + member], {
+  return (member) => execFileSync('tar', ['-xzOf', '-', 'package/' + member], {
     input: archive,
     encoding: 'utf8',
     windowsHide: true,
