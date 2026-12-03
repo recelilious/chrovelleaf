@@ -6,12 +6,13 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
 import time
 
-from Xlib import X, XK, Xatom, display, protocol
+from Xlib import X, XK, Xatom, display, error, protocol
 from Xlib.ext import xtest
 from isolated import server_command, wait_for_server
 from smoke import client_environment, session, stop_client
@@ -20,7 +21,8 @@ from smoke import client_environment, session, stop_client
 TEXT = "Chrovelleaf XDND 文"
 NAMES = ["Sample 文.txt", "Second #100% 文.txt"]
 MEDIA = {"UTF8_STRING", "text/plain", "text/plain;charset=utf-8", "text/uri-list"}
-MODES = ("standard", "move", "link-proxy", "destroy-target", "status-timeout", "finish-timeout", "rail-cancel")
+MODES = ("standard", "move", "link-proxy", "destroy-target", "status-timeout", "finish-timeout", "rail-cancel",
+         "file-manager")
 SOURCE_TITLE = "Chrovelleaf Native Drag Source"
 
 
@@ -32,8 +34,8 @@ def emit(name, **fields):
     print(json.dumps({"event": name, **fields}, ensure_ascii=False), flush=True)
 
 
-def wait_for(label, read):
-    deadline = time.monotonic() + 6
+def wait_for(label, read, seconds=6):
+    deadline = time.monotonic() + seconds
     while time.monotonic() < deadline:
         if (value := read()) is not None:
             return value
@@ -48,6 +50,29 @@ def place(window, x, y):
 def center(root, window, x, y):
     point = root.translate_coords(window, x, y)
     return (point.x, point.y)
+
+
+def file_manager_window(connection, root, manager, directory, executable):
+    wm_clients = root.get_full_property(connection.intern_atom("_NET_CLIENT_LIST"), Xatom.WINDOW)
+    windows = {child.id: child for child in root.query_tree().children}
+    if wm_clients is not None:
+        windows.update({int(xid): connection.create_resource_object("window", int(xid))
+                        for xid in wm_clients.value})
+    for window in windows.values():
+        try:
+            pid = window.get_full_property(connection.intern_atom("_NET_WM_PID"), Xatom.CARDINAL)
+            name = window.get_full_property(connection.intern_atom("_NET_WM_NAME"),
+                                            connection.intern_atom("UTF8_STRING"))
+            if not (pid and name and directory.name.encode() in name.value and
+                    window.get_attributes().map_state == X.IsViewable):
+                continue
+            owner = int(pid.value[0])
+            if (os.getpgid(owner) == manager.pid and
+                    Path(f"/proc/{owner}/exe").resolve(strict=True) == executable):
+                return window, owner
+        except (OSError, error.BadWindow):
+            pass
+    return None
 
 
 class Peer:
@@ -242,6 +267,7 @@ def run_check(args, env, socket, projected=None, server_pid=None):
     source_log = output / "source.log"
     peer_log = output / "peer.jsonl"
     children = []
+    manager = None
     pressed = False
     rail_handle = None
     if args.mode == "rail-cancel":
@@ -328,7 +354,8 @@ def run_check(args, env, socket, projected=None, server_pid=None):
 
     try:
         with source_log.open("w") as log:
-            source_flags = {"move": ["--move-fixtures"], "link-proxy": ["--prefer-link"]}.get(args.mode, [])
+            source_flags = {"move": ["--move-fixtures"], "link-proxy": ["--prefer-link"],
+                            "file-manager": ["--prefer-copy"]}.get(args.mode, [])
             source = subprocess.Popen([str(args.executable.resolve()), "--x11-drag-source", *source_flags],
                                       env=env, stdout=log, stderr=log)
             children.append(source)
@@ -343,25 +370,45 @@ def run_check(args, env, socket, projected=None, server_pid=None):
 
             rail_handle = wait_for("unique source RAIL projection", unique_projection)
             receipt["source_rail_hwnd"] = rail_handle
-        with peer_log.open("w") as peer_output, (output / "peer.stderr").open("w") as errors:
-            peer = subprocess.Popen([sys.executable, "-B", __file__, "--peer", args.mode, args.server], env=env,
-                                    stdout=peer_output, stderr=errors)
-            children.append(peer)
         fixtures = Path(source_line("xdnd-fixtures:"))
         source_window = connection.create_resource_object("window", int(source_xid.removeprefix("xid=")))
         wait_for("mapped winit window", lambda: True if source_window.get_attributes().map_state == X.IsViewable else None)
         window_pid = source_window.get_full_property(connection.intern_atom("_NET_WM_PID"), Xatom.CARDINAL)
         assert window_pid is not None and list(window_pid.value) == [source.pid]
-        peer_ready = event_after(0, "ready")
-        assert peer_ready["pid"] == peer.pid != source.pid
+        if args.mode == "file-manager":
+            executable = Path(shutil.which(args.file_manager) or args.file_manager).resolve(strict=True)
+            destination = output / "chrovelleaf-copy-309"
+            destination.mkdir()
+            manager_env = dict(env, GDK_BACKEND="x11", GIO_USE_VFS="local", NO_AT_BRIDGE="1")
+            for key in ("XDG_CONFIG_HOME", "XDG_CACHE_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME"):
+                directory = output / key.lower()
+                directory.mkdir()
+                manager_env[key] = str(directory)
+            with (output / "file-manager.log").open("w") as log:
+                manager = subprocess.Popen(["dbus-run-session", "--", str(executable), str(destination)],
+                                           env=manager_env, stdout=log, stderr=log, start_new_session=True)
+            window, owner = wait_for("the independent X11 file manager window", lambda:
+                                     file_manager_window(connection, root, manager, destination, executable),
+                                     seconds=15)
+            peer_ready = {"pid": owner, "windows": {"accept": window.id}, "proxy": None}
+            receipt["file_manager"] = {"executable": executable.name, "wm_class": window.get_wm_class()}
+        else:
+            with peer_log.open("w") as peer_output, (output / "peer.stderr").open("w") as errors:
+                peer = subprocess.Popen([sys.executable, "-B", __file__, "--peer", args.mode, args.server], env=env,
+                                        stdout=peer_output, stderr=errors)
+                children.append(peer)
+            peer_ready = event_after(0, "ready")
+            assert peer_ready["pid"] == peer.pid
+        assert peer_ready["pid"] != source.pid
         wins = {zone: connection.create_resource_object("window", xid) for zone, xid in peer_ready["windows"].items()}
         assert source_window.id not in peer_ready["windows"].values()
         assert all(win.get_attributes().map_state == X.IsViewable for win in wins.values())
         wins["source"] = source_window
         place(source_window, 100, 150)
-        for zone, y in (("accept", 160), ("reject", 330)):
-            place(wins[zone], 470, y)
-        if projected:
+        place(wins["accept"], 470, 160)
+        if "reject" in wins:
+            place(wins["reject"], 470, 330)
+        if "outside" in wins:
             place(wins["outside"], 100, 330)
         else:
             wins["outside"] = root
@@ -372,6 +419,7 @@ def run_check(args, env, socket, projected=None, server_pid=None):
         clipboard = connection.get_selection_owner(connection.intern_atom("CLIPBOARD"))
         endpoints = []
         outcomes = []
+        cleanup = []
         requested = "Link" if args.mode == "link-proxy" else "Move"
         accepted = {"move": "Move", "link-proxy": "Link", "status-timeout": None}.get(args.mode, "Copy")
 
@@ -382,9 +430,9 @@ def run_check(args, env, socket, projected=None, server_pid=None):
                 source_window.set_input_focus(X.RevertToParent, X.CurrentTime)
             move("source", 45, 34)
             button(X.ButtonPress)
-            if rail_handle is not None:
-                observed = root.query_pointer()
-                assert observed.mask & X.Button1Mask, "XWayland did not report the pressed button"
+            wait_for("pressed primary button at the source", lambda:
+                     True if root.query_pointer().mask & X.Button1Mask else None)
+            if projected:
                 time.sleep(.06)
             move("source", 62, 34)
             wait_for("drag initiation", lambda: True if source_lines().count("xdnd-start") == previous + 1 else None)
@@ -418,6 +466,9 @@ def run_check(args, env, socket, projected=None, server_pid=None):
             assert connection.get_selection_owner(selection) == X.NONE
             assert connection.get_selection_owner(Xatom.PRIMARY) == primary
             assert connection.get_selection_owner(connection.intern_atom("CLIPBOARD")) == clipboard
+            wait_for("released primary button", lambda: True if not root.query_pointer().mask & X.Button1Mask else None)
+            cleanup.append({"primary_button_released": True, "xdnd_selection_released": True,
+                            "clipboard_and_primary_unchanged": True})
 
         def verify_delivery(offset, operation):
             delivery = event_after(offset, "delivery", "accept")
@@ -430,10 +481,38 @@ def run_check(args, env, socket, projected=None, server_pid=None):
             return delivery
 
         def save_receipt():
-            receipt.update(source_pid=source.pid, source_window=source_window.id, peer_pid=peer.pid,
+            receipt.update(source_pid=source.pid, source_window=source_window.id, peer_pid=peer_ready["pid"],
                            peer_windows=peer_ready["windows"], proxy=peer_ready["proxy"], endpoints=endpoints,
-                           outcomes=outcomes)
+                           outcomes=outcomes, cleanup=cleanup)
             (output / "receipt.json").write_text(json.dumps(receipt, indent=2) + "\n")
+
+        if args.mode == "file-manager":
+            expected = {name: (fixtures / name).read_bytes() for name in NAMES}
+
+            def copied():
+                try:
+                    return True if all((destination / name).read_bytes() == data
+                                       for name, data in expected.items()) else None
+                except FileNotFoundError:
+                    return None
+
+            target = wins["accept"]
+            geometry = target.get_geometry()
+            aware = target.get_full_property(connection.intern_atom("XdndAware"), Xatom.ATOM)
+            begin()
+            point = move("accept", geometry.width * 3 // 4, geometry.height * 2 // 3)
+            time.sleep(.35)
+            finish("Dropped(Copy)")
+            wait_for("exact bytes in both copied files", copied, seconds=12)
+            assert set(item.name for item in destination.iterdir()) == set(NAMES)
+            assert all((destination / name).read_bytes() == (fixtures / name).read_bytes() == data
+                       for name, data in expected.items())
+            receipt["file_manager"].update(point=point, xdnd_version=int(aware.value[0]) if aware else None,
+                                           requested="Copy", copied_sha256={name: hashlib.sha256(data).hexdigest()
+                                                                           for name, data in expected.items()})
+            save_receipt()
+            print(f"Native XDND {args.server}: the file manager copied both files byte for byte.")
+            return
 
         if args.mode == "rail-cancel":
             begin()
@@ -539,9 +618,12 @@ def run_check(args, env, socket, projected=None, server_pid=None):
         print(f"Native XDND {args.server} passed: Copy, rejection, leave/re-entry, Escape and a new Copy.")
     finally:
         try:
-            button(X.ButtonRelease)
+            if pressed:
+                button(X.ButtonRelease)
         finally:
             connection.close()
+            if manager is not None:
+                stop_client(manager)
             for child in children:
                 child.terminate()
                 try:
@@ -558,12 +640,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--parent-mount", help=argparse.SUPPRESS)
     parser.add_argument("--mode", choices=MODES, default="standard")
+    parser.add_argument("--file-manager", default="thunar", help="X11 file manager executable for file-manager mode")
     parser.add_argument("server", choices=("xvfb", "wslg"))
     parser.add_argument("executable", type=Path)
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
-    if args.server == "wslg" and args.mode not in ("standard", "rail-cancel"):
-        parser.error("run extended scenarios on private Xvfb")
     if args.server == "xvfb" and args.mode == "rail-cancel":
         parser.error("rail-cancel requires projected WSLg and the desktop guard")
     args.output = args.output.resolve()
