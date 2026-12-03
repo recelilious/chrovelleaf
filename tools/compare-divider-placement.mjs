@@ -6,9 +6,10 @@ import {capSamples, scales, view} from '../reference/divider-caps.mjs';
 import {placementProfiles} from '../reference/divider-placement.mjs';
 import {themes} from '../reference/profiles.mjs';
 
-const [browserDirectory, nativeDirectory, output] = process.argv.slice(2);
-assert(browserDirectory && nativeDirectory && output,
-  'Usage: node tools/compare-divider-placement.mjs BROWSER_DIRECTORY NATIVE_DIRECTORY REPORT_JSON');
+const [browserDirectory, nativeDirectory, output, mode, ...extra] = process.argv.slice(2);
+assert(browserDirectory && nativeDirectory && output && (!mode || mode === '--stock') && !extra.length,
+  'Usage: node tools/compare-divider-placement.mjs BROWSER_DIRECTORY NATIVE_DIRECTORY REPORT_JSON [--stock]');
+const stock = mode === '--stock';
 const {PNG} = createRequire(new URL('../reference/package.json', import.meta.url))('pngjs');
 const read = (directory, stem) => readFileSync(join(directory, stem));
 const manifest = JSON.parse(read(browserDirectory, 'manifest.json'));
@@ -95,8 +96,10 @@ for (const theme of themes) {
       assert.deepEqual([browser.width, browser.height], [stride, view.height * scale], stem);
       assert.equal(old.length, browser.data.length, stem);
       assert.equal(shipped.length, old.length, stem);
-      if (profile.name === 'aligned' || profile.short) {
+      if (stock || profile.name === 'aligned' || profile.short) {
         assert(shipped.equals(old), stem + ' preserves the native raster');
+      }
+      if (profile.name === 'aligned' || profile.short) {
         preservedFrames++;
       }
       if (profile.short) continue;
@@ -124,7 +127,7 @@ for (const theme of themes) {
         assertPlacement(reference, browserEdges, label + '/Chromium');
         assertPlacement(before,
           [layoutMinor, layoutMinor + thickness].map(value => round(value * scale)), label + '/unsnapped');
-        assertPlacement(after, softwareEdges, label + '/Divider');
+        if (!stock) assertPlacement(after, softwareEdges, label + '/Divider');
 
         // At integer scales both logical cap endpoints land exactly on device edges.
         // The footprint checks their extents independently of coverage inside those caps.
@@ -132,8 +135,10 @@ for (const theme of themes) {
           const majorEdges = [majorOrigin, majorOrigin + length].map(value => round(value) * scale);
           assert.deepEqual(majorSupport(browser.data, stride, horizontal, majorEdges, softwareEdges, backdrop, ink.browser),
             majorEdges, label + "/Chromium cap extent");
-          assert.deepEqual(majorSupport(shipped, stride, horizontal, majorEdges, softwareEdges, backdrop, ink.native),
-            majorEdges, label + "/Divider cap extent");
+          if (!stock) {
+            assert.deepEqual(majorSupport(shipped, stride, horizontal, majorEdges, softwareEdges, backdrop, ink.native),
+              majorEdges, label + "/Divider cap extent");
+          }
         }
 
         const rgbError = actual => Math.max(...actual.colors.map((pixel, i) => rgbDelta(pixel, reference.colors[i])));
@@ -143,7 +148,7 @@ for (const theme of themes) {
           beforeWrongDeviceEdge: delta(before.edges, softwareEdges) >= 0.06,
           beforeMaxChannelDelta: rgbError(before), afterMaxChannelDelta: rgbError(after)
         });
-        if (theme === 'light' && scale === 2 && sample.size === 'L' && sample.fill === 'regular' &&
+        if (!stock && theme === 'light' && scale === 2 && sample.size === 'L' && sample.fill === 'regular' &&
             profile.name === (horizontal ? 'shift-y' : 'shift-x')) {
           const translated = trace(shipped, ink.native, 1);
           assert.throws(() => assertPlacement(translated, softwareEdges, label),
@@ -161,13 +166,13 @@ for (const theme of themes) {
   }
 }
 
-assert.equal(translationNegatives, 2);
+assert.equal(translationNegatives, stock ? 0 : 2);
 const summary = scales.map(scale => {
   const samples = records.filter(record => record.scale === scale);
   return {
     scale, longSamples: samples.length,
     wrongBefore: samples.filter(sample => sample.beforeWrongDeviceEdge).length,
-    wrongAfter: 0,
+    wrongAfter: stock ? samples.filter(sample => sample.beforeWrongDeviceEdge).length : 0,
     maxBodyChannelBefore: Math.max(...samples.map(sample => sample.beforeMaxChannelDelta)),
     maxBodyChannelAfter: Math.max(...samples.map(sample => sample.afterMaxChannelDelta)),
     maxRemainingEdgeDifference: stable(Math.max(...samples.map(sample => delta(sample.after, sample.browser))))

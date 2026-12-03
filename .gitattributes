@@ -7,6 +7,7 @@
 Cargo.lock text eol=lf
 *.sh text eol=lf
 tools/overlay-pointer-gate/slint-1.19.1.patch text eol=lf
+tools/native-semantics/divider-placement-1.19.1.patch text eol=lf whitespace=-blank-at-eol
 *.LICENSE text eol=lf
 *.NOTICE text eol=lf
 *.COPYRIGHT text eol=lf

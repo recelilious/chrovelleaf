@@ -13,13 +13,46 @@ export component BenchmarkWindow inherits Window {
     in property <int> first-row;
     in property <length> row-offset;
     in property <bool> phase;
+    in property <bool> move-population;
 
-    for unused[index] in root.population-count: Divider {
-        x: 20px + mod(index, 64) * 15px;
-        y: 24px + floor(index / 64) * 4px;
-        width: 12px;
-        height: 2px;
-        dark: root.phase;
+    Rectangle {
+        x: root.move-population && root.phase ? 0.5px : 0px;
+        y: root.move-population && root.phase ? 0.5px : 0px;
+        for unused[index] in root.population-count: Divider {
+            x: 20px + mod(index, 64) * 15px;
+            y: 24px + floor(index / 64) * 4px;
+            width: 12px;
+            height: 2px;
+            dark: root.phase;
+        }
+    }
+
+    if root.move-population: Rectangle {
+        x: 987.25px + (root.phase ? 0.5px : 0px);
+        y: 28.25px;
+        width: 9.25px;
+        height: 3px;
+        border-radius: 1.5px;
+        background: #8047;
+    }
+    if root.move-population: Rectangle {
+        x: 987.25px;
+        y: 44.25px + (root.phase ? 0.5px : 0px);
+        width: 9.25px;
+        height: 7.25px;
+        border-radius: 2px;
+        border-width: 1px;
+        border-color: #74b;
+        background: #4f75;
+        clip: true;
+        Rectangle {
+            x: 2.25px;
+            y: -0.25px;
+            width: 9px;
+            height: 5px;
+            border-radius: 2px;
+            background: #fc3a;
+        }
     }
 
     for unused[slot] in root.pool-size: Rectangle {

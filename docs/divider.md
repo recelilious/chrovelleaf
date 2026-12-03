@@ -191,10 +191,9 @@ tests below cover synthetic fractional scale changes.
 
 ## Rounded-cap rasterization
 
-The shipped Divider uses Slint's rounded Rectangle. The original experiment
-used the unsnapped geometry from before the [placement correction](#straight-body-placement)
-and compared the rounded Rectangle with a filled Path using four quarter arcs and a round-capped
-Path stroke. All three use the same logical capsule bounds and one paint
+The stock Divider uses Slint's rounded Rectangle. The original experiment
+compared its unsnapped geometry with a filled Path using four quarter arcs
+and a round-capped Path stroke. All three use the same logical capsule bounds and one paint
 operation. The renderer is Slint 1.19.1 software, hosted in a
 `MinimalSoftwareWindow` on Windows 11 x64 build 26200.8655. The reference is
 the pinned S2 1.8.2 Divider in Chromium 141.0.7390.37 at a 352 × 200 logical-pixel
@@ -227,8 +226,8 @@ orientation and paint mode.
 | S size, all scales and positions, mean | 13.30 | 11.43 | 11.46 |
 
 At aligned 2× the solid regions agree within one channel value, and the
-round ends account for the 24 and 23 maxima. Before the placement correction,
-a shifted origin could produce a 216-channel difference in the straight region.
+round ends account for the 24 and 23 maxima. With stock placement, a shifted
+origin can produce a 216-channel difference in the straight region.
 The original 2× light L cross-section shows Chromium painting eight rows one
 device pixel below all three unsnapped Slint methods. The higher shifted maxima therefore
 include pixel placement as well as edge coverage. The paths improve some
@@ -257,12 +256,15 @@ and rounds the clipped physical rectangle. At logical origin 8.5 and scale 2,
 these orders put the two straight bands at 18 and 17 device pixels,
 respectively. [S2 Divider](https://github.com/adobe/react-spectrum/blob/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2/src/Divider.tsx) · [Blink rounded background](https://github.com/chromium/chromium/blob/141.0.7390.37/third_party/blink/renderer/core/paint/box_painter_base.cc#L1070-L1083) · [Blink edge rounding](https://github.com/chromium/chromium/blob/141.0.7390.37/third_party/blink/renderer/core/layout/geometry/physical_rect.h#L158-L166) · [Slint software renderer](https://github.com/slint-ui/slint/blob/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/internal/renderers/software/lib.rs)
 
-Divider rounds the window-relative logical edges of its painted child. The
-renderer then applies the active window scale. The outer item retains its
-requested position, stretch and thickness. The child keeps its original
-geometry if its major span is shorter than 4 logical px, the largest Divider
-thickness, where rounding a very short length can materially change the
-cap geometry.
+The ordinary Cargo archive uses stock Slint placement and keeps the normal
+`@chrovelleaf` import and paint path. The extended source preparation accepts
+an explicit `--divider-placement` flag. Its software renderer rounds only the
+marked Divider paint child's accumulated logical edges before applying the
+active device scale. The marker composes with the optional separator role on
+the outer item. The host retains its usual layout and backend selection. The
+child keeps its original geometry at 1× and if its major span is shorter than
+4 logical px, where rounding can materially change the cap. Other renderers
+draw the child using their ordinary rounded-rectangle path. [Prepare an existing workspace](https://github.com/recelilious/chrovelleaf/blob/main/docs/extended-workspace.md#opt-in-divider-software-placement).
 
 The Windows offscreen software sweep compares both themes, both orientations,
 all three sizes and the six regular and static color contexts at five scales.
@@ -277,7 +279,7 @@ edges of measured Chromium coverage. It also checks the half-coverage cap
 footprint at integer scales, and rejects a one-device-pixel translation of
 the native 2× straight section in both orientations.
 
-| Scale | Long swatches with a wrong straight device edge, before → after (out of 288) | Worst straight-body sRGB channel difference, before → after |
+| Scale | Long swatches with a wrong straight device edge, stock → prepared (out of 288) | Worst straight-body sRGB channel difference, stock → prepared |
 | --- | ---: | ---: |
 | 1 | 0 → 0 | 1 → 1 |
 | 1.25 | 84 → 0 | 55 → 55 |
@@ -285,15 +287,14 @@ the native 2× straight section in both orientations.
 | 2 | 144 → 0 | 217 → 1 |
 | 3 | 144 → 0 | 217 → 1 |
 
-The five-scale sweep verified 1,440 long swatches and preserved 20 full
+The five-scale software sweep verified 1,440 long swatches and preserved 20 full
 aligned and short snapshots byte for byte. The cap antialiasing differences
 reported for the original aligned 2× matrix still apply. At 1.25× and 1.5×,
 Chromium blends partial edge pixels and the Slint software straight band is
 device-pixel quantized. In these samples the largest remaining inferred
 edge difference was 0.5152 device px, including 8-bit coverage estimation.
 This comparison covers axis-aligned layout. Transformed or composited
-ancestors, physical per-monitor scale changes, other renderers and platforms
-outside Windows were untested in the placement sweep.
+ancestors and physical per-monitor scale changes remain untested.
 
 Reproduce using the pinned browser dependencies and Windows developer
 PowerShell. Set the Cargo target cache to a suitable local path.
@@ -303,14 +304,29 @@ $projectRoot = Split-Path -Parent (git rev-parse --path-format=absolute --git-co
 $out = Join-Path $projectRoot '.project-local/divider-placement'
 node reference/capture.mjs --verify --divider-placement "$out/browser"
 cargo run --locked --manifest-path examples/consumer/Cargo.toml --features divider-caps --example divider-caps -- --placement "$out/native"
-node tools/compare-divider-placement.mjs "$out/browser" "$out/native" "$out/report.json"
+node tools/compare-divider-placement.mjs "$out/browser" "$out/native" "$out/stock.json" --stock
 pwsh -NoProfile -File tools/check-divider-windows.ps1 -VerifyPlacement
 ```
 
-The archive verifier can exercise the same placement fixture against the
-public Divider copied from the extracted Cargo archive.
+Build the same placement fixture against an opt-in copy of the Cargo archive
+to exercise corrected paint. Use a new staging directory and keep the target
+cache outside the shipped package.
 
 ```powershell
-node tools/check-consumer-package.mjs --fixture consumer --features divider-caps --example divider-caps --run -- --placement "$out/archived"
-node tools/compare-divider-placement.mjs "$out/browser" "$out/archived" "$out/archived-report.json"
+node tools/native-semantics/prepare.mjs extended "$archive" "$out/prepared" --overlays --divider-placement
+cargo build --offline --manifest-path "$out/prepared/consumer/Cargo.toml" --features divider-caps --example divider-caps --target-dir "$out/target"
+$env:SLINT_SCALE_FACTOR = $null
+& "$out/target/debug/examples/divider-caps.exe" --placement "$out/archived"
+node tools/compare-divider-placement.mjs "$out/browser" "$out/archived" "$out/prepared.json"
 ```
+
+For matched population and partial-damage checks, prepare the same archive twice
+with `--performance`, once as `stock` and once as `extended --divider-placement`.
+Build each downstream consumer with the intended winit features and preserve
+their executable paths. With Slint forced to 2×, run `divider-placement 128 8 6`
+and `divider-placement 8192 8 6` under the desktop guard. The endpoint is winit
+redraw delivery. Run `divider-placement-snapshot OUTPUT COUNT` without a forced
+scale environment to verify partial damage against a fresh full render and
+capture both motion phases. Use `tools/compare-divider-placement-motion.mjs`
+to check the expected straight-body translation and unaffected rounded and
+clipped sibling crops between the two builds.

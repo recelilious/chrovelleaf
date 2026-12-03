@@ -5,12 +5,14 @@ import {constants, copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, w
 import {tmpdir} from 'node:os';
 import {basename, dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {cachedRegistryArchives, prepareSources, sources} from './sources.mjs';
+import {parseArgs} from 'node:util';
+import {cachedRegistryArchives, prepareSources, registrySources} from './sources.mjs';
 import {bundledCrate, bundledFiles, bundleName, digest, format, treeDigest} from './workspace.mjs';
 
-const [archiveArg, outputArg, candidateArg, ...extra] = process.argv.slice(2);
+const {values: {'divider-placement': dividerPlacement}, positionals: [archiveArg, outputArg, candidateArg, ...extra]}
+  = parseArgs({allowPositionals: true, options: {'divider-placement': {type: 'boolean'}}});
 assert(archiveArg && outputArg && !extra.length,
-  `Usage: node tools/native-semantics/bundle.mjs ARCHIVED_CRATE ${bundleName} [CANDIDATE_CHECKOUT]`);
+  `Usage: node tools/native-semantics/bundle.mjs ARCHIVED_CRATE ${bundleName} [CANDIDATE_CHECKOUT] [--divider-placement]`);
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const archive = resolve(archiveArg);
 const output = resolve(outputArg);
@@ -27,7 +29,7 @@ assert.equal(report.archive, bundledCrate, 'Unexpected Chrovelleaf package');
 assert.equal(report.sourceRevision, sourceRevision, 'The archive and source checkout revisions differ');
 const sourceBytes = readFileSync(archive);
 assert.equal(report.sha256, digest(sourceBytes), 'The source archive changed during the audit');
-const registry = cachedRegistryArchives(join(checkout, 'examples', 'consumer', 'Cargo.lock'));
+const registry = cachedRegistryArchives(join(checkout, 'examples', 'consumer', 'Cargo.lock'), dividerPlacement);
 
 const scratch = mkdtempSync(join(tmpdir(), 'chrovelleaf-bundle-'));
 try {
@@ -37,7 +39,8 @@ try {
   mkdirSync(prepared);
   const packaged = join(bundle, bundledCrate);
   writeFileSync(packaged, sourceBytes);
-  prepareSources({archive: packaged, destination: prepared, registry, requirePointer: true});
+  prepareSources({archive: packaged, destination: prepared, registry, requirePointer: true, dividerPlacement});
+  const sources = registrySources(dividerPlacement);
   const compiler = sources.find(source => source.name === 'i-slint-compiler').stem;
   const files = Object.fromEntries(bundledFiles.map(file => {
     const path = join(bundle, file);
@@ -53,7 +56,8 @@ try {
     writeFileSync(path, source);
     return [file, digest(source)];
   }));
-  const manifest = {format, sourceRevision, preparedSha256: treeDigest(prepared), sources, files};
+  const manifest = {format, sourceRevision, preparedSha256: treeDigest(prepared), sources, files,
+    ...(dividerPlacement ? {dividerPlacement: true} : {})};
   writeFileSync(join(bundle, 'bundle.json'), JSON.stringify(manifest, null, 2) + '\n');
   const packed = join(scratch, bundleName);
   const manifestPath = join(root, 'tools', 'native-semantics', 'bundle-archive', 'Cargo.toml');

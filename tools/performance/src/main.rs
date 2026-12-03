@@ -13,6 +13,7 @@ use native_winit::{winit, EventResult, WinitWindowAccessor};
 #[cfg(not(target_os = "linux"))]
 use slint::winit_030 as native_winit;
 
+mod divider_placement;
 #[cfg(windows)]
 mod input_probe;
 #[cfg(target_os = "linux")]
@@ -30,17 +31,24 @@ slint::include_modules!();
 fn select_winit(
     attributes: impl Fn(winit::window::WindowAttributes) -> winit::window::WindowAttributes + 'static,
 ) -> Result<(), Box<dyn Error>> {
+    select_winit_renderer("software", attributes)
+}
+
+fn select_winit_renderer(
+    renderer: &str,
+    attributes: impl Fn(winit::window::WindowAttributes) -> winit::window::WindowAttributes + 'static,
+) -> Result<(), Box<dyn Error>> {
     #[cfg(target_os = "linux")]
     slint::platform::set_platform(Box::new(
         native_winit::Backend::builder()
-            .with_renderer_name("software")
+            .with_renderer_name(renderer)
             .with_window_attributes_hook(attributes)
             .build()?,
     ))?;
     #[cfg(not(target_os = "linux"))]
     slint::BackendSelector::new()
         .backend_name("winit".into())
-        .renderer_name("software".into())
+        .renderer_name(renderer.into())
         .with_winit_window_attributes_hook(attributes)
         .select()?;
     Ok(())
@@ -55,6 +63,7 @@ const WARMUP: Duration = Duration::from_secs(2);
 #[derive(Clone, Copy)]
 enum Workload {
     Population,
+    DividerPlacement,
     Scroll,
     Idle,
 }
@@ -63,6 +72,7 @@ impl Workload {
     fn name(self) -> &'static str {
         match self {
             Self::Population => "population",
+            Self::DividerPlacement => "divider-placement",
             Self::Scroll => "scroll",
             Self::Idle => "idle",
         }
@@ -81,9 +91,10 @@ impl Config {
         let mut args = std::env::args().skip(1);
         let workload = match args.next().as_deref() {
             Some("population") => Workload::Population,
+            Some("divider-placement") => Workload::DividerPlacement,
             Some("scroll") => Workload::Scroll,
             Some("idle") => Workload::Idle,
-            _ => return Err("usage: chrovelleaf-performance {population|scroll|idle} COUNT [SECONDS=8] [TICK_MS=6], input [KEYS=180] [INTERVAL_MS=8] (Windows), listview {scroll|end|idle} ROWS ..., or table-tree CASE ...".into()),
+            _ => return Err("usage: chrovelleaf-performance {population|divider-placement|scroll|idle} COUNT [SECONDS=8] [TICK_MS=6], input [KEYS=180] [INTERVAL_MS=8] (Windows), listview {scroll|end|idle} ROWS ..., or table-tree CASE ...".into()),
         };
         let limit = if matches!(workload, Workload::Scroll) {
             1_000_000
@@ -160,6 +171,7 @@ impl Measurement {
                     "physical_width": physical.width,
                     "physical_height": physical.height,
                     "scale_factor": native.scale_factor(),
+                    "slint_scale_factor": window.scale_factor(),
                     "winit_monitor_refresh_millihertz": native.current_monitor()
                         .and_then(|monitor| monitor.refresh_rate_millihertz()),
                 })
@@ -211,6 +223,7 @@ impl Measurement {
 fn run(config: Rc<Config>) -> Result<Value, Box<dyn Error>> {
     select_winit(|attributes| attributes.with_resizable(false).with_active(false))?;
     let window = BenchmarkWindow::new()?;
+    window.set_move_population(matches!(config.workload, Workload::DividerPlacement));
     let active = !matches!(config.workload, Workload::Idle);
     if matches!(config.workload, Workload::Scroll) {
         set_scroll(&window, config.count, 0);
@@ -244,7 +257,7 @@ fn run(config: Rc<Config>) -> Result<Value, Box<dyn Error>> {
                 current.updates += 1;
             }
             match update_config.workload {
-                Workload::Population => {
+                Workload::Population | Workload::DividerPlacement => {
                     phase.set(!phase.get());
                     window.set_phase(phase.get());
                 }
@@ -298,6 +311,12 @@ fn main() -> Result<(), Box<dyn Error>> {
         return Err("unset SLINT_LINE_BY_LINE to measure the regular software renderer".into());
     }
     let mode = std::env::args().nth(1);
+    if mode.as_deref() == Some("divider-placement-snapshot") {
+        return divider_placement::render_reused();
+    }
+    if mode.as_deref() == Some("divider-placement-window") {
+        return divider_placement::render_window();
+    }
     let report = if mode.as_deref() == Some("table-tree") {
         table_tree::run(std::env::args().skip(2))?
     } else if mode.as_deref() == Some("popover") {

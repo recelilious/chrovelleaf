@@ -1,0 +1,240 @@
+diff --git a/vendor/i-slint-compiler-1.19.1/builtin_elements.rs b/vendor/i-slint-compiler-1.19.1/builtin_elements.rs
+index 45878dd..2516b63 100644
+--- a/vendor/i-slint-compiler-1.19.1/builtin_elements.rs
++++ b/vendor/i-slint-compiler-1.19.1/builtin_elements.rs
+@@ -817,6 +817,15 @@ fn build(l: &mut Loader) {
+         Rectangle: BorderRectangle
+     }
+ 
++    item! { LogicalSnapRectangle: BasicBorderRectangle {
++        in property <bool> snap-logical-edges;
++    } }
++
++    element! {
++        @expands_to_parent_geometry @constant_layout_info(1.)
++        LogicalSnapRectangle: LogicalSnapRectangle
++    }
++
+     item! { ImageItem: Empty {
+         in property <length> width: computed;
+         in property <length> height: computed;
+diff --git a/vendor/i-slint-core-1.19.1/item_rendering.rs b/vendor/i-slint-core-1.19.1/item_rendering.rs
+index 20dc76b..5d2984a 100644
+--- a/vendor/i-slint-core-1.19.1/item_rendering.rs
++++ b/vendor/i-slint-core-1.19.1/item_rendering.rs
+@@ -384,6 +384,9 @@ pub trait RenderRectangle {
+ /// Trait for an item that represent a Rectangle with a border to the Renderer
+ #[allow(missing_docs)]
+ pub trait RenderBorderRectangle {
++    fn snap_logical_edges(self: Pin<&Self>) -> bool {
++        false
++    }
+     fn background(self: Pin<&Self>) -> Brush;
+     fn border_width(self: Pin<&Self>) -> LogicalLength;
+     fn border_radius(self: Pin<&Self>) -> LogicalBorderRadius;
+diff --git a/vendor/i-slint-core-1.19.1/items.rs b/vendor/i-slint-core-1.19.1/items.rs
+index aaa5738..d9f972a 100644
+--- a/vendor/i-slint-core-1.19.1/items.rs
++++ b/vendor/i-slint-core-1.19.1/items.rs
+@@ -566,6 +566,139 @@ declare_item_vtable! {
+     fn slint_get_BasicBorderRectangleVTable() -> BasicBorderRectangleVTable for BasicBorderRectangle
+ }
+ 
++#[repr(C)]
++#[derive(FieldOffsets, Default, SlintElement)]
++#[pin]
++/// The implementation of the `LogicalSnapRectangle` element
++pub struct LogicalSnapRectangle {
++    pub background: Property<Brush>,
++    pub border_width: Property<LogicalLength>,
++    pub border_radius: Property<LogicalLength>,
++    pub border_color: Property<Brush>,
++    pub snap_logical_edges: Property<bool>,
++    pub cached_rendering_data: CachedRenderingData,
++}
++
++impl Item for LogicalSnapRectangle {
++    fn init(self: Pin<&Self>, _self_rc: &ItemRc) {}
++
++    fn deinit(self: Pin<&Self>, _window_adapter: &Rc<dyn WindowAdapter>) {}
++
++    fn layout_info(
++        self: Pin<&Self>,
++        _orientation: Orientation,
++        _cross_axis_constraint: Coord,
++        _window_adapter: &Rc<dyn WindowAdapter>,
++        _self_rc: &ItemRc,
++    ) -> LayoutInfo {
++        LayoutInfo { stretch: 1., ..LayoutInfo::default() }
++    }
++
++    fn input_event_filter_before_children(
++        self: Pin<&Self>,
++        _: &MouseEvent,
++        _window_adapter: &Rc<dyn WindowAdapter>,
++        _self_rc: &ItemRc,
++        _: &mut MouseCursorInner,
++    ) -> InputEventFilterResult {
++        InputEventFilterResult::ForwardAndIgnore
++    }
++
++    fn input_event(
++        self: Pin<&Self>,
++        _: &MouseEvent,
++        _window_adapter: &Rc<dyn WindowAdapter>,
++        _self_rc: &ItemRc,
++        _: &mut MouseCursorInner,
++    ) -> InputEventResult {
++        InputEventResult::EventIgnored
++    }
++
++    fn capture_key_event(
++        self: Pin<&Self>,
++        _: &InternalKeyEvent,
++        _window_adapter: &Rc<dyn WindowAdapter>,
++        _self_rc: &ItemRc,
++    ) -> KeyEventResult {
++        KeyEventResult::EventIgnored
++    }
++
++    fn key_event(
++        self: Pin<&Self>,
++        _: &InternalKeyEvent,
++        _window_adapter: &Rc<dyn WindowAdapter>,
++        _self_rc: &ItemRc,
++    ) -> KeyEventResult {
++        KeyEventResult::EventIgnored
++    }
++
++    fn focus_event(
++        self: Pin<&Self>,
++        _: &FocusEvent,
++        _window_adapter: &Rc<dyn WindowAdapter>,
++        _self_rc: &ItemRc,
++    ) -> FocusEventResult {
++        FocusEventResult::FocusIgnored
++    }
++
++    fn render(
++        self: Pin<&Self>,
++        backend: &mut ItemRendererRef,
++        self_rc: &ItemRc,
++        size: LogicalSize,
++    ) -> RenderingResult {
++        (*backend).draw_border_rectangle(self, self_rc, size, &self.cached_rendering_data);
++        RenderingResult::ContinueRenderingChildren
++    }
++
++    fn bounding_rect(
++        self: core::pin::Pin<&Self>,
++        _window_adapter: &Rc<dyn WindowAdapter>,
++        _self_rc: &ItemRc,
++        geometry: LogicalRect,
++    ) -> LogicalRect {
++        if self.snap_logical_edges() {
++            // The draw-time offset decides the actual edge; damage includes either displacement.
++            geometry.inflate(0.5 as Coord, 0.5 as Coord)
++        } else {
++            geometry
++        }
++    }
++
++    fn clips_children(self: core::pin::Pin<&Self>) -> bool {
++        false
++    }
++}
++
++impl RenderBorderRectangle for LogicalSnapRectangle {
++    fn snap_logical_edges(self: Pin<&Self>) -> bool {
++        self.snap_logical_edges()
++    }
++    fn background(self: Pin<&Self>) -> Brush {
++        self.background()
++    }
++    fn border_width(self: Pin<&Self>) -> LogicalLength {
++        self.border_width()
++    }
++    fn border_radius(self: Pin<&Self>) -> LogicalBorderRadius {
++        LogicalBorderRadius::from_length(self.border_radius()).max(Default::default())
++    }
++    fn border_color(self: Pin<&Self>) -> Brush {
++        self.border_color()
++    }
++}
++
++impl ItemConsts for LogicalSnapRectangle {
++    const cached_rendering_data_offset: const_field_offset::FieldOffset<
++        LogicalSnapRectangle,
++        CachedRenderingData,
++    > = LogicalSnapRectangle::FIELD_OFFSETS.cached_rendering_data().as_unpinned_projection();
++}
++
++declare_item_vtable! {
++    fn slint_get_LogicalSnapRectangleVTable() -> LogicalSnapRectangleVTable for LogicalSnapRectangle
++}
++
+ #[repr(C)]
+ #[derive(FieldOffsets, Default, SlintElement)]
+ #[pin]
+diff --git a/vendor/i-slint-renderer-software-1.19.1/lib.rs b/vendor/i-slint-renderer-software-1.19.1/lib.rs
+index b5f3ef1..55fb461 100644
+--- a/vendor/i-slint-renderer-software-1.19.1/lib.rs
++++ b/vendor/i-slint-renderer-software-1.19.1/lib.rs
+@@ -2486,10 +2486,18 @@ impl<'a, T: ProcessScene> SceneBuilder<'a, T> {
+         size: LogicalSize,
+         radius: LogicalBorderRadius,
+     ) -> (euclid::Rect<f32, PhysicalPx>, BorderRadius<f32, PhysicalPx>) {
+-        let geom =
+-            (LogicalRect::from(size).translate(self.current_state.offset.to_vector()).cast()
+-                * self.scale_factor)
+-                .transformed(self.rotation);
++        self.physical_rounded_rect_at(
++            LogicalRect::from(size).translate(self.current_state.offset.to_vector()),
++            radius,
++        )
++    }
++
++    fn physical_rounded_rect_at(
++        &self,
++        logical: LogicalRect,
++        radius: LogicalBorderRadius,
++    ) -> (euclid::Rect<f32, PhysicalPx>, BorderRadius<f32, PhysicalPx>) {
++        let geom = (logical.cast() * self.scale_factor).transformed(self.rotation);
+         let radius = scale_overlapping_radii(
+             (radius.cast() * self.scale_factor).transformed(self.rotation),
+             geom.size,
+@@ -3042,8 +3050,23 @@ impl<T: ProcessScene> i_slint_core::item_rendering::ItemRenderer for SceneBuilde
+         size: LogicalSize,
+         _: &CachedRenderingData,
+     ) {
+-        let geom = LogicalRect::from(size);
+-        if self.should_draw(&geom)
++        let offset = self.current_state.offset.to_vector();
++        let local = LogicalRect::from(size);
++        let logical = local.translate(offset);
++        let snap = self.scale_factor.get() != 1.0 && rect.snap_logical_edges() && !local.size.is_empty();
++        let logical = if snap {
++            let edge = |coord: Coord| euclid::num::Floor::floor(coord + 0.5 as Coord);
++            let x0 = edge(logical.min_x());
++            let y0 = edge(logical.min_y());
++            LogicalRect::new(
++                LogicalPoint::new(x0, y0),
++                LogicalSize::new(edge(logical.max_x()) - x0, edge(logical.max_y()) - y0),
++            )
++        } else {
++            logical
++        };
++        let draw_rect = if snap { logical.translate(-offset) } else { local };
++        if self.should_draw(&draw_rect)
+             && let Some(clipped) = self.physical_clip()
+         {
+             let border = rect.border_width().cast() * self.scale_factor;
+@@ -3054,7 +3077,7 @@ impl<T: ProcessScene> i_slint_core::item_rendering::ItemRenderer for SceneBuilde
+                 return;
+             }
+ 
+-            let (geom, radius) = self.physical_rounded_rect(size, rect.border_radius());
++            let (geom, radius) = self.physical_rounded_rect_at(logical, rect.border_radius());
+             let args = target_pixel_buffer::DrawRectangleArgs {
+                 x: geom.origin.x,
+                 y: geom.origin.y,

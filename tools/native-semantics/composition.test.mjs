@@ -2,7 +2,7 @@
 
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
-import {mkdtempSync, readFileSync, rmSync} from 'node:fs';
+import {existsSync, mkdtempSync, readFileSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {test} from 'node:test';
@@ -53,6 +53,21 @@ test('standard and specialized fixtures use the same combined native semantics',
   assert.match(staged('vendor/i-slint-compiler-1.19.1/builtin_elements.rs'), /in property <bool> pointer-pass-through/);
   assert.doesNotMatch(staged('vendor/i-slint-core-1.19.1/input.rs'), /\r\n/,
     'Prepared pointer sources should have the same bytes with Windows checkout settings');
+  const optedIn = join(scratch, 'divider-placement');
+  execFileSync(process.execPath, ['tools/native-semantics/prepare.mjs', 'extended', archive, optedIn,
+    '--divider-placement', '--performance'], {cwd: project});
+  const prepared = path => readFileSync(join(optedIn, path), 'utf8');
+  const divider = 'chrovelleaf-0.1.0/ui/controls/divider.slint';
+  assert.match(staged(divider), /accessible-role: separator;/);
+  assert.doesNotMatch(staged(divider), /LogicalSnapRectangle|absolute-position/);
+  assert(!existsSync(join(stage, 'vendor/i-slint-renderer-software-1.19.1')));
+  assert.match(prepared(divider), /accessible-role: separator;\n    accessible-orientation:/);
+  assert.equal(prepared(divider).match(/LogicalSnapRectangle/g)?.length, 1);
+  assert.doesNotMatch(prepared(divider), /absolute-position/);
+  assert.match(prepared('consumer/Cargo.toml'), /i-slint-renderer-software = \{ path = "\.\.\/vendor\//);
+  assert.match(prepared('vendor/i-slint-renderer-software-1.19.1/CHROVELLEAF-PATCH.md'), /Divider software placement/);
+  assert.equal(prepared('vendor/i-slint-core-1.19.1/input.rs'), staged('vendor/i-slint-core-1.19.1/input.rs'));
+  assert.equal(prepared('vendor/i-slint-backend-winit-1.19.1/accesskit.rs'), bridge);
   for (const [fixture, script, flags] of [
     ['tables', 'tools/table-accessibility/prepare.mjs', []],
     ['menus-consumer', 'tools/native-semantics/prepare.mjs', ['--menus']],

@@ -28,6 +28,6 @@ if ($VerifyPlacement) {
     if ($LASTEXITCODE) { exit $LASTEXITCODE }
     & cargo run --locked --manifest-path examples/consumer/Cargo.toml --target-dir $target --features divider-caps --example divider-caps -- --placement (Join-Path $evidence 'native')
     if ($LASTEXITCODE) { exit $LASTEXITCODE }
-    & node tools/compare-divider-placement.mjs (Join-Path $evidence 'browser') (Join-Path $evidence 'native') (Join-Path $evidence 'placement.json')
+    & node tools/compare-divider-placement.mjs (Join-Path $evidence 'browser') (Join-Path $evidence 'native') (Join-Path $evidence 'placement.json') --stock
     exit $LASTEXITCODE
 }

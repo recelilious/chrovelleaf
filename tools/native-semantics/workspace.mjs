@@ -18,6 +18,7 @@ export const bundledFiles = [
   ...slintNotices.map(file => `licenses/slint/${file}`),
   'tools/native-semantics/workspace.mjs', 'tools/native-semantics/sources.mjs',
   'tools/native-semantics/patches.mjs', 'tools/native-semantics/action-bar-patches.mjs',
+  'tools/native-semantics/divider-placement-1.19.1.patch',
   'tools/native-semantics/disclosure-patches.mjs',
   'tools/native-semantics/form-validation-patches.mjs', 'tools/native-semantics/menu-patches.mjs',
   'tools/native-semantics/modal-patches.mjs',
@@ -57,6 +58,8 @@ function readBundle(root) {
   assert(lstatSync(manifestPath).isFile(), 'Expected a regular bundle manifest');
   const manifest = readJson(manifestPath);
   assert.equal(manifest.format, format, 'Unsupported extended source bundle format');
+  assert(manifest.dividerPlacement === undefined || manifest.dividerPlacement === true,
+    'Unsupported Divider placement selection');
   assert.deepEqual(Object.keys(manifest.files).sort(), bundledFiles, 'Unexpected bundle manifest files');
   assert.deepEqual(fileDigests(root, ['bundle.json']), manifest.files, 'Changed extended bundle files');
   const audit = readJson(join(root, 'source-audit.json'));
@@ -120,7 +123,8 @@ function prepare(root, destination, inputs, manifest, preparation) {
     mkdirSync(dirname(destination), {recursive: true});
     const staging = mkdtempSync(join(dirname(destination), '.chrovelleaf-extended-'));
     try {
-      preparation.prepareSources({archive: join(root, bundledCrate), destination: staging, registry, requirePointer: true});
+      preparation.prepareSources({archive: join(root, bundledCrate), destination: staging, registry,
+        requirePointer: true, dividerPlacement: manifest.dividerPlacement});
       assert.equal(treeDigest(staging), manifest.preparedSha256, 'Prepared sources differ from the reviewed bundle tree');
       writeFileSync(join(staging, configFile), cargoConfig(destination, manifest.sources));
       try {
@@ -283,7 +287,8 @@ async function main() {
   const root = fileURLToPath(new URL('../../', import.meta.url));
   const manifest = readBundle(root);
   const preparation = await import('./sources.mjs');
-  assert.deepEqual(manifest.sources, preparation.sources, 'Bundle and implementation source pins differ');
+  assert.deepEqual(manifest.sources, preparation.registrySources(manifest.dividerPlacement),
+    'Bundle and implementation source pins differ');
   if (mode === 'fetch') await fetchInputs(resolve(path), manifest.sources);
   if (mode === 'prepare') prepare(root, resolve(path), resolve(second), manifest, preparation);
   if (mode === 'verify') verifyWorkspace(resolve(path), resolve(second), manifest, values);
