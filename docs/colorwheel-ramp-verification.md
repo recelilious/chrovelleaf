@@ -41,6 +41,8 @@ An independent local probe at runtime revision `4343ebe` used the Slint 1.19.1 t
 | 1024 px | 1024 px | 95.69 ms |
 | 2048 px | 2048 px | 318.28 ms |
 
+The combined rendering and readback cost rose by 3.5× from 512 to 1024 px and 3.3× from 1024 to 2048 px in this probe.
+
 ## Packaged Windows consumer
 
 The fixture built and ran on Windows from the audited 163-member crate at source revision `4343ebeea540640046bc6de09c19731b96ff0653`, archive SHA-256 `94d704c6e6223ce1a6a611d1e97f20a39c3d52ca7a9d8f4a358ded7ad03127a9`. All four packaged profiles passed the ring, seam, rim, backdrop and hue stability assertions. The ordinary external color consumer also passed its existing Chromium comparison and both seam-side pointer checks through targeted Slint window events.
@@ -54,6 +56,8 @@ The same audited archive built on Fedora 44 with Rust 1.96.0, Slint 1.19.1 winit
 The 192 px wheel is centered at (350, 128) in the interaction fixture. The two exact boundaries lie at radii 72 and 96 logical px. The disabled and RTL profiles repeat the same inputs. The old native wheel at `4343ebe` left hue 123° unchanged on both Home and End. Exact inner and outer presses away from the thumb set it to 0° and 180° respectively, emitting change and end. Chromium set Home and End to 0° with just a change callback and ignored the two boundary presses.
 
 With the correction, Windows light, dark, RTL and disabled profiles match the Chromium values, callback order and callback color channels. The enabled fixture also verifies repeated keys at 0°, End and Home after the host sets 360°, and an accepted press one logical pixel inside the track. The enabled traces preserve HSB saturation 55%, brightness 90% and alpha 0.7.
+
+The updated 163-member archive at `cc415327bbfba408fb1996aaca34c06fec55f7c8` passed both the fresh and retained audits, with SHA-256 `78a2bd7da568ca61e58f2a9c71778bcb8f94c98b15947b052ab72937e4396aa0`. The independent Windows consumer built from it and passed the light-profile interaction comparison.
 
 ## Reproduce
 
@@ -74,8 +78,15 @@ node reference/colorwheel-ramp.mjs compare $pinned "$evidence/browser" "$evidenc
 node tools/check-consumer-package.mjs --audit --save-archive "$evidence/archive"
 node tools/check-consumer-package.mjs --fixture colors-consumer --archive "$evidence/archive/chrovelleaf-0.1.0.crate" --run -- --wheel-ramp-matrix "$evidence/packaged-windows"
 node reference/colorwheel-ramp.mjs compare $pinned "$evidence/browser" "$evidence/packaged-windows" --verify
+
+$env:SLINT_SCALE_FACTOR = '1'
+node reference/colors.mjs $pinned "$evidence/input-browser"
+node tools/check-consumer-package.mjs --fixture colors-consumer --archive "$evidence/archive/chrovelleaf-0.1.0.crate" --run -- --capture "$evidence/input-windows" light
+node reference/compare-colors.mjs "$evidence/input-browser" "$evidence/input-windows" $pinned light
 ```
 
 For the baseline, build the same fixture with `ui/controls/color-tracks.slint` from `e33ae40`, then restore the current file after capture. This is the only runtime source file that differs. Omit `--verify` when generating the baseline report. The existing `--capture` example mode exercises ColorWheel keys, fractional wrapping, pointer hits and live events. The two seam-side pointer checks retain the selected color space and complementary channels and cover 360° above the right ray and 0° below it.
 
 For Fedora, extract the retained crate next to a copy of the external consumer and set the consumer's Chrovelleaf build dependency path to the extracted crate. Compile the Wayland and X11 feature sets separately using `tools/with-linux.ps1 -BuildOnly`. Invoke the toolchain through `"$HOME/.cargo/bin/cargo" +1.96.0` in the non-login shell. Retain each resulting executable under a distinct name in the Linux target directory. After compilation, use `tools/with-linux.ps1 -Desktop` to invoke `tools/capture-colorwheel-ramp-wslg.sh` with the protocol, executable and a new output directory under `.project-local`. The script saves the transport receipt and verifies the software frame, then captures the same matrix in winit windows. Run the same comparator against each output directory.
+
+For the Fedora input profiles, keep the same protocol and window framing within the desktop wrapper and set `SLINT_SCALE_FACTOR=1`. Capture `light`, `dark`, `rtl` and `disabled` by passing `--capture <directory> <profile>` to each built executable. Use `reference/compare-colors.mjs` with the same `input-browser` reference and each protocol's capture directory.
