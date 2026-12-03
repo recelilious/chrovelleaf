@@ -39,6 +39,8 @@ def invoke(node):
 
 
 def check_exit(process, _nodes, _expected):
+    invoke(wait_for(process, "Independent origin"))
+    wait_for(process, "Independent child")
     time.sleep(5)
     invoke(wait_for(process, "Close independent probe"))
     live = invoke(wait_for(process, "Updated independent child"))
@@ -58,7 +60,7 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory(prefix="popover-atspi-") as temp:
         runtime = Path(temp)
         args.expected = runtime / "expected.json"
-        expected = [{"name": "Independent child", "count": 1}]
+        expected = [{"name": "Independent origin", "count": 1}]
         if args.expect_separator:
             expected.append({"name": "Combined probe divider", "role": "separator", "count": 1})
         args.expected.write_text(json.dumps(expected), encoding="utf-8")

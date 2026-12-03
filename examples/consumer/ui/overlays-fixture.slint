@@ -613,7 +613,9 @@ export component PopoverLiveExitFixture inherits Window {
 
 component IndependentPopoverContent inherits VerticalLayout {
     in property <bool> renamed;
+    in property <data-transfer> drag-data;
     out property <bool> child-focused: child.has-focus;
+    out property <bool> child-hovered: child.hovered;
     out property <bool> child-pressed: child.pressed;
     out property <bool> next-focused: next.has-focus;
     out property <length> child-x: child.absolute-position.x + child.width / 2;
@@ -623,10 +625,14 @@ component IndependentPopoverContent inherits VerticalLayout {
     out property <length> scroll-offset: scrolling.content-y;
     out property <length> delayed-x: delayed.absolute-position.x + delayed.width / 2;
     out property <length> delayed-y: delayed.absolute-position.y + delayed.height / 2;
+    out property <length> drag-x: inside-source.absolute-position.x + inside-source.width / 2;
+    out property <length> drag-y: inside-source.absolute-position.y + inside-source.height / 2;
+    out property <bool> has-drag: target.has-drag;
     callback activated();
     callback dropped();
     callback delayed-pressed();
     callback delayed-activated();
+    callback drag-finished(DragAction);
 
     public function focus-child() { child.focus(); }
 
@@ -650,10 +656,17 @@ component IndependentPopoverContent inherits VerticalLayout {
             changed pressed => { if (self.pressed) { root.delayed-pressed(); } }
             activated => { root.delayed-activated(); }
         }
-        DropArea {
+        target := DropArea {
             width: parent.width; height: 256px;
-            can-drop(_) => { return DragAction.copy; }
-            dropped(_) => { root.dropped(); return DragAction.copy; }
+            can-drop(_) => { return DragAction.move; }
+            dropped(_) => { root.dropped(); return DragAction.move; }
+        }
+    }
+    Rectangle {
+        height: 20px;
+        inside-source := DragArea {
+            width: 100%; height: 100%; allow-copy: true; allow-move: true; data: root.drag-data;
+            drag-finished(action) => { root.drag-finished(action); }
         }
     }
 }
@@ -668,11 +681,14 @@ export component PopoverHitTestingFixture inherits Window {
     in-out property <bool> open;
     in property <bool> reduced;
     in-out property <bool> renamed;
+    in property <bool> force-live-exit;
+    in property <bool> accept-under-drop: true;
     in-out property <data-transfer> drag-data;
     out property <float> surface-opacity: popup.surface-opacity;
     out property <bool> origin-focused: origin.has-focus;
     out property <bool> under-focused: under.has-focus;
     out property <bool> child-focused: content.child-focused;
+    out property <bool> child-hovered: content.child-hovered;
     out property <bool> child-pressed: content.child-pressed;
     out property <bool> next-focused: content.next-focused;
     out property <length> child-x: content.child-x;
@@ -682,11 +698,19 @@ export component PopoverHitTestingFixture inherits Window {
     out property <length> inner-scroll: content.scroll-offset;
     out property <length> delayed-x: content.delayed-x;
     out property <length> delayed-y: content.delayed-y;
+    out property <length> drag-x: content.drag-x;
+    out property <length> drag-y: content.drag-y;
+    out property <bool> inner-has-drag: content.has-drag;
+    out property <bool> under-hovered: under.hovered;
     out property <length> under-scroll: under-scrolling.content-y;
     out property <int> child-actions;
     out property <int> under-actions;
     out property <int> child-drops;
     out property <int> under-drops;
+    out property <int> under-negotiations;
+    out property <DragAction> under-drop-action;
+    out property <int> drag-completions;
+    out property <DragAction> completed-action;
     out property <int> dismissals;
     out property <int> delayed-presses;
     out property <int> delayed-actions;
@@ -694,7 +718,10 @@ export component PopoverHitTestingFixture inherits Window {
 
     public function focus-child() { content.focus-child(); }
 
-    origin := Button { x: 12px; y: 12px; text: "Independent origin"; }
+    origin := Button {
+        x: 12px; y: 12px; text: "Independent origin";
+        activated => { root.open = true; }
+    }
     Button {
         x: 160px; y: 12px; text: "Close independent probe";
         activated => { popup.dismiss(); root.renamed = true; }
@@ -726,9 +753,13 @@ export component PopoverHitTestingFixture inherits Window {
     }
     DropArea {
         x: under-scrolling.x; y: under-scrolling.y; width: under-scrolling.width; height: under-scrolling.height;
-        can-drop(_) => { return DragAction.copy; }
+        can-drop(_) => {
+            root.under-negotiations += 1;
+            return root.accept-under-drop ? DragAction.copy : DragAction.none;
+        }
         dropped(event) => {
             root.under-drops += 1;
+            root.under-drop-action = event.proposed-action;
             root.payload-received(event.data);
             return DragAction.copy;
         }
@@ -738,15 +769,20 @@ export component PopoverHitTestingFixture inherits Window {
         size: PopoverSize.s;
         anchor: { x: 282px, y: 100px, width: 70px, height: 32px };
         reduced-motion: root.reduced;
+        states [
+            forced-live when root.force-live-exit: { live-content-exit: true; }
+        ]
         initial-focus => { content.focus-child(); }
         restore-focus => { origin.focus(); }
         closed(_) => { root.dismissals += 1; }
         content := IndependentPopoverContent {
             renamed: root.renamed;
+            drag-data: root.drag-data;
             activated => { root.child-actions += 1; }
             dropped => { root.child-drops += 1; }
             delayed-pressed => { root.delayed-presses += 1; }
             delayed-activated => { root.delayed-actions += 1; }
+            drag-finished(action) => { root.drag-completions += 1; root.completed-action = action; }
         }
     }
 }
