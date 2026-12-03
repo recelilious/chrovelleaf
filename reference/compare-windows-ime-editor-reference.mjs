@@ -35,20 +35,61 @@ export function locateCandidate(panel, caret, client) {
   return {bounds, delta};
 }
 
+function returnEvents(before, after, editor, {key, keyCode, composing, phase}) {
+  const start = before.dom.length;
+  assert.deepEqual(after.dom.slice(0, start), before.dom, `${phase} changed the earlier DOM trace.`);
+  const events = after.dom.slice(start);
+  assert(before.name === editor && after.name === editor && events.every(event => event.editor === editor),
+    `${phase} was not recorded in the active fixture editor.`);
+  const keys = events.filter(event => event.type === 'keydown' || event.type === 'keyup');
+  assert(
+    keys.length === 2 && keys.every(event => event.key === key && event.keyCode === keyCode && event.isTrusted) &&
+    events[0] === keys[0] && keys[0].type === 'keydown' && keys[0].isComposing === composing &&
+    events.at(-1) === keys[1] && keys[1].type === 'keyup' && keys[1].isComposing === false,
+    `${phase} did not contain a fresh trusted ${key}/${keyCode} keydown and keyup.`,
+  );
+  return events.slice(1, -1);
+}
+
 export function requireFirstReturn(sample) {
-  const {baseline, firstReturn} = sample;
+  const {baseline, returnPreedit, firstReturn} = sample;
+  const events = returnEvents(returnPreedit.state, firstReturn, baseline.name, {
+    key: 'Process', keyCode: 229, composing: true, phase: 'The first Return',
+  });
   assert.equal(submitCount(firstReturn), 0, 'The composition-owned Return submitted the form.');
-  assert(endEvent(firstReturn), 'The first Return did not end the browser composition.');
-  const input = firstReturn.dom.findLast(event => event.type === 'input' && event.isTrusted && event.data);
-  assert(input && /^(ni'?hao|你好)$/.test(input.data), 'The first Return did not deliver trusted composition text.');
-  const key = firstReturn.dom.slice(0, firstReturn.dom.indexOf(input)).findLast(event => event.type === 'keydown');
-  assert(key?.isTrusted && key.key === 'Process' && key.keyCode === 229 && key.isComposing,
-    'The first Return was not observed as an IME-owned key.');
-  assert.equal(firstReturn.value, insert(baseline.value, baseline.selection[0], input.data),
+  const inputIndex = events.findIndex(event => event.type === 'input' && event.isTrusted &&
+    event.inputType === 'insertCompositionText' && event.isComposing && /^(ni'?hao|你好)$/.test(event.data));
+  assert(inputIndex >= 0, 'The first Return did not deliver fresh trusted composition text.');
+  const {data} = events[inputIndex];
+  assert(events.slice(0, inputIndex).some(event => event.type === 'compositionupdate' && event.isTrusted && event.data === data),
+    'The first Return text did not follow a fresh trusted composition update.');
+  assert(events.slice(inputIndex + 1).some(event => event.type === 'compositionend' && event.data === data),
+    'The first Return did not end the browser composition after the committed input.');
+  assert.equal(firstReturn.value, insert(baseline.value, baseline.selection[0], data),
     'The composition-owned Return changed text outside the original insertion point.');
-  assert.deepEqual(firstReturn.selection, [baseline.selection[0] + input.data.length, baseline.selection[0] + input.data.length]);
+  const offset = baseline.selection[0] + data.length;
+  assert.deepEqual(firstReturn.selection, [offset, offset]);
   assert(firstReturn.focused);
-  return input.data;
+  return data;
+}
+
+export function requireOrdinaryReturn(sample) {
+  const {baseline, firstReturn, plainReturn} = sample;
+  const events = returnEvents(firstReturn, plainReturn, baseline.name, {
+    key: 'Enter', keyCode: 13, composing: false, phase: 'The ordinary Return',
+  });
+  assert(!events.some(event => event.type.startsWith('composition') || event.isComposing),
+    'The ordinary Return contained composition activity.');
+  const title = baseline.name === 'title';
+  const inputs = events.filter(event => event.type === 'input');
+  const expectedInput = title ? inputs.length === 0
+    : inputs.length === 1 && inputs[0].isTrusted && inputs[0].inputType === 'insertLineBreak';
+  assert(expectedInput,
+    'The ordinary Return input did not match the active editor.');
+  const ordinary = title ? firstReturn.value : insert(firstReturn.value, firstReturn.selection[0], '\n');
+  assert.equal(plainReturn.value, ordinary);
+  assert.equal(submitCount(plainReturn) - submitCount(firstReturn), title ? 1 : 0);
+  assert(plainReturn.focused);
 }
 
 function markerBounds(image, rgb) {
@@ -141,11 +182,8 @@ function measureBrowser(probe, read) {
     assert(sample.selected.focused && endEvent(sample.selected));
     assert.equal(submitCount(sample.selected), 0);
     const firstReturn = requireFirstReturn(sample);
+    requireOrdinaryReturn(sample);
     const title = name === 'single';
-    const ordinary = title ? sample.firstReturn.value : insert(sample.firstReturn.value, sample.firstReturn.selection[0], '\n');
-    assert.equal(sample.plainReturn.value, ordinary);
-    assert.equal(submitCount(sample.plainReturn), title ? 1 : 0);
-    assert(sample.plainReturn.focused);
     return {
       name, caret, firstCaret, editor: screen(baseline.editor), mirror: screen(baseline.caret),
       browserViewportOrigin: transform.origin, scroll: baseline.scroll,
