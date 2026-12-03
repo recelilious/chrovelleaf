@@ -1,5 +1,5 @@
 {
-  "reviewedOn": "2026-12-03",
+  "reviewedOn": "2026-12-04",
   "openIssues": {
     "9": "Divider release acceptance",
     "10": "Control parity and performance",
@@ -8,10 +8,8 @@
     "31": "Popover, tooltip and dialogs",
     "33": "Menus and pickers",
     "39": "Drag, drop and file triggers",
-    "277": "Verify pending Button announcements with a Windows screen reader",
     "280": "Match Divider straight-body placement at fractional origins",
-    "283": "Virtualize the native editable menu result list",
-    "285": "Compare actual Windows Pinyin input in pinned Chromium and the native editors"
+    "283": "Virtualize the native editable menu result list"
   },
   "availableTargets": [
     "windows-winit",
@@ -131,8 +129,7 @@
         "check": "Run the paired isolated-reader fixture across the 1,000 ms visual threshold and edit the focused name after pending. Record Button focus, UIA event delivery and NVDA speech submission separately.",
         "source": "docs/button-pending-reader.md#focused-name-edits-after-pending",
         "issues": [
-          10,
-          277
+          10
         ]
       }
     ],
@@ -173,8 +170,7 @@
         ],
         "source": "docs/windows-ime-editor-reference.md#observed-windows-endpoints",
         "issues": [
-          10,
-          285
+          10
         ]
       },
       {
