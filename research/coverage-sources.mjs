@@ -169,6 +169,12 @@ const textFieldVerification = (status, observation, windowsOnly = []) => {
       'The separate X11 build ran on the WSLg server advertising XWAYLAND.']}
   };
 };
+const formValidationEvidence = (verification, observation) => Object.fromEntries(
+  Object.entries(verification).map(([platform, result]) => {
+    const section = platform === 'windows-winit' ? 'windows-uia' : 'fedora-wslg-at-spi';
+    return [platform, {...result, evidence: [...result.evidence, `docs/form-validation-verification.md#${section}`, observation]}];
+  })
+);
 const identityVerification = (status, observation) => ({
   'windows-winit': {
     status,
@@ -747,7 +753,9 @@ add({
 
 add({
   Form: {
-    verification: publicPartEvidence(textFieldVerification('behavior-tested', 'Compared first-invalid focus, both ordered submissions with duplicate names, and reset. The native fixture also exercises ARIA submission.'), 'form', 'compared'),
+    verification: publicPartEvidence(formValidationEvidence(
+      textFieldVerification('behavior-tested', 'Compared first-invalid focus, both ordered submissions with duplicate names, and reset. The native fixture also exercises ARIA submission.'),
+      'Both packaged modes focused the first eligible editor, exposed the visible error and help, and passed correction, reset and ARIA submission.'), 'form', 'compared'),
     size: 'FormStyleProps.size', options: opts('FormStyleProps.isDisabled FormStyleProps.isEmphasized'),
     states: states('isDisabled isRequired isSkeleton'),
     interaction: action('#FormContext', 'Provides field label, size, validation presentation and disabled/emphasized context to compatible inputs.'),
@@ -1011,7 +1019,9 @@ add({
     theme: context('#SliderBase', 'Shares size, track, thumb and emphasis styling with the slider primitives.')
   },
   SearchField: {
-    verification: textFieldVerification('compared', 'The pill field and read-only decoration were sampled. Clear order, focus and marked-text delivery were checked.', ['Directed and browser fixtures checked all delivered modifier combinations for Enter and Escape. Windows UI Automation invoked the clear button. Microsoft Pinyin candidate selection, cancellation, focus and popup bounds were observed on the desktop.', 'docs/text-fields-verification.md#windows-microsoft-pinyin-desktop-check']),
+    verification: formValidationEvidence(
+      textFieldVerification('compared', 'The pill field and read-only decoration were sampled. Clear order, focus and marked-text delivery were checked.', ['Directed and browser fixtures checked all delivered modifier combinations for Enter and Escape. Windows UI Automation invoked the clear button. Microsoft Pinyin candidate selection, cancellation, focus and popup bounds were observed on the desktop.', 'docs/text-fields-verification.md#windows-microsoft-pinyin-desktop-check']),
+      'The extended provider exposed the optional search editor and its description target.'),
     size: 'SearchFieldProps.size', states: states('isDisabled isInvalid isEmpty isRequired isReadOnly'),
     interaction: action('#isEmpty', 'Combines a search input and a clear affordance with visual treatment that depends on emptiness and read-only state.'),
     uses: ['ClearButton', 'Form'],
@@ -1281,7 +1291,9 @@ add({
     theme: spectrum('#isSelected', 'Uses selected, pressed, disabled and focus treatments, with contextual removal styles.')
   }),
   TextField: {
-    verification: textFieldVerification('compared', 'Sampled idle, focus, invalid, disabled and size states. Directed caret, selection, clipboard and error/help checks passed.', ['Windows UI Automation exposed the label and placeholder. Held Enter submitted a valid form twice in the directed and browser fixtures.']),
+    verification: formValidationEvidence(
+      textFieldVerification('compared', 'Sampled idle, focus, invalid, disabled and size states. Directed caret, selection, clipboard and error/help checks passed.', ['Windows UI Automation exposed the label and placeholder. Held Enter submitted a valid form twice in the directed and browser fixtures.']),
+      'The extended provider reported typed required and invalid states and switched the description target between help, missing value and server error.'),
     size: 'TextFieldProps.size', states: states('isDisabled isInvalid isRequired'),
     interaction: action('#prefix', 'Composes a single-line input with optional prefix, field label and validation messages.'),
     uses: ['Form'],
@@ -1289,7 +1301,9 @@ add({
     theme: spectrum('#isInvalid', 'Uses shared input, focus, invalid and disabled roles.')
   },
   TextArea: {
-    verification: textFieldVerification('compared', 'Sampled multiline height and field paint. Directed capped wheel and caret scrolling, line breaks and CJK editing were exercised.'),
+    verification: formValidationEvidence(
+      textFieldVerification('compared', 'Sampled multiline height and field paint. Directed capped wheel and caret scrolling, line breaks and CJK editing were exercised.'),
+      'The extended provider reported the required multiline editor, switched its description target after failed submit and correction, and exposed it as the next eligible failure.'),
     size: 'TextFieldProps.size', states: states('isDisabled isInvalid isRequired'),
     interaction: action('#isFirefox', 'Composes the multiline editor with field semantics, label and validation and applies browser-specific textarea sizing treatment.'),
     uses: ['Form'],

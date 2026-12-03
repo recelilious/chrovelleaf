@@ -8,6 +8,12 @@ The reference uses the regular browser submit button. The UIA and AT-SPI fixture
 
 Stage both consumers from the same Cargo archive. See [the preparation instructions](native-semantics.md#prepare-a-fresh-consumer) for prerequisites and the `stock` and `extended` commands. The fixture comes with the default preparation. Save the executables under different names before reusing a Cargo target directory. To run the external example directly, start the prepared `chrovelleaf-native-semantics` executable with `--form-validation`.
 
+Run the existing isolated text-fields example against that same archive to reproduce the directed edit sequence without system input.
+
+```text
+node tools/check-consumer-package.mjs --fixture text-fields --archive <archive> --features fixture --run -- --isolated
+```
+
 On Windows compile the UIA probe from a Visual Studio x64 Developer PowerShell. The sample uses the software renderer. Place artifacts under the main checkout's ignored `.project-local` directory.
 
 ```powershell
@@ -37,8 +43,22 @@ UIA uses `IsRequiredForForm`, `IsDataValidForForm`, `DescribedBy` and `FullDescr
 
 ## Observations
 
-The archive audit checked 161 members from source revision `bfa7b360fa745517ffc699729b4a0c583d1bd64b`. Its SHA-256 was `be63994985698913143dbbace55dc3c16f416c0924f81901a678c799083f75a5`. The stock and extended fixture builds used that archive. The existing external text-field fixture also passed its isolated caret, selection, editing, composition and form assertions from the same archive.
+The archive audit checked 163 members from source revision `83f2297a8cb5becebcbe74518ea1beef5fc750c4`. Its SHA-256 was `60ff8ad992a9ffcfdd1573cc8b0a4718ea778184aed22ea2d792dd376e387620`. The stock and extended fixture builds and the isolated text-fields consumer used that archive.
+
+### Directed edit ordering
+
+The pinned Chromium 141.0.7390.37 trace and the Slint isolated fixture cover an initially empty required field typed and restored to empty, a rejected value replaced and restored before blur, a corrected value submitted with Enter while focused, and an ineligible field before and after an error is displayed. The isolated fixture also checks that restoring the original TextArea or SearchField value emits no edit commit, TextArea Enter inserts a line break, and a direct model write leaves the displayed error until reset. It passed its existing caret, selection, editing, composition and form assertions from the same archive.
 
 ### Windows UIA
 
 Windows 11 build 26200, Slint 1.19.1, winit and the software renderer passed both modes on December 3, 2026. Stock reported `Required. Shown in your library.` as the initial `FullDescription` and had no provider validity value or description target. Extended reported `IsRequiredForForm = true`, `IsDataValidForForm = true` and one `DescribedBy` target named `Shown in your library.`. An invalid submission changed the target to `Enter a title.` and set validity to false. Correcting the title and leaving the editor restored the help target and valid state. Both modes focused Title and then Notes, exposed the controlled server error, cleared it after correction and reset, and submitted the empty form in ARIA mode. The Windows probe used targeted UIA actions under the desktop mutex.
+
+### Fedora WSLg AT-SPI
+
+Fedora Linux 44 on WSL2 kernel `6.6.114.1-microsoft-standard-WSL2` and AT-SPI `2.60.6-1.fc44` passed stock and extended on both Wayland and XWayland. All four used Slint 1.19.1, winit and the software renderer. Stock exposed the required and invalid prefixes in the editor description. Extended exposed `required` and `invalid-entry` state and the `described-by` target for each required editor, plus a help target on the optional search editor. Both modes verified first-eligible and next-eligible focus, help restored after correction, controlled errors, reset and empty ARIA submission. All four probes completed without a compositor disconnect.
+
+An earlier build of the extended X11 consumer hit `SIGBUS` during the host storage incident. After storage recovery, the X11 build succeeded with incremental compilation disabled for `i-slint-core` and `chrovelleaf-consumer` only. The new binary and the three previously built binaries all used the audited source revision above.
+
+### Limits
+
+The probes check operating-system accessibility providers in the fixture locale. Screen-reader speech, braille, localized error phrasing, macOS and Linux outside WSLg remain untested.

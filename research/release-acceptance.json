@@ -156,14 +156,16 @@
           "input",
           "accessibility"
         ],
-        "remaining": "Native errors and required states use a shared description channel, while the browser uses separate state and ID relationships.",
-        "check": "Submit invalid and then corrected fields in the packaged fixture. Record first-invalid focus and visible errors, then trace screen-reader descriptions and required state before and after reset.",
+        "observed": "Packaged Windows UIA and Fedora WSLg Wayland and XWayland verified first-invalid focus, correction and reset. Stock exposes state and the visible message in its description. The optional native adapter adds typed state and a relationship to the visible help or error.",
+        "remaining": "Spoken announcements, braille output and localized required-error phrasing still need verification with native assistive technology.",
+        "check": "Run the packaged invalid, corrected and reset sequence with a screen reader and braille display. Record the announcement order and localized required message when focus moves to the first failing field.",
         "entries": [
           "Form",
           "TextField",
           "TextArea",
           "SearchField"
         ],
+        "source": "docs/form-validation-verification.md#observations",
         "issues": [
           176
         ]
