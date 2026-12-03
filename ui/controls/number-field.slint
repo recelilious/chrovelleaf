@@ -6,6 +6,16 @@ import { ControlSize } from "../types.slint";
 
 export enum NumericCommitBehavior { snap, validate }
 
+component NumberFieldTabEntry inherits FocusScope {
+    callback enter();
+
+    focus-on-click: false;
+    accessible-role: none;
+    focus-gained(reason) => {
+        if reason == FocusReason.tab-navigation { root.enter(); }
+    }
+}
+
 component NumberStepper inherits FocusScope {
     in property <bool> can-step;
     in property <bool> increase;
@@ -232,6 +242,7 @@ export component NumberField inherits Rectangle {
     private property <bool> focus-indication: true;
     private property <bool> keyboard-modality: true;
     private property <bool> setting-selection;
+    private property <bool> leaving-editor-by-tab;
     private property <string> input-name: root.accessible-label.is-empty ? root.label : root.accessible-label;
     private property <string> help: root.value-invalid ? root.error-message : root.description;
 
@@ -283,7 +294,10 @@ export component NumberField inherits Rectangle {
     changed locale => { root.sync-editor(); }
     changed format-options => { root.sync-editor(); }
     changed has-focus => {
-        if !root.has-focus { root.commit(); }
+        if !root.has-focus {
+            root.leaving-editor-by-tab = false;
+            root.commit();
+        }
     }
     changed focus-within => { if !root.focus-within { root.focus-indication = root.keyboard-modality; } }
     changed enabled => { if !root.enabled { editor.clear-focus(); } }
@@ -350,6 +364,17 @@ export component NumberField inherits Rectangle {
         }
     }
 
+    function enter-editor-by-tab() {
+        root.keyboard-modality = true;
+        root.focus-indication = true;
+        editor.focus();
+        // This handoff uses programmatic focus. Preserve TextInput's native
+        // Tab selection behavior on platforms that normally select all.
+        if root.editable && Platform.os != OperatingSystemType.macos && Platform.os != OperatingSystemType.ios {
+            root.select-all();
+        }
+    }
+
     function should-focus-stepper(touch: bool, virtual-activation: bool) -> bool {
         if virtual-activation { root.keyboard-modality = true; }
         if editor.has-focus { return false; }
@@ -364,7 +389,10 @@ export component NumberField inherits Rectangle {
     caret-key := Timer {
         interval: 0ms;
         running: false;
-        triggered => { self.stop(); }
+        triggered => {
+            root.leaving-editor-by-tab = false;
+            self.stop();
+        }
     }
 
     label-text := Text {
@@ -473,6 +501,15 @@ export component NumberField inherits Rectangle {
             accessible-role: none;
         }
 
+        // TextInput does not expose the focus reason. These entries surround
+        // it in tab order, then immediately hand focus to the real editor.
+        forward-entry := NumberFieldTabEntry {
+            x: editor.x; y: editor.y; width: editor.width; height: editor.height;
+            enabled: root.enabled;
+            focus-on-tab-navigation: !root.leaving-editor-by-tab;
+            enter => { root.enter-editor-by-tab(); }
+        }
+
         editor := TextInput {
             x: root.rtl ? root.trailing-inset + root.invalid-inset : root.leading-inset + root.prefix-width;
             y: NumberTokens.input-border;
@@ -512,11 +549,13 @@ export component NumberField inherits Rectangle {
             }
             key-released(event) => {
                 root.note-key(event, true);
+                root.leaving-editor-by-tab = false;
                 caret-key.stop();
                 return reject;
             }
             key-pressed(event) => {
                 root.note-key(event, true);
+                root.leaving-editor-by-tab = event.text == Key.Tab || event.text == Key.Backtab;
                 caret-key.restart();
                 if !root.editable || event.modifiers.alt || event.modifiers.control || event.modifiers.meta { return reject; }
                 if event.text == Key.UpArrow || event.text == Key.PageUp { root.nudge(1); }
@@ -527,6 +566,13 @@ export component NumberField inherits Rectangle {
                 } else { return reject; }
                 return accept;
             }
+        }
+
+        backward-entry := NumberFieldTabEntry {
+            x: editor.x; y: editor.y; width: editor.width; height: editor.height;
+            enabled: root.enabled;
+            focus-on-tab-navigation: !root.leaving-editor-by-tab;
+            enter => { root.enter-editor-by-tab(); }
         }
 
         decrement := NumberStepper {

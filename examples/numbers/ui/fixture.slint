@@ -14,6 +14,7 @@ export component NumericBehavior inherits Window {
     in-out property <float> level: 40;
     in-out property <bool> disabled;
     in property <bool> dark;
+    in property <bool> focus-fixture;
     in-out property <bool> read-only;
     in-out property <bool> wheel-disabled;
     in-out property <string> ungrouped-locale: "en-US";
@@ -24,7 +25,7 @@ export component NumericBehavior inherits Window {
     out property <string> range-text: interval.display-text;
     out property <bool> number-focused: amount.has-focus;
     out property <bool> before-focused: before.has-focus;
-    out property <bool> price-focused: price.has-focus;
+    out property <bool> after-focused: after-amount.has-focus;
     out property <bool> invalid: validation.value-invalid;
     out property <string> fractional-draft: fractional-number.draft-text;
     out property <NumericValue> fractional-value: fractional-number.value;
@@ -53,6 +54,7 @@ export component NumericBehavior inherits Window {
     public function edit-arabic() { arabic.focus-editor(); arabic.select-all(); }
     public function edit-validation() { validation.focus-editor(); validation.select-all(); }
     public function focus-before() { before.focus(); }
+    public function focus-after() { after-amount.focus(); }
     public function focus-slider() { level.focus(); }
     public function focus-rtl() { rtl.focus(); }
     public function focus-vertical() { vertical.focus(); }
@@ -78,6 +80,11 @@ export component NumericBehavior inherits Window {
         wheel-disabled: root.wheel-disabled;
         value <=> root.number;
         changed(value) => { root.number-event(value); }
+    }
+
+    after-amount := FocusScope {
+        x: 16px; y: 102px; width: 20px; height: 1px;
+        enabled: root.focus-fixture;
     }
 
     price := NumberField {

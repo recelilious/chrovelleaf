@@ -100,14 +100,14 @@ The parser fixture probes `@internationalized/number` 3.6.9 with grouping disabl
 
 ### NumberField focus and modality
 
-On 2026-12-03, Chromium 141.0.7390.37 and the external Slint 1.19.1 consumer agreed in 70 of 80 observations at logical scale 1 across light and dark. Each observation checks the focus owner, draft text, and the full field outline. When present, the outline has a 2 px stroke and a 2 px offset. The software snapshot checks the light `#4b75ff` and dark `#4069fd` stroke pixels against the locked reference. Chromium's CSS inspection found no separate outline on the editor or either stepper, even when a stepper had its own focus-visible state.
+On 2026-12-03, Chromium 141.0.7390.37 and the external Slint 1.19.1 consumer agreed in 80 of 90 observations at logical scale 1 across light and dark. Each observation checks the focus owner, draft text, and the full field outline. When present, the outline has a 2 px stroke and a 2 px offset. The software snapshot checks the light `#4b75ff` and dark `#4069fd` stroke pixels against the locked reference. Chromium's CSS inspection found no separate outline on the editor or either stepper, even when a stepper had its own focus-visible state.
 
 | External consumer environment | Observation |
 | --- | --- |
-| Windows 11 build 26200, software isolation | Matched all 70 shared focus observations. |
-| Windows 11 build 26200, winit/software | Matched all 70 shared observations. The live Windows UI Automation provider also set the editor value and invoked the increase button. |
-| Fedora WSLg Wayland, winit/software | Matched all 70 shared observations. The frameless client configured an `xdg_toplevel`, attached a `wl_shm` buffer, and rendered a frame through `wayland-0`. |
-| Fedora WSLg XWayland, winit/software | Matched all 70 shared observations. The decorated client connected to `/tmp/.X11-unix/X0`, mapped its window, and rendered a frame. |
+| Windows 11 build 26200, software isolation | Matched all 80 shared focus observations. |
+| Windows 11 build 26200, winit/software | Matched all 80 shared observations. The live Windows UI Automation provider also set the editor value and invoked the increase button. |
+| Fedora WSLg Wayland, winit/software | Matched all 80 shared observations. The frameless client configured an `xdg_toplevel`, attached a `wl_shm` buffer, and rendered a frame through `wayland-0`. |
+| Fedora WSLg XWayland, winit/software | Matched all 80 shared observations. The decorated client connected to `/tmp/.X11-unix/X0`, mapped its window, and rendered a frame. |
 
 All four runs used the same audited `chrovelleaf-0.1.0.crate`. The fixture built outside the checkout, with the extracted package supplying the Slint imports. The exact revision and archive SHA-256 are recorded with the [PR 226 verification](https://github.com/recelilious/chrovelleaf/pull/226).
 
@@ -117,7 +117,7 @@ Use `node reference/numbers.mjs --focus-only` with the reference environment abo
 
 For an archive-backed isolated replay on Windows, use the exact archive with `node tools/check-consumer-package.mjs --fixture numbers --archive <archive> --features fixture --run -- --isolated <native-output>`. For windowed runs, extract the same archive into a fresh scratch directory and use `stageFixture(checkout, 'numbers', scratch, 'chrovelleaf-0.1.0')` from `tools/distribution/consumer.mjs` to verify the staged Cargo dependency. Build that staged `fixture/Cargo.toml` using the Windows or protocol flags above before acquiring the desktop lock. Pass the resulting executable to the desktop or WSLg commands above.
 
-The focus trace samples complete key actions, uses Chromium's page-directed mouse, keyboard and emulated touch, and supplies equivalent events to the native fixture's own window. Real touch hardware, physical window activation and restoration, desktop screen readers, macOS and native Linux remain untested for this change.
+The held-key regression starts with a pointer-focused editor and moves focus to a plain sibling. In Chromium it samples a frame while Tab or Shift+Tab remains held. The native fixture captures the software frame before key-up after advancing at least 24 ms. The editor owns focus and paints the 2 px outline in both directions, including empty and read-only cases. The stationary editor click following keyboard focus removes the outline. Chromium uses page-directed mouse, keyboard and emulated touch. The native fixture directs equivalent events to its own window. Real touch hardware, physical window activation and restoration, desktop screen readers, macOS and native Linux remain untested for this change.
 
 ## Known differences
 

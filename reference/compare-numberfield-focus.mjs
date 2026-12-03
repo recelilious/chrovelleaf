@@ -17,7 +17,7 @@ let compared = 0;
 let differencesSeen = 0;
 for (const [theme, color] of [['light', 'rgb(75, 117, 255)'], ['dark', 'rgb(64, 105, 253)']]) {
   const text = await readFile(join(nativeDirectory, `native-focus-${theme}.tsv`), 'utf8');
-  const native = new Map(text.trim().split(/\r?\n/).map(line => {
+  const native = new Map(text.replace(/\r?\n$/, '').split(/\r?\n/).map(line => {
     const [state, active, width, offset, draft] = line.split('\t');
     return [state, {active, width: Number(width), offset: Number(offset), draft}];
   }));

@@ -91,12 +91,13 @@ async function focusSample(page) {
 }
 
 async function focusBehavior(theme) {
-  const page = await makePage(theme, 1, '');
+  const page = await makePage(theme, 1, '?focus');
   const trace = {};
   const amount = page.getByRole('textbox', {name: 'Amount'});
   const increase = page.getByRole('button', {name: 'Increase Amount'});
   const label = page.locator('.number label');
   const before = page.locator('#before');
+  const after = page.locator('#after-amount');
   const mark = async name => { trace[name] = await focusSample(page); };
   const scriptFocus = target => target.evaluate(el => el.focus());
   const scriptBlur = target => target.evaluate(el => el.blur());
@@ -125,6 +126,18 @@ async function focusBehavior(theme) {
   await before.click();
   await amount.click();
   await mark('direct-editor-click');
+  await scriptFocus(before);
+  await page.keyboard.down('Tab');
+  await mark('tab-enter-held-from-before');
+  await page.keyboard.up('Tab');
+  await amount.click();
+  await mark('stationary-editor-click-after-tab');
+  await scriptFocus(after);
+  await page.keyboard.down('Shift');
+  await page.keyboard.down('Tab');
+  await mark('shift-tab-enter-held-from-after');
+  await page.keyboard.up('Tab');
+  await page.keyboard.up('Shift');
   await before.click();
   await label.click();
   await mark('label-click');
@@ -198,7 +211,7 @@ async function focusBehavior(theme) {
   await mark('stepper-shift-tab');
   await page.context().close();
 
-  const touchPage = await makePage(theme, 1, '', true);
+  const touchPage = await makePage(theme, 1, '?focus', true);
   const cdp = await touchPage.context().newCDPSession(touchPage);
   const bounds = await touchPage.getByRole('button', {name: 'Increase Amount'}).boundingBox();
   const touchPoints = [{x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2}];
@@ -219,6 +232,23 @@ async function focusBehavior(theme) {
   await touchPage.mouse.move(735, 30);
   await scriptFocus(touchAmount);
   trace['script-after-host-pointer-move'] = await focusSample(touchPage);
+  await touchPage.evaluate(() => window.setNumericReadOnly(true));
+  await touchAmount.click();
+  await scriptFocus(touchPage.locator('#after-amount'));
+  await touchPage.keyboard.down('Shift');
+  await touchPage.keyboard.down('Tab');
+  trace['shift-tab-enter-held-read-only'] = await focusSample(touchPage);
+  await touchPage.keyboard.up('Tab');
+  await touchPage.keyboard.up('Shift');
+  await touchPage.evaluate(() => {
+    window.setNumericReadOnly(false);
+    window.setNumericNumber(NaN);
+  });
+  await touchAmount.click();
+  await scriptFocus(touchPage.locator('#before'));
+  await touchPage.keyboard.down('Tab');
+  trace['tab-enter-held-empty'] = await focusSample(touchPage);
+  await touchPage.keyboard.up('Tab');
   await touchPage.context().close();
   return trace;
 }

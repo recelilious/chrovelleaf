@@ -1526,7 +1526,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare editor and stepper focus rings, modality changes, repeated pointer stepping and traversal in Chromium and the archived native consumer.",
-      "resume": "Review PR 226's archived consumer evidence on Windows and both WSLg protocols, including the documented host modality, disable and keyboard blur differences.",
+      "resume": "Review PR 226's archived consumer evidence on Windows and both WSLg protocols, including held Tab and Shift+Tab frames from plain siblings and the documented remaining differences.",
       "pr": 226
     },
     {

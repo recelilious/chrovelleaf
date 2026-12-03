@@ -479,6 +479,7 @@ fn focus_fixture_item(w: &Window, name: &str) -> ItemRc {
 }
 
 fn verify_focus(app: &NumericBehavior, output: &Path, dark: bool, isolated: bool) -> Result {
+    app.set_focus_fixture(true);
     let w = app.window();
     let input = node(app, "Amount");
     let increase = node(app, "Increase Amount");
@@ -504,7 +505,7 @@ fn verify_focus(app: &NumericBehavior, output: &Path, dark: bool, isolated: bool
             "editor"
         } else if app.get_before_focused() {
             "before"
-        } else if app.get_price_focused() {
+        } else if app.get_after_focused() {
             "next"
         } else if increase_focused {
             "increase"
@@ -583,6 +584,20 @@ fn verify_focus(app: &NumericBehavior, output: &Path, dark: bool, isolated: bool
     click(before);
     click(editor);
     mark("direct-editor-click", "editor", false, "1");
+    app.invoke_focus_before();
+    key_event(w, Key::Tab, true);
+    wait_without_repeat(24);
+    mark("tab-enter-held-from-before", "editor", true, "1");
+    key_event(w, Key::Tab, false);
+    click(editor);
+    mark("stationary-editor-click-after-tab", "editor", false, "1");
+    app.invoke_focus_after();
+    key_event(w, Key::Shift, true);
+    key_event(w, Key::Tab, true);
+    wait_without_repeat(24);
+    mark("shift-tab-enter-held-from-after", "editor", true, "1");
+    key_event(w, Key::Tab, false);
+    key_event(w, Key::Shift, false);
     click(before);
     click(label);
     mark("label-click", "editor", false, "1");
@@ -694,6 +709,27 @@ fn verify_focus(app: &NumericBehavior, output: &Path, dark: bool, isolated: bool
     move_to(w, outside);
     app.invoke_focus_number();
     mark("script-after-host-pointer-move", "editor", true, "11");
+    app.set_read_only(true);
+    click(editor);
+    app.invoke_focus_after();
+    key_event(w, Key::Shift, true);
+    key_event(w, Key::Tab, true);
+    wait_without_repeat(24);
+    mark("shift-tab-enter-held-read-only", "editor", true, "11");
+    key_event(w, Key::Tab, false);
+    key_event(w, Key::Shift, false);
+    app.set_read_only(false);
+    app.set_number(NumericValue {
+        has_value: false,
+        value: 0.,
+    });
+    update_timers_and_animations();
+    click(editor);
+    app.invoke_focus_before();
+    key_event(w, Key::Tab, true);
+    wait_without_repeat(24);
+    mark("tab-enter-held-empty", "editor", true, "");
+    key_event(w, Key::Tab, false);
 
     fs::write(
         output.join(if dark {
@@ -708,6 +744,7 @@ fn verify_focus(app: &NumericBehavior, output: &Path, dark: bool, isolated: bool
     app.set_disabled(true);
     update_timers_and_animations();
     app.set_disabled(false);
+    app.set_focus_fixture(false);
     app.set_number(NumericValue {
         has_value: true,
         value: 3.,
