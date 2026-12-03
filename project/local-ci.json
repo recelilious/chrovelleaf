@@ -63,6 +63,11 @@
     "args": ["tools/check-consumer-package.mjs", "--fixture", "dates-consumer", "--features", "fixture", "--run", "--", "--picker-bounds-isolated"]
   },
   {
+    "name": "Picker date-time bounds trace completeness and controlled values",
+    "program": "node",
+    "args": ["--test", "reference/compare-picker-date-time-bounds.test.mjs"]
+  },
+  {
     "name": "Distribution runner and archive audit fixtures",
     "program": "node",
     "args": [

@@ -10,10 +10,10 @@ const options = new URLSearchParams(location.search);
 const today = new CalendarDate(2024, 2, 28);
 const unavailable = date => date.year === 2024 && date.month === 2 && date.day === 29;
 window.dateEvents = [];
+const serializeDateValue = value => value?.start
+  ? [value.start.toString(), value.end.toString()] : value?.toString() ?? null;
 const record = name => value => {
-  const display = typeof value === 'boolean' ? value : value?.start
-    ? [value.start.toString(), value.end.toString()] : value?.toString() ?? null;
-  window.dateEvents.push([name, display]);
+  window.dateEvents.push([name, typeof value === 'boolean' ? value : serializeDateValue(value)]);
 };
 
 function App() {
@@ -70,6 +70,7 @@ function PopupTimeApp() {
   const placeholder = parse(options.get('placeholder')) ?? (timed ? new CalendarDateTime(2024, 2, 28, 8, 20, 35) : today);
   const [value, setValue] = React.useState(options.has('blank') ? null : kind === 'range' ? {start, end} : start);
   const [bounds, setBounds] = React.useState({minValue: parse(options.get('min')), maxValue: parse(options.get('max'))});
+  React.useLayoutEffect(() => { window.pickerFixtureValue = serializeDateValue(value); }, [value]);
   const form = options.has('validation') ? {validationBehavior: options.get('validation')} : null;
   window.setPickerTimeHour = hour => setValue(kind === 'single' ? start.set({hour}) : {start: start.set({hour}), end});
   window.replaceBoundsFixture = ({min, max, start, end}) => {

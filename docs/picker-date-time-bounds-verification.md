@@ -20,6 +20,8 @@ Install the pinned browser dependencies with `npm ci --prefix reference` and `np
 
 Follow the [audited archive procedure](picker-popup-time-verification.md#run-from-the-audited-archive) to build the external dates example using the same retained `.crate` on each platform. Use `--picker-bounds <native-directory>` for each windowed run. Build before acquiring the desktop lock. `--picker-bounds-isolated` runs the in-process fixture and supports the local packaged consumer check without a desktop. Compare each capture with `node reference/compare-picker-date-time-bounds.mjs <browser-directory> <native-directory> <comparison.json>`.
 
+The comparator requires a fixed case and phase set on each side. Each paired state compares the controlled value directly, including the starting value, empty values and host replacements that emit no change callback. The negative tests run with `node --test reference/compare-picker-date-time-bounds.test.mjs`.
+
 ## Desktop results
 
 The audited archive from `626b17e712e6ab7728431c00e71c79ae1264a703` contained 164 files and measured 765,345 bytes. Its SHA-256 was `2f18390b30b7041c780a1f72f27683778144fec284f564654b99ac6c6423a15e`. All three consumers built against that archive, used the software renderer at scale 1, and matched all 39 paired states.

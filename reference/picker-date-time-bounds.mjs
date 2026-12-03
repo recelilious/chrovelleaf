@@ -24,6 +24,7 @@ async function snapshot(page) {
     const active = document.activeElement;
     const invalid = '[data-invalid], [aria-invalid="true"]';
     return {
+      value: window.pickerFixtureValue,
       open: picker.querySelector('button').getAttribute('aria-expanded') === 'true',
       anchorInvalid: !!picker.querySelector(invalid),
       clocks: [...(popup?.querySelectorAll('[data-type="hour"]') ?? [])].map(hour => {
@@ -126,7 +127,7 @@ export async function capturePickerBounds(open, output) {
   });
   await run('interior-day', {min: '2024-02-28T22:30:00', max: '2024-03-01T02:15:00', start: '2024-02-29T10:00:00'}, async page => {
     await show(page);
-    return snapshot(page);
+    return {open: await snapshot(page)};
   });
   await run('host-bounds', {min, max, start: '2024-02-28T12:00:00'}, async page => {
     await show(page);
@@ -140,7 +141,7 @@ export async function capturePickerBounds(open, output) {
   });
   await run('date-maximum', {max: '2024-02-28', start: '2024-02-28T10:00:00'}, async page => {
     await show(page);
-    return snapshot(page);
+    return {open: await snapshot(page)};
   });
   await run('native-validation-timing', {min, max, start: '2024-02-28T09:30:19', validation: 'native'}, async page => {
     const before = await snapshot(page);
