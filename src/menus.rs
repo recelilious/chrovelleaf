@@ -35,6 +35,17 @@ impl Row<'_> {
     }
 }
 
+impl From<&Row<'_>> for collection::Row {
+    fn from(row: &Row<'_>) -> Self {
+        Self {
+            key: row.key.to_owned(),
+            search_text: row.search_text().to_owned(),
+            disabled: !row.can_focus(),
+            has_action: false,
+        }
+    }
+}
+
 struct MenuRows<'a, 'text>(&'a [Row<'text>]);
 
 impl Model for MenuRows<'_, '_> {
@@ -43,13 +54,7 @@ impl Model for MenuRows<'_, '_> {
     }
 
     fn row(&self, index: usize) -> Option<collection::Row> {
-        let row = self.0.get(index)?;
-        Some(collection::Row {
-            key: row.key.to_owned(),
-            search_text: row.search_text().to_owned(),
-            disabled: !row.can_focus(),
-            has_action: false,
-        })
+        self.0.get(index).map(collection::Row::from)
     }
 
     fn index_of(&self, key: &str) -> Option<usize> {
@@ -168,37 +173,39 @@ pub fn navigate<'a>(
     movement: Movement<'_>,
     wrap: bool,
 ) -> Option<&'a str> {
-    let model = MenuRows(rows);
+    navigate_index(&MenuRows(rows), key, movement, wrap).map(|index| rows[index].key)
+}
+
+/// Shared by the installer so keyboard navigation can read the displayed model on demand.
+#[doc(hidden)]
+pub fn navigate_index(
+    model: &impl Model,
+    key: &str,
+    movement: Movement<'_>,
+    wrap: bool,
+) -> Option<usize> {
     let mut collection = Collection::default();
-    collection.focus_key(&model, key);
+    if !key.is_empty() {
+        collection.focus_key(model, key);
+    }
     let position = collection.focused_index();
     let (direction, wrap_to) = match movement {
         Movement::First => (Direction::First, None),
         Movement::Last => (Direction::Last, None),
-        Movement::Keep if position.is_some() => return position.map(|index| rows[index].key),
+        Movement::Keep if position.is_some() => return position,
         Movement::Keep => (Direction::First, None),
         Movement::Next => (Direction::Next, Some(Direction::First)),
         Movement::Previous => (Direction::Previous, Some(Direction::Last)),
         Movement::Search(input) => {
-            return model
-                .search(input, position.unwrap_or(0))
-                .map(|index| rows[index].key);
+            return model.search(input, position.unwrap_or(0));
         }
     };
     let now = Instant::now();
-    collection.apply(
-        &model,
-        Input::Navigate(direction, Modifiers::default()),
-        now,
-    );
+    collection.apply(model, Input::Navigate(direction, Modifiers::default()), now);
     if let Some(direction) = wrap_to.filter(|_| wrap && collection.focused_index() == position) {
-        collection.apply(
-            &model,
-            Input::Navigate(direction, Modifiers::default()),
-            now,
-        );
+        collection.apply(model, Input::Navigate(direction, Modifiers::default()), now);
     }
-    collection.focused_index().map(|index| rows[index].key)
+    collection.focused_index()
 }
 
 /// Connects the exported `MenuLogic` global to this crate's native menu model helpers.
@@ -217,7 +224,9 @@ macro_rules! install_menu_logic {
         $crate::install_menu_logic!($global, MenuRow, MenuRowKind, MenuMovement)
     };
     ($global:expr, $menu_row:ty, $row_kind:ty, $menu_movement:ty $(,)?) => {{
-        use ::slint::{Model, ModelExt, ModelRc, SharedString, VecModel};
+        use ::slint::{Model, ModelExt, ModelRc, ModelTracker, SharedString, VecModel};
+        use ::std::collections::HashMap;
+        use $crate::collection;
         use $crate::menus::{self, Kind, Movement, Row};
 
         fn tracked_rows(model: &ModelRc<$menu_row>) -> impl Iterator<Item = $menu_row> + '_ {
@@ -242,6 +251,58 @@ macro_rules! install_menu_logic {
             }
         }
 
+        // Index only the immutable projection produced by the default filter. The source
+        // remains observable, and a new projection is produced when it changes.
+        struct VisibleRows {
+            rows: Vec<$menu_row>,
+            indices: HashMap<SharedString, usize>,
+        }
+
+        impl Model for VisibleRows {
+            type Data = $menu_row;
+
+            fn row_count(&self) -> usize {
+                self.rows.len()
+            }
+
+            fn row_data(&self, index: usize) -> Option<Self::Data> {
+                self.rows.get(index).cloned()
+            }
+
+            fn model_tracker(&self) -> &dyn ModelTracker {
+                &()
+            }
+
+            fn as_any(&self) -> &dyn ::std::any::Any {
+                self
+            }
+        }
+
+        fn model_index(rows: &ModelRc<$menu_row>, key: &str) -> Option<usize> {
+            if let Some(visible) = rows.as_any().downcast_ref::<VisibleRows>() {
+                visible.indices.get(key).copied()
+            } else {
+                tracked_rows(rows).position(|row| row.key.as_str() == key)
+            }
+        }
+
+        struct NavigationRows<'a>(&'a ModelRc<$menu_row>);
+
+        impl collection::Model for NavigationRows<'_> {
+            fn len(&self) -> usize {
+                self.0.row_count()
+            }
+
+            fn row(&self, index: usize) -> Option<collection::Row> {
+                let row = self.0.row_data_tracked(index)?;
+                Some(collection::Row::from(&model_row(&row)))
+            }
+
+            fn index_of(&self, key: &str) -> Option<usize> {
+                model_index(self.0, key)
+            }
+        }
+
         fn filter_rows(
             model: ModelRc<$menu_row>,
             parent: SharedString,
@@ -252,12 +313,17 @@ macro_rules! install_menu_logic {
             let model: Vec<_> = rows.iter().map(model_row).collect();
             let visible =
                 menus::visible_rows_in_locale(&model, parent.as_str(), query.as_str(), locale);
-            ModelRc::new(VecModel::from(
-                visible
-                    .into_iter()
-                    .map(|index| rows[index].clone())
-                    .collect::<Vec<_>>(),
-            ))
+            let mut indices = HashMap::with_capacity(visible.len());
+            let rows = visible
+                .into_iter()
+                .enumerate()
+                .map(|(position, index)| {
+                    let row = rows[index].clone();
+                    indices.entry(row.key.clone()).or_insert(position);
+                    row
+                })
+                .collect();
+            ModelRc::new(VisibleRows { rows, indices })
         }
 
         let logic = $global;
@@ -268,9 +334,7 @@ macro_rules! install_menu_logic {
             filter_rows(model, parent, query, locale.as_str())
         });
         logic.on_default_index_of(|rows, key| {
-            tracked_rows(&rows)
-                .position(|row| row.key == key)
-                .map_or(-1, |index| index as i32)
+            model_index(&rows, key.as_str()).map_or(-1, |index| index as i32)
         });
         logic.on_default_section_gaps(|rows| {
             let mut seen_section = false;
@@ -306,8 +370,6 @@ macro_rules! install_menu_logic {
             first.saturating_sub(1) as i32
         });
         logic.on_default_navigate(|model, key, movement, query, wrap| {
-            let rows: Vec<_> = model.iter().collect();
-            let model: Vec<_> = rows.iter().map(model_row).collect();
             let movement = match movement {
                 <$menu_movement>::First => Movement::First,
                 <$menu_movement>::Last => Movement::Last,
@@ -316,9 +378,9 @@ macro_rules! install_menu_logic {
                 <$menu_movement>::Keep => Movement::Keep,
                 <$menu_movement>::Search => Movement::Search(query.as_str()),
             };
-            SharedString::from(
-                menus::navigate(&model, key.as_str(), movement, wrap).unwrap_or_default(),
-            )
+            menus::navigate_index(&NavigationRows(&model), key.as_str(), movement, wrap)
+                .and_then(|index| model.row_data_tracked(index))
+                .map_or_else(SharedString::default, |row| row.key)
         });
         logic.on_default_contains_key(|keys, key| keys.iter().any(|candidate| candidate == key));
         logic.on_default_toggle_key(|keys, key| {
