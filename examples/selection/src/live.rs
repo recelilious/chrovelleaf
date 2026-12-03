@@ -41,6 +41,9 @@ pub fn run(directory: &Path) -> Result<(), slint::PlatformError> {
     assert!(!steps.is_empty() && steps.len() < 4096);
 
     let ui = SelectionLive::new()?;
+    // WSLg's Wayland decoration path can disconnect from the compositor.
+    #[cfg(target_os = "linux")]
+    ui.set_frameless(true);
     ui.set_marker(marker(0));
     let timer = Timer::default();
     let ready = directory.join("ready");

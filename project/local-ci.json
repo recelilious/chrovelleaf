@@ -451,6 +451,11 @@
     ]
   },
   {
+    "name": "Live Switch trace matrix and phase validation",
+    "program": "node",
+    "args": ["--test", "reference/selection-live-comparison.test.mjs"]
+  },
+  {
     "name": "Navigation token provenance",
     "program": "node",
     "args": ["tools/generate-navigation-tokens.mjs", "--check"]

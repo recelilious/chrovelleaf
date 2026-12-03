@@ -313,7 +313,13 @@ fn main() -> Result<(), Box<dyn Error>> {
             let directory = std::env::args_os()
                 .nth(2)
                 .ok_or("missing trace directory")?;
-            input_probe::duplication::switch_crops(std::path::Path::new(&directory), 18)?
+            let projected = std::env::args().nth(3).as_deref() == Some("--wslg");
+            let seconds = if projected { 40 } else { 18 };
+            input_probe::duplication::switch_crops(
+                std::path::Path::new(&directory),
+                seconds,
+                projected,
+            )?
         }
         #[cfg(not(windows))]
         return Err("the Switch DXGI probe requires Windows".into());
