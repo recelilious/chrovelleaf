@@ -1,22 +1,21 @@
 use super::{click, key, write_snapshot, NotificationsWindow, ToastEntry, ToastVariant};
 use slint::platform::Key;
-use slint::{ComponentHandle, Model, Timer, VecModel};
+use slint::{ComponentHandle, Model, Rgba8Pixel, SharedPixelBuffer, Timer, VecModel};
 use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
 use std::fs::{self, File};
 use std::io::{self, Write};
 use std::path::PathBuf;
 use std::rc::Rc;
+use std::sync::mpsc::{sync_channel, SyncSender};
+use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
 const SAMPLES: &[u64] = &[0, 100, 200, 300, 400, 600];
 const MIN_PREDECESSOR_PIXELS: usize = 320;
 const MAX_PREDECESSOR_MS: u64 = 315;
 
-fn predecessor_pixels(
-    name: &str,
-    image: &slint::SharedPixelBuffer<slint::Rgba8Pixel>,
-) -> Option<usize> {
+fn predecessor_pixels(name: &str, image: &SharedPixelBuffer<Rgba8Pixel>) -> Option<usize> {
     // Inside each target row, away from its corners and the viewport edges.
     // These colors are absent from that band before the previous model update.
     let (top, bottom) = match name {
@@ -388,12 +387,15 @@ fn retention_plan() -> VecDeque<(u64, Step)> {
     steps
 }
 
+type CapturedFrame = (String, SharedPixelBuffer<Rgba8Pixel>);
+
 struct Capture {
     clock: Instant,
     origin: Instant,
     scheduled_origin: u64,
     output: PathBuf,
     index: File,
+    writer: Option<(SyncSender<CapturedFrame>, JoinHandle<()>)>,
     steps: VecDeque<(u64, Step)>,
     events: Rc<Events>,
     passed: Rc<Cell<bool>>,
@@ -527,9 +529,20 @@ impl Capture {
                     self.events.actions.get()
                 )
                 .unwrap();
-                write_snapshot(&pixels, &self.output, &file);
+                self.writer
+                    .as_ref()
+                    .unwrap()
+                    .0
+                    .send((file, pixels))
+                    .unwrap();
             }
         }
+    }
+
+    fn finish_writing(&mut self) -> bool {
+        let (queue, writer) = self.writer.take().unwrap();
+        drop(queue);
+        writer.join().is_ok()
     }
 
     fn probe(&self, ui: &NotificationsWindow, name: &str, allowed: bool) {
@@ -547,12 +560,14 @@ impl Capture {
 
 fn advance(ui: slint::Weak<NotificationsWindow>, capture: Rc<RefCell<Capture>>) {
     let Some((when, step)) = capture.borrow_mut().steps.pop_front() else {
-        let capture = capture.borrow();
-        capture.passed.set(true);
-        if capture.retention {
-            println!("fixture: retained paint after removal, replacement, arrival and repeated interruptions");
-        } else {
-            println!("fixture: Show all endpoints, interruption, focus and pointer shield in both motion modes");
+        let mut capture = capture.borrow_mut();
+        if capture.finish_writing() {
+            capture.passed.set(true);
+            if capture.retention {
+                println!("fixture: retained paint after removal, replacement, arrival and repeated interruptions");
+            } else {
+                println!("fixture: Show all endpoints, interruption, focus and pointer shield in both motion modes");
+            }
         }
         slint::quit_event_loop().unwrap();
         return;
@@ -577,6 +592,7 @@ fn advance(ui: slint::Weak<NotificationsWindow>, capture: Rc<RefCell<Capture>>) 
         if result.is_ok() {
             advance(ui, capture);
         } else {
+            capture.borrow_mut().finish_writing();
             slint::quit_event_loop().unwrap();
         }
     });
@@ -596,12 +612,21 @@ pub(super) fn run(
     ui.set_capture_mode(true);
     ui.set_stack_motion_mode(true);
     let passed = Rc::new(Cell::new(false));
+    // Keep full-frame disk writes off the event loop being timed.
+    let (queue, frames) = sync_channel::<CapturedFrame>(4);
+    let destination = output.clone();
+    let writer = thread::spawn(move || {
+        for (name, pixels) in frames {
+            write_snapshot(&pixels, &destination, &name);
+        }
+    });
     let capture = Capture {
         clock: Instant::now(),
         origin: Instant::now(),
         scheduled_origin: 0,
         output,
         index,
+        writer: Some((queue, writer)),
         steps: if retention { retention_plan() } else { plan() },
         events: Events::observe(ui),
         passed: passed.clone(),

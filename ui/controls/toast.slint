@@ -31,6 +31,11 @@ struct ToastPaint {
     plate: bool,
 }
 
+struct ToastPaintLayout {
+    offset-y: length,
+    clipped: bool,
+}
+
 global ToastPalette {
     public pure function paint(variant: ToastVariant, dark: bool) -> color {
     return variant == ToastVariant.info ? N.bold-info(dark)
@@ -377,6 +382,8 @@ component ToastCard inherits Rectangle {
 component ToastPaintLayer inherits Rectangle {
     in property <[ToastPaint]> cards;
     in property <[ToastPaint]> peers;
+    in property <ToastPaintLayout> layout;
+    in property <ToastPaintLayout> peer-layout;
     in property <bool> outgoing;
     in property <float> progress;
     in property <bool> reduced;
@@ -397,11 +404,17 @@ component ToastPaintLayer inherits Rectangle {
         private property <float> fraction: root.outgoing ? root.progress : 1 - root.progress;
         private property <float> travel: root.reduced || self.paired ? 0 : self.fraction;
         private property <float> interpolation: root.reduced ? 0 : self.fraction;
-        private property <length> crop-start: card.clip-top + self.interpolation * (self.peer.clip-top - card.clip-top);
-        private property <length> crop-end: card.clip-bottom + self.interpolation * (self.peer.clip-bottom - card.clip-bottom);
+        private property <length> base-y: card.y + root.layout.offset-y;
+        private property <length> peer-y: self.paired ? self.peer.y + root.peer-layout.offset-y : self.base-y;
+        private property <length> base-top: root.layout.clipped ? card.clip-top : 0px;
+        private property <length> base-bottom: root.layout.clipped ? card.clip-bottom : 0px;
+        private property <length> other-top: self.paired ? (root.peer-layout.clipped ? self.peer.clip-top : 0px) : self.base-top;
+        private property <length> other-bottom: self.paired ? (root.peer-layout.clipped ? self.peer.clip-bottom : 0px) : self.base-bottom;
+        private property <length> crop-start: self.base-top + self.interpolation * (self.other-top - self.base-top);
+        private property <length> crop-end: self.base-bottom + self.interpolation * (self.other-bottom - self.base-bottom);
         x: card.x + self.interpolation * (self.peer.x - card.x) + (root.edge-aligned
             ? self.travel * (root.rtl ? -1 : 1) * (card.width + N.slide-inset) : 0px);
-        y: card.y + self.interpolation * (self.peer.y - card.y) + (root.edge-aligned
+        y: self.base-y + self.interpolation * (self.peer-y - self.base-y) + (root.edge-aligned
             ? 0px : self.travel * (root.top ? -1 : 1) * (card.height + N.slide-inset));
         width: card.width + self.interpolation * (self.peer.width - card.width);
         height: card.height + self.interpolation * (self.peer.height - card.height);
@@ -506,6 +519,7 @@ export component ToastContainer inherits Rectangle {
     private property <bool> at-end: root.placement == ToastPlacement.top-end || root.placement == ToastPlacement.bottom-end;
     private property <length> cap: min(root.width * 0.9, root.coarse-input ? N.toast-max-width-coarse : N.toast-max-width-fine);
     private property <length> control-height: root.coarse-input ? 35px : 28px;
+    private property <length> stack-padding: 8px;
     private property <length> type-size: root.coarse-input ? N.font-coarse : N.font-fine;
     private property <ToastEntry> lead: root.entries.length > 0 ? root.entries[0] : { key: "" };
     private property <string> lead-key: root.lead.key;
@@ -515,6 +529,10 @@ export component ToastContainer inherits Rectangle {
     private property <[ToastPaint]> committed-paint: [];
     private property <[ToastPaint]> sampled-paint: [];
     private property <[ToastPaint]> outgoing-paint: [];
+    private property <ToastPaintLayout> committed-layout;
+    private property <ToastPaintLayout> outgoing-layout;
+    private property <length> sampled-height;
+    private property <ToastPaint> sampled-lead;
     private property <int> painted-count;
     private property <int> model-revision;
     private property <int> paint-request;
@@ -679,12 +697,18 @@ export component ToastContainer inherits Rectangle {
             // The successor starts from the preceding committed layout, not
             // from an older outgoing scene or a partially blended frame.
             root.outgoing-paint = root.committed-paint;
+            root.outgoing-layout = root.committed-layout;
             root.transition-pending = true;
             if (!root.queue-empty) { root.block-stack-pointer(N.transition-duration); }
         }
         root.sampled-paint = [];
         root.paint-reports = 0;
-        root.reading-paint = root.open && !root.queue-empty;
+        root.sampled-height = 0px;
+        // Evaluating the preferred height updates the repeater before its
+        // existing delegates receive this request. A delegate being created
+        // can still have its default model index during initialization.
+        root.reading-paint = false;
+        root.reading-paint = root.open && !root.queue-empty && stack.preferred-height > 0px;
         if (root.reading-paint) {
             root.paint-request += 1;
         } else {
@@ -709,14 +733,24 @@ export component ToastContainer inherits Rectangle {
 
     function report-expanded(paint: ToastPaint) {
         if (!root.reading-paint) { return; }
-        if (paint.clip-top + paint.clip-bottom < paint.height) {
+        // Include nearby rows while the viewport is being reanchored.
+        if (paint.clip-top + paint.clip-bottom < paint.height + root.height) {
             root.sampled-paint.push(paint);
         }
+        root.sampled-height += paint.height;
+        if (paint.depth == 0) { root.sampled-lead = paint; }
         root.paint-reports += 1;
         if (root.paint-reports == root.entries.length) { root.commit-paint(); }
     }
 
     function commit-paint() {
+        let expanded = root.reading-paint;
+        let needed = root.sampled-height + max(0, root.entry-count - 1) * N.stack-gap + 2 * root.stack-padding;
+        let fits = expanded && needed <= root.height - root.control-height - 2 * N.edge;
+        let lead-y = root.top ? N.edge : root.height - N.edge - root.sampled-lead.height;
+        // Repeater rows can already reflect the new model while the surrounding
+        // ScrollView is still anchored using its previous preferred height.
+        root.committed-layout = { offset-y: fits ? lead-y - root.sampled-lead.y : 0px, clipped: expanded && !fits };
         root.reading-paint = false;
         root.committed-paint = root.sampled-paint;
         root.painted-count = root.entry-count;
@@ -838,13 +872,14 @@ export component ToastContainer inherits Rectangle {
             opacity: root.reduced-motion ? root.expanded-opacity : 1;
             z: 2;
             x: root.at-end ? (root.right-to-left ? N.edge : root.width - self.width - N.edge) : (root.width - self.width) / 2;
-            width: min(root.cap, max(stack.preferred-width - 16px, expanded-controls.preferred-width));
+            width: min(root.cap, max(stack.preferred-width - 2 * root.stack-padding, expanded-controls.preferred-width));
             y: root.top ? 0px : root.height - self.height;
             height: min(root.height, expanded-list.height + root.control-height + 2 * N.edge);
 
             expanded-list := ScrollView {
-                x: -8px; width: parent.width + 16px;
-                y: N.edge - 8px + (root.top ? 0px : root.control-height + N.edge);
+                x: -root.stack-padding;
+                width: parent.width + 2 * root.stack-padding;
+                y: N.edge - root.stack-padding + (root.top ? 0px : root.control-height + N.edge);
                 height: min(max(0px, root.height - root.control-height - 2 * N.edge), stack.preferred-height);
                 content-width: self.width;
                 content-height: stack.preferred-height;
@@ -853,7 +888,7 @@ export component ToastContainer inherits Rectangle {
                 horizontal-scrollbar-policy: always-off;
                 stack := VerticalLayout {
                     width: parent.width;
-                    padding: 8px;
+                    padding: root.stack-padding;
                     spacing: N.stack-gap;
                     for item[i] in root.entries: Rectangle {
                         private property <int> index: root.top ? i : root.entries.length - 1 - i;
@@ -883,7 +918,9 @@ export component ToastContainer inherits Rectangle {
                             });
                         }
                         changed request => { self.record(); }
-                        init => { self.record(); }
+                        // New delegates receive their model index after init.
+                        // Sample them with the settled repeater on the next pass.
+                        init => { root.queue-paint(); }
 
                         card := ToastCard {
                             entry: root.entries[parent.index];
@@ -1011,6 +1048,8 @@ export component ToastContainer inherits Rectangle {
             height: 100%;
             cards: outgoing ? root.outgoing-paint : root.committed-paint;
             peers: outgoing ? root.committed-paint : root.outgoing-paint;
+            layout: outgoing ? root.outgoing-layout : root.committed-layout;
+            peer-layout: outgoing ? root.committed-layout : root.outgoing-layout;
             outgoing: outgoing;
             progress: root.retention-progress;
             reduced: root.reduced-motion;
