@@ -20,7 +20,7 @@ from smoke import client_environment, session, stop_client
 TEXT = "Chrovelleaf XDND 文"
 NAMES = ["Sample 文.txt", "Second #100% 文.txt"]
 MEDIA = {"UTF8_STRING", "text/plain", "text/plain;charset=utf-8", "text/uri-list"}
-MODES = ("standard", "move", "link-proxy", "destroy-target", "status-timeout", "finish-timeout")
+MODES = ("standard", "move", "link-proxy", "destroy-target", "status-timeout", "finish-timeout", "rail-cancel")
 SOURCE_TITLE = "Chrovelleaf Native Drag Source"
 
 
@@ -243,6 +243,20 @@ def run_check(args, env, socket, projected=None, server_pid=None):
     peer_log = output / "peer.jsonl"
     children = []
     pressed = False
+    rail_handle = None
+    if args.mode == "rail-cancel":
+        powershell = "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe"
+        helper = Path(__file__).resolve().with_name("xdnd-rail-input.ps1")
+        helper_path = subprocess.check_output(["wslpath", "-w", helper], text=True).strip()
+
+        def rail(operation, *arguments):
+            return subprocess.check_output(
+                [powershell, "-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden",
+                 "-ExecutionPolicy", "Bypass", "-File", helper_path, "-Operation", operation, *arguments],
+                text=True, timeout=8,
+            ).splitlines()
+
+        baseline = set(rail("list"))
 
     def source_lines():
         return source_log.read_text().splitlines()
@@ -287,6 +301,11 @@ def run_check(args, env, socket, projected=None, server_pid=None):
         pressed = event == X.ButtonPress
 
     def escape():
+        if rail_handle is not None:
+            source_window.set_input_focus(X.RevertToParent, X.CurrentTime)
+            assert connection.get_input_focus().focus == source_window
+            receipt["escape_input"] = rail("escape", "-Window", rail_handle)
+            return
         key = connection.keysym_to_keycode(XK.string_to_keysym("Escape"))
         for attempt in range(1, 4 if projected else 2):
             source_window.set_input_focus(X.RevertToParent, X.CurrentTime)
@@ -308,19 +327,28 @@ def run_check(args, env, socket, projected=None, server_pid=None):
                 return
 
     try:
-        with source_log.open("w") as log, peer_log.open("w") as peer_output, (output / "peer.stderr").open("w") as errors:
+        with source_log.open("w") as log:
             source_flags = {"move": ["--move-fixtures"], "link-proxy": ["--prefer-link"]}.get(args.mode, [])
             source = subprocess.Popen([str(args.executable.resolve()), "--x11-drag-source", *source_flags],
                                       env=env, stdout=log, stderr=log)
             children.append(source)
+        source_pid, source_xid = source_line("xdnd-ready:").split(":")
+        assert int(source_pid.removeprefix("pid=")) == source.pid
+        if args.mode == "rail-cancel":
+            def unique_projection():
+                new = set(rail("list")) - baseline
+                if len(new) == 1:
+                    return new.pop()
+                return None
+
+            rail_handle = wait_for("unique source RAIL projection", unique_projection)
+            receipt["source_rail_hwnd"] = rail_handle
+        with peer_log.open("w") as peer_output, (output / "peer.stderr").open("w") as errors:
             peer = subprocess.Popen([sys.executable, "-B", __file__, "--peer", args.mode, args.server], env=env,
                                     stdout=peer_output, stderr=errors)
             children.append(peer)
-        source_ready = source_line("xdnd-ready:")
-        source_fields = dict(part.split("=") for part in source_ready.split(":"))
-        assert int(source_fields["pid"]) == source.pid
         fixtures = Path(source_line("xdnd-fixtures:"))
-        source_window = connection.create_resource_object("window", int(source_fields["xid"]))
+        source_window = connection.create_resource_object("window", int(source_xid.removeprefix("xid=")))
         wait_for("mapped winit window", lambda: True if source_window.get_attributes().map_state == X.IsViewable else None)
         window_pid = source_window.get_full_property(connection.intern_atom("_NET_WM_PID"), Xatom.CARDINAL)
         assert window_pid is not None and list(window_pid.value) == [source.pid]
@@ -349,8 +377,15 @@ def run_check(args, env, socket, projected=None, server_pid=None):
 
         def begin():
             previous = source_lines().count("xdnd-start")
+            if rail_handle is not None:
+                rail("focus", "-Window", rail_handle)
+                source_window.set_input_focus(X.RevertToParent, X.CurrentTime)
             move("source", 45, 34)
             button(X.ButtonPress)
+            if rail_handle is not None:
+                observed = root.query_pointer()
+                assert observed.mask & X.Button1Mask, "XWayland did not report the pressed button"
+                time.sleep(.06)
             move("source", 62, 34)
             wait_for("drag initiation", lambda: True if source_lines().count("xdnd-start") == previous + 1 else None)
             holder = connection.get_selection_owner(selection)
@@ -399,6 +434,20 @@ def run_check(args, env, socket, projected=None, server_pid=None):
                            peer_windows=peer_ready["windows"], proxy=peer_ready["proxy"], endpoints=endpoints,
                            outcomes=outcomes)
             (output / "receipt.json").write_text(json.dumps(receipt, indent=2) + "\n")
+
+        if args.mode == "rail-cancel":
+            begin()
+            offset = enter("accept")
+            escape()
+            event_after(offset, "leave", "accept")
+            finish("Cancelled")
+            begin()
+            offset = enter("accept")
+            finish("Dropped(Copy)")
+            verify_delivery(offset, "Copy")
+            save_receipt()
+            print("Projected native Escape and a subsequent Copy passed.")
+            return
 
         if args.mode != "standard":
             begin()
@@ -513,8 +562,10 @@ def main():
     parser.add_argument("executable", type=Path)
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
-    if args.server == "wslg" and args.mode != "standard":
+    if args.server == "wslg" and args.mode not in ("standard", "rail-cancel"):
         parser.error("run extended scenarios on private Xvfb")
+    if args.server == "xvfb" and args.mode == "rail-cancel":
+        parser.error("rail-cancel requires projected WSLg and the desktop guard")
     args.output = args.output.resolve()
     if args.server == "wslg":
         args.output.mkdir(parents=True, exist_ok=False)

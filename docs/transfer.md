@@ -123,6 +123,7 @@ Run these checks with `binary` set to the archive-built executable. Use the proj
 ```sh
 python3 -B tools/linux/check-x11-outgoing.py xvfb "$binary" "$X11_DRAG_OUTPUT/xvfb"
 python3 -B tools/linux/check-x11-outgoing.py wslg "$binary" "$X11_DRAG_OUTPUT/wslg"
+python3 -B tools/linux/check-x11-outgoing.py --mode rail-cancel wslg "$binary" "$X11_DRAG_OUTPUT/wslg-cancel"
 ```
 
 The private checks can exercise additional protocol paths. The Move check uses disposable files and a host callback that renames them only after a confirmed Move. The Link target announces support through a proxy while reporting the original target XID. The other modes destroy a peer window or deliberately withhold an acknowledgement.
@@ -151,6 +152,8 @@ For outgoing X11, the transfer example built independently from the audited `de2
 Separate private Xvfb runs confirmed Move and Link on the wire and in the source result. During Move an extra requestor window was destroyed and the main target still received the payload. The consumer renamed its two disposable files after confirmation. The Link peer used a validated proxy while replies identified the actual target. Destroying the hovered target ended with `Left`. An unanswered status ended after 1.03 s. An unanswered finish ended after 5.04 s, after the peer had received the data.
 
 Fedora WSLg XWayland 24.1.6 at `:0` used the projected `/mnt/wslg/.X11-unix/X0` socket. The winit/software source and the native peer had separate process IDs and mapped windows. The run passed the same six outcomes, data assertions and selection cleanup checks under the desktop guard. Pure XTEST motion initially left the pointer at its prior root position, and projected Escape delivery varied in repeat runs. The fixture uses `XWarpPointer` for motion, checks source focus before each Escape attempt and verifies one terminal cancellation even if the key must be retried. The Move, Link, proxy, destroyed-window and timeout checks used private Xvfb. Physical input latency and desktop file manager interoperability remain unmeasured.
+
+The focused `rail-cancel` run identifies the source's new Windows RAIL window before starting the peer. It verifies foreground focus on that window, holds Escape through Win32 and completes a second gesture with Copy. The Windows helper is development-only and input is covered by the same desktop guard.
 
 The managed trace dispatches scoped Slint keyboard events to real winit windows. Its assertions cover copy negotiation when the source also allows move, delivery of both text and a Unicode path, destination focus after commit, type rejection, wrapping to the source, Escape and focus reuse. The pointer trace dispatches scoped Slint pointer events and verifies rejected and accepted offers, the bitmap preview input, one committed batch and exit, and the final source action. The chooser trace uses scoped Enter and Space, a stale completion, repeated activation while pending, two selections of the same name, and cancellation. On all three backends, scoped tests verify that disabled controls reject activation and delivery. Disabling an active zone produces exactly one exit. Dismissing a request after disabling its trigger produces exactly one cancellation and leaves focus with the host.
 
