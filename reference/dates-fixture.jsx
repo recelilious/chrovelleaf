@@ -58,14 +58,13 @@ function App() {
 function PopupTimeApp() {
   const kind = options.get('kind') ?? 'single';
   const granularity = options.get('granularity') ?? 'minute';
-  const [disabled, setDisabled] = React.useState(options.has('disabled'));
-  const [readOnly, setReadOnly] = React.useState(options.has('read-only'));
+  const disabled = options.has('disabled');
+  const readOnly = options.has('read-only');
   const [open, setOpen] = React.useState(false);
   const timed = granularity !== 'day';
   const start = timed ? new CalendarDateTime(2024, 2, 27, 13, 25, 37) : new CalendarDate(2024, 2, 27);
   const end = timed ? new CalendarDateTime(2024, 2, 28, 16, 45, 52) : today;
   const [value, setValue] = React.useState(options.has('blank') ? null : kind === 'range' ? {start, end} : start);
-  window.setPickerTimeState = {setDisabled, setReadOnly, setValue};
   window.setPickerTimeHour = hour => setValue(kind === 'single' ? start.set({hour}) : {start: start.set({hour}), end});
   const Picker = kind === 'range' ? DateRangePicker : DatePicker;
   return <Provider locale={options.get('locale') ?? 'en-US'} colorScheme="light">

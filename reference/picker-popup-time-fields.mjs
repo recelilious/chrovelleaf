@@ -105,6 +105,8 @@ export async function capturePopupTimes(open, output) {
         await waitForFocus(page, activeGrid);
         result.anchorEdit = await read(page);
         await page.evaluate(() => window.setPickerTimeHour(17));
+        await page.waitForFunction(query => document.querySelector(query)?.textContent === '5',
+          `${dialog} [data-type="hour"]`);
         result.hostEdit = await read(page);
         await segment(page, dialog, 'hour').focus();
         await key(page, 'Escape');
@@ -119,9 +121,15 @@ export async function capturePopupTimes(open, output) {
       await key(page, 'ArrowUp');
       await key(page, 'Alt+ArrowDown');
       const readOnly = await read(page);
-      await page.evaluate(() => { window.setPickerTimeState.setReadOnly(false); window.setPickerTimeState.setDisabled(true); });
+      if (readOnly.open) {
+        await segment(page, dialog, 'hour').focus();
+        await key(page, 'ArrowUp');
+      }
+      return {readOnly, popupEdit: await read(page)};
+    });
+    await scenario(`${kind}-disabled`, {kind, disabled: ''}, async page => {
       await trigger(page).evaluate(button => button.click());
-      return {readOnly, disabled: await read(page)};
+      return read(page);
     });
     await scenario(`${kind}-blank`, {kind, blank: ''}, async page => {
       await show(page);
@@ -142,14 +150,38 @@ export async function capturePopupTimes(open, output) {
       await key(page, 'Enter');
       if (kind === 'range') await key(page, 'Enter');
       const dateOnly = await read(page);
+      for (let index = 0; index < (kind === 'range' ? 2 : 1); index++) {
+        await segment(page, dialog, 'hour', index).focus();
+        await page.keyboard.type('1041');
+      }
+      const timed = await read(page);
       await key(page, 'Escape');
       await waitForClosed(page);
-      return {dateOnly, committed: await read(page)};
+      return {dateOnly, timed, closed: await read(page)};
     }, 'en-GB');
   }
   await scenario('localized', {kind: 'range', granularity: 'second'}, async page => {
     await show(page);
     return read(page);
   }, 'ar-EG');
+  await scenario('single-reverse', {}, async page => {
+    await show(page);
+    await key(page, 'Tab');
+    await key(page, 'Shift+Tab');
+    await key(page, 'ArrowRight');
+    await key(page, 'Enter');
+    await waitForClosed(page);
+    return read(page);
+  });
+  await scenario('range-reverse', {kind: 'range'}, async page => {
+    await show(page);
+    const stops = [];
+    for (let index = 0; index < 3; index++) {
+      await key(page, 'Shift+Tab');
+      stops.push((await read(page)).focus);
+    }
+    await key(page, 'ArrowUp');
+    return {stops, edit: await read(page)};
+  });
   return traces;
 }

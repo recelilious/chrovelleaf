@@ -8,7 +8,7 @@ import { OverlayAlignment, OverlayDismissReason } from "../overlays/layer.slint"
 import { Calendar, RangeCalendar } from "calendar.slint";
 import { DateFieldFrame, DateInvalidMark } from "fields.slint";
 import { SegmentedDateInput } from "segments.slint";
-import { CalendarDate, DateGranularity, DateLocale, DateMath, DateRange, DateValue, DateValueKind,
+import { CalendarDate, ClockTime, DateGranularity, DateLocale, DateMath, DateRange, DateValue, DateValueKind,
     RangeCommitBehavior } from "model.slint";
 
 export struct DatePickerSettings {
@@ -16,6 +16,10 @@ export struct DatePickerSettings {
     locale: DateLocale, first-weekday: int, max-visible-months: int, unavailable-dates: [CalendarDate],
     should-flip: bool, dark: bool, reduced-motion: bool, label: string, invalid: bool,
     allows-non-contiguous-ranges: bool, commit-behavior: RangeCommitBehavior,
+}
+
+export struct DatePickerTimeSettings {
+    granularity: DateGranularity, hide-time-zone: bool, disabled: bool, read-only: bool,
 }
 
 component DatePickerFrame inherits DateFieldFrame {
@@ -33,6 +37,10 @@ component DatePickerFrame inherits DateFieldFrame {
     in property <string> calendar-button-label: @tr("Calendar");
     in property <bool> allows-non-contiguous-ranges;
     in property <RangeCommitBehavior> commit-behavior;
+    out property <DatePickerTimeSettings> time-settings: {
+        granularity: root.granularity, hide-time-zone: root.hide-time-zone,
+        disabled: !root.enabled, read-only: root.read-only,
+    };
     out property <DatePickerSettings> calendar-settings: {
         min-date: root.min-date, max-date: root.max-date, today: root.today,
         locale: root.locale, first-weekday: root.first-weekday, max-visible-months: root.max-visible-months,
@@ -82,6 +90,24 @@ component DatePickerFrame inherits DateFieldFrame {
             || DateMath.includes(root.unavailable-dates, serial));
     }
 
+    public pure function picker-seed(value: DateValue, placeholder: DateValue) -> DateValue {
+        return DateMath.serial(value.date) > 0 || value.kind != DateValueKind.date || value.time.valid
+            ? value : placeholder;
+    }
+
+    public pure function time-draft(value: DateValue, placeholder: DateValue, pending: ClockTime) -> DateValue {
+        return DateMath.with-time(root.picker-seed(value, placeholder), pending.valid ? pending : value.time);
+    }
+
+    public function compose-value(seed: DateValue, date: CalendarDate, time: ClockTime) -> DateValue {
+        let next = root.granularity == DateGranularity.day ? DateMath.with-date(seed, date) : {
+            date: date, time: time.valid ? time : { valid: true },
+            kind: seed.kind == DateValueKind.zoned ? DateValueKind.zoned : DateValueKind.date-time,
+            calendar: seed.calendar, time-zone: seed.time-zone, offset-minutes: seed.offset-minutes,
+        };
+        return next.kind == DateValueKind.zoned ? root.resolve-zoned-value(next) : next;
+    }
+
     @children
     trigger-column := VerticalLayout {
         alignment: center;
@@ -121,7 +147,10 @@ component DatePickerFrame inherits DateFieldFrame {
 export component DatePicker inherits DatePickerFrame {
     in-out property <DateValue> value <=> editor.value;
     in property <DateValue> placeholder-value;
+    out property <DateValue> popup-time-value: root.time-draft(root.value, root.placeholder-value, root.pending-time);
     callback value-changed(DateValue);
+    private property <CalendarDate> pending-date;
+    private property <ClockTime> pending-time;
 
     segment-focused: editor.has-segment-focus;
     model-invalid: root.invalid-day(root.value.date);
@@ -129,17 +158,43 @@ export component DatePicker inherits DatePickerFrame {
     restore-segment => { editor.focus-previous-segment(); }
     public function focus-segments() { editor.focus-first(); }
 
+    function clear-popup-draft() {
+        root.pending-date = {};
+        root.pending-time = {};
+    }
+    changed value => { root.clear-popup-draft(); }
+    changed granularity => { if (root.granularity == DateGranularity.day) { root.clear-popup-draft(); } }
+
+    function commit-popup-value(next: DateValue) {
+        root.clear-popup-draft();
+        if (!DateMath.value-equals(root.value, next)) {
+            root.value = next;
+            root.value-changed(next);
+        }
+    }
+
+    public function accept-time(value: DateValue) {
+        if (!root.open || !root.enabled || root.read-only || root.granularity == DateGranularity.day) { return; }
+        let date = DateMath.serial(root.value.date) > 0 ? root.value.date : root.pending-date;
+        if (DateMath.serial(date) > 0 && value.time.valid) {
+            root.commit-popup-value(root.compose-value(root.popup-time-value, date, value.time));
+        } else {
+            root.pending-time = value.time;
+        }
+    }
+
     public function accept-calendar(value: DateValue) {
         if (root.enabled && !root.read-only && root.open && !root.invalid-day(value.date)) {
             let day = DateMath.serial(value.date);
-            if (day > 0 && day != DateMath.serial(root.value.date)) {
-                let seed = DateMath.serial(root.value.date) > 0 || root.value.kind != DateValueKind.date
-                    || root.value.time.valid ? root.value : root.placeholder-value;
-                let dated = DateMath.with-date(seed, value.date);
-                let prepared = root.granularity == DateGranularity.day ? dated : DateMath.date-time(dated);
-                let next = prepared.kind == DateValueKind.zoned ? root.resolve-zoned-value(prepared) : prepared;
-                root.value = next;
-                root.value-changed(next);
+            if (day > 0 && (day != DateMath.serial(root.value.date)
+                || (root.granularity != DateGranularity.day && !root.value.time.valid))) {
+                let time = root.popup-time-value.time;
+                if (root.granularity != DateGranularity.day && !time.valid && !root.should-close-on-select) {
+                    root.pending-date = value.date;
+                } else {
+                    let seed = root.picker-seed(root.value, root.placeholder-value);
+                    root.commit-popup-value(root.compose-value(seed, value.date, time.valid ? time : seed.time));
+                }
             }
             root.close-after-selection();
         }
@@ -162,16 +217,22 @@ export component DatePicker inherits DatePickerFrame {
 export component DateRangePicker inherits DatePickerFrame {
     in-out property <DateRange> value;
     in property <DateRange> placeholder-value;
+    out property <DateRange> popup-time-value: {
+        start: root.time-draft(root.value.start, root.placeholder-value.start, root.pending.start.time),
+        end: root.time-draft(root.value.end, root.placeholder-value.end, root.pending.end.time),
+    };
     in property <string> start-label: @tr("Start date");
     in property <string> end-label: @tr("End date");
     callback value-changed(DateRange);
 
     private property <bool> last-was-start: true;
+    private property <DateRange> pending;
     segment-focused: start.has-segment-focus || end.has-segment-focus;
     model-invalid: root.invalid-day(root.value.start.date) || root.invalid-day(root.value.end.date)
         || (DateMath.serial(root.value.end.date) > 0 && DateMath.serial(root.value.start.date) > DateMath.serial(root.value.end.date));
     init => { root.sync-range(); }
-    changed value => { root.sync-range(); }
+    changed value => { root.pending = {}; root.sync-range(); }
+    changed granularity => { if (root.granularity == DateGranularity.day) { root.pending = {}; } }
     restore-segment => { if (root.last-was-start) { start.focus-previous-segment(); } else { end.focus-previous-segment(); } }
     focus-field => { root.focus-segments(); }
     public function focus-segments() { start.focus-first(); }
@@ -190,22 +251,60 @@ export component DateRangePicker inherits DatePickerFrame {
         }
     }
 
-    function calendar-part(existing: DateValue, placeholder: DateValue, date: CalendarDate) -> DateValue {
-        let seed = DateMath.serial(existing.date) > 0 || existing.kind != DateValueKind.date || existing.time.valid ? existing : placeholder;
-        let dated = DateMath.with-date(seed, date);
-        let next = root.granularity == DateGranularity.day ? dated : DateMath.date-time(dated);
-        return next.kind == DateValueKind.zoned ? root.resolve-zoned-value(next) : next;
+    function commit-popup-range(next: DateRange) {
+        root.pending = {};
+        if (!DateMath.value-equals(root.value.start, next.start) || !DateMath.value-equals(root.value.end, next.end)) {
+            root.value = next;
+            root.value-changed(next);
+        }
+    }
+
+    public function accept-time(value: DateValue, is-start: bool) {
+        if (!root.open || !root.enabled || root.read-only || root.granularity == DateGranularity.day) { return; }
+        let staged = root.pending;
+        let current = root.value;
+        let clocks = root.popup-time-value;
+        let start-date = DateMath.serial(current.start.date) > 0 ? current.start.date : staged.start.date;
+        let end-date = DateMath.serial(current.end.date) > 0 ? current.end.date : staged.end.date;
+        let start-time = is-start ? value.time : clocks.start.time;
+        let end-time = is-start ? clocks.end.time : value.time;
+        if (DateMath.serial(start-date) > 0 && DateMath.serial(end-date) > 0 && start-time.valid && end-time.valid) {
+            root.commit-popup-range({
+                start: !is-start && DateMath.serial(current.start.date) > 0
+                    && DateMath.time-seconds(current.start.time) == DateMath.time-seconds(start-time) ? current.start
+                    : root.compose-value(clocks.start, start-date, start-time),
+                end: is-start && DateMath.serial(current.end.date) > 0
+                    && DateMath.time-seconds(current.end.time) == DateMath.time-seconds(end-time) ? current.end
+                    : root.compose-value(clocks.end, end-date, end-time),
+            });
+        } else {
+            root.pending = {
+                start: is-start ? DateMath.with-time(staged.start, value.time) : staged.start,
+                end: is-start ? staged.end : DateMath.with-time(staged.end, value.time),
+            };
+        }
     }
 
     public function accept-calendar(value: DateRange) {
         if (!root.enabled || root.read-only || root.invalid-day(value.start.date) || root.invalid-day(value.end.date)) { return; }
-        let next = DateMath.serial(value.start.date) == 0 ? value : {
-            start: root.calendar-part(root.value.start, root.placeholder-value.start, value.start.date),
-            end: root.calendar-part(root.value.end, root.placeholder-value.end, value.end.date),
-        };
-        if (!DateMath.value-equals(root.value.start, next.start) || !DateMath.value-equals(root.value.end, next.end)) {
-            root.value = next;
-            root.value-changed(next);
+        let has-start = DateMath.serial(value.start.date) > 0;
+        let has-end = DateMath.serial(value.end.date) > 0;
+        if (has-start != has-end) { return; }
+        let clocks = root.popup-time-value;
+        if (!has-start) { root.commit-popup-range(value); }
+        else if (root.granularity != DateGranularity.day && root.open && !root.should-close-on-select
+            && (!clocks.start.time.valid || !clocks.end.time.valid)) {
+            root.pending = {
+                start: DateMath.with-date(root.pending.start, value.start.date),
+                end: DateMath.with-date(root.pending.end, value.end.date),
+            };
+        } else {
+            let start = root.picker-seed(root.value.start, root.placeholder-value.start);
+            let end = root.picker-seed(root.value.end, root.placeholder-value.end);
+            root.commit-popup-range({
+                start: root.compose-value(start, value.start.date, clocks.start.time.valid ? clocks.start.time : start.time),
+                end: root.compose-value(end, value.end.date, clocks.end.time.valid ? clocks.end.time : end.time),
+            });
         }
         root.close-after-selection();
     }
@@ -242,8 +341,41 @@ export component DateRangePicker inherits DatePickerFrame {
     DateInvalidMark { shown: root.showing-invalid && root.enabled; size: root.size; dark: root.dark; }
 }
 
+component PopupTimeField inherits DateFieldFrame {
+    in property <DateValue> value;
+    in property <DateValue> placeholder-value;
+    in property <DatePickerTimeSettings> time-settings;
+    callback time-edited(DateValue);
+
+    segment-focused: editor.has-segment-focus;
+    focus-field => { editor.focus-first(); }
+    public function focus-last() { editor.focus-last(); }
+    public function sync-value() {
+        let next = DateMath.with-date(root.value, {});
+        if (!DateMath.value-equals(editor.value, next)) { editor.value = next; }
+    }
+    init => { root.sync-value(); }
+    changed value => { root.sync-value(); }
+
+    editor := SegmentedDateInput {
+        time-only: true;
+        placeholder-value: root.placeholder-value;
+        locale: root.locale; granularity: root.time-settings.granularity;
+        hide-time-zone: root.time-settings.hide-time-zone;
+        label: root.field-name; font-size: root.font-size;
+        enabled: root.enabled; read-only: root.read-only; dark: root.dark;
+        value-changed(value) => { root.time-edited(value); }
+    }
+    Rectangle { horizontal-stretch: 1; }
+}
+
 component DatePopover inherits Popover {
     in property <DatePickerSettings> settings: { should-flip: true, first-weekday: -1, max-visible-months: 1 };
+    in property <DatePickerTimeSettings> time-settings;
+    out property <bool> has-time: root.time-settings.granularity != DateGranularity.day;
+    out property <bool> time-enabled: root.has-time && root.interactive && !root.time-settings.disabled;
+    out property <length> time-gap: DateTokens.popup-time-inline-gap * root.scale;
+    out property <length> range-time-inset: DateTokens.popup-range-time-block-gap * root.scale;
     out property <int> months: max(1, min(root.settings.max-visible-months,
         floor((root.width - 2 * root.container-padding - 2 * root.panel-padding + root.month-gap) / (root.month-width + root.month-gap))));
     private property <float> scale: ChrovelleafTheme.coarse-input ? DateTokens.coarse-scale : 1;
@@ -264,36 +396,59 @@ component DatePopover inherits Popover {
 
 export component DatePickerPopover inherits DatePopover {
     in property <DateValue> value;
+    in property <DateValue> time-value: root.value;
+    in property <DateValue> placeholder-value;
     callback date-selected(DateValue);
+    callback time-edited(DateValue);
 
     init => { calendar.value = root.value; }
     changed value => { calendar.value = root.value; }
-    changed open => { if (root.open) { calendar.reset-grid-focus(); } }
+    changed open => { if (root.open) { calendar.reset-grid-focus(); time.sync-value(); } }
     initial-focus => { calendar.focus-grid(); }
     first-focus => { calendar.focus-first(); }
-    last-focus => { calendar.focus-last(); }
+    last-focus => { if (root.time-enabled) { time.focus-last(); } else { calendar.focus-last(); } }
 
     calendar := Calendar {
         label: root.accessible-name;
         min-date: root.settings.min-date; max-date: root.settings.max-date; today: root.settings.today;
         locale: root.settings.locale; first-weekday: root.settings.first-weekday; unavailable-dates: root.settings.unavailable-dates;
         visible-months: root.months;
-        enabled: root.interactive;
+        enabled: root.interactive && !root.time-settings.disabled;
+        read-only: root.time-settings.read-only;
         dark: root.dark; reduced-motion: root.reduced-motion;
         day-activated(value) => { root.date-selected(value); }
+    }
+    Rectangle {
+        height: root.has-time ? time.preferred-height : 0px;
+        visible: root.has-time;
+        time := PopupTimeField {
+            width: min(parent.width, self.preferred-width);
+            x: root.settings.locale.rtl ? parent.width - self.width : 0px;
+            height: self.preferred-height;
+            label: @tr("Time");
+            value: root.time-value; placeholder-value: root.placeholder-value;
+            time-settings: root.time-settings; locale: root.settings.locale; enabled: root.time-enabled;
+            read-only: root.time-settings.read-only; dark: root.dark; reduced-motion: root.reduced-motion;
+            time-edited(value) => { root.time-edited(value); }
+        }
     }
 }
 
 export component DateRangePickerPopover inherits DatePopover {
     in property <DateRange> value;
+    in property <DateRange> time-value: root.value;
+    in property <DateRange> placeholder-value;
     callback range-selected(DateRange);
+    callback time-edited(DateValue, bool);
 
     init => { calendar.value = root.value; }
     changed value => { calendar.value = root.value; }
-    changed open => { if (root.open) { calendar.reset-grid-focus(); } }
+    changed open => {
+        if (root.open) { calendar.reset-grid-focus(); start-time.sync-value(); end-time.sync-value(); }
+    }
     initial-focus => { calendar.focus-grid(); }
     first-focus => { calendar.focus-first(); }
-    last-focus => { calendar.focus-last(); }
+    last-focus => { if (root.time-enabled) { end-time.focus-last(); } else { calendar.focus-last(); } }
     closed(reason) => {
         if (reason == OverlayDismissReason.outside) { calendar.finish-selection(); }
         else { calendar.cancel-selection(); }
@@ -307,8 +462,34 @@ export component DateRangePickerPopover inherits DatePopover {
         commit-behavior: root.settings.commit-behavior;
         defer-tab-commit: true;
         allows-non-contiguous-ranges: root.settings.allows-non-contiguous-ranges;
-        enabled: root.interactive;
+        enabled: root.interactive && !root.time-settings.disabled;
+        read-only: root.time-settings.read-only;
         dark: root.dark; reduced-motion: root.reduced-motion;
         range-activated(value) => { root.range-selected(value); }
+    }
+    row := Rectangle {
+        private property <length> field-width: max(0px, (row.width - root.time-gap) / 2);
+        height: root.has-time ? root.range-time-inset + max(start-time.preferred-height, end-time.preferred-height) : 0px;
+        visible: root.has-time;
+        start-time := PopupTimeField {
+            x: root.settings.locale.rtl ? row.width - self.width : 0px;
+            y: root.range-time-inset;
+            width: min(row.field-width, self.preferred-width); height: self.preferred-height;
+            label: @tr("Start time");
+            value: root.time-value.start; placeholder-value: root.placeholder-value.start;
+            time-settings: root.time-settings; locale: root.settings.locale; enabled: root.time-enabled;
+            read-only: root.time-settings.read-only; dark: root.dark; reduced-motion: root.reduced-motion;
+            time-edited(value) => { root.time-edited(value, true); }
+        }
+        end-time := PopupTimeField {
+            x: root.settings.locale.rtl ? start-time.x - root.time-gap - self.width : start-time.width + root.time-gap;
+            y: root.range-time-inset;
+            width: min(row.field-width, self.preferred-width); height: self.preferred-height;
+            label: @tr("End time");
+            value: root.time-value.end; placeholder-value: root.placeholder-value.end;
+            time-settings: root.time-settings; locale: root.settings.locale; enabled: root.time-enabled;
+            read-only: root.time-settings.read-only; dark: root.dark; reduced-motion: root.reduced-motion;
+            time-edited(value) => { root.time-edited(value, false); }
+        }
     }
 }
