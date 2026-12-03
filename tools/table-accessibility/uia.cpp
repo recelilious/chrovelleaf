@@ -560,19 +560,34 @@ int wmain(int argc, wchar_t** argv) {
     }
     if (FAILED(CoInitializeEx(nullptr, COINIT_MULTITHREADED))) return 2;
     int status = 0;
+    ComPtr<IUIAutomation> uia;
     try {
-        ComPtr<IUIAutomation> uia;
         check(CoCreateInstance(CLSID_CUIAutomation, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&uia)),
               "start UI Automation");
         Fixture app{uia.Get(), argv[3], {}};
         verify(app, std::stoul(argv[1]), std::wstring_view(argv[2]) == L"extended", columns_only);
     } catch (const std::exception& error) {
         std::fprintf(stderr, "UIA table and tree probe: %s\n", error.what());
+        ComPtr<IUIAutomationElement> focused;
+        if (uia.Get() && SUCCEEDED(uia->GetFocusedElement(&focused)) && focused.Get()) {
+            try {
+                if (number(focused.Get(), UIA_ProcessIdPropertyId) == std::stoi(argv[1])) {
+                    std::fwprintf(stderr, L"Fixture focus: %ls (%ls, %d)\n",
+                        text(focused.Get(), UIA_NamePropertyId).c_str(), text(focused.Get(), UIA_AriaRolePropertyId).c_str(),
+                        number(focused.Get(), UIA_ControlTypePropertyId));
+                } else {
+                    std::fputs("Focus was outside the fixture process\n", stderr);
+                }
+            } catch (...) {
+                std::fputs("Focused element changed while reading diagnostics\n", stderr);
+            }
+        }
         status = 1;
     } catch (const ReplacedElement&) {
         std::fputs("UIA element disappeared outside a bounded provider wait\n", stderr);
         status = 1;
     }
+    uia.Reset();
     CoUninitialize();
     return status;
 }

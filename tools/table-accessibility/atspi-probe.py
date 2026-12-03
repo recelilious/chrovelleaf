@@ -49,12 +49,18 @@ def exercise(process, command, extended, columns_only):
         return node.get_attributes() if node else {}
 
     def projected_cell(table, row, column):
-        for candidate in atspi.descendants(table):
-            if candidate.get_role().value_nick not in ("table-cell", "row-header", "column-header"):
+        for index in range(table.get_child_count()):
+            owner = table.get_child_at_index(index)
+            if (not owner or owner.get_role().value_nick != "table-row"
+                    or owner.get_attributes().get("rowindex") != str(row)):
                 continue
-            coordinates = candidate.get_attributes()
-            if (coordinates.get("rowindex"), coordinates.get("colindex")) == (str(row), str(column)):
-                return candidate
+            for cell_index in range(owner.get_child_count()):
+                candidate = owner.get_child_at_index(cell_index)
+                if not candidate or candidate.get_role().value_nick not in ("table-cell", "row-header", "column-header"):
+                    continue
+                coordinates = candidate.get_attributes()
+                if (coordinates.get("rowindex"), coordinates.get("colindex")) == (str(row), str(column)):
+                    return candidate
         return None
 
     def wait(label, test):
