@@ -98,10 +98,30 @@ The review fixture exercises a 0.15–1.15 grid with step 0.1. Ten keys reach th
 
 The parser fixture probes `@internationalized/number` 3.6.9 with grouping disabled in en-US, de-DE, fr-FR and ar-EG. The native fixture also checks that Arabic keyboard commas U+002C and U+060C commit `١٢,٥` and `١٢،٥` as `12.5` and preserve the ability to enter `12.5` with Latin digits.
 
+### NumberField focus and modality
+
+On 2026-12-03, Chromium 141.0.7390.37 and the external Slint 1.19.1 consumer agreed in 62 of 70 observations at logical scale 1 across light and dark. Each observation checks the focus owner, draft text, and the full field outline. When present, the outline has a 2 px stroke and a 2 px offset. The software snapshot checks the light `#4b75ff` and dark `#4069fd` stroke pixels against the locked reference. Chromium's CSS inspection found no separate outline on the editor or either stepper, even when a stepper had its own focus-visible state.
+
+| External consumer environment | Observation |
+| --- | --- |
+| Windows 11 build 26200, software isolation | Matched all 62 shared focus observations. |
+| Windows 11 build 26200, winit/software | Matched all 62 shared observations. The live Windows UI Automation provider also set the editor value and invoked the increase button. |
+| Fedora WSLg Wayland, winit/software | Matched all 62 shared observations. The frameless client configured an `xdg_toplevel`, attached a `wl_shm` buffer, and rendered a frame through `wayland-0`. |
+| Fedora WSLg XWayland, winit/software | Matched all 62 shared observations. The decorated client connected to `/tmp/.X11-unix/X0`, mapped its window, and rendered a frame. |
+
+All four runs used the audited 163-member `chrovelleaf-0.1.0.crate` from `31fd84f92c8d54dbb829d864d261d5e7bc9b4430`. Its SHA-256 was `dd85abae1c006725436431ec39421ce309daa2244c66fec561a6954a259bb94e`. The fixture built outside the checkout, with the extracted package supplying the Slint imports.
+
+The same four differences occurred in each theme. Chromium retained a stale group outline in the disable and re-enable sequence after focus had already left the control. Native cleared the outline on disable and restored it upon refocus. After a host-only key or pointer move, Chromium used the document's modality to resolve script focus. Native used the last event the NumberField itself received. The light and dark comparison asserts the active element and draft even in these cases.
+
+Use `node reference/numbers.mjs --focus-only` with the reference environment above. The native `--isolated` and `--capture` modes also emit `native-focus-light.tsv` and `native-focus-dark.tsv` alongside the original recordings. Compare any native output directory with `node reference/compare-numberfield-focus.mjs <native-output> <browser-output>`.
+
+For an archive-backed isolated replay on Windows, use the exact archive with `node tools/check-consumer-package.mjs --fixture numbers --archive <archive> --features fixture --run -- --isolated <native-output>`. For windowed runs, extract the same archive into a fresh scratch directory and use `stageFixture(checkout, 'numbers', scratch, 'chrovelleaf-0.1.0')` from `tools/distribution/consumer.mjs` to verify the staged Cargo dependency. Build that staged `fixture/Cargo.toml` using the Windows or protocol flags above before acquiring the desktop lock. Pass the resulting executable to the desktop or WSLg commands above.
+
+The focus trace samples complete key actions, uses Chromium's page-directed mouse, keyboard and emulated touch, and supplies equivalent events to the native fixture's own window. Real touch hardware, physical window activation and restoration, desktop screen readers, macOS and native Linux remain untested for this change.
+
 ## Known differences
 
 - Pressed Slider and RangeSlider thumb edges account for all four interactive pixel differences. Chromium uses a CSS perspective transform with subpixel sampling. The native software renderer uses contracted geometry and produces a solid stroke at the probe point. The rest of each thumb's pressed color follows the captured reference.
-- On a direct pointer focus of the NumberField editor, the native field may show its focus ring. The Chromium fixture distinguishes pointer and keyboard initiation. Keyboard focus matched the sampled outline in both themes.
 - The native number formatter covers the locales and options listed in the contract. It uses Slint floats, supports at most six displayed fractional digits, and groups whole values below one trillion. The built-in range formatter uses a compact en dash for decimal ranges, uses a locale-specific approximate sign for coincident labels and shares a trailing percent or currency symbol in the supported suffix locales. Hosts can supply format and parse callbacks for other conventions and use the explicit value and name properties for form integration.
 - The reference uses localized slider value text and NumberField live announcements. Slint uses a numeric slider value with optional localized description, and a native editor with separate step buttons. Windows UI Automation was exercised. WSLg desktop assistive-technology adapters and speech remain untested for this family.
 - Physical mouse and keyboard devices, system IME candidate positioning, native Linux, macOS, coarse-pointer behavior, forced colors and display presentation latency remain untested. The vertical slider is a native extension verified with window-directed events.

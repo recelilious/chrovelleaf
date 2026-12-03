@@ -425,14 +425,14 @@ try {
     await writeFile(join(output, 'browser-focus.json'), JSON.stringify(focus, null, 2) + '\n');
     console.log(`Captured Chromium ${browser.version()} NumberField focus in ${output}`);
   } else {
-  const regressions = await checkRegressions();
-  const results = {reference: {version: s2.version, commit: s2.commit, chromium: browser.version()},
-    behavior: await behavior(), regressions, matrix: {}};
-  for (const theme of ['light', 'dark']) {
-    for (const dpr of [1, 2]) results.matrix[`${theme}-${dpr}`] = await matrix(theme, dpr);
-  }
-  await writeFile(join(output, 'browser.json'), JSON.stringify(results, null, 2) + '\n');
-  console.log(`Captured Chromium ${browser.version()} observations in ${output}`);
+    const regressions = await checkRegressions();
+    const results = {reference: {version: s2.version, commit: s2.commit, chromium: browser.version()},
+      behavior: await behavior(), regressions, matrix: {}};
+    for (const theme of ['light', 'dark']) {
+      for (const dpr of [1, 2]) results.matrix[`${theme}-${dpr}`] = await matrix(theme, dpr);
+    }
+    await writeFile(join(output, 'browser.json'), JSON.stringify(results, null, 2) + '\n');
+    console.log(`Captured Chromium ${browser.version()} observations in ${output}`);
   }
 } finally {
   await browser.close();
