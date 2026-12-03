@@ -272,6 +272,9 @@ impl Capture {
     fn step(&mut self, ui: &NotificationsWindow, scheduled_time: u64, step: Step) {
         match step {
             Step::Reset(reduced) => {
+                if ui.get_toast_expanded() {
+                    key(ui, Key::Escape);
+                }
                 ui.set_toasts(Default::default());
                 ui.set_reduced(reduced);
                 publish(ui, &["lead", "middle", "old"]);
@@ -531,6 +534,32 @@ fn external_models_and_stack_motion_preserve_focus_and_pointer_lifetime() {
         assert!(
             layers().find_all().is_empty(),
             "retirement releases its paint"
+        );
+        assert_eq!(events.dismissals.get(), 0);
+        assert_eq!(events.actions.get(), actions);
+
+        // A replacement at the same index and length still publishes new paint.
+        ui.invoke_focus_toast("replacement".into());
+        host.set_row_data(
+            0,
+            ToastEntry {
+                key: "replacement".into(),
+                message: "Updated replacement message".into(),
+                action_label: "Details".into(),
+                ..Default::default()
+            },
+        );
+        elapse(2);
+        elapse(2);
+        elapse(120);
+        focus(&ui, true, "replacement");
+        assert!(!layers().find_all().is_empty());
+        assert!(ElementHandle::find_by_accessible_label(&ui, "Review")
+            .next()
+            .is_none());
+        assert_eq!(
+            ElementHandle::find_by_accessible_label(&ui, "Details").count(),
+            1
         );
         assert_eq!(events.dismissals.get(), 0);
         assert_eq!(events.actions.get(), actions);
