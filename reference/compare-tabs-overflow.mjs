@@ -5,7 +5,7 @@ import {join} from 'node:path';
 const [reference, captures] = process.argv.slice(2);
 assert(reference && captures, 'Usage: node reference/compare-tabs-overflow.mjs BROWSER_DIR NATIVE_DIR');
 const browser = JSON.parse(await readFile(join(reference, 'trace.json'), 'utf8'));
-const lines = async profile => (await readFile(join(captures, profile + '.tsv'), 'utf8')).trim().split(/\r?\n/).map(line => line.split('\t'));
+const lines = async profile => (await readFile(join(captures, profile + '.tsv'), 'utf8')).replace(/\r?\n$/, '').split(/\r?\n/).map(line => line.split('\t'));
 const keys = ['regular', 'compact', 'rtl', 'long', 'single'];
 const bounds = await lines('boundaries');
 assert.deepEqual(Object.keys(browser.boundaries), keys);
@@ -49,8 +49,9 @@ const checkpoints = ['wide-arrow', 'narrow-from-strip', 'narrow-tab', 'open', 's
   'arrow-after-disable', 'disable-focused-row', 'remove-focused-row', 'arrow-after-removal', 'all-disabled', 'control-disabled'];
 const names = {Overview: 'a', Details: 'b', History: 'c'};
 function compare(row, expected) {
-  assert.equal(row.length, 16, `Native state field count for ${row[1]}`);
-  const [type, name, mode, width, key, panel, focus, value, disabled, triggerWidth, triggerHeight, menu, commits, indicator, expanded, menuCount] = row;
+  assert.equal(row.length, 19, `Native state field count for ${row[1]}`);
+  const [type, name, mode, width, key, panel, focus, value, disabled, triggerWidth, triggerHeight, menu, commits,
+    indicator, expanded, menuCount, nativePanelRole, panelName, nativeStrip] = row;
   assert.equal(type, 'state');
   assert.ok(['true', 'false'].includes(disabled) && ['true', 'false'].includes(expanded));
   assert.match(menuCount, /^\d+$/);
@@ -67,15 +68,30 @@ function compare(row, expected) {
   const normalized = {mode, width: Number(width), key, panel, focus, value, triggerDisabled: disabled === 'true',
     expanded: expanded === 'true', menuCount: Number(menuCount), menu: options,
     commits: commits.split(',').filter(Boolean)};
-  const {required, trigger, panelRole, ...behavior} = expected;
+  const {required, trigger, panelRole, panelTree, strip, ...behavior} = expected;
   assert.equal(panelRole, expected.mode === 'picker' ? 'group' : 'tabpanel', `${name} S2 panel role`);
+  assert.equal(nativePanelRole, panelRole, `${name} native panel role`);
+  assert.ok(panelName, `${name} named active panel`);
   behavior.focus = names[behavior.focus] ?? behavior.focus;
-  if (name === 'disable-focused-row') {
-    // S2's narrow PickerItem overrides the source Tab's per-row isDisabled prop.
-    assert.equal(behavior.focus, 'c');
-    assert.deepEqual(behavior.menu[1], ['History', false, false, true]);
-    behavior.focus = 'list';
-    behavior.menu = behavior.menu.map(option => option[0] === 'History' ? ['History', true, false, false] : option);
+  if (panelTree !== undefined) {
+    assert.equal(panelTree.trim(), `- ${nativePanelRole} "${panelName}": ${panel.toUpperCase()}`, `${name} accessible panel and child`);
+    const nativeTabs = nativeStrip ? nativeStrip.split(',').map(tab => {
+      const [label, disabled, x, width] = tab.split(':');
+      assert.ok(disabled === 'true' || disabled === 'false');
+      return [label, disabled === 'true', Number(x), Number(width)];
+    }) : [];
+    assert.deepEqual(nativeTabs.map(tab => tab.slice(0, 2)), strip.map(tab => tab.slice(0, 2)), `${name} tab scope and disabled state`);
+    for (const [index, [label, , x, width]] of nativeTabs.entries()) {
+      const [, , browserX, browserWidth] = strip[index];
+      assert.ok(Math.abs(x - browserX) <= 2 && Math.abs(width - browserWidth) <= 2, `${name} ${label} geometry`);
+      if (name === 'wide-disabled-row' || name === 'label-grows-at-fixed-width') {
+        assert.equal(width, Math.ceil(browserWidth), `${name} ${label} rounding`);
+        if (index > 0) {
+          const [, , previousX, previousWidth] = nativeTabs[index - 1];
+          assert.equal(x - previousX - previousWidth, 32, `${name} native gap`);
+        }
+      }
+    }
   }
   assert.deepEqual(normalized, behavior, `${name} state and input`);
   if (expected.mode === 'picker') {
@@ -106,4 +122,13 @@ const vertical = await lines('vertical');
 assert.equal(vertical.length, 1);
 assert.equal(vertical[0][1], 'vertical');
 compare(vertical[0], browser.profiles.vertical);
-console.log(JSON.stringify({checkpoints: 2 * checkpoints.length + 1, thresholds}, null, 2));
+const parityKeys = ['wide-disabled-row', 'narrow-trigger', 'narrow-panel', 'narrow-after', 'narrow-panel-back',
+  'narrow-trigger-back', 'narrow-row-option', 'popup-tab', 'popup-backtab', 'popup-escape', 'key-overrides-row',
+  'disabled-key-no-commit', 'narrow-row-commits', 'selected-key-disabled-open', 'all-keys-disabled-open',
+  'wide-selected-disabled-row', 'label-grows-at-fixed-width',
+  'label-grows-after-resize', 'label-shrinks-at-fixed-width', 'label-shrinks-after-resize'];
+const parity = await lines('parity');
+assert.deepEqual(Object.keys(browser.profiles.parity), parityKeys);
+assert.deepEqual(parity.map(([, name]) => name), parityKeys);
+for (const row of parity) compare(row, browser.profiles.parity[row[1]]);
+console.log(JSON.stringify({checkpoints: 2 * checkpoints.length + 1 + parityKeys.length, thresholds}, null, 2));

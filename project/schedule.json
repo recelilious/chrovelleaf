@@ -376,7 +376,7 @@
       "status": "in-progress",
       "pr": 134,
       "acceptance": "Audit packaged sources and third-party material, validate a standalone consumer on all target platforms, record known differences and release readiness.",
-      "resume": "Preview.2 retains the reproducible e31f5ec archive. PR 142 audited the Linux file-drop binary. Revision a6b1005 passed all 68 Windows and 57 Fedora checks. Verify the newer archive at 31ffe65 with both suites and external consumers. PR 152 refreshed the yanked transitive dependency in all 23 lockfiles. Its audited 160-member archive passed an online publish dry run. Carry the new lock into the final candidate."
+      "resume": "Draft preview.3 stages the reproducible 9fcfcec archive and its verified checksums and inventory. All five native consumer runs, both Apple target checks and the registry dry run passed. Audit newer interaction changes separately before advancing the candidate."
     },
     {
       "id": "press",
@@ -591,7 +591,7 @@
       "owner": "disclosure",
       "status": "implemented-with-gaps",
       "pr": 160,
-      "resume": "PR 160 aligns narrow picker selection, disabled precedence and keyboard navigation. Verify the role and focus scope of a single stateful public panel when the header changes presentation."
+      "resume": "Merged PR 160 after 71 checks and five boundaries per local profile. The stock example uses two panel presentations for the compact group role. Preserve a single stateful content subtree in the next public panel implementation."
     },
     {
       "id": "overlays",
