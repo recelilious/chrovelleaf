@@ -386,7 +386,9 @@
         "popover-general-hit-testing",
         "combined-overlay-semantics",
         "disclosure-interruption-profiles",
-        "switch-live-reversal"
+        "switch-live-reversal",
+        "cardview-measured-reflow",
+        "colorwheel-continuous-ramp"
       ],
       "status": "in-progress",
       "pr": 147,
@@ -1383,7 +1385,8 @@
       ],
       "status": "in-progress",
       "acceptance": "Repeat the archived editing, resize, expansion, jump and idle workloads on both WSLg protocols. Record native timing endpoints, range sizes, reads and memory.",
-      "resume": "Retain existing Fedora queue positions and compare the same packaged controls."
+      "resume": "Review the projected workload reports, the lower-load Wayland retry, and the named row and cell read counters. Retain measured dispatch and redraw endpoints.",
+      "pr": 210
     },
     {
       "id": "native-table-cell-lookup",
@@ -1471,6 +1474,32 @@
       "acceptance": "Exercise a Windows handle that blocks replacement, observe bounded recovery or terminal failure, and retain complete quota and checkpoint files.",
       "resume": "PR 208 passed real Windows sharing-handle tests. The same monitor continued normal polling after a sustained conflict, published the threshold and preserved notification deduplication.",
       "pr": 208
+    },
+    {
+      "id": "cardview-measured-reflow",
+      "issue": 211,
+      "title": "Match measured CardView grid and waterfall reflow",
+      "owner": "cards",
+      "branch": "codex/cardview-measured-reflow",
+      "needs": [
+        "cards"
+      ],
+      "status": "in-progress",
+      "acceptance": "Compare keyed card rectangles, focus and viewport position through grid and waterfall reflow with variable content. Exercise the public model and layout helper from the packaged consumer.",
+      "resume": "Reproduce the pinned layout with matched widths, measured card content and a late extent change before modifying the native geometry."
+    },
+    {
+      "id": "colorwheel-continuous-ramp",
+      "issue": 212,
+      "title": "Match the continuous ColorWheel hue ramp and wrap seam",
+      "owner": "colors",
+      "branch": "codex/colorwheel-continuous-ramp",
+      "needs": [
+        "colors"
+      ],
+      "status": "in-progress",
+      "acceptance": "Compare hue, seam and rim around the entire ring at matched sizes and scales. Preserve input behavior and verify rendering cost and pixels in an external packaged app.",
+      "resume": "Identify the pinned ramp and color interpolation. Measure the current native and browser rings across hue angles and at the wrap seam."
     }
   ],
   "reviews": [
