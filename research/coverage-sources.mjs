@@ -1247,7 +1247,9 @@ add({
   TabPanel: part('Tabs', {
     verification: disclosureVerification('Only the selected tab exposed its named panel and own child. Tab reached the Overview panel or the History action. The inactive panel and child stayed absent.', {
       additionalEvidence: ['docs/disclosure-verification.md#responsive-horizontal-tabs',
-        'The independent public composition compared the wide tab panel and narrow named group with their own children and verified the corresponding native accessibility roles.']
+        'The independent public composition compared the wide tab panel and narrow named group with their own children and verified the corresponding native accessibility roles.',
+        'docs/disclosure-verification.md#stateful-responsive-tabpanel',
+        'A single public TabPanel preserves the focused child across resize in stock and in the optional native semantics overlay. The overlay changes the same panel to a group.']
     }),
     size: intrinsicSize('#TabPanelProps', 'Panel follows available space, supplied content and optional height styles.'),
     states: states('isInert shouldForceMount'),
