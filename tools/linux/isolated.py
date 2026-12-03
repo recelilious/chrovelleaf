@@ -43,12 +43,16 @@ def server_command(protocol, env, runtime):
 
 def wait_for_server(protocol, server, endpoint, log_path, env):
     deadline = time.monotonic() + 10
-    while time.monotonic() < deadline:
+    while (remaining := deadline - time.monotonic()) > 0:
         if (status := server.poll()) is not None:
             raise RuntimeError(f"display server exited with status {status}")
         if endpoint.is_socket():
             if protocol == "x11":
-                info = query(env, "xdpyinfo", "-queryExtensions")
+                try:
+                    info = query(env, "xdpyinfo", "-queryExtensions", timeout=min(2, remaining))
+                except subprocess.TimeoutExpired:
+                    # Xvfb can create its socket before it can answer a client.
+                    info = ""
                 if info:
                     (log_path.parent / "xdpyinfo.log").write_text(info)
                     version = re.search(r"^X\.Org version:\s*(\S+)", info, re.MULTILINE)

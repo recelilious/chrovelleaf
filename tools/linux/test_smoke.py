@@ -5,11 +5,13 @@ from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
 import json
 from pathlib import Path
+from subprocess import TimeoutExpired
 from tempfile import TemporaryDirectory
 from threading import Barrier
 import unittest
 from unittest.mock import Mock, patch
 
+from isolated import wait_for_server
 from smoke import (
     RENDERED, RENDERED_FRAME, SOFTWARE, client_environment, main, slint_diagnostics, smoke,
     wayland_toplevel_frame, xwayland_extension,
@@ -74,6 +76,45 @@ class SmokeEvidenceTests(unittest.TestCase):
         self.assertNotIn("WAYLAND_DISPLAY", x11)
         self.assertNotIn("WAYLAND_SOCKET", x11)
 
+
+
+class PrivateServerReadinessTests(unittest.TestCase):
+    def test_xvfb_can_answer_after_a_timed_out_first_query(self):
+        server, endpoint = Mock(), Mock()
+        server.poll.return_value = None
+        endpoint.is_socket.return_value = True
+        info = "X.Org version: 21.1.17\n"
+        with TemporaryDirectory() as directory, patch("isolated.query", side_effect=[
+            TimeoutExpired("xdpyinfo", 2), info,
+        ]) as query:
+            result = wait_for_server("x11", server, endpoint, Path(directory) / "server.log", {})
+            self.assertEqual(result, "X.Org Xvfb 21.1.17")
+            self.assertEqual((Path(directory) / "xdpyinfo.log").read_text(), info)
+            self.assertEqual(query.call_count, 2)
+
+    def test_unanswered_xvfb_queries_stop_at_the_original_deadline(self):
+        server, endpoint = Mock(), Mock()
+        server.poll.return_value = None
+        endpoint.is_socket.return_value = True
+        with patch("isolated.time.monotonic", side_effect=[0, 0, 9.75, 10]), \
+                patch("isolated.time.sleep"), \
+                patch("isolated.query", side_effect=TimeoutExpired("xdpyinfo", 2)) as query:
+            with self.assertRaisesRegex(RuntimeError, "timed out waiting for a private display server"):
+                wait_for_server("x11", server, endpoint, Path("server.log"), {})
+            self.assertEqual([call.kwargs["timeout"] for call in query.call_args_list], [2, 0.25])
+
+    def test_xwayland_and_exited_servers_still_fail(self):
+        server, endpoint = Mock(), Mock()
+        endpoint.is_socket.return_value = True
+        with TemporaryDirectory() as directory:
+            log = Path(directory) / "server.log"
+            server.poll.return_value = None
+            with patch("isolated.query", return_value="X.Org version: 21.1\n  XWAYLAND  (opcode: 156)\n"):
+                with self.assertRaisesRegex(RuntimeError, "expected standalone X.Org"):
+                    wait_for_server("x11", server, endpoint, log, {})
+            server.poll.return_value = 1
+            with self.assertRaisesRegex(RuntimeError, "display server exited with status 1"):
+                wait_for_server("x11", server, endpoint, log, {})
 
 
 class SmokeReceiptTests(unittest.TestCase):
