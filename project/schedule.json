@@ -1657,6 +1657,20 @@
       "status": "in-progress",
       "acceptance": "Compare time validity at the bound date across anchor, calendar and popup edits, separate range endpoints, precision and zoned input on each locally available native path.",
       "resume": "Determine the reference models for date availability, complete date-time validation and empty time placeholders."
+    },
+    {
+      "id": "reproducible-extended-envelope",
+      "issue": 250,
+      "title": "Reproduce extended source bundle bytes across release hosts",
+      "owner": "root",
+      "branch": "codex/reproducible-kit",
+      "needs": [
+        "extended-workspace-distribution"
+      ],
+      "status": "done",
+      "acceptance": "Reproduce the exact same source kit on Windows and Fedora from identical frozen inputs, confirm canonical member metadata and contents, and verify independent preparation and changed-input rejection.",
+      "resume": "PR 251 reproduced the 24- and 25-member source kits on Windows and Fedora. Both hosts passed the external workspace regression with their locally assembled kits. See research/extended-bundle-reproduction.json.",
+      "pr": 251
     }
   ],
   "reviews": [
