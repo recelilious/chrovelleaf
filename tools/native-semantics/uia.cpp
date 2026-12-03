@@ -205,13 +205,15 @@ void verify(IUIAutomation* uia, DWORD pid, bool extended) {
 
 #include "disclosure-uia.h"
 #include "form-validation-uia.h"
+#include "selection-rows-uia.h"
 
 int wmain(int argc, wchar_t** argv) {
     if ((argc != 3 && argc != 4)
         || (std::wstring_view(argv[2]) != L"extended" && std::wstring_view(argv[2]) != L"stock")
         || (argc == 4 && std::wstring_view(argv[3]) != L"--disclosure"
-            && std::wstring_view(argv[3]) != L"--form-validation")) {
-        std::fprintf(stderr, "Usage: uia.exe <fixture PID> <stock|extended> [--disclosure|--form-validation]\n");
+            && std::wstring_view(argv[3]) != L"--form-validation"
+            && std::wstring_view(argv[3]) != L"--row-provider")) {
+        std::fprintf(stderr, "Usage: uia.exe <fixture PID> <stock|extended> [--disclosure|--form-validation|--row-provider]\n");
         return 2;
     }
     check(CoInitializeEx(nullptr, COINIT_MULTITHREADED), "initialize COM");
@@ -223,7 +225,8 @@ int wmain(int argc, wchar_t** argv) {
         check(uia->put_ConnectionTimeout(2000), "set UIA connection timeout");
         check(uia->put_TransactionTimeout(2000), "set UIA transaction timeout");
         const auto verify_fixture = argc == 3 ? verify
-            : std::wstring_view(argv[3]) == L"--disclosure" ? verify_disclosure : verify_form_validation;
+            : std::wstring_view(argv[3]) == L"--disclosure" ? verify_disclosure
+            : std::wstring_view(argv[3]) == L"--row-provider" ? verify_selection_rows : verify_form_validation;
         verify_fixture(uia.Get(), std::stoul(argv[1]), std::wstring_view(argv[2]) == L"extended");
     } catch (const std::exception& error) {
         std::fprintf(stderr, "%s\n", error.what());

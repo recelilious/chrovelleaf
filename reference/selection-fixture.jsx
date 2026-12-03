@@ -7,6 +7,7 @@ import {Switch} from '@react-spectrum/s2/Switch';
 import {Radio, RadioGroup} from '@react-spectrum/s2/RadioGroup';
 import {Provider} from '@react-spectrum/s2/Provider';
 import '@react-spectrum/s2/page.css';
+import {SelectionRows} from './selection-rows-fixture.jsx';
 
 const query = new URLSearchParams(location.search);
 const direction = query.get('dir') || 'ltr';
@@ -100,6 +101,7 @@ function Live() {
 document.documentElement.dir = direction;
 createRoot(document.getElementById('app')).render(
   <Provider colorScheme={theme} locale={direction === 'rtl' ? 'ar-AE' : 'en-US'}>
-    {query.has('live') ? <Live /> : query.has('matrix') ? <Matrix /> : query.has('motion') ? <Motion /> : <Behavior />}
+    {query.has('rows') ? <SelectionRows width={Number(query.get('width'))} />
+      : query.has('live') ? <Live /> : query.has('matrix') ? <Matrix /> : query.has('motion') ? <Motion /> : <Behavior />}
   </Provider>
 );

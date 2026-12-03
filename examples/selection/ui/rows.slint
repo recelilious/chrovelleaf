@@ -1,0 +1,96 @@
+import { Checkbox, CheckboxGroup, Radio, RadioGroup, SelectionOption, Switch } from "@chrovelleaf";
+
+export component SelectionRows inherits Window {
+    title: "Chrovelleaf selection rows";
+    width: 240px;
+    height: 540px;
+    background: root.dark ? #111111 : #ffffff;
+    in property <bool> frameless;
+    no-frame: root.frameless;
+    in property <bool> coarse;
+    in property <bool> dark;
+    in property <bool> rtl;
+    in property <length> column-width: 144px;
+    in property <string> profile;
+    out property <length> row-height: area.preferred-height + 16px;
+    out property <bool> checkbox-value: true;
+
+    area := VerticalLayout {
+        x: 8px;
+        y: 8px;
+        width: root.column-width;
+        height: 512px;
+        alignment: start;
+        spacing: 12px;
+
+        if root.profile == "checkbox" : Checkbox {
+            width: root.column-width;
+            label: "Keep preferences on every device";
+            description: "Only applies to devices on this account.";
+            checked: true;
+            toggled(value) => { root.checkbox-value = value; }
+            font-family: "Arial";
+            reduced-motion: true;
+            dark: root.dark;
+            coarse-input: root.coarse;
+            right-to-left: root.rtl;
+        }
+        if root.profile == "switch" : Switch {
+            width: root.column-width;
+            label: "Pause all notifications during meetings";
+            invalid: true;
+            error-message: "Choose a channel to continue setup.";
+            checked: true;
+            font-family: "Arial";
+            reduced-motion: true;
+            dark: root.dark;
+            coarse-input: root.coarse;
+            right-to-left: root.rtl;
+        }
+        if root.profile == "radio" : Radio {
+            width: root.column-width;
+            label: "Send a daily summary by email";
+            description: "One message arrives each morning.";
+            checked: true;
+            font-family: "Arial";
+            reduced-motion: true;
+            dark: root.dark;
+            coarse-input: root.coarse;
+            right-to-left: root.rtl;
+        }
+        if root.profile == "checkbox-group" || root.profile == "provider" : CheckboxGroup {
+            width: root.column-width;
+            vertical-stretch: 0;
+            label: "Notification channels for this account";
+            required: true;
+            description: "Choose channels that work on all of your devices.";
+            options: [
+                { key: "email", label: "Send notifications by email", description: "Uses the address in your profile." },
+                { key: "text", label: "Send text messages", disabled: true },
+            ];
+            checked-values: ["email"];
+            font-family: "Arial";
+            reduced-motion: true;
+            dark: root.dark;
+            coarse-input: root.coarse;
+            right-to-left: root.rtl;
+        }
+        if root.profile == "radio-group" || root.profile == "provider" : RadioGroup {
+            width: root.column-width;
+            vertical-stretch: 0;
+            label: "Delivery frequency for grouped summaries";
+            invalid: true;
+            error-message: "Pick an available schedule before continuing.";
+            options: [
+                { key: "daily", label: "Send the daily email summary", description: "One message arrives each morning." },
+                { key: "weekly", label: "Send the weekly email summary" },
+            ];
+            selected-value: "daily";
+            font-family: "Arial";
+            reduced-motion: true;
+            dark: root.dark;
+            coarse-input: root.coarse;
+            right-to-left: root.rtl;
+        }
+    }
+}
