@@ -5,6 +5,59 @@ import {
 
 export { ColorModel, ColorSpace, ColorValue }
 
+export struct AreaGradientCase {
+    x-channel: ColorChannel,
+    y-channel: ColorChannel,
+    value: ColorValue,
+}
+
+export component AreaGradientWindow inherits Window {
+    width: 640px;
+    height: 400px;
+    title: "ColorArea gradient verification";
+    background: #fff;
+    in property <bool> frameless;
+    no-frame: root.frameless;
+    in property <bool> rtl;
+    in property <bool> compact;
+    in property <[AreaGradientCase]> cases;
+    callback cell-changed(int, ColorValue);
+    callback cell-ended(int, ColorValue);
+    private property <length> area-width: root.compact ? 104px : 192px;
+    private property <length> area-height: root.compact ? 84px : 176px;
+    for cell[index] in root.cases: ColorArea {
+        x: 16px + Math.mod(index, 3) * (root.area-width + 16px);
+        y: 16px + floor(index / 3) * (root.area-height + 16px);
+        width: root.area-width;
+        height: root.area-height;
+        rtl: root.rtl;
+        x-channel: cell.x-channel;
+        y-channel: cell.y-channel;
+        value: cell.value;
+        reduced-motion: true;
+        changed(value) => { root.cell-changed(index, value); }
+        change-ended(value) => { root.cell-ended(index, value); }
+    }
+}
+
+export component AreaGradientBench inherits Window {
+    width: 744px;
+    height: 584px;
+    title: "ColorArea snapshot benchmark";
+    background: #fff;
+    in property <AreaGradientCase> test-case;
+    ColorArea {
+        x: 12px;
+        y: 12px;
+        width: 720px;
+        height: 560px;
+        x-channel: root.test-case.x-channel;
+        y-channel: root.test-case.y-channel;
+        value: root.test-case.value;
+        reduced-motion: true;
+    }
+}
+
 export component WheelRampWindow inherits Window {
     width: 940px;
     height: 300px;
