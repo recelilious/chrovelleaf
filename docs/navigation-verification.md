@@ -175,6 +175,27 @@ Chromium reported the Adobe Clean Arabic and Myriad Arabic fallback stack for th
 
 Both Fedora 44 WSLg clients replayed the full width matrix, including the nine-long-label profiles, from the same audited crate. Each also matched 250 of 252 inline samples, with the same two RTL residuals. Wayland configured an `xdg_toplevel` and committed a `wl_shm` buffer. XWayland mapped the process-owned window with `IsViewable`. Both reported software frames and exited 0 after checking focus, routing, menu keys, disabled states and separator direction. The guarded width and keyboard receipts are `wayland-review-protocol/wayland.receipt.json` and `x11-review-protocol/x11.receipt.json` under the private evidence directory.
 
+### Open-folder keyboard boundaries
+
+The focused overflow row wraps in both directions at the first and last enabled items. With four options the pinned Down sequence from k4 was k1, k2, k3 on the initial keydown and two repeated keydown events. Up from k1 produced k4, k3, k2. With k1 and k4 disabled, both directions cycled between k2 and k3. With only k2 enabled the highlight stayed there, and holding Enter emitted one activation. Chromium routed on keydown and the native control committed on release. Tab and Shift+Tab each kept the selected row and open menu. Escape restored the trigger, verified by reopening it without moving focus in the host. After widening a four-crumb trail from 120 to 600 px, the menu and trigger disappeared and Enter emitted no action.
+
+The browser fixture sampled the live DOM focus and action/router logs in Chromium 141.0.7390.37 using pinned S2 1.8.2. The public native consumer sampled its software-rendered row highlight and verified each activation key and target. Both probes covered ten sequences in each M/L and LTR/RTL profile. [Keyboard contract and pinned source](navigation-contract.md#breadcrumbs)
+
+On 2026-12-04 the Windows 11 build 26200 consumer built from audited archive `2c62740` and matched the four keyboard profiles. The same archive passed the existing keyboard matrix and matched 250 of 252 intrinsic width samples, with the two measured RTL residuals above. This boundary run did not cover macOS, standalone Linux or desktop assistive technology.
+
+```powershell
+$shared = 'E:/Dev/chrovelleaf'
+$out = "$shared/.project-local/navigation/breadcrumb-folder-boundaries"
+node "$shared/tools/quota/quota.mjs" gate $shared
+node reference/breadcrumb-intrinsic.mjs "$shared/reference" "$out/browser" --folder-boundaries
+# Use the staged archive consumer from the intrinsic width check.
+& "$shared/tools/with-desktop.ps1" -Program "$env:CARGO_TARGET_DIR/debug/examples/breadcrumb-intrinsic.exe" `
+  -ArgumentList @("$out/windows", '--folder-boundaries')
+node tools/compare-breadcrumb-folder-boundaries.mjs "$out/browser/folder-boundaries.json" "$out/windows/folder-boundaries-native.json"
+```
+
+For either WSLg protocol, use the guarded native command above with `--folder-boundaries` after the report directory. Use the resulting `folder-boundaries-native.json` as an additional comparator argument.
+
 ### Mount and font-ready boundary
 
 The separate mount observer captured the first DOM mutations, the first locator snapshot, layout with the font still loading, font completion and the settled trail. It tested M and L at actual list widths of 200 and 600 px. The fixture used a real local font load under a separate font name, held its response on the loopback server, and kept the crumb typeface and measured row widths the same. It covered six items already present at mount and a model assigned after mount, on either side of font completion.

@@ -515,11 +515,11 @@ Run the example with `cargo run --locked --manifest-path examples/navigation/Car
 
 ### Navigation width, routing and semantic roles
 
-**Recorded evidence** Packaged Breadcrumbs compared 252 inline width samples per client, mirrored separators, closed-folder arrow keys, disabled options and group behavior, Escape focus and routing after live resize on Windows and both WSLg protocols. Chromium and archived native probes measured folder keys before and after resize and isolated four held-font startup differences at 600 px on all three clients.
+**Recorded evidence** Packaged Breadcrumbs compared 252 inline width samples per client, mirrored separators, closed-folder arrow keys, disabled options and group behavior, Escape focus and routing after live resize on Windows and both WSLg protocols. Windows also matched the pinned browser's open-folder boundaries, including held arrows and Tab. Chromium and archived native probes isolated four held-font startup differences at 600 px on all three clients.
 
 The browser can move the current crumb into the folder when an unrelated document font finishes loading. The native public contract exposes layout and font settings without the browser's font-ready event. The native tree uses available roles and a host navigation policy.
 
-**Reproduce** Keep the held-font mount cases open in #299 and rerun them if a corresponding native readiness event becomes available. Compare arrow keys at both ends of the open folder, then record current, selected, collapsed and removal semantics during desktop assistive-technology navigation.
+**Reproduce** Keep the held-font mount cases open in #299 and rerun them if a corresponding native readiness event becomes available. Replay the open-folder boundary comparison on WSLg. Record current, selected, collapsed and removal semantics during desktop assistive-technology navigation.
 
 **Areas** visual, input, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](navigation-verification.md#known-differences) · [#10](https://github.com/recelilious/chrovelleaf/issues/10) · [#299](https://github.com/recelilious/chrovelleaf/issues/299) · [#324](https://github.com/recelilious/chrovelleaf/issues/324)
 

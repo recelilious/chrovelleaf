@@ -540,9 +540,9 @@
           "input",
           "accessibility"
         ],
-        "observed": "Packaged Breadcrumbs compared 252 inline width samples per client, mirrored separators, closed-folder arrow keys, disabled options and group behavior, Escape focus and routing after live resize on Windows and both WSLg protocols. Chromium and archived native probes measured folder keys before and after resize and isolated four held-font startup differences at 600 px on all three clients.",
+        "observed": "Packaged Breadcrumbs compared 252 inline width samples per client, mirrored separators, closed-folder arrow keys, disabled options and group behavior, Escape focus and routing after live resize on Windows and both WSLg protocols. Windows also matched the pinned browser's open-folder boundaries, including held arrows and Tab. Chromium and archived native probes isolated four held-font startup differences at 600 px on all three clients.",
         "remaining": "The browser can move the current crumb into the folder when an unrelated document font finishes loading. The native public contract exposes layout and font settings without the browser's font-ready event. The native tree uses available roles and a host navigation policy.",
-        "check": "Keep the held-font mount cases open in #299 and rerun them if a corresponding native readiness event becomes available. Compare arrow keys at both ends of the open folder, then record current, selected, collapsed and removal semantics during desktop assistive-technology navigation.",
+        "check": "Keep the held-font mount cases open in #299 and rerun them if a corresponding native readiness event becomes available. Replay the open-folder boundary comparison on WSLg. Record current, selected, collapsed and removal semantics during desktop assistive-technology navigation.",
         "issues": [
           10,
           299,
