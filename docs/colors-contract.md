@@ -19,7 +19,7 @@ Interactive controls expose in-out values. Host edits update visual geometry, te
 
 ## ColorArea
 
-S2 `src/ColorArea.tsx#ColorArea` and React Aria `dist/private/color/useColorArea.mjs`, `useColorAreaGradient.mjs`, React Stately `useColorAreaState.mjs` supply the reference. Default value is opaque white in RGB. A `color-space: ColorSpace` defaults to `value.space`. `x-channel` and `y-channel` default to the first two usable channels, with exclusions from a supplied axis applied before choosing the other. A repeated or incompatible axis resolves to a different compatible axis. Alpha stays fixed.
+S2 `src/ColorArea.tsx#ColorArea` and React Aria `dist/private/color/useColorArea.mjs`, `useColorAreaGradient.mjs`, React Stately `useColorAreaState.mjs` supply the reference. Default value is opaque white in RGB. A `color-space: ColorSpace` defaults to `value.space`. `x-channel` and `y-channel` default to the first two chromatic channels, with exclusions from a supplied axis applied before choosing the other. Both axes may explicitly select the same channel or alpha. The reference rejects a chromatic channel unavailable in the working space. Chrovelleaf treats it as an omitted axis to keep rendering during host color-space changes. Alpha stays fixed unless selected as an axis.
 
 The preferred surface is 192 × 192 logical pixels, with 64 px minima. Use the source gradient layer order, based on the held channel, and mirror X in RTL. X grows with logical inline direction and Y grows upward. Normalize against the whole area, including coordinates at the boundaries and during an outside drag. Thumb display is opaque. The outline is gray-1000 at 10% inside the edge, with the default S2 radius. Disabled uses the disabled fill and omits the outline and gradient.
 
