@@ -1,0 +1,126 @@
+// SPDX-License-Identifier: Apache-2.0
+import { ActionMenu, Autocomplete, ComboBox, Menu, MenuLogic, MenuMovement, MenuRow, MenuRowKind,
+    MenuTrigger, MenuViewport, OverlayAnchor, Picker } from "@chrovelleaf";
+export { MenuLogic, MenuMovement, MenuRow, MenuRowKind, OverlayAnchor }
+
+export component LayoutWindow inherits Window {
+    width: 640px;
+    height: 390px;
+    in property <bool> legacy;
+    in property <bool> near-bottom;
+    in property <bool> frameless;
+    no-frame: root.frameless;
+    title: "Chrovelleaf menu layout consumer";
+    background: #f5f5f5;
+
+    private property <[MenuRow]> choices: [
+        { key: "birch", label: "Birch", enabled: true },
+        { key: "elm", label: "Elm" },
+        { key: "maple", label: "Maple", enabled: true },
+    ];
+    out property <OverlayAnchor> picker-frame: { x: picker.absolute-position.x, y: picker.absolute-position.y,
+        width: picker.trigger-width, height: picker.trigger-height };
+    out property <OverlayAnchor> combo-frame: { x: combo.absolute-position.x, y: combo.absolute-position.y,
+        width: combo.trigger-width, height: combo.trigger-height };
+    out property <OverlayAnchor> action-frame: { x: action-menu.absolute-position.x, y: action-menu.absolute-position.y,
+        width: action-menu.trigger-width, height: action-menu.trigger-height };
+    out property <OverlayAnchor> picker-panel: root.legacy ? fixed-picker.popup-bounds : picker.popup-bounds;
+    out property <OverlayAnchor> combo-panel: root.legacy ? fixed-combo.popup-bounds : combo.popup-bounds;
+    out property <string> picker-focus: root.legacy ? fixed-picker.focused-key : picker.focused-key;
+    out property <string> combo-focus: root.legacy ? fixed-combo.focused-key : combo.focused-key;
+    out property <bool> picker-open: root.legacy ? fixed-picker.open : picker.open;
+    out property <bool> combo-open: root.legacy ? fixed-combo.open : combo.open;
+    out property <bool> action-open: action-menu.open;
+    out property <bool> picker-restored: root.legacy ? fixed-picker.trigger-focused : picker.trigger-focused;
+    out property <bool> combo-restored: root.legacy ? fixed-combo.trigger-focused : combo.trigger-focused;
+    out property <string> combo-value: root.legacy ? fixed-combo.query : combo.query;
+    out property <length> inline-height: autocomplete.height;
+    out property <length> command-y: command.absolute-position.y;
+    out property <length> inline-y: autocomplete.absolute-position.y;
+    out property <length> following-y: following.absolute-position.y;
+    out property <int> outside-presses;
+    out property <int> picker-selections;
+    out property <int> combo-selections;
+    in-out property <string> picker-value;
+    in-out property <string> combo-selection;
+
+    public function focus-picker() {
+        if (root.legacy) { fixed-picker.focus-trigger(); } else { picker.focus-trigger(); }
+    }
+    public function focus-combo() {
+        if (root.legacy) { fixed-combo.focus-trigger(); } else { combo.focus-trigger(); }
+    }
+
+    MenuViewport { }
+
+    TouchArea {
+        x: 560px; y: 12px; width: 60px; height: 36px;
+        clicked => { root.outside-presses += 1; }
+    }
+
+    flow := VerticalLayout {
+        visible: !root.legacy;
+        x: 32px;
+        y: root.near-bottom ? 324px : 24px;
+        width: 520px;
+        height: root.height - self.y;
+        spacing: 8px;
+        alignment: start;
+        HorizontalLayout {
+            alignment: start;
+            spacing: 16px;
+            Rectangle { width: 8px; height: 32px; }
+            picker := Picker {
+                accessible-name: "Material";
+                rows: root.choices;
+                selected-key <=> root.picker-value;
+                reduced-motion: true;
+                selection-changed => { root.picker-selections += 1; }
+            }
+            combo := ComboBox {
+                accessible-name: "Search materials";
+                rows: root.choices;
+                selected-key <=> root.combo-selection;
+                reduced-motion: true;
+                selection-changed => { root.combo-selections += 1; }
+            }
+            action-menu := ActionMenu {
+                rows: root.choices;
+                reduced-motion: true;
+            }
+        }
+        command := MenuTrigger {
+            trigger-text: "Actions";
+            trigger-width: 96px;
+            rows: root.choices;
+            reduced-motion: true;
+        }
+        autocomplete := Autocomplete {
+            label: "Suggestions";
+            description: "Type to filter";
+            rows: root.choices;
+        }
+        following := Menu { rows: [{ key: "more", label: "More", enabled: true }]; }
+    }
+
+    fixed-picker := Picker {
+        visible: root.legacy;
+        trigger-x: root.picker-frame.x; trigger-y: root.picker-frame.y;
+        popup-viewport: {};
+        accessible-name: "Material";
+        rows: root.choices;
+        selected-key <=> root.picker-value;
+        reduced-motion: true;
+        selection-changed => { root.picker-selections += 1; }
+    }
+    fixed-combo := ComboBox {
+        visible: root.legacy;
+        trigger-x: root.combo-frame.x; trigger-y: root.combo-frame.y;
+        popup-viewport: {};
+        accessible-name: "Search materials";
+        rows: root.choices;
+        selected-key <=> root.combo-selection;
+        reduced-motion: true;
+        selection-changed => { root.combo-selections += 1; }
+    }
+}

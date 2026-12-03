@@ -143,10 +143,39 @@ function Review() {
   </>;
 }
 
+function LayoutExamples() {
+  const y = params.has('bottom') ? 324 : 24;
+  const picker = <Picker aria-label="Material" UNSAFE_style={{width: 192}}
+    onSelectionChange={key => trace.push(['picker', key])}>
+    <PickerItem id="birch">Birch</PickerItem>
+    <PickerItem id="elm" isDisabled>Elm</PickerItem>
+    <PickerItem id="maple">Maple</PickerItem>
+  </Picker>;
+  const combo = <ComboBox aria-label="Search materials" UNSAFE_style={{width: 192}}
+    onSelectionChange={key => trace.push(['combo', key])}>
+    <ComboBoxItem id="birch">Birch</ComboBoxItem>
+    <ComboBoxItem id="elm" isDisabled>Elm</ComboBoxItem>
+    <ComboBoxItem id="maple">Maple</ComboBoxItem>
+  </ComboBox>;
+  return <>
+    <Anchor x={560} y={12}><ActionButton>Outside</ActionButton></Anchor>
+    {params.has('fixed')
+      ? <><Anchor x={56} y={y}>{picker}</Anchor><Anchor x={264} y={y}>{combo}</Anchor></>
+      : <div style={{boxSizing: 'border-box', height: 390, overflow: 'clip',
+        paddingInlineStart: 32, paddingBlockStart: y, display: 'flex', flexDirection: 'column', gap: 8}}>
+        <div style={{display: 'flex', gap: 16, alignItems: 'start'}}>
+          <div style={{width: 8, height: 32}} />
+          {picker}{combo}
+        </div>
+        <ActionButton UNSAFE_style={{alignSelf: 'start'}}>Following</ActionButton>
+      </div>}
+  </>;
+}
+
 createRoot(document.getElementById('app')).render(
   <Provider locale={params.has('rtl') ? 'ar' : 'en-US'} background="base"
-    UNSAFE_style={{width: 640, height: 470, fontFamily: 'Arial'}}>
-    {params.has('nested') ? <NestedMenus /> :
+    UNSAFE_style={{width: 640, height: params.has('layout') ? 390 : 470, fontFamily: 'Arial'}}>
+    {params.has('layout') ? <LayoutExamples /> : params.has('nested') ? <NestedMenus /> :
       params.has('triggers') ? <TriggerModes /> : geometry ? <Geometry /> : review ? <Review /> : <>
       <Anchor x={32} y={32}><MenuExample /></Anchor>
       <Anchor x={148} y={32}><ActionMenu onAction={action}><MenuItem id="edit">Edit</MenuItem></ActionMenu></Anchor>
