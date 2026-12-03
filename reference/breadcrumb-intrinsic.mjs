@@ -218,6 +218,7 @@ async function captureFolderBoundaries(context, chromiumVersion) {
           await press('ArrowDown'), await press('ArrowDown'), await press('Enter')];
         const single = [await begin('ArrowUp', '&disabled-keys=k1,k3,k4'), await press('ArrowDown'),
           await press('ArrowUp'), ...await hold('Enter'), await state()];
+        single.push(await press('ArrowDown'));
         const backTab = [await begin('ArrowDown'), await press('Shift+Tab'), await press('Enter')];
         const forwardTab = [await begin('ArrowUp'), await press('Tab'), await press('Enter')];
         const escaped = [await begin('ArrowDown'), await press('ArrowUp')];

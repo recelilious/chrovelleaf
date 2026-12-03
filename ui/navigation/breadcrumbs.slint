@@ -136,9 +136,14 @@ export component Breadcrumbs inherits NavigationStyle {
     pure function measure(natural: length) -> length { return round(natural / 1px) * 1px + 1px; }
 
     function step-menu(delta: int) {
-        let from = menu-index < 1 && delta < 0 ? overflow-count + 1 : menu-index;
+        let boundary = delta < 0 ? overflow-count + 1 : -1;
+        let from = menu-index < 1 && delta < 0 ? boundary : menu-index;
         let next = NavigationModel.next-breadcrumb(items, overflow-count, from, delta);
         if (next >= 0) { menu-index = next; }
+        else if (from > 0 && from <= overflow-count) {
+            let wrapped = NavigationModel.next-breadcrumb(items, overflow-count, boundary, delta);
+            if (wrapped >= 0) { menu-index = wrapped; }
+        }
     }
     function open-menu(direction: int) {
         menu-index = -1;
@@ -263,6 +268,10 @@ export component Breadcrumbs inherits NavigationStyle {
             init => { self.focus(); }
             key-pressed(event) => {
                 if (event.text == Key.Escape) { root.close-menu(); return accept; }
+                if ((event.text == Key.Tab || event.text == Key.Backtab)
+                    && !event.modifiers.control && !event.modifiers.alt && !event.modifiers.meta) {
+                    return accept;
+                }
                 if (event.text == Key.UpArrow || event.text == Key.DownArrow) {
                     root.step-menu(event.text == Key.UpArrow ? -1 : 1);
                     return accept;

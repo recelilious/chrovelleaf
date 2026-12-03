@@ -96,6 +96,18 @@ impl Probe {
             .dispatch_event(WindowEvent::KeyReleased { text: key.into() });
     }
 
+    fn hold_key(&self, key: Key, mut sample: impl FnMut()) {
+        let window = self.ui.window();
+        let text: slint::SharedString = key.into();
+        window.dispatch_event(WindowEvent::KeyPressed { text: text.clone() });
+        sample();
+        for _ in 0..2 {
+            window.dispatch_event(WindowEvent::KeyPressRepeated { text: text.clone() });
+            sample();
+        }
+        window.dispatch_event(WindowEvent::KeyReleased { text });
+    }
+
     fn click(&self, x: f32, y: f32) {
         let position = LogicalPosition::new(x, y);
         let button = PointerEventButton::Left;
@@ -324,6 +336,117 @@ impl Probe {
             "disabledOptionIgnored": true, "allDisabledIgnored": true, "disabledGroupIgnored": true})
     }
 
+    fn folder_state(&self) -> Value {
+        let open = self.ui.get_open();
+        let mut focus = None;
+        if open {
+            let frame = self.ui.window().take_snapshot().unwrap();
+            let width = frame.width() as usize;
+            let (center, height) = if self.ui.get_large() {
+                (84, 40)
+            } else {
+                (72, 32)
+            };
+            for index in 0..self.ui.get_overflow_count() as usize {
+                let start = (center + index * height) * width;
+                let row = &frame.as_slice()[start..start + width];
+                // Measure the rendered navigation highlight at the center of each menu row.
+                let highlighted = row
+                    .iter()
+                    .filter(|pixel| [pixel.r, pixel.g, pixel.b] == [225; 3])
+                    .count();
+                if highlighted > 40 {
+                    assert!(focus.is_none(), "only one keyboard option is highlighted");
+                    focus = Some(format!("k{}", index + 1));
+                }
+            }
+        }
+        json!({"open": open, "focus": focus, "events": &*self.events.borrow()})
+    }
+
+    async fn begin_boundary(&self, opener: Key, count: usize, disabled: &[usize]) -> Value {
+        if self.ui.get_open() {
+            self.key(Key::Escape);
+        }
+        self.take_events();
+        self.use_rows_with_disabled(&SHORT[..count], disabled);
+        self.resize(120).await;
+        self.open_folder(opener);
+        self.folder_state()
+    }
+
+    fn boundary_key(&self, key: Key) -> Value {
+        self.key(key);
+        self.folder_state()
+    }
+
+    async fn folder_boundaries(&self) -> Value {
+        let down = [
+            self.begin_boundary(Key::DownArrow, 6, &[]).await,
+            self.boundary_key(Key::UpArrow),
+            self.boundary_key(Key::DownArrow),
+        ];
+        let up = [
+            self.begin_boundary(Key::UpArrow, 6, &[]).await,
+            self.boundary_key(Key::DownArrow),
+            self.boundary_key(Key::UpArrow),
+        ];
+        let mut held_down = vec![self.begin_boundary(Key::UpArrow, 6, &[]).await];
+        self.hold_key(Key::DownArrow, || held_down.push(self.folder_state()));
+        let mut held_up = vec![self.begin_boundary(Key::DownArrow, 6, &[]).await];
+        self.hold_key(Key::UpArrow, || held_up.push(self.folder_state()));
+        let endpoints = [
+            self.begin_boundary(Key::DownArrow, 6, &[1, 4]).await,
+            self.boundary_key(Key::UpArrow),
+            self.boundary_key(Key::DownArrow),
+            self.boundary_key(Key::DownArrow),
+            self.boundary_key(Key::Return),
+        ];
+        let mut single = vec![
+            self.begin_boundary(Key::UpArrow, 6, &[1, 3, 4]).await,
+            self.boundary_key(Key::DownArrow),
+            self.boundary_key(Key::UpArrow),
+        ];
+        self.hold_key(Key::Return, || single.push(self.folder_state()));
+        single.push(self.folder_state());
+        single.push(self.boundary_key(Key::DownArrow));
+
+        let back_tab_start = self.begin_boundary(Key::DownArrow, 6, &[]).await;
+        self.ui.window().dispatch_event(WindowEvent::KeyPressed {
+            text: Key::Shift.into(),
+        });
+        let back_tab_hold = self.boundary_key(Key::Tab);
+        self.ui.window().dispatch_event(WindowEvent::KeyReleased {
+            text: Key::Shift.into(),
+        });
+        let back_tab = [
+            back_tab_start,
+            back_tab_hold,
+            self.boundary_key(Key::Return),
+        ];
+        let forward_tab = [
+            self.begin_boundary(Key::UpArrow, 6, &[]).await,
+            self.boundary_key(Key::Tab),
+            self.boundary_key(Key::Return),
+        ];
+        let escaped = [
+            self.begin_boundary(Key::DownArrow, 6, &[]).await,
+            self.boundary_key(Key::UpArrow),
+            self.boundary_key(Key::Escape),
+            self.boundary_key(Key::UpArrow),
+        ];
+        let removed_start = self.begin_boundary(Key::DownArrow, 4, &[]).await;
+        self.resize(600).await;
+        let removed = [
+            removed_start,
+            self.folder_state(),
+            self.boundary_key(Key::Return),
+        ];
+        json!({"down": down, "up": up, "heldDown": held_down, "heldUp": held_up,
+            "endpoints": endpoints, "single": single, "backTab": back_tab, "forwardTab": forward_tab,
+            "escaped": escaped, "removed": removed})
+    }
+
     async fn interactions(&self) -> Value {
         let mut output = json!({});
         for (name, count, navigation) in [
@@ -496,6 +619,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let output = PathBuf::from(args.next().expect("provide an evidence directory"));
     let options: Vec<_> = args.collect();
     let frameless = options.iter().any(|arg| arg == "--frameless");
+    let boundaries = options.iter().any(|arg| arg == "--folder-boundaries");
     let backend = slint::BackendSelector::new()
         .backend_name("winit".into())
         .renderer_name("software".into());
@@ -525,6 +649,30 @@ fn main() -> Result<(), Box<dyn Error>> {
     probe.show()?;
     slint::spawn_local(async move {
         fs::create_dir_all(&output).unwrap();
+        if boundaries {
+            let mut profiles = json!({});
+            for (size, large) in [("M", false), ("L", true)] {
+                for (direction, rtl) in [("ltr", false), ("rtl", true)] {
+                    probe.ui.set_large(large);
+                    probe.ui.set_rtl(rtl);
+                    profiles[format!("{size}-{direction}")] = probe.folder_boundaries().await;
+                }
+            }
+            let report = json!({"platform": std::env::consts::OS, "profiles": profiles});
+            fs::write(
+                output.join("folder-boundaries-native.json"),
+                serde_json::to_vec_pretty(&report).unwrap(),
+            )
+            .unwrap();
+            // Leave a mapped window for the WSLg software-frame receipt.
+            wait(1200).await;
+            probe.resize(590).await;
+            probe.ui.window().request_redraw();
+            wait(250).await;
+            println!("fixture: Breadcrumbs folder boundaries captured.");
+            slint::quit_event_loop().unwrap();
+            return;
+        }
         let mut profiles = json!({});
         let mut interactions = json!({});
         let mut folder_keyboard = json!({});
