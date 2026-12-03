@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
-import { ChrovelleafTheme, Menu, MenuMovement, MenuRow, MenuTrigger, OverlayAnchor } from "@chrovelleaf";
+import { ChrovelleafTheme, ComboBox, Menu, MenuMovement, MenuRow, MenuTrigger, OverlayAnchor, Picker } from "@chrovelleaf";
 
 export component NestedMenuWindow inherits Window {
     in property <[MenuRow]> rows;
     in property <[MenuRow]> peer-rows;
+    in property <[MenuRow]> option-rows;
     in property <bool> coarse;
     in property <bool> rtl;
     in property <bool> frameless;
@@ -15,6 +16,16 @@ export component NestedMenuWindow inherits Window {
     out property <OverlayAnchor> submenu: menu.submenu-bounds;
     out property <string> last-action;
     out property <int> action-count;
+    out property <bool> picker-open: picker.open;
+    out property <string> picker-focus: picker.focused-key;
+    out property <string> picker-selection: picker.selected-key;
+    out property <bool> combo-open: combo.open;
+    out property <string> combo-focus: combo.focused-key;
+    out property <string> combo-selection: combo.selected-key;
+    out property <string> combo-query: combo.query;
+    out property <bool> next-focused: next.has-focus;
+    out property <int> option-selections;
+    out property <int> combo-accepts;
 
     width: 640px;
     height: 470px;
@@ -24,6 +35,8 @@ export component NestedMenuWindow inherits Window {
     init => { ChrovelleafTheme.font-family = "Arial"; }
     public function focus-trigger() { menu.focus-trigger(); }
     public function focus-peer() { peer.take-focus(peer.focused-key, MenuMovement.keep, true); }
+    public function show-picker() { picker.show(); }
+    public function focus-combo() { combo.focus-trigger(); }
 
     peer := Menu {
         x: 530px; y: 360px;
@@ -45,5 +58,32 @@ export component NestedMenuWindow inherits Window {
         coarse-input: root.coarse;
         reduced-motion: true;
         action(key) => { root.last-action = key; root.action-count += 1; }
+    }
+
+    picker := Picker {
+        visible: root.option-rows.length > 0;
+        trigger-x: 24px; trigger-y: 370px;
+        label: "Pick option";
+        rows: root.option-rows;
+        reduced-motion: true;
+        action(key) => { root.last-action = key; root.action-count += 1; }
+        selection-changed => { root.option-selections += 1; }
+    }
+
+    combo := ComboBox {
+        visible: root.option-rows.length > 0;
+        trigger-x: 225px; trigger-y: 370px;
+        label: "Find option";
+        rows: root.option-rows;
+        reduced-motion: true;
+        action(key) => { root.last-action = key; root.action-count += 1; }
+        selection-changed => { root.option-selections += 1; }
+        accepted => { root.combo-accepts += 1; }
+    }
+
+    next := TextInput {
+        visible: root.option-rows.length > 0;
+        x: 425px; y: 390px; width: 94px; height: 32px;
+        accessible-label: "Next field";
     }
 }

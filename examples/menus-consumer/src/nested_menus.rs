@@ -110,6 +110,17 @@ fn rows(depth: usize, case: ModelCase) -> ModelRc<MenuRow> {
     ModelRc::new(VecModel::from(row_values(depth, case)))
 }
 
+fn invalidate_row(model: &VecModel<MenuRow>, key: &str, remove: bool) {
+    let index = model.iter().position(|entry| entry.key == key).unwrap();
+    if remove {
+        model.remove(index);
+    } else {
+        let mut entry = model.row_data(index).unwrap();
+        entry.enabled = false;
+        model.set_row_data(index, entry);
+    }
+}
+
 fn bounds(rect: &OverlayAnchor) -> Value {
     json!({"x":rect.x,"y":rect.y,"width":rect.width,"height":rect.height})
 }
@@ -341,17 +352,7 @@ async fn in_place_updates(ui: &NestedMenuWindow) -> Value {
         ui.set_rows(ModelRc::from(model.clone()));
         wait(60).await;
         enter(ui, 9, 9, false).await;
-        let leaf = model
-            .iter()
-            .position(|entry| entry.key == "deep-leaf")
-            .unwrap();
-        if remove {
-            model.remove(leaf);
-        } else {
-            let mut entry = model.row_data(leaf).unwrap();
-            entry.enabled = false;
-            model.set_row_data(leaf, entry);
-        }
+        invalidate_row(&model, "deep-leaf", remove);
         wait(40).await;
         let actions = ui.get_action_count();
         key(window, Key::Return, None);
@@ -388,17 +389,7 @@ async fn in_place_updates(ui: &NestedMenuWindow) -> Value {
         ui.set_rows(ModelRc::from(model.clone()));
         wait(60).await;
         enter(ui, 9, 9, false).await;
-        let branch = model
-            .iter()
-            .position(|entry| entry.key == "branch-4")
-            .unwrap();
-        if remove {
-            model.remove(branch);
-        } else {
-            let mut entry = model.row_data(branch).unwrap();
-            entry.enabled = false;
-            model.set_row_data(branch, entry);
-        }
+        invalidate_row(&model, "branch-4", remove);
         wait(100).await;
         assert_eq!(ui.get_focused_key(), "alternate");
         for expected in ["fallback", "alternate", "fallback"] {
@@ -422,11 +413,7 @@ async fn in_place_updates(ui: &NestedMenuWindow) -> Value {
     ui.set_rows(ModelRc::from(model.clone()));
     wait(60).await;
     enter(ui, 9, 9, false).await;
-    let first = model
-        .iter()
-        .position(|entry| entry.key == "branch-1")
-        .unwrap();
-    model.remove(first);
+    invalidate_row(&model, "branch-1", true);
     wait(100).await;
     assert_eq!(ui.get_submenu().width, 0.0);
     assert_eq!(ui.get_focused_key(), "root-fallback");
@@ -448,14 +435,92 @@ async fn in_place_updates(ui: &NestedMenuWindow) -> Value {
     key(window, Key::Return, None);
     assert_eq!(ui.get_last_action(), "peer-only");
     assert_eq!(ui.get_action_count(), actions + 2);
-    let mut entry = peer_model.row_data(0).unwrap();
-    entry.enabled = false;
-    peer_model.set_row_data(0, entry);
+    invalidate_row(&peer_model, "peer-only", false);
     wait(40).await;
     key(window, Key::Return, None);
     assert_eq!(ui.get_peer_focused_key(), "");
     assert_eq!(ui.get_action_count(), actions + 2);
     json!({"disabledLeaf":true,"removedLeaf":true,"disable":true,"remove":true,"removeRoot":true,"independent":true,"standalone":true})
+}
+
+fn option_model(ui: &NestedMenuWindow) -> Rc<VecModel<MenuRow>> {
+    let model = Rc::new(VecModel::from(vec![
+        row("alpha", "", "Alpha", MenuRowKind::Item, true),
+        row("beta", "", "Beta", MenuRowKind::Item, false),
+    ]));
+    ui.set_option_rows(ModelRc::from(model.clone()));
+    model
+}
+
+async fn in_place_options(ui: &NestedMenuWindow) -> Value {
+    let window = ui.window();
+    let actions = ui.get_action_count();
+    for remove in [false, true] {
+        for tab in [false, true] {
+            let commit = if tab { Key::Tab } else { Key::Return };
+            let picker = option_model(ui);
+            wait(40).await;
+            ui.invoke_show_picker();
+            wait(40).await;
+            assert!(ui.get_picker_open());
+            assert_eq!(ui.get_picker_focus(), "alpha");
+            invalidate_row(&picker, "alpha", remove);
+            wait(40).await;
+            key(window, commit, None);
+            assert_eq!(
+                ui.get_action_count(),
+                actions,
+                "Picker action after remove={remove}, tab={tab}"
+            );
+            assert_eq!(ui.get_option_selections(), 0);
+            assert_eq!(ui.get_picker_selection(), "");
+            assert_eq!(ui.get_picker_focus(), "");
+            assert_eq!(ui.get_picker_open(), !tab);
+            if !tab {
+                key(window, Key::Escape, None);
+            }
+
+            let combo = option_model(ui);
+            wait(40).await;
+            ui.invoke_focus_combo();
+            key(window, "a", None);
+            key(window, "l", None);
+            wait(40).await;
+            key(window, Key::DownArrow, None);
+            assert!(ui.get_combo_open());
+            assert_eq!(ui.get_combo_focus(), "alpha");
+            invalidate_row(&combo, "alpha", remove);
+            wait(40).await;
+            key(window, commit, None);
+            wait(40).await;
+            assert_eq!(
+                ui.get_action_count(),
+                actions,
+                "ComboBox action after remove={remove}, tab={tab}"
+            );
+            assert_eq!(ui.get_option_selections(), 0);
+            assert_eq!(ui.get_combo_accepts(), 0);
+            assert_eq!(ui.get_combo_selection(), "");
+            assert_eq!(ui.get_combo_query(), "");
+            assert!(!ui.get_combo_open());
+            if tab {
+                assert!(ui.get_next_focused());
+            }
+        }
+    }
+
+    option_model(ui);
+    wait(40).await;
+    ui.invoke_show_picker();
+    wait(40).await;
+    assert_eq!(ui.get_picker_focus(), "alpha");
+    key(window, Key::Tab, None);
+    assert!(!ui.get_picker_open());
+    assert_eq!(ui.get_action_count(), actions);
+    assert_eq!(ui.get_option_selections(), 0);
+    assert_eq!(ui.get_picker_selection(), "");
+    json!({"pickerDisableEnter":true,"pickerRemoveEnter":true,"pickerDisableTab":true,"pickerRemoveTab":true,
+           "pickerEligibleTab":true,"comboDisableEnter":true,"comboRemoveEnter":true,"comboDisableTab":true,"comboRemoveTab":true})
 }
 
 pub fn run(directory: PathBuf, frameless: bool) -> Result<(), PlatformError> {
@@ -478,6 +543,7 @@ pub fn run(directory: PathBuf, frameless: bool) -> Result<(), PlatformError> {
         }
         report["mutations"] = mutations(&ui, &directory).await;
         report["inPlace"] = in_place_updates(&ui).await;
+        report["liveOptions"] = in_place_options(&ui).await;
         fs::write(
             directory.join("observed.json"),
             serde_json::to_vec_pretty(&report).unwrap(),

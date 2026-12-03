@@ -34,5 +34,10 @@ assert.deepEqual(native.inPlace, {
   disabledLeaf: true, removedLeaf: true, disable: true, remove: true, removeRoot: true, independent: true,
   standalone: true,
 });
+assert.deepEqual(native.liveOptions, {
+  pickerDisableEnter: true, pickerRemoveEnter: true, pickerDisableTab: true, pickerRemoveTab: true,
+  pickerEligibleTab: true, comboDisableEnter: true, comboRemoveEnter: true, comboDisableTab: true, comboRemoveTab: true,
+});
 console.log(JSON.stringify({platform: native.platform, browser: browser.browser,
-  profiles: Object.keys(native.nested), menusPerPath: 6, model: native.mutations, inPlace: native.inPlace}, null, 2));
+  profiles: Object.keys(native.nested), menusPerPath: 6, model: native.mutations, inPlace: native.inPlace,
+  liveOptions: native.liveOptions}, null, 2));

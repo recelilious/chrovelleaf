@@ -28,12 +28,13 @@ pub(crate) async fn wait(ms: u64) {
     .await;
 }
 
-pub(crate) fn key(window: &Window, key: Key, modifier: Option<Key>) {
+pub(crate) fn key(window: &Window, key: impl Into<slint::SharedString>, modifier: Option<Key>) {
     if let Some(m) = modifier {
         window.dispatch_event(WindowEvent::KeyPressed { text: m.into() });
     }
-    window.dispatch_event(WindowEvent::KeyPressed { text: key.into() });
-    window.dispatch_event(WindowEvent::KeyReleased { text: key.into() });
+    let text = key.into();
+    window.dispatch_event(WindowEvent::KeyPressed { text: text.clone() });
+    window.dispatch_event(WindowEvent::KeyReleased { text });
     if let Some(m) = modifier {
         window.dispatch_event(WindowEvent::KeyReleased { text: m.into() });
     }
