@@ -103,4 +103,14 @@ test('the shipped bundle prepares and verifies independently owned Cargo workspa
   fail(['verify', prepared, single], /slint-build.*999\.0\.0/);
   writeFileSync(single, manifests.get(single));
   for (const [file, original] of manifests) assert.deepEqual(readFileSync(file), original);
+
+  const directory = join(scratch, 'workspace app');
+  const incomplete = join(directory, 'support/Cargo.toml');
+  const client = readFileSync(join(directory, 'client/Cargo.toml'), 'utf8');
+  const buildDependencies = client.slice(client.indexOf('[build-dependencies]'));
+  writeFileSync(incomplete, manifests.get(incomplete).toString() + '\n[dependencies]\n' +
+    'slint = { version = "=1.19.1", default-features = false, features = ["compat-1-2", "std"] }\n\n' +
+    buildDependencies);
+  execFileSync('cargo', ['fetch', '--offline', '--target', target, '--config', config], {...options, cwd: directory});
+  fail(['verify', prepared, incomplete], /Missing i-slint-backend-winit in the graph for package independent-overlay-support/);
 });

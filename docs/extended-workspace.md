@@ -25,7 +25,7 @@ node /path/to/bundle/tools/native-semantics/workspace.mjs verify /path/to/extend
 cargo build --offline --locked --config /path/to/extended/cargo-overlay.toml --package my-app
 ```
 
-Use the application's member `Cargo.toml` to select it directly, or pass the workspace root manifest and `--package` with the application package name. A virtual root requires `--package`. The verifier checks the selected package's direct build and runtime edges and the sources reachable through those dependency kinds. Run verification with the native target and the feature flags used by that package. Resolve version conflicts, conflicting Cargo overrides or an out-of-date workspace lock before building the extended application. The standard crate can still be used with stock Slint through the normal Cargo and Slint import configuration.
+Use the application's member `Cargo.toml` to select it directly, or pass the workspace root manifest and `--package` with the application package name. A virtual root requires `--package`. The verifier checks the selected package's direct build and runtime edges and the sources enabled in its Cargo dependency tree. Run verification with the native target and the feature flags used by that package. Resolve version conflicts, conflicting Cargo overrides or an out-of-date workspace lock before building the extended application. The standard crate can still be used with stock Slint through the normal Cargo and Slint import configuration. [Cargo package selection](https://doc.rust-lang.org/cargo/commands/cargo-tree.html#package-selection)
 
 ## Redistribution records
 

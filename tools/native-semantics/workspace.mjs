@@ -4,7 +4,7 @@ import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {existsSync, linkSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync,
   realpathSync, renameSync, rmSync, writeFileSync} from 'node:fs';
-import {dirname, join, relative, resolve} from 'node:path';
+import {dirname, isAbsolute, join, relative, resolve} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {parseArgs} from 'node:util';
 
@@ -150,6 +150,21 @@ function selectPackage(metadata, requestedManifest, packageName) {
   return selected;
 }
 
+const packageKey = (name, version, directory) => JSON.stringify([name, version, directory ?? null]);
+const metadataKey = pkg => packageKey(pkg.name, pkg.version, pkg.source === null
+  ? realpathSync(dirname(pkg.manifest_path)) : null);
+
+function treePackages(args, options) {
+  const tree = execFileSync('cargo', ['tree', '--color', 'never', '--prefix', 'none', '--format', '{p}', ...args], options);
+  return new Set(tree.trim().split(/\r?\n/).map(line => {
+    const entry = line.replace(/(?: \((?:\*|proc-macro)\))+$/, '');
+    const match = /^([\w-]+) v(\S+)(?: \((.+)\))?$/.exec(entry);
+    assert(match, `Unexpected cargo tree package: ${line}`);
+    const [, name, version, location] = match;
+    return packageKey(name, version, location && isAbsolute(location) ? realpathSync(location) : null);
+  }));
+}
+
 function verifyWorkspace(destination, workspace, manifest, flags) {
   const config = verifyPrepared(destination, manifest);
   const options = {encoding: 'utf8', cwd: dirname(workspace), stdio: ['ignore', 'pipe', 'inherit'],
@@ -160,38 +175,42 @@ function verifyWorkspace(destination, workspace, manifest, flags) {
   const rust = execFileSync('rustc', ['-vV'], cargoOptions);
   const target = flags.target ?? rust.match(/^host: (.+)$/m)?.[1].trim();
   assert(target?.includes('-windows-') || target?.includes('-linux-'), 'Verify a Windows or Linux Rust target');
-  const metadataArgs = ['metadata', '--locked', '--offline', '--format-version', '1', '--config', config];
+  const lockArgs = ['--locked', '--offline', '--config', config];
+  const metadataArgs = ['metadata', '--format-version', '1', ...lockArgs];
   const membership = JSON.parse(execFileSync('cargo', [...metadataArgs, '--no-deps', '--manifest-path', workspace], cargoOptions));
   const selected = selectPackage(membership, workspace, flags.package);
-  const metadata = JSON.parse(execFileSync('cargo', [...metadataArgs,
-    '--manifest-path', selected.manifest_path, '--filter-platform', target,
+  const selection = ['--manifest-path', selected.manifest_path,
     ...(flags.features ? ['--features', flags.features] : []),
-    ...(flags['no-default-features'] ? ['--no-default-features'] : [])], cargoOptions));
+    ...(flags['no-default-features'] ? ['--no-default-features'] : [])];
+  const metadata = JSON.parse(execFileSync('cargo', [...metadataArgs, ...selection, '--filter-platform', target], cargoOptions));
   assert.equal(relative(workspaceRoot, metadata.workspace_root), '', 'Cargo selected another workspace root');
   assert(lstatSync(join(workspaceRoot, 'Cargo.lock')).isFile(), 'Expected the lockfile at the workspace root');
 
+  // Metadata resolves workspace-wide features. Scope the enabled crates and direct edges to one Cargo tree.
+  const treeArgs = [...lockArgs, ...selection, '--target', target, '--package', selected.name];
+  const runtime = treePackages([...treeArgs, '--edges', 'normal', '--depth', '1'], cargoOptions);
+  const build = treePackages([...treeArgs, '--edges', 'build', '--depth', '1'], cargoOptions);
+  const reachable = treePackages([...treeArgs, '--edges', 'normal,build'], cargoOptions);
   const packages = new Map(metadata.packages.map(pkg => [pkg.id, pkg]));
   const nodes = new Map(metadata.resolve.nodes.map(node => [node.id, node]));
   const direct = nodes.get(selected.id).deps;
   const edges = direct.filter(dep => ['chrovelleaf', 'slint', 'slint-build'].includes(packages.get(dep.pkg).name))
-    .flatMap(dep => dep.dep_kinds.filter(({kind}) => kind === null || kind === 'build')
-      .map(({kind}) => ({package: selected.name, dependency: packages.get(dep.pkg).name, kind: kind ?? 'runtime'})));
+    .flatMap(dep => {
+      const pkg = packages.get(dep.pkg);
+      const key = metadataKey(pkg);
+      return dep.dep_kinds.filter(({kind}) => (kind === null && runtime.has(key)) || (kind === 'build' && build.has(key)))
+        .map(({kind}) => ({package: selected.name, dependency: pkg.name, kind: kind ?? 'runtime'}));
+    });
   for (const [dependency, kind] of [['chrovelleaf', 'build'], ['slint-build', 'build'], ['slint', 'runtime']]) {
     assert(edges.some(edge => edge.dependency === dependency && edge.kind === kind),
       `Missing ${kind} edge to ${dependency} for package ${selected.name}`);
   }
 
-  const reachable = new Set([selected.id]);
-  for (const id of reachable) {
-    for (const dep of nodes.get(id).deps) {
-      if (dep.dep_kinds.some(({kind}) => kind === null || kind === 'build')) reachable.add(dep.pkg);
-    }
-  }
   const prepared = new Map(manifest.sources.map(source => [source.name, {...source, directory: join('vendor', source.stem)}]));
   prepared.set('chrovelleaf', {version: '0.1.0', directory: 'chrovelleaf-0.1.0'});
   const names = new Set();
-  for (const id of reachable) {
-    const pkg = packages.get(id);
+  for (const pkg of packages.values()) {
+    if (!reachable.has(metadataKey(pkg))) continue;
     const expected = prepared.get(pkg.name);
     if (pkg.name === 'slint' || pkg.name === 'slint-build' || pkg.name.startsWith('i-slint-')) {
       assert.equal(pkg.version, '1.19.1', `Incompatible ${pkg.name} version for package ${selected.name}`);
