@@ -218,13 +218,15 @@ Run the example with `cargo run --locked --manifest-path examples/colors-consume
 
 ### Color gradient, swatch and loupe profiles
 
-ColorArea uses 64 horizontal bands. Its HSL and HSB interiors need full-area comparisons. The ColorWheel now has continuous hue, seam and rim evidence at two scales. Loupe transparency, clipping and interruption remain open.
+**Recorded evidence** The packaged ColorArea full-interior comparisons covered normal, repeated and alpha axes, RTL and two scales. On Windows and both WSLg protocols, the ordinary RGB, HSL and HSB scenes had worst per-profile p95 channel differences of 1, 2 and 2 respectively. The ColorWheel has continuous hue, seam and rim evidence at two scales.
+
+The recorded HSL and HSB software snapshot costs increased. Display presentation timing, alpha midpoint rounding, clipped loupe behavior and swatch interaction profiles remain open.
 
 **Reproduce** Repeat captures at additional scale factors, sizes and color spaces. Move a translucent handle near a clipping boundary and through an animation interruption. Capture gradients, rim and background separately.
 
 **Entries** `ColorArea`, `ColorSlider`, `ColorWheel`, `ColorSwatch`, `ColorSwatchPicker`.
 
-**Areas** visual, motion. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](colors-verification.md#known-differences) · [#10](https://github.com/recelilious/chrovelleaf/issues/10) · [#268](https://github.com/recelilious/chrovelleaf/issues/268)
+**Areas** visual, motion. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](colorarea-gradient-verification.md) · [#10](https://github.com/recelilious/chrovelleaf/issues/10)
 
 ### Color picker navigation and names
 
@@ -795,7 +797,6 @@ Remaining work covers desktop file-manager interoperability, projected WSLg Move
 - Popover, tooltip and dialogs [#31](https://github.com/recelilious/chrovelleaf/issues/31)
 - Menus and pickers [#33](https://github.com/recelilious/chrovelleaf/issues/33)
 - Drag, drop and file triggers [#39](https://github.com/recelilious/chrovelleaf/issues/39)
-- Match the two-dimensional ColorArea gradient across channel pairs [#268](https://github.com/recelilious/chrovelleaf/issues/268)
 - Verify pending Button announcements with a Windows screen reader [#277](https://github.com/recelilious/chrovelleaf/issues/277)
 - Match Divider straight-body placement at fractional origins [#280](https://github.com/recelilious/chrovelleaf/issues/280)
 - Virtualize the native editable menu result list [#283](https://github.com/recelilious/chrovelleaf/issues/283)

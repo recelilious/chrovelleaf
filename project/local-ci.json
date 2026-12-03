@@ -619,5 +619,14 @@
       "--fixture",
       "cards"
     ]
+  },
+  {
+    "name": "Linux display evidence and private server readiness",
+    "platform": "linux",
+    "program": "python3",
+    "args": [
+      "-B",
+      "tools/linux/test_smoke.py"
+    ]
   }
 ]
