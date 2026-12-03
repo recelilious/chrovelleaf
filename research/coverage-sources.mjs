@@ -106,6 +106,8 @@ const deepMenuEvidence = ['docs/menus-verification.md#deep-submenu-comparison',
   'Keyboard and pointer paths opened five descendants with matching panel rectangles in LTR and RTL at both densities. Logical back and Escape restored each owning row.'];
 const liveMenuOptionsEvidence = ['docs/menus-verification.md#in-place-picker-and-combobox-updates',
   'Enter and Tab left disabled or removed options uncommitted after an in-place model update.'];
+const localizedMenuEvidence = ['docs/menus-verification.md#localized-option-matching',
+  'Compared locale-sensitive visibility, editor focus, stable key commit and custom filtering in fourteen cases.'];
 
 const publicPartEvidence = (verification, anchor, status) => Object.fromEntries(
   Object.entries(verification).map(([target, cell]) => [target, {
@@ -549,7 +551,7 @@ add({
         'The Wayland-only client had editor focus and rendered. The compositor exposed text-input v1, so the client could not bind the required v3 protocol.'],
       'linux-wslg-xwayland': ['docs/native-ime-verification.md#fedora-wslg-x11-protocol',
         'A temporary XIM service delivered preedit, cancellation and a single UTF-8 edit through XWayland without selecting or accepting a ComboBox option. The protocol reported caret spots.'],
-    }, liveMenuOptionsEvidence),
+    }, [...liveMenuOptionsEvidence, ...localizedMenuEvidence]),
     size: 'ComboboxStyleProps.size', options: opts('ComboBoxProps.direction ComboBoxProps.align ComboBoxProps.menuWidth'),
     states: states('isOpen isFocused isDisabled isInvalid isRequired isLoadingOrFiltering isLoading'),
     interaction: action('#isLoadingOrFiltering', 'Combines editable input, trigger, popover and async option loading. The input stays visible while options load or filter.'),
@@ -1384,7 +1386,7 @@ add({
     theme: context('#ProgressCircle', 'Loading affordance uses the progress indicator within the tree layout.')
   }),
   Autocomplete: helper({
-    verification: menuPartVerification('Compared editor focus, the Granite option highlighted with Down and the key emitted by Enter.'),
+    verification: menuPartVerification('Compared editor focus, the Granite option highlighted with Down and the key emitted by Enter.', localizedMenuEvidence),
     interaction: delegated(null, 'S2 re-exports React Aria Autocomplete.'),
     delegates: [['react-aria-components/Autocomplete', 'Local options, collection filtering, keyboard focus/active-descendant behavior, text composition, selection and announcements.']],
     theme: unstyled('The S2 re-export supplies no styling. Child styling and any delegated theme behavior need review.')
