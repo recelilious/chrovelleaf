@@ -1,0 +1,89 @@
+// SPDX-License-Identifier: Apache-2.0
+import assert from 'node:assert/strict';
+import {execFileSync, spawnSync} from 'node:child_process';
+import {appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync,
+  writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join, resolve} from 'node:path';
+import {test} from 'node:test';
+import {fileURLToPath} from 'node:url';
+import {bundledFiles} from './workspace.mjs';
+
+const bundle = process.env.CHROVELLEAF_TEST_EXTENDED_BUNDLE;
+const inputs = process.env.CHROVELLEAF_TEST_EXTENDED_INPUTS;
+const stage = fileURLToPath(new URL('./stage-external-app.mjs', import.meta.url));
+
+test('the shipped bundle prepares and verifies independently owned Cargo workspaces', {
+  skip: !bundle || !inputs ? 'Supply the retained release bundle and fetched overlay archives' : false,
+}, t => {
+  const scratch = mkdtempSync(join(tmpdir(), 'extended-external-'));
+  t.after(() => rmSync(scratch, {recursive: true, force: true}));
+  const options = {cwd: scratch, encoding: 'utf8'};
+  const release = join(scratch, 'release');
+  const prepared = join(scratch, 'prepared sources');
+  mkdirSync(release);
+  const listing = execFileSync('tar', ['-tf', resolve(bundle)], options).trim().split(/\r?\n/);
+  assert.deepEqual(listing.sort(), [...bundledFiles, 'bundle.json'].sort());
+  execFileSync('tar', ['-xf', resolve(bundle), '-C', release], options);
+  const cli = join(release, 'tools', 'native-semantics', 'workspace.mjs');
+  const config = join(prepared, 'cargo-overlay.toml');
+  const run = args => execFileSync(process.execPath, [cli, ...args], options);
+  function fail(args, message) {
+    const result = spawnSync(process.execPath, [cli, ...args], options);
+    assert.notEqual(result.status, 0, 'The changed preparation input was accepted');
+    assert.match(result.stderr, message);
+  }
+
+  const manifests = new Map();
+  for (const layout of ['single', 'workspace']) {
+    const directory = join(scratch, `${layout} app`);
+    execFileSync(process.execPath, [stage, layout, directory, prepared], options);
+    const entries = layout === 'single' ? ['Cargo.toml'] : ['Cargo.toml', 'client/Cargo.toml', 'support/Cargo.toml'];
+    for (const file of entries) manifests.set(join(directory, file), readFileSync(join(directory, file)));
+  }
+
+  run(['prepare', prepared, resolve(inputs)]);
+  const metadata = statSync(config);
+  run(['prepare', prepared, resolve(inputs)]);
+  assert.equal(statSync(config).mtimeMs, metadata.mtimeMs, 'Retry should reuse the prepared tree');
+
+  const audit = JSON.parse(readFileSync(join(release, 'bundle.json'), 'utf8'));
+  const modified = join(scratch, 'modified-archives');
+  cpSync(resolve(inputs), modified, {recursive: true});
+  appendFileSync(join(modified, audit.sources[0].file), 'changed input');
+  const rejected = join(scratch, 'rejected');
+  fail(['prepare', rejected, modified], /Archive checksum mismatch/);
+  assert(!existsSync(rejected), 'Preparation left a destination after rejection');
+  fail(['prepare', prepared, modified], /Archive checksum mismatch/);
+
+  const readme = join(release, 'README.md');
+  const originalReadme = readFileSync(readme);
+  appendFileSync(readme, 'changed distributable');
+  fail(['prepare', prepared, resolve(inputs)], /Changed extended bundle files/);
+  writeFileSync(readme, originalReadme);
+
+  const originalConfig = readFileSync(config);
+  appendFileSync(config, '# changed link configuration\n');
+  fail(['prepare', prepared, resolve(inputs)], /Changed Cargo overlay link paths/);
+  writeFileSync(config, originalConfig);
+
+  const notice = join(prepared, 'chrovelleaf-0.1.0', 'CHROVELLEAF-PATCH.md');
+  const originalNotice = readFileSync(notice);
+  appendFileSync(notice, 'changed prepared source');
+  fail(['prepare', prepared, resolve(inputs)], /Prepared extended sources differ/);
+  writeFileSync(notice, originalNotice);
+
+  const target = execFileSync('rustc', ['-vV'], options).match(/^host: (.+)$/m)[1].trim();
+  for (const layout of ['single', 'workspace']) {
+    const directory = join(scratch, `${layout} app`);
+    execFileSync('cargo', ['fetch', '--offline', '--target', target, '--config', config], {...options, cwd: directory});
+    assert(existsSync(join(directory, 'Cargo.lock')));
+    assert(!existsSync(join(directory, 'client', 'Cargo.lock')));
+    const verified = JSON.parse(run(['verify', prepared, join(directory, 'Cargo.toml')]));
+    assert.deepEqual(verified.edges.filter(edge => edge.dependency === 'chrovelleaf').map(edge => edge.kind).sort(),
+      ['build', 'runtime']);
+  }
+  fail(['verify', prepared, join(scratch, 'single app', 'Cargo.toml'), '--no-default-features'],
+    /Missing i-slint-backend-winit/);
+  for (const [file, original] of manifests) assert.deepEqual(readFileSync(file), original);
+});

@@ -36,15 +36,24 @@ try {
   const prepared = join(scratch, 'prepared');
   mkdirSync(bundle);
   mkdirSync(prepared);
+  const packaged = join(bundle, bundledCrate);
+  writeFileSync(packaged, sourceBytes);
+  prepareSources({archive: packaged, destination: prepared, registry, requirePointer: true});
+  const compiler = sources.find(source => source.name === 'i-slint-compiler').stem;
   const files = Object.fromEntries(bundledFiles.map(file => {
     const path = join(bundle, file);
-    const source = file === bundledCrate ? sourceBytes : file === 'source-audit.json' ? audit
-      : git(root, ['show', `${toolRevision}:${file === 'README.md' ? 'docs/extended-workspace.md' : file}`]);
+    let source;
+    if (file === bundledCrate) source = sourceBytes;
+    else if (file === 'source-audit.json') source = audit;
+    else if (file.startsWith('licenses/slint/')) {
+      source = readFileSync(join(prepared, 'vendor', compiler, 'LICENSES', basename(file)));
+    } else {
+      source = git(root, ['show', `${toolRevision}:${file === 'README.md' ? 'docs/extended-workspace.md' : file}`]);
+    }
     mkdirSync(dirname(path), {recursive: true});
     writeFileSync(path, source);
     return [file, digest(source)];
   }));
-  prepareSources({archive: join(bundle, bundledCrate), destination: prepared, registry, requirePointer: true});
   const manifest = {format, toolRevision, sourceRevision, preparedSha256: treeDigest(prepared), sources, files};
   writeFileSync(join(bundle, 'bundle.json'), JSON.stringify(manifest, null, 2) + '\n');
   const members = [...bundledFiles, 'bundle.json'].sort();

@@ -11,8 +11,11 @@ import {parseArgs} from 'node:util';
 export const format = 'chrovelleaf-extended-source-v1';
 export const bundleName = 'chrovelleaf-extended-0.1.0-v1.tar.gz';
 export const bundledCrate = 'chrovelleaf-0.1.0.crate';
+export const slintNotices = ['Apache-2.0.txt', 'CC-BY-ND-4.0.txt', 'GPL-3.0-only.txt',
+  'LicenseRef-Slint-Royalty-free-2.0.md', 'LicenseRef-Slint-Software-3.0.md', 'MIT.txt'];
 export const bundledFiles = [
   'LICENSE', 'README.md', bundledCrate, 'source-audit.json',
+  ...slintNotices.map(file => `licenses/slint/${file}`),
   'tools/native-semantics/workspace.mjs', 'tools/native-semantics/sources.mjs',
   'tools/native-semantics/patches.mjs', 'tools/native-semantics/disclosure-patches.mjs',
   'tools/native-semantics/form-validation-patches.mjs', 'tools/native-semantics/menu-patches.mjs',
@@ -197,4 +200,11 @@ async function main() {
   if (mode === 'verify') verifyWorkspace(resolve(path), resolve(second), manifest, values);
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) await main();
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  try {
+    await main();
+  } catch (error) {
+    console.error(`Extended source preparation: ${error.message}`);
+    process.exitCode = 1;
+  }
+}
