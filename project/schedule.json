@@ -391,7 +391,7 @@
         "colorwheel-continuous-ramp"
       ],
       "status": "in-progress",
-      "pr": 258,
+      "pr": 295,
       "acceptance": "Audit packaged sources and third-party material, validate a standalone consumer on all target platforms, record known differences and release readiness.",
       "resume": "Preview 7 is verified at 4afdc7c. Independent Windows and Fedora packages and 88-entry plans passed, including five external runtime paths and two Apple target checks. All four draft attachments were independently downloaded and verified. Later control and performance changes remain under review."
     },
