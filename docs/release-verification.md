@@ -14,7 +14,7 @@ An external Slint application resolved its build and runtime dependencies to the
 | Fedora 44, private Weston 15.0.1 | The same Wayland binary configured a toplevel on the headless Pixman compositor and received a frame callback. |
 | Fedora 44, private X.Org Xvfb 21.1.26 | The same X11 binary mapped a window on the standalone server. |
 
-Both Apple Rust targets passed Cargo checks of the external public API and native preference examples and the library with all features. Physical macOS and Linux desktop behavior remains open. The Windows local suite completed all 79 entries with 77 passes and two platform skips. [Component-level validation and gaps](release-acceptance.md) · [Local verification plan](https://github.com/recelilious/chrovelleaf/blob/e04f0bde1faa2527bbede2913230eb6f376ec630/project/local-ci.json)
+Both Apple Rust targets passed Cargo checks of the external public API and native preference examples and the library with all features. Physical macOS and Linux desktop behavior remains open. The signed local suite completed all 79 entries on both hosts. Windows passed 77 and skipped two platform entries. Fedora passed 63 and skipped 16 platform entries. The Fedora run resumed after rebuilding a damaged cached dependency. The release draft `v0.1.0-preview.5` targets this exact revision. Its crate, per-file source audit and checksum manifest were downloaded and compared with the local originals. [Component-level validation and gaps](release-acceptance.md) · [Local verification plan](https://github.com/recelilious/chrovelleaf/blob/e04f0bde1faa2527bbede2913230eb6f376ec630/project/local-ci.json)
 
 ## Local verification at 8394003
 
