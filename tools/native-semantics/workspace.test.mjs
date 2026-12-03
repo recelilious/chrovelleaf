@@ -83,7 +83,9 @@ test('the shipped bundle prepares and verifies independently owned Cargo workspa
     assert.deepEqual(verified.edges.filter(edge => edge.dependency === 'chrovelleaf').map(edge => edge.kind).sort(),
       ['build', 'runtime']);
   }
-  fail(['verify', prepared, join(scratch, 'single app', 'Cargo.toml'), '--no-default-features'],
-    /Missing i-slint-backend-winit/);
+  const single = join(scratch, 'single app', 'Cargo.toml');
+  writeFileSync(single, manifests.get(single).toString().replace('slint-build = "=1.19.1"', 'slint-build = "=999.0.0"'));
+  fail(['verify', prepared, single], /slint-build.*999\.0\.0/);
+  writeFileSync(single, manifests.get(single));
   for (const [file, original] of manifests) assert.deepEqual(readFileSync(file), original);
 });

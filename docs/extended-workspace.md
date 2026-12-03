@@ -30,3 +30,15 @@ Run verification with the native target and the feature flags used by the applic
 ## Redistribution records
 
 Keep the exact release bundle and its digest, the workspace lock and build configuration, the input archive identities, the prepared source and modification notices, and the license texts applicable to the resulting application. Select the upstream Slint license that covers the distribution and supply any corresponding source and attribution it requires. The bundle's reviewed deltas and pinned inputs reconstruct the modified dependencies. Retain the application's own source and build instructions with any corresponding-source distribution. [Cargo patch behavior](https://doc.rust-lang.org/cargo/reference/overriding-dependencies.html#the-patch-section)
+
+## Assemble the source bundle
+
+Run the release tooling from a clean checkout. Use a Cargo archive and a clean source checkout of its recorded revision. Populate Cargo's archive cache with the source checkout's locked consumer dependencies. The release builder uses that lock to verify the patched crate pins. It stages the source once to record the expected prepared tree digest and outputs the bundle SHA-256. The existing Cargo package and its source inventory remain the standard release artifact.
+
+```sh
+cargo fetch --locked --manifest-path /path/to/candidate/examples/consumer/Cargo.toml
+node tools/native-semantics/bundle.mjs /path/to/chrovelleaf-0.1.0.crate \
+  /path/to/chrovelleaf-extended-0.1.0-v1.tar.gz /path/to/candidate
+```
+
+Retain that exact archive and check its SHA-256 with `sha256sum` or `Get-FileHash -Algorithm SHA256`. Extract it into a fresh directory and use the commands above from the consuming workspace.
