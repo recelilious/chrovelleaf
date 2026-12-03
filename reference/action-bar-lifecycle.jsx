@@ -17,7 +17,7 @@ function Fixture() {
   return <Provider colorScheme="light" locale="en-US">
     <button id="before">Before</button>
     {origin && <button id="origin" onClick={() => setKeys(new Set(['0']))}>Select one</button>}
-    <div id="host">
+    <div id="host" className={mode === 'standalone' ? 'standalone-host' : undefined}>
       {mode === 'standalone'
         ? bar({selectedItemCount: keys === 'all' ? keys : keys.size,
           onClearSelection: () => { log('clear'); setKeys(new Set()); }})
