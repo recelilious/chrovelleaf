@@ -1959,7 +1959,7 @@
       ],
       "status": "done",
       "acceptance": "Verify both native inventory digests and all four exact registry archives, author license statements and retained notice files.",
-      "resume": "Both retained host inventories, all four published archive and grant digests, and eight notice bytes per host passed replay. The reviewed source and both original declarations remain traceable through the scoped record.",
+      "resume": "Both retained host inventories, all four published archive and grant digests, and eight retained license files per host passed replay. The reviewed source and the original declarations remain traceable through the scoped record.",
       "pr": 319
     },
     {
