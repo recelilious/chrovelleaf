@@ -353,8 +353,32 @@ impl Probe {
     }
 }
 
-pub fn run(offscreen: bool, directory: Option<PathBuf>) -> Result<(), Box<dyn Error>> {
+fn collection_window() -> Result<CollectionActionBarWindow, slint::PlatformError> {
     let ui = CollectionActionBarWindow::new()?;
+    ui.set_rows(
+        Rc::new(VecModel::from(
+            (0..16)
+                .map(|index| ListViewRow {
+                    key: index.to_string().into(),
+                    label: format!("Item {}", index + 1).into(),
+                    ..Default::default()
+                })
+                .collect::<Vec<_>>(),
+        ))
+        .into(),
+    );
+    ui.window().set_size(LogicalSize::new(424., 344.));
+    Ok(ui)
+}
+
+pub fn run_accessibility() -> Result<(), Box<dyn Error>> {
+    let window = collection_window()?;
+    window.set_accessibility_probe(true);
+    Ok(window.run()?)
+}
+
+pub fn run(offscreen: bool, directory: Option<PathBuf>) -> Result<(), Box<dyn Error>> {
+    let ui = collection_window()?;
     let read_system = std::env::var_os("ACTIONBAR_SYSTEM_MOTION").is_some();
     #[cfg(not(feature = "native-preferences"))]
     if read_system {
@@ -374,19 +398,6 @@ pub fn run(offscreen: bool, directory: Option<PathBuf>) -> Result<(), Box<dyn Er
             }
         })
     });
-    ui.set_rows(
-        Rc::new(VecModel::from(
-            (0..16)
-                .map(|index| ListViewRow {
-                    key: index.to_string().into(),
-                    label: format!("Item {}", index + 1).into(),
-                    ..Default::default()
-                })
-                .collect::<Vec<_>>(),
-        ))
-        .into(),
-    );
-    ui.window().set_size(LogicalSize::new(424., 344.));
     let events = Events::default();
     let record = events.clone();
     ui.on_record(move |event| record.borrow_mut().push(event.to_string()));

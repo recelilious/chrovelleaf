@@ -16,6 +16,7 @@ export component CollectionActionBarWindow inherits Window {
     in property <bool> reduced-motion;
     in property <bool> system-reduced-motion;
     in property <bool> standalone;
+    in property <bool> accessibility-probe;
     in-out property <int> selected-count;
     in-out property <bool> select-all;
     out property <bool> shown: bar.shown;
@@ -28,6 +29,9 @@ export component CollectionActionBarWindow inherits Window {
     out property <bool> after-focused: after.focused;
     out property <bool> provider-reduced-motion: viewport.settings.reduced-motion;
     private property <int> focused-index: -1;
+    private property <int> copy-callbacks;
+    private property <int> exiting-copy-callbacks;
+    private property <bool> probe-entering: true;
     callback record(string);
     changed system-reduced-motion => {
         ChrovelleafTheme.system-preferences = {
@@ -92,9 +96,17 @@ export component CollectionActionBarWindow inherits Window {
                 items: [{ key: "copy", text: "Copy" }];
                 selected-count: root.selected-count;
                 all-selected: root.select-all;
-                reduced-motion: root.reduced-motion;
-                activated(key) => { root.record(key); }
+                reduced-motion: root.reduced-motion || (root.accessibility-probe && root.probe-entering);
+                activated(key) => {
+                    if (root.accessibility-probe && key == "copy") {
+                        root.copy-callbacks += 1;
+                        if (self.presented && !self.shown) { root.exiting-copy-callbacks += 1; }
+                    }
+                    root.record(key);
+                }
                 clear-selection => {
+                    // Open immediately for provider discovery, then exercise the real exit.
+                    root.probe-entering = false;
                     root.record("clear");
                     root.selected-count = 0;
                     root.select-all = false;
@@ -115,5 +127,16 @@ export component CollectionActionBarWindow inherits Window {
         x: 20px;
         y: 298px;
         text: "After";
+    }
+    if root.accessibility-probe: VerticalLayout {
+        x: 116px;
+        y: 292px;
+        width: 285px;
+        Text {
+            text: root.shown ? "Collection bar open"
+                : root.presented ? "Collection bar exiting" : "Collection bar closed";
+        }
+        Text { text: "Copy callbacks: " + root.copy-callbacks; }
+        Text { text: "Exiting Copy callbacks: " + root.exiting-copy-callbacks; }
     }
 }
