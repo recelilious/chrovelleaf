@@ -540,8 +540,10 @@ add({
     verification: colorEvidence('compared', {
       'windows-winit': ['docs/colorwheel-ramp-verification.md#windows-before-and-after',
         'docs/colorwheel-ramp-verification.md#home-end-and-edge-presses'],
-      'linux-wslg-wayland': ['docs/colorwheel-ramp-verification.md#packaged-wslg-ramp'],
-      'linux-wslg-xwayland': ['docs/colorwheel-ramp-verification.md#packaged-wslg-ramp'],
+      'linux-wslg-wayland': ['docs/colorwheel-ramp-verification.md#packaged-wslg-ramp',
+        'docs/colorwheel-ramp-verification.md#home-end-and-edge-presses'],
+      'linux-wslg-xwayland': ['docs/colorwheel-ramp-verification.md#packaged-wslg-ramp',
+        'docs/colorwheel-ramp-verification.md#home-end-and-edge-presses'],
     }),
     size: 'ColorWheelProps.size', states: states('isDisabled'),
     interaction: action('<AriaColorWheel', 'Renders the color wheel with a ColorHandle and numeric pixel sizing, defaulting to 192.'),

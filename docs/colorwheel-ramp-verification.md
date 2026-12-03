@@ -57,7 +57,7 @@ The 192 px wheel is centered at (350, 128) in the interaction fixture. The two e
 
 With the correction, Windows light, dark, RTL and disabled profiles match the Chromium values, callback order and callback color channels. The enabled fixture also verifies repeated keys at 0°, End and Home after the host sets 360°, and an accepted press one logical pixel inside the track. The enabled traces preserve HSB saturation 55%, brightness 90% and alpha 0.7.
 
-The updated 163-member archive at `cc415327bbfba408fb1996aaca34c06fec55f7c8` passed both the fresh and retained audits, with SHA-256 `78a2bd7da568ca61e58f2a9c71778bcb8f94c98b15947b052ab72937e4396aa0`. The independent Windows consumer built from it and passed the light-profile interaction comparison.
+The updated 163-member archive at `cc415327bbfba408fb1996aaca34c06fec55f7c8` passed both the fresh and retained audits, with SHA-256 `78a2bd7da568ca61e58f2a9c71778bcb8f94c98b15947b052ab72937e4396aa0`. The independent Windows consumer built from it and passed the light-profile interaction comparison. On 2026-12-03, the same archive built for Fedora 44 Wayland and X11 separately. Both winit/software clients passed WSLg transport and software-frame checks, and their light, dark, RTL and disabled 1× profiles matched the Chromium endpoint and exact-boundary interaction traces.
 
 ## Reproduce
 
