@@ -40,14 +40,18 @@ On WSLg, use the system Python and the private bus prerequisites in [Linux acces
 $checkout = (Get-Location).Path
 & E:/Dev/chrovelleaf/tools/with-linux.ps1 -Worktree $checkout -BuildOnly -Command '
     set -e
+    export PATH="$HOME/.cargo/bin:$PATH"
     archive=/mnt/e/Dev/chrovelleaf/.project-local/table-accessibility/chrovelleaf-0.1.0.crate
-    target="$HOME/.cache/chrovelleaf/linux-smoke"
+    target="${CARGO_TARGET_DIR:?}"
     for mode in stock extended; do
         stage="$HOME/.cache/chrovelleaf/table-accessibility-$mode"
         node tools/table-accessibility/prepare.mjs "$mode" "$archive" "$stage"
+        lock=()
+        if test "$mode" = stock; then lock=(--locked); fi
         for protocol in wayland x11; do
-            cargo build -j2 --offline --no-default-features --features "$protocol" --target-dir "$target" --manifest-path "$stage/consumer/Cargo.toml"
+            cargo build -j2 --offline "${lock[@]}" --no-default-features --features "$protocol" --target-dir "$target" --manifest-path "$stage/consumer/Cargo.toml"
             cp "$target/debug/chrovelleaf-tables-consumer" "$stage/client-$protocol"
+            lock=(--locked)
         done
     done
 '

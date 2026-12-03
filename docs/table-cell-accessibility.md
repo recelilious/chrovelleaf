@@ -30,4 +30,15 @@ The 3 December 2026 Windows 11 25H2 test on build 26200.8655 used stock and exte
 - Extended UIA returned the same element as the native focus query for Alpha's Quantity cell. It reported 10 rows and four columns, resolved header and body coordinates, and surfaced the empty footer cell after scrolling. The footer cell stayed outside keyboard traversal. An invalid or unrealized coordinate returned no element. Direct UIA SetFocus moved between the requested Quantity cells.
 - Both Windows directed fixtures preserved the existing table and tree interactions. In each direction the pinned Chromium comparison matched 18 widths, 12 resize boundaries and four live-bound resize changes.
 
-Fedora WSLg Wayland and XWayland verification of this change is pending development-host storage recovery. Native Linux outside WSLg, macOS, physical input, and screen-reader speech and braille remain untested.
+The 3 December 2026 Fedora Linux 44 WSLg run used AT-SPI 2.60.6, winit software at scale 1, and separate Wayland-only and X11-only builds. All four consumers came from the 163-member archive at `94715b665d15683ffa724ef20037635c98b5a448`, SHA-256 `a7741b414887e3817a96c52d05a7fe972cbbb82c6712ed087a925d6b35937b1f`. The build used the standard stock and extended preparations, Cargo 1.96.0, the `-BuildOnly` queue and an isolated target directory after the shared cache produced invalid Rust macro metadata. The native probes ran through the `-Desktop` queue without injecting system input.
+
+| WSLg backend | Stock | Extended |
+| --- | --- | --- |
+| Wayland | Full AT-SPI probe passed, with separate row, header and data-cell focus. | Full AT-SPI probe passed, including projected coordinates, focus identity, and native `GrabFocus`. |
+| XWayland | Full AT-SPI probe passed, with separate row, header and data-cell focus. | Full AT-SPI probe passed, including projected coordinates, focus identity, and native `GrabFocus`. |
+
+Extended AT-SPI returned the sole focused D-Bus object at Alpha's original position (row 2, column 2), at Hotel after scrolling (9, 2), at Alpha after row replacement (8, 2) and after column reordering (2, 1). Both backends also returned focus to Charlie (4, 2) and Alpha (2, 2) after native focus requests. Header and realized blank-footer lookup passed. The unrealized footer was absent before scrolling.
+
+During scrolling and model replacement, attached rows sometimes returned child paths that answered `Unknown object` on both backends and in both modes. The probe uses uncached reads, logs those paths and continues through live siblings. It still requires the requested coordinates and the exact focused object to resolve. This verifies live queries and leaves cache and event consistency for replaced children unverified. [AT-SPI cache control](https://gnome.pages.gitlab.gnome.org/at-spi2-core/libatspi/method.Accessible.set_cache_mask.html)
+
+Native Linux outside WSLg, macOS, physical input, and screen-reader speech and braille remain untested.

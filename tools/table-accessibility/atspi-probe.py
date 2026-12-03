@@ -26,10 +26,33 @@ def exercise(process, command, extended, columns_only):
     header_role = "column-header" if extended else "button"
     command_role = "menu-item" if extended else "list-item"
 
+    apps = [desktop.get_child_at_index(i) for i in range(desktop.get_child_count())]
+    application, = [app for app in apps if app and app.get_process_id() == process.pid]
+    # Read current provider state and children after the virtualized delegates change.
+    application.set_cache_mask(atspi.Atspi.Cache.NONE)
+    unavailable = set()
+
+    def live_children(owner):
+        for index in range(owner.get_child_count()):
+            try:
+                child = owner.get_child_at_index(index)
+                if child:
+                    yield child, child.get_role().value_nick
+            except atspi.GLib.Error as error:
+                if not error.message.startswith("Unknown object "):
+                    raise
+                if error.message not in unavailable:
+                    unavailable.add(error.message)
+                    print(f"Unresolved AT-SPI child of {owner.get_role().value_nick} "
+                          f"{owner.get_name()!r} at index {index}: {error.message}", flush=True)
+
+    def walk(node):
+        yield node
+        for child, _ in live_children(node):
+            yield from walk(child)
+
     def tree():
-        apps = [desktop.get_child_at_index(i) for i in range(desktop.get_child_count())]
-        app, = [app for app in apps if app and app.get_process_id() == process.pid]
-        return list(atspi.descendants(app))
+        return list(walk(application))
 
     def find(name, role):
         nodes = [node for node in tree()
@@ -49,19 +72,30 @@ def exercise(process, command, extended, columns_only):
         return node.get_attributes() if node else {}
 
     def projected_cell(table, row, column):
-        for index in range(table.get_child_count()):
-            owner = table.get_child_at_index(index)
-            if (not owner or owner.get_role().value_nick != "table-row"
-                    or owner.get_attributes().get("rowindex") != str(row)):
+        for owner, role in live_children(table):
+            if role != "table-row" or owner.get_attributes().get("rowindex") != str(row):
                 continue
-            for cell_index in range(owner.get_child_count()):
-                candidate = owner.get_child_at_index(cell_index)
-                if not candidate or candidate.get_role().value_nick not in ("table-cell", "row-header", "column-header"):
+            for candidate, role in live_children(owner):
+                if role not in ("table-cell", "row-header", "column-header"):
                     continue
                 coordinates = candidate.get_attributes()
                 if (coordinates.get("rowindex"), coordinates.get("colindex")) == (str(row), str(column)):
                     return candidate
         return None
+
+    def verify_focused_projection(table, row, column, name, parent):
+        def matches_projection():
+            cell = projected_cell(table, row, column)
+            if not cell or cell.get_name() != name:
+                return False
+            owner = cell.get_parent()
+            if not owner or owner.get_name() != parent or owner.get_attributes().get("rowindex") != str(row):
+                return False
+            focused = [node for node in walk(table)
+                       if node.get_state_set().contains(atspi.Atspi.StateType.FOCUSED)]
+            return focused == [cell]
+
+        wait(f"AT-SPI focused cell {name} in {parent} at row {row}, column {column}", matches_projection)
 
     def wait(label, test):
         deadline = time.monotonic() + 8
@@ -75,7 +109,12 @@ def exercise(process, command, extended, columns_only):
             except atspi.GLib.Error as current:
                 error = current
             time.sleep(0.07)
-        raise RuntimeError(f"{label}: {[atspi.describe(node) for node in tree()]}") from error
+        try:
+            nodes = [atspi.describe(node) for node in tree()]
+            context = [node for node in nodes if node["role"] == "frame" or "focused" in node["states"]]
+        except atspi.GLib.Error as snapshot_error:
+            context = str(snapshot_error)
+        raise RuntimeError(f"{label}: {context}") from error
 
     def send(input_text):
         temp = command.with_suffix(".new")
@@ -255,9 +294,7 @@ def exercise(process, command, extended, columns_only):
     send("right")
     wait("the next horizontal move focuses Alpha's quantity", lambda: state("10 units", data_role, ("focused",)))
     if extended:
-        cell = projected_cell(inventory, 2, 2)
-        check(cell and cell.get_name() == "10 units" and cell.get_parent().get_name() == "Alpha"
-              and "focused" in atspi.describe(cell)["states"], "coordinate lookup returns the focused object")
+        verify_focused_projection(inventory, 2, 2, "10 units", "Alpha")
         check(projected_cell(inventory, 1, 1).get_name() == "Name", "coordinate lookup includes the header")
         check(not projected_cell(inventory, 10, 2), "coordinate lookup omits the unrealized footer")
     send("up")
@@ -276,31 +313,39 @@ def exercise(process, command, extended, columns_only):
     wait("committing the editor restores the cell", lambda: state("30 units", data_role, ("focused",)))
     send("end")
     wait("End scrolls to and focuses the last row in the same column", lambda: state("80 units", data_role, ("focused",)))
+    if extended:
+        verify_focused_projection(inventory, 9, 2, "80 units", "Hotel")
     send("home")
     wait("Home restores the first row in the current column", lambda: state("10 units", data_role, ("focused",)))
     send("move-first-row")
     wait("the focused cell follows its row key through a replacement model", lambda:
          state("10 units", data_role, ("focused",))
          and (not extended or attrs("10 units", data_role).get("rowindex") == "8"))
+    if extended:
+        verify_focused_projection(inventory, 8, 2, "10 units", "Alpha")
     send("restore-first-row")
     wait("returning the row restores its first logical position", lambda:
          state("10 units", data_role, ("focused",))
          and (not extended or attrs("10 units", data_role).get("rowindex") == "2"))
-    for expected_column in ("1", "2"):
+    for expected_column, expected_row_name in (("1", "10 units"), ("2", "Alpha")):
         send("swap-first-columns")
         wait("the focused cell follows its column key through reordering", lambda:
              state("10 units", data_role, ("focused",))
              and (not extended or attrs("10 units", data_role).get("colindex") == expected_column))
+        if extended:
+            verify_focused_projection(inventory, 2, int(expected_column), "10 units", expected_row_name)
     if extended:
         check(projected_cell(inventory, 4, 2).grab_focus(), "request native focus on Charlie's quantity cell")
         wait("native grab-focus reaches the requested body cell", lambda: state("30 units", data_role, ("focused",)))
+        verify_focused_projection(inventory, 4, 2, "30 units", "Charlie")
         check(projected_cell(inventory, 2, 2).grab_focus(), "request native focus on Alpha's quantity cell")
         wait("returning native focus reaches Alpha's quantity", lambda: state("10 units", data_role, ("focused",)))
+        verify_focused_projection(inventory, 2, 2, "10 units", "Alpha")
     for key in ("tab", "backtab"):
         send(key)
         wait("the table releases native focus on Tab and Backtab", lambda:
              any(node.get_role().value_nick == tree_role and "focused" in atspi.describe(node)["states"]
-                 for node in atspi.descendants(folders)))
+                 for node in walk(folders)))
         send("focus-table")
         wait("table entry restores the logical cell", lambda: state("10 units", data_role, ("focused",)))
     send("left")
