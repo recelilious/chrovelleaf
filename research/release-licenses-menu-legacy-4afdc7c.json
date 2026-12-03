@@ -1,0 +1,85 @@
+{
+  "archive": {
+    "sourceRevision": "4afdc7c9214517cb6abaaea8842981c584c1fdcb",
+    "sha256": "d57d3dbb4520e15d6d9bfbecf24e449068bee079ba668a46f92c4075fc240ee7"
+  },
+  "reviewedExpression": "MIT OR Apache-2.0",
+  "inventories": {
+    "x86_64-pc-windows-msvc": "6433578feb080f26e28db752651173c2c16492e15cf3f3737e54f01a6a574dc3",
+    "x86_64-unknown-linux-gnu": "9d0ac3f68b970e6839682ac4ca15d4d06d59abc027ca6f96f748db89caab7f41"
+  },
+  "packages": [
+    {
+      "name": "quick-error",
+      "version": "2.0.1",
+      "archiveSha256": "a993555f31e5a609f617c12db6250dedcac1b0a85076912c436e6fc9b2c8e6a3",
+      "revision": "25ab982bb0c43130ae48485151f4a232eeab7d0c",
+      "declaredLicense": "MIT/Apache-2.0",
+      "grant": {
+        "file": "README.rst",
+        "startLine": 51,
+        "endLine": 56,
+        "sha256": "97f715a3a68ede33bca81c98ad791375b2bb7ad0d814377b0651f5c4de8f7d4a",
+        "source": "https://github.com/tailhook/quick-error/blob/25ab982bb0c43130ae48485151f4a232eeab7d0c/README.rst#L51-L56"
+      },
+      "notices": {
+        "LICENSE-APACHE": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08",
+        "LICENSE-MIT": "058f01fe181608d027fcde7e528fc03ea3cf90f30903c407644b0a9bbc54f500"
+      }
+    },
+    {
+      "name": "rustc-hash",
+      "version": "1.1.0",
+      "archiveSha256": "08d43f7aa6b08d49f382cde6a7982047c3426db949b1424bc4b7ec9ae12c6ce2",
+      "revision": "6fc9a706a9312ee801c7e77ca06c0782fa9eadef",
+      "declaredLicense": "Apache-2.0/MIT",
+      "grant": {
+        "file": "src/lib.rs",
+        "startLine": 5,
+        "endLine": 9,
+        "sha256": "ddecafb5db609d0d8eebd19e4d98dc865e7e9282a4183421f9bd765c01a231c0",
+        "source": "https://github.com/rust-lang-nursery/rustc-hash/blob/6fc9a706a9312ee801c7e77ca06c0782fa9eadef/src/lib.rs#L5-L9"
+      },
+      "notices": {
+        "LICENSE-APACHE": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+        "LICENSE-MIT": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+      }
+    },
+    {
+      "name": "unicode-vo",
+      "version": "0.1.0",
+      "archiveSha256": "b1d386ff53b415b7fe27b50bb44679e2cc4660272694b7b6f3326d8480823a94",
+      "revision": "f163f6cc40436cf793742607048273fbb8834fbd",
+      "declaredLicense": "MIT/Apache-2.0",
+      "grant": {
+        "file": "README.md",
+        "startLine": 18,
+        "endLine": 25,
+        "sha256": "a9987359b5014cd79ac4b68d63d5a9c58b181b67908a13258b2c6084918fc2ed",
+        "source": "https://github.com/RazrFalcon/unicode-vo/blob/f163f6cc40436cf793742607048273fbb8834fbd/README.md#L18-L25"
+      },
+      "notices": {
+        "LICENSE-APACHE": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+        "LICENSE-MIT": "0b5f24524360e15bcf9fb79bca875f5aa62f01f94f2988e23238c7ec0e6e8784"
+      }
+    },
+    {
+      "name": "version_check",
+      "version": "0.9.5",
+      "archiveSha256": "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a",
+      "revision": "d77ef9f27cc336719b2d839d09ee6635dd22f758",
+      "declaredLicense": "MIT/Apache-2.0",
+      "grant": {
+        "file": "README.md",
+        "startLine": 77,
+        "endLine": 80,
+        "sha256": "ac2a0a360812436bd5798f5fe2affe7d6ed9eb7f15d6e4d73931e95b437560f2",
+        "source": "https://github.com/SergioBenitez/version_check/blob/d77ef9f27cc336719b2d839d09ee6635dd22f758/README.md#L77-L80"
+      },
+      "notices": {
+        "LICENSE-APACHE": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+        "LICENSE-MIT": "b7e650f3fce5c53249d1cdc608b54df156a97edd636cf9d23498d0cfe7aec63e"
+      }
+    }
+  ]
+}

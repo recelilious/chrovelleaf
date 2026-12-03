@@ -61,4 +61,4 @@ An earlier build of the extended X11 consumer hit `SIGBUS` during the host stora
 
 ### Limits
 
-The probes check operating-system accessibility providers in the fixture locale. Screen-reader speech, braille, localized error phrasing, macOS and Linux outside WSLg remain untested.
+The probes check operating-system accessibility providers in the fixture locale. The [Windows reader comparison](form-validation-reader.md#observed-windows-endpoints) measures NVDA synthesizer submissions for a host-supplied Spanish error and the English help and Notes error. Audible speech, braille, other localized messages, macOS and Linux outside WSLg remain untested.
