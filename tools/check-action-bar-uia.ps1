@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
 param(
     [Parameter(Mandatory)][string]$Fixture,
-    [Parameter(Mandatory)][string]$OutputDirectory
+    [Parameter(Mandatory)][string]$OutputDirectory,
+    [switch]$RequireLateAction
 )
 
 $ErrorActionPreference = 'Stop'
@@ -76,11 +77,24 @@ try {
     $remaining = 150 * $slowdown - $clock.ElapsedMilliseconds
     if ($remaining -gt 0) { Start-Sleep -Milliseconds $remaining }
     $null = Wait-Element 'Collection bar exiting'
+    $lateCopy = Find-Element 'Copy'
     $late = @{
         sampledAfterMs = $clock.ElapsedMilliseconds
-        copyPresent = [bool](Find-Element 'Copy')
+        copyPresent = [bool]$lateCopy
         clearPresent = [bool](Find-Element 'Clear selection')
         labelPresent = [bool](Find-Element '1 selected')
+    }
+    $expectedCallbacks = 1
+    if ($RequireLateAction) {
+        if (!$late.copyPresent -or !$late.clearPresent -or !$late.labelPresent) {
+            throw 'The retained exit nodes were not exposed at the late sample.'
+        }
+        $late.copyOffscreen = $lateCopy.Current.IsOffscreen
+        # Exercise the handle obtained at the start of exit again after clipping.
+        $invoke.Invoke()
+        $null = Wait-Element 'Exiting Copy callbacks: 2'
+        $null = Wait-Element 'Collection bar exiting'
+        $expectedCallbacks = 2
     }
     $null = Wait-Element 'Collection bar closed'
     foreach ($name in @('Copy', 'Clear selection', '1 selected', 'Actions')) {
@@ -93,14 +107,15 @@ try {
         $stale = $_.Exception.GetBaseException().GetType().FullName
     }
     Start-Sleep -Milliseconds 180
-    $null = Wait-Element 'Copy callbacks: 1'
-    $null = Wait-Element 'Exiting Copy callbacks: 1'
+    $null = Wait-Element "Copy callbacks: $expectedCallbacks"
+    $null = Wait-Element "Exiting Copy callbacks: $expectedCallbacks"
     $report = @{
         provider = 'UI Automation'
         animationSlowdown = $slowdown
         exiting = $exiting
         lateExit = $late
         callbackDeliveredDuringExit = $true
+        lateCallbackDelivered = $RequireLateAction.IsPresent
         nodesRemoved = $true
         staleAction = $stale
         staleActionDelivered = $false

@@ -1515,7 +1515,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare standalone and collection embedding, last visible count, reselect during exit, focus, input and motion in a packaged consumer.",
-      "resume": "PR 233 verified positioning, motion and early provider invocation. Compare the optional adapter in PR 247 against Chromium when the exiting buttons move completely outside the clip, then check removal and stale handles.",
+      "resume": "PR 233 verified positioning, motion and early provider invocation. PR 247 verifies late action exposure, invocation, removal and stale handles from the extended bundle on Windows and both WSLg protocols. Stock providers still omit the fully clipped buttons exposed by Chromium CDP. Keep issue 220 open for stock provider support.",
       "pr": 247
     },
     {
