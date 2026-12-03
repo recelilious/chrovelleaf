@@ -432,13 +432,13 @@ Run the example with `cargo run --locked --manifest-path examples/indicators/Car
 
 ### Live progress motion and value text
 
-**Recorded evidence** Pinned Chromium and three packaged native paths verified continuous indeterminate cycles across preference changes. The native fixture tested explicit stationary and host-bound modes, idle drivers and accessible range values through eight lifecycle stages.
+**Recorded evidence** Pinned Chromium and three packaged native paths verified continuous indeterminate cycles across preference changes. The native fixture tested explicit stationary and host-bound modes, idle drivers and accessible range values through eight lifecycle stages. On both WSLg paths, notifications from the installed Fedora portal reached the UI thread and rendered indicators stopped and restarted according to their configured policy.
 
-Label metrics and stock Meter semantics differ. The captured clock phases leave actual system preference notifications, full-size Wayland layout and physical frame presentation open.
+Label metrics and stock Meter semantics differ. Full-size Wayland layout and physical frame presentation remain open.
 
-**Reproduce** Exercise the real host preference notification and repeat at full size on Wayland. Compare formatted value text, label baselines and physical presentation timing.
+**Reproduce** Compare formatted value text and label baselines at matched widths, including a full-size Wayland window. Measure physical presentation separately.
 
-**Areas** visual, motion, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](indicators-verification.md#motion-lifecycle-from-the-crate-archive) · [#10](https://github.com/recelilious/chrovelleaf/issues/10) · [#313](https://github.com/recelilious/chrovelleaf/issues/313)
+**Areas** visual, motion, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](linux-indicator-portal.md#observed-on-2026-12-04) · [#10](https://github.com/recelilious/chrovelleaf/issues/10) · [#325](https://github.com/recelilious/chrovelleaf/issues/325)
 
 ## Menus and pickers
 
@@ -519,9 +519,9 @@ Run the example with `cargo run --locked --manifest-path examples/navigation/Car
 
 The browser can move the current crumb into the folder when an unrelated document font finishes loading. The native public contract exposes layout and font settings without the browser's font-ready event. The native tree uses available roles and a host navigation policy.
 
-**Reproduce** Keep the held-font mount cases open in #299 and rerun them if a corresponding native readiness event becomes available. Record current, selected, collapsed and removal semantics during desktop assistive-technology navigation.
+**Reproduce** Keep the held-font mount cases open in #299 and rerun them if a corresponding native readiness event becomes available. Compare arrow keys at both ends of the open folder, then record current, selected, collapsed and removal semantics during desktop assistive-technology navigation.
 
-**Areas** visual, input, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](navigation-verification.md#known-differences) · [#10](https://github.com/recelilious/chrovelleaf/issues/10) · [#299](https://github.com/recelilious/chrovelleaf/issues/299)
+**Areas** visual, input, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](navigation-verification.md#known-differences) · [#10](https://github.com/recelilious/chrovelleaf/issues/10) · [#299](https://github.com/recelilious/chrovelleaf/issues/299) · [#324](https://github.com/recelilious/chrovelleaf/issues/324)
 
 ### SideNav panel intermediate frame timing
 
@@ -828,9 +828,10 @@ Remaining work covers desktop file-manager interoperability, projected WSLg Move
 - Match Divider straight-body placement at fractional origins [#280](https://github.com/recelilious/chrovelleaf/issues/280)
 - Match Breadcrumbs inline and overflow items across resize [#299](https://github.com/recelilious/chrovelleaf/issues/299)
 - Verify outgoing X11 drag negotiation and cleanup on WSLg XWayland [#309](https://github.com/recelilious/chrovelleaf/issues/309)
-- Verify native indicator motion through Fedora's installed settings portal [#313](https://github.com/recelilious/chrovelleaf/issues/313)
 - Verify the extended Windows UIA submenu endpoint in an external application [#318](https://github.com/recelilious/chrovelleaf/issues/318)
 - Match first-invalid Form status at the Windows focus event [#321](https://github.com/recelilious/chrovelleaf/issues/321)
+- Match keyboard wrapping in the Breadcrumbs overflow folder [#324](https://github.com/recelilious/chrovelleaf/issues/324)
+- Match indicator label layout in a full-size native window [#325](https://github.com/recelilious/chrovelleaf/issues/325)
 
 Issue links reflect the 2026-12-04 acceptance review. The linked issue keeps its current status.
 

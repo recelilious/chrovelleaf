@@ -1856,7 +1856,7 @@
       "needs": [
         "navigation"
       ],
-      "status": "in-progress",
+      "status": "implemented-with-gaps",
       "acceptance": "Compare actual inline and folder keys across stable layouts and resizes with the pinned reference and packaged native consumers. Verify activation, current item, open-folder focus, sizes, item counts and direction.",
       "resume": "PR 307 compared the audited consumer on Windows and both WSLg protocols. The remaining issue is the four 600 px held-font mount cases, where Chromium moves Summary and Details into the folder until resize. Resume from the native readiness boundary and cold folder key evidence.",
       "pr": 307
@@ -1943,9 +1943,9 @@
         "preferences",
         "progress-cycle-preferences"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Deliver real desktop-portal setting reversals through the archived public preference watcher into a running native indicator. Observe the GTK backend, UI-thread callback, visual or clock state and explicit override on the available Linux display paths.",
-      "resume": "The installed Fedora 44 desktop portal and GTK backend reproduced light/dark/light and animations on/off/on in a disposable dconf profile on a private bus. Continue with the public native subscriber and indicator.",
+      "resume": "PR 320 verified the installed Fedora settings portal, public Rust subscription and rendered indicators on projected WSLg Wayland and XWayland. Each path passed eight setting changes, nine callbacks, 33 capture pairs and three negative controls.",
       "pr": 320
     },
     {
@@ -1973,7 +1973,8 @@
       ],
       "status": "in-progress",
       "acceptance": "Use an archived external consumer and pinned S2 to locate the exact submenu, expanded child and committed action. Compare stock and extended UIA and reject wrong siblings.",
-      "resume": "The previous generic Move document probe failed on the before and after archives. Distinguish provider behavior, input focus and fixture assumptions."
+      "resume": "The previous generic Move document probe failed on the before and after archives. Distinguish provider behavior, input focus and fixture assumptions.",
+      "pr": 323
     },
     {
       "issue": 321,
@@ -1987,6 +1988,33 @@
       "status": "in-progress",
       "acceptance": "Observe validity, target identity and localized messages at the real first-invalid focus event. Compare repeated pinned S2 and packaged native runs and preserve focused repeat, correction and reset behavior.",
       "resume": "Two extended runs omitted the separate invalid-entry status for Title although the localized error arrived. An earlier run included it. Capture the real event and settled states separately."
+    },
+    {
+      "issue": 324,
+      "id": "breadcrumb-folder-boundaries",
+      "title": "Match keyboard wrapping in the Breadcrumbs overflow folder",
+      "owner": "navigation",
+      "branch": "codex/breadcrumb-folder-boundaries",
+      "needs": [
+        "navigation"
+      ],
+      "status": "in-progress",
+      "acceptance": "Verify pinned S2 first/last, disabled and one-enabled boundary behavior with real folder input. Correct the packaged public consumer and preserve Escape, removed-trigger focus and route callbacks.",
+      "resume": "Continue from the merged PR 307 folder keyboard and removal matrix. The held-font and RTL geometry residuals remain in #299."
+    },
+    {
+      "issue": 325,
+      "id": "indicator-label-geometry",
+      "title": "Match indicator label layout in a full-size native window",
+      "owner": "indicators",
+      "branch": "codex/indicator-label-geometry",
+      "needs": [
+        "indicators",
+        "fedora-indicator-portal"
+      ],
+      "status": "in-progress",
+      "acceptance": "Compare actual label, value and bar bounds across directions and widths with pinned S2. Verify a full-size projected Wayland window or reproduce its compositor limit, keeping renderer and viewport bounds explicit.",
+      "resume": "Reuse the pinned 45-state indicator profiles and retained compact Wayland comparison. Record actual configured size and scale alongside label measurements."
     }
   ],
   "reviews": [
