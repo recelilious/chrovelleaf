@@ -7,8 +7,6 @@ assert(nativeDirectory && browserDirectory,
   'Usage: node reference/compare-numberfield-focus.mjs <native output> <browser output>');
 const browser = JSON.parse(await readFile(join(browserDirectory, 'browser-focus.json'), 'utf8'));
 const outlineDifferences = new Map([
-  ['disabled', [0, 2]],
-  ['reenabled', [0, 2]],
   ['script-after-host-key', [0, 2]],
   ['script-after-host-pointer-move', [2, 0]]
 ]);

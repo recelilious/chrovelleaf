@@ -1529,7 +1529,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare editor and stepper focus rings, modality changes, repeated pointer stepping and traversal in Chromium and the archived native consumer.",
-      "resume": "PR 279 fixed the single-protocol observer. Review the remaining pinned mixed-path outline and border retention in the new packaged comparison.",
+      "resume": "PR 279 verified the opt-in observer on Win32 and both projected WSLg protocols. PR 289 matches the retained outline and border, with separate native focus witnesses and the explicit outside-focus paint reset. Review the archived platform receipts and the standalone Slint boundary.",
       "pr": 289
     },
     {
