@@ -13,7 +13,8 @@
     "236": "Interrupted Show all transitions",
     "259": "Match indeterminate progress cycles and preference changes",
     "260": "Verify wrapped selection labels and group descriptions",
-    "265": "Windows IME placement for TextField and TextArea"
+    "265": "Windows IME placement for TextField and TextArea",
+    "268": "Match the two-dimensional ColorArea gradient across channel pairs"
   },
   "availableTargets": [
     "windows-winit",
@@ -530,7 +531,7 @@
           "visual",
           "motion"
         ],
-        "remaining": "Native sampled bands and sectors differ from CSS gradients. Loupe transparency, clipping, HSL/HSB, varied sizes/DPI and interruption remain gaps.",
+        "remaining": "ColorArea uses 64 horizontal bands. Its HSL and HSB interiors need full-area comparisons. The ColorWheel now has continuous hue, seam and rim evidence at two scales. Loupe transparency, clipping and interruption remain open.",
         "check": "Repeat captures at additional scale factors, sizes and color spaces. Move a translucent handle near a clipping boundary and through an animation interruption. Capture gradients, rim and background separately.",
         "entries": [
           "ColorArea",
@@ -538,6 +539,10 @@
           "ColorWheel",
           "ColorSwatch",
           "ColorSwatchPicker"
+        ],
+        "issues": [
+          10,
+          268
         ]
       },
       {
