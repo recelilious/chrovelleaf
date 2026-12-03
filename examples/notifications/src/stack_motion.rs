@@ -500,8 +500,14 @@ impl Capture {
                     if let Some(witness) = predecessor_pixels(name, &pixels) {
                         if witness < MIN_PREDECESSOR_PIXELS {
                             let retry = self.origin.elapsed().as_millis() as u64 + 16;
-                            assert!(retry <= MAX_PREDECESSOR_MS,
-                                "{mode} {name} never painted the preceding publication before {MAX_PREDECESSOR_MS} ms");
+                            if retry > MAX_PREDECESSOR_MS {
+                                write_snapshot(
+                                    &pixels,
+                                    &self.output,
+                                    &format!("rejected-{mode}-{name}-{elapsed}"),
+                                );
+                                panic!("{mode} {name} never painted the preceding publication before {MAX_PREDECESSOR_MS} ms ({witness} qualifying pixels)");
+                            }
                             self.steps.push_front((self.scheduled_origin + retry, step));
                             return;
                         }

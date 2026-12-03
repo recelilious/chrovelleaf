@@ -516,6 +516,7 @@ export component ToastContainer inherits Rectangle {
     private property <[ToastPaint]> sampled-paint: [];
     private property <[ToastPaint]> outgoing-paint: [];
     private property <int> painted-count;
+    private property <int> model-revision;
     private property <int> paint-request;
     private property <int> paint-reports;
     private property <bool> reading-paint;
@@ -669,11 +670,12 @@ export component ToastContainer inherits Rectangle {
         refresh-paint.start();
     }
 
-    function collect-paint() {
+    private property <bool> has-new-paint-model: root.painted-count != root.entry-count || changed-paint.min-width > 0px;
+
+    function collect-paint(published: bool) {
         // A layout refresh can run before the row-change callbacks. Compare
         // the saved values with the host model before replacing the source.
-        let changed-model = root.painted-count != root.entry-count || changed-paint.min-width > 0px;
-        if (changed-model && !root.transition-pending && root.committed-paint.length > 0) {
+        if ((published || root.has-new-paint-model) && !root.transition-pending && root.committed-paint.length > 0) {
             // The successor starts from the preceding committed layout, not
             // from an older outgoing scene or a partially blended frame.
             root.outgoing-paint = root.committed-paint;
@@ -736,8 +738,11 @@ export component ToastContainer inherits Rectangle {
             begin-enter.start();
         }
     }
-    changed entry-count => { root.queue-paint(); }
-    changed open => { root.queue-paint(); }
+    // Coalesce list and row notifications in the property-change pass, then
+    // collect the new layout before scheduling a render.
+    changed entry-count => { root.model-revision += 1; }
+    changed model-revision => { root.collect-paint(true); }
+    changed open => { root.collect-paint(false); }
     changed width => { root.queue-paint(); }
     changed height => { root.queue-paint(); }
     changed placement => { root.queue-paint(); }
@@ -756,12 +761,12 @@ export component ToastContainer inherits Rectangle {
         // Watching the indexed value catches both a model replacement and
         // in-place content edits without putting a watcher on the host.
         private property <ToastEntry> observed: root.entries[index];
-        changed observed => { root.queue-paint(); }
+        changed observed => { root.model-revision += 1; }
     }
     refresh-paint := Timer {
         running: false;
         interval: 1ms;
-        triggered => { self.stop(); root.collect-paint(); }
+        triggered => { self.stop(); root.collect-paint(false); }
     }
     unblock-pointer := Timer {
         running: false;
