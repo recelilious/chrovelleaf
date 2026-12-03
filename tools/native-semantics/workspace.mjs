@@ -1,0 +1,298 @@
+// SPDX-License-Identifier: Apache-2.0
+import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
+import {existsSync, linkSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync,
+  realpathSync, renameSync, rmSync, writeFileSync} from 'node:fs';
+import {dirname, isAbsolute, join, relative, resolve} from 'node:path';
+import {fileURLToPath, pathToFileURL} from 'node:url';
+import {parseArgs} from 'node:util';
+
+export const format = 'chrovelleaf-extended-source-v1';
+export const bundleName = 'chrovelleaf-extended-0.1.0-v1.tar.gz';
+export const bundledCrate = 'chrovelleaf-0.1.0.crate';
+export const slintNotices = ['Apache-2.0.txt', 'CC-BY-ND-4.0.txt', 'GPL-3.0-only.txt',
+  'LicenseRef-Slint-Royalty-free-2.0.md', 'LicenseRef-Slint-Software-3.0.md', 'MIT.txt'];
+export const bundledFiles = [
+  'LICENSE', 'README.md', bundledCrate, 'source-audit.json',
+  ...slintNotices.map(file => `licenses/slint/${file}`),
+  'tools/native-semantics/workspace.mjs', 'tools/native-semantics/sources.mjs',
+  'tools/native-semantics/patches.mjs', 'tools/native-semantics/action-bar-patches.mjs',
+  'tools/native-semantics/disclosure-patches.mjs',
+  'tools/native-semantics/form-validation-patches.mjs', 'tools/native-semantics/menu-patches.mjs',
+  'tools/native-semantics/tabs-panel-patches.mjs', 'tools/native-semantics/licenses/LICENSE-APACHE',
+  'tools/native-semantics/licenses/LICENSE-MIT', 'tools/native-semantics/licenses/LICENSE.chromium',
+  'tools/table-accessibility/patches.mjs', 'tools/overlay-pointer-gate/apply.mjs',
+  'tools/overlay-pointer-gate/slint-1.19.1.patch',
+].sort();
+
+export const digest = bytes => createHash('sha256').update(bytes).digest('hex');
+const readJson = path => JSON.parse(readFileSync(path, 'utf8'));
+const configFile = 'cargo-overlay.toml';
+
+function fileDigests(directory, ignored = []) {
+  assert(lstatSync(directory).isDirectory(), 'Expected a plain source directory');
+  const files = new Map();
+  function visit(base, prefix) {
+    for (const entry of readdirSync(base, {withFileTypes: true})) {
+      const path = join(base, entry.name);
+      const name = prefix + entry.name;
+      if (ignored.includes(name)) continue;
+      if (entry.isDirectory()) visit(path, name + '/');
+      else {
+        assert(entry.isFile(), `Expected a regular file at ${name}`);
+        files.set(name, digest(readFileSync(path)));
+      }
+    }
+  }
+  visit(directory, '');
+  return Object.fromEntries([...files].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0));
+}
+
+export const treeDigest = directory => digest(JSON.stringify(fileDigests(directory, [configFile])));
+
+function readBundle(root) {
+  const manifestPath = join(root, 'bundle.json');
+  assert(lstatSync(manifestPath).isFile(), 'Expected a regular bundle manifest');
+  const manifest = readJson(manifestPath);
+  assert.equal(manifest.format, format, 'Unsupported extended source bundle format');
+  assert.deepEqual(Object.keys(manifest.files).sort(), bundledFiles, 'Unexpected bundle manifest files');
+  assert.deepEqual(fileDigests(root, ['bundle.json']), manifest.files, 'Changed extended bundle files');
+  const audit = readJson(join(root, 'source-audit.json'));
+  assert.equal(audit.sourceRevision, manifest.sourceRevision, 'Bundle and source audit revisions differ');
+  assert.equal(audit.sha256, manifest.files[bundledCrate], 'Bundle and source audit archive digests differ');
+  return manifest;
+}
+
+function cargoConfig(destination, sources) {
+  const paths = sources.map(({name, stem}) => {
+    const path = join(destination, 'vendor', stem).replaceAll('\\', '/');
+    return `${name} = { path = ${JSON.stringify(path)} }`;
+  });
+  return ['[patch.crates-io]', ...paths, ''].join('\n');
+}
+
+function verifyPrepared(destination, manifest) {
+  assert.equal(treeDigest(destination), manifest.preparedSha256, 'Prepared extended sources differ from the bundle');
+  const path = join(destination, configFile);
+  assert(lstatSync(path).isFile(), 'Expected a regular Cargo overlay config');
+  assert.equal(readFileSync(path, 'utf8'), cargoConfig(destination, manifest.sources), 'Changed Cargo overlay link paths');
+  return path;
+}
+
+async function fetchInputs(directory, sources) {
+  mkdirSync(directory, {recursive: true});
+  assert(lstatSync(directory).isDirectory(), 'Expected a plain archive cache directory');
+  for (const input of sources) {
+    const path = join(directory, input.file);
+    if (!existsSync(path)) {
+      const response = await fetch(input.url, {redirect: 'error', signal: AbortSignal.timeout(60_000)});
+      assert(response.ok, `Download failed for ${input.file} (HTTP ${response.status})`);
+      const bytes = Buffer.from(await response.arrayBuffer());
+      assert.equal(digest(bytes), input.sha256, 'Downloaded archive checksum mismatch for ' + input.file);
+      const scratch = mkdtempSync(join(directory, '.fetch-'));
+      try {
+        const staged = join(scratch, input.file);
+        writeFileSync(staged, bytes);
+        try {
+          linkSync(staged, path);
+        } catch (error) {
+          if (error.code !== 'EEXIST') throw error;
+        }
+      } finally {
+        rmSync(scratch, {recursive: true, force: true});
+      }
+    }
+    assert(lstatSync(path).isFile(), 'Expected a regular archive for ' + input.file);
+    assert.equal(digest(readFileSync(path)), input.sha256, 'Archive checksum mismatch for ' + input.file);
+    console.log(`Verified ${input.file}`);
+  }
+}
+
+function prepare(root, destination, inputs, manifest, preparation) {
+  const registry = manifest.sources.map(input => ({...input, archive: join(inputs, input.file)}));
+  for (const input of registry) {
+    assert(lstatSync(input.archive).isFile(), 'Expected a regular archive for ' + input.file);
+    preparation.verifyRegistryArchive(input);
+  }
+  if (!existsSync(destination)) {
+    mkdirSync(dirname(destination), {recursive: true});
+    const staging = mkdtempSync(join(dirname(destination), '.chrovelleaf-extended-'));
+    try {
+      preparation.prepareSources({archive: join(root, bundledCrate), destination: staging, registry, requirePointer: true});
+      assert.equal(treeDigest(staging), manifest.preparedSha256, 'Prepared sources differ from the reviewed bundle tree');
+      writeFileSync(join(staging, configFile), cargoConfig(destination, manifest.sources));
+      try {
+        renameSync(staging, destination);
+      } catch (error) {
+        if (!existsSync(destination)) throw error;
+        verifyPrepared(destination, manifest);
+      }
+    } finally {
+      if (existsSync(staging)) rmSync(staging, {recursive: true, force: true});
+    }
+  }
+  console.log(verifyPrepared(destination, manifest));
+}
+
+function selectPackage(metadata, requestedManifest, packageName) {
+  const members = metadata.packages.filter(pkg => metadata.workspace_members.includes(pkg.id));
+  const requested = realpathSync(requestedManifest);
+  const workspace = realpathSync(join(metadata.workspace_root, 'Cargo.toml'));
+  const manifestMember = members.find(pkg => relative(requested, realpathSync(pkg.manifest_path)) === '');
+  if (packageName === undefined) {
+    assert(manifestMember, 'A virtual workspace manifest requires --package NAME');
+    return manifestMember;
+  }
+  const selected = members.find(pkg => pkg.name === packageName);
+  assert(selected, `Unknown workspace package ${packageName}`);
+  assert(relative(requested, workspace) === '' || selected.id === manifestMember?.id,
+    `The member manifest does not belong to ${packageName}`);
+  return selected;
+}
+
+const packageKey = (name, version, directory) => JSON.stringify([name, version, directory ?? null]);
+const metadataKey = pkg => packageKey(pkg.name, pkg.version, pkg.source === null
+  ? realpathSync(dirname(pkg.manifest_path)) : null);
+
+function treePackageKey(line) {
+  const entry = line.replace(/(?: \((?:\*|proc-macro)\))+$/, '');
+  const match = /^([\w-]+) v(\S+)(?: \((.+)\))?$/.exec(entry);
+  assert(match, `Unexpected cargo tree package: ${line}`);
+  const [, name, version, location] = match;
+  return packageKey(name, version, location && isAbsolute(location) ? realpathSync(location) : null);
+}
+
+function treeLines(args, options) {
+  return execFileSync('cargo', ['tree', '--color', 'never', '--format', '{p}', ...args], options)
+    .trim().split(/\r?\n/);
+}
+
+function treePackages(args, options) {
+  return new Set(treeLines(['--prefix', 'none', ...args], options).map(treePackageKey));
+}
+
+function compilerOnBuildPath(lines, selected, helpers) {
+  // The reverse tree has compiler → slint-build → selected app. The edge label identifies the host use.
+  let prefix;
+  let build = false;
+  for (const line of lines.slice(1)) {
+    const helper = /^([|`])-- (.+)$/.exec(line);
+    if (helper) {
+      prefix = helpers.has(treePackageKey(helper[2])) ? (helper[1] === '|' ? '|   ' : '    ') : undefined;
+      build = false;
+      continue;
+    }
+    if (!prefix || !line.startsWith(prefix)) continue;
+    const entry = line.slice(prefix.length);
+    if (entry === '[build-dependencies]') build = true;
+    const app = /^[|`]-- (.+)$/.exec(entry);
+    if (build && app && treePackageKey(app[1]) === selected) return true;
+  }
+  return false;
+}
+
+function verifyWorkspace(destination, workspace, manifest, flags) {
+  const config = verifyPrepared(destination, manifest);
+  const options = {encoding: 'utf8', cwd: dirname(workspace), stdio: ['ignore', 'pipe', 'inherit'],
+    maxBuffer: 64 * 1024 * 1024};
+  const workspaceRoot = dirname(execFileSync('cargo', ['locate-project', '--workspace', '--message-format', 'plain',
+    '--manifest-path', workspace], options).trim());
+  const cargoOptions = {...options, cwd: workspaceRoot};
+  const rust = execFileSync('rustc', ['-vV'], cargoOptions);
+  const target = flags.target ?? rust.match(/^host: (.+)$/m)?.[1].trim();
+  assert(target?.includes('-windows-') || target?.includes('-linux-'), 'Verify a Windows or Linux Rust target');
+  const lockArgs = ['--locked', '--offline', '--config', config];
+  const metadataArgs = ['metadata', '--format-version', '1', ...lockArgs];
+  const membership = JSON.parse(execFileSync('cargo', [...metadataArgs, '--no-deps', '--manifest-path', workspace], cargoOptions));
+  const selected = selectPackage(membership, workspace, flags.package);
+  const selection = ['--manifest-path', selected.manifest_path,
+    ...(flags.features ? ['--features', flags.features] : []),
+    ...(flags['no-default-features'] ? ['--no-default-features'] : [])];
+  const metadata = JSON.parse(execFileSync('cargo', [...metadataArgs, ...selection, '--filter-platform', target], cargoOptions));
+  assert.equal(relative(workspaceRoot, metadata.workspace_root), '', 'Cargo selected another workspace root');
+  assert(lstatSync(join(workspaceRoot, 'Cargo.lock')).isFile(), 'Expected the lockfile at the workspace root');
+
+  // Metadata resolves workspace-wide features. Scope the enabled crates and direct edges to one Cargo tree.
+  const treeArgs = [...lockArgs, ...selection, '--target', target, '--package', selected.name];
+  const directRuntime = treePackages([...treeArgs, '--edges', 'normal', '--depth', '1'], cargoOptions);
+  const build = treePackages([...treeArgs, '--edges', 'build', '--depth', '1'], cargoOptions);
+  const runtime = treePackages([...treeArgs, '--edges', 'no-build,no-dev,no-proc-macro'], cargoOptions);
+  const reachable = treePackages([...treeArgs, '--edges', 'normal,build'], cargoOptions);
+  const packages = new Map(metadata.packages.map(pkg => [pkg.id, pkg]));
+  const nodes = new Map(metadata.resolve.nodes.map(node => [node.id, node]));
+  const direct = nodes.get(selected.id).deps;
+  const edges = direct.filter(dep => ['chrovelleaf', 'slint', 'slint-build'].includes(packages.get(dep.pkg).name))
+    .flatMap(dep => {
+      const pkg = packages.get(dep.pkg);
+      const key = metadataKey(pkg);
+      return dep.dep_kinds.filter(({kind}) => (kind === null && directRuntime.has(key)) || (kind === 'build' && build.has(key)))
+        .map(({kind}) => ({package: selected.name, dependency: pkg.name, kind: kind ?? 'runtime'}));
+    });
+  for (const [dependency, kind] of [['chrovelleaf', 'build'], ['slint-build', 'build'], ['slint', 'runtime']]) {
+    assert(edges.some(edge => edge.dependency === dependency && edge.kind === kind),
+      `Missing ${kind} edge to ${dependency} for package ${selected.name}`);
+  }
+
+  const prepared = new Map(manifest.sources.map(source => [source.name, {...source, directory: join('vendor', source.stem)}]));
+  prepared.set('chrovelleaf', {version: '0.1.0', directory: 'chrovelleaf-0.1.0'});
+  const names = new Set();
+  const runtimeNames = new Set();
+  let compiler;
+  for (const pkg of packages.values()) {
+    const key = metadataKey(pkg);
+    if (!reachable.has(key)) continue;
+    const expected = prepared.get(pkg.name);
+    if (pkg.name === 'slint' || pkg.name === 'slint-build' || pkg.name.startsWith('i-slint-')) {
+      assert.equal(pkg.version, '1.19.1', `Incompatible ${pkg.name} version for package ${selected.name}`);
+    }
+    if (expected) {
+      assert.equal(pkg.version, expected.version, `Incompatible ${pkg.name} version for package ${selected.name}`);
+      const path = realpathSync(join(destination, expected.directory, 'Cargo.toml'));
+      assert(pkg.source === null && relative(path, realpathSync(pkg.manifest_path)) === '',
+        `Cargo did not select the prepared ${pkg.name} source`);
+    }
+    names.add(pkg.name);
+    if (runtime.has(key)) runtimeNames.add(pkg.name);
+    if (pkg.name === 'i-slint-compiler') compiler = pkg;
+  }
+
+  const adapter = target.includes('-windows-') ? 'accesskit_windows' : 'accesskit_atspi_common';
+  for (const name of ['slint', 'i-slint-common', 'i-slint-core', 'i-slint-backend-winit', 'accesskit_consumer', adapter]) {
+    assert(runtimeNames.has(name), `Missing ${name} in the runtime graph for package ${selected.name}. Check its winit accessibility features.`);
+  }
+  const helpers = new Set(direct.map(dep => packages.get(dep.pkg)).filter(pkg => pkg.name === 'slint-build')
+    .map(metadataKey).filter(key => build.has(key)));
+  const compilerGraph = compiler && treeLines([...treeArgs, '--edges', 'normal,build', '--invert', compiler.id,
+    '--prefix', 'indent', '--charset', 'ascii', '--depth', '2', '--no-dedupe'], cargoOptions);
+  assert(compilerGraph && compilerOnBuildPath(compilerGraph, metadataKey(selected), helpers),
+    `Missing the prepared i-slint-compiler on the slint-build dependency path for package ${selected.name}`);
+  console.log(JSON.stringify({package: selected.name, target,
+    sources: [...prepared.keys()].filter(name => names.has(name)), edges}, null, 2));
+}
+
+async function main() {
+  const {values, positionals: [mode, path, second, ...extra]} = parseArgs({allowPositionals: true, options: {
+    package: {type: 'string', short: 'p'}, target: {type: 'string'}, features: {type: 'string'},
+    'no-default-features': {type: 'boolean'},
+  }});
+  assert(path && !extra.length && ((mode === 'fetch' && !second) || (['prepare', 'verify'].includes(mode) && second))
+    && (mode === 'verify' || !Object.keys(values).length),
+  'Usage: node workspace.mjs fetch INPUTS | prepare OUTPUT INPUTS | verify OUTPUT MANIFEST [--package NAME] [--target TRIPLE] [--features LIST] [--no-default-features]');
+  const root = fileURLToPath(new URL('../../', import.meta.url));
+  const manifest = readBundle(root);
+  const preparation = await import('./sources.mjs');
+  assert.deepEqual(manifest.sources, preparation.sources, 'Bundle and implementation source pins differ');
+  if (mode === 'fetch') await fetchInputs(resolve(path), manifest.sources);
+  if (mode === 'prepare') prepare(root, resolve(path), resolve(second), manifest, preparation);
+  if (mode === 'verify') verifyWorkspace(resolve(path), resolve(second), manifest, values);
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  try {
+    await main();
+  } catch (error) {
+    console.error(`Extended source preparation: ${error.message}`);
+    process.exitCode = 1;
+  }
+}

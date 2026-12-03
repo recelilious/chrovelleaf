@@ -206,7 +206,7 @@ export function renderReleaseAcceptance(index) {
     }
     lines.push('', ...gaps.flatMap(gap => gapLines(gap, gap.entries.length !== records.length)));
   }
-  lines.push('## Related open issues', '',
+  lines.push('## Related issues', '',
     ...Object.entries(index.openIssues).map(([number, title]) => '- ' + title + ' ' + formatIssue(number)),
     '', 'Issue links reflect the ' + index.reviewedOn + ' acceptance review. The linked issue keeps its current status.', '');
   for (const [reference, number] of cite) lines.push('[evidence-' + number + ']: ' + relativeLink(reference));
