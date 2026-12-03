@@ -2,6 +2,10 @@
 
 Chrovelleaf's standard Cargo archive uses stock Slint 1.19.1. Its `@chrovelleaf` import and `chrovelleaf::library_paths()` stay the same in both modes. The optional source overlay prepares an external consumer from that archive and adds semantic properties to the existing Slint winit accessibility tree. The consumer owns backend selection and uses `slint` and `slint-build` at the same version.
 
+## Consumer contract
+
+The extended setup must prepare one compatible set of widget, compiler and winit adapter sources for a consuming workspace. Choosing a demonstration application must select only the example UI and its dependencies. An application that combines menus, responsive panels, tables and trees must be able to use their native semantics in the same window. The stock setup must continue to compile with the original Slint sources.
+
 ## Why an overlay
 
 Stock Slint 1.19.1 has `accessible-orientation` and Boolean `accessible-checked`. Its role enumeration omits separator, heading and meter. Its compiler has no property for heading level or indeterminate checked state. Its public window API has no hook to transform the winit AccessKit tree. The unstable winit window accessor exposes the window and events, while Slint's backend retains ownership of the tree, node IDs, actions, focus and updates. A separate AccessKit provider would require ownership of those responsibilities. [Pinned Slint role definitions](https://github.com/slint-ui/slint/blob/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/internal/common/enums.rs) · [Pinned compiler properties](https://github.com/slint-ui/slint/blob/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/internal/compiler/typeregister.rs) · [Pinned winit adapter](https://github.com/slint-ui/slint/blob/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/internal/backends/winit/accesskit.rs)

@@ -373,7 +373,8 @@
         "disclosure-semantics",
         "x11-drag-source",
         "table-column-resize",
-        "release-acceptance-index"
+        "release-acceptance-index",
+        "full-native-semantics"
       ],
       "status": "in-progress",
       "pr": 147,
@@ -1235,6 +1236,21 @@
       "status": "in-progress",
       "acceptance": "Account for 137 names using scoped evidence, family contracts, specific outstanding acceptance checks and target environments. Demonstrate reproducibility.",
       "resume": "Reconcile the existing family evidence and known differences before updating the release matrix."
+    },
+    {
+      "id": "full-native-semantics",
+      "issue": 168,
+      "title": "Include table and tree semantics in the standard extended consumer setup",
+      "owner": "root",
+      "branch": "codex/complete-native-semantics",
+      "needs": [
+        "native-semantics",
+        "tree-table-semantics",
+        "disclosure-semantics"
+      ],
+      "status": "in-progress",
+      "acceptance": "Prepare all supported mappings through the standard entry point, preserve source pins and notices, and compile a separate application using the prepared sources.",
+      "resume": "Verify the standard, menu and table fixture entry points."
     }
   ],
   "reviews": [
