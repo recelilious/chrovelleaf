@@ -125,6 +125,10 @@ React Aria 3.53.1 `dist/private/interactions/useFocusVisible.mjs` updates modali
 
 After programmatic stepper blur, Chromium releases the repeat cleanly when the key is released before the first repeat. Holding it past the delay continues to change the value until release. Native stops on blur because the stepper can no longer observe a later release directed to an unrelated item. The focus trace records the active element and the value separately.
 
+The held-stepper probe uses React Aria 3.53.1 `dist/private/interactions/usePress.mjs` and `dist/private/spinbutton/useSpinButton.mjs`. It sends actual Chromium keyboard events and advances the page clock. It records a repeat 400 ms after press, no restart on an OS-style repeated key-down in a second field, and two simultaneous repeats on independently focused fields with different activation keys. The first Space or Enter release canceled both browser presses. Releasing Escape did not stop the Space repeat.
+
+The headed variant disables Playwright 1.56.1 focus emulation and minimizes the actual Chromium window. The page reports one trusted window blur with `document.hasFocus()` false. In both themes it still recorded one more step while minimized. Restoring the window and releasing Space stopped it. The native opt-in cancels instead on window deactivation, where a host may no longer receive the eventual key-up.
+
 Slint 1.19.1 routes key capture along the active item's ancestors in `i-slint-core/window.rs`. A standalone NumberField has no ancestor relationship to unrelated siblings. The internal test hook in `i-slint-core/context.rs` runs after dispatch and observes only events with a public representation. The host can supply modality before dispatch using its own input path. The winit-specific pre-dispatch integration is `WinitWindowAccessor::on_winit_window_event` in `i-slint-backend-winit/lib.rs`, available through Slint's `unstable-winit-030` feature. This is a host integration point. The control itself continues to use the stable Slint import path.
 
 ```slint

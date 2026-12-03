@@ -42,7 +42,20 @@ const html = `<!doctype html><html lang="en-US"><meta charset="utf-8"><title>Spe
   <div id="app"></div><script type="module" src="/numbers.js"></script></html>`;
 const files = new Map(outputFiles.map(file => ['/' + basename(file.path), file.text]));
 const origin = 'http://numbers.test';
-const browser = await chromium.launch({headless: true, args: ['--force-color-profile=srgb', '--disable-gpu']});
+const observeWindowBlur = process.argv.includes('--stepper-repeat-only') && process.env.NUMBERS_REFERENCE_HEADFUL === '1';
+if (observeWindowBlur) {
+  // Playwright 1.56.1 enables focus emulation on its own Chromium session.
+  // Disable that command for this process so minimizing the actual window can
+  // change document focus. A separate CDP session cannot undo the override.
+  const {CRSession} = require(join(dependencies, 'node_modules/playwright-core/lib/server/chromium/crConnection.js'));
+  const send = CRSession.prototype.send;
+  CRSession.prototype.send = function(method, params, ...rest) {
+    if (method === 'Emulation.setFocusEmulationEnabled' && params.enabled) params = {enabled: false};
+    return send.call(this, method, params, ...rest);
+  };
+}
+const browser = await chromium.launch({headless: !observeWindowBlur,
+  args: ['--force-color-profile=srgb', '--disable-gpu']});
 assert.equal(browser.version(), '141.0.7390.37');
 await mkdir(output, {recursive: true});
 
@@ -426,6 +439,103 @@ async function behavior() {
   return trace;
 }
 
+async function stepperRepeat(theme) {
+  const page = await makePage(theme, 1, '?stepper-repeat');
+  await page.clock.install();
+  await page.clock.pauseAt(new Date(Date.now() + 100));
+  const first = page.getByRole('button', {name: 'Increase First count'});
+  const second = page.getByRole('button', {name: 'Increase Second count'});
+  const outside = page.locator('#outside');
+  const focus = target => target.evaluate(el => el.focus());
+  const trace = {};
+  const sample = async name => {
+    trace[name] = await page.evaluate(() => {
+      const steppers = [...document.querySelectorAll('[slot=increment]')];
+      const active = document.activeElement;
+      return {
+        active: ['first', 'second'][steppers.indexOf(active)] ?? (active.id || 'body'),
+        values: [...document.querySelectorAll('#behavior input')].map(el => Number(el.value)),
+        pressed: steppers.map(el => el.hasAttribute('data-pressed')),
+        changes: window.numericEvents.splice(0)
+      };
+    });
+  };
+
+  await focus(first);
+  await page.keyboard.down('Space');
+  await page.clock.runFor(25);
+  await focus(outside);
+  await page.keyboard.up('Space');
+  await page.clock.runFor(500);
+  await sample('early-release');
+
+  await focus(first);
+  await page.keyboard.down('Space');
+  await page.clock.runFor(25);
+  await focus(second);
+  await page.keyboard.down('Space');
+  await sample('late-held-before-delay');
+  await page.keyboard.press('Escape');
+  await page.clock.runFor(390);
+  await sample('late-after-delay');
+  await page.keyboard.up('Space');
+  await page.clock.runFor(150);
+  await sample('late-release-other-stepper');
+
+  await focus(first);
+  await page.keyboard.down('Space');
+  await page.clock.runFor(20);
+  await focus(second);
+  await page.keyboard.down('Enter');
+  await page.clock.runFor(400);
+  await sample('two-fields-held');
+  await page.keyboard.up('Space');
+  await page.clock.runFor(75);
+  await sample('two-fields-first-release');
+  await page.keyboard.up('Enter');
+  await page.clock.runFor(150);
+  await sample('two-fields-both-released');
+
+  if (!observeWindowBlur) {
+    await page.context().close();
+    return trace;
+  }
+  const cdp = await page.context().newCDPSession(page);
+  await page.bringToFront();
+  await page.evaluate(() => {
+    window.windowBlurTrace = [];
+    window.addEventListener('blur', event => {
+      window.windowBlurTrace.push({trusted: event.isTrusted, documentFocused: document.hasFocus()});
+    });
+  });
+  await focus(first);
+  await page.keyboard.down('Space');
+  await page.clock.runFor(20);
+  await focus(outside);
+  await sample('before-window-deactivation');
+  const hadFocus = await page.evaluate(() => document.hasFocus());
+  const {windowId} = await cdp.send('Browser.getWindowForTarget');
+  await cdp.send('Browser.setWindowBounds', {windowId, bounds: {windowState: 'minimized'}});
+  for (let attempt = 0; attempt < 30 && await page.evaluate(() => document.hasFocus()); attempt++) {
+    await new Promise(resolve => setTimeout(resolve, 20));
+  }
+  await page.clock.runFor(400);
+  trace.windowBlur = {hadFocus, ...await page.evaluate(() => ({
+    focused: document.hasFocus(),
+    events: window.windowBlurTrace
+  }))};
+  assert.deepEqual(trace.windowBlur, {hadFocus: true, focused: false,
+    events: [{trusted: true, documentFocused: false}]});
+  await sample('after-window-deactivation');
+  await cdp.send('Browser.setWindowBounds', {windowId, bounds: {windowState: 'normal'}});
+  await page.bringToFront();
+  await page.keyboard.up('Space');
+  await page.clock.runFor(180);
+  await sample('after-window-reactivation');
+  await page.context().close();
+  return trace;
+}
+
 async function matrix(theme, dpr) {
   const page = await makePage(theme, dpr, '?matrix');
   const states = {};
@@ -538,7 +648,11 @@ async function checkRegressions() {
 }
 
 try {
-  if (process.argv.includes('--focus-only')) {
+  if (process.argv.includes('--stepper-repeat-only')) {
+    const repeat = {reference: {version: s2.version, commit: s2.commit, chromium: browser.version()},
+      light: await stepperRepeat('light'), dark: await stepperRepeat('dark')};
+    await writeFile(join(output, 'browser-stepper-repeat.json'), JSON.stringify(repeat, null, 2) + '\n');
+  } else if (process.argv.includes('--focus-only')) {
     const focus = {reference: {version: s2.version, commit: s2.commit, chromium: browser.version()},
       light: await focusBehavior('light'), dark: await focusBehavior('dark'),
       lifecycle: {light: await focusLifecycle('light'), dark: await focusLifecycle('dark')}};
