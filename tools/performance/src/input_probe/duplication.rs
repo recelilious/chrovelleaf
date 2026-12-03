@@ -308,13 +308,14 @@ pub(crate) fn switch_crops(
     use std::thread::sleep;
     use std::time::Duration;
     use windows::core::w;
+    use windows::Win32::Graphics::Gdi::{GetMonitorInfoW, MONITORINFO, MONITOR_DEFAULTTONEAREST};
     use windows::Win32::System::Performance::QueryPerformanceFrequency;
     use windows::Win32::UI::HiDpi::{
         GetDpiForWindow, SetThreadDpiAwarenessContext, DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2,
     };
     use windows::Win32::UI::WindowsAndMessaging::{
-        FindWindowW, GetClientRect, SetWindowPos, HWND_TOPMOST, SWP_NOACTIVATE, SWP_NOMOVE,
-        SWP_NOSIZE, SWP_SHOWWINDOW,
+        FindWindowW, GetClientRect, SetWindowPos, HWND_TOPMOST, SWP_NOACTIVATE, SWP_NOSIZE,
+        SWP_SHOWWINDOW,
     };
 
     // This standalone capture command uses physical pixels throughout.
@@ -340,20 +341,36 @@ pub(crate) fn switch_crops(
         sleep(Duration::from_millis(40));
     };
     let dpi = unsafe { GetDpiForWindow(window) };
-    // Only the dedicated fixture is raised. It closes itself after the final sample.
+    let monitor = unsafe { MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST) };
+    let mut bounds = MONITORINFO {
+        cbSize: std::mem::size_of::<MONITORINFO>() as u32,
+        ..Default::default()
+    };
+    if !unsafe { GetMonitorInfoW(monitor, &mut bounds) }.as_bool() {
+        return Err("could not locate the Switch capture display".into());
+    }
+    // Move only the dedicated fixture to a stable, visible point before
+    // duplicating the output. It closes itself after the final sample.
     unsafe {
         SetWindowPos(
             window,
             Some(HWND_TOPMOST),
+            bounds.rcWork.left + 48,
+            bounds.rcWork.top + 80,
             0,
             0,
-            0,
-            0,
-            SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW,
+            SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW,
         )
     }?;
     let (left, top, width, height) = (128, 32, 64_u32, 52_u32);
     let surface = Surface::open(window, POINT { x: left, y: top }, width, height)?;
+    let show_deadline = Instant::now() + Duration::from_secs(2);
+    while !surface.visible()? {
+        if Instant::now() >= show_deadline {
+            return Err("the Switch client crop is covered or moved before capture".into());
+        }
+        sleep(Duration::from_millis(20));
+    }
     let mut frequency = 0;
     unsafe { QueryPerformanceFrequency(&mut frequency) }?;
     let mut rows = Vec::new();
