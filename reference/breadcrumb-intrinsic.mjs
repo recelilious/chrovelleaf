@@ -1,0 +1,265 @@
+import assert from 'node:assert/strict';
+import {once} from 'node:events';
+import {mkdir, readFile, writeFile} from 'node:fs/promises';
+import {createServer} from 'node:http';
+import {createRequire} from 'node:module';
+import {basename, dirname, join, resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
+
+const reference = fileURLToPath(new URL('.', import.meta.url));
+const [dependencyDir, outputDir, mode] = process.argv.slice(2);
+assert(dependencyDir && outputDir, 'Provide the reference dependencies and an evidence directory');
+const [dependencies, output] = [resolve(dependencyDir), resolve(outputDir)];
+const traceRenderer = mode === '--trace-renderer';
+const load = createRequire(join(dependencies, 'package.json'));
+const {build} = load('esbuild');
+const {chromium} = load('playwright');
+const {s2} = JSON.parse(await readFile(join(reference, '../research/upstreams.json'), 'utf8'));
+const lock = JSON.parse(await readFile(join(dependencies, 'package-lock.json'), 'utf8'));
+const installed = load(join(dependencies, 'node_modules', s2.name, 'package.json'));
+assert.equal(installed.gitHead, s2.commit);
+assert.equal(installed.version, s2.version);
+assert.equal(lock.packages[`node_modules/${s2.name}`].integrity, s2.integrity);
+
+const plugins = traceRenderer ? [{name: 'breadcrumb-renderer-observer', setup(bundle) {
+  bundle.onLoad({filter: /Breadcrumbs\.mjs$/}, async ({path}) => {
+    if (!path.replaceAll('\\', '/').includes('/@react-spectrum/s2/dist/private/')) return;
+    const source = await readFile(path, 'utf8');
+    const anchor = 'let sliceIndex = collection.size - visibleItems;';
+    const takeWidth = 'setVisibleItems(Math.max(';
+    const hook = 'let [visibleItems, setVisibleItems]';
+    assert(source.includes(anchor) && source.includes(takeWidth) && source.includes(hook));
+    const contents = source.replace(hook, `
+      const traceWidth = (cause, value) => {
+        (globalThis.breadcrumbWrites ??= []).push({cause, value, collectionSize: collection.size});
+        return value;
+      };
+      ` + hook).replace(anchor, anchor + `
+      globalThis.breadcrumbRender = {size: collection.size, visibleItems, sliceIndex,
+        keys: children.map(node => node.key), trailing: children.slice(sliceIndex).map(node => node.key)};`)
+      .replaceAll('setVisibleItems(collection.size)', 'setVisibleItems(traceWidth("collection", collection.size))')
+      .replace(takeWidth, 'globalThis.breadcrumbWidth = {containerWidth, containerGap, folderGap, newVisibleItems, maxVisibleItems};\n' + takeWidth)
+      .replace(/setVisibleItems\((Math\.max\([^;]+)\);/, 'setVisibleItems(traceWidth("measured", $1));');
+    return {contents, loader: 'js', resolveDir: dirname(path)};
+  });
+}}] : [];
+const {outputFiles} = await build({
+  absWorkingDir: reference, entryPoints: ['navigation-fixture.jsx', 'breadcrumb-intrinsic-fixture.jsx'],
+  outdir: output, bundle: true, write: false, format: 'esm',
+  nodePaths: [join(dependencies, 'node_modules')], define: {'process.env.NODE_ENV': '"production"'},
+  target: 'chrome141', plugins,
+});
+const files = new Map(outputFiles.map(file => ['/' + basename(file.path), file.contents]));
+const server = createServer((request, response) => {
+  const path = new URL(request.url, 'http://localhost').pathname;
+  if (path === '/' || path === '/legacy') {
+    const entry = path === '/' ? 'breadcrumb-intrinsic-fixture' : 'navigation-fixture';
+    response.writeHead(200, {'Content-Type': 'text/html; charset=utf-8'}).end(
+      `<!doctype html><html lang="en-US"><meta charset="utf-8"><style>body{margin:0}</style><link rel="stylesheet" href="/${entry}.css"><div id="app"></div><script type="module" src="/${entry}.js"></script>`
+    );
+  } else if (files.has(path)) {
+    response.writeHead(200, {'Content-Type': path.endsWith('.css') ? 'text/css' : 'text/javascript'}).end(files.get(path));
+  } else response.writeHead(404).end();
+});
+await mkdir(output, {recursive: true});
+server.listen(0, '127.0.0.1');
+await once(server, 'listening');
+const origin = 'http://127.0.0.1:' + server.address().port;
+
+async function settle(page) {
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
+  });
+}
+
+async function snapshot(page) {
+  return page.evaluate(() => {
+    const trail = document.querySelector('ol[aria-label="Location"]');
+    const measure = trail.querySelector(':scope > [inert]');
+    const rect = node => {
+      const {x, y, width, height} = node.getBoundingClientRect();
+      return {x, y, width, height, offset: node.offsetWidth};
+    };
+    const key = node => node?.querySelector('[data-probe-key]')?.dataset.probeKey ?? null;
+    return {
+      trail: rect(trail), gap: Number.parseInt(getComputedStyle(trail).gap, 10),
+      fontStatus: document.fonts.status,
+      ...(window.breadcrumbRender ? {renderer: window.breadcrumbRender, measurement: window.breadcrumbWidth,
+        writes: window.breadcrumbWrites} : {}),
+      inline: [...trail.querySelectorAll(':scope > li')].map(node => {
+        const link = node.querySelector('a, [role=link]');
+        const folder = node.querySelector('button');
+        const glyph = node.querySelector(':scope > svg');
+        const box = rect(node);
+        const ancestor = trail.getBoundingClientRect();
+        const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+        return {kind: folder ? 'folder' : node.matches('[data-current]') ? 'current' : 'ancestor',
+          key: key(node) ?? (link?.getAttribute('href')?.slice(1) || null),
+          label: folder ? folder.getAttribute('aria-label') : node.textContent,
+          labelWidth: link ? rect(link).width : null,
+          glyph: glyph ? {width: rect(glyph).width, gap: getComputedStyle(glyph).marginInlineStart} : null,
+          insideHost: box.x < ancestor.right && box.x + box.width > ancestor.left,
+          hit: node.contains(hit), ...box};
+      }),
+      hidden: {
+        inert: !!measure?.inert, visibility: measure ? getComputedStyle(measure).visibility : null,
+        rows: measure ? [...measure.querySelectorAll('[data-hidden-breadcrumb]')].map(node => ({
+          key: key(node), label: node.textContent, ...rect(node),
+        })) : [],
+        folder: measure?.querySelector('button') ? {
+          ...rect(measure.querySelector('button')),
+          marginStart: getComputedStyle(measure.querySelector('button')).marginInlineStart,
+        } : null,
+      },
+      menu: [...document.querySelectorAll('[role=menuitem]')].filter(node => !node.closest('[data-exiting]')).map(node => ({
+        key: node.dataset.key ?? key(node), label: node.textContent,
+      })),
+      focus: document.activeElement === document.body ? 'body'
+        : document.activeElement.dataset.key ?? document.activeElement.getAttribute('aria-label')
+          ?? document.activeElement.getAttribute('role') ?? document.activeElement.textContent.trim().slice(0, 90),
+      events: window.breadcrumbProbe?.events ?? window.navigationEvents,
+    };
+  });
+}
+
+async function accessible(session) {
+  const {root} = await session.send('DOM.getDocument');
+  const {nodeId} = await session.send('DOM.querySelector', {nodeId: root.nodeId, selector: 'ol[aria-label="Location"]'});
+  const {node: dom} = await session.send('DOM.describeNode', {nodeId});
+  const {nodes} = await session.send('Accessibility.getFullAXTree');
+  const output = [];
+  const trail = nodes.find(node => node.backendDOMNodeId === dom.backendNodeId);
+  if (!trail) return output;
+  const byId = new Map(nodes.map(node => [node.nodeId, node]));
+  function visit(node) {
+    if (!node) return;
+    if (!node.ignored && ['link', 'button', 'StaticText'].includes(node.role?.value)) {
+      output.push({role: node.role.value, name: node.name?.value});
+    }
+    node.childIds?.forEach(id => visit(byId.get(id)));
+  }
+  visit(trail);
+  return output;
+}
+
+async function resize(page, width) {
+  await page.locator('#app').evaluate((host, value) => { host.style.width = value + 'px'; }, width);
+  await settle(page);
+}
+
+async function dismiss(page, menu) {
+  await settle(page);
+  await page.keyboard.press('Escape');
+  await settle(page);
+  if (await menu.isVisible()) {
+    await page.mouse.click(674, 430);
+    await menu.waitFor({state: 'hidden', timeout: 3000});
+  }
+}
+
+let browser;
+try {
+  browser = await chromium.launch({headless: true, args: ['--force-color-profile=srgb', '--disable-gpu']});
+  const context = await browser.newContext({viewport: {width: 680, height: 440}, deviceScaleFactor: 1,
+    locale: 'en-US', colorScheme: 'light', reducedMotion: 'reduce'});
+  await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+  const page = await context.newPage();
+  const session = await context.newCDPSession(page);
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  const report = {upstream: s2, chromium: browser.version(), legacy: {}, profiles: {}};
+  for (const size of ['M', 'L']) {
+    for (const width of [200, 600]) {
+      await page.goto(`${origin}/legacy?width=${width}&size=${size}`);
+      await page.locator('ol[aria-label="Location"]').waitFor();
+      const early = await snapshot(page);
+      await settle(page);
+      const dom = await snapshot(page);
+      const ax = await accessible(session);
+      const folder = page.getByRole('button', {name: 'More items'});
+      await folder.focus();
+      await page.keyboard.press('Enter');
+      await page.getByRole('menu').waitFor();
+      const {menu} = await snapshot(page);
+      report.legacy[`${size}-${width}`] = {early, dom, ax, menu};
+    }
+  }
+  await writeFile(join(output, 'legacy.json'), JSON.stringify(report.legacy, null, 2) + '\n');
+  for (const size of ['M', 'L']) {
+    for (const direction of ['ltr', 'rtl']) {
+      for (const collection of ['0', '1', '2', '4', '6', 'long']) {
+        const name = `${size}-${direction}-${collection}`;
+        const query = `size=${size}&${direction}&` + (collection === 'long' ? 'long' : 'count=' + collection);
+        await page.goto(`${origin}/?${query}`);
+        await page.locator('ol[aria-label="Location"]').waitFor({state: 'attached'});
+        await settle(page);
+        const widths = ['4', '6', 'long'].includes(collection)
+          ? [600, 420, 340, 300, 280, 260, 240, 220, 210, 200, 190, 180, 160, 120, 80, 200, 600]
+          : [600, 200, 80, 600];
+        const frames = [];
+        for (const width of widths) {
+          await resize(page, width);
+          const dom = await snapshot(page);
+          frames.push({hostWidth: width, ...dom, ...(width === 200 || width === 600 ? {ax: await accessible(session)} : {})});
+        }
+        const folders = {};
+        const folder = page.locator('ol[aria-label="Location"] > li button');
+        for (const width of [120, 200, 600]) {
+          await resize(page, width);
+          if (await folder.count()) {
+            await folder.focus();
+            await page.keyboard.press('Enter');
+            const menu = page.getByRole('menu');
+            await menu.waitFor();
+            folders[width] = (await snapshot(page)).menu;
+            await dismiss(page, menu);
+          }
+        }
+        report.profiles[name] = {frames, folders};
+      }
+    }
+  }
+  await writeFile(join(output, 'profiles.json'), JSON.stringify(report.profiles, null, 2) + '\n');
+  for (const [name, count, focusKey] of [['within', 6, 'ArrowDown'], ['moves-to-inline', 6, 'End'],
+    ['removes', 4, 'ArrowDown']]) {
+    const nextWidth = 600;
+    await page.goto(`${origin}/?count=${count}&width=120`);
+    const folder = page.getByRole('button', {name: 'More items'});
+    await folder.focus();
+    await page.keyboard.press('Enter');
+    const menu = page.getByRole('menu');
+    await menu.waitFor();
+    await settle(page);
+    await page.keyboard.press(focusKey);
+    const opened = await snapshot(page);
+    await resize(page, nextWidth);
+    const resized = await snapshot(page);
+    await page.keyboard.press('Enter');
+    await settle(page);
+    const activated = await snapshot(page);
+    await dismiss(page, menu);
+    if (await folder.count()) {
+      await folder.focus();
+      await page.keyboard.press('Enter');
+      await menu.waitFor();
+      await settle(page);
+      await page.keyboard.press('Escape');
+      await settle(page);
+    }
+    const escaped = await snapshot(page);
+    await page.goto(`${origin}/?count=${count}&width=${nextWidth}`);
+    const ancestor = page.locator('ol[aria-label="Location"] > li a').first();
+    await ancestor.waitFor();
+    await settle(page);
+    await ancestor.click({timeout: 3500});
+    const inline = await snapshot(page);
+    report[name] = {opened, resized, activated, escaped, inline};
+  }
+  assert.deepEqual(errors, []);
+  await writeFile(join(output, 'reference.json'), JSON.stringify(report, null, 2) + '\n');
+  console.log(`Captured pinned Breadcrumbs geometry, folder membership and accessibility in Chromium ${report.chromium}.`);
+} finally {
+  await browser?.close();
+  server.close();
+}
