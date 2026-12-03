@@ -1,13 +1,18 @@
 import assert from 'node:assert/strict';
 import {readFile, writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
-import {PNG} from 'pngjs';
+import {switchScheduleTsv, validateSwitchSchedule} from './selection-live-schedule.mjs';
 
 const [directory, option] = process.argv.slice(2);
 assert(directory && (option === undefined || option === '--verify'),
   'Usage: node reference/selection-live-comparison.mjs TRACE_DIRECTORY [--verify]');
 const json = async file => JSON.parse(await readFile(join(directory, file), 'utf8'));
-const {steps, cases} = await json('schedule.json');
+const schedule = await json('schedule.json');
+validateSwitchSchedule(schedule);
+const {steps, cases} = schedule;
+const nativeSchedule = (await readFile(join(directory, 'native/schedule.tsv'), 'utf8')).replace(/\r\n/g, '\n');
+assert(nativeSchedule === switchScheduleTsv(steps), 'The native replay schedule does not match schedule.json');
+const {PNG} = await import('pngjs');
 const browser = await json('browser.json');
 const frames = await json('browser-frames.json');
 const native = await json('native/native.json');
@@ -143,8 +148,6 @@ const result = {
     pointerOnly: native.pointer_only, extraAccumulatedFrames: native.frames.reduce((sum, row) => sum + row[1] - 1, 0)}
 };
 await writeFile(join(directory, 'comparison.json'), JSON.stringify(result, null, 2) + '\n');
-console.log(`Compared ${cases.length} live cases using ${web.length} changed browser crops and ${desktop.length} changed desktop crops.`);
-
 if (option === '--verify') {
   for (const [i, row] of packaged.entries()) {
     const label = `${row.rtl ? 'RTL' : 'LTR'}, checked=${row.checked}, ${row.kind}`;
@@ -163,3 +166,4 @@ if (option === '--verify') {
       `${label}: the thumb did not return to rest during drag exit while the pointer was still held`);
   }
 }
+console.log(`Compared ${cases.length} live cases using ${web.length} changed browser crops and ${desktop.length} changed desktop crops.`);

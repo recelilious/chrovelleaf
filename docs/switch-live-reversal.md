@@ -6,6 +6,8 @@ The paired fixture uses the pinned S2 Switch in both directions and both checked
 
 The shared input schedule has sixteen cases. It crosses LTR/RTL and initially on/off with four interaction sequences. The 50 ms and 100 ms press sequences interrupt the press with a drag exit, re-enter while the pointer is still down, hold to the pressed endpoint and exit again for 190 ms before releasing outside. The reduced-motion sequence changes the preference during the press and holds the drag-exit marker for 70 ms before releasing. The release-inside sequence must toggle once. The other three sequences must preserve the checked value.
 
+The comparator requires all sixteen profiles with their exact phase order and step ranges. It checks that the native replay schedule matches the shared manifest. The saved Windows run used the original 15 ms reduced-motion drag-exit interval, which remains valid for replay.
+
 ## Run on Windows
 
 Use the existing [desktop lock](desktop-tests.md) and run from the assigned checkout. Set `$main` to the main checkout and `$trace` to a new directory under its ignored `.project-local`. Set `CARGO_TARGET_DIR`, `TMP` and `TEMP` to the local build and temporary directories on the project drive. Keep the viewport and crop data in the ignored trace directory.

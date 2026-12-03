@@ -8,6 +8,7 @@ import {join, resolve} from 'node:path';
 import {finished} from 'node:stream/promises';
 import {setTimeout as wait} from 'node:timers/promises';
 import {fileURLToPath} from 'node:url';
+import {switchScheduleTsv, validateSwitchSchedule} from './selection-live-schedule.mjs';
 
 const [protocol, reference, destination, consumer, capture] = process.argv.slice(2);
 assert(process.platform === 'win32' && ['wayland', 'x11'].includes(protocol) &&
@@ -22,9 +23,9 @@ await mkdir(native);
 for (const name of ['browser.json', 'browser-frames.json', 'press-oracle.tsv', 'schedule.json']) {
   await copyFile(join(reference, name), join(output, name));
 }
-const {steps} = JSON.parse(await readFile(join(output, 'schedule.json'), 'utf8'));
-await writeFile(join(native, 'schedule.tsv'), 'wait_ms\taction\trtl\tchecked\n' +
-  steps.map(({wait, action, rtl, checked}) => [wait, action, rtl, checked].join('\t')).join('\n') + '\n');
+const schedule = JSON.parse(await readFile(join(output, 'schedule.json'), 'utf8'));
+validateSwitchSchedule(schedule);
+await writeFile(join(native, 'schedule.tsv'), switchScheduleTsv(schedule.steps));
 
 function mountPath(path) {
   const absolute = resolve(path).replaceAll('\\', '/');
