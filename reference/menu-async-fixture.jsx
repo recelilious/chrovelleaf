@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 import React from 'react';
 import {ComboBox, ComboBoxItem, Menu, MenuItem, SearchField, useAsyncList} from '@react-spectrum/s2';
 import {Autocomplete} from '@react-spectrum/s2/Autocomplete';

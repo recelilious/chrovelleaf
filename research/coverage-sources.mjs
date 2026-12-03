@@ -108,6 +108,8 @@ const liveMenuOptionsEvidence = ['docs/menus-verification.md#in-place-picker-and
   'Enter and Tab left disabled or removed options uncommitted after an in-place model update.'];
 const localizedMenuEvidence = ['docs/menus-verification.md#localized-option-matching',
   'Compared locale-sensitive visibility, punctuation, supplementary characters, editor focus, stable key commit and custom filtering in twenty-eight cases.'];
+const windowsAsyncMenuEvidence = ['docs/menus-verification.md#editable-menu-loading-comparison',
+  'Compared independently completed requests, delayed and empty presentation, active keys, append, and UI Automation loading semantics.'];
 
 const publicPartEvidence = (verification, anchor, status) => Object.fromEntries(
   Object.entries(verification).map(([target, cell]) => [target, {
@@ -116,8 +118,8 @@ const publicPartEvidence = (verification, anchor, status) => Object.fromEntries(
     evidence: [...cell.evidence, 'docs/public-part-comparisons.md#' + anchor]
   }])
 );
-const menuPartVerification = (observation, commonEvidence) =>
-  publicPartEvidence(menuVerification('compared', observation, {}, commonEvidence), 'menu-results');
+const menuPartVerification = (observation, commonEvidence, additionalEvidence) =>
+  publicPartEvidence(menuVerification('compared', observation, additionalEvidence, commonEvidence), 'menu-results');
 
 const cardsVerification = observation => ({
   'windows-winit': {
@@ -546,7 +548,8 @@ add({
   ComboBox: {
     verification: menuVerification('compared', 'The editor filtered a substring and committed the Maple key. Filtered popup bounds and a representative pixel were compared.', {
       'windows-winit': ['docs/native-ime-verification.md#windows-microsoft-pinyin',
-        'Microsoft Pinyin delivered marked text and commits without activating a ComboBox option. The native candidate position, cancellation and focus were observed.'],
+        'Microsoft Pinyin delivered marked text and commits without activating a ComboBox option. The native candidate position, cancellation and focus were observed.',
+        ...windowsAsyncMenuEvidence],
       'linux-wslg-wayland': ['docs/native-ime-verification.md#fedora-wslg-wayland-protocol',
         'The Wayland-only client had editor focus and rendered. The compositor exposed text-input v1, so the client could not bind the required v3 protocol.'],
       'linux-wslg-xwayland': ['docs/native-ime-verification.md#fedora-wslg-x11-protocol',
@@ -1387,7 +1390,8 @@ add({
     theme: context('#ProgressCircle', 'Loading affordance uses the progress indicator within the tree layout.')
   }),
   Autocomplete: helper({
-    verification: menuPartVerification('Compared editor focus, the Granite option highlighted with Down and the key emitted by Enter.', localizedMenuEvidence),
+    verification: menuPartVerification('Compared editor focus, the Granite option highlighted with Down and the key emitted by Enter.',
+      localizedMenuEvidence, {'windows-winit': windowsAsyncMenuEvidence}),
     interaction: delegated(null, 'S2 re-exports React Aria Autocomplete.'),
     delegates: [['react-aria-components/Autocomplete', 'Local options, collection filtering, keyboard focus/active-descendant behavior, text composition, selection and announcements.']],
     theme: unstyled('The S2 re-export supplies no styling. Child styling and any delegated theme behavior need review.')

@@ -198,6 +198,6 @@ The stock UI Automation probe on Windows and stock AT-SPI probes on both WSLg pr
 
 - The in-window menu's outside-pointer shield consumes that click. Pointer-trajectory protection and a native touch tray still need implementation.
 - The geometry fixture uses directed input. Separate UI Automation and AT-SPI fixtures cover native roles and actions. [Native menu accessibility](menus-accessibility.md)
-- The row repeater materializes the filtered rows. Large-model virtualization, async load-more and loader spinner parity are pending. The public localized matching comparison covers `en-US`, `tr-TR`, `sv-SE`, `de-DE`, `ar`, `cs`, `lt` and `th-TH`. Broader locale tailoring across ICU data versions remains unmeasured.
+- The row repeater materializes the filtered rows. Large-model virtualization, command-menu and Picker pagination, and spinner pixel and phase parity remain open. The public localized matching comparison covers `en-US`, `tr-TR`, `sv-SE`, `de-DE`, `ar`, `cs`, `lt` and `th-TH`. Broader locale tailoring across ICU data versions remains unmeasured.
 - Menu and option rows use a fixed height per size. Rich slots, long labels, quiet layouts and press-scale motion have limited coverage. The popup geometry comparison covers M controls at scale 1 with synthetic labels. Touch input, interrupted animations, other control sizes and additional scale factors were untested.
 - macOS and native Linux compositor sessions were untested. The WSLg desktop tests use the winit software backend without physical timing or latency measurement.

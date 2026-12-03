@@ -421,13 +421,14 @@
       },
       {
         "id": "menu-async-model",
-        "title": "Menu async filters and loader performance",
+        "title": "Editable menu loading and long result lists",
         "areas": [
           "input",
-          "performance"
+          "performance",
+          "accessibility"
         ],
-        "remaining": "Filtered rows are materialized. Large-model virtualization, async loading and spinner behavior remain open.",
-        "check": "Use a large keyed result set and change queries during pending requests. Record stale result handling, active option, callback count, realized rows and loader appearance.",
+        "remaining": "The scoped editable menu comparison covers independently resolved requests, empty and completed states, named loading indicators and stable keys on Windows. Filtered rows are materialized. Large-model virtualization, spinner phase and native accessibility notification timing remain open.",
+        "check": "Use a large keyed result set and change queries during pending requests. Measure frame cost, realized rows, and the native loading animation and notification timing.",
         "entries": [
           "Autocomplete",
           "ComboBox",
@@ -438,6 +439,7 @@
           "PickerSection",
           "Menu"
         ],
+        "source": "docs/menus-verification.md#editable-menu-loading-comparison",
         "issues": [
           190,
           33
