@@ -58,6 +58,7 @@ try {
     await page.getByRole('meter').first().waitFor();
     const report = await page.evaluate(phases => {
       const cases = {};
+      const glyphs = document.createElement('canvas').getContext('2d');
       for (const element of document.querySelectorAll('#app > div > [role]')) {
         const wrapper = element.parentElement;
         const bounds = element.getBoundingClientRect();
@@ -81,15 +82,37 @@ try {
         for (const animation of animations) animation.currentTime = 300;
         const color = child => getComputedStyle(child)[svg ? 'stroke' : 'backgroundColor'];
         const labels = [...element.children].filter(child => !svg && child !== track);
-        const textLines = label => {
+        const textGeometry = label => {
           const text = document.createTreeWalker(label, NodeFilter.SHOW_TEXT);
           const rows = new Set();
+          const boxes = [];
+          let first;
           while (text.nextNode()) {
+            first ??= text.currentNode;
             const range = document.createRange();
             range.selectNodeContents(text.currentNode);
-            for (const box of range.getClientRects()) if (box.width > 0) rows.add(box.y);
+            for (const box of range.getClientRects()) {
+              if (box.width <= 0) continue;
+              rows.add(box.y);
+              boxes.push([box.x - bounds.x, box.y - bounds.y, box.width, box.height]);
+            }
           }
-          return rows.size;
+          if (!first || !boxes.length) return {lines: 0, baseline: null, boxes};
+          const marker = document.createElement('span');
+          marker.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline';
+          const before = [...label.getClientRects()].map(box => box.toJSON());
+          first.parentNode.insertBefore(marker, first);
+          const baseline = marker.getBoundingClientRect().y - bounds.y;
+          const after = [...label.getClientRects()].map(box => box.toJSON());
+          marker.remove();
+          if (JSON.stringify(before) === JSON.stringify(after)) {
+            return {lines: rows.size, baseline, baselineMethod: 'inline marker', boxes};
+          }
+          // An inline block can change the breaks in long unbroken text. Use the
+          // untouched first text box and the same font's bounding-box ascent there.
+          glyphs.font = getComputedStyle(first.parentElement).font;
+          const ascent = glyphs.measureText(first.textContent).fontBoundingBoxAscent;
+          return {lines: rows.size, baseline: boxes[0][1] + ascent, baselineMethod: 'font bounds', boxes};
         };
         (cases[wrapper.id] ??= []).push({
           role: element.getAttribute('role'), label: element.getAttribute('aria-label'),
@@ -100,7 +123,7 @@ try {
           radius: svg ? getComputedStyle(track).r : null,
           stroke: svg ? getComputedStyle(fill).strokeWidth : null,
           labels: labels.map(label => ({text: label.textContent, rect: rect(label),
-            lines: textLines(label),
+            ...textGeometry(label),
             font: getComputedStyle(label.firstElementChild ?? label).font,
             color: getComputedStyle(label.firstElementChild ?? label).color})),
           duration: animations.map(animation => animation.effect.getTiming().duration), frames
