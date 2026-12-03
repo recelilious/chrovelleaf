@@ -5,6 +5,8 @@ export component SelectionLive inherits Window {
     width: 320px;
     height: 120px;
     background: white;
+    in property <bool> frameless;
+    no-frame: root.frameless;
 
     in-out property <bool> checked <=> subject.checked;
     in property <bool> right-to-left;

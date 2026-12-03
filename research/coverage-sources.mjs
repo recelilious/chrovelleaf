@@ -48,12 +48,12 @@ const actionVerification = name => {
       evidence: [data.evidence, 'docs/actions.md#known-differences', observation]
     }]));
 };
-const selectionEvidence = (status, extra = [], windowsOnly = []) => Object.fromEntries(
+const selectionEvidence = (status, extra = [], byTarget = {}) => Object.fromEntries(
   ['windows-winit', 'linux-wslg-wayland', 'linux-wslg-xwayland'].map(target => [target, {
     status,
     evidence: ['docs/selection-verification.md#observed-on-2026-12-02',
       ...(status === 'compared' ? ['docs/selection-verification.md#indicator-regression-check'] : []),
-      ...extra, ...(target === 'windows-winit' ? windowsOnly : [])]
+      ...extra, ...(byTarget[target] ?? [])]
   }])
 );
 
@@ -1131,8 +1131,11 @@ add({
     theme: spectrum('#variant', 'Maps semantic and named status variants to dot and text roles.')
   },
   Switch: {
-    verification: selectionEvidence('compared', ['docs/selection-verification.md#switch-motion'],
-      ['docs/switch-live-reversal.md#observed-on-windows']),
+    verification: selectionEvidence('compared', ['docs/selection-verification.md#switch-motion'], {
+      'windows-winit': ['docs/switch-live-reversal.md#observed-on-windows'],
+      'linux-wslg-wayland': ['docs/switch-live-reversal.md#wslg-wayland'],
+      'linux-wslg-xwayland': ['docs/switch-live-reversal.md#wslg-xwayland']
+    }),
     size: 'SwitchStyleProps.size', options: opts('SwitchStyleProps.isEmphasized'),
     states: states('isSelected isDisabled isInvalid isNoVisibleLabel'),
     interaction: action('#isSelected', 'Provides an on/off indicator with label, help text and form state treatment.'),

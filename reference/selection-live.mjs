@@ -10,8 +10,9 @@ import {build} from 'esbuild';
 import {chromium} from 'playwright';
 
 const [outputArg, app, capture] = process.argv.slice(2);
-assert(outputArg && ((!app && !capture) || (app && capture)),
-  'Usage: node reference/selection-live.mjs OUTPUT [PACKAGED_EXE DXGI_CAPTURE_EXE]');
+const referenceOnly = app === '--reference-only';
+assert(outputArg && (referenceOnly ? !capture : Boolean(app) === Boolean(capture)),
+  'Usage: node reference/selection-live.mjs OUTPUT [--reference-only | PACKAGED_EXE DXGI_CAPTURE_EXE]');
 const output = resolve(outputArg);
 const fixture = fileURLToPath(new URL('.', import.meta.url));
 const readJson = async name => JSON.parse(await readFile(join(fixture, name), 'utf8'));
@@ -37,7 +38,9 @@ function schedule() {
         if (kind === 'commit') {
           caseSteps.push([span, 'up-inside']);
         } else if (kind === 'reduced') {
-          caseSteps.push([span, 'reduce'], [55, 'exit'], [15, 'up-outside']);
+          // Give the projected desktop time to show the drag-exit marker before
+          // the release replaces it. The first captured exit is still checked.
+          caseSteps.push([span, 'reduce'], [55, 'exit'], [70, 'up-outside']);
         } else {
           caseSteps.push([span, 'exit'], [kind === 'fast' ? 90 : 85, 'enter'],
             [185, 'exit'], [190, 'up-outside']);
@@ -240,7 +243,7 @@ try {
     await referenceLive(page, context, trace);
     await browser.close();
     browser = undefined;
-    await nativeLive(trace);
+    if (!referenceOnly) await nativeLive(trace);
   }
   assert.deepEqual(errors, []);
 } finally {

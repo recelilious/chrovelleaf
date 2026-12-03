@@ -136,7 +136,9 @@ for (const [i, row] of packaged.entries()) {
 }
 const result = {
   reference: {source: browser.source, input: browser.input, version: browser.version, cases: reference},
-  packaged: {source: native.source, input: native.input, mode: native.mode, dpi: native.dpi, cases: packaged,
+  packaged: {source: native.source, input: native.input, mode: native.mode, dpi: native.dpi,
+    windowClass: native.window_class, clientSize: native.client_size, viewportOrigin: native.viewport_origin,
+    cases: packaged,
     desktopFrames: native.frames.length, occludedOrMoved: native.occluded_or_moved,
     pointerOnly: native.pointer_only, extraAccumulatedFrames: native.frames.reduce((sum, row) => sum + row[1] - 1, 0)}
 };
