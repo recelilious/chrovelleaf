@@ -464,6 +464,12 @@ export component ColorWheel inherits ColorTrack {
         key-pressed(event) => {
             if event.modifiers.alt || event.modifiers.control || event.modifiers.meta { return reject; }
             let key = event.text;
+            if key == Key.Home || key == Key.End {
+                root.keyboard-focus = true;
+                // The range input only reports a changed endpoint. The wheel wraps it to zero.
+                if key == Key.Home || root.hue != 360 { root.adjust(0); }
+                return accept;
+            }
             let plus = key == Key.RightArrow || key == Key.UpArrow || key == Key.PageUp;
             let minus = key == Key.LeftArrow || key == Key.DownArrow || key == Key.PageDown;
             if !plus && !minus { return reject; }
@@ -485,7 +491,7 @@ export component ColorWheel inherits ColorTrack {
             let hdy = (y - root.handle-y) / 1px;
             let distance = sqrt(px * px + py * py) * 1px;
             let hits-handle = sqrt(hdx * hdx + hdy * hdy) * 1px <= (root.focus-visible ? ColorTokens.thumb-focused : ColorTokens.thumb) / 2;
-            if !hits-handle && (distance < root.inner || distance > root.radius) { return false; }
+            if !hits-handle && (distance <= root.inner || distance >= root.radius) { return false; }
             axis.focus();
             root.keyboard-focus = false;
             root.point(x, y);

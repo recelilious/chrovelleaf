@@ -53,6 +53,11 @@ function comparePixel(report, name, x, y, upstream, native, tolerance) {
 const groups = {
   'area-outside': 'ColorArea', 'area-keys': 'ColorArea', 'area-host': 'ColorArea',
   'wheel-bottom': 'ColorWheel', 'wheel-center': 'ColorWheel', 'wheel-wrap': 'ColorWheel',
+  'wheel-prepare-home': 'ColorWheel', 'wheel-home': 'ColorWheel',
+  'wheel-prepare-end': 'ColorWheel', 'wheel-end': 'ColorWheel', 'wheel-at-zero': 'ColorWheel',
+  'wheel-prepare-edge': 'ColorWheel', 'wheel-inner-edge': 'ColorWheel', 'wheel-outer-edge': 'ColorWheel',
+  'wheel-inside-track': 'ColorWheel', 'wheel-host-maximum': 'ColorWheel',
+  'wheel-end-at-maximum': 'ColorWheel', 'wheel-home-at-maximum': 'ColorWheel',
   'slider-quarter': 'ColorSlider', 'slider-keys': 'ColorSlider',
   'hex-carry': 'ColorField', 'hex-shorthand': 'ColorField', 'hex-incomplete': 'ColorField',
   'channel-commit': 'ColorField',

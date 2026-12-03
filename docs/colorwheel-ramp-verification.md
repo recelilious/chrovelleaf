@@ -17,20 +17,43 @@ The comparator reports max absolute per-pixel RGB channel differences. The refer
 
 The after interior maximum was 2 and the seam maximum was 1. The hole, exterior and disabled interior matched in all four profiles. The remaining rim error includes renderer-specific coverage and outline compositing at subpixel positions. The rounded outer clip improves the outer rim. The inner rim still has a small p95 increase in the 1× profiles.
 
-Each native batch timed 30 synchronous snapshots after five warmup snapshots on an Intel Core i7-13700KF. The full four-wheel board was rendered and read back on each invocation. CPU load is the Windows system-wide percentage sampled immediately before and after each process. The table records observed endpoints on a shared development host.
+Each native batch timed 30 synchronous snapshots after five warmup snapshots on an Intel Core i7-13700KF. The full four-wheel board was rendered and read back on each invocation. The median averages the two middle samples. CPU load is the Windows system-wide percentage sampled immediately before and after each process. The table records observed endpoints on a shared development host.
 
 | Profile | Median before → after | Host CPU before batch (start/end) | Host CPU after batch (start/end) |
 | --- | ---: | ---: | ---: |
-| Light 1× | 97.7 → 27.7 ms | 29% / 21% | 35% / 35% |
-| Dark 1× | 100.6 → 30.7 ms | 21% / 31% | 31% / 33% |
-| Light 2× | 365.2 → 107.2 ms | 36% / 33% | 44% / 23% |
-| Dark 2× | 361.6 → 108.0 ms | 28% / 17% | 24% / 20% |
+| Light 1× | 97.70 → 27.58 ms | 29% / 21% | 35% / 35% |
+| Dark 1× | 100.13 → 30.57 ms | 21% / 31% | 31% / 33% |
+| Light 2× | 364.88 → 106.37 ms | 36% / 33% | 44% / 23% |
+| Dark 2× | 359.93 → 107.54 ms | 28% / 17% | 24% / 20% |
 
 Snapshot timing measures offscreen rendering plus readback across the fixture board. Physical presentation timing, macOS, native Linux and alternate native renderers require separate measurements.
+
+### Single-wheel software testing backend
+
+An independent local probe at runtime revision `4343ebe` used the Slint 1.19.1 testing backend's software renderer on Windows. It rendered one enabled wheel with a 4 px margin on a square 1× surface. After two warmup snapshots, it measured three synchronous snapshots including readback for each diameter. Each snapshot had the expected surface dimensions. CPU load was unavailable for this probe. These medians describe the size dependence of this software snapshot path. Browser pixel comparison covered diameters up to 240 px.
+
+| Requested diameter | Rendered diameter | Median snapshot |
+| ---: | ---: | ---: |
+| 160 px | 175 px | 5.14 ms |
+| 192 px | 192 px | 5.88 ms |
+| 240 px | 240 px | 8.22 ms |
+| 512 px | 512 px | 27.51 ms |
+| 1024 px | 1024 px | 95.69 ms |
+| 2048 px | 2048 px | 318.28 ms |
 
 ## Packaged Windows consumer
 
 The fixture built and ran on Windows from the audited 163-member crate at source revision `4343ebeea540640046bc6de09c19731b96ff0653`, archive SHA-256 `94d704c6e6223ce1a6a611d1e97f20a39c3d52ca7a9d8f4a358ded7ad03127a9`. All four packaged profiles passed the ring, seam, rim, backdrop and hue stability assertions. The ordinary external color consumer also passed its existing Chromium comparison and both seam-side pointer checks through targeted Slint window events.
+
+## Packaged WSLg ramp
+
+The same audited archive built on Fedora 44 with Rust 1.96.0, Slint 1.19.1 winit/software and WSL2 kernel 6.6.114.1-microsoft-standard-WSL2. On 2026-12-03 the frameless Wayland client connected to the WSLg socket and committed a shared-memory toplevel frame. The X11 client connected to the WSLg XWayland socket and reached `IsViewable` on the server advertising `XWAYLAND`. Both backends passed the four-profile Chromium ramp comparison. In every profile, the interior and seam p95 were 1 with maxima of 2 and 1, respectively. Each backend matched the Windows after measurements for both rim p95s, the clear hole, the exterior and the disabled interior.
+
+## Home, End and edge presses
+
+The 192 px wheel is centered at (350, 128) in the interaction fixture. The two exact boundaries lie at radii 72 and 96 logical px. The disabled and RTL profiles repeat the same inputs. The old native wheel at `4343ebe` left hue 123° unchanged on both Home and End. Exact inner and outer presses away from the thumb set it to 0° and 180° respectively, emitting change and end. Chromium set Home and End to 0° with just a change callback and ignored the two boundary presses.
+
+With the correction, Windows light, dark, RTL and disabled profiles match the Chromium values, callback order and callback color channels. The enabled fixture also verifies repeated keys at 0°, End and Home after the host sets 360°, and an accepted press one logical pixel inside the track. The enabled traces preserve HSB saturation 55%, brightness 90% and alpha 0.7.
 
 ## Reproduce
 

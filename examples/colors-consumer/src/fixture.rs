@@ -67,6 +67,34 @@ pub fn verify(window: &ColorsWindow, directory: &Path, profile: &str) {
     click(native, 434., 128.);
     key(native, Key::LeftArrow);
     trace.record("wheel-wrap", hue());
+    click(native, 304., 199.);
+    trace.record("wheel-prepare-home", hue());
+    key(native, Key::Home);
+    trace.record("wheel-home", hue());
+    click(native, 304., 199.);
+    trace.record("wheel-prepare-end", hue());
+    key(native, Key::End);
+    trace.record("wheel-end", hue());
+    key(native, Key::Home);
+    key(native, Key::End);
+    trace.record("wheel-at-zero", hue());
+    click(native, 304., 199.);
+    trace.record("wheel-prepare-edge", hue());
+    click(native, 422., 128.);
+    trace.record("wheel-inner-edge", hue());
+    click(native, 254., 128.);
+    trace.record("wheel-outer-edge", hue());
+    click(native, 423., 128.);
+    trace.record("wheel-inside-track", hue());
+    window.set_wheel_value(ColorValue {
+        first: 360.,
+        ..window.get_wheel_value()
+    });
+    trace.record("wheel-host-maximum", hue());
+    key(native, Key::End);
+    trace.record("wheel-end-at-maximum", hue());
+    key(native, Key::Home);
+    trace.record("wheel-home-at-maximum", hue());
 
     click(native, 72., 292.);
     trace.record("slider-quarter", alpha());

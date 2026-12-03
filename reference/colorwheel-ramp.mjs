@@ -116,10 +116,11 @@ async function capture(destination) {
 
 function stats(values) {
   const sorted = values.sort((a, b) => a - b);
+  const middle = Math.floor(sorted.length / 2);
   return {
     count: values.length, max: sorted.at(-1),
     mean: values.reduce((sum, value) => sum + value, 0) / values.length,
-    p50: sorted[Math.floor(values.length * .50)],
+    p50: sorted.length % 2 === 0 ? (sorted[middle - 1] + sorted[middle]) / 2 : sorted[middle],
     p95: sorted[Math.floor(values.length * .95)],
   };
 }

@@ -47,7 +47,7 @@ Use the same comparator for the resulting `wayland` and `xwayland` directories. 
 | ColorSlider | Horizontal alpha click at 25% (75% in RTL), Shift+Right, End, disabled, checker intersections, vertical lightness gradient and focused thumb interior. Native-only checks click the vertical track at 75% and page back to 65%. |
 | ColorSwatch | Translucent sample over gray/white quadrants and the red slash through the transparent sample. |
 | ColorSwatchPicker | First selected border and fill in both themes. Native-only checks skip the disabled swatch, select a visually identical second key, cancel on an outside release, and preserve selection when the model order reverses. |
-| ColorWheel | Bottom gives 90°, center does not change hue, right returns to zero, Left wraps to 359°, and disabled ignores input. The state trace retains HSB saturation, brightness and alpha. Four cardinal pixels and the clear center are checked. |
+| ColorWheel | Bottom gives 90°, center does not change hue, right returns to zero, Left wraps to 359°, and disabled ignores input. The state trace retains HSB saturation, brightness and alpha. Four cardinal pixels and the clear center are checked. Home, End and the exact track edges have dedicated regression traces. [ColorWheel input verification](colorwheel-ramp-verification.md#home-end-and-edge-presses) |
 
 The comparator checked 73 pixel probes for each backend. The maximum channel delta was 6 on all three backends. Channel values and change/end event order matched for the common area, slider and wheel transitions. The wheel trace compares HSB channels to the upstream Color object, independent of its CSS serialization.
 
