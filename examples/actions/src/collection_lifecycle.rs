@@ -218,8 +218,9 @@ impl Probe {
         self.displayed("1 selected");
         let reversed = self.frame("reverse-start")?.top.unwrap();
         assert!(
-            reversed.abs_diff(from) <= 9,
-            "reversal begins at the drawn position"
+            (REST_TOP + 12..VIEWPORT_BOTTOM - 3).contains(&reversed)
+                && reversed.abs_diff(from) <= 20,
+            "reversal stays between the endpoints across consecutive rendered frames"
         );
         self.key(Key::Return);
         expect(&self.events, &["copy"]);

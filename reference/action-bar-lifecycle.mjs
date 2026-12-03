@@ -61,6 +61,7 @@ async function run(mode, reducedMotion, focus = 'inside') {
       const cs = bar && getComputedStyle(bar);
       const hit = cr && document.elementFromPoint(cr.x + cr.width / 2, cr.y + cr.height / 2)?.closest('button,[role=row]');
       return {mounted: !!bar, retained: !!bar && bar === window.originalBar, active,
+        activeName: a.getAttribute('aria-label') ?? a.textContent,
         text: bar?.innerText ?? null, position: cs?.position ?? null, transform: cs?.translate ?? null,
         easing: cs?.transitionTimingFunction ?? null,
         bottomFromHost: br ? hr.bottom - br.bottom : null, height: br?.height ?? null, hostHeight: hr.height,
@@ -159,8 +160,9 @@ try {
     assert.equal(p.exitMid.padding, '72px');
     assert.equal(p.exitMid.hostHeight, p.absent.hostHeight);
     assert.equal(p.exitMid.hit, 'copy');
+    assert.equal(p.exitTail.hit, null);
     assert.match(p.exitMid.ax, /button "Copy"/);
-    assert.notEqual(p.exitMid.afterTab.active, 'copy');
+    assert.equal(p.exitMid.afterTab.activeName, 'Clear selection');
     assert.deepEqual(p.exitMid.afterClick.events.slice(-2), [['copy'], ['copy']]);
     assert.equal(p.reopened.retained, true);
     assert.equal(p.reopened.active, 'copy');
