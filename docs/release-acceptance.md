@@ -770,7 +770,7 @@ Audible pronunciation, braille, other readers and locales, and non-Windows reade
 
 **Entries** `Form`, `TextField`, `TextArea`.
 
-**Areas** input, accessibility. **Targets** Windows. [Source and limits](form-validation-reader.md#observed-windows-endpoints) · [#310](https://github.com/recelilious/chrovelleaf/issues/310)
+**Areas** input, accessibility. **Targets** Windows. [Source and limits](form-validation-reader.md#observed-windows-endpoints) · [#321](https://github.com/recelilious/chrovelleaf/issues/321)
 
 ## Drag, drop and file triggers
 
@@ -826,9 +826,9 @@ Remaining work covers desktop file-manager interoperability, projected WSLg Move
 - Match Divider straight-body placement at fractional origins [#280](https://github.com/recelilious/chrovelleaf/issues/280)
 - Match Breadcrumbs inline and overflow items across resize [#299](https://github.com/recelilious/chrovelleaf/issues/299)
 - Verify outgoing X11 drag negotiation and cleanup on WSLg XWayland [#309](https://github.com/recelilious/chrovelleaf/issues/309)
-- Verify screen-reader delivery during native Form validation [#310](https://github.com/recelilious/chrovelleaf/issues/310)
 - Verify native indicator motion through Fedora's installed settings portal [#313](https://github.com/recelilious/chrovelleaf/issues/313)
 - Verify the extended Windows UIA submenu endpoint in an external application [#318](https://github.com/recelilious/chrovelleaf/issues/318)
+- Match first-invalid Form status at the Windows focus event [#321](https://github.com/recelilious/chrovelleaf/issues/321)
 
 Issue links reflect the 2026-12-04 acceptance review. The linked issue keeps its current status.
 
