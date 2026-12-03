@@ -1,5 +1,5 @@
 {
-  "checkedOn": "2026-12-03",
+  "checkedOn": "2026-12-04",
   "format": "chrovelleaf-extended-source-v1",
   "producers": [
     "Windows 11 x64 MSVC",
@@ -41,6 +41,20 @@
         "windows": "passed",
         "fedora": "passed"
       }
+    },
+    {
+      "sourceRevision": "4afdc7c9214517cb6abaaea8842981c584c1fdcb",
+      "producerRevision": "4afdc7c9214517cb6abaaea8842981c584c1fdcb",
+      "sourceArchiveSha256": "d57d3dbb4520e15d6d9bfbecf24e449068bee079ba668a46f92c4075fc240ee7",
+      "members": 26,
+      "bytes": 838801,
+      "sha256": "034eec86c3afe87cfbb77808630c47e1bf802d89879562f80fb7ccb627fec34e",
+      "preparedTreeSha256": "2c06f206954844c4f65870fc09b763d3f102bd5f5f431bbae5d714a7d49bcbeb",
+      "independentWorkspaceRegression": {
+        "windows": "passed",
+        "fedora": "passed"
+      },
+      "combinedProviderEvidence": "research/modal-collection-action-4afdc7c.json"
     }
   ]
 }
