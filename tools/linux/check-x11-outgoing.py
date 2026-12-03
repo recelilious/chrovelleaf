@@ -287,12 +287,25 @@ def run_check(args, env, socket, projected=None, server_pid=None):
         pressed = event == X.ButtonPress
 
     def escape():
-        source_window.set_input_focus(X.RevertToParent, X.CurrentTime)
-        assert connection.get_input_focus().focus == source_window
         key = connection.keysym_to_keycode(XK.string_to_keysym("Escape"))
-        xtest.fake_input(connection, X.KeyPress, detail=key)
-        xtest.fake_input(connection, X.KeyRelease, detail=key)
-        connection.sync()
+        for attempt in range(1, 4 if projected else 2):
+            source_window.set_input_focus(X.RevertToParent, X.CurrentTime)
+            assert connection.get_input_focus().focus == source_window
+            if projected:
+                time.sleep(0.075)
+            xtest.fake_input(connection, X.KeyPress, detail=key)
+            try:
+                connection.sync()
+                if projected:
+                    time.sleep(0.080)
+            finally:
+                xtest.fake_input(connection, X.KeyRelease, detail=key)
+                connection.sync()
+            if projected:
+                time.sleep(0.075)
+            receipt["escape_attempts"] = attempt
+            if "xdnd-result:Cancelled" in source_lines():
+                return
 
     try:
         with source_log.open("w") as log, peer_log.open("w") as peer_output, (output / "peer.stderr").open("w") as errors:
