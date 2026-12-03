@@ -539,8 +539,9 @@
           "input",
           "accessibility"
         ],
-        "remaining": "The browser breadcrumb width profile and native current-item rule give different results. The native tree uses available roles and a host navigation policy.",
-        "check": "Repeat the overflow trace at 200 and 600 px with matched fonts, routing modifiers and current-item changes. Record current, selected, collapsed and removal semantics during desktop assistive-technology navigation.",
+        "observed": "Packaged Breadcrumbs compared 252 inline width samples per client, mirrored separators, closed-folder arrow keys, disabled options and group behavior, Escape focus and routing after live resize on Windows and both WSLg protocols. Chromium and archived native probes measured folder keys before and after resize and isolated four held-font startup differences at 600 px on all three clients.",
+        "remaining": "The browser can move the current crumb into the folder when an unrelated document font finishes loading. The native public contract exposes layout and font settings without the browser's font-ready event. The native tree uses available roles and a host navigation policy.",
+        "check": "Keep the held-font mount cases open in #299 and rerun them if a corresponding native readiness event becomes available. Record current, selected, collapsed and removal semantics during desktop assistive-technology navigation.",
         "issues": [
           10,
           299

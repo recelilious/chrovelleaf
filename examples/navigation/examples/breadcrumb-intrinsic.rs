@@ -1,0 +1,584 @@
+// SPDX-License-Identifier: Apache-2.0
+use serde_json::{json, Value};
+use slint::{
+    platform::{Key, PointerEventButton, WindowEvent},
+    ComponentHandle, LogicalPosition, ModelRc, Timer, VecModel,
+};
+use std::{
+    cell::RefCell,
+    error::Error,
+    fs,
+    future::poll_fn,
+    path::{Path, PathBuf},
+    rc::Rc,
+    task::Poll,
+    time::Duration,
+};
+
+include!(concat!(env!("OUT_DIR"), "/breadcrumb-intrinsic.rs"));
+
+const SHORT: [&str; 6] = [
+    "Home",
+    "Documents",
+    "Shared",
+    "Reports",
+    "Summary",
+    "Details",
+];
+const LONG: [&str; 9] = [
+    "Start",
+    "A long project library",
+    "Quarterly archive for the whole organization",
+    "One more long folder",
+    "Final review and supporting records",
+    "Published details for this report",
+    "Revisions for the next release",
+    "Supporting decisions and notes",
+    "Final published version",
+];
+const FULL_SWEEP: [u32; 17] = [
+    600, 420, 340, 300, 280, 260, 240, 220, 210, 200, 190, 180, 160, 120, 80, 200, 600,
+];
+
+struct Probe {
+    ui: BreadcrumbWindow,
+    events: Rc<RefCell<Vec<String>>>,
+}
+
+impl Probe {
+    fn new(frameless: bool) -> Result<Self, slint::PlatformError> {
+        let ui = BreadcrumbWindow::new()?;
+        ui.set_frameless(frameless);
+        chrovelleaf::install_navigation_model!(ui.global::<NavigationModel>());
+        let events = Rc::new(RefCell::new(Vec::new()));
+        let record = Rc::clone(&events);
+        ui.on_activated(move |key, target| {
+            assert_eq!(target, format!("#{key}").as_str());
+            record.borrow_mut().push(key.to_string());
+        });
+        Ok(Self { ui, events })
+    }
+
+    fn show(&self) -> Result<(), slint::PlatformError> {
+        self.ui.show()?;
+        self.ui
+            .window()
+            .dispatch_event(WindowEvent::WindowActiveChanged(true));
+        Ok(())
+    }
+
+    fn use_rows(&self, labels: &[&str]) {
+        self.use_rows_with_disabled(labels, &[]);
+    }
+
+    fn use_rows_with_disabled(&self, labels: &[&str], disabled: &[usize]) {
+        self.ui.set_crumbs(ModelRc::new(VecModel::from(
+            labels
+                .iter()
+                .enumerate()
+                .map(|(index, label)| BreadcrumbData {
+                    key: format!("k{index}").into(),
+                    label: (*label).into(),
+                    target: format!("#k{index}").into(),
+                    disabled: disabled.contains(&index),
+                    ..Default::default()
+                })
+                .collect::<Vec<_>>(),
+        )));
+    }
+
+    fn key(&self, key: Key) {
+        self.ui
+            .window()
+            .dispatch_event(WindowEvent::KeyPressed { text: key.into() });
+        self.ui
+            .window()
+            .dispatch_event(WindowEvent::KeyReleased { text: key.into() });
+    }
+
+    fn click(&self, x: f32, y: f32) {
+        let position = LogicalPosition::new(x, y);
+        let button = PointerEventButton::Left;
+        self.ui
+            .window()
+            .dispatch_event(WindowEvent::PointerMoved { position });
+        self.ui
+            .window()
+            .dispatch_event(WindowEvent::PointerPressed { position, button });
+        self.ui
+            .window()
+            .dispatch_event(WindowEvent::PointerReleased { position, button });
+    }
+
+    fn take_events(&self) -> Vec<String> {
+        self.events.take()
+    }
+
+    fn capture(&self, path: &Path) {
+        let frame = self.ui.window().take_snapshot().unwrap();
+        let mut encoder = png::Encoder::new(
+            fs::File::create(path).unwrap(),
+            frame.width(),
+            frame.height(),
+        );
+        encoder.set_color(png::ColorType::Rgba);
+        encoder.set_depth(png::BitDepth::Eight);
+        encoder
+            .write_header()
+            .unwrap()
+            .write_image_data(frame.as_bytes())
+            .unwrap();
+    }
+
+    async fn assert_chevron_direction(&self) {
+        self.ui.set_show_chevron_probe(true);
+        wait(1).await;
+        let frame = self.ui.window().take_snapshot().unwrap();
+        self.ui.set_show_chevron_probe(false);
+        let rtl = self.ui.get_rtl();
+        let left = if rtl { 16 } else { 86 };
+        let center_of_ink = |rows: std::ops::Range<usize>| {
+            let mut position = 0;
+            let mut weight = 0;
+            for y in rows {
+                for x in 0..10 {
+                    let pixel = frame.as_slice()[y * frame.width() as usize + left + x];
+                    let ink = usize::from(255 - pixel.r);
+                    position += ink * x;
+                    weight += ink;
+                }
+            }
+            assert!(weight > 0, "the separator is painted");
+            position as f32 / weight as f32
+        };
+        let tip = center_of_ink(115..118) - center_of_ink(111..114);
+        assert!(
+            if rtl { tip < -1. } else { tip > 1. },
+            "separator direction, rtl={rtl}, tip={tip}"
+        );
+    }
+
+    fn open_folder(&self, key: Key) {
+        self.ui.invoke_focus_before();
+        self.key(Key::Tab);
+        self.key(Key::Tab);
+        self.key(key);
+        assert!(self.ui.get_open(), "folder opens from the second tab stop");
+        assert!(self.take_events().is_empty());
+    }
+
+    fn tab_order(&self) -> Vec<String> {
+        let mut order = Vec::new();
+        self.ui.invoke_focus_before();
+        for _ in 0..5 {
+            self.key(Key::Tab);
+            if self.ui.get_after_focused() {
+                return order;
+            }
+            self.key(Key::Return);
+            if self.ui.get_open() {
+                assert!(self.take_events().is_empty());
+                self.key(Key::Escape);
+                assert!(!self.ui.get_open());
+                order.push("folder".into());
+            } else {
+                let event = self.take_events();
+                assert_eq!(event.len(), 1, "one activation at each inline tab stop");
+                order.extend(event);
+            }
+        }
+        panic!("tab leaves the trail after at most four controls");
+    }
+
+    async fn resize(&self, width: u32) {
+        self.ui.set_trail_width(width as f32);
+        wait(1).await;
+    }
+
+    async fn folders(&self) -> Value {
+        let mut folders = json!({});
+        for width in [120, 200, 600] {
+            self.resize(width).await;
+            let keys = self.folder_keys();
+            if !keys.is_empty() {
+                folders[width.to_string()] = json!(keys);
+            }
+        }
+        folders
+    }
+
+    fn folder_keys(&self) -> Vec<String> {
+        (0..self.ui.get_overflow_count())
+            .map(|position| {
+                self.open_folder(Key::Return);
+                for _ in 0..position {
+                    self.key(Key::DownArrow);
+                }
+                self.activate_focused_option()
+            })
+            .collect()
+    }
+
+    fn activate_focused_option(&self) -> String {
+        self.key(Key::Return);
+        assert!(!self.ui.get_open());
+        let events = self.take_events();
+        assert_eq!(events.len(), 1);
+        events.into_iter().next().unwrap()
+    }
+
+    async fn folder_keyboard(&self) -> Value {
+        self.use_rows_with_disabled(&SHORT, &[1, 4]);
+        self.resize(120).await;
+        self.open_folder(Key::DownArrow);
+        let first = self.activate_focused_option();
+        self.open_folder(Key::UpArrow);
+        let last = self.activate_focused_option();
+
+        self.key(Key::UpArrow);
+        assert!(self.ui.get_open(), "activation restores the folder");
+        self.resize(600).await;
+        assert!(self.ui.get_open(), "resize keeps the folder open");
+        let resized = self.activate_focused_option();
+        self.key(Key::DownArrow);
+        assert!(self.ui.get_open());
+        self.key(Key::Escape);
+        assert!(!self.ui.get_open());
+        self.key(Key::DownArrow);
+        assert!(
+            self.ui.get_open(),
+            "Escape after a resize restores the folder"
+        );
+        let reopened = self.activate_focused_option();
+
+        self.resize(120).await;
+        self.open_folder(Key::DownArrow);
+        let (menu_y, row_height) = if self.ui.get_large() {
+            (84., 40.)
+        } else {
+            (72., 32.)
+        };
+        let menu_x = if self.ui.get_rtl() { 560. } else { 110. };
+        self.click(menu_x, menu_y);
+        assert!(self.ui.get_open());
+        assert!(
+            self.take_events().is_empty(),
+            "a disabled option ignores pointer release"
+        );
+        self.click(menu_x, menu_y + row_height);
+        assert!(
+            !self.ui.get_open(),
+            "enabled option at the next row closes the menu"
+        );
+        let pointer = self.take_events();
+        assert_eq!(pointer.len(), 1);
+
+        self.use_rows_with_disabled(&SHORT, &[2]);
+        self.open_folder(Key::DownArrow);
+        self.key(Key::DownArrow);
+        let skipped_down = self.activate_focused_option();
+        self.open_folder(Key::UpArrow);
+        self.key(Key::UpArrow);
+        self.key(Key::UpArrow);
+        let skipped_up = self.activate_focused_option();
+
+        self.use_rows_with_disabled(&SHORT, &[1, 2, 3, 4]);
+        for key in [Key::DownArrow, Key::UpArrow] {
+            self.open_folder(key);
+            self.key(Key::Return);
+            assert!(self.ui.get_open());
+            assert!(
+                self.take_events().is_empty(),
+                "an all-disabled menu has no routable option"
+            );
+            self.key(Key::Escape);
+        }
+
+        self.ui.set_trail_enabled(false);
+        wait(1).await;
+        self.ui.invoke_focus_before();
+        self.key(Key::Tab);
+        assert!(self.ui.get_after_focused(), "Tab skips the disabled group");
+        let folder_x = if self.ui.get_rtl() { 584. } else { 96. };
+        self.click(folder_x, 32.);
+        self.key(Key::DownArrow);
+        self.key(Key::UpArrow);
+        self.key(Key::Return);
+        assert!(!self.ui.get_open());
+        assert!(self.take_events().is_empty());
+        self.resize(600).await;
+        self.key(Key::Return);
+        assert!(!self.ui.get_open());
+        assert!(self.take_events().is_empty());
+        self.resize(120).await;
+        self.ui.set_trail_enabled(true);
+        self.click(folder_x, 32.);
+        assert!(
+            self.ui.get_open(),
+            "the same target opens the re-enabled group"
+        );
+        self.key(Key::Escape);
+
+        json!({"first": first, "last": last, "resized": resized, "reopened": reopened,
+            "pointer": pointer, "skippedDown": skipped_down, "skippedUp": skipped_up,
+            "disabledOptionIgnored": true, "allDisabledIgnored": true, "disabledGroupIgnored": true})
+    }
+
+    async fn interactions(&self) -> Value {
+        let mut output = json!({});
+        for (name, count, navigation) in [
+            ("within", 6, Key::DownArrow),
+            ("moves-to-inline", 6, Key::End),
+            ("removes", 4, Key::DownArrow),
+        ] {
+            self.use_rows(&SHORT[..count]);
+            self.resize(120).await;
+            self.open_folder(Key::Return);
+            self.key(navigation);
+            self.resize(600).await;
+            let open_after_resize = self.ui.get_open();
+            self.key(Key::Return);
+            let activated = self.take_events();
+            let open_after_enter = self.ui.get_open();
+            if name == "removes" {
+                assert!(
+                    activated.is_empty(),
+                    "Enter after losing the folder does not route"
+                );
+            }
+            if open_after_resize && !open_after_enter {
+                self.key(Key::Return);
+                assert!(self.ui.get_open(), "selection restores focus to the folder");
+            }
+            self.key(Key::Escape);
+            assert!(!self.ui.get_open(), "Escape dismisses an open folder");
+            assert!(self.take_events().is_empty(), "Escape does not route");
+            self.key(Key::Return);
+            let reopened_after_escape = self.ui.get_open();
+            assert_eq!(
+                reopened_after_escape, open_after_resize,
+                "Escape restores a surviving folder and leaves a missing folder inert"
+            );
+            assert!(self.take_events().is_empty());
+            if reopened_after_escape {
+                self.key(Key::Escape);
+            }
+            assert!(!self.ui.get_open());
+            let x = if self.ui.get_rtl() { 648. } else { 32. };
+            self.click(x, 33.);
+            assert_eq!(self.take_events(), ["k0"], "settled root link hit");
+            output[name] = json!({
+                "openAfterResize": open_after_resize,
+                "openAfterEnter": open_after_enter,
+                "activated": activated,
+                "reopenedAfterEscape": reopened_after_escape,
+            });
+        }
+        output
+    }
+}
+
+async fn wait(ms: u64) {
+    let mut scheduled = false;
+    poll_fn(|cx| {
+        if scheduled {
+            return Poll::Ready(());
+        }
+        scheduled = true;
+        let waker = cx.waker().clone();
+        Timer::single_shot(Duration::from_millis(ms), move || waker.wake());
+        Poll::Pending
+    })
+    .await;
+}
+
+#[cfg(feature = "mount-font-probe")]
+async fn capture_mounts(output: &Path, font: Vec<u8>, frameless: bool) {
+    use slint::fontique_012::{fontique::Blob, shared_collection};
+    use std::sync::Arc;
+
+    let font = Blob::new(Arc::new(font));
+    let register = || {
+        let families = shared_collection().register_fonts(font.clone(), None);
+        assert!(
+            !families.is_empty(),
+            "the unrelated local font was registered"
+        );
+        families.len()
+    };
+    let state = |probe: &Probe| {
+        json!({
+            "visible": probe.ui.get_visible_count(), "overflow": probe.ui.get_overflow_count(),
+        })
+    };
+    let mut reports = json!({});
+    for (size, large) in [("M", false), ("L", true)] {
+        for width in [200, 600] {
+            for phase in [
+                "present-ready",
+                "present-held",
+                "assigned-before-ready",
+                "assigned-after-ready",
+            ] {
+                let probe = Probe::new(frameless).unwrap();
+                probe.ui.set_large(large);
+                probe.ui.set_trail_width(width as f32);
+                let registered_before_show = if phase == "present-ready" {
+                    register()
+                } else {
+                    0
+                };
+                if phase.starts_with("present") {
+                    probe.use_rows(&SHORT);
+                }
+                let before_show = state(&probe);
+                probe.show().unwrap();
+                let after_show = state(&probe);
+                wait(1).await;
+                probe.ui.window().take_snapshot().unwrap();
+                let first_snapshot = state(&probe);
+                if phase == "assigned-before-ready" {
+                    probe.use_rows(&SHORT);
+                }
+                let before_registration = state(&probe);
+                let registered_after_show = if phase == "present-ready" {
+                    0
+                } else {
+                    register()
+                };
+                let after_registration = state(&probe);
+                if phase == "assigned-after-ready" {
+                    probe.use_rows(&SHORT);
+                }
+                let after_assignment = state(&probe);
+                wait(1).await;
+                let settled = state(&probe);
+                let cold_folder_keys = probe.folder_keys();
+                let tab_order = probe.tab_order();
+                probe.resize(width - 1).await;
+                probe.resize(width).await;
+                let resized = state(&probe);
+                let after_resize_folder_keys = probe.folder_keys();
+                assert_eq!(settled, resized);
+                assert_eq!(before_registration, after_registration);
+                assert_eq!(after_assignment, settled);
+                if reports.as_object().unwrap().is_empty() {
+                    // Keep one window mapped long enough for the software frame receipt.
+                    wait(1200).await;
+                    probe.resize(width + 2).await;
+                    probe.ui.window().request_redraw();
+                    wait(250).await;
+                }
+                probe.ui.hide().unwrap();
+                reports[format!("{size}-{width}-{phase}")] = json!({
+                    "registeredBeforeShow": registered_before_show,
+                    "registeredAfterShow": registered_after_show,
+                    "beforeShow": before_show, "afterShow": after_show, "firstSnapshot": first_snapshot,
+                    "beforeRegistration": before_registration, "afterRegistration": after_registration,
+                    "afterAssignment": after_assignment, "settled": settled, "resized": resized,
+                    "tabOrder": tab_order, "coldFolderKeys": cold_folder_keys,
+                    "afterResizeFolderKeys": after_resize_folder_keys,
+                });
+            }
+        }
+    }
+    fs::create_dir_all(output).unwrap();
+    fs::write(
+        output.join("mount-native.json"),
+        serde_json::to_vec_pretty(&reports).unwrap(),
+    )
+    .unwrap();
+    println!("fixture: Breadcrumbs mount and host font registration captured.");
+}
+
+fn main() -> Result<(), Box<dyn Error>> {
+    let mut args = std::env::args_os().skip(1);
+    let output = PathBuf::from(args.next().expect("provide an evidence directory"));
+    let options: Vec<_> = args.collect();
+    let frameless = options.iter().any(|arg| arg == "--frameless");
+    let backend = slint::BackendSelector::new()
+        .backend_name("winit".into())
+        .renderer_name("software".into());
+    #[cfg(windows)]
+    let backend =
+        backend.with_winit_window_attributes_hook(|attributes| attributes.with_active(false));
+    backend.select()?;
+    if options.iter().any(|arg| arg == "--mount") {
+        #[cfg(feature = "mount-font-probe")]
+        {
+            let font_path = options
+                .windows(2)
+                .find(|pair| pair[0] == "--mount")
+                .map(|pair| &pair[1])
+                .ok_or("provide an unrelated local font file after --mount")?;
+            let font = fs::read(font_path)?;
+            slint::spawn_local(async move {
+                capture_mounts(&output, font, frameless).await;
+                slint::quit_event_loop().unwrap();
+            })?;
+            return Ok(slint::run_event_loop_until_quit()?);
+        }
+        #[cfg(not(feature = "mount-font-probe"))]
+        return Err("build with --features mount-font-probe to use --mount".into());
+    }
+    let probe = Probe::new(frameless)?;
+    probe.show()?;
+    slint::spawn_local(async move {
+        fs::create_dir_all(&output).unwrap();
+        let mut profiles = json!({});
+        let mut interactions = json!({});
+        let mut folder_keyboard = json!({});
+        for (size, large) in [("M", false), ("L", true)] {
+            for (direction, rtl) in [("ltr", false), ("rtl", true)] {
+                probe.ui.set_large(large);
+                probe.ui.set_rtl(rtl);
+                probe.assert_chevron_direction().await;
+                for (name, labels) in [
+                    ("0", &SHORT[..0]),
+                    ("1", &SHORT[..1]),
+                    ("2", &SHORT[..2]),
+                    ("4", &SHORT[..4]),
+                    ("6", &SHORT[..]),
+                    ("long", &LONG[..]),
+                ] {
+                    probe.use_rows(labels);
+                    let widths: &[u32] = if labels.len() < 4 {
+                        &[600, 200, 80, 600]
+                    } else {
+                        &FULL_SWEEP
+                    };
+                    let mut frames = Vec::new();
+                    for &width in widths {
+                        probe.resize(width).await;
+                        frames.push(json!({
+                            "width": width,
+                            "inlineTabOrder": probe.tab_order(),
+                            "visible": probe.ui.get_visible_count(),
+                            "overflow": probe.ui.get_overflow_count(),
+                        }));
+                        if name == "6" && (width == 200 || width == 600) {
+                            probe.capture(&output.join(format!("{size}-{direction}-{width}.png")));
+                        }
+                    }
+                    let folders = probe.folders().await;
+                    profiles[format!("{size}-{direction}-{name}")] =
+                        json!({"frames": frames, "folders": folders});
+                }
+                interactions[format!("{size}-{direction}")] = probe.interactions().await;
+                folder_keyboard[format!("{size}-{direction}")] = probe.folder_keyboard().await;
+            }
+        }
+        let report = json!({"platform": std::env::consts::OS, "profiles": profiles,
+            "interactions": interactions, "folderKeyboard": folder_keyboard});
+        fs::write(
+            output.join("native.json"),
+            serde_json::to_vec_pretty(&report).unwrap(),
+        )
+        .unwrap();
+        println!("fixture: Breadcrumbs intrinsic overflow, tab order and activation captured.");
+        slint::quit_event_loop().unwrap();
+    })
+    .expect("start external breadcrumbs fixture");
+    slint::run_event_loop()?;
+    Ok(())
+}

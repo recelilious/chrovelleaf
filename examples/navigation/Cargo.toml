@@ -9,6 +9,7 @@ default = ["winit"]
 winit = ["slint/backend-winit"]
 wayland = ["slint/backend-winit-wayland"]
 x11 = ["slint/backend-winit-x11"]
+mount-font-probe = ["slint/unstable-fontique-012"]
 
 [dependencies]
 chrovelleaf = { path = "../.." }

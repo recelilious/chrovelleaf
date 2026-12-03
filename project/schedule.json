@@ -1858,7 +1858,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare actual inline and folder keys across stable layouts and resizes with the pinned reference and packaged native consumers. Verify activation, current item, open-folder focus, sizes, item counts and direction.",
-      "resume": "Inspect the pinned hidden measurement list and the original 200 px and 600 px captures. Reproduce visible items independently of hidden DOM measurements.",
+      "resume": "PR 307 compared the audited consumer on Windows and both WSLg protocols. The remaining issue is the four 600 px held-font mount cases, where Chromium moves Summary and Details into the folder until resize. Resume from the native readiness boundary and cold folder key evidence.",
       "pr": 307
     },
     {
