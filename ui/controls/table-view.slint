@@ -3,7 +3,7 @@ import { TablesTokens } from "../generated/tables-tokens.slint";
 import { CollectionSelectionMode, CollectionSelectionStyle, CollectionIntent } from "list-view.slint";
 import { Cell, Column, EditableCell, Row, TableBody, TableFooter, TableHeader, TablesCheckbox, TablesLoading,
     TableCellData, TableColumnData, TableDensity, TableDropPosition, TableOverflow, TableRowData, TableSort,
-    TableSortDirection } from "table-parts.slint";
+    TableSortDirection, TableColumnCommand, TableColumnMenu } from "table-parts.slint";
 import { TablesInteraction, TableDragHandle } from "tables-interaction.slint";
 
 export component TableView inherits TablesInteraction {
@@ -80,10 +80,24 @@ export component TableView inherits TablesInteraction {
         && (last-load-count != rows.length || last-load-generation != load-generation);
     private property <string> resized-key;
     private property <length> resized-start;
-    private property <length> resized-width;
+    private property <length> resize-requested-width;
+    private property <length> resize-request-baseline;
     private property <length> resize-origin;
-    private property <length> resize-min;
-    private property <length> resize-max;
+    private property <bool> resize-pointer;
+    private property <int> resize-hint: -1;
+    private property <int> resize-column: resolve-column(resized-key, resize-hint);
+    private property <TableColumnData> resize-data: resize-column >= 0 ? columns[resize-column] : {};
+    private property <bool> resize-available: self.enabled && resize-column >= 0 && resize-data.resizable;
+    private property <length> resize-min: max(1px, resize-data.min-width);
+    private property <length> resize-max: resize-data.max-width <= 0px ? 0px : max(resize-min, resize-data.max-width);
+    private property <length> resize-published-width: width-of(resize-data);
+    // Preserve a request until the host publishes a width. A host update then replaces the baseline.
+    private property <length> resize-raw-width: resize-column >= 0 && resize-published-width != resize-request-baseline
+        ? resize-published-width : resize-requested-width;
+    private property <length> resize-current-width: clamp-resize-width(resize-raw-width);
+    private property <string> menu-key;
+    private property <int> menu-hint: -1;
+    private property <int> menu-column: resolve-column(menu-key, menu-hint);
     private property <string> edit-row-key;
     private property <string> edit-column-key;
     private property <int> edit-origin-row: -1;
@@ -120,7 +134,14 @@ export component TableView inherits TablesInteraction {
     changed data-width => { body.content-x = max(body.content-x, body.width - body.content-width); }
     changed rows-height => { body.content-y = max(body.content-y, body.height - body.content-height); }
     changed edit-available => { if (editor.editing && !edit-available) { editor.cancel(); } }
-    changed enabled => { if (!self.enabled) { finish-resize(true); editor.cancel(); self.end-drag(false); } }
+    changed enabled => { if (!self.enabled) { finish-resize(true, false); editor.cancel(); self.end-drag(false); } }
+    changed resize-available => { if (!resize-available) { finish-resize(true, false); } }
+    changed resize-published-width => {
+        if (resize-available && resize-published-width != resize-request-baseline) {
+            resize-request-baseline = resize-published-width;
+            resize-requested-width = resize-published-width;
+        }
+    }
 
     function request-load() {
         last-load-count = rows.length;
@@ -225,42 +246,85 @@ export component TableView inherits TablesInteraction {
         }
     }
 
-    function request-sort(index: int) {
+    function request-sort(index: int, direction: TableSortDirection) {
         let column = columns[index];
         if (column.sortable) {
-            sort-request({key: column.key, direction: sort.key == column.key && sort.direction == TableSortDirection.ascending
-                ? TableSortDirection.descending : TableSortDirection.ascending});
+            let next = sort.key == column.key && sort.direction == TableSortDirection.ascending
+                ? TableSortDirection.descending : TableSortDirection.ascending;
+            sort-request({key: column.key, direction: direction == TableSortDirection.none ? next : direction});
         }
     }
 
-    function start-resize(column: TableColumnData, origin: length) {
-        if (resized-key != "") { finish-resize(true); }
-        resized-key = column.key;
+    pure function resolve-column(key: string, hint: int) -> int {
+        if (key == "") { return -1; }
+        if (hint >= 0 && hint < column-count && columns[hint].key == key) { return hint; }
+        return find-column(key);
+    }
+
+    function show-column-menu(index: int, keyboard: bool) {
+        if (!self.enabled || index < 0 || index >= column-count || !columns[index].resizable) { return; }
+        menu-hint = index;
+        menu-key = columns[index].key;
+        column-menu.show(keyboard);
+    }
+
+    function start-resize(index: int, origin: length, pointer: bool) {
+        if (!self.enabled || index < 0 || index >= column-count) { return; }
+        let requested = columns[index];
+        if (!requested.resizable || requested.key == "") { return; }
+        if (resized-key != "") { finish-resize(true, false); }
+        let current = resolve-column(requested.key, index);
+        if (!self.enabled || current < 0 || !columns[current].resizable) { return; }
+        let column = columns[current];
+        focus-header = true;
+        focused-column = current;
+        resize-hint = current;
         resized-start = width-of(column);
-        resized-width = resized-start;
+        resize-requested-width = resized-start;
+        resize-request-baseline = resized-start;
         resize-origin = origin;
-        resize-min = max(1px, column.min-width);
-        resize-max = column.max-width <= 0px ? 0px : max(resize-min, column.max-width);
-        resize-start(resized-key, resized-width);
+        resize-pointer = pointer;
+        resized-key = column.key;
+        resize-start(resized-key, resize-current-width);
+        if (resize-available) { range.focus(); }
+        else { finish-resize(true, false); }
+    }
+
+    pure function clamp-resize-width(width: length) -> length {
+        let lower = max(resize-min, width);
+        return resize-max > 0px ? min(resize-max, lower) : lower;
     }
 
     function move-resize(width: length) {
-        if (resized-key == "") { return; }
-        let limited = resize-max > 0px ? min(resize-max, max(resize-min, width)) : max(resize-min, width);
-        if (limited != resized-width) {
-            resized-width = limited;
+        if (!resize-available) { return; }
+        let limited = clamp-resize-width(width);
+        if (limited != resize-raw-width) {
+            resize-request-baseline = resize-published-width;
+            resize-requested-width = limited;
             resize-change(resized-key, limited);
         }
     }
 
-    function finish-resize(canceled: bool) {
+    function finish-resize(canceled: bool, restore-focus: bool) {
         if (resized-key == "") { return; }
         let key = resized-key;
-        let width = canceled ? resized-start : resized-width;
-        let restore = width != resized-width;
+        let index = resize-column;
+        let pointer = resize-pointer;
+        let raw = canceled ? resized-start : resize-raw-width;
+        let width = index >= 0 ? clamp-resize-width(raw) : raw;
+        let restore = index >= 0 && width != resize-raw-width;
         resized-key = "";
         if (restore) { resize-change(key, width); }
         resize-end(key, width, canceled);
+        if (restore-focus && self.enabled && index >= 0) {
+            let current = resolve-column(key, index);
+            if (current >= 0) {
+                focus-header = true;
+                focused-column = current;
+                if (pointer) { self.point-focus(); }
+                else { self.grab-focus(); }
+            }
+        }
     }
 
     public function begin-edit(row: int, column: int) {
@@ -278,14 +342,6 @@ export component TableView inherits TablesInteraction {
 
     special-key(event) => {
         let key = event.text;
-        if (resized-key != "") {
-            if (key == Key.Escape || key == Key.Return) { finish-resize(key == Key.Escape); return true; }
-            if (key == Key.LeftArrow || key == Key.RightArrow) {
-                let increase = (key == Key.RightArrow) != self.right-to-left;
-                move-resize(resized-width + (increase ? 10px : -10px));
-                return true;
-            }
-        }
         if (focus-header && focused-column >= 0 && focused-column < column-count) {
             if (key == Key.DownArrow && rows.length > 0) {
                 focus-header = false;
@@ -293,8 +349,12 @@ export component TableView inherits TablesInteraction {
                 scroll-to-cell(self.focused-index, focused-column);
                 return true;
             }
-            if (key == Key.Return || key == Key.Space) { request-sort(focused-column); return true; }
-            if (key == Key.F2 && columns[focused-column].resizable) { start-resize(columns[focused-column], 0px); return true; }
+            if (key == Key.Return || key == Key.Space) {
+                if (columns[focused-column].resizable) { show-column-menu(focused-column, true); }
+                else { request-sort(focused-column, TableSortDirection.none); }
+                return true;
+            }
+            if (key == Key.F2 && columns[focused-column].resizable) { start-resize(focused-column, 0px, false); return true; }
         } else {
             if (key == Key.F2) { begin-edit(self.focused-index, focused-column); return true; }
             if (key == Key.UpArrow && self.focused-index >= 0 && column-count > 0 && !event.modifiers.shift) {
@@ -531,12 +591,56 @@ export component TableView inherits TablesInteraction {
             enabled: root.enabled;
             focused: root.focus-header && root.keyboard-focus-visible && root.focused-column == column-index;
             resizing: root.resized-key == self.column-data.key;
+            draggable-handle: false;
+            header-menu: self.column-data.resizable;
+            menu-open: column-menu.open && root.menu-key == self.column-data.key;
             sort-direction: root.sort.key == self.column-data.key ? root.sort.direction : TableSortDirection.none;
             make-current => { root.focus-header = true; root.focused-column = column-index; root.point-focus(); }
-            sort => { root.request-sort(column-index); }
-            resize-begin(origin) => { root.start-resize(self.column-data, origin); }
-            resize-move(position) => { root.move-resize(root.resized-start + (position - root.resize-origin) * (root.right-to-left ? -1 : 1)); }
-            resize-finish(canceled) => { root.finish-resize(canceled); }
+            sort => { root.request-sort(column-index, TableSortDirection.none); }
+            open-menu => { root.show-column-menu(column-index, false); }
+        }
+
+        for slot in root.visible-columns: TouchArea {
+            in property <int> index: root.first-column + slot;
+            in property <TableColumnData> column: root.columns[index];
+            private property <string> pressed-key;
+            in property <bool> resizing: root.resized-key != "" && root.resized-key == self.column.key;
+            width: 12px * root.scale;
+            height: parent.height;
+            x: root.column-x(column) + (root.right-to-left ? 0px : root.width-of(column)) - self.width / 2;
+            enabled: root.enabled && column.resizable;
+            mouse-cursor: col-resize;
+            pointer-event(event) => {
+                if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left
+                    && event.touch-finger-id == 0 && !event.modifiers.control && !event.modifiers.alt
+                    && !event.modifiers.shift && !event.modifiers.meta) {
+                    self.pressed-key = self.column.key;
+                    root.start-resize(self.index, self.absolute-position.x + self.mouse-x, true);
+                } else if (self.pressed-key != "" && (event.kind == PointerEventKind.cancel
+                    || (event.kind == PointerEventKind.up && event.button == PointerEventButton.left))) {
+                    let owns = root.resize-pointer && root.resized-key == self.pressed-key;
+                    self.pressed-key = "";
+                    if (owns) {
+                        if (event.kind == PointerEventKind.up) { self.move-resize-pointer(); }
+                        root.finish-resize(event.kind == PointerEventKind.cancel, true);
+                    }
+                }
+            }
+            function move-resize-pointer() {
+                let position = self.absolute-position.x + self.mouse-x;
+                root.move-resize(root.resized-start + (position - root.resize-origin) * (root.right-to-left ? -1 : 1));
+            }
+            moved => {
+                if (root.resize-pointer && self.pressed-key != "" && self.pressed-key == root.resized-key) {
+                    self.move-resize-pointer();
+                }
+            }
+            if self.enabled && (self.has-hover || self.resizing): Rectangle {
+                x: (parent.width - self.width) / 2;
+                width: parent.resizing ? 2px : 1px;
+                height: parent.height;
+                background: parent.resizing ? root.focus-ink : root.border-ink;
+            }
         }
 
         if root.gutter > 0px: Rectangle {
@@ -556,6 +660,78 @@ export component TableView inherits TablesInteraction {
                 toggle => { root.send(root.all-selected ? CollectionIntent.clear : CollectionIntent.select-all, -1, "", "", {}); }
                 TouchArea { width: parent.width; height: parent.height; enabled: parent.enabled; clicked => { parent.toggle(); } }
             }
+        }
+    }
+
+    column-menu := TableColumnMenu {
+        width: root.width;
+        height: root.height;
+        settings: root.settings;
+        in property <TableColumnData> data: root.menu-column >= 0 ? root.columns[root.menu-column] : {};
+        available: root.enabled && root.menu-column >= 0 && data.resizable;
+        sortable: data.sortable;
+        header-alignment: data.alignment;
+        label: data.accessible-label == "" ? data.title : data.accessible-label;
+        anchor-x: header.x + root.column-x(data);
+        anchor-y: header.y + header.height;
+        anchor-width: root.width-of(data);
+        restore-trigger => { root.grab-focus(); }
+        command(action) => {
+            let index = root.menu-column;
+            if (index < 0 || !self.available) { return; }
+            if (action == TableColumnCommand.resize) {
+                root.start-resize(index, 0px, false);
+            } else {
+                root.request-sort(index, action == TableColumnCommand.ascending
+                    ? TableSortDirection.ascending : TableSortDirection.descending);
+                root.grab-focus();
+            }
+        }
+    }
+
+    range := FocusScope {
+        in property <TableColumnData> column: root.resize-data;
+        width: 12px * root.scale;
+        height: root.header-height;
+        x: clamp(header.x + root.column-x(column) + (root.right-to-left ? 0px : root.width-of(column))
+            - self.width / 2, 0px, max(0px, root.width - self.width));
+        y: header.y;
+        visible: root.resized-key != "";
+        enabled: root.resize-available && self.visible;
+        focus-on-click: false;
+        focus-on-tab-navigation: false;
+        accessible-role: slider;
+        accessible-enabled: self.enabled;
+        accessible-label: @tr("Resize column {0}", column.accessible-label == "" ? column.title : column.accessible-label);
+        accessible-orientation: horizontal;
+        accessible-value: "\{floor(root.resize-current-width / 1px)}";
+        accessible-value-minimum: floor(root.resize-min / 1px);
+        accessible-value-maximum: root.resize-max <= 0px ? 2147483647 : floor(root.resize-max / 1px);
+        accessible-value-step: 10;
+        accessible-action-increment => { if (self.enabled) { root.move-resize(root.resize-current-width + 10px); } }
+        accessible-action-decrement => { if (self.enabled) { root.move-resize(root.resize-current-width - 10px); } }
+        accessible-action-set-value(value) => {
+            if (self.enabled && value.is-float()) {
+                let current = root.resize-current-width / 1px;
+                let requested = value.to-float();
+                if (abs(requested) <= self.accessible-value-maximum && requested != current) {
+                    root.move-resize(root.resize-current-width + (requested > current ? 10px : -10px));
+                }
+            }
+        }
+        focus-lost => { root.finish-resize(!root.resize-available, false); }
+        key-pressed(event) => {
+            let key = event.text;
+            if (key == Key.Escape || key == Key.Return || key == Key.Space || key == Key.Tab || key == Key.Backtab) {
+                if (!event.repeat) { root.finish-resize(false, true); }
+                return accept;
+            }
+            if (key == Key.LeftArrow || key == Key.RightArrow || key == Key.UpArrow || key == Key.DownArrow) {
+                let grow = key == Key.UpArrow || (key != Key.DownArrow && ((key == Key.RightArrow) != root.right-to-left));
+                root.move-resize(root.resize-current-width + (grow ? 10px : -10px));
+                return accept;
+            }
+            return reject;
         }
     }
 

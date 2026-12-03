@@ -1,0 +1,113 @@
+# Packaged TableView and TreeView frame cost
+
+## Workload and input contract
+
+The release fixture imports `TableView` and `TreeView` from the audited Chrovelleaf crate. It tests the pointer resize and text editor paths already shipped at the archive revision. Column-menu and keyboard-resize changes are tracked separately in [#165](https://github.com/recelilious/chrovelleaf/issues/165). The pinned Spectrum 2 source defines the resize lifecycle, text editor, virtualized table layout and tree expansion. [TableView source](https://github.com/adobe/react-spectrum/blob/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2/src/TableView.tsx) · [TreeView source](https://github.com/adobe/react-spectrum/blob/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2/src/TreeView.tsx) · [Native API and geometry](tables-contract.md)
+
+| Case | Controlled input | Required outcome |
+| --- | --- | --- |
+| Edit | Open row zero's second cell through the public editor entry point. On the following step send replacement text and Enter through Slint's window event dispatcher. | The exact row and column keys appear in the open and submit callbacks. The editor opens, the host commits a different value to that cell, and the editor closes. Capture open and submit as separate phases. |
+| Width | Send directed pointer move, press, move and release across the first header's resize hit target. Alternate between two widths inside its supported range. | One keyed start, change and uncanceled end. The model's first-column width and following-column offset change together. |
+| Expansion | Direct alternating Right and Left keys to the focused root branch in the LTR tree. | The keyed callback updates the host projection. Expanding inserts the actual child row, collapsing removes it, and the branch's projected expansion status follows the request. |
+| Table jump | Alternate two distant row and column targets through the host's public scroll API. Use the documented million-row and 512-column shape. | Both scroll axes move. The target intersects the viewport and rendering requests the target row and cell from the lazy models after dispatch. |
+| Tree jump | Alternate two distant targets through the host's public scroll API over one million projected rows. | The vertical offset changes, the target intersects the viewport, and rendering requests the target item after dispatch. |
+| Idle | Keep each lazy model in an independent shown viewport with no scheduled actions or desktop-image sampling during the sample window. | Report process CPU, resident memory and realized delegate counts. |
+
+The fixture directs Slint window events only to its own viewport. Public API calls for editor startup and model jumps are labeled separately from pointer and keyboard input. Launch each visible case inside the project desktop mutex and release it after the case. The viewport uses fine input, LTR, regular 40 logical-pixel rows, a 32 logical-pixel table header, and reduced motion. Data, interaction and timing are local to one fixture process.
+
+## Measurement contract
+
+On Windows, take QPC immediately before dispatch and after the keyed callbacks and synchronous model/property checks. Record `RedrawRequested` timestamps separately, before Slint draws. Before the first action, change the marker's corner while leaving its center at ID zero to give DXGI a fresh desktop image of the initial state. Redraw interval collection for active cases starts with the first action. Assign a unique visible marker to each action in the same viewport update. Use DXGI Desktop Duplication to decode one owned marker pixel and correlate it with the desktop image's `LastPresentTime`. The marker identifies the first observed updated image. A successful jump also requires the lazy delegate reads before the next action. Report the number of attempted, verified, matched and unmatched actions, the number of capture accumulations, and p50/p95/max intervals and latencies. Adjacent marked-image intervals require consecutive marker IDs. Per-phase input intervals start at dispatch, and host jumps have their own labels. Hardware input, display scanout and photon latency are outside these endpoints. [DXGI timing fields](https://learn.microsoft.com/en-us/windows/win32/api/dxgi1_2/ns-dxgi1_2-dxgi_outdupl_frame_info) · [Earlier ListView measurements](performance-listview.md)
+
+Sample process resources at the beginning and end of the measurement window. On Windows, record working set, private commit and user plus kernel CPU time. Active resource samples include the capture worker if it is running. On WSLg, run the same directed sequence and validate the actual window protocol. Report winit redraw dispatch, process counters and the compositor path separately. Linux redraw timestamps do not carry a compositor presentation timestamp.
+
+## Reproduce
+
+Use a matching checkout of the library, a saved audited archive, Rust, Node and PowerShell 7 on the local development host. Use the shared Cargo target directory and a fresh output directory under the main checkout's ignored project-local directory.
+
+```powershell
+$common = git rev-parse --path-format=absolute --git-common-dir
+$private = Join-Path (Split-Path -Parent $common) '.project-local'
+$env:CARGO_TARGET_DIR = Join-Path $private 'cargo-target'
+$output = Join-Path $private 'table-tree-performance-run'
+New-Item -ItemType Directory $output | Out-Null
+node tools/check-consumer-package.mjs --audit --save-archive "$output/archive"
+node tools/performance/build-packaged.mjs "$output/archive/chrovelleaf-0.1.0.crate" "$output/windows-build"
+$benchmark = "$output/windows-build/chrovelleaf-performance.exe"
+& ./tools/performance/run-table-tree-windows.ps1 -Executable $benchmark -OutputDirectory "$output/windows" -RequireDxgi
+```
+
+The Windows suite launches three fresh processes per case. Each uses a 2 s warmup, followed by 40 actions requested at 24 ms spacing or 10 s of idle sampling. The viewport is 760 × 536 logical px within an 800 × 640 logical-pixel client. The edit and resize cases use 32 materialized rows and four columns. Expansion starts with 32 visible rows. Both jump and idle cases use one million generated rows or items. The large table exposes 512 columns and allocates cell records only on demand. Idle memory covers that lazy representation and the realized delegates. It excludes the memory cost of a fully materialized dataset.
+
+For a single case, pass `table-tree CASE STEPS INTERVAL_MS` to the release binary under `tools/with-desktop.ps1`. Use `table-tree table-idle SECONDS` or `table-tree tree-idle SECONDS` for idle. A short stress pass uses 40 actions at 8 ms for each active case. Inspect the raw output when pacing prevents all transitions from receiving a redraw. The verifier keeps counts of synchronous outcomes, redraws and matching DXGI images separately.
+
+Use the shared Fedora queue for the packaged build, and acquire the desktop lock only for the WSLg launches. The WSLg runner saves one process per case with 20 active actions or five seconds idle. Choose a fresh path for each output.
+
+```powershell
+$worktree = (Get-Location).Path
+& ./tools/with-linux.ps1 -Worktree $worktree -Command 'export CARGO_TARGET_DIR="$HOME/.cache/chrovelleaf/linux-smoke"; node tools/performance/build-packaged.mjs /mnt/e/Dev/chrovelleaf/.project-local/table-tree-performance-run/archive/chrovelleaf-0.1.0.crate /mnt/e/Dev/chrovelleaf/.project-local/table-tree-performance-run/fedora-build'
+& ./tools/with-linux.ps1 -Worktree $worktree -Desktop -Command 'local_run=/mnt/e/Dev/chrovelleaf/.project-local/table-tree-performance-run; bash tools/performance/run-table-tree-wslg.sh "$local_run/fedora-build/chrovelleaf-performance" wayland "$local_run/wayland"'
+& ./tools/with-linux.ps1 -Worktree $worktree -Desktop -Command 'local_run=/mnt/e/Dev/chrovelleaf/.project-local/table-tree-performance-run; bash tools/performance/run-table-tree-wslg.sh "$local_run/fedora-build/chrovelleaf-performance" xwayland "$local_run/xwayland"'
+```
+
+## Windows results
+
+Measured December 3, 2026 on Windows 11 Pro build 26200 with Rust 1.96.0 (x86_64 MSVC), Slint 1.19.1 winit/software, a Core i7-13700KF, GeForce RTX 4070 Ti SUPER and a 2560 × 1440 display. Winit reported 165 Hz, scale 1.0 and an 800 × 640 physical-pixel client. The archive came from `0fc093e59d74229d9988cbd8dd5d29dc816356a4` and had SHA-256 `644855262474147ae931b788c4e9d71a44c7c0e19aa7c73683282e21e5dfcf31`. The host used system fonts. This archive predates the #165 column-menu and keyboard-resize changes.
+
+The 24 ms trials verified and matched all 600 actions. Counts sum across three fresh processes. p50 and p95 are medians of per-run nearest-rank percentiles. Max is the largest observed interval or latency across the three runs.
+
+| Case | Verified / matched actions | winit redraw intervals, n and p50 / p95 / max (ms) | Adjacent action-image intervals, n and p50 / p95 / max (ms) | Max realized delegates |
+| --- | ---: | ---: | ---: | --- |
+| Edit | 120 / 120 | 192 · 17.88 / 24.37 / 25.21 | 117 · 24.24 / 30.18 / 30.69 | 14 rows, 4 columns |
+| Width | 120 / 120 | 117 · 24.22 / 24.60 / 24.94 | 117 · 24.29 / 30.36 / 30.84 | 14 rows, 4 columns |
+| Expansion | 120 / 120 | 237 · 6.70 / 18.29 / 26.35 | 117 · 24.30 / 30.28 / 42.35 | 16 items |
+| Table jump | 120 / 120 | 117 · 24.27 / 24.63 / 25.17 | 117 · 24.27 / 30.79 / 36.61 | 16 rows, 9 columns |
+| Tree jump | 120 / 120 | 117 · 24.17 / 24.63 / 25.26 | 117 · 24.33 / 30.40 / 30.81 | 16 items |
+
+These action-image intervals reflect the requested input pacing. The 165 Hz desktop can also update between action markers. The delegate maxima are the public viewport counts sampled at measurement start and at winit redraw dispatch, including overscan. They describe realized UI delegates. Model access counts and process memory are reported separately. DXGI reported 11 extra accumulated desktop updates, zero unreadable marker updates and zero changes in marker visibility or position in the active 24 ms trials.
+
+| Phase | Samples | Dispatch to verified state p50 / p95 / max (ms) | Dispatch to marked desktop image p50 / p95 / max (ms) |
+| --- | ---: | ---: | ---: |
+| Open editor via host API | 60 | 0.283 / 0.827 / 3.360 | 12.462 / 14.940 / 15.667 |
+| Submit text and Enter | 60 | 0.449 / 0.617 / 0.878 | 13.163 / 14.011 / 15.548 |
+| Resize through directed pointer drag | 120 | 0.320 / 0.390 / 0.647 | 11.476 / 12.445 / 15.929 |
+| Expand through directed Right | 60 | 0.195 / 0.382 / 0.670 | 12.041 / 13.304 / 15.089 |
+| Collapse through directed Left | 60 | 0.187 / 0.309 / 0.542 | 11.597 / 13.143 / 15.304 |
+| Table jump via host API | 120 | 0.368 / 0.429 / 0.629 | 12.673 / 16.874 / 17.662 |
+| Tree jump via host API | 120 | 0.074 / 0.210 / 0.453 | 9.601 / 11.431 / 14.023 |
+
+Every editor submit changed the keyed model cell, every drag committed the requested width and updated the next offset, and every expansion changed the visible projection. Each 40-action table jump process issued 5,269 row reads and 621 cell reads. Each tree jump process issued 640 item reads. The probe observed all requested target rows and table cells in the lazy model and checked their viewport geometry. Read counts include repeated accesses made by realized delegates.
+
+### 8 ms stress pass
+
+Each case ran once with 40 actions. Every synchronous outcome, redraw and applicable lazy delegate check passed. The table shows only intervals between consecutive observed marker IDs. At this pacing several actions go unmatched as desktop images, even though the controls and models execute each action. DXGI reported four extra accumulated updates across the pass. The matched subset cannot establish whether the sampler or the ordinary redraw/compositor path omitted each other marker.
+
+| Case | Verified / matched / unmatched | Adjacent marked-image intervals, n and p50 / p95 / max (ms) |
+| --- | ---: | ---: |
+| Edit | 40 / 28 / 12 | 16 · 6.20 / 18.44 / 18.44 |
+| Width | 40 / 25 / 15 | 11 · 11.58 / 12.83 / 12.83 |
+| Expansion | 40 / 27 / 13 | 14 · 6.33 / 18.26 / 18.26 |
+| Table jump | 40 / 26 / 14 | 12 · 7.01 / 12.85 / 12.85 |
+| Tree jump | 40 / 26 / 14 | 12 · 6.26 / 18.84 / 18.84 |
+
+The earlier Divider probe reported 6.07 ms between adjacent matched images under its 6 ms synthetic key stream. Some TableView and TreeView stress cases approached that cadence in the matched subset. The two probes have different input paths and workloads. [Divider baseline](performance.md#windows-input-probe-results)
+
+### Process resources
+
+Ranges are start and end snapshots over the three 24 ms or idle repetitions, in MiB. Active runs include DXGI setup and capture activity. Idle runs opened the same kind of dedicated viewport and had no capture worker.
+
+| Case | Working set start → end (MiB) | Private commit start → end (MiB) |
+| --- | ---: | ---: |
+| Edit | 24.15–24.69 → 55.13–55.94 | 5.77–5.83 → 57.38–58.59 |
+| Width | 24.11–24.20 → 53.80–54.05 | 5.73–5.83 → 57.70–58.41 |
+| Expansion | 23.46–23.54 → 53.06–53.66 | 5.20–5.32 → 56.34–58.20 |
+| Table jump | 24.61 → 54.27–54.68 | 6.23–6.24 → 58.15–59.10 |
+| Tree jump | 23.17–24.14 → 52.59–53.61 | 5.17–5.65 → 56.28–57.46 |
+| Table idle | 24.57–24.60 → 24.59–24.62 | 6.18–6.23 → 6.18–6.23 |
+| Tree idle | 23.21–23.25 → 23.23–23.27 | 5.23–5.25 → 5.23–5.25 |
+
+All six 10 s idle runs observed zero redraws and zero lazy model reads. Process CPU usage was zero at the timer's resolution. Idle TableView reached 14 rows by 7 columns. Idle TreeView reached 16 items. The raw reports contain process snapshots, callback sequences, redraw timestamps and all captured marker IDs. They are retained in the main checkout's ignored `.project-local/table-tree-frame-cost` directory.
+
+## Platform scope
+
+The launch-host baseline covers the Windows configuration above. Other Windows configurations, macOS, native Linux Wayland and native Linux X11 were untested. The earlier Fedora comparison established that the controls render and accept directed input through WSLg Wayland and XWayland. That separate comparison measured synchronous software snapshots. New WSLg timing and resource evidence for this benchmark was unavailable while the project launcher remained queued. [Table and tree comparison evidence](tables-verification.md)

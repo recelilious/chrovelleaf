@@ -18,12 +18,10 @@ use crate::{
     metrics::summary, Collection, CollectionIntent, ListViewProbeWindow, ListViewRow, WARMUP,
 };
 
+#[cfg(target_os = "linux")]
+use crate::linux_process::ProcessSnapshot;
 #[cfg(windows)]
 use crate::windows::ProcessSnapshot;
-#[cfg(target_os = "linux")]
-mod linux_process;
-#[cfg(target_os = "linux")]
-use linux_process::ProcessSnapshot;
 #[cfg(windows)]
 mod win_input;
 

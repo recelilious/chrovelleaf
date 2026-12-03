@@ -17,6 +17,12 @@
     "args": ["--test", "tools/local-ci.test.mjs"]
   },
   {
+    "name": "Windows Fedora launcher queue and quota fixtures",
+    "platform": "win32",
+    "program": "node",
+    "args": ["--test", "tools/with-linux.test.mjs"]
+  },
+  {
     "name": "Resolved native license graph and notice files",
     "program": "node",
     "args": ["--test","tools/release-licenses/graph.test.mjs","tools/release-licenses/inventory.test.mjs"]

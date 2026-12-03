@@ -1,0 +1,54 @@
+// SPDX-License-Identifier: Apache-2.0
+import { Autocomplete, ChrovelleafTheme, ComboBox, MenuRow } from "@chrovelleaf";
+
+export component LocaleFilterWindow inherits Window {
+    in property <[MenuRow]> rows;
+    in property <bool> inline-mode;
+    in property <bool> frameless;
+    out property <string> query: root.inline-mode ? inline-search.query : combo.query;
+    out property <string> focused-key: root.inline-mode ? inline-search.focused-key : combo.focused-key;
+    out property <bool> input-focused: root.inline-mode ? inline-search.trigger-focused : combo.trigger-focused;
+    out property <string> committed;
+    out property <string> choice: combo.selected-key;
+    out property <int> actions;
+
+    width: 640px;
+    height: 470px;
+    no-frame: root.frameless;
+    background: white;
+    title: "Chrovelleaf localized menu filtering";
+    init => { ChrovelleafTheme.font-family = "Arial"; }
+
+    public function focus-input() {
+        if (root.inline-mode) { inline-search.focus-trigger(); }
+        else { combo.focus-trigger(); }
+    }
+
+    public function reset() {
+        combo.dismiss();
+        combo.selected-key = "";
+        combo.query = "";
+        inline-search.query = "";
+        root.committed = "";
+    }
+
+    function commit(key: string) { root.committed = key; root.actions += 1; }
+
+    combo := ComboBox {
+        visible: !root.inline-mode;
+        label: "Localized option";
+        trigger-x: 24px; trigger-y: 24px;
+        rows: root.rows;
+        reduced-motion: true;
+        action(key) => { root.commit(key); }
+    }
+
+    inline-search := Autocomplete {
+        visible: root.inline-mode;
+        label: "Localized option";
+        trigger-x: 24px; trigger-y: 24px;
+        rows: root.rows;
+        reduced-motion: true;
+        action(key) => { root.commit(key); }
+    }
+}

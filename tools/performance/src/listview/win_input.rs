@@ -18,6 +18,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     PostMessageW, WM_KEYDOWN, WM_KEYUP, WM_MOUSEMOVE, WM_MOUSEWHEEL,
 };
 
+use crate::input_probe::duplication::{decode_frame, frame_rgb};
 use crate::input_probe::{duplication, interval_ms, qpc};
 use crate::metrics::summary;
 
@@ -25,20 +26,6 @@ use super::{stimulus, Config, InputEvent, ListViewProbeWindow, Run, Stimulus, Wo
 
 const CAPTURE_LEAD: Duration = Duration::from_millis(250);
 const CAPTURE_TAIL: Duration = Duration::from_millis(400);
-
-fn frame_rgb(id: u16) -> [u8; 3] {
-    [0, 4, 8].map(|shift| 12 + (((id >> shift) & 0x0f) as u8) * 16)
-}
-
-fn decode_frame(rgb: [u8; 3]) -> Option<u16> {
-    let [lo, middle, hi] = rgb.map(|channel| u16::from(channel / 16));
-    let id = lo | (middle << 4) | (hi << 8);
-    let expected = frame_rgb(id);
-    rgb.into_iter()
-        .zip(expected)
-        .all(|(actual, reference)| actual.abs_diff(reference) <= 2)
-        .then_some(id)
-}
 
 pub(super) fn paint_marker(window: &ListViewProbeWindow, frame_id: u16) {
     let [r, g, b] = frame_rgb(frame_id);
@@ -312,17 +299,4 @@ pub(super) fn finish(
         "end_post_to_redraw_ms": end_redraw,
         "image_timing": desktop,
     }))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::{decode_frame, frame_rgb};
-
-    #[test]
-    fn changing_viewport_markers_round_trip_without_wrapping() {
-        for sequence in 0..=4095 {
-            assert_eq!(decode_frame(frame_rgb(sequence)), Some(sequence));
-        }
-        assert_eq!(decode_frame([229; 3]), None);
-    }
 }
