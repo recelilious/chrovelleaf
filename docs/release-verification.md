@@ -14,6 +14,16 @@ The 2 December 2026 release draft `v0.1.0-preview.1` stages the 150-file source 
 
 Separately built Windows, Fedora WSLg Wayland and Fedora WSLg XWayland consumers completed the twenty-page public API fixture from this exact archive. The Wayland client submitted a shared-memory buffer. The X11 client mapped a viewable window on XWayland. Each consumer checked every page marker and the Collection row binding before exiting. Per-control parity, physical Linux and macOS runtime have separate coverage records. [Component index](components.md) · [Platform observations](platform-gaps.md)
 
+## Remaining acceptance work
+
+From a source checkout, open the [release acceptance index](release-acceptance.md) to find family contracts, scoped evidence for each import, remaining checks on available hosts, and physical desktop work. The import rows share family and cross-platform checks. Regenerate the index after changes to scoped evidence or remaining checks.
+
+~~~sh
+node tools/release-acceptance.mjs
+node tools/release-acceptance.mjs --check
+node tools/release-acceptance.mjs --json
+~~~
+
 ## Reproduce the scope check
 
 Run the following commands at the candidate Git revision. The delivery report joins the named Slint exports to all scoped upstream controls and parts, their owning issues, and per-platform evidence. Re-export aliases count under the name used by downstream callers. Supplemental enums, theme globals and artwork stay outside the upstream count.
