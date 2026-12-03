@@ -121,11 +121,25 @@ The held-key regression starts with a pointer-focused editor and moves focus to 
 
 #### Window modality and blur follow-up
 
-React Aria 3.53.1 `dist/private/interactions/useFocusVisible.mjs` updates modality through document capture before local handlers and leaves it unchanged when script calls `focus()`. Pointer movement selects the pointer modality for the next focus without clearing a visible outline in the currently focused editor. The Pinned Chromium 141.0.7390.37 lifecycle trace observes a plain sibling click, an unrelated Escape, direct disable from each modality, explicit editor blur and held stepper keys. Direct disable clears the outline in both modalities and re-enable leaves focus on the document body. The stale outline in the earlier comparison follows the longer sequence that moves focus between a stepper and the editor.
+React Aria 3.53.1 `dist/private/interactions/useFocusVisible.mjs` updates modality through document capture before local handlers and leaves it unchanged when script calls `focus()`. Pointer movement selects the pointer modality for the next focus without clearing a visible outline in the currently focused editor. The pinned Chromium 141.0.7390.37 lifecycle trace observes a plain sibling click, an unrelated Escape, direct disable from each modality, explicit editor blur and held stepper keys. Direct disable clears the outline in both modalities and re-enable leaves focus on the document body. The stale outline in the earlier comparison follows the longer sequence that moves focus between a stepper and the editor.
 
 After programmatic stepper blur, Chromium releases the repeat cleanly when the key is released before the first repeat. Holding it past the delay continues to change the value until release. Native stops on blur because the stepper can no longer observe a later release directed to an unrelated item. The focus trace records the active element and the value separately.
 
 Slint 1.19.1 routes key capture along the active item's ancestors in `i-slint-core/window.rs`. A standalone NumberField has no ancestor relationship to unrelated siblings. The internal test hook in `i-slint-core/context.rs` runs after dispatch and observes only events with a public representation. The host can supply modality before dispatch using its own input path. The winit-specific pre-dispatch integration is `WinitWindowAccessor::on_winit_window_event` in `i-slint-backend-winit/lib.rs`, available through Slint's `unstable-winit-030` feature. This is a host integration point. The control itself continues to use the stable Slint import path.
+
+```slint
+import { NumberField, NumericFocusModality } from "@chrovelleaf";
+
+export component NumericWindow inherits Window {
+    in property <NumericFocusModality> window-modality: NumericFocusModality.keyboard;
+    NumberField {
+        label: "Amount";
+        focus-entry-modality: root.window-modality;
+    }
+}
+```
+
+Update the property from the host's input path before invoking focus or forwarding an event that can invoke focus. The archived fixture exercises focus during and after unrelated sibling keyboard and pointer input, and checks pointer motion with an already focused editor. It also retains the standalone cases to show the dependency on the host binding.
 
 ## Known differences
 

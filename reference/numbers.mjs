@@ -284,11 +284,29 @@ async function focusLifecycle(theme) {
   await page.keyboard.press('Escape');
   await focus(amount);
   await sample('script-after-unrelated-key');
+  await page.mouse.move(735, 30);
+  await sample('host-pointer-move-while-focused');
   await blur(amount);
   await sample('explicit-blur');
+  await focus(amount);
+  await sample('script-after-unrelated-pointer-move');
+  await blur(amount);
   await disable(true);
   await sample('disable-after-explicit-blur');
   await disable(false);
+
+  const focusInHandler = event => before.evaluate((element, type) => {
+    element.addEventListener(type, () => document.querySelector('.number input').focus(), {once: true});
+  }, event);
+  await focusInHandler('click');
+  await before.click();
+  await sample('script-during-unrelated-click');
+  await focus(before);
+  await focusInHandler('keydown');
+  await page.keyboard.down('Escape');
+  await sample('script-during-unrelated-key');
+  await page.keyboard.up('Escape');
+  await blur(amount);
 
   await focus(increase);
   await page.keyboard.down('Space');
@@ -297,7 +315,7 @@ async function focusLifecycle(theme) {
   await page.keyboard.up('Space');
   await page.waitForTimeout(480);
   await sample('early-release-after-stepper-blur');
-  await page.evaluate(() => window.setNumericNumber(3));
+  await page.evaluate(() => window.setNumericNumber(9));
   await focus(increase);
   await page.keyboard.down('Space');
   await sample('held-stepper-down');
