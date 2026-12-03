@@ -1899,9 +1899,9 @@
         "menu-accessibility",
         "editable-menu-model-work"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Observe the actual focused provider, active option identity and editor input in large editable menus across both packaged modes on Windows and WSLg. Exercise scrolling, keyboard navigation, model replacement, collapse and a wrong-row negative.",
-      "resume": "Use the pinned Slint logical delegate index contract and the actual distant-row workload added by PRs 293 and 305. Compare the stock and extended provider endpoints with pinned S2.",
+      "resume": "PR 312 passed six 17-stage real provider traces across Windows UIA and both WSLg protocols in stock and extended modes, including 42 wrong-neighbor checks. Follow #318 for the separately reproduced legacy submenu lookup.",
       "pr": 312
     },
     {
@@ -1915,7 +1915,8 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare actual actions, UTF-8 and file payloads, proxy routing, destination loss, timeout and cleanup from a packaged X11 source on projected XWayland and private Xvfb. Exercise an independent file manager with disposable files.",
-      "resume": "Use the pinned transfer contract and the retained private server matrix. Extend the projected case and identify each synthetic and real desktop endpoint."
+      "resume": "Use the pinned transfer contract and the retained private server matrix. Extend the projected case and identify each synthetic and real desktop endpoint.",
+      "pr": 315
     },
     {
       "issue": 310,
@@ -1929,7 +1930,8 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare actual localized invalid, corrected, repeated and reset states through isolated Windows NVDA on pinned S2 and a packaged native Form. Verify native focus and per-phase speech submission, including wrong-field or stale-event negatives in stock and prepared builds.",
-      "resume": "Reuse the first-invalid native Form fixtures and isolated reader profile. Establish a real pinned reference on each timed sequence before changing behavior."
+      "resume": "Reuse the first-invalid native Form fixtures and isolated reader profile. Establish a real pinned reference on each timed sequence before changing behavior.",
+      "pr": 317
     },
     {
       "issue": 313,
@@ -1944,6 +1946,32 @@
       "status": "in-progress",
       "acceptance": "Deliver real desktop-portal setting reversals through the archived public preference watcher into a running native indicator. Observe the GTK backend, UI-thread callback, visual or clock state and explicit override on the available Linux display paths.",
       "resume": "The installed Fedora 44 desktop portal and GTK backend reproduced light/dark/light and animations on/off/on in a disposable dconf profile on a private bus. Continue with the public native subscriber and indicator."
+    },
+    {
+      "id": "menu-legacy-license-evidence",
+      "title": "Resolve four legacy license declarations against published sources",
+      "issue": 316,
+      "owner": "root",
+      "branch": "codex/menu-legacy-license-evidence",
+      "needs": [
+        "optimized-menu-distribution"
+      ],
+      "status": "in-progress",
+      "acceptance": "Verify both native inventory digests and all four exact registry archives, author license statements and retained notice files.",
+      "resume": "Replay each host inventory against the exact archive evidence and review the scoped disposition."
+    },
+    {
+      "issue": 318,
+      "id": "extended-windows-submenu-endpoint",
+      "title": "Verify the extended Windows UIA submenu endpoint in an external application",
+      "owner": "press",
+      "branch": "codex/extended-windows-submenu-endpoint",
+      "needs": [
+        "virtual-menu-provider-focus"
+      ],
+      "status": "in-progress",
+      "acceptance": "Use an archived external consumer and pinned S2 to locate the exact submenu, expanded child and committed action. Compare stock and extended UIA and reject wrong siblings.",
+      "resume": "The previous generic Move document probe failed on the before and after archives. Distinguish provider behavior, input focus and fixture assumptions."
     }
   ],
   "reviews": [
