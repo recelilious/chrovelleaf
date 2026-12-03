@@ -1,0 +1,332 @@
+{
+  "source": {
+    "archive": {
+      "sourceRevision": "4afdc7c9214517cb6abaaea8842981c584c1fdcb",
+      "sha256": "d57d3dbb4520e15d6d9bfbecf24e449068bee079ba668a46f92c4075fc240ee7"
+    },
+    "members": [
+      {
+        "path": "data/menu-search-collation.postcard",
+        "kind": "binary-data",
+        "origins": [
+          "unicode-cldr-menu-search",
+          "unicode-icu-menu-search"
+        ],
+        "bytes": 975852,
+        "sha256": "9db18e09817d6e5ef96672e4e7631977616c29928204de5c8ceae9e58c1d6c94"
+      },
+      {
+        "path": "data/menu-search-collation.LICENSE",
+        "kind": "license",
+        "origins": [
+          "unicode-cldr-menu-search",
+          "unicode-icu-menu-search"
+        ],
+        "bytes": 29802,
+        "sha256": "edf831e7f5809a1ea3c90e548283e265d7ed61d4080673523d4949fe40130175"
+      }
+    ],
+    "origins": {
+      "unicode-cldr-menu-search": {
+        "repository": "https://github.com/unicode-org/cldr-json",
+        "version": "49.0.0",
+        "archive": {
+          "url": "https://github.com/unicode-org/cldr-json/releases/download/49.0.0/cldr-49.0.0-json-full.zip",
+          "sha256": "3b1f5d684d29c541d3acf91fe834b3fe36ae0f34775e3ee50e93558bf14ca174"
+        },
+        "license": "Unicode-3.0",
+        "licenseFiles": [
+          "data/menu-search-collation.LICENSE"
+        ]
+      },
+      "unicode-icu-menu-search": {
+        "repository": "https://github.com/unicode-org/icu",
+        "version": "release-79.1rc",
+        "archive": {
+          "url": "https://github.com/unicode-org/icu/releases/download/release-79.1rc/icu4x-icuexportdata-79.1rc.zip",
+          "sha256": "ba95a2b748772a4984bcead9bc556f834448ef46e375c4163f27929d8c2d98c9"
+        },
+        "license": "Unicode-3.0",
+        "licenseFiles": [
+          "data/menu-search-collation.LICENSE"
+        ]
+      }
+    },
+    "defaultRuntimeFeatures": [
+      "menu-locale"
+    ]
+  },
+  "probeSha256": "fb0f0e3687c86ed579ec3af1db37cf79bc5451095ba65379729a05f6bec0104c",
+  "targets": [
+    {
+      "target": "x86_64-pc-windows-msvc",
+      "compiler": "rustc 1.96.0 (ac68faa20 2026-05-25)\nbinary: rustc\ncommit-hash: ac68faa20c58cbccd01ee7208bf3b6e93a7d7f96\ncommit-date: 2026-05-25\nhost: x86_64-pc-windows-msvc\nrelease: 1.96.0\nLLVM version: 22.1.2",
+      "scopedNoticePackages": 32,
+      "profiles": [
+        {
+          "profile": "menu-default",
+          "executable": "52e40e8b17ea933189e3013c6727b01e75c486b8e4c271785b49f2d9e5681214",
+          "effectiveLock": "a2296733671118f9c06b98c598f2aac115696e6014e69e4c3ee78e606ec4f353",
+          "containsFullBlob": true,
+          "cases": {
+            "nfc": true,
+            "accent": true,
+            "supplementary": true,
+            "english-i": true,
+            "turkish-i": false,
+            "turkish-dotless": true,
+            "english-ring": true,
+            "swedish-ring": false,
+            "fixed-length": false,
+            "punctuation": false,
+            "split-surrogate": false,
+            "replacement": true
+          },
+          "compiledPackages": 226,
+          "runtimePackages": 105,
+          "buildPackages": 198,
+          "chrovelleafFeatures": {
+            "host": [],
+            "target": [
+              "default",
+              "menu-locale"
+            ]
+          },
+          "dynamicImports": {
+            "tool": "dumpbin",
+            "names": [
+              "KERNEL32.dll",
+              "VCRUNTIME140.dll",
+              "api-ms-win-core-synch-l1-2-0.dll",
+              "api-ms-win-core-winrt-error-l1-1-0.dll",
+              "api-ms-win-crt-heap-l1-1-0.dll",
+              "api-ms-win-crt-locale-l1-1-0.dll",
+              "api-ms-win-crt-math-l1-1-0.dll",
+              "api-ms-win-crt-runtime-l1-1-0.dll",
+              "api-ms-win-crt-stdio-l1-1-0.dll",
+              "bcryptprimitives.dll",
+              "combase.dll",
+              "dwrite.dll",
+              "kernel32.dll",
+              "ntdll.dll",
+              "oleaut32.dll"
+            ]
+          }
+        },
+        {
+          "profile": "menu-rust-fallback",
+          "executable": "ef19e280e917dc8f426c21ac38d540717d531128bda362161b32b2256fad6582",
+          "effectiveLock": "897329e40f571f06049b7c1ca71cf2334f1e5440026256e011ed060d968fdbbb",
+          "containsFullBlob": false,
+          "cases": {
+            "nfc": false,
+            "accent": false,
+            "supplementary": false,
+            "english-i": true,
+            "turkish-i": true,
+            "turkish-dotless": false,
+            "english-ring": false,
+            "swedish-ring": false,
+            "fixed-length": false,
+            "punctuation": false,
+            "split-surrogate": false,
+            "replacement": true
+          },
+          "compiledPackages": 219,
+          "runtimePackages": 96,
+          "buildPackages": 198,
+          "chrovelleafFeatures": {
+            "host": [],
+            "target": []
+          },
+          "dynamicImports": {
+            "tool": "dumpbin",
+            "names": [
+              "KERNEL32.dll",
+              "VCRUNTIME140.dll",
+              "api-ms-win-core-synch-l1-2-0.dll",
+              "api-ms-win-core-winrt-error-l1-1-0.dll",
+              "api-ms-win-crt-heap-l1-1-0.dll",
+              "api-ms-win-crt-locale-l1-1-0.dll",
+              "api-ms-win-crt-math-l1-1-0.dll",
+              "api-ms-win-crt-runtime-l1-1-0.dll",
+              "api-ms-win-crt-stdio-l1-1-0.dll",
+              "bcryptprimitives.dll",
+              "combase.dll",
+              "dwrite.dll",
+              "kernel32.dll",
+              "ntdll.dll",
+              "oleaut32.dll"
+            ]
+          }
+        },
+        {
+          "profile": "menu-build-only",
+          "executable": "5f2216102e767facb30a8a98550b837439faf72088be83e45c96db3ea97b0edb",
+          "effectiveLock": "897329e40f571f06049b7c1ca71cf2334f1e5440026256e011ed060d968fdbbb",
+          "containsFullBlob": false,
+          "cases": {
+            "nfc": false,
+            "accent": false,
+            "supplementary": false,
+            "english-i": true,
+            "turkish-i": true,
+            "turkish-dotless": false,
+            "english-ring": false,
+            "swedish-ring": false,
+            "fixed-length": false,
+            "punctuation": false,
+            "split-surrogate": false,
+            "replacement": true
+          },
+          "compiledPackages": 219,
+          "runtimePackages": 95,
+          "buildPackages": 198,
+          "chrovelleafFeatures": {
+            "host": []
+          },
+          "dynamicImports": {
+            "tool": "dumpbin",
+            "names": [
+              "KERNEL32.dll",
+              "VCRUNTIME140.dll",
+              "api-ms-win-core-synch-l1-2-0.dll",
+              "api-ms-win-core-winrt-error-l1-1-0.dll",
+              "api-ms-win-crt-heap-l1-1-0.dll",
+              "api-ms-win-crt-locale-l1-1-0.dll",
+              "api-ms-win-crt-math-l1-1-0.dll",
+              "api-ms-win-crt-runtime-l1-1-0.dll",
+              "api-ms-win-crt-stdio-l1-1-0.dll",
+              "bcryptprimitives.dll",
+              "combase.dll",
+              "dwrite.dll",
+              "kernel32.dll",
+              "ntdll.dll",
+              "oleaut32.dll"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "target": "x86_64-unknown-linux-gnu",
+      "compiler": "rustc 1.96.0 (ac68faa20 2026-05-25)\nbinary: rustc\ncommit-hash: ac68faa20c58cbccd01ee7208bf3b6e93a7d7f96\ncommit-date: 2026-05-25\nhost: x86_64-unknown-linux-gnu\nrelease: 1.96.0\nLLVM version: 22.1.2",
+      "scopedNoticePackages": 32,
+      "profiles": [
+        {
+          "profile": "menu-default",
+          "executable": "cb836d52b16845b0d774d2ff08f7010713decfa60746c46b6e1505c2fce5aeb2",
+          "effectiveLock": "a2296733671118f9c06b98c598f2aac115696e6014e69e4c3ee78e606ec4f353",
+          "containsFullBlob": true,
+          "cases": {
+            "nfc": true,
+            "accent": true,
+            "supplementary": true,
+            "english-i": true,
+            "turkish-i": false,
+            "turkish-dotless": true,
+            "english-ring": true,
+            "swedish-ring": false,
+            "fixed-length": false,
+            "punctuation": false,
+            "split-surrogate": false,
+            "replacement": true
+          },
+          "compiledPackages": 221,
+          "runtimePackages": 102,
+          "buildPackages": 192,
+          "chrovelleafFeatures": {
+            "host": [],
+            "target": [
+              "default",
+              "menu-locale"
+            ]
+          },
+          "dynamicImports": {
+            "tool": "readelf",
+            "names": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "libfontconfig.so.1",
+              "libgcc_s.so.1",
+              "libm.so.6"
+            ]
+          }
+        },
+        {
+          "profile": "menu-rust-fallback",
+          "executable": "ab3c90960268abef5aba9e500bd24b3b18aaf59b3bfc39f1126f5994f6e55b0f",
+          "effectiveLock": "897329e40f571f06049b7c1ca71cf2334f1e5440026256e011ed060d968fdbbb",
+          "containsFullBlob": false,
+          "cases": {
+            "nfc": false,
+            "accent": false,
+            "supplementary": false,
+            "english-i": true,
+            "turkish-i": true,
+            "turkish-dotless": false,
+            "english-ring": false,
+            "swedish-ring": false,
+            "fixed-length": false,
+            "punctuation": false,
+            "split-surrogate": false,
+            "replacement": true
+          },
+          "compiledPackages": 214,
+          "runtimePackages": 93,
+          "buildPackages": 192,
+          "chrovelleafFeatures": {
+            "host": [],
+            "target": []
+          },
+          "dynamicImports": {
+            "tool": "readelf",
+            "names": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "libfontconfig.so.1",
+              "libgcc_s.so.1",
+              "libm.so.6"
+            ]
+          }
+        },
+        {
+          "profile": "menu-build-only",
+          "executable": "14b880c58b9a814d6b8c6e5bfda3d15f1bb9ef48c5bdcd5cca20e71929b8f4f1",
+          "effectiveLock": "897329e40f571f06049b7c1ca71cf2334f1e5440026256e011ed060d968fdbbb",
+          "containsFullBlob": false,
+          "cases": {
+            "nfc": false,
+            "accent": false,
+            "supplementary": false,
+            "english-i": true,
+            "turkish-i": true,
+            "turkish-dotless": false,
+            "english-ring": false,
+            "swedish-ring": false,
+            "fixed-length": false,
+            "punctuation": false,
+            "split-surrogate": false,
+            "replacement": true
+          },
+          "compiledPackages": 214,
+          "runtimePackages": 92,
+          "buildPackages": 192,
+          "chrovelleafFeatures": {
+            "host": []
+          },
+          "dynamicImports": {
+            "tool": "readelf",
+            "names": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "libfontconfig.so.1",
+              "libgcc_s.so.1",
+              "libm.so.6"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

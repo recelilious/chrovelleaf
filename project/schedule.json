@@ -1883,7 +1883,8 @@
       ],
       "status": "in-progress",
       "acceptance": "Run all three menu linkage profiles from the frozen crate on Windows and Fedora in release mode. Verify complete case results, embedded data and notices, inspect native imports, and reject substituted hosts, profiles, or incomplete observations.",
-      "resume": "The preview.7 source archive has been downloaded and hashed. Both native hosts are producing optimized external builds."
+      "resume": "The preview.7 source archive has been downloaded and hashed. Both native hosts are producing optimized external builds.",
+      "pr": 303
     }
   ],
   "reviews": [

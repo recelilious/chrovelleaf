@@ -5,12 +5,14 @@ import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { sha256 } from '../distribution/inventory.mjs';
 
 const [directory, inventoryDirectory, output, ...extra] = process.argv.slice(2);
-assert(directory && inventoryDirectory && output && !extra.length,
-  'Usage: node tools/release-licenses/menu-evidence.mjs PROOF_DIRECTORY INVENTORY_DIRECTORY NEW_RECEIPT');
+const bindInventory = extra.length === 1 && extra[0] === '--bind-inventory';
+assert(directory && inventoryDirectory && output && (!extra.length || bindInventory),
+  'Usage: node tools/release-licenses/menu-evidence.mjs PROOF_DIRECTORY INVENTORY_DIRECTORY NEW_RECEIPT [--bind-inventory]');
 const proof = resolve(directory);
 const inventoryRoot = resolve(inventoryDirectory);
 const json = path => JSON.parse(readFileSync(path, 'utf8'));
-const inventory = json(join(inventoryRoot, 'inventory.json'));
+const inventoryBytes = readFileSync(join(inventoryRoot, 'inventory.json'));
+const inventory = JSON.parse(inventoryBytes);
 const profiles = new Map([
   ['menu-default', 'localized'],
   ['menu-rust-fallback', 'rust-fallback'],
@@ -126,7 +128,7 @@ for (const [profile, mode] of profiles) {
   results.push({profile, buildProfile: evidence.buildProfile, application: evidence.application, lock: evidence.lock,
     packages: packages.length, runtime: count('runtime'), build: count('build'), unclassified: count('unclassified'),
     chrovelleafFeatures: Object.fromEntries(compiledVariants), directChrovelleafDependencies: direct,
-    containsFullBlob, cases});
+    ...(bindInventory ? {dynamicImports: evidence.dynamicImports} : {}), containsFullBlob, cases});
 }
 
 const baseline = new Set(inventory.builds.find(build => build.profile === 'menu-build-only').packages.map(p => p.key));
@@ -143,7 +145,7 @@ const packages = inventory.packages.filter(p => scopedPackages.has(p.key)).map((
 }));
 const packageNotice = packages.find(pkg => pkg.source === 'chrovelleaf-archive').files.find(file => file.sourcePath === assets[1]);
 assert.equal(packageNotice.sha256, source.members[1].sha256, 'The archive and Cargo license inventories differ');
-const receipt = {source, target: inventory.toolchain.target, compiler: inventory.toolchain.compiler,
+const receipt = {source, ...(bindInventory ? {inventorySha256: sha256(inventoryBytes)} : {}), target: inventory.toolchain.target, compiler: inventory.toolchain.compiler,
   probeSha256, profiles: results, packagesAddedToDefaultBuild: added, packages};
 writeFileSync(output, JSON.stringify(receipt, null, 2) + '\n', {flag: 'wx'});
 console.log(`Verified ${results.length} menu executables and ${packages.length} scoped package notice records.`);
