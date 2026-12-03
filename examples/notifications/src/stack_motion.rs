@@ -1,4 +1,4 @@
-use super::{capture, click, key, NotificationsWindow, ToastEntry, ToastVariant};
+use super::{click, key, write_snapshot, NotificationsWindow, ToastEntry, ToastVariant};
 use slint::platform::Key;
 use slint::{ComponentHandle, Model, Timer, VecModel};
 use std::cell::{Cell, RefCell};
@@ -10,6 +10,47 @@ use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 const SAMPLES: &[u64] = &[0, 100, 200, 300, 400, 600];
+const MIN_PREDECESSOR_PIXELS: usize = 320;
+const MAX_PREDECESSOR_MS: u64 = 285;
+
+fn predecessor_pixels(
+    name: &str,
+    image: &slint::SharedPixelBuffer<slint::Rgba8Pixel>,
+) -> Option<usize> {
+    // Inside each target row, away from its corners and the viewport edges.
+    // These colors are absent from that band before the previous model update.
+    let (top, bottom) = match name {
+        "repeat-remove-before" => (546, 583),
+        "replace-replacement-before" | "repeat-replacement-before" => (472, 508),
+        _ => return None,
+    };
+    let width = image.width() as usize;
+    assert_eq!((width, image.height()), (1320, 600));
+    let bytes = image.as_bytes();
+    let backdrop = i16::from(bytes[4 * (300 * width + 20)]);
+    let mut count = 0;
+    for y in top..bottom {
+        let start = 4 * (y * width + 520);
+        let end = 4 * (y * width + 800);
+        for pixel in bytes[start..end].chunks_exact(4) {
+            let (r, g, b) = (
+                i16::from(pixel[0]),
+                i16::from(pixel[1]),
+                i16::from(pixel[2]),
+            );
+            let matches = match name {
+                "repeat-remove-before" => {
+                    let high = r.max(g).max(b);
+                    high <= backdrop - 12 && high - r.min(g).min(b) <= 50
+                }
+                "replace-replacement-before" => r > g + 25 && r > b + 25,
+                _ => g > r + 25 && g > b + 12,
+            };
+            count += usize::from(matches);
+        }
+    }
+    Some(count)
+}
 
 fn publish(ui: &NotificationsWindow, keys: &[&str]) {
     let entries = keys
@@ -439,6 +480,21 @@ impl Capture {
                     "normal"
                 };
                 let elapsed = self.origin.elapsed().as_millis();
+                let pixels = ui.window().take_snapshot().expect("render winit snapshot");
+                if self.retention {
+                    if let Some(witness) = predecessor_pixels(name, &pixels) {
+                        if witness < MIN_PREDECESSOR_PIXELS {
+                            let retry = self.origin.elapsed().as_millis() as u64 + 16;
+                            assert!(retry <= MAX_PREDECESSOR_MS,
+                                "{mode} {name} never painted the preceding publication before {MAX_PREDECESSOR_MS} ms");
+                            self.steps.push_front((self.scheduled_origin + retry, step));
+                            return;
+                        }
+                        println!(
+                            "{mode}: {name} painted {witness} predecessor pixels at {elapsed} ms"
+                        );
+                    }
+                }
                 let file = format!("{mode}-{name}-{ms}");
                 writeln!(
                     self.index,
@@ -450,7 +506,7 @@ impl Capture {
                     self.events.actions.get()
                 )
                 .unwrap();
-                capture(ui, &self.output, &file);
+                write_snapshot(&pixels, &self.output, &file);
             }
         }
     }
@@ -684,6 +740,15 @@ fn external_models_and_stack_motion_preserve_focus_and_pointer_lifetime() {
             0,
             ToastEntry {
                 key: "replacement".into(),
+                message: "Unpainted intermediate edit".into(),
+                action_label: "Transient action".into(),
+                ..Default::default()
+            },
+        );
+        host.set_row_data(
+            0,
+            ToastEntry {
+                key: "replacement".into(),
                 message: "Updated replacement message".into(),
                 action_label: "Details".into(),
                 ..Default::default()
@@ -700,6 +765,11 @@ fn external_models_and_stack_motion_preserve_focus_and_pointer_lifetime() {
         assert_eq!(
             ElementHandle::find_by_accessible_label(&ui, "Details").count(),
             1
+        );
+        assert!(
+            ElementHandle::find_by_accessible_label(&ui, "Transient action")
+                .next()
+                .is_none()
         );
         click(&ui, review_center.0, review_center.1);
         assert_eq!(events.actions.get(), actions + 1);

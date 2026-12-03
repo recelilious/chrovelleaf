@@ -84,6 +84,38 @@ export function checkRetentionTimes(frames, prefix) {
   }
 }
 
+export function predecessorPixels(image, name) {
+  const band = {
+    'repeat-remove-before': [546, 583],
+    'replace-replacement-before': [472, 508],
+    'repeat-replacement-before': [472, 508],
+  }[name];
+  if (!band) return null;
+  assert.deepEqual([image.width, image.height], [1320, 600]);
+  const backdrop = image.data[4 * (300 * image.width + 20)];
+  let pixels = 0;
+  for (let y = band[0]; y < band[1]; y++) {
+    for (let x = 520; x < 800; x++) {
+      const i = 4 * (y * image.width + x);
+      const r = image.data[i];
+      const g = image.data[i + 1];
+      const b = image.data[i + 2];
+      const high = Math.max(r, g, b);
+      const painted = name === 'repeat-remove-before' ? high <= backdrop - 12 && high - Math.min(r, g, b) <= 50
+        : name === 'replace-replacement-before' ? r > g + 25 && r > b + 25
+          : g > r + 25 && g > b + 12;
+      if (painted) pixels++;
+    }
+  }
+  return pixels;
+}
+
+export function checkPredecessor(image, name) {
+  const pixels = predecessorPixels(image, name);
+  assert(pixels === null || pixels >= 320, name + ' has no painted predecessor in its sampled band');
+  return pixels;
+}
+
 export function checkCard(box, references, tolerance, label) {
   assert(box && references.length && references.every(Boolean), label + ' requires visible card bounds');
   for (const [i, property] of ['x', 'y', 'width', 'height'].entries()) {

@@ -189,6 +189,10 @@ fn connect(ui: &NotificationsWindow) -> State {
 
 fn capture(ui: &NotificationsWindow, output: &Path, name: &str) {
     let pixels = ui.window().take_snapshot().expect("render winit snapshot");
+    write_snapshot(&pixels, output, name);
+}
+
+fn write_snapshot(pixels: &slint::SharedPixelBuffer<slint::Rgba8Pixel>, output: &Path, name: &str) {
     let mut file = File::create(output.join(format!("{name}.rgba"))).unwrap();
     writeln!(file, "{} {}", pixels.width(), pixels.height()).unwrap();
     file.write_all(pixels.as_bytes()).unwrap();

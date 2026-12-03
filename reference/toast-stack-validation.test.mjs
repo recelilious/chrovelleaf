@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {
-  capturePlan, checkCard, checkRetentionTimes, checkWidthTrajectory, indexFrames, indexHeader, sampleOffsets, validateAssets, validateBrowserTrace,
+  capturePlan, checkCard, checkPredecessor, checkRetentionTimes, checkWidthTrajectory, indexFrames, indexHeader, sampleOffsets, validateAssets, validateBrowserTrace,
 } from './toast-stack-validation.mjs';
 
 test('the replay requires the full native and browser frame manifests', () => {
@@ -67,4 +67,13 @@ test('retention replay rejects forged times and compressed samples', () => {
   frames.get(prefix + '-0').elapsedMs = 99;
   frames.get(prefix + '-120').elapsedMs = 120;
   assert.throws(() => checkRetentionTimes(frames, prefix), /elapsed gap from the previous sample is 21 ms/);
+});
+
+test('an unpainted predecessor cannot stand in for a repeated publication', () => {
+  const image = {width: 1320, height: 600, data: new Uint8Array(1320 * 600 * 4).fill(147)};
+  assert.throws(() => checkPredecessor(image, 'repeat-remove-before'), /no painted predecessor/);
+  for (let y = 546; y < 551; y++) {
+    image.data.fill(71, 4 * (y * image.width + 520), 4 * (y * image.width + 600));
+  }
+  assert.equal(checkPredecessor(image, 'repeat-remove-before'), 400);
 });

@@ -4,7 +4,7 @@ import {createRequire} from 'node:module';
 import {join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {readNative, scene} from './toast-stack-frames.mjs';
-import {checkCard, checkRetentionTimes, indexFrames, validateAssets} from './toast-stack-validation.mjs';
+import {checkCard, checkPredecessor, checkRetentionTimes, indexFrames, validateAssets} from './toast-stack-validation.mjs';
 
 const fixture = fileURLToPath(new URL('.', import.meta.url));
 const references = resolve(process.env.NOTIFICATIONS_REFERENCE_DIR ?? fixture);
@@ -54,7 +54,8 @@ for (const [name, frame] of frames) {
   assert.deepEqual([native.width, native.height], reference.reference.viewport);
   const browser = browserPlan.has(name) ? PNG.sync.read(await readFile(join(browserDir, name + '.png'))) : null;
   if (browser) assert.deepEqual([browser.width, browser.height], reference.reference.viewport);
-  captures[name] = {...frame, native: scene(native), browser: browser && scene(browser)};
+  const witness = checkPredecessor(native, name.replace(/^(normal|reduced)-/, '').replace(/-120$/, ''));
+  captures[name] = {...frame, native: scene(native), browser: browser && scene(browser), predecessorPixels: witness};
   await writeFile(join(pngDir, name + '.png'), PNG.sync.write(native));
 }
 
@@ -94,23 +95,22 @@ for (const mode of modes) {
         assert(browser.length, prefix + ' browser outgoing paint missing');
         const old = early.find(bounds => bounds[2] >= card.width / 2 && bounds[3] >= 12);
         const allowed = mode === 'reduced' ? [18, 13, 48, card.height] : [18, 20, 48, card.height];
-        const prior = captures[prefix + '-before-120'].native.cards[color]?.box;
-        const initial = scenario === 'repeat'
-          ? reference.scenarios[mode].repeat[0].before.boxes.find(item => item.message === card.message) : null;
-        const coalesced = initial && prior && Math.abs(prior[1] - initial.y) <= 12
-          && Math.abs(old[1] - initial.y) < Math.abs(old[1] - start[1]);
-        const source = coalesced ? geometry(initial) : start;
         // Bottom placement slides a departing card by its full height plus the pinned 12 px inset.
-        const edge = [source[0], source[1] + source[3] + 12, source[2], source[3]];
-        const positions = mode === 'reduced' ? [source] : [source, edge, ...browser];
+        const edge = [start[0], start[1] + start[3] + 12, start[2], start[3]];
+        const positions = mode === 'reduced' ? [start] : [start, edge, ...browser];
         checkCard(old, positions, allowed, prefix + ' outgoing ' + card.message);
+        if (episode === 'repeat-remove') {
+          const first = box(at(0), color);
+          const maximumTravel = mode === 'reduced' ? 12 : 0.45 * (start[3] + 12) + 8;
+          assert(first && first[1] >= start[1] - 12 && first[1] <= start[1] + maximumTravel,
+            prefix + ' skipped the immediately preceding row geometry');
+        }
         if (mode === 'normal') {
-          assert(early.some(bounds => bounds[1] > source[1] + 8 && bounds[1] <= edge[1] + 10),
+          assert(early.some(bounds => bounds[1] > start[1] + 8 && bounds[1] <= edge[1] + 10),
             prefix + ' missing outward travel');
         }
         assert.equal(box(at(520), color), null, prefix + ' outgoing paint lingered');
-        result.removed = {message: card.message, buttons: card.buttons, browserSource: start, nativeSource: source,
-          coalesced: Boolean(coalesced), precedingNativePaint: prior,
+        result.removed = {message: card.message, buttons: card.buttons, source: start,
           early: times.map(ms => ({elapsedMs: captures[prefix + '-' + ms].elapsedMs, box: box(at(ms), color)}))};
       } else if (step.operation === 'arrival') {
         const before = step.before.boxes.find(card => card.message === 'Changes saved');
