@@ -84,18 +84,22 @@ pub fn capture_winit(folder: &Path, profile: &str, font: &str) -> Result<()> {
     let profile = profile.to_owned();
     let result = Arc::new(Mutex::new(None));
     let capture_result = result.clone();
-    slint::Timer::single_shot(Duration::from_millis(350), move || {
-        slint::invoke_from_event_loop(move || {
-            let window = weak.unwrap();
-            let outcome = capture_rows(&window, &folder, &profile).and_then(|()| {
-                window.hide()?;
-                Ok(())
-            });
-            *capture_result.lock().unwrap() = Some(outcome.map_err(|error| error.to_string()));
-            slint::quit_event_loop().expect("finish winit indicator comparison");
-        })
-        .expect("schedule winit indicator comparison");
-    });
+    // Start warming up inside the event loop. A cold launch can consume a
+    // pre-loop delay before the Wayland client creates its native toplevel.
+    slint::invoke_from_event_loop(move || {
+        slint::Timer::single_shot(Duration::from_secs(1), move || {
+            slint::invoke_from_event_loop(move || {
+                let window = weak.unwrap();
+                let outcome = capture_rows(&window, &folder, &profile).and_then(|()| {
+                    window.hide()?;
+                    Ok(())
+                });
+                *capture_result.lock().unwrap() = Some(outcome.map_err(|error| error.to_string()));
+                slint::quit_event_loop().expect("finish winit indicator comparison");
+            })
+            .expect("schedule winit indicator comparison");
+        });
+    })?;
     slint::run_event_loop()?;
     result
         .lock()

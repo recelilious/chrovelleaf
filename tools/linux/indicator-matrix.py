@@ -30,12 +30,14 @@ def capture(executable, protocol, native, profile, font, env):
         with log.open("wb") as stream:
             result = subprocess.run(command, env=env, stdout=stream, stderr=stream, timeout=30)
         contents = log.read_text(errors="replace")
-        if result.returncode == 0:
+        missing_frame = protocol == "wayland" and not wayland_toplevel_frame(contents)
+        if result.returncode == 0 and not missing_frame:
             return trace, contents
         connection_lost = "Broken pipe (os error 32)" in contents or "Connection reset by peer (os error 104)" in contents
-        if protocol != "wayland" or not connection_lost or "panicked at" in contents or attempt == 3:
-            raise RuntimeError(f"{protocol}/{profile} exited {result.returncode}. See {log}.")
-        print(f"Retrying {protocol}/{profile} after a display connection loss. See {log}.", flush=True)
+        transient = connection_lost or (missing_frame and result.returncode == 0)
+        if protocol != "wayland" or not transient or "panicked at" in contents or attempt == 3:
+            raise RuntimeError(f"{protocol}/{profile} lacked transport evidence or exited {result.returncode}. See {log}.")
+        print(f"Retrying {protocol}/{profile} after display startup failed. See {log}.", flush=True)
         time.sleep(0.3)
 
 
