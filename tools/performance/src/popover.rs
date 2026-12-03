@@ -9,8 +9,14 @@ use serde::Serialize;
 use serde_json::{json, Value};
 use slint::platform::{Key, PointerEventButton, WindowEvent};
 use slint::{ComponentHandle, LogicalPosition, Timer, Weak};
+use windows::core::PCWSTR;
 use windows::Win32::Foundation::HWND;
+use windows::Win32::Graphics::Gdi::{
+    EnumDisplaySettingsW, GetMonitorInfoW, MonitorFromWindow, DEVMODEW, ENUM_CURRENT_SETTINGS,
+    MONITORINFOEXW, MONITOR_DEFAULTTONULL,
+};
 use windows::Win32::System::Performance::QueryPerformanceFrequency;
+use windows::Win32::UI::HiDpi::GetDpiForWindow;
 use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
 
 use crate::input_probe::{duplication, qpc};
@@ -144,6 +150,7 @@ struct Run {
     idle: Option<Value>,
     idle_redraws: Option<usize>,
     idle_start: Option<(Instant, std::io::Result<ProcessSnapshot>)>,
+    geometry: Option<Value>,
     initial_render_ok: bool,
     final_state_ok: bool,
 }
@@ -253,6 +260,30 @@ fn step(window: Weak<PopoverProbeWindow>, run: Rc<RefCell<Run>>, hwnd: isize, in
     });
 }
 
+fn geometry(ui: &PopoverProbeWindow) -> Option<(isize, f64, Value)> {
+    ui.window().with_winit_window(|native| {
+        let RawWindowHandle::Win32(handle) = native.window_handle().ok()?.as_raw() else { return None };
+        let hwnd = HWND(handle.hwnd.get() as *mut _);
+        let monitor = unsafe { MonitorFromWindow(hwnd, MONITOR_DEFAULTTONULL) };
+        let mut bounds = MONITORINFOEXW::default();
+        bounds.monitorInfo.cbSize = std::mem::size_of_val(&bounds) as u32;
+        if !unsafe { GetMonitorInfoW(monitor, &mut bounds.monitorInfo) }.as_bool() {
+            return None;
+        }
+        let mut mode = DEVMODEW { dmSize: std::mem::size_of::<DEVMODEW>() as u16, ..Default::default() };
+        if !unsafe { EnumDisplaySettingsW(PCWSTR(bounds.szDevice.as_ptr()), ENUM_CURRENT_SETTINGS, &mut mode) }.as_bool() {
+            return None;
+        }
+        let size = native.inner_size();
+        Some((handle.hwnd.get(), native.scale_factor(), json!({
+            "protocol": "Win32", "client_px": [size.width, size.height], "scale": native.scale_factor(),
+            "dpi": unsafe { GetDpiForWindow(hwnd) },
+            "win32_active_mode": [mode.dmPelsWidth, mode.dmPelsHeight, mode.dmDisplayFrequency],
+            "winit_nominal_millihertz": native.current_monitor().and_then(|monitor| monitor.refresh_rate_millihertz()),
+        })))
+    }).flatten()
+}
+
 pub(crate) fn run(mut args: impl Iterator<Item = String>) -> Result<Value, Box<dyn Error>> {
     let extended = match args.next().as_deref() {
         Some("stock") => false,
@@ -286,27 +317,6 @@ pub(crate) fn run(mut args: impl Iterator<Item = String>) -> Result<Value, Box<d
     global.on_sample(chrovelleaf::overlays::exit_paint_sampler(window.as_weak()));
     global.on_has_visible_focus(chrovelleaf::overlays::exit_focus_guard(window.as_weak()));
     window.show()?;
-    let (hwnd, scale, device) = window
-        .window()
-        .with_winit_window(|native| {
-            let RawWindowHandle::Win32(handle) = native.window_handle().ok()?.as_raw() else {
-                return None;
-            };
-            let size = native.inner_size();
-            let monitor = native.current_monitor()?;
-            let monitor_size = monitor.size();
-            Some((
-                handle.hwnd.get(),
-                native.scale_factor(),
-                json!({
-                    "client_px": [size.width, size.height], "scale": native.scale_factor(),
-                    "monitor_px": [monitor_size.width, monitor_size.height],
-                    "winit_nominal_millihertz": monitor.refresh_rate_millihertz(),
-                }),
-            ))
-        })
-        .flatten()
-        .ok_or("missing Win32 window or monitor")?;
     let run = Rc::new(RefCell::new(Run::default()));
     let redraw_run = run.clone();
     let weak = window.as_weak();
@@ -334,7 +344,12 @@ pub(crate) fn run(mut args: impl Iterator<Item = String>) -> Result<Value, Box<d
     let start_run = run.clone();
     let start_window = window.as_weak();
     Timer::single_shot(Duration::from_secs(2), move || {
+        let Some((hwnd, scale, device)) = start_window.upgrade().as_ref().and_then(geometry) else {
+            let _ = slint::quit_event_loop();
+            return;
+        };
         let mut state = start_run.borrow_mut();
+        state.geometry = Some(device);
         state.idle_start = Some((Instant::now(), ProcessSnapshot::read()));
         drop(state);
         Timer::single_shot(Duration::from_secs(IDLE_SECS), move || {
@@ -379,7 +394,7 @@ pub(crate) fn run(mut args: impl Iterator<Item = String>) -> Result<Value, Box<d
     stop.store(true, Ordering::Release);
     let captured = capture
         .take()
-        .ok_or_else(|| "capture did not start".to_owned())
+        .ok_or_else(|| "capture did not start after realizing the Win32 window".to_owned())
         .and_then(|job| job.join().map_err(|_| "capture worker panicked".to_owned()))
         .and_then(|result| result);
     result?;
@@ -389,7 +404,7 @@ pub(crate) fn run(mut args: impl Iterator<Item = String>) -> Result<Value, Box<d
     let verdict = analysis::report(&run, captured.as_ref().ok(), extended, reduced, frequency);
     Ok(json!({
         "runtime": if extended { "extended" } else { "stock" }, "reduced_motion": reduced,
-        "backend": "winit-software", "input": "directed Slint WindowEvent", "geometry": device,
+        "backend": "winit-software", "input": "directed Slint WindowEvent", "geometry": run.geometry,
         "qpc_hz": frequency, "idle": run.idle, "idle_redraws": run.idle_redraws,
         "actions": run.actions, "redraws": run.redraws, "desktop": captured.as_ref().ok(),
         "capture_error": captured.err(), "verification": verdict,
