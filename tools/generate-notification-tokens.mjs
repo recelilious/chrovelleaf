@@ -134,6 +134,19 @@ for (const [name, css, selector, property] of [
 const listGap = /const toastList = style\(\{[\s\S]*?\n  gap: (\d+),/.exec(toastSource)?.[1];
 assert(listGap);
 add('stack-gap', Number(listGap), 'Toast.tsx toastList.gap');
+const bodyGap = /const toastBody = style\(\{[\s\S]*?columnGap: (\d+)/.exec(toastSource)?.[1];
+const expandMargins = /marginInlineStart: variant === 'neutral' \? (-?\d+) : (\d+)/.exec(toastSource);
+const perspective = /perspective: (\d+),/.exec(toastSource)?.[1];
+const origins = /let origin = isHovered \? (\d+) : (\d+)/.exec(toastSource);
+const depth = /\(-(\d+) \* index\) \/ 16/.exec(toastSource)?.[1];
+assert(expandMargins && origins);
+add('toast-body-gap', Number(bodyGap), 'Toast.tsx toastBody.columnGap');
+add('show-all-neutral-margin', Number(expandMargins[1]), 'Toast.tsx Show all neutral leading margin');
+add('show-all-severity-margin', Number(expandMargins[2]), 'Toast.tsx Show all severity leading margin');
+add('stack-perspective', Number(perspective), 'Toast.tsx SpectrumToastList perspective');
+add('stack-perspective-rest', Number(origins[2]), 'Toast.tsx SpectrumToastList default perspective origin');
+add('stack-perspective-hover', Number(origins[1]), 'Toast.tsx SpectrumToastList hovered perspective origin');
+add('stack-z-step', Number(depth), 'Toast.tsx SpectrumToast background translation');
 add('toast-content-gap', pixels(declaration(toast, 'qe182', 'column-gap')), 'Toast.css .qe182 column-gap');
 const activeHeight = remScale('Mj182', 'min-height');
 const activeWidth = remScale('-Zn3gsb-L0uB6Qb182', '--maxWidth');
@@ -151,6 +164,12 @@ for (const [i, density] of ['fine', 'coarse'].entries()) {
 const duration = Number(/&::view-transition-group\(\*\) \{\s*animation-duration: (\d+)ms/.exec(motion)?.[1]);
 const slide = Number(/--slideY: calc\(100% \+ (\d+)px\)/.exec(motion)?.[1]);
 add('transition-duration', duration, 'Toast.module.css view-transition-group(*)', 'ms');
+for (const [phase, css] of [['expand', 'toast-expand'], ['collapse', 'toast-collapse']]) {
+  const scoped = motion.slice(motion.indexOf('html.' + css + ',\nhtml:active-view-transition-type'));
+  const button = /^html\.[^\n]+\n[^\n]+\n\s*&::view-transition-group\(toast-expand\) \{\s*animation-duration: (\d+)ms/.exec(scoped);
+  add('show-all-' + phase + '-duration', Number(button?.[1]),
+    'Toast.module.css ' + css + ' view-transition-group(toast-expand)', 'ms');
+}
 add('slide-inset', slide, 'Toast.module.css --slideY');
 const scrim = color(declaration(toast, 'g8182', 'background-color'));
 properties.push('    // Toast.css backdrop from transparent-black-500.\n    out property <color> scrim: ' + scrim + ';');

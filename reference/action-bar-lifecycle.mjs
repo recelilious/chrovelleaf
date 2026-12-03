@@ -38,6 +38,21 @@ const browser = await chromium.launch({args: ['--disable-gpu', '--force-color-pr
 const viewport = {width: 700, height: 540};
 const evidence = {browser: browser.version(), s2: s2.commit, viewport, dpr: 1, profiles: {}};
 
+async function readFullAX(page) {
+  const client = await page.context().newCDPSession(page);
+  try {
+    const {nodes} = await client.send('Accessibility.getFullAXTree');
+    return nodes.filter(node => ['Copy', 'Clear selection', '1 selected', 'All selected'].includes(node.name?.value))
+      .filter(node => ['button', 'StaticText'].includes(node.role?.value))
+      .map(node => ({
+        name: node.name.value, role: node.role.value, ignored: node.ignored,
+        properties: Object.fromEntries((node.properties ?? []).map(property => [property.name, property.value.value])),
+      }));
+  } finally {
+    await client.detach();
+  }
+}
+
 async function run(mode, reducedMotion, focus = 'inside') {
   const page = await browser.newPage({viewport, deviceScaleFactor: 1, reducedMotion});
   await page.route('**/*', route => {
@@ -131,7 +146,11 @@ async function run(mode, reducedMotion, focus = 'inside') {
     return {mediaReduced, absent, entered, entryMid, open, two, all, closed};
   }
   const exit = await step(0, true);
-  const exitTail = {...await step(150), ax: await ax()};
+  const exitTail = {...await step(150), ax: await ax(), fullAX: await readFullAX(page)};
+  if (focus === 'inside') {
+    await page.keyboard.press('Enter');
+    exitTail.afterEnter = await read();
+  }
   const exitMid = {...await step(90), ax: await ax()};
   await page.screenshot({path: join(out, `${reducedMotion}-${focus}-exit.png`)});
   if (focus === 'inside') {
@@ -207,6 +226,12 @@ try {
     assert.match(p.exitTail.ax, /button "Copy"/);
     assert.match(p.exitTail.ax, /button "Clear selection"/);
     assert.match(p.exitTail.ax, /All selected/);
+    const copy = p.exitTail.fullAX.find(node => node.name === 'Copy' && node.role === 'button');
+    const clear = p.exitTail.fullAX.find(node => node.name === 'Clear selection' && node.role === 'button');
+    assert.ok(copy && !copy.ignored && copy.properties.focusable && copy.properties.focused);
+    assert.ok(clear && !clear.ignored && clear.properties.focusable);
+    assert.ok(p.exitTail.fullAX.some(node => node.name === 'All selected' && !node.ignored));
+    assert.deepEqual(p.exitTail.afterEnter.events, [...p.exitTail.events, ['copy']]);
     assert.match(p.exitMid.ax, /button "Copy"/);
     assert.equal(p.exitMid.afterTab.activeName, 'Clear selection');
     assert.deepEqual(p.exitMid.afterClear.events, [...p.exitMid.afterTab.events, ['selection', []]]);

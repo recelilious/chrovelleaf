@@ -459,6 +459,9 @@ fn main() -> Result<(), Box<dyn Error>> {
         [mode, output] if mode == "--capture" => {
             fixture_status = Some(render_captures(&ui, output.into()))
         }
+        [mode, output] if mode == "--stack-motion" => {
+            fixture_status = Some(stack_motion::run(&ui, output.into())?)
+        }
         [mode, announcement] if mode == "--accessibility" && (announcement == "assertive" || announcement == "polite") => {
             ui.set_capture_mode(true);
             ui.set_polite(announcement == "polite");
@@ -469,7 +472,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         }
         _ => {
             return Err(
-                "usage: chrovelleaf-notifications [--exercise | --capture DIRECTORY | --accessibility assertive|polite]".into(),
+                "usage: chrovelleaf-notifications [--exercise | --capture DIRECTORY | --stack-motion DIRECTORY | --accessibility assertive|polite]".into(),
             )
         }
     }
@@ -479,6 +482,8 @@ fn main() -> Result<(), Box<dyn Error>> {
     }
     Ok(())
 }
+
+mod stack_motion;
 
 #[cfg(test)]
 mod host_updates;

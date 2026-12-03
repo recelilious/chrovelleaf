@@ -164,6 +164,11 @@
       "engine": "Chromium 141.0.7390.37",
       "lateSampleAnimationMs": 150,
       "query": "Playwright locator.ariaSnapshot()",
+      "cdp": {
+        "query": "Accessibility.getFullAXTree",
+        "mediaPreferences": ["no-preference", "reduce"],
+        "observed": "At 150 ms both buttons were unignored and focusable. Copy was focused and Enter delivered its action."
+      },
       "copyTopBelowClipCssPx": 7.31,
       "accessibleChildren": ["Copy", "Clear selection", "All selected"]
     },
@@ -173,6 +178,12 @@
       "action": "The live provider invoked enabled Copy and delivered exactly one callback during the exit.",
       "lateExit": "Both buttons were absent from fresh provider queries while the bar was still exiting. The 1 selected label stayed exposed.",
       "dismissed": "The Copy and Clear selection buttons, count and Actions groups were absent. A cached provider action delivered no callback."
+    },
+    "optionalAdapter": {
+      "bundleReceipt": "research/extended-workspace-875d447.json",
+      "status": "late-action-verified",
+      "stockStatus": "fully-clipped-buttons-omitted",
+      "limits": "UIA reported IsOffscreen false. AT-SPI reported showing and visible. The provider action and removal checks passed on both adapters."
     },
     "platforms": {
       "windows-winit": {

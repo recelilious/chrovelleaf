@@ -1515,7 +1515,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare standalone and collection embedding, last visible count, reselect during exit, focus, input and motion in a packaged consumer.",
-      "resume": "PR 233 verified positioning, motion and early provider invocation. Compare the optional adapter in PR 247 against Chromium when the exiting buttons move completely outside the clip, then check removal and stale handles.",
+      "resume": "PR 247 merged. The independent optional adapter retained both clipped actions for UIA and both AT-SPI clients through late exit, including activation and final removal. Stock Slint still hides fully clipped buttons.",
       "pr": 247
     },
     {
@@ -1572,9 +1572,9 @@
         "dates",
         "overlays"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Compare single and range popup edits, precision, focus, read-only and locale behavior in Chromium and the packaged native fixture on all three available client paths.",
-      "resume": "Review the popup time editors across single and range values, focus, read-only behavior, and interleaved updates in the packaged fixture.",
+      "resume": "PR 246 verified popup time fields, including a pending range completing on entry to the time row on Windows and both WSLg clients. Issue 252 covers complete date-time bounds. The native read-only guard and host zone resolver are documented in the picker guide.",
       "pr": 246
     },
     {
@@ -1644,6 +1644,19 @@
       "status": "in-progress",
       "acceptance": "Compare modal roles, naming, background actions, nested restoration and window isolation in the browser, UIA and both WSLg AT-SPI clients using the archived external application.",
       "resume": "Trace the pinned modal provider and imperative action semantics, including the initial stock runtime observation."
+    },
+    {
+      "id": "picker-date-time-bounds",
+      "issue": 252,
+      "title": "Apply complete date-time bounds to picker anchors and popup time edits",
+      "owner": "dates",
+      "branch": "codex/picker-date-time-bounds",
+      "needs": [
+        "picker-popup-time-fields"
+      ],
+      "status": "in-progress",
+      "acceptance": "Compare time validity at the bound date across anchor, calendar and popup edits, separate range endpoints, precision and zoned input on each locally available native path.",
+      "resume": "Determine the reference models for date availability, complete date-time validation and empty time placeholders."
     }
   ],
   "reviews": [

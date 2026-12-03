@@ -1,5 +1,7 @@
 # Verify the native date controls
 
+The [picker popover time-field comparison](picker-popup-time-verification.md) covers time-enabled single and range popovers built from the same audited archive.
+
 The external example uses the same named imports as a downstream application. The default launch exercises Calendar, RangeCalendar, DateField, TimeField, DatePicker and DateRangePicker. The last two are paired with their respective popovers at window level so the shared overlay can place, flip and dismiss them. Binding `open` two ways keeps trigger and surface in agreement. Forward `open-changed`, selection, and `restore-focus` as shown in the example. Host assignments to values never emit edit callbacks. [Example](../examples/dates-consumer/ui/main.slint) · [Public contract](dates-contract.md) · [Token mapping](date-tokens.md)
 
 Set `DateLocale.order`, `first-weekday`, `hour-cycle`, and direction together from the application locale. Localized month and weekday strings, separators, digits and day periods can be supplied through the same settings value. Pass `today` for the time zone in use. Use unique ascending ISO dates for `unavailable-dates` and `selected-dates`. The example intentionally pins its clock to February 28, 2024. It displays `Arial` from the host. No font files are included.
