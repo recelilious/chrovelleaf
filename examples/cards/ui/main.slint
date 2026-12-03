@@ -1,12 +1,12 @@
-import { AssetCard, Button, Card, CardArrow, CardDensity, CardImage, CardLayout, CardPlacement, CardPreview,
+import { AssetCard, Button, Card, CardArrow, CardDensity, CardImage, CardLayout, CardMeasurement, CardPlacement, CardPreview,
     CardRecipe, CardRow, CardSize, CardVariant, CardView, CardViewport, CardViewEvent, CollectionCardPreview,
     CollectionIntent, CollectionSelectionMode, CollectionSelectionStyle, ContentDirection, ContentSettings,
     ImageLoadState, ProductCard, SelectBox, SelectBoxGroup, SelectBoxOrientation, UserCard } from "@chrovelleaf";
 
-export { CardArrow, CardDensity, CardImage, CardLayout, CardPlacement, CardRecipe, CardRow, CardSize, CardVariant,
+export { CardArrow, CardDensity, CardImage, CardLayout, CardMeasurement, CardPlacement, CardRecipe, CardRow, CardSize, CardVariant,
     CardViewport, CardViewEvent, CollectionIntent, CollectionSelectionMode, CollectionSelectionStyle, ImageLoadState, SelectBoxOrientation }
 
-export enum Scene { matrix, cards, options }
+export enum Scene { matrix, cards, options, measured-cards }
 
 export component CardsExample inherits Window {
     title: "Chrovelleaf Cards";
@@ -42,21 +42,25 @@ export component CardsExample inherits Window {
     in property <int> selection-revision;
     in property <int> focused-index: -1;
     in property <int> page-size: 2;
-    in property <length> view-width: 620px;
+    in-out property <length> view-width: 620px;
+    in property <bool> measure-cards: true;
+    private property <bool> card-scene: scene == Scene.cards || scene == Scene.measured-cards;
     out property <bool> view-focused: cards.keyboard-focused || options.keyboard-focused;
-    out property <int> realized-count: scene == Scene.cards ? cards.realized-count : options.realized-count;
-    out property <length> scroll-offset: scene == Scene.cards ? cards.scroll-offset : options.scroll-offset;
+    out property <int> realized-count: card-scene ? cards.realized-count : options.realized-count;
+    out property <length> scroll-offset: card-scene ? cards.scroll-offset : options.scroll-offset;
     out property <[length]> previews: [sample.preview-height, asset.preview-height,
         product.preview-height, user.preview-height, mosaic.preferred-height];
     out property <[length]> supporting-images: [product.supporting-image-size, user.supporting-image-size];
     out property <bool> detached-failed: preview.image-failed;
     out property <length> detached-height: preview.preferred-height;
     callback viewport(CardViewport);
+    callback measured(CardMeasurement);
     callback item-event(CardViewEvent) -> bool;
     pure callback selected(string, int) -> bool;
     callback details(string);
     callback load-more();
     callback open-sample();
+    callback load-image();
 
     private property <ContentSettings> settings: {dark: root.dark, locale: "en-US", font-family: "Arial",
         reduced-motion: root.reduced-motion, direction: root.rtl ? ContentDirection.rtl : ContentDirection.ltr,
@@ -64,11 +68,11 @@ export component CardsExample inherits Window {
 
     public function focus-before() { before.focus(); }
     public function refresh() {
-        if scene == Scene.cards { cards.refresh(); }
+        if card-scene { cards.refresh(); }
         if scene == Scene.options { options.refresh(); }
     }
     public function scroll-to(offset: length) {
-        if scene == Scene.cards { cards.scroll-to(offset); }
+        if card-scene { cards.scroll-to(offset); }
         if scene == Scene.options { options.scroll-to(offset); }
     }
 
@@ -117,8 +121,8 @@ export component CardsExample inherits Window {
     }
 
     cards := CardView {
-        x: 8px; y: 29px; width: root.view-width; height: 355px;
-        visible: root.scene == Scene.cards;
+        x: 8px; y: 29px; width: root.view-width; height: root.scene == Scene.measured-cards ? 360px : 355px;
+        visible: root.card-scene;
         settings: root.settings; enabled: root.enabled && self.visible; label: "Cards";
         visible-items: self.visible ? root.visible-items : [];
         item-count: root.item-count; content-height: root.content-height;
@@ -129,7 +133,9 @@ export component CardsExample inherits Window {
         page-size: root.page-size; use-meta-key: root.use-meta-key;
         loading: root.loading; loading-more: root.loading-more; has-more: self.visible && root.has-more;
         load-generation: root.load-generation;
+        measure-items: root.scene == Scene.measured-cards && root.measure-cards;
         viewport-changed(view) => { if (self.visible) { root.viewport(view); } }
+        item-measured(sample) => { root.measured(sample); }
         item-event(event) => { return self.visible && root.item-event(event); }
         selected(key, revision) => { return root.selected(key, revision); }
         secondary-action(key) => { root.details(key); }
@@ -155,7 +161,7 @@ export component CardsExample inherits Window {
     Button {
         x: 350px; y: 650px; text: "Switch layout"; dark: root.dark;
         activated => {
-            if (root.scene == Scene.cards) {
+            if (root.card-scene) {
                 root.layout = root.layout == CardLayout.grid ? CardLayout.waterfall : CardLayout.grid;
             } else if (root.scene == Scene.options) {
                 root.orientation = root.orientation == SelectBoxOrientation.vertical
@@ -164,5 +170,13 @@ export component CardsExample inherits Window {
         }
     }
     Button { x: 500px; y: 650px; text: "Theme"; dark: root.dark; activated => { root.dark = !root.dark; } }
+    Button { x: 600px; y: 650px; text: "Measured cards"; dark: root.dark; activated => { root.scene = Scene.measured-cards; } }
+    if root.scene == Scene.measured-cards: Button {
+        x: 760px; y: 650px; text: "Resize cards"; dark: root.dark;
+        activated => { root.view-width = root.view-width == 620px ? 508px : root.view-width == 508px ? 688px : 620px; }
+    }
+    if root.scene == Scene.measured-cards: Button {
+        x: 900px; y: 650px; text: "Load first image"; dark: root.dark; activated => { root.load-image(); }
+    }
     changed scene => { root.refresh(); }
 }

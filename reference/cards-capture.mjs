@@ -118,6 +118,7 @@ async function measured(page, waterfall) {
           const child = row.querySelector('.intrinsic');
           return [row.dataset.key, {x: rounded(rect.x - origin.x), y: rounded(rect.y - origin.y + el.scrollTop),
             width: rounded(rect.width), height: rounded(rect.height), natural: child?.offsetHeight + 2,
+            imageHeight: row.querySelector('img')?.naturalHeight,
             titleLines: (title?.offsetHeight - 24) / 18}];
         }))};
     });
@@ -137,19 +138,13 @@ async function measured(page, waterfall) {
   await grid.evaluate(el => el.scrollTop = 0);
   await root.evaluate(el => el.style.width = '688px');
   const wide = await capture('wide');
-  return {initial, narrow, arrow, beforeImage, afterImage, wide};
+  await page.keyboard.press('ArrowDown');
+  const wideArrow = await capture('wide-arrow');
+  return {initial, narrow, arrow, beforeImage, afterImage, wide, wideArrow};
 }
 
-try {
-  await mkdir(output, {recursive: true});
-  browser = await chromium.launch({headless: true, args: ['--force-color-profile=srgb', '--disable-gpu']});
-  const results = {chromium: browser.version(), viewport: [1280, 920], dpr: 1, themes: {}};
-  if (mode === '--reflow') {
-    const page = await browser.newPage({viewport: {width: 1280, height: 920}, deviceScaleFactor: 1});
-    results.grid = await measured(page, false);
-    results.waterfall = await measured(page, true);
-    await writeFile(join(output, 'cards-reflow-browser.json'), JSON.stringify(results, null, 2) + '\n');
-  } else {
+async function captureCards(results) {
+  results.themes = {};
   for (const theme of ['light', 'dark']) {
     const page = await browser.newPage({viewport: {width: 1280, height: 920}, deviceScaleFactor: 1,
       colorScheme: theme, locale: 'en-US'});
@@ -274,6 +269,19 @@ try {
   }
   await writeFile(join(output, 'cards-browser.json'), JSON.stringify(results, null, 2) + '\n');
   console.log('Captured Cards and SelectBox reference in both schemes.');
+}
+
+try {
+  await mkdir(output, {recursive: true});
+  browser = await chromium.launch({headless: true, args: ['--force-color-profile=srgb', '--disable-gpu']});
+  const results = {chromium: browser.version(), viewport: [1280, 920], dpr: 1};
+  if (mode === '--reflow') {
+    const page = await browser.newPage({viewport: {width: 1280, height: 920}, deviceScaleFactor: 1});
+    results.grid = await measured(page, false);
+    results.waterfall = await measured(page, true);
+    await writeFile(join(output, 'cards-reflow-browser.json'), JSON.stringify(results, null, 2) + '\n');
+  } else {
+    await captureCards(results);
   }
 } finally {
   if (browser) await browser.close();
