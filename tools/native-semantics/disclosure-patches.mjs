@@ -6,7 +6,8 @@ export const disclosureExtensions = {
       '        ("accessible-action-expand", noarg_callback_type()),\n        ("accessible-disclosure-part", Type::String),']
   ],
   'i-slint-core': [
-    ['accessibility.rs', '    ActiveOption,\n}', '    ActiveOption,\n    DisclosurePart,\n}']
+    ['accessibility.rs', '    PlaceholderText,\n    ReadOnly,',
+      '    PlaceholderText,\n    DisclosurePart,\n    ReadOnly,']
   ],
   'i-slint-backend-winit': [
     ['accesskit.rs', 'struct NodeCollection {',
