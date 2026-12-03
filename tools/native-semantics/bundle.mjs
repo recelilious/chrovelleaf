@@ -55,7 +55,7 @@ try {
     writeFileSync(path, source);
     return [file, digest(source)];
   }));
-  const manifest = {format, toolRevision, sourceRevision, preparedSha256: treeDigest(prepared), sources, files};
+  const manifest = {format, sourceRevision, preparedSha256: treeDigest(prepared), sources, files};
   writeFileSync(join(bundle, 'bundle.json'), JSON.stringify(manifest, null, 2) + '\n');
   const members = [...bundledFiles, 'bundle.json'].sort();
   for (const file of members) {
