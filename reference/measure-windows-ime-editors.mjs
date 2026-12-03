@@ -4,6 +4,10 @@ import {createRequire} from 'node:module';
 import {join, parse, resolve} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 
+// The fixture uses Courier New from the Windows host at the M token size (14px).
+// cour.ttf gives the ASCII glyphs and space an advance of 1229 units at 2048 units/em.
+const courierNewAdvance = 14 * 1229 / 2048;
+
 function findPanel(before, active) {
   // The tested Windows theme renders the opaque Pinyin surface dark and the shadow lighter.
   const rows = [];
@@ -113,13 +117,20 @@ function scrolledRow(sample, baseline, firstFrame, viewport, first, caret, scale
   const {value, commit} = sample.selected;
   assert(commit && value.slice(offset, offset + commit.length) === commit && !value.slice(offset).includes('\n'),
     'The committed text did not identify the last document row.');
-  const documentRow = value.slice(0, offset).split('\n').length - 1;
+  const linesBeforeInsertion = value.slice(0, offset).split('\n');
+  const documentRow = linesBeforeInsertion.length - 1;
+  const prefix = linesBeforeInsertion.at(-1);
+  assert.match(prefix, /^[ -~]+$/, 'The scrolled fixture requires a printable monospaced prefix.');
+  const documentColumn = prefix.length;
   assert.equal(row, documentRow, 'The last visible ink row did not match the UIA insertion row.');
   const expectedTop = inkTop - (initialRows[0] - first[1]);
   const expectedBottom = expectedTop + (first[3] - first[1]);
   assert(Math.abs(caret[1] - expectedTop) <= 2 && Math.abs(caret[3] - expectedBottom) <= 2,
     'The painted caret did not align with the actual scrolled ink row.');
-  return {scroll, documentRow, inkTop, expectedCaretY: [expectedTop, expectedBottom]};
+  assert(Math.abs(first[0] - viewport[0]) <= 2, 'The document start did not align with the UIA text origin.');
+  const expectedCaretX = Math.round(viewport[0] + documentColumn * courierNewAdvance * scale);
+  assert(Math.abs(caret[0] - expectedCaretX) <= 2, 'The painted caret did not align with the UIA insertion column.');
+  return {scroll, documentRow, documentColumn, inkTop, expectedCaretX, expectedCaretY: [expectedTop, expectedBottom]};
 }
 
 export function measureWindowsImeEditors(probe, read) {
