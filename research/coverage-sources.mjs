@@ -481,13 +481,14 @@ add({
 });
 
 
-const colorEvidence = status => Object.fromEntries([
+const colorEvidence = (status, additional = {}) => Object.fromEntries([
   ['windows-winit', 'windows-verification'],
   ['linux-wslg-wayland', 'wslg-verification'],
   ['linux-wslg-xwayland', 'wslg-verification'],
 ].map(([platform, heading]) => [platform, {
   status,
   evidence: [`docs/colors-verification.md#${heading}`,
+    ...(additional[platform] ?? []),
     'docs/colors-verification.md#common-test-cases', 'docs/colors-verification.md#known-differences'],
 }]));
 
@@ -536,7 +537,12 @@ add({
     theme: spectrum('#isSelected', 'Selected items get an outline and focus treatment around the sampled color.')
   },
   ColorWheel: {
-    verification: colorEvidence('compared'),
+    verification: colorEvidence('compared', {
+      'windows-winit': ['docs/colorwheel-ramp-verification.md#windows-before-and-after',
+        'docs/colorwheel-ramp-verification.md#home-end-and-edge-presses'],
+      'linux-wslg-wayland': ['docs/colorwheel-ramp-verification.md#packaged-wslg-ramp'],
+      'linux-wslg-xwayland': ['docs/colorwheel-ramp-verification.md#packaged-wslg-ramp'],
+    }),
     size: 'ColorWheelProps.size', states: states('isDisabled'),
     interaction: action('<AriaColorWheel', 'Renders the color wheel with a ColorHandle and numeric pixel sizing, defaulting to 192.'),
     uses: ['ColorHandle'],
