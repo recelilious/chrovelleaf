@@ -12,8 +12,13 @@ import atspi
 def inspect(process, nodes, expected):
     checkbox_group, radio_group = [next(node for node in nodes if node.get_name() == rule["name"])
                                    for rule in expected[:2]]
-    checkbox, disabled = list(atspi.descendants(checkbox_group))[1:]
-    daily, weekly = list(atspi.descendants(radio_group))[1:]
+    roles = [node.get_role().value_nick for node in (checkbox_group, radio_group)]
+    if roles != ["panel", "panel"]:
+        raise RuntimeError(f"Unexpected AT-SPI group roles: {roles!r}")
+    checkbox, disabled = [node for node in atspi.descendants(checkbox_group)
+                          if node.get_role().value_nick == "check-box"]
+    daily, weekly = [node for node in atspi.descendants(radio_group)
+                     if node.get_role().value_nick == "radio-button"]
     if [node.get_name() for node in (checkbox, disabled, daily, weekly)] != [rule["name"] for rule in expected[2:]]:
         raise RuntimeError("Selection options are not owned by the named groups")
 
@@ -35,9 +40,7 @@ def inspect(process, nodes, expected):
         rule.pop("requiredStates" if key == "absentStates" else "absentStates")
         rule[key] = ["checked"]
     atspi.assert_tree(process, updated)
-    print(json.dumps({"descriptions": descriptions,
-                      "groupRoles": [node.get_role().value_nick for node in (checkbox_group, radio_group)],
-                      "selectionChanged": True}))
+    print(json.dumps({"descriptions": descriptions, "groupRoles": roles, "selectionChanged": True}))
 
 
 if __name__ == "__main__":

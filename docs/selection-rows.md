@@ -42,3 +42,17 @@ python3 -B tools/linux/selection-rows-atspi.py "$protocol" "$client"
 ```
 
 The probes query the complete group names, group and combined option descriptions, the disabled option, and the starting checked or selected values. They invoke the checkbox and the other radio through the native provider and verify the resulting values.
+
+## Observed results
+
+The exact crate was built from `a4a49b2c99cba4c691653dd4866277d5a9aa2797`. Each runtime mode used M controls at 144 and 208 logical px, LTR and RTL, light and dark, fine and coarse pointer profiles, and scale 1 and 2. Chromium 141.0.7390.37 used the pinned S2 release and Arial. The native applications used Slint 1.19.1, winit and software rendering with Arial. Each matrix contains 160 complete rows with all five public controls represented.
+
+### Windows
+
+On Windows 11 x64 build 26200, both the stock and extended consumers passed all 160 full-row cases. Their captured heights ranged from 22 logical px shorter to 14 px taller than Chromium. The 144 px fine-pointer light Checkbox row grew from 65 px in the earlier archive to 117 px. Chromium measured 120 px. Replacing that row in a complete matrix with the earlier crop failed the height assertion. The full-row mean RGB channel error across the paired captures was 12.23 on a 0–255 scale.
+
+Both variants exposed the CheckboxGroup and RadioGroup as UIA Group controls. Their full descriptions carried the required help and invalid error respectively. The option descriptions included the group text. The provider reported the initially checked Email option, the disabled Text option and the selected Daily radio. UIA Toggle and SelectionItem actions cleared Email and selected Weekly. The existing directed selection behavior and 412 indicator comparisons also passed from the stock archive.
+
+### Remaining differences
+
+Native text layout can break lines at different words from Chromium. The required glyph in a multiline native caption uses a reserved trailing slot; Chromium places its inline glyph immediately after the final word. Chromium includes the required announcement in the group name. Native providers keep the host label as the name and carry the required announcement in the description. Probe coverage here includes vertical group paint, Latin text in both UI directions and simulated pointer density. Horizontal group paint, other scripts, forced colors, physical DPI changes, native Linux outside WSLg and macOS were not tested in this matrix.
