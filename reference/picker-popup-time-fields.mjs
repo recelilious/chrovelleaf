@@ -183,5 +183,19 @@ export async function capturePopupTimes(open, output) {
     await key(page, 'ArrowUp');
     return {stops, edit: await read(page)};
   });
+  for (const keepOpen of [false, true]) {
+    await scenario(keepOpen ? 'range-preview-pointer' : 'range-preview-tab',
+      {kind: 'range', ...(keepOpen ? {'keep-open': ''} : {})}, async page => {
+        await show(page);
+        await key(page, 'ArrowRight');
+        await key(page, 'Enter');
+        const preview = await read(page);
+        if (keepOpen) await segment(page, dialog, 'hour').click();
+        else await key(page, 'Tab');
+        await page.waitForFunction(() => window.dateEvents.some(([name]) => name === 'value'));
+        if (!keepOpen) await waitForClosed(page);
+        return {preview, departed: await read(page)};
+      });
+  }
   return traces;
 }
