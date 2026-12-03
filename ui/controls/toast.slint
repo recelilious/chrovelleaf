@@ -261,7 +261,8 @@ component ToastCard inherits Rectangle {
         chevron: true;
         flip-chevron: !root.top;
         rtl: root.rtl;
-        width: min(root.has-action ? root.available / 2 : root.available, self.preferred-width);
+        width: min(root.has-action ? max(0px, root.available - action-button.width - N.toast-content-gap)
+            : root.available, self.preferred-width);
         x: root.rtl ? root.start-x + root.available - self.width : root.start-x;
         y: (root.height + root.body-height) / 2 - self.height;
         activated => { root.show-all(); }
