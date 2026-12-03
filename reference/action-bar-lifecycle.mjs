@@ -226,9 +226,11 @@ try {
     assert.match(p.exitTail.ax, /button "Copy"/);
     assert.match(p.exitTail.ax, /button "Clear selection"/);
     assert.match(p.exitTail.ax, /All selected/);
-    for (const name of ['Copy', 'Clear selection']) {
-      assert.ok(p.exitTail.fullAX.some(node => node.name === name && node.role === 'button' && !node.ignored));
-    }
+    const copy = p.exitTail.fullAX.find(node => node.name === 'Copy' && node.role === 'button');
+    const clear = p.exitTail.fullAX.find(node => node.name === 'Clear selection' && node.role === 'button');
+    assert.ok(copy && !copy.ignored && copy.properties.focusable && copy.properties.focused);
+    assert.ok(clear && !clear.ignored && clear.properties.focusable);
+    assert.ok(p.exitTail.fullAX.some(node => node.name === 'All selected' && !node.ignored));
     assert.deepEqual(p.exitTail.afterEnter.events, [...p.exitTail.events, ['copy']]);
     assert.match(p.exitMid.ax, /button "Copy"/);
     assert.equal(p.exitMid.afterTab.activeName, 'Clear selection');
