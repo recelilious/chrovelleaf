@@ -1928,9 +1928,9 @@
         "form-validation-semantics",
         "button-pending-reader"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Compare actual localized invalid, corrected, repeated and reset states through isolated Windows NVDA on pinned S2 and a packaged native Form. Verify native focus and per-phase speech submission, including wrong-field or stale-event negatives in stock and prepared builds.",
-      "resume": "Reuse the first-invalid native Form fixtures and isolated reader profile. Establish a real pinned reference on each timed sequence before changing behavior.",
+      "resume": "PR 317 independently replayed four isolated Windows NVDA sessions and nine timing or identity negatives. The extended first-focus invalid-entry status remains open in #321.",
       "pr": 317
     },
     {
@@ -1974,6 +1974,19 @@
       "status": "in-progress",
       "acceptance": "Use an archived external consumer and pinned S2 to locate the exact submenu, expanded child and committed action. Compare stock and extended UIA and reject wrong siblings.",
       "resume": "The previous generic Move document probe failed on the before and after archives. Distinguish provider behavior, input focus and fixture assumptions."
+    },
+    {
+      "issue": 321,
+      "id": "form-first-invalid-status",
+      "title": "Match first-invalid Form status at the Windows focus event",
+      "owner": "text-fields",
+      "branch": "codex/form-first-invalid-status",
+      "needs": [
+        "form-validation-reader"
+      ],
+      "status": "in-progress",
+      "acceptance": "Observe validity, target identity and localized messages at the real first-invalid focus event. Compare repeated pinned S2 and packaged native runs and preserve focused repeat, correction and reset behavior.",
+      "resume": "Two extended runs omitted the separate invalid-entry status for Title although the localized error arrived. An earlier run included it. Capture the real event and settled states separately."
     }
   ],
   "reviews": [

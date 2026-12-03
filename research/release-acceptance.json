@@ -11,9 +11,9 @@
     "280": "Match Divider straight-body placement at fractional origins",
     "299": "Match Breadcrumbs inline and overflow items across resize",
     "309": "Verify outgoing X11 drag negotiation and cleanup on WSLg XWayland",
-    "310": "Verify screen-reader delivery during native Form validation",
     "313": "Verify native indicator motion through Fedora's installed settings portal",
-    "318": "Verify the extended Windows UIA submenu endpoint in an external application"
+    "318": "Verify the extended Windows UIA submenu endpoint in an external application",
+    "321": "Match first-invalid Form status at the Windows focus event"
   },
   "availableTargets": [
     "windows-winit",
@@ -231,7 +231,7 @@
         "remaining": "Audible pronunciation, braille, other readers and locales, and non-Windows reader delivery remain unmeasured.",
         "check": "Replay the isolated NVDA phases for explicit submit, focused repeat, correction, next-invalid focus and reset. Check the message, reader runtime ID and time boundary.",
         "source": "docs/form-validation-reader.md#observed-windows-endpoints",
-        "issues": [310]
+        "issues": [321]
       }
     ],
     "selection": [
