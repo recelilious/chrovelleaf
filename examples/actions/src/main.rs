@@ -13,6 +13,8 @@ use std::time::Duration;
 
 slint::include_modules!();
 
+mod collection_lifecycle;
+
 type Events = Rc<RefCell<Vec<String>>>;
 
 struct Offscreen;
@@ -418,7 +420,11 @@ fn configure_probe(ui: &ActionsWindow, dark: bool, offscreen: bool) {
 fn main() -> Result<(), Box<dyn Error>> {
     let args = std::env::args().skip(1).collect::<Vec<_>>();
     let self_test = args == ["--self-test"];
-    let offscreen = self_test || args.first().is_some_and(|arg| arg == "--offscreen");
+    let collection_offscreen = args
+        .first()
+        .is_some_and(|arg| arg == "--collection-offscreen");
+    let offscreen =
+        self_test || collection_offscreen || args.first().is_some_and(|arg| arg == "--offscreen");
     if offscreen {
         slint::platform::set_platform(Box::new(Offscreen))?;
     }
@@ -436,7 +442,15 @@ fn main() -> Result<(), Box<dyn Error>> {
             .verify()?;
             ui.hide()?;
         }
-        return Ok(());
+        return collection_lifecycle::run(true, None);
+    }
+    if let [flag, directory] = args.as_slice() {
+        if matches!(
+            flag.as_str(),
+            "--collection-lifecycle" | "--collection-offscreen"
+        ) {
+            return collection_lifecycle::run(collection_offscreen, Some(directory.into()));
+        }
     }
     let ui = ActionsWindow::new()?;
     let events = observe(&ui);
@@ -485,7 +499,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         return Ok(ui.run()?);
     } else {
         return Err(
-            "usage: chrovelleaf-actions [--accessibility | --self-test | --verify/--offscreen light|dark directory]".into(),
+            "usage: chrovelleaf-actions [--accessibility | --self-test | --verify/--offscreen light|dark directory | --collection-lifecycle/--collection-offscreen directory]".into(),
         );
     }
     Ok(ui.run()?)

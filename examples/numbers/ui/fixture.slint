@@ -13,6 +13,8 @@ export component NumericBehavior inherits Window {
     in-out property <NumericFormatStyle> range-style: NumericFormatStyle.decimal;
     in-out property <float> level: 40;
     in-out property <bool> disabled;
+    in property <bool> dark;
+    in property <bool> focus-fixture;
     in-out property <bool> read-only;
     in-out property <bool> wheel-disabled;
     in-out property <string> ungrouped-locale: "en-US";
@@ -22,6 +24,8 @@ export component NumericBehavior inherits Window {
     out property <string> arabic-draft: arabic.draft-text;
     out property <string> range-text: interval.display-text;
     out property <bool> number-focused: amount.has-focus;
+    out property <bool> before-focused: before.has-focus;
+    out property <bool> after-focused: after-amount.has-focus;
     out property <bool> invalid: validation.value-invalid;
     out property <string> fractional-draft: fractional-number.draft-text;
     out property <NumericValue> fractional-value: fractional-number.value;
@@ -44,11 +48,13 @@ export component NumericBehavior inherits Window {
     callback vertical-ended(float);
 
     public function edit-number() { amount.focus-editor(); amount.select-all(); }
+    public function focus-number() { amount.focus-editor(); }
     public function edit-price() { price.focus-editor(); price.select-all(); }
     public function edit-ratio() { ratio.focus-editor(); ratio.select-all(); }
     public function edit-arabic() { arabic.focus-editor(); arabic.select-all(); }
     public function edit-validation() { validation.focus-editor(); validation.select-all(); }
     public function focus-before() { before.focus(); }
+    public function focus-after() { after-amount.focus(); }
     public function focus-slider() { level.focus(); }
     public function focus-rtl() { rtl.focus(); }
     public function focus-vertical() { vertical.focus(); }
@@ -59,17 +65,26 @@ export component NumericBehavior inherits Window {
     public function edit-negative() { negative.focus-editor(); negative.select-all(); }
     public function configure() { ChrovelleafTheme.font-family = "Arial"; }
 
-    before := FocusScope { x: 16px; y: 8px; width: 20px; height: 20px; }
+    before := FocusScope {
+        x: 16px; y: 8px; width: 20px; height: 20px;
+        TouchArea { clicked => { before.focus(); } }
+    }
 
     amount := NumberField {
         x: 16px; y: 40px; width: 240px;
         label: "Amount";
+        dark: root.dark;
         minimum: 1; maximum: 15; step: 2;
         enabled: !root.disabled;
         read-only: root.read-only;
         wheel-disabled: root.wheel-disabled;
         value <=> root.number;
         changed(value) => { root.number-event(value); }
+    }
+
+    after-amount := FocusScope {
+        x: 16px; y: 102px; width: 20px; height: 1px;
+        enabled: root.focus-fixture;
     }
 
     price := NumberField {

@@ -701,6 +701,10 @@
       "kind": "slint",
       "origins": [
         "chrovelleaf"
+      ],
+      "references": [
+        "spectrum-2-collection-action-bar",
+        "react-aria-collection-action-bar"
       ]
     },
     "ui/controls/action-buttons.slint": {
@@ -1487,6 +1491,24 @@
         "packages/@react-spectrum/s2/exports/ActionMenu.ts",
         "packages/@react-spectrum/s2/src/DragPreview.tsx",
         "packages/@react-spectrum/s2/src/ListView.tsx"
+      ]
+    },
+    "spectrum-2-collection-action-bar": {
+      "origin": "react-spectrum-s2",
+      "sources": [
+        "src/ActionBar.tsx",
+        "src/ListView.tsx",
+        "dist/private/ActionBar.css"
+      ]
+    },
+    "react-aria-collection-action-bar": {
+      "repository": "https://github.com/adobe/react-spectrum",
+      "version": "3.53.1",
+      "commit": "740c6c5c4a717ca8c82fc4d15d199f6166cd42dc",
+      "sources": [
+        "packages/react-aria/src/focus/FocusScope.tsx",
+        "packages/react-aria/src/interactions/useKeyboard.ts",
+        "packages/react-aria/src/utils/animation.ts"
       ]
     },
     "spectrum-action-styles": {

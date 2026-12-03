@@ -293,6 +293,7 @@ export component CollectionListView inherits Rectangle {
     in property <length> row-height: coarse-input ? CollectionsTokens.row-coarse : CollectionsTokens.row-fine;
     in property <int> row-layout-count: -1;
     in property <int> row-layout-revision;
+    in property <length> content-bottom-inset;
     pure callback row-offset(int, int) -> length;
     pure callback row-index-at(length, int) -> int;
     pure callback is-selected(string, int) -> bool;
@@ -317,8 +318,10 @@ export component CollectionListView inherits Rectangle {
     private property <int> measured-count: view.height <= 0px ? 0
         : min(count, end-index + (row-edge(end-index) < visible-end ? 2 : 1)) - first-realized;
     private property <bool> show-append: loading-more && !loading && (count > 0 || !custom-empty-content);
+    private property <length> bottom-inset: max(0px, content-bottom-inset);
+    private property <length> reveal-height: max(0px, view.height - bottom-inset);
     private property <length> content-length: max(view.height, rows-height
-        + (show-append ? CollectionsTokens.load-height : 0px));
+        + (show-append ? CollectionsTokens.load-height : 0px) + bottom-inset);
     private property <bool> keyboard-focus: true;
     private property <bool> pointer-focusing;
     private property <int> last-load-count: -1;
@@ -385,10 +388,10 @@ export component CollectionListView inherits Rectangle {
         if (index >= 0 && index < count) {
             let top = row-edge(index);
             let bottom = measured ? row-edge(index + 1) : top + step;
-            if (top < scroll-offset || (measured && bottom - top > view.height)) {
+            if (top < scroll-offset || ((measured || bottom-inset > 0px) && bottom - top > reveal-height)) {
                 view.content-y = -top;
-            } else if (bottom > scroll-offset + view.height) {
-                view.content-y = -min(content-length - view.height, max(0px, bottom - view.height));
+            } else if (bottom > scroll-offset + reveal-height) {
+                view.content-y = -min(content-length - view.height, max(0px, bottom - reveal-height));
             }
         }
     }
