@@ -6,6 +6,7 @@ import {basename, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 import {chromium} from 'playwright';
+import {capturePopupTimes} from './picker-popup-time-fields.mjs';
 
 assert(process.argv[2], 'Usage: node reference/capture-dates.mjs <output-directory>');
 const output = process.argv[2];
@@ -42,7 +43,8 @@ const diagnostics = [];
 await mkdir(output, {recursive: true});
 let browser;
 
-async function open({theme = 'light', locale = 'en-US', dpr = 1, coarse = false, zoned = false, segmentRegression = false} = {}) {
+async function open({theme = 'light', locale = 'en-US', dpr = 1, coarse = false, zoned = false,
+  segmentRegression = false, popupTime} = {}) {
   const context = await browser.newContext({viewport, timezoneId, colorScheme: theme, deviceScaleFactor: dpr,
     reducedMotion: 'reduce', hasTouch: coarse, isMobile: coarse});
   const page = await context.newPage();
@@ -53,8 +55,12 @@ async function open({theme = 'light', locale = 'en-US', dpr = 1, coarse = false,
   const query = new URLSearchParams({theme, locale});
   if (zoned) query.set('zoned', '1');
   if (segmentRegression) query.set('segment-regression', '1');
+  if (popupTime) {
+    query.set('popup-time', '');
+    for (const [key, value] of Object.entries(popupTime)) query.set(key, value);
+  }
   await page.goto(`${base}/?${query}`);
-  await page.locator('#range-calendar [role="grid"]').waitFor();
+  await page.locator(popupTime ? '#popup-time-picker button' : '#range-calendar [role="grid"]').first().waitFor();
   return {page, context};
 }
 
@@ -131,6 +137,14 @@ async function verifySegmentRegression() {
 
 try {
   browser = await chromium.launch({headless: true, args: ['--force-color-profile=srgb', '--disable-gpu']});
+  if (process.argv.includes('--popup-time-fields')) {
+    const traces = await capturePopupTimes(open, output);
+    assert.deepEqual(diagnostics, []);
+    await writeFile(join(output, 'popup-times.json'), JSON.stringify({
+      browser: browser.version(), upstream: s2, viewport, fixedTime, timezoneId, traces,
+    }, null, 2) + '\n');
+    console.log(`Captured ${Object.keys(traces).length} picker popup time traces.`);
+  } else {
   const result = {browser: browser.version(), upstream: {version: s2.version, commit: s2.commit},
     viewport, fixedTime, timezoneId, font: 'Arial', cases: {}, traces: {}};
   for (const theme of ['light', 'dark']) {
@@ -229,6 +243,7 @@ try {
   assert.equal(lastCommit('dst', 'date-picker:changed'), '2024-03-10T12:00:00-04:00[America/New_York]');
   await writeFile(join(output, 'browser.json'), JSON.stringify(result, null, 2) + '\n');
   console.log(`Captured ${Object.keys(result.cases).length} date control bounds and ${Object.keys(result.traces).length} browser traces.`);
+  }
 } finally {
   await browser?.close();
   server.close();
