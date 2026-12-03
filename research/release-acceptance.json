@@ -8,7 +8,6 @@
     "31": "Popover, tooltip and dialogs",
     "33": "Menus and pickers",
     "39": "Drag, drop and file triggers",
-    "268": "Match the two-dimensional ColorArea gradient across channel pairs",
     "277": "Verify pending Button announcements with a Windows screen reader",
     "280": "Match Divider straight-body placement at fractional origins",
     "283": "Virtualize the native editable menu result list",
@@ -549,7 +548,7 @@
           "visual",
           "motion"
         ],
-        "remaining": "ColorArea uses 64 horizontal bands. Its HSL and HSB interiors need full-area comparisons. The ColorWheel now has continuous hue, seam and rim evidence at two scales. Loupe transparency, clipping and interruption remain open.",
+        "remaining": "The recorded HSL and HSB software snapshot costs increased. Display presentation timing, alpha midpoint rounding, clipped loupe behavior and swatch interaction profiles remain open.",
         "check": "Repeat captures at additional scale factors, sizes and color spaces. Move a translucent handle near a clipping boundary and through an animation interruption. Capture gradients, rim and background separately.",
         "entries": [
           "ColorArea",
@@ -559,9 +558,10 @@
           "ColorSwatchPicker"
         ],
         "issues": [
-          10,
-          268
-        ]
+          10
+        ],
+        "observed": "The packaged ColorArea full-interior comparisons covered normal, repeated and alpha axes, RTL and two scales. On Windows and both WSLg protocols, the ordinary RGB, HSL and HSB scenes had worst per-profile p95 channel differences of 1, 2 and 2 respectively. The ColorWheel has continuous hue, seam and rim evidence at two scales.",
+        "source": "docs/colorarea-gradient-verification.md"
       },
       {
         "id": "color-selection",

@@ -1529,8 +1529,8 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare editor and stepper focus rings, modality changes, repeated pointer stepping and traversal in Chromium and the archived native consumer.",
-      "resume": "PR 274 merged mixed focus and disable behavior. PR 279 preserves the selected protocol for the opt-in window observer and matches the plain-sibling outline through Win32 and both projected WSLg protocols. Review the protocol receipts and the remaining upstream focus differences.",
-      "pr": 279
+      "resume": "PR 279 fixed the single-protocol observer. Review the remaining pinned mixed-path outline and border retention in the new packaged comparison.",
+      "pr": 289
     },
     {
       "id": "extended-workspace-distribution",
@@ -1728,9 +1728,9 @@
       "needs": [
         "colors"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Compare full area interiors across RGB, HSL and HSB axis pairs, fixed channel values, both directions, two sizes and two scales on the Windows and WSLg archive consumers. Verify interaction, costs and documented residuals.",
-      "resume": "Trace pinned CSS layer order, interpolation and hue wrap, then establish native and Chromium interior error maps.",
+      "resume": "PR 273 replaced the 64-band paint and verified ordinary and explicit repeated or alpha channel pairs on the three available backends. The guide records sampling, performance and remaining rounding and callback differences.",
       "pr": 273
     },
     {
@@ -1787,7 +1787,8 @@
       ],
       "status": "in-progress",
       "acceptance": "Measure pinned and native straight edges independently of their caps across both axes and five scales. Compare aligned, shifted and nested positions, keep public layout stable and reject a one-device-pixel translation.",
-      "resume": "Use the existing five-scale capture and record physical edge coordinates before evaluating the packaged correction."
+      "resume": "The 1,440-swatch geometry comparison passed. Review the 8,192-instance population regression and moving-parent benchmark before merging.",
+      "pr": 287
     },
     {
       "id": "editable-menu-virtualization",
@@ -1813,7 +1814,21 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare actual Microsoft Pinyin candidate ownership, caret-relative placement, commit, cancellation and subsequent ordinary Enter in pinned Chromium and archived native editors. Cover the four observed insertion positions and window movement with matched client inputs.",
-      "resume": "Set up the isolated headful upstream fixture and establish how real Pinyin consumes Enter during preedit."
+      "resume": "Review the actual Pinyin Enter, cancellation and selection traces from the pinned browser against the previously archived native field captures.",
+      "pr": 290
+    },
+    {
+      "id": "private-xvfb-readiness",
+      "title": "Honor the private Xvfb readiness deadline after a slow first query",
+      "issue": 291,
+      "owner": "root",
+      "branch": "codex/private-xvfb-readiness",
+      "needs": [
+        "linux-servers"
+      ],
+      "status": "in-progress",
+      "acceptance": "Retry an unanswered X.Org identity query within the server readiness deadline, preserve failure on exit and wrong server, and launch the frozen external client through the verified private server.",
+      "resume": "Preserve the first Xvfb timeout and replay the private X11 client with the corrected readiness probe."
     }
   ],
   "reviews": [
