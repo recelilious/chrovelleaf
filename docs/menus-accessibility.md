@@ -74,3 +74,38 @@ Pinned S2 1.8.2 in Chromium uses the real editor as the DOM active element and i
 Run `node reference/menus.mjs reference <browser-output> --virtual-provider` with the pinned browser dependencies installed. For native probes, package and audit the candidate Cargo archive. Use `prepare.mjs stock <archive> <stock-stage> --menus` for stock. Build the extended bundle from the same archive with `tools/native-semantics/bundle.mjs`, extract it, then run `node tools/menu-accessibility/stage-virtual-workspace.mjs <extracted-bundle> <extended-stage>`. Resolve the member lockfile once with the prepared Cargo overlay, verify the external workspace with the extracted bundle's `workspace.mjs verify`, then build that workspace with its overlay and `--locked --offline`. The extended client always comes from the verified external workspace. Keep separate copies of both resulting `chrovelleaf-menus-consumer` executables.
 
 Pass the saved executable, `stock` or `extended`, and a fresh output directory to `tools/menu-accessibility/virtual-uia.ps1` under the Windows desktop guard. Under the Fedora desktop queue, run `/usr/bin/python3 tools/menu-accessibility/virtual-atspi.py <mode> <wayland|x11> <binary> <output>` with the corresponding binaries built using `--no-default-features --features wayland` or `x11`. The native probe uses directed application input and the actual system providers. It does not measure physical wheel hardware or screen-reader speech.
+
+### Windows focus publication cost
+
+For [#318](https://github.com/recelilious/chrovelleaf/issues/318), the prepared adapter checks membership in its published node cache before projecting focus. The component-ID map only resolves item addresses to IDs. An ID may exist before its item is published. The AccessKit consumer's node index belongs to the receiving tree and is unavailable to Slint's update producer.
+
+Create a disposable prepared workspace from the audited extended bundle using `stage-virtual-workspace.mjs` as above. Resolve its lockfile and run the bundle's `workspace.mjs verify` first. Then add instrumentation and build the two development binaries. Use a target directory in the local build lane.
+
+```powershell
+$manifest = "$stage/workspace/Cargo.toml"
+$overlay = "$stage/prepared/cargo-overlay.toml"
+node tools/menu-accessibility/trace-focus-membership.mjs "$stage/prepared"
+cargo build --offline --locked --manifest-path $manifest --config $overlay --package chrovelleaf-menus-consumer --bin chrovelleaf-menus-consumer --example focus-membership -j2
+foreach ($rows in @(256, 16384)) {
+    $run = "$out/rows-$rows"
+    & ./tools/with-desktop.ps1 -Program pwsh -ArgumentList @(
+        '-NoProfile', '-File', 'tools/menu-accessibility/measure-focus-membership.ps1',
+        '-Client', "$env:CARGO_TARGET_DIR/debug/examples/focus-membership.exe",
+        '-Rows', $rows, '-Output', $run
+    )
+    node tools/menu-accessibility/trace-focus-membership.mjs --report "$run/focus.csv"
+}
+```
+
+The synthetic client realizes every filler node and alternates actual focus among three targets across the tree in 120 directed moves. The probe waits for an initial UIA node and verifies final native focus. For the virtual ComboBox and submenu traces, give each run a fresh path in `CHROVELLEAF_FOCUS_TRACE` and pass the instrumented menus-consumer build to `virtual-uia.ps1` or `uia-probe.ps1`, respectively, in extended mode under the same desktop guard. Pass each trace to `trace-focus-membership.mjs --report`.
+
+The lookup duration brackets membership in the cached node list after ID resolution. Unregistered targets, window-root fallbacks and I/O are outside the lookup samples. The report counts focus-only and dirty-node updates separately from full builds and identifies the full builds triggered by a missing focus target. Tree timing starts after item instantiation and ends before focus resolution. These timings are local development-build measurements.
+
+On Windows 11 25H2 build 26200.8655, the 260- and 16,388-node trees had 120 focus-only hits each. Each built the tree once at startup. The 16,384-option virtual ComboBox kept 26 nodes during focus-only updates. The full native menu suite includes the sibling negative and child invocation.
+
+| Trace | Focus-only hit median / p95 | Dirty-node hit p95 | Full builds | Builds due to a missing focus target |
+| --- | ---: | ---: | ---: | ---: |
+| 260 cached nodes | 1.2 / 1.8 µs | — | 1 | 0 |
+| 16,388 cached nodes | 29.6 / 75.7 µs | — | 1 | 0 |
+| Virtual ComboBox | 0.6 / 0.6 µs | 0.9 µs | 15 | 0 |
+| Full UIA menu suite | 0.4 / 0.9 µs | 0.7 µs | 9 | 2, one focus-only and one dirty-node update |
