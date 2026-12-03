@@ -5,7 +5,7 @@ use slint::winit_030::{
     EventResult, WinitWindowAccessor,
 };
 use slint::{ComponentHandle, Timer, TimerMode};
-use std::{io::Write, path::PathBuf, time::Duration};
+use std::{cell::RefCell, io::Write, path::PathBuf, rc::Rc, time::Duration};
 
 #[link(name = "user32")]
 extern "system" {
@@ -14,14 +14,25 @@ extern "system" {
     fn SetForegroundWindow(window: isize) -> i32;
 }
 
-pub fn run(path: PathBuf) -> Result<(), slint::PlatformError> {
+pub fn run(path: PathBuf, search_only: bool) -> Result<(), slint::PlatformError> {
     let window = ImeEditorWindow::new()?;
+    window.set_search_only(search_only);
     window.show()?;
 
-    let mut events = std::fs::File::create(path.with_extension("events.jsonl"))
-        .expect("create the winit IME trace");
+    let events = Rc::new(RefCell::new(
+        std::fs::File::create(path.with_extension("events.jsonl"))
+            .expect("create the winit IME trace"),
+    ));
+    if search_only {
+        let actions = Rc::clone(&events);
+        window.on_query_action(move |action, value| {
+            let event =
+                json!({"editor": "query", "action": action.as_str(), "value": value.as_str()});
+            writeln!(actions.borrow_mut(), "{event}").expect("write the SearchField callback");
+        });
+    }
     window.window().on_winit_window_event(move |_, event| {
-        let event = match event {
+        let mut event = match event {
             WindowEvent::Ime(Ime::Preedit(text, range)) => {
                 json!({"preedit": text, "selection": range})
             }
@@ -30,9 +41,16 @@ pub fn run(path: PathBuf) -> Result<(), slint::PlatformError> {
                 "key": format!("{:?}", event.logical_key),
                 "state": format!("{:?}", event.state),
             }),
+            WindowEvent::MouseInput { state, button, .. } if search_only => json!({
+                "button": format!("{button:?}"),
+                "state": format!("{state:?}"),
+            }),
             _ => return EventResult::Propagate,
         };
-        writeln!(events, "{event}").expect("write the winit IME trace");
+        if search_only {
+            event["editor"] = json!("query");
+        }
+        writeln!(events.borrow_mut(), "{event}").expect("write the winit IME trace");
         EventResult::Propagate
     });
 
@@ -60,6 +78,8 @@ pub fn run(path: PathBuf) -> Result<(), slint::PlatformError> {
                       "edits": window.get_title_edits(), "accepts": window.get_title_accepts()},
             "notes": {"value": window.get_notes_value().as_str(), "focused": window.get_notes_focused(),
                       "edits": window.get_notes_edits()},
+            "query": {"value": window.get_query_value().as_str(), "focused": window.get_query_focused(),
+                      "edits": window.get_query_edits(), "accepts": window.get_query_searches()},
             "slintScale": window.window().scale_factor(),
             "winitScale": window.window().with_winit_window(|native| native.scale_factor()),
         })
