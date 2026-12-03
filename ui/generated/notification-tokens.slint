@@ -70,6 +70,20 @@ export global NotificationTokens {
     out property <length> toast-gap: 16px;
     // Toast.tsx toastList.gap
     out property <length> stack-gap: 8px;
+    // Toast.tsx toastBody.columnGap
+    out property <length> toast-body-gap: 24px;
+    // Toast.tsx Show all neutral leading margin
+    out property <length> show-all-neutral-margin: -10px;
+    // Toast.tsx Show all severity leading margin
+    out property <length> show-all-severity-margin: 14px;
+    // Toast.tsx SpectrumToastList perspective
+    out property <length> stack-perspective: 80px;
+    // Toast.tsx SpectrumToastList default perspective origin
+    out property <length> stack-perspective-rest: 55px;
+    // Toast.tsx SpectrumToastList hovered perspective origin
+    out property <length> stack-perspective-hover: 95px;
+    // Toast.tsx SpectrumToast background translation
+    out property <length> stack-z-step: 12px;
     // Toast.css .qe182 column-gap
     out property <length> toast-content-gap: 8px;
     // Toast.css .Mj182 × page.css --s2-scale
@@ -86,6 +100,10 @@ export global NotificationTokens {
     out property <length> font-coarse: 17px;
     // Toast.module.css view-transition-group(*)
     out property <duration> transition-duration: 400ms;
+    // Toast.module.css toast-expand view-transition-group(toast-expand)
+    out property <duration> show-all-expand-duration: 300ms;
+    // Toast.module.css toast-collapse view-transition-group(toast-expand)
+    out property <duration> show-all-collapse-duration: 600ms;
     // Toast.module.css --slideY
     out property <length> slide-inset: 12px;
     // Toast.css backdrop from transparent-black-500.
