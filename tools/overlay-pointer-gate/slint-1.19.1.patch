@@ -1,0 +1,118 @@
+diff --git a/chrovelleaf/ui/overlays/layer.slint b/chrovelleaf/ui/overlays/layer.slint
+index 08382df..0535eb5 100644
+--- a/chrovelleaf/ui/overlays/layer.slint
++++ b/chrovelleaf/ui/overlays/layer.slint
+@@ -466,6 +466,7 @@ export component OverlayLayer inherits Rectangle {
+             width: 100%;
+             height: 100%;
+             visible: root.open || root.live-exiting || root.passive;
++            pointer-pass-through: root.live-exiting && !root.modal;
+             enabled: root.interactive;
+             blocking: root.open && !root.active-layer && !root.passive;
+             focus-request(request) => { root.covered-focus-request(request); }
+diff --git a/chrovelleaf/ui/overlays/popovers.slint b/chrovelleaf/ui/overlays/popovers.slint
+index d7f3ead..2347875 100644
+--- a/chrovelleaf/ui/overlays/popovers.slint
++++ b/chrovelleaf/ui/overlays/popovers.slint
+@@ -15,6 +15,7 @@ export component Popover inherits AnchoredOverlay {
+     in property <bool> padded: true;
+     in property <length> gap-offset: SpectrumOverlayTokens.popover-offset;
+
++    live-content-exit: true;
+     dismiss-on-outside: true;
+     elevated: true;
+     offset: self.gap-offset + (self.hide-arrow ? 0px : SpectrumOverlayTokens.popover-arrow-offset);
+diff --git a/compiler/builtin_elements.rs b/compiler/builtin_elements.rs
+index 45878dd..eb8755c 100644
+--- a/compiler/builtin_elements.rs
++++ b/compiler/builtin_elements.rs
+@@ -1493,6 +1493,9 @@ fn build(l: &mut Loader) {
+     item! { FocusScope {
+         /// Is `true` when the element has keyboard focus.
+         out property <bool> has-focus;
++        /// Exclude this item and its descendants from pointer hit testing.
++        /// Paint, keyboard focus, and accessibility continue to use the item tree.
++        in property <bool> pointer-pass-through;
+         /// When false, the FocusScope will not accept focus, neither via click nor via tab focus traversal, not even programmatically.
+         ///
+         /// A parent `FocusScope` will still receive key events from child `FocusScope`s that were rejected, even if `enabled` is set to false.
+diff --git a/core/input.rs b/core/input.rs
+index 8b08ed1..a39919f 100644
+--- a/core/input.rs
++++ b/core/input.rs
+@@ -1564,6 +1564,33 @@ pub(crate) struct MouseGrabResult {
+     pub accepted: bool,
+ }
+
++fn skips_pointer_subtree(item: Pin<ItemRef<'_>>) -> bool {
++    ItemRef::downcast_pin::<crate::items::FocusScope>(item)
++        .is_some_and(|scope| scope.pointer_pass_through())
++}
++
++pub(crate) fn cancel_excluded_pointer_path(
++    state: &mut MouseInputState,
++    window_adapter: &Rc<dyn WindowAdapter>,
++) {
++    if !state.grabbed && state.delayed.is_none() {
++        return;
++    }
++    let Some(boundary) = state.item_stack.iter().position(|(item, _)| {
++        item.upgrade().is_some_and(|item| skips_pointer_subtree(item.borrow()))
++    }) else {
++        return;
++    };
++    let excluded = MouseInputState {
++        item_stack: state.item_stack.split_off(boundary),
++        ..Default::default()
++    };
++    state.grabbed = false;
++    state.delayed = None;
++    state.delayed_previous_target = None;
++    send_exit_events(&excluded, state, None, window_adapter);
++}
++
+ /// Start a drag from `drag_area`, preferring a native (OS-level) drag and falling back to the
+ /// in-window drag (armed on `state`) when no backend takes over.
+ fn offer_native_drag(
+@@ -1879,6 +1906,7 @@ pub(crate) fn process_delayed_event(
+     window_adapter: &Rc<dyn WindowAdapter>,
+     mut mouse_input_state: MouseInputState,
+ ) -> MouseInputState {
++    cancel_excluded_pointer_path(&mut mouse_input_state, window_adapter);
+     // the take bellow will also destroy the Timer
+     let Some(DelayedPress { event_for_children: event, original_event, .. }) =
+         mouse_input_state.delayed.take()
+@@ -2006,6 +2034,9 @@ fn send_mouse_event_to_item(
+     subtree_path: &[ItemWeak],
+ ) -> VisitChildrenResult {
+     let item = item_rc.borrow();
++    if skips_pointer_subtree(item) {
++        return VisitChildrenResult::CONTINUE;
++    }
+     let geom = item_rc.geometry();
+     // translated in our coordinate
+     let mut event_for_children = mouse_event.clone();
+diff --git a/core/items/input_items.rs b/core/items/input_items.rs
+index 159e0a1..17b21dc 100644
+--- a/core/items/input_items.rs
++++ b/core/items/input_items.rs
+@@ -531,6 +531,7 @@ pub struct KeyBindingList {
+ #[pin]
+ pub struct FocusScope {
+     pub enabled: Property<bool>,
++    pub pointer_pass_through: Property<bool>,
+     pub has_focus: Property<bool>,
+     pub focus_on_click: Property<bool>,
+     pub focus_on_tab_navigation: Property<bool>,
+diff --git a/core/window.rs b/core/window.rs
+index e6ef421..ef28ba2 100644
+--- a/core/window.rs
++++ b/core/window.rs
+@@ -945,6 +945,7 @@ impl WindowInner {
+
+         let window_adapter = self.window_adapter();
+         let mut mouse_input_state = self.mouse_input_state.take();
++        crate::input::cancel_excluded_pointer_path(&mut mouse_input_state, &window_adapter);
+
+         let old_cursor = core::mem::replace(
+             &mut mouse_input_state.cursor,

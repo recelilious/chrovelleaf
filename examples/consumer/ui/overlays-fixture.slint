@@ -610,3 +610,142 @@ export component PopoverLiveExitFixture inherits Window {
         background: #00aa00;
     }
 }
+
+component IndependentPopoverContent inherits VerticalLayout {
+    in property <bool> renamed;
+    out property <bool> child-focused: child.has-focus;
+    out property <bool> child-pressed: child.pressed;
+    out property <bool> next-focused: next.has-focus;
+    out property <length> child-x: child.absolute-position.x + child.width / 2;
+    out property <length> child-y: child.absolute-position.y + child.height / 2;
+    out property <length> scroll-x: scrolling.absolute-position.x + scrolling.width / 2;
+    out property <length> scroll-y: scrolling.absolute-position.y + scrolling.height / 2;
+    out property <length> scroll-offset: scrolling.content-y;
+    out property <length> delayed-x: delayed.absolute-position.x + delayed.width / 2;
+    out property <length> delayed-y: delayed.absolute-position.y + delayed.height / 2;
+    callback activated();
+    callback dropped();
+    callback delayed-pressed();
+    callback delayed-activated();
+
+    public function focus-child() { child.focus(); }
+
+    Rectangle {
+        height: 32px;
+        child := Button {
+            width: 100%; height: 100%;
+            text: root.renamed ? "Updated independent child" : "Independent child";
+            activated => { root.activated(); }
+        }
+    }
+    next := Button { text: "Independent next"; }
+    scrolling := Flickable {
+        height: 64px;
+        content-height: 256px;
+        content-width: self.width;
+        Rectangle { width: 100%; height: 256px; background: #baddff; }
+        delayed := Button {
+            x: 8px; y: 124px; height: 28px;
+            text: "Independent delayed button";
+            changed pressed => { if (self.pressed) { root.delayed-pressed(); } }
+            activated => { root.delayed-activated(); }
+        }
+        DropArea {
+            width: parent.width; height: 256px;
+            can-drop(_) => { return DragAction.copy; }
+            dropped(_) => { root.dropped(); return DragAction.copy; }
+        }
+    }
+}
+
+export component PopoverHitTestingFixture inherits Window {
+    title: "Chrovelleaf Popover hit testing";
+    width: 640px; height: 440px;
+    background: white;
+    in property <bool> frameless;
+    no-frame: root.frameless;
+    in-out property <bool> open;
+    in property <bool> reduced;
+    in-out property <bool> renamed;
+    in-out property <data-transfer> drag-data;
+    out property <float> surface-opacity: popup.surface-opacity;
+    out property <bool> origin-focused: origin.has-focus;
+    out property <bool> under-focused: under.has-focus;
+    out property <bool> child-focused: content.child-focused;
+    out property <bool> child-pressed: content.child-pressed;
+    out property <bool> next-focused: content.next-focused;
+    out property <length> child-x: content.child-x;
+    out property <length> child-y: content.child-y;
+    out property <length> scroll-x: content.scroll-x;
+    out property <length> scroll-y: content.scroll-y;
+    out property <length> inner-scroll: content.scroll-offset;
+    out property <length> delayed-x: content.delayed-x;
+    out property <length> delayed-y: content.delayed-y;
+    out property <length> under-scroll: under-scrolling.content-y;
+    out property <int> child-actions;
+    out property <int> under-actions;
+    out property <int> child-drops;
+    out property <int> under-drops;
+    out property <int> dismissals;
+    out property <int> delayed-presses;
+    out property <int> delayed-actions;
+    callback payload-received(data-transfer);
+
+    public function focus-child() { content.focus-child(); }
+
+    origin := Button { x: 12px; y: 12px; text: "Independent origin"; }
+    Button {
+        x: 160px; y: 12px; text: "Close independent probe";
+        activated => { popup.dismiss(); root.renamed = true; }
+    }
+    Text {
+        x: 12px; y: 70px;
+        text: root.child-actions > 0 ? "Independent action received" : "Independent action pending";
+    }
+    Text {
+        x: 12px; y: 81px;
+        text: root.under-actions > 0 ? "Underlying click received" : "Underlying click pending";
+    }
+    Text {
+        x: 12px; y: 92px;
+        text: root.under-scroll < 0px ? "Underlying wheel received" : "Underlying wheel pending";
+    }
+    DragArea { x: 20px; y: 100px; width: 70px; height: 40px; allow-copy: true; data: root.drag-data; }
+    under := Button {
+        x: root.child-x - 70px; y: root.child-y - 16px; width: 140px; height: 32px;
+        text: "Underlying click target";
+        activated => { root.under-actions += 1; }
+    }
+    under-scrolling := Flickable {
+        x: root.scroll-x - 60px; y: root.scroll-y - 32px; width: 120px; height: 64px;
+        content-width: self.width; content-height: 256px;
+        accessible-role: groupbox;
+        accessible-label: "Underlying scroll target";
+        Rectangle { width: 100%; height: 256px; background: #c0ffd0; }
+    }
+    DropArea {
+        x: under-scrolling.x; y: under-scrolling.y; width: under-scrolling.width; height: under-scrolling.height;
+        can-drop(_) => { return DragAction.copy; }
+        dropped(event) => {
+            root.under-drops += 1;
+            root.payload-received(event.data);
+            return DragAction.copy;
+        }
+    }
+    popup := Popover {
+        open <=> root.open;
+        size: PopoverSize.s;
+        anchor: { x: 282px, y: 100px, width: 70px, height: 32px };
+        reduced-motion: root.reduced;
+        initial-focus => { content.focus-child(); }
+        restore-focus => { origin.focus(); }
+        closed(_) => { root.dismissals += 1; }
+        content := IndependentPopoverContent {
+            renamed: root.renamed;
+            activated => { root.child-actions += 1; }
+            dropped => { root.child-drops += 1; }
+            delayed-pressed => { root.delayed-presses += 1; }
+            delayed-activated => { root.delayed-actions += 1; }
+        }
+    }
+}

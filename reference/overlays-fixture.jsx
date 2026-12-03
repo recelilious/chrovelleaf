@@ -22,13 +22,19 @@ function ExitLifecycleFixture() {
   const [open, setOpen] = React.useState(false);
   const [changed, setChanged] = React.useState(false);
   const profile = params.get('profile');
+  const general = params.has('general');
   window.exitSetOpen = value => flushSync(() => setOpen(value));
   window.exitMutateChild = () => flushSync(() => setChanged(true));
   window.exitIsOpen = open;
   const child = <>
     <div id="exit-color" style={{width: 120, height: 36, background: changed ? '#0000ff' : '#ff0000'}} />
-    <button id="exit-child" onClick={() => trace.push(['child'])}>{changed ? 'Updated child' : 'Original child'}</button>
+    <div><button id="exit-child" onClick={() => trace.push(['child'])}>{changed ? 'Updated child' : 'Original child'}</button></div>
     <button id="exit-next">Next child</button>
+    {general && <div id="exit-inner-scroll" style={{overflowY: 'auto', width: 120, height: 52}}
+      onDragOver={event => event.preventDefault()}
+      onDrop={event => {event.preventDefault(); trace.push(['drop-inner']);}}>
+      <div style={{height: 240}}>Nested scrollable child</div>
+    </div>}
   </>;
   const surface = profile === 'dialog'
     ? <Dialog aria-label="Exit test dialog"><Content>{child}</Content></Dialog>
@@ -39,6 +45,15 @@ function ExitLifecycleFixture() {
     }}>
       <button id="exit-before">Before</button>
       <button id="exit-under" onClick={() => trace.push(['under'])} style={{position: 'fixed', left: 0, top: 40}}>Under</button>
+      {general && <>
+        <div id="exit-outer-scroll" style={{position: 'fixed', overflowY: 'auto', width: 120, height: 52}}
+          onDragOver={event => event.preventDefault()}
+          onDrop={event => {event.preventDefault(); trace.push(['drop-under', event.dataTransfer.getData('text/plain')]);}}>
+          <div style={{height: 240}}>Underlying scrollable content</div>
+        </div>
+        <div id="exit-drag" draggable="true" style={{position: 'fixed', top: 36, left: 10}}
+          onDragStart={event => event.dataTransfer.setData('text/plain', 'overlay drag')}>Drag to scroll target</div>
+      </>}
       <div style={{position: 'fixed', left: 282, top: 100}}>
         <DialogTrigger isOpen={open} onOpenChange={value => {
           trace.push(['open-change', value]);
