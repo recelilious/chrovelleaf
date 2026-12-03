@@ -33,7 +33,7 @@ Keep the exact release bundle and its digest, the workspace lock and build confi
 
 ## Assemble the source bundle
 
-Run the release tooling from a clean checkout. Use a Cargo archive and a clean source checkout of its recorded revision. Populate Cargo's archive cache with the source checkout's locked consumer dependencies. The release builder uses that lock to verify the patched crate pins. It stages the source once to record the expected prepared tree digest and outputs the bundle SHA-256. The existing Cargo package and its source inventory remain the standard release artifact.
+Run the release tooling from a clean checkout. Use a Cargo archive and a clean source checkout of its recorded revision. Populate Cargo's archive cache with the source checkout's locked consumer dependencies. The release builder uses that lock to verify the patched crate pins. It stages the source once to record the expected prepared tree digest and outputs the bundle SHA-256. Cargo builds a locked release helper that writes sorted USTAR members with mode 0644, zero user and group IDs, empty owner names and epoch timestamps. Its Rust gzip encoder uses the same settings on each host. Existing output files are preserved. The existing Cargo package and its source inventory remain the standard release artifact.
 
 ```sh
 cargo fetch --locked --manifest-path /path/to/candidate/examples/consumer/Cargo.toml
