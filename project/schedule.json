@@ -393,7 +393,7 @@
       "status": "in-progress",
       "pr": 258,
       "acceptance": "Audit packaged sources and third-party material, validate a standalone consumer on all target platforms, record known differences and release readiness.",
-      "resume": "Verified preview 6 at 408980c, both full local plans, the external applications and all four downloaded assets. Follow remaining native platform, component and distribution acceptance in the release index."
+      "resume": "Preview 6 is verified at 408980c. At 4afdc7c the Windows rebuild, registry dry run and 26-member workspace kit passed. Collect both full 88-entry suite receipts and compare the separately produced Fedora crate and kit."
     },
     {
       "id": "press",
@@ -1685,9 +1685,9 @@
       "needs": [
         "indicators"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Match source-backed cycle phase, visibility and accessibility value semantics across live preference changes in the browser and the archived Windows and WSLg consumers. Verify reduced motion and idle behavior.",
-      "resume": "Measure pinned bar and circle phases and record the host preference contract.",
+      "resume": "PR 264 merged. The three packaged native paths matched default indeterminate motion across preference changes. Explicit stationary presentation and idle behavior were verified separately.",
       "pr": 264
     },
     {
@@ -1740,9 +1740,25 @@
       "needs": [
         "distribution"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Reproduce the exact retained archive under the Windows TEMP that triggered LNK1104, with conflicting inherited Cargo target settings. Verify the full source audit and registry dry run.",
-      "resume": "The corrected verifier reproduced all 165 members and exact registry dry-run bytes. Review the scratch isolation change."
+      "resume": "PR 271 merged. The release verifier reproduced all 165 members and identical registry dry-run bytes at 4afdc7c with the original Windows TEMP path.",
+      "pr": 271
+    },
+    {
+      "id": "integrated-modal-collection-action",
+      "issue": 272,
+      "owner": "consumer",
+      "branch": "codex/integrated-modal-collection-action",
+      "title": "Verify exiting collection actions inside a modal provider workspace",
+      "needs": [
+        "extended-workspace-distribution",
+        "reproducible-extended-envelope",
+        "modal-provider-isolation"
+      ],
+      "status": "in-progress",
+      "acceptance": "Verify the overlap between a retained ActionBar and an active modal using a real externally prepared workspace. Compare held actions, counters, visibility, sibling windows and focus across the pinned browser, Windows UIA and both WSLg AT-SPI paths.",
+      "resume": "Prepare the 4afdc7c standard and extended consumers and establish a browser overlap witness before verifying provider action delivery."
     }
   ],
   "reviews": [
