@@ -7,7 +7,10 @@ fn main() -> Result<(), slint::PlatformError> {
     let mut args = std::env::args().skip(1);
     match args.next().as_deref() {
         Some("--disclosure") => DisclosureSemantics::new()?.run(),
-        Some("--tab-panel") => tab_panel::run(&args.next().expect("choose live, single, or dual")),
+        Some("--tab-panel") => tab_panel::run(
+            &args.next().expect("choose live, single, or dual"),
+            args.next().map(std::path::PathBuf::from),
+        ),
         _ => NativeSemantics::new()?.run(),
     }
 }

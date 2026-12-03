@@ -180,6 +180,14 @@ Each WSLg comparison uses the TSV produced by the same native invocation as its 
 
 Both separate AT-SPI 2.60.6 sessions exposed the wide tab-panel role as `scroll-pane` and the narrow group role as `panel`. Their probes verified the panel's own body label and all three options under the named list, distinct focus and selection, Backtab containment, list focus when the focused key becomes disabled, and the selected content after Enter and widening. The probe repeats a snapshot when the bus invalidates an old node during replacement, while requiring the same application to remain running.
 
+## Stateful responsive TabPanel
+
+The packaged fixture uses one public `TabPanel` per key. It binds `compact` to `Tabs.collapsed`, `accessible-name` to `Tabs.active-panel-name`, and `selected-key` to `Tabs.effective-selected-key`. Stock Slint 1.19.1 exposes that single element as a tab panel in both layouts. The pinned native-semantics overlay maps its compact state to an AccessKit group and preserves the accessible descendants. [Panel recipe and adapter setup](native-semantics.md)
+
+The unchanged fixture runs in `dual` mode to reproduce the original two-instance composition. It types `abc` into a child `TextInput`, moves the caret left to byte 2, and increments a child-local counter to 3 through `edited`. No accepted action commits the draft. Starting from 320px, the trace shrinks to 110px and then restores 320px. The dual composition shows an empty edit field with a zero caret and counter at 110px. Widening restores the old draft, caret and counter. Keyboard focus is lost through both changes. The single composition retains the draft, caret, counter and keyboard focus through both changes with both compilers on Windows.
+
+Prepare the same packaged consumer in `stock` and `extended` mode. For each, run `chrovelleaf-native-semantics --tab-panel dual` and `--tab-panel single`, save the TSVs separately, and run `node tools/native-semantics/compare-tab-panel-state.mjs <dual.tsv> <single.tsv>`. Use the desktop launcher for the fixture. On Windows run `tools/native-semantics/probe-tab-panel-uia.ps1 -Mode stock|extended -FixturePath <client>` through the same launcher. UI Automation on Windows 11 reports a `Pane` at both widths in stock or a `Pane` and then a `Group` under the overlay. Both modes preserve the panel and edit field runtime IDs, draft value, and keyboard focus while the name changes between `Overview` and `Sections Overview`.
+
 ## Known differences
 
 - Native panel bodies use host-provided Slint content. The bundled example uses a native text input and buttons, so their dimensions and text metrics produce panel-height and trigger-width differences. Chromium and Slint also rasterize text independently.

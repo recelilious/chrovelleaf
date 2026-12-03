@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
-import { Button, Tabs, TabPanel } from "@chrovelleaf";
+import { Tabs, TabPanel } from "@chrovelleaf";
 
 component DraftPanel inherits TabPanel {
-    out property <string> snapshot: "\{editor.text}|\{editor.cursor-position-byte-offset}|\{edits}|\{editor.has-focus}";
+    out property <string> snapshot: "\{editor.text}|\{editor.cursor-position-byte-offset}|\{edits}|"
+        + (editor.has-focus ? "true" : "false");
     private property <int> edits;
     public function focus-draft() { editor.focus(); }
 
@@ -23,7 +24,7 @@ export component StatefulTabs inherits Window {
     width: 420px;
     height: 250px;
     in property <bool> duplicated;
-    in property <length> tab-width: 320px;
+    in-out property <length> tab-width: 320px;
     out property <string> snapshot: duplicated && tabs.collapsed ? duplicate-snapshot : panel.snapshot;
     out property <bool> collapsed: tabs.collapsed;
     private property <string> duplicate-snapshot;
@@ -49,8 +50,4 @@ export component StatefulTabs inherits Window {
         }
     }
 
-    Button {
-        x: 16px; y: 160px; text: "Switch layout";
-        clicked => { root.tab-width = root.tab-width == 320px ? 110px : 320px; }
-    }
 }

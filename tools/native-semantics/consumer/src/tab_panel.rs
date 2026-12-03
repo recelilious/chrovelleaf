@@ -2,7 +2,8 @@
 
 use crate::StatefulTabs;
 use slint::platform::{Key, WindowEvent};
-use slint::{ComponentHandle, SharedString, Timer};
+use slint::{ComponentHandle, SharedString, Timer, TimerMode};
+use std::path::PathBuf;
 use std::time::Duration;
 
 fn seed(window: &StatefulTabs) {
@@ -18,13 +19,31 @@ fn seed(window: &StatefulTabs) {
     }
 }
 
-pub fn run(mode: &str) -> Result<(), slint::PlatformError> {
+pub fn run(mode: &str, commands: Option<PathBuf>) -> Result<(), slint::PlatformError> {
     assert!(["live", "single", "dual"].contains(&mode));
     let live = mode == "live";
     let dual = mode == "dual";
     let window = StatefulTabs::new()?;
     window.set_duplicated(dual);
     window.show()?;
+    let timer = Timer::default();
+    if live {
+        let commands = commands.expect("supply the probe command file in live mode");
+        let weak = window.as_weak();
+        timer.start(TimerMode::Repeated, Duration::from_millis(40), move || {
+            let Ok(command) = std::fs::read_to_string(&commands) else {
+                return;
+            };
+            std::fs::remove_file(&commands).unwrap();
+            let window = weak.unwrap();
+            match command.trim() {
+                "narrow" => window.set_tab_width(110.),
+                "wide" => window.set_tab_width(320.),
+                "quit" => slint::quit_event_loop().unwrap(),
+                command => panic!("unexpected probe command {command}"),
+            }
+        });
+    }
     let weak = window.as_weak();
     Timer::single_shot(Duration::from_millis(1000), move || {
         let window = weak.unwrap();
