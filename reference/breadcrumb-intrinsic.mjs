@@ -7,10 +7,13 @@ import {basename, dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 const reference = fileURLToPath(new URL('.', import.meta.url));
-const [dependencyDir, outputDir, mode] = process.argv.slice(2);
+const [dependencyDir, outputDir, mode, fontFile] = process.argv.slice(2);
 assert(dependencyDir && outputDir, 'Provide the reference dependencies and an evidence directory');
 const [dependencies, output] = [resolve(dependencyDir), resolve(outputDir)];
 const traceRenderer = mode === '--trace-renderer';
+const probeMount = mode === '--mount';
+assert(!probeMount || fontFile, 'The mount probe requires a local font file');
+const mountFont = probeMount ? await readFile(resolve(fontFile)) : null;
 const load = createRequire(join(dependencies, 'package.json'));
 const {build} = load('esbuild');
 const {chromium} = load('playwright');
@@ -57,6 +60,8 @@ const server = createServer((request, response) => {
     response.writeHead(200, {'Content-Type': 'text/html; charset=utf-8'}).end(
       `<!doctype html><html lang="en-US"><meta charset="utf-8"><style>body{margin:0}</style><link rel="stylesheet" href="/${entry}.css"><div id="app"></div><script type="module" src="/${entry}.js"></script>`
     );
+  } else if (path === '/mount-font' && mountFont) {
+    response.writeHead(200, {'Content-Type': 'font/ttf', 'Cache-Control': 'no-store'}).end(mountFont);
   } else if (files.has(path)) {
     response.writeHead(200, {'Content-Type': path.endsWith('.css') ? 'text/css' : 'text/javascript'}).end(files.get(path));
   } else response.writeHead(404).end();
@@ -160,17 +165,102 @@ async function dismiss(page, menu) {
   }
 }
 
-let browser;
-try {
-  browser = await chromium.launch({headless: true, args: ['--force-color-profile=srgb', '--disable-gpu']});
-  const context = await browser.newContext({viewport: {width: 680, height: 440}, deviceScaleFactor: 1,
-    locale: 'en-US', colorScheme: 'light', reducedMotion: 'reduce'});
-  await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+async function captureMounts(context, chromiumVersion) {
+  const cases = {};
+  for (const size of ['M', 'L']) {
+    for (const width of [200, 600]) {
+      for (const phase of ['present-ready', 'present-held', 'assigned-before-ready', 'assigned-after-ready']) {
+        const page = await context.newPage();
+        const session = await context.newCDPSession(page);
+        const held = phase !== 'present-ready';
+        const deferred = phase.startsWith('assigned');
+        let releaseFont;
+        const latch = new Promise(resolve => { releaseFont = resolve; });
+        const phases = {};
+        try {
+          if (held) {
+            await page.route('**/mount-font', async route => {
+              await latch;
+              await route.continue();
+            });
+          }
+          await page.addInitScript(() => {
+            const timeline = [];
+            window.mountBreadcrumbTrace = timeline;
+            const observe = () => {
+              const trail = document.querySelector('ol[aria-label="Location"]');
+              const inline = [...(trail?.querySelectorAll(':scope > li') ?? [])].map(row =>
+                row.querySelector(':scope > button') ? 'folder' : row.querySelector('[data-probe-key]')?.dataset.probeKey);
+              const last = timeline.at(-1);
+              if (last?.fonts === document.fonts.status && String(last.inline) === String(inline)) return;
+              timeline.push({time: performance.now(), inline, fonts: document.fonts.status});
+            };
+            new MutationObserver(observe).observe(document, {subtree: true, childList: true});
+            document.fonts.addEventListener('loadingdone', observe);
+          });
+          const flags = (held ? '&held-font' : '') + (deferred ? '&deferred' : '');
+          await page.goto(`${origin}/?size=${size}&width=${width}${flags}`, {waitUntil: 'domcontentloaded'});
+          await page.locator('ol[aria-label="Location"]').waitFor({state: 'attached'});
+          phases.mount = await snapshot(page);
+          if (held) assert.equal(phases.mount.fontStatus, 'loading');
+          if (phase === 'assigned-before-ready') {
+            await page.evaluate(() => window.breadcrumbProbe.assign());
+            await page.locator('ol > li').first().waitFor();
+          }
+          await page.evaluate(async () => {
+            for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
+          });
+          phases.beforeFontRelease = await snapshot(page);
+          releaseFont();
+          await settle(page);
+          phases.afterFontRelease = await snapshot(page);
+          if (phase === 'assigned-after-ready') {
+            await page.evaluate(() => window.breadcrumbProbe.assign());
+            await page.locator('ol > li').first().waitFor();
+            phases.afterAssignment = await snapshot(page);
+          }
+          await settle(page);
+          phases.settled = await snapshot(page);
+          const ax = await accessible(session);
+          const timeline = await page.evaluate(() => window.mountBreadcrumbTrace);
+          const folder = page.locator('ol[aria-label="Location"] > li button');
+          let folderKeys = [];
+          let activation = [];
+          if (await folder.count()) {
+            await folder.focus();
+            await page.keyboard.press('Enter');
+            const menu = page.getByRole('menu');
+            await menu.waitFor();
+            folderKeys = (await snapshot(page)).menu.map(row => row.key);
+            if (folderKeys.at(-1) === 'k5') {
+              await settle(page);
+              await page.keyboard.press('End');
+              await page.keyboard.press('Enter');
+              await settle(page);
+              activation = (await snapshot(page)).events;
+            }
+            await dismiss(page, menu);
+          }
+          await resize(page, width - 1);
+          await resize(page, width);
+          phases.afterResize = await snapshot(page);
+          cases[`${size}-${width}-${phase}`] = {phases, ax, folderKeys, timeline, activation};
+        } finally {
+          releaseFont();
+          await page.close();
+        }
+      }
+    }
+  }
+  return {upstream: s2, chromium: chromiumVersion, cases};
+}
+
+async function captureWidths(context, chromiumVersion) {
   const page = await context.newPage();
   const session = await context.newCDPSession(page);
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  const report = {upstream: s2, chromium: browser.version(), legacy: {}, profiles: {}, interactions: {}};
+  const report = {upstream: s2, chromium: chromiumVersion, legacy: {}, profiles: {}, interactions: {}};
   for (const size of ['M', 'L']) {
     for (const width of [200, 600]) {
       await page.goto(`${origin}/legacy?width=${width}&size=${size}`);
@@ -267,6 +357,21 @@ try {
   assert.deepEqual(errors, []);
   await writeFile(join(output, 'reference.json'), JSON.stringify(report, null, 2) + '\n');
   console.log(`Captured pinned Breadcrumbs geometry, folder membership and accessibility in Chromium ${report.chromium}.`);
+}
+
+let browser;
+try {
+  browser = await chromium.launch({headless: true, args: ['--force-color-profile=srgb', '--disable-gpu']});
+  const context = await browser.newContext({viewport: {width: 680, height: 440}, deviceScaleFactor: 1,
+    locale: 'en-US', colorScheme: 'light', reducedMotion: 'reduce'});
+  await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+  if (probeMount) {
+    const mount = await captureMounts(context, browser.version());
+    await writeFile(join(output, 'mount.json'), JSON.stringify(mount, null, 2) + '\n');
+    console.log(`Captured ${Object.keys(mount.cases).length} Breadcrumbs mount cases with a real font load.`);
+  } else {
+    await captureWidths(context, browser.version());
+  }
 } finally {
   await browser?.close();
   server.close();

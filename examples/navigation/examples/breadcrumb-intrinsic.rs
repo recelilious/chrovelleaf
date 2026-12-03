@@ -46,6 +46,27 @@ struct Probe {
 }
 
 impl Probe {
+    fn new(frameless: bool) -> Result<Self, slint::PlatformError> {
+        let ui = BreadcrumbWindow::new()?;
+        ui.set_frameless(frameless);
+        chrovelleaf::install_navigation_model!(ui.global::<NavigationModel>());
+        let events = Rc::new(RefCell::new(Vec::new()));
+        let record = Rc::clone(&events);
+        ui.on_activated(move |key, target| {
+            assert_eq!(target, format!("#{key}").as_str());
+            record.borrow_mut().push(key.to_string());
+        });
+        Ok(Self { ui, events })
+    }
+
+    fn show(&self) -> Result<(), slint::PlatformError> {
+        self.ui.show()?;
+        self.ui
+            .window()
+            .dispatch_event(WindowEvent::WindowActiveChanged(true));
+        Ok(())
+    }
+
     fn use_rows(&self, labels: &[&str]) {
         self.ui.set_crumbs(ModelRc::new(VecModel::from(
             labels
@@ -249,10 +270,101 @@ async fn wait(ms: u64) {
     .await;
 }
 
+#[cfg(feature = "mount-font-probe")]
+async fn capture_mounts(output: &Path, font: Vec<u8>, frameless: bool) {
+    use slint::fontique_012::{fontique::Blob, shared_collection};
+    use std::sync::Arc;
+
+    let font = Blob::new(Arc::new(font));
+    let register = || {
+        let families = shared_collection().register_fonts(font.clone(), None);
+        assert!(
+            !families.is_empty(),
+            "the unrelated local font was registered"
+        );
+        families.len()
+    };
+    let state = |probe: &Probe| {
+        json!({
+            "visible": probe.ui.get_visible_count(), "overflow": probe.ui.get_overflow_count(),
+        })
+    };
+    let mut reports = json!({});
+    for (size, large) in [("M", false), ("L", true)] {
+        for width in [200, 600] {
+            for phase in [
+                "present-ready",
+                "present-held",
+                "assigned-before-ready",
+                "assigned-after-ready",
+            ] {
+                let probe = Probe::new(frameless).unwrap();
+                probe.ui.set_large(large);
+                probe.ui.set_trail_width(width as f32);
+                let registered_before_show = if phase == "present-ready" {
+                    register()
+                } else {
+                    0
+                };
+                if phase.starts_with("present") {
+                    probe.use_rows(&SHORT);
+                }
+                let before_show = state(&probe);
+                probe.show().unwrap();
+                let after_show = state(&probe);
+                wait(1).await;
+                probe.ui.window().take_snapshot().unwrap();
+                let first_snapshot = state(&probe);
+                if phase == "assigned-before-ready" {
+                    probe.use_rows(&SHORT);
+                }
+                let before_registration = state(&probe);
+                let registered_after_show = if phase == "present-ready" {
+                    0
+                } else {
+                    register()
+                };
+                let after_registration = state(&probe);
+                if phase == "assigned-after-ready" {
+                    probe.use_rows(&SHORT);
+                }
+                let after_assignment = state(&probe);
+                wait(1).await;
+                let settled = state(&probe);
+                let tab_order = probe.tab_order();
+                let folders = probe.folders().await;
+                probe.resize(width - 1).await;
+                probe.resize(width).await;
+                let resized = state(&probe);
+                assert_eq!(settled, resized);
+                assert_eq!(before_registration, after_registration);
+                assert_eq!(after_assignment, settled);
+                probe.ui.hide().unwrap();
+                reports[format!("{size}-{width}-{phase}")] = json!({
+                    "registeredBeforeShow": registered_before_show,
+                    "registeredAfterShow": registered_after_show,
+                    "beforeShow": before_show, "afterShow": after_show, "firstSnapshot": first_snapshot,
+                    "beforeRegistration": before_registration, "afterRegistration": after_registration,
+                    "afterAssignment": after_assignment, "settled": settled, "resized": resized,
+                    "tabOrder": tab_order, "folderKeys": folders[width.to_string()],
+                });
+            }
+        }
+    }
+    fs::create_dir_all(output).unwrap();
+    fs::write(
+        output.join("mount-native.json"),
+        serde_json::to_vec_pretty(&reports).unwrap(),
+    )
+    .unwrap();
+    println!("fixture: Breadcrumbs mount and host font registration captured.");
+}
+
 fn main() -> Result<(), Box<dyn Error>> {
     let mut args = std::env::args_os().skip(1);
     let output = PathBuf::from(args.next().expect("provide an evidence directory"));
-    let frameless = args.any(|arg| arg == "--frameless");
+    let options: Vec<_> = args.collect();
+    let frameless = options.iter().any(|arg| arg == "--frameless");
     let backend = slint::BackendSelector::new()
         .backend_name("winit".into())
         .renderer_name("software".into());
@@ -260,21 +372,27 @@ fn main() -> Result<(), Box<dyn Error>> {
     let backend =
         backend.with_winit_window_attributes_hook(|attributes| attributes.with_active(false));
     backend.select()?;
-    let ui = BreadcrumbWindow::new()?;
-    ui.set_frameless(frameless);
-    chrovelleaf::install_navigation_model!(ui.global::<NavigationModel>());
-    let events = Rc::new(RefCell::new(Vec::new()));
-    let record = Rc::clone(&events);
-    ui.on_activated(move |key, target| {
-        assert_eq!(target, format!("#{key}").as_str());
-        record.borrow_mut().push(key.to_string());
-    });
-    ui.show()?;
-    ui.window()
-        .dispatch_event(WindowEvent::WindowActiveChanged(true));
-    let weak = ui.as_weak();
+    if options.iter().any(|arg| arg == "--mount") {
+        #[cfg(feature = "mount-font-probe")]
+        {
+            let font_path = options
+                .windows(2)
+                .find(|pair| pair[0] == "--mount")
+                .map(|pair| &pair[1])
+                .ok_or("provide an unrelated local font file after --mount")?;
+            let font = fs::read(font_path)?;
+            slint::spawn_local(async move {
+                capture_mounts(&output, font, frameless).await;
+                slint::quit_event_loop().unwrap();
+            })?;
+            return Ok(slint::run_event_loop_until_quit()?);
+        }
+        #[cfg(not(feature = "mount-font-probe"))]
+        return Err("build with --features mount-font-probe to use --mount".into());
+    }
+    let probe = Probe::new(frameless)?;
+    probe.show()?;
     slint::spawn_local(async move {
-        let probe = Probe { ui: weak.unwrap(), events };
         fs::create_dir_all(&output).unwrap();
         let mut profiles = json!({});
         let mut interactions = json!({});

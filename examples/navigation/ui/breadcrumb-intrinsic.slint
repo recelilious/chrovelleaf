@@ -19,7 +19,6 @@ export component BreadcrumbWindow inherits Window {
     out property <bool> after-focused: after.has-focus;
     callback activated(string, string);
     public function focus-before() { before.focus(); }
-    public function focus-after() { after.focus(); }
     background: white;
     private property <ContentSettings> environment: {
         font-family: "Arial",

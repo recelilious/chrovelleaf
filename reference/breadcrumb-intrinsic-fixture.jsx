@@ -1,4 +1,4 @@
-import React from 'react';
+import React, {useLayoutEffect, useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {Breadcrumb, Breadcrumbs, Provider} from '@react-spectrum/s2';
 import '@react-spectrum/s2/page.css';
@@ -16,21 +16,37 @@ const count = Number(query.get('count') ?? labels.length);
 const keys = labels.slice(0, count).map((label, index) => ({key: `k${index}`, label}));
 const events = [];
 window.breadcrumbProbe = {events};
+if (query.has('held-font')) {
+  const face = new FontFace('Breadcrumb mount probe', 'url(/mount-font)');
+  document.fonts.add(face);
+  face.load();
+  window.breadcrumbProbe.fontRequested = true;
+}
 const record = (kind, value) => events.push({kind, value});
 const width = Number(query.get('width') ?? 600);
 const host = document.getElementById('app');
 host.style.width = width + 'px';
-createRoot(host).render(
-  <Provider locale={rtl ? 'ar' : 'en-US'} background="base"
+function trail(items) {
+  return <Provider locale={rtl ? 'ar' : 'en-US'} background="base"
     UNSAFE_style={{'--s2-font-family-sans': 'Arial'}}
     router={{navigate(value) {record('route', value);}}}>
     <Breadcrumbs aria-label="Location" size={query.get('size') ?? 'M'}
       UNSAFE_style={{width: '100%'}} isDisabled={query.has('disabled')}
       onAction={value => record('action', value)}>
-      {keys.map(({key, label}) => <Breadcrumb key={key} id={key} href={'#' + key}>
+      {items.map(({key, label}) => <Breadcrumb key={key} id={key} href={'#' + key}>
         <span data-probe-key={key}>{label}</span>
       </Breadcrumb>)}
     </Breadcrumbs>
     <button id="after">After breadcrumbs</button>
-  </Provider>
-);
+  </Provider>;
+}
+
+function DeferredTrail() {
+  const [items, setItems] = useState([]);
+  useLayoutEffect(() => {
+    window.breadcrumbProbe.assign = () => setItems(keys);
+  }, []);
+  return trail(items);
+}
+
+createRoot(host).render(query.has('deferred') ? <DeferredTrail /> : trail(keys));
