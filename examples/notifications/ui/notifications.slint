@@ -17,6 +17,7 @@ export component NotificationsWindow inherits Window {
     in property <bool> coarse;
     in property <bool> reduced: true;
     in property <bool> capture-mode;
+    in property <bool> stack-motion-mode;
     in property <bool> polite;
     in property <[ToastEntry]> toasts;
     in property <ToastPlacement> placement;
@@ -31,6 +32,7 @@ export component NotificationsWindow inherits Window {
     callback clear();
     callback restore-focus();
     callback timer-context-changed();
+    callback outside-click();
 
     changed toast-hovered => { root.timer-context-changed(); }
     changed toast-focused => { root.timer-context-changed(); }
@@ -57,6 +59,7 @@ export component NotificationsWindow inherits Window {
         }
 
         for fill[row] in [InlineAlertFillStyle.border, InlineAlertFillStyle.subtle-fill, InlineAlertFillStyle.bold-fill]: Rectangle {
+            visible: !root.stack-motion-mode;
             for tone[col] in [InlineAlertVariant.neutral, InlineAlertVariant.informative,
                 InlineAlertVariant.positive, InlineAlertVariant.notice, InlineAlertVariant.negative]: InlineAlert {
                 width: 248px;
@@ -103,6 +106,12 @@ export component NotificationsWindow inherits Window {
                     clicked => { root.post("notice"); }
                 }
             }
+        }
+
+        if root.stack-motion-mode: TouchArea {
+            x: 0px; y: 0px;
+            width: 24px; height: 24px;
+            clicked => { root.outside-click(); }
         }
 
         notifications := ToastContainer {
