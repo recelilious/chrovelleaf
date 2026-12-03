@@ -23,6 +23,7 @@ Controls have `label`, `accessible-label`, `description`, `error-message`, `enab
 - CheckboxGroup uses individual Tab stops, skips disabled options and leaves arrow keys to the host. Check or uncheck changes the stable key in the checked values before the group callback.
 - Radio accepts Space and Enter. Selection is idempotent. A selected enabled radio is the group's Tab stop. Without a selection, forward and reverse traversal enter at the first and last enabled rows respectively. While an unselected item is focused, Tab and Shift+Tab leave the group. All four arrows move and select, wrap, skip disabled items and allow repeated key-downs. Left and Right reverse in horizontal RTL. Up and Down retain their direction, and horizontal keys in a vertical group retain their LTR direction. Home and End are left to the host. Arrow movement transfers focus before the value is committed and the callback is emitted. Read-only groups still move keyboard focus on arrows.
 - Pointer activation is shared by the indicator and its label. A pointer selection keeps keyboard focus on the item without a keyboard focus ring. Keyboard and programmatic focus show the ring independently of hover. Disabled options leave the focus chain. Read-only values do not commit user changes.
+- Wrapped labels expand the activating row and keep the indicator aligned to the first line. Group captions, descriptions and validation messages also wrap at constrained widths. Subordinate help stays outside the activating row. [Complete-row verification](selection-rows.md)
 
 ## Visual source
 
@@ -45,5 +46,7 @@ Checkbox checks and dashes, required group markers and alert triangles use the s
 ## Accessibility
 
 Each input owns one accessible Checkbox, Switch or RadioButton. A group owns a named Groupbox or RadioGroup, with named inputs as children. The visual labels and shapes do not create additional interactive nodes. The semantic node conveys enabled, checked and read-only states and a description when supplied. Slint 1.19.1 exposes Boolean checked state only. A mixed checkbox publishes its Boolean value with “Mixed” added to its accessible description. Required and invalid information is represented in accessible description text because the Slint component API cannot set dedicated native states for them. The accessibility default action uses the same commit guard as keyboard and pointer.
+
+A checkbox or radio group exposes its visible help or error through the group description. Each option exposes that text after its own description when both are present. The full host-supplied group label remains its accessible name.
 
 The isolated Chromium fixture uses the existing reference lock. It records actual focus, changes, accessibility snapshots and computed geometry. Its Playwright input remains inside Chromium. See the commands and results in the [selection verification record](selection-verification.md).

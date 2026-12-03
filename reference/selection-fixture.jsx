@@ -101,7 +101,7 @@ function Live() {
 document.documentElement.dir = direction;
 createRoot(document.getElementById('app')).render(
   <Provider colorScheme={theme} locale={direction === 'rtl' ? 'ar-AE' : 'en-US'}>
-    {query.has('rows') ? <SelectionRows width={Number(query.get('width'))} />
+    {query.has('rows') ? <SelectionRows width={Number(query.get('width'))} theme={theme} />
       : query.has('live') ? <Live /> : query.has('matrix') ? <Matrix /> : query.has('motion') ? <Motion /> : <Behavior />}
   </Provider>
 );

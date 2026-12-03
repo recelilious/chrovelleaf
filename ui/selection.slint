@@ -24,6 +24,7 @@ component SelectionCaption inherits Rectangle {
     in property <length> font-size;
     in property <length> line-height;
     in property <length> start-indent;
+    in property <length> end-indent;
     in property <color> ink;
     in property <bool> right-to-left;
     in property <bool> required-marker;
@@ -35,9 +36,9 @@ component SelectionCaption inherits Rectangle {
     private property <length> icon-width: required-marker
         ? SpectrumGlyphMetrics.source-extent(SpectrumGlyphKind.asterisk,
             SpectrumGlyphMetrics.control-tier(SpectrumGlyphKind.asterisk, size)) : error-icon-extent;
-    private property <length> available: max(0px, self.width - start-indent - icon-slot);
+    private property <length> available: max(0px, self.width - start-indent - end-indent - icon-slot);
     private property <length> text-leading: right-to-left == required-marker ? icon-slot : 0px;
-    private property <length> text-x: (right-to-left ? 0px : start-indent) + text-leading;
+    private property <length> text-x: (right-to-left ? end-indent : start-indent) + text-leading;
     private property <length> text-width: required-marker ? min(available, intrinsic.preferred-width) : available;
     min-height: self.preferred-height;
     preferred-height: max(line-height, content.preferred-height);
@@ -197,6 +198,7 @@ component SelectionControl inherits SelectionSettings {
     private property <length> ring-inset: SelectionTokens.ring-offset + SelectionTokens.ring-width;
     private property <duration> transition-time: root.reduced-motion ? 0ms : SelectionTokens.transition-time;
     private property <length> text-gap: SelectionTokens.label-gap-base * (root.font-size / SelectionTokens.baseline-font);
+    private property <length> label-end-gap: root.kind == SelectionKind.checkbox ? root.text-gap : 0px;
     private property <bool> subordinate-help: root.group-option || root.kind == SelectionKind.radio;
 
     horizontal-stretch: 0;
@@ -285,7 +287,8 @@ component SelectionControl inherits SelectionSettings {
             Rectangle {
                 min-height: max(root.mark-size, root.label == "" ? 0px : max(root.line-height, label-text.preferred-height));
                 min-width: root.mark-width;
-                preferred-width: root.mark-width + (root.label == "" ? 0px : root.text-gap + label-measure.preferred-width);
+                preferred-width: root.mark-width + (root.label == "" ? 0px
+                    : root.text-gap + root.label-end-gap + label-measure.preferred-width);
                 horizontal-stretch: 1;
                 vertical-stretch: 0;
 
@@ -412,9 +415,9 @@ component SelectionControl inherits SelectionSettings {
 
                 label-text := Text {
                     visible: root.label != "";
-                    x: root.right-to-left ? 0px : root.mark-width + root.text-gap;
+                    x: root.right-to-left ? root.label-end-gap : root.mark-width + root.text-gap;
                     y: 0px;
-                    width: max(0px, root.width - root.mark-width - root.text-gap);
+                    width: max(0px, root.width - root.mark-width - root.text-gap - root.label-end-gap);
                     accessible-role: none;
                     text: root.label;
                     wrap: word-wrap;
@@ -458,6 +461,7 @@ component SelectionControl inherits SelectionSettings {
                 font-size: root.subordinate-help ? root.small-font-size : root.font-size;
                 line-height: root.subordinate-help ? root.small-line-height : root.line-height;
                 start-indent: root.subordinate-help && root.label != "" ? root.mark-width + root.text-gap : 0px;
+                end-indent: root.subordinate-help && root.label != "" ? root.label-end-gap : 0px;
                 ink: root.help-color;
                 error-icon-extent: root.subordinate-help ? 0px : root.error-icon-extent;
             }

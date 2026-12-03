@@ -4,9 +4,9 @@ import {CheckboxGroup} from '@react-spectrum/s2/CheckboxGroup';
 import {Radio, RadioGroup} from '@react-spectrum/s2/RadioGroup';
 import {Switch} from '@react-spectrum/s2/Switch';
 
-export function SelectionRows({width}) {
+export function SelectionRows({width, theme}) {
   const fill = {UNSAFE_style: {width: '100%'}};
-  return <main style={{width}}>
+  return <main style={{width, background: theme === 'dark' ? '#111111' : '#ffffff'}}>
     <div data-row="checkbox">
       <Checkbox {...fill} defaultSelected description={<span data-part="help">Only applies to devices on this account.</span>}>
         <span data-part="label">Keep preferences on every device</span>

@@ -92,6 +92,7 @@ mod tests {
                 .unwrap();
             let height = label.size().height;
             assert!(height >= 34.0);
+            assert!((label.size().width - 108.0).abs() < 0.1);
             assert!((mark.absolute_position().y - label.absolute_position().y).abs() <= 2.0);
             assert_eq!(
                 mark.absolute_position().x > label.absolute_position().x,

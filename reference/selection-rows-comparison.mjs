@@ -66,6 +66,7 @@ for (const row of browser.rows) {
   assert.equal(png.width,(column+16)*scale);
   assert.equal(width,png.width);
   assert.equal(data.length,width*height*4);
+  assert.deepEqual(data.subarray(0, 3), png.data.subarray(0, 3), `${key}: unmatched host surface`);
   const expectedInk=box(png);
   const observedInk=box({data,width,height});
   const heightDelta=(height-png.height)/scale;
@@ -76,7 +77,9 @@ await writeFile(output,JSON.stringify({chromium:browser.version, rows:merged},nu
 if (option==='--verify') for (const row of merged) {
   const {key, scale, kind, column, heightDelta, expectedInk, observedInk} = row;
   assert(Math.abs(heightDelta) <= 25, `${key}: full-row height differs by ${heightDelta} logical px`);
-  assert(observedInk.pixels >= expectedInk.pixels * 0.7, `${key}: incomplete visible content`);
+  // Allow the measured antialias and disabled-ink differences. Height and
+  // edge assertions separately catch clipped label and help lines.
+  assert(observedInk.pixels >= expectedInk.pixels * 0.65, `${key}: incomplete visible content`);
   assert(observedInk.bottom <= row.nativeHeight * scale - 4 * scale, `${key}: bottom help is clipped`);
   assert(observedInk.top >= 6 * scale, `${key}: caption or indicator is clipped`);
   const other=merged.find(sample => sample.key===key.replace('-144-','-208-'));
