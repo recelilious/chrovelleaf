@@ -1598,9 +1598,10 @@
       "needs": [
         "release-licenses"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Compare a clean Cargo package, its complete per-file audit and independently generated crates.io dry-run bytes with the retained archive. Reject changed bytes and incomplete receipts.",
-      "resume": "Replay the retained 408980c archive and changed-encoding rejection. Review the release verifier and document the platform evidence."
+      "resume": "PR 239 merged. The new command reproduced the 408980c archive and registry dry run on Windows. Recompressing the same members produced a failing exit and no success receipt. The Fedora release verification has separate phase records.",
+      "pr": 239
     }
   ],
   "reviews": [
