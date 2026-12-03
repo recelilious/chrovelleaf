@@ -1,0 +1,105 @@
+// SPDX-License-Identifier: Apache-2.0
+
+import { Button } from "std-widgets.slint";
+import { Form, FormEvaluation, FormField, FormSupport, FormValidation, FormValue,
+    SearchField, TextArea, TextField } from "@chrovelleaf";
+
+export { FormEvaluation, FormField, FormSupport, FormValidation, FormValue }
+
+export component FormValidationWindow inherits Window {
+    width: 520px;
+    height: 510px;
+    no-frame: true;
+    title: "Chrovelleaf form validation";
+
+    private property <string> title-value;
+    private property <string> note-value;
+    private property <string> result: "Ready";
+    private property <bool> server-rejected;
+    private property <bool> aria-mode;
+
+    details := Form {
+        x: 24px;
+        y: 16px;
+        width: parent.width - 48px;
+        height: self.preferred-height;
+        accessible-label: "Validation form";
+        validation: root.aria-mode ? FormValidation.aria : FormValidation.native;
+        fields: [disabled.form-field, readonly.form-field, title-field.form-field, notes.form-field, query.form-field];
+        invalid-field(_, name) => { root.result = "Blocked: " + name; }
+        submitted(_) => { root.result = "Submitted"; }
+        reset-requested => {
+            root.title-value = "";
+            root.note-value = "";
+            root.server-rejected = false;
+            root.result = "Reset complete";
+        }
+
+        disabled := TextField {
+            label: "Disabled required";
+            name: "disabled";
+            form-context: details.field-context;
+            form-validation-context: details.validation-context;
+            enabled: false;
+            required: true;
+        }
+
+        readonly := TextField {
+            label: "Read-only required";
+            name: "readonly";
+            form-context: details.field-context;
+            form-validation-context: details.validation-context;
+            read-only: true;
+            required: true;
+        }
+
+        title-field := TextField {
+            label: "Title";
+            name: "title";
+            form-context: details.field-context;
+            form-validation-context: details.validation-context;
+            form-validation-index: 2;
+            required: true;
+            invalid: root.server-rejected;
+            description: "Shown in your library.";
+            error-message: root.server-rejected ? "Already assigned." : "Enter a title.";
+            text <=> root.title-value;
+            accepted => { details.submit(); }
+            editing-committed => { root.server-rejected = false; }
+        }
+
+        notes := TextArea {
+            label: "Notes";
+            name: "notes";
+            form-context: details.field-context;
+            form-validation-context: details.validation-context;
+            form-validation-index: 3;
+            required: true;
+            description: "Shared with your team.";
+            error-message: "Enter notes.";
+            text <=> root.note-value;
+        }
+
+        query := SearchField {
+            label: "Search term";
+            name: "query";
+            form-context: details.field-context;
+            form-validation-context: details.validation-context;
+            description: "Search by place.";
+        }
+
+        HorizontalLayout {
+            spacing: 8px;
+            Button { text: "Submit"; clicked => { details.submit(); } }
+            Button { text: "Reset"; clicked => { details.reset(); } }
+            Button { text: "Reject title"; clicked => { root.server-rejected = true; } }
+            Button { text: "ARIA mode"; clicked => { root.aria-mode = true; } }
+        }
+
+        Text {
+            text: root.result;
+            accessible-role: text;
+            accessible-label: root.result;
+        }
+    }
+}

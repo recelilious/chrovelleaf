@@ -1,5 +1,21 @@
 # Release verification
 
+## Downstream source verification at e04f0bd
+
+Windows and Fedora 44 independently packaged revision `e04f0bde1faa2527bbede2913230eb6f376ec630`. Each source archive contained 163 members and 729,568 bytes, with SHA-256 `b396b126181d376476e5ffa2d5964610eb8224a2d5eda29f6d153327d64f3099`. The two source audits matched every member. Each host also generated the same bytes in a Cargo registry dry run. [Source revision](https://github.com/recelilious/chrovelleaf/tree/e04f0bde1faa2527bbede2913230eb6f376ec630) · [Archive verification commands](distribution.md)
+
+An external Slint application resolved its build and runtime dependencies to the unpacked archive. Each of the following runs visited 20 pages, mounted 136 distinct controls and exercised the Collection data type.
+
+| Display path | Evidence from the external consumer |
+| --- | --- |
+| Windows 11 | The winit/software client completed its assertions and exited successfully. |
+| Fedora 44, WSLg Wayland | The Wayland-only client connected to the projected socket, configured a toplevel and committed a shared-memory buffer. |
+| Fedora 44, WSLg XWayland | The X11-only client connected to the projected socket and mapped a viewable window. |
+| Fedora 44, private Weston 15.0.1 | The same Wayland binary configured a toplevel on the headless Pixman compositor and received a frame callback. |
+| Fedora 44, private X.Org Xvfb 21.1.26 | The same X11 binary mapped a window on the standalone server. |
+
+Both Apple Rust targets passed Cargo checks of the external public API and native preference examples and the library with all features. Physical macOS and Linux desktop behavior remains open. The Windows local suite completed all 79 entries with 77 passes and two platform skips. [Component-level validation and gaps](release-acceptance.md) · [Local verification plan](https://github.com/recelilious/chrovelleaf/blob/e04f0bde1faa2527bbede2913230eb6f376ec630/project/local-ci.json)
+
 ## Local verification at 8394003
 
 The signed Windows run for this revision completed 75 checks and skipped the two Fedora-specific checks. It resumed after a temporary registry connection failure. The Fedora run for this revision stopped after 32 passes and four platform skips when the build filesystem returned an I/O error. Its terminal receipt records the failure. Subsequent revisions require their own local suite results. [Committed verification plan](https://github.com/recelilious/chrovelleaf/blob/839400378c79e1a627bf9af18a77dba4821c84df/project/local-ci.json)

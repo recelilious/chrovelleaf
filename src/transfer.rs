@@ -16,6 +16,9 @@ pub mod windows_drop;
 #[cfg(all(target_os = "linux", feature = "wayland-file-drop"))]
 pub mod wayland_drop;
 
+#[cfg(all(target_os = "linux", feature = "wayland-drag-source"))]
+pub mod wayland_drag;
+
 #[cfg(all(target_os = "linux", feature = "x11-drag-source"))]
 pub mod x11_drag;
 

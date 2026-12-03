@@ -15,6 +15,7 @@ wayland = ["slint/backend-winit-wayland"]
 x11 = ["slint/backend-winit-x11"]
 
 [dependencies]
+chrovelleaf = { path = "../chrovelleaf-0.1.0" }
 slint = { version = "=1.19.1", default-features = false, features = [
     "accessibility",
     "compat-1-2",

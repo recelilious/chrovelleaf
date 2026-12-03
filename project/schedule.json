@@ -386,7 +386,9 @@
         "popover-general-hit-testing",
         "combined-overlay-semantics",
         "disclosure-interruption-profiles",
-        "switch-live-reversal"
+        "switch-live-reversal",
+        "cardview-measured-reflow",
+        "colorwheel-continuous-ramp"
       ],
       "status": "in-progress",
       "pr": 147,
@@ -1276,9 +1278,9 @@
       "needs": [
         "menus"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Compile an external vertical and horizontal layout with the public controls and verify popup placement, pointer and keyboard interactions, cancellation and focus on available clients. Retain the explicit viewport API.",
-      "resume": "The Windows external consumer and reference comparisons passed. Rebuild the Fedora package consumer and repeat both projected display comparisons.",
+      "resume": "PR 196 merged after the measured in-flow and fixed controls matched. The combined runtime retained the async pagination behavior from PR 198, including after hiding and repositioning an editor.",
       "pr": 196
     },
     {
@@ -1306,9 +1308,9 @@
         "text-fields",
         "full-native-semantics"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Compare required and invalid states, field descriptions and error relations, first-invalid focus and error clearing with the pinned form. Record native stock and extended results.",
-      "resume": "The Windows probes include the review corrections for reverted edits, Enter and retained errors. Complete the corrected package runs in all four Fedora accessibility configurations.",
+      "resume": "PR 186 merged after the pinned editing regressions and six archived provider runs passed. Recheck first-invalid focus, edit commits and native relations when the shared text fields or semantics adapter change.",
       "pr": 186
     },
     {
@@ -1337,9 +1339,9 @@
         "linux-servers",
         "distribution"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Start a real seat-driven drag from a packaged Wayland app, transfer UTF-8 text and local file URIs to a separate peer, verify completion and cancellation on Weston and WSLg Wayland, and record protocol and dependency limits.",
-      "resume": "A private Weston run exercised an outgoing text and file transfer. Verify the projected compositor receives an actual drag serial and a negotiated transfer.",
+      "resume": "PR 195 merged after independent review of the private Weston and projected WSLg outgoing source runs. The protocol serials, seven gestures per server, native payloads, cancellation and repeat were verified. Escape is compositor-dependent.",
       "pr": 195
     },
     {
@@ -1351,9 +1353,9 @@
       "needs": [
         "overlays"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Verify pointer and wheel delivery underneath a closing Popover while arbitrary descendants remain available for keyboard and native accessibility. Reproduce reversal and dismissal on the packaged Windows and WSLg clients.",
-      "resume": "Review grab, hover and drop routing after closing with a stationary pointer. Repeat native input and accessibility checks on the corrected package.",
+      "resume": "PR 192 merged. The version-pinned optional runtime passed stationary hover, fresh drag negotiation and the native provider checks. General cross-application transfer and physical Linux remain separate.",
       "pr": 192
     },
     {
@@ -1381,9 +1383,10 @@
         "table-tree-frame-cost",
         "linux-servers"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Repeat the archived editing, resize, expansion, jump and idle workloads on both WSLg protocols. Record native timing endpoints, range sizes, reads and memory.",
-      "resume": "Retain existing Fedora queue positions and compare the same packaged controls."
+      "resume": "PR 210 merged after independent replay of the 14 accepted reports and retained 9 + 9 Linux and 11 Windows tests. Reproduce the documented workload before changing table or tree virtualization. Physical presentation timing remains open.",
+      "pr": 210
     },
     {
       "id": "native-table-cell-lookup",
@@ -1410,9 +1413,9 @@
       "needs": [
         "menus"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Compare pending, completed and superseded requests with the reference ComboBox and Autocomplete, including focus, announcements and selection.",
-      "resume": "Review the pinned loading sequence, superseded requests, visibility and announcements. Complete packaged client checks on both Fedora protocols.",
+      "resume": "PR 198 merged. The archived editable menu controls matched Chromium on Windows and both projected WSLg paths. Recheck async completion, hidden pagination and native provider states after changes to the field or list.",
       "pr": 198
     },
     {
@@ -1439,9 +1442,10 @@
       "needs": [
         "disclosure"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Compare clipping, focus and pointer reachability during collapse and reversal for coarse input, dark RTL, disabled accessories and reduced motion in the public controls.",
-      "resume": "Capture the pinned reference and Windows external consumer first. Complete Wayland and XWayland checks when the Fedora build and desktop queues are available."
+      "resume": "PR 215 merged. Both WSLg protocols passed 108 Disclosure checkpoints against 124 verified Chromium artifacts. Reuse the 16 protocol receipts and damaged-capture tests. The broader focus differences remain tracked separately.",
+      "pr": 207
     },
     {
       "id": "switch-live-reversal",
@@ -1452,9 +1456,91 @@
       "needs": [
         "selection"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Reproduce both interrupted press directions and reduced motion with a packaged app and pinned reference. Record actual thumb geometry, frame intervals and measured endpoints.",
-      "resume": "Reuse the existing Switch motion fixture and physical display capture helpers on Windows. Record the two projected Fedora clients separately."
+      "resume": "PR 214 merged after the 16-case live Switch matrix passed on both WSLg paths. The comparator now rejects empty, partial and mismatched schedules, including on the retained Windows capture.",
+      "pr": 206
+    },
+    {
+      "id": "quota-sharing-recovery",
+      "issue": 204,
+      "title": "Recover atomic quota state writes from transient Windows sharing violations",
+      "owner": "quota",
+      "branch": "codex/quota-sharing-recovery",
+      "needs": [
+        "queued-quota-recovery"
+      ],
+      "status": "done",
+      "acceptance": "Exercise a Windows handle that blocks replacement, observe bounded recovery or terminal failure, and retain complete quota and checkpoint files.",
+      "resume": "PR 208 passed real Windows sharing-handle tests. The same monitor continued normal polling after a sustained conflict, published the threshold and preserved notification deduplication.",
+      "pr": 208
+    },
+    {
+      "id": "cardview-measured-reflow",
+      "issue": 211,
+      "title": "Match measured CardView grid and waterfall reflow",
+      "owner": "cards",
+      "branch": "codex/cardview-measured-reflow",
+      "needs": [
+        "cards"
+      ],
+      "status": "in-progress",
+      "acceptance": "Compare keyed card rectangles, focus and viewport position through grid and waterfall reflow with variable content. Exercise the public model and layout helper from the packaged consumer.",
+      "resume": "Reproduce the pinned layout with matched widths, measured card content and a late extent change before modifying the native geometry."
+    },
+    {
+      "id": "colorwheel-continuous-ramp",
+      "issue": 212,
+      "title": "Match the continuous ColorWheel hue ramp and wrap seam",
+      "owner": "colors",
+      "branch": "codex/colorwheel-continuous-ramp",
+      "needs": [
+        "colors"
+      ],
+      "status": "in-progress",
+      "acceptance": "Compare hue, seam and rim around the entire ring at matched sizes and scales. Preserve input behavior and verify rendering cost and pixels in an external packaged app.",
+      "resume": "Identify the pinned ramp and color interpolation. Measure the current native and browser rings across hue angles and at the wrap seam."
+    },
+    {
+      "id": "collection-actionbar-lifecycle",
+      "issue": 220,
+      "title": "Match the collection ActionBar entrance, retained count and interrupted exit",
+      "owner": "actions",
+      "branch": "codex/collection-actionbar-lifecycle",
+      "needs": [
+        "actions",
+        "collections"
+      ],
+      "status": "in-progress",
+      "acceptance": "Compare standalone and collection embedding, last visible count, reselect during exit, focus, input and motion in a packaged consumer.",
+      "resume": "Start with the pinned S2 ActionBar and a Chromium collection-hosted sequence. Retain source paths and measured phases before native changes."
+    },
+    {
+      "id": "numberfield-focus-modality",
+      "issue": 221,
+      "title": "Match NumberField focus indication across editor and stepper input",
+      "owner": "numbers",
+      "branch": "codex/numberfield-focus-modality",
+      "needs": [
+        "numbers"
+      ],
+      "status": "in-progress",
+      "acceptance": "Compare editor and stepper focus rings, modality changes, repeated pointer stepping and traversal in Chromium and the archived native consumer.",
+      "resume": "Verify editor and stepper states through actual pinned Chromium input, including direct field clicks and keyboard entry, before changing the existing focus indicator."
+    },
+    {
+      "id": "extended-workspace-distribution",
+      "issue": 223,
+      "title": "Distribute extended native runtime preparation for independent Slint workspaces",
+      "owner": "consumer",
+      "branch": "codex/extended-workspace-distribution",
+      "needs": [
+        "full-native-semantics",
+        "combined-overlay-semantics"
+      ],
+      "status": "in-progress",
+      "acceptance": "Prepare existing independent single- and multi-crate Slint applications from a pinned distributable artifact, verify real extended behavior and input integrity, and retain licenses and source instructions.",
+      "resume": "Agree the standalone preparation and Cargo workspace contract. Reuse the standard extended preparation; integrate the reviewed combined Popover changes from issue 193 before final verification."
     }
   ],
   "reviews": [
@@ -1472,7 +1558,10 @@
         30,
         95,
         172,
-        182
+        182,
+        176,
+        189,
+        201
       ]
     },
     {
@@ -1508,7 +1597,9 @@
         11,
         155,
         180,
-        190
+        190,
+        202,
+        204
       ]
     }
   ]

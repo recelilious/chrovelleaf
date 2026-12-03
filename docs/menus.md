@@ -94,12 +94,49 @@ The fixture sends keys to a ComboBox on Slint's offscreen software backend. It c
 
 Import `MenuTriggerMode` to opt a command `MenuTrigger` into `trigger-mode: MenuTriggerMode.context-menu;` or `trigger-mode: MenuTriggerMode.long-press;`. Context menus open at the secondary release point or at the center of the focused trigger with Shift+F10 or the Menu key. Long-press menus open after a 500 ms hold or with Alt+Down, Alt+Up, Alt+Enter or Alt+Space. Ordinary press is the default.
 
-`Menu` can sit directly in a normal layout. Place `MenuTrigger`, `ActionMenu`, `Picker` and `ComboBox` as window-sized siblings on the overlay plane and set their `trigger-x`, `trigger-y` and width. Open controls rise above closed siblings. `Autocomplete` uses the same anchor coordinates and keeps its suggestions inline. A `MenuTrigger` accepts decorative content in its trigger slot. An application can bind `open`, selection and query with `<=>`, handle the user callbacks, and focus another application surface from `restore-fallback` when the original trigger is removed or disabled.
+`Menu`, `MenuTrigger`, `ActionMenu`, `Picker`, `ComboBox` and `Autocomplete` can sit directly in a `VerticalLayout` or `HorizontalLayout`. Place one `MenuViewport` beside the layout as a direct child of the window to supply client bounds for popup placement and outside dismissal. `Autocomplete` reserves space for its inline suggestions.
+
+```slint
+import { MenuViewport, Picker } from "@chrovelleaf";
+
+export component Materials inherits Window {
+    width: 420px;
+    height: 320px;
+    MenuViewport { }
+    VerticalLayout {
+        padding: 16px;
+        alignment: start;
+        HorizontalLayout {
+            alignment: start;
+            z: material.open ? 1 : 0;
+            material := Picker {
+                label: "Material";
+                rows: [{ key: "oak", label: "Oak", enabled: true }];
+            }
+        }
+        Text { text: "Following content"; }
+    }
+}
+```
+
+Set `z` on a nested layout branch when it needs to rise above a sibling branch, as in the example. Slint applies stacking per parent, and clipping ancestors also clip menu descendants. Use the positioned overlay plane for controls inside a clipping container if their popups must extend past it.
+
+Existing positioned hosts can keep their window-sized menu siblings and `trigger-x`, `trigger-y`, and `trigger-width` settings. When migrating a control into a layout, omit the trigger offsets to align its frame with the layout allocation. To preserve a separate local overlay extent in the same window as a shared `MenuViewport`, set `popup-viewport: {};` on that positioned host. A nonempty `popup-viewport` uses its explicit window-coordinate rectangle.
+
+A `MenuTrigger` accepts decorative content in its trigger slot. An application can bind `open`, selection and query with `<=>`, handle the user callbacks, and focus another application surface from `restore-fallback` when the original trigger is removed or disabled. [Layout contract](menus-contract.md#menu-controls-in-layouts)
 
 Each `MenuRow` uses a stable, nonempty key. Set `enabled: true` on rows that accept interaction. A section row starts a group and its `parent-key` specifies the same panel as the grouped rows. Set the `parent-key` of a submenu's entries to the branch key and repeat for each descendant. The same `MenuLogic` installer serves every depth. Use `MenuRowKind.unavailable` to open explanatory child rows while leaving the branch itself in keyboard traversal. The external example's `--nested` trace traverses five descendant panels by keyboard and pointer. `MenuItem`, `MenuSection`, `SubmenuTrigger`, `UnavailableMenuItemTrigger`, `PickerItem`, `PickerSection`, `ComboBoxItem` and `ComboBoxSection` can also be imported as visual delegates. [Reproduce the comparison](https://github.com/recelilious/chrovelleaf/blob/main/docs/menus-verification.md#deep-submenu-comparison)
 
 Set `window.global::<MenuLogic>().set_locale("tr-TR".into())` to match the application locale. Native ComboBox and Autocomplete use NFC-normalized substring matching with ICU4X search collation through the default `menu-locale` Cargo feature. The locale defaults to `en-US`. Application overrides of `MenuLogic.visible-rows` still control filtering. Disabling default features selects the Unicode lowercase substring matcher. Command-menu prefix typeahead uses Unicode lowercase independently. The text input preserves the platform editing engine and guards list movement when preedit is nonempty. `composing` exposes the same guard to the host for backends that report composition separately. [Contract](menus-contract.md) · [Token mapping](menus-tokens.md)
 
 The ComboBox input-method checks cover composition and option navigation as separate operations. [Native input method verification](https://github.com/recelilious/chrovelleaf/blob/main/docs/native-ime-verification.md)
+
+### Asynchronous results
+
+Set `loading-state` on `ComboBox` or `Autocomplete` from a host request state. Import `MenuLoadingState` from `@chrovelleaf`. Use `loading` for an initial load, `filtering` for a changed query, `loading-more` while appending a page, and `idle` after publishing its results. `sorting` and `error` keep the last published rows and use the normal empty state when those rows are empty. The existing `loading` boolean derives the default state when no explicit state is bound.
+
+Bind `has-more` when the host has another page, and handle `load-more()` by starting it and updating the loading state. Increment `load-generation` for a new cursor or retry, including when the count is unchanged. Keep existing stable keys when appending. If you issue another query before an earlier one completes, compare the response's generation before updating the rows, cursor or loading state. The runnable example independently releases these requests and supplies a host matcher for server-filtered rows. [Loading contract](menus-contract.md#editable-menu-loading)
+
+For a control retained within a hidden tab or panel, bind `presented` to the visibility of its containing views, for example `presented: tab.visible && panel.visible;`. The control's own `visible` and `enabled` also gate automatic requests. Revealing the same requested page keeps it deduplicated, and revealing a page generation that arrived while hidden lets it load.
 
 The overflow glyph uses circular primitives based on `icons/More.mjs` from the pinned `@react-spectrum/s2` package. The checkmark uses the project's existing licensed glyph. The menu chevron is a native line drawing. [Pinned spectrum license](../ui/generated/licenses/react-spectrum-s2.LICENSE) · [Artwork contracts](https://github.com/recelilious/chrovelleaf/blob/main/docs/artwork-contract.md)

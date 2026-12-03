@@ -5,8 +5,13 @@ use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
-use slint::winit_030::{winit, EventResult, WinitWindowAccessor};
 use slint::{ComponentHandle, Timer, TimerMode};
+
+#[cfg(target_os = "linux")]
+use i_slint_backend_winit as native_winit;
+use native_winit::{winit, EventResult, WinitWindowAccessor};
+#[cfg(not(target_os = "linux"))]
+use slint::winit_030 as native_winit;
 
 #[cfg(windows)]
 mod input_probe;
@@ -19,6 +24,25 @@ mod table_tree;
 mod windows;
 
 slint::include_modules!();
+
+fn select_winit(
+    attributes: impl Fn(winit::window::WindowAttributes) -> winit::window::WindowAttributes + 'static,
+) -> Result<(), Box<dyn Error>> {
+    #[cfg(target_os = "linux")]
+    slint::platform::set_platform(Box::new(
+        native_winit::Backend::builder()
+            .with_renderer_name("software")
+            .with_window_attributes_hook(attributes)
+            .build()?,
+    ))?;
+    #[cfg(not(target_os = "linux"))]
+    slint::BackendSelector::new()
+        .backend_name("winit".into())
+        .renderer_name("software".into())
+        .with_winit_window_attributes_hook(attributes)
+        .select()?;
+    Ok(())
+}
 
 const ROW_HEIGHT: u64 = 16;
 const VIEWPORT_HEIGHT: u64 = 640;
@@ -183,13 +207,7 @@ impl Measurement {
 }
 
 fn run(config: Rc<Config>) -> Result<Value, Box<dyn Error>> {
-    slint::BackendSelector::new()
-        .backend_name("winit".into())
-        .renderer_name("software".into())
-        .with_winit_window_attributes_hook(|attributes| {
-            attributes.with_resizable(false).with_active(false)
-        })
-        .select()?;
+    select_winit(|attributes| attributes.with_resizable(false).with_active(false))?;
     let window = BenchmarkWindow::new()?;
     let active = !matches!(config.workload, Workload::Idle);
     if matches!(config.workload, Workload::Scroll) {
@@ -289,6 +307,22 @@ fn main() -> Result<(), Box<dyn Error>> {
         }
         #[cfg(not(windows))]
         return Err("the input probe requires Windows".into());
+    } else if mode.as_deref() == Some("switch-crops") {
+        #[cfg(windows)]
+        {
+            let directory = std::env::args_os()
+                .nth(2)
+                .ok_or("missing trace directory")?;
+            let projected = std::env::args().nth(3).as_deref() == Some("--wslg");
+            let seconds = if projected { 40 } else { 18 };
+            input_probe::duplication::switch_crops(
+                std::path::Path::new(&directory),
+                seconds,
+                projected,
+            )?
+        }
+        #[cfg(not(windows))]
+        return Err("the Switch DXGI probe requires Windows".into());
     } else {
         run(Rc::new(Config::parse()?))?
     };

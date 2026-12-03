@@ -334,10 +334,12 @@ export component TransferPointer inherits Window {
 }
 
 export component TransferSystemSource inherits Window {
-    title: "Chrovelleaf Native Drag Source";
+    in property <string> source-title: "Chrovelleaf Native Drag Source";
+    in property <brush> source-background: #f8f8f8;
+    title: source-title;
     width: 250px;
     height: 114px;
-    background: #f8f8f8;
+    background: source-background;
     in property <bool> undecorated;
     no-frame: undecorated;
     in property <string> status: "Drag this preview to another window.";

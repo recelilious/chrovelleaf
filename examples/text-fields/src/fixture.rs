@@ -324,6 +324,128 @@ pub fn verify(app: &FieldWindow, private_clipboard: bool) {
     println!("Native caret, selection, field actions, composition and form checks passed.");
 }
 
+pub fn verify_form_revalidation(app: &FieldWindow) {
+    fn settle() {
+        i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(5));
+        for _ in 0..3 {
+            slint::platform::update_timers_and_animations();
+        }
+    }
+
+    fn reset(app: &FieldWindow) {
+        app.invoke_reset_form();
+        settle();
+        app.set_events(slint::ModelRc::new(slint::VecModel::default()));
+    }
+
+    app.set_use_form_validation(true);
+    app.set_validation_mode(crate::FormValidation::Native);
+    reset(app);
+    let title = node(app, "Title Map");
+    let window = app.window();
+    app.invoke_focus_title();
+    settle();
+    key(window, "A");
+    assert_eq!(app.get_title_value(), "A");
+    key(window, Key::Backspace);
+    app.invoke_focus_note();
+    settle();
+    assert_eq!(app.get_title_value(), "");
+    assert!(!app.get_title_invalid());
+    assert_eq!(events(app), ["title-edit:A", "title-edit:"]);
+
+    app.set_title_value("Old".into());
+    app.set_reject_title(true);
+    app.invoke_focus_title();
+    settle();
+    app.invoke_select_title();
+    key(window, "New");
+    app.invoke_select_title();
+    key(window, "Old");
+    app.invoke_focus_note();
+    settle();
+    assert!(app.get_reject_title());
+    assert!(!events(app)
+        .iter()
+        .any(|event| event.starts_with("title-commit:")));
+
+    app.invoke_focus_title();
+    app.invoke_select_title();
+    key(window, "New");
+    settle();
+    assert!(app.get_title_invalid());
+    key(window, Key::Return);
+    settle();
+    assert!(app.get_title_focused());
+    assert!(!app.get_title_invalid());
+    assert!(events(app).ends_with(&["title-commit:New".into(), "form-submit".into()]));
+
+    app.set_note_value("Old".into());
+    app.invoke_focus_note();
+    settle();
+    let before = events(app).len();
+    key(window, Key::End);
+    key(window, Key::Return);
+    assert_eq!(app.get_note_value(), "Old\n");
+    key(window, Key::Backspace);
+    app.invoke_focus_search();
+    settle();
+    assert_eq!(events(app)[before..], ["note-edit:Old\n", "note-edit:Old"]);
+
+    let value = app.get_search_value();
+    let before = events(app).len();
+    key(window, Key::End);
+    key(window, "X");
+    key(window, Key::Backspace);
+    app.invoke_focus_note();
+    settle();
+    assert_eq!(app.get_search_value(), value);
+    assert_eq!(events(app).len(), before + 2);
+    assert!(events(app)[before..]
+        .iter()
+        .all(|event| event.starts_with("search-edit:")));
+
+    for set_ineligible in [
+        FieldWindow::set_title_optional,
+        FieldWindow::set_title_disabled,
+        FieldWindow::set_title_read_only,
+    ] {
+        reset(app);
+        set_ineligible(app, true);
+        app.invoke_focus_note();
+        app.invoke_submit_form();
+        settle();
+        assert!(!app.get_title_invalid());
+        assert_eq!(events(app), ["form-submit"]);
+
+        set_ineligible(app, false);
+        reset(app);
+        app.invoke_focus_note();
+        app.invoke_submit_form();
+        settle();
+        assert!(app.get_title_focused());
+        assert!(app.get_title_invalid());
+        assert_eq!(events(app), ["invalid:title"]);
+        set_ineligible(app, true);
+        settle();
+        assert!(app.get_title_invalid());
+        assert!(title
+            .accessible_description()
+            .unwrap()
+            .ends_with("Enter a title."));
+        set_ineligible(app, false);
+    }
+
+    app.set_title_value("Programmatic".into());
+    app.invoke_focus_note();
+    settle();
+    assert!(app.get_title_invalid());
+    assert_eq!(events(app), ["invalid:title"]);
+    reset(app);
+    assert!(!app.get_title_invalid());
+    println!("Form revalidation, net edit, Enter ordering and eligibility assertions passed.");
+}
+
 pub fn capture(app: &FieldWindow, output: &Path) {
     std::fs::create_dir_all(output).unwrap();
     app.global::<crate::ChrovelleafTheme>()

@@ -215,13 +215,15 @@ test('a reused PID differs from the recorded writer and child instances', { time
 
 test('a gate closure keeps the durable boundary and fails both an initial and an in-progress run', async t => {
   const f = fixture(t);
-  f.writeGate(true);
+  const block = join(f.state, 'quota', 'gate-write-block.json');
+  writeFileSync(block, JSON.stringify({ paused: true, checkedAt: new Date().toISOString(), reason: 'threshold' }));
   const blocked = await f.run();
   assert.notEqual(blocked.status, 0);
   assert.equal(f.read(blocked.id).status, 'paused');
   assert.deepEqual(f.read(blocked.id).checks, []);
   assert.deepEqual(f.log(), []);
 
+  rmSync(block);
   f.writeGate(false);
   const paused = await f.run({ mode: 'pause' });
   assert.notEqual(paused.status, 0);

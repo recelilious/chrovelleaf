@@ -5,6 +5,7 @@ import {createHash} from 'node:crypto';
 import {readFileSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {disclosureExtensions, disclosureWidgets} from './disclosure-patches.mjs';
+import {formValidationExtensions, formValidationWidgets} from './form-validation-patches.mjs';
 import {menuExtensions, menuWidgets} from './menu-patches.mjs';
 import {tabsPanelExtensions, tabsPanelWidgets} from './tabs-panel-patches.mjs';
 import {adapters as tableExtensions, controls as tableWidgets} from '../table-accessibility/patches.mjs';
@@ -71,6 +72,12 @@ export const upstream = {
 
         if let Some(live) = item`]
   ]),
+  accesskit_consumer: {
+    version: '0.39.2',
+    commit: accessKitCommit,
+    sha256: 'f3da8f27636015191b2264ee1df681503170a632cafd832fdc1edfdd4e3a2fd3',
+    changes: [],
+  },
   accesskit_atspi_common: {
     version: '0.21.1',
     commit: accessKitCommit,
@@ -111,6 +118,7 @@ for (const [name, changes] of Object.entries(menuExtensions)) upstream[name].cha
 for (const [name, changes] of Object.entries(disclosureExtensions)) upstream[name].changes.push(...changes);
 for (const [name, changes] of Object.entries(tabsPanelExtensions)) upstream[name].changes.push(...changes);
 for (const [name, changes] of Object.entries(tableExtensions)) upstream[name].changes.push(...changes);
+for (const [name, changes] of Object.entries(formValidationExtensions)) upstream[name].changes.push(...changes);
 
 export function applyChanges(root, changes) {
   for (const [file, original, replacement] of changes) {
@@ -147,5 +155,6 @@ export const widgets = [
   ...menuWidgets,
   ...disclosureWidgets,
   ...tabsPanelWidgets,
-  ...tableWidgets
+  ...tableWidgets,
+  ...formValidationWidgets,
 ];

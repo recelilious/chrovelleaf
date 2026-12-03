@@ -263,6 +263,8 @@ cargo run --locked --manifest-path examples/menus-consumer/Cargo.toml
 | `SubmenuTrigger` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `UnavailableMenuItemTrigger` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 
+**Additional native support component** `MenuViewport`.
+
 ## Navigation and tags
 
 [Family API](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/docs/navigation-contract.md) · [Verification guide](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/docs/navigation-verification.md) · [Known differences](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/docs/navigation-verification.md#known-differences) · [Example source](https://github.com/recelilious/chrovelleaf/tree/709aaee631e8752616f363e21e89ded01ea2ee62/examples/navigation)

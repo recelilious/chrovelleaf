@@ -74,8 +74,12 @@ function fixture(t, graceMs = 10_000) {
         ConvertTo-Json -InputObject @($args) -Compress | Add-Content -LiteralPath $env:QUEUE_FIXTURE_WORK
         $global:LASTEXITCODE = 23
     }
-    $mode = if ($env:QUEUE_FIXTURE_DESKTOP) { @{ Desktop = $true } } else { @{ BuildOnly = $true } }
-    & (Join-Path $PSScriptRoot 'tools/with-linux.ps1') @mode -Worktree $PSScriptRoot -Command $env:QUEUE_FIXTURE_COMMAND
+    if ($env:QUEUE_FIXTURE_DESKTOP_ONLY) {
+        & (Join-Path $PSScriptRoot 'tools/with-desktop.ps1') -Program wsl.exe -ArgumentList @($env:QUEUE_FIXTURE_COMMAND)
+    } else {
+        $mode = if ($env:QUEUE_FIXTURE_DESKTOP) { @{ Desktop = $true } } else { @{ BuildOnly = $true } }
+        & (Join-Path $PSScriptRoot 'tools/with-linux.ps1') @mode -Worktree $PSScriptRoot -Command $env:QUEUE_FIXTURE_COMMAND
+    }
     exit $LASTEXITCODE
   `);
   writeFileSync(join(root, 'mutex.ps1'), `
@@ -119,6 +123,9 @@ function fixture(t, graceMs = 10_000) {
     desktopWaiting: () => existsSync(desktopArrival),
     useGateOnly: () => rmSync(join(local, 'chat-map.json')),
     clearGate: () => rmSync(join(local, 'quota', 'gate.json')),
+    writeGateBlock: () => writeJson(join(local, 'quota', 'gate-write-block.json'), {
+      paused: true, checkedAt: new Date().toISOString(), reason: 'threshold', blockingReason: 'threshold',
+    }),
     linkedCheckout() {
       execFileSync('git', ['add', '--', 'tools', 'launch.ps1'], { cwd: root });
       execFileSync('git', ['-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid',
@@ -128,9 +135,10 @@ function fixture(t, graceMs = 10_000) {
       writeFileSync(join(root, 'tools', 'with-desktop.ps1'), 'exit 91\n');
       return linked;
     },
-    launcher: ({ firstOpen, stall, desktop, checkout = root, loseGateOnHandoff } = {}) => start(join(checkout, 'launch.ps1'), [], { QUEUE_FIXTURE_LOG: log, QUEUE_FIXTURE_WORK: work,
+    launcher: ({ firstOpen, stall, desktop, desktopOnly, checkout = root, loseGateOnHandoff } = {}) => start(join(checkout, 'launch.ps1'), [], { QUEUE_FIXTURE_LOG: log, QUEUE_FIXTURE_WORK: work,
       QUEUE_FIXTURE_LOCAL: local, QUEUE_FIXTURE_COMMAND: workload, QUEUE_FIXTURE_FIRST_OPEN: firstOpen ? '1' : '',
       QUEUE_FIXTURE_STALL: stall ? '1' : '', QUEUE_FIXTURE_DESKTOP: desktop ? '1' : '',
+      QUEUE_FIXTURE_DESKTOP_ONLY: desktopOnly ? '1' : '',
       QUEUE_FIXTURE_DESKTOP_ARRIVAL: desktopArrival, QUEUE_FIXTURE_LOSE_GATE_ON_HANDOFF: loseGateOnHandoff ? '1' : '' }),
     probe: (kind = 'build') => start('mutex.ps1', ['-Name', mutexName(kind)]).done,
     async hold(kind = 'build') {
@@ -157,6 +165,20 @@ function fixture(t, graceMs = 10_000) {
       }
     },
   };
+}
+
+for (const desktopOnly of [false, true]) {
+  const name = desktopOnly ? 'desktop' : 'Fedora';
+  test(`a standalone failed gate publication closes the ${name} launcher`, platform, async t => {
+    const f = fixture(t);
+    f.useGateOnly();
+    await f.writeGateBlock();
+    const result = await f.launcher({ desktopOnly }).done;
+    assert.equal(result.code, 75, result.error);
+    assert.deepEqual(f.reads(), ['threshold']);
+    assert.deepEqual(f.commands(), []);
+    assert.equal((await f.probe(desktopOnly ? 'desktop' : 'build')).code, 0);
+  });
 }
 
 test('a contended queue survives unavailable and preserves the workload exit code', platform, async t => {
