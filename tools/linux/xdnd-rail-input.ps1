@@ -1,4 +1,4 @@
-param([string]$Operation,[long]$Window)
+param([string]$Operation,[long]$Window,[string]$Title = '')
 $ErrorActionPreference='Stop'
 Add-Type @"
 using System;
@@ -12,6 +12,7 @@ public static class RailProbe {
     [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr hwnd);
     [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
     [DllImport("user32.dll", CharSet=CharSet.Unicode)] private static extern int GetClassName(IntPtr hwnd, StringBuilder text, int length);
+    [DllImport("user32.dll", CharSet=CharSet.Unicode)] private static extern int GetWindowText(IntPtr hwnd, StringBuilder text, int length);
     [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr hwnd);
     [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")] private static extern bool AttachThreadInput(uint current, uint target, bool attach);
@@ -27,9 +28,13 @@ public static class RailProbe {
         try { using (var process=Process.GetProcessById((int)pid)) return process.ProcessName == "msrdc"; }
         catch (ArgumentException) { return false; }
     }
-    public static void List() {
+    public static void List(string title) {
         EnumWindows((hwnd, extra) => {
-            if (IsRail(hwnd)) Console.WriteLine(hwnd.ToInt64());
+            if (IsRail(hwnd)) {
+                var text = new StringBuilder(256);
+                GetWindowText(hwnd, text, text.Capacity);
+                if (text.ToString().StartsWith(title, StringComparison.Ordinal)) Console.WriteLine(hwnd.ToInt64());
+            }
             return true;
         }, IntPtr.Zero);
     }
@@ -60,7 +65,7 @@ public static class RailProbe {
     }
 }
 "@
-if ($Operation -eq 'list') { [RailProbe]::List() }
+if ($Operation -eq 'list') { [RailProbe]::List($Title) }
 elseif ($Operation -eq 'escape') { [RailProbe]::Act($Window,$true) }
 elseif ($Operation -eq 'focus') { [RailProbe]::Act($Window,$false) }
 else { throw 'Unknown operation' }

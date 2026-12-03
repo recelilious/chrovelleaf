@@ -16,7 +16,7 @@ use std::{cell::RefCell, error::Error, fs, path::Path, rc::Rc, time::Duration};
 
 pub fn run(
     fixtures: &FixtureFiles,
-    prefer_link: bool,
+    preferred_operation: Operation,
     move_fixtures: bool,
 ) -> Result<(), Box<dyn Error>> {
     let second = fixtures.directory.join("Second #100% 文.txt");
@@ -27,10 +27,10 @@ pub fn run(
             Item::path("one", fixtures.file.clone(), "text/plain"),
             Item::path("two", second.clone(), "text/plain"),
         ],
-        operations: if prefer_link {
-            vec![Operation::Link, Operation::Copy, Operation::Move]
-        } else {
-            vec![Operation::Move, Operation::Copy, Operation::Link]
+        operations: match preferred_operation {
+            Operation::Copy => vec![Operation::Copy, Operation::Move, Operation::Link],
+            Operation::Move => vec![Operation::Move, Operation::Copy, Operation::Link],
+            Operation::Link => vec![Operation::Link, Operation::Copy, Operation::Move],
         },
     };
     let source = TransferSystemSource::new()?;

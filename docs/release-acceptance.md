@@ -806,15 +806,15 @@ Native dash paint and font fitting differ. Mixed DPI, nonmouse drag, Explorer fe
 
 ### Outgoing X11 desktop interoperability and WSLg extensions
 
-**Recorded evidence** From the audited de2518e archive, private Fedora X.Org Xvfb 21.1.26 passed all six XDND modes, including Move, Link through a proxy, peer destruction and both timeouts. Fedora WSLg XWayland 24.1.6 passed the basic six-outcome sequence with separate mapped source and recipient processes. The fd06807 foreground RAIL check passed twice, each with one Win32 Escape cancellation followed by a fresh Copy. The final d6772cb binary repeated the six standard outcomes on Xvfb and the projected Escape followed by Copy on WSLg XWayland.
+**Recorded evidence** The same archived external source ran seven modes on WSLg XWayland and private Xvfb. The independent protocol peer exercised Copy, Move, Link, proxy routing, destination loss and timeout. A separate Thunar process copied both generated files with verified bytes on each server.
 
-Remaining work covers desktop file-manager interoperability, projected WSLg Move, Link, proxy, destroyed-window and timeout cases, and native X11 desktop input and presentation latency.
+Independent file-manager Move and Link and physical native X11 input and presentation latency remain open.
 
-**Reproduce** From a source checkout, build the archived transfer example with the x11-drag-source feature. Try Unicode text and file drops with a desktop file manager, then run the extended modes on projected WSLg and record negotiation and terminal cleanup. Record physical desktop timing under the separate native Linux runtime check.
+**Reproduce** Exercise the public source against a separate file manager on disposable inputs. Verify destination content, symbolic links, the fate of each original and terminal cleanup. Repeat physical timing on a native desktop.
 
 **Entries** `DragPreview`, `DropZone`.
 
-**Areas** input. **Targets** WSLg XWayland. [Source and limits](transfer.md#local-platform-evidence) · [#39](https://github.com/recelilious/chrovelleaf/issues/39) · [#309](https://github.com/recelilious/chrovelleaf/issues/309)
+**Areas** input. **Targets** WSLg XWayland. [Source and limits](transfer.md#local-platform-evidence) · [#39](https://github.com/recelilious/chrovelleaf/issues/39) · [#327](https://github.com/recelilious/chrovelleaf/issues/327)
 
 ## Related issues
 
@@ -827,11 +827,11 @@ Remaining work covers desktop file-manager interoperability, projected WSLg Move
 - Drag, drop and file triggers [#39](https://github.com/recelilious/chrovelleaf/issues/39)
 - Match Divider straight-body placement at fractional origins [#280](https://github.com/recelilious/chrovelleaf/issues/280)
 - Match Breadcrumbs inline and overflow items across resize [#299](https://github.com/recelilious/chrovelleaf/issues/299)
-- Verify outgoing X11 drag negotiation and cleanup on WSLg XWayland [#309](https://github.com/recelilious/chrovelleaf/issues/309)
 - Verify the extended Windows UIA submenu endpoint in an external application [#318](https://github.com/recelilious/chrovelleaf/issues/318)
 - Match first-invalid Form status at the Windows focus event [#321](https://github.com/recelilious/chrovelleaf/issues/321)
 - Match keyboard wrapping in the Breadcrumbs overflow folder [#324](https://github.com/recelilious/chrovelleaf/issues/324)
 - Match indicator label layout in a full-size native window [#325](https://github.com/recelilious/chrovelleaf/issues/325)
+- Verify outgoing X11 file moves and links with an independent file manager [#327](https://github.com/recelilious/chrovelleaf/issues/327)
 
 Issue links reflect the 2026-12-04 acceptance review. The linked issue keeps its current status.
 
