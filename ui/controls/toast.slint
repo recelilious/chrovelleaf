@@ -515,10 +515,10 @@ export component ToastContainer inherits Rectangle {
     private property <[ToastPaint]> committed-paint: [];
     private property <[ToastPaint]> sampled-paint: [];
     private property <[ToastPaint]> outgoing-paint: [];
+    private property <int> painted-count;
     private property <int> paint-request;
     private property <int> paint-reports;
     private property <bool> reading-paint;
-    private property <bool> publication-pending;
     private property <bool> transition-pending;
     private property <bool> retaining;
     private property <bool> retention-starting;
@@ -664,26 +664,21 @@ export component ToastContainer inherits Rectangle {
         }
     }
 
-    function queue-publication() {
-        root.publication-pending = true;
-        root.queue-paint();
-    }
-
     function queue-paint() {
         refresh-paint.stop();
         refresh-paint.start();
     }
 
     function collect-paint() {
-        if (root.publication-pending) {
-            root.publication-pending = false;
-            if (root.committed-paint.length > 0) {
-                // A successor starts from the preceding committed layout, not an
-                // already-retired scene or the partially composited animation.
-                root.outgoing-paint = root.committed-paint;
-                root.transition-pending = true;
-                if (!root.queue-empty) { root.block-stack-pointer(N.transition-duration); }
-            }
+        // A layout refresh can run before the row-change callbacks. Compare
+        // the saved values with the host model before replacing the source.
+        let changed-model = root.painted-count != root.entry-count || changed-paint.min-width > 0px;
+        if (changed-model && !root.transition-pending && root.committed-paint.length > 0) {
+            // The successor starts from the preceding committed layout, not
+            // from an older outgoing scene or a partially blended frame.
+            root.outgoing-paint = root.committed-paint;
+            root.transition-pending = true;
+            if (!root.queue-empty) { root.block-stack-pointer(N.transition-duration); }
         }
         root.sampled-paint = [];
         root.paint-reports = 0;
@@ -722,6 +717,7 @@ export component ToastContainer inherits Rectangle {
     function commit-paint() {
         root.reading-paint = false;
         root.committed-paint = root.sampled-paint;
+        root.painted-count = root.entry-count;
         if (root.transition-pending) {
             root.transition-pending = false;
             root.retaining = true;
@@ -740,7 +736,7 @@ export component ToastContainer inherits Rectangle {
             begin-enter.start();
         }
     }
-    changed entry-count => { root.queue-publication(); }
+    changed entry-count => { root.queue-paint(); }
     changed open => { root.queue-paint(); }
     changed width => { root.queue-paint(); }
     changed height => { root.queue-paint(); }
@@ -749,12 +745,18 @@ export component ToastContainer inherits Rectangle {
     changed coarse-input => { root.queue-paint(); }
     changed show-all-label => { root.queue-paint(); }
 
+    changed-paint := VerticalLayout {
+        visible: false;
+        for card in root.committed-paint: Rectangle {
+            min-width: card.depth >= root.entry-count || root.entries[card.depth] != card.entry ? 1px : 0px;
+        }
+    }
     for row[index] in root.entry-count: Rectangle {
         visible: false;
         // Watching the indexed value catches both a model replacement and
         // in-place content edits without putting a watcher on the host.
         private property <ToastEntry> observed: root.entries[index];
-        changed observed => { root.queue-publication(); }
+        changed observed => { root.queue-paint(); }
     }
     refresh-paint := Timer {
         running: false;

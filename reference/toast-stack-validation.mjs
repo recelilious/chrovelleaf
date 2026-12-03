@@ -185,9 +185,17 @@ export function checkStackGeometry(captures, reference) {
       for (const key of cardNames) {
         const destination = card(arrival, 'browser', key);
         const shapes = [card(frame, 'browser', key), destination];
-        if (mode === 'reduced' && ms < 400) shapes.push(combinedBounds(expanded[key], destination));
-        checkCard(card(frame, 'native', key), shapes,
-          ms >= 400 ? settled : motion, mode + ' arrival ' + key + ' at ' + ms);
+        const label = mode + ' arrival ' + key + ' at ' + ms;
+        const measured = card(frame, 'native', key);
+        if (mode === 'reduced' && ms < 400) {
+          // Blending two different card fills can remove qualifying hue pixels
+          // inside the envelope, leaving a visible fragment of either row.
+          const [x, y, width, height] = combinedBounds(combinedBounds(expanded[key], destination), shapes[0]);
+          assert(measured && measured[0] >= x - 14 && measured[0] + measured[2] <= x + width + 14
+            && measured[1] >= y - 26 && measured[1] + measured[3] <= y + height + 26, label + ' crossfade envelope');
+        } else {
+          checkCard(measured, shapes, ms >= 400 ? settled : motion, label);
+        }
       }
     }
     // The outgoing lead uses a different snapshot lifetime after host dismissal. Compare
