@@ -1,0 +1,744 @@
+{
+  "reviewedOn": "2026-12-03",
+  "openIssues": {
+    "9": "Divider release acceptance",
+    "10": "Control parity and performance",
+    "11": "Runtime coverage and clean distribution",
+    "30": "Disclosure, accordion and tabs",
+    "31": "Popover, tooltip and dialogs",
+    "33": "Menus and pickers",
+    "39": "Drag, drop and file triggers",
+    "155": "Outgoing native X11 drag",
+    "165": "Table resize and keyboard gestures",
+    "168": "Standard extended table and tree semantics setup"
+  },
+  "availableTargets": [
+    "windows-winit",
+    "linux-wslg-wayland",
+    "linux-wslg-xwayland"
+  ],
+  "shared": [
+    {
+      "id": "display-endpoints",
+      "title": "Physical Windows presentation and input",
+      "areas": [
+        "performance"
+      ],
+      "remaining": "Available Windows measurements cover selected Divider and ListView workloads, directed Win32 messages and desktop image timestamps. Candidate-wide timing, mixed-DPI transitions, hardware input and optical presentation still need separate evidence.",
+      "check": "Repeat the archived workloads at the recorded refresh rate. Add representative overlay, editing, collection and multi-instance workloads. Record the candidate archive, render backend, p50/p95/p99, missed refreshes, process idle counters and which input and presentation endpoints were measured.",
+      "targets": [
+        "windows-winit"
+      ],
+      "issues": [
+        10
+      ],
+      "source": "docs/performance.md#measurement-endpoints"
+    },
+    {
+      "id": "mac-runtime",
+      "title": "Physical macOS runtime",
+      "areas": [
+        "visual",
+        "runtime",
+        "input",
+        "accessibility",
+        "motion",
+        "performance"
+      ],
+      "remaining": "Both Apple architecture target checks stopped before linking. There is no native macOS window, VoiceOver, system IME or presentation evidence for the public library.",
+      "check": "Build a downstream app from the retained candidate archive on actual macOS. Capture the winit/renderer and Retina settings. Run the all-import smoke, then reproduce toolkit focus, Command shortcuts, marked text, VoiceOver actions and reduce-motion cases with the relevant family fixtures.",
+      "targets": [
+        "macos-winit"
+      ],
+      "issues": [
+        11
+      ],
+      "source": "docs/platform-gaps.md#target-checks-from-the-public-api-archive"
+    },
+    {
+      "id": "linux-runtime",
+      "title": "Physical Linux Wayland and X11 runtime",
+      "areas": [
+        "visual",
+        "runtime",
+        "input",
+        "accessibility",
+        "motion",
+        "performance"
+      ],
+      "remaining": "WSLg and private Weston/Xvfb establish distinct virtual-display evidence. Native Linux desktop verification on Wayland and X11, physical timing, desktop IME and screen-reader delivery remain open.",
+      "check": "Build the candidate from the same archive and run the downstream consumer on real Wayland and X11 desktops. Record compositor and renderer, real focus and popup behavior, system IME and AT-SPI actions, and separate per-session time and latency receipts with named measurement endpoints.",
+      "targets": [
+        "linux-native-wayland",
+        "linux-native-x11"
+      ],
+      "issues": [
+        11
+      ],
+      "source": "docs/linux-public-consumer.md#local-results"
+    }
+  ],
+  "families": {
+    "divider": [
+      {
+        "id": "divider-scale",
+        "title": "Live Divider display scaling",
+        "areas": [
+          "visual",
+          "accessibility"
+        ],
+        "remaining": "The fractional cap fixture overrides scale offscreen. Live scale changes and the resulting native accessibility tree remain unverified at mixed DPI.",
+        "check": "Move an archived Divider matrix between monitors while recording client scale, rounded S/M/L ends on both axes and separator orientation in stock and opt-in adapter modes.",
+        "issues": [
+          9
+        ]
+      }
+    ],
+    "button": [
+      {
+        "id": "button-appearance",
+        "title": "Button text, arc and display profiles",
+        "areas": [
+          "visual",
+          "motion"
+        ],
+        "remaining": "Font shaping, pill antialiasing and spinner arc rasterization differ in the recorded examples. Native high contrast and the Adobe Clean profile remain unmeasured.",
+        "check": "Replay the button matrix with a licensed matching face and system forced colors. Separate solid fills, arc geometry and glyph or edge deltas. Record interrupted press and pending onset with the frame endpoint."
+      },
+      {
+        "id": "button-speech",
+        "title": "Button pending announcement",
+        "areas": [
+          "accessibility"
+        ],
+        "remaining": "Available UIA and AT-SPI results establish named actions and pending/disabled states. Screen-reader announcement timing remains outside those probes.",
+        "check": "Hold and release around the 1,000 ms pending threshold in the external fixture. Record focus, spoken progress, cancellation and the return to an enabled action.",
+        "source": "docs/button.md#known-differences"
+      }
+    ],
+    "indicators": [
+      {
+        "id": "indicators-animation",
+        "title": "Live progress motion and value text",
+        "areas": [
+          "visual",
+          "motion",
+          "accessibility"
+        ],
+        "remaining": "The reduced-motion native bars and circles stop while the pinned Chromium fixtures continue cycling. Side-label metrics and the stock Meter role also differ.",
+        "check": "Repeat the live cycle and reduced-motion transition in both orientations where supported. Compare formatted value text and roles in stock and opt-in accessibility modes, and record full-size Wayland geometry."
+      }
+    ],
+    "text-fields": [
+      {
+        "id": "text-editing-desktop",
+        "title": "Physical text editing and composition",
+        "areas": [
+          "input",
+          "visual",
+          "accessibility"
+        ],
+        "remaining": "Windows Microsoft Pinyin candidate bounds were measured for SearchField. Targeted Wayland/X11 protocol checks and directed edits leave real desktop Linux candidate rendering, other editors and IMEs, and host clipboard interoperability open.",
+        "check": "Replay edit, cancel, commit and Return in the external application, with UIA or AT-SPI state and caret coordinates. Include TextField, multiline TextArea and SearchField, crossing a DPI change and an external clipboard owner.",
+        "entries": [
+          "TextField",
+          "TextArea",
+          "SearchField"
+        ],
+        "source": "docs/text-fields-verification.md#windows-microsoft-pinyin-desktop-check"
+      },
+      {
+        "id": "form-errors",
+        "title": "Form error and required-state relationships",
+        "areas": [
+          "input",
+          "accessibility"
+        ],
+        "remaining": "Native errors and required states use a shared description channel, while the browser uses separate state and ID relationships.",
+        "check": "Submit invalid and then corrected fields in the packaged fixture. Record first-invalid focus and visible errors, then trace screen-reader descriptions and required state before and after reset.",
+        "entries": [
+          "Form",
+          "TextField",
+          "TextArea",
+          "SearchField"
+        ]
+      }
+    ],
+    "selection": [
+      {
+        "id": "selection-group-paint",
+        "title": "Selection labels, wrapping and group paint",
+        "areas": [
+          "visual",
+          "accessibility"
+        ],
+        "remaining": "The 412 comparisons cover indicator crops and focus rings. Group captions, help text, narrow wrap, high DPI and forced colors need their own comparisons.",
+        "check": "Run the pinned selection fixture across both schemes and directions, narrow widths, coarse input and at least two scale factors. Compare complete rows and check named groups and values through UIA and AT-SPI."
+      },
+      {
+        "id": "switch-presentation",
+        "title": "Switch reversal on a live display",
+        "areas": [
+          "motion",
+          "performance"
+        ],
+        "remaining": "Controlled timeline samples cover reversal points. The display endpoint for a user interruption remains unmeasured.",
+        "check": "Repeat a reversal during both directions of physical press animation. Record intermediate thumb geometry and frame intervals with normal motion and while toggling reduce motion.",
+        "entries": [
+          "Switch"
+        ],
+        "source": "docs/selection-verification.md#switch-motion"
+      }
+    ],
+    "content": [
+      {
+        "id": "content-typography",
+        "title": "Content typography and semantic composition",
+        "areas": [
+          "visual",
+          "accessibility"
+        ],
+        "remaining": "Native wrapping and elision use different text layout. HTML heading levels, landmarks and keyboard semantics have explicit host bindings or adapter limitations.",
+        "check": "Run the standalone content example with a matched face and a fallback face. Capture constrained wrap, hidden slots, locale direction and accessible heading, group and shortcut structure."
+      }
+    ],
+    "identity": [
+      {
+        "id": "identity-loading",
+        "title": "Coordinated loading and skeleton transitions",
+        "areas": [
+          "input",
+          "motion",
+          "performance"
+        ],
+        "remaining": "The native coordinator consumes a host pending count, and skeleton rows use supplied dimensions. The upstream tracks URLs and collection renderer nodes. Shimmer and fade probes sample selected phases.",
+        "check": "Extend the identity fixture with duplicated sources, cancellation during a coordinated reveal, wrapped skeleton text and a long placeholder collection. Record visibility, phase continuity, reduced-motion changes and realized row counts.",
+        "entries": [
+          "Image",
+          "ImageCoordinator",
+          "Skeleton",
+          "SkeletonCollection",
+          "Avatar",
+          "AvatarGroup"
+        ]
+      },
+      {
+        "id": "identity-rendering",
+        "title": "Identity wrapping and spoken status",
+        "areas": [
+          "visual",
+          "accessibility"
+        ],
+        "remaining": "Representative samples cover masks, fills and shapes. Text wrapping, locale glyphs and spoken status remain narrower than the release target.",
+        "check": "Repeat full card, status and badge regions with matched and fallback fonts in LTR and RTL. Compare accessible names and live status while replacing a badge value or image fallback."
+      }
+    ],
+    "actions": [
+      {
+        "id": "action-layout",
+        "title": "Action-family layouts and input profiles",
+        "areas": [
+          "visual",
+          "input"
+        ],
+        "remaining": "The current model examples use keyed rows and a narrow slot vocabulary. Host routing, coarse input, forced colors and native browser-style context actions remain limited.",
+        "check": "Replay the actions fixture with narrow and coarse profiles. Check press and release outside, links with keyboard modifiers and middle-click, and chosen host routing. Compare full-row layouts and forced-color focus."
+      },
+      {
+        "id": "action-announcements",
+        "title": "ActionBar focus and toggle group semantics",
+        "areas": [
+          "accessibility",
+          "motion"
+        ],
+        "remaining": "ActionBar delegates an announcement and restoration policy to the host. Toggle groups share a named grouping role across modes, and the sampled segment motion does not settle interrupted cases.",
+        "check": "Bring up, update and dismiss the bar while the origin is removed, and switch single and multiple selections while sampling focus roles and native speech. Interrupt the segment transition before it settles.",
+        "entries": [
+          "ActionBar",
+          "SegmentedControl",
+          "SegmentedControlItem",
+          "ToggleButton",
+          "ToggleButtonGroup"
+        ]
+      }
+    ],
+    "disclosure": [
+      {
+        "id": "disclosure-profiles",
+        "title": "Disclosure coarse, dark and RTL profiles",
+        "areas": [
+          "visual",
+          "input",
+          "motion"
+        ],
+        "remaining": "Partial collapse and reversal samples use the observed fine input profile. Expanded and clipped child behavior under coarse touch, forced colors, dark RTL and additional sizes needs evidence.",
+        "check": "Extend the existing transition fixture with touch cancel and disabled accessory changes during a reversal. Capture clipped paint, focus, pointer reachability and reduced-motion collapse in the additional profiles.",
+        "entries": [
+          "Accordion",
+          "AccordionItem",
+          "AccordionItemHeader",
+          "AccordionItemPanel",
+          "AccordionItemTitle",
+          "Disclosure",
+          "DisclosureHeader",
+          "DisclosurePanel",
+          "DisclosureTitle"
+        ],
+        "issues": [
+          30
+        ],
+        "source": "docs/disclosure-verification.md#accordion-header-and-panel-comparison"
+      },
+      {
+        "id": "tabs-boundary",
+        "title": "Responsive tab typography and screen readers",
+        "areas": [
+          "visual",
+          "accessibility"
+        ],
+        "remaining": "The matched-font boundary differs by one pixel through native rounding. The sampled adapter trees do not establish what screen readers announce across replacement and recovery.",
+        "check": "Repeat matched-font width boundaries in both directions and run the screen reader through wide and compact forms while editing the active panel and moving the selection.",
+        "entries": [
+          "Tabs",
+          "Tab",
+          "TabList",
+          "TabPanel"
+        ],
+        "issues": [
+          30
+        ],
+        "source": "docs/disclosure-verification.md#responsive-horizontal-tabs"
+      },
+      {
+        "id": "disclosure-speech",
+        "title": "Spoken disclosure and animated focus",
+        "areas": [
+          "accessibility"
+        ],
+        "remaining": "Stock and opt-in tree probes cover different relationships. Speech, braille and focus through animated exits remain open.",
+        "check": "Compare stock and opt-in UIA and AT-SPI with a nested title and panel. Record action, region naming and announcements when collapse interrupts a focused child.",
+        "entries": [
+          "AccordionItem",
+          "AccordionItemTitle",
+          "AccordionItemPanel",
+          "Disclosure",
+          "DisclosureTitle",
+          "DisclosurePanel"
+        ],
+        "issues": [
+          30
+        ],
+        "source": "docs/disclosure-accessibility.md#scope-of-the-probes"
+      }
+    ],
+    "overlays": [
+      {
+        "id": "overlay-surfaces",
+        "title": "Full overlay geometry and native modalities",
+        "areas": [
+          "visual",
+          "input",
+          "accessibility"
+        ],
+        "remaining": "The comparison asserts interior and backdrop samples. Typography, warning glyphs, arrow shadow, decorated projected Wayland and Linux assistive-technology interactions have separate limits.",
+        "check": "Exercise opening, focus restoration and animated dismissal in client-decorated windows. Compare full geometry, typography and shadows at 1× and 2× and capture real OS focus, UIA and AT-SPI roles.",
+        "issues": [
+          31
+        ]
+      },
+      {
+        "id": "overlay-exit-timing",
+        "title": "Overlay exit timing and reversal",
+        "areas": [
+          "motion",
+          "performance"
+        ],
+        "remaining": "Retained exit paint and normal-motion samples cover selected widths and scales. Fedora release latency, 2×, decorated Wayland and physical presentation remain open.",
+        "check": "Replay the retained exit marker and reversal probes on both projected protocols at 2× with a release build. Record the style, client frame and display endpoints separately.",
+        "entries": [
+          "Dialog",
+          "DialogContainer",
+          "DialogTrigger",
+          "Popover",
+          "AlertDialog",
+          "CustomDialog",
+          "FullscreenDialog"
+        ],
+        "issues": [
+          31
+        ],
+        "source": "docs/overlays.md#retained-exit-paint"
+      }
+    ],
+    "collections": [
+      {
+        "id": "collection-layout",
+        "title": "Collection layout and selection edges",
+        "areas": [
+          "visual",
+          "input"
+        ],
+        "remaining": "Host-measured rows need fresh geometry after a font or width change. The native model covers one primary action and has known typeahead, reverse Tab and touch limits.",
+        "check": "Drive keyed reorder and filter, change width and fonts, and compare visible rows, focus, range selection and append loading. Cover reverse Tab, typeahead with a locale-sensitive host matcher and touch behavior."
+      },
+      {
+        "id": "listview-scroll-cost",
+        "title": "ListView measured rows under load",
+        "areas": [
+          "performance"
+        ],
+        "remaining": "Existing high-refresh Windows measurements cover fixed workloads and WSLg reports a different process/redraw endpoint. Host-measured changes and comparable compositor or hardware data still need evidence.",
+        "check": "Benchmark alternating width changes and measured long-list projections along with the fixed-size baseline. Separate row reads and realized delegates from presentation intervals and input-to-frame measurements.",
+        "entries": [
+          "Collection",
+          "ListView",
+          "ListViewItem"
+        ],
+        "source": "docs/performance-listview.md#measurement-endpoints"
+      }
+    ],
+    "menus": [
+      {
+        "id": "menu-layout-motion",
+        "title": "Menu layout, motion and physical touch",
+        "areas": [
+          "visual",
+          "input",
+          "motion"
+        ],
+        "remaining": "The geometry comparisons emphasize M at scale 1 and directed events. The touch tray, pointer trajectory and click-through behavior still differ.",
+        "check": "Exercise physical touch hold and cancellation, outside presses, deep pointer traversal and interrupted transitions across sizes, scales, rich slots and long labels.",
+        "issues": [
+          33
+        ]
+      },
+      {
+        "id": "menu-async-model",
+        "title": "Menu async filters and loader performance",
+        "areas": [
+          "input",
+          "performance"
+        ],
+        "remaining": "Filtered rows are materialized. Large-model virtualization, async loading and spinner behavior remain open.",
+        "check": "Use a large keyed result set and change queries during pending requests. Record stale result handling, active option, callback count, realized rows and loader appearance.",
+        "entries": [
+          "Autocomplete",
+          "ComboBox",
+          "ComboBoxItem",
+          "ComboBoxSection",
+          "Picker",
+          "PickerItem",
+          "PickerSection",
+          "Menu"
+        ],
+        "issues": [
+          33
+        ]
+      },
+      {
+        "id": "menu-accessible-depth",
+        "title": "Accessible depth and composition",
+        "areas": [
+          "input",
+          "accessibility"
+        ],
+        "remaining": "Native roles and actions and several IME paths have receipts. Screen-reader traversal at depth and desktop Linux candidate rendering remain open.",
+        "check": "Use the native tree probes with spoken interaction in deeply nested menus. Recheck candidate-window placement, composition cancellation and committed selection in the editable fixtures with a desktop IME.",
+        "entries": [
+          "Menu",
+          "MenuItem",
+          "SubmenuTrigger",
+          "ComboBox",
+          "Autocomplete"
+        ],
+        "issues": [
+          33
+        ],
+        "source": "docs/native-ime-verification.md#fedora-wslg-x11-protocol"
+      }
+    ],
+    "navigation": [
+      {
+        "id": "navigation-geometry",
+        "title": "Navigation width, routing and semantic roles",
+        "areas": [
+          "visual",
+          "input",
+          "accessibility"
+        ],
+        "remaining": "The browser breadcrumb width profile and native current-item rule give different results. The native tree uses available roles and a host navigation policy.",
+        "check": "Repeat the overflow trace at 200 and 600 px with matched fonts, routing modifiers and current-item changes. Record current, selected, collapsed and removal semantics during desktop assistive-technology navigation."
+      },
+      {
+        "id": "side-nav-motion",
+        "title": "SideNav panel intermediate frame timing",
+        "areas": [
+          "motion",
+          "performance"
+        ],
+        "remaining": "The native panel interpolates width and changes child visibility. The reported reduced-motion profile leaves the browser's staggered stages and rapid reversal timing open.",
+        "check": "Replay the panel collapse, expansion and rapid reversal with normal motion. Record rail width, section headings, content visibility and compositor frame timings.",
+        "entries": [
+          "SideNav",
+          "SideNavPanel",
+          "SideNavHeader",
+          "SideNavSection"
+        ]
+      }
+    ],
+    "numbers": [
+      {
+        "id": "numeric-pointer",
+        "title": "Numeric focus, thumbs and desktop input",
+        "areas": [
+          "visual",
+          "input",
+          "accessibility"
+        ],
+        "remaining": "Direct pointer focus can expose a different NumberField ring. Pressed thumb edges differ from the CSS perspective transform, and oriented range actions and locale values need broader real input/adapter evidence.",
+        "check": "Use physical pointer and keyboard in the archived fixture, including both range thumbs, disabled transitions, repeats, localized edits and a composition attempt. Compare coarse and forced-color profiles and record UIA/AT-SPI ranges and announcements."
+      }
+    ],
+    "colors": [
+      {
+        "id": "color-gradients",
+        "title": "Color gradient, swatch and loupe profiles",
+        "areas": [
+          "visual",
+          "motion"
+        ],
+        "remaining": "Native sampled bands and sectors differ from CSS gradients. Loupe transparency, clipping, HSL/HSB, varied sizes/DPI and interruption remain gaps.",
+        "check": "Repeat captures at additional scale factors, sizes and color spaces. Move a translucent handle near a clipping boundary and through an animation interruption. Capture gradients, rim and background separately.",
+        "entries": [
+          "ColorArea",
+          "ColorSlider",
+          "ColorWheel",
+          "ColorSwatch",
+          "ColorSwatchPicker"
+        ]
+      },
+      {
+        "id": "color-selection",
+        "title": "Color picker navigation and names",
+        "areas": [
+          "input",
+          "accessibility"
+        ],
+        "remaining": "Picker keys permit empty and duplicate-color selection. Irregular final rows, locale typeahead and perceptual labels have limited or no parity evidence.",
+        "check": "Exercise duplicate and disabled swatches in uneven rows. Capture navigation and the editable field parser with localized values, and compare accessible names and actions.",
+        "entries": [
+          "ColorField",
+          "ColorSwatch",
+          "ColorSwatchPicker",
+          "ColorArea",
+          "ColorSlider",
+          "ColorWheel"
+        ]
+      }
+    ],
+    "dates": [
+      {
+        "id": "date-input-methods",
+        "title": "Date input methods and range capture",
+        "areas": [
+          "input",
+          "accessibility"
+        ],
+        "remaining": "Date segments accept committed digit and shortcut events. Native marked-text recovery, candidate placement and pointer release outside the range grid remain gaps.",
+        "check": "Run a desktop IME on date and time segments and trace preedit, Escape and commit. Attempt a range drag beyond the grid and report the host finish path, focus recovery and accessibility actions."
+      },
+      {
+        "id": "date-popup-paint",
+        "title": "Date picker time layout and scale",
+        "areas": [
+          "visual"
+        ],
+        "remaining": "Native time segments remain in the anchors, while S2 can put time fields below the grid. Glyph, border, spacing and focus geometry differ across the sampled states.",
+        "check": "Capture both pickers with time granularity and both themes, coarse touch, multiple scale factors and a forced-color profile. Record trigger/pager geometry and focus separately from calendar accent fills.",
+        "entries": [
+          "Calendar",
+          "RangeCalendar",
+          "DatePicker",
+          "DateRangePicker"
+        ]
+      }
+    ],
+    "cards": [
+      {
+        "id": "card-layout",
+        "title": "Measured CardView layout and composite actions",
+        "areas": [
+          "visual",
+          "input",
+          "accessibility"
+        ],
+        "remaining": "Grid and waterfall allocate row sizes and reflow differently. The native collections expose list semantics and have a limited accessory and drag vocabulary.",
+        "check": "Reflow the same fixed and variable-height assets across viewport sizes. Check row identity, focus navigation, nested actions and accessible selection in both UIA and AT-SPI."
+      },
+      {
+        "id": "card-lazy-viewport",
+        "title": "CardView reflow and viewport cost",
+        "areas": [
+          "performance"
+        ],
+        "remaining": "The published layout probe records rows and states. Worst-case scroll and reflow cost for a large, repeatedly resized collection remains open.",
+        "check": "Measure realized cards, row reads, time to first frame after resize, steady scrolling and idle memory for large grid and waterfall data sets.",
+        "entries": [
+          "CardView",
+          "CollectionCardPreview",
+          "SelectBoxGroup"
+        ],
+        "source": "docs/cards.md#known-differences"
+      }
+    ],
+    "transfer": [
+      {
+        "id": "transfer-peers",
+        "title": "External transfer peers and negotiated operations",
+        "areas": [
+          "input",
+          "accessibility"
+        ],
+        "remaining": "Incoming adapters have scoped Win32, X11 and Wayland tests. Outgoing X11 is tracked separately. Incoming system text, non-file URIs, desktop drag announcements and projected Wayland drag breadth remain open.",
+        "check": "Run two clients with Unicode text and URI payloads. Check enter, re-entry, accept/reject, Escape, completion count, payload identity and OS action negotiation. Capture stock and feature-enabled receipts separately.",
+        "entries": [
+          "DragPreview",
+          "DropZone"
+        ],
+        "issues": [
+          39
+        ]
+      },
+      {
+        "id": "transfer-dpi",
+        "title": "Transfer geometry and chooser focus",
+        "areas": [
+          "visual",
+          "input"
+        ],
+        "remaining": "Native dash paint and font fitting differ. Mixed DPI, nonmouse drag, Explorer feedback and sandboxed portal document exports remain open in the corresponding profiles.",
+        "check": "Replay the high-DPI and mixed-scale target crossing, reactivation after chooser selection/cancel, and a sandboxed portal path. Record logical and physical coordinates and the focused target after dismissal.",
+        "issues": [
+          39
+        ]
+      },
+      {
+        "id": "x11-drag-source",
+        "title": "Outgoing X11 drag to a native peer",
+        "areas": [
+          "input"
+        ],
+        "remaining": "The current X11 receipt verifies incoming files. Native outgoing text and file payload delivery to a separate X11 client remains tracked in #155.",
+        "check": "Exercise the selection offer between packaged sender and peer clients on XWayland and private X.Org. Record advertised targets, matching Unicode file paths, negotiated action, one completion, cancellation and cleanup.",
+        "targets": [
+          "linux-wslg-xwayland"
+        ],
+        "entries": [
+          "DragPreview",
+          "DropZone"
+        ],
+        "issues": [
+          155
+        ],
+        "source": "docs/transfer.md#local-platform-evidence"
+      }
+    ],
+    "tables": [
+      {
+        "id": "table-resize",
+        "title": "Table column resize and keyboard gestures",
+        "areas": [
+          "input",
+          "accessibility"
+        ],
+        "remaining": "The native resize hit target and F2 entry differ from the reference column menu. Keyboard bounds, focus, commit/cancel and operation order need their own traces.",
+        "check": "Reproduce the header resize menu, min/max clamp, RTL keyboard steps, Escape, Return and focus return in the pinned reference and the extracted-archive fixture.",
+        "entries": [
+          "TableView",
+          "TableHeader",
+          "Column"
+        ],
+        "issues": [
+          165
+        ]
+      },
+      {
+        "id": "table-tree-layout",
+        "title": "Table and tree composition, editor and focus",
+        "areas": [
+          "visual",
+          "input",
+          "accessibility"
+        ],
+        "remaining": "Sticky user columns and spanning cells, custom editing and cross-window drag remain open. The opt-in adapters expose realized delegates and omit native table lookup interfaces.",
+        "check": "Repeat fixed and host-measured grids with editor cancellation, sort and rekey, expansions and drop indicators. Capture focused row/column values and attempted lookup of realized and unrealized cells."
+      },
+      {
+        "id": "table-tree-load",
+        "title": "Large table and tree frame cost",
+        "areas": [
+          "performance"
+        ],
+        "remaining": "Large lazy projections have bounded-delegate evidence. High-refresh frame cost during measured-width changes, editing and expanding still needs evidence.",
+        "check": "Replay the million-row table and tree jump, width changes and collapse/reopen under a measured frame endpoint, retaining row reads, delegate counts and idle/active memory.",
+        "entries": [
+          "TableView",
+          "TableBody",
+          "Row",
+          "TreeView",
+          "TreeViewItem",
+          "TreeViewLoadMoreItem"
+        ],
+        "source": "docs/tables-verification.md#windows-evidence"
+      },
+      {
+        "id": "table-accessibility-setup",
+        "title": "Standard downstream table and tree accessibility setup",
+        "areas": [
+          "accessibility"
+        ],
+        "remaining": "The table and tree opt-in fixture has UIA and AT-SPI receipts. The standard external setup still needs a single compatible Slint and AccessKit patch tree including these mappings.",
+        "check": "Prepare the standard extended source tree and build an independent consumer from the audited package. Confirm the actual patched table and tree sources and rerun the realized cells, headers and node navigation probes.",
+        "entries": [
+          "TableView",
+          "TableHeader",
+          "Column",
+          "Row",
+          "Cell",
+          "TreeView",
+          "TreeViewItem"
+        ],
+        "issues": [
+          168
+        ],
+        "source": "docs/tables-verification.md#known-differences"
+      }
+    ],
+    "notifications": [
+      {
+        "id": "notification-speech",
+        "title": "Live notification delivery and focus",
+        "areas": [
+          "input",
+          "accessibility"
+        ],
+        "remaining": "Named groups and live text are represented in Slint. Real speech, Linux assistive delivery and action-removal focus differ or remain untested.",
+        "check": "Publish repeated alerts and fast queued toast updates. Verify operation order and focus on removal with UIA, AT-SPI and a screen reader, covering polite and assertive delivery."
+      },
+      {
+        "id": "toast-stack-motion",
+        "title": "Toast stack frames and interruption",
+        "areas": [
+          "visual",
+          "motion",
+          "performance"
+        ],
+        "remaining": "Native two-dimensional stack transitions and the Chromium snapshot transition paint different intermediate frames. The comparison covers the settled stack, and physical presentation remains unmeasured.",
+        "check": "Replay expand, collapse and interruption at several scales. Capture intermediate paint, input-to-mutation and presentation timestamps and test reduced motion without changing focus.",
+        "entries": [
+          "ToastContainer"
+        ]
+      }
+    ]
+  }
+}
