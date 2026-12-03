@@ -42,10 +42,13 @@ const tablesVerification = (status, observation) => Object.fromEntries([
 }]));
 const actionVerification = name => {
   const {status, observation} = actionEvidence.controls[name];
+  const lifecycle = name === 'ActionBar' ? actionEvidence.collectionLifecycle.platforms : {};
   return Object.fromEntries(Object.entries(actionEvidence.platforms).filter(([, data]) => data.evidence)
     .map(([target, data]) => [target, {
       status,
-      evidence: [data.evidence, 'docs/actions.md#known-differences', observation]
+      evidence: [data.evidence, 'docs/actions.md#known-differences', observation,
+        ...(lifecycle[target]?.status === 'passed'
+          ? ['The archived ListView composition retained its rendered ActionBar label and scroll inset through exit, reversed on reselection, and restored focus after dismissal.'] : [])]
     }]));
 };
 const selectionEvidence = (status, extra = [], byTarget = {}) => Object.fromEntries(
