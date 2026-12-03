@@ -1667,9 +1667,9 @@
       "needs": [
         "extended-workspace-distribution"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Reproduce the exact same source kit on Windows and Fedora from identical frozen inputs, confirm canonical member metadata and contents, and verify independent preparation and changed-input rejection.",
-      "resume": "PR 251 exercised the 24-member encoder in an independent workspace. Compare frozen producer receipts on Windows and Fedora and repeat the real 25-member ActionBar kit after integration.",
+      "resume": "PR 251 reproduced the 24- and 25-member source kits on Windows and Fedora. Both hosts passed the external workspace regression with their locally assembled kits. See research/extended-bundle-reproduction.json.",
       "pr": 251
     }
   ],
