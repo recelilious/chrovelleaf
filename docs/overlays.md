@@ -218,7 +218,7 @@ With the primed targets at `2f9be9f`, the black and white calls took 22.2 and 23
 
 ### Release exit latency
 
-Build both revisions with `cargo build --release --locked --manifest-path examples/consumer/Cargo.toml --features overlay-exit-paint --example overlays` using Rust 1.96.0. The release probe presents a 640 × 440 logical-pixel winit/software window with an elevated 336 px Popover, a 120 × 36 red marker and a button. Escape is dispatched into the test window after the entry settles. The polling observer checks a center pixel owned by the window and records the first green value above 10. The elapsed time starts before Escape dispatch. The two sampler call times include capture and crop or alpha work. The observer measures a desktop pixel with polling delay. Use the desktop mutex for every run.
+Build both revisions with `cargo build --release --locked --manifest-path examples/consumer/Cargo.toml --features overlay-exit-paint --example overlays` using Rust 1.96.0. The release probe presents a 640 × 440 logical-pixel winit/software window with an elevated 336 px Popover, a 120 × 36 red marker and a button. Escape is dispatched into the test window after the entry settles. The polling observer checks a center pixel owned by the window and records both the first green value above its settled baseline and the first green value above 10. The elapsed time starts before Escape dispatch. The two sampler call times include capture and crop or alpha work. Desktop pixel samples include polling delay. Use the desktop mutex for every run.
 
 ```powershell
 foreach ($trial in 1..9) {
@@ -241,9 +241,13 @@ The Windows 11 build 26200 run on 2026-12-03 used the shared development desktop
 | 1× | 67.3 (60.8–83.3) | 67.2 (55.6–85.4) | 5.85 (4.78–7.16) | 5.50 (4.49–7.91) |
 | 2× | 88.6 (72.4–98.0) | 81.8 (70.5–100.6) | 18.89 (17.97–25.70) | 17.67 (17.27–24.36) |
 
-Values are medians with observed ranges. The paired median sampler time fell by 0.66 ms at 1× and 0.84 ms at 2×, with lower sampler times in seven of nine pairs at each scale. At 2× the Escape dispatch returned in a median 22.7 ms after the change, including both sampler calls. The desktop timing varied widely, and the 1× median barely moved.
+Values are medians with observed ranges. The table uses the green-above-10 endpoint. With nine samples, the nearest-rank p95 is the observed maximum. That maximum increased slightly at each scale, and the 1× desktop median barely moved. The paired median sampler time fell by 0.66 ms at 1× and 0.84 ms at 2×, with lower sampler times in seven of nine pairs at each scale. At 2× the Escape dispatch returned in a median 22.7 ms after the change, including both sampler calls.
+
+A second set of nine interleaved trials per revision and scale measured the first observable pixel change from settled green 0. At 1× the median moved from 37.1 ms (31.3–58.6) to 38.5 ms (30.3–55.2). At 2× it moved from 53.8 ms (44.7–79.5) to 51.1 ms (47.3–74.2). In this set the green-above-10 median moved from 66.5 to 68.6 ms at 1× and from 89.4 to 83.9 ms at 2×. The two sets suggest a modest improvement for this 2× workload. Both 1× results fall within observed variation.
 
 Chromium 141.0.7390.37 at nine runs per scale reported median style changes at 56.3 ms (41.1–66.1) at 1× and 55.4 ms (49.9–66.8) at 2×. Its fixed 20 ms exit sample retained all 4320 marker pixels at opacity 0.987. Native 2× still showed a later median desktop change under this workload. The different clocks and polling prevent interpreting the gap as renderer time alone.
+
+The external example built in release mode from the clean `83c0903` archive passed `--verify-exit-paint` at Windows 1× and 2× and the general `--verify` suite at 1×. The new dynamic check changes a settled red child to semi-transparent blue immediately before Escape and changes the live child to green immediately after it. The first and intermediate exit samples show the blue child at the expected alpha, the final sample shows only the backdrop, and reopening shows green. The fixture also checks that reduced motion makes zero sampler calls and that a normal close makes two.
 
 ## Horizontal overflow and focus recovery
 
