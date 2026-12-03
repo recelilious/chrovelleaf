@@ -8,7 +8,7 @@ $env:CHROVELLEAF_TEST_EXTENDED_INPUTS = '<absolute path to the fetched registry 
 node --test tools/native-semantics/workspace.test.mjs
 ```
 
-The test checks the original bundle, deterministic retry, rejection of changed registry, bundle and prepared files, rejection of an incompatible Cargo version, and the application's build and runtime edges. It creates a standalone app and a two-member workspace with a root lock. It verifies selection by manifest and by package name. The incomplete member fails both when it lacks the build edges and when it relies on the valid app to enable the backend in workspace-wide metadata. The test compares each application manifest before and after preparation.
+The test checks the original bundle, deterministic retry, rejection of changed registry, bundle and prepared files, rejection of an incompatible Cargo version, and the application's build and runtime edges. It creates a standalone app and a two-member workspace with a root lock. It verifies selection by manifest and by package name. It rejects missing member edges, backend features supplied only by a sibling or by the build graph, and a compiler reached only through a runtime proc macro. The test compares each application manifest before and after preparation.
 
 To build the native test app, extract the bundle in a separate directory and use `stage-external-app.mjs` to create the app or workspace. Set `$outside` to a directory outside the development checkout.
 

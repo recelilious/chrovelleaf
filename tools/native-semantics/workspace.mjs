@@ -154,15 +154,41 @@ const packageKey = (name, version, directory) => JSON.stringify([name, version, 
 const metadataKey = pkg => packageKey(pkg.name, pkg.version, pkg.source === null
   ? realpathSync(dirname(pkg.manifest_path)) : null);
 
+function treePackageKey(line) {
+  const entry = line.replace(/(?: \((?:\*|proc-macro)\))+$/, '');
+  const match = /^([\w-]+) v(\S+)(?: \((.+)\))?$/.exec(entry);
+  assert(match, `Unexpected cargo tree package: ${line}`);
+  const [, name, version, location] = match;
+  return packageKey(name, version, location && isAbsolute(location) ? realpathSync(location) : null);
+}
+
+function treeLines(args, options) {
+  return execFileSync('cargo', ['tree', '--color', 'never', '--format', '{p}', ...args], options)
+    .trim().split(/\r?\n/);
+}
+
 function treePackages(args, options) {
-  const tree = execFileSync('cargo', ['tree', '--color', 'never', '--prefix', 'none', '--format', '{p}', ...args], options);
-  return new Set(tree.trim().split(/\r?\n/).map(line => {
-    const entry = line.replace(/(?: \((?:\*|proc-macro)\))+$/, '');
-    const match = /^([\w-]+) v(\S+)(?: \((.+)\))?$/.exec(entry);
-    assert(match, `Unexpected cargo tree package: ${line}`);
-    const [, name, version, location] = match;
-    return packageKey(name, version, location && isAbsolute(location) ? realpathSync(location) : null);
-  }));
+  return new Set(treeLines(['--prefix', 'none', ...args], options).map(treePackageKey));
+}
+
+function compilerOnBuildPath(lines, selected, helpers) {
+  // The reverse tree has compiler → slint-build → selected app. The edge label identifies the host use.
+  let prefix;
+  let build = false;
+  for (const line of lines.slice(1)) {
+    const helper = /^([|`])-- (.+)$/.exec(line);
+    if (helper) {
+      prefix = helpers.has(treePackageKey(helper[2])) ? (helper[1] === '|' ? '|   ' : '    ') : undefined;
+      build = false;
+      continue;
+    }
+    if (!prefix || !line.startsWith(prefix)) continue;
+    const entry = line.slice(prefix.length);
+    if (entry === '[build-dependencies]') build = true;
+    const app = /^[|`]-- (.+)$/.exec(entry);
+    if (build && app && treePackageKey(app[1]) === selected) return true;
+  }
+  return false;
 }
 
 function verifyWorkspace(destination, workspace, manifest, flags) {
@@ -188,8 +214,9 @@ function verifyWorkspace(destination, workspace, manifest, flags) {
 
   // Metadata resolves workspace-wide features. Scope the enabled crates and direct edges to one Cargo tree.
   const treeArgs = [...lockArgs, ...selection, '--target', target, '--package', selected.name];
-  const runtime = treePackages([...treeArgs, '--edges', 'normal', '--depth', '1'], cargoOptions);
+  const directRuntime = treePackages([...treeArgs, '--edges', 'normal', '--depth', '1'], cargoOptions);
   const build = treePackages([...treeArgs, '--edges', 'build', '--depth', '1'], cargoOptions);
+  const runtime = treePackages([...treeArgs, '--edges', 'no-build,no-dev,no-proc-macro'], cargoOptions);
   const reachable = treePackages([...treeArgs, '--edges', 'normal,build'], cargoOptions);
   const packages = new Map(metadata.packages.map(pkg => [pkg.id, pkg]));
   const nodes = new Map(metadata.resolve.nodes.map(node => [node.id, node]));
@@ -198,7 +225,7 @@ function verifyWorkspace(destination, workspace, manifest, flags) {
     .flatMap(dep => {
       const pkg = packages.get(dep.pkg);
       const key = metadataKey(pkg);
-      return dep.dep_kinds.filter(({kind}) => (kind === null && runtime.has(key)) || (kind === 'build' && build.has(key)))
+      return dep.dep_kinds.filter(({kind}) => (kind === null && directRuntime.has(key)) || (kind === 'build' && build.has(key)))
         .map(({kind}) => ({package: selected.name, dependency: pkg.name, kind: kind ?? 'runtime'}));
     });
   for (const [dependency, kind] of [['chrovelleaf', 'build'], ['slint-build', 'build'], ['slint', 'runtime']]) {
@@ -209,8 +236,11 @@ function verifyWorkspace(destination, workspace, manifest, flags) {
   const prepared = new Map(manifest.sources.map(source => [source.name, {...source, directory: join('vendor', source.stem)}]));
   prepared.set('chrovelleaf', {version: '0.1.0', directory: 'chrovelleaf-0.1.0'});
   const names = new Set();
+  const runtimeNames = new Set();
+  let compiler;
   for (const pkg of packages.values()) {
-    if (!reachable.has(metadataKey(pkg))) continue;
+    const key = metadataKey(pkg);
+    if (!reachable.has(key)) continue;
     const expected = prepared.get(pkg.name);
     if (pkg.name === 'slint' || pkg.name === 'slint-build' || pkg.name.startsWith('i-slint-')) {
       assert.equal(pkg.version, '1.19.1', `Incompatible ${pkg.name} version for package ${selected.name}`);
@@ -222,13 +252,20 @@ function verifyWorkspace(destination, workspace, manifest, flags) {
         `Cargo did not select the prepared ${pkg.name} source`);
     }
     names.add(pkg.name);
+    if (runtime.has(key)) runtimeNames.add(pkg.name);
+    if (pkg.name === 'i-slint-compiler') compiler = pkg;
   }
 
   const adapter = target.includes('-windows-') ? 'accesskit_windows' : 'accesskit_atspi_common';
-  for (const name of ['slint', 'slint-build', 'chrovelleaf', 'i-slint-common', 'i-slint-core',
-    'i-slint-compiler', 'i-slint-backend-winit', 'accesskit_consumer', adapter]) {
-    assert(names.has(name), `Missing ${name} in the graph for package ${selected.name}. Check its winit accessibility features.`);
+  for (const name of ['slint', 'i-slint-common', 'i-slint-core', 'i-slint-backend-winit', 'accesskit_consumer', adapter]) {
+    assert(runtimeNames.has(name), `Missing ${name} in the runtime graph for package ${selected.name}. Check its winit accessibility features.`);
   }
+  const helpers = new Set(direct.map(dep => packages.get(dep.pkg)).filter(pkg => pkg.name === 'slint-build')
+    .map(metadataKey).filter(key => build.has(key)));
+  const compilerGraph = compiler && treeLines([...treeArgs, '--edges', 'normal,build', '--invert', compiler.id,
+    '--prefix', 'indent', '--charset', 'ascii', '--depth', '2', '--no-dedupe'], cargoOptions);
+  assert(compilerGraph && compilerOnBuildPath(compilerGraph, metadataKey(selected), helpers),
+    `Missing the prepared i-slint-compiler on the slint-build dependency path for package ${selected.name}`);
   console.log(JSON.stringify({package: selected.name, target,
     sources: [...prepared.keys()].filter(name => names.has(name)), edges}, null, 2));
 }

@@ -75,9 +75,10 @@ test('the shipped bundle prepares and verifies independently owned Cargo workspa
   writeFileSync(notice, originalNotice);
 
   const target = execFileSync('rustc', ['-vV'], options).match(/^host: (.+)$/m)[1].trim();
+  const fetch = cwd => execFileSync('cargo', ['fetch', '--offline', '--target', target, '--config', config], {...options, cwd});
   for (const layout of ['single', 'workspace']) {
     const directory = join(scratch, `${layout} app`);
-    execFileSync('cargo', ['fetch', '--offline', '--target', target, '--config', config], {...options, cwd: directory});
+    fetch(directory);
     assert(existsSync(join(directory, 'Cargo.lock')));
     assert(!existsSync(join(directory, 'client', 'Cargo.lock')));
     const manifest = join(directory, layout === 'single' ? 'Cargo.toml' : 'client/Cargo.toml');
@@ -108,9 +109,31 @@ test('the shipped bundle prepares and verifies independently owned Cargo workspa
   const incomplete = join(directory, 'support/Cargo.toml');
   const client = readFileSync(join(directory, 'client/Cargo.toml'), 'utf8');
   const buildDependencies = client.slice(client.indexOf('[build-dependencies]'));
-  writeFileSync(incomplete, manifests.get(incomplete).toString() + '\n[dependencies]\n' +
-    'slint = { version = "=1.19.1", default-features = false, features = ["compat-1-2", "std"] }\n\n' +
-    buildDependencies);
-  execFileSync('cargo', ['fetch', '--offline', '--target', target, '--config', config], {...options, cwd: directory});
-  fail(['verify', prepared, incomplete], /Missing i-slint-backend-winit in the graph for package independent-overlay-support/);
+  const minimalSlint = 'slint = { version = "=1.19.1", default-features = false, features = ["compat-1-2", "std"] }';
+  writeFileSync(incomplete, manifests.get(incomplete).toString() + '\n[dependencies]\n' + minimalSlint + '\n\n' + buildDependencies);
+  fetch(directory);
+  fail(['verify', prepared, incomplete], /Missing i-slint-backend-winit in the runtime graph for package independent-overlay-support/);
+
+  const standalone = manifests.get(single).toString();
+  const runtimeDeclaration = /slint = \{[\s\S]*?\]\s*\}/;
+  const hostSlint = standalone.match(runtimeDeclaration)[0].replace('"accessibility"', '"accessibility", "backend-winit"');
+  const splitRoles = standalone.replace('default = ["winit"]', 'default = []')
+    .replace(runtimeDeclaration, minimalSlint) + '\n' + hostSlint + '\n';
+  writeFileSync(single, splitRoles);
+  const singleDirectory = join(scratch, 'single app');
+  fetch(singleDirectory);
+  const tree = edges => execFileSync('cargo', ['tree', '--offline', '--locked', '--config', config,
+    '--target', target, '--edges', edges, '--prefix', 'none'], {...options, cwd: singleDirectory});
+  assert.match(tree('normal,build'), /i-slint-backend-winit/);
+  assert.doesNotMatch(tree('normal'), /i-slint-backend-winit/);
+  fail(['verify', prepared, single], /Missing i-slint-backend-winit in the runtime graph for package independent-overlay-client/);
+
+  const compilerless = join(scratch, 'compilerless-slint-build');
+  mkdirSync(join(compilerless, 'src'), {recursive: true});
+  writeFileSync(join(compilerless, 'Cargo.toml'), '[package]\nname = "slint-build"\nversion = "1.19.1"\nedition = "2021"\n');
+  writeFileSync(join(compilerless, 'src/lib.rs'), '');
+  writeFileSync(single, standalone.replace('slint-build = "=1.19.1"', 'slint-build = { path = "../compilerless-slint-build" }'));
+  fetch(singleDirectory);
+  assert.match(tree('normal,build'), /i-slint-compiler/);
+  fail(['verify', prepared, single], /Missing the prepared i-slint-compiler on the slint-build dependency path/);
 });
