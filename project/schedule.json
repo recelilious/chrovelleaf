@@ -1486,7 +1486,8 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare keyed card rectangles, focus and viewport position through grid and waterfall reflow with variable content. Exercise the public model and layout helper from the packaged consumer.",
-      "resume": "Reproduce the pinned layout with matched widths, measured card content and a late extent change before modifying the native geometry."
+      "resume": "Review the verified grid and waterfall geometry, measured height updates and collection identities. Complete the external WSLg runs.",
+      "pr": 218
     },
     {
       "id": "colorwheel-continuous-ramp",
@@ -1497,9 +1498,10 @@
       "needs": [
         "colors"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Compare hue, seam and rim around the entire ring at matched sizes and scales. Preserve input behavior and verify rendering cost and pixels in an external packaged app.",
-      "resume": "Identify the pinned ramp and color interpolation. Measure the current native and browser rings across hue angles and at the wrap seam."
+      "resume": "PR 216 merged. The archived hue ramp and wrap boundary were compared at both scales and the input endpoints were replayed on Windows and both WSLg protocols. Large software snapshots have measured size-dependent cost.",
+      "pr": 216
     },
     {
       "id": "collection-actionbar-lifecycle",
@@ -1513,7 +1515,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare standalone and collection embedding, last visible count, reselect during exit, focus, input and motion in a packaged consumer.",
-      "resume": "Review the pinned Chromium trace and audited downstream replay on Win32, WSLg Wayland and WSLg XWayland. The WSLg Wayland run uses the project frameless probe mode.",
+      "resume": "PR 225 merged the collection lifecycle. Follow up on standalone placement, system reduced-motion behavior and provider observations during interruption; keep issue 220 open.",
       "pr": 225
     },
     {
@@ -1527,7 +1529,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare editor and stepper focus rings, modality changes, repeated pointer stepping and traversal in Chromium and the archived native consumer.",
-      "resume": "Review PR 226's archived consumer evidence on Windows and both WSLg protocols, including held Tab and Shift+Tab frames from plain siblings and the documented remaining differences.",
+      "resume": "PR 226 merged the editor and stepper modality changes and held-Tab regression. Continue the remaining cross-control modality, disable/re-enable and repeat-on-blur comparisons in issue 221.",
       "pr": 226
     },
     {
@@ -1556,7 +1558,8 @@
       ],
       "status": "in-progress",
       "acceptance": "Measure nominal-speed open, exit, reversal and idle in an archived native release consumer on Windows. Separate application redraw, marked desktop images and injected input; validate complete and missing samples.",
-      "resume": "Start with the existing Windows DXGI and sequence-marker harness and the reviewed live Popover source. Establish the test contract and record the actual display mode before timing."
+      "resume": "Independently verify the guarded Windows presentation captures, time distributions and unmatched frame markers at the measured display setting.",
+      "pr": 229
     }
   ],
   "reviews": [
