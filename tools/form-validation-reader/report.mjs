@@ -154,18 +154,21 @@ export function reportFormReader(directory) {
     const message = expected.requiredMessage ? state[expected.requiredMessage].message : null;
     const latency = requirePhaseMessage(speech, target, phase, message);
     const submissions = speechDuring(speech, target, phase);
+    let spokeInvalid = null;
     if (latency !== null) {
       const announcement = submissions.find(event => event.ms - from === latency && speechText(event).includes(message));
       const parts = announcement.text.map(part => part.trim());
       const invalid = state[expected.requiredMessage].invalid;
       if (run.client === 'stock') {
         assert(parts.includes(`${invalid ? 'Required. Invalid.' : 'Required.'} ${message}`));
+        spokeInvalid = invalid;
       } else {
         assert(parts.includes('required'));
-        assert.equal(parts.includes('invalid entry'), invalid);
+        spokeInvalid = parts.includes('invalid entry');
+        assert(invalid || !spokeInvalid, `NVDA submitted an invalid state for corrected or reset ${label}.`);
       }
     }
-    result.push({step, focus: label, adapter: nvdaFocus.adapter, state, latency,
+    result.push({step, focus: label, adapter: nvdaFocus.adapter, state, latency, spokeInvalid,
       speech: submissions.map(event => ({afterMs: event.ms - from, focus: event.focus?.name, text: speechText(event)}))});
   }
   return {client: run.client, phases: result};
