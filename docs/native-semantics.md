@@ -83,6 +83,24 @@ The same executable exposed the Divider as a UI Automation separator. The guarde
 
 On Fedora 44 after storage recovery, the same audited archive supplied separate Wayland-only and X11-only downstream builds. On both WSLg paths the AT-SPI probe found the named separator, invoked the renamed child during the 24× slowed exit, observed delivery, and confirmed removal. Both providers reported the child focused when sampled. The Wayland executable had SHA-256 `0f5e806f184600cd30ee98fc04f39685071d3d7ced77a9349d774ebfbc5cad2f` and the XWayland executable had SHA-256 `2d2c3feffb7386cf5ff83cfb90f5a8d13cde41d69d60e597858f265871585289`. The combined Fedora probe covers provider invocation and removal. The real click and wheel evidence above was collected on Windows. [General Popover acceptance](https://github.com/recelilious/chrovelleaf/issues/182)
 
+### Form and Popover in the same application
+
+After integrating the form validation adapter, revision `f8fbd72e16129bccb7353ea6f8a66013f34b6dd2` produced a 163-member archive with SHA-256 `8c7c7fa7748fefa1df7df5e80bee69ed1ea827f223aefe13660f106035667e2f`. The external test application added the following form beside the named Divider in the general Popover fixture. Import `Form` and `TextField` from `@chrovelleaf` in that fixture.
+
+```slint
+combined-form := Form {
+    x: 446px; y: 12px; width: 180px; height: 100px;
+    accessible-label: "Combination form";
+    TextField {
+        form-context: combined-form.field-context;
+        label: "Combination title"; required: true; invalid: true;
+        error-message: "Combination title required";
+    }
+}
+```
+
+Inspect the named editor before invoking the Popover origin. On Windows 11, UI Automation returned `IsRequiredForForm=True`, an explicit `IsDataValidForForm=False` and one `DescribedBy` element named “Combination title required”. On WSLg Wayland and XWayland, AT-SPI returned the required and invalid-entry states and one described-by relation to the same error. All three clients exposed the separator, delivered the action on the renamed child during exit and subsequently removed the child. Windows also delivered the guarded desktop click and wheel to the controls underneath. [Provider property checks](form-validation-verification.md) · [Popover probe](popover-general-hit-testing.md)
+
 ## Probe the existing native tree
 
 On Windows, use a Visual Studio x64 Developer PowerShell. This sequence prepares and builds both consumers, saves the two executables before reusing Cargo's output path, and runs each fixture under the project's desktop mutex. Choose a fresh output directory if the consumer directories already exist.
