@@ -1,5 +1,11 @@
 # Release verification
 
+## Source preview 4 at 6f70c48
+
+Windows and Fedora independently packaged commit `6f70c48296973b46c9ac4d750544327c8a760a87`. Both 161-file archives and their complete per-file inventories matched. The archive is 418,078 bytes and its SHA-256 is `5c6dfaa0d4ee855eb01d4ef4ce42e039b85efcad8d7037b55829b572d0bcd4fc`. Each host also produced identical package bytes during its Cargo registry dry run. The GitHub prerelease draft `v0.1.0-preview.4` holds the archive, checksum and source inventory. All three remote sizes and digests matched the retained files. [Frozen source](https://github.com/recelilious/chrovelleaf/tree/6f70c48296973b46c9ac4d750544327c8a760a87)
+
+The external application built against the extracted source rendered all 20 pages, mounted 136 component instances and checked the Collection binding on Windows, WSLg Wayland, WSLg XWayland, private Weston/Pixman and Xvfb. A second Windows run recorded the matching executable digest and exit code zero. Windows passed 39 all-features library tests and 18 distribution and license tests. Fedora type-checked the extracted library with all features and both public API and preferences examples for Intel and ARM macOS. Native macOS execution and physical Linux desktop validation remain outstanding. [Component acceptance at preview 4](https://github.com/recelilious/chrovelleaf/blob/6f70c48296973b46c9ac4d750544327c8a760a87/docs/release-acceptance.md)
+
 ## Source preview 3 at 9fcfcec
 
 The GitHub prerelease draft `v0.1.0-preview.3` stages the native source crate, SHA256SUMS and source-audit.json from `9fcfcece36c448a180d246ff2dfa42db9b4dc2c0`. All three remote asset sizes and SHA-256 digests matched the local files. Windows and Fedora independently produced the same 400,225-byte source archive and matching inventories for its 160 members. The archive SHA-256 is `acd0b2e7259cd130dd4179b2beacf4c43cfb218859124e30ce83d5d2ce3e228b`. The Windows registry dry run verified the identical bytes and emitted no yanked-package warning. [Source snapshot](https://github.com/recelilious/chrovelleaf/tree/9fcfcece36c448a180d246ff2dfa42db9b4dc2c0)
