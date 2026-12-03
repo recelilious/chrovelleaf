@@ -1383,7 +1383,8 @@
       ],
       "status": "in-progress",
       "acceptance": "Repeat the archived editing, resize, expansion, jump and idle workloads on both WSLg protocols. Record native timing endpoints, range sizes, reads and memory.",
-      "resume": "Retain existing Fedora queue positions and compare the same packaged controls."
+      "resume": "Both WSLg paths verified 100 actions and two idle cases each on the #174 archive. The report records the Wayland recovery and retry, client timing endpoints, resource snapshots, and presentation limits. Root review remains pending.",
+      "pr": 210
     },
     {
       "id": "native-table-cell-lookup",
