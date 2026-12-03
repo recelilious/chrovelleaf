@@ -283,10 +283,12 @@ export component MenuTrigger inherits MenuStyle {
 
     function finalize(key: string, input: string) {
         if (root.editable) {
-            let label = root.selected-key == key ? root.committed-label : root.lookup-label(key);
-            if (!root.inline && root.query != label) {
-                root.query = label;
-                root.edited(root.query);
+            if (!root.inline) {
+                let label = root.selected-key == key ? root.committed-label : root.lookup-label(key);
+                if (root.query != label) {
+                    root.query = label;
+                    root.edited(root.query);
+                }
             }
             root.accepted(root.query);
         }
