@@ -1,0 +1,22 @@
+# Packaged TableView and TreeView frame cost
+
+## Workload and input contract
+
+The release fixture imports `TableView` and `TreeView` from the audited Chrovelleaf crate. It tests the pointer resize and text editor paths already shipped at the archive revision. Column-menu and keyboard-resize changes are tracked separately in [#165](https://github.com/recelilious/chrovelleaf/issues/165). The pinned Spectrum 2 source defines the resize lifecycle, text editor, virtualized table layout and tree expansion. [TableView source](https://github.com/adobe/react-spectrum/blob/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2/src/TableView.tsx) · [TreeView source](https://github.com/adobe/react-spectrum/blob/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2/src/TreeView.tsx) · [Native API and geometry](tables-contract.md)
+
+| Case | Controlled input | Required outcome |
+| --- | --- | --- |
+| Edit | Open row zero's second cell through the public editor entry point. On the following step send replacement text and Enter through Slint's window event dispatcher. | The exact row and column keys appear in the open and submit callbacks. The editor opens, the host commits a different value to that cell, and the editor closes. Capture open and submit as separate phases. |
+| Width | Send directed pointer move, press, move and release across the first header's resize hit target. Alternate between two widths inside its supported range. | One keyed start, change and uncanceled end. The model's first-column width and following-column offset change together. |
+| Expansion | Direct alternating Right and Left keys to the focused root branch in the LTR tree. | The keyed callback updates the host projection. Expanding inserts the actual child row, collapsing removes it, and the branch's projected expansion status follows the request. |
+| Table jump | Alternate two distant row and column targets through the host's public scroll API. Use the documented million-row and 512-column shape. | Both scroll axes move. The target intersects the viewport and rendering requests the target row and cell from the lazy models after dispatch. |
+| Tree jump | Alternate two distant targets through the host's public scroll API over one million projected rows. | The vertical offset changes, the target intersects the viewport, and rendering requests the target item after dispatch. |
+| Idle | Keep each lazy model in an independent shown viewport with no scheduled actions or desktop-image sampling during the sample window. | Report process CPU, resident memory and realized delegate counts. |
+
+The fixture directs Slint window events only to its own viewport. Public API calls for editor startup and model jumps are labeled separately from pointer and keyboard input. Launch each visible case inside the project desktop mutex and release it after the case. The viewport uses fine input, LTR, regular 40 logical-pixel rows, a 32 logical-pixel table header, and reduced motion. Data, interaction and timing are local to one fixture process.
+
+## Measurement contract
+
+On Windows, take QPC immediately before dispatch and after the keyed callbacks and synchronous model/property checks. Record `RedrawRequested` timestamps separately, before Slint draws. Assign a unique visible marker to each action in the same viewport update. Use DXGI Desktop Duplication to decode one owned marker pixel and correlate it with the desktop image's `LastPresentTime`. The marker identifies the first observed updated image. Report the number of attempted, verified, matched and unmatched actions, the number of capture accumulations, and p50/p95/max intervals and latencies. Adjacent marked-image intervals require consecutive marker IDs. Per-phase input intervals start at dispatch, and host jumps have their own labels. Hardware input, display scanout and photon latency are outside these endpoints. [DXGI timing fields](https://learn.microsoft.com/en-us/windows/win32/api/dxgi1_2/ns-dxgi1_2-dxgi_outdupl_frame_info) · [Earlier ListView measurements](performance-listview.md)
+
+Sample process resources at the beginning and end of the measurement window. On Windows, record working set, private commit and user plus kernel CPU time. Active resource samples include the capture worker if it is running. On WSLg, run the same directed sequence and validate the actual window protocol. Report winit redraw dispatch, process counters and the compositor path separately. Linux redraw timestamps do not carry a compositor presentation timestamp.
