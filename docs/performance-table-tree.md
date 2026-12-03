@@ -107,3 +107,7 @@ Ranges are start and end snapshots over the three 24 ms or idle repetitions, in 
 | Tree idle | 23.21–23.25 → 23.23–23.27 | 5.23–5.25 → 5.23–5.25 |
 
 All six 10 s idle runs observed zero redraws and zero lazy model reads. Process CPU usage was zero at the timer's resolution. Idle TableView reached 14 rows by 7 columns. Idle TreeView reached 16 items. The raw reports contain process snapshots, callback sequences, redraw timestamps and all captured marker IDs. They are retained in the main checkout's ignored `.project-local/table-tree-frame-cost` directory.
+
+## Platform scope
+
+The launch-host baseline covers the Windows configuration above. Other Windows configurations, macOS, native Linux Wayland and native Linux X11 were untested. The earlier Fedora comparison established that the controls render and accept directed input through WSLg Wayland and XWayland. That separate comparison measured synchronous software snapshots. New WSLg timing and resource evidence for this benchmark was unavailable while the project launcher remained queued. [Table and tree comparison evidence](tables-verification.md)
