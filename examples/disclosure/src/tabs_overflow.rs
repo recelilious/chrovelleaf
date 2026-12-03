@@ -23,6 +23,41 @@ fn tap_key(app: &TabsOverflowExample, key: Key, pump: impl Fn()) {
 }
 
 impl Trace {
+    fn stateful_panel(&mut self) {
+        self.app.invoke_focus_draft();
+        for character in ["a", "b", "c"] {
+            self.app.window().dispatch_event(WindowEvent::KeyPressed {
+                text: character.into(),
+            });
+            self.app.window().dispatch_event(WindowEvent::KeyReleased {
+                text: character.into(),
+            });
+        }
+        self.key(Key::LeftArrow);
+        for (step, width, name, collapsed) in [
+            ("wide", 320., "Overview", false),
+            ("narrow", 110., "Sections Overview", true),
+            ("restored", 320., "Overview", false),
+        ] {
+            self.resize(width);
+            let draft = self.app.get_draft_snapshot();
+            assert_eq!(
+                draft, "abc|2|3|true",
+                "local text, caret, edit count and focus at {step}"
+            );
+            assert_eq!(self.app.get_collapsed(), collapsed);
+            let panel = self
+                .node(name, AccessibleRole::TabPanel)
+                .expect("named stock panel");
+            assert!(panel
+                .query_descendants()
+                .match_accessible_label("Draft field")
+                .find_first()
+                .is_some());
+            writeln!(self.output, "{step}\t{draft}").unwrap();
+        }
+    }
+
     fn pump(&self) {
         for _ in 0..6 {
             slint::platform::update_timers_and_animations();
@@ -483,13 +518,22 @@ impl Trace {
 }
 
 pub fn run(profile: String, path: PathBuf) -> Result<(), slint::PlatformError> {
-    assert!(["automatic", "manual", "vertical", "boundaries", "parity"].contains(&profile.as_str()));
+    assert!([
+        "automatic",
+        "manual",
+        "vertical",
+        "boundaries",
+        "parity",
+        "stateful"
+    ]
+    .contains(&profile.as_str()));
     fs::create_dir_all(&path).unwrap();
     let output = BufWriter::new(File::create(path.join(format!("{profile}.tsv"))).unwrap());
     let app = TabsOverflowExample::new()?;
     app.set_selected_key("a".into());
     app.set_manual(profile == "manual");
     app.set_vertical(profile == "vertical");
+    app.set_demo(profile == "stateful");
     app.show()?;
     Timer::single_shot(Duration::from_millis(1100), move || {
         slint::spawn_local(async move {
@@ -497,6 +541,7 @@ pub fn run(profile: String, path: PathBuf) -> Result<(), slint::PlatformError> {
             match profile.as_str() {
                 "boundaries" => trace.boundaries(),
                 "parity" => trace.narrow_parity(),
+                "stateful" => trace.stateful_panel(),
                 "vertical" => {
                     trace.resize(110.);
                     trace.sample("vertical");

@@ -1,31 +1,34 @@
-import { TabEntry, TabPanel, Tabs, TabsActivation, TabsDensity } from "@chrovelleaf";
+import { Button, TabEntry, TabPanel, Tabs, TabsActivation, TabsDensity } from "@chrovelleaf";
 
 component ExampleTabPanel inherits TabPanel {
-    Text { text: root.key.to-uppercase(); accessible-label: self.text; }
+    in property <bool> show-label: true;
+    Text { visible: root.show-label; text: root.key.to-uppercase(); accessible-label: self.text; }
 }
 
-component ExamplePanelPair inherits VerticalLayout {
-    in property <string> key;
-    in property <string> selected-key;
-    in property <string> accessible-name;
-    in property <bool> collapsed;
-    out property <bool> active: self.key == self.selected-key;
-    out property <bool> has-focus: strip-panel.has-focus || picker-panel.has-focus;
+component OverviewPanel inherits ExampleTabPanel {
+    in property <bool> edit-draft;
+    private property <int> edits;
+    out property <string> draft-snapshot: "\{draft.text}|\{draft.cursor-position-byte-offset}|\{edits}|"
+        + (draft.has-focus ? "true" : "false");
+    public function focus-draft() { draft.focus(); }
 
-    padding: 0px; spacing: 0px;
-    visible: active;
-    vertical-stretch: active ? 1 : 0;
-    max-height: active ? 1000000px : 0px;
-    strip-panel := ExampleTabPanel {
-        key: root.key;
-        selected-key: root.collapsed ? "" : root.selected-key;
-        accessible-name: root.accessible-name;
-    }
-    picker-panel := ExampleTabPanel {
-        accessible-role: groupbox;
-        key: root.key;
-        selected-key: root.collapsed ? root.selected-key : "";
-        accessible-name: root.accessible-name;
+    has-tabbable-content: edit-draft;
+    show-label: !edit-draft;
+    if root.edit-draft: Text { text: "Overview draft"; accessible-role: none; }
+    Rectangle {
+        visible: root.edit-draft;
+        min-height: root.edit-draft ? 32px : 0px;
+        border-width: 1px;
+        border-color: #707070;
+        draft := TextInput {
+            x: 4px; y: 4px;
+            width: parent.width - 8px; height: parent.height - 8px;
+            enabled: root.edit-draft;
+            single-line: true;
+            accessible-role: text-input;
+            accessible-label: "Draft field";
+            edited => { root.edits += 1; }
+        }
     }
 }
 
@@ -36,7 +39,8 @@ export component TabsOverflowExample inherits Window {
     default-font-family: "Arial";
     background: white;
 
-    in property <length> tab-width: 320px;
+    in-out property <length> tab-width: 320px;
+    in property <bool> demo;
     in property <bool> compact;
     in property <bool> rtl;
     in property <bool> manual;
@@ -55,8 +59,10 @@ export component TabsOverflowExample inherits Window {
         tabs.header-focused && tabs.collapsed ? "picker" : "none";
     out property <string> commits;
     out property <length> indicator-height: tabs.indicator-height;
+    out property <string> draft-snapshot: a.draft-snapshot;
 
     public function focus-before() { before.focus(); }
+    public function focus-draft() { a.focus-draft(); }
 
     before := FocusScope {
         x: 24px; y: 24px; width: 70px; height: 24px;
@@ -76,24 +82,30 @@ export component TabsOverflowExample inherits Window {
         rtl: root.rtl;
         keyboard-activation: root.manual ? TabsActivation.manual : TabsActivation.automatic;
         selection-changed(key) => { root.commits += key + ","; }
-        a := ExamplePanelPair {
+        a := OverviewPanel {
             key: "a"; selected-key: tabs.effective-selected-key;
-            collapsed: tabs.collapsed;
+            edit-draft: root.demo;
+            compact: tabs.collapsed;
             accessible-name: tabs.active-panel-name;
         }
-        b := ExamplePanelPair {
+        b := ExampleTabPanel {
             key: "b"; selected-key: tabs.effective-selected-key;
-            collapsed: tabs.collapsed;
+            compact: tabs.collapsed;
             accessible-name: tabs.active-panel-name;
         }
-        c := ExamplePanelPair {
+        c := ExampleTabPanel {
             key: "c"; selected-key: tabs.effective-selected-key;
-            collapsed: tabs.collapsed;
+            compact: tabs.collapsed;
             accessible-name: tabs.active-panel-name;
         }
     }
     after := FocusScope {
         x: 24px; y: 330px; width: 70px; height: 24px;
         Text { text: "After"; }
+    }
+    if root.demo: Button {
+        x: 24px; y: 220px;
+        text: root.collapsed ? "Widen tabs" : "Narrow tabs";
+        activated => { root.tab-width = root.collapsed ? 320px : 110px; }
     }
 }
