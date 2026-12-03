@@ -111,7 +111,7 @@ On 2026-12-03, Chromium 141.0.7390.37 and the external Slint 1.19.1 consumer agr
 
 All four runs used the same audited `chrovelleaf-0.1.0.crate`. The fixture built outside the checkout, with the extracted package supplying the Slint imports. The exact revision and archive SHA-256 are recorded with the [PR 226 verification](https://github.com/recelilious/chrovelleaf/pull/226).
 
-The same five differences occurred in each theme. Chromium retained a stale group outline in the disable and re-enable sequence after focus had already left the control. Native cleared the outline on disable and restored it upon refocus. After a host-only key or pointer move, Chromium used the document's modality to resolve script focus. Native used the last event the NumberField itself received. Chromium also stepped once after an explicit script blur with Space still held. Native stopped keyboard repeat when the focused stepper lost focus. The comparator records these differences and checks the remaining fields in each observation.
+The original PR 226 trace found five differences per theme. They covered retained paint, sibling input modality and continued repeat after focus loss. The follow-up traces below record the current behavior and its remaining differences.
 
 Use `node reference/numbers.mjs --focus-only` with the reference environment above. The native `--isolated` and `--capture` modes also emit `native-focus-light.tsv` and `native-focus-dark.tsv` alongside the original recordings. Compare any native output directory with `node reference/compare-numberfield-focus.mjs <native-output> <browser-output>`.
 
@@ -165,7 +165,18 @@ Update the property from the host's input path before invoking focus or forwardi
 
 The mixed trace visits the editor directly, after a stepper, after an editor–stepper round trip, and after visiting an outside control. It also covers explicit blur and a draft of `6` over a committed `3`, with and without an earlier stepper focus. At DPR 1 the locked Chromium 141.0.7390.37, S2 1.8.2 and React Aria 3.53.1 produce 70 observations across light and dark. Each records focus ownership, the text, callbacks, and the left edge of the outline and body border. The browser records trusted blur and focusout when disabling the editor. It discards the draft without a value callback.
 
-React Aria's `dist/private/interactions/useFocusWithin.mjs` installs its synthetic-blur observer only on entry to the group. Its `dist/private/interactions/utils.mjs` observer watches the initial native target and disconnects when that target blurs. After a transfer within the group, disabling the input leaves stale group focus styling even though the document body owns focus. Browser screenshots confirm a 2 px blue outline at 2 px offset and, on re-enable, a focused body border. The native component discards the draft and clears the outline on disable. It has a neutral border on re-enable until focus returns. The comparator checks these deliberate rendering differences against both captures, along with the shared behavior. It separately records Slint 1.19.1's generated `focus()` forwarding to the next focusable item when the disabled editor rejects focus. The explicitly guarded `focus-editor()` preserves the existing focus owner.
+React Aria's `dist/private/interactions/useFocusWithin.mjs` installs its synthetic-blur observer only on entry to the group. Its `dist/private/interactions/utils.mjs` observer watches the initial native target and disconnects when that target blurs. After a transfer within the group, disabling the input can retain group focus styling with the document body as the actual focus owner. Both renderers show the blue 2 px outline at 2 px offset while disabled and use the focused border on re-enable. Pointer entry retains the focused border on re-enable with zero outline width. The comparator requires exact outline and border agreement for all 70 mixed observations. In the previous archive it fails on `light stepper-entry/disabled` with zero native pixels where Chromium has two.
+
+The additional paint lifecycle traces check another disable after re-entry, explicit editor blur, a clean re-entry after that blur, two fields resetting each other's retained paint, and an initially focused stepper. In Chromium, S2's disabled stepper `div` keeps DOM focus. The native stepper clears actual focus while retaining the sampled appearance. The harness reads Slint's actual focused item independently of the outline pixels. It also records the generated `focus()` forwarding to the next focusable item when the disabled editor rejects focus. The guarded `focus-editor()` preserves the existing focus owner.
+
+The `outside-signal` case leaves the editor unfocused with retained paint. It then calls `focus()` on a plain sibling `FocusScope` that has no callbacks. The actual owner changes from no item to that sibling while the NumberField's editor and steppers are unfocused throughout. Both native frames retain identical paint. Slint 1.19.1 `i-slint-core/window.rs` sends focus events to the old and new items and sends the pair only to the internal window adapter. Its public `Window` and `FocusScope` declarations in `i-slint-compiler/builtin_elements.rs` expose no window-wide item focus property. When the host knows it moved focus outside, it can call `clear-retained-focus-paint()`. The next sampled frame clears the paint with the same sibling still focused.
+
+```slint
+public function focus-sibling() {
+    sibling.focus();
+    amount.clear-retained-focus-paint();
+}
+```
 
 The external numbers example enables the winit pre-dispatch hook with the `window-input` Cargo feature. It passes window cursor motion, mouse/touch activity and accepted keyboard events to both NumberFields through the explicit binding. The same window hook supplies release and deactivation for stepper repeat. A sibling needs no callback or special focus scope for reporting input. A host already using the per-window hook can use the same observer in its existing callback and continue to propagate the event to Slint. The standalone control continues to use the input it receives when the host supplies no modality. The winit-specific API is unstable and window-scoped. This example does not transfer modality between separate native windows.
 
@@ -200,7 +211,7 @@ cargo build --locked --features winit-repeat-probe --manifest-path examples/numb
     '-Executable', "$env:CARGO_TARGET_DIR/debug/chrovelleaf-numbers.exe", '-Output', "$local/numbers-winit-modality")
 ```
 
-Use a fresh local output directory for the winit probe. Numeric `--isolated` and `--capture` emit `native-mixed-light.tsv` and `native-mixed-dark.tsv` in their output directory.
+Use a fresh local output directory for the winit probe. Numeric `--isolated` and `--capture` emit `native-mixed-*.tsv` and `native-paint-lifecycle-*.tsv` for both themes.
 Pass the probe's `winit-modality.log` as the optional third argument to the comparator to check the four plain-sibling observations against Chromium.
 
 ## Known differences

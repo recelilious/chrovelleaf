@@ -8,7 +8,7 @@ import {fileURLToPath, pathToFileURL} from 'node:url';
 // cour.ttf gives the ASCII glyphs and space an advance of 1229 units at 2048 units/em.
 const courierNewAdvance = 14 * 1229 / 2048;
 
-function findPanel(before, active) {
+export function findPanel(before, active) {
   // The tested Windows theme renders the opaque Pinyin surface dark and the shadow lighter.
   const rows = [];
   for (let y = 0; y < active.height; y++) {
@@ -63,7 +63,7 @@ function blink(before, after) {
   return width > 0 && width <= 5 && height >= 8 && height <= 44 ? [left, top, right, bottom] : null;
 }
 
-function paintedCaret(read, sample, prefix, rect, baseline) {
+export function paintedCaret(read, sample, prefix, rect, baseline) {
   const frames = [baseline, ...[1, 2].map(frame => read(sample, prefix + '-blink-' + frame, rect))];
   for (const [a, b] of [[0, 1], [0, 2], [1, 2]]) {
     const bounds = blink(frames[a], frames[b]);

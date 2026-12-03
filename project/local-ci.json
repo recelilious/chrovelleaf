@@ -250,6 +250,11 @@
     ]
   },
   {
+    "name": "Pending Button screen-reader receipt",
+    "program": "node",
+    "args": ["--test", "tools/button-pending-reader/report.test.mjs"]
+  },
+  {
     "name": "Generated content token provenance",
     "program": "node",
     "args": [
@@ -527,7 +532,7 @@
   {
     "name": "Windows IME caret and candidate placement comparison",
     "program": "node",
-    "args": ["--test", "reference/measure-windows-ime-editors.test.mjs"]
+    "args": ["--test", "reference/measure-windows-ime-editors.test.mjs", "reference/compare-windows-ime-editor-reference.test.mjs"]
   },
   {
     "name": "Selection caption, option label and help line regressions",
@@ -618,6 +623,15 @@
       "tools/check-consumer-package.mjs",
       "--fixture",
       "cards"
+    ]
+  },
+  {
+    "name": "Linux display evidence and private server readiness",
+    "platform": "linux",
+    "program": "python3",
+    "args": [
+      "-B",
+      "tools/linux/test_smoke.py"
     ]
   }
 ]

@@ -61,8 +61,8 @@ def session(protocol):
     return env, endpoint, projected
 
 
-def query(env, *command):
-    result = subprocess.run(command, env=env, capture_output=True, text=True, timeout=2)
+def query(env, *command, timeout=2):
+    result = subprocess.run(command, env=env, capture_output=True, text=True, timeout=timeout)
     return result.stdout if result.returncode == 0 else ""
 
 

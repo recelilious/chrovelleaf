@@ -57,10 +57,12 @@ function Behavior({focusTest}) {
   const [number, setNumber] = useState(3);
   const [disabled, setDisabled] = useState(false);
   const [readOnly, setReadOnly] = useState(false);
+  const [peerDisabled, setPeerDisabled] = useState(false);
   const [range, setRange] = useState({start: 25, end: 75});
   window.setNumericNumber = setNumber;
   window.setNumericDisabled = setDisabled;
   window.setNumericReadOnly = setReadOnly;
+  window.setNumericPeerDisabled = setPeerDisabled;
   window.setNumericRange = setRange;
   return <section id="behavior">
     <button id="before">Before</button>
@@ -68,7 +70,7 @@ function Behavior({focusTest}) {
       isDisabled={disabled} onChange={v => {setNumber(v); report('number', v);}} UNSAFE_className="number"/>
     {focusTest && <button id="after-amount">After amount</button>}
     <I18nProvider locale="de-DE">
-      <NumberField label="Price" defaultValue={1234.5} minValue={-10000} maxValue={10000}
+      <NumberField label="Price" defaultValue={1234.5} minValue={-10000} maxValue={10000} isDisabled={peerDisabled}
         formatOptions={{style: 'currency', currency: 'EUR'}} onChange={v => report('price', v)}/>
     </I18nProvider>
     <NumberField label="Ratio" defaultValue={0.35} formatOptions={{style: 'percent'}} onChange={v => report('ratio', v)}/>

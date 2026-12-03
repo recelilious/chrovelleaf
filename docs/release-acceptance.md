@@ -131,11 +131,13 @@ Font shaping, pill antialiasing and spinner arc rasterization differ in the reco
 
 ### Button pending announcement
 
-Available UIA and AT-SPI results establish named actions and pending/disabled states. Screen-reader announcement timing remains outside those probes.
+**Recorded evidence** The corrected Windows archive published eight named UIA updates and zero live updates for two focused name edits after completion. NVDA 2026.3.2 submitted the pending name on seven edges in 13–38 ms. Chromium's speech varied across the paired runs.
 
-**Reproduce** Hold and release around the 1,000 ms pending threshold in the external fixture. Record focus, spoken progress, cancellation and the return to an enabled action.
+NVDA suppressed the same-name completion after 403 ms. Other reader versions, audible output and AT-SPI screen-reader delivery remain unmeasured.
 
-**Areas** accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](button.md#known-differences) · [#10](https://github.com/recelilious/chrovelleaf/issues/10) · [#277](https://github.com/recelilious/chrovelleaf/issues/277)
+**Reproduce** Run the paired isolated-reader fixture across the 1,000 ms visual threshold and edit the focused name after pending. Record Button focus, UIA event delivery and NVDA speech submission separately.
+
+**Areas** accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](button-pending-reader.md#focused-name-edits-after-pending) · [#10](https://github.com/recelilious/chrovelleaf/issues/10)
 
 ## Cards and select boxes
 
@@ -218,13 +220,15 @@ Run the example with `cargo run --locked --manifest-path examples/colors-consume
 
 ### Color gradient, swatch and loupe profiles
 
-ColorArea uses 64 horizontal bands. Its HSL and HSB interiors need full-area comparisons. The ColorWheel now has continuous hue, seam and rim evidence at two scales. Loupe transparency, clipping and interruption remain open.
+**Recorded evidence** The packaged ColorArea full-interior comparisons covered normal, repeated and alpha axes, RTL and two scales. On Windows and both WSLg protocols, the ordinary RGB, HSL and HSB scenes had worst per-profile p95 channel differences of 1, 2 and 2 respectively. The ColorWheel has continuous hue, seam and rim evidence at two scales.
+
+The recorded HSL and HSB software snapshot costs increased. Display presentation timing, alpha midpoint rounding, clipped loupe behavior and swatch interaction profiles remain open.
 
 **Reproduce** Repeat captures at additional scale factors, sizes and color spaces. Move a translucent handle near a clipping boundary and through an animation interruption. Capture gradients, rim and background separately.
 
 **Entries** `ColorArea`, `ColorSlider`, `ColorWheel`, `ColorSwatch`, `ColorSwatchPicker`.
 
-**Areas** visual, motion. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](colors-verification.md#known-differences) · [#10](https://github.com/recelilious/chrovelleaf/issues/10) · [#268](https://github.com/recelilious/chrovelleaf/issues/268)
+**Areas** visual, motion. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](colorarea-gradient-verification.md) · [#10](https://github.com/recelilious/chrovelleaf/issues/10)
 
 ### Color picker navigation and names
 
@@ -477,7 +481,7 @@ The scoped editable menu comparison covers independently resolved requests, hidd
 
 **Entries** `Autocomplete`, `ComboBox`, `ComboBoxItem`, `ComboBoxSection`, `Picker`, `PickerItem`, `PickerSection`, `Menu`.
 
-**Areas** input, performance, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](menus-verification.md#editable-menu-loading-comparison) · [#33](https://github.com/recelilious/chrovelleaf/issues/33) · [#283](https://github.com/recelilious/chrovelleaf/issues/283)
+**Areas** input, performance, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](menus-verification.md#editable-menu-loading-comparison) · [#33](https://github.com/recelilious/chrovelleaf/issues/33)
 
 ### Accessible depth and composition
 
@@ -724,15 +728,15 @@ Run the example with `cargo run --locked --manifest-path examples/text-fields/Ca
 
 ### Physical text editing and composition
 
-**Recorded evidence** Packaged Windows Microsoft Pinyin runs measured the candidate panel and caret for TextField, TextArea and SearchField. TextArea covered explicit and soft line breaks and a scrolled insertion point, and the newer editor probes measured before and after a window move.
+**Recorded evidence** Packaged Windows and pinned visible Chromium matched Microsoft Pinyin candidate offsets and IME-owned Return for TextField and TextArea before and after a move. The browser reported intermediate edit callbacks. A separate Windows run covers native SearchField candidate placement.
 
-The pinned browser comparison used CDP for preedit. Actual Microsoft Pinyin handling in Chromium, per-monitor DPI transitions, other IMEs, physical Linux candidate rendering and host clipboard interoperability remain open.
+Physical per-monitor DPI transitions, other IMEs, the live browser SearchField comparison, physical Linux candidate rendering and host clipboard interoperability remain open.
 
 **Reproduce** Replay editing, cancellation and commit with UIA or AT-SPI state and physical caret coordinates. Move across displays with different DPI, exercise a second input method and verify clipboard operations with another application.
 
 **Entries** `TextField`, `TextArea`, `SearchField`.
 
-**Areas** input, visual, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](windows-ime-editor-placement.md#windows-desktop-observations) · [#10](https://github.com/recelilious/chrovelleaf/issues/10) · [#285](https://github.com/recelilious/chrovelleaf/issues/285)
+**Areas** input, visual, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](windows-ime-editor-reference.md#observed-windows-endpoints) · [#10](https://github.com/recelilious/chrovelleaf/issues/10) · [#297](https://github.com/recelilious/chrovelleaf/issues/297)
 
 ### Form error and required-state relationships
 
@@ -795,13 +799,10 @@ Remaining work covers desktop file-manager interoperability, projected WSLg Move
 - Popover, tooltip and dialogs [#31](https://github.com/recelilious/chrovelleaf/issues/31)
 - Menus and pickers [#33](https://github.com/recelilious/chrovelleaf/issues/33)
 - Drag, drop and file triggers [#39](https://github.com/recelilious/chrovelleaf/issues/39)
-- Match the two-dimensional ColorArea gradient across channel pairs [#268](https://github.com/recelilious/chrovelleaf/issues/268)
-- Verify pending Button announcements with a Windows screen reader [#277](https://github.com/recelilious/chrovelleaf/issues/277)
 - Match Divider straight-body placement at fractional origins [#280](https://github.com/recelilious/chrovelleaf/issues/280)
-- Virtualize the native editable menu result list [#283](https://github.com/recelilious/chrovelleaf/issues/283)
-- Compare actual Windows Pinyin input in pinned Chromium and the native editors [#285](https://github.com/recelilious/chrovelleaf/issues/285)
+- Compare Windows Pinyin commit and search actions in SearchField [#297](https://github.com/recelilious/chrovelleaf/issues/297)
 
-Issue links reflect the 2026-12-03 acceptance review. The linked issue keeps its current status.
+Issue links reflect the 2026-12-04 acceptance review. The linked issue keeps its current status.
 
 [evidence-1]: actions.md#windows
 [evidence-2]: actions.md#known-differences
@@ -909,7 +910,7 @@ Issue links reflect the 2026-12-03 acceptance review. The linked issue keeps its
 [evidence-104]: form-validation-verification.md#fedora-wslg-at-spi
 [evidence-105]: ../research/text-fields-comparison.json
 [evidence-106]: text-fields-verification.md#windows-microsoft-pinyin-desktop-check
-[evidence-107]: windows-ime-editor-placement.md#windows-desktop-observations
+[evidence-107]: windows-ime-editor-reference.md#observed-windows-endpoints
 [evidence-108]: transfer.md#local-platform-evidence
 [evidence-109]: transfer.md#per-state-pixel-comparison
 [evidence-110]: transfer.md#known-differences

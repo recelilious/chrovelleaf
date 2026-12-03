@@ -8,6 +8,12 @@ export enum NumericCommitBehavior { snap, validate }
 export enum NumericFocusModality { local, keyboard, pointer }
 export struct NumericStepperRepeatState { tracked: bool, active: bool, generation: int }
 
+enum NumberFieldFocusPart { outside, editor, stepper }
+
+global NumberFieldFocusPaint {
+    in-out property <int> generation;
+}
+
 component NumberFieldTabEntry inherits FocusScope {
     callback enter();
 
@@ -263,14 +269,25 @@ export component NumberField inherits Rectangle {
     private property <string> last-valid: root.written-text;
     private property <bool> side: root.label-position == NumericLabelPosition.side && !root.label.is-empty;
     private property <bool> has-invalid-icon: root.value-invalid && root.enabled;
-    private property <bool> focus-within: root.has-focus || decrement.has-focus || increment-button.has-focus;
+    private property <NumberFieldFocusPart> focus-part: root.has-focus ? NumberFieldFocusPart.editor
+        : decrement.has-focus || increment-button.has-focus ? NumberFieldFocusPart.stepper : NumberFieldFocusPart.outside;
+    private property <bool> focus-within: root.focus-part != NumberFieldFocusPart.outside;
+    private property <NumberFieldFocusPart> previous-focus-part: NumberFieldFocusPart.outside;
+    private property <bool> observing-editor-blur;
+    private property <int> focus-paint-generation;
+    private property <bool> retained-focus-paint;
+    private property <bool> retained-keyboard-outline;
+    private property <bool> has-retained-focus-paint: root.retained-focus-paint
+        && root.focus-paint-generation == NumberFieldFocusPaint.generation;
+    private property <bool> paint-focus-border: root.focus-within || root.has-retained-focus-paint;
     private property <NumericFocusModality> local-modality: NumericFocusModality.keyboard;
     private property <NumericFocusModality> entry-modality: root.focus-entry-modality == NumericFocusModality.local
         ? root.local-modality : root.focus-entry-modality;
     private property <NumericFocusModality> outline-modality;
-    private property <bool> show-focus-ring: root.enabled && root.focus-within
-        && (root.outline-modality == NumericFocusModality.local ? root.entry-modality : root.outline-modality)
-            == NumericFocusModality.keyboard;
+    private property <bool> keyboard-outline: (root.outline-modality == NumericFocusModality.local
+        ? root.entry-modality : root.outline-modality) == NumericFocusModality.keyboard;
+    private property <bool> show-focus-ring: (root.enabled && root.focus-within && root.keyboard-outline)
+        || (root.has-retained-focus-paint && root.retained-keyboard-outline);
     private property <bool> setting-selection;
     private property <bool> leaving-editor-by-tab;
     private property <string> input-name: root.accessible-label.is-empty ? root.label : root.accessible-label;
@@ -329,15 +346,35 @@ export component NumberField inherits Rectangle {
             root.commit();
         }
     }
-    changed focus-within => {
-        if !root.focus-within { root.outline-modality = NumericFocusModality.local; }
-        else if root.outline-modality == NumericFocusModality.local { root.outline-modality = root.entry-modality; }
+    // React Aria arms its disabled-blur observer for an editor only on group
+    // entry. An internal transfer removes it, and entry while paint is still
+    // retained does not re-arm it. Track the appearance separately from focus.
+    changed focus-part => {
+        if !root.focus-within {
+            root.retained-focus-paint = !root.enabled && !root.observing-editor-blur;
+            root.retained-keyboard-outline = root.keyboard-outline;
+            root.outline-modality = NumericFocusModality.local;
+        } else if root.previous-focus-part == NumberFieldFocusPart.outside {
+            root.observing-editor-blur = root.focus-part == NumberFieldFocusPart.editor
+                && !root.has-retained-focus-paint;
+            root.retained-focus-paint = false;
+            NumberFieldFocusPaint.generation += 1;
+            root.focus-paint-generation = NumberFieldFocusPaint.generation;
+            if root.outline-modality == NumericFocusModality.local { root.outline-modality = root.entry-modality; }
+        } else {
+            root.observing-editor-blur = false;
+        }
+        root.previous-focus-part = root.focus-part;
     }
     changed enabled => {
         if !root.enabled {
             editor.clear-focus();
             root.sync-editor();
         }
+    }
+
+    public function clear-retained-focus-paint() {
+        if !root.focus-within { root.retained-focus-paint = false; }
     }
 
     function set-value(present: bool, amount: float) {
@@ -466,9 +503,9 @@ export component NumberField inherits Rectangle {
         border-radius: root.radius;
         background: root.surface;
         border-color: !root.enabled ? (root.dark ? NumberTokens.disabled-border-dark : NumberTokens.disabled-border-light)
-            : root.value-invalid ? (root.focus-within || backing.has-hover
+            : root.value-invalid ? (root.paint-focus-border || backing.has-hover
                 ? (root.dark ? NumberTokens.invalid-active-dark : NumberTokens.invalid-active-light) : root.invalid-color)
-            : root.focus-within ? (root.dark ? NumberTokens.strong-foreground-dark : NumberTokens.strong-foreground-light)
+            : root.paint-focus-border ? (root.dark ? NumberTokens.strong-foreground-dark : NumberTokens.strong-foreground-light)
             : backing.has-hover ? (root.dark ? NumberTokens.hover-border-dark : NumberTokens.hover-border-light)
             : (root.dark ? NumberTokens.track-background-dark : NumberTokens.track-background-light);
         animate border-color {

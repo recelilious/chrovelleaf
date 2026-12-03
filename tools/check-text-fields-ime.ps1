@@ -4,6 +4,8 @@ param (
     [Parameter(Mandatory)][string]$Output,
     [switch]$ComboBox,
     [switch]$EditorPlacement,
+    [switch]$BrowserReference,
+    [string]$ReferenceDependencies,
     [ValidateRange(1.0, 2.0)][double]$Scale = 1,
     [switch]$Moved
 )
@@ -295,6 +297,12 @@ function Enter-Phonetic([string]$Text) {
         [FieldImeWindows]::Press($testWindow, [ushort]$letter)
         Start-Sleep -Milliseconds 45
     }
+}
+
+if ($BrowserReference) {
+    if ($EditorPlacement -or $ComboBox -or !$ReferenceDependencies) { throw 'Select the browser fixture and its pinned dependencies.' }
+    & "$PSScriptRoot/windows-ime-editor-reference.ps1" -Node $Fixture -Output $Output -Dependencies $ReferenceDependencies -Moved:$Moved
+    exit $LASTEXITCODE
 }
 
 if ($EditorPlacement) {
