@@ -35,10 +35,11 @@ const downstream = nativePaths.map(path => {
 });
 
 for (const [profile, cases] of Object.entries(browser.interactions)) {
-  for (const [name, {escaped}] of Object.entries(cases)) {
+  for (const [name, {escaped, activated}] of Object.entries(cases)) {
     assert.deepEqual(escaped.menu, [], `browser ${profile}/${name} Escape closes the menu`);
     assert.equal(escaped.focus, name === 'removes' ? 'body' : 'folder',
       `browser ${profile}/${name} Escape focus`);
+    assert.deepEqual(escaped.events, activated.events, `browser ${profile}/${name} Escape emits no route`);
   }
 }
 

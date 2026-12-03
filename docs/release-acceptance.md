@@ -515,7 +515,7 @@ Run the example with `cargo run --locked --manifest-path examples/navigation/Car
 
 ### Navigation width, routing and semantic roles
 
-**Recorded evidence** Packaged Breadcrumbs compared stable inline and folder keys, keyboard focus, routing and mirrored separators on Windows and both WSLg protocols. The independent Chromium and archived native mount probes isolated four held-font startup differences at 600 px on all three clients.
+**Recorded evidence** Packaged Breadcrumbs compared 252 inline width samples per client, mirrored separators, closed-folder arrow keys, disabled options and group behavior, Escape focus and routing after live resize on Windows and both WSLg protocols. Chromium and archived native probes measured folder keys before and after resize and isolated four held-font startup differences at 600 px on all three clients.
 
 The browser can move the current crumb into the folder when an unrelated document font finishes loading. The native public contract exposes layout and font settings without the browser's font-ready event. The native tree uses available roles and a host navigation policy.
 

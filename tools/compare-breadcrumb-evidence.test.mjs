@@ -19,7 +19,7 @@ function widthReport(field) {
       profiles[`${orientation}-${name}`] = {frames: widths.map(width => ({[field]: width}))};
     }
     interactions[orientation] = Object.fromEntries(['within', 'moves-to-inline', 'removes'].map(name =>
-      [name, {escaped: {focus: name === 'removes' ? 'body' : 'folder', menu: []}}]));
+      [name, {activated: {events: []}, escaped: {focus: name === 'removes' ? 'body' : 'folder', menu: [], events: []}}]));
   }
   return {upstream: s2, profiles, interactions};
 }
