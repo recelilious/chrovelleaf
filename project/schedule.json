@@ -393,7 +393,7 @@
       "status": "in-progress",
       "pr": 147,
       "acceptance": "Audit packaged sources and third-party material, validate a standalone consumer on all target platforms, record known differences and release readiness.",
-      "resume": "Draft preview.4 retains the verified 161-member archive on five display paths. PR 194 completed the default ICU menu notice audit. Rebuild and verify a new integrated archive before advancing the draft."
+      "resume": "Draft preview.5 contains the frozen e04f0bd crate. Run the 84-entry plan and repeat the independent package, downstream and registry dry-run checks at 408980c."
     },
     {
       "id": "press",
@@ -1529,7 +1529,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare editor and stepper focus rings, modality changes, repeated pointer stepping and traversal in Chromium and the archived native consumer.",
-      "resume": "PR 226 merged the held-Tab and local focus changes. Review PR 231's host binding and Chromium blur evidence. The standalone modality limit and held-stepper repeat after blur remain tracked by this issue.",
+      "resume": "PR 231 merged. The packaged host binding passed all three available window paths. Track the 14 residual differences in 130 focus observations, including standalone sibling modality and repeat after stepper blur.",
       "pr": 231
     },
     {
@@ -1544,7 +1544,8 @@
       ],
       "status": "in-progress",
       "acceptance": "Prepare existing independent single- and multi-crate Slint applications from a pinned distributable artifact, verify real extended behavior and input integrity, and retain licenses and source instructions.",
-      "resume": "Agree the standalone preparation and Cargo workspace contract. Reuse the standard extended preparation; integrate the reviewed combined Popover changes from issue 193 before final verification."
+      "resume": "PR 234 supplies independent workspace preparation. Verify the selected application in a multi-member workspace when a sibling supplies an unrelated dependency.",
+      "pr": 234
     },
     {
       "id": "popover-presentation-performance",
@@ -1556,10 +1557,37 @@
         "popover-general-hit-testing",
         "table-tree-frame-cost"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Measure nominal-speed open, exit, reversal and idle in an archived native release consumer on Windows. Separate application redraw, marked desktop images and injected input; validate complete and missing samples.",
-      "resume": "Independently verify the guarded Windows presentation captures, time distributions and unmatched frame markers at the measured display setting.",
+      "resume": "PR 229 merged. The maintained verifier independently replayed all 12 Windows trials and 108 actions across four profiles. See docs/performance-popover.md for the measured endpoints and unavailable physical latency.",
       "pr": 229
+    },
+    {
+      "id": "picker-popup-time-fields",
+      "issue": 235,
+      "title": "Match the time fields inside DatePicker and DateRangePicker popovers",
+      "owner": "dates",
+      "branch": "codex/picker-popup-time-fields",
+      "needs": [
+        "dates",
+        "overlays"
+      ],
+      "status": "in-progress",
+      "acceptance": "Compare single and range popup edits, precision, focus, read-only and locale behavior in Chromium and the packaged native fixture on all three available client paths.",
+      "resume": "Trace pinned picker composition, then record the public contract and paired input sequences."
+    },
+    {
+      "id": "toast-stack-show-all",
+      "issue": 236,
+      "title": "Match interrupted Show all transitions in the native toast stack",
+      "owner": "notifications",
+      "branch": "codex/toast-stack-show-all",
+      "needs": [
+        "notifications"
+      ],
+      "status": "in-progress",
+      "acceptance": "Compare time, geometry, layering, focus, hit testing and interruption under both motion preferences for Show all in the browser and the packaged native fixture.",
+      "resume": "Capture the pinned stacked notification behavior and agree on the interruption and reduced-motion contract before editing the control."
     }
   ],
   "reviews": [
