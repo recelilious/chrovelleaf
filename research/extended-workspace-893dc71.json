@@ -7,7 +7,7 @@
   "bundle": {
     "name": "chrovelleaf-extended-0.1.0-v1.tar.gz",
     "format": "chrovelleaf-extended-source-v1",
-    "sha256": "9e8d0dc252932e52c8a486f79b63b571d1b71724c6c6ba95a32519c5035e944c",
+    "sha256": "bbfa55792661163526adf97bb09a45102d660218425e68b97b01aa2b7501dffd",
     "members": 24,
     "preparedTreeSha256": "097a748d3c94a46642cea186c846cbef0bea07ef37aab054b05b1b313442ae96"
   },
@@ -96,7 +96,8 @@
             }
           ],
           "executableSha256": "b2c4597d89623de3c5509ccd00177e7f8c2552c6ad92b0d63152867859a9d85f",
-          "workspaceLockSha256": "77dacace745e7f2e4f48d38ff0a15dea419287a15f65b4932875e8511015e593"
+          "workspaceLockSha256": "77dacace745e7f2e4f48d38ff0a15dea419287a15f65b4932875e8511015e593",
+          "package": "independent-overlay-client"
         },
         {
           "layout": "workspace",
@@ -133,7 +134,8 @@
             }
           ],
           "executableSha256": "7221dd84792f22e4a0555f2dc2d4726fac2d38f57e1a43a97960c858fc2a296b",
-          "workspaceLockSha256": "8cacd9bf21669e83d937de032e753a72bd296966ce0f1c69f3531e15834d03a1"
+          "workspaceLockSha256": "8cacd9bf21669e83d937de032e753a72bd296966ce0f1c69f3531e15834d03a1",
+          "package": "independent-overlay-client"
         }
       ],
       "stock": {
@@ -182,7 +184,8 @@
             }
           ],
           "executableSha256": "cc38eefb323e1c4d40f150a76ec63c1e6485ed1984300dd498b38393978c739e",
-          "workspaceLockSha256": "8326c1afec63ceba87858d363baa6b73684929d9b1a8f8fb6cdc637ae96e5611"
+          "workspaceLockSha256": "8326c1afec63ceba87858d363baa6b73684929d9b1a8f8fb6cdc637ae96e5611",
+          "package": "independent-overlay-client"
         },
         "x11": {
           "layout": "workspace",
@@ -219,7 +222,8 @@
             }
           ],
           "executableSha256": "45e5889bd02ee6d88423f4fcbb6a7cc8f75f166bb586eefbea3cde60a11a941f",
-          "workspaceLockSha256": "8326c1afec63ceba87858d363baa6b73684929d9b1a8f8fb6cdc637ae96e5611"
+          "workspaceLockSha256": "8326c1afec63ceba87858d363baa6b73684929d9b1a8f8fb6cdc637ae96e5611",
+          "package": "independent-overlay-client"
         }
       }
     }
