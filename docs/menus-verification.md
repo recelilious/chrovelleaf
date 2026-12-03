@@ -173,7 +173,7 @@ On Fedora 44, both window runs used the standalone fixture with its Rust and Sli
 
 For Wayland, build the layout example with `--no-default-features --features wayland`. The dual-feature build is suitable for XWayland. Slint 1.19.1 selects X11 on WSL when both features are enabled, as shown in `i-slint-backend-winit`'s `lib.rs` event-loop defaults. The first dual-feature Wayland attempt exited before opening a window because the harness had removed `DISPLAY`. Run `tools/linux/smoke.py --require-exit` on each binary with a distinct report directory, using `--frameless` for Wayland. Pass both native `observed.json` reports to `tools/compare-menu-layouts.mjs` with the browser report. Use the serialized desktop wrapper for the window runs. [WSLg host setup](linux-wslg.md) · [Consumer layout setup](menus.md#row-models-and-layout)
 
-The combined Windows archive at `e97e7f6d3a56a3a178acf59e3cff6b210d8f7759` also passed the layout and async reference comparisons. A dedicated nested ComboBox probe hid its pane, published the first-page cursor while hidden, reflowed the layout and reopened it. Showing the pane requested the first page once, and the reopened list committed the selected option.
+The combined Windows archive at `e97e7f6d3a56a3a178acf59e3cff6b210d8f7759` also passed the layout and async reference comparisons. A nested ComboBox probe hid its pane, supplied a new page generation and reflowed the layout. The request count stayed fixed while hidden and after showing the closed ComboBox. Keyboard reopening requested the new generation once, flipped the menu above its new anchor and kept the active row. The reopened list committed the selected option by pointer.
 
 ## Editable menu loading comparison
 
