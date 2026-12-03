@@ -111,9 +111,9 @@ first sequence lost the final row and the second placed each row 3 px too high.
 
 Chromium 141.0.7390.37 rendered the pinned fixture at a 330 × 240 CSS px
 viewport and DPR 2. The native consumer imported the public Text from the
-audited crate at source revision `70dc7b50a4446dadfb22025ac0174336086e6ef7`.
+audited crate at source revision `df2565c9fc53dd828723eaa98732b7ca29ee4e9e`.
 Archive SHA-256 was
-`731f25ace07112e1fbfb8eb60bbc45244a89629752c4f22d258d0d364b606658`.
+`eb73b5419dcf5676b1dd022c002ad4cda421420c6e000a2c640b6e5eb330e936`.
 The consumer used winit's software renderer, a 330 × 240 logical px window,
 scale factor 2 and local Arial at 20 logical px. Font and viewport inputs were
 matched to the browser, including the direction and alignment for each sample.
