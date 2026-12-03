@@ -1871,6 +1871,19 @@
       "status": "in-progress",
       "acceptance": "Measure and reduce repeated reads when the editable result model and query are unchanged. Preserve localization, selection, sections, same-length changes and asynchronous replacement. Compare release-mode access counts and timing on available native clients.",
       "resume": "Use PR 293 as the realized-row baseline. Isolate reads per input step and model invalidation, then compare matching archived release consumers."
+    },
+    {
+      "id": "optimized-menu-distribution",
+      "title": "Verify optimized menu data and notices in Windows and Linux distributions",
+      "issue": 302,
+      "owner": "root",
+      "branch": "codex/optimized-menu-distribution",
+      "needs": [
+        "menu-installer"
+      ],
+      "status": "in-progress",
+      "acceptance": "Run all three menu linkage profiles from the frozen crate on Windows and Fedora in release mode. Verify complete case results, embedded data and notices, inspect native imports, and reject substituted hosts, profiles, or incomplete observations.",
+      "resume": "The preview.7 source archive has been downloaded and hashed. Both native hosts are producing optimized external builds."
     }
   ],
   "reviews": [

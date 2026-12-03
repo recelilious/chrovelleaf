@@ -262,3 +262,13 @@ The default added seven compiled registry packages to this fixture. It also gave
 The default adapter passed 12 cases covering canonical normalization, accents, Turkish and Swedish distinctions, punctuation and UTF-16 windows with supplementary characters. Both lowercase configurations passed the corresponding fallback expectations. The full 975,852-byte menu collation blob occurred in the default executable. Both fallback executables were checked for the same blob and returned no match. The retained source archive includes the data and the combined Unicode-3.0 notice for ICU `release-79.1rc` and CLDR 49.0.0. Keep the archive notice with the source and with downstream distributions that embed these tables. [Menu matching contract](menus-contract.md)
 
 These receipts cover offscreen Windows execution and development builds. Linux, macOS, and release-profile linking require separate evidence for those targets.
+
+## Optimized menu binaries on Windows and Fedora
+
+Use the preview.7 archive from the [release verification](release-verification.md) and its exact source checkout. On each build host, run the three menu profiles above with `--release`. Pass the same `--cache DIRECTORY` to successive builds on that host to reuse Cargo intermediates. Each build still needs its own fresh output directory. Run the inventory tool on that host with `--output PROOF/inventory`, then run `menu-evidence.mjs PROOF PROOF/inventory PROOF/release-receipt.json`. The latter executes the three binaries and verifies the full collation data, named menu outcomes, package roles and retained notices.
+
+For the cross-host comparison, copy each host's `release-receipt.json` and `inventory/inventory.json` into the corresponding proof directory on the comparison machine. The following command reads the archive and both directories. It checks the target triples, optimized profile, inspected executable identities, feature selection, notice digest and complete case results against the retained behavioral baseline. The output records the import-table or ELF dependencies observed by each host.
+
+```sh
+node tools/release-licenses/compare-menu-release.mjs candidate.crate windows-proof fedora-proof
+```
