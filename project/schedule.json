@@ -391,9 +391,9 @@
         "colorwheel-continuous-ramp"
       ],
       "status": "in-progress",
-      "pr": 258,
+      "pr": 295,
       "acceptance": "Audit packaged sources and third-party material, validate a standalone consumer on all target platforms, record known differences and release readiness.",
-      "resume": "Preview 6 is verified at 408980c. At 4afdc7c both an extracted archive and the pinned Git dependency passed the 20-page Windows consumer. Windows reproduced the source archive and optional 26-member bundle. Collect complete local CI and independently compare the Fedora packages and client runs."
+      "resume": "Preview 7 is verified at 4afdc7c. Independent Windows and Fedora packages and 88-entry plans passed, including five external runtime paths and two Apple target checks. All four draft attachments were independently downloaded and verified. Later control and performance changes remain under review."
     },
     {
       "id": "press",
@@ -1774,7 +1774,8 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare timed pending, early cancellation, completion, repeat and retained focus with the same real Windows assistive client on pinned Chromium and the archived Button. Identify the speech and provider endpoints and preserve the tested desktop state.",
-      "resume": "Set up the dedicated test window and screen-reader profile and establish the pinned reference announcement trace."
+      "resume": "Set up the dedicated test window and screen-reader profile and establish the pinned reference announcement trace.",
+      "pr": 292
     },
     {
       "id": "divider-fractional-placement",
@@ -1801,7 +1802,8 @@
       ],
       "status": "in-progress",
       "acceptance": "Bound realized editable menu rows to the viewport while preserving distant selection, keyboard and pointer behavior, section layout, asynchronous replacement and provider access. Record large-model timings and packaged comparisons on each available client.",
-      "resume": "Trace the pinned ComboBox Virtualizer and measure live row counts in the old external consumer at two large sizes before changing row realization."
+      "resume": "Trace the pinned ComboBox Virtualizer and measure live row counts in the old external consumer at two large sizes before changing row realization.",
+      "pr": 293
     },
     {
       "id": "windows-ime-editor-reference",
