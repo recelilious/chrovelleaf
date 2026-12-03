@@ -764,7 +764,7 @@ Remaining work covers desktop file-manager interoperability, projected WSLg Move
 
 **Areas** input. **Targets** WSLg XWayland. [Source and limits](transfer.md#local-platform-evidence) · [#39](https://github.com/recelilious/chrovelleaf/issues/39)
 
-## Related open issues
+## Related issues
 
 - Divider release acceptance [#9](https://github.com/recelilious/chrovelleaf/issues/9)
 - Control parity and performance [#10](https://github.com/recelilious/chrovelleaf/issues/10)
