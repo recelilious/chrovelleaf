@@ -1,6 +1,6 @@
 use crate::{
     NumericBehavior, NumericFocusModality, NumericFormatStyle, NumericMatrix, NumericRange,
-    NumericValue,
+    NumericStepperRepeatState, NumericValue,
 };
 use i_slint_backend_testing::{AccessibleRole, ElementHandle, Orientation};
 use i_slint_core::accessibility::AccessibleStringProperty;
@@ -11,7 +11,7 @@ use i_slint_core::platform::InternalEvent;
 use i_slint_core::window::WindowInner;
 use slint::platform::{update_timers_and_animations, Key, PointerEventButton, WindowEvent};
 use slint::{ComponentHandle, LogicalPosition, LogicalSize, PhysicalSize, SharedString, Window};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::fs::{self, File};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -459,7 +459,7 @@ fn verify_fractional_inputs(app: &NumericBehavior) {
     assert_eq!(app.get_arabic_draft(), "١٬٢٣٤٫٥");
 }
 
-fn focus_fixture_item(w: &Window, name: &str) -> ItemRc {
+pub(crate) fn focus_fixture_item(w: &Window, name: &str) -> ItemRc {
     let mut found = None;
     visit_items(
         &WindowInner::from_pub(w).component(),
@@ -834,6 +834,183 @@ fn verify_focus(app: &NumericBehavior, output: &Path, dark: bool, isolated: bool
     Ok(())
 }
 
+fn verify_stepper_repeat(app: &NumericBehavior, output: &Path, isolated: bool) -> Result {
+    let w = app.window();
+    let window = WindowInner::from_pub(w);
+    app.set_repeat_fixture(true);
+    update_timers_and_animations();
+    let first = focus_fixture_item(w, "Increase First count");
+    let second = focus_fixture_item(w, "Increase Second count");
+    let first_scope = first.downcast::<FocusScope>().expect("first stepper scope");
+    let second_scope = second
+        .downcast::<FocusScope>()
+        .expect("second stepper scope");
+    let focus = |item| window.set_focus_item(item, true, FocusReason::Programmatic);
+    let values = || [app.get_first_count().value, app.get_second_count().value];
+    let events: Events = Default::default();
+    let first_events = events.clone();
+    app.on_first_count_event(move |value| append(&first_events, "first", numeric(value)));
+    let second_events = events.clone();
+    app.on_second_count_event(move |value| append(&second_events, "second", numeric(value)));
+    let mut trace = String::new();
+    let mut mark = |name: &str, active: &str, expected: [f32; 2], changes: &[&str]| {
+        update_timers_and_animations();
+        let observed = if first_scope.as_pin_ref().has_focus() {
+            "first"
+        } else if second_scope.as_pin_ref().has_focus() {
+            "second"
+        } else if app.get_before_focused() {
+            "outside"
+        } else {
+            "inactive"
+        };
+        let events = events.borrow_mut().drain(..).collect::<Vec<_>>();
+        assert_eq!(observed, active, "{name} focus");
+        assert_eq!(values(), expected, "{name} values");
+        assert_eq!(events, changes, "{name} callbacks");
+        trace.push_str(&format!(
+            "{name}\t{observed}\t{},{}\t{}\n",
+            expected[0],
+            expected[1],
+            events.join("\t")
+        ));
+    };
+    let advance = |ms| {
+        let duration = Duration::from_millis(ms);
+        if isolated {
+            i_slint_backend_testing::mock_elapsed_time(duration);
+        } else {
+            let until = std::time::Instant::now() + duration;
+            while std::time::Instant::now() < until {
+                std::thread::sleep(Duration::from_millis(4));
+                update_timers_and_animations();
+            }
+        }
+    };
+    let reach = |mock_ms, target| {
+        if isolated {
+            advance(mock_ms);
+        } else {
+            let until = std::time::Instant::now() + Duration::from_millis(650);
+            while values() != target && std::time::Instant::now() < until {
+                advance(4);
+            }
+        }
+        assert_eq!(values(), target, "repeat before deadline");
+    };
+    let generation = Cell::new(0_i32);
+    let publish = |active| {
+        app.set_window_stepper_repeat(NumericStepperRepeatState {
+            tracked: true,
+            active,
+            generation: generation.get(),
+        });
+    };
+    let release = |text: SharedString| {
+        generation.set(generation.get().wrapping_add(1));
+        publish(true);
+        key_event(w, text, false);
+    };
+    publish(true);
+
+    focus(&first);
+    key_event(w, " ", true);
+    advance(25);
+    app.invoke_focus_before();
+    release(" ".into());
+    advance(500);
+    mark("early-release", "outside", [1., 0.], &["first=1"]);
+
+    focus(&first);
+    key_event(w, " ", true);
+    advance(25);
+    focus(&second);
+    repeat_key(w, " ");
+    mark("late-held-before-delay", "second", [2., 0.], &["first=2"]);
+    key(w, Key::Escape);
+    reach(390, [3., 0.]);
+    mark("late-after-delay", "second", [3., 0.], &["first=3"]);
+    release(" ".into());
+    advance(150);
+    mark("late-release-other-stepper", "second", [3., 0.], &[]);
+
+    focus(&first);
+    key_event(w, " ", true);
+    advance(20);
+    focus(&second);
+    key_event(w, Key::Return, true);
+    if isolated {
+        reach(380, [5., 1.]);
+        reach(20, [5., 2.]);
+    } else {
+        reach(0, [5., 2.]);
+    }
+    mark(
+        "two-fields-held",
+        "second",
+        [5., 2.],
+        &["first=4", "second=1", "first=5", "second=2"],
+    );
+    release(" ".into());
+    advance(75);
+    mark("two-fields-first-release", "second", [5., 2.], &[]);
+    release(Key::Return.into());
+    advance(150);
+    mark("two-fields-both-released", "second", [5., 2.], &[]);
+
+    focus(&first);
+    key_event(w, " ", true);
+    advance(20);
+    app.invoke_focus_before();
+    mark(
+        "before-window-deactivation",
+        "outside",
+        [6., 2.],
+        &["first=6"],
+    );
+    generation.set(generation.get().wrapping_add(1));
+    publish(false);
+    w.dispatch_event(WindowEvent::WindowActiveChanged(false));
+    advance(400);
+    mark("after-window-deactivation", "inactive", [6., 2.], &[]);
+    publish(true);
+    w.dispatch_event(WindowEvent::WindowActiveChanged(true));
+    release(" ".into());
+    advance(180);
+    mark("after-window-reactivation", "outside", [6., 2.], &[]);
+
+    // Deliver release and re-press without a render or timer pump between
+    // them. The earlier generation must never take ownership of the new hold.
+    focus(&first);
+    key_event(w, " ", true);
+    focus(&second);
+    generation.set(generation.get().wrapping_add(1));
+    publish(true);
+    w.dispatch_event(WindowEvent::KeyReleased { text: " ".into() });
+    w.dispatch_event(WindowEvent::KeyPressed { text: " ".into() });
+    reach(400, [7., 4.]);
+    release(" ".into());
+    advance(160);
+    mark(
+        "release-and-repress",
+        "second",
+        [7., 4.],
+        &["first=7", "second=3", "second=4"],
+    );
+
+    app.set_window_stepper_repeat(NumericStepperRepeatState::default());
+    focus(&first);
+    key_event(w, " ", true);
+    app.invoke_focus_before();
+    advance(470);
+    mark("stock-focus-loss", "outside", [8., 4.], &["first=8"]);
+    key_event(w, " ", false);
+
+    fs::write(output.join("native-stepper-repeat.tsv"), trace)?;
+    app.set_repeat_fixture(false);
+    Ok(())
+}
+
 fn node(app: &NumericBehavior, label: &str) -> ElementHandle {
     let mut matching = ElementHandle::find_by_accessible_label(app, label);
     let first = matching
@@ -999,6 +1176,7 @@ pub fn isolated(output: PathBuf) -> Result {
     verify_focus(&app, &output, true, true)?;
     app.set_dark(false);
     verify(&app, &output, true)?;
+    verify_stepper_repeat(&app, &output, true)?;
     app.hide()?;
     let matrix = NumericMatrix::new()?;
     matrix.invoke_configure();
@@ -1026,6 +1204,7 @@ pub fn windowed(output: PathBuf, frameless: bool) -> Result {
             verify_focus(&app, &output, true, false).unwrap();
             app.set_dark(false);
             verify(&app, &output, false).unwrap();
+            verify_stepper_repeat(&app, &output, false).unwrap();
             let matrix = NumericMatrix::new().unwrap();
             matrix.invoke_configure();
             matrix.set_frameless(frameless);

@@ -43,6 +43,16 @@ function Regression() {
   </section>;
 }
 
+function StepperRepeat() {
+  return <section id="behavior">
+    <button id="outside">Outside</button>
+    <NumberField label="First count" defaultValue={0} minValue={0} maxValue={10}
+      onChange={v => report('first', v)} UNSAFE_className="first-count"/>
+    <NumberField label="Second count" defaultValue={0} minValue={0} maxValue={10}
+      onChange={v => report('second', v)} UNSAFE_className="second-count"/>
+  </section>;
+}
+
 function Behavior({focusTest}) {
   const [number, setNumber] = useState(3);
   const [disabled, setDisabled] = useState(false);
@@ -75,4 +85,5 @@ function Behavior({focusTest}) {
 }
 
 createRoot(document.getElementById('app')).render(location.search === '?matrix' ? <Matrix/>
-  : location.search === '?regression' ? <Regression/> : <Behavior focusTest={location.search === '?focus'}/>);
+  : location.search === '?regression' ? <Regression/> : location.search === '?stepper-repeat' ? <StepperRepeat/>
+  : <Behavior focusTest={location.search === '?focus'}/>);
