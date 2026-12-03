@@ -218,8 +218,7 @@ export component OverlayLayer inherits Rectangle {
             let bounds = root.sample-bounds;
             root.white-sample = false;
             root.sampling-exit-paint = true;
-            let black = OverlayExitCapture.sample(bounds.x, bounds.y, bounds.width, bounds.height, false);
-            if (black.width > 0) {
+            if (OverlayExitCapture.sample(bounds.x, bounds.y, bounds.width, bounds.height, false).width > 0) {
                 root.white-sample = true;
                 root.retained-exit-paint = OverlayExitCapture.sample(bounds.x, bounds.y, bounds.width, bounds.height, true);
             } else {
@@ -304,6 +303,7 @@ export component OverlayLayer inherits Rectangle {
     if root.modal && (root.open || root.backdrop-progress > 0): Rectangle {
         width: 100%;
         height: 100%;
+        visible: !root.sampling-exit-paint;
         background: SpectrumOverlayTokens.backdrop;
         opacity: root.holding-exit ? root.held-backdrop-progress : root.backdrop-progress;
     }
@@ -336,6 +336,7 @@ export component OverlayLayer inherits Rectangle {
 
     if !root.curved-arrow && root.arrow-width > 0px && root.panel-width > 0px && root.panel-height > 0px
         && (root.open || root.progress > 0): Path {
+        visible: !root.sampling-exit-paint;
         private property <bool> vertical: root.arrow-side == OverlayPlacement.top
             || root.arrow-side == OverlayPlacement.bottom;
         x: root.panel-x + root.travel-x + (self.vertical ? root.arrow-center - self.width / 2
@@ -375,6 +376,7 @@ export component OverlayLayer inherits Rectangle {
         visible: root.open || root.progress > 0;
         opacity: root.sampling-exit-paint ? 1 : root.progress;
 
+        // The capture plate covers the chrome. Skip its paint in both samples.
         // In the reference the filter values are Gaussian standard deviations.
         // Slint box shadow blur takes twice that value.
         for shadow in [
@@ -387,7 +389,7 @@ export component OverlayLayer inherits Rectangle {
         ]: Rectangle {
             width: parent.width;
             height: parent.height;
-            visible: root.elevated;
+            visible: root.elevated && !root.sampling-exit-paint;
             background: root.panel-color;
             border-radius: root.panel-radius;
             drop-shadow-offset-y: shadow.y;
@@ -399,18 +401,21 @@ export component OverlayLayer inherits Rectangle {
             y: -root.outline-width;
             width: parent.width + 2 * root.outline-width;
             height: parent.height + 2 * root.outline-width;
+            visible: !root.sampling-exit-paint;
             background: root.outline-color;
             border-radius: root.panel-radius + root.outline-width;
         }
         Rectangle {
             width: 100%;
             height: 100%;
+            visible: !root.sampling-exit-paint;
             background: root.panel-color;
             border-radius: root.panel-radius;
         }
 
         if root.curved-arrow && root.arrow-width > 0px && panel.width > 0px && panel.height > 0px
             && (root.open || root.progress > 0): PopoverArrow {
+            visible: !root.sampling-exit-paint;
             side: root.arrow-side;
             center: root.arrow-center;
             panel-width: panel.width;

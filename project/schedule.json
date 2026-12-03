@@ -618,7 +618,7 @@
       "owner": "overlays",
       "status": "implemented-with-gaps",
       "pr": 157,
-      "resume": "PR 148 retained exit content. PR 157 measures release close-to-frame latency and reduces capture work while testing semi-transparent child changes, clipping and reversal."
+      "resume": "Merged PR 157. At 2x the Windows release median close-to-desktop threshold changed from 88.63 to 81.78 ms; observed maxima increased. Trace pointer, focus and accessibility over the live S2 exit before replacing synchronous capture."
     },
     {
       "id": "collections",
@@ -1203,9 +1203,9 @@
         "quota"
       ],
       "status": "in-progress",
-      "pr": null,
+      "pr": 159,
       "acceptance": "Persist per-check receipts, resume the verified prefix for the same clean commit and platform, and report only complete successful suites.",
-      "resume": "Implement explicit recovery in the existing local runner on codex/resumable-local-ci. Reproduce interrupted, retried and incompatible runs with a bounded fixture."
+      "resume": "PR 159 records case-boundary receipts for clean local runs. Distinguish a still-running process from a recycled PID and verify recovery on Windows and Fedora."
     }
   ],
   "reviews": [
