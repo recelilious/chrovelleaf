@@ -20,13 +20,14 @@ export const adapters = {
         ("accessible-column-count", Type::Int32),
         ("accessible-row-index", Type::Int32),
         ("accessible-column-index", Type::Int32),
+        ("accessible-focusable-table-cell", Type::Bool),
         ("accessible-sort-direction", Type::Int32),
         ("accessible-action-select-row", noarg_callback_type()),
         ("accessible-action-deselect-row", noarg_callback_type()),`],
   ],
   'i-slint-core': [
     ['accessibility.rs', '    ActiveOption,\n}',
-      '    ActiveOption,\n    TableRole,\n    TreeLevel,\n    RowCount,\n    ColumnCount,\n    RowIndex,\n    ColumnIndex,\n    SortDirection,\n}'],
+      '    ActiveOption,\n    TableRole,\n    TreeLevel,\n    RowCount,\n    ColumnCount,\n    RowIndex,\n    ColumnIndex,\n    FocusableTableCell,\n    SortDirection,\n}'],
     ['accessibility.rs', '    Collapse,\n    /// This is currently unused',
       '    Collapse,\n    SelectRow,\n    DeselectRow,\n    /// This is currently unused'],
     ['accessibility.rs', '        const Collapse = 1 << 7;',
@@ -34,8 +35,8 @@ export const adapters = {
   ],
   'i-slint-backend-winit': [
     ['accesskit.rs', '        if matches!(\n            role,\n            Role::Button',
-      `        if matches!(role, Role::GridCell | Role::RowHeader | Role::ColumnHeader)
-            && index(AccessibleStringProperty::ColumnIndex).is_some()
+      `        if item.accessible_string_property(AccessibleStringProperty::FocusableTableCell)
+            .is_some_and(|value| value == "true")
             && !node.is_disabled()
         {
             node.add_action(Action::Focus);
@@ -47,6 +48,13 @@ export const adapters = {
     ['accesskit.rs', '                WindowInner::from_pub(window).set_focus_item(item, true, FocusReason::PointerClick);',
       `                let cell = item.accessible_string_property(AccessibleStringProperty::TableRole)
                     .is_some_and(|role| matches!(role.as_str(), "2" | "3" | "4"));
+                if cell && (!item.accessible_string_property(AccessibleStringProperty::FocusableTableCell)
+                    .is_some_and(|value| value == "true")
+                    || item.accessible_string_property(AccessibleStringProperty::Enabled)
+                        .is_some_and(|value| value == "false"))
+                {
+                    return;
+                }
                 let reason = if cell { FocusReason::Programmatic } else { FocusReason::PointerClick };
                 WindowInner::from_pub(window).set_focus_item(item, true, reason);`],
     ['accesskit.rs', '            Action::Click => AccessibilityAction::Default,',
@@ -369,11 +377,13 @@ export const controls = [
     `        accessible-role: text;
         accessible-table-role: root.semantics-role;
         accessible-row-index: root.semantics-row;
-        accessible-column-index: root.semantics-column;`],
+        accessible-column-index: root.semantics-column;
+        accessible-focusable-table-cell: root.cell-focus-enabled;`],
   ['ui/controls/table-parts.slint', '        accessible-label: root.column-data.accessible-label',
     `        accessible-table-role: root.semantics-role;
         accessible-row-index: root.semantics-row;
         accessible-column-index: root.semantics-column;
+        accessible-focusable-table-cell: root.cell-focus-enabled;
         accessible-sort-direction: root.sort-direction == TableSortDirection.ascending ? 1
             : root.sort-direction == TableSortDirection.descending ? 2 : 0;
         accessible-label: root.column-data.accessible-label`],

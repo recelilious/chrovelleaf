@@ -245,6 +245,12 @@ void verify_cells(Fixture& app, IUIAutomationElement* inventory, bool extended) 
     });
     app.send("escape");
     wait_for("canceling the editor restores the cell", [&] { return app.focused(L"30 units", cell); });
+    app.send("f2");
+    wait_for("the same cell can open its editor again", [&] { return app.focused(L"Quantity", UIA_EditControlTypeId); });
+    app.send("enter");
+    wait_for("committing the editor restores the cell", [&] { return app.focused(L"30 units", cell); });
+    app.send("end");
+    wait_for("End scrolls to and focuses the last row in the same column", [&] { return app.focused(L"80 units", cell); });
     app.send("home");
     wait_for("Home restores the first row in the current column", [&] { return app.focused(L"10 units", cell); });
     app.send("move-first-row");
@@ -252,6 +258,11 @@ void verify_cells(Fixture& app, IUIAutomationElement* inventory, bool extended) 
     if (extended) verify_at(7, 1, L"10 units", L"gridcell");
     app.send("restore-first-row");
     wait_for("returning the row restores its first logical position", [&] { return app.focused(L"10 units", cell); });
+    app.send("swap-first-columns");
+    wait_for("the focused cell follows its column key through reordering", [&] { return app.focused(L"10 units", cell); });
+    if (extended) verify_at(1, 0, L"10 units", L"gridcell");
+    app.send("swap-first-columns");
+    wait_for("restoring column order keeps Quantity focused", [&] { return app.focused(L"10 units", cell); });
     if (extended) {
         const auto charlie = verify_at(3, 1, L"30 units", L"gridcell");
         check(charlie->SetFocus(), "request native focus on the Charlie quantity cell");
@@ -259,11 +270,32 @@ void verify_cells(Fixture& app, IUIAutomationElement* inventory, bool extended) 
         check(verify_at(1, 1, L"10 units", L"gridcell")->SetFocus(), "return native focus to Alpha's quantity");
         wait_for("returning native focus reaches Alpha's quantity", [&] { return app.focused(L"10 units", cell); });
     }
+    for (const char* key : {"tab", "backtab"}) {
+        app.send(key);
+        wait_for("the table releases native focus on Tab and Backtab", [&] {
+            return app.focused(L"Year 2026", extended ? UIA_TreeItemControlTypeId : UIA_ListItemControlTypeId);
+        });
+        app.send("focus-table");
+        wait_for("table entry restores the logical cell", [&] { return app.focused(L"10 units", cell); });
+    }
     app.send("left");
+    wait_for("the first left arrow focuses Alpha's row-header cell", [&] {
+        return flag(app.node(L"Alpha", cell, extended ? L"rowheader" : L"").Get(), UIA_HasKeyboardFocusPropertyId);
+    });
     app.send("left");
     wait_for("moving left out of the first data cell returns to row focus", [&] {
         return flag(app.node(L"Alpha", row, extended ? L"row" : L"").Get(), UIA_HasKeyboardFocusPropertyId);
     });
+    app.send("rtl");
+    app.send("left");
+    app.send("left");
+    wait_for("RTL left arrow enters and moves through the row in model order", [&] { return app.focused(L"10 units", cell); });
+    app.send("right");
+    app.send("right");
+    wait_for("RTL right arrow exits the first data cell to row focus", [&] {
+        return flag(app.node(L"Alpha", row, extended ? L"row" : L"").Get(), UIA_HasKeyboardFocusPropertyId);
+    });
+    app.send("ltr");
 }
 
 void verify(Fixture& app, DWORD pid, bool extended, bool columns_only) {

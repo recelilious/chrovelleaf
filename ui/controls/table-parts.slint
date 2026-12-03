@@ -123,6 +123,7 @@ export component Cell inherits TablesSurface {
     in property <bool> cell-semantics: true;
     in property <bool> row-header;
     in property <bool> current-cell;
+    in property <bool> cell-focus-enabled;
     callback cell-focus(bool);
     callback cell-pressed(KeyEvent) -> EventResult;
     callback cell-released(KeyEvent) -> EventResult;
@@ -136,7 +137,7 @@ export component Cell inherits TablesSurface {
         accessible-label: root.cell-data.accessible-label == "" ? root.cell-data.text : root.cell-data.accessible-label;
         accessible-description: root.row-header ? @tr("Row header") : "";
         accessible-enabled: root.enabled;
-        enabled: root.enabled;
+        enabled: root.enabled && root.cell-focus-enabled;
         current-cell: root.current-cell;
         cell-focus(focused) => { root.cell-focus(focused); }
         key-pressed(event) => { return root.cell-pressed(event); }
@@ -222,7 +223,7 @@ export component Column inherits Cell {
         accessible-expanded: root.header-menu && root.menu-open;
         accessible-action-default => { root.activate-header(); }
         accessible-action-expand => { if (root.header-menu && !root.menu-open) { root.activate-header(); } }
-        enabled: root.enabled;
+        enabled: root.enabled && root.cell-focus-enabled;
         current-cell: root.current-cell;
         cell-focus(focused) => { root.cell-focus(focused); }
         key-pressed(event) => { return root.cell-pressed(event); }

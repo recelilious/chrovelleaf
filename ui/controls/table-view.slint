@@ -408,7 +408,10 @@ export component TableView inherits TablesInteraction {
             let next = focused-column + (later ? 1 : -1);
             if (focus-header) { focused-column = max(0, min(column-count - 1, next)); }
             else if (focused-column < 0) { focused-column = later ? 0 : column-count - 1; }
-            else { focused-column = next >= column-count ? -1 : next; }
+            else if (next < 0 || next >= column-count) {
+                focused-column = -1;
+                self.return-navigation-focus();
+            } else { focused-column = next; }
             return true;
         }
         return false;
@@ -472,6 +475,7 @@ export component TableView inherits TablesInteraction {
                 subdued-text: !parent.selected && !parent.footer;
                 focused: !root.focus-header && root.keyboard-focus-visible && root.focused-index == model-row
                     && root.focused-column == column-index;
+                cell-focus-enabled: !parent.footer;
                 current-cell: root.can-focus-cell && !root.focus-header && !parent.footer && self.enabled
                     && root.focused-index == model-row && root.focused-column == column-index;
                 cell-focus(active) => { root.report-cell-focus(active, model-row, column-index); }
@@ -635,6 +639,7 @@ export component TableView inherits TablesInteraction {
             settings: root.settings;
             enabled: root.enabled;
             focused: root.focus-header && root.keyboard-focus-visible && root.focused-column == column-index;
+            cell-focus-enabled: true;
             current-cell: root.can-focus-cell && root.focus-header && self.enabled && root.focused-column == column-index;
             cell-focus(active) => { root.report-cell-focus(active, -1, column-index); }
             cell-pressed(event) => { return root.handle-pressed(event); }

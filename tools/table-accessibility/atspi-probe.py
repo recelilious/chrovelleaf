@@ -258,9 +258,15 @@ def exercise(process, command, extended, columns_only):
     send("down")
     wait("vertical movement skips Bravo in the same column", lambda: state("30 units", data_role, ("focused",)))
     send("f2")
-    wait("F2 moves native focus into the editor", lambda: state("Quantity", "text", ("focused",)))
+    wait("F2 moves native focus into the editor", lambda: state("Quantity", "entry", ("focused",)))
     send("escape")
     wait("canceling the editor restores the cell", lambda: state("30 units", data_role, ("focused",)))
+    send("f2")
+    wait("the same cell can open its editor again", lambda: state("Quantity", "entry", ("focused",)))
+    send("enter")
+    wait("committing the editor restores the cell", lambda: state("30 units", data_role, ("focused",)))
+    send("end")
+    wait("End scrolls to and focuses the last row in the same column", lambda: state("80 units", data_role, ("focused",)))
     send("home")
     wait("Home restores the first row in the current column", lambda: state("10 units", data_role, ("focused",)))
     send("move-first-row")
@@ -271,14 +277,34 @@ def exercise(process, command, extended, columns_only):
     wait("returning the row restores its first logical position", lambda:
          state("10 units", data_role, ("focused",))
          and (not extended or attrs("10 units", data_role).get("rowindex") == "2"))
+    for expected_column in ("1", "2"):
+        send("swap-first-columns")
+        wait("the focused cell follows its column key through reordering", lambda:
+             state("10 units", data_role, ("focused",))
+             and (not extended or attrs("10 units", data_role).get("colindex") == expected_column))
     if extended:
         check(projected_cell(inventory, 4, 2).grab_focus(), "request native focus on Charlie's quantity cell")
         wait("native grab-focus reaches the requested body cell", lambda: state("30 units", data_role, ("focused",)))
         check(projected_cell(inventory, 2, 2).grab_focus(), "request native focus on Alpha's quantity cell")
         wait("returning native focus reaches Alpha's quantity", lambda: state("10 units", data_role, ("focused",)))
+    for key in ("tab", "backtab"):
+        send(key)
+        wait("the table releases native focus on Tab and Backtab", lambda: state("Year 2026", tree_role, ("focused",)))
+        send("focus-table")
+        wait("table entry restores the logical cell", lambda: state("10 units", data_role, ("focused",)))
     send("left")
+    wait("the first left arrow focuses Alpha's row-header cell", lambda:
+         state("Alpha", "row-header" if extended else data_role, ("focused",)))
     send("left")
     wait("moving left out of the first data cell returns to row focus", lambda: state("Alpha", row_role, ("focused",)))
+    send("rtl")
+    send("left")
+    send("left")
+    wait("RTL left arrow enters and moves through the row in model order", lambda: state("10 units", data_role, ("focused",)))
+    send("right")
+    send("right")
+    wait("RTL right arrow exits the first data cell to row focus", lambda: state("Alpha", row_role, ("focused",)))
+    send("ltr")
     verify_column_actions()
 
 

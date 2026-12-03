@@ -122,6 +122,7 @@ export component TablesInteraction inherits TablesSurface {
     callback reveal-focused();
     private property <bool> keyboard-focus: true;
     private property <bool> pointer-focusing;
+    private property <bool> leaving-content-by-tab;
 
     forward-focus: keys;
 
@@ -175,6 +176,8 @@ export component TablesInteraction inherits TablesSurface {
     changed focused => {
         if (focusable-content && !focused) { send(CollectionIntent.leave-view, focused-index, "", "", {}); }
     }
+    // Let Tab and Backtab pass the table's entry scope during the current focus walk.
+    changed leaving-content-by-tab => { if (leaving-content-by-tab) { leaving-content-by-tab = false; } }
 
     function notify-drag(phase: TableDragPhase) {
         drag-event({phase: phase, source-key: drag-source-key, target-key: drag-target-key,
@@ -199,7 +202,11 @@ export component TablesInteraction inherits TablesSurface {
 
     public function handle-pressed(event: KeyEvent) -> EventResult {
         let key = event.text;
-        if (key == Key.Tab || key == Key.Backtab || key == Key.Shift || key == Key.Control
+        if (key == Key.Tab || key == Key.Backtab) {
+            if (content-focused) { leaving-content-by-tab = true; }
+            return reject;
+        }
+        if (key == Key.Shift || key == Key.Control
             || key == Key.Meta || key == Key.Alt || key == Key.AltGr) { return reject; }
         root.keyboard-focus = true;
         if (event.repeat && (key == Key.Space || key == Key.Return || key == Key.Escape || key == Key.F2)) { return accept; }
@@ -246,6 +253,7 @@ export component TablesInteraction inherits TablesSurface {
     keys := FocusScope {
         enabled: root.enabled;
         focus-on-click: false;
+        focus-on-tab-navigation: !root.leaving-content-by-tab;
         focus-gained => {
             if (!root.pointer-focusing) {
                 root.keyboard-focus = true;
