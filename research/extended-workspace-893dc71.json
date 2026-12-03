@@ -7,7 +7,7 @@
   "bundle": {
     "name": "chrovelleaf-extended-0.1.0-v1.tar.gz",
     "format": "chrovelleaf-extended-source-v1",
-    "sha256": "bbfa55792661163526adf97bb09a45102d660218425e68b97b01aa2b7501dffd",
+    "sha256": "79177a87657926d36b88f7ff16e50525c8fb9b457c4b7a6dc9b21ec6eab6afe7",
     "members": 24,
     "preparedTreeSha256": "097a748d3c94a46642cea186c846cbef0bea07ef37aab054b05b1b313442ae96"
   },

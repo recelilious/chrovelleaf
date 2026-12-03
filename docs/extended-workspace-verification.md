@@ -32,7 +32,9 @@ After building, run the Windows UI Automation checker under the desktop guard wi
 
 ## Merged release candidate
 
-The merged runtime at `893dc71ecd85dd6b1b2dbce9585105b135efcc4c` supplied the 164-member source archive with SHA-256 `1dc0ba4fb33fa9902c172f66bb37f9fabefef9001909caaffd7f7e2214d876e2`. The revised 24-member version 1 bundle had SHA-256 `bbfa55792661163526adf97bb09a45102d660218425e68b97b01aa2b7501dffd` in two independent assemblies. The package-selection revision changed the bundled guide and verifier. The prepared tree, workspace locks and provider-tested executable digests matched the original evidence. All 22 distribution, composition, independent workspace and license inventory tests passed with the revised bundle.
+The merged runtime at `893dc71ecd85dd6b1b2dbce9585105b135efcc4c` supplied the 164-member source archive with SHA-256 `1dc0ba4fb33fa9902c172f66bb37f9fabefef9001909caaffd7f7e2214d876e2`. The revised 24-member version 1 bundle had SHA-256 `79177a87657926d36b88f7ff16e50525c8fb9b457c4b7a6dc9b21ec6eab6afe7` in two independent assemblies. The role-specific revision changed the bundled guide and verifier. The prepared tree, workspace locks and provider-tested executable digests matched the original evidence. All 22 distribution, composition, independent workspace and license inventory tests passed with the revised bundle.
+
+The separate `408980c` reproduction was verified against its own rebuilt bundle and the same prepared tree. The verifier rejected the app's missing runtime backend when winit and accessibility were enabled by its build dependency.
 
 Windows 11 build 26200 built the single package, two-member workspace and stock client with locked offline Cargo. The extended builds resolved Chrovelleaf for the build helper and the application's runtime. The stock build resolved registry Slint. UI Automation verified the separator, invoked the renamed child during Popover exit and observed its removal. The underlying controls received a real click and wheel while the child remained present at 24× animation slowdown.
 
