@@ -4,6 +4,8 @@
 import argparse
 import asyncio
 import os
+from pathlib import Path
+import sys
 
 from dbus_next import Message, MessageType, Variant
 from dbus_next.aio import MessageBus
@@ -53,7 +55,7 @@ async def expect(client, scheme, motion):
     raise AssertionError(f"client exited before delivering {expected}")
 
 
-async def main(binary):
+async def main(binary, action_bar=None, output=None):
     bus = await asyncio.create_subprocess_exec(
         "dbus-daemon", "--session", "--nofork", "--print-address=1",
         stdout=asyncio.subprocess.PIPE,
@@ -64,11 +66,27 @@ async def main(binary):
             raise RuntimeError("The private D-Bus did not provide a Unix address")
         portal = await MessageBus(bus_address=address).connect()
         settings = Settings()
+        if action_bar:
+            settings.values["reduced-motion"] = 1
         portal.add_message_handler(settings.reject_missing_setting)
         portal.export(PORTAL_PATH, settings)
         if await portal.request_name("org.freedesktop.portal.Desktop") != RequestNameReply.PRIMARY_OWNER:
             raise RuntimeError("Could not own the portal name on the private D-Bus")
         env = {**os.environ, "DBUS_SESSION_BUS_ADDRESS": address, "SLINT_BACKEND": "winit-software"}
+        if action_bar:
+            env["ACTIONBAR_SYSTEM_MOTION"] = "reduce"
+            script = Path(__file__).with_name("capture-actions.py")
+            client = await asyncio.create_subprocess_exec(
+                sys.executable, "-B", script, action_bar, output, binary, "--collection-lifecycle", env=env,
+            )
+            try:
+                assert await asyncio.wait_for(client.wait(), 35) == 0
+            finally:
+                if client.returncode is None:
+                    client.terminate()
+                    await client.wait()
+                portal.disconnect()
+            return
         client = await asyncio.create_subprocess_exec(
             binary, "--smoke", env=env, stdout=asyncio.subprocess.PIPE,
         )
@@ -95,4 +113,9 @@ async def main(binary):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("binary", help="path to the native-preferences example binary")
-    asyncio.run(main(parser.parse_args().binary))
+    parser.add_argument("--action-bar", choices=("wayland", "x11"), help="capture the action fixture with reduced motion")
+    parser.add_argument("--output", type=Path, help="output directory for the action fixture")
+    args = parser.parse_args()
+    if bool(args.action_bar) != bool(args.output):
+        parser.error("--action-bar and --output must be provided together")
+    asyncio.run(main(args.binary, args.action_bar, args.output))
