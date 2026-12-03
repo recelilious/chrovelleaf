@@ -31,9 +31,7 @@ fn assert_focus(ui: &NotificationsWindow, key: &str) {
     assert_eq!(ui.get_toast_focused(), !key.is_empty());
 }
 
-#[test]
-fn external_models_reconcile_focus_and_release_the_clock_without_dismissals() {
-    i_slint_backend_testing::init_integration_test_with_mock_time();
+pub(super) fn external_models_reconcile_focus_and_release_the_clock_without_dismissals() {
     let ui = NotificationsWindow::new().unwrap();
     ui.show().unwrap();
 
