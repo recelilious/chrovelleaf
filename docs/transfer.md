@@ -93,6 +93,41 @@ Compare each pair of Linux captures using `node reference/transfer.mjs --capture
 
 Run `python3 -B tools/linux/check-transfer-x11.py <x11-binary> <output>` for the cross-client XDND trace. The script uses Python Xlib to create a separate source window, negotiate with the winit destination and serve the actual X selection. It sends scoped X11 protocol events and never moves the system pointer.
 
+### Outgoing X11 drag
+
+Use the optional `x11-drag-source` feature on Linux. Drag the example's preview into an XDND-capable X11 application connected to the same server. The app can request UTF-8 text or a list of local file URIs. It receives both when it requests both. The host attaches `chrovelleaf::transfer::x11_drag::X11DragSource` using its native XID, starts the offer during a real primary-button drag, and polls on the winit UI thread through the terminal result. Escape cancels before the adapter sends the drop.
+
+```sh
+cargo run --locked --manifest-path examples/transfer/Cargo.toml \
+  --no-default-features --features x11-drag-source -- --x11-drag-source
+```
+
+To build the example from the audited library archive, use an empty ignored output directory as `X11_DRAG_OUTPUT` and an ordinary Fedora build launcher. The staging helper relocates both the example's build dependency and its runtime dependency to the expanded archive. [Cargo archive process](distribution.md)
+
+```sh
+test -n "$X11_DRAG_OUTPUT"
+mkdir -p "$X11_DRAG_OUTPUT" "$X11_DRAG_OUTPUT/staged"
+node tools/check-consumer-package.mjs --audit --save-archive "$X11_DRAG_OUTPUT" \
+  > "$X11_DRAG_OUTPUT/archive-audit.json"
+tar -xf "$X11_DRAG_OUTPUT/chrovelleaf-0.1.0.crate" -C "$X11_DRAG_OUTPUT/staged"
+node --input-type=module -e '
+  import {stageFixture} from "./tools/distribution/consumer.mjs";
+  stageFixture(process.cwd(), "transfer", process.argv[1], "chrovelleaf-0.1.0");
+' "$X11_DRAG_OUTPUT/staged"
+cargo build --locked --manifest-path "$X11_DRAG_OUTPUT/staged/fixture/Cargo.toml" \
+  --no-default-features --features x11-drag-source
+```
+
+Run these checks with `binary` set to the archive-built executable. Use the project desktop launcher for the projected WSLg run. For Xvfb the input stays in the private X.Org server. The test requires Xvfb, Xauth, xdpyinfo and Python Xlib with XTEST. It uses real X11 pointer/button/key events and starts the native recipient in a separate process.
+
+```sh
+xvfb-run -a -s '-screen 0 1024x768x24 -nolisten tcp' \
+  python3 -B tools/linux/check-x11-outgoing.py xvfb "$binary" "$X11_DRAG_OUTPUT/xvfb"
+python3 -B tools/linux/check-x11-outgoing.py wslg "$binary" "$X11_DRAG_OUTPUT/wslg"
+```
+
+The adapter offers Copy, Move and Link when the host includes them. The receiving application may choose Copy when the requested action is unavailable and Copy is allowed. The host decides how to handle a confirmed Move. Native drag icons, cross-server or Wayland destinations, Direct Save, modifier-driven selection of actions, touch, and incremental data beyond the single-property limit are outside this transport. The host can keep its DragPreview visible inside the source window. [X11 outgoing file and text contract](transfer-contract.md#x11-outgoing-text-and-files)
+
 ### Incoming Wayland files
 
 Run `cargo run --locked --manifest-path examples/transfer/Cargo.toml --no-default-features --features wayland,wayland-file-drop -- --wayland-file-drop` in a native Wayland session. The example attaches the recipient to a live Slint/winit surface and routes surface coordinates to a `DropZone`. Keep the native window alive until the adapter stops. Copy an existing file into the zone from a Wayland file manager or another client that offers `text/uri-list` and Copy.

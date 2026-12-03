@@ -2,7 +2,7 @@
 
 ## Cargo source package
 
-The crate contains the Rust build helper, Slint sources, package guides and the corresponding license and attribution files. The default build helper has no Cargo dependencies. Hosts can opt in to the `native-preferences`, `file-dialog`, `date-locale`, `windows-drag-source`, `windows-drop-target` and `wayland-file-drop` runtime features. The generated Slint modules include Spectrum design values and ported SVG geometries. System fonts and host-provided images come from the application environment.
+The crate contains the Rust build helper, Slint sources, package guides and the corresponding license and attribution files. The default build helper has no Cargo dependencies. Hosts can opt in to the `native-preferences`, `file-dialog`, `date-locale`, `windows-drag-source`, `windows-drop-target`, `wayland-file-drop` and `x11-drag-source` runtime features. The generated Slint modules include Spectrum design values and ported SVG geometries. System fonts and host-provided images come from the application environment.
 
 | Provenance | Contents | Packaged license or attribution |
 | --- | --- | --- |
@@ -55,6 +55,8 @@ The optional `windows-drag-source` feature resolves the `windows` bindings at 0.
 The optional `windows-drop-target` feature resolves the same bindings and `windows-core` 0.62.2 on Windows for the OLE recipient. Both packages use MIT OR Apache-2.0. [Core bindings package](https://docs.rs/crate/windows-core/0.62.2) · [Windows file-drop example](transfer.md#incoming-windows-files)
 
 The optional `wayland-file-drop` feature resolves MIT-licensed `wayland-client` 0.31.15 on Linux. The adapter uses system libwayland and the host's native display connection. [Wayland client package](https://docs.rs/crate/wayland-client/0.31.15) · [Wayland drop contract](transfer-contract.md#wayland-incoming-files)
+
+The optional `x11-drag-source` feature uses `x11rb` 0.13.2 and its Rust protocol client on Linux. `x11rb` and `x11rb-protocol` use MIT OR Apache-2.0. The Chrovelleaf source archive contains the adapter and guides. The application binary can link the selected Rust dependencies and should retain the notices for its resolved graph and selected license terms. The Python peer, Xvfb and XTEST tools are development fixtures. [X11 client package](https://docs.rs/crate/x11rb/0.13.2) · [X11 drag example](transfer.md#outgoing-x11-drag)
 
 The optional `date-locale` feature compiles a 6,754-byte CLDR Rust source subset with its Unicode-3.0 notice in the crate. Jiff 1.1.0 and Jiff TZDB 1.0.0 use `Unlicense OR MIT`. In the reviewed runtime graph Jiff also resolves Jiff Core 1.1.0 under the same license. The Jiff TZDB package embeds 207,040 bytes of IANA 2026f TZif data before linking. Retain the Unicode notice in the binary distribution and review the selected dependency license terms against the application's actual graph. [CLDR license](../ui/generated/licenses/unicode-cldr.LICENSE) · [Date locale contract](date-locale-contract.md)
 

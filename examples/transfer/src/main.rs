@@ -7,6 +7,8 @@ mod windows_drag;
 #[cfg(all(windows, feature = "windows-drop-target"))]
 mod windows_drop;
 mod winit_drop;
+#[cfg(all(target_os = "linux", feature = "x11-drag-source"))]
+mod x11_drag;
 
 use chrovelleaf::transfer::{Data, DragSession, DropPolicy, Item, Offer, Operation};
 use i_slint_backend_winit::WinitWindowAccessor;
@@ -49,6 +51,12 @@ fn main() -> Result<(), Box<dyn Error>> {
         return wayland_drop::run();
         #[cfg(not(all(target_os = "linux", feature = "wayland-file-drop")))]
         return Err("Wayland file drops require Linux and --features wayland-file-drop".into());
+    }
+    if args.first().is_some_and(|arg| arg == "--x11-drag-source") {
+        #[cfg(all(target_os = "linux", feature = "x11-drag-source"))]
+        return x11_drag::run(&FixtureFiles::new()?);
+        #[cfg(not(all(target_os = "linux", feature = "x11-drag-source")))]
+        return Err("X11 dragging requires Linux and --features x11-drag-source".into());
     }
     let source = TransferSource::new()?;
     let target = TransferDestination::new()?;

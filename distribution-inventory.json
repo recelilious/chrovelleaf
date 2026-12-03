@@ -288,6 +288,10 @@
       "kind": "rust",
       "origins": ["chrovelleaf"]
     },
+    "src/transfer/x11_drag.rs": {
+      "kind": "rust",
+      "origins": ["chrovelleaf"]
+    },
     "ui/button.slint": {
       "kind": "slint",
       "origins": [
@@ -1679,6 +1683,9 @@
     }
   },
   "runtimeFeatures": {
+    "x11-drag-source": [
+      {"name": "x11rb", "version": "0.13.2", "target": "cfg(target_os = \"linux\")", "license": "MIT OR Apache-2.0"}
+    ],
     "windows-drop-target": [
       {"name": "windows", "version": "0.62.2", "target": "cfg(target_os = \"windows\")", "license": "MIT OR Apache-2.0"},
       {"name": "windows-core", "version": "0.62.2", "target": "cfg(target_os = \"windows\")", "license": "MIT OR Apache-2.0"}
