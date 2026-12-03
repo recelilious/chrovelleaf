@@ -344,7 +344,7 @@
       "status": "in-progress",
       "pr": 91,
       "acceptance": "Split the remaining surface into dependency-ordered family PRs, match public behavior, provide examples and local verification per control; collect frame, latency, scrolling and idle evidence.",
-      "resume": "All 137 upstream entries have scoped comparisons on Windows, WSLg Wayland and WSLg XWayland. PR 141 integrates the index. Continue the family-specific interaction gaps and platform verification."
+      "resume": "All 137 upstream entries have scoped comparisons on Windows, WSLg Wayland and WSLg XWayland. PR 141 merged the index after the local Windows and Fedora verification suites passed. Continue the family-specific interaction gaps and platform verification."
     },
     {
       "id": "release",
@@ -375,7 +375,7 @@
       "status": "in-progress",
       "pr": 134,
       "acceptance": "Audit packaged sources and third-party material, validate a standalone consumer on all target platforms, record known differences and release readiness.",
-      "resume": "Preview.2 retains the reproducible e31f5ec archive. PR 142 audited the Linux file-drop binary. Full local CI for the next source revision is running on Windows and Fedora after the GNU tar fix in PR 141."
+      "resume": "Preview.2 retains the reproducible e31f5ec archive. PR 142 audited the Linux file-drop binary. Revision a6b1005 passed all 68 Windows and 57 Fedora checks. Verify the newer archive at 31ffe65 with both suites and external consumers. The consumer owner is refreshing the transitive pin-project-lite lock and reviewing the optional feature license profiles."
     },
     {
       "id": "press",
@@ -617,7 +617,7 @@
       "owner": "overlays",
       "status": "implemented-with-gaps",
       "pr": 148,
-      "resume": "PR 148 verified opt-in retained exit paint on Windows at 1x and 2x and both WSLg protocols. Synchronous capture still costs about 51/180 ms on the measured Windows debug host, and unregistered hosts retain only chrome during exit."
+      "resume": "PR 148 verified opt-in retained exit paint on Windows at 1x and 2x and both WSLg protocols. Windows debug capture took about 51/180 ms at 1x/2x. On codex/overlay-exit-latency the overlays owner is measuring release close-to-frame timing and reducing the synchronous cost. Unregistered hosts retain only chrome during exit."
     },
     {
       "id": "collections",
