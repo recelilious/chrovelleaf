@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import {join} from 'node:path';
 
 const anchor = '#popup-time-picker';
@@ -46,9 +47,11 @@ export async function capturePickerBounds(open, output) {
   const traces = {};
   const min = '2024-02-28T09:30:20';
   const max = '2024-02-28T17:45:40';
+  const locale = 'en-GB';
   async function run(name, fixture, callback) {
-    const {page, context} = await open({locale: 'en-GB', popupTime: {validation: 'aria', ...fixture}});
+    const {page, context} = await open({locale, browserLocale: locale, popupTime: {validation: 'aria', ...fixture}});
     try {
+      assert.equal(await page.evaluate(() => navigator.language), locale);
       traces[name] = await callback(page);
     } catch (error) {
       throw new Error(`${name}: ${JSON.stringify(await snapshot(page))}`, {cause: error});

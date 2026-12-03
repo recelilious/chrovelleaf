@@ -45,9 +45,9 @@ await mkdir(output, {recursive: true});
 let browser;
 
 async function open({theme = 'light', locale = 'en-US', dpr = 1, coarse = false, zoned = false,
-  segmentRegression = false, popupTime} = {}) {
+  segmentRegression = false, popupTime, browserLocale} = {}) {
   const context = await browser.newContext({viewport, timezoneId, colorScheme: theme, deviceScaleFactor: dpr,
-    reducedMotion: 'reduce', hasTouch: coarse, isMobile: coarse});
+    reducedMotion: 'reduce', hasTouch: coarse, isMobile: coarse, locale: browserLocale});
   const page = await context.newPage();
   page.setDefaultTimeout(10000);
   page.on('pageerror', error => diagnostics.push(error.message));
