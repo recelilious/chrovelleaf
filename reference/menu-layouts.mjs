@@ -13,7 +13,23 @@ async function active(page, locator) {
 async function geometry(anchor, list, waitForPaint, page) {
   const popup = list.locator('xpath=ancestor::*[@data-placement][1]');
   await waitForPaint(page, popup);
-  return {frame: await anchor.boundingBox(), panel: await popup.boundingBox()};
+  const element = await popup.elementHandle();
+  try {
+    // The pinned Popover transitions opacity and translate separately.
+    const settled = await page.waitForFunction(node => {
+      const offset = getComputedStyle(node).translate;
+      if (offset !== 'none' && !offset.split(/\s+/).every(part => parseFloat(part) === 0)) return false;
+      const {x, y, width, height} = node.getBoundingClientRect();
+      return {x, y, width, height};
+    }, element, {timeout: 3000});
+    try {
+      return {frame: await anchor.boundingBox(), panel: await settled.jsonValue()};
+    } finally {
+      await settled.dispose();
+    }
+  } finally {
+    await element.dispose();
+  }
 }
 
 export async function menuLayouts(browser, origin, output, waitForPaint) {
