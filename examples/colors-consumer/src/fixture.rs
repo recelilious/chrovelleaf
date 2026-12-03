@@ -310,6 +310,20 @@ pub fn verify_fractional_regressions(window: &ColorsWindow) {
     }
 
     click(native, 350., 212.);
+    let before = window.get_wheel_value();
+    click(native, 417., 128.);
+    click(native, 450., 128.);
+    assert_eq!(window.get_wheel_value(), before);
+    for (y, hue) in [(127.5, 360.), (128.5, 0.)] {
+        click(native, 434., y);
+        assert_eq!(
+            window.get_wheel_value(),
+            ColorValue {
+                first: hue,
+                ..before.clone()
+            }
+        );
+    }
     for (start, previous) in [(0.5, Key::LeftArrow), (7.5, Key::PageDown)] {
         let before = ColorValue {
             first: start,
