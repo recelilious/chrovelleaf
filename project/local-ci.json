@@ -317,6 +317,18 @@
     "args": ["test", "--locked", "--lib", "--features", "windows-drag-source"]
   },
   {
+    "name": "Windows drop target library contracts",
+    "platform": "win32",
+    "program": "cargo",
+    "args": ["test", "--locked", "--lib", "--features", "windows-drop-target"]
+  },
+  {
+    "name": "Packaged Windows drop target consumer",
+    "platform": "win32",
+    "program": "node",
+    "args": ["tools/check-consumer-package.mjs", "--fixture", "transfer", "--features", "windows-drop-target"]
+  },
+  {
     "name": "Packaged Windows system drag source consumer",
     "platform": "win32",
     "program": "node",
@@ -456,6 +468,16 @@
       "tools/generate-overlay-tokens.mjs",
       "--check"
     ]
+  },
+  {
+    "name": "Overlay exit paint alpha and crop contracts",
+    "program": "cargo",
+    "args": ["test", "--locked", "--lib", "--features", "overlay-exit-paint", "overlays::tests"]
+  },
+  {
+    "name": "External consumer with retained overlay paint",
+    "program": "node",
+    "args": ["tools/check-consumer-package.mjs", "--fixture", "consumer", "--example", "overlays", "--features", "overlay-exit-paint"]
   },
   {
     "name": "Packaged overlay example and headless regressions",
