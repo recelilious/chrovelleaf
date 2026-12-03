@@ -1800,7 +1800,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Bound realized editable menu rows to the viewport while preserving distant selection, keyboard and pointer behavior, section layout, asynchronous replacement and provider access. Record large-model timings and packaged comparisons on each available client.",
-      "resume": "Trace the pinned ComboBox Virtualizer and measure live row counts in the old external consumer at two large sizes before changing row realization."
+      "resume": "The archived baseline mounted 520 and 2,080 rows. The bounded viewport passed the three-size Windows archive and pinned Chromium comparison. Replay the archive on both WSLg profiles before closing the issue."
     },
     {
       "id": "windows-ime-editor-reference",

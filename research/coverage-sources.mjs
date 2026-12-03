@@ -123,6 +123,8 @@ const windowsAsyncMenuEvidence = ['docs/menus-verification.md#editable-menu-load
   'Compared independently completed requests, delayed and empty presentation, active keys, append, and UI Automation loading semantics.'];
 const wslgAsyncMenuEvidence = ['docs/menus-verification.md#editable-menu-loading-comparison',
   'Compared independent request completions and paging visibility in the archived client. Verified eleven AT-SPI loading and completed stages.'];
+const editableMenuViewportEvidence = ['docs/menus-verification.md#editable-result-realization-comparison',
+  'Observed bounded native row realization through opening, scrolling and committing distant options, up to 16,384 options with headings and disabled rows.'];
 
 const publicPartEvidence = (verification, anchor, status) => Object.fromEntries(
   Object.entries(verification).map(([target, cell]) => [target, {
@@ -583,7 +585,7 @@ add({
     verification: menuVerification('compared', 'The editor filtered a substring and committed the Maple key. Filtered popup bounds and a representative pixel were compared.', {
       'windows-winit': ['docs/native-ime-verification.md#windows-microsoft-pinyin',
         'Microsoft Pinyin delivered marked text and commits without activating a ComboBox option. The native candidate position, cancellation and focus were observed.',
-        ...windowsAsyncMenuEvidence],
+        ...windowsAsyncMenuEvidence, ...editableMenuViewportEvidence],
       'linux-wslg-wayland': ['docs/native-ime-verification.md#fedora-wslg-wayland-protocol',
         'The Wayland-only client had editor focus and rendered. The compositor exposed text-input v1, so the client could not bind the required v3 protocol.',
         ...wslgAsyncMenuEvidence],
@@ -1447,7 +1449,7 @@ add({
   Autocomplete: helper({
     verification: menuPartVerification('Compared editor focus, the Granite option highlighted with Down and the key emitted by Enter.',
       localizedMenuEvidence, {
-        'windows-winit': windowsAsyncMenuEvidence,
+        'windows-winit': [...windowsAsyncMenuEvidence, ...editableMenuViewportEvidence],
         'linux-wslg-wayland': wslgAsyncMenuEvidence,
         'linux-wslg-xwayland': wslgAsyncMenuEvidence,
       }),

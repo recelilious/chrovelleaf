@@ -239,10 +239,46 @@ Fedora 44 built and ran the dedicated Wayland and X11 consumers with winit/softw
 
 The stock UI Automation probe on Windows and stock AT-SPI probes on both WSLg protocols passed again with this revision. They checked the role, name, activation, selection, value and focus of the native controls. This rerun covered the stock adapter. [Native accessibility reproduction](menus-accessibility.md)
 
+## Editable result realization comparison
+
+The [editable viewport contract](menus-contract.md#editable-result-realization) follows the locked S2 ComboBox's `Virtualizer` with `ListLayout`. The browser fixture uses the exact S2 1.8.2 lock and Chromium 141.0.7390.37 on Windows. The model has 64 options per section and a disabled first option in each section. The native model applies the workload to both ComboBox and inline Autocomplete.
+
+The native baseline was the audited Cargo archive from `3bfe994` (SHA-256 `81315e9d0aa3f1d05084f60196ba7cac9e5eaa913d0783c1cdfe4c3b4f12160c`). The standalone fixture renders a 640 × 470 software frame and traverses the live Slint item tree under the active results list. This counts instantiated native rows, including section headings. All four archived baseline counts fail the viewport bound of 64. Both baseline sizes were observed offscreen after the large real-window attempt exceeded its observation window. The Windows winit/software consumer built from the audited `e6e828a` archive (SHA-256 `5e097aeb88d678131f1fb350f30bd02b639191958cbfb7277e80286b3469179a`) repeated all six viewport cases and reproduced the offscreen counts below.
+
+| Options | Logical native rows | Archived rows at open, both controls | Viewport rows at open, ComboBox / Autocomplete | Viewport rows after wheel, ComboBox / Autocomplete |
+| ---: | ---: | ---: | ---: | ---: |
+| 512 | 520 | 520 | 11 / 12 | 13 / 13 |
+| 2,048 | 2,080 | 2,080 | 11 / 12 | 13 / 13 |
+| 16,384 | 16,640 | Unmeasured | 11 / 12 | 13 / 13 |
+
+The native viewport was 192 × 320 logical pixels. Down skipped the heading and disabled row. A directly scrolled test retained the active option outside the viewport. A directed wheel event moved the first visible row without reading the source model again. Up from a cleared active key reached the last option, scrolled its provider node fully into view, and preserved its logical index through recycling. Reaching the end requested one page and exposed the named append indicator. Enter committed at 512 and 2,048 options. A directed primary press and release committed at 16,384 options. Both controls then narrowed the list to one heading and the matching option. The established [loading trace](#editable-menu-loading-comparison) covers asynchronous replacement and the named empty state.
+
+The pinned ComboBox mounted 15 option nodes at open and after wheel, and 16 after distant keyboard navigation, at both 2,048 and 16,384 options. This DOM count excludes headings. It committed `row-2047` and `row-16383`, the same stable keys as native. Its active descendant was present but clipped during the measured Up/Enter sequence. The browser filtered to one option at 2,048. The 16,384-option grouped filter reproducibly produced React error #185. The S2 Autocomplete export delegates virtualization to the supplied collection. The browser's large-list trace exercises its built-in virtualized ComboBox.
+
+These are single-run debug measurements in milliseconds. Native open, wheel and filter run from dispatch or model publication to a completed software snapshot, before the tree count. Wheel includes a 205 ms settling wait. Selection runs from directed input through the synchronous action callback. The open samples include model installation and filtering. The browser uses DOM readiness after scripted input. These endpoints establish workload and row counts independently of display presentation.
+
+| Options | Baseline open, ComboBox / Autocomplete | Viewport open | Wheel | Filter | Select |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 512 | 1,194 / 1,359 | 101 / 137 | 248 / 248 | 58 / 49 | 15 / 6 |
+| 2,048 | 17,265 / 17,987 | 305 / 431 | 287 / 315 | 174 / 244 | 56 / 40 |
+| 16,384 | Unmeasured | 2,755 / 3,000 | 884 / 783 | 2,093 / 1,261 | 806 / 530 |
+
+The source model read counters distinguish realization from filtering. At 16,384 options the open workload read 166,400 source rows across its binding and input steps, wheel read zero, and filtering read 33,280. Larger models still increase host-model work when the collection or query changes. No physical presentation or screen-reader speech timing was measured.
+
+Stage `menus-consumer` against the extracted audited Cargo archive with `stageFixture` from `tools/distribution/consumer.mjs` and build from its lockfile. The baseline counting mode also works against the parent archive. Use a fresh directory for each run.
+
+```powershell
+node reference/menus.mjs "$project/reference" "$out/chromium" --virtual-rows
+& $baseline "$out/baseline" --virtual-baseline-offscreen
+& $client "$out/software" --virtual-offscreen
+& "$project/tools/with-desktop.ps1" -Program $client -ArgumentList @("$out/windows", '--virtual-rows')
+node tools/compare-menu-virtual-rows.mjs "$out/baseline" "$out/chromium" "$out/software" "$out/windows"
+```
+
 ## Known differences
 
 - The in-window menu's outside-pointer shield consumes that click. Pointer-trajectory protection and a native touch tray still need implementation.
 - The geometry fixture uses directed input. Separate UI Automation and AT-SPI fixtures cover native roles and actions. [Native menu accessibility](menus-accessibility.md)
-- The row repeater materializes the filtered rows. Large-model virtualization, command-menu and Picker pagination, and spinner pixel and phase parity remain open. The public localized matching comparison covers `en-US`, `tr-TR`, `sv-SE`, `de-DE`, `ar`, `cs`, `lt` and `th-TH`. Broader locale tailoring across ICU data versions remains unmeasured.
+- The full filtered model is materialized even though editable result delegates are bounded by their viewport. Command-menu and Picker pagination and spinner pixel and phase parity remain open. The public localized matching comparison covers `en-US`, `tr-TR`, `sv-SE`, `de-DE`, `ar`, `cs`, `lt` and `th-TH`. Broader locale tailoring across ICU data versions remains unmeasured.
 - Menu and option rows use a fixed height per size. Rich slots, long labels, quiet layouts and press-scale motion have limited coverage. The popup geometry comparison covers M controls at scale 1 with synthetic labels. Touch input, interrupted animations, other control sizes and additional scale factors were untested.
 - macOS and native Linux compositor sessions were untested. The WSLg desktop tests use the winit software backend without physical timing or latency measurement.

@@ -455,8 +455,8 @@
           "performance",
           "accessibility"
         ],
-        "remaining": "The scoped editable menu comparison covers independently resolved requests, hidden pagination, empty and completed states, named loading indicators and stable keys on Windows and both WSLg protocols. Filtered rows are materialized. Large-model virtualization, spinner phase and native accessibility notification timing remain open.",
-        "check": "Use a large keyed result set and change queries during pending requests. Measure frame cost, realized rows, and the native loading animation and notification timing.",
+        "remaining": "The scoped editable menu comparison covers independently resolved requests, hidden pagination, empty and completed states, named loading indicators and stable keys on Windows and both WSLg protocols. The editable viewport bounds realized delegates across grouped result counts, and the full filtered model is still materialized. Physical frame presentation, spinner phase and native accessibility notification timing remain open.",
+        "check": "Use the editable viewport workload and change queries during pending requests. Record physical frame presentation and compare loading animation and notification timing.",
         "entries": [
           "Autocomplete",
           "ComboBox",
