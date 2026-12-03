@@ -118,7 +118,7 @@ cargo build --locked --manifest-path "$X11_DRAG_OUTPUT/staged/fixture/Cargo.toml
   --no-default-features --features x11-drag-source
 ```
 
-Run these checks with `binary` set to the archive-built executable. Use the project desktop launcher for the projected WSLg run. For Xvfb the input stays in the private X.Org server. That check requires bubblewrap, Xvfb, Xauth, xdpyinfo and Python Xlib with XTEST. The WSLg check uses `XWarpPointer` for motion and XTEST for buttons and Escape. It explicitly focuses the source XID before sending Escape. The checks start the native recipient in a separate process and require input to reach the actual X11 windows.
+Run these checks with `binary` set to the archive-built executable. Use the project desktop launcher for the projected WSLg run. For Xvfb the input stays in the private X.Org server. That check requires bubblewrap, Xvfb, Xauth, xdpyinfo and Python Xlib with XTEST. The projected verifier focuses the newly opened source by its Windows RAIL title and its native XID, uses `XWarpPointer` and XTEST for the pointer, and sends Escape to the verified Windows foreground window. The checks start a native recipient in a separate process and require input to reach the actual X11 windows.
 
 ```sh
 python3 -B tools/linux/check-x11-outgoing.py xvfb "$binary" "$X11_DRAG_OUTPUT/xvfb"
@@ -126,13 +126,20 @@ python3 -B tools/linux/check-x11-outgoing.py wslg "$binary" "$X11_DRAG_OUTPUT/ws
 python3 -B tools/linux/check-x11-outgoing.py --mode rail-cancel wslg "$binary" "$X11_DRAG_OUTPUT/wslg-cancel"
 ```
 
-The private checks can exercise additional protocol paths. The Move check uses disposable files and a host callback that renames them only after a confirmed Move. The Link target announces support through a proxy while reporting the original target XID. The other modes destroy a peer window or deliberately withhold an acknowledgement.
+Run the extended modes on both servers with the same binary and new output directories. Set `server=xvfb` for private input or `server=wslg` inside the desktop-guarded Linux command. The Move check uses disposable files and a host callback that renames them only after a confirmed Move. The Link target announces support through a proxy while reporting the original target XID. The other modes destroy a peer window or deliberately withhold an acknowledgement.
 
 ```sh
 for mode in move link-proxy destroy-target status-timeout finish-timeout; do
-  python3 -B tools/linux/check-x11-outgoing.py --mode "$mode" xvfb \
-    "$binary" "$X11_DRAG_OUTPUT/xvfb-$mode" || exit
+  python3 -B tools/linux/check-x11-outgoing.py --mode "$mode" "$server" \
+    "$binary" "$X11_DRAG_OUTPUT/$server-$mode" || exit
 done
+```
+
+The file-manager mode opens Thunar on X11 in a private D-Bus session with an empty destination. It validates both copied files and their unchanged originals. Keep the destination on a different file system from the source fixtures so Thunar selects Copy. By default the disposable destination is under `/tmp`. Set `--file-manager-destination-root` to another writable location if needed. An unpacked Thunar can be supplied with `--file-manager` and `--file-manager-root`. [Thunar file action selection at 05a586b](https://github.com/xfce-mirror/thunar/blob/05a586b8a0608b0d855e3153fcb5207b0b091ef5/thunar/thunar-file.c#L1890-L1954)
+
+```sh
+python3 -B tools/linux/check-x11-outgoing.py --mode file-manager "$server" \
+  "$binary" "$X11_DRAG_OUTPUT/$server-thunar"
 ```
 
 The adapter offers Copy, Move and Link when the host includes them. The receiving application may choose Copy when the requested action is unavailable and Copy is allowed. The host decides how to handle a confirmed Move. The drop uses the first sampled root point with the button up, so rapid motion between samples can affect the final coordinates. Custom desktop drag cursors and icons, cross-server or Wayland destinations, Direct Save, modifier-driven selection of actions, touch, and incremental data beyond the single-property limit are outside this transport. The host can keep its DragPreview visible inside the source window. [X11 outgoing file and text contract](transfer-contract.md#x11-outgoing-text-and-files)
@@ -181,9 +188,15 @@ After the 64 KiB text-boundary correction, the public `x11-drag-source` example 
 
 Separate private Xvfb runs confirmed Move and Link on the wire and in the source result. During Move an extra requestor window was destroyed and the main target still received the payload. The consumer renamed its two disposable files after confirmation. The Link peer used a validated proxy while replies identified the actual target. Destroying the hovered target ended with `Left`. An unanswered status ended after 1.03 s. An unanswered finish ended after 5.04 s, after the peer had received the data.
 
-Fedora WSLg XWayland 24.1.6 at `:0` used the projected `/mnt/wslg/.X11-unix/X0` socket. The winit/software source and the native peer had separate process IDs and mapped windows. The run passed the same six outcomes, data assertions and selection cleanup checks under the desktop guard. Pure XTEST motion initially left the pointer at its prior root position, and projected Escape delivery varied in repeat runs. The fixture uses `XWarpPointer` for motion, checks source focus before each Escape attempt and verifies one terminal cancellation even if the key must be retried. The Move, Link, proxy, destroyed-window and timeout checks used private Xvfb. Physical input latency and desktop file manager interoperability remain unmeasured.
+Earlier Fedora WSLg XWayland 24.1.6 checks at `:0` used `/mnt/wslg/.X11-unix/X0`. The winit/software source and the native peer had separate process IDs and mapped windows. The standard six outcomes, data assertions and selection cleanup checks passed under the desktop guard. Pure XTEST motion initially left the pointer at its prior root position, and projected Escape delivery varied in repeat runs. In that set of runs, Move, Link, proxy, destroyed-window and timeout checks were measured on private Xvfb. Physical input latency remains unmeasured.
 
 The focused `rail-cancel` run identifies the source's new Windows RAIL window before starting the peer. It verifies foreground focus on that window, holds Escape through Win32 and completes a second gesture with Copy. The Windows helper is development-only and input is covered by the same desktop guard.
+
+The [#309 follow-up](https://github.com/recelilious/chrovelleaf/issues/309) used the same independent `d9cb331` archive-built consumer on private X.Org Xvfb 21.1.26 and Fedora WSLg XWayland 24.1.6. The archive has SHA-256 `40e3b8426d2a3da3690b36549a034746f778fcbf79b6f795bff04f65a0686f5d` and the executable has SHA-256 `68ccb7421dc2a5ebbd53484b9e871cb692258ff3839ba2207c1cb5edfce7214b`. Both tested Copy fallback from a Move request, an incompatible target, delayed status across A → B → A, leaving and cancellation. An independent wire peer also confirmed Move with a separate selection requestor disappearing, Link through a validated proxy with the real target identity, and `Left` after destruction of the hovered target. Both peers verified the advertised types and exact Unicode text and two escaped local URIs where delivery occurred. Each terminal result relinquished `XdndSelection` and left the primary button released. The clipboard and primary selection kept their initial owners.
+
+The unanswered Position ended in about 1.03 s on each server. The unanswered Finished ended in about 5.03 s on Xvfb and 5.01 s on XWayland, after the peer received the exact payload. The projected Move first missed its XTEST press and the standard sequence first stopped at a missing XTEST Escape. Focusing the titled RAIL window before the press and using Win32 Escape passed the repeat runs. The adapter behavior and public API stayed the same.
+
+On private Xvfb, a wire capture showed Fedora 44 Thunar 4.20.9 requesting `text/uri-list` at the first pointer position and choosing an operation after the next motion. A same-file-system run requested Copy and received a Move status. The source rejected that action and sent `XdndLeave` before any drop. Across file systems, Thunar sent Copy status and a successful Copy finish. The same archived executable and Thunar package copied the two files on projected XWayland as well. The verifier matched the resulting bytes on both displays and confirmed that the source files were intact. The projected verifier identified the Thunar client beneath its reparented X11 window. These checks cover the managed desktop route on this workstation. Bare-metal X11, other file managers and physical input latency remain unmeasured. [Thunar URI request on hover at 05a586b](https://github.com/xfce-mirror/thunar/blob/05a586b8a0608b0d855e3153fcb5207b0b091ef5/thunar/thunar-standard-view.c#L3225-L3290)
 
 The managed trace dispatches scoped Slint keyboard events to real winit windows. Its assertions cover copy negotiation when the source also allows move, delivery of both text and a Unicode path, destination focus after commit, type rejection, wrapping to the source, Escape and focus reuse. The pointer trace dispatches scoped Slint pointer events and verifies rejected and accepted offers, the bitmap preview input, one committed batch and exit, and the final source action. The chooser trace uses scoped Enter and Space, a stale completion, repeated activation while pending, two selections of the same name, and cancellation. On all three backends, scoped tests verify that disabled controls reject activation and delivery. Disabling an active zone produces exactly one exit. Dismissing a request after disabling its trigger produces exactly one cancellation and leaves focus with the host.
 
