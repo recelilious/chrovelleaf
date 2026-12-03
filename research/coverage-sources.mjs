@@ -54,7 +54,7 @@ const actionVerification = name => {
         ...(anchorAndMotion[target]?.status === 'passed'
           ? ['The archived Provider fixture verified the standalone 8 px offset, default exit under reduced motion, keyboard activation after the pointer clip, and the explicit host opt-out.'] : []),
         ...(accessibility[target]?.status === 'passed-with-observed-gap'
-          ? ['The native provider invoked Copy during early exit, omitted the fully clipped buttons before dismissal, and rejected the stale action after removal. Chromium retained both buttons at the late sample.'] : [])]
+          ? ['The native provider invoked Copy during early exit, omitted the fully clipped buttons before dismissal, and rejected the stale action after removal. The Chromium Playwright snapshot retained both buttons at the late sample.'] : [])]
     }]));
 };
 const selectionEvidence = (status, extra = [], byTarget = {}) => Object.fromEntries(

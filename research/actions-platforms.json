@@ -163,6 +163,7 @@
       "fixture": "reference/action-bar-lifecycle.mjs",
       "engine": "Chromium 141.0.7390.37",
       "lateSampleAnimationMs": 150,
+      "query": "Playwright locator.ariaSnapshot()",
       "copyTopBelowClipCssPx": 7.31,
       "accessibleChildren": ["Copy", "Clear selection", "All selected"]
     },

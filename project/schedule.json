@@ -1515,7 +1515,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare standalone and collection embedding, last visible count, reselect during exit, focus, input and motion in a packaged consumer.",
-      "resume": "PR 225 merged the collection lifecycle. PR 233 verifies anchoring, motion overrides, retained keyboard focus, early native provider activation and rejection after dismissal. Keep issue 220 open for late exit accessibility. Stock UIA and AT-SPI omit the fully clipped buttons while Chromium still exposes them. Evaluate a scoped opt-in Slint adapter fix.",
+      "resume": "PR 225 merged the collection lifecycle. PR 233 verifies anchoring, motion overrides, retained keyboard focus, early native provider activation and rejection after dismissal. Keep issue 220 open for late exit accessibility. Stock UIA and AT-SPI omit the fully clipped buttons while the Chromium Playwright snapshot includes them. Compare Chromium's full AX tree and same-host provider actionability before changing the adapter.",
       "pr": 233
     },
     {
