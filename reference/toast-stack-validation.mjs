@@ -100,10 +100,9 @@ export function predecessorPixels(image, name) {
       const r = image.data[i];
       const g = image.data[i + 1];
       const b = image.data[i + 2];
-      const high = Math.max(r, g, b);
-      const painted = name === 'repeat-remove-before' ? high <= backdrop - 12 && high - Math.min(r, g, b) <= 50
-        : name === 'replace-replacement-before' ? r > g + 25 && r > b + 25
-          : g > r + 25 && g > b + 12;
+      const painted = name === 'repeat-remove-before' ? r <= backdrop - 30 && g <= backdrop - 14 && b - r <= 145
+        : name === 'replace-replacement-before' ? r > g + 20 && r > b + 20
+          : g > r + 28 && b - g < 35;
       if (painted) pixels++;
     }
   }

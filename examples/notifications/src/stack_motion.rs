@@ -40,11 +40,12 @@ fn predecessor_pixels(
             );
             let matches = match name {
                 "repeat-remove-before" => {
-                    let high = r.max(g).max(b);
-                    high <= backdrop - 12 && high - r.min(g).min(b) <= 50
+                    // The arriving neutral card can still be blended with the
+                    // blue lead in reduced motion. Pure scrim and blue miss.
+                    r <= backdrop - 30 && g <= backdrop - 14 && b - r <= 145
                 }
-                "replace-replacement-before" => r > g + 25 && r > b + 25,
-                _ => g > r + 25 && g > b + 12,
+                "replace-replacement-before" => r > g + 20 && r > b + 20,
+                _ => g > r + 28 && b - g < 35,
             };
             count += usize::from(matches);
         }
