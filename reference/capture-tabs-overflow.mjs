@@ -183,6 +183,73 @@ async function flow(page, activation) {
   return {steps, paint};
 }
 
+async function narrowParity(page) {
+  const steps = {};
+  const key = name => page.keyboard.press(name);
+  async function capture(name) {
+    await settle(page);
+    const state = await sample(page);
+    const strip = await page.getByRole('tab').evaluateAll(nodes => nodes.map(node => {
+      const {x, width} = node.getBoundingClientRect();
+      return [node.textContent.trim(), node.getAttribute('aria-disabled') === 'true', x, width];
+    }));
+    const panel = page.getByRole(state.mode === 'strip' ? 'tabpanel' : 'group');
+    const panelTree = await panel.ariaSnapshot();
+    steps[name] = {...state, strip, panelTree};
+  }
+  const fromBefore = async () => { await page.locator('#before').focus(); await key('Tab'); };
+  await page.evaluate(() => window.fixture.replace(['a', 'b', 'c'], 'c'));
+  await fromBefore();
+  await key('ArrowRight');
+  await capture('wide-disabled-row');
+  await resize(page, 110);
+  await fromBefore();
+  await capture('narrow-trigger');
+  await key('Tab');
+  await capture('narrow-panel');
+  await key('Tab');
+  await capture('narrow-after');
+  await key('Shift+Tab');
+  await capture('narrow-panel-back');
+  await key('Shift+Tab');
+  await capture('narrow-trigger-back');
+  await key('Space');
+  await key('ArrowDown');
+  await capture('narrow-row-option');
+  await key('Tab');
+  await capture('popup-tab');
+  await page.locator('#before').focus();
+  await key('Tab');
+  if (!(await sample(page)).expanded) await key('ArrowDown');
+  await key('Shift+Tab');
+  await capture('popup-backtab');
+  await page.locator('#before').focus();
+  await key('Tab');
+  if (!(await sample(page)).expanded) await key('ArrowDown');
+  await key('End');
+  await key('Escape');
+  await page.getByRole('listbox').waitFor({state: 'hidden'});
+  await capture('popup-escape');
+  await key('ArrowDown');
+  await key('End');
+  await key('Enter');
+  await page.getByRole('listbox').waitFor({state: 'hidden'});
+  await capture('narrow-row-commits');
+  await resize(page, 320);
+  await fromBefore();
+  await capture('wide-selected-disabled-row');
+  await page.evaluate(() => { window.fixture.select('a'); window.fixture.replace(['a', 'b', 'c']); });
+  await page.evaluate(() => window.fixture.long(true));
+  await capture('label-grows-at-fixed-width');
+  await resize(page, 321);
+  await capture('label-grows-after-resize');
+  await page.evaluate(() => window.fixture.long(false));
+  await capture('label-shrinks-at-fixed-width');
+  await resize(page, 320);
+  await capture('label-shrinks-after-resize');
+  return steps;
+}
+
 let browser;
 try {
   await mkdir(output, {recursive: true});
@@ -218,6 +285,8 @@ try {
   const vertical = await init('?vertical');
   await resize(vertical, 110);
   result.profiles.vertical = await sample(vertical);
+  const parity = await init('');
+  result.profiles.parity = await narrowParity(parity);
   await writeFile(join(output, 'trace.json'), JSON.stringify(result, null, 2) + '\n');
 } finally {
   await browser?.close();
