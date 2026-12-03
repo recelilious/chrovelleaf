@@ -339,6 +339,13 @@ async fn capture_mounts(output: &Path, font: Vec<u8>, frameless: bool) {
                 assert_eq!(settled, resized);
                 assert_eq!(before_registration, after_registration);
                 assert_eq!(after_assignment, settled);
+                if reports.as_object().unwrap().is_empty() {
+                    // Keep one window mapped long enough for the software frame receipt.
+                    wait(1200).await;
+                    probe.resize(width + 2).await;
+                    probe.ui.window().request_redraw();
+                    wait(250).await;
+                }
                 probe.ui.hide().unwrap();
                 reports[format!("{size}-{width}-{phase}")] = json!({
                     "registeredBeforeShow": registered_before_show,
