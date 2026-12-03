@@ -331,6 +331,62 @@ async function mixedFocus(theme) {
   return trace;
 }
 
+async function mixedPaintLifecycle(theme) {
+  const {PNG} = require('pngjs');
+  const paths = {
+    'retained-reentry': ['increase', 'editor', 'disable', 'enable', 'editor',
+      'disable', 'enable', 'editor', 'blur', 'editor', 'disable'],
+    'peer-reset': ['increase', 'editor', 'disable', 'enable', 'peer',
+      'editor', 'disable', 'enable', 'peer', 'peer-increase', 'peer', 'disable-peer', 'enable-peer', 'editor'],
+    'pointer-transfer': ['pointer', 'increase', 'editor', 'disable', 'enable', 'outside'],
+    'stepper-only': ['increase', 'disable', 'enable'],
+    'disable-after-editor-stepper': ['editor', 'increase', 'disable', 'enable']
+  };
+  const trace = {};
+  for (const [name, path] of Object.entries(paths)) {
+    const page = await makePage(theme, 1, '?focus');
+    const amount = page.getByRole('textbox', {name: 'Amount'});
+    const peer = page.getByRole('textbox', {name: 'Price'});
+    const before = page.locator('#before');
+    const group = input => page.locator('[role=group]').filter({has: input});
+    const mainGroup = group(amount);
+    const peerGroup = group(peer);
+    const targets = {editor: amount, peer, outside: before,
+      increase: page.getByRole('button', {name: 'Increase Amount'}),
+      'peer-increase': peerGroup.locator('[slot=increment]')};
+    const sample = async group => {
+      const bounds = await group.boundingBox();
+      const x = Math.round(bounds.x);
+      const y = Math.round(bounds.y + bounds.height / 2);
+      const image = PNG.sync.read(await page.screenshot({clip: {x: x - 5, y, width: 6, height: 1}}));
+      const pixels = Array.from({length: image.width}, (_, column) =>
+        Array.from(image.data.subarray(column * 4, column * 4 + 3)));
+      const states = await group.evaluate(el => ({
+        focused: el.contains(document.activeElement),
+        armed: el.hasAttribute('data-focus-within'),
+        disabled: el.hasAttribute('data-disabled')
+      }));
+      return {...states, pixels};
+    };
+    trace[name] = [];
+    for (const action of path) {
+      if (action === 'pointer') await before.click();
+      else if (action === 'blur') await amount.evaluate(el => el.blur());
+      else if (action.endsWith('-peer')) {
+        await page.evaluate(disabled => window.setNumericPeerDisabled(disabled), action === 'disable-peer');
+      } else if (action === 'disable' || action === 'enable') {
+        await page.evaluate(disabled => window.setNumericDisabled(disabled), action === 'disable');
+      } else await targets[action].evaluate(el => el.focus());
+      await page.waitForTimeout(175);
+      const active = await page.evaluate(() => document.activeElement === document.body ? 'body' :
+        document.activeElement.id === 'before' ? 'before' : document.activeElement.tagName.toLowerCase());
+      trace[name].push({action, active, amount: await sample(mainGroup), peer: await sample(peerGroup)});
+    }
+    await page.context().close();
+  }
+  return trace;
+}
+
 async function siblingModality() {
   const page = await makePage('light', 1, '?focus');
   const editor = page.getByRole('textbox', {name: 'Amount'});
@@ -747,7 +803,8 @@ async function checkRegressions() {
 try {
   if (process.argv.includes('--mixed-focus-only')) {
     const mixed = {reference: {version: s2.version, commit: s2.commit, chromium: browser.version()},
-      light: await mixedFocus('light'), dark: await mixedFocus('dark'), sibling: await siblingModality()};
+      light: await mixedFocus('light'), dark: await mixedFocus('dark'), sibling: await siblingModality(),
+      paintLifecycle: {light: await mixedPaintLifecycle('light'), dark: await mixedPaintLifecycle('dark')}};
     await writeFile(join(output, 'browser-mixed-focus.json'), JSON.stringify(mixed, null, 2) + '\n');
   } else if (process.argv.includes('--stepper-repeat-only')) {
     const repeat = {reference: {version: s2.version, commit: s2.commit, chromium: browser.version()},

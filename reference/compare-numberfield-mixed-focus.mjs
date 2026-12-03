@@ -5,10 +5,7 @@ import {join} from 'node:path';
 const [nativeDirectory, browserDirectory, winitLog] = process.argv.slice(2);
 assert(nativeDirectory && browserDirectory, 'Usage: node reference/compare-numberfield-mixed-focus.mjs <native> <browser> [winit-log]');
 const browser = JSON.parse(await readFile(join(browserDirectory, 'browser-mixed-focus.json'), 'utf8'));
-const mixedPaths = new Set(['stepper-entry', 'editor-first', 'stepper-draft']);
-const disabledStates = new Set(['disabled', 'focus-while-disabled', 'reenabled']);
 let matched = 0;
-let differences = 0;
 for (const [theme, outline] of [['light', '75,117,255'], ['dark', '64,105,253']]) {
   const text = await readFile(join(nativeDirectory, `native-mixed-${theme}.tsv`), 'utf8');
   const native = new Map(text.replace(/\r?\n$/, '').split(/\r?\n/).map(line => {
@@ -27,18 +24,9 @@ for (const [theme, outline] of [['light', '75,117,255'], ['dark', '64,105,253']]
       const browserStroke = expected.pixels.flatMap((pixel, index) => pixel.join() === outline ? [index] : []);
       assert.deepEqual(browserStroke, expected.outline ? [1, 2] : [], `${label} Chromium pixels`);
       assert.equal(expected.border, `rgb(${expected.pixels[5].join(', ')})`, `${label} Chromium border pixel`);
-      const stale = mixedPaths.has(scenario) && disabledStates.has(state);
-      if (stale) {
-        assert.deepEqual([expected.active, expected.focusWithin, browserStroke.length, actual.ring], ['body', true, 2, 0], label);
-        if (state === 'reenabled') assert.notEqual(expected.pixels[5].join(), states['outside-focus'].pixels[5].join(), label);
-        differences++;
-      } else {
-        assert.deepEqual([actual.ring, expected.focusWithin],
-          [browserStroke.length, expected.active === 'editor'], label);
-        matched++;
-      }
-      const border = stale && state === 'reenabled' ? states['outside-focus'].pixels[5] : expected.pixels[5];
-      assert.equal(actual.border, border.join(), `${label} native border`);
+      assert.equal(actual.ring, browserStroke.length, `${label} native outline width`);
+      assert.equal(actual.border, expected.pixels[5].join(), `${label} native border`);
+      matched++;
     }
   }
   assert.deepEqual([...native.keys()], ['slint-forward-focus/focus-while-disabled']);
@@ -46,7 +34,7 @@ for (const [theme, outline] of [['light', '75,117,255'], ['dark', '64,105,253']]
   assert.deepEqual([forwardFocus.active, forwardFocus.ring, forwardFocus.draft, forwardFocus.changes],
     ['other-editor', 0, '3', 0], `${theme} Slint forwarded focus limitation`);
 }
-console.log(`NumberField mixed focus: ${matched} matching states, ${differences} documented stale-outline differences and two native forward-focus witnesses.`);
+console.log(`NumberField mixed focus: ${matched} matching states and two native forward-focus witnesses.`);
 
 if (winitLog) {
   const native = (await readFile(winitLog, 'utf8')).split(/\r?\n/);
