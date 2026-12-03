@@ -475,7 +475,7 @@ The geometry comparisons emphasize M at scale 1 and directed events. The touch t
 
 ### Editable menu loading and long result lists
 
-The scoped editable menu comparison covers independently resolved requests, hidden pagination, empty and completed states, named loading indicators and stable keys on Windows and both WSLg protocols. The editable viewport bounds realized delegates across grouped result counts, and the full filtered model is still materialized. Physical frame presentation, spinner phase and native accessibility notification timing remain open.
+The scoped editable menu comparison covers independently resolved requests, hidden pagination, empty and completed states, named loading indicators and stable keys on Windows and both WSLg protocols. The release archive comparison observed one source pass on model publication and query changes. The editable viewport bounds realized delegates, and the full filtered model is still materialized. Physical frame presentation, spinner phase and native accessibility notification timing remain open.
 
 **Reproduce** Use the editable viewport workload and change queries during pending requests. Record physical frame presentation and compare loading animation and notification timing.
 
