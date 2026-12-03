@@ -1902,6 +1902,33 @@
       "status": "in-progress",
       "acceptance": "Observe the actual focused provider, active option identity and editor input in large editable menus across both packaged modes on Windows and WSLg. Exercise scrolling, keyboard navigation, model replacement, collapse and a wrong-row negative.",
       "resume": "Use the pinned Slint logical delegate index contract and the actual distant-row workload added by PRs 293 and 305. Compare the stock and extended provider endpoints with pinned S2."
+    },
+    {
+      "issue": 309,
+      "id": "projected-x11-drag-negotiation",
+      "title": "Verify outgoing X11 drag negotiation and cleanup on WSLg XWayland",
+      "owner": "transfer",
+      "branch": "codex/projected-x11-drag-negotiation",
+      "needs": [
+        "x11-drag-source"
+      ],
+      "status": "in-progress",
+      "acceptance": "Compare actual actions, UTF-8 and file payloads, proxy routing, destination loss, timeout and cleanup from a packaged X11 source on projected XWayland and private Xvfb. Exercise an independent file manager with disposable files.",
+      "resume": "Use the pinned transfer contract and the retained private server matrix. Extend the projected case and identify each synthetic and real desktop endpoint."
+    },
+    {
+      "issue": 310,
+      "id": "form-validation-reader",
+      "title": "Verify screen-reader delivery during native Form validation",
+      "owner": "text-fields",
+      "branch": "codex/form-validation-reader",
+      "needs": [
+        "form-validation-semantics",
+        "button-pending-reader"
+      ],
+      "status": "in-progress",
+      "acceptance": "Compare actual localized invalid, corrected, repeated and reset states through isolated Windows NVDA on pinned S2 and a packaged native Form. Verify native focus and per-phase speech submission, including wrong-field or stale-event negatives in stock and prepared builds.",
+      "resume": "Reuse the first-invalid native Form fixtures and isolated reader profile. Establish a real pinned reference on each timed sequence before changing behavior."
     }
   ],
   "reviews": [

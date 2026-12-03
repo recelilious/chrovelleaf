@@ -10,7 +10,9 @@
     "39": "Drag, drop and file triggers",
     "280": "Match Divider straight-body placement at fractional origins",
     "299": "Match Breadcrumbs inline and overflow items across resize",
-    "306": "Verify provider focus across recycled editable menu rows"
+    "306": "Verify provider focus across recycled editable menu rows",
+    "309": "Verify outgoing X11 drag negotiation and cleanup on WSLg XWayland",
+    "310": "Verify screen-reader delivery during native Form validation"
   },
   "availableTargets": [
     "windows-winit",
@@ -214,7 +216,8 @@
         ],
         "source": "docs/form-validation-verification.md#observations",
         "issues": [
-          10
+          10,
+          310
         ]
       }
     ],
@@ -713,7 +716,8 @@
           "DropZone"
         ],
         "issues": [
-          39
+          39,
+          309
         ],
         "source": "docs/transfer.md#local-platform-evidence",
         "observed": "From the audited de2518e archive, private Fedora X.Org Xvfb 21.1.26 passed all six XDND modes, including Move, Link through a proxy, peer destruction and both timeouts. Fedora WSLg XWayland 24.1.6 passed the basic six-outcome sequence with separate mapped source and recipient processes. The fd06807 foreground RAIL check passed twice, each with one Win32 Escape cancellation followed by a fresh Copy. The final d6772cb binary repeated the six standard outcomes on Xvfb and the projected Escape followed by Copy on WSLg XWayland."
