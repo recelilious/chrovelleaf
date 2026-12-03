@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { join, resolve } from 'node:path';
 import { test } from 'node:test';
-import { compiledPackages } from './graph.mjs';
+import { compiledPackages, menuRuntimeNoticeKeys } from './graph.mjs';
 
 const target = 'test-apple-darwin';
 const root = resolve('example-proof');
@@ -44,4 +44,19 @@ test('classifies host artifacts separately from target and example dependencies'
   assert.deepEqual(roles(messages.filter(event => !['helper', 'example-only'].includes(event.package_id)), 'bin'), {
     app: ['application', 'build'], shared: ['build', 'runtime'], macros: ['build'], parser: ['build'], screen: ['runtime'],
   });
+});
+
+test('menu notices include shared transitive runtime dependencies and exclude build-only edges', () => {
+  const deps = {
+    app: [edge('chrovelleaf', null), edge('shared', null), edge('outside', null)],
+    chrovelleaf: [edge('collator', null), edge('tool', 'build')],
+    collator: [edge('shared', null), edge('proc-macro', null)],
+    shared: [], outside: [], tool: [], 'proc-macro': [],
+  };
+  const packages = Object.keys(deps).map(name => ({id: name, name, version: '1', source: name === 'chrovelleaf' ? null : 'registry'}));
+  const metadata = {packages, resolve: {nodes: Object.entries(deps).map(([id, deps]) => ({id, deps}))}};
+  const compiled = packages.map(pkg => ({key: pkg.name + '@1:' + (pkg.source ?? 'chrovelleaf-archive'),
+    roles: ['tool', 'proc-macro'].includes(pkg.name) ? ['build'] : ['runtime']}));
+  assert.deepEqual(menuRuntimeNoticeKeys(metadata, compiled).sort(),
+    ['chrovelleaf@1:chrovelleaf-archive', 'collator@1:registry', 'shared@1:registry']);
 });

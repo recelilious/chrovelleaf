@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {menuRuntimeNoticeKeys} from './graph.mjs';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
@@ -60,7 +61,8 @@ for (const [profile, mode] of profiles) {
   if (source) assert.deepEqual(source, candidate, 'Menu profiles use different archive evidence');
   source = candidate;
 
-  const metadata = json(join(dir, 'metadata.json'));
+  const metadataBytes = readFileSync(join(dir, 'metadata.json'));
+  const metadata = JSON.parse(metadataBytes);
   const nodes = new Map(metadata.resolve.nodes.map(node => [node.id, node]));
   const sources = new Map(metadata.packages.map(pkg => [pkg.id, pkg]));
   const app = sources.get(metadata.resolve.root);
@@ -96,15 +98,7 @@ for (const [profile, mode] of profiles) {
   assert.deepEqual(direct, mode === 'localized' ? ['icu_collator', 'icu_locale_core', 'icu_locale_fallback',
     'icu_normalizer', 'icu_provider', 'icu_provider_adapters', 'icu_provider_blob'] : []);
   if (mode === 'localized') {
-    const seen = new Set([chrovelleaf.id]);
-    for (const id of seen) {
-      for (const dep of nodes.get(id).deps) {
-        if (dep.dep_kinds.some(kind => kind.kind === null)) seen.add(dep.pkg);
-      }
-      const pkg = sources.get(id);
-      const key = `${pkg.name}@${pkg.version}:${pkg.source ?? 'chrovelleaf-archive'}`;
-      if (packages.some(item => item.key === key && item.roles.includes('runtime'))) scopedPackages.add(key);
-    }
+    for (const key of menuRuntimeNoticeKeys(metadata, packages)) scopedPackages.add(key);
   }
 
   const executable = join(dir, evidence.application.binary);
@@ -128,7 +122,8 @@ for (const [profile, mode] of profiles) {
   results.push({profile, buildProfile: evidence.buildProfile, application: evidence.application, lock: evidence.lock,
     packages: packages.length, runtime: count('runtime'), build: count('build'), unclassified: count('unclassified'),
     chrovelleafFeatures: Object.fromEntries(compiledVariants), directChrovelleafDependencies: direct,
-    ...(bindInventory ? {dynamicImports: evidence.dynamicImports} : {}), containsFullBlob, cases});
+    ...(bindInventory ? {dynamicImports: evidence.dynamicImports} : {}),
+    ...(bindInventory && mode === 'localized' ? {metadataSha256: sha256(metadataBytes)} : {}), containsFullBlob, cases});
 }
 
 const baseline = new Set(inventory.builds.find(build => build.profile === 'menu-build-only').packages.map(p => p.key));

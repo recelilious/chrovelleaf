@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {menuRuntimeNoticeKeys} from './graph.mjs';
 import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -8,7 +9,7 @@ const json = file => JSON.parse(readFileSync(file, 'utf8'));
 const reference = json(new URL('../../research/release-licenses-menu-default-8add4da.json', import.meta.url));
 const targets = ['x86_64-pc-windows-msvc', 'x86_64-unknown-linux-gnu'];
 
-function checkMenuNotices(receipt, inventory) {
+function checkMenuNotices(receipt, inventory, metadata) {
   const byKey = new Map(inventory.packages.map(p => [p.key, p]));
   const retained = new Set(receipt.packages.map(p => p.key));
   assert.equal(retained.size, receipt.packages.length, 'Repeated scoped package');
@@ -17,7 +18,8 @@ function checkMenuNotices(receipt, inventory) {
   const localized = inventory.builds.find(b => b.profile === 'menu-default');
   const added = localized.packages.filter(p => !baseline.has(p.key)).map(p => p.key);
   assert.deepEqual(receipt.packagesAddedToDefaultBuild, added);
-  for (const key of added) assert(retained.has(key), 'Missing notice record for ' + key);
+  const required = new Set([...added, ...menuRuntimeNoticeKeys(metadata, localized.packages)]);
+  assert.deepEqual(retained, required, 'Scoped notice records differ from the resolved runtime graph');
   for (const pkg of receipt.packages) {
     const original = byKey.get(pkg.key);
     assert.ok(original, 'Unknown scoped package ' + pkg.key);
@@ -35,7 +37,7 @@ export function compareMenuRelease(archiveDigest, inputs) {
   const source = inputs[0].receipt.source;
   assert.equal(source.archive.sha256, archiveDigest, 'Receipts must identify the supplied crate');
   const binaries = new Set();
-  const results = inputs.map(({receipt, inventory, inventorySha256}) => {
+  const results = inputs.map(({receipt, inventory, inventorySha256, metadataBytes}) => {
     const {target, profiles, packages} = receipt;
     assert.deepEqual(receipt.source, source, 'Different source archive, collation data or notice');
     assert.equal(receipt.probeSha256, reference.probeSha256, 'Different public menu probe');
@@ -79,7 +81,8 @@ export function compareMenuRelease(archiveDigest, inputs) {
         runtimePackages: p.runtime, buildPackages: p.build, chrovelleafFeatures: p.chrovelleafFeatures,
         dynamicImports: build.dynamicImports};
     });
-    checkMenuNotices(receipt, inventory);
+    assert.equal(profiles.find(p => p.profile === 'menu-default').metadataSha256, sha256(metadataBytes), 'Wrong localized Cargo metadata');
+    checkMenuNotices(receipt, inventory, JSON.parse(metadataBytes));
     const notice = source.members.find(m => m.path === 'data/menu-search-collation.LICENSE');
     const library = packages.find(p => p.source === 'chrovelleaf-archive');
     assert.equal(library.files.find(f => f.sourcePath === notice.path)?.sha256, notice.sha256);
@@ -93,7 +96,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   assert(archive && windows && linux && !extra.length, 'Usage: node compare-menu-release.mjs ARCHIVE WINDOWS_PROOF FEDORA_PROOF');
   const proofs = [windows, linux].map(dir => {
     const bytes = readFileSync(join(dir, 'inventory', 'inventory.json'));
-    return {receipt: json(join(dir, 'release-receipt.json')), inventory: JSON.parse(bytes), inventorySha256: sha256(bytes)};
+    return {receipt: json(join(dir, 'release-receipt.json')), inventory: JSON.parse(bytes), inventorySha256: sha256(bytes),
+      metadataBytes: readFileSync(join(dir, 'menu-default', 'metadata.json'))};
   });
   console.log(JSON.stringify(compareMenuRelease(sha256(readFileSync(archive)), proofs), null, 2));
 }
