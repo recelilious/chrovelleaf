@@ -8,7 +8,9 @@ import {basename, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {triggerModes} from './menu-trigger-modes.mjs';
 import {nestedMenus} from './nested-menus.mjs';
+import {menuLayouts} from './menu-layouts.mjs';
 import {localizedOptions} from './menu-locale-filter.mjs';
+import {asyncLoading} from './menu-async-loading.mjs';
 
 const fixture = fileURLToPath(new URL('.', import.meta.url));
 const dependencies = resolve(process.argv[2] ?? fixture);
@@ -164,8 +166,12 @@ try {
     report.triggerModes = await triggerModes(browser, origin, output, waitForPaint);
   } else if (process.argv[4] === '--nested') {
     report.nested = await nestedMenus(browser, origin, output, waitForPaint);
+  } else if (process.argv[4] === '--layout') {
+    report.cases = await menuLayouts(browser, origin, output, waitForPaint);
   } else if (process.argv[4] === '--locale-filter') {
     report.localizedOptions = await localizedOptions(browser, origin);
+  } else if (process.argv[4] === '--async-loading') {
+    report.asyncLoading = await asyncLoading(browser, origin);
   } else for (const theme of ['light', 'dark']) {
     for (const density of ['fine', 'coarse']) {
       const name = `${theme}-${density}`;

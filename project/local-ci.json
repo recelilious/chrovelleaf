@@ -20,7 +20,7 @@
     "name": "Windows Fedora launcher queue and quota fixtures",
     "platform": "win32",
     "program": "node",
-    "args": ["--test", "tools/with-linux.test.mjs"]
+    "args": ["--test", "tools/with-linux.test.mjs", "tools/quota/sharing.test.mjs"]
   },
   {
     "name": "Resolved native license graph and notice files",
@@ -449,6 +449,11 @@
     "args": [
       "reference/check-selection.mjs"
     ]
+  },
+  {
+    "name": "Live Switch trace matrix and phase validation",
+    "program": "node",
+    "args": ["--test", "reference/selection-live-comparison.test.mjs"]
   },
   {
     "name": "Navigation token provenance",

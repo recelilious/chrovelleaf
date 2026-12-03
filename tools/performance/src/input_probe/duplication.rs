@@ -10,7 +10,7 @@ use windows::Win32::Graphics::Direct3D11::{
     D3D11_TEXTURE2D_DESC, D3D11_USAGE_STAGING,
 };
 use windows::Win32::Graphics::Dxgi::Common::{
-    DXGI_FORMAT_B8G8R8A8_UNORM, DXGI_MODE_ROTATION_IDENTITY, DXGI_SAMPLE_DESC,
+    DXGI_FORMAT_B8G8R8A8_UNORM, DXGI_MODE_DESC, DXGI_MODE_ROTATION_IDENTITY, DXGI_SAMPLE_DESC,
 };
 use windows::Win32::Graphics::Dxgi::{
     CreateDXGIFactory1, IDXGIAdapter1, IDXGIFactory1, IDXGIOutput1, IDXGIOutputDuplication,
@@ -20,7 +20,7 @@ use windows::Win32::Graphics::Dxgi::{
 use windows::Win32::Graphics::Gdi::{
     ClientToScreen, MonitorFromWindow, HMONITOR, MONITOR_DEFAULTTONULL,
 };
-use windows::Win32::UI::WindowsAndMessaging::WindowFromPoint;
+use windows::Win32::UI::WindowsAndMessaging::{IsChild, WindowFromPoint};
 
 use super::decode_marker;
 
@@ -57,14 +57,19 @@ pub(crate) struct Report {
     window_visibility_or_position_mismatch_updates: u64,
 }
 
-pub(crate) struct Capture {
+struct Surface {
     source: IDXGIOutputDuplication,
     context: ID3D11DeviceContext,
     pixel: ID3D11Texture2D,
     area: D3D11_BOX,
     window: HWND,
-    sample_offset: i32,
+    client_point: POINT,
     screen_point: POINT,
+    mode: DXGI_MODE_DESC,
+}
+
+pub(crate) struct Capture {
+    surface: Surface,
     decode: fn([u8; 3]) -> Option<u16>,
 }
 
@@ -80,8 +85,21 @@ impl Capture {
         sample_offset: i32,
         decode: fn([u8; 3]) -> Option<u16>,
     ) -> Result<Self, Error> {
-        let screen_point = marker_point(window, sample_offset)?;
-        // The window was created in this process and stays open while capturing.
+        let point = POINT {
+            x: sample_offset,
+            y: sample_offset,
+        };
+        Ok(Self {
+            surface: Surface::open(window, point, 1, 1)?,
+            decode,
+        })
+    }
+}
+
+impl Surface {
+    fn open(window: HWND, client_point: POINT, width: u32, height: u32) -> Result<Self, Error> {
+        let screen_point = screen_point(window, client_point)?;
+        // The fixture keeps this window open while capturing.
         let monitor = unsafe { MonitorFromWindow(window, MONITOR_DEFAULTTONULL) };
         let (adapter, output, desc) = find_output(monitor)?;
         if desc.Rotation != DXGI_MODE_ROTATION_IDENTITY {
@@ -117,18 +135,21 @@ impl Capture {
         let source = unsafe { output.DuplicateOutput(&device) }
             .map_err(|error| format!("IDXGIOutput1::DuplicateOutput: {error}"))?;
         let mode = unsafe { source.GetDesc() }.ModeDesc;
-        if x >= mode.Width || y >= mode.Height || mode.Format != DXGI_FORMAT_B8G8R8A8_UNORM {
+        if x + width > mode.Width
+            || y + height > mode.Height
+            || mode.Format != DXGI_FORMAT_B8G8R8A8_UNORM
+        {
             return Err(
                 "Desktop Duplication returned an unsupported surface or marker position".into(),
             );
         }
         let mut pixel = None;
-        // Only the center pixel of the benchmark marker is transferred to CPU memory.
+        // Only the requested region is transferred to CPU memory.
         unsafe {
             device.CreateTexture2D(
                 &D3D11_TEXTURE2D_DESC {
-                    Width: 1,
-                    Height: 1,
+                    Width: width,
+                    Height: height,
                     MipLevels: 1,
                     ArraySize: 1,
                     Format: DXGI_FORMAT_B8G8R8A8_UNORM,
@@ -152,33 +173,84 @@ impl Capture {
                 left: x,
                 top: y,
                 front: 0,
-                right: x + 1,
-                bottom: y + 1,
+                right: x + width,
+                bottom: y + height,
                 back: 1,
             },
             window,
-            sample_offset,
+            client_point,
             screen_point,
-            decode,
+            mode,
         })
     }
 
-    pub fn collect(&self, deadline: Instant) -> Result<Report, Error> {
-        let mut report = Report::default();
-        while Instant::now() < deadline {
+    fn collect(
+        &self,
+        deadline: Instant,
+        done: impl Fn() -> bool,
+        mut observe: impl FnMut(&DXGI_OUTDUPL_FRAME_INFO, Option<IDXGIResource>) -> Result<(), Error>,
+    ) -> Result<(), Error> {
+        while Instant::now() < deadline && !done() {
             let mut info = DXGI_OUTDUPL_FRAME_INFO::default();
             let mut resource = None;
-            // A finite timeout lets the sampler finish even when the desktop is static.
             match unsafe { self.source.AcquireNextFrame(20, &mut info, &mut resource) } {
                 Ok(()) => {
-                    let collected = self.collect_frame(&mut report, &info, resource);
+                    let observed = observe(&info, resource);
                     unsafe { self.source.ReleaseFrame() }?;
-                    collected?;
+                    observed?;
                 }
                 Err(error) if error.code() == DXGI_ERROR_WAIT_TIMEOUT => {}
                 Err(error) => return Err(format!("AcquireNextFrame: {error}").into()),
             }
         }
+        Ok(())
+    }
+
+    fn visible(&self) -> Result<bool, Error> {
+        let at_crop = unsafe { WindowFromPoint(self.screen_point) };
+        Ok(
+            (at_crop == self.window || unsafe { IsChild(self.window, at_crop) }.as_bool())
+                && screen_point(self.window, self.client_point)? == self.screen_point,
+        )
+    }
+
+    fn read_texture<T>(
+        &self,
+        desktop_texture: &ID3D11Texture2D,
+        read: impl FnOnce(*const u8, usize) -> T,
+    ) -> Result<T, Error> {
+        let mut mapped = D3D11_MAPPED_SUBRESOURCE::default();
+        // The collected frame stays alive through unmap. Readers either copy
+        // the validated texture region or decode its first pixel.
+        let result = unsafe {
+            self.context.CopySubresourceRegion(
+                &self.pixel,
+                0,
+                0,
+                0,
+                0,
+                desktop_texture,
+                0,
+                Some(&self.area),
+            );
+            self.context
+                .Map(&self.pixel, 0, D3D11_MAP_READ, 0, Some(&mut mapped))?;
+            let result = read(mapped.pData.cast(), mapped.RowPitch as usize);
+            self.context.Unmap(&self.pixel, 0);
+            result
+        };
+        Ok(result)
+    }
+}
+
+impl Capture {
+    pub fn collect(&self, deadline: Instant) -> Result<Report, Error> {
+        let mut report = Report::default();
+        self.surface.collect(
+            deadline,
+            || false,
+            |info, resource| self.collect_frame(&mut report, info, resource),
+        )?;
         Ok(report)
     }
 
@@ -195,15 +267,15 @@ impl Capture {
         report.desktop_updates += 1;
         report.accumulated_extra_desktop_updates +=
             u64::from(info.AccumulatedFrames.saturating_sub(1));
-        if unsafe { WindowFromPoint(self.screen_point) } != self.window
-            || marker_point(self.window, self.sample_offset)? != self.screen_point
-        {
+        if !self.surface.visible()? {
             report.window_visibility_or_position_mismatch_updates += 1;
             return Ok(());
         }
         let resource = resource.ok_or("DXGI did not provide a desktop resource")?;
         let surface = resource.cast::<ID3D11Texture2D>()?;
-        let sequence = self.decode_texture(&surface)?;
+        let sequence = self.surface.read_texture(&surface, |pixel, _| {
+            (self.decode)(unsafe { [*pixel.add(2), *pixel.add(1), *pixel] })
+        })?;
         if let Some(sequence) = sequence {
             if report
                 .markers
@@ -221,42 +293,186 @@ impl Capture {
         }
         Ok(())
     }
-
-    fn decode_texture(&self, desktop_texture: &ID3D11Texture2D) -> Result<Option<u16>, Error> {
-        let mut mapped = D3D11_MAPPED_SUBRESOURCE::default();
-        // The source area was checked against the output bounds. The acquired frame
-        // stays alive until after unmapping the initialized one-pixel staging texture.
-        let result = unsafe {
-            self.context.CopySubresourceRegion(
-                &self.pixel,
-                0,
-                0,
-                0,
-                0,
-                desktop_texture,
-                0,
-                Some(&self.area),
-            );
-            self.context
-                .Map(&self.pixel, 0, D3D11_MAP_READ, 0, Some(&mut mapped))?;
-            let pixel = mapped.pData.cast::<u8>();
-            let rgb = [*pixel.add(2), *pixel.add(1), *pixel];
-            self.context.Unmap(&self.pixel, 0);
-            (self.decode)(rgb)
-        };
-        Ok(result)
-    }
 }
 
-fn marker_point(window: HWND, offset: i32) -> Result<POINT, Error> {
-    let mut point = POINT {
-        x: offset,
-        y: offset,
-    };
+fn screen_point(window: HWND, mut point: POINT) -> Result<POINT, Error> {
     if !unsafe { ClientToScreen(window, &mut point) }.as_bool() {
         return Err("ClientToScreen could not locate the marker".into());
     }
     Ok(point)
+}
+
+pub(crate) fn switch_crops(
+    directory: &std::path::Path,
+    seconds: u64,
+    projected: bool,
+) -> Result<serde_json::Value, Error> {
+    use std::fs::{self, File};
+    use std::io::{BufWriter, Write};
+    use std::thread::sleep;
+    use std::time::Duration;
+    use windows::core::w;
+    use windows::Win32::Graphics::Gdi::{GetMonitorInfoW, MONITORINFO, MONITOR_DEFAULTTONEAREST};
+    use windows::Win32::System::Performance::QueryPerformanceFrequency;
+    use windows::Win32::UI::HiDpi::{
+        GetDpiForWindow, SetThreadDpiAwarenessContext, DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2,
+    };
+    use windows::Win32::UI::WindowsAndMessaging::{
+        FindWindowW, GetClassNameW, GetClientRect, SetWindowPos, HWND_TOPMOST, SWP_NOACTIVATE,
+        SWP_NOSIZE, SWP_SHOWWINDOW,
+    };
+
+    // This standalone capture command uses physical pixels throughout.
+    unsafe { SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2) };
+    let started = Instant::now();
+    let mut client = Default::default();
+    let (window, viewport) = loop {
+        let window = if projected {
+            projected_switch_window()
+        } else {
+            unsafe { FindWindowW(None, w!("Chrovelleaf Switch live #202")) }.ok()
+        };
+        if let Some(window) = window {
+            // Winit can create the HWND before applying Slint's declared client size.
+            if unsafe { GetClientRect(window, &mut client) }.is_ok() {
+                if let Some(viewport) = switch_viewport(client.right, client.bottom, projected) {
+                    break (window, viewport);
+                }
+            }
+        }
+        if started.elapsed() >= Duration::from_secs(12) {
+            return Err(format!(
+                "could not find a 320x120 packaged Switch client (last size {}x{})",
+                client.right, client.bottom
+            )
+            .into());
+        }
+        sleep(Duration::from_millis(40));
+    };
+    let dpi = unsafe { GetDpiForWindow(window) };
+    let mut class = [0; 128];
+    let class_len = unsafe { GetClassNameW(window, &mut class) }.max(0) as usize;
+    let monitor = unsafe { MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST) };
+    let mut bounds = MONITORINFO {
+        cbSize: std::mem::size_of::<MONITORINFO>() as u32,
+        ..Default::default()
+    };
+    if !unsafe { GetMonitorInfoW(monitor, &mut bounds) }.as_bool() {
+        return Err("could not locate the Switch capture display".into());
+    }
+    // Move only the dedicated fixture to a stable, visible point before
+    // duplicating the output. It closes itself after the final sample.
+    unsafe {
+        SetWindowPos(
+            window,
+            Some(HWND_TOPMOST),
+            bounds.rcWork.left + 48,
+            bounds.rcWork.top + 80,
+            0,
+            0,
+            SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW,
+        )
+    }?;
+    let (left, top, width, height) = (128, 32, 64_u32, 52_u32);
+    let origin = POINT {
+        x: left + viewport.x,
+        y: top + viewport.y,
+    };
+    let surface = Surface::open(window, origin, width, height)?;
+    let show_deadline = Instant::now() + Duration::from_secs(2);
+    while !surface.visible()? {
+        if Instant::now() >= show_deadline {
+            return Err("the Switch client crop is covered or moved before capture".into());
+        }
+        sleep(Duration::from_millis(20));
+    }
+    let mut frequency = 0;
+    unsafe { QueryPerformanceFrequency(&mut frequency) }?;
+    let mut rows = Vec::new();
+    let mut missing = 0;
+    let mut pointer_only = 0;
+    let mut frames = BufWriter::new(File::create(directory.join("native-frames.bgra"))?);
+    fs::write(directory.join("ready"), [])?;
+    let mut crop = Vec::with_capacity((width * height * 4) as usize);
+    let completion = directory.join("native-events.tsv");
+    surface.collect(
+        Instant::now() + Duration::from_secs(seconds),
+        || completion.exists(),
+        |info, resource| {
+            if info.LastPresentTime == 0 {
+                pointer_only += 1;
+                return Ok(());
+            }
+            if !surface.visible()? {
+                missing += 1;
+                return Ok(());
+            }
+            let texture = resource
+                .ok_or("DXGI did not provide a desktop resource")?
+                .cast()?;
+            crop.clear();
+            surface.read_texture(&texture, |pixels, pitch| {
+                for row in 0..height as usize {
+                    // The GPU staging texture contains height rows of pitch bytes.
+                    crop.extend_from_slice(unsafe {
+                        std::slice::from_raw_parts(pixels.add(row * pitch), width as usize * 4)
+                    });
+                }
+            })?;
+            frames.write_all(&crop)?;
+            rows.push([info.LastPresentTime, i64::from(info.AccumulatedFrames)]);
+            Ok(())
+        },
+    )?;
+    frames.flush()?;
+    Ok(serde_json::json!({
+        "source": "DXGI Desktop Duplication", "input": "Slint WindowEvent", "frequency": frequency,
+        "window_class": String::from_utf16_lossy(&class[..class_len]),
+        "dpi": dpi,
+        "client_size": [client.right, client.bottom], "viewport_origin": [viewport.x, viewport.y],
+        "rect": [left, top, width as i32, height as i32],
+        "mode": [surface.mode.Width, surface.mode.Height, surface.mode.RefreshRate.Numerator, surface.mode.RefreshRate.Denominator],
+        "frames": rows, "occluded_or_moved": missing, "pointer_only": pointer_only,
+    }))
+}
+
+fn switch_viewport(width: i32, height: i32, projected: bool) -> Option<POINT> {
+    let extra = width - 320;
+    // XWayland can surround the guest surface with a transparent shadow margin.
+    // The phase and thumb checks validate the crop against the guest coordinates.
+    let supported = extra == 0 || (projected && (1..=128).contains(&extra) && extra % 2 == 0);
+    (supported && height - 120 == extra).then_some(POINT {
+        x: extra / 2,
+        y: extra / 2,
+    })
+}
+
+fn projected_switch_window() -> Option<HWND> {
+    use windows::core::BOOL;
+    use windows::Win32::Foundation::LPARAM;
+    use windows::Win32::UI::WindowsAndMessaging::{EnumWindows, GetWindowTextW};
+
+    unsafe extern "system" fn visit(window: HWND, result: LPARAM) -> BOOL {
+        let mut title = [0; 256];
+        let length = unsafe { GetWindowTextW(window, &mut title) }.max(0) as usize;
+        // WSLg can append the distribution name to the projected title.
+        if String::from_utf16_lossy(&title[..length]).starts_with("Chrovelleaf Switch live #202") {
+            unsafe { *(result.0 as *mut Option<HWND>) = Some(window) };
+            return false.into();
+        }
+        true.into()
+    }
+
+    let mut result = None;
+    // EnumWindows invokes the callback synchronously. A deliberate early stop
+    // can return an error, so use the selected handle as the result.
+    let _ = unsafe {
+        EnumWindows(
+            Some(visit),
+            LPARAM(&mut result as *mut Option<HWND> as isize),
+        )
+    };
+    result
 }
 
 fn find_output(
@@ -286,7 +502,7 @@ fn find_output(
 
 #[cfg(test)]
 mod tests {
-    use super::{decode_frame, frame_rgb};
+    use super::{decode_frame, frame_rgb, switch_viewport};
 
     #[test]
     fn changing_viewport_markers_round_trip_without_wrapping() {
@@ -294,5 +510,15 @@ mod tests {
             assert_eq!(decode_frame(frame_rgb(sequence)), Some(sequence));
         }
         assert_eq!(decode_frame([229; 3]), None);
+    }
+
+    #[test]
+    fn projected_viewport_allows_equal_shadow_margins() {
+        let native = switch_viewport(320, 120, false).unwrap();
+        assert_eq!((native.x, native.y), (0, 0));
+        let projected = switch_viewport(384, 184, true).unwrap();
+        assert_eq!((projected.x, projected.y), (32, 32));
+        assert!(switch_viewport(384, 184, false).is_none());
+        assert!(switch_viewport(384, 160, true).is_none());
     }
 }

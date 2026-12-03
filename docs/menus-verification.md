@@ -150,6 +150,68 @@ cargo install --locked --version 2.4.0 --no-default-features --features provider
 node tools/generate-menu-collation.mjs --check "$inputs/datagen/bin/icu4x-datagen.exe" $inputs
 ```
 
+## In-flow menu controls
+
+The #172 external probe exercised five imports in both `VerticalLayout` and `HorizontalLayout`. Slint 1.19.1 failed on the inherited `y` and `x` bindings respectively before the change. The same probe compiled with the layout implementation. The independent layout example imports the library and runs with synthetic input directed to the Slint window.
+
+The Windows 11, Fedora WSLg Wayland and Fedora WSLg XWayland winit/software reports matched pinned S2 Chromium 141.0.7390.37 at scale 1 in a 640 × 390 viewport. Each report measures the same 192 × 32 Picker and ComboBox frames at x=56 and x=264. At y=24 the 192 × 112 panels open at y=62. At y=324 they flip to y=206. Both sides retain a 6 px gap. Each report repeats the cases using a nested layout and a positioned viewport.
+
+The traces cover opening the Picker by keyboard, pointer selection on a popup row above a following control, outside dismissal and Escape restoration. They also cover ComboBox editing while the popup is open, virtual focus on a matching row and Enter commitment. The native-only assertions cover inline Autocomplete height and opening an overflow ActionMenu inside the layout. The fixtures compare geometry and input outcomes. They do not compare paint colors for the layout cases.
+
+```powershell
+$out = 'E:/Dev/chrovelleaf/.project-local/menu-layouts'
+$env:CARGO_TARGET_DIR = 'E:/Dev/chrovelleaf/.project-local/cargo-target'
+node reference/menus.mjs E:/Dev/chrovelleaf/reference "$out/browser" --layout
+cargo build --locked --manifest-path examples/menus-consumer/Cargo.toml --example layout
+& E:/Dev/chrovelleaf/tools/with-desktop.ps1 -Program "$env:CARGO_TARGET_DIR/debug/examples/layout.exe" -ArgumentList @("$out/windows")
+node tools/compare-menu-layouts.mjs "$out/browser/observed.json" "$out/windows/observed.json"
+node tools/check-consumer-package.mjs --audit --save-archive "$out/archive"
+node tools/check-consumer-package.mjs --fixture menus-consumer --example layout --archive "$out/archive/chrovelleaf-0.1.0.crate"
+```
+
+On Fedora 44, both window runs used the standalone fixture with its Rust and Slint build dependencies pointing at the audited archive of implementation revision `a6b3f8a5bb6a8797a08737cbdb9b3949af6f152b`. The Wayland client committed a shared-memory buffer to a configured `xdg_toplevel`. The XWayland client mapped its own viewable X11 window. Both clients completed the assertions and exited with code 0.
+
+For Wayland, build the layout example with `--no-default-features --features wayland`. The dual-feature build is suitable for XWayland. Slint 1.19.1 selects X11 on WSL when both features are enabled, as shown in `i-slint-backend-winit`'s `lib.rs` event-loop defaults. The first dual-feature Wayland attempt exited before opening a window because the harness had removed `DISPLAY`. Run `tools/linux/smoke.py --require-exit` on each binary with a distinct report directory, using `--frameless` for Wayland. Pass both native `observed.json` reports to `tools/compare-menu-layouts.mjs` with the browser report. Use the serialized desktop wrapper for the window runs. [WSLg host setup](linux-wslg.md) · [Consumer layout setup](menus.md#row-models-and-layout)
+
+The combined Windows archive at `e97e7f6d3a56a3a178acf59e3cff6b210d8f7759` also passed the layout and async reference comparisons. A nested ComboBox probe hid its pane, supplied a new page generation and reflowed the layout. The request count stayed fixed while hidden and after showing the closed ComboBox. Keyboard reopening requested the new generation once, flipped the menu above its new anchor and kept the active row. The reopened list committed the selected option by pointer.
+
+## Editable menu loading comparison
+
+The Chromium 141.0.7390.37 reference uses the locked S2 `ComboBox` and an `Autocomplete` composed from `SearchField` and an S2 `Menu` in a scroll container. Both controls use React Stately `useAsyncList`. The external Slint consumer publishes results from independently releasable requests with host-owned generations. Both traces resolve `ab` before the superseded `a`, check that removing the previously active result clears its focus, and then check that the stale completion changes neither the text nor the active key. Enter commits the expected key once. The same trace delivers a completed empty response and appends a page without disturbing the retained active row. [Loading contract](menus-contract.md#editable-menu-loading)
+
+The timing trace opens an empty ComboBox before its 500 ms threshold, sees the loading label, closes the popup, and observes the delayed field indicator while closed. A new query starts 300 ms after an earlier query and the indicator is still absent 265 ms after the second query. The visible indicator then appears within the timed bracket, with 590–591 ms observed in Chromium and 506 ms in the Windows software client. Autocomplete shows an immediate collection progress indicator during initial load and stays free of a field indicator throughout filtering. Chromium exposed named progress and the ComboBox editor description in its accessibility tree. With the ComboBox open, its editor kept the description and the field indicator was absent as a separate node.
+
+The Windows winit/software consumer compiled against the audited Cargo archive and passed both paired traces. It also passed the 56 existing localized-filter scenarios and all four nesting profiles. UI Automation matched the 11 expected stages on the worktree consumer for the editor description, named nonfocusable progress, empty text and editor focus. The archived UI Automation repeat did not acquire foreground focus at its first observation. Its directed-input trace verified editor focus inside Slint.
+
+Fedora 44 WSLg built the extracted `5d7098c` archive consumer offline from its lockfile in separate Wayland-only and X11-only profiles. Each passed both editable-menu traces, including the hidden cursor and re-show cases. The restarted field spinner appeared at 509 ms on Wayland and 508 ms on XWayland. The Wayland receipt records a configured toplevel that committed a shared-memory buffer. The XWayland receipt records a viewable window on the WSLg X socket. Both used winit/software and exited with status 0.
+
+AT-SPI passed all 11 loading and completed stages on both profiles using the same archive executables. The editor retained focus and exposed the loading description where applicable. The named progress indicators were nonfocusable, and completed empty states exposed `No results`. The first Wayland probe raced the replacement of a temporary stage file. The probe now tolerates its absence between stages, and both clients passed with that change. Physical input, spoken announcements, notification timing, macOS and native Linux outside WSLg remain untested.
+
+The paging regression hides either the control or its parent before publishing a cursor, then shows it again. Chromium requested zero pages while each viewport was hidden and one page after showing it. The browser trace waits for a hidden ComboBox popup and its observer to settle before publishing the cursor. An exploratory run that published during the transition saw one request from the browser portal. The Windows external fixture also held the ComboBox open under a hidden control, advanced the generation while hidden, and tried showing a hidden nested layout in stages. Its `presented` binding follows the containing panes. Both native controls deferred the request while hidden or disabled, resumed the pending generation when shown or enabled, and deduplicated a page that had already been requested.
+
+The scoped trace checks replacement of all current options and retention of a stable row during append. React Stately `dist/private/list/useListState.mjs` can prefer a surviving neighbor from the earlier collection after an active option disappears. The native editable menu clears its invalid active key. Spinner phase and pixel parity are outside this timed comparison. [Source contract](menus-contract.md#editable-menu-loading)
+
+```powershell
+node reference/menus.mjs "$project/reference" "$out/chromium" --async-loading
+cargo build --locked --manifest-path examples/menus-consumer/Cargo.toml
+& "$project/tools/with-desktop.ps1" -Program (Get-Command pwsh).Source -ArgumentList @(
+  '-NoProfile', '-File', "$menus/tools/menu-async-loading/check-uia.ps1", '-Client',
+  "$env:CARGO_TARGET_DIR/debug/chrovelleaf-menus-consumer.exe", '-Output', "$out/windows-uia")
+node tools/compare-menu-async-loading.mjs "$out/chromium" "$out/windows-uia"
+```
+
+Use the audited Cargo archive to stage `menus-consumer` with `stageFixture` from `tools/distribution/consumer.mjs`. Build the staged fixture with `--locked --no-default-features --features wayland` and `--features x11`. Copy each built executable before changing features. Run each profile through the guarded Linux queue with `protocol` set to `wayland` or `x11` and `client` set to its executable. Use fresh report directories for each run.
+
+```sh
+export SLINT_SCALE_FACTOR=1
+frame_args=()
+if [[ $protocol == wayland ]]; then frame_args+=(--frameless); fi
+python3 tools/linux/smoke.py --require-exit --logs "$out/protocol-$protocol" \
+  "$protocol" "$client" "$out/behavior-$protocol" --async-loading "${frame_args[@]}"
+python3 tools/menu-async-loading/check-atspi.py "$protocol" "$client" "$out/ax-$protocol"
+node tools/compare-menu-async-loading.mjs "$out/chromium" "$out/behavior-wayland" "$out/behavior-x11"
+```
+
 ## Package and generated files
 
 All 27 Rust library tests and six coverage tests passed. The menu token generator reproduced the committed Slint and Markdown files from the two pinned archives. The unified package runner audited the archive and built an isolated external consumer against the extracted crate. The archive retained the Slint imports and Spectrum license. The JavaScript browser fixture remains in the checkout.
@@ -181,6 +243,6 @@ The stock UI Automation probe on Windows and stock AT-SPI probes on both WSLg pr
 
 - The in-window menu's outside-pointer shield consumes that click. Pointer-trajectory protection and a native touch tray still need implementation.
 - The geometry fixture uses directed input. Separate UI Automation and AT-SPI fixtures cover native roles and actions. [Native menu accessibility](menus-accessibility.md)
-- The row repeater materializes the filtered rows. Large-model virtualization, async load-more and loader spinner parity are pending. The public localized matching comparison covers `en-US`, `tr-TR`, `sv-SE`, `de-DE`, `ar`, `cs`, `lt` and `th-TH`. Broader locale tailoring across ICU data versions remains unmeasured.
+- The row repeater materializes the filtered rows. Large-model virtualization, command-menu and Picker pagination, and spinner pixel and phase parity remain open. The public localized matching comparison covers `en-US`, `tr-TR`, `sv-SE`, `de-DE`, `ar`, `cs`, `lt` and `th-TH`. Broader locale tailoring across ICU data versions remains unmeasured.
 - Menu and option rows use a fixed height per size. Rich slots, long labels, quiet layouts and press-scale motion have limited coverage. The popup geometry comparison covers M controls at scale 1 with synthetic labels. Touch input, interrupted animations, other control sizes and additional scale factors were untested.
 - macOS and native Linux compositor sessions were untested. The WSLg desktop tests use the winit software backend without physical timing or latency measurement.

@@ -2,18 +2,21 @@ param(
     [Parameter(Mandatory)][string] $Client,
     [Parameter(Mandatory)][string] $Probe,
     [Parameter(Mandatory)][ValidateSet('stock','extended')][string] $Mode,
-    [switch] $Disclosure
+    [switch] $Disclosure,
+    [switch] $FormValidation
 )
 
 $ErrorActionPreference = 'Stop'
 $env:SLINT_BACKEND = 'winit-software'
 $fixturePath = (Resolve-Path -LiteralPath $Client).Path
 $probePath = (Resolve-Path -LiteralPath $Probe).Path
-$fixture = if ($Disclosure) { Start-Process -FilePath $fixturePath -ArgumentList '--disclosure' -PassThru }
+if ($Disclosure -and $FormValidation) { throw 'Select one fixture.' }
+$modeArgument = if ($Disclosure) { '--disclosure' } elseif ($FormValidation) { '--form-validation' }
+$fixture = if ($modeArgument) { Start-Process -FilePath $fixturePath -ArgumentList $modeArgument -PassThru }
     else { Start-Process -FilePath $fixturePath -PassThru }
 try {
     $probeArgs = @($fixture.Id, $Mode)
-    if ($Disclosure) { $probeArgs += '--disclosure' }
+    if ($modeArgument) { $probeArgs += $modeArgument }
     & $probePath @probeArgs
     if ($LASTEXITCODE) { exit $LASTEXITCODE }
 } finally {

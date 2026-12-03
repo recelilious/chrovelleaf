@@ -95,7 +95,134 @@ The browser seeks opening and closing at 65ms, the host close at 55ms, and reope
 
 On the Windows baseline the accessory had a 0px top offset, the 64px panel's content began approximately 8px above its top during opening, and open content growth started from the previous 64px height. The follow-up corrected the centering, top anchor and live resize. The simulated clock sampled 30.13px after 60ms of opening and 17.23px after 25ms of reversal. The 65ms Chromium collapse sample reversed with a CSS duration of approximately 72ms. The native reversal uses the fraction of height left to travel and both traces settled at 84px after reopening. The distribution audit and the existing standalone family test from the extracted archive passed at `881ecf2`.
 
-Chromium marks the collapsing body `aria-hidden` even while the visible part remains interactive. Stock Slint 1.19.1 uses clip visibility for the accessible subtree, so it can still expose the visible body during collapse. Chromium clears focus on a click outside an enabled control, and Slint preserves the focused child. This focused comparison leaves dark, RTL, other sizes, touch, forced colors, native assistive technology and macOS untested.
+Chromium marks the collapsing body `aria-hidden` even while the visible part remains interactive. Stock Slint 1.19.1 uses clip visibility for the accessible subtree, so it can still expose the visible body during collapse. Chromium clears focus on a click outside an enabled control, and Slint preserves the focused child. This baseline used light LTR, a fine pointer and size M. The interruption profiles below extend the Windows comparison to dark RTL and injected touch.
+
+## Interruption profiles
+
+The Accordion and standalone Disclosure fixtures each mount the public parts with an independent accessory and a focusable child in the panel. They use S2 1.8.2 at `064154814f6de5cd96968947b982431f8e6ff605`. S2 `src/Accordion.tsx` delegates to the Disclosure parts. `src/Disclosure.tsx` uses a centered flex row with a 4px gap, logical reading direction, 8px top panel inset and a clipped height transition. `react-aria` 3.53.1 `dist/private/disclosure/useDisclosure.mjs` sets the measured CSS target, marks the closing panel `aria-hidden`, and sets `hidden` after the transition. The S2 stylesheet removes the transition under `prefers-reduced-motion`.
+
+Windows 11 Pro x64 build 26200 ran Chromium 141.0.7390.37 and Slint 1.19.1 winit/software. Both used Arial, M/regular controls, a 320 logical pixel row, a 400 × 230 viewport and a measured scale of 1×. Chromium ran in sRGB. The coarse reference uses Playwright touchscreen input with `(pointer: coarse)` and checks each trusted `pointerdown` for type `touch`. The native fixture sets `coarse-input` and sends Slint's pinned internal touch start/end events to the displayed winit window. The other native profiles send window-local pointer press/release and Tab events. These are targeted synthetic events. They leave the system pointer untouched and do not exercise Windows touch drivers.
+
+The browser holds the height transition at 55ms into collapse, 33ms into the reversal and 116ms into a second collapse. Slint waits the same nominal intervals on the live loop. Each PNG is checked against the height measured for its own frame. Event-loop scheduling and capture/input work can advance the native transition while Chromium's sample is held. In the original worktree comparison, Chromium measured 42.38px at the first collapse, 60.55px during reversal and 3.75px at the padding-only clip. Windows measured 25.55–31.61px, 35.56–43.75px and 2.26–2.45px respectively across the animated runs. Both return to 64px after reversal and to 0px after settlement. The comparison checks the direction, paint and input at the observed clips rather than requiring equal heights at asynchronous samples.
+
+| Windows profile | Checkpoints per control | Observations against locked Chromium |
+| --- | ---: | --- |
+| Coarse touch | 14 | 40px title, touch hit on the exposed child, no activation past the clip, and a second expansion that retains body focus. |
+| Dark RTL | 14 | Dark canvas and keyboard focus ink. The native consumer uses Slint `HorizontalLayout.layout-order` on the title. On both controls the title moves from x=24 to x=68 and the accessory from x=304 to x=24. The body remains aligned to logical start at x=279 throughout the transition. Title, accessory and body keep source-order Tab traversal. A further native check changes to a wrapped title at 230px with 6px header padding, then switches to LTR while the same title remains focused. |
+| Disabled accessory | 15 | Independent pointer attempts while open and during exit produce no accessory activation. The first Tab after the title reaches the body while it is exposed. The exposed body accepts its own click and Tab skips it after settlement. |
+| Reduced motion | 11 | Pointer open and close and host close and reopen snap to 64px or 0px. The closing body no longer paints or receives hits. The first sequential traversal after the host closes reaches the following sentinel. |
+
+- **Click past the panel clip.** Chromium clears DOM focus. Slint keeps the body child focused, and neither run activates it. Slint 1.19.1's `Clip::input_event_filter_before_children` in `i-slint-core/items.rs` blocks delivery to the body. This checkpoint clicks beyond the current panel and outer control. The stock panel has no event at that coordinate from which to clear a host child's focus.
+- **Click the disabled accessory.** Chromium clears DOM focus. Slint keeps focus on the title while open or on the body during exit. The accessory belongs to the host, and the disabled `TouchArea` in `i-slint-core/items/input_items.rs` ignores the input. Intercepting these clicks would require a window-level focus policy that also accounts for unrelated controls. The fixtures preserve native pointer routing and assert the different focus results.
+- **Reduced-motion host close.** Slint clears focus immediately when the body becomes invisible. `WindowInner::track_focus_item` in `i-slint-core/window.rs` clears focus on the visibility update. React Aria sets the height to zero before its promise applies `hidden="until-found"`. Chromium may still report the previous focused child in the first zero-height sample. Both clear focus by the following frame checkpoint without pointer input, reject a hit at the old body position and skip the body on the next traversal. Delaying removal of the native subtree would change the immediate exclusion the fixture verifies.
+
+In animated profiles both retain the focused child during the padding-only clip and remove it after closing. The browser's DOM accessibility attributes are captured separately from Slint's focus state. This comparison covers window behavior and pixels. Windows assistive-technology bridges, physical touch hardware, WSLg Wayland, WSLg XWayland and other platforms were outside this run.
+
+From the issue worktree with the reference dependencies installed, run the matrix and comparison. The verifier requires a complete trace, geometry and matching PNGs for every checkpoint. The negative test removes or corrupts evidence to check that the comparison fails.
+
+```powershell
+$project = 'E:/Dev/chrovelleaf'
+$evidence = Join-Path $project '.project-local/disclosure/interruption-profiles'
+$env:TMP = Join-Path $evidence 'tmp'
+$env:TEMP = $env:TMP
+$env:CARGO_TARGET_DIR = Join-Path $project '.project-local/cargo-target'
+$env:SLINT_BACKEND = 'winit-software'
+New-Item -ItemType Directory -Force $env:TMP | Out-Null
+node (Join-Path $project 'tools/quota/quota.mjs') gate $project
+if ($LASTEXITCODE) { exit $LASTEXITCODE }
+cargo build --locked -j2 --manifest-path examples/disclosure/Cargo.toml
+if ($LASTEXITCODE) { exit $LASTEXITCODE }
+$exe = Join-Path $env:CARGO_TARGET_DIR 'debug/chrovelleaf-disclosure-example.exe'
+foreach ($control in 'accordion', 'disclosure') {
+    foreach ($profile in 'coarse', 'dark-rtl', 'disabled-accessory', 'reduced-motion') {
+        node (Join-Path $project 'tools/quota/quota.mjs') gate $project
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        node reference/capture-accordion-parts.mjs "$evidence/browser/$control/$profile" $control $profile
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        & (Join-Path $project 'tools/with-desktop.ps1') -RequireQuotaGate -Program $exe -ArgumentList @('--interruption-profile', $control, $profile, "$evidence/windows/$control/$profile")
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+    }
+}
+node reference/compare-disclosure-interruption.mjs "$evidence/browser" "$evidence/windows"
+if ($LASTEXITCODE) { exit $LASTEXITCODE }
+node reference/test-disclosure-interruption.mjs "$evidence/browser" "$evidence/windows"
+```
+
+### External application from the audited crate
+
+The Windows rerun passed all 108 checkpoints against the retained pinned Chromium captures. All eight windows came from the same external executable, used winit/software at 1× and exited successfully. The independent Cargo project resolved the Chrovelleaf build dependency to the extracted package. All 163 extracted files matched the distribution audit, and the SHA-256 digests of all 124 browser evidence files matched the original capture. The packaged run again rejected eight corrupted captures and a partial matrix.
+
+The archived source was `08999fba9bd8767b1dfddc33af1f429074dd194f`. The packaged Windows run measured 29.83–31.61px at the first collapse sample, 35.92–52.16px during reversal and 2.26–2.45px at the padding-only clip. The focus checkpoints reproduced the individual differences described above.
+
+| Retained file | SHA-256 |
+| --- | --- |
+| `archive/chrovelleaf-0.1.0.crate` | `752da5c61b38c5176209b00662006fd08ed7eafa8fd9b9424711d471c8902492` |
+| `target/debug/chrovelleaf-disclosure-example.exe` | `02dc9ed258e6a3706a8c2edfe1c5f1e1c2b997ef9a7d6fe600cd062564b26c7b` |
+| `artifact.json` | `9a919ae2650484f6b2df19827cc1eb29575a1c3f23d8251d388c4b06cf81d8b6` |
+| `launches.tsv` | `cde107949d7694b940df0031ca00107b49744e3a218017f8d317ba0f87ab720a` |
+| `browser.sha256` | `b898cb5e7e0180978707430eb265e4a5279f369988f29c473e1e1aa3155878b9` |
+| `windows.sha256` | `04a18eded26c54f63b70e8e75632721a2a083ed8258a3f286c7a85d3a6b8c134` |
+| `comparison.json` | `46b2a698ac48ca2e5f5dff52b75008c36104a85d2b66f886fa29eeeab911a5d0` |
+
+The files, Cargo dependency metadata, build message log and audit report are retained in the primary checkout's ignored `.project-local/disclosure/interruption-profiles/package-live/` directory. `launches.tsv` records the executable digest, start and finish times, and exit code for each profile.
+
+To rebuild from a clean checkout of the archived revision, set the Windows environment above and stage the published package separately from the consumer source. Run the same locked desktop loop using the staged executable and write native output under `$run/windows`. The browser input to the comparator remains `$evidence/browser`.
+
+```powershell
+$run = Join-Path $evidence 'package-replay'
+New-Item -ItemType Directory -Force $run | Out-Null
+node (Join-Path $project 'tools/quota/quota.mjs') gate $project
+if ($LASTEXITCODE) { exit $LASTEXITCODE }
+node tools/check-consumer-package.mjs --audit --save-archive "$run/archive" > "$run/audit.json"
+if ($LASTEXITCODE) { exit $LASTEXITCODE }
+tar -xf "$run/archive/chrovelleaf-0.1.0.crate" -C $run
+if ($LASTEXITCODE) { exit $LASTEXITCODE }
+@'
+import {stageFixture} from './tools/distribution/consumer.mjs';
+stageFixture(process.cwd(), 'disclosure', process.argv[2], 'chrovelleaf-0.1.0');
+'@ | node --input-type=module - $run
+if ($LASTEXITCODE) { exit $LASTEXITCODE }
+$env:CARGO_BUILD_BUILD_DIR = Join-Path $run 'build'
+cargo build --locked -j2 --manifest-path "$run/fixture/Cargo.toml" --target-dir "$run/target"
+if ($LASTEXITCODE) { exit $LASTEXITCODE }
+$exe = Join-Path $run 'target/debug/chrovelleaf-disclosure-example.exe'
+```
+
+### WSLg replay from the audited crate
+
+Fedora Linux 44 under WSL2 kernel `6.6.114.1-microsoft-standard-WSL2` built separate Slint 1.19.1 winit/software clients for Wayland and X11. Both external Cargo applications resolved Chrovelleaf from the same extracted `08999fba9bd8767b1dfddc33af1f429074dd194f` archive identified above. All 163 archive members and all 124 reused Chromium evidence files matched their recorded SHA-256 digests. The clients used system Arial, a measured 1× scale and the same targeted touch, pointer and keyboard inputs as the Windows matrix.
+
+| WSLg path | Comparison | Live window and exit evidence | Sampled panel heights during collapse, reversal and the padding-only clip |
+| --- | --- | --- | --- |
+| Wayland | 108 checkpoints across both controls | Eight clients connected to the projected `wayland-0` socket. Each acknowledged a configured `xdg_toplevel`, committed an attached shared-memory buffer, reported software rendering and exited 0. | 25.55–29.83px, 33.26–44.82px, 1.91–2.26px |
+| XWayland | 108 checkpoints across both controls | Eight clients connected to the projected `:0` XWayland socket. Each had an `IsViewable` window owned by the traced PID, reported software rendering and exited 0. | 23.12–29.83px, 33.48–41.46px, 2.08–2.26px |
+
+Both paths reproduced the three focus differences above. On each path the negative test rejected eight corrupted captures and a partial profile matrix. The first build, using the original Windows fixture source, also passed both behavioral comparisons. The four reduced-motion clients exited 0 with complete captures before Slint emitted its first once-a-second frame report, so the standard smoke probe did not issue receipts for those runs. The retained logs show the software renderer and, on Wayland, committed surfaces. They contain no broken-pipe errors. The follow-up fixture leaves the window open for 500ms after the final reduced-motion sample. The second run provided all 16 receipts. The four reduced-motion TSVs were byte-for-byte identical to the first run.
+
+For replay, stage the external application beside the extracted crate as above. Use this revision of `examples/disclosure/src/accordion_parts.rs` in the staged application for the post-capture frame-report interval. Build separately with `cargo build --offline --locked -j2 --no-default-features --features wayland` and `--features x11`. Use the Fedora launcher to prepare the clients. From the worktree, run the profile loop under `tools/with-linux.ps1 -Desktop` with the matching executable for each protocol.
+
+```bash
+for control in accordion disclosure; do
+    for profile in coarse dark-rtl disabled-accessory reduced-motion; do
+        python3 -B tools/linux/smoke.py --logs "$run/protocol/$control/$profile" \
+            --require-exit "$protocol" -- "$client" --interruption-profile \
+            "$control" "$profile" "$run/native/$control/$profile" || exit "$?"
+    done
+done
+```
+
+Set `protocol` to `wayland` or `x11`, `client` to the corresponding Linux executable and `run` to a fresh capture directory. Compare each `$run/native` with the retained browser directory using `reference/compare-disclosure-interruption.mjs` and `reference/test-disclosure-interruption.mjs`.
+
+| Retained result | SHA-256 |
+| --- | --- |
+| Wayland executable | `fcb7449808092bdcaa7d5099ab03851e27f004f5cb4fea508fe1e9c3f999d580` |
+| XWayland executable | `bf8631e5e06e8921abebf8d5771a177fea7a138ca9509f3de97a560762212a47` |
+| `package-receipt.json` | `95bfe1c14142a24d0741c3aeb3b59a8c27e7d4df72f023e4bed5544ac1f7fd97` |
+| `captures-and-receipts.sha256` | `aa0468abcdd5ca558dc9a5e092c013199c9c84315638b8158bd6e405f06df12e` |
+| `wayland.comparison.json` | `74fd68ab4d5239c8e64b16810c4851c949c20ef42ea40494c3bfc7d6486f04a2` |
+| `x11.comparison.json` | `d884e6363ce93fef8ce51a536b69ac2daa837dafb1707a8a9526c7e8fa928ff5` |
+
+The ignored `.project-local/disclosure/interruption-profiles/package-wslg/` directory retains the first-run logs and captures, the final protocol receipts and raw logs, and the Cargo dependency and build records. Under `selected/replay/`, each receipt row links the tested executable to the same invocation's trace digest. This replay exercised projected display-server windows and synthetic input. Physical touch hardware, screen readers and a bare-metal Linux compositor were outside this replay.
 
 ## Named disclosure and tab parts
 
@@ -201,6 +328,6 @@ On Fedora Linux 44, build separate Wayland and X11 clients in each mode. Run `/u
 - The stock native title exposes button name, enabled and expanded state. Stock Slint omits the Disclosure heading level and the labelled-by and controls relations. Native panels use explicit names supplied by the host. A stock Disclosure panel configured as a region also retains the content group. Stock UIA offers Expand and leaves the panel open when Collapse is requested. See the [native Disclosure guide](disclosure-accessibility.md) for the opt-in tree and platform observations.
 - Native root layout and icon inputs use explicit Slint composition. They support host labels, images and child panels. React-specific link tabs, routing, and arbitrary tab render props fall outside this native API.
 
-The comparison covers fine density, M disclosure, regular tabs, two schemes and the listed focus variants. Coarse pointers, touch, forced colors, screen readers outside the reported platform adapter, physical timing measurements, macOS and Linux on bare metal remain untested for this family.
+The family trace covers fine density, M disclosure, regular tabs, two schemes and the listed focus variants. The Windows, WSLg Wayland and WSLg XWayland interruption matrices also cover coarse-density Accordion and Disclosure via targeted synthetic touch. Physical touch hardware and Windows touch drivers, forced colors, screen readers outside the reported platform adapter, physical timing measurements, macOS and bare-metal Linux remain outside the reported coverage.
 
 The incorporated chevrons come from pinned S2 1.8.2 `dist/private/Chevron.mjs` and `S2_ChevronSize75.mjs`, `S2_ChevronSize100.mjs`, `S2_ChevronSize200.mjs`, and `S2_ChevronSize300.mjs`. The package includes Adobe's Apache-2.0 license in `ui/generated/licenses/react-spectrum-s2.LICENSE`. The generated source identifies each geometry and its pin. The fixture uses system Arial without redistributing it.

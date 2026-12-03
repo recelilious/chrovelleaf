@@ -1,6 +1,7 @@
 use slint::ComponentHandle;
 
 mod accessibility;
+mod async_loading;
 #[cfg(feature = "ime-probe")]
 mod ime_probe;
 mod menu_locale_filter;
@@ -52,6 +53,13 @@ fn main() -> Result<(), slint::PlatformError> {
         return menu_locale_filter::run(
             directory.expect("artifact directory").into(),
             flags.iter().any(|argument| argument == "--frameless"),
+        );
+    }
+    if flags.iter().any(|argument| argument == "--async-loading") {
+        return async_loading::run(
+            directory.expect("artifact directory").into(),
+            flags.iter().any(|argument| argument == "--frameless"),
+            flags.iter().any(|argument| argument == "--async-ax"),
         );
     }
     let window = MenuWindow::new()?;

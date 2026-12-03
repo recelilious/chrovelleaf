@@ -56,7 +56,7 @@ fn disclosure_pair(scope: &ItemRc) -> Option<(ItemRc, ItemRc)> {
 
 struct NodeCollection {`],
     ['accesskit.rs', '    fn alloc_component_id(&mut self) -> u32 {',
-      `    fn registered_disclosure_id(&self, item: &ItemRc) -> Option<NodeId> {
+      `    fn registered_item_node_id(&self, item: &ItemRc) -> Option<NodeId> {
         let component_ptr = ItemTreeRef::as_ptr(ItemTreeRc::borrow(item.item_tree()));
         let component_id = *self.component_ids.get(&component_ptr)? as u64;
         Some(NodeId(component_id << NODE_ID_INDEX_BITS | (item.index() as u64 & NODE_ID_INDEX_MASK)))
@@ -92,9 +92,9 @@ struct NodeCollection {`],
             && panel.is_visible()
             && title.is_visible()
         {
-            if *item == title && let Some(panel_id) = self.registered_disclosure_id(&panel) {
+            if *item == title && let Some(panel_id) = self.registered_item_node_id(&panel) {
                 node.set_controls(vec![panel_id]);
-            } else if *item == panel && let Some(title_id) = self.registered_disclosure_id(&title) {
+            } else if *item == panel && let Some(title_id) = self.registered_item_node_id(&title) {
                 node.set_labelled_by(vec![title_id]);
             }
         }`],

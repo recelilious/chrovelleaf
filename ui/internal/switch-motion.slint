@@ -2,12 +2,17 @@ import { ButtonMotion } from "button-motion.slint";
 
 export component SwitchMotion {
     in property <bool> checked;
+    in property <bool> pressed;
     in property <bool> reduced-motion;
     in property <duration> duration;
-    out property <float> amount: from + (target - from) * eased;
+    out property <float> amount: from + ((target >= 2 ? 1 : 0) - from) * eased;
+    out property <float> press-amount: from-press + ((mod(target, 2) == 1 ? 1 : 0) - from-press) * eased;
 
+    private property <int> state: (checked ? 2 : 0) + (pressed ? 1 : 0);
     private property <float> from;
-    private property <float> target;
+    private property <float> from-press;
+    private property <int> target;
+    private property <int> reversing-start: -1;
     private property <float> shortening: 1;
     private property <duration> start;
     private property <duration> span;
@@ -15,21 +20,25 @@ export component SwitchMotion {
     private property <float> progress: running && span > 0ms ? clamp((animation-tick() - start) / span, 0, 1) : 1;
     private property <float> eased: ButtonMotion.transition(progress);
 
-    init => { target = checked ? 1 : 0; }
+    init => { target = state; }
     changed progress => { if (progress >= 1) { running = false; } }
     changed reduced-motion => { if (reduced-motion) { running = false; } }
-    changed checked => {
+    changed state => {
         let current = amount;
-        let next = checked ? 1 : 0;
-        // CSS shortens a return toward the previous endpoint by the eased
-        // distance already traveled, accounting for earlier interruptions.
-        let next-shortening = running && next != target
+        let current-press = press-amount;
+        let interrupted = running && progress < 1;
+        let reversing = interrupted && state == reversing-start;
+        // CSS shortens a return to the reversing-adjusted start value.
+        // A different interruption starts from the sampled transform instead.
+        let next-shortening = reversing
             ? clamp(abs(eased * shortening + 1 - shortening), 0, 1) : 1;
+        reversing-start = interrupted && !reversing ? -1 : target;
         from = current;
-        target = next;
+        from-press = current-press;
+        target = state;
         shortening = next-shortening;
         start = animation-tick();
         span = duration * shortening;
-        running = !reduced-motion && from != target && span > 0ms;
+        running = !reduced-motion && span > 0ms;
     }
 }

@@ -2,6 +2,7 @@ use slint::ComponentHandle;
 
 mod behavior;
 mod capture;
+mod live;
 #[cfg(test)]
 mod motion_tests;
 
@@ -22,6 +23,10 @@ fn main() -> Result<(), slint::PlatformError> {
         Some("--capture") => {
             let directory = arguments.next().expect("output directory");
             capture::run(std::path::Path::new(&directory))
+        }
+        Some("--live-switch") => {
+            let directory = arguments.next().expect("live trace directory");
+            live::run(std::path::Path::new(&directory))
         }
         _ => SelectionExample::new()?.run(),
     }
