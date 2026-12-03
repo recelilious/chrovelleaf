@@ -14,6 +14,8 @@ Independent Windows and Fedora builds at `31ffe6509ed0a2aa03a7f2e6a7a6036b7a6ac9
 | Fedora WSLg Wayland and XWayland | Separate protocol-specific applications connected to the projected sockets. Each receipt ties the executable hash and PID to the connection trace, a rendered window, frame output and a successful exit. |
 | Private Weston 15.0.1 and X.Org Xvfb 21.1.26 on Fedora | Weston returned a frame callback for a committed buffer. Xvfb mapped the client's window. The private-server harness checked client completion. |
 
+A separate Rust application built the first-window guide from its pinned public Git dependency. All three application lockfiles resolved the exact revision. A focused Space press changed **Save** to **Saved** on Windows, and AT-SPI activation produced the same change on WSLg Wayland and XWayland. Windows passed all 72 applicable local CI checks on this revision. [First-window guide](build.md)
+
 On Fedora, the extracted library with all features and the external public API and native-preferences examples passed Rust target checks for both Intel and ARM macOS. Native macOS execution still requires an Apple host. The Windows registry dry run reproduced the archive with a warning about the locked pin-project-lite version. The later 45e795f verification above covers its replacement.
 
 ## Integration snapshot at a6b1005

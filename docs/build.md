@@ -73,7 +73,7 @@ fn main() -> Result<(), slint::PlatformError> {
 }
 ```
 
-Run `cargo run` in the application directory. Activate **Save** with a click or with Tab and Space. The label changes to **Saved**. The application owns the window, event loop and state. To build for a single Linux display protocol, replace `backend-winit` with `backend-winit-wayland` for Wayland or `backend-winit-x11` for X11. On Fedora 44 WSL2, the Wayland-only client changed **Save** to **Saved** when its button received an AT-SPI activation. The standalone example also demonstrates theme selection and divider orientation. [Example consumer](https://github.com/recelilious/chrovelleaf/tree/main/examples/consumer) · [Divider API and verification](divider.md)
+Run `cargo run` in the application directory. Activate **Save** with a click or with Tab and Space. The label changes to **Saved**. The application owns the window, event loop and state. To build for a single Linux display protocol, replace `backend-winit` with `backend-winit-wayland` for Wayland or `backend-winit-x11` for X11. On Fedora 44 WSL2, both protocol-specific clients changed **Save** to **Saved** when their buttons received an AT-SPI activation. The Wayland client used the WSLg Wayland socket and the X11 client used the WSLg XWayland display. The standalone example also demonstrates theme selection and divider orientation. [Example consumer](https://github.com/recelilious/chrovelleaf/tree/main/examples/consumer) · [Divider API and verification](divider.md)
 
 The content family uses the same registration for its text widgets and nested theme settings. [Content and provider API](content-contract.md)
 
