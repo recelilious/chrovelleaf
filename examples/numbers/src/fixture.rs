@@ -535,6 +535,28 @@ fn verify_focus(app: &NumericBehavior, output: &Path, dark: bool, isolated: bool
         press(w, point);
         release(w, point);
     };
+    let wait_for_repeat = |current| {
+        if isolated {
+            i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(400));
+        } else {
+            let deadline = std::time::Instant::now() + Duration::from_millis(650);
+            while app.get_draft() == current && std::time::Instant::now() < deadline {
+                std::thread::sleep(Duration::from_millis(8));
+                update_timers_and_animations();
+            }
+        }
+    };
+    let wait_without_repeat = |ms| {
+        if isolated {
+            i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(ms));
+        } else {
+            let deadline = std::time::Instant::now() + Duration::from_millis(ms);
+            while std::time::Instant::now() < deadline {
+                std::thread::sleep(Duration::from_millis(8));
+                update_timers_and_animations();
+            }
+        }
+    };
 
     mark("idle", "body", false, "3");
     app.invoke_focus_number();
@@ -578,15 +600,7 @@ fn verify_focus(app: &NumericBehavior, output: &Path, dark: bool, isolated: bool
     click(before);
     press(w, stepper);
     mark("stepper-down", "editor", false, "5");
-    if isolated {
-        i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(400));
-    } else {
-        let deadline = std::time::Instant::now() + Duration::from_millis(650);
-        while app.get_draft() == "5" && std::time::Instant::now() < deadline {
-            std::thread::sleep(Duration::from_millis(8));
-            update_timers_and_animations();
-        }
-    }
+    wait_for_repeat("5");
     mark("stepper-repeat", "editor", false, "7");
     move_to(w, outside);
     release(w, outside);
@@ -600,7 +614,24 @@ fn verify_focus(app: &NumericBehavior, output: &Path, dark: bool, isolated: bool
     mark("programmatic-stepper-after-keyboard", "increase", true, "5");
     key(w, " ");
     mark("keyboard-stepper-activation", "increase", true, "7");
+    key_event(w, " ", true);
+    mark("keyboard-stepper-down", "increase", true, "9");
+    wait_for_repeat("9");
+    mark("keyboard-stepper-repeat", "increase", true, "11");
+    key_event(w, " ", false);
+    wait_without_repeat(90);
+    mark("keyboard-stepper-up", "increase", true, "11");
+    key_event(w, " ", true);
+    mark("keyboard-stepper-cancel-start", "increase", true, "13");
     blur(&stepper_item);
+    wait_without_repeat(440);
+    key_event(w, " ", false);
+    mark("keyboard-stepper-cancel", "body", false, "13");
+    app.set_number(NumericValue {
+        has_value: true,
+        value: 7.,
+    });
+    update_timers_and_animations();
     move_to(w, stepper);
     for pressed in [true, false] {
         w.dispatch_event(if pressed {

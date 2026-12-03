@@ -34,17 +34,31 @@ component NumberStepper inherits FocusScope {
         root.key-used(event);
         if !root.can-step || event.modifiers.alt || event.modifiers.control || event.modifiers.meta
             || (event.text != " " && event.text != Key.Return) { return reject; }
-        if !event.repeat { root.activate(); }
+        if !event.repeat && root.pressed-key.is-empty {
+            root.stop-repeat();
+            root.pressed-key = event.text;
+            root.activate();
+            if root.can-step { delay.start(); }
+        }
         return accept;
     }
-    key-released(event) => { root.key-used(event); return reject; }
+    key-released(event) => {
+        root.key-used(event);
+        if event.text != root.pressed-key || root.pressed-key.is-empty { return reject; }
+        root.stop-repeat();
+        return accept;
+    }
+    focus-lost(_) => { if !root.pressed-key.is-empty { root.stop-repeat(); } }
 
     private property <bool> pending-tap;
+    private property <string> pressed-key;
+    private property <bool> holding: !root.pressed-key.is-empty || (hit.pressed && hit.has-hover);
     private property <color> ink: !root.can-step ? (root.dark ? NumberTokens.disabled-content-dark : NumberTokens.disabled-content-light)
         : root.dark ? NumberTokens.foreground-dark : NumberTokens.foreground-light;
     private property <duration> transition-time: ChrovelleafTheme.reduced-motion ? 0ms : NumberTokens.transition-time;
 
     function stop-repeat() {
+        root.pressed-key = "";
         root.pending-tap = false;
         delay.stop();
         repeat.stop();
@@ -60,7 +74,7 @@ component NumberStepper inherits FocusScope {
 
     face := Rectangle {
         property <float> perspective: max(root.height / 1px, 24);
-        property <float> scale: root.can-step && hit.pressed && hit.has-hover && !ChrovelleafTheme.reduced-motion
+        property <float> scale: root.can-step && root.holding && !ChrovelleafTheme.reduced-motion
             ? self.perspective / (self.perspective + 2) : 1;
         width: root.width * self.scale;
         height: root.height * self.scale;
@@ -104,14 +118,15 @@ component NumberStepper inherits FocusScope {
 
     hit := TouchArea {
         enabled: root.enabled;
-        changed has-hover => { if !self.has-hover { root.stop-repeat(); } }
+        changed has-hover => { if !self.has-hover && root.pressed-key.is-empty { root.stop-repeat(); } }
         pointer-event(event) => {
             if event.kind == PointerEventKind.cancel || (event.kind == PointerEventKind.up && event.button == PointerEventButton.left) {
-                root.stop-repeat();
+                if root.pressed-key.is-empty { root.stop-repeat(); }
             } else if event.kind == PointerEventKind.down {
                 root.pointer-pressed();
                 if root.can-step && event.button == PointerEventButton.left
                     && !event.modifiers.alt && !event.modifiers.control && !event.modifiers.meta {
+                    root.stop-repeat();
                     root.pending-tap = event.touch-finger-id != 0;
                     if root.focus-stepper(root.pending-tap, false) { root.focus(); }
                     if !root.pending-tap { root.activate(); }
@@ -127,7 +142,7 @@ component NumberStepper inherits FocusScope {
         running: false;
         triggered => {
             self.stop();
-            if hit.pressed && hit.has-hover && root.can-step {
+            if root.holding && root.can-step {
                 root.pending-tap = false;
                 root.activate();
                 if root.can-step { repeat.start(); }
@@ -139,7 +154,7 @@ component NumberStepper inherits FocusScope {
         interval: 60ms;
         running: false;
         triggered => {
-            if hit.pressed && hit.has-hover && root.can-step { root.activate(); }
+            if root.holding && root.can-step { root.activate(); }
             else { self.stop(); }
         }
     }

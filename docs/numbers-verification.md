@@ -100,18 +100,18 @@ The parser fixture probes `@internationalized/number` 3.6.9 with grouping disabl
 
 ### NumberField focus and modality
 
-On 2026-12-03, Chromium 141.0.7390.37 and the external Slint 1.19.1 consumer agreed in 62 of 70 observations at logical scale 1 across light and dark. Each observation checks the focus owner, draft text, and the full field outline. When present, the outline has a 2 px stroke and a 2 px offset. The software snapshot checks the light `#4b75ff` and dark `#4069fd` stroke pixels against the locked reference. Chromium's CSS inspection found no separate outline on the editor or either stepper, even when a stepper had its own focus-visible state.
+On 2026-12-03, Chromium 141.0.7390.37 and the external Slint 1.19.1 consumer agreed in 70 of 80 observations at logical scale 1 across light and dark. Each observation checks the focus owner, draft text, and the full field outline. When present, the outline has a 2 px stroke and a 2 px offset. The software snapshot checks the light `#4b75ff` and dark `#4069fd` stroke pixels against the locked reference. Chromium's CSS inspection found no separate outline on the editor or either stepper, even when a stepper had its own focus-visible state.
 
 | External consumer environment | Observation |
 | --- | --- |
-| Windows 11 build 26200, software isolation | Matched all 62 shared focus observations. |
-| Windows 11 build 26200, winit/software | Matched all 62 shared observations. The live Windows UI Automation provider also set the editor value and invoked the increase button. |
-| Fedora WSLg Wayland, winit/software | Matched all 62 shared observations. The frameless client configured an `xdg_toplevel`, attached a `wl_shm` buffer, and rendered a frame through `wayland-0`. |
-| Fedora WSLg XWayland, winit/software | Matched all 62 shared observations. The decorated client connected to `/tmp/.X11-unix/X0`, mapped its window, and rendered a frame. |
+| Windows 11 build 26200, software isolation | Matched all 70 shared focus observations. |
+| Windows 11 build 26200, winit/software | Matched all 70 shared observations. The live Windows UI Automation provider also set the editor value and invoked the increase button. |
+| Fedora WSLg Wayland, winit/software | Matched all 70 shared observations. The frameless client configured an `xdg_toplevel`, attached a `wl_shm` buffer, and rendered a frame through `wayland-0`. |
+| Fedora WSLg XWayland, winit/software | Matched all 70 shared observations. The decorated client connected to `/tmp/.X11-unix/X0`, mapped its window, and rendered a frame. |
 
-All four runs used the audited 163-member `chrovelleaf-0.1.0.crate` from `31fd84f92c8d54dbb829d864d261d5e7bc9b4430`. Its SHA-256 was `dd85abae1c006725436431ec39421ce309daa2244c66fec561a6954a259bb94e`. The fixture built outside the checkout, with the extracted package supplying the Slint imports.
+All four runs used the same audited `chrovelleaf-0.1.0.crate`. The fixture built outside the checkout, with the extracted package supplying the Slint imports. The exact revision and archive SHA-256 are recorded with the [PR 226 verification](https://github.com/recelilious/chrovelleaf/pull/226).
 
-The same four differences occurred in each theme. Chromium retained a stale group outline in the disable and re-enable sequence after focus had already left the control. Native cleared the outline on disable and restored it upon refocus. After a host-only key or pointer move, Chromium used the document's modality to resolve script focus. Native used the last event the NumberField itself received. The light and dark comparison asserts the active element and draft even in these cases.
+The same five differences occurred in each theme. Chromium retained a stale group outline in the disable and re-enable sequence after focus had already left the control. Native cleared the outline on disable and restored it upon refocus. After a host-only key or pointer move, Chromium used the document's modality to resolve script focus. Native used the last event the NumberField itself received. Chromium also stepped once after an explicit script blur with Space still held. Native stopped keyboard repeat when the focused stepper lost focus. The comparator records these differences and checks the remaining fields in each observation.
 
 Use `node reference/numbers.mjs --focus-only` with the reference environment above. The native `--isolated` and `--capture` modes also emit `native-focus-light.tsv` and `native-focus-dark.tsv` alongside the original recordings. Compare any native output directory with `node reference/compare-numberfield-focus.mjs <native-output> <browser-output>`.
 
