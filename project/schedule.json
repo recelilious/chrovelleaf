@@ -338,12 +338,13 @@
         "cards",
         "transfer",
         "tables",
-        "notifications"
+        "notifications",
+        "menu-installer"
       ],
       "status": "in-progress",
       "pr": 91,
       "acceptance": "Split the remaining surface into dependency-ordered family PRs, match public behavior, provide examples and local verification per control; collect frame, latency, scrolling and idle evidence.",
-      "resume": "All 137 upstream entries have scoped comparisons on Windows, WSLg Wayland and WSLg XWayland. PR 141 integrates the index. Continue the family-specific interaction gaps and platform verification."
+      "resume": "All 137 upstream entries have scoped comparisons on Windows, WSLg Wayland and WSLg XWayland. PR 141 merged the index after the local Windows and Fedora verification suites passed. Continue the family-specific interaction gaps and platform verification."
     },
     {
       "id": "release",
@@ -368,12 +369,16 @@
         "menu-accessibility",
         "linux-public-consumer",
         "date-locale",
-        "part-comparisons"
+        "part-comparisons",
+        "disclosure-semantics",
+        "x11-drag-source",
+        "table-column-resize",
+        "release-acceptance-index"
       ],
       "status": "in-progress",
-      "pr": 134,
+      "pr": 147,
       "acceptance": "Audit packaged sources and third-party material, validate a standalone consumer on all target platforms, record known differences and release readiness.",
-      "resume": "Draft v0.1.0-preview.2 stages the independently reproduced e31f5ec source archive and receipts. PR 134 records exact-host validation; later feature changes require a new candidate."
+      "resume": "Preview.3 contains the reproducible 9fcfcec archive. PR 147 validates later changes on Windows and Fedora. PR 163 repaired the packaged example link. Run the combined checks again on the next candidate."
     },
     {
       "id": "press",
@@ -587,8 +592,8 @@
       "issue": 30,
       "owner": "disclosure",
       "status": "implemented-with-gaps",
-      "pr": 130,
-      "resume": "PR 130 verifies distinct named-part observations across the three local clients. The disclosure guide retains the stock accessibility and collapse-rendering differences."
+      "pr": 162,
+      "resume": "PR 162 retained the same editor, caret and keyboard focus when a TabPanel switches presentation. Update the public responsive example to use the verified single-panel pattern."
     },
     {
       "id": "overlays",
@@ -614,8 +619,8 @@
       "issue": 31,
       "owner": "overlays",
       "status": "implemented-with-gaps",
-      "pr": 127,
-      "resume": "PR 127 verified tooltip warm-up and handover. Issue 108 tracks remaining DialogContainer, DialogTrigger and TooltipTrigger comparisons."
+      "pr": 161,
+      "resume": "PR 157 measured retained-exit rendering costs. PR 161 compares live child state, accessibility, pointer input and focus during exit and reversal against the pinned reference."
     },
     {
       "id": "collections",
@@ -664,8 +669,8 @@
       "issue": 33,
       "owner": "menus",
       "status": "implemented-with-gaps",
-      "pr": 131,
-      "resume": "PR 131 matched the tested Picker/ComboBox geometry and surface samples and repaired grouped-row bounds and reopening scroll."
+      "pr": 154,
+      "resume": "PR 154 covered deep submenus and stale item commits. Check default text matching against the pinned React Aria behavior for locale and combining characters."
     },
     {
       "id": "navigation",
@@ -799,8 +804,8 @@
       "issue": 39,
       "owner": "transfer",
       "status": "implemented-with-gaps",
-      "pr": 137,
-      "resume": "PRs 116 and 126 added chooser focus evidence and Windows outgoing drag. PR 137 added and verified a private Weston incoming file-copy adapter."
+      "pr": 149,
+      "resume": "PR 149 routed incoming Windows OLE drops to adjacent zones using signed client coordinates. High and mixed OS DPI, Explorer effect feedback and other outgoing transports remain outstanding."
     },
     {
       "id": "tables",
@@ -1146,6 +1151,90 @@
       "acceptance": "Suppress duplicate same-window thresholds across reset jitter, preserve legacy ledgers and recognize genuine rollovers using the highest valid window.",
       "resume": "PR 139 shipped reset-time jitter matching, legacy receipt migration and outage retry validation. The installed Windows task held its notification history across three live reads.",
       "pr": 139
+    },
+    {
+      "id": "menu-installer",
+      "issue": 143,
+      "owner": "navigation",
+      "title": "Ship the default menu model adapter for external Slint applications",
+      "needs": [
+        "menus",
+        "consumer"
+      ],
+      "status": "done",
+      "acceptance": "A packaged consumer registers the default MenuLogic once, filters grouped rows, navigates enabled items and changes selection. Document overrides and retain the default runtime dependency profile.",
+      "resume": "PR 146 shipped the standard installer and the optional explicit-type form. An external archive consumer verified renamed exports, grouped filtering, disabled-row skipping, selection and custom callback precedence.",
+      "pr": 146
+    },
+    {
+      "id": "disclosure-semantics",
+      "issue": 151,
+      "title": "Expose native Disclosure actions and panel relationships",
+      "owner": "press",
+      "needs": [
+        "disclosure",
+        "native-semantics"
+      ],
+      "status": "done",
+      "acceptance": "Reproduce native Expand and Collapse, heading and keyed panel relationships in both stock and extended Windows UIA and Fedora AT-SPI profiles. Verify an external consumer and document the supported relationships.",
+      "resume": "Merged PR 153 after Windows UIA and all four stock and extended WSLg AT-SPI checks. The extended preparer composes with Table and Tree. See docs/disclosure-accessibility.md for dynamic relationships, actions and the remaining environment limits.",
+      "pr": 153
+    },
+    {
+      "id": "x11-drag-source",
+      "issue": 155,
+      "title": "Send native X11 drag payloads to external applications",
+      "owner": "transfer",
+      "needs": [
+        "transfer",
+        "linux-servers",
+        "distribution"
+      ],
+      "status": "in-progress",
+      "pr": 158,
+      "acceptance": "Verify a packaged native X11 drag source with a separate text and multi-file target on Xvfb and WSLg XWayland. Exercise negotiation, replacement, rejection, cancellation and single completion.",
+      "resume": "PR 158 recorded two projected Escape cancellations and a successful subsequent drag using the actual host window. Review the source and external Xvfb and XWayland evidence."
+    },
+    {
+      "id": "resumable-local-ci",
+      "issue": 156,
+      "title": "Resume an interrupted local verification suite from its checked prefix",
+      "owner": "quota",
+      "needs": [
+        "coordination",
+        "quota"
+      ],
+      "status": "done",
+      "pr": 159,
+      "acceptance": "Persist per-check receipts, resume the verified prefix for the same clean commit and platform, and report only complete successful suites.",
+      "resume": "Merged PR 159. All seven interruption and recovery fixtures passed on Windows and Fedora, including recycled process IDs. Resume a run ID with the documented local CI command."
+    },
+    {
+      "id": "table-column-resize",
+      "issue": 165,
+      "title": "Match table column resize actions and keyboard interaction",
+      "owner": "tables",
+      "branch": "codex/table-column-resize",
+      "needs": [
+        "tables"
+      ],
+      "status": "in-progress",
+      "acceptance": "Record pinned upstream constraints, direction, keyboard actions, cancellation and focus. Compare the external table consumer on Windows and both WSLg protocols.",
+      "resume": "Capture the pinned S2 behavior identified in the existing table verification guide."
+    },
+    {
+      "id": "release-acceptance-index",
+      "issue": 166,
+      "title": "Index remaining parity and runtime checks for each public entry",
+      "owner": "coverage",
+      "branch": "codex/release-acceptance-index",
+      "needs": [
+        "component-index",
+        "part-comparisons"
+      ],
+      "status": "in-progress",
+      "acceptance": "Account for 137 names using scoped evidence, family contracts, specific outstanding acceptance checks and target environments. Demonstrate reproducibility.",
+      "resume": "Reconcile the existing family evidence and known differences before updating the release matrix."
     }
   ],
   "reviews": [
@@ -1177,7 +1266,10 @@
         38,
         34,
         87,
-        93
+        93,
+        151,
+        11,
+        155
       ]
     },
     {
@@ -1190,7 +1282,9 @@
         32,
         39,
         40,
-        88
+        88,
+        11,
+        155
       ]
     }
   ]
