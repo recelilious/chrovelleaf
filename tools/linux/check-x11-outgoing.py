@@ -21,6 +21,11 @@ TEXT = "Chrovelleaf XDND 文"
 NAMES = ["Sample 文.txt", "Second #100% 文.txt"]
 MEDIA = {"UTF8_STRING", "text/plain", "text/plain;charset=utf-8", "text/uri-list"}
 MODES = ("standard", "move", "link-proxy", "destroy-target", "status-timeout", "finish-timeout")
+SOURCE_TITLE = "Chrovelleaf Native Drag Source"
+
+
+def title(role):
+    return SOURCE_TITLE if role == "source" else f"Chrovelleaf X11 XDND {role}"
 
 
 def emit(name, **fields):
@@ -46,7 +51,7 @@ def center(root, window, x, y):
 
 
 class Peer:
-    def __init__(self, mode):
+    def __init__(self, mode, projected):
         self.connection = display.Display()
         self.atom = self.connection.intern_atom
         self.name = self.connection.get_atom_name
@@ -62,10 +67,14 @@ class Peer:
         self.selection = self.atom("XdndSelection")
         self.property = self.atom("_CHROVELLEAF_PEER_VALUE")
         self.pair_property = self.atom("_CHROVELLEAF_PEER_PAIR")
-        for zone, y, color in (("accept", 160, 0x378460), ("reject", 330, 0x92392f)):
+        zones = [("accept", 160, 0x378460), ("reject", 330, 0x92392f)]
+        if projected:
+            zones.append(("outside", 500, 0x525252))
+        for zone, y, color in zones:
+            width = {"accept": 180, "reject": 315, "outside": 380}[zone] if projected else 195
             window = root.create_window(
-                470, y, 195, 105, 0, X.CopyFromParent, X.InputOutput,
-                background_pixel=color, override_redirect=1,
+                470, y, width, 105, 0, X.CopyFromParent, X.InputOutput,
+                background_pixel=color, override_redirect=int(not projected),
             )
             route = window
             if zone == "accept" and mode == "link-proxy":
@@ -74,8 +83,13 @@ class Peer:
                 window.change_property(prop, Xatom.WINDOW, 32, [proxy.id])
                 proxy.change_property(prop, Xatom.WINDOW, 32, [proxy.id])
                 self.proxy = route = proxy
-            route.change_property(self.atom("XdndAware"), Xatom.ATOM, 32, [5])
-            window.set_wm_name(f"Chrovelleaf X11 XDND {zone}")
+            if zone != "outside":
+                route.change_property(self.atom("XdndAware"), Xatom.ATOM, 32, [5])
+            window.set_wm_name(title(zone))
+            route_name = self.atom("_NET_WM_NAME")
+            window.change_property(route_name, self.atom("UTF8_STRING"), 8, title(zone).encode())
+            window.set_wm_class("chrovelleaf-xdnd-peer", "ChrovelleafX11")
+            window.change_property(self.atom("_NET_WM_PID"), Xatom.CARDINAL, 32, [os.getpid()])
             window.map()
             self.windows[zone] = window
         self.connection.sync()
@@ -221,12 +235,14 @@ def run_check(args, env, socket, projected=None, server_pid=None):
         receipt = {
             "server": args.server, "mode": args.mode, "display": env["DISPLAY"], "socket": str(socket),
             "projected_socket": str(projected) if projected else None, "root": root.id,
+            "input": "XWarpPointer and XTEST" if projected else "XTEST",
             "server_pid": server_pid,
             "binary_sha256": hashlib.file_digest(executable, "sha256").hexdigest(),
         }
     source_log = output / "source.log"
     peer_log = output / "peer.jsonl"
     children = []
+    pressed = False
 
     def source_lines():
         return source_log.read_text().splitlines()
@@ -244,17 +260,35 @@ def run_check(args, env, socket, projected=None, server_pid=None):
         return wait_for(prefix, lambda: next((line.removeprefix(prefix)
                                              for line in source_lines() if line.startswith(prefix)), None))
 
-    def move(point):
+    def move(role, x, y):
+        window = wins[role]
+        if projected:
+            window.warp_pointer(x, y)
+            connection.sync()
+
+            def reached():
+                observed = window.query_pointer()
+                if abs(observed.win_x - x) <= 3 and abs(observed.win_y - y) <= 3:
+                    return observed.root_x, observed.root_y
+                return None
+
+            return wait_for(f"projected pointer in {role} at ({x}, {y})", reached)
+        point = center(root, window, x, y)
         xtest.fake_input(connection, X.MotionNotify, x=point[0], y=point[1])
         connection.sync()
         observed = root.query_pointer()
         assert (observed.root_x, observed.root_y) == point, (point, observed)
+        return point
 
     def button(event):
+        nonlocal pressed
         xtest.fake_input(connection, event, detail=1)
         connection.sync()
+        pressed = event == X.ButtonPress
 
     def escape():
+        source_window.set_input_focus(X.RevertToParent, X.CurrentTime)
+        assert connection.get_input_focus().focus == source_window
         key = connection.keysym_to_keycode(XK.string_to_keysym("Escape"))
         xtest.fake_input(connection, X.KeyPress, detail=key)
         xtest.fake_input(connection, X.KeyRelease, detail=key)
@@ -266,7 +300,7 @@ def run_check(args, env, socket, projected=None, server_pid=None):
             source = subprocess.Popen([str(args.executable.resolve()), "--x11-drag-source", *source_flags],
                                       env=env, stdout=log, stderr=log)
             children.append(source)
-            peer = subprocess.Popen([sys.executable, "-B", __file__, "--peer", args.mode], env=env,
+            peer = subprocess.Popen([sys.executable, "-B", __file__, "--peer", args.mode, args.server], env=env,
                                     stdout=peer_output, stderr=errors)
             children.append(peer)
         source_ready = source_line("xdnd-ready:")
@@ -282,15 +316,16 @@ def run_check(args, env, socket, projected=None, server_pid=None):
         wins = {zone: connection.create_resource_object("window", xid) for zone, xid in peer_ready["windows"].items()}
         assert source_window.id not in peer_ready["windows"].values()
         assert all(win.get_attributes().map_state == X.IsViewable for win in wins.values())
+        wins["source"] = source_window
         place(source_window, 100, 150)
         for zone, y in (("accept", 160), ("reject", 330)):
             place(wins[zone], 470, y)
+        if projected:
+            place(wins["outside"], 100, 330)
+        else:
+            wins["outside"] = root
         source_window.set_input_focus(X.RevertToParent, X.CurrentTime)
         connection.sync()
-        points = {zone: center(root, win, 75, 45) for zone, win in wins.items()}
-        points["outside"] = (380, 480)
-        start = center(root, source_window, 45, 34)
-        threshold = center(root, source_window, 62, 34)
         selection = connection.intern_atom("XdndSelection")
         primary = connection.get_selection_owner(Xatom.PRIMARY)
         clipboard = connection.get_selection_owner(connection.intern_atom("CLIPBOARD"))
@@ -301,9 +336,9 @@ def run_check(args, env, socket, projected=None, server_pid=None):
 
         def begin():
             previous = source_lines().count("xdnd-start")
-            move(start)
+            move("source", 45, 34)
             button(X.ButtonPress)
-            move(threshold)
+            move("source", 62, 34)
             wait_for("drag initiation", lambda: True if source_lines().count("xdnd-start") == previous + 1 else None)
             holder = connection.get_selection_owner(selection)
             assert holder and holder.id != source_window.id and holder.id not in endpoints
@@ -311,7 +346,7 @@ def run_check(args, env, socket, projected=None, server_pid=None):
 
         def enter(zone, deferred=False):
             offset = len(peer_events())
-            move(points[zone])
+            point = move(zone, 75, 45)
             entered = event_after(offset, "enter", zone)
             position = event_after(offset, "position", zone)
             assert entered["source"] == endpoints[-1] == position["source"]
@@ -322,11 +357,12 @@ def run_check(args, env, socket, projected=None, server_pid=None):
             assert position["deferred"] == deferred
             expected = "XdndAction" + accepted if accepted and zone == "accept" and not deferred else None
             assert position["accepted"] == expected
-            assert position["point"] == list(points[zone]) and position["timestamp"] != X.CurrentTime
+            assert position["point"] == list(point) and position["timestamp"] != X.CurrentTime
             return offset
 
         def finish(expected):
-            button(X.ButtonRelease)
+            if pressed:
+                button(X.ButtonRelease)
             outcomes.append("xdnd-result:" + expected)
             wait_for(expected, lambda: True if sum(row.startswith("xdnd-result:") for row in source_lines())
                      >= len(outcomes) else None)
@@ -415,7 +451,8 @@ def run_check(args, env, socket, projected=None, server_pid=None):
 
         begin()
         offset = enter("accept")
-        move(points["outside"])
+        outside_point = (75, 45) if projected else (380, 480)
+        move("outside", *outside_point)
         event_after(offset, "leave", "accept")
         finish("Left")
 
@@ -439,20 +476,22 @@ def run_check(args, env, socket, projected=None, server_pid=None):
         save_receipt()
         print(f"Native XDND {args.server} passed: Copy, rejection, leave/re-entry, Escape and a new Copy.")
     finally:
-        button(X.ButtonRelease)
-        connection.close()
-        for child in children:
-            child.terminate()
-            try:
-                child.wait(timeout=4)
-            except subprocess.TimeoutExpired:
-                child.kill()
-                child.wait(timeout=4)
+        try:
+            button(X.ButtonRelease)
+        finally:
+            connection.close()
+            for child in children:
+                child.terminate()
+                try:
+                    child.wait(timeout=4)
+                except subprocess.TimeoutExpired:
+                    child.kill()
+                    child.wait(timeout=4)
 
 
 def main():
-    if len(sys.argv) == 3 and sys.argv[1] == "--peer":
-        Peer(sys.argv[2]).run()
+    if len(sys.argv) == 4 and sys.argv[1] == "--peer":
+        Peer(sys.argv[2], sys.argv[3] == "wslg").run()
         return
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--parent-mount", help=argparse.SUPPRESS)
