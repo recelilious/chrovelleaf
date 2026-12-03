@@ -121,9 +121,13 @@ component SelectionControl inherits SelectionSettings {
     private property <bool> armed-pointer;
     private property <bool> pointer-focus;
     private property <bool> focus-ring;
-    private property <bool> hover: !root.coarse-input && touch.has-hover && root.enabled;
+    // Slint reports hover throughout a pointer grab, including outside the hit area.
+    private property <bool> pointer-inside: touch.has-hover && (kind != SelectionKind.switch
+        || (touch.mouse-x >= 0px && touch.mouse-x < touch.width
+            && touch.mouse-y >= 0px && touch.mouse-y < touch.height));
+    private property <bool> hover: !root.coarse-input && pointer-inside && root.enabled;
     private property <bool> pressed: actionable
-        && (armed-key != "" || (armed-pointer && touch.pressed && touch.has-hover));
+        && (armed-key != "" || (armed-pointer && touch.pressed && pointer-inside));
     private property <bool> active-color: hover || focus-ring || pressed;
     private property <bool> selected-mark: checked || mixed-state;
     private property <color> surface: root.dark ? SelectionTokens.surface-dark : SelectionTokens.surface-light;
@@ -249,7 +253,8 @@ component SelectionControl inherits SelectionSettings {
                     height: root.mark-size;
                     private property <length> perspective: max(root.mark-size, root.mark-width / 3,
                         SelectionTokens.press-perspective);
-                    private property <length> press-depth: root.pressed ? SelectionTokens.press-depth : 0px;
+                    private property <length> press-depth: root.kind != SelectionKind.switch && root.pressed
+                        ? SelectionTokens.press-depth : 0px;
                     private property <float> body-scale: root.kind == SelectionKind.switch
                         ? 1 : perspective / (perspective + press-depth);
                     private property <length> radius: root.kind == SelectionKind.checkbox
@@ -306,6 +311,12 @@ component SelectionControl inherits SelectionSettings {
                             foreground: root.surface;
                         }
                         if root.kind == SelectionKind.switch : switch-thumb := Rectangle {
+                            thumb-motion := SwitchMotion {
+                                checked: root.checked;
+                                pressed: root.pressed;
+                                reduced-motion: root.reduced-motion;
+                                duration: SelectionTokens.transition-time;
+                            }
                             private property <length> thumb-center: root.mark-size / 2;
                             private property <length> inner-diameter: root.mark-size - 2 * SelectionTokens.switch-border;
                             private property <length> off-diameter: root.mark-size - SelectionTokens.thumb-off-inset-total;
@@ -314,17 +325,21 @@ component SelectionControl inherits SelectionSettings {
                                 * (off-diameter / (inner-diameter - off-diameter));
                             private property <length> on-perspective: SelectionTokens.thumb-perspective-depth
                                 * (on-diameter / (inner-diameter - on-diameter));
-                            private property <float> press-projection: 1 + indicator.press-depth / indicator.perspective;
+                            // The CSS press suffix interpolates reciprocal perspective
+                            // and Z translation independently from identity.
+                            private property <length> press-depth: SelectionTokens.press-depth * thumb-motion.press-amount;
+                            private property <float> press-projection: 1
+                                + press-depth / SelectionTokens.press-perspective * thumb-motion.press-amount;
                             private property <length> depth: SelectionTokens.thumb-perspective-depth * press-projection
-                                + indicator.press-depth;
+                                + press-depth;
                             private property <float> off-depth-ratio: depth / off-perspective;
                             private property <float> on-depth-ratio: depth / on-perspective;
                             // Interpolate the reciprocal perspective. Use the original
                             // projections at the endpoints for stable pixel rounding.
-                            private property <float> projection: press-projection + (switch-motion.amount == 1
+                            private property <float> projection: press-projection + (thumb-motion.amount == 1
                                 ? on-depth-ratio
-                                : off-depth-ratio + switch-motion.amount * (on-depth-ratio - off-depth-ratio));
-                            private property <float> travel: root.right-to-left ? 1 - switch-motion.amount : switch-motion.amount;
+                                : off-depth-ratio + thumb-motion.amount * (on-depth-ratio - off-depth-ratio));
+                            private property <float> travel: root.right-to-left ? 1 - thumb-motion.amount : thumb-motion.amount;
                             x: thumb-center + travel * (face.width - 2 * thumb-center) - self.width / 2;
                             y: (parent.height - self.height) / 2;
                             width: inner-diameter / projection;

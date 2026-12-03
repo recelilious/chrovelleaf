@@ -1,13 +1,19 @@
-import { Accordion, AccordionItem, AccordionItemHeader, AccordionItemTitle, AccordionItemPanel } from "@chrovelleaf";
+import {
+    Accordion, AccordionItem, AccordionItemHeader, AccordionItemTitle, AccordionItemPanel,
+    Disclosure, DisclosureHeader, DisclosureTitle, DisclosurePanel
+} from "@chrovelleaf";
 
 component Marker inherits Rectangle {
     out property <bool> has-focus: focus.has-focus;
     in property <string> name;
+    in property <bool> enabled: true;
     callback activated;
     accessible-role: button;
     accessible-label: name;
-    accessible-action-default => { root.activated(); }
+    accessible-enabled: enabled;
+    accessible-action-default => { if (root.enabled) { root.activated(); } }
     focus := FocusScope {
+        enabled: root.enabled;
         key-pressed(event) => {
             if (event.text == Key.Space || event.text == Key.Return) {
                 root.activated();
@@ -16,66 +22,91 @@ component Marker inherits Rectangle {
             return reject;
         }
         TouchArea {
+            enabled: root.enabled;
             clicked => { focus.focus(); root.activated(); }
         }
     }
 }
 
 export component AccordionPartsExample inherits Window {
-    title: "Chrovelleaf · Accordion parts";
+    title: "Chrovelleaf · Accordion and Disclosure parts";
     width: 400px;
     height: 230px;
     default-font-family: "Arial";
-    background: white;
+    background: dark ? #111111 : white;
 
     in property <bool> disabled;
+    in property <bool> standalone;
+    in property <bool> coarse-input;
+    in property <bool> dark;
+    in property <bool> rtl;
+    in property <bool> accessory-disabled;
+    in property <length> subject-width: 320px;
+    in property <length> header-padding;
+    in property <string> title-text: "Details";
     in property <bool> growing;
     in property <bool> reduced-motion;
-    out property <bool> expanded: item.expanded;
-    out property <bool> title-focus-visible: trigger.focus-visible;
-    out property <string> active-part: before.has-focus ? "before" : trigger.has-focus ? "title" :
-        accessory.has-focus ? "accessory" : body.has-focus ? "body" : after.has-focus ? "after" : "none";
+    out property <bool> expanded: standalone ? disclosure.expanded : item.expanded;
+    out property <bool> title-focus-visible: standalone ? single-trigger.focus-visible : trigger.focus-visible;
+    out property <string> active-part: before.has-focus ? "before" :
+        (standalone ? single-trigger.has-focus : trigger.has-focus) ? "title" :
+        (standalone ? single-accessory.has-focus : accessory.has-focus) ? "accessory" :
+        (standalone ? single-body.has-focus : body.has-focus) ? "body" :
+        after.has-focus ? "after" : "none";
     out property <int> accessory-activations;
     out property <int> body-activations;
-    out property <Point> header-position: header.absolute-position;
-    out property <length> header-width: header.width;
-    out property <length> header-height: header.height;
-    out property <Point> title-position: trigger.absolute-position;
-    out property <length> title-width: trigger.width;
-    out property <length> title-height: trigger.height;
-    out property <Point> accessory-position: accessory.absolute-position;
-    out property <Point> panel-position: panel.absolute-position;
-    out property <length> panel-width: panel.width;
-    out property <length> panel-height: panel.height;
-    out property <Point> body-position: body.absolute-position;
-    out property <length> body-height: body.height;
+    out property <Point> header-position: standalone ? single-header.absolute-position : header.absolute-position;
+    out property <length> header-width: standalone ? single-header.width : header.width;
+    out property <length> header-height: standalone ? single-header.height : header.height;
+    out property <Point> title-position: standalone ? single-trigger.absolute-position : trigger.absolute-position;
+    out property <length> title-width: standalone ? single-trigger.width : trigger.width;
+    out property <length> title-height: standalone ? single-trigger.height : trigger.height;
+    out property <Point> accessory-position: standalone ? single-accessory.absolute-position : accessory.absolute-position;
+    out property <Point> panel-position: standalone ? single-panel.absolute-position : panel.absolute-position;
+    out property <length> panel-width: standalone ? single-panel.width : panel.width;
+    out property <length> panel-height: standalone ? single-panel.height : panel.height;
+    out property <Point> body-position: standalone ? single-body.absolute-position : body.absolute-position;
+    out property <length> body-height: standalone ? single-body.height : body.height;
 
     public function focus-before() { before.focus(); }
     public function set-open(value: bool) {
-        accordion.expanded-keys = value ? accordion.key-token(item.key) : "";
+        if (standalone) {
+            disclosure.expanded = value;
+        } else {
+            accordion.expanded-keys = value ? accordion.key-token(item.key) : "";
+        }
     }
 
     before := FocusScope { x: 24px; y: 5px; width: 48px; height: 16px; }
     accordion := Accordion {
+        visible: !root.standalone;
         x: 24px;
         y: 32px;
-        width: 320px;
+        width: root.subject-width;
         height: self.preferred-height;
         item := AccordionItem {
             key: "one";
             enabled: !root.disabled;
             last-item: true;
+            coarse-input: root.coarse-input;
+            dark: root.dark;
             expanded: accordion.is-expanded(self.key);
 
             header := AccordionItemHeader {
+                padding: root.header-padding;
                 trigger := AccordionItemTitle {
-                    text: "Details";
+                    text: root.title-text;
                     enabled: item.enabled;
                     expanded: item.expanded;
+                    dark: root.dark;
+                    coarse-input: root.coarse-input;
+                    rtl: root.rtl;
+                    layout-order: root.rtl ? 1 : 0;
                     activated => { accordion.toggle-key(item.key); }
                 }
                 accessory := Marker {
                     name: "Accessory";
+                    enabled: !root.accessory-disabled;
                     width: 40px;
                     height: 20px;
                     background: #a62080;
@@ -86,13 +117,62 @@ export component AccordionPartsExample inherits Window {
                 expanded: item.expanded;
                 accessible-name: "Details";
                 reduced-motion: root.reduced-motion;
-                body := Marker {
-                    name: "Body action";
-                    horizontal-stretch: 0;
-                    min-width: 56px;
-                    preferred-width: 56px;
-                    max-width: 56px;
+                HorizontalLayout {
+                    alignment: root.rtl ? end : start;
                     height: root.growing ? 60px : 40px;
+                    body := Marker {
+                        name: "Body action";
+                        width: 56px;
+                        height: parent.height;
+                        background: #166e43;
+                        activated => { root.body-activations += 1; }
+                    }
+                }
+            }
+        }
+    }
+    disclosure := Disclosure {
+        visible: root.standalone;
+        x: 24px;
+        y: 32px;
+        width: root.subject-width;
+        height: self.preferred-height;
+        enabled: !root.disabled;
+        coarse-input: root.coarse-input;
+        dark: root.dark;
+
+        single-header := DisclosureHeader {
+            padding: root.header-padding;
+            single-trigger := DisclosureTitle {
+                text: root.title-text;
+                enabled: disclosure.enabled;
+                expanded: disclosure.expanded;
+                dark: root.dark;
+                coarse-input: root.coarse-input;
+                rtl: root.rtl;
+                layout-order: root.rtl ? 1 : 0;
+                activated => { disclosure.toggle(); }
+            }
+            single-accessory := Marker {
+                name: "Accessory";
+                enabled: !root.accessory-disabled;
+                width: 40px;
+                height: 20px;
+                background: #a62080;
+                activated => { root.accessory-activations += 1; }
+            }
+        }
+        single-panel := DisclosurePanel {
+            expanded: disclosure.expanded;
+            accessible-name: "Details";
+            reduced-motion: root.reduced-motion;
+            HorizontalLayout {
+                alignment: root.rtl ? end : start;
+                height: root.growing ? 60px : 40px;
+                single-body := Marker {
+                    name: "Body action";
+                    width: 56px;
+                    height: parent.height;
                     background: #166e43;
                     activated => { root.body-activations += 1; }
                 }

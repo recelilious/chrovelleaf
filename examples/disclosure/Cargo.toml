@@ -15,6 +15,7 @@ slint = { version = "=1.19.1", default-features = false, features = [
     "accessibility", "compat-1-2", "renderer-software", "software-renderer-systemfonts", "std",
 ] }
 i-slint-backend-testing = "=1.19.1"
+i-slint-core = "=1.19.1"
 png = "=0.18.1"
 
 [build-dependencies]
