@@ -54,7 +54,11 @@ fn main() -> Result<(), Box<dyn Error>> {
     }
     if args.first().is_some_and(|arg| arg == "--x11-drag-source") {
         #[cfg(all(target_os = "linux", feature = "x11-drag-source"))]
-        return x11_drag::run(&FixtureFiles::new()?);
+        return x11_drag::run(
+            &FixtureFiles::new()?,
+            args.iter().any(|arg| arg == "--prefer-link"),
+            args.iter().any(|arg| arg == "--move-fixtures"),
+        );
         #[cfg(not(all(target_os = "linux", feature = "x11-drag-source")))]
         return Err("X11 dragging requires Linux and --features x11-drag-source".into());
     }

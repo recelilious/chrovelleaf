@@ -20,6 +20,7 @@ from smoke import client_environment, session, stop_client
 TEXT = "Chrovelleaf XDND 文"
 NAMES = ["Sample 文.txt", "Second #100% 文.txt"]
 MEDIA = {"UTF8_STRING", "text/plain", "text/plain;charset=utf-8", "text/uri-list"}
+MODES = ("standard", "move", "link-proxy", "destroy-target", "status-timeout", "finish-timeout")
 
 
 def emit(name, **fields):
@@ -45,11 +46,15 @@ def center(root, window, x, y):
 
 
 class Peer:
-    def __init__(self):
+    def __init__(self, mode):
         self.connection = display.Display()
         self.atom = self.connection.intern_atom
         self.name = self.connection.get_atom_name
         root = self.connection.screen().root
+        self.root = root
+        self.mode = mode
+        self.action = {"move": "Move", "link-proxy": "Link"}.get(mode, "Copy")
+        self.proxy = None
         self.windows = {}
         self.offers = {}
         self.endpoints = []
@@ -62,12 +67,20 @@ class Peer:
                 470, y, 195, 105, 0, X.CopyFromParent, X.InputOutput,
                 background_pixel=color, override_redirect=1,
             )
-            window.change_property(self.atom("XdndAware"), Xatom.ATOM, 32, [5])
+            route = window
+            if zone == "accept" and mode == "link-proxy":
+                proxy = root.create_window(0, 0, 1, 1, 0, 0, X.InputOnly)
+                prop = self.atom("XdndProxy")
+                window.change_property(prop, Xatom.WINDOW, 32, [proxy.id])
+                proxy.change_property(prop, Xatom.WINDOW, 32, [proxy.id])
+                self.proxy = route = proxy
+            route.change_property(self.atom("XdndAware"), Xatom.ATOM, 32, [5])
             window.set_wm_name(f"Chrovelleaf X11 XDND {zone}")
             window.map()
             self.windows[zone] = window
         self.connection.sync()
-        emit("ready", pid=os.getpid(), windows={zone: win.id for zone, win in self.windows.items()})
+        emit("ready", pid=os.getpid(), windows={zone: win.id for zone, win in self.windows.items()},
+             proxy=self.proxy.id if self.proxy else None)
 
     def reply(self, source, name, values):
         source.send_event(protocol.event.ClientMessage(
@@ -103,7 +116,8 @@ class Peer:
         elif kind == "XdndPosition":
             offer = self.offers[window.id]
             assert offer["source"] == source
-            deferred = zone == "accept" and len(self.endpoints) == 3 and not offer.get("position_seen")
+            first_position = not offer.get("position_seen")
+            deferred = self.mode == "standard" and zone == "accept" and len(self.endpoints) == 3 and first_position
             # Delay the first answer for the third gesture until the same window is entered
             # again. A reply from the old position must not apply to the new visit.
             if deferred and xid not in self.deferred:
@@ -111,13 +125,21 @@ class Peer:
             else:
                 deferred = False
             offer["position_seen"] = True
-            accepted = zone == "accept" and not deferred
-            reply = self.atom("XdndActionCopy") if accepted else 0
+            accepted = zone == "accept" and not deferred and self.mode != "status-timeout"
+            reply = self.atom("XdndAction" + self.action) if accepted else 0
             emit("position", zone=zone, source=xid, requested=self.name(action),
                  accepted=self.name(reply) if reply else None,
                  point=[position >> 16, position & 0xffff], timestamp=timestamp, deferred=deferred)
-            if not deferred:
+            if not deferred and self.mode != "status-timeout":
                 self.reply(source, "XdndStatus", [window.id, int(accepted), 0, 0, reply])
+            if zone == "accept" and first_position:
+                if self.mode == "destroy-target":
+                    del self.offers[window.id]
+                    window.destroy()
+                    self.connection.sync()
+                    emit("target-destroyed", zone=zone, recipient=window.id)
+                if self.mode == "move":
+                    self.destroy_requestor(timestamp, zone)
         elif kind == "XdndDrop":
             offer = self.offers[window.id]
             assert offer["source"] == source and zone == "accept" and position
@@ -126,6 +148,13 @@ class Peer:
             offer["values"] = {}
             emit("drop", zone=zone, source=xid)
             self.convert(window, offer)
+
+    def destroy_requestor(self, timestamp, zone):
+        window = self.root.create_window(0, 0, 1, 1, 0, 0, X.InputOnly)
+        window.convert_selection(self.selection, self.atom("TARGETS"), self.property, timestamp)
+        window.destroy()
+        self.connection.sync()
+        emit("requestor-destroyed", zone=zone, requestor=window.id)
 
     def convert(self, window, offer):
         if name := next(offer["targets_to_read"], None):
@@ -137,8 +166,9 @@ class Peer:
             self.connection.flush()
             return
         source = offer["source"]
-        emit("delivery", source=source.id, zone=offer["zone"], **offer["values"])
-        self.reply(source, "XdndFinished", [window.id, 1, self.atom("XdndActionCopy"), 0, 0])
+        emit("delivery", source=source.id, zone=offer["zone"], action=self.action, **offer["values"])
+        if self.mode != "finish-timeout":
+            self.reply(source, "XdndFinished", [window.id, 1, self.atom("XdndAction" + self.action), 0, 0])
         del self.offers[window.id]
 
     def received(self, event):
@@ -189,7 +219,7 @@ def run_check(args, env, socket, projected=None, server_pid=None):
     (output / "server.txt").write_text(display_info)
     with args.executable.open("rb") as executable:
         receipt = {
-            "server": args.server, "display": env["DISPLAY"], "socket": str(socket) if socket else None,
+            "server": args.server, "mode": args.mode, "display": env["DISPLAY"], "socket": str(socket),
             "projected_socket": str(projected) if projected else None, "root": root.id,
             "server_pid": server_pid,
             "binary_sha256": hashlib.file_digest(executable, "sha256").hexdigest(),
@@ -232,10 +262,11 @@ def run_check(args, env, socket, projected=None, server_pid=None):
 
     try:
         with source_log.open("w") as log, peer_log.open("w") as peer_output, (output / "peer.stderr").open("w") as errors:
-            source = subprocess.Popen([str(args.executable.resolve()), "--x11-drag-source"],
+            source_flags = {"move": ["--move-fixtures"], "link-proxy": ["--prefer-link"]}.get(args.mode, [])
+            source = subprocess.Popen([str(args.executable.resolve()), "--x11-drag-source", *source_flags],
                                       env=env, stdout=log, stderr=log)
             children.append(source)
-            peer = subprocess.Popen([sys.executable, "-B", __file__, "--peer"], env=env,
+            peer = subprocess.Popen([sys.executable, "-B", __file__, "--peer", args.mode], env=env,
                                     stdout=peer_output, stderr=errors)
             children.append(peer)
         source_ready = source_line("xdnd-ready:")
@@ -265,6 +296,8 @@ def run_check(args, env, socket, projected=None, server_pid=None):
         clipboard = connection.get_selection_owner(connection.intern_atom("CLIPBOARD"))
         endpoints = []
         outcomes = []
+        requested = "Link" if args.mode == "link-proxy" else "Move"
+        accepted = {"move": "Move", "link-proxy": "Link", "status-timeout": None}.get(args.mode, "Copy")
 
         def begin():
             previous = source_lines().count("xdnd-start")
@@ -283,10 +316,12 @@ def run_check(args, env, socket, projected=None, server_pid=None):
             position = event_after(offset, "position", zone)
             assert entered["source"] == endpoints[-1] == position["source"]
             assert entered["version"] == 5 and set(entered["media"]) == MEDIA
-            assert entered["operations"] == ["XdndActionMove", "XdndActionCopy", "XdndActionLink"]
-            assert position["requested"] == "XdndActionMove"
+            other = "Move" if requested == "Link" else "Link"
+            assert entered["operations"] == ["XdndAction" + requested, "XdndActionCopy", "XdndAction" + other]
+            assert position["requested"] == "XdndAction" + requested
             assert position["deferred"] == deferred
-            assert position["accepted"] == ("XdndActionCopy" if zone == "accept" and not deferred else None)
+            expected = "XdndAction" + accepted if accepted and zone == "accept" and not deferred else None
+            assert position["accepted"] == expected
             assert position["point"] == list(points[zone]) and position["timestamp"] != X.CurrentTime
             return offset
 
@@ -300,15 +335,67 @@ def run_check(args, env, socket, projected=None, server_pid=None):
             assert connection.get_selection_owner(Xatom.PRIMARY) == primary
             assert connection.get_selection_owner(connection.intern_atom("CLIPBOARD")) == clipboard
 
+        def verify_delivery(offset, operation):
+            delivery = event_after(offset, "delivery", "accept")
+            position = event_after(offset, "position", "accept")
+            assert delivery["action"] == operation
+            assert delivery["timestamp"] == position["timestamp"]
+            assert set(delivery["targets"]) == MEDIA | {"TARGETS", "TIMESTAMP", "MULTIPLE"}
+            assert delivery["UTF8_STRING"] == delivery["multiple_text"] == TEXT and delivery["delete"] == "refused"
+            assert delivery["text/uri-list"] == "".join((fixtures / name).as_uri() + "\r\n" for name in NAMES)
+            return delivery
+
+        def save_receipt():
+            receipt.update(source_pid=source.pid, source_window=source_window.id, peer_pid=peer.pid,
+                           peer_windows=peer_ready["windows"], proxy=peer_ready["proxy"], endpoints=endpoints,
+                           outcomes=outcomes)
+            (output / "receipt.json").write_text(json.dumps(receipt, indent=2) + "\n")
+
+        if args.mode != "standard":
+            begin()
+            started = time.monotonic()
+            offset = enter("accept")
+            if args.mode == "destroy-target":
+                destroyed = event_after(offset, "target-destroyed", "accept")
+                assert destroyed["recipient"] == wins["accept"].id
+                finish("Left")
+            elif args.mode == "status-timeout":
+                assert source_line("xdnd-result:") == "TimedOut"
+                receipt["timeout_seconds"] = time.monotonic() - started
+                assert 0.9 <= receipt["timeout_seconds"] < 4
+                finish("TimedOut")
+            elif args.mode == "finish-timeout":
+                started = time.monotonic()
+                finish("TimedOut")
+                receipt["timeout_seconds"] = time.monotonic() - started
+                assert 4.8 <= receipt["timeout_seconds"] < 6
+                verify_delivery(offset, "Copy")
+            elif args.mode == "move":
+                destroyed = event_after(offset, "requestor-destroyed", "accept")
+                assert destroyed["requestor"] != wins["accept"].id
+                assert all((fixtures / name).is_file() for name in NAMES)
+                finish("Dropped(Move)")
+                verify_delivery(offset, "Move")
+                assert source_lines().count("xdnd-host-move:2") == 1
+                assert all(not (fixtures / name).exists() and
+                           (fixtures / "moved-after-confirmation" / name).is_file() for name in NAMES)
+            else:
+                entered = event_after(offset, "enter", "accept")
+                assert entered["recipient"] == wins["accept"].id != peer_ready["proxy"]
+                assert wins["accept"].get_full_property(connection.intern_atom("XdndAware"), Xatom.ATOM) is None
+                finish("Dropped(Link)")
+                verify_delivery(offset, "Link")
+                assert all((fixtures / name).is_file() for name in NAMES)
+            delivery_count = 1 if args.mode in ("move", "link-proxy", "finish-timeout") else 0
+            assert sum(event["event"] == "delivery" for event in peer_events()) == delivery_count
+            save_receipt()
+            print(f"Native XDND {args.server} {args.mode}: {outcomes[0]}.")
+            return
+
         begin()
         offset = enter("accept")
         finish("Dropped(Copy)")
-        delivery = event_after(offset, "delivery", "accept")
-        position = event_after(offset, "position", "accept")
-        assert delivery["timestamp"] == position["timestamp"]
-        assert set(delivery["targets"]) == MEDIA | {"TARGETS", "TIMESTAMP", "MULTIPLE"}
-        assert delivery["UTF8_STRING"] == delivery["multiple_text"] == TEXT and delivery["delete"] == "refused"
-        assert delivery["text/uri-list"] == "".join((fixtures / name).as_uri() + "\r\n" for name in NAMES)
+        delivery = verify_delivery(offset, "Copy")
         assert all((fixtures / name).is_file() for name in NAMES)
 
         begin()
@@ -349,9 +436,7 @@ def run_check(args, env, socket, projected=None, server_pid=None):
             assert [row["source"] for row in seen if row["event"] == expected_event] == [
                 endpoints[0], endpoints[2], endpoints[-1],
             ]
-        receipt.update(source_pid=source.pid, source_window=source_window.id, peer_pid=peer.pid,
-                       peer_windows=peer_ready["windows"], endpoints=endpoints, outcomes=outcomes)
-        (output / "receipt.json").write_text(json.dumps(receipt, indent=2) + "\n")
+        save_receipt()
         print(f"Native XDND {args.server} passed: Copy, rejection, leave/re-entry, Escape and a new Copy.")
     finally:
         button(X.ButtonRelease)
@@ -366,15 +451,18 @@ def run_check(args, env, socket, projected=None, server_pid=None):
 
 
 def main():
-    if sys.argv[1:] == ["--peer"]:
-        Peer().run()
+    if len(sys.argv) == 3 and sys.argv[1] == "--peer":
+        Peer(sys.argv[2]).run()
         return
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--parent-mount", help=argparse.SUPPRESS)
+    parser.add_argument("--mode", choices=MODES, default="standard")
     parser.add_argument("server", choices=("xvfb", "wslg"))
     parser.add_argument("executable", type=Path)
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
+    if args.server == "wslg" and args.mode != "standard":
+        parser.error("run extended scenarios on private Xvfb")
     args.output = args.output.resolve()
     if args.server == "wslg":
         args.output.mkdir(parents=True, exist_ok=False)
@@ -399,6 +487,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="cl-xdnd-", dir="/tmp") as directory:
         env["XDG_RUNTIME_DIR"] = directory
         socket, command = server_command("x11", env, Path(directory))
+        os.environ["XAUTHORITY"] = env["XAUTHORITY"]
         logfile = args.output / "xvfb.log"
         with logfile.open("wb") as log:
             server = subprocess.Popen(command, env=env, stdout=log, stderr=log, start_new_session=True)

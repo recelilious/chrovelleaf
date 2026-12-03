@@ -105,7 +105,7 @@ cargo run --locked --manifest-path examples/transfer/Cargo.toml \
 To build the example from the audited library archive, use an empty ignored output directory as `X11_DRAG_OUTPUT` and an ordinary Fedora build launcher. The staging helper relocates both the example's build dependency and its runtime dependency to the expanded archive. [Cargo archive process](distribution.md)
 
 ```sh
-test -n "$X11_DRAG_OUTPUT"
+: "${X11_DRAG_OUTPUT:?Set an absolute ignored output directory}"
 mkdir -p "$X11_DRAG_OUTPUT" "$X11_DRAG_OUTPUT/staged"
 node tools/check-consumer-package.mjs --audit --save-archive "$X11_DRAG_OUTPUT" \
   > "$X11_DRAG_OUTPUT/archive-audit.json"
@@ -123,6 +123,15 @@ Run these checks with `binary` set to the archive-built executable. Use the proj
 ```sh
 python3 -B tools/linux/check-x11-outgoing.py xvfb "$binary" "$X11_DRAG_OUTPUT/xvfb"
 python3 -B tools/linux/check-x11-outgoing.py wslg "$binary" "$X11_DRAG_OUTPUT/wslg"
+```
+
+The private checks can exercise additional protocol paths. The Move check uses disposable files and a host callback that renames them only after a confirmed Move. The Link target announces support through a proxy while reporting the original target XID. The other modes destroy a peer window or deliberately withhold an acknowledgement.
+
+```sh
+for mode in move link-proxy destroy-target status-timeout finish-timeout; do
+  python3 -B tools/linux/check-x11-outgoing.py --mode "$mode" xvfb \
+    "$binary" "$X11_DRAG_OUTPUT/xvfb-$mode" || exit
+done
 ```
 
 The adapter offers Copy, Move and Link when the host includes them. The receiving application may choose Copy when the requested action is unavailable and Copy is allowed. The host decides how to handle a confirmed Move. The drop uses the first sampled root point with the button up, so rapid motion between samples can affect the final coordinates. Custom desktop drag cursors and icons, cross-server or Wayland destinations, Direct Save, modifier-driven selection of actions, touch, and incremental data beyond the single-property limit are outside this transport. The host can keep its DragPreview visible inside the source window. [X11 outgoing file and text contract](transfer-contract.md#x11-outgoing-text-and-files)

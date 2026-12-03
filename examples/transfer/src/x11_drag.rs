@@ -12,18 +12,26 @@ use i_slint_backend_winit::{
     EventResult, WinitWindowAccessor,
 };
 use slint::{ComponentHandle, Timer, TimerMode};
-use std::{cell::RefCell, error::Error, fs, rc::Rc, time::Duration};
+use std::{cell::RefCell, error::Error, fs, path::Path, rc::Rc, time::Duration};
 
-pub fn run(fixtures: &FixtureFiles) -> Result<(), Box<dyn Error>> {
+pub fn run(
+    fixtures: &FixtureFiles,
+    prefer_link: bool,
+    move_fixtures: bool,
+) -> Result<(), Box<dyn Error>> {
     let second = fixtures.directory.join("Second #100% 文.txt");
     fs::write(&second, "Private X11 transfer fixture")?;
     let offer = Offer {
         items: vec![
             Item::text("text", "Chrovelleaf XDND 文"),
             Item::path("one", fixtures.file.clone(), "text/plain"),
-            Item::path("two", second, "text/plain"),
+            Item::path("two", second.clone(), "text/plain"),
         ],
-        operations: vec![Operation::Move, Operation::Copy, Operation::Link],
+        operations: if prefer_link {
+            vec![Operation::Link, Operation::Copy, Operation::Move]
+        } else {
+            vec![Operation::Move, Operation::Copy, Operation::Link]
+        },
     };
     let source = TransferSystemSource::new()?;
     source.set_undecorated(true);
@@ -79,16 +87,43 @@ pub fn run(fixtures: &FixtureFiles) -> Result<(), Box<dyn Error>> {
 
     let timer = Timer::default();
     let weak = source.as_weak();
+    let managed_files =
+        move_fixtures.then(|| (fixtures.directory.clone(), [fixtures.file.clone(), second]));
     timer.start(TimerMode::Repeated, Duration::from_millis(12), move || {
         if let Some(drag) = adapter.borrow_mut().as_mut() {
             match drag.poll() {
-                Ok(Some(outcome)) => show_result(&weak, outcome),
+                Ok(Some(outcome)) => {
+                    if let (Outcome::Dropped(Operation::Move), Some((directory, paths))) =
+                        (outcome, &managed_files)
+                    {
+                        match move_test_files(
+                            directory,
+                            paths.each_ref().map(|path| path.as_path()),
+                        ) {
+                            Ok(()) => println!("xdnd-host-move:{}", paths.len()),
+                            Err(error) => eprintln!("xdnd-host-move:{error}"),
+                        }
+                    }
+                    show_result(&weak, outcome);
+                }
                 Ok(None) => {}
                 Err(error) => eprintln!("xdnd-transport:{error}"),
             }
         }
     });
     Ok(slint::run_event_loop()?)
+}
+
+fn move_test_files(directory: &Path, paths: [&Path; 2]) -> std::io::Result<()> {
+    let destination = directory.join("moved-after-confirmation");
+    fs::create_dir(&destination)?;
+    for path in paths {
+        fs::rename(
+            path,
+            destination.join(path.file_name().expect("fixture filename")),
+        )?;
+    }
+    Ok(())
 }
 
 async fn attach(source: &TransferSystemSource) -> Result<(u32, X11DragSource), Box<dyn Error>> {
