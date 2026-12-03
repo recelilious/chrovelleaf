@@ -40,6 +40,10 @@ Incompatible chromatic input threw `Unknown color channel` on either axis and re
 
 The reviewed 165-file source archive at commit `d1c70f0212b1a3fdc903a831cfc26f71b23864f8` passed both the fresh and retained audits. The SHA-256 is `9ed98d5a112a853fb8c9178691da70db54b60f75fa22f6a00b651df93164e0b3`. The independent Windows example built against the extracted archive and repeated both gradient and input matrices. The three interior p95 endpoints were 1, 2 and 2 for RGB, HSL and HSB, respectively, in both matrices. The example also passed the ordinary color-control comparison for light, dark, RTL and disabled profiles.
 
+## Packaged WSLg consumers
+
+On 2026-12-04 the same archive built on Fedora 44 with Rust 1.96.0 and Slint 1.19.1 winit/software, using WSL2 kernel 6.6.114.1-microsoft-standard-WSL2. The frameless Wayland client connected to the WSLg compositor and committed a shared-memory toplevel frame. The X11 client connected to the WSLg XWayland socket and reached `IsViewable` on the server advertising `XWAYLAND`. Both completed the 24 ordinary and 24 repeated/alpha scenes, including the native pointer and key assertions. Each produced comparison reports identical to the Windows reports, including the distributions for all 16,553,520 sampled pixels per backend. Pixel p95 for RGB, HSL and HSB was 1, 2 and 2 in both matrices.
+
 ## Large area snapshot cost
 
 A single 720 × 560 area occupies a 744 × 584 software window at 1×. Each batch takes 30 synchronous snapshots after five warmup snapshots. The static batch keeps all channels fixed. The update batch switches the held channel on every sample, including its update and framebuffer readback in the timing. The median is the mean of the two central samples. CPU load is the system-wide Windows reading immediately before and after the process, sampled on an Intel Core i7-13700KF. Working set is the highest Windows-reported peak working set observed during the process. Captures used unoptimized builds with debug symbols off.
