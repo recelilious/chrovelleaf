@@ -32,6 +32,7 @@ const aliases = JSON.parse(tokens('src/color-aliases.json'));
 const breadcrumb = s2('src/Breadcrumbs.tsx');
 const side = s2('src/SideNav.tsx');
 const panel = s2('src/SideNavPanel.tsx');
+const sideMotion = s2('src/SideNav.module.css');
 const tags = s2('src/TagGroup.tsx');
 const tagCss = s2('dist/private/TagGroup.css');
 const rows = [];
@@ -47,7 +48,8 @@ for (const [name, regex] of [['m', /M: size\((\d+)\), \/\/ breadcrumbs/], ['l', 
   length('breadcrumb-gap-' + name, extract(breadcrumb, regex), 'S2 Breadcrumbs.tsx wrapper');
 }
 for (const [name, pattern] of [
-  ['side-min-width', /default: (\d+),\n\s+isInSideNavPanel/], ['side-row-height', /minHeight: (\d+),/],
+  ['side-min-width', /default: (\d+),\n\s+isInSideNavPanel/],
+  ['side-row-height', /const treeRow = style\(\{[^}]+minHeight: (\d+),/],
   ['side-indent', /'--indent': \{\n\s+type: 'width',\n\s+value: (\d+)/],
   ['side-marker-width', /height: 18,\n\s+width: '\[(\d+)px\]'/],
   ['side-marker-height', /height: (\d+),\n\s+width: '\[2px\]'/],
@@ -55,7 +57,17 @@ for (const [name, pattern] of [
   ['side-heading-height', /paddingStart: 'edge-to-text',\n\s+marginBottom: '\[8px\]',\n\s+height: (\d+)/],
 ]) length(name, extract(side, pattern), 'S2 SideNav.tsx');
 length('panel-rail', extract(panel, /'--collapsedWidth': \{\n\s+type: 'width',\n\s+value: (\d+)/), 'S2 SideNavPanel.tsx');
-add('panel-duration', extract(panel, /ANIMATION_DURATION = (\d+)/) + 'ms', 'duration', 'S2 SideNavPanel.tsx');
+const panelDuration = extract(panel, /ANIMATION_DURATION = (\d+)/);
+add('panel-duration', panelDuration + 'ms', 'duration', 'S2 SideNavPanel.tsx');
+add('panel-expand-fallback', (panelDuration + extract(panel, /setTimeout\(expand, ANIMATION_DURATION \+ (\d+)/)) + 'ms',
+  'duration', 'S2 SideNavPanel.tsx expand fallback');
+add('side-reveal-duration', extract(sideMotion, /::view-transition-group\(\.side-nav-header\)\s*\{\s*animation-duration: (\d+)ms/) + 'ms',
+  'duration', 'S2 SideNav.module.css view transition groups');
+const headerReveal = sideMotion.match(/::view-transition-new\(\.side-nav-header\)\s*\{([^}]+)\}/g)?.at(-1);
+add('side-heading-reveal-duration', extract(headerReveal, /animation-duration: (\d+)ms/) + 'ms',
+  'duration', 'S2 SideNav.module.css expanding header');
+add('side-heading-reveal-delay', extract(headerReveal, /animation-delay: (\d+)ms/) + 'ms',
+  'duration', 'S2 SideNav.module.css expanding header');
 length('tag-margin', extract(tags, /margin: (\d+),\n\s+cursor:/), 'S2 TagGroup.tsx');
 const tagRadiusRem = extract(tagCss, /--radius: (\.[\d]+)rem;/);
 length('tag-radius', 16 * tagRadiusRem, 'S2 TagGroup.css control radius');

@@ -1,0 +1,236 @@
+import { SpectrumIdentityTokens } from "../generated/identity-tokens.slint";
+import { SkeletonSurface } from "../internal/skeleton-surface.slint";
+
+export struct TextSkeletonStyle {
+    text: string,
+    font-family: string,
+    font-size: length,
+    font-weight: int,
+    font-italic: bool,
+    line-height-factor: float,
+    wrap: TextWrap,
+    horizontal-alignment: TextHorizontalAlignment,
+    vertical-alignment: TextVerticalAlignment,
+}
+
+struct MeasurementInput {
+    width: length,
+    height: length,
+    style: TextSkeletonStyle,
+}
+
+struct SkeletonLine {
+    x: length,
+    y: length,
+    width: length,
+    height: length,
+}
+
+struct OffsetRange { first: int, last: int }
+
+component LineProbe inherits TextInput {
+    in property <TextSkeletonStyle> style;
+    private property <Point> position;
+    text: style.text;
+    font-family: style.font-family;
+    font-size: style.font-size;
+    font-weight: style.font-weight;
+    font-italic: style.font-italic;
+    line-height-factor: style.line-height-factor;
+    wrap: style.wrap;
+    vertical-alignment: style.vertical-alignment;
+    single-line: false;
+    enabled: false;
+    read-only: true;
+    visible: false;
+    accessible-role: none;
+
+    cursor-position-changed(point) => { position = point; }
+
+    public function measure(offset: int) -> Point {
+        self.set-selection-offsets(offset, offset);
+        return position;
+    }
+
+    public function measured-offset() -> int {
+        return self.cursor-position-byte-offset;
+    }
+}
+
+component MeasureLines inherits Rectangle {
+    in property <TextSkeletonStyle> style;
+    callback measured([SkeletonLine]);
+
+    private property <[SkeletonLine]> lines: [];
+    private property <bool> ready;
+    private property <int> byte-limit;
+    private property <int> first-row;
+    private property <int> row-count;
+    private property <length> first-y;
+    private property <length> row-height;
+    private property <length> empty-width;
+    private property <bool> has-hard-breaks: style.text != style.text.replace-all("\n", "");
+    private property <length> glyph-box: max(0px, left-probe.font-metrics.ascent - left-probe.font-metrics.descent);
+
+    left-probe := LineProbe {
+        width: root.width;
+        height: root.height;
+        style: root.style;
+        horizontal-alignment: left;
+    }
+
+    right-probe := LineProbe {
+        width: root.width;
+        height: root.height;
+        style: root.style;
+        horizontal-alignment: right;
+    }
+
+    nominal := LineProbe {
+        width: max(100px, root.style.font-size * 2);
+        height: max(root.height, root.style.font-size * 5);
+        style: root.style;
+        text: "M\n\nM";
+        wrap: no-wrap;
+        vertical-alignment: top;
+        horizontal-alignment: right;
+    }
+
+    unwrapped := LineProbe {
+        width: root.width;
+        height: root.height;
+        style: root.style;
+        wrap: no-wrap;
+        horizontal-alignment: left;
+    }
+
+    function append-line(offset: int, at: Point) {
+        // A caret's translation between physical alignments is the line's unused width.
+        // Measure the same offset so a soft break, glyph advance or bidi run adds no padding.
+        let width = clamp(self.width - (right-probe.measure(offset).x - at.x), 0px, self.width);
+        if (width <= 0px) { return; }
+        // Parley uses a substitute space to give an empty paragraph line metrics.
+        // A real one-character line still advances within its unwrapped paragraph.
+        if (has-hard-breaks && abs(width - min(self.width, empty-width)) < 0.02px) {
+            let start = unwrapped.measure(offset);
+            let next = unwrapped.measure(offset + 1);
+            if (next.y != start.y || next.x == start.x) { return; }
+        }
+        let alignment = style.horizontal-alignment;
+        // Native Text uses physical alignment for Start/Left and End/Right.
+        let right = alignment == TextHorizontalAlignment.right || alignment == TextHorizontalAlignment.end;
+        lines.push({
+            x: alignment == TextHorizontalAlignment.center ? (self.width - width) / 2 : right ? self.width - width : 0px,
+            y: at.y + (row-height - glyph-box) / 2,
+            width: width,
+            height: glyph-box,
+        });
+    }
+
+    function bisect(range: OffsetRange, target: length) -> OffsetRange {
+        if (range.first >= range.last) { return range; }
+        let middle = range.first + floor((range.last - range.first) / 2);
+        return left-probe.measure(middle).y < target
+            ? { first: middle + 1, last: range.last }
+            : { first: range.first, last: middle };
+    }
+
+    // Slint has no imperative loops. These compositions search a 32-bit byte range
+    // while keeping each line independent of construction order.
+    function bisect-2(range: OffsetRange, target: length) -> OffsetRange {
+        return bisect(bisect(range, target), target);
+    }
+    function bisect-4(range: OffsetRange, target: length) -> OffsetRange {
+        return bisect-2(bisect-2(range, target), target);
+    }
+    function bisect-8(range: OffsetRange, target: length) -> OffsetRange {
+        return bisect-4(bisect-4(range, target), target);
+    }
+    function bisect-16(range: OffsetRange, target: length) -> OffsetRange {
+        return bisect-8(bisect-8(range, target), target);
+    }
+
+    function collect(row: int) {
+        let target = first-y + (row - 0.5) * row-height;
+        let range = bisect-16({ first: 0, last: byte-limit }, target);
+        let offset = bisect-16(range, target).first;
+        let at = left-probe.measure(offset);
+        append-line(left-probe.measured-offset(), at);
+    }
+
+    Timer {
+        interval: 1ms;
+        running: !root.ready;
+        triggered => {
+            // A scalar occupies at most four UTF-8 bytes. Slint clamps cursor offsets
+            // to the next UTF-8 boundary or the end before performing native layout.
+            root.byte-limit = root.style.text.character-count * 4;
+            root.first-y = left-probe.measure(0).y;
+            let empty = nominal.measure(2);
+            root.empty-width = nominal.width - empty.x;
+            root.row-height = nominal.measure(3).y - empty.y;
+            let last-y = left-probe.measure(root.byte-limit).y;
+            root.ready = true;
+            if (root.row-height > 0px) {
+                let first = max(0, floor(-root.first-y / root.row-height));
+                let end = min(round((last-y - root.first-y) / root.row-height) + 1,
+                              ceil((root.height - root.first-y) / root.row-height));
+                root.first-row = first;
+                root.row-count = max(0, end - first);
+            }
+            if (root.row-count == 0) { root.measured(root.lines); }
+        }
+    }
+
+    for index in root.row-count: Rectangle {
+        width: 0px;
+        height: 0px;
+        init => {
+            root.collect(root.first-row + index);
+            if (index + 1 == root.row-count) { root.measured(root.lines); }
+        }
+    }
+}
+
+/// Measure only while preparing new loading geometry. The inert probes are
+/// removed after each measurement so they leave no cursor blink bindings.
+export component TextSkeletonLines inherits Rectangle {
+    in property <TextSkeletonStyle> style;
+    in property <bool> dark;
+    in property <bool> reduced-motion;
+
+    private property <[SkeletonLine]> lines;
+    private property <MeasurementInput> current: {
+        width: self.width,
+        height: self.height,
+        style: self.style,
+    };
+    private property <MeasurementInput> measured-input;
+    private property <[MeasurementInput]> pending: current.width > 0px && current.height > 0px
+        && current != measured-input ? [current] : [];
+    clip: true;
+
+    // A replacement model discards the old probes even when both inputs need measurement.
+    // The timer and the line delegates use the same layout snapshot.
+    for input in pending: MeasureLines {
+        width: input.width;
+        height: input.height;
+        style: input.style;
+        measured(lines) => {
+            if (input == root.current) {
+                root.lines = lines;
+                root.measured-input = input;
+            }
+        }
+    }
+
+    for line in lines: SkeletonSurface {
+        x: line.x;
+        y: line.y;
+        width: line.width;
+        height: line.height;
+        dark: root.dark;
+        reduced-motion: root.reduced-motion;
+        radius: SpectrumIdentityTokens.skeleton-radius;
+    }
+}

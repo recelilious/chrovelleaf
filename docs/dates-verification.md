@@ -1,6 +1,7 @@
 # Verify the native date controls
 
 The [picker popover time-field comparison](picker-popup-time-verification.md) covers time-enabled single and range popovers built from the same audited archive.
+The [picker date-time bounds comparison](picker-date-time-bounds-verification.md) covers complete bounds, validity and calendar day availability on the same three native client paths.
 
 The external example uses the same named imports as a downstream application. The default launch exercises Calendar, RangeCalendar, DateField, TimeField, DatePicker and DateRangePicker. The last two are paired with their respective popovers at window level so the shared overlay can place, flip and dismiss them. Binding `open` two ways keeps trigger and surface in agreement. Forward `open-changed`, selection, and `restore-focus` as shown in the example. Host assignments to values never emit edit callbacks. [Example](../examples/dates-consumer/ui/main.slint) · [Public contract](dates-contract.md) · [Token mapping](date-tokens.md)
 

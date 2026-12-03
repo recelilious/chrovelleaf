@@ -29,6 +29,7 @@ test('standard and specialized fixtures use the same combined native semantics',
   assert.match(core, /^    CompactTabPanel,$/m);
   assert.match(core, /^    TableRole,$/m);
   assert.match(core, /^    TreeLevel,$/m);
+  assert.match(core, /^    Modal,$/m);
   assert.match(core, /^    ExposeWhenClipped,$/m);
   const bridge = staged('vendor/i-slint-backend-winit-1.19.1/accesskit.rs');
   assert.match(bridge, /node\.set_labelled_by\(vec!\[title_id\]\)/);
@@ -38,6 +39,7 @@ test('standard and specialized fixtures use the same combined native semantics',
   assert.match(staged('vendor/accesskit_atspi_common-0.21.1/src/node.rs'), /RelationType::DescribedBy/);
   assert.match(bridge, /node\.set_column_count\(count\)/);
   assert.match(bridge, /node\.set_level\(level\)/);
+  assert.match(bridge, /"alertdialog" => Some\(Role::AlertDialog\)/);
   assert.match(bridge, /if !item\.is_visible_to_accessibility\(\)/);
   assert.match(staged('chrovelleaf-0.1.0/ui/controls/disclosure.slint'), /accessible-disclosure-part: "title"/);
   assert.match(staged('chrovelleaf-0.1.0/ui/controls/table-view.slint'), /accessible-column-count: column-count/);
@@ -47,6 +49,7 @@ test('standard and specialized fixtures use the same combined native semantics',
   assert.match(staged('chrovelleaf-0.1.0/ui/controls/action-bar.slint'), /keep-clipped-accessibility: root\.presented && !root\.shown;/);
   assert.match(staged('chrovelleaf-0.1.0/ui/controls/action-groups.slint'), /accessible-expose-when-clipped: root\.styling\.keep-clipped-accessibility;/);
   assert.match(staged('chrovelleaf-0.1.0/ui/overlays/popovers.slint'), /live-content-exit: true/);
+  assert.match(staged('chrovelleaf-0.1.0/ui/overlays/layer.slint'), /accessible-modal: root\.modal && root\.open && root\.active-layer/);
   assert.match(staged('vendor/i-slint-compiler-1.19.1/builtin_elements.rs'), /in property <bool> pointer-pass-through/);
   assert.doesNotMatch(staged('vendor/i-slint-core-1.19.1/input.rs'), /\r\n/,
     'Prepared pointer sources should have the same bytes with Windows checkout settings');

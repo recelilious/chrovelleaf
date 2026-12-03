@@ -66,8 +66,10 @@ pub fn side_layout(
     let density = if coarse { 1.25 } else { 1.0 };
     let mut top = 0.0;
     let mut previous_was_item = false;
+    let mut rail_section_start = false;
     for (index, item) in items.iter().enumerate() {
         if item.header && rail {
+            rail_section_start = true;
             continue;
         }
         let parent = match parent(index) {
@@ -82,7 +84,12 @@ pub fn side_layout(
         let height = if item.header {
             24.0 + if later_section { 24.0 * density } else { 0.0 }
         } else {
-            if previous_was_item {
+            if rail_section_start {
+                // The hidden header still precedes the first item. Between sections the
+                // larger section margin covers that item's normal leading margin.
+                top += if previous_was_item { 24.0 } else { 6.0 } * density;
+                rail_section_start = false;
+            } else if previous_was_item {
                 top += 6.0 * density;
             }
             32.0 * density
@@ -312,6 +319,40 @@ mod tests {
     }
 
     #[test]
+    fn rail_keeps_the_section_spacing_used_by_the_reveal_origins() {
+        let items = [
+            ("Workspace", "", true),
+            ("Home", "", false),
+            ("Reports", "", false),
+            ("Usage", "Reports", false),
+            ("Administration", "", true),
+            ("disabled", "", false),
+            ("Settings", "", false),
+        ]
+        .map(|(key, parent, header)| SideItem {
+            entry: entry(key),
+            parent_key: parent.into(),
+            header,
+            ..Default::default()
+        });
+        let rail = side_layout(&items, &["Reports".into()], "", true, false);
+        assert_eq!(
+            rail.iter().map(|row| row.top).collect::<Vec<_>>(),
+            [6.0, 44.0, 100.0, 138.0]
+        );
+        assert!(rail[2].entry.disabled);
+        let expanded = side_layout(&items, &["Reports".into()], "", false, false);
+        assert_eq!(
+            expanded
+                .iter()
+                .filter(|row| !row.header)
+                .map(|row| row.top)
+                .collect::<Vec<_>>(),
+            [24.0, 62.0, 100.0, 180.0, 218.0]
+        );
+    }
+
+    #[test]
     fn rail_keeps_current_ancestor_and_restores_the_saved_expansion() {
         let branch = SideItem {
             entry: entry("Reports"),
@@ -492,6 +533,15 @@ macro_rules! install_navigation_model {
                         top: row.top,
                         height: row.height,
                     })
+                    .collect::<Vec<_>>(),
+            ))
+        });
+        model.on_side_rail_tops(|rows, rail| {
+            let tops: ::std::collections::HashMap<_, _> =
+                rail.iter().map(|row| (row.entry.key, row.top)).collect();
+            ModelRc::new(VecModel::from(
+                rows.iter()
+                    .map(|row| tops.get(&row.entry.key).copied().unwrap_or(-1.0))
                     .collect::<Vec<_>>(),
             ))
         });

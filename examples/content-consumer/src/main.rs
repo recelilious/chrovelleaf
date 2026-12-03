@@ -1,4 +1,5 @@
 mod flow;
+mod text_skeleton_lines;
 
 use serde_json::json;
 use slint::{ComponentHandle, Model};
@@ -185,6 +186,29 @@ fn main() -> Result<(), slint::PlatformError> {
         .renderer_name("software".into())
         .select()?;
     let mut args = env::args_os().skip(1).peekable();
+    if args
+        .peek()
+        .is_some_and(|arg| arg == "--skeleton-lines-a11y")
+    {
+        args.next();
+        let mode = args.next().expect("specify loading or settled");
+        let loading = match mode.to_str() {
+            Some("loading") => true,
+            Some("settled") => false,
+            _ => panic!("specify loading or settled"),
+        };
+        return text_skeleton_lines::accessibility_probe(loading);
+    }
+    if args.peek().is_some_and(|arg| arg == "--skeleton-lines") {
+        args.next();
+        let reference = args
+            .next()
+            .expect("--skeleton-lines requires the reference JSON file");
+        let output = args
+            .next()
+            .expect("--skeleton-lines requires an output directory");
+        return text_skeleton_lines::run(PathBuf::from(reference), PathBuf::from(output));
+    }
     if args.peek().is_some_and(|arg| arg == "--flow") {
         args.next();
         let path = args.next().expect("--flow requires a JSON output path");

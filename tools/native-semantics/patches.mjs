@@ -8,6 +8,7 @@ import {actionBarExtensions} from './action-bar-patches.mjs';
 import {disclosureExtensions, disclosureWidgets} from './disclosure-patches.mjs';
 import {formValidationExtensions, formValidationWidgets} from './form-validation-patches.mjs';
 import {menuExtensions, menuWidgets} from './menu-patches.mjs';
+import {modalExtensions, modalWidgets} from './modal-patches.mjs';
 import {tabsPanelExtensions, tabsPanelWidgets} from './tabs-panel-patches.mjs';
 import {adapters as tableExtensions, controls as tableWidgets} from '../table-accessibility/patches.mjs';
 
@@ -121,6 +122,7 @@ for (const [name, changes] of Object.entries(tabsPanelExtensions)) upstream[name
 for (const [name, changes] of Object.entries(tableExtensions)) upstream[name].changes.push(...changes);
 for (const [name, changes] of Object.entries(formValidationExtensions)) upstream[name].changes.push(...changes);
 for (const [name, changes] of Object.entries(actionBarExtensions)) upstream[name].changes.push(...changes);
+for (const [name, changes] of Object.entries(modalExtensions)) upstream[name].changes.push(...changes);
 
 export function applyChanges(root, changes) {
   for (const [file, original, replacement] of changes) {
@@ -159,4 +161,5 @@ export const widgets = [
   ...tabsPanelWidgets,
   ...tableWidgets,
   ...formValidationWidgets,
+  ...modalWidgets,
 ];
