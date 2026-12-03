@@ -49,10 +49,16 @@ def invoke(node):
 
 
 def try_held(node):
+    result = {}
     try:
-        return {"actions": node.get_n_actions(), "returned": node.do_action(0)}
+        result["invoke"] = node.do_action(0)
     except atspi.GLib.Error as error:
-        return {"providerError": error.message}
+        result["invoke"] = error.message
+    try:
+        result["focus"] = node.grab_focus()
+    except atspi.GLib.Error as error:
+        result["focus"] = error.message
+    return result
 
 
 def exercise(process, directory, profile):
@@ -104,9 +110,11 @@ def exercise(process, directory, profile):
         assert (before["background"], before["outer"]) == (0, 0), before
     restored = role("Provider outer", "dialog")
     covered("Provider background")
+    nested_provider_focus = "focused" in atspi.describe(button("Open provider inner"))["states"]
     invoke(button("Provider outer action"))
     invoke(button("Close provider outer"))
     until(process, "origin focus", lambda: state()["originFocus"])
+    origin_provider_focus = "focused" in atspi.describe(button("Open provider outer"))["states"]
     invoke(button("Provider background"))
     until(process, "restored action counters", lambda: state()["background"] == before["background"] + 1
           and state()["outer"] == before["outer"] + 1)
@@ -128,7 +136,8 @@ def exercise(process, directory, profile):
     print(json.dumps({"profile": profile, "provider": "AT-SPI", "outer": outer, "inner": inner,
                       "restored": restored, "heldBackground": held_background, "heldOuter": held_outer,
                       "whileCovered": before, "final": state(), "reversal": True,
-                      "backgroundWithPopover": True}), flush=True)
+                      "backgroundWithPopover": True, "nestedProviderFocus": nested_provider_focus,
+                      "originProviderFocus": origin_provider_focus}), flush=True)
     (directory / "command.txt").write_text("quit", encoding="utf-8")
     if process.wait(timeout=3) != 0:
         raise RuntimeError("The client did not exit normally")

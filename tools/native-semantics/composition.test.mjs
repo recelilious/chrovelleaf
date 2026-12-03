@@ -38,7 +38,7 @@ test('standard and specialized fixtures use the same combined native semantics',
   assert.match(staged('vendor/accesskit_atspi_common-0.21.1/src/node.rs'), /RelationType::DescribedBy/);
   assert.match(bridge, /node\.set_column_count\(count\)/);
   assert.match(bridge, /node\.set_level\(level\)/);
-  assert.match(bridge, /AccessibleRole::AlertDialog => Role::AlertDialog/);
+  assert.match(bridge, /"alertdialog" => Some\(Role::AlertDialog\)/);
   assert.match(staged('chrovelleaf-0.1.0/ui/controls/disclosure.slint'), /accessible-disclosure-part: "title"/);
   assert.match(staged('chrovelleaf-0.1.0/ui/controls/table-view.slint'), /accessible-column-count: column-count/);
   assert.match(staged('chrovelleaf-0.1.0/ui/controls/tree-view.slint'), /accessible-tree-level: max\(1, item\.level\)/);

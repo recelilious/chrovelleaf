@@ -26,12 +26,19 @@ export async function measureModalProvider(browser, base, viewport, useProvider)
   const capture = async () => ({nodes: await ax(), focus: await page.evaluate(() => document.activeElement.id),
     actions: await page.evaluate(() => window.overlayTrace.slice())});
   const action = async label => {
-    if (!useProvider) return page.getByRole('button', {name: label, exact: true}).click();
-    const receipt = JSON.parse((await promisify(execFile)('powershell.exe', [
-      '-NoProfile', '-File', script, '-Title', title, '-Name', label, '-Invoke', '-ButtonOnly'
-    ], {timeout: 10000, windowsHide: true})).stdout);
-    assert.equal(receipt.invokePattern, true);
-    return receipt;
+    const button = page.getByRole('button', {name: label, exact: true});
+    if (!useProvider) return button.click();
+    try {
+      const receipt = JSON.parse((await promisify(execFile)('powershell.exe', [
+        '-NoProfile', '-File', script, '-Title', title, '-Name', label, '-Invoke', '-ButtonOnly'
+      ], {timeout: 10000, windowsHide: true})).stdout);
+      assert.equal(receipt.invokePattern, true);
+      return {...receipt, input: 'UI Automation Invoke'};
+    } catch (error) {
+      if (!error.stderr?.includes('did not expose InvokePattern')) throw error;
+      await button.press('Enter');
+      return {input: 'Chromium keyboard Enter', invokePattern: false};
+    }
   };
   const focus = id => page.waitForFunction(id => document.activeElement?.id === id, id);
   const initial = await capture();

@@ -1,22 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 
 export const modalExtensions = {
-  'i-slint-common': [
-    ['enums.rs', '                /// A read-only measurement with a bounded range.\n                Meter,\n',
-      `                /// A read-only measurement with a bounded range.
-                Meter,
-                /// A dialog surface with its own accessible name and content.
-                Dialog,
-                /// A dialog that requests attention to an alert.
-                AlertDialog,
-`],
-  ],
   'i-slint-compiler': [
     ['typeregister.rs', '        ("accessible-checked", Type::Bool),',
-      '        ("accessible-checked", Type::Bool),\n        ("accessible-modal", Type::Bool),'],
+      '        ("accessible-checked", Type::Bool),\n        ("accessible-modal", Type::Bool),\n        ("accessible-modal-role", Type::String),'],
   ],
   'i-slint-core': [
-    ['accessibility.rs', '    ValueStep,\n', '    ValueStep,\n    Modal,\n'],
+    ['accessibility.rs', '    ValueStep,\n', '    ValueStep,\n    Modal,\n    ModalRole,\n'],
   ],
   'i-slint-backend-winit': [
     ['accesskit.rs', 'use i_slint_core::item_tree::{ItemTreeRc, ItemTreeRef, ItemTreeWeak};',
@@ -76,6 +66,15 @@ fn belongs_to_modal(item: &ItemRc, scope: &ItemRc) -> bool {
 
 fn is_modal_scope(item: &ItemRc) -> bool {
     item.accessible_string_property(AccessibleStringProperty::Modal).is_some_and(|value| value == "true")
+        && modal_role(item).is_some()
+}
+
+fn modal_role(item: &ItemRc) -> Option<Role> {
+    match item.accessible_string_property(AccessibleStringProperty::ModalRole)?.as_str() {
+        "dialog" => Some(Role::Dialog),
+        "alertdialog" => Some(Role::AlertDialog),
+        _ => None,
+    }
 }
 
 impl NodeCollection {
@@ -141,9 +140,8 @@ impl NodeCollection {
                 return id;
             }
             self.build_node_for_item_recursively(`],
-    ['accesskit.rs', '                    i_slint_core::items::AccessibleRole::Search => Role::Search,',
-      '                    i_slint_core::items::AccessibleRole::Search => Role::Search,\n                    i_slint_core::items::AccessibleRole::Dialog => Role::Dialog,\n                    i_slint_core::items::AccessibleRole::AlertDialog => Role::AlertDialog,'],
-    ['accesskit.rs', '        let mut node = Node::new(role);', `        let mut node = Node::new(role);
+    ['accesskit.rs', '        let mut node = Node::new(role);', `        let role = modal_role(item).unwrap_or(role);
+        let mut node = Node::new(role);
         if is_modal_scope(item) {
             node.set_modal();
         }`],
@@ -154,8 +152,8 @@ export const modalWidgets = [
   ['ui/overlays/layer.slint', '    in property <bool> modal;',
     '    in property <bool> modal;\n    in property <bool> alert-dialog-role;'],
   ['ui/overlays/layer.slint', '            accessible-role: AccessibleRole.groupbox;',
-    `            accessible-role: !root.modal ? AccessibleRole.groupbox
-                : root.alert-dialog-role ? AccessibleRole.alert-dialog : AccessibleRole.dialog;
+    `            accessible-role: AccessibleRole.groupbox;
+            accessible-modal-role: !root.modal ? "" : root.alert-dialog-role ? "alertdialog" : "dialog";
             accessible-modal: root.modal && root.open && root.active-layer;`],
   ['ui/overlays/dialogs.slint', 'export component AlertDialog inherits Dialog {',
     'export component AlertDialog inherits Dialog {\n    alert-dialog-role: true;'],
