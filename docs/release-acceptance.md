@@ -477,7 +477,7 @@ The scoped editable menu comparison covers independently resolved requests, hidd
 
 **Entries** `Autocomplete`, `ComboBox`, `ComboBoxItem`, `ComboBoxSection`, `Picker`, `PickerItem`, `PickerSection`, `Menu`.
 
-**Areas** input, performance, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](menus-verification.md#editable-menu-loading-comparison) · [#33](https://github.com/recelilious/chrovelleaf/issues/33)
+**Areas** input, performance, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](menus-verification.md#editable-menu-loading-comparison) · [#33](https://github.com/recelilious/chrovelleaf/issues/33) · [#283](https://github.com/recelilious/chrovelleaf/issues/283)
 
 ### Accessible depth and composition
 
@@ -798,6 +798,7 @@ Remaining work covers desktop file-manager interoperability, projected WSLg Move
 - Verify exiting collection actions inside a modal provider workspace [#272](https://github.com/recelilious/chrovelleaf/issues/272)
 - Verify pending Button announcements with a Windows screen reader [#277](https://github.com/recelilious/chrovelleaf/issues/277)
 - Match Divider straight-body placement at fractional origins [#280](https://github.com/recelilious/chrovelleaf/issues/280)
+- Virtualize the native editable menu result list [#283](https://github.com/recelilious/chrovelleaf/issues/283)
 
 Issue links reflect the 2026-12-03 acceptance review. The linked issue keeps its current status.
 
