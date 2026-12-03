@@ -233,10 +233,10 @@ async function profileTrace(browser, base, viewport, output, profile) {
     outsideFocus, outsideAfter};
 }
 
-async function measureDialogExitEscape(browser, base, viewport) {
+async function measureExitEscape(browser, base, viewport, profile) {
   const results = {};
   for (const outside of [false, true]) {
-    const page = await openFixture(browser, base, viewport, 'dialog');
+    const page = await openFixture(browser, base, viewport, profile);
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => !window.exitIsOpen && window.exitRead().exiting);
     await page.evaluate(() => {
@@ -275,8 +275,8 @@ export async function measureExitLifecycle(browser, base, viewport, output) {
   const traces = {};
   for (const profile of ['popover', 'nonmodal', 'dialog']) {
     traces[profile] = await profileTrace(browser, base, viewport, output, profile);
+    traces[profile].escape = await measureExitEscape(browser, base, viewport, profile);
   }
-  traces.dialog.escape = await measureDialogExitEscape(browser, base, viewport);
   return traces;
 }
 
