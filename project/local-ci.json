@@ -250,6 +250,11 @@
     ]
   },
   {
+    "name": "Pending Button screen-reader receipt",
+    "program": "node",
+    "args": ["--test", "tools/button-pending-reader/report.test.mjs"]
+  },
+  {
     "name": "Generated content token provenance",
     "program": "node",
     "args": [

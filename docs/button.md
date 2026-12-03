@@ -98,6 +98,8 @@ Per protocol, 332 opaque or transparent body samples matched exactly. Maximum 8-
 
 ## Known differences
 
-Font shaping, line rounding, pill-edge antialiasing and arc rasterization can differ between Chromium and the native renderer. The native spinner uses round segments so it can render with the default software backend. Physical presentation timing, global desktop input on WSLg, Adobe Clean, operating-system high-contrast settings, screen reader announcement timing, macOS, and native Linux are untested for this control.
+Font shaping, line rounding, pill-edge antialiasing and arc rasterization can differ between Chromium and the native renderer. The native spinner uses round segments so it can render with the default software backend. Physical presentation timing, global desktop input on WSLg, Adobe Clean, operating-system high-contrast settings, macOS and native Linux are untested for this control.
+
+On Windows, the revised Button published name updates on all eight tested pending transitions and zero live updates for two subsequent focused name edits. NVDA 2026.3.2 submitted the pending name to eSpeak seven times and suppressed the short cancellation repeat. Chromium’s submission timing and text varied across the paired captures. [Windows screen-reader method and results](https://github.com/recelilious/chrovelleaf/blob/main/docs/button-pending-reader.md)
 
 Both WSLg protocols exposed the named button through AT-SPI. Invoking the enabled button changed the activation counter to one. The pending and disabled buttons lost their enabled and sensitive states. [Linux AT-SPI verification](https://github.com/recelilious/chrovelleaf/blob/main/docs/linux-accessibility.md)
