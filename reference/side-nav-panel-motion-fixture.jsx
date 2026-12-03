@@ -20,6 +20,7 @@ function Fixture() {
   const [collapsed, setCollapsed] = useState(false);
   const [expanded, setExpanded] = useState(new Set(['reports']));
   const [route, setRoute] = useState('#usage');
+  window.sideNavMotion.route = route;
   const record = (kind, value) => window.sideNavMotion.events.push({kind, value, time: performance.now()});
   return <Provider locale="en-US" background="base"
     UNSAFE_style={{'--s2-font-family-sans': 'Arial', height: 560, padding: 16}}

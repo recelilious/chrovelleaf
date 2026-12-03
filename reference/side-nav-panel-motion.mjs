@@ -102,6 +102,7 @@ async function trace(page, collapsed, reverseAt) {
       const hit = home ? document.elementFromPoint(home.x + 20, home.y + 16)
         ?.closest('[role="row"]')?.dataset.key : null;
       samples.push({time, width: panel.getBoundingClientRect().width, hit,
+        route: window.sideNavMotion.route,
         rail: panel.hasAttribute('data-side-panel-collapsed'), focus: document.activeElement === footer,
         viewTransition: document.documentElement.matches(':active-view-transition'), rows, headers, animations});
       if (time >= 700) {
