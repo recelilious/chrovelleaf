@@ -372,6 +372,7 @@ dependencies = [
  "mundy",
  "raw-window-handle",
  "rfd",
+ "rustix",
  "slint",
  "wayland-client",
  "windows",

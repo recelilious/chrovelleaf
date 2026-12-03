@@ -28,6 +28,7 @@ include = [
     "/src/transfer/windows_drag.rs",
     "/src/transfer/windows_drop.rs",
     "/src/transfer/wayland_drop.rs",
+    "/src/transfer/wayland_drag.rs",
     "/src/transfer/x11_drag.rs",
     "/ui/**/*.slint",
     "/ui/generated/licenses/react-spectrum-s2.LICENSE",
@@ -80,6 +81,7 @@ file-dialog = ["dep:mime_guess", "dep:raw-window-handle", "dep:rfd"]
 windows-drag-source = ["dep:windows"]
 windows-drop-target = ["dep:windows", "dep:windows-core"]
 wayland-file-drop = ["dep:wayland-client"]
+wayland-drag-source = ["dep:rustix", "dep:wayland-client"]
 x11-drag-source = ["dep:x11rb"]
 date-locale = ["dep:jiff", "dep:jiff-tzdb"]
 
@@ -109,5 +111,6 @@ windows-core = { version = "=0.62.2", optional = true }
 windows-sys = { version = "=0.61.2", features = ["Win32_Graphics_Gdi", "Win32_System_Registry", "Win32_UI_Accessibility", "Win32_UI_WindowsAndMessaging"], optional = true }
 
 [target.'cfg(target_os = "linux")'.dependencies]
+rustix = { version = "=1.1.6", features = ["fs"], optional = true }
 x11rb = { version = "=0.13.2", optional = true }
 wayland-client = { version = "=0.31.15", features = ["system", "dlopen"], optional = true }
