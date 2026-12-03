@@ -26,6 +26,9 @@ const profiles = {
   'wayland-file-drop': {
     fixture: 'transfer', kind: 'bin', name: 'chrovelleaf-transfer', feature: 'wayland-file-drop', linuxBackend: 'wayland',
   },
+  'wayland-drag-source': {
+    fixture: 'transfer', kind: 'bin', name: 'chrovelleaf-transfer', feature: 'wayland-drag-source', linuxBackend: 'wayland',
+  },
   'x11-drag-source': {
     fixture: 'transfer', kind: 'bin', name: 'chrovelleaf-transfer', feature: 'x11-drag-source', linuxBackend: 'x11',
   },
