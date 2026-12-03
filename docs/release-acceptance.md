@@ -740,7 +740,7 @@ Physical per-monitor DPI transitions, other IMEs, physical Linux candidate rende
 
 ### SearchField composition, search and clear
 
-**Recorded evidence** The archived SearchField and visible pinned Chromium matched Pinyin cancellation, commit, ordinary search and keyboard and mouse clear at two origins. A fresh-event comparison and independent caret witness rejected stale and jointly shifted capture variants.
+**Recorded evidence** The archived standalone SearchField and visible pinned Chromium matched Pinyin cancellation, commit, ordinary search and keyboard and mouse clear at two origins. Over both Returns the browser Form recorded zero submissions and the native field emitted zero form-accepted callbacks. Independent event and caret checks rejected stale and jointly shifted capture variants.
 
 Additional Windows IMEs and scale factors, speech and physical Linux and macOS candidate rendering remain unmeasured in this comparison.
 
