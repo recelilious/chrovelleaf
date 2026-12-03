@@ -1529,7 +1529,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare editor and stepper focus rings, modality changes, repeated pointer stepping and traversal in Chromium and the archived native consumer.",
-      "resume": "PR 231 merged the optional window modality. PR 241 exercises a held stepper key across in-window focus changes with host release and deactivation events.",
+      "resume": "PR 241 verifies the opt-in held stepper across in-window focus loss and release. The native adapter cancels on window deactivation. Standalone sibling modality and the mixed-sequence outline remain open in issue 221.",
       "pr": 241
     },
     {
@@ -1544,7 +1544,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Prepare existing independent single- and multi-crate Slint applications from a pinned distributable artifact, verify real extended behavior and input integrity, and retain licenses and source instructions.",
-      "resume": "PR 234 supplies independent workspace preparation. Verify the selected application in a multi-member workspace when a sibling supplies an unrelated dependency.",
+      "resume": "Review the refreshed bundle receipt and selected-package regressions for sibling edges and features in PR 234.",
       "pr": 234
     },
     {

@@ -1,0 +1,58 @@
+// SPDX-License-Identifier: Apache-2.0
+import { Button, Divider, Popover, PopoverSize } from "@chrovelleaf";
+
+export component ExternalWindow inherits Window {
+    title: "Existing Slint workspace";
+    width: 640px;
+    height: 440px;
+    background: white;
+    in property <bool> frameless;
+    no-frame: frameless;
+    private property <bool> renamed;
+    private property <bool> delivered;
+    private property <bool> passed-click;
+
+    Button {
+        x: 12px; y: 12px;
+        text: "Independent origin";
+        activated => { popup.show(); }
+    }
+    Button {
+        x: 160px; y: 12px;
+        text: "Close independent probe";
+        activated => { popup.dismiss(); root.renamed = true; }
+    }
+    Text { x: 12px; y: 70px; text: root.delivered ? "Independent action received" : "Independent action pending"; }
+    Text { x: 12px; y: 85px; text: root.passed-click ? "Underlying click received" : "Underlying click pending"; }
+    Text { x: 12px; y: 100px; text: scroll.content-y < 0px ? "Underlying wheel received" : "Underlying wheel pending"; }
+    Divider { x: 490px; y: 380px; width: 90px; accessible-label: "Combined probe divider"; }
+
+    Button {
+        x: child.absolute-position.x; y: child.absolute-position.y;
+        width: child.width; height: child.height;
+        text: "Underlying click target";
+        activated => { root.passed-click = true; }
+    }
+    scroll := Flickable {
+        x: cover.absolute-position.x; y: cover.absolute-position.y;
+        width: cover.width; height: cover.height;
+        content-width: self.width; content-height: 240px;
+        accessible-role: groupbox;
+        accessible-label: "Underlying scroll target";
+        Rectangle { width: 100%; height: 240px; background: #c0ffd0; }
+    }
+    popup := Popover {
+        size: PopoverSize.s;
+        reduced-motion: false;
+        anchor: { x: 282px, y: 100px, width: 70px, height: 32px };
+        VerticalLayout {
+            spacing: 8px;
+            child := Button {
+                width: 140px; height: 32px;
+                text: root.renamed ? "Updated independent child" : "Independent child";
+                activated => { root.delivered = true; }
+            }
+            cover := Rectangle { width: 140px; height: 64px; background: #baddff; }
+        }
+    }
+}

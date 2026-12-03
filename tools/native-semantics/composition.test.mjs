@@ -19,7 +19,8 @@ test('standard and specialized fixtures use the same combined native semantics',
   const archive = join(cargoTarget, 'package', 'chrovelleaf-0.1.0.crate');
   const stage = join(scratch, 'standard');
   execFileSync(process.execPath, ['tools/native-semantics/prepare.mjs', 'extended', archive, stage],
-    {cwd: project});
+    {cwd: project, env: {...process.env, GIT_CONFIG_COUNT: '1',
+      GIT_CONFIG_KEY_0: 'core.autocrlf', GIT_CONFIG_VALUE_0: 'true'}});
 
   const staged = path => readFileSync(join(stage, path), 'utf8');
   const core = staged('vendor/i-slint-core-1.19.1/accessibility.rs');
@@ -43,6 +44,8 @@ test('standard and specialized fixtures use the same combined native semantics',
   assert.match(staged('chrovelleaf-0.1.0/ui/controls/table-parts.slint'), /accessible-focusable-table-cell: root\.cell-focus-enabled/);
   assert.match(staged('chrovelleaf-0.1.0/ui/overlays/popovers.slint'), /live-content-exit: true/);
   assert.match(staged('vendor/i-slint-compiler-1.19.1/builtin_elements.rs'), /in property <bool> pointer-pass-through/);
+  assert.doesNotMatch(staged('vendor/i-slint-core-1.19.1/input.rs'), /\r\n/,
+    'Prepared pointer sources should have the same bytes with Windows checkout settings');
   for (const [fixture, script, flags] of [
     ['tables', 'tools/table-accessibility/prepare.mjs', []],
     ['menus-consumer', 'tools/native-semantics/prepare.mjs', ['--menus']],
