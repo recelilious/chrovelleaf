@@ -134,8 +134,10 @@ const cardsVerification = observation => ({
   }
 });
 const cardViewVerification = cardsVerification('responsive widths, keyboard range, stable selection on reorder and resize, and load-more deduplication');
-cardViewVerification['windows-winit'].evidence.push('docs/cards.md#measured-reflow-comparison',
-  'The measured grid and waterfall trace checked late image and title reflow, retained scroll and key state, and spatial navigation after changing column count.');
+for (const {evidence} of Object.values(cardViewVerification)) {
+  evidence.push('docs/cards.md#measured-reflow-comparison',
+    'The measured grid and waterfall trace checked late image and title reflow, retained scroll and key state, and spatial navigation after changing column count.');
+}
 const numericVerification = observation => Object.fromEntries(Object.entries({
   'windows-winit': 'windows-winit',
   'linux-wslg-wayland': 'wslg-wayland',

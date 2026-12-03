@@ -116,11 +116,13 @@ The Rust replay matches 41 of 41 grid rectangles and 51 of 51 waterfall rectangl
 For the separate Fedora WSLg protocol fixtures, compile through the build queue and take the desktop mutex only for the live trace.
 
 ```powershell
-& $linux -Worktree $worktree -BuildOnly -Command 'bash tools/cards-wslg.sh --build /mnt/e/Dev/chrovelleaf/.project-local/cardview-measured-reflow/wslg'
-& $linux -Worktree $worktree -Desktop -Command 'export CARGO_TARGET_DIR="$HOME/.cache/chrovelleaf/build-only"; bash tools/cards-wslg.sh --reflow /mnt/e/Dev/chrovelleaf/.project-local/cardview-measured-reflow/wslg'
+& $linux -Worktree $worktree -BuildOnly -Command 'export PATH="$HOME/.cargo/bin:$PATH" CARGO_TARGET_DIR="$HOME/.cache/chrovelleaf/cardview-measured-reflow" CARGO_INCREMENTAL=0; bash tools/cards-wslg.sh --build /mnt/e/Dev/chrovelleaf/.project-local/cardview-measured-reflow/wslg'
+& $linux -Worktree $worktree -Desktop -Command 'export CARGO_TARGET_DIR="$HOME/.cache/chrovelleaf/cardview-measured-reflow"; bash tools/cards-wslg.sh --reflow /mnt/e/Dev/chrovelleaf/.project-local/cardview-measured-reflow/wslg'
 node reference/cards-reflow-compare.mjs "$capture/browser" "$capture/layout.json" "$capture/wslg/wayland"
 node reference/cards-reflow-compare.mjs "$capture/browser" "$capture/layout.json" "$capture/wslg/xwayland"
 ```
+
+On 3 December 2026, Fedora 44 WSLg passed the measured trace in both winit/software builds. The frameless Wayland probe configured an `xdg_toplevel` and committed a `wl_shm` buffer. The decorated XWayland probe connected through the X11 socket and mapped the fixture's window. Both reproduced the native Windows rectangles, kept 88 px of scroll and retained selection and focus through the late image. The Fedora guest reported a one-minute load average of 2.20 and resolved Arial to `arial.ttf` before launch. The Windows host reported 59% CPU load before its directed trace. macOS, physical Linux displays and OS accessibility during measured reflow remain untested.
 
 ## Known differences
 
