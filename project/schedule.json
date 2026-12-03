@@ -1845,6 +1845,32 @@
       "status": "in-progress",
       "acceptance": "Verify actual Microsoft Pinyin candidate placement, cancellation, commit, ordinary Return and SearchField actions at two window origins against pinned visible Chromium. Reproduce from a packaged consumer and reject displaced and stale-event controls.",
       "resume": "Start with the verified four editor cases in PR 290 and the recorded native SearchField placement. Trace the pinned search and clear callbacks and capture both clients."
+    },
+    {
+      "id": "breadcrumb-intrinsic-overflow",
+      "title": "Match Breadcrumbs inline and overflow items across resize",
+      "issue": 299,
+      "owner": "navigation",
+      "branch": "codex/breadcrumb-intrinsic-overflow",
+      "needs": [
+        "navigation"
+      ],
+      "status": "in-progress",
+      "acceptance": "Compare actual inline and folder keys across stable layouts and resizes with the pinned reference and packaged native consumers. Verify activation, current item, open-folder focus, sizes, item counts and direction.",
+      "resume": "Inspect the pinned hidden measurement list and the original 200 px and 600 px captures. Reproduce visible items independently of hidden DOM measurements."
+    },
+    {
+      "id": "editable-menu-model-work",
+      "title": "Reduce repeated full-model work in editable menus",
+      "issue": 300,
+      "owner": "menus",
+      "branch": "codex/editable-menu-model-work",
+      "needs": [
+        "editable-menu-virtualization"
+      ],
+      "status": "in-progress",
+      "acceptance": "Measure and reduce repeated reads when the editable result model and query are unchanged. Preserve localization, selection, sections, same-length changes and asynchronous replacement. Compare release-mode access counts and timing on available native clients.",
+      "resume": "Use PR 293 as the realized-row baseline. Isolate reads per input step and model invalidation, then compare matching archived release consumers."
     }
   ],
   "reviews": [
