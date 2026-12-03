@@ -540,9 +540,9 @@ Named groups and live text are represented in Slint. Real speech, Linux assistiv
 
 ### Toast stack frames and interruption
 
-Native two-dimensional stack transitions and the Chromium snapshot transition paint different intermediate frames. The comparison covers the settled stack, and physical presentation remains unmeasured.
+The lead width and interrupted expansion and collapse now have sampled frame comparisons. Replacing the host model can remove the outgoing toast before its exit paint completes. Physical presentation remains unmeasured.
 
-**Reproduce** Replay expand, collapse and interruption at several scales. Capture intermediate paint, input-to-mutation and presentation timestamps and test reduced motion without changing focus.
+**Reproduce** Replace the model during exit and verify outgoing paint, focus and final removal. Repeat at several scales and record input and presentation timing.
 
 **Entries** `ToastContainer`.
 
