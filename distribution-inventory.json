@@ -1023,6 +1023,7 @@
         "chrovelleaf"
       ],
       "references": [
+        "react-stately-card-grid",
         "react-stately-waterfall"
       ]
     },
@@ -1050,6 +1051,9 @@
       "kind": "slint",
       "origins": [
         "chrovelleaf"
+      ],
+      "references": [
+        "react-aria-card-measurement"
       ]
     },
     "ui/controls/card.slint": {
@@ -1664,6 +1668,23 @@
           "origin": "react-spectrum-s2",
           "path": "icons/More.mjs"
         }
+      ]
+    },
+    "react-stately-card-grid": {
+      "repository": "https://github.com/adobe/react-spectrum",
+      "version": "3.51.0",
+      "commit": "1abc52dd5ad238143f168912963ff3ad932547a4",
+      "sources": [
+        "packages/react-stately/src/layout/GridLayout.ts",
+        "packages/react-stately/src/virtualizer/Virtualizer.ts"
+      ]
+    },
+    "react-aria-card-measurement": {
+      "repository": "https://github.com/adobe/react-spectrum",
+      "version": "3.53.1",
+      "commit": "740c6c5c4a717ca8c82fc4d15d199f6166cd42dc",
+      "sources": [
+        "packages/react-aria/src/virtualizer/useVirtualizerItem.ts"
       ]
     },
     "react-stately-waterfall": {

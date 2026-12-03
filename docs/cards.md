@@ -16,11 +16,19 @@ cargo run --locked --manifest-path examples/cards/Cargo.toml
 
 ## Model-backed views
 
-`CardView` and `SelectBoxGroup` draw a model of `CardPlacement` values. Each contains a `CardRow`, its model `index`, and its position and size. The host owns the full indexed model and unique nonempty keys. Pass the total `item-count`, `content-height` and only the placed `visible-items` from `chrovelleaf::cards::Layout::visible`. Cache the Rust layout between model or viewport geometry changes. Recompute placements when `viewport-changed` reports a new size or scroll offset. `Layout::grid` uses a common row height and supports a lazy host row source. `Layout::waterfall` accepts the host's variable-height measurements or estimates. It places cards below the current shortest column and searches each cached column for the visible items. `Layout::options` centers equal-width tiles according to `SelectBoxOrientation`.
+`CardView` and `SelectBoxGroup` draw a model of `CardPlacement` values. Each contains a `CardRow`, its model `index`, and its position and size. The host owns the full indexed model and unique nonempty keys. Pass the total `item-count`, `content-height` and only the placed `visible-items` from `chrovelleaf::cards::Layout::visible`. Cache the Rust layout between model or viewport geometry changes. Recompute placements when `viewport-changed` reports a new size or scroll offset. `Layout::grid` uses a common row height and supports a lazy host row source. `Layout::waterfall` accepts the host's variable-height measurements or estimates and lays out each item in the current shortest column. `Layout::options` centers equal-width tiles according to `SelectBoxOrientation`.
 
 Adapt `CardRow` to `chrovelleaf::collection::Model` and mark skeleton rows disabled in that model. Route spatial arrows through `Layout::navigate` and ordinary input intents through `Layout::apply`. Both methods forward events to the shared controller and apply the same waterfall range rule to keyboard and pointer selection. Forward `secondary-action` directly to the nested action handler. Publish the controller's `focused-index` and use `scroll-to` with `Rect::reveal` after keyboard movement. The selected-by-key query is pure and uses `selection-revision` to refresh the visible delegates. The example binds both views, shows routing for each input intent and demonstrates a keyed reorder. Call `reconcile` after a host model edit or replacement. A host value change updates the views through the same bindings without emitting a user event.
 
 Set `has-more` when a page can be requested and bind `loading` or `loading-more` while it is outstanding. A hit in the trailing prefetch band requests one page per row count or `load-generation`. Increment the generation to rearm the same row count. Set `custom-status` and provide children to replace the centered empty and initial loading presentation. Place an application bulk action bar beside the view if it depends on selected keys. Reserve its space when calculating the viewport.
+
+### Measured reflow
+
+Choose **Measured cards** in the example, then use **Switch layout**, **Resize cards** and **Load first image** to exercise the native feedback path. The first row also includes a description and footer so its natural height grows beyond its grid neighbor when the 168 px image becomes available. A waterfall preview uses the supplied image ratio. The ordinary grid image still uses Spectrum's 3:2 crop once its preview appears.
+
+Enable `CardView.measure-items` and handle `item-measured(CardMeasurement)` in the host. Check each sample's key, index, placed width and effective size. Keep the latest sample per key and coalesce updates into a single layout pass on the next UI event-loop turn. Supply matching samples to `Layout::measured`. Pass a `Reflow` with the prior layout, a lookup from current model order to previous order by key, and the visible bottom in content coordinates. Publish the new content height and the viewport's placements. The viewport clamps its existing offset if the extent shrinks. Use the same collection controller for input and preserve its active and selected keys. [Measured contract and source paths](cards-contract.md#measured-reflow)
+
+Constructing a measured layout visits the indexed model. A fixed-height grid can still keep geometry without scanning the row source. Both measured layouts cache their placement and use binary searches for viewport queries. The input sample carries logical lengths from the native renderer. The example uses a width and effective-size match and invalidates samples when the layout, density, input scale or media changes.
 
 ## Reproducing the checks
 
@@ -83,10 +91,42 @@ The software comparison checked the five preview heights (160, 240, 48, 80 and 2
 
 The four-card waterfall regression matched the coordinates, horizontal focus destinations, Shift+Down selection and Shift+Up contraction in Windows winit/software and the Windows headless software window against Chromium in both themes. The WSLg results above cover the earlier full-card fixture, including waterfall placement and End navigation. [Waterfall contract](cards-contract.md#cardview)
 
+### Measured reflow comparison
+
+Use a light en-US fixture at DPR 1 with a 360 px CardView viewport. The Chromium capture records real CardView wrappers for both layouts, before/after images, keyed rectangles and keyboard focus. The Rust replay compares placement against Chromium with the measured browser heights supplied to both layouts. The rendered Slint trace runs the same sequence with native preview and text measurements and includes a baseline from the earlier uniform grid and fresh waterfall. The baseline's waterfall uses the example's aspect-ratio estimate plus 60 px for metadata. Native and browser title wrapping can cross a width threshold at different steps. The replay holds these text measurements constant when comparing layout geometry.
+
+```powershell
+$capture = "$local/cardview-measured-reflow"
+$env:SLINT_SCALE_FACTOR = '1'
+node reference/cards-capture.mjs "$capture/browser" --reflow
+& $fixture --reflow-layout "$capture/browser/cards-reflow-browser.json" "$capture/layout.json"
+& $fixture --headless-reflow "$capture/headless"
+node reference/cards-reflow-compare.mjs "$capture/browser" "$capture/layout.json" "$capture/headless"
+& ./tools/with-desktop.ps1 -Program $fixture -ArgumentList @('--reflow-trace', "$capture/windows")
+node reference/cards-reflow-compare.mjs "$capture/browser" "$capture/layout.json" "$capture/windows"
+node tools/check-consumer-package.mjs --audit --save-archive "$capture/archive"
+node tools/check-consumer-package.mjs --archive "$capture/archive/chrovelleaf-0.1.0.crate" --run --fixture cards -- --headless-reflow "$capture/archive-run"
+node reference/cards-reflow-compare.mjs "$capture/browser" "$capture/layout.json" "$capture/archive-run"
+```
+
+In Chromium the late 108 px image growth shifts grid `c` from y=248 to y=274, then the three-column keyboard step moves focus from `c` to `f`. Waterfall shifts same-column `c` from y=166 to y=274 while keeping `d` at y=248. After resizing to three columns, Down from `c` moves to `d`. Both traces keep a scroll offset of 88 px through the late image and keep `a` selected.
+
+The Rust replay matches 41 of 41 grid rectangles and 51 of 51 waterfall rectangles within 0.01 logical px. The earlier uniform grid and estimated waterfall match zero of those complete rectangles. On Windows, both the minimal software window and winit/software surface push grid `c` from y=271.67 to 306.67 and same-column waterfall `c` from y=148.00 to 481.20 after the image loads. The original grid holds `c` at y=270 and the fresh waterfall moves `c` to the other column. Both measured native layouts keep the active and selected keys and retain the 88 px scroll offset. The winit trace uses directed input under the desktop mutex.
+
+For the separate Fedora WSLg protocol fixtures, compile through the build queue and take the desktop mutex only for the live trace.
+
+```powershell
+& $linux -Worktree $worktree -BuildOnly -Command 'export PATH="$HOME/.cargo/bin:$PATH" CARGO_TARGET_DIR="$HOME/.cache/chrovelleaf/cardview-measured-reflow" CARGO_INCREMENTAL=0; bash tools/cards-wslg.sh --build /mnt/e/Dev/chrovelleaf/.project-local/cardview-measured-reflow/wslg'
+& $linux -Worktree $worktree -Desktop -Command 'export CARGO_TARGET_DIR="$HOME/.cache/chrovelleaf/cardview-measured-reflow"; bash tools/cards-wslg.sh --reflow /mnt/e/Dev/chrovelleaf/.project-local/cardview-measured-reflow/wslg'
+node reference/cards-reflow-compare.mjs "$capture/browser" "$capture/layout.json" "$capture/wslg/wayland"
+node reference/cards-reflow-compare.mjs "$capture/browser" "$capture/layout.json" "$capture/wslg/xwayland"
+```
+
+On 3 December 2026, Fedora 44 WSLg passed the measured trace in both winit/software builds. The frameless Wayland probe configured an `xdg_toplevel` and committed a `wl_shm` buffer. The decorated XWayland probe connected through the X11 socket and mapped the fixture's window. Both reproduced the native Windows rectangles, kept 88 px of scroll and retained selection and focus through the late image. The Fedora guest reported a one-minute load average of 2.20 and resolved Arial to `arial.ttf` before launch. The Windows host reported 59% CPU load before its directed trace. macOS, physical Linux displays and OS accessibility during measured reflow remain untested.
+
 ## Known differences
 
-- Grid uses the supplied uniform row height or the upstream initial square estimate. Spectrum measures each browser row after laying out its content. Waterfall accepts independent host measurements, and reassigns columns when the host rebuilds the layout. Browser WaterfallLayout retains some previously measured placements on resize. The comparator records both row heights.
-- In both themes the wide and narrow browser grid row heights were 264 and 185 px, and the native square estimates were 280 and 180 px. The first two browser waterfall rows were 77 and 56 px with preview content filling the measured box. The native fixture estimated 190.67 and 274.67 px to reserve preview and metadata space from the supplied aspect ratios.
+- The fixed-layout compatibility fixture still records the explicit estimates. In both themes its wide and narrow browser grid row heights were 264 and 185 px, and native square estimates were 280 and 180 px. The first two browser waterfall rows were 77 and 56 px and the native example estimates were 190.67 and 274.67 px. The opt-in measured trace compares the reflow of realized cards separately. Browser and native can still estimate different content extents beyond the realized band.
 - The native view uses one keyboard focus scope for the collection and native focusable child buttons. Accessibility exposes List and ListItem plus the card's selection checkbox and independent child button. Slint 1.19.1 lacks the browser's GridList row/cell and ListBox option roles. A standalone card navigation action is a Button and the shared press primitive also accepts Space. A disabled skeleton card can leave a named disabled group or item in the native tree.
 - The native layout supports a fixed action slot and an application-owned bulk action bar. React render callbacks, arbitrary collection row delegates, embedded drag/drop and link navigation are outside the model-backed API. Text clamp, line wrapping and shadows can differ by renderer and font. Pixel checks sample solid media, tile surfaces, selection strokes and focus rings.
 - The example uses the shared default typeahead matcher, which lowercases Unicode. Applications can implement `Model::search` with their own locale-aware matching. CardView's page keys use an estimated count derived from the viewport. Focus routing through the OS, touch drag, forced colors and full press interruption timing remain unverified for this family. Windows covered UI Automation. WSLg accessibility remains untested.
