@@ -376,7 +376,8 @@
         "release-acceptance-index",
         "full-native-semantics",
         "in-flow-menu-controls",
-        "table-tree-frame-cost"
+        "table-tree-frame-cost",
+        "form-validation-semantics"
       ],
       "status": "in-progress",
       "pr": 147,
@@ -622,7 +623,7 @@
       "issue": 31,
       "owner": "overlays",
       "status": "implemented-with-gaps",
-      "pr": 161,
+      "pr": 177,
       "resume": "PR 161 keeps Dialog exit content live and matches the scoped Escape and focus cases. Complete live Popover exit with pointer pass-through."
     },
     {
@@ -1193,10 +1194,10 @@
         "linux-servers",
         "distribution"
       ],
-      "status": "in-progress",
+      "status": "done",
       "pr": 158,
       "acceptance": "Verify a packaged native X11 drag source with a separate text and multi-file target on Xvfb and WSLg XWayland. Exercise negotiation, replacement, rejection, cancellation and single completion.",
-      "resume": "PR 158 recorded two projected Escape cancellations and a successful subsequent drag using the actual host window. Review the source and external Xvfb and XWayland evidence."
+      "resume": "PR 158 verified the final bounded source in a clean archive at d6772cb on Xvfb and WSLg XWayland. The broader interoperability work remains under #39 and the dependency inventory under #11."
     },
     {
       "id": "resumable-local-ci",
@@ -1223,7 +1224,8 @@
       ],
       "status": "in-progress",
       "acceptance": "Record pinned upstream constraints, direction, keyboard actions, cancellation and focus. Compare the external table consumer on Windows and both WSLg protocols.",
-      "resume": "Capture the pinned S2 behavior identified in the existing table verification guide."
+      "resume": "Capture the pinned S2 behavior identified in the existing table verification guide.",
+      "pr": 175
     },
     {
       "id": "release-acceptance-index",
@@ -1282,6 +1284,34 @@
       "status": "in-progress",
       "acceptance": "Measure frames, latency endpoints, model access and idle resources in release builds during verified resize, edit, expansion and lazy jumps. Record actual presentation coverage.",
       "resume": "Define the workload and timestamp endpoints before the guarded native runs."
+    },
+    {
+      "id": "form-validation-semantics",
+      "issue": 176,
+      "title": "Verify native form validation relationships and focus",
+      "owner": "text-fields",
+      "branch": "codex/form-validation-semantics",
+      "needs": [
+        "text-fields",
+        "full-native-semantics"
+      ],
+      "status": "in-progress",
+      "acceptance": "Compare required and invalid states, field descriptions and error relations, first-invalid focus and error clearing with the pinned form. Record native stock and extended results.",
+      "resume": "Capture the pinned form sequence and record the public API contract."
+    },
+    {
+      "id": "queued-quota-recovery",
+      "issue": 178,
+      "title": "Retain queued local checks across a transient quota read failure",
+      "owner": "quota",
+      "branch": "codex/queued-quota-recovery",
+      "needs": [
+        "quota-window-dedup",
+        "resumable-local-ci"
+      ],
+      "status": "in-progress",
+      "acceptance": "Wait without a model before running queued work through a temporary unavailable reading. Verify no dispatch while closed, bounded exit, revalidation, cancellation and threshold blocking.",
+      "resume": "Reproduce the pre-launch Fedora queue interruption and add deterministic recovery tests."
     }
   ],
   "reviews": [
