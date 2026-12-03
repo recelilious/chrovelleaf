@@ -33,6 +33,15 @@ node tools/performance/build-packaged.mjs $archive "$run/extended" popover-exten
     -ExtendedExecutable "$run/extended/chrovelleaf-performance.exe" -OutputDirectory "$run/windows"
 ```
 
+Replay the selected suite offline from its original output directory. It must contain trials 1–3 for each of stock nominal, stock reduced, extended nominal and extended reduced, with a JSON report and host receipt for each trial. Keep pilot and rejected samples in separate directories. Save the replay output outside the selected suite directory.
+
+```powershell
+node tools/performance/replay-popover-windows.mjs "$run/windows" > "$run/replay.json"
+node --test tools/performance/replay-popover-windows.test.mjs
+```
+
+The replay exits with an error for an incomplete or unexpected file set, duplicate capture identity, rejected trial or invalid action or image sequence. It reconstructs chronological QPC matches, changing-opacity distributions and the display and resource evidence from the raw reports. A matching `RedrawRequested` proves client event arrival. The corresponding DXGI timestamp describes a desktop image. These samples provide no physical scanout or optical measurement.
+
 ## Windows results
 
 The final serialized suite ran December 3, 2026 from 20:24:04 to 20:25:33 AEDT on Windows 11 Pro build 26200 with a Core i7-13700KF and GeForce RTX 4070 Ti SUPER. The dedicated client was 640 × 440 physical pixels at 96 DPI and scale 1.0. The selected Win32 mode was 2560 × 1440 at 165 Hz. Winit reported 165,000 mHz and DXGI reported 164,999/1,000 Hz for the same output. The fixture selected Slint 1.19.1 winit/software with system fonts. The 24-logical-CPU host had 0.90–1.66 busy logical CPUs' worth of competing process CPU across individual trial windows. This is aggregate CPU time divided by elapsed time for other processes present in both snapshots. The guard checked the exact foreground HWND and the three owned capture points. The fixture and runner left the system pointer untouched.
