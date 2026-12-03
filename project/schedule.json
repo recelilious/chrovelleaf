@@ -1644,6 +1644,19 @@
       "status": "in-progress",
       "acceptance": "Compare modal roles, naming, background actions, nested restoration and window isolation in the browser, UIA and both WSLg AT-SPI clients using the archived external application.",
       "resume": "Trace the pinned modal provider and imperative action semantics, including the initial stock runtime observation."
+    },
+    {
+      "id": "reproducible-extended-envelope",
+      "issue": 250,
+      "title": "Reproduce extended source bundle bytes across release hosts",
+      "owner": "root",
+      "branch": "codex/reproducible-kit",
+      "needs": [
+        "extended-workspace-distribution"
+      ],
+      "status": "in-progress",
+      "acceptance": "Reproduce the exact same source kit on Windows and Fedora from identical frozen inputs, confirm canonical member metadata and contents, and verify independent preparation and changed-input rejection.",
+      "resume": "Rebuild the 408980c source kit on both local producers and compare all bundle bytes and extracted members."
     }
   ],
   "reviews": [

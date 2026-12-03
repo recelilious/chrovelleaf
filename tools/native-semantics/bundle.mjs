@@ -1,12 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
-import {chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync,
-  utimesSync, writeFileSync} from 'node:fs';
+import {constants, copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {basename, dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {gzipSync} from 'node:zlib';
 import {cachedRegistryArchives, prepareSources, sources} from './sources.mjs';
 import {bundledCrate, bundledFiles, bundleName, digest, format, treeDigest} from './workspace.mjs';
 
@@ -57,17 +55,15 @@ try {
   }));
   const manifest = {format, sourceRevision, preparedSha256: treeDigest(prepared), sources, files};
   writeFileSync(join(bundle, 'bundle.json'), JSON.stringify(manifest, null, 2) + '\n');
-  const members = [...bundledFiles, 'bundle.json'].sort();
-  for (const file of members) {
-    const path = join(bundle, file);
-    chmodSync(path, 0o644);
-    utimesSync(path, 0, 0);
-  }
-  const packed = join(scratch, 'bundle.tar');
-  execFileSync('tar', ['--format=ustar', '-cf', packed, '-C', bundle, ...members], {stdio: 'inherit'});
-  const compressed = gzipSync(readFileSync(packed), {level: 9});
-  writeFileSync(output, compressed, {flag: 'wx'});
-  console.log(`${digest(compressed)}  ${basename(output)}`);
+  const packed = join(scratch, bundleName);
+  const manifestPath = join(root, 'tools', 'native-semantics', 'bundle-archive', 'Cargo.toml');
+  execFileSync('cargo', ['run', '--locked', '--manifest-path', manifestPath, '--',
+    bundle, packed, ...bundledFiles, 'bundle.json'], {
+    cwd: root, stdio: 'inherit',
+    env: {...process.env, CARGO_TARGET_DIR: process.env.CARGO_TARGET_DIR ?? join(scratch, 'packer-target')},
+  });
+  copyFileSync(packed, output, constants.COPYFILE_EXCL);
+  console.log(`${digest(readFileSync(packed))}  ${basename(output)}`);
 } finally {
   rmSync(scratch, {recursive: true, force: true});
 }
