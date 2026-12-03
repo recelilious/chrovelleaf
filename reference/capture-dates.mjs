@@ -7,6 +7,7 @@ import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 import {chromium} from 'playwright';
 import {capturePopupTimes} from './picker-popup-time-fields.mjs';
+import {capturePickerBounds} from './picker-date-time-bounds.mjs';
 
 assert(process.argv[2], 'Usage: node reference/capture-dates.mjs <output-directory>');
 const output = process.argv[2];
@@ -137,13 +138,14 @@ async function verifySegmentRegression() {
 
 try {
   browser = await chromium.launch({headless: true, args: ['--force-color-profile=srgb', '--disable-gpu']});
-  if (process.argv.includes('--popup-time-fields')) {
-    const traces = await capturePopupTimes(open, output);
+  if (process.argv.includes('--popup-time-fields') || process.argv.includes('--picker-bounds')) {
+    const bounds = process.argv.includes('--picker-bounds');
+    const traces = await (bounds ? capturePickerBounds(open, output) : capturePopupTimes(open, output));
     assert.deepEqual(diagnostics, []);
-    await writeFile(join(output, 'popup-times.json'), JSON.stringify({
+    await writeFile(join(output, bounds ? 'picker-bounds.json' : 'popup-times.json'), JSON.stringify({
       browser: browser.version(), upstream: s2, viewport, fixedTime, timezoneId, traces,
     }, null, 2) + '\n');
-    console.log(`Captured ${Object.keys(traces).length} picker popup time traces.`);
+    console.log(`Captured ${Object.keys(traces).length} picker ${bounds ? 'bounds' : 'popup time'} traces.`);
   } else {
   const result = {browser: browser.version(), upstream: {version: s2.version, commit: s2.commit},
     viewport, fixedTime, timezoneId, font: 'Arial', cases: {}, traces: {}};

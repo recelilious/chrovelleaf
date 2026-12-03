@@ -1,7 +1,8 @@
 import React from 'react';
 import {createRoot} from 'react-dom/client';
 import {Calendar, DateField, DatePicker, DateRangePicker, Provider, RangeCalendar, TimeField} from '@react-spectrum/s2';
-import {CalendarDate, CalendarDateTime, Time, parseZonedDateTime} from '@internationalized/date';
+import {CalendarDate, CalendarDateTime, Time, parseDate, parseDateTime, parseZonedDateTime} from '@internationalized/date';
+import {FormContext} from 'react-aria-components/Form';
 import '@react-spectrum/s2/page.css';
 import './dates-fixture.css';
 
@@ -62,20 +63,34 @@ function PopupTimeApp() {
   const readOnly = options.has('read-only');
   const [open, setOpen] = React.useState(false);
   const timed = granularity !== 'day';
-  const start = timed ? new CalendarDateTime(2024, 2, 27, 13, 25, 37) : new CalendarDate(2024, 2, 27);
-  const end = timed ? new CalendarDateTime(2024, 2, 28, 16, 45, 52) : today;
+  const parse = iso => iso?.includes('[') ? parseZonedDateTime(iso)
+    : iso?.includes('T') ? parseDateTime(iso) : iso ? parseDate(iso) : undefined;
+  const start = parse(options.get('start')) ?? (timed ? new CalendarDateTime(2024, 2, 27, 13, 25, 37) : new CalendarDate(2024, 2, 27));
+  const end = parse(options.get('end')) ?? (timed ? new CalendarDateTime(2024, 2, 28, 16, 45, 52) : today);
+  const placeholder = parse(options.get('placeholder')) ?? (timed ? new CalendarDateTime(2024, 2, 28, 8, 20, 35) : today);
   const [value, setValue] = React.useState(options.has('blank') ? null : kind === 'range' ? {start, end} : start);
+  const [bounds, setBounds] = React.useState({minValue: parse(options.get('min')), maxValue: parse(options.get('max'))});
+  const form = options.has('validation') ? {validationBehavior: options.get('validation')} : {};
   window.setPickerTimeHour = hour => setValue(kind === 'single' ? start.set({hour}) : {start: start.set({hour}), end});
+  window.replaceBoundsFixture = ({min, max, start, end}) => {
+    if (min !== undefined || max !== undefined) {
+      setBounds(previous => ({minValue: min === undefined ? previous.minValue : parse(min),
+        maxValue: max === undefined ? previous.maxValue : parse(max)}));
+    }
+    if (start !== undefined) setValue(start === null ? null : kind === 'range' ? {start: parse(start), end: parse(end)} : parse(start));
+  };
   const Picker = kind === 'range' ? DateRangePicker : DatePicker;
   return <Provider locale={options.get('locale') ?? 'en-US'} colorScheme="light">
     <main aria-label="Popup time fields fixture">
       <button id="before">Before</button>
       <div id="popup-time-picker">
-        <Picker label="Appointment" value={value} granularity={granularity} isOpen={open}
-          isDisabled={disabled} isReadOnly={readOnly} shouldCloseOnSelect={!options.has('keep-open')}
-          placeholderValue={timed ? new CalendarDateTime(2024, 2, 28, 8, 20, 35) : today}
-          onChange={next => { record('value')(next); setValue(next); }}
-          onOpenChange={next => { record('open')(next); setOpen(next); }} />
+        <FormContext.Provider value={form}>
+          <Picker label="Appointment" value={value} granularity={granularity} isOpen={open} {...bounds}
+            isDisabled={disabled} isReadOnly={readOnly} shouldCloseOnSelect={!options.has('keep-open')}
+            placeholderValue={placeholder}
+            onChange={next => { record('value')(next); setValue(next); }}
+            onOpenChange={next => { record('open')(next); setOpen(next); }} />
+        </FormContext.Provider>
       </div>
       <button id="after">After</button>
     </main>
