@@ -196,6 +196,8 @@ const textFieldVerification = (status, observation, windowsOnly = []) => {
 const formReaderEvidence = [
   'Isolated NVDA verified the localized Title error, restored help and the Notes error in pinned Chromium and both packaged Windows modes.',
   'docs/form-validation-reader.md#observed-windows-endpoints',
+  'The prepared Windows adapter publishes validity and the live description in the real editor focus event and preserves repeat, correction and reset behavior.',
+  'docs/form-first-invalid-status.md#observed-focus-and-validity',
 ];
 const formValidationEvidence = (verification, observation) => Object.fromEntries(
   Object.entries(verification).map(([platform, result]) => {
