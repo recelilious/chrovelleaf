@@ -150,6 +150,23 @@ cargo install --locked --version 2.4.0 --no-default-features --features provider
 node tools/generate-menu-collation.mjs --check "$inputs/datagen/bin/icu4x-datagen.exe" $inputs
 ```
 
+## Editable menu loading comparison
+
+The Chromium 141.0.7390.37 reference uses the locked S2 `ComboBox` and an `Autocomplete` composed from `SearchField` and an S2 `Menu` in a scroll container. Both controls use React Stately `useAsyncList`. The external Slint consumer publishes results from independently releasable requests with host-owned generations. Both traces resolve `ab` before the superseded `a`, check that removing the previously active result clears its focus, and then check that the stale completion changes neither the text nor the active key. Enter commits the expected key once. The same trace delivers a completed empty response and appends a page without disturbing the retained active row. [Loading contract](menus-contract.md#editable-menu-loading)
+
+The timing trace opens an empty ComboBox before its 500 ms threshold, sees the loading label, closes the popup, and observes the delayed field indicator while closed. A new query starts 300 ms after an earlier query and the indicator is still absent 265 ms after the second query. The visible indicator then appears within the timed bracket, with 590 ms observed in Chromium and 506 ms in the Windows software client. Autocomplete shows an immediate collection progress indicator during initial load and stays free of a field indicator throughout filtering. Chromium exposed named progress and the ComboBox editor description in its accessibility tree. With the ComboBox open, its editor kept the description and the field indicator was absent as a separate node. Windows UI Automation matched the 11 expected stages for the editor description, named nonfocusable progress, empty text and editor focus. These are tree observations. Physical input, spoken announcements, notification timing, macOS and native Linux outside WSLg remain untested.
+
+The scoped trace checks replacement of all current options and retention of a stable row during append. React Stately `dist/private/list/useListState.mjs` can prefer a surviving neighbor from the earlier collection after an active option disappears. The native editable menu clears its invalid active key. Spinner phase and pixel parity are outside this timed comparison. [Source contract](menus-contract.md#editable-menu-loading)
+
+```powershell
+node reference/menus.mjs "$project/reference" "$out/chromium" --async-loading
+cargo build --locked --manifest-path examples/menus-consumer/Cargo.toml
+& "$project/tools/with-desktop.ps1" -Program (Get-Command pwsh).Source -ArgumentList @(
+  '-NoProfile', '-File', "$menus/tools/menu-async-loading/check-uia.ps1", '-Client',
+  "$env:CARGO_TARGET_DIR/debug/chrovelleaf-menus-consumer.exe", '-Output', "$out/windows-uia")
+node tools/compare-menu-async-loading.mjs "$out/chromium" "$out/windows-uia"
+```
+
 ## Package and generated files
 
 All 27 Rust library tests and six coverage tests passed. The menu token generator reproduced the committed Slint and Markdown files from the two pinned archives. The unified package runner audited the archive and built an isolated external consumer against the extracted crate. The archive retained the Slint imports and Spectrum license. The JavaScript browser fixture remains in the checkout.

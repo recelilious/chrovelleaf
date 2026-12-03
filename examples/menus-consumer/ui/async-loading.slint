@@ -1,0 +1,63 @@
+// SPDX-License-Identifier: Apache-2.0
+import { Autocomplete, ChrovelleafTheme, ComboBox, MenuLoadingState, MenuRow } from "@chrovelleaf";
+
+export component AsyncLoadingWindow inherits Window {
+    in property <[MenuRow]> rows;
+    in property <bool> inline-mode;
+    in property <bool> frameless;
+    in property <MenuLoadingState> load-state;
+    in property <bool> has-more;
+    in property <int> load-generation;
+    out property <string> query: self.inline-mode ? search.query : combo.query;
+    out property <string> focused-key: self.inline-mode ? search.focused-key : combo.focused-key;
+    out property <bool> input-focused: self.inline-mode ? search.trigger-focused : combo.trigger-focused;
+    out property <bool> field-loading: self.inline-mode ? search.field-loading : combo.field-loading;
+    out property <bool> popup-open: combo.open;
+    out property <string> selection: combo.selected-key;
+    callback edited(string);
+    callback action(string);
+    callback load-more();
+
+    width: 640px;
+    height: 470px;
+    no-frame: root.frameless;
+    background: white;
+    title: "Chrovelleaf async menu loading";
+    init => { ChrovelleafTheme.font-family = "Arial"; }
+
+    public function focus-input() {
+        if (root.inline-mode) { search.focus-trigger(); }
+        else { combo.focus-trigger(); }
+    }
+
+    combo := ComboBox {
+        visible: !root.inline-mode;
+        enabled: !root.inline-mode;
+        label: "Async results";
+        trigger-x: 24px; trigger-y: 24px;
+        rows: root.rows;
+        loading-state: self.visible ? root.load-state : MenuLoadingState.idle;
+        has-more: self.visible && root.has-more;
+        load-generation: root.load-generation;
+        reduced-motion: true;
+        edited(query) => { root.edited(query); }
+        action(key) => { root.action(key); }
+        load-more => { root.load-more(); }
+    }
+
+    search := Autocomplete {
+        visible: root.inline-mode;
+        enabled: root.inline-mode;
+        label: "Async results";
+        trigger-x: 24px; trigger-y: 24px;
+        rows: root.rows;
+        loading-state: self.visible ? root.load-state : MenuLoadingState.idle;
+        has-more: self.visible && root.has-more;
+        load-generation: root.load-generation;
+        disable-auto-focus-first: true;
+        reduced-motion: true;
+        edited(query) => { root.edited(query); }
+        action(key) => { root.action(key); }
+        load-more => { root.load-more(); }
+    }
+}

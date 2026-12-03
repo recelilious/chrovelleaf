@@ -6,6 +6,7 @@ import {
   PickerSection, Provider, SearchField, SubmenuTrigger, UnavailableMenuItemTrigger,
 } from '@react-spectrum/s2';
 import {Autocomplete, useFilter} from '@react-spectrum/s2/Autocomplete';
+import {AsyncMenuFixture} from './menu-async-fixture.jsx';
 import '@react-spectrum/s2/page.css';
 
 const trace = window.menuTrace = [];
@@ -170,7 +171,8 @@ function Review() {
 createRoot(document.getElementById('app')).render(
   <Provider locale={params.get('option-locale') ?? (params.has('rtl') ? 'ar' : 'en-US')} background="base"
     UNSAFE_style={{width: 640, height: 470, fontFamily: 'Arial'}}>
-    {params.has('option-kind') ? <Anchor x={24} y={24}><LocalizedOption /></Anchor> : params.has('nested') ? <NestedMenus /> :
+    {params.has('async-kind') ? <Anchor x={24} y={24}><AsyncMenuFixture inline={params.get('async-kind') === 'autocomplete'} /></Anchor> :
+      params.has('option-kind') ? <Anchor x={24} y={24}><LocalizedOption /></Anchor> : params.has('nested') ? <NestedMenus /> :
       params.has('triggers') ? <TriggerModes /> : geometry ? <Geometry /> : review ? <Review /> : <>
       <Anchor x={32} y={32}><MenuExample /></Anchor>
       <Anchor x={148} y={32}><ActionMenu onAction={action}><MenuItem id="edit">Edit</MenuItem></ActionMenu></Anchor>

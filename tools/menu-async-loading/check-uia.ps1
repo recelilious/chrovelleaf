@@ -1,0 +1,85 @@
+# SPDX-License-Identifier: Apache-2.0
+param(
+    [Parameter(Mandatory)][string]$Client,
+    [Parameter(Mandatory)][string]$Output
+)
+
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+$uia = [System.Windows.Automation.AutomationElement]
+$scope = [System.Windows.Automation.TreeScope]::Descendants
+$types = [System.Windows.Automation.ControlType]
+# The managed schema omits UIA_FullDescriptionPropertyId.
+$handleField = $uia.GetField('_hnode', [Reflection.BindingFlags]'Instance, NonPublic')
+$native = $uia.Assembly.GetType('MS.Internal.Automation.UiaCoreApi')
+$getProperty = $native.GetMethod('UiaGetPropertyValue', [Reflection.BindingFlags]'Static, Public, NonPublic')
+$loading = "Loading$([char]0x2026)"
+$loadingMore = "Loading more$([char]0x2026)"
+$expectations = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot 'ax-states.json') | ConvertFrom-Json -AsHashtable
+
+function Find-Nodes($Root, $Property, $Value) {
+    $condition = [System.Windows.Automation.PropertyCondition]::new($Property, $Value)
+    $Root.FindAll($scope, $condition) | ForEach-Object { $_ }
+}
+
+function Get-Stage($Root) {
+    $editors = @(Find-Nodes $Root $uia::NameProperty 'Async results' |
+        Where-Object { $_.Current.ControlType -eq $types::Edit })
+    if ($editors.Count -ne 1) { return $null }
+    $editor = $editors[0]
+    $propertyArguments = [object[]]@($handleField.GetValue($editor), 30159, $null)
+    [void]$getProperty.Invoke($null, $propertyArguments)
+    $description = $propertyArguments[2]
+    $progress = @(Find-Nodes $Root $uia::ControlTypeProperty $types::ProgressBar |
+        ForEach-Object { @{ Name = $_.Current.Name; Focusable = $_.Current.IsKeyboardFocusable } })
+    $text = @(Find-Nodes $Root $uia::ControlTypeProperty $types::Text |
+        ForEach-Object { $_.Current.Name } | Where-Object { $_ -in @($loading, $loadingMore, 'No results') })
+    return @{
+        role = $editor.Current.ControlType.ProgrammaticName
+        editorFocused = $editor.Current.HasKeyboardFocus
+        description = if ($description -is [string]) { $description } else { '' }
+        progress = $progress
+        text = $text
+    }
+}
+
+$directory = [IO.Directory]::CreateDirectory([IO.Path]::GetFullPath($Output)).FullName
+$stagePath = Join-Path $directory 'ax-stage'
+if ((Test-Path -LiteralPath $stagePath) -or (Get-ChildItem -LiteralPath $directory -Filter '*.ack')) {
+    throw 'Use a fresh output directory for the native probe.'
+}
+$start = [Diagnostics.ProcessStartInfo]::new($Client)
+$start.UseShellExecute = $false
+foreach ($argument in @($directory, '--async-loading', '--async-ax')) { $start.ArgumentList.Add($argument) }
+$fixture = [Diagnostics.Process]::Start($start)
+$results = [ordered]@{}
+try {
+    foreach ($stage in $expectations.Keys) {
+        $expected = $expectations[$stage]
+        $deadline = [DateTime]::UtcNow.AddSeconds(7)
+        $observed = $null
+        do {
+            $fixture.Refresh()
+            if ($fixture.HasExited) { throw "Fixture exited before $stage with code $($fixture.ExitCode)." }
+            if ($fixture.MainWindowHandle -and (Test-Path -LiteralPath $stagePath) -and
+                [IO.File]::ReadAllText($stagePath) -eq $stage) {
+                $observed = Get-Stage ($uia::FromHandle($fixture.MainWindowHandle))
+                if ($observed -and $observed.editorFocused -and $observed.description -eq [string]$expected.Description -and
+                    $observed.progress.Count -eq [int]($null -ne $expected.Progress) -and
+                    (!$expected.Progress -or ($observed.progress[0].Name -eq $expected.Progress -and !$observed.progress[0].Focusable)) -and
+                    $observed.text.Count -eq [int]($null -ne $expected.Text) -and
+                    (!$expected.Text -or $observed.text[0] -eq $expected.Text)) { break }
+            }
+            Start-Sleep -Milliseconds 55
+        } while ([DateTime]::UtcNow -lt $deadline)
+        if ([DateTime]::UtcNow -ge $deadline) { throw "$stage`: $($observed | ConvertTo-Json -Compress -Depth 4)" }
+        $results[$stage] = $observed
+        [IO.File]::WriteAllText((Join-Path $directory "$stage.ack"), '')
+    }
+    if (!$fixture.WaitForExit(9000) -or $fixture.ExitCode -ne 0) { throw 'Fixture did not exit successfully.' }
+    $results | ConvertTo-Json -Depth 5 | Set-Content -Encoding utf8NoBOM (Join-Path $directory 'uia.json')
+    Write-Output "UI Automation passed $($results.Count) loading and completed states."
+} finally {
+    if (!$fixture.HasExited) { $fixture.Kill(); $fixture.WaitForExit() }
+    $fixture.Dispose()
+}

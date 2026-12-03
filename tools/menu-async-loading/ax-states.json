@@ -1,0 +1,13 @@
+{
+  "combo-closed": {"progress": "Loading…", "description": "Loading…"},
+  "combo-initial": {"text": "Loading…", "description": "Loading…"},
+  "combo-filtering": {"description": "Loading…"},
+  "combo-empty": {"text": "No results"},
+  "combo-append": {"progress": "Loading more…"},
+  "combo-complete": {},
+  "autocomplete-initial": {"progress": "Loading…"},
+  "autocomplete-filtering": {},
+  "autocomplete-empty": {"text": "No results"},
+  "autocomplete-append": {"progress": "Loading more…"},
+  "autocomplete-complete": {}
+}
