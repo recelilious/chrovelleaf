@@ -26,7 +26,11 @@ Save each binary before building the next mode. After the extended path override
 node reference/selection-rows-comparison.mjs $web $native $report --verify
 ```
 
-The browser takes each complete row screenshot at the emulated scale factor. The native fixture reads each complete row from the winit software renderer after dispatching the matching scale and resize events. The report records each row's height, painted extent, pixel coverage and full-crop RGB error. Verification requires all 160 keys, catches collapsed rows by height and coverage, and checks that the top and bottom text stay in the crop. Font rasterization and differing line breaks affect the RGB comparisons.
+The browser takes each complete row screenshot at the emulated scale factor. The native fixture reads each complete row from the winit software renderer after dispatching the matching scale and resize events. The report records each row's height, painted extent, pixel coverage and full-crop RGB error. Verification requires all 160 keys and checks every expected line in the caption, option labels, individual help and group help. The line bands use the audited native Arial crop geometry and exclude the adjacent indicators and icons. They allow small placement and antialias differences. The browser's independent text rectangles document where its line breaks differ.
+
+```powershell
+node --test reference/selection-row-lines.test.mjs
+```
 
 In a Visual Studio C++ shell, build `tools/native-semantics/uia.cpp` with the Windows SDK and link `Ole32.lib OleAut32.lib Uiautomationcore.lib User32.lib`. Run the probe against each mode through the desktop lock. In Fedora, run the AT-SPI probe in the desktop queue for each protocol and each mode. It creates its own accessibility bus and closes the client after checking the initial and changed states.
 
@@ -51,6 +55,8 @@ The exact crate was built from `a4a49b2c99cba4c691653dd4866277d5a9aa2797`. Each 
 ### Windows
 
 On Windows 11 x64 build 26200, both the stock and extended consumers passed all 160 full-row cases. Their captured heights ranged from 22 logical px shorter to 14 px taller than Chromium. The 144 px fine-pointer light Checkbox row grew from 65 px in the earlier archive to 117 px. Chromium measured 120 px. Replacing that row in a complete matrix with the earlier crop failed the height assertion. The full-row mean RGB channel error across the paired captures was 12.23 on a 0–255 scale.
+
+The line checks rejected four edited captures from the complete native matrix. The edits erased the first caption line, the individual help, the group help or the middle line of a wrapped option label.
 
 Both variants exposed the CheckboxGroup and RadioGroup as UIA Group controls. Their full descriptions carried the required help and invalid error respectively. The option descriptions included the group text. The provider reported the initially checked Email option, the disabled Text option and the selected Daily radio. UIA Toggle and SelectionItem actions cleared Email and selected Weekly. The existing directed selection behavior and 412 indicator comparisons also passed from the stock archive.
 

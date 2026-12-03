@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFile, readdir, writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {PNG} from 'pngjs';
+import {measureRowText, verifyRowText} from './selection-row-lines.mjs';
 
 const [reference, native, output, option] = process.argv.slice(2);
 assert(reference && native && output && (option === undefined || option === '--verify'),
@@ -70,15 +71,15 @@ for (const row of browser.rows) {
   const expectedInk=box(png);
   const observedInk=box({data,width,height});
   const heightDelta=(height-png.height)/scale;
+  const nativeParts=measureRowText({data,width,height},row);
   merged.push({key,scale,column,kind,referenceHeight:png.height/scale,nativeHeight:height/scale,
-    heightDelta,expectedInk,observedInk,referenceParts:row.parts, fullRowError:fullRowError(png.data,data)});
+    heightDelta,expectedInk,observedInk,referenceParts:row.parts,nativeParts,fullRowError:fullRowError(png.data,data)});
 }
 await writeFile(output,JSON.stringify({chromium:browser.version, rows:merged},null,2)+'\n');
 if (option==='--verify') for (const row of merged) {
   const {key, scale, kind, column, heightDelta, expectedInk, observedInk} = row;
   assert(Math.abs(heightDelta) <= 25, `${key}: full-row height differs by ${heightDelta} logical px`);
-  // Allow the measured antialias and disabled-ink differences. Height and
-  // edge assertions separately catch clipped label and help lines.
+  verifyRowText(row.nativeParts, scale, key);
   assert(observedInk.pixels >= expectedInk.pixels * 0.65, `${key}: incomplete visible content`);
   assert(observedInk.bottom <= row.nativeHeight * scale - 4 * scale, `${key}: bottom help is clipped`);
   assert(observedInk.top >= 6 * scale, `${key}: caption or indicator is clipped`);
