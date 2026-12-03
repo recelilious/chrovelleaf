@@ -10,11 +10,11 @@
     "39": "Drag, drop and file triggers",
     "280": "Match Divider straight-body placement at fractional origins",
     "299": "Match Breadcrumbs inline and overflow items across resize",
-    "309": "Verify outgoing X11 drag negotiation and cleanup on WSLg XWayland",
     "318": "Verify the extended Windows UIA submenu endpoint in an external application",
     "321": "Match first-invalid Form status at the Windows focus event",
     "324": "Match keyboard wrapping in the Breadcrumbs overflow folder",
-    "325": "Match indicator label layout in a full-size native window"
+    "325": "Match indicator label layout in a full-size native window",
+    "327": "Verify outgoing X11 file moves and links with an independent file manager"
   },
   "availableTargets": [
     "windows-winit",
@@ -722,8 +722,8 @@
         "areas": [
           "input"
         ],
-        "remaining": "Remaining work covers desktop file-manager interoperability, projected WSLg Move, Link, proxy, destroyed-window and timeout cases, and native X11 desktop input and presentation latency.",
-        "check": "From a source checkout, build the archived transfer example with the x11-drag-source feature. Try Unicode text and file drops with a desktop file manager, then run the extended modes on projected WSLg and record negotiation and terminal cleanup. Record physical desktop timing under the separate native Linux runtime check.",
+        "remaining": "Independent file-manager Move and Link and physical native X11 input and presentation latency remain open.",
+        "check": "Exercise the public source against a separate file manager on disposable inputs. Verify destination content, symbolic links, the fate of each original and terminal cleanup. Repeat physical timing on a native desktop.",
         "targets": [
           "linux-wslg-xwayland"
         ],
@@ -733,10 +733,10 @@
         ],
         "issues": [
           39,
-          309
+          327
         ],
         "source": "docs/transfer.md#local-platform-evidence",
-        "observed": "From the audited de2518e archive, private Fedora X.Org Xvfb 21.1.26 passed all six XDND modes, including Move, Link through a proxy, peer destruction and both timeouts. Fedora WSLg XWayland 24.1.6 passed the basic six-outcome sequence with separate mapped source and recipient processes. The fd06807 foreground RAIL check passed twice, each with one Win32 Escape cancellation followed by a fresh Copy. The final d6772cb binary repeated the six standard outcomes on Xvfb and the projected Escape followed by Copy on WSLg XWayland."
+        "observed": "The same archived external source ran seven modes on WSLg XWayland and private Xvfb. The independent protocol peer exercised Copy, Move, Link, proxy routing, destination loss and timeout. A separate Thunar process copied both generated files with verified bytes on each server."
       }
     ],
     "tables": [
