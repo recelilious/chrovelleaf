@@ -340,7 +340,8 @@ async function mixedPaintLifecycle(theme) {
       'editor', 'disable', 'enable', 'peer', 'peer-increase', 'peer', 'disable-peer', 'enable-peer', 'editor'],
     'pointer-transfer': ['pointer', 'increase', 'editor', 'disable', 'enable', 'outside'],
     'stepper-only': ['increase', 'disable', 'enable'],
-    'disable-after-editor-stepper': ['editor', 'increase', 'disable', 'enable']
+    'disable-after-editor-stepper': ['editor', 'increase', 'disable', 'enable'],
+    'outside-signal': ['increase', 'editor', 'disable', 'enable', 'outside-unreported', 'notify']
   };
   const trace = {};
   for (const [name, path] of Object.entries(paths)) {
@@ -353,7 +354,8 @@ async function mixedPaintLifecycle(theme) {
     const peerGroup = group(peer);
     const targets = {editor: amount, peer, outside: before,
       increase: page.getByRole('button', {name: 'Increase Amount'}),
-      'peer-increase': peerGroup.locator('[slot=increment]')};
+      'peer-increase': peerGroup.locator('[slot=increment]'),
+      'outside-unreported': page.locator('#after-amount')};
     const sample = async group => {
       const bounds = await group.boundingBox();
       const x = Math.round(bounds.x);
@@ -376,7 +378,7 @@ async function mixedPaintLifecycle(theme) {
         await page.evaluate(disabled => window.setNumericPeerDisabled(disabled), action === 'disable-peer');
       } else if (action === 'disable' || action === 'enable') {
         await page.evaluate(disabled => window.setNumericDisabled(disabled), action === 'disable');
-      } else await targets[action].evaluate(el => el.focus());
+      } else if (action !== 'notify') await targets[action].evaluate(el => el.focus());
       await page.waitForTimeout(175);
       const active = await page.evaluate(() => document.activeElement === document.body ? 'body' :
         document.activeElement.id === 'before' ? 'before' : document.activeElement.tagName.toLowerCase());

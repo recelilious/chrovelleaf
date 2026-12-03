@@ -6,6 +6,9 @@ const [nativeDirectory, browserDirectory, winitLog] = process.argv.slice(2);
 assert(nativeDirectory && browserDirectory, 'Usage: node reference/compare-numberfield-mixed-focus.mjs <native> <browser> [winit-log]');
 const browser = JSON.parse(await readFile(join(browserDirectory, 'browser-mixed-focus.json'), 'utf8'));
 let matched = 0;
+let lifecycleStates = 0;
+let standaloneOutsideWitnesses = 0;
+let nativeStepperFocusDifferences = 0;
 for (const [theme, outline] of [['light', '75,117,255'], ['dark', '64,105,253']]) {
   const text = await readFile(join(nativeDirectory, `native-mixed-${theme}.tsv`), 'utf8');
   const native = new Map(text.replace(/\r?\n$/, '').split(/\r?\n/).map(line => {
@@ -33,8 +36,56 @@ for (const [theme, outline] of [['light', '75,117,255'], ['dark', '64,105,253']]
   const forwardFocus = native.get('slint-forward-focus/focus-while-disabled');
   assert.deepEqual([forwardFocus.active, forwardFocus.ring, forwardFocus.draft, forwardFocus.changes],
     ['other-editor', 0, '3', 0], `${theme} Slint forwarded focus limitation`);
+
+  if (!browser.paintLifecycle) continue;
+  const lifecycleText = await readFile(join(nativeDirectory, `native-paint-lifecycle-${theme}.tsv`), 'utf8');
+  const lifecycle = lifecycleText.trimEnd().split(/\r?\n/).map(line => line.split('\t'));
+  let index = 0;
+  for (const [scenario, states] of Object.entries(browser.paintLifecycle[theme])) {
+    let previousPaint;
+    for (const expected of states) {
+      const label = `${theme} ${scenario}/${expected.action} at row ${index}`;
+      const [nativeScenario, action, active, mainRing, mainBorder, peerRing, peerBorder] = lifecycle[index++];
+      assert.deepEqual([nativeScenario, action], [scenario, expected.action], label);
+      const nativePaint = [Number(mainRing), mainBorder, Number(peerRing), peerBorder];
+      const expectedPaint = [expected.amount, expected.peer].flatMap(field => {
+        const stroke = field.pixels.flatMap((pixel, column) => pixel.join() === outline ? [column] : []);
+        assert.deepEqual(stroke, stroke.length ? [1, 2] : [], `${label} Chromium outline`);
+        return [stroke.length, field.pixels[5].join()];
+      });
+      const owners = {
+        input: expected.amount.focused ? 'editor' : 'peer',
+        div: expected.amount.focused ? 'increase' : 'peer-increase',
+        button: 'after',
+        before: 'before',
+        body: 'body'
+      };
+      const nativeClearsStepper = ['stepper-only', 'disable-after-editor-stepper'].includes(scenario)
+        && ['disable', 'enable'].includes(action);
+      if (nativeClearsStepper) {
+        assert.deepEqual([owners[expected.active], active], ['increase', 'body'], `${label} disabled stepper focus`);
+        nativeStepperFocusDifferences++;
+      } else {
+        assert.equal(active, owners[expected.active], `${label} focus owner`);
+      }
+      if (action === 'outside-unreported') {
+        assert.equal(expectedPaint[0], 0, `${label} Chromium clears on outside focus`);
+        assert.equal(nativePaint[0], 2, `${label} standalone paint remains`);
+        assert.deepEqual(nativePaint, previousPaint, `${label} no local focus signal on an unrelated sibling`);
+        standaloneOutsideWitnesses++;
+      } else {
+        assert.deepEqual(nativePaint, expectedPaint, `${label} NumberField and peer paint`);
+        lifecycleStates++;
+      }
+      previousPaint = nativePaint;
+    }
+  }
+  assert.equal(index, lifecycle.length, `${theme} lifecycle row count`);
 }
 console.log(`NumberField mixed focus: ${matched} matching states and two native forward-focus witnesses.`);
+if (browser.paintLifecycle) {
+  console.log(`NumberField paint lifecycle: ${lifecycleStates} matching frames, ${standaloneOutsideWitnesses} standalone outside-focus witnesses, ${nativeStepperFocusDifferences} native stepper focus differences.`);
+}
 
 if (winitLog) {
   const native = (await readFile(winitLog, 'utf8')).split(/\r?\n/);

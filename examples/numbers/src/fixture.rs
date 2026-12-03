@@ -10,7 +10,10 @@ use i_slint_core::items::{FocusReason, FocusScope};
 use i_slint_core::platform::InternalEvent;
 use i_slint_core::window::WindowInner;
 use slint::platform::{update_timers_and_animations, Key, PointerEventButton, WindowEvent};
-use slint::{ComponentHandle, LogicalPosition, LogicalSize, PhysicalSize, SharedString, Window};
+use slint::{
+    ComponentHandle, LogicalPosition, LogicalSize, PhysicalSize, Rgba8Pixel, SharedPixelBuffer,
+    SharedString, Window,
+};
 use std::cell::{Cell, RefCell};
 use std::fs::{self, File};
 use std::path::{Path, PathBuf};
@@ -669,9 +672,9 @@ fn verify_focus(app: &NumericBehavior, output: &Path, dark: bool, isolated: bool
     app.invoke_focus_number();
     key(w, Key::Escape);
     app.set_disabled(true);
-    mark("disabled", "body", false, "7");
+    mark("disabled", "body", true, "7");
     app.set_disabled(false);
-    mark("reenabled", "body", false, "7");
+    mark("reenabled", "body", true, "7");
     app.invoke_focus_number();
     mark("focus-after-reenable", "editor", true, "7");
     blur(&input_item);
@@ -847,32 +850,9 @@ fn verify_mixed_focus(app: &NumericBehavior, output: &Path, dark: bool, isolated
     app.on_number_event(move |_| callbacks.set(callbacks.get() + 1));
     let mut trace = String::new();
     let y = center(&input).y.round() as usize;
-    let outline_color = if dark { [64, 105, 253] } else { [75, 117, 255] };
     let mut mark = |scenario: &str, state: &str| -> Result {
-        w.take_snapshot()?;
-        if isolated {
-            i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(175));
-        } else {
-            let until = std::time::Instant::now() + Duration::from_millis(175);
-            while std::time::Instant::now() < until {
-                std::thread::sleep(Duration::from_millis(8));
-                update_timers_and_animations();
-            }
-        }
-        let pixels = w.take_snapshot()?;
-        let pixel = |x| {
-            let offset = (y * pixels.width() as usize + x) * 4;
-            &pixels.as_bytes()[offset..offset + 3]
-        };
-        let stroke = (11..16)
-            .filter(|x| pixel(*x) == outline_color)
-            .collect::<Vec<_>>();
-        assert!(
-            stroke.is_empty() || stroke == [12, 13],
-            "native mixed focus outline geometry"
-        );
-        let ring = stroke.len();
-        let border = pixel(16);
+        let pixels = settled_mixed_frame(w, isolated)?;
+        let (ring, border) = mixed_paint_sample(&pixels, y, dark);
         let owner = if app.get_number_focused() {
             "editor"
         } else if app.get_before_focused() {
@@ -883,10 +863,7 @@ fn verify_mixed_focus(app: &NumericBehavior, output: &Path, dark: bool, isolated
             "body"
         };
         trace.push_str(&format!(
-            "{scenario}\t{state}\t{owner}\t{ring}\t{},{},{}\t{}\t{}\n",
-            border[0],
-            border[1],
-            border[2],
+            "{scenario}\t{state}\t{owner}\t{ring}\t{border}\t{}\t{}\n",
             app.get_draft(),
             changes.replace(0)
         ));
@@ -929,6 +906,7 @@ fn verify_mixed_focus(app: &NumericBehavior, output: &Path, dark: bool, isolated
         app.set_disabled(false);
         mark(scenario, "reenabled")?;
         app.invoke_focus_before();
+        app.invoke_clear_number_focus_paint();
         mark(scenario, "outside-focus")?;
     }
     app.set_disabled(true);
@@ -946,6 +924,186 @@ fn verify_mixed_focus(app: &NumericBehavior, output: &Path, dark: bool, isolated
         trace,
     )?;
     app.set_window_modality(NumericFocusModality::Local);
+    Ok(())
+}
+
+fn settled_mixed_frame(
+    window: &Window,
+    isolated: bool,
+) -> std::result::Result<SharedPixelBuffer<Rgba8Pixel>, slint::PlatformError> {
+    window.take_snapshot()?;
+    if isolated {
+        i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(175));
+    } else {
+        let until = std::time::Instant::now() + Duration::from_millis(175);
+        while std::time::Instant::now() < until {
+            std::thread::sleep(Duration::from_millis(8));
+            update_timers_and_animations();
+        }
+    }
+    window.take_snapshot()
+}
+
+fn mixed_paint_sample(
+    frame: &SharedPixelBuffer<Rgba8Pixel>,
+    y: usize,
+    dark: bool,
+) -> (usize, String) {
+    let outline = if dark { [64, 105, 253] } else { [75, 117, 255] };
+    let pixel = |x| {
+        let offset = (y * frame.width() as usize + x) * 4;
+        &frame.as_bytes()[offset..offset + 3]
+    };
+    let stroke: Vec<_> = (11..16).filter(|x| pixel(*x) == outline).collect();
+    assert!(
+        stroke.is_empty() || stroke == [12, 13],
+        "native mixed focus outline geometry"
+    );
+    let border = pixel(16);
+    (
+        stroke.len(),
+        format!("{},{},{}", border[0], border[1], border[2]),
+    )
+}
+
+fn verify_mixed_paint_lifecycle(
+    app: &NumericBehavior,
+    output: &Path,
+    dark: bool,
+    isolated: bool,
+) -> Result {
+    app.set_focus_fixture(true);
+    let window = app.window();
+    let inner = WindowInner::from_pub(window);
+    let amount = focus_fixture_item(window, "Amount");
+    let increase = focus_fixture_item(window, "Increase Amount");
+    let peer_increase = focus_fixture_item(window, "Increase Price");
+    let rows = ["Amount", "Price"].map(|name| center(&node(app, name)).y.round() as usize);
+    let theme = if dark { "dark" } else { "light" };
+    let mut trace = String::new();
+    move_to(window, LogicalPosition::new(740., 520.));
+
+    let paths: &[(&str, &[&str])] = &[
+        (
+            "retained-reentry",
+            &[
+                "increase", "editor", "disable", "enable", "editor", "disable", "enable", "editor",
+                "blur", "editor", "disable",
+            ],
+        ),
+        (
+            "peer-reset",
+            &[
+                "increase",
+                "editor",
+                "disable",
+                "enable",
+                "peer",
+                "editor",
+                "disable",
+                "enable",
+                "peer",
+                "peer-increase",
+                "peer",
+                "disable-peer",
+                "enable-peer",
+                "editor",
+            ],
+        ),
+        (
+            "pointer-transfer",
+            &[
+                "pointer", "increase", "editor", "disable", "enable", "outside",
+            ],
+        ),
+        ("stepper-only", &["increase", "disable", "enable"]),
+        (
+            "disable-after-editor-stepper",
+            &["editor", "increase", "disable", "enable"],
+        ),
+        (
+            "outside-signal",
+            &[
+                "increase",
+                "editor",
+                "disable",
+                "enable",
+                "outside-unreported",
+                "notify",
+            ],
+        ),
+    ];
+    for (scenario, path) in paths {
+        app.set_disabled(false);
+        app.set_price_disabled(false);
+        app.set_window_modality(NumericFocusModality::Keyboard);
+        app.invoke_focus_before();
+        app.invoke_clear_number_focus_paint();
+        app.invoke_clear_price_focus_paint();
+        update_timers_and_animations();
+
+        for action in *path {
+            match *action {
+                "increase" => inner.set_focus_item(&increase, true, FocusReason::Programmatic),
+                "editor" => app.invoke_focus_number(),
+                "disable" => app.set_disabled(true),
+                "enable" => app.set_disabled(false),
+                "blur" => inner.set_focus_item(&amount, false, FocusReason::Programmatic),
+                "peer" => app.invoke_focus_price(),
+                "peer-increase" => {
+                    inner.set_focus_item(&peer_increase, true, FocusReason::Programmatic)
+                }
+                "disable-peer" => app.set_price_disabled(true),
+                "enable-peer" => app.set_price_disabled(false),
+                "pointer" => {
+                    app.set_window_modality(NumericFocusModality::Pointer);
+                    app.invoke_focus_before();
+                }
+                "outside" => {
+                    app.invoke_focus_before();
+                    app.invoke_clear_number_focus_paint();
+                }
+                "outside-unreported" => app.invoke_focus_after(),
+                "notify" => app.invoke_clear_number_focus_paint(),
+                _ => unreachable!(),
+            }
+            update_timers_and_animations();
+            let frame = settled_mixed_frame(window, isolated)?;
+            let [(main_ring, main_border), (peer_ring, peer_border)] =
+                rows.map(|y| mixed_paint_sample(&frame, y, dark));
+            let focused = inner.focus_item.borrow().upgrade();
+            let active = if app.get_number_focused() {
+                "editor"
+            } else if app.get_price_focused() {
+                "peer"
+            } else if focused.as_ref() == Some(&increase) {
+                "increase"
+            } else if focused.as_ref() == Some(&peer_increase) {
+                "peer-increase"
+            } else if app.get_before_focused() {
+                "before"
+            } else if app.get_after_focused() {
+                "after"
+            } else {
+                assert!(
+                    focused.is_none(),
+                    "{scenario}/{action} unexpected native focus"
+                );
+                "body"
+            };
+            trace.push_str(&format!(
+                "{scenario}\t{action}\t{active}\t{main_ring}\t{main_border}\t{peer_ring}\t{peer_border}\n"
+            ));
+        }
+    }
+    fs::write(
+        output.join(format!("native-paint-lifecycle-{theme}.tsv")),
+        trace,
+    )?;
+    app.set_window_modality(NumericFocusModality::Local);
+    app.invoke_focus_before();
+    app.set_focus_fixture(false);
+    update_timers_and_animations();
     Ok(())
 }
 
@@ -1292,8 +1450,10 @@ pub fn isolated(output: PathBuf) -> Result {
     app.set_dark(false);
     verify(&app, &output, true)?;
     verify_mixed_focus(&app, &output, false, true)?;
+    verify_mixed_paint_lifecycle(&app, &output, false, true)?;
     app.set_dark(true);
     verify_mixed_focus(&app, &output, true, true)?;
+    verify_mixed_paint_lifecycle(&app, &output, true, true)?;
     app.set_dark(false);
     verify_stepper_repeat(&app, &output, true)?;
     app.hide()?;
@@ -1324,8 +1484,10 @@ pub fn windowed(output: PathBuf, frameless: bool) -> Result {
             app.set_dark(false);
             verify(&app, &output, false).unwrap();
             verify_mixed_focus(&app, &output, false, false).unwrap();
+            verify_mixed_paint_lifecycle(&app, &output, false, false).unwrap();
             app.set_dark(true);
             verify_mixed_focus(&app, &output, true, false).unwrap();
+            verify_mixed_paint_lifecycle(&app, &output, true, false).unwrap();
             app.set_dark(false);
             verify_stepper_repeat(&app, &output, false).unwrap();
             let matrix = NumericMatrix::new().unwrap();
