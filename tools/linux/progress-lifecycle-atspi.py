@@ -28,12 +28,15 @@ def inspect(process, nodes, _rules):
         for node in nodes:
             if node.get_name() not in NAMES:
                 continue
-            numeric = any(name.rsplit(".", 1)[-1] == "Value" for name in node.get_interfaces())
+            # The node stays live as AccessKit adds or removes the Value interface.
+            node.clear_cache()
+            interfaces = node.get_interfaces()
+            numeric = any(name.rsplit(".", 1)[-1] == "Value" for name in interfaces)
             description = node.get_description()
             values = [node.get_minimum_value(), node.get_current_value(), node.get_maximum_value()] if numeric else None
             expected = ([0, 42, 100], "42%") if stage == 6 else (None, "")
             if (values, description) != expected:
-                raise RuntimeError(f"Unexpected progress value in stage {stage}: {values}, {description!r}")
+                raise RuntimeError(f"Unexpected progress value in stage {stage}: {values}, {description!r}, {interfaces}")
             readings.append({"name": node.get_name(), "value": values, "description": description})
         print(json.dumps({"stage": stage, "progress": readings}))
 
