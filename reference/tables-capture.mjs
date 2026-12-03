@@ -7,9 +7,11 @@ import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 import {chromium} from 'playwright';
 import {PNG} from 'pngjs';
+import {resizeTrace} from './tables-resize.mjs';
 
-const [output] = process.argv.slice(2);
-assert(output, 'Usage: node reference/tables-capture.mjs <output-directory>');
+const [output, mode] = process.argv.slice(2);
+assert(output && (!mode || mode === '--resize-only'),
+  'Usage: node reference/tables-capture.mjs <output-directory> [--resize-only]');
 const dir = fileURLToPath(new URL('.', import.meta.url));
 const json = async path => JSON.parse(await readFile(join(dir, path), 'utf8'));
 const {s2} = await json('../research/upstreams.json');
@@ -190,13 +192,19 @@ async function parts() {
 
 try {
   browser = await chromium.launch({headless: true, args: ['--force-color-profile=srgb', '--disable-gpu']});
-  const profiles = {};
-  for (const theme of ['light', 'dark']) {
-    for (const coarse of [false, true]) profiles[theme + '-' + (coarse ? 'coarse' : 'fine')] = await profile(theme, coarse);
+  if (mode === '--resize-only') {
+    const traces = await resizeTrace(open);
+    await writeFile(join(output, 'browser-resize.json'), JSON.stringify({upstream: s2, chromium: browser.version(), traces}, null, 2) + '\n');
+    console.log('Pinned table resize trace recorded');
+  } else {
+    const profiles = {};
+    for (const theme of ['light', 'dark']) {
+      for (const coarse of [false, true]) profiles[theme + '-' + (coarse ? 'coarse' : 'fine')] = await profile(theme, coarse);
+    }
+    await writeFile(join(output, 'browser.json'), JSON.stringify({upstream: s2, chromium: browser.version(), profiles,
+      interaction: await interactions(), parts: await parts()}, null, 2) + '\n');
+    console.log('Pinned table and tree reference assertions passed');
   }
-  await writeFile(join(output, 'browser.json'), JSON.stringify({upstream: s2, chromium: browser.version(), profiles,
-    interaction: await interactions(), parts: await parts()}, null, 2) + '\n');
-  console.log('Pinned table and tree reference assertions passed');
 } finally {
   await browser?.close();
   server.close();

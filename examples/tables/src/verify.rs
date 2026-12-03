@@ -33,12 +33,17 @@ impl<T: Clone + 'static> SlintModel for Lazy<T> {
 
 fn key(window: &TablesDemo, text: impl Into<SharedString>) {
     let text = text.into();
-    window
-        .window()
-        .dispatch_event(WindowEvent::KeyPressed { text: text.clone() });
-    window
-        .window()
-        .dispatch_event(WindowEvent::KeyReleased { text });
+    key_event(window, true, text.clone());
+    key_event(window, false, text);
+}
+
+fn key_event(window: &TablesDemo, down: bool, text: impl Into<SharedString>) {
+    let text = text.into();
+    window.window().dispatch_event(if down {
+        WindowEvent::KeyPressed { text }
+    } else {
+        WindowEvent::KeyReleased { text }
+    });
 }
 
 fn move_to(window: &TablesDemo, x: f32, y: f32) {
@@ -180,7 +185,9 @@ fn interaction(
     window.invoke_table_jump(0, 0);
     click(window, 54.0, 70.0);
     click(window, 130.0, 34.0);
-    click(window, 130.0, 34.0);
+    key(window, Key::End);
+    key(window, Key::UpArrow);
+    key(window, Key::Return);
     assert_eq!(window.get_rows().row_data(0).unwrap().key, "r7");
     assert!(shared.borrow().table.selection().contains("r0"));
     let sorted = capture(window, output, "sorted")?;
@@ -194,7 +201,7 @@ fn interaction(
     key(window, Key::F2);
     key(window, Key::LeftArrow);
     key(window, Key::Escape);
-    assert_eq!(shared.borrow().columns[0].width, 220.0);
+    assert_eq!(shared.borrow().columns[0].width, 210.0);
 
     window.invoke_open_editor(0, 1);
     assert!(window.get_editing());
@@ -334,6 +341,360 @@ fn interaction(
             }
         }}),
     )
+}
+
+fn column_resize(window: &TablesDemo, shared: &Rc<RefCell<State>>) -> Value {
+    let width = || shared.borrow().columns[0].width;
+    let mut directions = serde_json::Map::new();
+    for rtl in [false, true] {
+        configure(window, shared);
+        window.set_coarse(false);
+        window.set_drag_enabled(false);
+        window.set_rtl(rtl);
+        window.set_sorting(TableSort::default());
+        window.invoke_table_jump(0, 0);
+        let name_x = if rtl { 355.0 } else { 115.0 };
+        let edge = |width| if rtl { 419.0 - width } else { 61.0 + width };
+        let mut steps = Vec::new();
+        let mut record = |label, expected| {
+            assert_eq!(width(), expected, "{label} (RTL {rtl})");
+            steps.push(json!([label, expected]));
+        };
+        let choose_resize = |activation: SharedString| {
+            key(window, Key::Return);
+            key(window, Key::End);
+            let count = shared.borrow().events.len();
+            key_event(window, true, activation.clone());
+            assert_eq!(shared.borrow().events.len(), count + 1);
+            key_event(window, false, activation);
+            assert_eq!(shared.borrow().events.len(), count + 1);
+        };
+
+        click(window, name_x, 36.0);
+        key(window, Key::Escape);
+        assert!(
+            shared.borrow().events.is_empty(),
+            "closing the menu has no action"
+        );
+        key(window, Key::Space);
+        key(window, Key::End);
+        key_event(window, true, Key::Return);
+        assert_eq!(
+            shared.borrow().events,
+            [json!(["resize-start", "c0", 144.0])]
+        );
+        key_event(window, false, Key::Return);
+        assert_eq!(
+            shared.borrow().events,
+            [json!(["resize-start", "c0", 144.0])]
+        );
+        record("start", 144.0);
+        key_event(window, true, Key::RightArrow);
+        record("ArrowRight", if rtl { 134.0 } else { 154.0 });
+        key_event(window, false, Key::RightArrow);
+        key(window, Key::LeftArrow);
+        record("ArrowLeft", 144.0);
+        key(window, Key::UpArrow);
+        record("ArrowUp", 154.0);
+        key(window, Key::DownArrow);
+        record("ArrowDown", 144.0);
+        key(window, Key::UpArrow);
+        record("ArrowUp", 154.0);
+        key_event(window, true, Key::Escape);
+        record("Escape", 154.0);
+        assert_eq!(
+            shared.borrow().events.last(),
+            Some(&json!(["resize-end", "c0", 154.0, false]))
+        );
+        key_event(window, false, Key::Escape);
+
+        for (finish, label, expected) in [
+            (Key::Return, "Enter", 164.0),
+            (Key::Space, "Space", 174.0),
+            (Key::Tab, "Tab", 184.0),
+        ] {
+            // The next opening proves completion returned focus to the same header.
+            choose_resize(if finish == Key::Space {
+                Key::Space.into()
+            } else {
+                Key::Return.into()
+            });
+            key(window, Key::UpArrow);
+            key(window, finish);
+            record(label, expected);
+        }
+        choose_resize(Key::Return.into());
+        for _ in 0..20 {
+            key(window, Key::UpArrow);
+        }
+        record("maximum", 220.0);
+        key(window, Key::DownArrow);
+        record("reverse at maximum", 210.0);
+        for _ in 0..20 {
+            key(window, Key::DownArrow);
+        }
+        record("minimum", 96.0);
+        key(window, Key::UpArrow);
+        record("reverse at minimum", 106.0);
+        key(window, Key::Return);
+        record("finish", 106.0);
+
+        let x = edge(width());
+        move_to(window, x, 36.0);
+        pointer(window, true, x, 36.0);
+        record("pointer press", 106.0);
+        let release = x + if rtl { -36.0 } else { 36.0 };
+        move_to(window, release, 101.0);
+        record("pointer drag", 142.0);
+        pointer(window, false, release, 101.0);
+        record("pointer release outside header", 142.0);
+
+        let events = shared.borrow().events.clone();
+        let boundaries: Vec<_> = events
+            .iter()
+            .filter(|event| event[0] != "resize-change")
+            .cloned()
+            .collect();
+        let expected: Vec<_> = [
+            (144, 154),
+            (154, 164),
+            (164, 174),
+            (174, 184),
+            (184, 106),
+            (106, 142),
+        ]
+        .into_iter()
+        .flat_map(|(start, end)| {
+            [
+                json!(["resize-start", "c0", start as f32]),
+                json!(["resize-end", "c0", end as f32, false]),
+            ]
+        })
+        .collect();
+        assert_eq!(
+            boundaries, expected,
+            "resize session boundaries in RTL {rtl}"
+        );
+        assert!(
+            events.windows(2).all(|pair| pair[0] != pair[1]),
+            "duplicate native change"
+        );
+
+        // The menu has explicit sort actions even when one direction is already committed.
+        for (position, direction) in [
+            (Key::Home, TableSortDirection::Ascending),
+            (Key::Home, TableSortDirection::Descending),
+        ] {
+            key(window, Key::Return);
+            key(window, position);
+            if direction == TableSortDirection::Descending {
+                key(window, Key::DownArrow);
+            }
+            key(window, Key::Return);
+            assert_eq!(window.get_sorting().direction, direction);
+        }
+        directions.insert(
+            if rtl { "rtl" } else { "ltr" }.into(),
+            json!({"steps": steps, "events": events}),
+        );
+    }
+
+    configure(window, shared);
+    window.set_rtl(false);
+    window.set_sorting(TableSort::default());
+    window.invoke_table_jump(0, 0);
+    let read_events = || shared.borrow().events.clone();
+    click(window, 240.0, 36.0);
+    assert_eq!(window.get_sorting().key, "c1");
+    key(window, Key::F2);
+    assert_eq!(read_events(), [json!(["sort", "c1", "Ascending"])]);
+
+    shared.borrow_mut().columns[0].sortable = false;
+    window.set_columns(model(shared.borrow().columns.clone()));
+    shared.borrow_mut().events.clear();
+    click(window, 115.0, 36.0);
+    key(window, Key::Home);
+    key(window, Key::Return);
+    key(window, Key::UpArrow);
+    window.set_table_enabled(false);
+    slint::platform::update_timers_and_animations();
+    let canceled = read_events();
+    assert_eq!(width(), 144.0);
+    assert_eq!(
+        canceled,
+        [
+            json!(["resize-start", "c0", 144.0]),
+            json!(["resize-change", "c0", 154.0]),
+            json!(["resize-change", "c0", 144.0]),
+            json!(["resize-end", "c0", 144.0, true]),
+        ]
+    );
+    window.set_table_enabled(true);
+
+    let start_x = 205.0;
+    move_to(window, start_x, 36.0);
+    pointer(window, true, start_x, 36.0);
+    move_to(window, start_x + 36.0, 101.0);
+    window.set_table_enabled(false);
+    slint::platform::update_timers_and_animations();
+    pointer(window, false, start_x + 36.0, 101.0);
+    let interrupted = read_events().split_off(canceled.len());
+    assert_eq!(
+        interrupted,
+        [
+            json!(["resize-start", "c0", 144.0]),
+            json!(["resize-change", "c0", 180.0]),
+            json!(["resize-change", "c0", 144.0]),
+            json!(["resize-end", "c0", 144.0, true]),
+        ]
+    );
+    window.set_table_enabled(true);
+    click(window, 115.0, 36.0);
+    key(window, Key::Home);
+    key(window, Key::Return);
+    key(window, Key::DownArrow);
+    {
+        let mut model_state = shared.borrow_mut();
+        model_state.columns.remove(0);
+        let mut offset = 0.0;
+        for column in &mut model_state.columns {
+            column.offset = offset;
+            offset += column.width;
+        }
+    }
+    window.set_columns(model(shared.borrow().columns.clone()));
+    slint::platform::update_timers_and_animations();
+    key(window, Key::Escape);
+    let removed = read_events().split_off(canceled.len() + interrupted.len());
+    assert_eq!(
+        removed,
+        [
+            json!(["resize-start", "c0", 144.0]),
+            json!(["resize-change", "c0", 134.0]),
+            json!(["resize-end", "c0", 144.0, true]),
+        ]
+    );
+    json!({"directions": directions, "disabled": canceled, "interrupted": interrupted, "removed": removed})
+}
+
+fn dynamic_column_resize(window: &TablesDemo, shared: &Rc<RefCell<State>>) -> Value {
+    let mut results = serde_json::Map::new();
+    for rtl in [false, true] {
+        configure(window, shared);
+        window.set_rtl(rtl);
+        window.set_coarse(false);
+        window.set_drag_enabled(false);
+        window.set_sorting(TableSort::default());
+        window.invoke_table_jump(0, 0);
+        let name_x = if rtl { 355.0 } else { 115.0 };
+        let grow = if rtl { Key::LeftArrow } else { Key::RightArrow };
+        let shrink = if rtl { Key::RightArrow } else { Key::LeftArrow };
+        let events = || shared.borrow().events.clone();
+        let mutate = |update: fn(&mut TableColumnData)| {
+            let count = events().len();
+            update_first_column(window, shared, update);
+            slint::platform::update_timers_and_animations();
+            assert_eq!(events().len(), count, "model updates emit no user callback");
+        };
+
+        click(window, name_x, 36.0);
+        key(window, Key::Escape);
+        key(window, Key::F2);
+        mutate(|column| column.max_width = 150.0);
+        key(window, grow);
+        mutate(|column| column.max_width = 220.0);
+        key(window, grow);
+        mutate(|column| column.min_width = 164.0);
+        key(window, shrink);
+        mutate(|column| column.min_width = 96.0);
+        key(window, shrink);
+        mutate(|column| column.width = 144.0);
+        key(window, grow);
+        key(window, Key::Escape);
+        let bounds = events();
+        assert_eq!(
+            bounds,
+            [
+                json!(["resize-start", "c0", 144.0]),
+                json!(["resize-change", "c0", 150.0]),
+                json!(["resize-change", "c0", 160.0]),
+                json!(["resize-change", "c0", 164.0]),
+                json!(["resize-change", "c0", 154.0]),
+                json!(["resize-change", "c0", 154.0]),
+                json!(["resize-end", "c0", 154.0, false]),
+            ],
+            "live bounds and host width in RTL {rtl}"
+        );
+
+        let activate_resize = || {
+            let before = events().len();
+            key(window, Key::Return);
+            key(window, Key::Escape);
+            assert_eq!(
+                &events()[before..],
+                &[
+                    json!(["resize-start", "c0", 154.0]),
+                    json!(["resize-end", "c0", 154.0, false]),
+                ]
+            );
+        };
+        key(window, Key::Return);
+        key(window, Key::End);
+        mutate(|column| column.sortable = false);
+        activate_resize();
+        key(window, Key::Return);
+        mutate(|column| column.sortable = true);
+        activate_resize();
+
+        key(window, Key::Return);
+        key(window, Key::Home);
+        mutate(|column| column.sortable = false);
+        let before = events().len();
+        key(window, Key::Return);
+        assert_eq!(
+            events().len(),
+            before,
+            "removed sort command never activates Resize"
+        );
+        key(window, Key::DownArrow);
+        activate_resize();
+
+        mutate(|column| column.sortable = true);
+        key(window, Key::Return);
+        key(window, Key::End);
+        mutate(|column| column.resizable = false);
+        key(window, Key::Return);
+        assert_eq!(events().last(), Some(&json!(["sort", "c0", "Ascending"])));
+
+        mutate(|column| column.resizable = true);
+        let live = Rc::new(VecModel::from(shared.borrow().columns.clone()));
+        window.set_columns(ModelRc::from(live.clone()));
+        key(window, Key::Return);
+        key(window, Key::End);
+        let before = events().len();
+        let remaining = {
+            let mut state = shared.borrow_mut();
+            let removed_width = state.columns.remove(0).width;
+            for column in &mut state.columns {
+                column.offset -= removed_width;
+            }
+            state.columns.clone()
+        };
+        live.set_vec(remaining);
+        slint::platform::update_timers_and_animations();
+        assert_eq!(
+            events().len(),
+            before,
+            "removing the open column invokes no command"
+        );
+        key(window, Key::Return);
+        assert_eq!(&events()[before..], &[json!(["sort", "c1", "Ascending"])]);
+        results.insert(
+            if rtl { "rtl" } else { "ltr" }.into(),
+            json!({"bounds": bounds, "events": events()}),
+        );
+    }
+    json!(results)
 }
 
 fn header_selection(window: &TablesDemo, shared: &Rc<RefCell<State>>) -> Value {
@@ -573,6 +934,11 @@ fn work(
         );
     }
     report.insert("interaction".into(), interaction(window, shared, output)?);
+    report.insert("columnResize".into(), column_resize(window, shared));
+    report.insert(
+        "columnResizeModelUpdates".into(),
+        dynamic_column_resize(window, shared),
+    );
     report.insert("headerSelection".into(), header_selection(window, shared));
     report.insert("pointerDrag".into(), pointer_drag(window, shared));
     report.insert("wrap".into(), measured_rows(window, shared, output)?);
