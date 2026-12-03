@@ -1544,7 +1544,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Prepare existing independent single- and multi-crate Slint applications from a pinned distributable artifact, verify real extended behavior and input integrity, and retain licenses and source instructions.",
-      "resume": "PR 234 supplies independent workspace preparation. Verify the selected application in a multi-member workspace when a sibling supplies an unrelated dependency.",
+      "resume": "Review the refreshed bundle receipt and selected-package regressions for sibling edges and features in PR 234.",
       "pr": 234
     },
     {

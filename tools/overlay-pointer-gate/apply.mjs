@@ -21,8 +21,9 @@ export function applyPointerGate(destination, directories) {
   }).join('\n');
   const options = {cwd: destination, input: patch, stdio: ['pipe', 'inherit', 'inherit'],
     env: {...process.env, GIT_CEILING_DIRECTORIES: dirname(destination)}};
-  execFileSync('git', ['apply', '--check', '-'], options);
-  execFileSync('git', ['apply', '-'], options);
+  const apply = ['-c', 'core.autocrlf=false', '-c', 'core.eol=lf', 'apply'];
+  execFileSync('git', [...apply, '--check', '-'], options);
+  execFileSync('git', [...apply, '-'], options);
   for (const [component, paths] of files) {
     const notice = join(destination, directories[component], 'CHROVELLEAF-PATCH.md');
     appendFileSync(notice, '\nChrovelleaf modified the following sources for pointer routing during Popover exit on 2026-12-03.\n'
