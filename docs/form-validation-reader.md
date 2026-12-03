@@ -1,0 +1,9 @@
+# Windows reader delivery during Form validation
+
+## Source contract
+
+Issue [#310](https://github.com/recelilious/chrovelleaf/issues/310) extends the [Form validation verification](form-validation-verification.md) to Windows NVDA. The reference is S2 1.8.2 at `064154814f6de5cd96968947b982431f8e6ff605`. S2 `src/Form.tsx` passes validation to React Aria Components 1.22.1 `dist/private/Form.mjs`. React Aria 3.53.1 `dist/private/form/useFormValidation.mjs` commits invalid state and routes the first constraint failure to its field. It commits a user edit on change and resets displayed validation on user reset. S2 `src/TextField.tsx` and `src/Field.tsx` render the active help or error, and `dist/private/textfield/useTextField.mjs` and `dist/private/label/useField.mjs` associate it with the input description. The locked reference exposes these messages through `aria-describedby`. The native Form uses the public descriptor order and `validation-context` bindings in the [existing contract](form-validation-contract.md).
+
+Drive the real submit and reset actions with both required fields empty, with a correction underway, and with Title corrected and Notes still empty. Track the repeated failed Return while Title holds focus. Supply `Escribe un título.` from the host for the Title constraint and use distinct English help and Notes error strings so a previous field's message is identifiable. Observe the app transition, focused editor, UIA description/state, description relationships and NVDA synthesizer submission independently.
+
+The reader hook records text handed to the isolated synthesizer. A submission can be attributed to a step only while the target window owns focus and inside the time bounds for the corresponding action. A settled focus and a fresh synth submission are separate endpoints. Test raw tokens and their field identities, including stale-field and earlier-submission controls.
