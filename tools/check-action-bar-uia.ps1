@@ -21,17 +21,20 @@ $start = @{
 }
 $client = Start-Process @start
 
-function Wait-Element([string]$Name, [switch]$Absent) {
+function Find-Element([string]$Name) {
+    if ($client.MainWindowHandle -eq [IntPtr]::Zero) { return $null }
     $condition = [Windows.Automation.PropertyCondition]::new($automation::NameProperty, $Name)
+    $window = $automation::FromHandle($client.MainWindowHandle)
+    return $window.FindFirst($descendants, $condition)
+}
+
+function Wait-Element([string]$Name, [switch]$Absent) {
     $timer = [Diagnostics.Stopwatch]::StartNew()
     do {
         $client.Refresh()
         if ($client.HasExited) { throw "The actions fixture exited while waiting for $Name." }
-        if ($client.MainWindowHandle -ne [IntPtr]::Zero) {
-            $window = $automation::FromHandle($client.MainWindowHandle)
-            $node = $window.FindFirst($descendants, $condition)
-            if ([bool]$node -ne $Absent.IsPresent) { return $node }
-        }
+        $node = Find-Element $Name
+        if ([bool]$node -ne $Absent.IsPresent) { return $node }
         Start-Sleep -Milliseconds 25
     } while ($timer.ElapsedMilliseconds -lt 12000)
     throw "Unexpected UI Automation presence for $Name."
@@ -69,7 +72,16 @@ try {
     }
     $invoke.Invoke()
     $null = Wait-Element 'Exiting Copy callbacks: 1'
+    # Sample around 150 ms of animation time while the panel is still exiting.
+    $remaining = 150 * $slowdown - $clock.ElapsedMilliseconds
+    if ($remaining -gt 0) { Start-Sleep -Milliseconds $remaining }
     $null = Wait-Element 'Collection bar exiting'
+    $late = @{
+        sampledAfterMs = $clock.ElapsedMilliseconds
+        copyPresent = [bool](Find-Element 'Copy')
+        clearPresent = [bool](Find-Element 'Clear selection')
+        labelPresent = [bool](Find-Element '1 selected')
+    }
     $null = Wait-Element 'Collection bar closed'
     foreach ($name in @('Copy', 'Clear selection', '1 selected', 'Actions')) {
         $null = Wait-Element $name -Absent
@@ -87,6 +99,7 @@ try {
         provider = 'UI Automation'
         animationSlowdown = $slowdown
         exiting = $exiting
+        lateExit = $late
         callbackDeliveredDuringExit = $true
         nodesRemoved = $true
         staleAction = $stale

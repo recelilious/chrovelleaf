@@ -131,7 +131,7 @@ async function run(mode, reducedMotion, focus = 'inside') {
     return {mediaReduced, absent, entered, entryMid, open, two, all, closed};
   }
   const exit = await step(0, true);
-  const exitTail = await step(180);
+  const exitTail = {...await step(180), ax: await ax()};
   const exitMid = {...await step(90), ax: await ax()};
   await page.screenshot({path: join(out, `${reducedMotion}-${focus}-exit.png`)});
   if (focus === 'inside') {
@@ -203,6 +203,9 @@ try {
     assert.equal(p.exitMid.hostHeight, p.absent.hostHeight);
     assert.equal(p.exitMid.hit, 'copy');
     assert.equal(p.exitTail.hit, null);
+    assert.match(p.exitTail.ax, /button "Copy"/);
+    assert.match(p.exitTail.ax, /button "Clear selection"/);
+    assert.match(p.exitTail.ax, /All selected/);
     assert.match(p.exitMid.ax, /button "Copy"/);
     assert.equal(p.exitMid.afterTab.activeName, 'Clear selection');
     assert.deepEqual(p.exitMid.afterClear.events, [...p.exitMid.afterTab.events, ['selection', []]]);

@@ -13,18 +13,22 @@ import atspi
 from smoke import session
 
 
+def matching_nodes(process, names):
+    desktop = atspi.Atspi.get_desktop(0)
+    for index in range(desktop.get_child_count()):
+        app = desktop.get_child_at_index(index)
+        if app is not None and app.get_process_id() == process.pid:
+            app.clear_cache()
+            return [(name, node) for node in atspi.descendants(app) if (name := node.get_name()) in names]
+    return None
+
+
 def wait_for(process, name, *, absent=False):
     deadline = time.monotonic() + 12
     while time.monotonic() < deadline and process.poll() is None:
-        desktop = atspi.Atspi.get_desktop(0)
-        for index in range(desktop.get_child_count()):
-            app = desktop.get_child_at_index(index)
-            if app is None or app.get_process_id() != process.pid:
-                continue
-            app.clear_cache()
-            found = [node for node in atspi.descendants(app) if node.get_name() == name]
-            if len(found) == (0 if absent else 1):
-                return None if absent else found[0]
+        found = matching_nodes(process, {name})
+        if found is not None and len(found) == (0 if absent else 1):
+            return None if absent else found[0][1]
         time.sleep(0.025)
     raise RuntimeError(f"Unexpected AT-SPI presence for {name}")
 
@@ -53,7 +57,11 @@ def check_exit(process, _nodes, _expected):
     sample = round((time.monotonic() - start) * 1000)
     exiting = invoke(copy)
     wait_for(process, "Exiting Copy callbacks: 1")
+    # Sample around 150 ms of animation time while the panel is still exiting.
+    time.sleep(max(0, start + 3.6 - time.monotonic()))
     wait_for(process, "Collection bar exiting")
+    late_time = round((time.monotonic() - start) * 1000)
+    late = {name for name, _ in matching_nodes(process, {"Copy", "Clear selection", "1 selected"})}
     wait_for(process, "Collection bar closed")
     for name in ("Copy", "Clear selection", "1 selected", "Actions"):
         wait_for(process, name, absent=True)
@@ -68,6 +76,8 @@ def check_exit(process, _nodes, _expected):
         "provider": "AT-SPI",
         "animationSlowdown": 24,
         "exiting": {**exiting, "label": label, "sampledAfterMs": sample},
+        "lateExit": {"sampledAfterMs": late_time, "copyPresent": "Copy" in late,
+                     "clearPresent": "Clear selection" in late, "labelPresent": "1 selected" in late},
         "callbackDeliveredDuringExit": True,
         "nodesRemoved": True,
         "staleAction": stale,
