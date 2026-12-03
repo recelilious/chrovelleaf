@@ -1,6 +1,6 @@
 # Serialized desktop tests
 
-Run any test that moves global focus, injects system input, uses the IME candidate UI or relies on foreground-window ownership through the same Windows session mutex. Start WSLg tests that require exclusive desktop input through the Windows wrapper as well. Use a single wrapper invocation for the full sequence, including capture and assertions. The wrapper checks the quota gate after acquiring the mutex and forwards the child exit code. A timeout leaves the active test running.
+Run any test that moves global focus, injects system input, uses the IME candidate UI or relies on foreground-window ownership through the same Windows session mutex. Start WSLg tests that require exclusive desktop input through the Windows wrapper as well. Use a single wrapper invocation for the full sequence, including capture and assertions. The wrapper checks the quota gate after acquiring the mutex whenever the checkout has a chat map or a gate file, or the WSL launcher has already required the gate. A gate that disappears while waiting still blocks launch. The wrapper forwards the child exit code. A timeout leaves the active test running.
 
 ```powershell
 & ./tools/with-desktop.ps1 -Program node -ArgumentList @('tools/check-consumer-package.mjs', '--run')
