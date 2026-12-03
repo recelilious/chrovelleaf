@@ -7,6 +7,7 @@ import {createRequire} from 'node:module';
 import {basename, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {triggerModes} from './menu-trigger-modes.mjs';
+import {nestedMenus} from './nested-menus.mjs';
 
 const fixture = fileURLToPath(new URL('.', import.meta.url));
 const dependencies = resolve(process.argv[2] ?? fixture);
@@ -160,6 +161,8 @@ try {
   const report = {upstream: pins.s2, os: platform(), release: release(), browser: browser.version(), profiles: {}};
   if (process.argv[4] === '--trigger-modes') {
     report.triggerModes = await triggerModes(browser, origin, output, waitForPaint);
+  } else if (process.argv[4] === '--nested') {
+    report.nested = await nestedMenus(browser, origin, output, waitForPaint);
   } else for (const theme of ['light', 'dark']) {
     for (const density of ['fine', 'coarse']) {
       const name = `${theme}-${density}`;

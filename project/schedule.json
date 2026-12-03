@@ -590,8 +590,8 @@
       "issue": 30,
       "owner": "disclosure",
       "status": "implemented-with-gaps",
-      "pr": 150,
-      "resume": "Merged PR 150 after 51 responsive checkpoints and five width boundaries on Windows and both WSLg clients. The disclosure owner is aligning compact panel semantics and the precedence of row and collection disable flags on codex/narrow-tabs-parity."
+      "pr": 160,
+      "resume": "PR 160 aligns narrow picker selection, disabled precedence and keyboard navigation. Verify the role and focus scope of a single stateful public panel when the header changes presentation."
     },
     {
       "id": "overlays",
@@ -668,7 +668,7 @@
       "owner": "menus",
       "status": "implemented-with-gaps",
       "pr": 154,
-      "resume": "PR 154 retains an arbitrary-depth path. Fix stale commits after in-place removal or disabling of the focused row in Menu, Picker and ComboBox, then verify the repaired head on Windows and both WSLg protocols."
+      "resume": "Merged PR 154. The verified public installer tracks in-place row mutations. Windows and both WSLg clients covered five reference descendants, deeper native paths, structural edits and invalid row activation in Menu, Picker and ComboBox."
     },
     {
       "id": "navigation",

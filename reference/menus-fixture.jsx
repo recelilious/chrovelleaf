@@ -78,6 +78,24 @@ const params = new URLSearchParams(location.search);
 const review = params.has('review');
 const geometry = params.get('geometry');
 
+function NestedMenus() {
+  function Panel({level}) {
+    return <Menu onAction={action} UNSAFE_style={{width: 104}}>
+      <MenuItem id={`disabled-${level}`} isDisabled>Off</MenuItem>
+      {level < 5 ? <SubmenuTrigger>
+        <MenuItem id={`branch-${level + 1}`}>{String.fromCharCode(65 + level)}</MenuItem>
+        <Panel level={level + 1} />
+      </SubmenuTrigger> : <MenuItem id="deep-leaf">Done</MenuItem>}
+    </Menu>;
+  }
+  return <Anchor x={params.has('rtl') ? 512 : 24} y={24}>
+    <MenuTrigger>
+      <ActionButton UNSAFE_style={{width: 104}}>Nested</ActionButton>
+      <Panel level={0} />
+    </MenuTrigger>
+  </Anchor>;
+}
+
 function TriggerModes() {
   return [
     ['contextMenu', 'Point', 96, 56, false],
@@ -128,7 +146,8 @@ function Review() {
 createRoot(document.getElementById('app')).render(
   <Provider locale={params.has('rtl') ? 'ar' : 'en-US'} background="base"
     UNSAFE_style={{width: 640, height: 470, fontFamily: 'Arial'}}>
-    {params.has('triggers') ? <TriggerModes /> : geometry ? <Geometry /> : review ? <Review /> : <>
+    {params.has('nested') ? <NestedMenus /> :
+      params.has('triggers') ? <TriggerModes /> : geometry ? <Geometry /> : review ? <Review /> : <>
       <Anchor x={32} y={32}><MenuExample /></Anchor>
       <Anchor x={148} y={32}><ActionMenu onAction={action}><MenuItem id="edit">Edit</MenuItem></ActionMenu></Anchor>
       <Anchor x={215} y={16}><PickerExample /></Anchor>

@@ -14,7 +14,7 @@ use std::{
     time::Duration,
 };
 
-async fn wait(ms: u64) {
+pub(crate) async fn wait(ms: u64) {
     let mut woke = false;
     poll_fn(|cx| {
         if woke {
@@ -28,18 +28,19 @@ async fn wait(ms: u64) {
     .await;
 }
 
-fn key(window: &Window, key: Key, modifier: Option<Key>) {
+pub(crate) fn key(window: &Window, key: impl Into<slint::SharedString>, modifier: Option<Key>) {
     if let Some(m) = modifier {
         window.dispatch_event(WindowEvent::KeyPressed { text: m.into() });
     }
-    window.dispatch_event(WindowEvent::KeyPressed { text: key.into() });
-    window.dispatch_event(WindowEvent::KeyReleased { text: key.into() });
+    let text = key.into();
+    window.dispatch_event(WindowEvent::KeyPressed { text: text.clone() });
+    window.dispatch_event(WindowEvent::KeyReleased { text });
     if let Some(m) = modifier {
         window.dispatch_event(WindowEvent::KeyReleased { text: m.into() });
     }
 }
 
-fn pointer(window: &Window, down: bool, button: PointerEventButton, x: f32, y: f32) {
+pub(crate) fn pointer(window: &Window, down: bool, button: PointerEventButton, x: f32, y: f32) {
     let position = LogicalPosition::new(x, y);
     window.dispatch_event(if down {
         WindowEvent::PointerPressed { position, button }
@@ -70,13 +71,13 @@ fn touch(window: &Window, down: bool, x: f32, y: f32) {
     }));
 }
 
-fn pointer_move(window: &Window, x: f32, y: f32) {
+pub(crate) fn pointer_move(window: &Window, x: f32, y: f32) {
     window.dispatch_event(WindowEvent::PointerMoved {
         position: LogicalPosition::new(x, y),
     });
 }
 
-fn capture(window: &Window, directory: &Path, density: &str, name: &str) {
+pub(crate) fn capture(window: &Window, directory: &Path, density: &str, name: &str) {
     let frame = window
         .take_snapshot()
         .expect("software-rendered MenuTrigger fixture");
