@@ -84,7 +84,7 @@ node tools/compare-menu-trigger-modes.mjs "$out/browser" "$out/xwayland"
 
 The locked S2 fixture renders the root and five descendants using its public `SubmenuTrigger` and `Menu` components. Each panel starts with a disabled row. The keyboard trace skips it, opens the next panel with the logical forward arrow, and alternates Escape with the logical back arrow. Every step restores the owning row, and the final Escape restores the trigger. The pointer trace opens all five descendants by hover, then clicks the final leaf and checks one action and trigger focus restoration. [Submenu source and contract](menus-contract.md#submenu-paths)
 
-At scale 1 in a 640 × 470 viewport, the matching native trace compares all six panel rectangles in LTR and RTL at fine and coarse density. Menus are 104 px wide. In this case each descendant is 94 px farther along the inline direction, and 32 px lower at fine density or 40 px lower at coarse density. Panels are 80 px and 96 px tall, respectively. The trace also checks each keyboard focus key and takes settled captures of both open paths.
+At scale 1 in a 640 × 470 viewport, the matching native trace compares all six panel rectangles in LTR and RTL at fine and coarse density. Menus are 104 px wide. In this case each descendant is 94 px farther along the inline direction, and 32 px lower at fine density or 40 px lower at coarse density. Panels are 80 px and 96 px tall, respectively. The trace checks each keyboard focus key and verifies that only the focused leaf has a keyboard outline with all panels open. Open ancestors retain their expanded-row background. Both paths have settled captures.
 
 The native consumer uses the public `MenuTrigger`, `MenuRow` and `MenuLogic` installer. Its additional checks open a sixth descendant by pointer and a ninth by keyboard, exercise a sibling branch, and update the model while deep panels are open. Reordering a retained row moves its descendant anchor while preserving focus. Disabling, removing or reparenting a branch closes its suffix and focuses the first surviving enabled row in the owning panel without dispatching an action. These model updates are native checks.
 
@@ -95,7 +95,7 @@ $out = "$project/.project-local/nested-menus"
 node reference/menus.mjs "$project/reference" "$out/browser" --nested
 & "$project/tools/with-desktop.ps1" -Program "$env:CARGO_TARGET_DIR/debug/chrovelleaf-menus-consumer.exe" -ArgumentList @("$out/windows", '--nested')
 node tools/compare-nested-menus.mjs "$out/browser" "$out/windows"
-& $linux -Worktree $menus -Command 'export CARGO_TARGET_DIR="$HOME/.cache/chrovelleaf/linux-smoke"; bash tools/check-menus-wslg.sh build wayland && bash tools/check-menus-wslg.sh build x11'
+& $linux -Worktree $menus -Command 'export PATH="$HOME/.cargo/bin:$PATH" CARGO_TARGET_DIR="$HOME/.cache/chrovelleaf/linux-smoke"; bash tools/check-menus-wslg.sh build wayland && bash tools/check-menus-wslg.sh build x11'
 & $linux -Worktree $menus -Desktop -Command 'export CARGO_TARGET_DIR="$HOME/.cache/chrovelleaf/linux-smoke"; bash tools/check-menus-wslg.sh run wayland /mnt/e/Dev/chrovelleaf/.project-local/nested-menus/wayland --nested && bash tools/check-menus-wslg.sh run x11 /mnt/e/Dev/chrovelleaf/.project-local/nested-menus/x11 --nested'
 node tools/compare-nested-menus.mjs "$out/browser" "$out/wayland"
 node tools/compare-nested-menus.mjs "$out/browser" "$out/x11"

@@ -1,6 +1,23 @@
 import assert from 'node:assert/strict';
 import {join} from 'node:path';
 
+async function settledBounds(page, popup, waitForPaint) {
+  await waitForPaint(page, popup);
+  const element = await popup.elementHandle();
+  try {
+    // S2 can finish the opacity transition before completing the entrance slide.
+    const result = await page.waitForFunction(node => {
+      const {translate} = getComputedStyle(node);
+      if (translate !== 'none' && !translate.split(' ').every(axis => parseFloat(axis) === 0)) return false;
+      const {x, y, width, height} = node.getBoundingClientRect();
+      return {x, y, width, height};
+    }, element, {timeout: 3000});
+    try { return await result.jsonValue(); } finally { await result.dispose(); }
+  } finally {
+    await element.dispose();
+  }
+}
+
 export async function nestedMenus(browser, origin, output, waitForPaint) {
   const result = {};
   for (const [rtl, coarse] of [[false, false], [false, true], [true, false], [true, true]]) {
@@ -28,13 +45,15 @@ export async function nestedMenus(browser, origin, output, waitForPaint) {
         const name = label(level);
         await active(name);
         const popup = popupOf(name);
-        await waitForPaint(page, popup);
-        const bounds = await popup.boundingBox();
+        const bounds = await settledBounds(page, popup, waitForPaint);
         const placement = await popup.getAttribute('data-placement');
         panels.push({bounds, placement, focus: name});
         if (level < 5) await page.keyboard.press(forward);
       }
       assert.equal(await page.getByRole('menu').count(), 6);
+      const outlined = await Promise.all(panels.map(panel =>
+        item(panel.focus).evaluate(row => row.matches(':focus-visible'))));
+      assert.deepEqual(outlined, [false, false, false, false, false, true]);
       await page.screenshot({path: join(output, `${profile}-keyboard.png`), animations: 'disabled'});
       const returned = [];
       for (let level = 5; level > 0; level--) {
@@ -53,8 +72,7 @@ export async function nestedMenus(browser, origin, output, waitForPaint) {
         const name = label(level);
         await item(name).waitFor();
         const popup = popupOf(name);
-        await waitForPaint(page, popup);
-        pointer.push(await popup.boundingBox());
+        pointer.push(await settledBounds(page, popup, waitForPaint));
         if (level < 5) await item(name).hover();
       }
       assert.equal(await page.getByRole('menu').count(), 6);
@@ -62,7 +80,7 @@ export async function nestedMenus(browser, origin, output, waitForPaint) {
       await item('Done').click();
       await page.getByRole('menu').first().waitFor({state: 'hidden'});
       assert.deepEqual(await page.evaluate(() => window.menuTrace), [['action', 'deep-leaf']]);
-      result[profile] = {panels, returned, pointer, action: 'deep-leaf'};
+      result[profile] = {panels, outlined, returned, pointer, action: 'deep-leaf'};
     } finally {
       await page.context().close();
     }

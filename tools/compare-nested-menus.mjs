@@ -22,6 +22,7 @@ for (const profile of ['ltr-fine', 'ltr-coarse', 'rtl-fine', 'rtl-coarse']) {
   assert.deepEqual(expected.panels.map(panel => panel.placement), ['bottom', ...Array(5).fill(side)]);
   assert.deepEqual(actual.panels, expected.panels.map(panel =>
     ({bounds: panel.bounds, focus: keys.get(panel.focus)})), `${profile} keyboard panels and focus`);
+  assert.deepEqual(actual.outlined, expected.outlined, `${profile} keyboard focus outline`);
   assert.deepEqual(actual.pointer, expected.pointer, `${profile} pointer panels`);
   assert.deepEqual(actual.returned, expected.returned.map(label => keys.get(label)), `${profile} back and Escape`);
   assert.equal(actual.action, expected.action, `${profile} leaf action`);

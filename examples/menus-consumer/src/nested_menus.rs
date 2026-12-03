@@ -166,6 +166,21 @@ async fn trace(ui: &NestedMenuWindow, directory: &Path, rtl: bool, coarse: bool)
     wait(60).await;
     let panels = enter(ui, 5, 5, rtl).await;
     capture(window, directory, &label, "keyboard");
+    let frame = window.take_snapshot().expect("settled submenu paint");
+    let row_height = if coarse { 40 } else { 32 };
+    // Sample the top center of each enabled row, where the keyboard outline is solid.
+    let outlined: Vec<_> = panels
+        .iter()
+        .map(|panel| {
+            let rect = &panel["bounds"];
+            let x = (rect["x"].as_f64().unwrap() + rect["width"].as_f64().unwrap() / 2.0) as usize;
+            let y = rect["y"].as_f64().unwrap() as usize + 8 + row_height;
+            let offset = (y * frame.width() as usize + x) * 4;
+            let pixel = &frame.as_bytes()[offset..offset + 4];
+            pixel[2] > pixel[1] && pixel[1] > pixel[0]
+        })
+        .collect();
+    assert_eq!(outlined, [false, false, false, false, false, true]);
     let mut returned = Vec::new();
     for level in (1..=5).rev() {
         let back = if rtl { Key::RightArrow } else { Key::LeftArrow };
@@ -187,7 +202,7 @@ async fn trace(ui: &NestedMenuWindow, directory: &Path, rtl: bool, coarse: bool)
 
     let pointer_panels = open_by_pointer(ui, directory, &label, 5, rtl, coarse).await;
     println!("{label}: five nested keyboard and pointer panels passed");
-    json!({"panels":panels,"returned":returned,"pointer":pointer_panels,"action":"deep-leaf"})
+    json!({"panels":panels,"outlined":outlined,"returned":returned,"pointer":pointer_panels,"action":"deep-leaf"})
 }
 
 async fn open_by_pointer(
