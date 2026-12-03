@@ -374,9 +374,9 @@
         "x11-drag-source"
       ],
       "status": "in-progress",
-      "pr": 134,
+      "pr": 147,
       "acceptance": "Audit packaged sources and third-party material, validate a standalone consumer on all target platforms, record known differences and release readiness.",
-      "resume": "Draft preview.3 stages the reproducible 9fcfcec archive and its verified checksums and inventory. All five native consumer runs, both Apple target checks and the registry dry run passed. Audit newer interaction changes separately before advancing the candidate."
+      "resume": "Preview.3 contains the reproducible 9fcfcec archive. PR 147 validates later changes on Windows and Fedora. PR 163 repaired the packaged example link. Run the combined checks again on the next candidate."
     },
     {
       "id": "press",
@@ -590,8 +590,8 @@
       "issue": 30,
       "owner": "disclosure",
       "status": "implemented-with-gaps",
-      "pr": 160,
-      "resume": "Merged PR 160 after 71 checks and five boundaries per local profile. The stock example uses two panel presentations for the compact group role. Preserve a single stateful content subtree in the next public panel implementation."
+      "pr": 162,
+      "resume": "PR 162 retained the same editor, caret and keyboard focus when a TabPanel switches presentation. Update the public responsive example to use the verified single-panel pattern."
     },
     {
       "id": "overlays",
@@ -617,8 +617,8 @@
       "issue": 31,
       "owner": "overlays",
       "status": "implemented-with-gaps",
-      "pr": 157,
-      "resume": "Merged PR 157. At 2x the Windows release median close-to-desktop threshold changed from 88.63 to 81.78 ms; observed maxima increased. Trace pointer, focus and accessibility over the live S2 exit before replacing synchronous capture."
+      "pr": 161,
+      "resume": "PR 157 measured retained-exit rendering costs. PR 161 compares live child state, accessibility, pointer input and focus during exit and reversal against the pinned reference."
     },
     {
       "id": "collections",
@@ -668,7 +668,7 @@
       "owner": "menus",
       "status": "implemented-with-gaps",
       "pr": 154,
-      "resume": "Merged PR 154. The verified public installer tracks in-place row mutations. Windows and both WSLg clients covered five reference descendants, deeper native paths, structural edits and invalid row activation in Menu, Picker and ComboBox."
+      "resume": "PR 154 covered deep submenus and stale item commits. Check default text matching against the pinned React Aria behavior for locale and combining characters."
     },
     {
       "id": "navigation",
@@ -1191,7 +1191,7 @@
       "status": "in-progress",
       "pr": 158,
       "acceptance": "Verify a packaged native X11 drag source with a separate text and multi-file target on Xvfb and WSLg XWayland. Exercise negotiation, replacement, rejection, cancellation and single completion.",
-      "resume": "PR 158 implements the native X11 source. Review selection ownership and drag negotiation, then verify the packaged client against separate peers on Xvfb and WSLg XWayland."
+      "resume": "The external Xvfb peer exercised selection, Move, proxy Link, re-entry and teardown. Verify repeated Escape cancellation on projected XWayland before accepting PR 158."
     },
     {
       "id": "resumable-local-ci",
