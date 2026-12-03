@@ -23,10 +23,16 @@ fn publish(ui: &NotificationsWindow, keys: &[&str]) {
                 "arrival" => (ToastVariant::Neutral, "Incoming message", "Archive"),
                 "replacement" => (ToastVariant::Neutral, "Replacement message", "Review"),
                 "repeat-replacement" => (ToastVariant::Positive, "Replacement message", "Review"),
+                "edited-replacement" => (
+                    ToastVariant::Neutral,
+                    "Updated replacement message",
+                    "Details",
+                ),
+                "new-details" => (ToastVariant::Positive, "New details message", "Details"),
                 _ => unreachable!(),
             };
             ToastEntry {
-                key: (*key).into(),
+                key: key.strip_prefix("edited-").unwrap_or(*key).into(),
                 variant,
                 message: message.into(),
                 action_label: action_label.into(),
@@ -53,6 +59,7 @@ fn focus(ui: &NotificationsWindow, expanded: bool, focused_key: &str) {
 #[derive(Default)]
 struct Events {
     actions: Cell<usize>,
+    last_action: RefCell<(slint::SharedString, slint::SharedString)>,
     dismissals: Cell<usize>,
     outside: Cell<usize>,
 }
@@ -61,8 +68,15 @@ impl Events {
     fn observe(ui: &NotificationsWindow) -> Rc<Self> {
         let events = Rc::new(Self::default());
         let observed = events.clone();
+        let window = ui.as_weak();
         ui.on_action(move |key| {
-            assert_eq!(key.as_str(), "lead");
+            let entry = window
+                .unwrap()
+                .get_toasts()
+                .iter()
+                .find(|entry| entry.key == key)
+                .expect("action key belongs to the live queue");
+            *observed.last_action.borrow_mut() = (key, entry.action_label);
             observed.actions.set(observed.actions.get() + 1);
         });
         let observed = events.clone();
@@ -85,6 +99,14 @@ enum Step {
     Publish(&'static [&'static str]),
     Undo(bool),
     Outside(bool),
+    PointerAction {
+        label: &'static str,
+        allowed: bool,
+    },
+    KeyboardAction {
+        key: &'static str,
+        label: &'static str,
+    },
     End {
         expanded: bool,
         key: &'static str,
@@ -253,6 +275,65 @@ fn retention_plan() -> VecDeque<(u64, Step)> {
             start += 660;
         }
     }
+    for reduced in [false, true] {
+        use Step::{Escape, Expand, KeyboardAction, PointerAction, Publish, Reset};
+        steps.extend([
+            (start, Reset(reduced)),
+            (start + 650, Expand),
+            (start + 1150, Publish(&["replacement", "lead", "old"])),
+            (
+                start + 1700,
+                PointerAction {
+                    label: "Review",
+                    allowed: true,
+                },
+            ),
+            (
+                start + 1750,
+                Publish(&["edited-replacement", "lead", "old"]),
+            ),
+            (
+                start + 1900,
+                PointerAction {
+                    label: "Review",
+                    allowed: false,
+                },
+            ),
+            (
+                start + 1940,
+                KeyboardAction {
+                    key: "replacement",
+                    label: "Details",
+                },
+            ),
+            (start + 2400, Escape),
+            (start + 3050, Reset(reduced)),
+            (start + 3700, Expand),
+            (
+                start + 4250,
+                PointerAction {
+                    label: "Undo",
+                    allowed: true,
+                },
+            ),
+            (start + 4300, Publish(&["new-details", "middle", "old"])),
+            (
+                start + 4450,
+                PointerAction {
+                    label: "Undo",
+                    allowed: false,
+                },
+            ),
+            (
+                start + 4490,
+                KeyboardAction {
+                    key: "new-details",
+                    label: "Details",
+                },
+            ),
+        ]);
+        start += 5100;
+    }
     steps
 }
 
@@ -308,6 +389,37 @@ impl Capture {
                 assert_eq!(self.events.outside.get() - before, usize::from(allowed));
                 self.probe(ui, "outside", allowed);
             }
+            Step::PointerAction { label, allowed } => {
+                let before = self.events.actions.get();
+                // The pre-edit click checks this coordinate against the live old affordance.
+                click(ui, 714.0, 554.0);
+                assert_eq!(
+                    self.events.actions.get() - before,
+                    usize::from(allowed),
+                    "pointer {label}"
+                );
+                if allowed {
+                    assert_eq!(self.events.last_action.borrow().1.as_str(), label);
+                }
+                self.probe(ui, &format!("pointer {label}"), allowed);
+            }
+            Step::KeyboardAction {
+                key: toast_key,
+                label,
+            } => {
+                let before = self.events.actions.get();
+                ui.invoke_focus_toast(toast_key.into());
+                key(ui, Key::Tab);
+                key(ui, Key::Return);
+                assert_eq!(self.events.actions.get(), before + 1, "keyboard {label}");
+                let observed = self.events.last_action.borrow();
+                assert_eq!(
+                    (observed.0.as_str(), observed.1.as_str()),
+                    (toast_key, label)
+                );
+                assert_eq!(self.events.dismissals.get(), 0);
+                self.probe(ui, &format!("keyboard {label} {toast_key}"), true);
+            }
             Step::End {
                 expanded,
                 key,
@@ -343,7 +455,7 @@ impl Capture {
         }
     }
 
-    fn probe(&mut self, ui: &NotificationsWindow, name: &str, allowed: bool) {
+    fn probe(&self, ui: &NotificationsWindow, name: &str, allowed: bool) {
         let mode = if ui.get_reduced() {
             "reduced"
         } else {
@@ -430,6 +542,18 @@ fn external_models_and_stack_motion_preserve_focus_and_pointer_lifetime() {
         slint::platform::update_timers_and_animations();
     }
 
+    fn action_center(ui: &NotificationsWindow, label: &str) -> (f32, f32) {
+        let action = i_slint_backend_testing::ElementHandle::find_by_accessible_label(ui, label)
+            .next()
+            .expect("live button");
+        let position = action.absolute_position();
+        let size = action.size();
+        (
+            position.x + size.width / 2.0,
+            position.y + size.height / 2.0,
+        )
+    }
+
     i_slint_backend_testing::init_integration_test_with_mock_time();
     // The testing backend can only be initialized once per test process.
     super::host_updates::external_models_reconcile_focus_and_release_the_clock_without_dismissals();
@@ -491,6 +615,7 @@ fn external_models_and_stack_motion_preserve_focus_and_pointer_lifetime() {
             ElementHandle::find_by_accessible_label(&ui, "Undo").count(),
             1
         );
+        let undo_center = action_center(&ui, "Undo");
         host.remove(0);
         elapse(2);
         elapse(2);
@@ -513,7 +638,7 @@ fn external_models_and_stack_motion_preserve_focus_and_pointer_lifetime() {
             .find_all()
             .is_empty());
         let actions = events.actions.get();
-        undo(&ui);
+        click(&ui, undo_center.0, undo_center.1);
         assert_eq!(events.actions.get(), actions);
         host.insert(
             0,
@@ -534,6 +659,11 @@ fn external_models_and_stack_motion_preserve_focus_and_pointer_lifetime() {
             ElementHandle::find_by_accessible_label(&ui, "Review").count(),
             1
         );
+        ui.invoke_focus_toast("replacement".into());
+        key(&ui, Key::Tab);
+        key(&ui, Key::Return);
+        assert_eq!(events.actions.get(), actions + 1);
+        assert_eq!(events.last_action.borrow().1.as_str(), "Review");
         elapse(190);
         assert!(
             !layers().find_all().is_empty(),
@@ -545,10 +675,11 @@ fn external_models_and_stack_motion_preserve_focus_and_pointer_lifetime() {
             "retirement releases its paint"
         );
         assert_eq!(events.dismissals.get(), 0);
-        assert_eq!(events.actions.get(), actions);
+        assert_eq!(events.actions.get(), actions + 1);
 
         // A replacement at the same index and length still publishes new paint.
         ui.invoke_focus_toast("replacement".into());
+        let review_center = action_center(&ui, "Review");
         host.set_row_data(
             0,
             ToastEntry {
@@ -570,7 +701,12 @@ fn external_models_and_stack_motion_preserve_focus_and_pointer_lifetime() {
             ElementHandle::find_by_accessible_label(&ui, "Details").count(),
             1
         );
+        click(&ui, review_center.0, review_center.1);
+        assert_eq!(events.actions.get(), actions + 1);
+        key(&ui, Key::Tab);
+        key(&ui, Key::Return);
+        assert_eq!(events.actions.get(), actions + 2);
+        assert_eq!(events.last_action.borrow().1.as_str(), "Details");
         assert_eq!(events.dismissals.get(), 0);
-        assert_eq!(events.actions.get(), actions);
     }
 }

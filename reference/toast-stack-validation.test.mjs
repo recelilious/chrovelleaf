@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {
-  capturePlan, checkCard, checkWidthTrajectory, indexFrames, indexHeader, sampleOffsets, validateAssets, validateBrowserTrace,
+  capturePlan, checkCard, checkRetentionTimes, checkWidthTrajectory, indexFrames, indexHeader, sampleOffsets, validateAssets, validateBrowserTrace,
 } from './toast-stack-validation.mjs';
 
 test('the replay requires the full native and browser frame manifests', () => {
@@ -54,4 +54,17 @@ test('interruption geometry permits reflow within comparable positions and rejec
   checkCard([513, 467, 293, 56], browser, tolerance, 'arrival');
   assert.throws(() => checkCard([513, 420, 293, 56], browser, tolerance, 'arrival'), /arrival y measured 420/);
   assert.throws(() => checkCard([513, 467, 336, 56], browser, tolerance, 'arrival'), /arrival width measured 336/);
+});
+
+test('retention replay rejects forged times and compressed samples', () => {
+  const prefix = 'normal-repeat-remove';
+  const times = [['before-120', 135], ['0', 38], ['120', 147], ['260', 278], ['400', 410], ['520', 524]];
+  const frames = new Map(times.map(([name, elapsedMs]) => [prefix + '-' + name, {elapsedMs}]));
+  checkRetentionTimes(frames, prefix);
+  frames.get(prefix + '-260').elapsedMs = 50;
+  assert.throws(() => checkRetentionTimes(frames, prefix), /outside the 255–370 ms window/);
+  frames.get(prefix + '-260').elapsedMs = 278;
+  frames.get(prefix + '-0').elapsedMs = 99;
+  frames.get(prefix + '-120').elapsedMs = 120;
+  assert.throws(() => checkRetentionTimes(frames, prefix), /elapsed gap from the previous sample is 21 ms/);
 });

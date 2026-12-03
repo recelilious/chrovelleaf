@@ -63,6 +63,27 @@ export function validateAssets(files, extension, plan) {
   assert.equal(assets.size, 0, 'Unexpected captures ' + [...assets].join(', '));
 }
 
+export function checkRetentionTimes(frames, prefix) {
+  const windows = [
+    ['before-120', 120, 285],
+    ['0', 16, 100], ['120', 115, 235], ['260', 255, 370], ['400', 390, 500], ['520', 510, 650],
+  ];
+  let previous;
+  for (const [sample, lower, upper] of windows) {
+    const name = prefix + '-' + sample;
+    const elapsed = frames.get(name)?.elapsedMs;
+    assert(Number.isInteger(elapsed) && elapsed >= lower && elapsed <= upper,
+      name + ' elapsed ' + elapsed + ' ms falls outside the ' + lower + '–' + upper + ' ms window');
+    if (sample !== 'before-120') {
+      if (previous !== undefined) {
+        assert(elapsed - previous >= 60 && elapsed - previous <= 190,
+          name + ' elapsed gap from the previous sample is ' + (elapsed - previous) + ' ms');
+      }
+      previous = elapsed;
+    }
+  }
+}
+
 export function checkCard(box, references, tolerance, label) {
   assert(box && references.length && references.every(Boolean), label + ' requires visible card bounds');
   for (const [i, property] of ['x', 'y', 'width', 'height'].entries()) {
