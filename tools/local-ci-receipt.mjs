@@ -2,6 +2,7 @@ import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from
 import { linkSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { hostname } from 'node:os';
 import { join } from 'node:path';
+import { recordProcess, recordedProcessIsLive } from './local-ci-process.mjs';
 
 const version = 1;
 const runId = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -50,16 +51,6 @@ function readKey(file, create) {
   }
 }
 
-function isAlive(pid) {
-  if (!Number.isSafeInteger(pid) || pid <= 0) return false;
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch (error) {
-    return error.code !== 'ESRCH';
-  }
-}
-
 export function receiptStore(directory, commit, platform, arch, checks) {
   const dir = join(directory, commit);
   const keyFile = join(directory, 'receipt-key');
@@ -81,7 +72,7 @@ export function receiptStore(directory, commit, platform, arch, checks) {
     start(source, resumable) {
       mkdirSync(dir, { recursive: true });
       const evidence = { ...scope, id: randomUUID(), started: new Date().toISOString(),
-        owner: { host, pid: process.pid }, status: 'running', resumable,
+        owner: { host, ...recordProcess(process.pid) }, status: 'running', resumable,
         resumedFrom: source?.id ?? null, checks: source?.checks ?? [], active: null };
       save(evidence, true);
       return evidence;
@@ -127,7 +118,7 @@ export function receiptStore(directory, commit, platform, arch, checks) {
         throw new Error('A verified local CI receipt requires the full suite');
       }
       if (['running', 'verified'].includes(evidence.status) && evidence.owner?.host === host &&
-          (isAlive(evidence.owner.pid) || isAlive(evidence.active?.pid))) {
+          (recordedProcessIsLive(evidence.owner) || recordedProcessIsLive(evidence.active))) {
         throw new Error('The original run or its unfinished check is still running');
       }
       return evidence;

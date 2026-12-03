@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { receiptStore } from './local-ci-receipt.mjs';
+import { recordProcess } from './local-ci-process.mjs';
 import { checkGate } from './quota/policy.mjs';
 
 const git = args => execFileSync('git', args, { encoding: 'utf8' }).trim();
@@ -99,7 +100,7 @@ async function main() {
         evidence.active = { index, name: check.name, result: 'running', started: new Date(start).toISOString() };
         receipts.save(evidence);
         await execute(check, pid => {
-          evidence.active.pid = pid;
+          Object.assign(evidence.active, recordProcess(pid));
           receipts.save(evidence);
         });
         verifyWorkspace();

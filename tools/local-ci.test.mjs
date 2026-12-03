@@ -6,6 +6,9 @@ import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
+import { recordProcess, recordedProcessIsLive } from './local-ci-process.mjs';
+
+const hasBirthIdentity = ['linux', 'win32'].includes(process.platform);
 
 function fixture(t) {
   const cwd = mkdtempSync(join(tmpdir(), 'chrovelleaf-local-ci-'));
@@ -23,7 +26,7 @@ function fixture(t) {
   const gate = join(state, 'quota', 'gate.json');
   const git = (...args) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
   for (const path of ['tools/quota', 'project', '.project-local/quota']) mkdirSync(join(cwd, path), { recursive: true });
-  for (const path of ['local-ci.mjs', 'local-ci-receipt.mjs', 'quota/policy.mjs']) {
+  for (const path of ['local-ci.mjs', 'local-ci-receipt.mjs', 'local-ci-process.mjs', 'quota/policy.mjs']) {
     copyFileSync(new URL(`./${path}`, import.meta.url), join(cwd, 'tools', path));
   }
   writeFileSync(join(cwd, '.gitignore'), '/.project-local/\n');
@@ -71,6 +74,11 @@ function fixture(t) {
   const evidenceDir = join(dir, commit);
   const receipt = id => join(evidenceDir, `${id}.json`);
   const read = id => JSON.parse(readFileSync(receipt(id), 'utf8'));
+  function writeSigned(evidence) {
+    const signature = createHmac('sha256', readFileSync(join(dir, 'receipt-key')))
+      .update(JSON.stringify(evidence)).digest('hex');
+    writeFileSync(receipt(evidence.id), JSON.stringify({ ...evidence, signature }));
+  }
   const writeGate = paused => writeFileSync(gate, JSON.stringify({ paused, checkedAt: new Date().toISOString() }));
   const log = (name = 'cases.log') => existsSync(join(state, name))
     ? readFileSync(join(state, name), 'utf8').trim().split('\n') : [];
@@ -93,7 +101,7 @@ function fixture(t) {
     return run;
   }
 
-  return { cwd, state, dir, evidenceDir, commit, git, read, receipt, writeGate, log, start,
+  return { cwd, state, dir, evidenceDir, commit, git, read, receipt, writeGate, writeSigned, log, start,
     run: parameters => start(parameters).done };
 }
 
@@ -151,15 +159,17 @@ test('a hard interruption preserves the complete prefix and reruns the in-flight
   const original = readFileSync(f.receipt(id), 'utf8');
   assert.deepEqual(f.read(id).checks.map(check => check.name), ['first', 'skip']);
   assert.equal(f.read(id).active.name, 'partial');
+  if (hasBirthIdentity) {
+    assert.equal(typeof f.read(id).owner.birth, 'string');
+    assert.equal(typeof f.read(id).active.birth, 'string');
+  }
 
   const overlap = await f.run({ args: ['--resume', id] });
   assert.match(overlap.stderr, /unfinished check is still running/);
   const exited = new Promise(resolve => run.child.once('exit', resolve));
   run.child.kill('SIGKILL');
   await exited;
-  let childStillRunning = true;
-  try { process.kill(f.read(id).active.pid, 0); } catch { childStillRunning = false; }
-  if (childStillRunning) {
+  if (recordedProcessIsLive(f.read(id).active)) {
     const orphan = await f.run({ args: ['--resume', id] });
     assert.match(orphan.stderr, /unfinished check is still running/);
   }
@@ -175,6 +185,31 @@ test('a hard interruption preserves the complete prefix and reruns the in-flight
   assert.equal(f.read(resumed.id).status, 'complete');
   assert.equal(existsSync(join(linked, '.project-local', 'ci')), false);
   assert.equal(readFileSync(f.receipt(id), 'utf8'), original);
+  assert.deepEqual(f.log(), ['first', 'partial', 'partial', 'last']);
+});
+
+test('a reused PID differs from the recorded writer and child instances', { timeout: 30_000, skip: !hasBirthIdentity }, async t => {
+  const f = fixture(t);
+  const failed = await f.run({ mode: 'fail' });
+  assert.notEqual(failed.status, 0);
+  const { signature, ...source } = f.read(failed.id);
+  const args = ['--resume', failed.id];
+  const current = recordProcess(process.pid);
+  assert.equal(typeof current.birth, 'string');
+  const previous = { ...current, birth: current.birth.replace(/\d+$/, ticks => String(BigInt(ticks) - 1n)) };
+  source.status = 'running';
+  source.active.result = 'running';
+
+  // With the same numeric PID, either matching birth is sufficient to refuse overlap.
+  for (const [owner, active] of [[current, previous], [previous, current]]) {
+    f.writeSigned({ ...source, owner: { ...source.owner, ...owner }, active: { ...source.active, ...active } });
+    const blocked = await f.run({ args });
+    assert.match(blocked.stderr, /unfinished check is still running/);
+  }
+  f.writeSigned({ ...source, owner: { ...source.owner, ...previous }, active: { ...source.active, ...previous } });
+  const resumed = await f.run({ args });
+  assert.equal(resumed.status, 0, resumed.stderr);
+  assert.match(resumed.stdout, /Reusing 2 of 4 cases/);
   assert.deepEqual(f.log(), ['first', 'partial', 'partial', 'last']);
 });
 
@@ -210,9 +245,8 @@ test('failed attempts can resume but dirty, altered, out-of-scope and invalid pr
   const altered = (change, sign = true) => {
     const { signature, ...value } = structuredClone(original);
     change(value);
-    const tag = sign ? createHmac('sha256', readFileSync(join(f.dir, 'receipt-key')))
-      .update(JSON.stringify(value)).digest('hex') : signature;
-    writeFileSync(f.receipt(failed.id), JSON.stringify({ ...value, signature: tag }));
+    if (sign) f.writeSigned(value);
+    else writeFileSync(f.receipt(failed.id), JSON.stringify({ ...value, signature }));
   };
   altered(value => { value.checks[0].elapsedMs++; }, false);
   assert.match((await f.run({ args })).stderr, /authentication failed/);

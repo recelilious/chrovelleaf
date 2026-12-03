@@ -17,6 +17,8 @@ node tools/local-ci.mjs --resume RUN_ID --report
 
 Use the same clean commit, operating system, architecture and ordered check configuration. The runner verifies the receipt using the primary checkout's local receipt key and starts a new run with a separate ID and a `resumedFrom` reference. Passed cases and valid platform skips in the prefix are reused. The first unfinished or failed case runs again. If the old runner or its current child is still active on the same host, wait for it to exit before resuming.
 
+Windows records the process creation time. Linux and WSL record the kernel boot ID and process start ticks. This lets the runner distinguish a reused PID from the process in the receipt. On other platforms or when the OS identity cannot be read, the runner conservatively treats an occupied PID as active. [Windows process creation time](https://learn.microsoft.com/windows/win32/api/processthreadsapi/nf-processthreadsapi-getprocesstimes) · [Linux process start time](https://docs.kernel.org/filesystems/proc.html)
+
 Historical receipts remain available for inspection. Resumption requires the signed receipts produced by the current runner. A fresh run without `--report` can still validate local edits, with its receipt marked ineligible for reuse. Keep the receipts and the key under the ignored primary checkout.
 
 Exercise the runner with `node --test tools/local-ci.test.mjs`. Its temporary repositories and mock GitHub client leave the project coordinator's runs and commit statuses untouched.
