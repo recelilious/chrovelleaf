@@ -77,6 +77,8 @@ Chromium kept `aria-describedby` on the currently visible DOM help or error. Its
 
 For the first Title failure, Chromium included `required`, `invalid entry` and the Spanish text as separate parts. Stock included both status words in its combined description. Both final extended runs submitted `required` and `Escribe un título.` and omitted the separate `invalid entry` phrase for Title, while UIA validity was false in both settled snapshots. The repeated extended run submitted the Spanish error in 54 ms. It included the separate invalid status for Notes, as did the first extended run. An earlier extended capture also included that status for Title. These observations measure message delivery and settled provider state separately from the provider state at the instant of the focus event.
 
+The [first-invalid focus follow-up](form-first-invalid-status.md#observed-focus-and-validity) checks the event cache directly and verifies the prepared Windows adapter change.
+
 For each client, a replay moved the genuine Spanish submission before its input boundary, replaced the Notes error with the prior Title error, and assigned the correct Notes text to the stale Title runtime ID. The comparator rejected all nine variants. Receipt tests also cover speech tagged to a different phase or arriving on the next phase boundary.
 
 The captured text is NVDA's submission to the synth, with Spanish words supplied by the application and the English voice profile retained. Audible pronunciation, speaker timing, braille, other readers, other localized messages and platforms outside Windows remain untested here.

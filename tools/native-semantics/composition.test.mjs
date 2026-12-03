@@ -34,6 +34,7 @@ test('standard and specialized fixtures use the same combined native semantics',
   const bridge = staged('vendor/i-slint-backend-winit-1.19.1/accesskit.rs');
   assert.match(bridge, /node\.set_labelled_by\(vec!\[title_id\]\)/);
   assert.match(bridge, /node\.set_described_by\(vec!\[id\]\)/);
+  assert.match(bridge, /#\[cfg\(target_os = "windows"\)\]\n        if self\.global_property_tracker\.is_dirty\(\) \{\n            self\.rebuild_tree_of_dirty_nodes\(\);\n            return;/);
   assert.match(staged('vendor/accesskit_consumer-0.39.2/src/node.rs'), /pub fn described_by\(/);
   assert.match(staged('vendor/accesskit_windows-0.35.2/src/node.rs'), /UIA_DescribedByPropertyId =>/);
   assert.match(staged('vendor/accesskit_atspi_common-0.21.1/src/node.rs'), /RelationType::DescribedBy/);

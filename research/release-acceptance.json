@@ -228,10 +228,10 @@
         "areas": ["input", "accessibility"],
         "targets": ["windows-winit"],
         "entries": ["Form", "TextField", "TextArea"],
-        "observed": "NVDA submitted the host-supplied Spanish Title error, restored English help and the Notes error in pinned Chromium and both packaged native modes. Both final extended runs omitted the separate invalid-entry phrase on the first Title failure while settled UIA reported invalid.",
+        "observed": "NVDA submitted the host-supplied Spanish Title error, restored English help and the Notes error in pinned Chromium and both packaged native modes. The updated prepared Windows adapter exposes current validity and description in the real first-invalid focus event across three cold runs.",
         "remaining": "Audible pronunciation, braille, other readers and locales, and non-Windows reader delivery remain unmeasured.",
-        "check": "Replay the isolated NVDA phases for explicit submit, focused repeat, correction, next-invalid focus and reset. Check the message, reader runtime ID and time boundary.",
-        "source": "docs/form-validation-reader.md#observed-windows-endpoints",
+        "check": "Replay the isolated NVDA phases for explicit submit, focused repeat, correction, next-invalid focus and reset. Compare cached focus properties, live reads, editor identity and action timing.",
+        "source": "docs/form-first-invalid-status.md#observed-focus-and-validity",
         "issues": [321]
       }
     ],

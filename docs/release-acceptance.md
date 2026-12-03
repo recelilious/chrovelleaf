@@ -723,10 +723,10 @@ Run the example with `cargo run --locked --manifest-path examples/text-fields/Ca
 
 | Import | Windows | WSLg Wayland | WSLg XWayland | Remaining family checks |
 | --- | --- | --- | --- | --- |
-| `Form` | Compared [100][evidence-100] [101][evidence-101] [102][evidence-102] [103][evidence-103] [104][evidence-104] [105][evidence-105] | Compared [100][evidence-100] [101][evidence-101] [106][evidence-106] [105][evidence-105] | Compared [100][evidence-100] [101][evidence-101] [106][evidence-106] [105][evidence-105] | [Form error and required-state relationships](#form-error-and-required-state-relationships), [Windows Form reader delivery](#windows-form-reader-delivery) |
-| `SearchField` | Compared [100][evidence-100] [101][evidence-101] [107][evidence-107] [102][evidence-102] [108][evidence-108] [109][evidence-109] [104][evidence-104] | Compared [100][evidence-100] [101][evidence-101] [107][evidence-107] [106][evidence-106] | Compared [100][evidence-100] [101][evidence-101] [107][evidence-107] [106][evidence-106] | [Physical text editing and composition](#physical-text-editing-and-composition), [SearchField composition, search and clear](#searchfield-composition-search-and-clear), [Form error and required-state relationships](#form-error-and-required-state-relationships) |
-| `TextArea` | Compared [100][evidence-100] [101][evidence-101] [107][evidence-107] [102][evidence-102] [110][evidence-110] [103][evidence-103] [104][evidence-104] | Compared [100][evidence-100] [101][evidence-101] [107][evidence-107] [106][evidence-106] | Compared [100][evidence-100] [101][evidence-101] [107][evidence-107] [106][evidence-106] | [Physical text editing and composition](#physical-text-editing-and-composition), [Form error and required-state relationships](#form-error-and-required-state-relationships), [Windows Form reader delivery](#windows-form-reader-delivery) |
-| `TextField` | Compared [100][evidence-100] [101][evidence-101] [107][evidence-107] [102][evidence-102] [110][evidence-110] [103][evidence-103] [104][evidence-104] | Compared [100][evidence-100] [101][evidence-101] [107][evidence-107] [106][evidence-106] | Compared [100][evidence-100] [101][evidence-101] [107][evidence-107] [106][evidence-106] | [Physical text editing and composition](#physical-text-editing-and-composition), [Form error and required-state relationships](#form-error-and-required-state-relationships), [Windows Form reader delivery](#windows-form-reader-delivery) |
+| `Form` | Compared [100][evidence-100] [101][evidence-101] [102][evidence-102] [103][evidence-103] [104][evidence-104] [105][evidence-105] [106][evidence-106] | Compared [100][evidence-100] [101][evidence-101] [107][evidence-107] [106][evidence-106] | Compared [100][evidence-100] [101][evidence-101] [107][evidence-107] [106][evidence-106] | [Form error and required-state relationships](#form-error-and-required-state-relationships), [Windows Form reader delivery](#windows-form-reader-delivery) |
+| `SearchField` | Compared [100][evidence-100] [101][evidence-101] [108][evidence-108] [102][evidence-102] [109][evidence-109] [110][evidence-110] [105][evidence-105] | Compared [100][evidence-100] [101][evidence-101] [108][evidence-108] [107][evidence-107] | Compared [100][evidence-100] [101][evidence-101] [108][evidence-108] [107][evidence-107] | [Physical text editing and composition](#physical-text-editing-and-composition), [SearchField composition, search and clear](#searchfield-composition-search-and-clear), [Form error and required-state relationships](#form-error-and-required-state-relationships) |
+| `TextArea` | Compared [100][evidence-100] [101][evidence-101] [108][evidence-108] [102][evidence-102] [111][evidence-111] [103][evidence-103] [104][evidence-104] [105][evidence-105] | Compared [100][evidence-100] [101][evidence-101] [108][evidence-108] [107][evidence-107] | Compared [100][evidence-100] [101][evidence-101] [108][evidence-108] [107][evidence-107] | [Physical text editing and composition](#physical-text-editing-and-composition), [Form error and required-state relationships](#form-error-and-required-state-relationships), [Windows Form reader delivery](#windows-form-reader-delivery) |
+| `TextField` | Compared [100][evidence-100] [101][evidence-101] [108][evidence-108] [102][evidence-102] [111][evidence-111] [103][evidence-103] [104][evidence-104] [105][evidence-105] | Compared [100][evidence-100] [101][evidence-101] [108][evidence-108] [107][evidence-107] | Compared [100][evidence-100] [101][evidence-101] [108][evidence-108] [107][evidence-107] | [Physical text editing and composition](#physical-text-editing-and-composition), [Form error and required-state relationships](#form-error-and-required-state-relationships), [Windows Form reader delivery](#windows-form-reader-delivery) |
 
 ### Physical text editing and composition
 
@@ -764,15 +764,15 @@ Braille, audible speech and reader delivery outside the measured Windows NVDA pr
 
 ### Windows Form reader delivery
 
-**Recorded evidence** NVDA submitted the host-supplied Spanish Title error, restored English help and the Notes error in pinned Chromium and both packaged native modes. Both final extended runs omitted the separate invalid-entry phrase on the first Title failure while settled UIA reported invalid.
+**Recorded evidence** NVDA submitted the host-supplied Spanish Title error, restored English help and the Notes error in pinned Chromium and both packaged native modes. The updated prepared Windows adapter exposes current validity and description in the real first-invalid focus event across three cold runs.
 
 Audible pronunciation, braille, other readers and locales, and non-Windows reader delivery remain unmeasured.
 
-**Reproduce** Replay the isolated NVDA phases for explicit submit, focused repeat, correction, next-invalid focus and reset. Check the message, reader runtime ID and time boundary.
+**Reproduce** Replay the isolated NVDA phases for explicit submit, focused repeat, correction, next-invalid focus and reset. Compare cached focus properties, live reads, editor identity and action timing.
 
 **Entries** `Form`, `TextField`, `TextArea`.
 
-**Areas** input, accessibility. **Targets** Windows. [Source and limits](form-validation-reader.md#observed-windows-endpoints) · [#321](https://github.com/recelilious/chrovelleaf/issues/321)
+**Areas** input, accessibility. **Targets** Windows. [Source and limits](form-first-invalid-status.md#observed-focus-and-validity) · [#321](https://github.com/recelilious/chrovelleaf/issues/321)
 
 ## Drag, drop and file triggers
 
@@ -782,9 +782,9 @@ Run the example with `cargo run --locked --manifest-path examples/transfer/Cargo
 
 | Import | Windows | WSLg Wayland | WSLg XWayland | Remaining family checks |
 | --- | --- | --- | --- | --- |
-| `DragPreview` | Compared [111][evidence-111] [112][evidence-112] [113][evidence-113] | Compared [111][evidence-111] [112][evidence-112] [113][evidence-113] | Compared [111][evidence-111] [112][evidence-112] [113][evidence-113] | [External transfer peers and negotiated operations](#external-transfer-peers-and-negotiated-operations), [Transfer geometry and chooser focus](#transfer-geometry-and-chooser-focus), [Outgoing X11 desktop interoperability and WSLg extensions](#outgoing-x11-desktop-interoperability-and-wslg-extensions) |
-| `DropZone` | Compared [111][evidence-111] [112][evidence-112] [113][evidence-113] | Compared [111][evidence-111] [112][evidence-112] [113][evidence-113] | Compared [111][evidence-111] [112][evidence-112] [113][evidence-113] | [External transfer peers and negotiated operations](#external-transfer-peers-and-negotiated-operations), [Transfer geometry and chooser focus](#transfer-geometry-and-chooser-focus), [Outgoing X11 desktop interoperability and WSLg extensions](#outgoing-x11-desktop-interoperability-and-wslg-extensions) |
-| `FileTrigger` | Compared [111][evidence-111] [112][evidence-112] [113][evidence-113] | Compared [111][evidence-111] [112][evidence-112] [113][evidence-113] | Compared [111][evidence-111] [112][evidence-112] [113][evidence-113] | [Transfer geometry and chooser focus](#transfer-geometry-and-chooser-focus) |
+| `DragPreview` | Compared [112][evidence-112] [113][evidence-113] [114][evidence-114] | Compared [112][evidence-112] [113][evidence-113] [114][evidence-114] | Compared [112][evidence-112] [113][evidence-113] [114][evidence-114] | [External transfer peers and negotiated operations](#external-transfer-peers-and-negotiated-operations), [Transfer geometry and chooser focus](#transfer-geometry-and-chooser-focus), [Outgoing X11 desktop interoperability and WSLg extensions](#outgoing-x11-desktop-interoperability-and-wslg-extensions) |
+| `DropZone` | Compared [112][evidence-112] [113][evidence-113] [114][evidence-114] | Compared [112][evidence-112] [113][evidence-113] [114][evidence-114] | Compared [112][evidence-112] [113][evidence-113] [114][evidence-114] | [External transfer peers and negotiated operations](#external-transfer-peers-and-negotiated-operations), [Transfer geometry and chooser focus](#transfer-geometry-and-chooser-focus), [Outgoing X11 desktop interoperability and WSLg extensions](#outgoing-x11-desktop-interoperability-and-wslg-extensions) |
+| `FileTrigger` | Compared [112][evidence-112] [113][evidence-113] [114][evidence-114] | Compared [112][evidence-112] [113][evidence-113] [114][evidence-114] | Compared [112][evidence-112] [113][evidence-113] [114][evidence-114] | [Transfer geometry and chooser focus](#transfer-geometry-and-chooser-focus) |
 
 ### External transfer peers and negotiated operations
 
@@ -938,13 +938,14 @@ Issue links reflect the 2026-12-04 acceptance review. The linked issue keeps its
 [evidence-101]: text-fields-contract.md
 [evidence-102]: ../research/text-fields-browser.json
 [evidence-103]: form-validation-reader.md#observed-windows-endpoints
-[evidence-104]: form-validation-verification.md#windows-uia
-[evidence-105]: public-part-comparisons.md#form
-[evidence-106]: form-validation-verification.md#fedora-wslg-at-spi
-[evidence-107]: ../research/text-fields-comparison.json
-[evidence-108]: searchfield-windows-ime.md#observed-windows-endpoints
-[evidence-109]: text-fields-verification.md#windows-microsoft-pinyin-desktop-check
-[evidence-110]: windows-ime-editor-reference.md#observed-windows-endpoints
-[evidence-111]: transfer.md#local-platform-evidence
-[evidence-112]: transfer.md#per-state-pixel-comparison
-[evidence-113]: transfer.md#known-differences
+[evidence-104]: form-first-invalid-status.md#observed-focus-and-validity
+[evidence-105]: form-validation-verification.md#windows-uia
+[evidence-106]: public-part-comparisons.md#form
+[evidence-107]: form-validation-verification.md#fedora-wslg-at-spi
+[evidence-108]: ../research/text-fields-comparison.json
+[evidence-109]: searchfield-windows-ime.md#observed-windows-endpoints
+[evidence-110]: text-fields-verification.md#windows-microsoft-pinyin-desktop-check
+[evidence-111]: windows-ime-editor-reference.md#observed-windows-endpoints
+[evidence-112]: transfer.md#local-platform-evidence
+[evidence-113]: transfer.md#per-state-pixel-comparison
+[evidence-114]: transfer.md#known-differences
