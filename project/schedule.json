@@ -1529,8 +1529,8 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare editor and stepper focus rings, modality changes, repeated pointer stepping and traversal in Chromium and the archived native consumer.",
-      "resume": "PR 231 merged. The packaged host binding passed all three available window paths. Track the 14 residual differences in 130 focus observations, including standalone sibling modality and repeat after stepper blur.",
-      "pr": 231
+      "resume": "PR 231 merged the optional window modality. PR 241 exercises a held stepper key across in-window focus changes with host release and deactivation events.",
+      "pr": 241
     },
     {
       "id": "extended-workspace-distribution",
@@ -1602,6 +1602,32 @@
       "acceptance": "Compare a clean Cargo package, its complete per-file audit and independently generated crates.io dry-run bytes with the retained archive. Reject changed bytes and incomplete receipts.",
       "resume": "PR 239 merged. The new command reproduced the 408980c archive and registry dry run on Windows. Recompressing the same members produced a failing exit and no success receipt. The Fedora release verification has separate phase records.",
       "pr": 239
+    },
+    {
+      "id": "side-nav-panel-motion",
+      "issue": 242,
+      "title": "Match SideNav second-stage expansion and interrupted panel transitions",
+      "owner": "navigation",
+      "branch": "codex/side-nav-panel-motion",
+      "needs": [
+        "navigation"
+      ],
+      "status": "in-progress",
+      "acceptance": "Compare width, row imagery, staggered heading fades and focus during expansion, collapse, reversal and reduced motion in Chromium and a packaged application on Windows and both WSLg clients.",
+      "resume": "Capture nominal-speed Chromium and trace the pinned panel transitions before fixing the native motion."
+    },
+    {
+      "id": "text-skeleton-lines",
+      "issue": 243,
+      "title": "Render wrapped Text skeletons with the measured per-line geometry",
+      "owner": "identity",
+      "branch": "codex/text-skeleton-lines",
+      "needs": [
+        "identity"
+      ],
+      "status": "in-progress",
+      "acceptance": "Compare wrapped line silhouettes, last-line width, loading, resize, direction, intrinsic size and accessibility in the reference and a packaged external Text consumer.",
+      "resume": "Measure the source behavior and determine the line box contract before editing the native loading surface."
     }
   ],
   "reviews": [

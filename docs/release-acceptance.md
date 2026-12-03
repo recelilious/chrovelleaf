@@ -291,7 +291,7 @@ Native time segments remain in the anchors, while S2 can put time fields below t
 
 **Entries** `Calendar`, `RangeCalendar`, `DatePicker`, `DateRangePicker`.
 
-**Areas** visual. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](dates-verification.md#known-differences) · [#10](https://github.com/recelilious/chrovelleaf/issues/10)
+**Areas** visual. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](dates-verification.md#known-differences) · [#235](https://github.com/recelilious/chrovelleaf/issues/235)
 
 ## Disclosure, accordion and tabs
 
@@ -402,7 +402,7 @@ Representative samples cover masks, fills and shapes. Text wrapping, locale glyp
 
 **Reproduce** Repeat full card, status and badge regions with matched and fallback fonts in LTR and RTL. Compare accessible names and live status while replacing a badge value or image fallback.
 
-**Areas** visual, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](identity-verification.md#observations-and-limits) · [#10](https://github.com/recelilious/chrovelleaf/issues/10)
+**Areas** visual, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](identity-verification.md#observations-and-limits) · [#243](https://github.com/recelilious/chrovelleaf/issues/243)
 
 ## Progress indicators and meters
 
@@ -513,7 +513,7 @@ The native panel interpolates width and changes child visibility. The reported r
 
 **Entries** `SideNav`, `SideNavPanel`, `SideNavHeader`, `SideNavSection`.
 
-**Areas** motion, performance. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](navigation-verification.md#known-differences) · [#10](https://github.com/recelilious/chrovelleaf/issues/10)
+**Areas** motion, performance. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](navigation-verification.md#known-differences) · [#242](https://github.com/recelilious/chrovelleaf/issues/242)
 
 ## Alerts and toasts
 
@@ -542,7 +542,7 @@ Native two-dimensional stack transitions and the Chromium snapshot transition pa
 
 **Entries** `ToastContainer`.
 
-**Areas** visual, motion, performance. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](notifications.md#known-differences) · [#10](https://github.com/recelilious/chrovelleaf/issues/10)
+**Areas** visual, motion, performance. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](notifications.md#known-differences) · [#236](https://github.com/recelilious/chrovelleaf/issues/236)
 
 ## Numeric fields and sliders
 
@@ -779,6 +779,10 @@ Remaining work covers desktop file-manager interoperability, projected WSLg Move
 - Native table cell focus and lookup [#189](https://github.com/recelilious/chrovelleaf/issues/189)
 - Async loading in editable menus [#190](https://github.com/recelilious/chrovelleaf/issues/190)
 - Disclosure and Accordion interruption profiles [#201](https://github.com/recelilious/chrovelleaf/issues/201)
+- Time fields in picker popovers [#235](https://github.com/recelilious/chrovelleaf/issues/235)
+- Interrupted Show all transitions [#236](https://github.com/recelilious/chrovelleaf/issues/236)
+- SideNav panel and row motion [#242](https://github.com/recelilious/chrovelleaf/issues/242)
+- Wrapped Text skeleton line geometry [#243](https://github.com/recelilious/chrovelleaf/issues/243)
 
 Issue links reflect the 2026-12-03 acceptance review. The linked issue keeps its current status.
 
