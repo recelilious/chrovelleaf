@@ -46,7 +46,12 @@ impl Trace {
 
     async fn click_option(&self, label: &str) {
         let node = self
-            .node(label, AccessibleRole::ListItem)
+            .node("Sections", AccessibleRole::List)
+            .expect("open named picker list")
+            .query_descendants()
+            .match_accessible_role(AccessibleRole::ListItem)
+            .match_accessible_label(label)
+            .find_first()
             .expect("visible picker option");
         node.single_click(PointerEventButton::Left).await;
         self.pump();
@@ -109,16 +114,54 @@ impl Trace {
                         size.height,
                     )
                 });
-        let options = ["Overview", "Details", "History"]
-            .into_iter()
-            .filter_map(|label| {
-                self.node(label, AccessibleRole::ListItem)
-                    .map(|node| format!("{label}:{}", node.accessible_enabled() == Some(false)))
-            })
-            .collect::<Vec<_>>()
-            .join(",");
-        writeln!(self.output, "state\t{name}\t{mode}\t{}\t{}\t{}\t{}\t{value}\t{disabled}\t{width}\t{height}\t{options}\t{}\t{}\t{expanded}",
-            self.app.get_tab_width(), self.app.get_selected_key(), self.app.get_panel(), self.app.get_focused(),
+        let list = self.node("Sections", AccessibleRole::List);
+        assert_eq!(
+            list.is_some(),
+            expanded,
+            "list is exposed only while open at {name}"
+        );
+        let focus = self.app.get_focused();
+        let focus = if expanded && focus == "picker" {
+            "list"
+        } else {
+            focus.as_str()
+        };
+        let (count, options) = list.map_or((0, String::new()), |list| {
+            let count = list
+                .accessible_item_count()
+                .expect("picker list advertises its item count");
+            let descendants = list
+                .query_descendants()
+                .match_accessible_role(AccessibleRole::ListItem)
+                .find_all();
+            assert_eq!(
+                descendants.len(),
+                count,
+                "named list owns every option at {name}"
+            );
+            let entries = self.app.get_entries();
+            assert_eq!(count, entries.row_count());
+            let options = descendants
+                .into_iter()
+                .enumerate()
+                .map(|(index, node)| {
+                    assert_eq!(node.accessible_item_index(), Some(index));
+                    assert_eq!(node.accessible_item_selectable(), Some(true));
+                    let entry = entries.row_data(index).unwrap();
+                    let label = node.accessible_label().expect("named picker option");
+                    assert_eq!(label, entry.label);
+                    let disabled = !node.accessible_enabled().expect("option enabled state");
+                    let selected = node
+                        .accessible_item_selected()
+                        .expect("option selected state");
+                    format!("{label}:{disabled}:{selected}:{}", entry.key == focus)
+                })
+                .collect::<Vec<_>>()
+                .join(",");
+            (count, options)
+        });
+        writeln!(self.output, "state\t{name}\t{mode}\t{}\t{}\t{}\t{focus}\t{value}\t{disabled}\t{width}\t{height}\t{options}\t{}\t{}\t{expanded}\t{count}",
+            self.app.get_tab_width(), self.app.get_selected_key(), self.app.get_panel(),
             self.app.get_commits(), self.app.get_indicator_height()).unwrap();
         self.output.flush().unwrap();
     }
@@ -226,6 +269,58 @@ impl Trace {
         );
     }
 
+    fn replace(&self, initial: &[TabEntry], order: &[usize]) -> Rc<VecModel<TabEntry>> {
+        let entries = Rc::new(VecModel::from(
+            order
+                .iter()
+                .map(|index| initial[*index].clone())
+                .collect::<Vec<_>>(),
+        ));
+        self.app.set_entries(ModelRc::from(entries.clone()));
+        self.pump();
+        entries
+    }
+
+    fn open_model_changes(&mut self) {
+        let initial = self.app.get_entries().iter().collect::<Vec<_>>();
+        self.key(Key::DownArrow);
+        self.key(Key::DownArrow);
+        self.replace(&initial, &[0, 1, 2]);
+        self.sample("replace-open");
+        let reordered = self.replace(&initial, &[1, 2, 0]);
+        self.sample("reorder-open");
+        self.key(Key::DownArrow);
+        self.sample("arrow-after-reorder");
+        self.key(Key::UpArrow);
+        self.app.set_disabled_keys("|c|".into());
+        self.sample("disable-focused-key");
+        self.key(Key::DownArrow);
+        self.sample("arrow-after-disable");
+        self.app.set_disabled_keys("|b|".into());
+        self.pump();
+        self.key(Key::Home);
+        reordered.set_row_data(
+            1,
+            TabEntry {
+                disabled: true,
+                ..initial[2].clone()
+            },
+        );
+        self.sample("disable-focused-row");
+        reordered.set_row_data(1, initial[2].clone());
+        self.pump();
+        self.key(Key::Home);
+        self.replace(&initial, &[0, 2, 1]);
+        self.app.set_disabled_keys("".into());
+        self.pump();
+        self.replace(&initial, &[1, 0]);
+        self.sample("remove-focused-row");
+        self.key(Key::DownArrow);
+        self.sample("arrow-after-removal");
+        self.key(Key::Escape);
+        self.replace(&initial, &[0, 1, 2]);
+    }
+
     async fn flow(&mut self, manual: bool) {
         self.tab_from_before();
         self.key(Key::RightArrow);
@@ -266,6 +361,7 @@ impl Trace {
         self.key(Key::DownArrow);
         self.click_option("Overview").await;
         self.sample("pointer-commit");
+        self.open_model_changes();
         self.app.set_disabled_keys("|a||b||c|".into());
         self.tab_from_before();
         self.sample("all-disabled");

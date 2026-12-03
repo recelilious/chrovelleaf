@@ -48,7 +48,8 @@ async function sample(page) {
     const area = document.querySelector('#tabs');
     const list = area.querySelector('[role=tablist]');
     const picker = area.querySelector('button[aria-haspopup]');
-    const options = [...document.querySelectorAll('[role=option]')];
+    const popup = document.querySelector('[role=listbox]');
+    const options = [...(popup?.querySelectorAll('[role=option]') ?? [])];
     const active = document.activeElement;
     const panel = area.querySelector('[data-body]');
     const hidden = [...area.querySelectorAll('[data-hidden-tab]')];
@@ -66,9 +67,12 @@ async function sample(page) {
       panel: panel?.dataset.body ?? '',
       panelRole: panel?.closest('[role=tabpanel], [role=group]')?.getAttribute('role') ?? '',
       focus: active === document.body ? 'none' : active === picker ? 'picker' :
+        active === popup ? 'list' :
         active.id === 'before' || active.id === 'after' ? active.id :
           panel && active.contains(panel) ? 'panel' : active.textContent.trim(),
-      menu: options.map(option => [option.textContent.trim(), option.getAttribute('aria-disabled') === 'true']),
+      menuCount: options.length,
+      menu: options.map(option => [option.textContent.trim(), option.getAttribute('aria-disabled') === 'true',
+        option.getAttribute('aria-selected') === 'true', active === option]),
       commits: window.fixture.events
     };
   });
@@ -140,7 +144,34 @@ async function flow(page, activation) {
   await page.getByRole('option', {name: 'Overview'}).click();
   await page.evaluate(() => Promise.all(document.getAnimations().map(animation => animation.finished.catch(() => {}))));
   await record('pointer-commit');
+  await key('ArrowDown');
+  await key('ArrowDown');
+  await page.evaluate(() => window.fixture.replace(['a', 'b', 'c']));
+  await record('replace-open');
+  await page.evaluate(() => window.fixture.replace(['b', 'c', 'a']));
+  await record('reorder-open');
+  await key('ArrowDown');
+  await record('arrow-after-reorder');
+  await key('ArrowUp');
+  await page.evaluate(() => window.fixture.disableHistory(true));
+  await record('disable-focused-key');
+  await key('ArrowDown');
+  await record('arrow-after-disable');
+  await page.evaluate(() => window.fixture.disableHistory(false));
+  await key('Home');
+  await page.evaluate(() => window.fixture.replace(['b', 'c', 'a'], 'c'));
+  await record('disable-focused-row');
+  await page.evaluate(() => window.fixture.replace(['b', 'c', 'a']));
+  await key('Home');
+  await page.evaluate(() => { window.fixture.replace(['a', 'c', 'b']); window.fixture.enableAll(); });
+  await settle(page);
+  await page.evaluate(() => window.fixture.replace(['b', 'a']));
+  await record('remove-focused-row');
+  await key('ArrowDown');
+  await record('arrow-after-removal');
   await key('Escape');
+  await page.getByRole('listbox').waitFor({state: 'hidden'});
+  await page.evaluate(() => window.fixture.replace(['a', 'b', 'c']));
   await page.evaluate(() => window.fixture.disableAll(true));
   await page.locator('#before').focus();
   await key('Tab');

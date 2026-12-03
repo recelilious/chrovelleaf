@@ -431,6 +431,8 @@ export component TabPanel inherits Rectangle {
     }
 }
 
+struct TabPickerPosition { key: string, index: int }
+
 component TabsOverflowPicker inherits MenuStyle {
     in property <[TabEntry]> entries;
     in property <string> disabled-keys;
@@ -442,14 +444,14 @@ component TabsOverflowPicker inherits MenuStyle {
     in property <string> font-family;
     out property <bool> open: popup.is-open;
     out property <bool> has-focus: press.has-focus || popup.is-open;
-    out property <string> focused-key: popup.is-open && focused-index >= 0 && focused-index < entries.length
-        ? entries[focused-index].key : "";
+    out property <string> focused-key: popup.is-open ? focused-option : "";
     out property <length> intrinsic-width: 16px + (show-label ? measure.preferred-width : 0px) + icon-space;
     callback select(string);
     callback prepare-open();
 
     private property <length> icon-space: selected-entry.icon.width > 0 ? self.font-size + (show-label ? 6px : 0px) : 0px;
     private property <int> focused-index: -1;
+    private property <string> focused-option;
     private property <int> origin;
     private property <int> direction;
     private property <bool> wrap;
@@ -464,6 +466,20 @@ component TabsOverflowPicker inherits MenuStyle {
     private property <string> armed;
     private property <int> armed-index: -1;
     private property <string> armed-option;
+    private property <bool> opening;
+    private property <bool> reconciling;
+    private property <int> matching-index;
+    private property <string> requested-option;
+    private property <int> row-count: entries.length;
+    private property <int> row-revision;
+    private property <[TabPickerPosition]> remembered-options: [];
+    private property <[TabPickerPosition]> current-options: [];
+    private property <string> available-keys;
+    private property <bool> walking-history;
+    private property <int> history-serial;
+    private property <int> history-reports;
+    private property <int> history-rank;
+    private property <string> surviving-option;
 
     pure function selectable(index: int) -> bool {
         return root.enabled && index >= 0 && index < root.entries.length && root.entries[index].key != ""
@@ -471,6 +487,12 @@ component TabsOverflowPicker inherits MenuStyle {
     }
 
     function scan(start: int, step: int, loop: bool, commit: bool) {
+        reconciling = false;
+        requested-option = "";
+        begin-scan(start, step, loop, commit);
+    }
+
+    function begin-scan(start: int, step: int, loop: bool, commit: bool) {
         origin = start; direction = step; wrap = loop; committing = commit;
         reports = 0; candidate = -1; rank = entries.length + 1;
         scanning = root.entries.length > 0 && root.visible && root.enabled;
@@ -479,7 +501,16 @@ component TabsOverflowPicker inherits MenuStyle {
 
     function consider(index: int) {
         if (!scanning || index >= entries.length) { return; }
-        if (selectable(index) && (prefix == "" || entries[index].label.to-lowercase().starts-with(prefix))) {
+        let key = entries[index].key;
+        let eligible = selectable(index);
+        if (reconciling) {
+            current-options.push({ key: key, index: index });
+            if (eligible) { available-keys += DisclosureKeys.token(key); }
+            if (key == focused-option) { matching-index = index; }
+        }
+        let matches = requested-option != "" ? key == requested-option :
+            (prefix == "" || entries[index].label.to-lowercase().starts-with(prefix));
+        if (eligible && (reconciling || matches)) {
             let distance = (index - origin) * direction;
             let next-rank = distance > 0 ? distance : wrap ? distance + entries.length : entries.length + 1;
             if (next-rank < rank) { rank = next-rank; candidate = index; }
@@ -487,9 +518,72 @@ component TabsOverflowPicker inherits MenuStyle {
         reports += 1;
         if (reports == entries.length) {
             scanning = false;
-            if (candidate >= 0) {
+            if (reconciling) { finish-reconcile(); }
+            else if (requested-option != "") {
+                focus-option(candidate);
+                remembered-options = current-options;
+                requested-option = "";
+            }
+            else if (candidate >= 0) {
                 if (committing) { root.commit(candidate); }
-                else { root.focused-index = candidate; }
+                else { root.focus-option(candidate); }
+            }
+        }
+    }
+
+    function focus-option(index: int) {
+        focused-index = index;
+        focused-option = index >= 0 ? entries[index].key : "";
+    }
+
+    function reconcile() {
+        if (!root.open || !root.visible || !root.enabled) { return; }
+        if (entries.length == 0) { focus-option(-1); return; }
+        reconciling = true;
+        walking-history = false;
+        requested-option = "";
+        matching-index = -1;
+        available-keys = "";
+        current-options = [];
+        begin-scan(-1, 1, false, false);
+    }
+
+    function finish-reconcile() {
+        reconciling = false;
+        if (opening) {
+            opening = false;
+            focus-option(selectable(selected-index) ? selected-index : candidate);
+        } else if (matching-index >= 0) {
+            // A disabled focused key leaves focus on the list itself.
+            focus-option(selectable(matching-index) ? matching-index : -1);
+        } else if (focused-option != "" && remembered-options.length > 0) {
+            // On removal the reference walks the old order forwards, then backwards.
+            history-reports = 0;
+            history-rank = 2 * remembered-options.length + 1;
+            surviving-option = "";
+            walking-history = true;
+            history-serial += 1;
+            return;
+        }
+        remembered-options = current-options;
+    }
+
+    function consider-survivor(position: TabPickerPosition) {
+        if (!walking-history) { return; }
+        if (DisclosureKeys.contains(available-keys, position.key)) {
+            let offset = position.index - focused-index;
+            let rank = offset > 0 ? offset : remembered-options.length - offset;
+            if (rank < history-rank) { history-rank = rank; surviving-option = position.key; }
+        }
+        history-reports += 1;
+        if (history-reports == remembered-options.length) {
+            walking-history = false;
+            if (surviving-option != "") {
+                requested-option = surviving-option;
+                begin-scan(-1, 1, false, false);
+            } else {
+                focus-option(-1);
+                remembered-options = current-options;
             }
         }
     }
@@ -506,8 +600,8 @@ component TabsOverflowPicker inherits MenuStyle {
         typing = false;
         root.prepare-open();
         popup.show();
-        if (selectable(selected-index)) { root.focused-index = selected-index; }
-        else { root.scan(-1, 1, false, false); }
+        opening = true;
+        reconcile();
     }
 
     function close(restore: bool) {
@@ -518,12 +612,15 @@ component TabsOverflowPicker inherits MenuStyle {
     changed visible => { if (!root.visible) { root.close(false); } }
     changed enabled => { if (!root.enabled) { root.close(false); } }
     changed open => {
-        if (!root.open) { focused-index = -1; armed = ""; scanning = false; }
+        if (!root.open) {
+            focus-option(-1); armed = ""; scanning = false;
+            opening = false; walking-history = false; remembered-options = [];
+        }
     }
-    changed entries => { if (root.open) { root.close(true); } }
-    changed disabled-keys => {
-        if (root.open && !root.selectable(root.focused-index)) { root.scan(-1, 1, false, false); }
-    }
+    changed entries => { reconcile(); }
+    changed row-count => { reconcile(); }
+    changed row-revision => { reconcile(); }
+    changed disabled-keys => { reconcile(); }
 
     typeahead-expiry := Timer {
         interval: 1000ms;
@@ -541,6 +638,8 @@ component TabsOverflowPicker inherits MenuStyle {
 
     for entry[index] in (root.visible ? root.entries : []): Rectangle {
         visible: false;
+        property <string> option-key: entry.key;
+        property <bool> option-disabled: entry.disabled;
         property <int> scan-request: root.serial;
         property <int> handled-request: -1;
         function report() {
@@ -550,7 +649,24 @@ component TabsOverflowPicker inherits MenuStyle {
             }
         }
         init => { self.report(); }
+        changed option-key => { root.row-revision += 1; }
+        changed option-disabled => { root.row-revision += 1; }
         changed scan-request => { self.report(); }
+    }
+
+    for position[index] in root.remembered-options: Rectangle {
+        visible: false;
+        property <int> request: root.history-serial;
+        property <int> handled-request: -1;
+        function report() {
+            if (request != handled-request && index < root.remembered-options.length) {
+                handled-request = request;
+                // A reused repeat delegate can still hold the previous model row.
+                root.consider-survivor(root.remembered-options[index]);
+            }
+        }
+        init => { self.report(); }
+        changed request => { self.report(); }
     }
 
     press := PressInteraction {
@@ -621,16 +737,13 @@ component TabsOverflowPicker inherits MenuStyle {
         y: root.height + 6px;
         close-policy: close-on-click-outside;
         forward-focus: options-focus;
-        Rectangle {
-            width: 100%; height: 100%; border-radius: 8px;
-            background: root.dark ? #252525 : white;
-            border-width: 1px; border-color: root.border-color-token;
-            accessible-role: list;
-            accessible-label: root.accessible-name;
-            accessible-delegate-focus: root.focused-index;
-        }
         options-focus := FocusScope {
             width: 100%; height: 100%; focus-on-click: false;
+            accessible-role: list;
+            accessible-label: root.accessible-name;
+            accessible-item-count: root.entries.length;
+            accessible-delegate-focus: self.has-focus && root.selectable(root.focused-index)
+                && root.entries[root.focused-index].key == root.focused-option ? root.focused-index : -1;
             init => { self.focus(); }
             key-pressed(event) => {
                 if (event.modifiers.alt || event.modifiers.control || event.modifiers.meta) { return reject; }
@@ -662,34 +775,41 @@ component TabsOverflowPicker inherits MenuStyle {
             key-released(event) => {
                 if (event.text != root.armed) { return reject; }
                 root.armed = "";
-                if (root.focused-index == root.armed-index && root.focused-key == root.armed-option) {
+                if (root.focused-index == root.armed-index && root.selectable(root.armed-index)
+                    && root.entries[root.armed-index].key == root.armed-option) {
                     root.commit(root.armed-index);
                 }
                 return accept;
             }
-        }
-        viewport := Flickable {
-            x: 8px; y: 8px; width: parent.width - 16px; height: parent.height - 16px;
-            content-width: self.width; content-height: root.entries.length * root.control-height;
-            property <int> current: root.focused-index;
-            function reveal-option() {
-                if (current < 0) { return; }
-                let top = current * root.control-height;
-                let bottom = top + root.control-height;
-                if (top < -self.content-y) { self.content-y = -top; }
-                else if (bottom > self.height - self.content-y) { self.content-y = self.height - bottom; }
+
+            Rectangle {
+                width: 100%; height: 100%; border-radius: 8px;
+                background: root.dark ? #252525 : white;
+                border-width: 1px; border-color: root.border-color-token;
             }
-            init => { self.reveal-option(); }
-            changed current => { self.reveal-option(); }
-            for entry[index] in root.entries: PickerItem {
-                x: 0px; y: index * root.control-height; width: viewport.width; height: root.control-height;
-                dark: root.dark; coarse-input: root.coarse-input; rtl: root.rtl;
-                logical-index: index;
-                row-data: { key: entry.key, label: entry.label, icon: entry.icon, kind: MenuRowKind.item,
-                    enabled: root.selectable(index) };
-                active: root.focused-index == index;
-                selected: root.selected-index == index;
-                activated => { root.commit(index); }
+            viewport := Flickable {
+                x: 8px; y: 8px; width: parent.width - 16px; height: parent.height - 16px;
+                content-width: self.width; content-height: root.entries.length * root.control-height;
+                property <int> current: root.focused-index;
+                function reveal-option() {
+                    if (current < 0) { return; }
+                    let top = current * root.control-height;
+                    let bottom = top + root.control-height;
+                    if (top < -self.content-y) { self.content-y = -top; }
+                    else if (bottom > self.height - self.content-y) { self.content-y = self.height - bottom; }
+                }
+                init => { self.reveal-option(); }
+                changed current => { self.reveal-option(); }
+                for entry[index] in root.entries: PickerItem {
+                    x: 0px; y: index * root.control-height; width: viewport.width; height: root.control-height;
+                    dark: root.dark; coarse-input: root.coarse-input; rtl: root.rtl;
+                    logical-index: index;
+                    row-data: { key: entry.key, label: entry.label, icon: entry.icon, kind: MenuRowKind.item,
+                        enabled: root.selectable(index) };
+                    active: root.focused-key == entry.key && root.selectable(index);
+                    selected: root.selected-index == index;
+                    activated => { root.commit(index); }
+                }
             }
         }
     }

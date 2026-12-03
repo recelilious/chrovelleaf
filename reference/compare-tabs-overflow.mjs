@@ -45,20 +45,38 @@ assert.ok(before.required < before.width && after.required > after.width, 'S2 ob
 
 const checkpoints = ['wide-arrow', 'narrow-from-strip', 'narrow-tab', 'open', 'skip-disabled', 'disabled-pointer',
   'commit', 'menu-closed', 'host-selection', 'closed-arrow', 'reopen', 'wide-from-open', 'wide-first-tab', 'wide-tab',
-  'pointer-commit', 'all-disabled', 'control-disabled'];
+  'pointer-commit', 'replace-open', 'reorder-open', 'arrow-after-reorder', 'disable-focused-key',
+  'arrow-after-disable', 'disable-focused-row', 'remove-focused-row', 'arrow-after-removal', 'all-disabled', 'control-disabled'];
 const names = {Overview: 'a', Details: 'b', History: 'c'};
 function compare(row, expected) {
-  assert.equal(row.length, 15, `Native state field count for ${row[1]}`);
-  const [type, name, mode, width, key, panel, focus, value, disabled, triggerWidth, triggerHeight, menu, commits, indicator, expanded] = row;
+  assert.equal(row.length, 16, `Native state field count for ${row[1]}`);
+  const [type, name, mode, width, key, panel, focus, value, disabled, triggerWidth, triggerHeight, menu, commits, indicator, expanded, menuCount] = row;
   assert.equal(type, 'state');
   assert.ok(['true', 'false'].includes(disabled) && ['true', 'false'].includes(expanded));
+  assert.match(menuCount, /^\d+$/);
+  const options = menu ? menu.split(',').map(row => {
+    const [label, ...states] = row.split(':');
+    assert.equal(states.length, 3, `${name} option state count`);
+    assert.ok(states.every(state => state === 'true' || state === 'false'), `${name} option states`);
+    return [label, ...states.map(state => state === 'true')];
+  }) : [];
+  assert.equal(options.length, Number(menuCount), `${name} scoped option count`);
+  const afterRemoval = name === 'remove-focused-row' || name === 'arrow-after-removal';
+  assert.equal(options.length, expanded === 'true' ? (afterRemoval ? 2 : 3) : 0,
+    `${name} options are only present while open`);
   const normalized = {mode, width: Number(width), key, panel, focus, value, triggerDisabled: disabled === 'true',
-    expanded: expanded === 'true',
-    menu: menu ? menu.split(',').map(row => { const [label, disabled] = row.split(':'); return [label, disabled === 'true']; }) : [],
+    expanded: expanded === 'true', menuCount: Number(menuCount), menu: options,
     commits: commits.split(',').filter(Boolean)};
   const {required, trigger, panelRole, ...behavior} = expected;
   assert.equal(panelRole, expected.mode === 'picker' ? 'group' : 'tabpanel', `${name} S2 panel role`);
   behavior.focus = names[behavior.focus] ?? behavior.focus;
+  if (name === 'disable-focused-row') {
+    // S2's narrow PickerItem overrides the source Tab's per-row isDisabled prop.
+    assert.equal(behavior.focus, 'c');
+    assert.deepEqual(behavior.menu[1], ['History', false, false, true]);
+    behavior.focus = 'list';
+    behavior.menu = behavior.menu.map(option => option[0] === 'History' ? ['History', true, false, false] : option);
+  }
   assert.deepEqual(normalized, behavior, `${name} state and input`);
   if (expected.mode === 'picker') {
     assert.ok(trigger && Math.abs(Number(triggerWidth) - trigger[0]) <= 2, `${name} picker width`);

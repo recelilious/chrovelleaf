@@ -20,7 +20,12 @@ function Fixture() {
     resize: width => flushSync(() => setWidth(width)),
     select: key => flushSync(() => setSelected(key)),
     disableAll: value => flushSync(() => setDisabled(value ? ['a', 'b', 'c'] : ['b'])),
+    disableHistory: value => flushSync(() => setDisabled(value ? ['c'] : ['b'])),
+    enableAll: () => flushSync(() => setDisabled([])),
     disable: value => flushSync(() => setEnabled(!value)),
+    replace: (keys, disabledKey) => flushSync(() => setItems(keys.map(id => ({
+      ...entries.find(entry => entry.id === id), disabled: id === disabledKey
+    })))),
     long: value => flushSync(() => setItems(value ? [{id: 'a', label: 'Overview of the current historical records'}, ...entries.slice(1)] : entries)),
     count: value => flushSync(() => setItems(entries.slice(0, value)))
   };
@@ -34,7 +39,7 @@ function Fixture() {
           orientation={params.has('vertical') ? 'vertical' : 'horizontal'}
           keyboardActivation={params.has('manual') ? 'manual' : 'automatic'}
           onSelectionChange={key => { events.push(key); setSelected(key); }}>
-          <TabList>{items.map(({id, label}) => <Tab key={id} id={id}>{label}</Tab>)}</TabList>
+          <TabList>{items.map(({id, label, disabled}) => <Tab key={id} id={id} isDisabled={disabled}>{label}</Tab>)}</TabList>
           {items.map(({id}) => <TabPanel key={id} id={id}>
             <span data-body={id}>{id.toUpperCase()}</span>
           </TabPanel>)}
