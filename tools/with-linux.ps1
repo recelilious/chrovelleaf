@@ -80,7 +80,7 @@ function Test-TransientClosure($gate, $outageSince) {
 Confirm-Gate
 
 # Pass directory and shell text as separate argv entries. Run project code as the Fedora user.
-$start = 'cd -- "$1" || exit 1; exec /bin/bash -c "$2"'
+$start = 'export PATH="$HOME/.cargo/bin:$PATH"; cd -- "$1" || exit 1; exec /bin/bash -c "$2"'
 if ($BuildOnly) {
     $start = 'export CARGO_TARGET_DIR="$HOME/.cache/chrovelleaf/build-only"; ' + $start
 }

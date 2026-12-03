@@ -26,7 +26,7 @@ The build-only declaration uses the zero-dependency helper. Applications that in
 To build directly from GitHub, replace the local Chrovelleaf dependency in the same `[build-dependencies]` table with this pinned revision. A fresh Windows Rust application resolved the public repository at this revision and built a winit/software window containing Button and Divider. Keep the application's `Cargo.lock` for subsequent `cargo build --locked` runs.
 
 ```toml
-chrovelleaf = { git = "https://github.com/recelilious/chrovelleaf", rev = "f5c0164efd010958dad701b32b101fa6b2b0d853", default-features = false }
+chrovelleaf = { git = "https://github.com/recelilious/chrovelleaf", rev = "89aa66425b5779efcdafc29941ec49fd7e3c5928", default-features = false }
 ```
 
 Create `build.rs` beside `Cargo.toml` to register the packaged Slint entry file.
@@ -75,13 +75,17 @@ fn main() -> Result<(), slint::PlatformError> {
 }
 ```
 
-Run `cargo run` in the application directory. Activate **Save** with a click or with Tab and Space. The label changes to **Saved**. The application owns the window, event loop and state. The same Git dependency built the example on Fedora 44 WSL2. On WSLg XWayland the default winit build exposed the button through AT-SPI. For a Wayland-only native client, replace `backend-winit` in the Slint features above with `backend-winit-wayland`. Both clients changed the button name to **Saved** on a native accessibility action. The standalone example also demonstrates theme selection and divider orientation. [Example consumer](https://github.com/recelilious/chrovelleaf/tree/main/examples/consumer) · [Divider API and verification](divider.md)
+Run `cargo run` in the application directory. Activate **Save** with a click or with Tab and Space. The label changes to **Saved**. The application owns the window, event loop and state. To build for a single Linux display protocol, replace `backend-winit` with `backend-winit-wayland` for Wayland or `backend-winit-x11` for X11. On Fedora 44 WSL2, both protocol-specific clients changed **Save** to **Saved** when their buttons received an AT-SPI activation. The Wayland client used the WSLg Wayland socket and the X11 client used the WSLg XWayland display. The standalone example also demonstrates theme selection and divider orientation. [Example consumer](https://github.com/recelilious/chrovelleaf/tree/main/examples/consumer) · [Divider API and verification](divider.md)
 
 The content family uses the same registration for its text widgets and nested theme settings. [Content and provider API](content-contract.md)
 
 `ProgressBar`, `ProgressCircle` and `Meter` use the same named import. Enable Slint's `software-renderer-path` feature to render `ProgressCircle` with software. [Indicator API](indicators-contract.md) · [Example and verification](indicators-verification.md)
 
 Check which [Slint license](https://slint.dev/pricing) applies to your application before distributing the binary. Chrovelleaf's own source uses Apache-2.0.
+
+Applications using `Menu`, `Picker` or `ComboBox` can install the default row filtering and keyboard navigation callbacks with `chrovelleaf::install_menu_logic!` after creating each window. Add Chrovelleaf at the same revision to both Cargo dependency tables when using that Rust helper. [Menu setup and runnable example](menus.md)
+
+For a winit software window that animates interactive overlay content during dismissal, enable the `overlay-exit-paint` runtime feature and register the window's sampler. The guide shows the registration call and the focus and input bindings for host-controlled content. [Retained overlay paint](overlays.md#retained-exit-paint)
 
 Hosts can enable native appearance and accessibility settings in a runtime dependency. Keep the existing build dependency for library registration. [Native host preferences](preferences.md)
 

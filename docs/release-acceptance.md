@@ -214,7 +214,7 @@ Run the example with `cargo run --locked --manifest-path examples/colors-consume
 | `ColorSlider` | Compared [14][evidence-14] [15][evidence-15] [16][evidence-16] | Compared [17][evidence-17] [15][evidence-15] [16][evidence-16] | Compared [17][evidence-17] [15][evidence-15] [16][evidence-16] | [Color gradient, swatch and loupe profiles](#color-gradient-swatch-and-loupe-profiles), [Color picker navigation and names](#color-picker-navigation-and-names) |
 | `ColorSwatch` | Compared [14][evidence-14] [15][evidence-15] [16][evidence-16] | Compared [17][evidence-17] [15][evidence-15] [16][evidence-16] | Compared [17][evidence-17] [15][evidence-15] [16][evidence-16] | [Color gradient, swatch and loupe profiles](#color-gradient-swatch-and-loupe-profiles), [Color picker navigation and names](#color-picker-navigation-and-names) |
 | `ColorSwatchPicker` | Compared [14][evidence-14] [15][evidence-15] [16][evidence-16] | Compared [17][evidence-17] [15][evidence-15] [16][evidence-16] | Compared [17][evidence-17] [15][evidence-15] [16][evidence-16] | [Color gradient, swatch and loupe profiles](#color-gradient-swatch-and-loupe-profiles), [Color picker navigation and names](#color-picker-navigation-and-names) |
-| `ColorWheel` | Compared [14][evidence-14] [15][evidence-15] [16][evidence-16] | Compared [17][evidence-17] [15][evidence-15] [16][evidence-16] | Compared [17][evidence-17] [15][evidence-15] [16][evidence-16] | [Color gradient, swatch and loupe profiles](#color-gradient-swatch-and-loupe-profiles), [Color picker navigation and names](#color-picker-navigation-and-names) |
+| `ColorWheel` | Compared [14][evidence-14] [19][evidence-19] [20][evidence-20] [15][evidence-15] [16][evidence-16] | Compared [17][evidence-17] [21][evidence-21] [20][evidence-20] [15][evidence-15] [16][evidence-16] | Compared [17][evidence-17] [21][evidence-21] [20][evidence-20] [15][evidence-15] [16][evidence-16] | [Color gradient, swatch and loupe profiles](#color-gradient-swatch-and-loupe-profiles), [Color picker navigation and names](#color-picker-navigation-and-names) |
 
 ### Color gradient, swatch and loupe profiles
 
@@ -242,15 +242,15 @@ Run the example with `cargo run --locked --manifest-path examples/content-consum
 
 | Import | Windows | WSLg Wayland | WSLg XWayland | Remaining family checks |
 | --- | --- | --- | --- | --- |
-| `CenterBaseline` | Compared [19][evidence-19] | Compared [20][evidence-20] [21][evidence-21] | Compared [20][evidence-20] [21][evidence-21] | [Content typography and semantic composition](#content-typography-and-semantic-composition) |
-| `Content` | Compared [19][evidence-19] [12][evidence-12] | Compared [20][evidence-20] [21][evidence-21] [12][evidence-12] | Compared [20][evidence-20] [21][evidence-21] [12][evidence-12] | [Content typography and semantic composition](#content-typography-and-semantic-composition) |
-| `Footer` | Compared [19][evidence-19] [12][evidence-12] | Compared [20][evidence-20] [21][evidence-21] [12][evidence-12] | Compared [20][evidence-20] [21][evidence-21] [12][evidence-12] | [Content typography and semantic composition](#content-typography-and-semantic-composition) |
-| `Header` | Compared [19][evidence-19] [12][evidence-12] | Compared [20][evidence-20] [21][evidence-21] [12][evidence-12] | Compared [20][evidence-20] [21][evidence-21] [12][evidence-12] | [Content typography and semantic composition](#content-typography-and-semantic-composition) |
-| `Heading` | Compared [19][evidence-19] | Compared [20][evidence-20] [21][evidence-21] | Compared [20][evidence-20] [21][evidence-21] | [Content typography and semantic composition](#content-typography-and-semantic-composition) |
-| `Keyboard` | Compared [19][evidence-19] [12][evidence-12] | Compared [20][evidence-20] [21][evidence-21] [12][evidence-12] | Compared [20][evidence-20] [21][evidence-21] [12][evidence-12] | [Content typography and semantic composition](#content-typography-and-semantic-composition) |
-| `LabeledValue` | Compared [19][evidence-19] | Compared [20][evidence-20] [21][evidence-21] | Compared [20][evidence-20] [21][evidence-21] | [Content typography and semantic composition](#content-typography-and-semantic-composition) |
-| `Provider` | Compared [19][evidence-19] | Compared [20][evidence-20] [21][evidence-21] | Compared [20][evidence-20] [21][evidence-21] | [Content typography and semantic composition](#content-typography-and-semantic-composition) |
-| `Text` | Compared [19][evidence-19] | Compared [20][evidence-20] [21][evidence-21] | Compared [20][evidence-20] [21][evidence-21] | [Content typography and semantic composition](#content-typography-and-semantic-composition) |
+| `CenterBaseline` | Compared [22][evidence-22] | Compared [23][evidence-23] [24][evidence-24] | Compared [23][evidence-23] [24][evidence-24] | [Content typography and semantic composition](#content-typography-and-semantic-composition) |
+| `Content` | Compared [22][evidence-22] [12][evidence-12] | Compared [23][evidence-23] [24][evidence-24] [12][evidence-12] | Compared [23][evidence-23] [24][evidence-24] [12][evidence-12] | [Content typography and semantic composition](#content-typography-and-semantic-composition) |
+| `Footer` | Compared [22][evidence-22] [12][evidence-12] | Compared [23][evidence-23] [24][evidence-24] [12][evidence-12] | Compared [23][evidence-23] [24][evidence-24] [12][evidence-12] | [Content typography and semantic composition](#content-typography-and-semantic-composition) |
+| `Header` | Compared [22][evidence-22] [12][evidence-12] | Compared [23][evidence-23] [24][evidence-24] [12][evidence-12] | Compared [23][evidence-23] [24][evidence-24] [12][evidence-12] | [Content typography and semantic composition](#content-typography-and-semantic-composition) |
+| `Heading` | Compared [22][evidence-22] | Compared [23][evidence-23] [24][evidence-24] | Compared [23][evidence-23] [24][evidence-24] | [Content typography and semantic composition](#content-typography-and-semantic-composition) |
+| `Keyboard` | Compared [22][evidence-22] [12][evidence-12] | Compared [23][evidence-23] [24][evidence-24] [12][evidence-12] | Compared [23][evidence-23] [24][evidence-24] [12][evidence-12] | [Content typography and semantic composition](#content-typography-and-semantic-composition) |
+| `LabeledValue` | Compared [22][evidence-22] | Compared [23][evidence-23] [24][evidence-24] | Compared [23][evidence-23] [24][evidence-24] | [Content typography and semantic composition](#content-typography-and-semantic-composition) |
+| `Provider` | Compared [22][evidence-22] | Compared [23][evidence-23] [24][evidence-24] | Compared [23][evidence-23] [24][evidence-24] | [Content typography and semantic composition](#content-typography-and-semantic-composition) |
+| `Text` | Compared [22][evidence-22] | Compared [23][evidence-23] [24][evidence-24] | Compared [23][evidence-23] [24][evidence-24] | [Content typography and semantic composition](#content-typography-and-semantic-composition) |
 
 ### Content typography and semantic composition
 
@@ -268,12 +268,12 @@ Run the example with `cargo run --locked --manifest-path examples/dates-consumer
 
 | Import | Windows | WSLg Wayland | WSLg XWayland | Remaining family checks |
 | --- | --- | --- | --- | --- |
-| `Calendar` | Compared [22][evidence-22] [23][evidence-23] [24][evidence-24] | Compared [25][evidence-25] [26][evidence-26] | Compared [25][evidence-25] [26][evidence-26] | [Date input methods and range capture](#date-input-methods-and-range-capture), [Date picker time layout and scale](#date-picker-time-layout-and-scale) |
-| `DateField` | Compared [22][evidence-22] [23][evidence-23] [24][evidence-24] | Compared [25][evidence-25] [26][evidence-26] | Compared [25][evidence-25] [26][evidence-26] | [Date input methods and range capture](#date-input-methods-and-range-capture) |
-| `DatePicker` | Compared [22][evidence-22] [23][evidence-23] [24][evidence-24] | Compared [25][evidence-25] [26][evidence-26] | Compared [25][evidence-25] [26][evidence-26] | [Date input methods and range capture](#date-input-methods-and-range-capture), [Date picker time layout and scale](#date-picker-time-layout-and-scale) |
-| `DateRangePicker` | Compared [22][evidence-22] [23][evidence-23] [24][evidence-24] | Compared [25][evidence-25] [26][evidence-26] | Compared [25][evidence-25] [26][evidence-26] | [Date input methods and range capture](#date-input-methods-and-range-capture), [Date picker time layout and scale](#date-picker-time-layout-and-scale) |
-| `RangeCalendar` | Compared [22][evidence-22] [23][evidence-23] [24][evidence-24] | Compared [25][evidence-25] [26][evidence-26] | Compared [25][evidence-25] [26][evidence-26] | [Date input methods and range capture](#date-input-methods-and-range-capture), [Date picker time layout and scale](#date-picker-time-layout-and-scale) |
-| `TimeField` | Compared [22][evidence-22] [23][evidence-23] [24][evidence-24] | Compared [25][evidence-25] [26][evidence-26] | Compared [25][evidence-25] [26][evidence-26] | [Date input methods and range capture](#date-input-methods-and-range-capture) |
+| `Calendar` | Compared [25][evidence-25] [26][evidence-26] [27][evidence-27] | Compared [28][evidence-28] [29][evidence-29] | Compared [28][evidence-28] [29][evidence-29] | [Date input methods and range capture](#date-input-methods-and-range-capture), [Date picker time layout and scale](#date-picker-time-layout-and-scale) |
+| `DateField` | Compared [25][evidence-25] [26][evidence-26] [27][evidence-27] | Compared [28][evidence-28] [29][evidence-29] | Compared [28][evidence-28] [29][evidence-29] | [Date input methods and range capture](#date-input-methods-and-range-capture) |
+| `DatePicker` | Compared [25][evidence-25] [26][evidence-26] [27][evidence-27] | Compared [28][evidence-28] [29][evidence-29] | Compared [28][evidence-28] [29][evidence-29] | [Date input methods and range capture](#date-input-methods-and-range-capture), [Date picker time layout and scale](#date-picker-time-layout-and-scale) |
+| `DateRangePicker` | Compared [25][evidence-25] [26][evidence-26] [27][evidence-27] | Compared [28][evidence-28] [29][evidence-29] | Compared [28][evidence-28] [29][evidence-29] | [Date input methods and range capture](#date-input-methods-and-range-capture), [Date picker time layout and scale](#date-picker-time-layout-and-scale) |
+| `RangeCalendar` | Compared [25][evidence-25] [26][evidence-26] [27][evidence-27] | Compared [28][evidence-28] [29][evidence-29] | Compared [28][evidence-28] [29][evidence-29] | [Date input methods and range capture](#date-input-methods-and-range-capture), [Date picker time layout and scale](#date-picker-time-layout-and-scale) |
+| `TimeField` | Compared [25][evidence-25] [26][evidence-26] [27][evidence-27] | Compared [28][evidence-28] [29][evidence-29] | Compared [28][evidence-28] [29][evidence-29] | [Date input methods and range capture](#date-input-methods-and-range-capture) |
 
 ### Date input methods and range capture
 
@@ -301,19 +301,19 @@ Run the example with `cargo run --locked --manifest-path examples/disclosure/Car
 
 | Import | Windows | WSLg Wayland | WSLg XWayland | Remaining family checks |
 | --- | --- | --- | --- | --- |
-| `Accordion` | Compared [27][evidence-27] | Compared [27][evidence-27] | Compared [27][evidence-27] | [Disclosure coarse, dark and RTL profiles](#disclosure-coarse-dark-and-rtl-profiles) |
-| `AccordionItem` | Compared [27][evidence-27] | Compared [27][evidence-27] | Compared [27][evidence-27] | [Disclosure coarse, dark and RTL profiles](#disclosure-coarse-dark-and-rtl-profiles), [Spoken disclosure and animated focus](#spoken-disclosure-and-animated-focus) |
-| `AccordionItemHeader` | Compared [28][evidence-28] | Compared [28][evidence-28] | Compared [28][evidence-28] | [Disclosure coarse, dark and RTL profiles](#disclosure-coarse-dark-and-rtl-profiles) |
-| `AccordionItemPanel` | Compared [28][evidence-28] | Compared [28][evidence-28] | Compared [28][evidence-28] | [Disclosure coarse, dark and RTL profiles](#disclosure-coarse-dark-and-rtl-profiles), [Spoken disclosure and animated focus](#spoken-disclosure-and-animated-focus) |
-| `AccordionItemTitle` | Compared [27][evidence-27] | Compared [27][evidence-27] | Compared [27][evidence-27] | [Disclosure coarse, dark and RTL profiles](#disclosure-coarse-dark-and-rtl-profiles), [Spoken disclosure and animated focus](#spoken-disclosure-and-animated-focus) |
-| `Disclosure` | Compared [27][evidence-27] | Compared [27][evidence-27] | Compared [27][evidence-27] | [Disclosure coarse, dark and RTL profiles](#disclosure-coarse-dark-and-rtl-profiles), [Spoken disclosure and animated focus](#spoken-disclosure-and-animated-focus) |
-| `DisclosureHeader` | Compared [27][evidence-27] | Compared [27][evidence-27] | Compared [27][evidence-27] | [Disclosure coarse, dark and RTL profiles](#disclosure-coarse-dark-and-rtl-profiles) |
-| `DisclosurePanel` | Compared [27][evidence-27] | Compared [27][evidence-27] | Compared [27][evidence-27] | [Disclosure coarse, dark and RTL profiles](#disclosure-coarse-dark-and-rtl-profiles), [Spoken disclosure and animated focus](#spoken-disclosure-and-animated-focus) |
-| `DisclosureTitle` | Compared [27][evidence-27] | Compared [27][evidence-27] | Compared [27][evidence-27] | [Disclosure coarse, dark and RTL profiles](#disclosure-coarse-dark-and-rtl-profiles), [Spoken disclosure and animated focus](#spoken-disclosure-and-animated-focus) |
-| `Tab` | Compared [27][evidence-27] | Compared [27][evidence-27] | Compared [27][evidence-27] | [Responsive tab typography and screen readers](#responsive-tab-typography-and-screen-readers) |
-| `TabList` | Compared [27][evidence-27] | Compared [27][evidence-27] | Compared [27][evidence-27] | [Responsive tab typography and screen readers](#responsive-tab-typography-and-screen-readers) |
-| `TabPanel` | Compared [27][evidence-27] [29][evidence-29] [30][evidence-30] | Compared [27][evidence-27] [29][evidence-29] [30][evidence-30] | Compared [27][evidence-27] [29][evidence-29] [30][evidence-30] | [Responsive tab typography and screen readers](#responsive-tab-typography-and-screen-readers) |
-| `Tabs` | Compared [27][evidence-27] [29][evidence-29] | Compared [27][evidence-27] [29][evidence-29] | Compared [27][evidence-27] [29][evidence-29] | [Responsive tab typography and screen readers](#responsive-tab-typography-and-screen-readers) |
+| `Accordion` | Compared [30][evidence-30] | Compared [30][evidence-30] | Compared [30][evidence-30] | [Disclosure coarse, dark and RTL profiles](#disclosure-coarse-dark-and-rtl-profiles) |
+| `AccordionItem` | Compared [30][evidence-30] | Compared [30][evidence-30] | Compared [30][evidence-30] | [Disclosure coarse, dark and RTL profiles](#disclosure-coarse-dark-and-rtl-profiles), [Spoken disclosure and animated focus](#spoken-disclosure-and-animated-focus) |
+| `AccordionItemHeader` | Compared [31][evidence-31] | Compared [31][evidence-31] | Compared [31][evidence-31] | [Disclosure coarse, dark and RTL profiles](#disclosure-coarse-dark-and-rtl-profiles) |
+| `AccordionItemPanel` | Compared [31][evidence-31] | Compared [31][evidence-31] | Compared [31][evidence-31] | [Disclosure coarse, dark and RTL profiles](#disclosure-coarse-dark-and-rtl-profiles), [Spoken disclosure and animated focus](#spoken-disclosure-and-animated-focus) |
+| `AccordionItemTitle` | Compared [30][evidence-30] | Compared [30][evidence-30] | Compared [30][evidence-30] | [Disclosure coarse, dark and RTL profiles](#disclosure-coarse-dark-and-rtl-profiles), [Spoken disclosure and animated focus](#spoken-disclosure-and-animated-focus) |
+| `Disclosure` | Compared [30][evidence-30] | Compared [30][evidence-30] | Compared [30][evidence-30] | [Disclosure coarse, dark and RTL profiles](#disclosure-coarse-dark-and-rtl-profiles), [Spoken disclosure and animated focus](#spoken-disclosure-and-animated-focus) |
+| `DisclosureHeader` | Compared [30][evidence-30] | Compared [30][evidence-30] | Compared [30][evidence-30] | [Disclosure coarse, dark and RTL profiles](#disclosure-coarse-dark-and-rtl-profiles) |
+| `DisclosurePanel` | Compared [30][evidence-30] | Compared [30][evidence-30] | Compared [30][evidence-30] | [Disclosure coarse, dark and RTL profiles](#disclosure-coarse-dark-and-rtl-profiles), [Spoken disclosure and animated focus](#spoken-disclosure-and-animated-focus) |
+| `DisclosureTitle` | Compared [30][evidence-30] | Compared [30][evidence-30] | Compared [30][evidence-30] | [Disclosure coarse, dark and RTL profiles](#disclosure-coarse-dark-and-rtl-profiles), [Spoken disclosure and animated focus](#spoken-disclosure-and-animated-focus) |
+| `Tab` | Compared [30][evidence-30] | Compared [30][evidence-30] | Compared [30][evidence-30] | [Responsive tab typography and screen readers](#responsive-tab-typography-and-screen-readers) |
+| `TabList` | Compared [30][evidence-30] | Compared [30][evidence-30] | Compared [30][evidence-30] | [Responsive tab typography and screen readers](#responsive-tab-typography-and-screen-readers) |
+| `TabPanel` | Compared [30][evidence-30] [32][evidence-32] [33][evidence-33] | Compared [30][evidence-30] [32][evidence-32] [33][evidence-33] | Compared [30][evidence-30] [32][evidence-32] [33][evidence-33] | [Responsive tab typography and screen readers](#responsive-tab-typography-and-screen-readers) |
+| `Tabs` | Compared [30][evidence-30] [32][evidence-32] | Compared [30][evidence-30] [32][evidence-32] | Compared [30][evidence-30] [32][evidence-32] | [Responsive tab typography and screen readers](#responsive-tab-typography-and-screen-readers) |
 
 ### Disclosure coarse, dark and RTL profiles
 
@@ -357,7 +357,7 @@ Run the example with `cargo run --locked --manifest-path examples/consumer/Cargo
 
 | Import | Windows | WSLg Wayland | WSLg XWayland | Remaining family checks |
 | --- | --- | --- | --- | --- |
-| `Divider` | Compared [31][evidence-31] [32][evidence-32] | Compared [31][evidence-31] [32][evidence-32] | Compared [31][evidence-31] [32][evidence-32] | [Live Divider display scaling](#live-divider-display-scaling) |
+| `Divider` | Compared [34][evidence-34] [35][evidence-35] | Compared [34][evidence-34] [35][evidence-35] | Compared [34][evidence-34] [35][evidence-35] | [Live Divider display scaling](#live-divider-display-scaling) |
 
 ### Live Divider display scaling
 
@@ -375,16 +375,16 @@ Run the example with `cargo run --locked --manifest-path examples/consumer/Cargo
 
 | Import | Windows | WSLg Wayland | WSLg XWayland | Remaining family checks |
 | --- | --- | --- | --- | --- |
-| `Avatar` | Compared [33][evidence-33] [34][evidence-34] | Compared [35][evidence-35] [34][evidence-34] | Compared [35][evidence-35] [34][evidence-34] | [Coordinated loading and skeleton transitions](#coordinated-loading-and-skeleton-transitions), [Identity wrapping and spoken status](#identity-wrapping-and-spoken-status) |
-| `AvatarGroup` | Compared [33][evidence-33] [34][evidence-34] | Compared [35][evidence-35] [34][evidence-34] | Compared [35][evidence-35] [34][evidence-34] | [Coordinated loading and skeleton transitions](#coordinated-loading-and-skeleton-transitions), [Identity wrapping and spoken status](#identity-wrapping-and-spoken-status) |
-| `Badge` | Compared [33][evidence-33] [34][evidence-34] | Compared [35][evidence-35] [34][evidence-34] | Compared [35][evidence-35] [34][evidence-34] | [Identity wrapping and spoken status](#identity-wrapping-and-spoken-status) |
-| `IllustratedMessage` | Compared [33][evidence-33] [34][evidence-34] | Compared [35][evidence-35] [34][evidence-34] | Compared [35][evidence-35] [34][evidence-34] | [Identity wrapping and spoken status](#identity-wrapping-and-spoken-status) |
-| `Image` | Compared [33][evidence-33] [34][evidence-34] | Compared [35][evidence-35] [34][evidence-34] | Compared [35][evidence-35] [34][evidence-34] | [Coordinated loading and skeleton transitions](#coordinated-loading-and-skeleton-transitions), [Identity wrapping and spoken status](#identity-wrapping-and-spoken-status) |
-| `ImageCoordinator` | Compared [33][evidence-33] [34][evidence-34] | Compared [35][evidence-35] [34][evidence-34] | Compared [35][evidence-35] [34][evidence-34] | [Coordinated loading and skeleton transitions](#coordinated-loading-and-skeleton-transitions), [Identity wrapping and spoken status](#identity-wrapping-and-spoken-status) |
-| `NotificationBadge` | Compared [33][evidence-33] [34][evidence-34] | Compared [35][evidence-35] [34][evidence-34] | Compared [35][evidence-35] [34][evidence-34] | [Identity wrapping and spoken status](#identity-wrapping-and-spoken-status) |
-| `Skeleton` | Compared [33][evidence-33] [34][evidence-34] | Compared [35][evidence-35] [34][evidence-34] | Compared [35][evidence-35] [34][evidence-34] | [Coordinated loading and skeleton transitions](#coordinated-loading-and-skeleton-transitions), [Identity wrapping and spoken status](#identity-wrapping-and-spoken-status) |
-| `SkeletonCollection` | Compared [33][evidence-33] [34][evidence-34] [36][evidence-36] | Compared [35][evidence-35] [34][evidence-34] [36][evidence-36] | Compared [35][evidence-35] [34][evidence-34] [36][evidence-36] | [Coordinated loading and skeleton transitions](#coordinated-loading-and-skeleton-transitions), [Identity wrapping and spoken status](#identity-wrapping-and-spoken-status) |
-| `StatusLight` | Compared [33][evidence-33] [34][evidence-34] | Compared [35][evidence-35] [34][evidence-34] | Compared [35][evidence-35] [34][evidence-34] | [Identity wrapping and spoken status](#identity-wrapping-and-spoken-status) |
+| `Avatar` | Compared [36][evidence-36] [37][evidence-37] | Compared [38][evidence-38] [37][evidence-37] | Compared [38][evidence-38] [37][evidence-37] | [Coordinated loading and skeleton transitions](#coordinated-loading-and-skeleton-transitions), [Identity wrapping and spoken status](#identity-wrapping-and-spoken-status) |
+| `AvatarGroup` | Compared [36][evidence-36] [37][evidence-37] | Compared [38][evidence-38] [37][evidence-37] | Compared [38][evidence-38] [37][evidence-37] | [Coordinated loading and skeleton transitions](#coordinated-loading-and-skeleton-transitions), [Identity wrapping and spoken status](#identity-wrapping-and-spoken-status) |
+| `Badge` | Compared [36][evidence-36] [37][evidence-37] | Compared [38][evidence-38] [37][evidence-37] | Compared [38][evidence-38] [37][evidence-37] | [Identity wrapping and spoken status](#identity-wrapping-and-spoken-status) |
+| `IllustratedMessage` | Compared [36][evidence-36] [37][evidence-37] | Compared [38][evidence-38] [37][evidence-37] | Compared [38][evidence-38] [37][evidence-37] | [Identity wrapping and spoken status](#identity-wrapping-and-spoken-status) |
+| `Image` | Compared [36][evidence-36] [37][evidence-37] | Compared [38][evidence-38] [37][evidence-37] | Compared [38][evidence-38] [37][evidence-37] | [Coordinated loading and skeleton transitions](#coordinated-loading-and-skeleton-transitions), [Identity wrapping and spoken status](#identity-wrapping-and-spoken-status) |
+| `ImageCoordinator` | Compared [36][evidence-36] [37][evidence-37] | Compared [38][evidence-38] [37][evidence-37] | Compared [38][evidence-38] [37][evidence-37] | [Coordinated loading and skeleton transitions](#coordinated-loading-and-skeleton-transitions), [Identity wrapping and spoken status](#identity-wrapping-and-spoken-status) |
+| `NotificationBadge` | Compared [36][evidence-36] [37][evidence-37] | Compared [38][evidence-38] [37][evidence-37] | Compared [38][evidence-38] [37][evidence-37] | [Identity wrapping and spoken status](#identity-wrapping-and-spoken-status) |
+| `Skeleton` | Compared [36][evidence-36] [37][evidence-37] | Compared [38][evidence-38] [37][evidence-37] | Compared [38][evidence-38] [37][evidence-37] | [Coordinated loading and skeleton transitions](#coordinated-loading-and-skeleton-transitions), [Identity wrapping and spoken status](#identity-wrapping-and-spoken-status) |
+| `SkeletonCollection` | Compared [36][evidence-36] [37][evidence-37] [39][evidence-39] | Compared [38][evidence-38] [37][evidence-37] [39][evidence-39] | Compared [38][evidence-38] [37][evidence-37] [39][evidence-39] | [Coordinated loading and skeleton transitions](#coordinated-loading-and-skeleton-transitions), [Identity wrapping and spoken status](#identity-wrapping-and-spoken-status) |
+| `StatusLight` | Compared [36][evidence-36] [37][evidence-37] | Compared [38][evidence-38] [37][evidence-37] | Compared [38][evidence-38] [37][evidence-37] | [Identity wrapping and spoken status](#identity-wrapping-and-spoken-status) |
 
 ### Coordinated loading and skeleton transitions
 
@@ -412,9 +412,9 @@ Run the example with `cargo run --locked --manifest-path examples/indicators/Car
 
 | Import | Windows | WSLg Wayland | WSLg XWayland | Remaining family checks |
 | --- | --- | --- | --- | --- |
-| `Meter` | Compared [37][evidence-37] [38][evidence-38] | Compared [39][evidence-39] [38][evidence-38] | Compared [40][evidence-40] [38][evidence-38] | [Live progress motion and value text](#live-progress-motion-and-value-text) |
-| `ProgressBar` | Compared [37][evidence-37] [38][evidence-38] | Compared [39][evidence-39] [38][evidence-38] | Compared [40][evidence-40] [38][evidence-38] | [Live progress motion and value text](#live-progress-motion-and-value-text) |
-| `ProgressCircle` | Compared [37][evidence-37] [38][evidence-38] | Compared [39][evidence-39] [38][evidence-38] | Compared [40][evidence-40] [38][evidence-38] | [Live progress motion and value text](#live-progress-motion-and-value-text) |
+| `Meter` | Compared [40][evidence-40] [41][evidence-41] | Compared [42][evidence-42] [41][evidence-41] | Compared [43][evidence-43] [41][evidence-41] | [Live progress motion and value text](#live-progress-motion-and-value-text) |
+| `ProgressBar` | Compared [40][evidence-40] [41][evidence-41] | Compared [42][evidence-42] [41][evidence-41] | Compared [43][evidence-43] [41][evidence-41] | [Live progress motion and value text](#live-progress-motion-and-value-text) |
+| `ProgressCircle` | Compared [40][evidence-40] [41][evidence-41] | Compared [42][evidence-42] [41][evidence-41] | Compared [43][evidence-43] [41][evidence-41] | [Live progress motion and value text](#live-progress-motion-and-value-text) |
 
 ### Live progress motion and value text
 
@@ -432,20 +432,20 @@ Run the example with `cargo run --locked --manifest-path examples/menus-consumer
 
 | Import | Windows | WSLg Wayland | WSLg XWayland | Remaining family checks |
 | --- | --- | --- | --- | --- |
-| `ActionMenu` | Compared [41][evidence-41] [42][evidence-42] | Compared [43][evidence-43] [42][evidence-42] | Compared [43][evidence-43] [42][evidence-42] | [Menu layout, motion and physical touch](#menu-layout-motion-and-physical-touch) |
-| `Autocomplete` | Compared [41][evidence-41] [44][evidence-44] [45][evidence-45] [42][evidence-42] | Compared [43][evidence-43] [44][evidence-44] [45][evidence-45] [42][evidence-42] | Compared [43][evidence-43] [44][evidence-44] [45][evidence-45] [42][evidence-42] | [Menu layout, motion and physical touch](#menu-layout-motion-and-physical-touch), [Editable menu loading and long result lists](#editable-menu-loading-and-long-result-lists), [Accessible depth and composition](#accessible-depth-and-composition) |
-| `ComboBox` | Compared [41][evidence-41] [46][evidence-46] [44][evidence-44] [47][evidence-47] [45][evidence-45] | Compared [43][evidence-43] [48][evidence-48] [44][evidence-44] [47][evidence-47] [45][evidence-45] | Compared [43][evidence-43] [49][evidence-49] [44][evidence-44] [47][evidence-47] [45][evidence-45] | [Menu layout, motion and physical touch](#menu-layout-motion-and-physical-touch), [Editable menu loading and long result lists](#editable-menu-loading-and-long-result-lists), [Accessible depth and composition](#accessible-depth-and-composition) |
-| `ComboBoxItem` | Compared [41][evidence-41] [42][evidence-42] | Compared [43][evidence-43] [42][evidence-42] | Compared [43][evidence-43] [42][evidence-42] | [Menu layout, motion and physical touch](#menu-layout-motion-and-physical-touch), [Editable menu loading and long result lists](#editable-menu-loading-and-long-result-lists) |
-| `ComboBoxSection` | Compared [41][evidence-41] [42][evidence-42] | Compared [43][evidence-43] [42][evidence-42] | Compared [43][evidence-43] [42][evidence-42] | [Menu layout, motion and physical touch](#menu-layout-motion-and-physical-touch), [Editable menu loading and long result lists](#editable-menu-loading-and-long-result-lists) |
-| `Menu` | Compared [41][evidence-41] [50][evidence-50] | Compared [43][evidence-43] [50][evidence-50] | Compared [43][evidence-43] [50][evidence-50] | [Menu layout, motion and physical touch](#menu-layout-motion-and-physical-touch), [Editable menu loading and long result lists](#editable-menu-loading-and-long-result-lists), [Accessible depth and composition](#accessible-depth-and-composition) |
-| `MenuItem` | Compared [41][evidence-41] [42][evidence-42] | Compared [43][evidence-43] [42][evidence-42] | Compared [43][evidence-43] [42][evidence-42] | [Menu layout, motion and physical touch](#menu-layout-motion-and-physical-touch), [Accessible depth and composition](#accessible-depth-and-composition) |
-| `MenuSection` | Compared [41][evidence-41] [42][evidence-42] | Compared [43][evidence-43] [42][evidence-42] | Compared [43][evidence-43] [42][evidence-42] | [Menu layout, motion and physical touch](#menu-layout-motion-and-physical-touch) |
-| `MenuTrigger` | Compared [41][evidence-41] [50][evidence-50] [42][evidence-42] | Compared [43][evidence-43] [50][evidence-50] [42][evidence-42] | Compared [43][evidence-43] [50][evidence-50] [42][evidence-42] | [Menu layout, motion and physical touch](#menu-layout-motion-and-physical-touch) |
-| `Picker` | Compared [41][evidence-41] [47][evidence-47] | Compared [43][evidence-43] [47][evidence-47] | Compared [43][evidence-43] [47][evidence-47] | [Menu layout, motion and physical touch](#menu-layout-motion-and-physical-touch), [Editable menu loading and long result lists](#editable-menu-loading-and-long-result-lists) |
-| `PickerItem` | Compared [41][evidence-41] [42][evidence-42] | Compared [43][evidence-43] [42][evidence-42] | Compared [43][evidence-43] [42][evidence-42] | [Menu layout, motion and physical touch](#menu-layout-motion-and-physical-touch), [Editable menu loading and long result lists](#editable-menu-loading-and-long-result-lists) |
-| `PickerSection` | Compared [41][evidence-41] [42][evidence-42] | Compared [43][evidence-43] [42][evidence-42] | Compared [43][evidence-43] [42][evidence-42] | [Menu layout, motion and physical touch](#menu-layout-motion-and-physical-touch), [Editable menu loading and long result lists](#editable-menu-loading-and-long-result-lists) |
-| `SubmenuTrigger` | Compared [41][evidence-41] [50][evidence-50] [42][evidence-42] | Compared [43][evidence-43] [50][evidence-50] [42][evidence-42] | Compared [43][evidence-43] [50][evidence-50] [42][evidence-42] | [Menu layout, motion and physical touch](#menu-layout-motion-and-physical-touch), [Accessible depth and composition](#accessible-depth-and-composition) |
-| `UnavailableMenuItemTrigger` | Compared [41][evidence-41] [42][evidence-42] | Compared [43][evidence-43] [42][evidence-42] | Compared [43][evidence-43] [42][evidence-42] | [Menu layout, motion and physical touch](#menu-layout-motion-and-physical-touch) |
+| `ActionMenu` | Compared [44][evidence-44] [45][evidence-45] | Compared [46][evidence-46] [45][evidence-45] | Compared [46][evidence-46] [45][evidence-45] | [Menu layout, motion and physical touch](#menu-layout-motion-and-physical-touch) |
+| `Autocomplete` | Compared [44][evidence-44] [47][evidence-47] [48][evidence-48] [45][evidence-45] | Compared [46][evidence-46] [47][evidence-47] [48][evidence-48] [45][evidence-45] | Compared [46][evidence-46] [47][evidence-47] [48][evidence-48] [45][evidence-45] | [Menu layout, motion and physical touch](#menu-layout-motion-and-physical-touch), [Editable menu loading and long result lists](#editable-menu-loading-and-long-result-lists), [Accessible depth and composition](#accessible-depth-and-composition) |
+| `ComboBox` | Compared [44][evidence-44] [49][evidence-49] [47][evidence-47] [50][evidence-50] [48][evidence-48] | Compared [46][evidence-46] [51][evidence-51] [47][evidence-47] [50][evidence-50] [48][evidence-48] | Compared [46][evidence-46] [52][evidence-52] [47][evidence-47] [50][evidence-50] [48][evidence-48] | [Menu layout, motion and physical touch](#menu-layout-motion-and-physical-touch), [Editable menu loading and long result lists](#editable-menu-loading-and-long-result-lists), [Accessible depth and composition](#accessible-depth-and-composition) |
+| `ComboBoxItem` | Compared [44][evidence-44] [45][evidence-45] | Compared [46][evidence-46] [45][evidence-45] | Compared [46][evidence-46] [45][evidence-45] | [Menu layout, motion and physical touch](#menu-layout-motion-and-physical-touch), [Editable menu loading and long result lists](#editable-menu-loading-and-long-result-lists) |
+| `ComboBoxSection` | Compared [44][evidence-44] [45][evidence-45] | Compared [46][evidence-46] [45][evidence-45] | Compared [46][evidence-46] [45][evidence-45] | [Menu layout, motion and physical touch](#menu-layout-motion-and-physical-touch), [Editable menu loading and long result lists](#editable-menu-loading-and-long-result-lists) |
+| `Menu` | Compared [44][evidence-44] [53][evidence-53] | Compared [46][evidence-46] [53][evidence-53] | Compared [46][evidence-46] [53][evidence-53] | [Menu layout, motion and physical touch](#menu-layout-motion-and-physical-touch), [Editable menu loading and long result lists](#editable-menu-loading-and-long-result-lists), [Accessible depth and composition](#accessible-depth-and-composition) |
+| `MenuItem` | Compared [44][evidence-44] [45][evidence-45] | Compared [46][evidence-46] [45][evidence-45] | Compared [46][evidence-46] [45][evidence-45] | [Menu layout, motion and physical touch](#menu-layout-motion-and-physical-touch), [Accessible depth and composition](#accessible-depth-and-composition) |
+| `MenuSection` | Compared [44][evidence-44] [45][evidence-45] | Compared [46][evidence-46] [45][evidence-45] | Compared [46][evidence-46] [45][evidence-45] | [Menu layout, motion and physical touch](#menu-layout-motion-and-physical-touch) |
+| `MenuTrigger` | Compared [44][evidence-44] [53][evidence-53] [45][evidence-45] | Compared [46][evidence-46] [53][evidence-53] [45][evidence-45] | Compared [46][evidence-46] [53][evidence-53] [45][evidence-45] | [Menu layout, motion and physical touch](#menu-layout-motion-and-physical-touch) |
+| `Picker` | Compared [44][evidence-44] [50][evidence-50] | Compared [46][evidence-46] [50][evidence-50] | Compared [46][evidence-46] [50][evidence-50] | [Menu layout, motion and physical touch](#menu-layout-motion-and-physical-touch), [Editable menu loading and long result lists](#editable-menu-loading-and-long-result-lists) |
+| `PickerItem` | Compared [44][evidence-44] [45][evidence-45] | Compared [46][evidence-46] [45][evidence-45] | Compared [46][evidence-46] [45][evidence-45] | [Menu layout, motion and physical touch](#menu-layout-motion-and-physical-touch), [Editable menu loading and long result lists](#editable-menu-loading-and-long-result-lists) |
+| `PickerSection` | Compared [44][evidence-44] [45][evidence-45] | Compared [46][evidence-46] [45][evidence-45] | Compared [46][evidence-46] [45][evidence-45] | [Menu layout, motion and physical touch](#menu-layout-motion-and-physical-touch), [Editable menu loading and long result lists](#editable-menu-loading-and-long-result-lists) |
+| `SubmenuTrigger` | Compared [44][evidence-44] [53][evidence-53] [45][evidence-45] | Compared [46][evidence-46] [53][evidence-53] [45][evidence-45] | Compared [46][evidence-46] [53][evidence-53] [45][evidence-45] | [Menu layout, motion and physical touch](#menu-layout-motion-and-physical-touch), [Accessible depth and composition](#accessible-depth-and-composition) |
+| `UnavailableMenuItemTrigger` | Compared [44][evidence-44] [45][evidence-45] | Compared [46][evidence-46] [45][evidence-45] | Compared [46][evidence-46] [45][evidence-45] | [Menu layout, motion and physical touch](#menu-layout-motion-and-physical-touch) |
 
 ### Menu layout, motion and physical touch
 
@@ -485,17 +485,17 @@ Run the example with `cargo run --locked --manifest-path examples/navigation/Car
 
 | Import | Windows | WSLg Wayland | WSLg XWayland | Remaining family checks |
 | --- | --- | --- | --- | --- |
-| `Breadcrumb` | Compared [51][evidence-51] [52][evidence-52] | Compared [53][evidence-53] [52][evidence-52] | Compared [53][evidence-53] [52][evidence-52] | [Navigation width, routing and semantic roles](#navigation-width-routing-and-semantic-roles) |
-| `Breadcrumbs` | Compared [51][evidence-51] [52][evidence-52] | Compared [53][evidence-53] [52][evidence-52] | Compared [53][evidence-53] [52][evidence-52] | [Navigation width, routing and semantic roles](#navigation-width-routing-and-semantic-roles) |
-| `SideNav` | Compared [51][evidence-51] [52][evidence-52] | Compared [53][evidence-53] [52][evidence-52] | Compared [53][evidence-53] [52][evidence-52] | [Navigation width, routing and semantic roles](#navigation-width-routing-and-semantic-roles), [SideNav panel intermediate frame timing](#sidenav-panel-intermediate-frame-timing) |
-| `SideNavHeader` | Compared [51][evidence-51] [52][evidence-52] | Compared [53][evidence-53] [52][evidence-52] | Compared [53][evidence-53] [52][evidence-52] | [Navigation width, routing and semantic roles](#navigation-width-routing-and-semantic-roles), [SideNav panel intermediate frame timing](#sidenav-panel-intermediate-frame-timing) |
-| `SideNavItem` | Compared [51][evidence-51] [52][evidence-52] | Compared [53][evidence-53] [52][evidence-52] | Compared [53][evidence-53] [52][evidence-52] | [Navigation width, routing and semantic roles](#navigation-width-routing-and-semantic-roles) |
-| `SideNavItemContent` | Compared [51][evidence-51] [52][evidence-52] | Compared [53][evidence-53] [52][evidence-52] | Compared [53][evidence-53] [52][evidence-52] | [Navigation width, routing and semantic roles](#navigation-width-routing-and-semantic-roles) |
-| `SideNavItemLink` | Compared [51][evidence-51] [52][evidence-52] [54][evidence-54] | Compared [53][evidence-53] [52][evidence-52] [54][evidence-54] | Compared [53][evidence-53] [52][evidence-52] [54][evidence-54] | [Navigation width, routing and semantic roles](#navigation-width-routing-and-semantic-roles) |
-| `SideNavPanel` | Compared [51][evidence-51] [52][evidence-52] | Compared [53][evidence-53] [52][evidence-52] | Compared [53][evidence-53] [52][evidence-52] | [Navigation width, routing and semantic roles](#navigation-width-routing-and-semantic-roles), [SideNav panel intermediate frame timing](#sidenav-panel-intermediate-frame-timing) |
-| `SideNavSection` | Compared [51][evidence-51] [52][evidence-52] [54][evidence-54] | Compared [53][evidence-53] [52][evidence-52] [54][evidence-54] | Compared [53][evidence-53] [52][evidence-52] [54][evidence-54] | [Navigation width, routing and semantic roles](#navigation-width-routing-and-semantic-roles), [SideNav panel intermediate frame timing](#sidenav-panel-intermediate-frame-timing) |
-| `Tag` | Compared [51][evidence-51] [52][evidence-52] | Compared [53][evidence-53] [52][evidence-52] | Compared [53][evidence-53] [52][evidence-52] | [Navigation width, routing and semantic roles](#navigation-width-routing-and-semantic-roles) |
-| `TagGroup` | Compared [51][evidence-51] [52][evidence-52] | Compared [53][evidence-53] [52][evidence-52] | Compared [53][evidence-53] [52][evidence-52] | [Navigation width, routing and semantic roles](#navigation-width-routing-and-semantic-roles) |
+| `Breadcrumb` | Compared [54][evidence-54] [55][evidence-55] | Compared [56][evidence-56] [55][evidence-55] | Compared [56][evidence-56] [55][evidence-55] | [Navigation width, routing and semantic roles](#navigation-width-routing-and-semantic-roles) |
+| `Breadcrumbs` | Compared [54][evidence-54] [55][evidence-55] | Compared [56][evidence-56] [55][evidence-55] | Compared [56][evidence-56] [55][evidence-55] | [Navigation width, routing and semantic roles](#navigation-width-routing-and-semantic-roles) |
+| `SideNav` | Compared [54][evidence-54] [55][evidence-55] | Compared [56][evidence-56] [55][evidence-55] | Compared [56][evidence-56] [55][evidence-55] | [Navigation width, routing and semantic roles](#navigation-width-routing-and-semantic-roles), [SideNav panel intermediate frame timing](#sidenav-panel-intermediate-frame-timing) |
+| `SideNavHeader` | Compared [54][evidence-54] [55][evidence-55] | Compared [56][evidence-56] [55][evidence-55] | Compared [56][evidence-56] [55][evidence-55] | [Navigation width, routing and semantic roles](#navigation-width-routing-and-semantic-roles), [SideNav panel intermediate frame timing](#sidenav-panel-intermediate-frame-timing) |
+| `SideNavItem` | Compared [54][evidence-54] [55][evidence-55] | Compared [56][evidence-56] [55][evidence-55] | Compared [56][evidence-56] [55][evidence-55] | [Navigation width, routing and semantic roles](#navigation-width-routing-and-semantic-roles) |
+| `SideNavItemContent` | Compared [54][evidence-54] [55][evidence-55] | Compared [56][evidence-56] [55][evidence-55] | Compared [56][evidence-56] [55][evidence-55] | [Navigation width, routing and semantic roles](#navigation-width-routing-and-semantic-roles) |
+| `SideNavItemLink` | Compared [54][evidence-54] [55][evidence-55] [57][evidence-57] | Compared [56][evidence-56] [55][evidence-55] [57][evidence-57] | Compared [56][evidence-56] [55][evidence-55] [57][evidence-57] | [Navigation width, routing and semantic roles](#navigation-width-routing-and-semantic-roles) |
+| `SideNavPanel` | Compared [54][evidence-54] [55][evidence-55] | Compared [56][evidence-56] [55][evidence-55] | Compared [56][evidence-56] [55][evidence-55] | [Navigation width, routing and semantic roles](#navigation-width-routing-and-semantic-roles), [SideNav panel intermediate frame timing](#sidenav-panel-intermediate-frame-timing) |
+| `SideNavSection` | Compared [54][evidence-54] [55][evidence-55] [57][evidence-57] | Compared [56][evidence-56] [55][evidence-55] [57][evidence-57] | Compared [56][evidence-56] [55][evidence-55] [57][evidence-57] | [Navigation width, routing and semantic roles](#navigation-width-routing-and-semantic-roles), [SideNav panel intermediate frame timing](#sidenav-panel-intermediate-frame-timing) |
+| `Tag` | Compared [54][evidence-54] [55][evidence-55] | Compared [56][evidence-56] [55][evidence-55] | Compared [56][evidence-56] [55][evidence-55] | [Navigation width, routing and semantic roles](#navigation-width-routing-and-semantic-roles) |
+| `TagGroup` | Compared [54][evidence-54] [55][evidence-55] | Compared [56][evidence-56] [55][evidence-55] | Compared [56][evidence-56] [55][evidence-55] | [Navigation width, routing and semantic roles](#navigation-width-routing-and-semantic-roles) |
 
 ### Navigation width, routing and semantic roles
 
@@ -523,8 +523,8 @@ Run the example with `cargo run --locked --manifest-path examples/notifications/
 
 | Import | Windows | WSLg Wayland | WSLg XWayland | Remaining family checks |
 | --- | --- | --- | --- | --- |
-| `InlineAlert` | Compared [55][evidence-55] [56][evidence-56] | Compared [57][evidence-57] [56][evidence-56] | Compared [58][evidence-58] [56][evidence-56] | [Live notification delivery and focus](#live-notification-delivery-and-focus) |
-| `ToastContainer` | Compared [55][evidence-55] [56][evidence-56] | Compared [57][evidence-57] [56][evidence-56] | Compared [58][evidence-58] [56][evidence-56] | [Live notification delivery and focus](#live-notification-delivery-and-focus), [Toast stack frames and interruption](#toast-stack-frames-and-interruption) |
+| `InlineAlert` | Compared [58][evidence-58] [59][evidence-59] | Compared [60][evidence-60] [59][evidence-59] | Compared [61][evidence-61] [59][evidence-59] | [Live notification delivery and focus](#live-notification-delivery-and-focus) |
+| `ToastContainer` | Compared [58][evidence-58] [59][evidence-59] | Compared [60][evidence-60] [59][evidence-59] | Compared [61][evidence-61] [59][evidence-59] | [Live notification delivery and focus](#live-notification-delivery-and-focus), [Toast stack frames and interruption](#toast-stack-frames-and-interruption) |
 
 ### Live notification delivery and focus
 
@@ -552,9 +552,9 @@ Run the example with `cargo run --locked --manifest-path examples/numbers/Cargo.
 
 | Import | Windows | WSLg Wayland | WSLg XWayland | Remaining family checks |
 | --- | --- | --- | --- | --- |
-| `NumberField` | Compared [59][evidence-59] [60][evidence-60] | Compared [61][evidence-61] [60][evidence-60] | Compared [62][evidence-62] [60][evidence-60] | [Numeric focus, thumbs and desktop input](#numeric-focus-thumbs-and-desktop-input) |
-| `RangeSlider` | Compared [59][evidence-59] [60][evidence-60] | Compared [61][evidence-61] [60][evidence-60] | Compared [62][evidence-62] [60][evidence-60] | [Numeric focus, thumbs and desktop input](#numeric-focus-thumbs-and-desktop-input) |
-| `Slider` | Compared [59][evidence-59] [60][evidence-60] | Compared [61][evidence-61] [60][evidence-60] | Compared [62][evidence-62] [60][evidence-60] | [Numeric focus, thumbs and desktop input](#numeric-focus-thumbs-and-desktop-input) |
+| `NumberField` | Compared [62][evidence-62] [63][evidence-63] | Compared [64][evidence-64] [63][evidence-63] | Compared [65][evidence-65] [63][evidence-63] | [Numeric focus, thumbs and desktop input](#numeric-focus-thumbs-and-desktop-input) |
+| `RangeSlider` | Compared [62][evidence-62] [63][evidence-63] | Compared [64][evidence-64] [63][evidence-63] | Compared [65][evidence-65] [63][evidence-63] | [Numeric focus, thumbs and desktop input](#numeric-focus-thumbs-and-desktop-input) |
+| `Slider` | Compared [62][evidence-62] [63][evidence-63] | Compared [64][evidence-64] [63][evidence-63] | Compared [65][evidence-65] [63][evidence-63] | [Numeric focus, thumbs and desktop input](#numeric-focus-thumbs-and-desktop-input) |
 
 ### Numeric focus, thumbs and desktop input
 
@@ -572,17 +572,17 @@ Run the example with `cargo run --locked --manifest-path examples/consumer/Cargo
 
 | Import | Windows | WSLg Wayland | WSLg XWayland | Remaining family checks |
 | --- | --- | --- | --- | --- |
-| `AlertDialog` | Compared [63][evidence-63] [64][evidence-64] [65][evidence-65] | Compared [63][evidence-63] [66][evidence-66] | Compared [63][evidence-63] [66][evidence-66] | [Full overlay geometry and native modalities](#full-overlay-geometry-and-native-modalities), [Overlay exit timing and reversal](#overlay-exit-timing-and-reversal) |
-| `ContextualHelp` | Compared [63][evidence-63] [64][evidence-64] [65][evidence-65] | Compared [63][evidence-63] [66][evidence-66] | Compared [63][evidence-63] [66][evidence-66] | [Full overlay geometry and native modalities](#full-overlay-geometry-and-native-modalities) |
-| `ContextualHelpPopover` | Compared [63][evidence-63] [64][evidence-64] [65][evidence-65] | Compared [63][evidence-63] [66][evidence-66] | Compared [63][evidence-63] [66][evidence-66] | [Full overlay geometry and native modalities](#full-overlay-geometry-and-native-modalities) |
-| `CustomDialog` | Compared [63][evidence-63] [64][evidence-64] [65][evidence-65] | Compared [63][evidence-63] [66][evidence-66] | Compared [63][evidence-63] [66][evidence-66] | [Full overlay geometry and native modalities](#full-overlay-geometry-and-native-modalities), [Overlay exit timing and reversal](#overlay-exit-timing-and-reversal) |
-| `Dialog` | Compared [63][evidence-63] [64][evidence-64] [65][evidence-65] | Compared [63][evidence-63] [66][evidence-66] | Compared [63][evidence-63] [66][evidence-66] | [Full overlay geometry and native modalities](#full-overlay-geometry-and-native-modalities), [Overlay exit timing and reversal](#overlay-exit-timing-and-reversal) |
-| `DialogContainer` | Compared [63][evidence-63] [64][evidence-64] [65][evidence-65] [67][evidence-67] | Compared [63][evidence-63] [66][evidence-66] [67][evidence-67] | Compared [63][evidence-63] [66][evidence-66] [67][evidence-67] | [Full overlay geometry and native modalities](#full-overlay-geometry-and-native-modalities), [Overlay exit timing and reversal](#overlay-exit-timing-and-reversal) |
-| `DialogTrigger` | Compared [63][evidence-63] [64][evidence-64] [65][evidence-65] [68][evidence-68] | Compared [63][evidence-63] [66][evidence-66] [68][evidence-68] | Compared [63][evidence-63] [66][evidence-66] [68][evidence-68] | [Full overlay geometry and native modalities](#full-overlay-geometry-and-native-modalities), [Overlay exit timing and reversal](#overlay-exit-timing-and-reversal) |
-| `FullscreenDialog` | Compared [63][evidence-63] [64][evidence-64] [65][evidence-65] | Compared [63][evidence-63] [66][evidence-66] | Compared [63][evidence-63] [66][evidence-66] | [Full overlay geometry and native modalities](#full-overlay-geometry-and-native-modalities), [Overlay exit timing and reversal](#overlay-exit-timing-and-reversal) |
-| `Popover` | Compared [63][evidence-63] [64][evidence-64] [65][evidence-65] [69][evidence-69] | Compared [63][evidence-63] [66][evidence-66] [69][evidence-69] | Compared [63][evidence-63] [66][evidence-66] [69][evidence-69] | [Full overlay geometry and native modalities](#full-overlay-geometry-and-native-modalities), [Overlay exit timing and reversal](#overlay-exit-timing-and-reversal) |
-| `Tooltip` | Compared [63][evidence-63] [64][evidence-64] [65][evidence-65] | Compared [63][evidence-63] [66][evidence-66] | Compared [63][evidence-63] [66][evidence-66] | [Full overlay geometry and native modalities](#full-overlay-geometry-and-native-modalities) |
-| `TooltipTrigger` | Compared [63][evidence-63] [64][evidence-64] [65][evidence-65] [70][evidence-70] | Compared [63][evidence-63] [66][evidence-66] [70][evidence-70] | Compared [63][evidence-63] [66][evidence-66] [70][evidence-70] | [Full overlay geometry and native modalities](#full-overlay-geometry-and-native-modalities) |
+| `AlertDialog` | Compared [66][evidence-66] [67][evidence-67] [68][evidence-68] | Compared [66][evidence-66] [69][evidence-69] | Compared [66][evidence-66] [69][evidence-69] | [Full overlay geometry and native modalities](#full-overlay-geometry-and-native-modalities), [Overlay exit timing and reversal](#overlay-exit-timing-and-reversal) |
+| `ContextualHelp` | Compared [66][evidence-66] [67][evidence-67] [68][evidence-68] | Compared [66][evidence-66] [69][evidence-69] | Compared [66][evidence-66] [69][evidence-69] | [Full overlay geometry and native modalities](#full-overlay-geometry-and-native-modalities) |
+| `ContextualHelpPopover` | Compared [66][evidence-66] [67][evidence-67] [68][evidence-68] | Compared [66][evidence-66] [69][evidence-69] | Compared [66][evidence-66] [69][evidence-69] | [Full overlay geometry and native modalities](#full-overlay-geometry-and-native-modalities) |
+| `CustomDialog` | Compared [66][evidence-66] [67][evidence-67] [68][evidence-68] | Compared [66][evidence-66] [69][evidence-69] | Compared [66][evidence-66] [69][evidence-69] | [Full overlay geometry and native modalities](#full-overlay-geometry-and-native-modalities), [Overlay exit timing and reversal](#overlay-exit-timing-and-reversal) |
+| `Dialog` | Compared [66][evidence-66] [67][evidence-67] [68][evidence-68] | Compared [66][evidence-66] [69][evidence-69] | Compared [66][evidence-66] [69][evidence-69] | [Full overlay geometry and native modalities](#full-overlay-geometry-and-native-modalities), [Overlay exit timing and reversal](#overlay-exit-timing-and-reversal) |
+| `DialogContainer` | Compared [66][evidence-66] [67][evidence-67] [68][evidence-68] [70][evidence-70] | Compared [66][evidence-66] [69][evidence-69] [70][evidence-70] | Compared [66][evidence-66] [69][evidence-69] [70][evidence-70] | [Full overlay geometry and native modalities](#full-overlay-geometry-and-native-modalities), [Overlay exit timing and reversal](#overlay-exit-timing-and-reversal) |
+| `DialogTrigger` | Compared [66][evidence-66] [67][evidence-67] [68][evidence-68] [71][evidence-71] | Compared [66][evidence-66] [69][evidence-69] [71][evidence-71] | Compared [66][evidence-66] [69][evidence-69] [71][evidence-71] | [Full overlay geometry and native modalities](#full-overlay-geometry-and-native-modalities), [Overlay exit timing and reversal](#overlay-exit-timing-and-reversal) |
+| `FullscreenDialog` | Compared [66][evidence-66] [67][evidence-67] [68][evidence-68] | Compared [66][evidence-66] [69][evidence-69] | Compared [66][evidence-66] [69][evidence-69] | [Full overlay geometry and native modalities](#full-overlay-geometry-and-native-modalities), [Overlay exit timing and reversal](#overlay-exit-timing-and-reversal) |
+| `Popover` | Compared [66][evidence-66] [67][evidence-67] [68][evidence-68] [72][evidence-72] | Compared [66][evidence-66] [69][evidence-69] [72][evidence-72] | Compared [66][evidence-66] [69][evidence-69] [72][evidence-72] | [Full overlay geometry and native modalities](#full-overlay-geometry-and-native-modalities), [Overlay exit timing and reversal](#overlay-exit-timing-and-reversal) |
+| `Tooltip` | Compared [66][evidence-66] [67][evidence-67] [68][evidence-68] | Compared [66][evidence-66] [69][evidence-69] | Compared [66][evidence-66] [69][evidence-69] | [Full overlay geometry and native modalities](#full-overlay-geometry-and-native-modalities) |
+| `TooltipTrigger` | Compared [66][evidence-66] [67][evidence-67] [68][evidence-68] [73][evidence-73] | Compared [66][evidence-66] [69][evidence-69] [73][evidence-73] | Compared [66][evidence-66] [69][evidence-69] [73][evidence-73] | [Full overlay geometry and native modalities](#full-overlay-geometry-and-native-modalities) |
 
 ### Full overlay geometry and native modalities
 
@@ -610,11 +610,11 @@ Run the example with `cargo run --locked --manifest-path examples/selection/Carg
 
 | Import | Windows | WSLg Wayland | WSLg XWayland | Remaining family checks |
 | --- | --- | --- | --- | --- |
-| `Checkbox` | Compared [71][evidence-71] [72][evidence-72] | Compared [71][evidence-71] [72][evidence-72] | Compared [71][evidence-71] [72][evidence-72] | [Selection labels, wrapping and group paint](#selection-labels-wrapping-and-group-paint) |
-| `CheckboxGroup` | Compared [71][evidence-71] [72][evidence-72] [4][evidence-4] | Compared [71][evidence-71] [72][evidence-72] [4][evidence-4] | Compared [71][evidence-71] [72][evidence-72] [4][evidence-4] | [Selection labels, wrapping and group paint](#selection-labels-wrapping-and-group-paint) |
-| `Radio` | Compared [71][evidence-71] [72][evidence-72] | Compared [71][evidence-71] [72][evidence-72] | Compared [71][evidence-71] [72][evidence-72] | [Selection labels, wrapping and group paint](#selection-labels-wrapping-and-group-paint) |
-| `RadioGroup` | Compared [71][evidence-71] [72][evidence-72] [4][evidence-4] | Compared [71][evidence-71] [72][evidence-72] [4][evidence-4] | Compared [71][evidence-71] [72][evidence-72] [4][evidence-4] | [Selection labels, wrapping and group paint](#selection-labels-wrapping-and-group-paint) |
-| `Switch` | Compared [71][evidence-71] [72][evidence-72] [73][evidence-73] [74][evidence-74] | Compared [71][evidence-71] [72][evidence-72] [73][evidence-73] [75][evidence-75] | Compared [71][evidence-71] [72][evidence-72] [73][evidence-73] [76][evidence-76] | [Selection labels, wrapping and group paint](#selection-labels-wrapping-and-group-paint) |
+| `Checkbox` | Compared [74][evidence-74] [75][evidence-75] | Compared [74][evidence-74] [75][evidence-75] | Compared [74][evidence-74] [75][evidence-75] | [Selection labels, wrapping and group paint](#selection-labels-wrapping-and-group-paint) |
+| `CheckboxGroup` | Compared [74][evidence-74] [75][evidence-75] [4][evidence-4] | Compared [74][evidence-74] [75][evidence-75] [4][evidence-4] | Compared [74][evidence-74] [75][evidence-75] [4][evidence-4] | [Selection labels, wrapping and group paint](#selection-labels-wrapping-and-group-paint) |
+| `Radio` | Compared [74][evidence-74] [75][evidence-75] | Compared [74][evidence-74] [75][evidence-75] | Compared [74][evidence-74] [75][evidence-75] | [Selection labels, wrapping and group paint](#selection-labels-wrapping-and-group-paint) |
+| `RadioGroup` | Compared [74][evidence-74] [75][evidence-75] [4][evidence-4] | Compared [74][evidence-74] [75][evidence-75] [4][evidence-4] | Compared [74][evidence-74] [75][evidence-75] [4][evidence-4] | [Selection labels, wrapping and group paint](#selection-labels-wrapping-and-group-paint) |
+| `Switch` | Compared [74][evidence-74] [75][evidence-75] [76][evidence-76] [77][evidence-77] | Compared [74][evidence-74] [75][evidence-75] [76][evidence-76] [78][evidence-78] | Compared [74][evidence-74] [75][evidence-75] [76][evidence-76] [79][evidence-79] | [Selection labels, wrapping and group paint](#selection-labels-wrapping-and-group-paint) |
 
 ### Selection labels, wrapping and group paint
 
@@ -632,18 +632,18 @@ Run the example with `cargo run --locked --manifest-path examples/tables/Cargo.t
 
 | Import | Windows | WSLg Wayland | WSLg XWayland | Remaining family checks |
 | --- | --- | --- | --- | --- |
-| `Cell` | Compared [77][evidence-77] [78][evidence-78] [79][evidence-79] | Compared [80][evidence-80] [78][evidence-78] [79][evidence-79] | Compared [81][evidence-81] [78][evidence-78] [79][evidence-79] | [Table and tree composition, editor and focus](#table-and-tree-composition-editor-and-focus), [Native table cell focus and lookup](#native-table-cell-focus-and-lookup) |
-| `Column` | Compared [77][evidence-77] [78][evidence-78] [79][evidence-79] | Compared [80][evidence-80] [78][evidence-78] [79][evidence-79] | Compared [81][evidence-81] [78][evidence-78] [79][evidence-79] | [Table column resize and keyboard gestures](#table-column-resize-and-keyboard-gestures), [Table and tree composition, editor and focus](#table-and-tree-composition-editor-and-focus), [Native table cell focus and lookup](#native-table-cell-focus-and-lookup) |
-| `EditableCell` | Compared [77][evidence-77] [78][evidence-78] [79][evidence-79] | Compared [80][evidence-80] [78][evidence-78] [79][evidence-79] | Compared [81][evidence-81] [78][evidence-78] [79][evidence-79] | [Table and tree composition, editor and focus](#table-and-tree-composition-editor-and-focus) |
-| `Row` | Compared [77][evidence-77] [78][evidence-78] [79][evidence-79] | Compared [80][evidence-80] [78][evidence-78] [79][evidence-79] | Compared [81][evidence-81] [78][evidence-78] [79][evidence-79] | [Table and tree composition, editor and focus](#table-and-tree-composition-editor-and-focus), [Large table and tree frame cost](#large-table-and-tree-frame-cost), [Native table cell focus and lookup](#native-table-cell-focus-and-lookup) |
-| `TableBody` | Compared [77][evidence-77] [78][evidence-78] [79][evidence-79] | Compared [80][evidence-80] [78][evidence-78] [79][evidence-79] | Compared [81][evidence-81] [78][evidence-78] [79][evidence-79] | [Table and tree composition, editor and focus](#table-and-tree-composition-editor-and-focus), [Large table and tree frame cost](#large-table-and-tree-frame-cost) |
-| `TableFooter` | Compared [77][evidence-77] [78][evidence-78] [79][evidence-79] [54][evidence-54] | Compared [80][evidence-80] [78][evidence-78] [79][evidence-79] [54][evidence-54] | Compared [81][evidence-81] [78][evidence-78] [79][evidence-79] [54][evidence-54] | [Table and tree composition, editor and focus](#table-and-tree-composition-editor-and-focus) |
-| `TableHeader` | Compared [77][evidence-77] [78][evidence-78] [79][evidence-79] | Compared [80][evidence-80] [78][evidence-78] [79][evidence-79] | Compared [81][evidence-81] [78][evidence-78] [79][evidence-79] | [Table column resize and keyboard gestures](#table-column-resize-and-keyboard-gestures), [Table and tree composition, editor and focus](#table-and-tree-composition-editor-and-focus), [Native table cell focus and lookup](#native-table-cell-focus-and-lookup) |
-| `TableView` | Compared [77][evidence-77] [78][evidence-78] [79][evidence-79] | Compared [80][evidence-80] [78][evidence-78] [79][evidence-79] | Compared [81][evidence-81] [78][evidence-78] [79][evidence-79] | [Table column resize and keyboard gestures](#table-column-resize-and-keyboard-gestures), [Table and tree composition, editor and focus](#table-and-tree-composition-editor-and-focus), [Large table and tree frame cost](#large-table-and-tree-frame-cost), [Native table cell focus and lookup](#native-table-cell-focus-and-lookup) |
-| `TreeView` | Compared [77][evidence-77] [78][evidence-78] [79][evidence-79] | Compared [80][evidence-80] [78][evidence-78] [79][evidence-79] | Compared [81][evidence-81] [78][evidence-78] [79][evidence-79] | [Table and tree composition, editor and focus](#table-and-tree-composition-editor-and-focus), [Large table and tree frame cost](#large-table-and-tree-frame-cost), [Native table cell focus and lookup](#native-table-cell-focus-and-lookup) |
-| `TreeViewItem` | Compared [77][evidence-77] [78][evidence-78] [79][evidence-79] | Compared [80][evidence-80] [78][evidence-78] [79][evidence-79] | Compared [81][evidence-81] [78][evidence-78] [79][evidence-79] | [Table and tree composition, editor and focus](#table-and-tree-composition-editor-and-focus), [Large table and tree frame cost](#large-table-and-tree-frame-cost), [Native table cell focus and lookup](#native-table-cell-focus-and-lookup) |
-| `TreeViewItemContent` | Compared [77][evidence-77] [78][evidence-78] [79][evidence-79] | Compared [80][evidence-80] [78][evidence-78] [79][evidence-79] | Compared [81][evidence-81] [78][evidence-78] [79][evidence-79] | [Table and tree composition, editor and focus](#table-and-tree-composition-editor-and-focus) |
-| `TreeViewLoadMoreItem` | Compared [77][evidence-77] [78][evidence-78] [79][evidence-79] [54][evidence-54] | Compared [80][evidence-80] [78][evidence-78] [79][evidence-79] [54][evidence-54] | Compared [81][evidence-81] [78][evidence-78] [79][evidence-79] [54][evidence-54] | [Table and tree composition, editor and focus](#table-and-tree-composition-editor-and-focus), [Large table and tree frame cost](#large-table-and-tree-frame-cost) |
+| `Cell` | Compared [80][evidence-80] [81][evidence-81] [82][evidence-82] | Compared [83][evidence-83] [81][evidence-81] [82][evidence-82] | Compared [84][evidence-84] [81][evidence-81] [82][evidence-82] | [Table and tree composition, editor and focus](#table-and-tree-composition-editor-and-focus), [Native table cell focus and lookup](#native-table-cell-focus-and-lookup) |
+| `Column` | Compared [80][evidence-80] [81][evidence-81] [82][evidence-82] | Compared [83][evidence-83] [81][evidence-81] [82][evidence-82] | Compared [84][evidence-84] [81][evidence-81] [82][evidence-82] | [Table column resize and keyboard gestures](#table-column-resize-and-keyboard-gestures), [Table and tree composition, editor and focus](#table-and-tree-composition-editor-and-focus), [Native table cell focus and lookup](#native-table-cell-focus-and-lookup) |
+| `EditableCell` | Compared [80][evidence-80] [81][evidence-81] [82][evidence-82] | Compared [83][evidence-83] [81][evidence-81] [82][evidence-82] | Compared [84][evidence-84] [81][evidence-81] [82][evidence-82] | [Table and tree composition, editor and focus](#table-and-tree-composition-editor-and-focus) |
+| `Row` | Compared [80][evidence-80] [81][evidence-81] [82][evidence-82] | Compared [83][evidence-83] [81][evidence-81] [82][evidence-82] | Compared [84][evidence-84] [81][evidence-81] [82][evidence-82] | [Table and tree composition, editor and focus](#table-and-tree-composition-editor-and-focus), [Large table and tree frame cost](#large-table-and-tree-frame-cost), [Native table cell focus and lookup](#native-table-cell-focus-and-lookup) |
+| `TableBody` | Compared [80][evidence-80] [81][evidence-81] [82][evidence-82] | Compared [83][evidence-83] [81][evidence-81] [82][evidence-82] | Compared [84][evidence-84] [81][evidence-81] [82][evidence-82] | [Table and tree composition, editor and focus](#table-and-tree-composition-editor-and-focus), [Large table and tree frame cost](#large-table-and-tree-frame-cost) |
+| `TableFooter` | Compared [80][evidence-80] [81][evidence-81] [82][evidence-82] [57][evidence-57] | Compared [83][evidence-83] [81][evidence-81] [82][evidence-82] [57][evidence-57] | Compared [84][evidence-84] [81][evidence-81] [82][evidence-82] [57][evidence-57] | [Table and tree composition, editor and focus](#table-and-tree-composition-editor-and-focus) |
+| `TableHeader` | Compared [80][evidence-80] [81][evidence-81] [82][evidence-82] | Compared [83][evidence-83] [81][evidence-81] [82][evidence-82] | Compared [84][evidence-84] [81][evidence-81] [82][evidence-82] | [Table column resize and keyboard gestures](#table-column-resize-and-keyboard-gestures), [Table and tree composition, editor and focus](#table-and-tree-composition-editor-and-focus), [Native table cell focus and lookup](#native-table-cell-focus-and-lookup) |
+| `TableView` | Compared [80][evidence-80] [81][evidence-81] [82][evidence-82] | Compared [83][evidence-83] [81][evidence-81] [82][evidence-82] | Compared [84][evidence-84] [81][evidence-81] [82][evidence-82] | [Table column resize and keyboard gestures](#table-column-resize-and-keyboard-gestures), [Table and tree composition, editor and focus](#table-and-tree-composition-editor-and-focus), [Large table and tree frame cost](#large-table-and-tree-frame-cost), [Native table cell focus and lookup](#native-table-cell-focus-and-lookup) |
+| `TreeView` | Compared [80][evidence-80] [81][evidence-81] [82][evidence-82] | Compared [83][evidence-83] [81][evidence-81] [82][evidence-82] | Compared [84][evidence-84] [81][evidence-81] [82][evidence-82] | [Table and tree composition, editor and focus](#table-and-tree-composition-editor-and-focus), [Large table and tree frame cost](#large-table-and-tree-frame-cost), [Native table cell focus and lookup](#native-table-cell-focus-and-lookup) |
+| `TreeViewItem` | Compared [80][evidence-80] [81][evidence-81] [82][evidence-82] | Compared [83][evidence-83] [81][evidence-81] [82][evidence-82] | Compared [84][evidence-84] [81][evidence-81] [82][evidence-82] | [Table and tree composition, editor and focus](#table-and-tree-composition-editor-and-focus), [Large table and tree frame cost](#large-table-and-tree-frame-cost), [Native table cell focus and lookup](#native-table-cell-focus-and-lookup) |
+| `TreeViewItemContent` | Compared [80][evidence-80] [81][evidence-81] [82][evidence-82] | Compared [83][evidence-83] [81][evidence-81] [82][evidence-82] | Compared [84][evidence-84] [81][evidence-81] [82][evidence-82] | [Table and tree composition, editor and focus](#table-and-tree-composition-editor-and-focus) |
+| `TreeViewLoadMoreItem` | Compared [80][evidence-80] [81][evidence-81] [82][evidence-82] [57][evidence-57] | Compared [83][evidence-83] [81][evidence-81] [82][evidence-82] [57][evidence-57] | Compared [84][evidence-84] [81][evidence-81] [82][evidence-82] [57][evidence-57] | [Table and tree composition, editor and focus](#table-and-tree-composition-editor-and-focus), [Large table and tree frame cost](#large-table-and-tree-frame-cost) |
 
 ### Table column resize and keyboard gestures
 
@@ -697,10 +697,10 @@ Run the example with `cargo run --locked --manifest-path examples/text-fields/Ca
 
 | Import | Windows | WSLg Wayland | WSLg XWayland | Remaining family checks |
 | --- | --- | --- | --- | --- |
-| `Form` | Compared [82][evidence-82] [83][evidence-83] [84][evidence-84] [85][evidence-85] [86][evidence-86] | Compared [82][evidence-82] [83][evidence-83] [87][evidence-87] [86][evidence-86] | Compared [82][evidence-82] [83][evidence-83] [87][evidence-87] [86][evidence-86] | [Form error and required-state relationships](#form-error-and-required-state-relationships) |
-| `SearchField` | Compared [82][evidence-82] [83][evidence-83] [88][evidence-88] [84][evidence-84] [89][evidence-89] [85][evidence-85] | Compared [82][evidence-82] [83][evidence-83] [88][evidence-88] [87][evidence-87] | Compared [82][evidence-82] [83][evidence-83] [88][evidence-88] [87][evidence-87] | [Physical text editing and composition](#physical-text-editing-and-composition), [Form error and required-state relationships](#form-error-and-required-state-relationships) |
-| `TextArea` | Compared [82][evidence-82] [83][evidence-83] [88][evidence-88] [84][evidence-84] [85][evidence-85] | Compared [82][evidence-82] [83][evidence-83] [88][evidence-88] [87][evidence-87] | Compared [82][evidence-82] [83][evidence-83] [88][evidence-88] [87][evidence-87] | [Physical text editing and composition](#physical-text-editing-and-composition), [Form error and required-state relationships](#form-error-and-required-state-relationships) |
-| `TextField` | Compared [82][evidence-82] [83][evidence-83] [88][evidence-88] [84][evidence-84] [85][evidence-85] | Compared [82][evidence-82] [83][evidence-83] [88][evidence-88] [87][evidence-87] | Compared [82][evidence-82] [83][evidence-83] [88][evidence-88] [87][evidence-87] | [Physical text editing and composition](#physical-text-editing-and-composition), [Form error and required-state relationships](#form-error-and-required-state-relationships) |
+| `Form` | Compared [85][evidence-85] [86][evidence-86] [87][evidence-87] [88][evidence-88] [89][evidence-89] | Compared [85][evidence-85] [86][evidence-86] [90][evidence-90] [89][evidence-89] | Compared [85][evidence-85] [86][evidence-86] [90][evidence-90] [89][evidence-89] | [Form error and required-state relationships](#form-error-and-required-state-relationships) |
+| `SearchField` | Compared [85][evidence-85] [86][evidence-86] [91][evidence-91] [87][evidence-87] [92][evidence-92] [88][evidence-88] | Compared [85][evidence-85] [86][evidence-86] [91][evidence-91] [90][evidence-90] | Compared [85][evidence-85] [86][evidence-86] [91][evidence-91] [90][evidence-90] | [Physical text editing and composition](#physical-text-editing-and-composition), [Form error and required-state relationships](#form-error-and-required-state-relationships) |
+| `TextArea` | Compared [85][evidence-85] [86][evidence-86] [91][evidence-91] [87][evidence-87] [88][evidence-88] | Compared [85][evidence-85] [86][evidence-86] [91][evidence-91] [90][evidence-90] | Compared [85][evidence-85] [86][evidence-86] [91][evidence-91] [90][evidence-90] | [Physical text editing and composition](#physical-text-editing-and-composition), [Form error and required-state relationships](#form-error-and-required-state-relationships) |
+| `TextField` | Compared [85][evidence-85] [86][evidence-86] [91][evidence-91] [87][evidence-87] [88][evidence-88] | Compared [85][evidence-85] [86][evidence-86] [91][evidence-91] [90][evidence-90] | Compared [85][evidence-85] [86][evidence-86] [91][evidence-91] [90][evidence-90] | [Physical text editing and composition](#physical-text-editing-and-composition), [Form error and required-state relationships](#form-error-and-required-state-relationships) |
 
 ### Physical text editing and composition
 
@@ -730,9 +730,9 @@ Run the example with `cargo run --locked --manifest-path examples/transfer/Cargo
 
 | Import | Windows | WSLg Wayland | WSLg XWayland | Remaining family checks |
 | --- | --- | --- | --- | --- |
-| `DragPreview` | Compared [90][evidence-90] [91][evidence-91] [92][evidence-92] | Compared [90][evidence-90] [91][evidence-91] [92][evidence-92] | Compared [90][evidence-90] [91][evidence-91] [92][evidence-92] | [External transfer peers and negotiated operations](#external-transfer-peers-and-negotiated-operations), [Transfer geometry and chooser focus](#transfer-geometry-and-chooser-focus), [Outgoing X11 desktop interoperability and WSLg extensions](#outgoing-x11-desktop-interoperability-and-wslg-extensions) |
-| `DropZone` | Compared [90][evidence-90] [91][evidence-91] [92][evidence-92] | Compared [90][evidence-90] [91][evidence-91] [92][evidence-92] | Compared [90][evidence-90] [91][evidence-91] [92][evidence-92] | [External transfer peers and negotiated operations](#external-transfer-peers-and-negotiated-operations), [Transfer geometry and chooser focus](#transfer-geometry-and-chooser-focus), [Outgoing X11 desktop interoperability and WSLg extensions](#outgoing-x11-desktop-interoperability-and-wslg-extensions) |
-| `FileTrigger` | Compared [90][evidence-90] [91][evidence-91] [92][evidence-92] | Compared [90][evidence-90] [91][evidence-91] [92][evidence-92] | Compared [90][evidence-90] [91][evidence-91] [92][evidence-92] | [Transfer geometry and chooser focus](#transfer-geometry-and-chooser-focus) |
+| `DragPreview` | Compared [93][evidence-93] [94][evidence-94] [95][evidence-95] | Compared [93][evidence-93] [94][evidence-94] [95][evidence-95] | Compared [93][evidence-93] [94][evidence-94] [95][evidence-95] | [External transfer peers and negotiated operations](#external-transfer-peers-and-negotiated-operations), [Transfer geometry and chooser focus](#transfer-geometry-and-chooser-focus), [Outgoing X11 desktop interoperability and WSLg extensions](#outgoing-x11-desktop-interoperability-and-wslg-extensions) |
+| `DropZone` | Compared [93][evidence-93] [94][evidence-94] [95][evidence-95] | Compared [93][evidence-93] [94][evidence-94] [95][evidence-95] | Compared [93][evidence-93] [94][evidence-94] [95][evidence-95] | [External transfer peers and negotiated operations](#external-transfer-peers-and-negotiated-operations), [Transfer geometry and chooser focus](#transfer-geometry-and-chooser-focus), [Outgoing X11 desktop interoperability and WSLg extensions](#outgoing-x11-desktop-interoperability-and-wslg-extensions) |
+| `FileTrigger` | Compared [93][evidence-93] [94][evidence-94] [95][evidence-95] | Compared [93][evidence-93] [94][evidence-94] [95][evidence-95] | Compared [93][evidence-93] [94][evidence-94] [95][evidence-95] | [Transfer geometry and chooser focus](#transfer-geometry-and-chooser-focus) |
 
 ### External transfer peers and negotiated operations
 
@@ -800,77 +800,80 @@ Issue links reflect the 2026-12-03 acceptance review. The linked issue keeps its
 [evidence-16]: colors-verification.md#known-differences
 [evidence-17]: colors-verification.md#wslg-verification
 [evidence-18]: public-part-comparisons.md#color-field
-[evidence-19]: content-verification.md#reference-and-windows-comparison
-[evidence-20]: content-verification.md#fedora-wslg
-[evidence-21]: content-verification.md#differences-and-platform-evidence
-[evidence-22]: dates-verification.md#windows-results
-[evidence-23]: dates-verification.md#known-differences
-[evidence-24]: ../research/dates-windows-comparison.json
-[evidence-25]: dates-verification.md#wslg-results
-[evidence-26]: ../research/dates-wslg-comparison.json
-[evidence-27]: disclosure-verification.md#named-disclosure-and-tab-parts
-[evidence-28]: disclosure-verification.md#accordion-header-and-panel-comparison
-[evidence-29]: disclosure-verification.md#responsive-horizontal-tabs
-[evidence-30]: disclosure-verification.md#stateful-responsive-tabpanel
-[evidence-31]: divider.md#local-platform-evidence
-[evidence-32]: divider.md#release-gaps
-[evidence-33]: identity.md#locked-evidence
-[evidence-34]: identity-verification.md#platform-results
-[evidence-35]: identity-verification.md#fedora-wslg
-[evidence-36]: public-part-comparisons.md#skeleton-collection
-[evidence-37]: indicators-verification.md#windows
-[evidence-38]: indicators-verification.md#known-differences
-[evidence-39]: indicators-verification.md#wslg-wayland
-[evidence-40]: indicators-verification.md#wslg-xwayland
-[evidence-41]: menus-verification.md#windows-winit
-[evidence-42]: public-part-comparisons.md#menu-results
-[evidence-43]: menus-verification.md#fedora-wslg
-[evidence-44]: menus-verification.md#editable-menu-loading-comparison
-[evidence-45]: menus-verification.md#localized-option-matching
-[evidence-46]: native-ime-verification.md#windows-microsoft-pinyin
-[evidence-47]: menus-verification.md#in-place-picker-and-combobox-updates
-[evidence-48]: native-ime-verification.md#fedora-wslg-wayland-protocol
-[evidence-49]: native-ime-verification.md#fedora-wslg-x11-protocol
-[evidence-50]: menus-verification.md#deep-submenu-comparison
-[evidence-51]: navigation-verification.md#windows-verification
-[evidence-52]: navigation-verification.md#known-differences
-[evidence-53]: navigation-verification.md#wslg-verification
-[evidence-54]: public-part-comparisons.md#side-navigation-table-and-tree-parts
-[evidence-55]: notifications.md#windows-winit
-[evidence-56]: notifications.md#known-differences
-[evidence-57]: notifications.md#wslg-wayland
-[evidence-58]: notifications.md#wslg-xwayland
-[evidence-59]: numbers-verification.md#windows-winit
-[evidence-60]: numbers-verification.md#known-differences
-[evidence-61]: numbers-verification.md#wslg-wayland
-[evidence-62]: numbers-verification.md#wslg-xwayland
-[evidence-63]: overlays.md#local-platform-evidence
-[evidence-64]: overlays.md#comparison-scope-and-known-differences
-[evidence-65]: overlays.md#horizontal-overflow-and-focus-recovery
-[evidence-66]: overlays.md#projected-wslg-diagnosis
-[evidence-67]: overlay-part-comparisons.md#dialogcontainer
-[evidence-68]: overlay-part-comparisons.md#dialogtrigger
-[evidence-69]: overlays.md#popover-arrow-comparison
-[evidence-70]: overlay-part-comparisons.md#tooltiptrigger
-[evidence-71]: selection-verification.md#observed-on-2026-12-02
-[evidence-72]: selection-verification.md#indicator-regression-check
-[evidence-73]: selection-verification.md#switch-motion
-[evidence-74]: switch-live-reversal.md#observed-on-windows
-[evidence-75]: switch-live-reversal.md#wslg-wayland
-[evidence-76]: switch-live-reversal.md#wslg-xwayland
-[evidence-77]: tables-verification.md#windows-evidence
-[evidence-78]: ../research/tables-evidence.json
-[evidence-79]: tables-verification.md#known-differences
-[evidence-80]: tables-verification.md#wslg-wayland-evidence
-[evidence-81]: tables-verification.md#wslg-xwayland-evidence
-[evidence-82]: text-fields-verification.md#results
-[evidence-83]: text-fields-contract.md
-[evidence-84]: ../research/text-fields-browser.json
-[evidence-85]: form-validation-verification.md#windows-uia
-[evidence-86]: public-part-comparisons.md#form
-[evidence-87]: form-validation-verification.md#fedora-wslg-at-spi
-[evidence-88]: ../research/text-fields-comparison.json
-[evidence-89]: text-fields-verification.md#windows-microsoft-pinyin-desktop-check
-[evidence-90]: transfer.md#local-platform-evidence
-[evidence-91]: transfer.md#per-state-pixel-comparison
-[evidence-92]: transfer.md#known-differences
+[evidence-19]: colorwheel-ramp-verification.md#windows-before-and-after
+[evidence-20]: colorwheel-ramp-verification.md#home-end-and-edge-presses
+[evidence-21]: colorwheel-ramp-verification.md#packaged-wslg-ramp
+[evidence-22]: content-verification.md#reference-and-windows-comparison
+[evidence-23]: content-verification.md#fedora-wslg
+[evidence-24]: content-verification.md#differences-and-platform-evidence
+[evidence-25]: dates-verification.md#windows-results
+[evidence-26]: dates-verification.md#known-differences
+[evidence-27]: ../research/dates-windows-comparison.json
+[evidence-28]: dates-verification.md#wslg-results
+[evidence-29]: ../research/dates-wslg-comparison.json
+[evidence-30]: disclosure-verification.md#named-disclosure-and-tab-parts
+[evidence-31]: disclosure-verification.md#accordion-header-and-panel-comparison
+[evidence-32]: disclosure-verification.md#responsive-horizontal-tabs
+[evidence-33]: disclosure-verification.md#stateful-responsive-tabpanel
+[evidence-34]: divider.md#local-platform-evidence
+[evidence-35]: divider.md#release-gaps
+[evidence-36]: identity.md#locked-evidence
+[evidence-37]: identity-verification.md#platform-results
+[evidence-38]: identity-verification.md#fedora-wslg
+[evidence-39]: public-part-comparisons.md#skeleton-collection
+[evidence-40]: indicators-verification.md#windows
+[evidence-41]: indicators-verification.md#known-differences
+[evidence-42]: indicators-verification.md#wslg-wayland
+[evidence-43]: indicators-verification.md#wslg-xwayland
+[evidence-44]: menus-verification.md#windows-winit
+[evidence-45]: public-part-comparisons.md#menu-results
+[evidence-46]: menus-verification.md#fedora-wslg
+[evidence-47]: menus-verification.md#editable-menu-loading-comparison
+[evidence-48]: menus-verification.md#localized-option-matching
+[evidence-49]: native-ime-verification.md#windows-microsoft-pinyin
+[evidence-50]: menus-verification.md#in-place-picker-and-combobox-updates
+[evidence-51]: native-ime-verification.md#fedora-wslg-wayland-protocol
+[evidence-52]: native-ime-verification.md#fedora-wslg-x11-protocol
+[evidence-53]: menus-verification.md#deep-submenu-comparison
+[evidence-54]: navigation-verification.md#windows-verification
+[evidence-55]: navigation-verification.md#known-differences
+[evidence-56]: navigation-verification.md#wslg-verification
+[evidence-57]: public-part-comparisons.md#side-navigation-table-and-tree-parts
+[evidence-58]: notifications.md#windows-winit
+[evidence-59]: notifications.md#known-differences
+[evidence-60]: notifications.md#wslg-wayland
+[evidence-61]: notifications.md#wslg-xwayland
+[evidence-62]: numbers-verification.md#windows-winit
+[evidence-63]: numbers-verification.md#known-differences
+[evidence-64]: numbers-verification.md#wslg-wayland
+[evidence-65]: numbers-verification.md#wslg-xwayland
+[evidence-66]: overlays.md#local-platform-evidence
+[evidence-67]: overlays.md#comparison-scope-and-known-differences
+[evidence-68]: overlays.md#horizontal-overflow-and-focus-recovery
+[evidence-69]: overlays.md#projected-wslg-diagnosis
+[evidence-70]: overlay-part-comparisons.md#dialogcontainer
+[evidence-71]: overlay-part-comparisons.md#dialogtrigger
+[evidence-72]: overlays.md#popover-arrow-comparison
+[evidence-73]: overlay-part-comparisons.md#tooltiptrigger
+[evidence-74]: selection-verification.md#observed-on-2026-12-02
+[evidence-75]: selection-verification.md#indicator-regression-check
+[evidence-76]: selection-verification.md#switch-motion
+[evidence-77]: switch-live-reversal.md#observed-on-windows
+[evidence-78]: switch-live-reversal.md#wslg-wayland
+[evidence-79]: switch-live-reversal.md#wslg-xwayland
+[evidence-80]: tables-verification.md#windows-evidence
+[evidence-81]: ../research/tables-evidence.json
+[evidence-82]: tables-verification.md#known-differences
+[evidence-83]: tables-verification.md#wslg-wayland-evidence
+[evidence-84]: tables-verification.md#wslg-xwayland-evidence
+[evidence-85]: text-fields-verification.md#results
+[evidence-86]: text-fields-contract.md
+[evidence-87]: ../research/text-fields-browser.json
+[evidence-88]: form-validation-verification.md#windows-uia
+[evidence-89]: public-part-comparisons.md#form
+[evidence-90]: form-validation-verification.md#fedora-wslg-at-spi
+[evidence-91]: ../research/text-fields-comparison.json
+[evidence-92]: text-fields-verification.md#windows-microsoft-pinyin-desktop-check
+[evidence-93]: transfer.md#local-platform-evidence
+[evidence-94]: transfer.md#per-state-pixel-comparison
+[evidence-95]: transfer.md#known-differences

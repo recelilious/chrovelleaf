@@ -1,8 +1,72 @@
 # Release verification
 
+## Downstream source verification at e04f0bd
+
+Windows and Fedora 44 independently packaged revision `e04f0bde1faa2527bbede2913230eb6f376ec630`. Each source archive contained 163 members and 729,568 bytes, with SHA-256 `b396b126181d376476e5ffa2d5964610eb8224a2d5eda29f6d153327d64f3099`. The two source audits matched every member. Each host also generated the same bytes in a Cargo registry dry run. [Source revision](https://github.com/recelilious/chrovelleaf/tree/e04f0bde1faa2527bbede2913230eb6f376ec630) · [Archive verification commands](distribution.md)
+
+An external Slint application resolved its build and runtime dependencies to the unpacked archive. Each of the following runs visited 20 pages, mounted 136 distinct controls and exercised the Collection data type.
+
+| Display path | Evidence from the external consumer |
+| --- | --- |
+| Windows 11 | The winit/software client completed its assertions and exited successfully. |
+| Fedora 44, WSLg Wayland | The Wayland-only client connected to the projected socket, configured a toplevel and committed a shared-memory buffer. |
+| Fedora 44, WSLg XWayland | The X11-only client connected to the projected socket and mapped a viewable window. |
+| Fedora 44, private Weston 15.0.1 | The same Wayland binary configured a toplevel on the headless Pixman compositor and received a frame callback. |
+| Fedora 44, private X.Org Xvfb 21.1.26 | The same X11 binary mapped a window on the standalone server. |
+
+Both Apple Rust targets passed Cargo checks of the external public API and native preference examples and the library with all features. Physical macOS and Linux desktop behavior remains open. The signed local suite completed all 79 entries on both hosts. Windows passed 77 and skipped two platform entries. Fedora passed 63 and skipped 16 platform entries. The Fedora run resumed after rebuilding a damaged cached dependency. The release draft `v0.1.0-preview.5` targets this exact revision. Its crate, per-file source audit and checksum manifest were downloaded and compared with the local originals. [Component-level validation and gaps](release-acceptance.md) · [Local verification plan](https://github.com/recelilious/chrovelleaf/blob/e04f0bde1faa2527bbede2913230eb6f376ec630/project/local-ci.json)
+
+At later revision `ebbc34fa9ddaaff03daaebdefd676c927bfbcbda`, Fedora ran four additional local plan entries. The incoming/outgoing Wayland and outgoing X11 feature profiles each passed their library contracts and built their external transfer application from the package archive. These entries belong to the later 84-entry plan. [Updated local verification plan](https://github.com/recelilious/chrovelleaf/blob/ebbc34fa9ddaaff03daaebdefd676c927bfbcbda/project/local-ci.json)
+
+## Local verification at 8394003
+
+The signed Windows run for this revision completed 75 checks and skipped the two Fedora-specific checks. It resumed after a temporary registry connection failure. The Fedora run for this revision stopped after 32 passes and four platform skips when the build filesystem returned an I/O error. Its terminal receipt records the failure. Subsequent revisions require their own local suite results. [Committed verification plan](https://github.com/recelilious/chrovelleaf/blob/839400378c79e1a627bf9af18a77dba4821c84df/project/local-ci.json)
+
+## Source preview 4 at 6f70c48
+
+Windows and Fedora independently packaged commit `6f70c48296973b46c9ac4d750544327c8a760a87`. Both 161-file archives and their complete per-file inventories matched. The archive is 418,078 bytes and its SHA-256 is `5c6dfaa0d4ee855eb01d4ef4ce42e039b85efcad8d7037b55829b572d0bcd4fc`. Each host also produced identical package bytes during its Cargo registry dry run. The GitHub prerelease draft `v0.1.0-preview.4` holds the archive, checksum and source inventory. All three remote sizes and digests matched the retained files. [Frozen source](https://github.com/recelilious/chrovelleaf/tree/6f70c48296973b46c9ac4d750544327c8a760a87)
+
+The external application built against the extracted source rendered all 20 pages, mounted 136 component instances and checked the Collection binding on Windows, WSLg Wayland, WSLg XWayland, private Weston/Pixman and Xvfb. A second Windows run recorded the matching executable digest and exit code zero. Windows passed 39 all-features library tests and 18 distribution and license tests. Fedora type-checked the extracted library with all features and both public API and preferences examples for Intel and ARM macOS. Native macOS execution and physical Linux desktop validation remain outstanding. [Component acceptance at preview 4](https://github.com/recelilious/chrovelleaf/blob/6f70c48296973b46c9ac4d750544327c8a760a87/docs/release-acceptance.md)
+
+## Source preview 3 at 9fcfcec
+
+The GitHub prerelease draft `v0.1.0-preview.3` stages the native source crate, SHA256SUMS and source-audit.json from `9fcfcece36c448a180d246ff2dfa42db9b4dc2c0`. All three remote asset sizes and SHA-256 digests matched the local files. Windows and Fedora independently produced the same 400,225-byte source archive and matching inventories for its 160 members. The archive SHA-256 is `acd0b2e7259cd130dd4179b2beacf4c43cfb218859124e30ce83d5d2ce3e228b`. The Windows registry dry run verified the identical bytes and emitted no yanked-package warning. [Source snapshot](https://github.com/recelilious/chrovelleaf/tree/9fcfcece36c448a180d246ff2dfa42db9b4dc2c0)
+
+The external consumer compiled against the extracted crate. Its Windows software window and its Fedora windows on WSLg Wayland, WSLg XWayland, private Weston and private Xvfb each rendered 20 pages, mounted 136 named components and checked Collection data. The two projected clients recorded their own PID, executable digest, socket, software frame and successful exit. Windows passed 38 all-feature library tests and 16 distribution and license tests. Fedora checked the library with all features and the external public API and preferences examples for Intel and ARM macOS. The Apple checks ended before linking. The component index gives the comparison scope on each tested platform. [Index at preview 3](https://github.com/recelilious/chrovelleaf/blob/9fcfcece36c448a180d246ff2dfa42db9b4dc2c0/docs/components.md)
+
+## Release lock verification at 45e795f
+
+The external consumer and tool locks at `45e795faf1cb92407aefef0f382a9c6faf5fcf64` resolve pin-project-lite 0.2.19. Each of the 23 lockfiles changes only that package's version and registry checksum. The online Cargo publish dry run verified the 395,902-byte crate and stopped before upload. The archive contains 160 members and has SHA-256 `7b8f5b860c4f84b0e1b70d581da192f3c991be82c3db46059f8bd99f37f8a7f5`. The dry run emitted no yanked-package warnings. The license review covers the source dependency sets for optional overlay capture on Windows and Wayland and the Windows drop target. [Exact archive and lock checks](https://github.com/recelilious/chrovelleaf/pull/152) · [Optional profile licenses](https://github.com/recelilious/chrovelleaf/blob/45e795faf1cb92407aefef0f382a9c6faf5fcf64/docs/release-licenses.md#release-lock-refresh-and-optional-profile-review)
+
+## Public consumer at 31ffe65
+
+Independent Windows and Fedora builds at `31ffe6509ed0a2aa03a7f2e6a7a6036b7a6ac9ee` produced a 395,890-byte archive with SHA-256 `0867fefa5bf9a6e99907a9ec29df2a5ff092fbecf02439cf16ce38cf001ce59c`. Both per-file audits verified all 160 members. A standalone application imported the library from the extracted crate and visited all 20 example pages. Each run mounted the 136 named components and checked the Collection model. [Example at the measured revision](https://github.com/recelilious/chrovelleaf/tree/31ffe6509ed0a2aa03a7f2e6a7a6036b7a6ac9ee/examples/consumer)
+
+| Runtime | Evidence checked |
+| --- | --- |
+| Windows winit/software | The application traversed the ordered page markers and passed its component and model assertions. |
+| Fedora WSLg Wayland and XWayland | Separate protocol-specific applications connected to the projected sockets. Each receipt ties the executable hash and PID to the connection trace, a rendered window, frame output and a successful exit. |
+| Private Weston 15.0.1 and X.Org Xvfb 21.1.26 on Fedora | Weston returned a frame callback for a committed buffer. Xvfb mapped the client's window. The private-server harness checked client completion. |
+
+A separate Rust application built the first-window guide from its pinned public Git dependency. All three application lockfiles resolved the exact revision. A focused Space press changed **Save** to **Saved** on Windows, and AT-SPI activation produced the same change on WSLg Wayland and XWayland. Windows passed all 72 applicable local CI checks on this revision. [First-window guide](build.md)
+
+On Fedora, the extracted library with all features and the external public API and native-preferences examples passed Rust target checks for both Intel and ARM macOS. Native macOS execution still requires an Apple host. The Windows registry dry run reproduced the archive with a warning about the locked pin-project-lite version. The later 45e795f verification above covers its replacement.
+
+## Integration snapshot at a6b1005
+
+Windows and Fedora each packaged the reviewed source at `a6b1005cde71ebf3f9bf841d8c6f897b844121af` on its native filesystem. Both produced a 381,061-byte crate with 158 members and SHA-256 `5b3045d44bd6c6b0a9edc5cad0329d88ec7a307f0b06fd3dc9fdff266228b94a`. The per-file audits matched byte for byte. A Windows `cargo publish --locked --dry-run --registry crates-io` verified the same archive. The registry upload stopped at the dry run.
+
+A separate application compiled its build and runtime paths against the extracted archive. The Windows winit/software client and four Fedora clients each rendered 20 page markers, mounted 136 named components and checked Collection data. The Fedora runs used WSLg Wayland, WSLg XWayland, a private Weston 15.0.1 headless/Pixman compositor and a private X.Org Xvfb 21.1.26 server. For each WSLg run, the receipt tied the executable hash to its client PID, connected socket, rendered window and successful exit. Every pinned upstream name also has a scoped comparison on Windows and both WSLg protocols. The component index describes which behavior or visual property each comparison covers. [Component index at this revision](https://github.com/recelilious/chrovelleaf/blob/a6b1005cde71ebf3f9bf841d8c6f897b844121af/docs/components.md)
+
+An independent first-window application resolved the same public Git revision through Cargo. Windows UI Automation identified the application window by process and title, then a foreground Space press changed its button label from **Save** to **Saved**. The Wayland-only and X11-only Fedora builds both exposed the button to AT-SPI and changed the label after its native activation action.
+
+Windows passed all 68 applicable local CI checks on this revision. Fedora 44 passed all 57 applicable checks on the same clean revision, including the final packaged Cards consumer. These included the native Windows drag-source contracts and the external transfer consumer built from the crate with that feature. Fedora verified all 18 generators that read the pinned gzip archives through standard input with GNU tar. [Local checks at this revision](https://github.com/recelilious/chrovelleaf/blob/a6b1005cde71ebf3f9bf841d8c6f897b844121af/project/local-ci.json)
+
+From the same extracted package, Fedora also type-checked the external public API and native-preferences examples, then the library with all features, for both `aarch64-apple-darwin` and `x86_64-apple-darwin`. These checks ended before linking. macOS runtime and physical Linux desktop observations are outstanding.
+
 ## Reproducible source preview
 
-The release draft `v0.1.0-preview.2` contains the audited source crate, SHA256SUMS and source-audit.json. The remote size and SHA-256 of all three assets matched their local files. All 66 configured local checks passed for this revision. The package at `e31f5ecc637c246e644d73a7a521e2edbd7c3a38` has SHA-256 `6c21657235872b46f61b95132cdb80a2d9de5ef575c3042c1ded2d294da1274e`. Windows and Fedora produced identical archives from independent checkouts. A Windows registry dry run verified the same bytes. [Source reproducibility and commands](distribution.md#reproduce-the-same-source-archive-on-windows-and-fedora)
+The release draft `v0.1.0-preview.2` contains the audited source crate, SHA256SUMS and source-audit.json. The remote size and SHA-256 of all three assets matched their local files. The Windows host passed all 66 local CI checks configured for this revision. The package at `e31f5ecc637c246e644d73a7a521e2edbd7c3a38` has SHA-256 `6c21657235872b46f61b95132cdb80a2d9de5ef575c3042c1ded2d294da1274e`. Windows and Fedora produced identical archives from independent checkouts. A Windows registry dry run verified the same bytes. [Source reproducibility and commands](distribution.md#reproduce-the-same-source-archive-on-windows-and-fedora)
 
 The external application built from this archive visited all 20 pages, mounted every one of the 136 components and checked the Collection model. The Windows winit/software client completed the assertions. The WSLg Wayland client configured a top-level and committed a shared-memory buffer, and the WSLg XWayland client mapped a viewable window. The same Fedora binaries completed the assertions on Weston 15.0.1 headless/Pixman and standalone X.Org Xvfb 21.1.26.
 
