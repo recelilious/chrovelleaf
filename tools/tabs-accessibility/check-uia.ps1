@@ -5,6 +5,17 @@ param([Parameter(Mandatory)][string] $FixturePath)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 . (Join-Path $PSScriptRoot '../fixture-window.ps1')
+$env:SLINT_BACKEND = 'winit-software'
+$automation = [System.Windows.Automation.AutomationElement]
+$control = [System.Windows.Automation.ControlType]
+$selection = [System.Windows.Automation.SelectionItemPattern]::Pattern
+$descendants = [System.Windows.Automation.TreeScope]::Descendants
+
+function Find-Node($root, [string] $name, $type) {
+    $byName = [System.Windows.Automation.PropertyCondition]::new($automation::NameProperty, $name)
+    $byType = [System.Windows.Automation.PropertyCondition]::new($automation::ControlTypeProperty, $type)
+    $root.FindFirst($descendants, [System.Windows.Automation.AndCondition]::new($byName, $byType))
+}
 
 function Wait-For([string] $label, [scriptblock] $condition) {
     for ($attempt = 0; $attempt -lt 60; $attempt++) {

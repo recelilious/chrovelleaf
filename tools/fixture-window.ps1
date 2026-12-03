@@ -31,21 +31,10 @@ public static bool ActivateHitPoint(IntPtr window, int x, int y) {
         for (int attempt = 0; attempt < 25 && GetForegroundWindow() != window; ++attempt) {
             System.Threading.Thread.Sleep(20);
         }
-        return true;
+        return GetForegroundWindow() == window;
     } finally {
         SetCursorPos(original.X, original.Y);
         if (raised) SetWindowPos(window, new IntPtr(-2), 0, 0, 0, 0, RaiseFlags);
     }
 }
 '@ -Name FixtureWindow -Namespace Chrovelleaf
-$env:SLINT_BACKEND = 'winit-software'
-$automation = [System.Windows.Automation.AutomationElement]
-$control = [System.Windows.Automation.ControlType]
-$selection = [System.Windows.Automation.SelectionItemPattern]::Pattern
-$descendants = [System.Windows.Automation.TreeScope]::Descendants
-
-function Find-Node($root, [string] $name, $type) {
-    $byName = [System.Windows.Automation.PropertyCondition]::new($automation::NameProperty, $name)
-    $byType = [System.Windows.Automation.PropertyCondition]::new($automation::ControlTypeProperty, $type)
-    $root.FindFirst($descendants, [System.Windows.Automation.AndCondition]::new($byName, $byType))
-}
