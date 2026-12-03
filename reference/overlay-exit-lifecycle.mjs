@@ -233,11 +233,50 @@ async function profileTrace(browser, base, viewport, output, profile) {
     outsideFocus, outsideAfter};
 }
 
+async function measureDialogExitEscape(browser, base, viewport) {
+  const results = {};
+  for (const outside of [false, true]) {
+    const page = await openFixture(browser, base, viewport, 'dialog');
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !window.exitIsOpen && window.exitRead().exiting);
+    await page.evaluate(() => {
+      window.exitAnimations = document.getAnimations();
+      for (const animation of window.exitAnimations) {
+        animation.pause();
+        animation.currentTime = 18;
+      }
+    });
+    if (outside) await page.locator('#exit-after').focus();
+
+    // The first down starts a new press. The second sends a real repeated keydown.
+    await page.keyboard.down('Escape');
+    await page.keyboard.down('Escape');
+    await page.keyboard.up('Escape');
+    const during = await page.evaluate(() => window.exitRead());
+    assert.ok(during.exiting && during.opacity > 0 && during.opacity < 1);
+    assert.equal(during.active, outside ? 'exit-after' : 'exit-child');
+    assert.deepEqual(during.trace, outside
+      ? [['open-change', false], ['app-escape', false], ['app-escape', true]]
+      : [['open-change', false], ['app-escape', true]]);
+
+    await page.evaluate(() => {
+      for (const animation of window.exitAnimations) animation.finish();
+    });
+    await page.locator('[data-exit-target] #exit-child').waitFor({state: 'detached'});
+    const after = await afterFrames(page);
+    assert.equal(after.active, outside ? 'exit-after' : 'exit-origin');
+    results[outside ? 'outside' : 'inside'] = {during, after};
+    await page.close();
+  }
+  return results;
+}
+
 export async function measureExitLifecycle(browser, base, viewport, output) {
   const traces = {};
   for (const profile of ['popover', 'nonmodal', 'dialog']) {
     traces[profile] = await profileTrace(browser, base, viewport, output, profile);
   }
+  traces.dialog.escape = await measureDialogExitEscape(browser, base, viewport);
   return traces;
 }
 

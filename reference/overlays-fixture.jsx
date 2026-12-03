@@ -24,6 +24,7 @@ function ExitLifecycleFixture() {
   const profile = params.get('profile');
   window.exitSetOpen = value => flushSync(() => setOpen(value));
   window.exitMutateChild = () => flushSync(() => setChanged(true));
+  window.exitIsOpen = open;
   const child = <>
     <div id="exit-color" style={{width: 120, height: 36, background: changed ? '#0000ff' : '#ff0000'}} />
     <button id="exit-child" onClick={() => trace.push(['child'])}>{changed ? 'Updated child' : 'Original child'}</button>
@@ -33,16 +34,23 @@ function ExitLifecycleFixture() {
     ? <Dialog aria-label="Exit test dialog"><Content>{child}</Content></Dialog>
     : <Popover id="exit-surface" size="S" placement="bottom" isNonModal={profile === 'nonmodal'}>{child}</Popover>;
   return <Provider locale="en-US" colorScheme="light" background="base">
-    <button id="exit-before">Before</button>
-    <button id="exit-under" onClick={() => trace.push(['under'])} style={{position: 'fixed', left: 0, top: 40}}>Under</button>
-    <div style={{position: 'fixed', left: 282, top: 100}}>
-      <DialogTrigger isOpen={open} onOpenChange={setOpen}>
-        <Button id="exit-origin">Open exit fixture</Button>
-        {surface}
-      </DialogTrigger>
+    <div style={{display: 'contents'}} onKeyDown={event => {
+      if (event.key === 'Escape') trace.push(['app-escape', event.repeat]);
+    }}>
+      <button id="exit-before">Before</button>
+      <button id="exit-under" onClick={() => trace.push(['under'])} style={{position: 'fixed', left: 0, top: 40}}>Under</button>
+      <div style={{position: 'fixed', left: 282, top: 100}}>
+        <DialogTrigger isOpen={open} onOpenChange={value => {
+          trace.push(['open-change', value]);
+          setOpen(value);
+        }}>
+          <Button id="exit-origin">Open exit fixture</Button>
+          {surface}
+        </DialogTrigger>
+      </div>
+      <button id="exit-after">After</button>
+      <div id="exit-occluder" style={{display: 'none', position: 'fixed', zIndex: 100000, background: '#00aa00', pointerEvents: 'none'}} />
     </div>
-    <button id="exit-after">After</button>
-    <div id="exit-occluder" style={{display: 'none', position: 'fixed', zIndex: 100000, background: '#00aa00', pointerEvents: 'none'}} />
   </Provider>;
 }
 
