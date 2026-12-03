@@ -1588,8 +1588,8 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare time, geometry, layering, focus, hit testing and interruption under both motion preferences for Show all in the browser and the packaged native fixture.",
-      "resume": "Nominal and interrupted stack geometry were replayed on all three local paths. Retain outgoing paint through host model replacement and verify removal and focus.",
-      "pr": 245
+      "resume": "Review model replacement and keyboard activation in the new retention fixture, including nominal frame timestamps and interrupted paint.",
+      "pr": 262
     },
     {
       "id": "release-source-reproduction",
@@ -1628,9 +1628,9 @@
       "needs": [
         "identity"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Compare wrapped line silhouettes, last-line width, loading, resize, direction, intrinsic size and accessibility in the reference and a packaged external Text consumer.",
-      "resume": "Repair and regress pending Text measurement invalidation when width or line height changes before the first paint settles.",
+      "resume": "PR 255 merged. Twelve geometry profiles on Windows and both WSLg paths passed using the corrected archive. Initial width and line-height changes during pending measurement passed independent regressions.",
       "pr": 255
     },
     {
@@ -1657,9 +1657,9 @@
       "needs": [
         "picker-popup-time-fields"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Compare time validity at the bound date across anchor, calendar and popup edits, separate range endpoints, precision and zoned input on each locally available native path.",
-      "resume": "Strengthen the complete 39-state comparison and detect corrupted initial and host-replaced values before accepting the bounded date-time profiles.",
+      "resume": "PR 257 merged. All 39 pinned browser and archived consumer states matched on three local platforms. The comparator rejects corrupt values and missing phases. See the documented validation, locale and zone scope.",
       "pr": 257
     },
     {
@@ -1687,7 +1687,8 @@
       ],
       "status": "in-progress",
       "acceptance": "Match source-backed cycle phase, visibility and accessibility value semantics across live preference changes in the browser and the archived Windows and WSLg consumers. Verify reduced motion and idle behavior.",
-      "resume": "Measure pinned bar and circle phases and record the host preference contract."
+      "resume": "Measure pinned bar and circle phases and record the host preference contract.",
+      "pr": 264
     },
     {
       "id": "wrapped-selection-labels",
@@ -1700,7 +1701,22 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare complete caption, help and wrapped selection rows across theme, direction, density and scale factors. Probe group naming and selected values through UIA and both AT-SPI clients.",
-      "resume": "Create the narrow-width reference matrix and establish the supported group description contract."
+      "resume": "Create the narrow-width reference matrix and establish the supported group description contract.",
+      "pr": 266
+    },
+    {
+      "id": "windows-ime-editor-placement",
+      "issue": 265,
+      "title": "Verify Windows IME candidate placement in single-line and multiline editors",
+      "owner": "text-fields",
+      "branch": "codex/windows-ime-editor-placement",
+      "needs": [
+        "native-ime",
+        "text-fields"
+      ],
+      "status": "in-progress",
+      "acceptance": "Verify actual Pinyin preedit, cancel, commit, candidate placement and Return handling for the archived TextField and TextArea, including wrapped text and a scrolled caret. Record available DPI and desktop conditions.",
+      "resume": "Trace the native editor contract and establish cursor and candidate geometry from the dedicated host window."
     }
   ],
   "reviews": [

@@ -75,7 +75,21 @@ fn main() -> Result<(), slint::PlatformError> {
 }
 ```
 
-Run `cargo run` in the application directory. Activate **Save** with a click or with Tab and Space. The label changes to **Saved**. The application owns the window, event loop and state. To build for a single Linux display protocol, replace `backend-winit` with `backend-winit-wayland` for Wayland or `backend-winit-x11` for X11. On Fedora 44 WSL2, both protocol-specific clients changed **Save** to **Saved** when their buttons received an AT-SPI activation. The Wayland client used the WSLg Wayland socket and the X11 client used the WSLg XWayland display. The standalone example also demonstrates theme selection and divider orientation. [Example consumer](https://github.com/recelilious/chrovelleaf/tree/main/examples/consumer) · [Divider API and verification](divider.md)
+Run `cargo run` in the application directory. Activate **Save** with a click or with Tab and Space. The label changes to **Saved**. The application owns the window, event loop and state. [Example consumer](https://github.com/recelilious/chrovelleaf/tree/main/examples/consumer) · [Divider API and verification](divider.md)
+
+On Fedora under WSLg, Slint 1.19.1 selects X11 when both winit protocols are compiled. The dual-protocol binary requires an accessible X server on that host. To select Wayland explicitly, replace `backend-winit` with `backend-winit-wayland` in the application manifest. Use `backend-winit-x11` for an X11-only build. Both profiles keep the same Slint source and Rust entry point.
+
+### Verify the first window on Fedora WSLg
+
+Both profiles built the guide from the public Git revision above with Cargo locked and offline after fetching dependencies. Each changed the accessible button name from **Save** to **Saved** through AT-SPI. WSLg Wayland configured a toplevel and committed a buffer. XWayland mapped the window for the tested process.
+
+Build each protocol profile and keep its executable before switching profiles. From a source checkout with the Fedora desktop test dependencies, run the following in the serialized Fedora desktop session. Replace the executable path with the absolute path for that profile, and use `x11` for the XWayland build. The probe opens the application on an isolated accessibility bus, invokes **Save** and checks that the same process now exposes **Saved**. [Desktop test setup](https://github.com/recelilious/chrovelleaf/blob/main/docs/desktop-tests.md)
+
+```sh
+printf '%s\n' '[{"role":"button","name":"Save","count":1}]' > before.json
+printf '%s\n' '[{"role":"button","name":"Saved","count":1},{"name":"Save","count":0}]' > after.json
+python3 tools/linux/atspi.py --activate Save --after after.json wayland before.json -- /absolute/path/to/spectrum-example
+```
 
 The content family uses the same registration for its text widgets and nested theme settings. [Content and provider API](content-contract.md)
 
