@@ -4,6 +4,7 @@ use std::time::Duration;
 
 slint::include_modules!();
 mod accordion_parts;
+mod tabs_overflow;
 mod trace;
 
 fn main() -> Result<(), slint::PlatformError> {
@@ -23,6 +24,17 @@ fn main() -> Result<(), slint::PlatformError> {
             .expect("supply an output directory");
         return accordion_parts::run(output);
     }
+    if mode == "--tabs-overflow" {
+        let profile = args
+            .next()
+            .and_then(|value| value.into_string().ok())
+            .expect("supply an overflow profile");
+        let output = args
+            .next()
+            .map(PathBuf::from)
+            .expect("supply an output directory");
+        return tabs_overflow::run(profile, output);
+    }
     let profile = if mode == "--trace-profile" {
         let theme = args.next().expect("supply a trace profile");
         Some(
@@ -34,7 +46,7 @@ fn main() -> Result<(), slint::PlatformError> {
     } else {
         assert_eq!(
             mode, "--trace",
-            "use --headless, --trace, --trace-profile, or --accordion-parts"
+            "use --headless, --trace, --trace-profile, --accordion-parts, or --tabs-overflow"
         );
         None
     };

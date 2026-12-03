@@ -32,6 +32,8 @@ To adopt this overlay in another application, use its patched source directories
 
 An optional fourth positional argument selects the candidate checkout for the consumer fixture and lockfile. `--menus` selects the Menu, Picker and ComboBox fixture and can be used with or without that checkout. See [native menu accessibility](menus-accessibility.md) for roles, actions and verification commands.
 
+The native semantics consumer accepts `--disclosure` for a separate Disclosure and keyed Accordion fixture. See [native Disclosure accessibility](disclosure-accessibility.md) for stock and extended probes.
+
 ## Probe the existing native tree
 
 On Windows, use a Visual Studio x64 Developer PowerShell. This sequence prepares and builds both consumers, saves the two executables before reusing Cargo's output path, and runs each fixture under the project's desktop mutex. Choose a fresh output directory if the consumer directories already exist.
