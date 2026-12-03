@@ -123,11 +123,27 @@ The held-key regression starts with a pointer-focused editor and moves focus to 
 
 React Aria 3.53.1 `dist/private/interactions/useFocusVisible.mjs` updates modality through document capture before local handlers and leaves it unchanged when script calls `focus()`. Pointer movement selects the pointer modality for the next focus without clearing a visible outline in the currently focused editor. The pinned Chromium 141.0.7390.37 lifecycle trace observes a plain sibling click, an unrelated Escape, direct disable from each modality, explicit editor blur and held stepper keys. Direct disable clears the outline in both modalities and re-enable leaves focus on the document body. The stale outline in the earlier comparison follows the longer sequence that moves focus between a stepper and the editor.
 
-After programmatic stepper blur, Chromium releases the repeat cleanly when the key is released before the first repeat. Holding it past the delay continues to change the value until release. Native stops on blur because the stepper can no longer observe a later release directed to an unrelated item. The focus trace records the active element and the value separately.
+After programmatic stepper blur, Chromium releases the repeat cleanly when the key is released before the first repeat. Holding it past the delay continues to change the value until release. The standalone native field stops on blur because the stepper can no longer observe a release directed to an unrelated item. The focus trace retains the standalone case. The opt-in held-stepper trace exercises the host's release observation separately.
 
 The held-stepper probe uses React Aria 3.53.1 `dist/private/interactions/usePress.mjs` and `dist/private/spinbutton/useSpinButton.mjs`. It sends actual Chromium keyboard events and advances the page clock. It records a repeat 400 ms after press, no restart on an OS-style repeated key-down in a second field, and two simultaneous repeats on independently focused fields with different activation keys. The first Space or Enter release canceled both browser presses. Releasing Escape did not stop the Space repeat.
 
 The headed variant disables Playwright 1.56.1 focus emulation and minimizes the actual Chromium window. The page reports one trusted window blur with `document.hasFocus()` false. In both themes it still recorded one more step while minimized. Restoring the window and releasing Space stopped it. The native opt-in cancels instead on window deactivation, where a host may no longer receive the eventual key-up.
+
+The Windows winit probe in `examples/numbers/src/stepper_winit.rs` binds all participating fields to the same per-window release state. Its pre-dispatch hook increments the generation on Space or Enter key-up and on `WindowEvent::Focused(false)`. It propagates normal input to Slint. The probe observed an early release at value 1, a late release at value 3 after focus moved to a plain sibling, and a real window deactivation at value 4. Restoring the window while the test's key remained held left the value at 4. The driver directs its key messages to the owned Windows window and uses actual minimization and restoration.
+
+```powershell
+# Set the reference directory, output and project paths as above.
+$env:NUMBERS_REFERENCE_HEADFUL = '1'
+& $desktop -Program node.exe -ArgumentList @('reference/numbers.mjs', '--stepper-repeat-only')
+node reference/compare-numberfield-stepper-repeat.mjs <native-output> <browser-output>
+
+cargo build --locked --features winit-repeat-probe --manifest-path examples/numbers/Cargo.toml
+& $desktop -Program powershell.exe -ArgumentList @(
+    '-NoProfile', '-File', 'tools/check-numberfield-winit-repeat.ps1',
+    '-Executable', "$env:CARGO_TARGET_DIR/debug/chrovelleaf-numbers.exe", '-Log', "$local/numbers-winit-repeat.log")
+```
+
+The normal `--isolated` and `--capture` numeric modes emit `native-stepper-repeat.tsv`. They cover early and late release, repeated input on another focused stepper, two simultaneous holds, release and re-press in the same event-loop turn, and the default focus-loss cancellation. Their backend comparison directs state and input events through each fixture window. Actual pre-dispatch keyboard and window activation delivery was probed on Windows. WSLg compositor key delivery during deactivation, physical keyboards and macOS remain untested for this repeat path.
 
 Slint 1.19.1 routes key capture along the active item's ancestors in `i-slint-core/window.rs`. A standalone NumberField has no ancestor relationship to unrelated siblings. The internal test hook in `i-slint-core/context.rs` runs after dispatch and observes only events with a public representation. The host can supply modality before dispatch using its own input path. The winit-specific pre-dispatch integration is `WinitWindowAccessor::on_winit_window_event` in `i-slint-backend-winit/lib.rs`, available through Slint's `unstable-winit-030` feature. This is a host integration point. The control itself continues to use the stable Slint import path.
 

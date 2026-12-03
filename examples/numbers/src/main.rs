@@ -2,6 +2,8 @@ slint::include_modules!();
 
 #[cfg(feature = "fixture")]
 mod fixture;
+#[cfg(feature = "winit-repeat-probe")]
+mod stepper_winit;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let frameless = std::env::args_os().any(|flag| flag == "--frameless");
@@ -24,6 +26,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .backend_name("winit".into())
         .renderer_name("software".into())
         .select()?;
+    #[cfg(feature = "winit-repeat-probe")]
+    if mode
+        .as_deref()
+        .is_some_and(|arg| arg == "--stepper-repeat-winit")
+    {
+        let log = args.next().expect("winit repeat log");
+        return stepper_winit::run(log.into());
+    }
     #[cfg(feature = "fixture")]
     if mode.as_deref().is_some_and(|arg| arg == "--capture") {
         let destination = args.next().expect("fixture output directory");

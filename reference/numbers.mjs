@@ -529,6 +529,10 @@ async function stepperRepeat(theme) {
   await sample('after-window-deactivation');
   await cdp.send('Browser.setWindowBounds', {windowId, bounds: {windowState: 'normal'}});
   await page.bringToFront();
+  for (let attempt = 0; attempt < 30 && !await page.evaluate(() => document.hasFocus()); attempt++) {
+    await new Promise(resolve => setTimeout(resolve, 20));
+  }
+  assert(await page.evaluate(() => document.hasFocus()), 'The Chromium window regained focus before key-up.');
   await page.keyboard.up('Space');
   await page.clock.runFor(180);
   await sample('after-window-reactivation');

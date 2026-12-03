@@ -6,6 +6,7 @@ import { ControlSize } from "../types.slint";
 
 export enum NumericCommitBehavior { snap, validate }
 export enum NumericFocusModality { local, keyboard, pointer }
+export struct NumericStepperRepeatState { tracked: bool, active: bool, generation: int }
 
 component NumberFieldTabEntry inherits FocusScope {
     callback enter();
@@ -24,7 +25,9 @@ component NumberStepper inherits FocusScope {
     in property <ControlSize> size;
     in property <string> name;
     in property <length> radius;
+    in property <NumericStepperRepeatState> repeat-state;
     callback activate();
+    callback press-started();
     callback pointer-pressed();
     callback focus-stepper(bool, bool) -> bool;
     callback key-used(KeyEvent);
@@ -37,6 +40,8 @@ component NumberStepper inherits FocusScope {
     accessible-enabled: root.can-step;
     accessible-action-default => {
         if root.can-step {
+            root.stop-repeat();
+            root.press-started();
             if root.focus-stepper(false, true) { root.focus(); }
             root.activate();
         }
@@ -45,11 +50,16 @@ component NumberStepper inherits FocusScope {
         root.key-used(event);
         if !root.can-step || event.modifiers.alt || event.modifiers.control || event.modifiers.meta
             || (event.text != " " && event.text != Key.Return) { return reject; }
+        if !root.pressed-key.is-empty && !root.keyboard-repeat-live { root.stop-repeat(); }
         if !event.repeat && root.pressed-key.is-empty {
             root.stop-repeat();
+            root.press-started();
+            root.pressed-key-tracked = root.repeat-state.tracked;
+            root.pressed-key-generation = root.repeat-state.generation;
             root.pressed-key = event.text;
             root.activate();
-            if root.can-step { delay.start(); }
+            if root.can-step && root.keyboard-repeat-live { delay.start(); }
+            else { root.stop-repeat(); }
         }
         return accept;
     }
@@ -59,22 +69,34 @@ component NumberStepper inherits FocusScope {
         root.stop-repeat();
         return accept;
     }
-    focus-lost(_) => { if !root.pressed-key.is-empty { root.stop-repeat(); } }
+    focus-lost(reason) => {
+        if !root.pressed-key.is-empty && (reason == FocusReason.window-activation || !root.keyboard-repeat-live) {
+            root.stop-repeat();
+        }
+    }
 
     private property <bool> pending-tap;
     private property <string> pressed-key;
-    private property <bool> holding: !root.pressed-key.is-empty || (hit.pressed && hit.has-hover);
+    private property <bool> pressed-key-tracked;
+    private property <int> pressed-key-generation;
+    private property <bool> keyboard-repeat-live: !root.pressed-key.is-empty && (root.pressed-key-tracked
+        ? root.repeat-state.tracked && root.repeat-state.active && root.pressed-key-generation == root.repeat-state.generation
+        : !root.repeat-state.tracked && root.has-focus);
+    private property <bool> holding: root.pressed-key.is-empty ? hit.pressed && hit.has-hover : root.keyboard-repeat-live;
     private property <color> ink: !root.can-step ? (root.dark ? NumberTokens.disabled-content-dark : NumberTokens.disabled-content-light)
         : root.dark ? NumberTokens.foreground-dark : NumberTokens.foreground-light;
     private property <duration> transition-time: ChrovelleafTheme.reduced-motion ? 0ms : NumberTokens.transition-time;
 
-    function stop-repeat() {
+    public function stop-repeat() {
         root.pressed-key = "";
         root.pending-tap = false;
         delay.stop();
         repeat.stop();
     }
 
+    changed keyboard-repeat-live => {
+        if !root.keyboard-repeat-live && !root.pressed-key.is-empty { root.stop-repeat(); }
+    }
     changed can-step => { if !root.can-step { root.stop-repeat(); } }
     changed enabled => {
         if !root.enabled {
@@ -138,6 +160,7 @@ component NumberStepper inherits FocusScope {
                 if root.can-step && event.button == PointerEventButton.left
                     && !event.modifiers.alt && !event.modifiers.control && !event.modifiers.meta {
                     root.stop-repeat();
+                    root.press-started();
                     root.pending-tap = event.touch-finger-id != 0;
                     if root.focus-stepper(root.pending-tap, false) { root.focus(); }
                     if !root.pending-tap { root.activate(); }
@@ -193,6 +216,7 @@ export component NumberField inherits Rectangle {
     in property <bool> hide-stepper;
     in property <bool> wheel-disabled;
     in property <NumericFocusModality> focus-entry-modality;
+    in property <NumericStepperRepeatState> stepper-repeat-state;
     in property <bool> dark: ChrovelleafTheme.dark;
     in property <string> font-family: ChrovelleafTheme.font-family;
     in property <bool> rtl;
@@ -603,6 +627,8 @@ export component NumberField inherits Rectangle {
             name: root.decrement-label.is-empty ? @tr("Decrease {}", root.input-name) : root.decrement-label;
             enabled: root.enabled && !root.hide-stepper;
             can-step: root.can-step(-1);
+            repeat-state: root.stepper-repeat-state;
+            press-started => { increment-button.stop-repeat(); }
             pointer-pressed => { root.note-pointer(); }
             focus-stepper(touch, virtual-activation) => { root.should-focus-stepper(touch, virtual-activation) }
             key-used(event) => { root.note-key(event, false); }
@@ -622,6 +648,8 @@ export component NumberField inherits Rectangle {
             name: root.increment-label.is-empty ? @tr("Increase {}", root.input-name) : root.increment-label;
             enabled: root.enabled && !root.hide-stepper;
             can-step: root.can-step(1);
+            repeat-state: root.stepper-repeat-state;
+            press-started => { decrement.stop-repeat(); }
             pointer-pressed => { root.note-pointer(); }
             focus-stepper(touch, virtual-activation) => { root.should-focus-stepper(touch, virtual-activation) }
             key-used(event) => { root.note-key(event, false); }
