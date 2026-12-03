@@ -43,12 +43,18 @@ const tablesVerification = (status, observation) => Object.fromEntries([
 const actionVerification = name => {
   const {status, observation} = actionEvidence.controls[name];
   const lifecycle = name === 'ActionBar' ? actionEvidence.collectionLifecycle.platforms : {};
+  const anchorAndMotion = name === 'ActionBar' ? actionEvidence.collectionAnchorAndMotion.platforms : {};
+  const accessibility = name === 'ActionBar' ? actionEvidence.collectionAccessibility.platforms : {};
   return Object.fromEntries(Object.entries(actionEvidence.platforms).filter(([, data]) => data.evidence)
     .map(([target, data]) => [target, {
       status,
       evidence: [data.evidence, 'docs/actions.md#known-differences', observation,
         ...(lifecycle[target]?.status === 'passed'
-          ? ['The archived ListView composition retained its rendered ActionBar label and scroll inset through exit, reversed on reselection, and restored focus after dismissal.'] : [])]
+          ? ['The archived ListView composition retained its rendered ActionBar label and scroll inset through exit, reversed on reselection, and restored focus after dismissal.'] : []),
+        ...(anchorAndMotion[target]?.status === 'passed'
+          ? ['The archived Provider fixture verified the standalone 8 px offset, default exit under reduced motion, keyboard activation after the pointer clip, and the explicit host opt-out.'] : []),
+        ...(accessibility[target]?.status === 'passed-with-observed-gap'
+          ? ['The native provider invoked Copy during early exit, omitted the fully clipped buttons before dismissal, and rejected the stale action after removal. The Chromium Playwright snapshot retained both buttons at the late sample.'] : [])]
     }]));
 };
 const selectionEvidence = (status, extra = [], byTarget = {}) => Object.fromEntries(

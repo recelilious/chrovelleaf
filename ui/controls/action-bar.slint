@@ -17,7 +17,7 @@ export component ActionBar inherits FocusScope {
         : @tr("{n} selected" | "{n} selected" % selected-count);
     in property <bool> dark: ChrovelleafTheme.dark;
     in property <bool> coarse-input: ChrovelleafTheme.coarse-input;
-    in property <bool> reduced-motion: ChrovelleafTheme.reduced-motion;
+    in property <bool> reduced-motion;
     in property <bool> right-to-left;
     in property <string> font-family: ChrovelleafTheme.font-family;
     in property <bool> collection-hosted;
@@ -25,7 +25,7 @@ export component ActionBar inherits FocusScope {
     out property <bool> presented: shown || (collection-hosted && mounted);
     out property <string> displayed-count-text: shown ? count-text : presented ? last-count-text : "";
     out property <length> collection-bottom-inset: collection-hosted && presented
-        ? self.height + 16px : 0px;
+        ? self.height + 2 * resting-offset : 0px;
     callback activated(string);
     callback clear-selection();
     callback restore-focus();
@@ -44,6 +44,8 @@ export component ActionBar inherits FocusScope {
         ? clamp((animation-tick() - start) / span, 0, 1) : 1;
     private property <float> eased: ButtonMotion.transition(progress);
     private property <float> travel: from + ((opening ? 0 : 1) - from) * eased;
+    private property <length> resting-offset: 8px;
+    private property <length> panel-y: -resting-offset + (collection-hosted ? (self.height + resting-offset) * travel : 0px);
     private property <length> padding-x: 8px;
     private property <length> padding-y: 12px;
     private property <length> label-gap: 4px;
@@ -136,66 +138,77 @@ export component ActionBar inherits FocusScope {
     Rectangle {
         width: root.width;
         height: root.height;
-        y: root.collection-hosted ? -8px + (root.height + 8px) * root.travel : 0px;
+        y: root.panel-y;
+        background: root.surface;
+        border-width: root.emphasized ? 0px : 1px;
+        border-color: root.dark ? SpectrumActionStyles.palettes[1].surface-active : #ffffff40;
+        border-radius: root.coarse-input ? 12.5px : 10px;
+        drop-shadow-color: #00000040;
+        drop-shadow-blur: 12px;
+        drop-shadow-offset-y: 3px;
+    }
 
+    // Slint keeps keyboard focus when a Flickable clips a descendant. The
+    // fixed viewport still clips paint and pointer hits at the host edge.
+    Flickable {
+        width: root.width;
+        height: root.height + root.resting-offset;
+        y: -root.resting-offset;
+        content-width: self.width;
+        content-height: self.height;
+        interactive: false;
         Rectangle {
             width: root.width;
             height: root.height;
-            background: root.surface;
-            border-width: root.emphasized ? 0px : 1px;
-            border-color: root.dark ? SpectrumActionStyles.palettes[1].surface-active : #ffffff40;
-            border-radius: root.coarse-input ? 12.5px : 10px;
-            drop-shadow-color: #00000040;
-            drop-shadow-blur: 12px;
-            drop-shadow-offset-y: 3px;
-        }
-        if root.collection-hosted: TouchArea {
-            width: parent.width;
-            height: parent.height;
-            enabled: root.presented;
-        }
-        actions := ActionButtonGroup {
-            enabled: root.presented;
-            items: root.items;
-            accessible-name: root.actions-label;
-            width: min(self.preferred-width, max(0px, root.width - root.min-width + self.min-width));
-            height: self.preferred-height;
-            x: root.right-to-left ? root.padding-x : root.width - root.padding-x - self.width;
-            y: (root.height - self.height) / 2;
-            quiet: true;
-            static-color: root.emphasized ? StaticColor.auto : StaticColor.none;
-            container-color: root.surface;
-            dark: root.dark;
-            coarse-input: root.coarse-input;
-            right-to-left: root.right-to-left;
-            reduced-motion: root.reduced-motion;
-            font-family: root.font-family;
-            activated(key) => { root.activated(key); }
-        }
-        clear := CloseButton {
-            enabled: root.presented;
-            width: self.preferred-width;
-            height: self.preferred-height;
-            x: root.right-to-left ? root.width - root.padding-x - self.width : root.padding-x;
-            y: (root.height - self.height) / 2;
-            static-color: root.emphasized ? StaticColor.auto : StaticColor.none;
-            container-color: root.surface;
-            accessible-name: root.clear-label;
-            dark: root.dark;
-            coarse-input: root.coarse-input;
-            reduced-motion: root.reduced-motion;
-            activated => { root.clear-requested(); }
-        }
-        count := Text {
-            text: root.displayed-count-text;
-            width: self.preferred-width;
-            height: parent.height;
-            x: root.right-to-left ? clear.x - root.label-gap - self.width : clear.x + clear.width + root.label-gap;
-            vertical-alignment: center;
-            font-size: SpectrumActionStyles.metrics[root.coarse-input ? 7 : 2].font;
-            font-family: root.font-family;
-            color: root.emphasized ? SpectrumActionStyles.palettes[root.dark ? 1 : 0].selected-text
-                : SpectrumActionStyles.palettes[root.dark ? 1 : 0].neutral;
+            y: root.panel-y + root.resting-offset;
+            if root.collection-hosted: TouchArea {
+                width: parent.width;
+                height: parent.height;
+                enabled: root.presented;
+            }
+            actions := ActionButtonGroup {
+                enabled: root.presented;
+                items: root.items;
+                accessible-name: root.actions-label;
+                width: min(self.preferred-width, max(0px, root.width - root.min-width + self.min-width));
+                height: self.preferred-height;
+                x: root.right-to-left ? root.padding-x : root.width - root.padding-x - self.width;
+                y: (root.height - self.height) / 2;
+                quiet: true;
+                static-color: root.emphasized ? StaticColor.auto : StaticColor.none;
+                container-color: root.surface;
+                dark: root.dark;
+                coarse-input: root.coarse-input;
+                right-to-left: root.right-to-left;
+                reduced-motion: root.reduced-motion;
+                font-family: root.font-family;
+                activated(key) => { root.activated(key); }
+            }
+            clear := CloseButton {
+                enabled: root.presented;
+                width: self.preferred-width;
+                height: self.preferred-height;
+                x: root.right-to-left ? root.width - root.padding-x - self.width : root.padding-x;
+                y: (root.height - self.height) / 2;
+                static-color: root.emphasized ? StaticColor.auto : StaticColor.none;
+                container-color: root.surface;
+                accessible-name: root.clear-label;
+                dark: root.dark;
+                coarse-input: root.coarse-input;
+                reduced-motion: root.reduced-motion;
+                activated => { root.clear-requested(); }
+            }
+            count := Text {
+                text: root.displayed-count-text;
+                width: self.preferred-width;
+                height: parent.height;
+                x: root.right-to-left ? clear.x - root.label-gap - self.width : clear.x + clear.width + root.label-gap;
+                vertical-alignment: center;
+                font-size: SpectrumActionStyles.metrics[root.coarse-input ? 7 : 2].font;
+                font-family: root.font-family;
+                color: root.emphasized ? SpectrumActionStyles.palettes[root.dark ? 1 : 0].selected-text
+                    : SpectrumActionStyles.palettes[root.dark ? 1 : 0].neutral;
+            }
         }
     }
 }
