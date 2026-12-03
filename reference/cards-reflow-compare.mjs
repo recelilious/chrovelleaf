@@ -27,6 +27,7 @@ for (const kind of ['grid', 'waterfall']) {
     assert.deepEqual(reference[step].selected, ['a']);
     assert.deepEqual(after[step].selected, ['a']);
     assert.equal(after[step].eventCount, 1, `${kind}/${step} selection changed during reflow`);
+    assert.equal(before[step].rows.a.natural, null, `${kind}/${step} measurement is opt-in`);
     assert(after[step].realized < Object.keys(after[step].rows).length, `${kind}/${step} viewport realizes only a band`);
     for (const [id, rect] of Object.entries(reference[step].rows)) {
       const current = rust[kind][step];

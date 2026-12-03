@@ -133,6 +133,9 @@ const cardsVerification = observation => ({
     evidence: ['docs/cards.md#platform-results', `The WSLg XWayland winit/software fixture checked ${observation}.`]
   }
 });
+const cardViewVerification = cardsVerification('responsive widths, keyboard range, stable selection on reorder and resize, and load-more deduplication');
+cardViewVerification['windows-winit'].evidence.push('docs/cards.md#measured-reflow-comparison',
+  'The measured grid and waterfall trace checked late image and title reflow, retained scroll and key state, and spatial navigation after changing column count.');
 const numericVerification = observation => Object.fromEntries(Object.entries({
   'windows-winit': 'windows-winit',
   'linux-wslg-wayland': 'wslg-wayland',
@@ -438,7 +441,7 @@ add({
     theme: context('#CollectionCardPreview', 'Uses preview layout and the parent card surface.')
   }),
   CardView: {
-    verification: cardsVerification('responsive widths, keyboard range, stable selection on reorder and resize, and load-more deduplication'),
+    verification: cardViewVerification,
     size: 'CardViewProps.size', options: opts('CardViewProps.layout CardViewProps.density CardViewProps.variant CardViewProps.selectionStyle'),
     states: states('isLoading loadingState isEmpty isFocusVisible'),
     interaction: action('#renderActionBar', 'Lays out responsive grid or waterfall cards and connects lazy loading and an optional selection action bar.'),

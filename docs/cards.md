@@ -111,7 +111,16 @@ node reference/cards-reflow-compare.mjs "$capture/browser" "$capture/layout.json
 
 In Chromium the late 108 px image growth shifts grid `c` from y=248 to y=274, then the three-column keyboard step moves focus from `c` to `f`. Waterfall shifts same-column `c` from y=166 to y=274 while keeping `d` at y=248. After resizing to three columns, Down from `c` moves to `d`. Both traces keep a scroll offset of 88 px through the late image and keep `a` selected.
 
-The Rust replay matches 41 of 41 grid rectangles and 51 of 51 waterfall rectangles within 0.01 logical px. The earlier uniform grid and estimated waterfall match zero of those complete rectangles. In the Windows minimal software trace, native image arrival pushes grid `c` from y=271.67 to 306.67 and same-column waterfall `c` from y=148.00 to 481.20. The original grid holds `c` at y=270 and the fresh waterfall moves `c` to the other column. Both measured native layouts keep the active and selected keys and retain the 88 px scroll offset.
+The Rust replay matches 41 of 41 grid rectangles and 51 of 51 waterfall rectangles within 0.01 logical px. The earlier uniform grid and estimated waterfall match zero of those complete rectangles. On Windows, both the minimal software window and winit/software surface push grid `c` from y=271.67 to 306.67 and same-column waterfall `c` from y=148.00 to 481.20 after the image loads. The original grid holds `c` at y=270 and the fresh waterfall moves `c` to the other column. Both measured native layouts keep the active and selected keys and retain the 88 px scroll offset. The winit trace uses directed input under the desktop mutex.
+
+For the separate Fedora WSLg protocol fixtures, compile through the build queue and take the desktop mutex only for the live trace.
+
+```powershell
+& $linux -Worktree $worktree -BuildOnly -Command 'bash tools/cards-wslg.sh --build /mnt/e/Dev/chrovelleaf/.project-local/cardview-measured-reflow/wslg'
+& $linux -Worktree $worktree -Desktop -Command 'export CARGO_TARGET_DIR="$HOME/.cache/chrovelleaf/build-only"; bash tools/cards-wslg.sh --reflow /mnt/e/Dev/chrovelleaf/.project-local/cardview-measured-reflow/wslg'
+node reference/cards-reflow-compare.mjs "$capture/browser" "$capture/layout.json" "$capture/wslg/wayland"
+node reference/cards-reflow-compare.mjs "$capture/browser" "$capture/layout.json" "$capture/wslg/xwayland"
+```
 
 ## Known differences
 
