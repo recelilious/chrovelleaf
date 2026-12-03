@@ -1,7 +1,7 @@
 use crate::{TabEntry, TabsOverflowExample};
 use i_slint_backend_testing::{AccessibleRole, ElementHandle};
 use slint::platform::{Key, PointerEventButton, WindowEvent};
-use slint::{ComponentHandle, Model, ModelRc, Timer, VecModel};
+use slint::{ComponentHandle, Model, ModelRc, Timer, TimerMode, VecModel};
 use std::fs::{self, File};
 use std::io::{BufWriter, Write};
 use std::path::PathBuf;
@@ -11,6 +11,15 @@ use std::time::Duration;
 struct Trace {
     app: TabsOverflowExample,
     output: BufWriter<File>,
+}
+
+fn tap_key(app: &TabsOverflowExample, key: Key, pump: impl Fn()) {
+    app.window()
+        .dispatch_event(WindowEvent::KeyPressed { text: key.into() });
+    pump();
+    app.window()
+        .dispatch_event(WindowEvent::KeyReleased { text: key.into() });
+    pump();
 }
 
 impl Trace {
@@ -24,14 +33,7 @@ impl Trace {
     }
 
     fn key(&self, key: Key) {
-        self.app
-            .window()
-            .dispatch_event(WindowEvent::KeyPressed { text: key.into() });
-        self.pump();
-        self.app
-            .window()
-            .dispatch_event(WindowEvent::KeyReleased { text: key.into() });
-        self.pump();
+        tap_key(&self.app, key, || self.pump());
     }
 
     fn tab_from_before(&self) {
@@ -82,21 +84,33 @@ impl Trace {
     fn sample(&mut self, name: &str) {
         self.pump();
         let mode = self.mode();
-        let panels = ["Overview", "Details", "History"]
-            .into_iter()
-            .filter(|name| self.node(name, AccessibleRole::TabPanel).is_some())
+        let panel_key = self.app.get_panel();
+        let panel_name = self.app.get_panel_name();
+        let panels = ElementHandle::find_by_accessible_label(&self.app, &panel_name)
+            .filter(|node| {
+                matches!(
+                    node.accessible_role(),
+                    Some(AccessibleRole::TabPanel | AccessibleRole::Groupbox)
+                )
+            })
             .collect::<Vec<_>>();
-        let selected_panel = match self.app.get_panel().as_str() {
-            "a" => "Overview",
-            "b" => "Details",
-            "c" => "History",
-            key => panic!("unexpected focused fixture panel {key}"),
-        };
         assert_eq!(
-            panels,
-            [selected_panel],
+            panels.len(),
+            1,
             "only the active panel is exposed at {name}"
         );
+        let panel_role = match panels[0].accessible_role() {
+            Some(AccessibleRole::TabPanel) => "tabpanel",
+            Some(AccessibleRole::Groupbox) => "group",
+            _ => unreachable!(),
+        };
+        let panel_child = panel_key.as_str().to_uppercase();
+        assert!(panels[0]
+            .query_descendants()
+            .match_accessible_label(&panel_child)
+            .find_first()
+            .is_some());
+        let strip = self.strip();
         let trigger = self.node("Sections", AccessibleRole::Button);
         let expanded = trigger
             .as_ref()
@@ -160,10 +174,31 @@ impl Trace {
                 .join(",");
             (count, options)
         });
-        writeln!(self.output, "state\t{name}\t{mode}\t{}\t{}\t{}\t{focus}\t{value}\t{disabled}\t{width}\t{height}\t{options}\t{}\t{}\t{expanded}\t{count}",
-            self.app.get_tab_width(), self.app.get_selected_key(), self.app.get_panel(),
+        writeln!(self.output, "state\t{name}\t{mode}\t{}\t{}\t{panel_key}\t{focus}\t{value}\t{disabled}\t{width}\t{height}\t{options}\t{}\t{}\t{expanded}\t{count}\t{panel_role}\t{panel_name}\t{strip}",
+            self.app.get_tab_width(), self.app.get_selected_key(),
             self.app.get_commits(), self.app.get_indicator_height()).unwrap();
         self.output.flush().unwrap();
+    }
+
+    fn strip(&self) -> String {
+        let Some(list) = self.node("Sections", AccessibleRole::TabList) else {
+            return String::new();
+        };
+        list.query_descendants()
+            .match_accessible_role(AccessibleRole::Tab)
+            .find_all()
+            .into_iter()
+            .map(|tab| {
+                format!(
+                    "{}:{}:{}:{}",
+                    tab.accessible_label().unwrap(),
+                    tab.accessible_enabled() == Some(false),
+                    tab.absolute_position().x,
+                    tab.size().width
+                )
+            })
+            .collect::<Vec<_>>()
+            .join(",")
     }
 
     fn sample_picker_edge(&mut self) {
@@ -246,8 +281,8 @@ impl Trace {
         self.pump();
         assert_eq!(
             self.mode(),
-            "picker",
-            "label mutation at the same container width"
+            "strip",
+            "same-count label mutation preserves the measured presentation"
         );
         self.boundary("long");
         entries.set_row_data(
@@ -267,6 +302,82 @@ impl Trace {
             !self.app.get_collapsed(),
             "an empty header stays uncollapsed"
         );
+    }
+
+    fn narrow_parity(&mut self) {
+        let mut initial = self.app.get_entries().iter().collect::<Vec<_>>();
+        initial[2].disabled = true;
+        let entries = self.replace(&initial, &[0, 1, 2]);
+        self.tab_from_before();
+        self.key(Key::RightArrow);
+        self.sample("wide-disabled-row");
+        self.resize(110.);
+        self.tab_from_before();
+        self.sample("narrow-trigger");
+        self.key(Key::Tab);
+        self.sample("narrow-panel");
+        self.key(Key::Tab);
+        self.sample("narrow-after");
+        self.key(Key::Backtab);
+        self.sample("narrow-panel-back");
+        self.key(Key::Backtab);
+        self.sample("narrow-trigger-back");
+        self.key(Key::Space);
+        self.key(Key::DownArrow);
+        self.sample("narrow-row-option");
+        self.key(Key::Tab);
+        self.sample("popup-tab");
+        self.key(Key::Backtab);
+        self.sample("popup-backtab");
+        self.key(Key::End);
+        self.key(Key::Escape);
+        self.sample("popup-escape");
+        self.app.set_disabled_keys("|b||c|".into());
+        self.pump();
+        self.key(Key::DownArrow);
+        self.key(Key::End);
+        self.sample("key-overrides-row");
+        self.key(Key::Return);
+        self.sample("disabled-key-no-commit");
+        self.app.set_disabled_keys("|b|".into());
+        self.pump();
+        self.key(Key::DownArrow);
+        self.key(Key::End);
+        self.key(Key::Return);
+        self.sample("narrow-row-commits");
+        self.app.set_disabled_keys("|b||c|".into());
+        self.pump();
+        self.tab_from_before();
+        self.key(Key::DownArrow);
+        self.sample("selected-key-disabled-open");
+        self.key(Key::Escape);
+        self.app.set_disabled_keys("|a||b||c|".into());
+        self.pump();
+        self.tab_from_before();
+        self.key(Key::DownArrow);
+        self.sample("all-keys-disabled-open");
+        self.key(Key::Escape);
+        self.app.set_disabled_keys("|b|".into());
+        self.resize(320.);
+        self.tab_from_before();
+        self.sample("wide-selected-disabled-row");
+        self.app.set_selected_key("a".into());
+        initial[2].disabled = false;
+        entries.set_row_data(2, initial[2].clone());
+        entries.set_row_data(
+            0,
+            TabEntry {
+                label: "Overview of the current historical records".into(),
+                ..initial[0].clone()
+            },
+        );
+        self.sample("label-grows-at-fixed-width");
+        self.resize(321.);
+        self.sample("label-grows-after-resize");
+        entries.set_row_data(0, initial[0].clone());
+        self.sample("label-shrinks-at-fixed-width");
+        self.resize(320.);
+        self.sample("label-shrinks-after-resize");
     }
 
     fn replace(&self, initial: &[TabEntry], order: &[usize]) -> Rc<VecModel<TabEntry>> {
@@ -372,7 +483,7 @@ impl Trace {
 }
 
 pub fn run(profile: String, path: PathBuf) -> Result<(), slint::PlatformError> {
-    assert!(["automatic", "manual", "vertical", "boundaries"].contains(&profile.as_str()));
+    assert!(["automatic", "manual", "vertical", "boundaries", "parity"].contains(&profile.as_str()));
     fs::create_dir_all(&path).unwrap();
     let output = BufWriter::new(File::create(path.join(format!("{profile}.tsv"))).unwrap());
     let app = TabsOverflowExample::new()?;
@@ -385,6 +496,7 @@ pub fn run(profile: String, path: PathBuf) -> Result<(), slint::PlatformError> {
             let mut trace = Trace { app, output };
             match profile.as_str() {
                 "boundaries" => trace.boundaries(),
+                "parity" => trace.narrow_parity(),
                 "vertical" => {
                     trace.resize(110.);
                     trace.sample("vertical");
@@ -400,4 +512,40 @@ pub fn run(profile: String, path: PathBuf) -> Result<(), slint::PlatformError> {
         .unwrap();
     });
     slint::run_event_loop()
+}
+
+pub fn run_accessibility(commands: PathBuf) -> Result<(), slint::PlatformError> {
+    let app = TabsOverflowExample::new()?;
+    let mut entries = app.get_entries().iter().collect::<Vec<_>>();
+    entries[2].disabled = true;
+    app.set_entries(ModelRc::new(VecModel::from(entries)));
+    app.set_selected_key("a".into());
+    let timer = Timer::default();
+    let weak = app.as_weak();
+    timer.start(TimerMode::Repeated, Duration::from_millis(35), move || {
+        let Ok(command) = fs::read_to_string(&commands) else {
+            return;
+        };
+        fs::remove_file(&commands).expect("remove consumed native probe command");
+        let app = weak.unwrap();
+        let key = |key| tap_key(&app, key, || {});
+        match command.trim() {
+            "narrow" => app.set_tab_width(110.),
+            "wide" => app.set_tab_width(320.),
+            "open" => {
+                app.invoke_focus_before();
+                key(Key::Tab);
+                key(Key::DownArrow);
+            }
+            "next" => key(Key::DownArrow),
+            "backtab" => key(Key::Backtab),
+            "disable-history" => app.set_disabled_keys("|b||c|".into()),
+            "enable-history" => app.set_disabled_keys("|b|".into()),
+            "end" => key(Key::End),
+            "commit" => key(Key::Return),
+            "quit" => slint::quit_event_loop().unwrap(),
+            command => panic!("unknown native probe command {command}"),
+        }
+    });
+    app.run()
 }

@@ -53,7 +53,8 @@ const handoverOnly = process.argv.includes('--tooltip-handover-only');
 const exitPaintOnly = process.argv.includes('--exit-paint-only');
 const exitLifecycleOnly = process.argv.includes('--exit-lifecycle-only');
 const exitUiaOnly = process.argv.includes('--exit-lifecycle-uia-only');
-const exitOnly = exitPaintOnly || exitLifecycleOnly || exitUiaOnly;
+const exitLatencyOnly = process.argv.includes('--exit-latency-only');
+const exitOnly = exitPaintOnly || exitLifecycleOnly || exitUiaOnly || exitLatencyOnly;
 let browser;
 const getSurface = page => page.locator('#surface, [role="dialog"], [role="alertdialog"], [role="tooltip"]').last();
 
@@ -309,6 +310,43 @@ async function captureExitPaint(browser) {
   return records;
 }
 
+async function measureExitLatency(browser) {
+  const records = [];
+  for (const deviceScaleFactor of [1, 2]) {
+    const page = await browser.newPage({viewport, deviceScaleFactor, reducedMotion: 'no-preference'});
+    for (let trial = 1; trial <= 9; trial++) {
+      await page.goto(base + '/?scenario=exit-paint&x=282&y=100');
+      await page.locator('#origin').waitFor();
+      await page.evaluate(() => window.overlaySetOpen(true));
+      await page.waitForFunction(() => {
+        const surface = document.querySelector('#surface');
+        return surface && !surface.hasAttribute('data-entering') && Number(getComputedStyle(surface).opacity) === 1;
+      });
+      await page.waitForTimeout(240);
+      const result = await page.evaluate(() => new Promise(resolve => {
+        const start = performance.now();
+        window.overlaySetOpen(false);
+        const sample = () => {
+          const surface = document.querySelector('#surface');
+          const opacity = surface ? Number(getComputedStyle(surface).opacity) : 0;
+          const elapsedMs = performance.now() - start;
+          if (opacity < 1 - 10 / 255 || elapsedMs > 500) {
+            resolve({elapsedMs, opacity});
+          } else {
+            requestAnimationFrame(sample);
+          }
+        };
+        requestAnimationFrame(sample);
+      }));
+      assert.ok(result.opacity > 0 && result.opacity < 1 - 10 / 255,
+        `expected an intermediate S2 frame at ${deviceScaleFactor}× in trial ${trial}: ${JSON.stringify(result)}`);
+      records.push({deviceScaleFactor, trial, ...result});
+    }
+    await page.close();
+  }
+  return records;
+}
+
 try {
   const args = ['--force-color-profile=srgb', '--disable-gpu'];
   if (exitUiaOnly) args.push('--force-renderer-accessibility', '--enable-features=UiaProvider');
@@ -318,6 +356,7 @@ try {
   if (exitPaintOnly) result.traces.exitPaint = await captureExitPaint(browser);
   if (exitLifecycleOnly) result.traces.exitLifecycle = await measureExitLifecycle(browser, base, viewport, output);
   if (exitUiaOnly) result.traces.exitActions = await measureExitActions(browser, base, viewport);
+  if (exitLatencyOnly) result.traces.exitLatency = await measureExitLatency(browser);
   if (!exitOnly && !handoverOnly && !arrowsOnly && !process.argv.includes('--traces-only')) {
     result.horizontal = await captureHorizontal(browser);
     await writeFile(join(output, 'horizontal.json'), JSON.stringify(result.horizontal, null, 2) + '\n');

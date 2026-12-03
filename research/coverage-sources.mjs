@@ -92,11 +92,20 @@ const indicatorVerification = Object.fromEntries(Object.entries({
   evidence: [`docs/indicators-verification.md#${section}`, 'docs/indicators-verification.md#known-differences']
 }]));
 
-const menuVerification = (status, observation, additionalEvidence = {}) => ({
-  'windows-winit': {status, evidence: ['docs/menus-verification.md#windows-winit', observation, ...additionalEvidence['windows-winit'] ?? []]},
-  'linux-wslg-wayland': {status, evidence: ['docs/menus-verification.md#fedora-wslg', observation, ...additionalEvidence['linux-wslg-wayland'] ?? []]},
-  'linux-wslg-xwayland': {status, evidence: ['docs/menus-verification.md#fedora-wslg', observation, ...additionalEvidence['linux-wslg-xwayland'] ?? []]},
-});
+const menuPlatforms = {
+  'windows-winit': 'windows-winit',
+  'linux-wslg-wayland': 'fedora-wslg',
+  'linux-wslg-xwayland': 'fedora-wslg',
+};
+const menuVerification = (status, observation, additionalEvidence = {}, commonEvidence = []) =>
+  Object.fromEntries(Object.entries(menuPlatforms).map(([target, section]) => [target, {
+    status,
+    evidence: [`docs/menus-verification.md#${section}`, observation, ...(additionalEvidence[target] ?? []), ...commonEvidence],
+  }]));
+const deepMenuEvidence = ['docs/menus-verification.md#deep-submenu-comparison',
+  'Keyboard and pointer paths opened five descendants with matching panel rectangles in LTR and RTL at both densities. Logical back and Escape restored each owning row.'];
+const liveMenuOptionsEvidence = ['docs/menus-verification.md#in-place-picker-and-combobox-updates',
+  'Enter and Tab left disabled or removed options uncommitted after an in-place model update.'];
 
 const publicPartEvidence = (verification, anchor, status) => Object.fromEntries(
   Object.entries(verification).map(([target, cell]) => [target, {
@@ -105,8 +114,8 @@ const publicPartEvidence = (verification, anchor, status) => Object.fromEntries(
     evidence: [...cell.evidence, 'docs/public-part-comparisons.md#' + anchor]
   }])
 );
-const menuPartVerification = observation =>
-  publicPartEvidence(menuVerification('compared', observation), 'menu-results');
+const menuPartVerification = (observation, commonEvidence) =>
+  publicPartEvidence(menuVerification('compared', observation, {}, commonEvidence), 'menu-results');
 
 const cardsVerification = observation => ({
   'windows-winit': {
@@ -540,7 +549,7 @@ add({
         'The Wayland-only client had editor focus and rendered. The compositor exposed text-input v1, so the client could not bind the required v3 protocol.'],
       'linux-wslg-xwayland': ['docs/native-ime-verification.md#fedora-wslg-x11-protocol',
         'A temporary XIM service delivered preedit, cancellation and a single UTF-8 edit through XWayland without selecting or accepting a ComboBox option. The protocol reported caret spots.'],
-    }),
+    }, liveMenuOptionsEvidence),
     size: 'ComboboxStyleProps.size', options: opts('ComboBoxProps.direction ComboBoxProps.align ComboBoxProps.menuWidth'),
     states: states('isOpen isFocused isDisabled isInvalid isRequired isLoadingOrFiltering isLoading'),
     interaction: action('#isLoadingOrFiltering', 'Combines editable input, trigger, popover and async option loading. The input stays visible while options load or filter.'),
@@ -829,7 +838,7 @@ add({
     verification: collectionVerification('compared')
   }),
   Menu: {
-    verification: menuVerification('compared', 'Directed Down skipped Archive and traversal entered two descendant panels. Root popup bounds and a representative pixel matched.'),
+    verification: menuVerification('compared', 'Directed Down skipped Archive. Root popup bounds and a representative pixel matched.', {}, deepMenuEvidence),
     size: 'MenuProps.size', options: opts('MenuProps.isVirtualized MenuProps.hideLinkOutIcon'),
     states: states('isPopover isLoading isParentVirtualized isFocused'),
     interaction: action('#isVirtualized', 'Renders a scrollable menu with optional virtualization and lazy loading, within a popover when a trigger supplies one.'),
@@ -854,7 +863,7 @@ add({
     theme: context('#MenuSectionProps', 'Gets heading typography and separators from the menu.')
   }),
   MenuTrigger: helper({
-    verification: menuPartVerification('Compared Down opening at Edit and Escape restoring focus to Actions.'),
+    verification: menuPartVerification('Compared Down opening at Edit and Escape restoring focus to Actions.', deepMenuEvidence),
     options: opts('MenuTriggerProps.align MenuTriggerProps.direction MenuTriggerProps.shouldFlip'),
     states: states('isOpen'),
     interaction: action('#shouldFlip', 'Provides menu popup positioning and open state to the backing trigger and overlay.'),
@@ -863,7 +872,7 @@ add({
     theme: context('#MenuTrigger', 'Trigger and Menu descendants provide visible chrome.')
   }),
   SubmenuTrigger: part('Menu', {
-    verification: menuPartVerification('Compared the Move to delegate height and sampled fill, both child destinations and each Escape restoration.'),
+    verification: menuPartVerification('Compared the Move to delegate height and sampled fill, both child destinations and each Escape restoration.', deepMenuEvidence),
     states: states('isSubmenu'),
     interaction: action('#AriaSubmenuTrigger', 'Connects a menu item to a nested menu and supplies Spectrum submenu positioning behavior.'),
     uses: ['Menu', 'MenuItem', 'Popover'],
@@ -904,7 +913,7 @@ add({
     theme: spectrum('#isStepperHidden', 'Uses input and stepper roles for focus, hover, press, disabled and invalid states.')
   },
   Picker: {
-    verification: menuVerification('compared', 'Selecting Maple committed its key and closed the popup. Popup bounds and a representative pixel were compared.'),
+    verification: menuVerification('compared', 'Selecting Maple committed its key and closed the popup. Popup bounds and a representative pixel were compared.', {}, liveMenuOptionsEvidence),
     size: 'PickerStyleProps.size', options: opts('PickerStyleProps.isQuiet PickerProps.direction PickerProps.align PickerProps.menuWidth'),
     states: states('isDisabled isOpen isLoading isInvalid isRequired isFocusVisible isPressed'),
     interaction: action('#renderValue', 'Uses a trigger to select from a popup list, supports custom selected value rendering and async loading.'),
@@ -1206,7 +1215,7 @@ add({
   Tabs: {
     verification: disclosureVerification('Compared controlled selected keys and commits in automatic and manual modes, a silent host write, and key preservation after reorder.', {
       additionalEvidence: ['docs/disclosure-verification.md#responsive-horizontal-tabs',
-        'Compared picker thresholds, keyed focus across model changes, scoped option metadata, keyboard and pointer input, and underline samples.']
+        'Compared picker thresholds and rounding, fixed-width label edits, Tab traversal, disabled key and row precedence, and keyed focus across model changes. The native accessibility tree confirmed owned options, disabled precedence and delegated focus.']
     }),
     options: opts('TabsProps.density TabsProps.labelBehavior'),
     states: states('isDisabled disabledKeys isEveryTabDisabled'),
@@ -1236,7 +1245,10 @@ add({
     theme: spectrum('#selectedIndicator', 'Applies selected, disabled, orientation and keyboard focus treatments.')
   }),
   TabPanel: part('Tabs', {
-    verification: disclosureVerification('Only the selected tab exposed its named panel and own child. Tab reached the Overview panel or the History action. The inactive panel and child stayed absent.'),
+    verification: disclosureVerification('Only the selected tab exposed its named panel and own child. Tab reached the Overview panel or the History action. The inactive panel and child stayed absent.', {
+      additionalEvidence: ['docs/disclosure-verification.md#responsive-horizontal-tabs',
+        'The independent public composition compared the wide tab panel and narrow named group with their own children and verified the corresponding native accessibility roles.']
+    }),
     size: intrinsicSize('#TabPanelProps', 'Panel follows available space, supplied content and optional height styles.'),
     states: states('isInert shouldForceMount'),
     interaction: action('#CollapsedTabPanel', 'Uses the backing tab panel normally and coordinates selected/force-mounted panel content with the collapsed presentation.'),

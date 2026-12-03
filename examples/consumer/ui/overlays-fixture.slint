@@ -429,6 +429,7 @@ export component OverlayExitFixture inherits Window {
     in property <bool> clip-case;
     in property <bool> translucent;
     in property <color> backdrop-color: white;
+    in property <color> marker-color: #ff0000;
     out property <float> surface-opacity: popup.surface-opacity;
     out property <bool> origin-focused: origin.focus-visible;
     out property <bool> action-focused: action.focus-visible;
@@ -466,7 +467,7 @@ export component OverlayExitFixture inherits Window {
         reduced-motion: root.reduced-motion;
         initial-focus => { if (!root.clip-case) { action.focus(); } }
         restore-focus => { origin.focus(); }
-        marker := Rectangle { width: 120px; height: 36px; background: #ff0000; }
+        marker := Rectangle { width: 120px; height: 36px; background: root.marker-color; }
         action := Button {
             text: "Child";
             enabled: popup.interactive;

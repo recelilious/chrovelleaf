@@ -35,6 +35,13 @@ fn main() -> Result<(), slint::PlatformError> {
             .expect("supply an output directory");
         return tabs_overflow::run(profile, output);
     }
+    if mode == "--tabs-accessibility" {
+        let commands = args
+            .next()
+            .map(PathBuf::from)
+            .expect("supply the native probe command path");
+        return tabs_overflow::run_accessibility(commands);
+    }
     let profile = if mode == "--trace-profile" {
         let theme = args.next().expect("supply a trace profile");
         Some(
@@ -46,7 +53,7 @@ fn main() -> Result<(), slint::PlatformError> {
     } else {
         assert_eq!(
             mode, "--trace",
-            "use --headless, --trace, --trace-profile, --accordion-parts, or --tabs-overflow"
+            "use --headless, --trace, --trace-profile, --accordion-parts, --tabs-overflow, or --tabs-accessibility"
         );
         None
     };
