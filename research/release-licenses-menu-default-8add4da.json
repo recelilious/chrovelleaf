@@ -1,0 +1,1244 @@
+{
+  "source": {
+    "archive": {
+      "sourceRevision": "8add4da4b1996483ddcd80c93030391458994726",
+      "sha256": "cd5989a73b0250c413d69a1740715b45cb53e0088dd23c2a7d031582ec642bb2"
+    },
+    "members": [
+      {
+        "path": "data/menu-search-collation.postcard",
+        "kind": "binary-data",
+        "origins": [
+          "unicode-cldr-menu-search",
+          "unicode-icu-menu-search"
+        ],
+        "bytes": 975852,
+        "sha256": "9db18e09817d6e5ef96672e4e7631977616c29928204de5c8ceae9e58c1d6c94"
+      },
+      {
+        "path": "data/menu-search-collation.LICENSE",
+        "kind": "license",
+        "origins": [
+          "unicode-cldr-menu-search",
+          "unicode-icu-menu-search"
+        ],
+        "bytes": 29802,
+        "sha256": "edf831e7f5809a1ea3c90e548283e265d7ed61d4080673523d4949fe40130175"
+      }
+    ],
+    "origins": {
+      "unicode-cldr-menu-search": {
+        "repository": "https://github.com/unicode-org/cldr-json",
+        "version": "49.0.0",
+        "archive": {
+          "url": "https://github.com/unicode-org/cldr-json/releases/download/49.0.0/cldr-49.0.0-json-full.zip",
+          "sha256": "3b1f5d684d29c541d3acf91fe834b3fe36ae0f34775e3ee50e93558bf14ca174"
+        },
+        "license": "Unicode-3.0",
+        "licenseFiles": [
+          "data/menu-search-collation.LICENSE"
+        ]
+      },
+      "unicode-icu-menu-search": {
+        "repository": "https://github.com/unicode-org/icu",
+        "version": "release-79.1rc",
+        "archive": {
+          "url": "https://github.com/unicode-org/icu/releases/download/release-79.1rc/icu4x-icuexportdata-79.1rc.zip",
+          "sha256": "ba95a2b748772a4984bcead9bc556f834448ef46e375c4163f27929d8c2d98c9"
+        },
+        "license": "Unicode-3.0",
+        "licenseFiles": [
+          "data/menu-search-collation.LICENSE"
+        ]
+      }
+    },
+    "defaultRuntimeFeatures": [
+      "menu-locale"
+    ]
+  },
+  "target": "x86_64-pc-windows-msvc",
+  "compiler": "rustc 1.96.0 (ac68faa20 2026-05-25)\nbinary: rustc\ncommit-hash: ac68faa20c58cbccd01ee7208bf3b6e93a7d7f96\ncommit-date: 2026-05-25\nhost: x86_64-pc-windows-msvc\nrelease: 1.96.0\nLLVM version: 22.1.2",
+  "probeSha256": "fb0f0e3687c86ed579ec3af1db37cf79bc5451095ba65379729a05f6bec0104c",
+  "profiles": [
+    {
+      "profile": "menu-default",
+      "buildProfile": "dev",
+      "application": {
+        "binary": "chrovelleaf-menu-model-consumer.exe",
+        "sha256": "e7d2be389be3e3192608506a4cbbf8bb501bcac5c8aeb84e2f62fe6914bd286b",
+        "targetKind": "bin"
+      },
+      "lock": {
+        "original": "a2296733671118f9c06b98c598f2aac115696e6014e69e4c3ee78e606ec4f353",
+        "effective": "a2296733671118f9c06b98c598f2aac115696e6014e69e4c3ee78e606ec4f353"
+      },
+      "packages": 226,
+      "runtime": 105,
+      "build": 198,
+      "unclassified": 0,
+      "chrovelleafFeatures": {
+        "host": [],
+        "target": [
+          "default",
+          "menu-locale"
+        ]
+      },
+      "directChrovelleafDependencies": [
+        "icu_collator",
+        "icu_locale_core",
+        "icu_locale_fallback",
+        "icu_normalizer",
+        "icu_provider",
+        "icu_provider_adapters",
+        "icu_provider_blob"
+      ],
+      "containsFullBlob": true,
+      "cases": {
+        "nfc": true,
+        "accent": true,
+        "supplementary": true,
+        "english-i": true,
+        "turkish-i": false,
+        "turkish-dotless": true,
+        "english-ring": true,
+        "swedish-ring": false,
+        "fixed-length": false,
+        "punctuation": false,
+        "split-surrogate": false,
+        "replacement": true
+      }
+    },
+    {
+      "profile": "menu-rust-fallback",
+      "buildProfile": "dev",
+      "application": {
+        "binary": "chrovelleaf-menu-model-consumer.exe",
+        "sha256": "6bf909771a19d31ce7a08407be5e85e5eeb3afcc51038661c7aa636fe4361043",
+        "targetKind": "bin"
+      },
+      "lock": {
+        "original": "a2296733671118f9c06b98c598f2aac115696e6014e69e4c3ee78e606ec4f353",
+        "effective": "897329e40f571f06049b7c1ca71cf2334f1e5440026256e011ed060d968fdbbb"
+      },
+      "packages": 219,
+      "runtime": 96,
+      "build": 198,
+      "unclassified": 0,
+      "chrovelleafFeatures": {
+        "target": [],
+        "host": []
+      },
+      "directChrovelleafDependencies": [],
+      "containsFullBlob": false,
+      "cases": {
+        "nfc": false,
+        "accent": false,
+        "supplementary": false,
+        "english-i": true,
+        "turkish-i": true,
+        "turkish-dotless": false,
+        "english-ring": false,
+        "swedish-ring": false,
+        "fixed-length": false,
+        "punctuation": false,
+        "split-surrogate": false,
+        "replacement": true
+      }
+    },
+    {
+      "profile": "menu-build-only",
+      "buildProfile": "dev",
+      "application": {
+        "binary": "chrovelleaf-menu-model-consumer.exe",
+        "sha256": "e0c0c38705db97b0c90bcb64af754dabb676a174a2efd9c69953a6e0a9cd799a",
+        "targetKind": "bin"
+      },
+      "lock": {
+        "original": "a2296733671118f9c06b98c598f2aac115696e6014e69e4c3ee78e606ec4f353",
+        "effective": "897329e40f571f06049b7c1ca71cf2334f1e5440026256e011ed060d968fdbbb"
+      },
+      "packages": 219,
+      "runtime": 95,
+      "build": 198,
+      "unclassified": 0,
+      "chrovelleafFeatures": {
+        "host": []
+      },
+      "directChrovelleafDependencies": [],
+      "containsFullBlob": false,
+      "cases": {
+        "nfc": false,
+        "accent": false,
+        "supplementary": false,
+        "english-i": true,
+        "turkish-i": true,
+        "turkish-dotless": false,
+        "english-ring": false,
+        "swedish-ring": false,
+        "fixed-length": false,
+        "punctuation": false,
+        "split-surrogate": false,
+        "replacement": true
+      }
+    }
+  ],
+  "packagesAddedToDefaultBuild": [
+    "cobs@0.3.0:registry+https://github.com/rust-lang/crates.io-index",
+    "icu_collator@2.4.0:registry+https://github.com/rust-lang/crates.io-index",
+    "icu_provider_adapters@2.4.0:registry+https://github.com/rust-lang/crates.io-index",
+    "icu_provider_blob@2.4.0:registry+https://github.com/rust-lang/crates.io-index",
+    "postcard@1.2.0:registry+https://github.com/rust-lang/crates.io-index",
+    "utf16_iter@1.1.0:registry+https://github.com/rust-lang/crates.io-index",
+    "write16@1.0.0:registry+https://github.com/rust-lang/crates.io-index"
+  ],
+  "packages": [
+    {
+      "key": "chrovelleaf@0.1.0:chrovelleaf-archive",
+      "name": "chrovelleaf",
+      "version": "0.1.0",
+      "source": "chrovelleaf-archive",
+      "repository": "https://github.com/recelilious/chrovelleaf",
+      "revision": "8add4da4b1996483ddcd80c93030391458994726",
+      "archiveSha256": "cd5989a73b0250c413d69a1740715b45cb53e0088dd23c2a7d031582ec642bb2",
+      "declaredLicense": "Apache-2.0",
+      "manifestLicenseFile": null,
+      "review": null,
+      "files": [
+        {
+          "sourcePath": "LICENSE",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        },
+        {
+          "sourcePath": "data/menu-search-collation.LICENSE",
+          "sha256": "edf831e7f5809a1ea3c90e548283e265d7ed61d4080673523d4949fe40130175"
+        },
+        {
+          "sourcePath": "ui/generated/licenses/react-spectrum-s2.LICENSE",
+          "sha256": "7dfe6526888bac51759c99f9a51262ba2711a8c12a067f2181609dd9a4066b84"
+        },
+        {
+          "sourcePath": "ui/generated/licenses/spectrum-artwork.NOTICE",
+          "sha256": "7c69f232c585562789f23cd0279cf4b39d59f936c4bfa90a0c8048f5f8819e37"
+        },
+        {
+          "sourcePath": "ui/generated/licenses/spectrum-number-artwork.NOTICE",
+          "sha256": "357d154a015b4f6da8413efe5a7c7fd6f52d369e5cbcd96edc78a301e4115e1c"
+        },
+        {
+          "sourcePath": "ui/generated/licenses/spectrum-tokens.COPYRIGHT",
+          "sha256": "ab6463d968b949a8b24b3df2c76825e5d06e1e23ca490018f86932c01ca2308e"
+        },
+        {
+          "sourcePath": "ui/generated/licenses/spectrum-tokens.LICENSE",
+          "sha256": "981250df8283f951cb49f9cdcaa405d49e0313b0d4f3cd174d25f709f802cfba"
+        },
+        {
+          "sourcePath": "ui/generated/licenses/spectrum-workflow-icons.LICENSE",
+          "sha256": "94eb75a325fbb0fc86b5cbd0cd5a088f3fe7bcd6b869f3c0edf4138fd35bc9c5"
+        },
+        {
+          "sourcePath": "ui/generated/licenses/unicode-cldr.LICENSE",
+          "sha256": "220ba0e1c43b99530d2d5bdb892a99dca0989414f51ab695ecd90163eaa1ec3b"
+        }
+      ],
+      "profiles": {
+        "menu-default": [
+          "build",
+          "runtime"
+        ],
+        "menu-rust-fallback": [
+          "build",
+          "runtime"
+        ],
+        "menu-build-only": [
+          "build"
+        ]
+      }
+    },
+    {
+      "key": "cobs@0.3.0:registry+https://github.com/rust-lang/crates.io-index",
+      "name": "cobs",
+      "version": "0.3.0",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "repository": "https://github.com/jamesmunns/cobs.rs",
+      "revision": "b86d5c1ace3d8c311d1db143f05f8083743700d1",
+      "archiveSha256": "0fa961b519f0b462e3a3b4a34b64d119eeaca1d59af726fe450bbba07a9fc0a1",
+      "declaredLicense": "MIT OR Apache-2.0",
+      "manifestLicenseFile": null,
+      "review": null,
+      "files": [
+        {
+          "sourcePath": "LICENSE-APACHE",
+          "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08"
+        },
+        {
+          "sourcePath": "LICENSE-MIT",
+          "sha256": "e0cfa1006a64520633de6bfbf563f5b1bea04ef0c5b73f049681931fa297dda3"
+        }
+      ],
+      "profiles": {
+        "menu-default": [
+          "runtime"
+        ]
+      }
+    },
+    {
+      "key": "icu_collator@2.4.0:registry+https://github.com/rust-lang/crates.io-index",
+      "name": "icu_collator",
+      "version": "2.4.0",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "repository": "https://github.com/unicode-org/icu4x",
+      "revision": "031d9e89f6a3fd26a14491e090729d46094328fd",
+      "archiveSha256": "24cb0205c419b2036da3f9082964905d6849b3f2130dd4a517940c45899a544b",
+      "declaredLicense": "Unicode-3.0",
+      "manifestLicenseFile": null,
+      "review": null,
+      "files": [
+        {
+          "sourcePath": "LICENSE",
+          "sha256": "f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2"
+        }
+      ],
+      "profiles": {
+        "menu-default": [
+          "runtime"
+        ]
+      }
+    },
+    {
+      "key": "icu_collections@2.4.0:registry+https://github.com/rust-lang/crates.io-index",
+      "name": "icu_collections",
+      "version": "2.4.0",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "repository": "https://github.com/unicode-org/icu4x",
+      "revision": "031d9e89f6a3fd26a14491e090729d46094328fd",
+      "archiveSha256": "fe090a42a0d3140fed8c63263ed1fecc02422cb2f4bfe55cd8de2de1b8e105dd",
+      "declaredLicense": "Unicode-3.0",
+      "manifestLicenseFile": null,
+      "review": null,
+      "files": [
+        {
+          "sourcePath": "LICENSE",
+          "sha256": "f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2"
+        }
+      ],
+      "profiles": {
+        "menu-default": [
+          "build",
+          "runtime"
+        ],
+        "menu-rust-fallback": [
+          "build",
+          "runtime"
+        ],
+        "menu-build-only": [
+          "build",
+          "runtime"
+        ]
+      }
+    },
+    {
+      "key": "icu_locale_core@2.4.0:registry+https://github.com/rust-lang/crates.io-index",
+      "name": "icu_locale_core",
+      "version": "2.4.0",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "repository": "https://github.com/unicode-org/icu4x",
+      "revision": "031d9e89f6a3fd26a14491e090729d46094328fd",
+      "archiveSha256": "25d29b57c17c6528d0dc4c2141cfa2d08200465acb537a3909c8b9b8a4a984c0",
+      "declaredLicense": "Unicode-3.0",
+      "manifestLicenseFile": null,
+      "review": null,
+      "files": [
+        {
+          "sourcePath": "LICENSE",
+          "sha256": "f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2"
+        }
+      ],
+      "profiles": {
+        "menu-default": [
+          "build",
+          "runtime"
+        ],
+        "menu-rust-fallback": [
+          "build",
+          "runtime"
+        ],
+        "menu-build-only": [
+          "build",
+          "runtime"
+        ]
+      }
+    },
+    {
+      "key": "icu_locale_fallback@2.4.0:registry+https://github.com/rust-lang/crates.io-index",
+      "name": "icu_locale_fallback",
+      "version": "2.4.0",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "repository": "https://github.com/unicode-org/icu4x",
+      "revision": "031d9e89f6a3fd26a14491e090729d46094328fd",
+      "archiveSha256": "406e9ae5b95d8aa37db6293405931b766a6172d1848daee22d70eb44aa78a43c",
+      "declaredLicense": "Unicode-3.0",
+      "manifestLicenseFile": null,
+      "review": null,
+      "files": [
+        {
+          "sourcePath": "LICENSE",
+          "sha256": "f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2"
+        }
+      ],
+      "profiles": {
+        "menu-default": [
+          "build",
+          "runtime"
+        ],
+        "menu-rust-fallback": [
+          "build",
+          "runtime"
+        ],
+        "menu-build-only": [
+          "build",
+          "runtime"
+        ]
+      }
+    },
+    {
+      "key": "icu_locale_fallback_data@2.4.0:registry+https://github.com/rust-lang/crates.io-index",
+      "name": "icu_locale_fallback_data",
+      "version": "2.4.0",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "repository": "https://github.com/unicode-org/icu4x",
+      "revision": "031d9e89f6a3fd26a14491e090729d46094328fd",
+      "archiveSha256": "3632ebbd0c5c3637ba1a40bdf8288f2cb9d2268e73441a69d5fc73d7cfbaa87c",
+      "declaredLicense": "Unicode-3.0",
+      "manifestLicenseFile": null,
+      "review": null,
+      "files": [
+        {
+          "sourcePath": "LICENSE",
+          "sha256": "f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2"
+        }
+      ],
+      "profiles": {
+        "menu-default": [
+          "build",
+          "runtime"
+        ],
+        "menu-rust-fallback": [
+          "build",
+          "runtime"
+        ],
+        "menu-build-only": [
+          "build",
+          "runtime"
+        ]
+      }
+    },
+    {
+      "key": "icu_normalizer@2.4.0:registry+https://github.com/rust-lang/crates.io-index",
+      "name": "icu_normalizer",
+      "version": "2.4.0",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "repository": "https://github.com/unicode-org/icu4x",
+      "revision": "031d9e89f6a3fd26a14491e090729d46094328fd",
+      "archiveSha256": "404a3b8c486f205c87fe7f23ab6894d84a4ad76d6e4671ae1981ba7def87c599",
+      "declaredLicense": "Unicode-3.0",
+      "manifestLicenseFile": null,
+      "review": null,
+      "files": [
+        {
+          "sourcePath": "LICENSE",
+          "sha256": "f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2"
+        }
+      ],
+      "profiles": {
+        "menu-default": [
+          "build",
+          "runtime"
+        ],
+        "menu-rust-fallback": [
+          "build",
+          "runtime"
+        ],
+        "menu-build-only": [
+          "build",
+          "runtime"
+        ]
+      }
+    },
+    {
+      "key": "icu_normalizer_data@2.4.0:registry+https://github.com/rust-lang/crates.io-index",
+      "name": "icu_normalizer_data",
+      "version": "2.4.0",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "repository": "https://github.com/unicode-org/icu4x",
+      "revision": "031d9e89f6a3fd26a14491e090729d46094328fd",
+      "archiveSha256": "20f0088bfb7441f7a37fa0c9e20cb1e9cba1cac6b9ce8cd2a6dc44294f8e8cbc",
+      "declaredLicense": "Unicode-3.0",
+      "manifestLicenseFile": null,
+      "review": null,
+      "files": [
+        {
+          "sourcePath": "LICENSE",
+          "sha256": "f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2"
+        }
+      ],
+      "profiles": {
+        "menu-default": [
+          "build",
+          "runtime"
+        ],
+        "menu-rust-fallback": [
+          "build",
+          "runtime"
+        ],
+        "menu-build-only": [
+          "build",
+          "runtime"
+        ]
+      }
+    },
+    {
+      "key": "icu_properties@2.4.0:registry+https://github.com/rust-lang/crates.io-index",
+      "name": "icu_properties",
+      "version": "2.4.0",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "repository": "https://github.com/unicode-org/icu4x",
+      "revision": "031d9e89f6a3fd26a14491e090729d46094328fd",
+      "archiveSha256": "2ea83d991c56158f7cf898bf86436c1dfe7c07ee82fe88951f2695c9f37a379f",
+      "declaredLicense": "Unicode-3.0",
+      "manifestLicenseFile": null,
+      "review": null,
+      "files": [
+        {
+          "sourcePath": "LICENSE",
+          "sha256": "f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2"
+        }
+      ],
+      "profiles": {
+        "menu-default": [
+          "build",
+          "runtime"
+        ],
+        "menu-rust-fallback": [
+          "build",
+          "runtime"
+        ],
+        "menu-build-only": [
+          "build",
+          "runtime"
+        ]
+      }
+    },
+    {
+      "key": "icu_properties_data@2.4.0:registry+https://github.com/rust-lang/crates.io-index",
+      "name": "icu_properties_data",
+      "version": "2.4.0",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "repository": "https://github.com/unicode-org/icu4x",
+      "revision": "031d9e89f6a3fd26a14491e090729d46094328fd",
+      "archiveSha256": "b98f29af82d02b163fe50161388350e743bb3107cc8e8c2f7314cb505faddfcf",
+      "declaredLicense": "Unicode-3.0",
+      "manifestLicenseFile": null,
+      "review": null,
+      "files": [
+        {
+          "sourcePath": "LICENSE",
+          "sha256": "f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2"
+        }
+      ],
+      "profiles": {
+        "menu-default": [
+          "build",
+          "runtime"
+        ],
+        "menu-rust-fallback": [
+          "build",
+          "runtime"
+        ],
+        "menu-build-only": [
+          "build",
+          "runtime"
+        ]
+      }
+    },
+    {
+      "key": "icu_provider@2.4.0:registry+https://github.com/rust-lang/crates.io-index",
+      "name": "icu_provider",
+      "version": "2.4.0",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "repository": "https://github.com/unicode-org/icu4x",
+      "revision": "031d9e89f6a3fd26a14491e090729d46094328fd",
+      "archiveSha256": "413099315636c588ee8f011190b329b971a09a8fae9d157e01dcae8379468514",
+      "declaredLicense": "Unicode-3.0",
+      "manifestLicenseFile": null,
+      "review": null,
+      "files": [
+        {
+          "sourcePath": "LICENSE",
+          "sha256": "f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2"
+        }
+      ],
+      "profiles": {
+        "menu-default": [
+          "build",
+          "runtime"
+        ],
+        "menu-rust-fallback": [
+          "build",
+          "runtime"
+        ],
+        "menu-build-only": [
+          "build",
+          "runtime"
+        ]
+      }
+    },
+    {
+      "key": "icu_provider_adapters@2.4.0:registry+https://github.com/rust-lang/crates.io-index",
+      "name": "icu_provider_adapters",
+      "version": "2.4.0",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "repository": "https://github.com/unicode-org/icu4x",
+      "revision": "031d9e89f6a3fd26a14491e090729d46094328fd",
+      "archiveSha256": "6a43e786b401d18f9a4f4ae6b40ed961110a2c78d71356c11514741286c0e3d4",
+      "declaredLicense": "Unicode-3.0",
+      "manifestLicenseFile": null,
+      "review": null,
+      "files": [
+        {
+          "sourcePath": "LICENSE",
+          "sha256": "f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2"
+        }
+      ],
+      "profiles": {
+        "menu-default": [
+          "runtime"
+        ]
+      }
+    },
+    {
+      "key": "icu_provider_blob@2.4.0:registry+https://github.com/rust-lang/crates.io-index",
+      "name": "icu_provider_blob",
+      "version": "2.4.0",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "repository": "https://github.com/unicode-org/icu4x",
+      "revision": "031d9e89f6a3fd26a14491e090729d46094328fd",
+      "archiveSha256": "61ef59e2bab24a70e7b25d8025861b7c3b2de2982a6e6f64c1ca19e44e554889",
+      "declaredLicense": "Unicode-3.0",
+      "manifestLicenseFile": null,
+      "review": null,
+      "files": [
+        {
+          "sourcePath": "LICENSE",
+          "sha256": "f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2"
+        }
+      ],
+      "profiles": {
+        "menu-default": [
+          "runtime"
+        ]
+      }
+    },
+    {
+      "key": "litemap@0.8.3:registry+https://github.com/rust-lang/crates.io-index",
+      "name": "litemap",
+      "version": "0.8.3",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "repository": "https://github.com/unicode-org/icu4x",
+      "revision": "a14f2dad852be26bad277ae704abf27a15cbfed1",
+      "archiveSha256": "47d9d19d1d6efa0109d2f65ff4c85cddd50bd572e5a00127ab10987290bcefae",
+      "declaredLicense": "Unicode-3.0",
+      "manifestLicenseFile": null,
+      "review": null,
+      "files": [
+        {
+          "sourcePath": "LICENSE",
+          "sha256": "f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2"
+        }
+      ],
+      "profiles": {
+        "menu-default": [
+          "build",
+          "runtime"
+        ],
+        "menu-rust-fallback": [
+          "build",
+          "runtime"
+        ],
+        "menu-build-only": [
+          "build",
+          "runtime"
+        ]
+      }
+    },
+    {
+      "key": "postcard@1.2.0:registry+https://github.com/rust-lang/crates.io-index",
+      "name": "postcard",
+      "version": "1.2.0",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "repository": "https://github.com/jamesmunns/postcard",
+      "revision": "f02e1047fb7fcab023000aa63ffca06fea44836e",
+      "archiveSha256": "5431b3dcfdf6d1985c87d11f267a171c0dec0a8cd544c6727b747d36365f1fca",
+      "declaredLicense": "MIT OR Apache-2.0",
+      "manifestLicenseFile": null,
+      "review": null,
+      "files": [
+        {
+          "sourcePath": "LICENSE-APACHE",
+          "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+        },
+        {
+          "sourcePath": "LICENSE-MIT",
+          "sha256": "177540cad091a40e8071db310bc3b6115c4e329a92a234609b60c154b008a888"
+        }
+      ],
+      "profiles": {
+        "menu-default": [
+          "runtime"
+        ]
+      }
+    },
+    {
+      "key": "potential_utf@0.1.6:registry+https://github.com/rust-lang/crates.io-index",
+      "name": "potential_utf",
+      "version": "0.1.6",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "repository": "https://github.com/unicode-org/icu4x",
+      "revision": "a14f2dad852be26bad277ae704abf27a15cbfed1",
+      "archiveSha256": "d83eb9bc6d8e5cf568e7a1101d60ee05e81ed50ea106026f3d18deeb046d7661",
+      "declaredLicense": "Unicode-3.0",
+      "manifestLicenseFile": null,
+      "review": null,
+      "files": [
+        {
+          "sourcePath": "LICENSE",
+          "sha256": "f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2"
+        }
+      ],
+      "profiles": {
+        "menu-default": [
+          "build",
+          "runtime"
+        ],
+        "menu-rust-fallback": [
+          "build",
+          "runtime"
+        ],
+        "menu-build-only": [
+          "build",
+          "runtime"
+        ]
+      }
+    },
+    {
+      "key": "serde@1.0.229:registry+https://github.com/rust-lang/crates.io-index",
+      "name": "serde",
+      "version": "1.0.229",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "repository": "https://github.com/serde-rs/serde",
+      "revision": "7fc3b4c30c94f73a96ebd1553f2b090d928fc3a8",
+      "archiveSha256": "4148590afebada386688f18773da617792bf2ef03ffc1e4cbd2b1d45b023e0ba",
+      "declaredLicense": "MIT OR Apache-2.0",
+      "manifestLicenseFile": null,
+      "review": null,
+      "files": [
+        {
+          "sourcePath": "LICENSE-APACHE",
+          "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+        },
+        {
+          "sourcePath": "LICENSE-MIT",
+          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+        }
+      ],
+      "profiles": {
+        "menu-default": [
+          "build",
+          "runtime"
+        ],
+        "menu-rust-fallback": [
+          "build"
+        ],
+        "menu-build-only": [
+          "build"
+        ]
+      }
+    },
+    {
+      "key": "serde_core@1.0.229:registry+https://github.com/rust-lang/crates.io-index",
+      "name": "serde_core",
+      "version": "1.0.229",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "repository": "https://github.com/serde-rs/serde",
+      "revision": "7fc3b4c30c94f73a96ebd1553f2b090d928fc3a8",
+      "archiveSha256": "67dca2c9c51e58a4791a4b1ed58308b39c64224d349a935ab5039aa360942a48",
+      "declaredLicense": "MIT OR Apache-2.0",
+      "manifestLicenseFile": null,
+      "review": null,
+      "files": [
+        {
+          "sourcePath": "LICENSE-APACHE",
+          "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+        },
+        {
+          "sourcePath": "LICENSE-MIT",
+          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+        }
+      ],
+      "profiles": {
+        "menu-default": [
+          "build",
+          "runtime"
+        ],
+        "menu-rust-fallback": [
+          "build"
+        ],
+        "menu-build-only": [
+          "build"
+        ]
+      }
+    },
+    {
+      "key": "smallvec@1.16.6:registry+https://github.com/rust-lang/crates.io-index",
+      "name": "smallvec",
+      "version": "1.16.6",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "repository": "https://github.com/smallvec/smallvec",
+      "revision": "347b5c346168f9648bf4298d6ed49deda7e18aeb",
+      "archiveSha256": "3244542535d5de959d90ec55d1b5ff0fd2bb7b1310223907d5f11932847f7b59",
+      "declaredLicense": "MIT OR Apache-2.0",
+      "manifestLicenseFile": null,
+      "review": null,
+      "files": [
+        {
+          "sourcePath": "LICENSE-APACHE",
+          "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+        },
+        {
+          "sourcePath": "LICENSE-MIT",
+          "sha256": "0b28172679e0009b655da42797c03fd163a3379d5cfa67ba1f1655e974a2a1a9"
+        }
+      ],
+      "profiles": {
+        "menu-default": [
+          "build",
+          "runtime"
+        ],
+        "menu-rust-fallback": [
+          "build",
+          "runtime"
+        ],
+        "menu-build-only": [
+          "build",
+          "runtime"
+        ]
+      }
+    },
+    {
+      "key": "stable_deref_trait@1.2.1:registry+https://github.com/rust-lang/crates.io-index",
+      "name": "stable_deref_trait",
+      "version": "1.2.1",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "repository": "https://github.com/storyyeller/stable_deref_trait",
+      "revision": "30002b4228f7cdee309217b6bf6eee099dda0b00",
+      "archiveSha256": "6ce2be8dc25455e1f91df71bfa12ad37d7af1092ae736f3a6cd0e37bc7810596",
+      "declaredLicense": "MIT OR Apache-2.0",
+      "manifestLicenseFile": null,
+      "review": null,
+      "files": [
+        {
+          "sourcePath": "LICENSE-APACHE",
+          "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+        },
+        {
+          "sourcePath": "LICENSE-MIT",
+          "sha256": "5e05b024f653a5ce199e77cbbbd42fb5553562ec714b819421ed0c3e552a75d7"
+        }
+      ],
+      "profiles": {
+        "menu-default": [
+          "build",
+          "runtime"
+        ],
+        "menu-rust-fallback": [
+          "build",
+          "runtime"
+        ],
+        "menu-build-only": [
+          "build",
+          "runtime"
+        ]
+      }
+    },
+    {
+      "key": "thiserror@2.0.21:registry+https://github.com/rust-lang/crates.io-index",
+      "name": "thiserror",
+      "version": "2.0.21",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "repository": "https://github.com/dtolnay/thiserror",
+      "revision": "b1827ee06f81a7d7f954e676771e19a97f9f8e3b",
+      "archiveSha256": "09e52cb86a36cede5cb101bf8908837b3e4c6e5e59fe7fd85c23fb56200d189e",
+      "declaredLicense": "MIT OR Apache-2.0",
+      "manifestLicenseFile": null,
+      "review": null,
+      "files": [
+        {
+          "sourcePath": "LICENSE-APACHE",
+          "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+        },
+        {
+          "sourcePath": "LICENSE-MIT",
+          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+        }
+      ],
+      "profiles": {
+        "menu-default": [
+          "build",
+          "runtime"
+        ],
+        "menu-rust-fallback": [
+          "build",
+          "runtime"
+        ],
+        "menu-build-only": [
+          "build",
+          "runtime"
+        ]
+      }
+    },
+    {
+      "key": "tinystr@0.8.5:registry+https://github.com/rust-lang/crates.io-index",
+      "name": "tinystr",
+      "version": "0.8.5",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "repository": "https://github.com/unicode-org/icu4x",
+      "revision": "031d9e89f6a3fd26a14491e090729d46094328fd",
+      "archiveSha256": "abc840c238154d58f9e86b2792261edfde565a17696e1cda1a449de27979801a",
+      "declaredLicense": "Unicode-3.0",
+      "manifestLicenseFile": null,
+      "review": null,
+      "files": [
+        {
+          "sourcePath": "LICENSE",
+          "sha256": "f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2"
+        }
+      ],
+      "profiles": {
+        "menu-default": [
+          "build",
+          "runtime"
+        ],
+        "menu-rust-fallback": [
+          "build",
+          "runtime"
+        ],
+        "menu-build-only": [
+          "build",
+          "runtime"
+        ]
+      }
+    },
+    {
+      "key": "utf16_iter@1.1.0:registry+https://github.com/rust-lang/crates.io-index",
+      "name": "utf16_iter",
+      "version": "1.1.0",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "repository": "https://github.com/hsivonen/utf16_iter",
+      "revision": "73241a54668f25de3fab2f1cb5ed81cd749778d3",
+      "archiveSha256": "1c7de35d9d8757dbc1f5125dc8b51438c68b4430546a735c3a9b91aaaaf9a18a",
+      "declaredLicense": "Apache-2.0 OR MIT",
+      "manifestLicenseFile": null,
+      "review": null,
+      "files": [
+        {
+          "sourcePath": "COPYRIGHT",
+          "sha256": "b84efe109a420fa3ca98be33f4227327af7ffa426195812c270feb1268bc2426"
+        },
+        {
+          "sourcePath": "LICENSE-APACHE",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        },
+        {
+          "sourcePath": "LICENSE-MIT",
+          "sha256": "3fa4ca83dcc9237839b1bdeb2e6d16bdfb5ec0c5ce42b24694d8bbf0dcbef72c"
+        }
+      ],
+      "profiles": {
+        "menu-default": [
+          "runtime"
+        ]
+      }
+    },
+    {
+      "key": "utf8_iter@1.1.0:registry+https://github.com/rust-lang/crates.io-index",
+      "name": "utf8_iter",
+      "version": "1.1.0",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "repository": "https://github.com/hsivonen/utf8_iter",
+      "revision": "17ac91ec5c6e18cf31a38dc1c0a704aebd35bb1f",
+      "archiveSha256": "af3bd9d3e571c26fcce9d033b87ea5ab061b8d2ffe9b7a5675d810d68f03edf0",
+      "declaredLicense": "Apache-2.0 OR MIT",
+      "manifestLicenseFile": null,
+      "review": null,
+      "files": [
+        {
+          "sourcePath": "COPYRIGHT",
+          "sha256": "c30152c94a6d75e021adbc52b3a52470366a46edb917e17deae3259251af244c"
+        },
+        {
+          "sourcePath": "LICENSE-APACHE",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        },
+        {
+          "sourcePath": "LICENSE-MIT",
+          "sha256": "3fa4ca83dcc9237839b1bdeb2e6d16bdfb5ec0c5ce42b24694d8bbf0dcbef72c"
+        }
+      ],
+      "profiles": {
+        "menu-default": [
+          "build",
+          "runtime"
+        ],
+        "menu-rust-fallback": [
+          "build",
+          "runtime"
+        ],
+        "menu-build-only": [
+          "build",
+          "runtime"
+        ]
+      }
+    },
+    {
+      "key": "utf_types@1.0.0:registry+https://github.com/rust-lang/crates.io-index",
+      "name": "utf_types",
+      "version": "1.0.0",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "repository": "https://github.com/hsivonen/utf_types",
+      "revision": "3e8dc643be477f9f0be8cfa21e519b742649fa80",
+      "archiveSha256": "3a3b425286980a367278453f3b6d28cdcb134b574e5a35824a6ff5eebad50bb6",
+      "declaredLicense": "Apache-2.0 OR MIT",
+      "manifestLicenseFile": null,
+      "review": null,
+      "files": [
+        {
+          "sourcePath": "COPYRIGHT",
+          "sha256": "3210be7332b5bdf48eb24a945258b9f38616a2cceb0dfc06e3c3c7e9740475a0"
+        },
+        {
+          "sourcePath": "LICENSE-APACHE",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        },
+        {
+          "sourcePath": "LICENSE-MIT",
+          "sha256": "3fa4ca83dcc9237839b1bdeb2e6d16bdfb5ec0c5ce42b24694d8bbf0dcbef72c"
+        }
+      ],
+      "profiles": {
+        "menu-default": [
+          "build",
+          "runtime"
+        ],
+        "menu-rust-fallback": [
+          "build",
+          "runtime"
+        ],
+        "menu-build-only": [
+          "build",
+          "runtime"
+        ]
+      }
+    },
+    {
+      "key": "write16@1.0.0:registry+https://github.com/rust-lang/crates.io-index",
+      "name": "write16",
+      "version": "1.0.0",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "repository": "https://github.com/hsivonen/write16",
+      "revision": "0fea9edd7f7aaafee59859ff91eb6560d861b6bc",
+      "archiveSha256": "d1890f4022759daae28ed4fe62859b1236caebfc61ede2f63ed4e695f3f6d936",
+      "declaredLicense": "Apache-2.0 OR MIT",
+      "manifestLicenseFile": null,
+      "review": null,
+      "files": [
+        {
+          "sourcePath": "COPYRIGHT",
+          "sha256": "3210be7332b5bdf48eb24a945258b9f38616a2cceb0dfc06e3c3c7e9740475a0"
+        },
+        {
+          "sourcePath": "LICENSE-APACHE",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        },
+        {
+          "sourcePath": "LICENSE-MIT",
+          "sha256": "3fa4ca83dcc9237839b1bdeb2e6d16bdfb5ec0c5ce42b24694d8bbf0dcbef72c"
+        }
+      ],
+      "profiles": {
+        "menu-default": [
+          "runtime"
+        ]
+      }
+    },
+    {
+      "key": "writeable@0.6.4:registry+https://github.com/rust-lang/crates.io-index",
+      "name": "writeable",
+      "version": "0.6.4",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "repository": "https://github.com/unicode-org/icu4x",
+      "revision": "a14f2dad852be26bad277ae704abf27a15cbfed1",
+      "archiveSha256": "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc",
+      "declaredLicense": "Unicode-3.0",
+      "manifestLicenseFile": null,
+      "review": null,
+      "files": [
+        {
+          "sourcePath": "LICENSE",
+          "sha256": "f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2"
+        }
+      ],
+      "profiles": {
+        "menu-default": [
+          "build",
+          "runtime"
+        ],
+        "menu-rust-fallback": [
+          "build",
+          "runtime"
+        ],
+        "menu-build-only": [
+          "build",
+          "runtime"
+        ]
+      }
+    },
+    {
+      "key": "yoke@0.8.4:registry+https://github.com/rust-lang/crates.io-index",
+      "name": "yoke",
+      "version": "0.8.4",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "repository": "https://github.com/unicode-org/icu4x",
+      "revision": "031d9e89f6a3fd26a14491e090729d46094328fd",
+      "archiveSha256": "417ef3fcf6c300b7dbd25c85531a746931c02ad536f3cf4786ed1e88223340b3",
+      "declaredLicense": "Unicode-3.0",
+      "manifestLicenseFile": null,
+      "review": null,
+      "files": [
+        {
+          "sourcePath": "LICENSE",
+          "sha256": "f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2"
+        }
+      ],
+      "profiles": {
+        "menu-default": [
+          "build",
+          "runtime"
+        ],
+        "menu-rust-fallback": [
+          "build",
+          "runtime"
+        ],
+        "menu-build-only": [
+          "build",
+          "runtime"
+        ]
+      }
+    },
+    {
+      "key": "zerofrom@0.1.8:registry+https://github.com/rust-lang/crates.io-index",
+      "name": "zerofrom",
+      "version": "0.1.8",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "repository": "https://github.com/unicode-org/icu4x",
+      "revision": "e9575f7e4b5aeddfeeb87ada5d3e715950e8233e",
+      "archiveSha256": "0ec05a11813ea801ff6d75110ad09cd0824ddba17dfe17128ea0d5f68e6c5272",
+      "declaredLicense": "Unicode-3.0",
+      "manifestLicenseFile": null,
+      "review": null,
+      "files": [
+        {
+          "sourcePath": "LICENSE",
+          "sha256": "f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2"
+        }
+      ],
+      "profiles": {
+        "menu-default": [
+          "build",
+          "runtime"
+        ],
+        "menu-rust-fallback": [
+          "build",
+          "runtime"
+        ],
+        "menu-build-only": [
+          "build",
+          "runtime"
+        ]
+      }
+    },
+    {
+      "key": "zerotrie@0.2.5:registry+https://github.com/rust-lang/crates.io-index",
+      "name": "zerotrie",
+      "version": "0.2.5",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "repository": "https://github.com/unicode-org/icu4x",
+      "revision": "a14f2dad852be26bad277ae704abf27a15cbfed1",
+      "archiveSha256": "4ea269c3bd32f0a32c321907a2ae912ba6f4649bb0fc764a15627e99a7095a3f",
+      "declaredLicense": "Unicode-3.0",
+      "manifestLicenseFile": null,
+      "review": null,
+      "files": [
+        {
+          "sourcePath": "LICENSE",
+          "sha256": "f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2"
+        }
+      ],
+      "profiles": {
+        "menu-default": [
+          "build",
+          "runtime"
+        ],
+        "menu-rust-fallback": [
+          "build",
+          "runtime"
+        ],
+        "menu-build-only": [
+          "build",
+          "runtime"
+        ]
+      }
+    },
+    {
+      "key": "zerovec@0.11.9:registry+https://github.com/rust-lang/crates.io-index",
+      "name": "zerovec",
+      "version": "0.11.9",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "repository": "https://github.com/unicode-org/icu4x",
+      "revision": "031d9e89f6a3fd26a14491e090729d46094328fd",
+      "archiveSha256": "f58a2799cfe9a1670c7ea8edbd52ef8edb93cb37a7f83bf31ba9e35d9dae6a40",
+      "declaredLicense": "Unicode-3.0",
+      "manifestLicenseFile": null,
+      "review": null,
+      "files": [
+        {
+          "sourcePath": "LICENSE",
+          "sha256": "f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2"
+        }
+      ],
+      "profiles": {
+        "menu-default": [
+          "build",
+          "runtime"
+        ],
+        "menu-rust-fallback": [
+          "build",
+          "runtime"
+        ],
+        "menu-build-only": [
+          "build",
+          "runtime"
+        ]
+      }
+    }
+  ]
+}
