@@ -71,8 +71,7 @@ impl Events {
 }
 
 fn undo(ui: &NotificationsWindow) {
-    // The expanded lead spans the width cap (336 px) in this fixed-size fixture.
-    click(ui, 744.0, 554.0);
+    click(ui, 714.0, 554.0);
 }
 
 #[derive(Clone, Copy)]
@@ -348,7 +347,7 @@ fn external_models_and_stack_motion_preserve_focus_and_pointer_lifetime() {
         elapse(2);
         focus(&ui, true, "lead");
         elapse(450);
-        click(&ui, 744.0, 490.0);
+        click(&ui, 714.0, 490.0);
         assert_eq!(events.actions.get(), before + 1);
         key(&ui, Key::Escape);
         focus(&ui, false, "");

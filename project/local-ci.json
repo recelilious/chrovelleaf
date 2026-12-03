@@ -163,6 +163,11 @@
     "args": ["reference/notifications.mjs", "--stack-motion"]
   },
   {
+    "name": "Toast stack frame replay validation",
+    "program": "node",
+    "args": ["--test", "reference/toast-stack-validation.test.mjs"]
+  },
+  {
     "name": "Generated indicator tokens and provenance",
     "program": "node",
     "args": [

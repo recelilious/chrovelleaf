@@ -110,7 +110,7 @@ component ToastButton inherits Pressable {
 component ToastCard inherits Rectangle {
     in property <ToastEntry> entry;
     in property <length> limit;
-    in property <bool> fill-width;
+    in property <length> layout-width: root.intrinsic-width;
     in property <bool> dark;
     in property <bool> coarse;
     in property <bool> rtl;
@@ -143,17 +143,18 @@ component ToastCard inherits Rectangle {
     private property <length> decoration-width: root.has-icon ? 20px + N.toast-content-gap : 0px;
     private property <length> fixed-width: N.toast-padding-start + N.toast-padding-end
         + N.toast-gap + root.button-height;
-    private property <length> controls-width: (root.stacked ? show-all-button.preferred-width : 0px)
-        + (root.has-action ? action-button.preferred-width : 0px)
-        + (root.stacked && root.has-action ? N.toast-content-gap : 0px);
+    private property <length> show-all-margin: root.has-icon ? N.show-all-severity-margin : N.show-all-neutral-margin;
+    private property <length> action-width: root.has-action ? action-button.preferred-width : 0px;
+    private property <length> grid-width: show-all-button.preferred-width + root.show-all-margin
+        + 2 * N.toast-body-gap + root.action-width;
     private property <length> preferred-content: message.preferred-width + root.decoration-width;
+    private property <length> inline-width: root.preferred-content + (root.has-action ? root.action-width + N.toast-body-gap : 0px);
     private property <length> available: max(1px, root.width - root.fixed-width);
     private property <bool> second-row: root.stacked || (root.has-action
-        && root.preferred-content + action-button.preferred-width + 24px
-            > (root.fill-width ? root.limit - root.fixed-width : root.available));
+        && root.fixed-width + root.inline-width > root.layout-width);
     private property <length> action-extent: min(root.available, action-button.preferred-width);
     private property <length> text-area: max(1px, root.available
-        - (root.has-action && !root.second-row ? (root.action-extent + 24px) * (1 - root.collapsed-content) : 0px)
+        - (root.has-action && !root.second-row ? (root.action-extent + N.toast-body-gap) * (1 - root.collapsed-content) : 0px)
         - root.decoration-width);
     private property <length> message-height: max(root.has-icon ? 20px : 18px, message.preferred-height);
     private property <length> body-height: root.second-row
@@ -162,9 +163,9 @@ component ToastCard inherits Rectangle {
     private property <length> stacked-message-y: (root.height - root.message-height - N.toast-content-gap - root.button-height) / 2;
     private property <length> start-x: root.rtl ? root.button-height + N.toast-padding-end + N.toast-gap : N.toast-padding-start;
 
-    width: root.fill-width ? root.limit : min(root.limit, root.fixed-width + (root.stacked
-        ? max(root.preferred-content, root.controls-width)
-        : root.preferred-content + (root.has-action ? root.controls-width + 24px : 0px)));
+    out property <length> intrinsic-width: min(root.limit, root.fixed-width
+        + (root.stacked ? max(root.preferred-content, root.grid-width) : root.inline-width));
+    width: root.layout-width;
     out property <length> resting-height: max(root.min-card-height, root.body-height + 2 * N.toast-padding-vertical);
     height: root.resting-height;
     border-radius: N.radius;
@@ -268,9 +269,9 @@ component ToastCard inherits Rectangle {
         chevron: true;
         flip-chevron: !root.top;
         rtl: root.rtl;
-        width: min(root.has-action ? max(0px, root.available - action-button.width - N.toast-content-gap)
-            : root.available, self.preferred-width);
-        x: root.rtl ? root.start-x + root.available - self.width : root.start-x;
+        width: min(max(0px, root.available - (root.has-action ? action-button.width + N.toast-content-gap : 0px)
+            - root.show-all-margin), self.preferred-width);
+        x: root.rtl ? root.start-x + root.available - self.width - root.show-all-margin : root.start-x + root.show-all-margin;
         y: (root.height + root.body-height) / 2 - self.height;
         activated => { root.show-all(); }
         changed has-focus => { root.report-part-focus(2, self.has-focus); }
@@ -379,7 +380,7 @@ export component ToastContainer inherits Rectangle {
     private property <float> lead-opacity: root.entering ? 0 : 1;
     animate lead-opacity { duration: root.entering ? 0ms : N.transition-duration; easing: ease; }
     private property <bool> retiring-out;
-    private property <length> stack-depth: root.hovered ? 8px : 5px;
+    private property <length> stack-origin: root.hovered ? N.stack-perspective-hover : N.stack-perspective-rest;
     private property <int> focus-part;
     private property <string> active-toast-key;
     private property <string> focus-key;
@@ -396,7 +397,15 @@ export component ToastContainer inherits Rectangle {
     private property <string> slot-key: root.slot-index >= 0 && root.slot-index < root.entries.length
         ? root.entries[root.slot-index].key : "";
 
-    animate stack-depth { duration: root.reduced-motion ? 0ms : N.transition-duration; }
+    animate stack-origin { duration: root.reduced-motion ? 0ms : N.transition-duration; }
+
+    pure function stack-scale(depth: int) -> float {
+        return N.stack-perspective / (N.stack-perspective + depth * N.stack-z-step);
+    }
+
+    pure function stack-offset(scale: float) -> length {
+        return (1 - scale) * (root.top ? main-card.height + root.stack-origin : -root.stack-origin);
+    }
 
     public function focus-region() {
         if (root.entries.length > 0) {
@@ -602,7 +611,7 @@ export component ToastContainer inherits Rectangle {
             opacity: root.reduced-motion ? root.expanded-opacity : 1;
             z: 2;
             x: root.at-end ? (root.right-to-left ? N.edge : root.width - self.width - N.edge) : (root.width - self.width) / 2;
-            width: root.cap;
+            width: min(root.cap, max(stack.preferred-width - 16px, expanded-controls.preferred-width));
             y: root.top ? 0px : root.height - self.height;
             height: min(root.height, expanded-list.height + root.control-height + 2 * N.edge);
 
@@ -619,10 +628,10 @@ export component ToastContainer inherits Rectangle {
                     spacing: N.stack-gap;
                     for item[i] in root.entries: Rectangle {
                         private property <int> index: root.top ? i : root.entries.length - 1 - i;
-                        private property <length> start-width: max(1px, main-card.width - 16px * min(self.index, 2));
-                        private property <length> start-y: root.collapsed-y + (root.top ? 1 : -1)
-                            * min(self.index, 2) * root.stack-depth;
-                        width: root.cap;
+                        private property <float> scale: root.stack-scale(self.index);
+                        private property <length> start-width: main-card.width * self.scale;
+                        private property <length> start-y: root.collapsed-y + root.stack-offset(self.scale);
+                        preferred-width: card.intrinsic-width;
                         height: card.resting-height;
                         z: root.entries.length - self.index;
                         card := ToastCard {
@@ -631,11 +640,12 @@ export component ToastContainer inherits Rectangle {
                                 - expanded-pointer.x);
                             y: root.collapsed-position * (parent.start-y - expanded-pointer.y
                                 - expanded-list.y - parent.y - expanded-list.content-y);
-                            width: root.cap + root.collapsed-position * (parent.start-width - root.cap);
-                            height: self.resting-height + root.collapsed-position * (main-card.height - self.resting-height);
+                            width: self.layout-width + root.collapsed-position * (parent.start-width - self.layout-width);
+                            height: self.resting-height + root.collapsed-position
+                                * (main-card.height * parent.scale - self.resting-height);
                             opacity: root.reduced-motion || parent.index <= 2 ? 1 : root.expanded-opacity;
                             limit: root.cap;
-                            fill-width: true;
+                            layout-width: expanded-pointer.width;
                             dark: root.dark;
                             coarse: root.coarse-input;
                             rtl: root.right-to-left;
@@ -665,7 +675,7 @@ export component ToastContainer inherits Rectangle {
                     }
                 }
             }
-            HorizontalLayout {
+            expanded-controls := HorizontalLayout {
                 y: root.top ? parent.height - root.control-height - N.edge : N.edge;
                 height: root.control-height;
                 opacity: root.reduced-motion ? 1 : root.expanded-opacity;
@@ -718,10 +728,11 @@ export component ToastContainer inherits Rectangle {
         for depth in [2, 1]: Rectangle {
             visible: root.expanded-opacity < 1 && depth < root.entries.length;
             private property <ToastVariant> variant: self.visible ? root.entries[depth].variant : ToastVariant.neutral;
-            width: max(0px, main-card.width - 16px * depth);
-            height: main-card.height;
+            private property <float> scale: root.stack-scale(depth);
+            width: main-card.width * self.scale;
+            height: main-card.height * self.scale;
             x: collapsed-pointer.x + (main-card.width - self.width) / 2;
-            y: collapsed-pointer.y + depth * root.stack-depth * (root.top ? 1 : -1);
+            y: collapsed-pointer.y + root.stack-offset(self.scale);
             border-radius: N.radius;
             background: ToastPalette.paint(self.variant, root.dark);
             opacity: 0.85 * (1 - root.expanded-opacity);

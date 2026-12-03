@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
-import {mkdir, readFile, writeFile} from 'node:fs/promises';
+import {mkdir, readdir, readFile, writeFile} from 'node:fs/promises';
 import {createRequire} from 'node:module';
 import {join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {capturePlan, checkStackGeometry, indexFrames, sampleOffsets, validateAssets} from './toast-stack-validation.mjs';
 
 const fixture = fileURLToPath(new URL('.', import.meta.url));
 const references = resolve(process.env.NOTIFICATIONS_REFERENCE_DIR ?? fixture);
@@ -11,7 +12,11 @@ const [browserDir, nativeDir] = process.argv.slice(2);
 assert(browserDir && nativeDir && process.argv.length === 4,
   'Usage: node reference/compare-toast-stack-motion.mjs BROWSER_CAPTURE_DIRECTORY NATIVE_CAPTURE_DIRECTORY');
 const reference = JSON.parse(await readFile(join(browserDir, 'stack-motion.json'), 'utf8'));
-const [, ...frames] = (await readFile(join(nativeDir, 'frames.tsv'), 'utf8')).trim().split(/\r?\n/);
+assert.deepEqual(reference.offsets, sampleOffsets);
+const frames = indexFrames(await readFile(join(nativeDir, 'frames.tsv'), 'utf8'));
+const browserPlan = capturePlan(true);
+validateAssets(await readdir(browserDir), '.png', browserPlan);
+validateAssets(await readdir(nativeDir), '.rgba', frames);
 const pngDir = join(nativeDir, 'png');
 await mkdir(pngDir, {recursive: true});
 
@@ -55,33 +60,18 @@ function geometry(image) {
     [key, count >= 20 ? {box: [left, top, right - left + 1, bottom - top + 1], pixels: count} : null]));
 }
 
-async function browserGeometry(name) {
-  try {
-    return scene(PNG.sync.read(await readFile(join(browserDir, name + '.png'))));
-  } catch (error) {
-    if (error.code !== 'ENOENT' || !/-(?:arrival|dismissal|reversal)-(100|300)$/.test(name)) throw error;
-    return null;
-  }
-}
-
 const captures = {};
-for (const frame of frames) {
-  const [name, requested, elapsed, expanded, focused, focusedKey, rows, actions] = frame.split('\t');
+for (const [name, frame] of frames) {
   const native = readNative(await readFile(join(nativeDir, name + '.rgba')));
   assert.deepEqual([native.width, native.height], reference.reference.viewport, name);
   await writeFile(join(pngDir, name + '.png'), PNG.sync.write(native));
   captures[name] = {
-    requestedMs: Number(requested),
-    elapsedMs: Number(elapsed),
-    expanded: expanded === 'true',
-    focusWithin: focused === 'true',
-    focusedKey,
-    rows: Number(rows),
-    actions: Number(actions),
-    browser: await browserGeometry(name),
+    ...frame,
+    browser: browserPlan.has(name) ? scene(PNG.sync.read(await readFile(join(browserDir, name + '.png')))) : null,
     native: scene(native),
   };
 }
+checkStackGeometry(captures, reference);
 
 for (const mode of ['normal', 'reduced']) {
   const settled = captures[mode + '-expand-600'];
@@ -110,4 +100,4 @@ const result = {
   captures,
 };
 await writeFile(join(nativeDir, 'comparison.json'), JSON.stringify(result, null, 2) + '\n');
-console.log('Compared ' + frames.length + ' native frames with available Chromium samples and checked the semantic and geometric endpoints.');
+console.log('Compared ' + frames.size + ' native frames with Chromium, including the width trajectory and interrupted geometry.');
