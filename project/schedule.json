@@ -1971,9 +1971,9 @@
       "needs": [
         "virtual-menu-provider-focus"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Use an archived external consumer and pinned S2 to locate the exact submenu, expanded child and committed action. Compare stock and extended UIA and reject wrong siblings.",
-      "resume": "The previous generic Move document probe failed on the before and after archives. Distinguish provider behavior, input focus and fixture assumptions.",
+      "resume": "PR 323 corrected the retained Expand crash. The two old executables exited 101. Eight submenu stages and seventeen virtual-list stages passed through the combined prepared Windows client. The initial Collapse timeout remains recorded.",
       "pr": 323
     },
     {
@@ -1985,9 +1985,10 @@
       "needs": [
         "form-validation-reader"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Observe validity, target identity and localized messages at the real first-invalid focus event. Compare repeated pinned S2 and packaged native runs and preserve focused repeat, correction and reset behavior.",
-      "resume": "Two extended runs omitted the separate invalid-entry status for Title although the localized error arrived. An earlier run included it. Capture the real event and settled states separately."
+      "resume": "PR 328 published dirty node properties with focus. Three clean single-change runs and the combined prepared client delivered current cached validity and descriptions on first Title focus. Physical speech and generic large-tree cost remain unmeasured.",
+      "pr": 328
     },
     {
       "issue": 324,
@@ -2000,7 +2001,8 @@
       ],
       "status": "in-progress",
       "acceptance": "Verify pinned S2 first/last, disabled and one-enabled boundary behavior with real folder input. Correct the packaged public consumer and preserve Escape, removed-trigger focus and route callbacks.",
-      "resume": "Continue from the merged PR 307 folder keyboard and removal matrix. The held-font and RTL geometry residuals remain in #299."
+      "resume": "Continue from the merged PR 307 folder keyboard and removal matrix. The held-font and RTL geometry residuals remain in #299.",
+      "pr": 330
     },
     {
       "issue": 325,

@@ -1,5 +1,13 @@
 # Release verification
 
+## Combined Windows focus verification at df24179
+
+The merged source tree at `df24179` matches the complete tree used to assemble the joint test bundle at local commit `8363f9c812391e94343c39920d0388acc7d0ea88`. The tree object is `3853fb21b9de8a769aa26914b2c888300e3abadc`. The bundle SHA-256 was `5e2afc2c44c23211b99e3bf1e277188cc828f4bd372f81bc7a35b078e9751e69`. Separate external menu and Form workspaces selected the same prepared sources. [Merged source](https://github.com/recelilious/chrovelleaf/tree/df24179)
+
+The menu consumer passed the submenu sequence and 17 editable virtual-list stages. Initial probes found a window from the correct process with an empty provider tree. The same symptom occurred on the standalone menu fix. Enumerating the windows distinguished the titled 640 × 470 application window from the untitled 16 × 16 winit helper, and the correct window exposed the named editor. [Menu provider verification](menus-accessibility.md)
+
+The cold Form run passed eight phases. At 47 ms after the first invalid submit, cached and live UIA focus properties both identified the invalid Title and its Spanish error. At 63 ms NVDA submitted the localized error and separate invalid state to the synthesizer. This run measured software events on Windows. [Form focus verification](form-first-invalid-status.md)
+
 ## Integration snapshot at 06e3b93
 
 Windows and Fedora independently packaged revision `06e3b93cdae53415a30f0d1f3c0aefb3c2675972`. Fedora fetched this public commit into a fresh ext4 checkout. The 165-member Cargo archives matched byte for byte (781,256 bytes, SHA-256 `7d829bc574cc6d0b0e15f0357b4498254c2f9297f6475f1a8b83a934b16ccd7c`). A Windows downstream resolved the extracted manifest, built with Cargo locked and offline in release mode, and passed grouped menu filtering, keyboard selection and host-provided callbacks. A separate application resolved the exact public Git revision, opened a Windows winit software window and rendered all 20 pages, 136 components and the Collection binding. [Public consumer source](https://github.com/recelilious/chrovelleaf/tree/06e3b93cdae53415a30f0d1f3c0aefb3c2675972/examples/consumer)
