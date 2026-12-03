@@ -227,6 +227,16 @@
     "args": ["tools/generate-menus-tokens.mjs", "--check"]
   },
   {
+    "name": "Packaged menu installer and host overrides",
+    "program": "node",
+    "args": ["tools/check-consumer-package.mjs", "--fixture", "menu-model-consumer", "--run"]
+  },
+  {
+    "name": "Disclosure and table accessibility overlay composition",
+    "program": "node",
+    "args": ["--test", "tools/native-semantics/composition.test.mjs"]
+  },
+  {
     "name": "Packaged menus consumer",
     "program": "node",
     "args": ["tools/check-consumer-package.mjs", "--fixture", "menus-consumer"]
