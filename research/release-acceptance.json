@@ -10,10 +10,10 @@
     "39": "Drag, drop and file triggers",
     "280": "Match Divider straight-body placement at fractional origins",
     "299": "Match Breadcrumbs inline and overflow items across resize",
-    "306": "Verify provider focus across recycled editable menu rows",
     "309": "Verify outgoing X11 drag negotiation and cleanup on WSLg XWayland",
     "310": "Verify screen-reader delivery during native Form validation",
-    "313": "Verify native indicator motion through Fedora's installed settings portal"
+    "313": "Verify native indicator motion through Fedora's installed settings portal",
+    "318": "Verify the extended Windows UIA submenu endpoint in an external application"
   },
   "availableTargets": [
     "windows-winit",
@@ -503,7 +503,7 @@
           "input",
           "accessibility"
         ],
-        "remaining": "Native roles and actions and several IME paths have receipts. Screen-reader traversal at depth and desktop Linux candidate rendering remain open.",
+        "remaining": "Six native provider traces cover editable menu recycling in stock and extended modes. The generic extended Windows UIA submenu probe missed Move document on both the baseline and candidate. Deep screen-reader traversal and native Linux desktop IME candidate rendering remain open.",
         "check": "Use the native tree probes with spoken interaction in deeply nested menus. Recheck candidate-window placement, composition cancellation and committed selection in the editable fixtures with a desktop IME.",
         "entries": [
           "Menu",
@@ -514,7 +514,7 @@
         ],
         "issues": [
           33,
-          306
+          318
         ],
         "source": "docs/native-ime-verification.md#fedora-wslg-x11-protocol"
       }

@@ -485,13 +485,13 @@ The scoped editable menu comparison covers independently resolved requests, hidd
 
 ### Accessible depth and composition
 
-Native roles and actions and several IME paths have receipts. Screen-reader traversal at depth and desktop Linux candidate rendering remain open.
+Six native provider traces cover editable menu recycling in stock and extended modes. The generic extended Windows UIA submenu probe missed Move document on both the baseline and candidate. Deep screen-reader traversal and native Linux desktop IME candidate rendering remain open.
 
 **Reproduce** Use the native tree probes with spoken interaction in deeply nested menus. Recheck candidate-window placement, composition cancellation and committed selection in the editable fixtures with a desktop IME.
 
 **Entries** `Menu`, `MenuItem`, `SubmenuTrigger`, `ComboBox`, `Autocomplete`.
 
-**Areas** input, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](native-ime-verification.md#fedora-wslg-x11-protocol) · [#33](https://github.com/recelilious/chrovelleaf/issues/33) · [#306](https://github.com/recelilious/chrovelleaf/issues/306)
+**Areas** input, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](native-ime-verification.md#fedora-wslg-x11-protocol) · [#33](https://github.com/recelilious/chrovelleaf/issues/33) · [#318](https://github.com/recelilious/chrovelleaf/issues/318)
 
 ## Navigation and tags
 
@@ -813,10 +813,10 @@ Remaining work covers desktop file-manager interoperability, projected WSLg Move
 - Drag, drop and file triggers [#39](https://github.com/recelilious/chrovelleaf/issues/39)
 - Match Divider straight-body placement at fractional origins [#280](https://github.com/recelilious/chrovelleaf/issues/280)
 - Match Breadcrumbs inline and overflow items across resize [#299](https://github.com/recelilious/chrovelleaf/issues/299)
-- Verify provider focus across recycled editable menu rows [#306](https://github.com/recelilious/chrovelleaf/issues/306)
 - Verify outgoing X11 drag negotiation and cleanup on WSLg XWayland [#309](https://github.com/recelilious/chrovelleaf/issues/309)
 - Verify screen-reader delivery during native Form validation [#310](https://github.com/recelilious/chrovelleaf/issues/310)
 - Verify native indicator motion through Fedora's installed settings portal [#313](https://github.com/recelilious/chrovelleaf/issues/313)
+- Verify the extended Windows UIA submenu endpoint in an external application [#318](https://github.com/recelilious/chrovelleaf/issues/318)
 
 Issue links reflect the 2026-12-04 acceptance review. The linked issue keeps its current status.
 
