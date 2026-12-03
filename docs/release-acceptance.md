@@ -748,7 +748,7 @@ Additional Windows IMEs and scale factors, speech and physical Linux and macOS c
 
 **Entries** `SearchField`.
 
-**Areas** input, visual, accessibility. **Targets** Windows. [Source and limits](searchfield-windows-ime.md#observed-windows-endpoints) · [#297](https://github.com/recelilious/chrovelleaf/issues/297)
+**Areas** input, visual, accessibility. **Targets** Windows. [Source and limits](searchfield-windows-ime.md#observed-windows-endpoints) · [#10](https://github.com/recelilious/chrovelleaf/issues/10)
 
 ### Form error and required-state relationships
 
@@ -812,7 +812,6 @@ Remaining work covers desktop file-manager interoperability, projected WSLg Move
 - Menus and pickers [#33](https://github.com/recelilious/chrovelleaf/issues/33)
 - Drag, drop and file triggers [#39](https://github.com/recelilious/chrovelleaf/issues/39)
 - Match Divider straight-body placement at fractional origins [#280](https://github.com/recelilious/chrovelleaf/issues/280)
-- Compare Windows Pinyin commit and search actions in SearchField [#297](https://github.com/recelilious/chrovelleaf/issues/297)
 - Match Breadcrumbs inline and overflow items across resize [#299](https://github.com/recelilious/chrovelleaf/issues/299)
 - Verify provider focus across recycled editable menu rows [#306](https://github.com/recelilious/chrovelleaf/issues/306)
 

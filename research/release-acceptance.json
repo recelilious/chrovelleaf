@@ -192,7 +192,9 @@
         "remaining": "Additional Windows IMEs and scale factors, speech and physical Linux and macOS candidate rendering remain unmeasured in this comparison.",
         "check": "Use the two-origin Windows capture with real Microsoft Pinyin. Compare candidate pixels, fresh platform input, public callbacks and independent insertion coordinates.",
         "source": "docs/searchfield-windows-ime.md#observed-windows-endpoints",
-        "issues": []
+        "issues": [
+          10
+        ]
       },
       {
         "id": "form-errors",
