@@ -119,6 +119,14 @@ For an archive-backed isolated replay on Windows, use the exact archive with `no
 
 The held-key regression starts with a pointer-focused editor and moves focus to a plain sibling. In Chromium it samples a frame while Tab or Shift+Tab remains held. The native fixture captures the software frame before key-up after advancing at least 24 ms. The editor owns focus and paints the 2 px outline in both directions, including empty and read-only cases. The stationary editor click following keyboard focus removes the outline. Chromium uses page-directed mouse, keyboard and emulated touch. The native fixture directs equivalent events to its own window. Real touch hardware, physical window activation and restoration, desktop screen readers, macOS and native Linux remain untested for this change.
 
+#### Window modality and blur follow-up
+
+React Aria 3.53.1 `dist/private/interactions/useFocusVisible.mjs` updates modality through document capture before local handlers and leaves it unchanged when script calls `focus()`. Pointer movement selects the pointer modality for the next focus without clearing a visible outline in the currently focused editor. The Pinned Chromium 141.0.7390.37 lifecycle trace observes a plain sibling click, an unrelated Escape, direct disable from each modality, explicit editor blur and held stepper keys. Direct disable clears the outline in both modalities and re-enable leaves focus on the document body. The stale outline in the earlier comparison follows the longer sequence that moves focus between a stepper and the editor.
+
+After programmatic stepper blur, Chromium releases the repeat cleanly when the key is released before the first repeat. Holding it past the delay continues to change the value until release. Native stops on blur because the stepper can no longer observe a later release directed to an unrelated item. The focus trace records the active element and the value separately.
+
+Slint 1.19.1 routes key capture along the active item's ancestors in `i-slint-core/window.rs`. A standalone NumberField has no ancestor relationship to unrelated siblings. The internal test hook in `i-slint-core/context.rs` runs after dispatch and observes only events with a public representation. The host can supply modality before dispatch using its own input path. The winit-specific pre-dispatch integration is `WinitWindowAccessor::on_winit_window_event` in `i-slint-backend-winit/lib.rs`, available through Slint's `unstable-winit-030` feature. This is a host integration point. The control itself continues to use the stable Slint import path.
+
 ## Known differences
 
 - Pressed Slider and RangeSlider thumb edges account for all four interactive pixel differences. Chromium uses a CSS perspective transform with subpixel sampling. The native software renderer uses contracted geometry and produces a solid stroke at the probe point. The rest of each thumb's pressed color follows the captured reference.

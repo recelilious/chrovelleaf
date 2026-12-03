@@ -253,6 +253,64 @@ async function focusBehavior(theme) {
   return trace;
 }
 
+async function focusLifecycle(theme) {
+  const page = await makePage(theme, 1, '?focus');
+  const amount = page.getByRole('textbox', {name: 'Amount'});
+  const increase = page.getByRole('button', {name: 'Increase Amount'});
+  const before = page.locator('#before');
+  const trace = {};
+  const sample = async name => { trace[name] = await focusSample(page); };
+  const disable = value => page.evaluate(disabled => window.setNumericDisabled(disabled), value);
+  const focus = target => target.evaluate(el => el.focus());
+  const blur = target => target.evaluate(el => el.blur());
+
+  await focus(amount);
+  await sample('script-focus-before-input');
+  await disable(true);
+  await sample('disable-keyboard-direct');
+  await page.waitForTimeout(180);
+  await sample('disable-keyboard-settled');
+  await disable(false);
+  await sample('reenable-keyboard');
+  await before.click();
+  await sample('after-unrelated-pointer-press');
+  await focus(amount);
+  await sample('script-after-unrelated-pointer-press');
+  await disable(true);
+  await sample('disable-pointer-direct');
+  await disable(false);
+  await sample('reenable-pointer');
+  await focus(before);
+  await page.keyboard.press('Escape');
+  await focus(amount);
+  await sample('script-after-unrelated-key');
+  await blur(amount);
+  await sample('explicit-blur');
+  await disable(true);
+  await sample('disable-after-explicit-blur');
+  await disable(false);
+
+  await focus(increase);
+  await page.keyboard.down('Space');
+  await sample('early-release-stepper-down');
+  await blur(increase);
+  await page.keyboard.up('Space');
+  await page.waitForTimeout(480);
+  await sample('early-release-after-stepper-blur');
+  await page.evaluate(() => window.setNumericNumber(3));
+  await focus(increase);
+  await page.keyboard.down('Space');
+  await sample('held-stepper-down');
+  await blur(increase);
+  await page.waitForFunction(() => window.numericEvents.length >= 2, undefined, {timeout: 2000});
+  await sample('held-after-stepper-blur');
+  await page.keyboard.up('Space');
+  await page.waitForTimeout(110);
+  await sample('release-after-stepper-blur');
+  await page.context().close();
+  return trace;
+}
+
 async function behavior() {
   const page = await makePage('light', 1, '');
   const trace = {};
@@ -464,7 +522,8 @@ async function checkRegressions() {
 try {
   if (process.argv.includes('--focus-only')) {
     const focus = {reference: {version: s2.version, commit: s2.commit, chromium: browser.version()},
-      light: await focusBehavior('light'), dark: await focusBehavior('dark')};
+      light: await focusBehavior('light'), dark: await focusBehavior('dark'),
+      lifecycle: {light: await focusLifecycle('light'), dark: await focusLifecycle('dark')}};
     await writeFile(join(output, 'browser-focus.json'), JSON.stringify(focus, null, 2) + '\n');
     console.log(`Captured Chromium ${browser.version()} NumberField focus in ${output}`);
   } else {
