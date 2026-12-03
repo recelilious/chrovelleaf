@@ -624,7 +624,7 @@
       "owner": "overlays",
       "status": "implemented-with-gaps",
       "pr": 177,
-      "resume": "PR 161 keeps Dialog exit content live and matches the scoped Escape and focus cases. Complete live Popover exit with pointer pass-through."
+      "resume": "PR 177 verified live exit for cooperating Popover descendants. Issue 182 tracks arbitrary children, native hit testing and assistive technology."
     },
     {
       "id": "collections",
@@ -1311,7 +1311,36 @@
       ],
       "status": "in-progress",
       "acceptance": "Wait without a model before running queued work through a temporary unavailable reading. Verify no dispatch while closed, bounded exit, revalidation, cancellation and threshold blocking.",
-      "resume": "Reproduce the pre-launch Fedora queue interruption and add deterministic recovery tests."
+      "resume": "Reproduce the pre-launch Fedora queue interruption and add deterministic recovery tests.",
+      "pr": 181
+    },
+    {
+      "id": "wayland-drag-source",
+      "issue": 180,
+      "title": "Send text and files from a native Wayland drag source",
+      "owner": "transfer",
+      "branch": "codex/wayland-drag-source",
+      "needs": [
+        "transfer",
+        "linux-servers",
+        "distribution"
+      ],
+      "status": "in-progress",
+      "acceptance": "Start a real seat-driven drag from a packaged Wayland app, transfer UTF-8 text and local file URIs to a separate peer, verify completion and cancellation on Weston and WSLg Wayland, and record protocol and dependency limits.",
+      "resume": "Map the gesture, ownership and protocol to pinned sources. Preserve incoming, X11 and Windows behavior."
+    },
+    {
+      "id": "popover-general-hit-testing",
+      "issue": 182,
+      "title": "Keep arbitrary Popover children live while pointer input passes through on exit",
+      "owner": "overlays",
+      "branch": "codex/popover-general-hit-testing",
+      "needs": [
+        "overlays"
+      ],
+      "status": "in-progress",
+      "acceptance": "Verify pointer and wheel delivery underneath a closing Popover while arbitrary descendants remain available for keyboard and native accessibility. Reproduce reversal and dismissal on the packaged Windows and WSLg clients.",
+      "resume": "Reproduce the default behavior with a nested input and unmodified scrollable content. Compare the pinned reference and native hit-testing rules."
     }
   ],
   "reviews": [
