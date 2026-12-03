@@ -4,6 +4,18 @@
 
 The external consumer and tool locks at `45e795faf1cb92407aefef0f382a9c6faf5fcf64` resolve pin-project-lite 0.2.19. Each of the 23 lockfiles changes only that package's version and registry checksum. The online Cargo publish dry run verified the 395,902-byte crate and stopped before upload. The archive contains 160 members and has SHA-256 `7b8f5b860c4f84b0e1b70d581da192f3c991be82c3db46059f8bd99f37f8a7f5`. The dry run emitted no yanked-package warnings. The license review covers the source dependency sets for optional overlay capture on Windows and Wayland and the Windows drop target. [Exact archive and lock checks](https://github.com/recelilious/chrovelleaf/pull/152) · [Optional profile licenses](https://github.com/recelilious/chrovelleaf/blob/45e795faf1cb92407aefef0f382a9c6faf5fcf64/docs/release-licenses.md#release-lock-refresh-and-optional-profile-review)
 
+## Public consumer at 31ffe65
+
+Independent Windows and Fedora builds at `31ffe6509ed0a2aa03a7f2e6a7a6036b7a6ac9ee` produced a 395,890-byte archive with SHA-256 `0867fefa5bf9a6e99907a9ec29df2a5ff092fbecf02439cf16ce38cf001ce59c`. Both per-file audits verified all 160 members. A standalone application imported the library from the extracted crate and visited all 20 example pages. Each run mounted the 136 named components and checked the Collection model. [Example at the measured revision](https://github.com/recelilious/chrovelleaf/tree/31ffe6509ed0a2aa03a7f2e6a7a6036b7a6ac9ee/examples/consumer)
+
+| Runtime | Evidence checked |
+| --- | --- |
+| Windows winit/software | The application traversed the ordered page markers and passed its component and model assertions. |
+| Fedora WSLg Wayland and XWayland | Separate protocol-specific applications connected to the projected sockets. Each receipt ties the executable hash and PID to the connection trace, a rendered window, frame output and a successful exit. |
+| Private Weston 15.0.1 and X.Org Xvfb 21.1.26 on Fedora | Weston returned a frame callback for a committed buffer. Xvfb mapped the client's window. The private-server harness checked client completion. |
+
+On Fedora, the extracted library with all features and the external public API and native-preferences examples passed Rust target checks for both Intel and ARM macOS. Native macOS execution still requires an Apple host. The Windows registry dry run reproduced the archive with a warning about the locked pin-project-lite version. The later 45e795f verification above covers its replacement.
+
 ## Integration snapshot at a6b1005
 
 Windows and Fedora each packaged the reviewed source at `a6b1005cde71ebf3f9bf841d8c6f897b844121af` on its native filesystem. Both produced a 381,061-byte crate with 158 members and SHA-256 `5b3045d44bd6c6b0a9edc5cad0329d88ec7a307f0b06fd3dc9fdff266228b94a`. The per-file audits matched byte for byte. A Windows `cargo publish --locked --dry-run --registry crates-io` verified the same archive. The registry upload stopped at the dry run.
