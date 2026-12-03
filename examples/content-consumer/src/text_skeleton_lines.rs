@@ -11,6 +11,7 @@ use std::{
 #[cfg(test)]
 mod races;
 
+const CAPTURE_SIZE: (u32, u32) = (660, 480);
 const SAMPLES: [&str; 12] = [
     "wrap",
     "resize",
@@ -82,7 +83,7 @@ fn capture(
 ) {
     assert_eq!(
         (pixels.width(), pixels.height()),
-        (660, 480),
+        CAPTURE_SIZE,
         "set SLINT_SCALE_FACTOR=2"
     );
     let file = fs::File::create(run.output.join(format!("{name}.png"))).unwrap();
@@ -148,12 +149,17 @@ fn capture_sample(
     Timer::single_shot(Duration::from_millis(50), move || {
         let window = weak.upgrade().unwrap();
         let pixels = frame(&window);
-        // Keep the first case unchanged while Wayland configures and paints the window.
-        let background = pixels.as_slice()[0];
-        if index == 0 && pixels.as_slice().iter().all(|pixel| *pixel == background) {
+        // Keep the first case unchanged until its frame arrives at the requested scale.
+        if index == 0
+            && ((pixels.width(), pixels.height()) != CAPTURE_SIZE
+                || pixels
+                    .as_slice()
+                    .iter()
+                    .all(|pixel| *pixel == pixels.as_slice()[0]))
+        {
             assert!(
                 started.elapsed() < Duration::from_secs(3),
-                "Initial loading Text never painted"
+                "Initial loading Text never painted at 2× scale"
             );
             capture_sample(weak, run, index, started);
             return;
