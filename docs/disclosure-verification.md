@@ -188,6 +188,42 @@ if ($LASTEXITCODE) { exit $LASTEXITCODE }
 $exe = Join-Path $run 'target/debug/chrovelleaf-disclosure-example.exe'
 ```
 
+### WSLg replay from the audited crate
+
+Fedora Linux 44 under WSL2 kernel `6.6.114.1-microsoft-standard-WSL2` built separate Slint 1.19.1 winit/software clients for Wayland and X11. Both external Cargo applications resolved Chrovelleaf from the same extracted `08999fba9bd8767b1dfddc33af1f429074dd194f` archive identified above. All 163 archive members and all 124 reused Chromium evidence files matched their recorded SHA-256 digests. The clients used system Arial, a measured 1× scale and the same targeted touch, pointer and keyboard inputs as the Windows matrix.
+
+| WSLg path | Comparison | Live window and exit evidence | Sampled panel heights during collapse, reversal and the padding-only clip |
+| --- | --- | --- | --- |
+| Wayland | 108 checkpoints across both controls | Eight clients connected to the projected `wayland-0` socket. Each acknowledged a configured `xdg_toplevel`, committed an attached shared-memory buffer, reported software rendering and exited 0. | 25.55–29.83px, 33.26–44.82px, 1.91–2.26px |
+| XWayland | 108 checkpoints across both controls | Eight clients connected to the projected `:0` XWayland socket. Each had an `IsViewable` window owned by the traced PID, reported software rendering and exited 0. | 23.12–29.83px, 33.48–41.46px, 2.08–2.26px |
+
+Both paths reproduced the three focus differences above. On each path the negative test rejected eight corrupted captures and a partial profile matrix. The first build, using the original Windows fixture source, also passed both behavioral comparisons. The four reduced-motion clients exited 0 with complete captures before Slint emitted its first once-a-second frame report, so the standard smoke probe did not issue receipts for those runs. The retained logs show the software renderer and, on Wayland, committed surfaces. They contain no broken-pipe errors. The follow-up fixture leaves the window open for 500ms after the final reduced-motion sample. The second run provided all 16 receipts. The four reduced-motion TSVs were byte-for-byte identical to the first run.
+
+For replay, stage the external application beside the extracted crate as above. Use this revision of `examples/disclosure/src/accordion_parts.rs` in the staged application for the post-capture frame-report interval. Build separately with `cargo build --offline --locked -j2 --no-default-features --features wayland` and `--features x11`. Use the Fedora launcher to prepare the clients. From the worktree, run the profile loop under `tools/with-linux.ps1 -Desktop` with the matching executable for each protocol.
+
+```bash
+for control in accordion disclosure; do
+    for profile in coarse dark-rtl disabled-accessory reduced-motion; do
+        python3 -B tools/linux/smoke.py --logs "$run/protocol/$control/$profile" \
+            --require-exit "$protocol" -- "$client" --interruption-profile \
+            "$control" "$profile" "$run/native/$control/$profile" || exit "$?"
+    done
+done
+```
+
+Set `protocol` to `wayland` or `x11`, `client` to the corresponding Linux executable and `run` to a fresh capture directory. Compare each `$run/native` with the retained browser directory using `reference/compare-disclosure-interruption.mjs` and `reference/test-disclosure-interruption.mjs`.
+
+| Retained result | SHA-256 |
+| --- | --- |
+| Wayland executable | `fcb7449808092bdcaa7d5099ab03851e27f004f5cb4fea508fe1e9c3f999d580` |
+| XWayland executable | `bf8631e5e06e8921abebf8d5771a177fea7a138ca9509f3de97a560762212a47` |
+| `package-receipt.json` | `95bfe1c14142a24d0741c3aeb3b59a8c27e7d4df72f023e4bed5544ac1f7fd97` |
+| `captures-and-receipts.sha256` | `aa0468abcdd5ca558dc9a5e092c013199c9c84315638b8158bd6e405f06df12e` |
+| `wayland.comparison.json` | `74fd68ab4d5239c8e64b16810c4851c949c20ef42ea40494c3bfc7d6486f04a2` |
+| `x11.comparison.json` | `d884e6363ce93fef8ce51a536b69ac2daa837dafb1707a8a9526c7e8fa928ff5` |
+
+The ignored `.project-local/disclosure/interruption-profiles/package-wslg/` directory retains the first-run logs and captures, the final protocol receipts and raw logs, and the Cargo dependency and build records. Under `selected/replay/`, each receipt row links the tested executable to the same invocation's trace digest. This replay exercised projected display-server windows and synthetic input. Physical touch hardware, screen readers and a bare-metal Linux compositor were outside this replay.
+
 ## Named disclosure and tab parts
 
 The part trace extends the runnable family consumer with 61 matched checkpoints over light and dark M/regular, horizontal automatic and manual activation, horizontal RTL, vertical navigation, and multiple expansion. It uses pinned S2 1.8.2 and the same 1× Chromium reference and winit/software fixture as above. The comparator reads named Slint elements and their scoped descendants through `ElementHandle`. It reads reference roles, relationships and exposed descendants through Chromium's DOM and ARIA state. The trace uses targeted input. These are accessibility metadata observations in the fixtures. External screen-reader behavior and OS accessibility bridges have separate results.
@@ -292,6 +328,6 @@ On Fedora Linux 44, build separate Wayland and X11 clients in each mode. Run `/u
 - The stock native title exposes button name, enabled and expanded state. Stock Slint omits the Disclosure heading level and the labelled-by and controls relations. Native panels use explicit names supplied by the host. A stock Disclosure panel configured as a region also retains the content group. Stock UIA offers Expand and leaves the panel open when Collapse is requested. See the [native Disclosure guide](disclosure-accessibility.md) for the opt-in tree and platform observations.
 - Native root layout and icon inputs use explicit Slint composition. They support host labels, images and child panels. React-specific link tabs, routing, and arbitrary tab render props fall outside this native API.
 
-The family trace covers fine density, M disclosure, regular tabs, two schemes and the listed focus variants. The Windows interruption matrix also covers coarse-density Accordion and Disclosure via targeted synthetic touch. Physical touch hardware and Windows touch drivers, forced colors, screen readers outside the reported platform adapter, physical timing measurements, macOS and bare-metal Linux remain outside the reported coverage.
+The family trace covers fine density, M disclosure, regular tabs, two schemes and the listed focus variants. The Windows, WSLg Wayland and WSLg XWayland interruption matrices also cover coarse-density Accordion and Disclosure via targeted synthetic touch. Physical touch hardware and Windows touch drivers, forced colors, screen readers outside the reported platform adapter, physical timing measurements, macOS and bare-metal Linux remain outside the reported coverage.
 
 The incorporated chevrons come from pinned S2 1.8.2 `dist/private/Chevron.mjs` and `S2_ChevronSize75.mjs`, `S2_ChevronSize100.mjs`, `S2_ChevronSize200.mjs`, and `S2_ChevronSize300.mjs`. The package includes Adobe's Apache-2.0 license in `ui/generated/licenses/react-spectrum-s2.LICENSE`. The generated source identifies each geometry and its pin. The fixture uses system Arial without redistributing it.
