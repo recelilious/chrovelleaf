@@ -50,3 +50,22 @@ export function compiledPackages(metadata, messages, targetKind, target, outputR
     return {pkg, roles: [...observed].sort(), targetKinds: [...kinds].sort()};
   });
 }
+
+export function menuRuntimeNoticeKeys(metadata, compiled) {
+  const nodes = new Map(metadata.resolve.nodes.map(node => [node.id, node]));
+  const packages = new Map(metadata.packages.map(pkg => [pkg.id, pkg]));
+  const runtime = new Set(compiled.filter(p => p.roles.includes('runtime')).map(p => p.key));
+  const library = metadata.packages.find(p => p.name === 'chrovelleaf');
+  assert.ok(library, 'The resolved graph is missing Chrovelleaf');
+  const reachable = new Set([library.id]);
+  const keys = [];
+  for (const id of reachable) {
+    for (const dep of nodes.get(id).deps) {
+      if (dep.dep_kinds.some(kind => kind.kind === null)) reachable.add(dep.pkg);
+    }
+    const pkg = packages.get(id);
+    const key = pkg.name + '@' + pkg.version + ':' + (pkg.source ?? 'chrovelleaf-archive');
+    if (runtime.has(key)) keys.push(key);
+  }
+  return keys;
+}

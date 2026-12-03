@@ -11,7 +11,7 @@
     "280": "Match Divider straight-body placement at fractional origins",
     "297": "Compare Windows Pinyin commit and search actions in SearchField",
     "299": "Match Breadcrumbs inline and overflow items across resize",
-    "300": "Reduce repeated full-model work in editable menus"
+    "306": "Verify provider focus across recycled editable menu rows"
   },
   "availableTargets": [
     "windows-winit",
@@ -468,8 +468,7 @@
         ],
         "source": "docs/menus-verification.md#editable-menu-loading-comparison",
         "issues": [
-          33,
-          300
+          33
         ]
       },
       {
@@ -489,7 +488,8 @@
           "Autocomplete"
         ],
         "issues": [
-          33
+          33,
+          306
         ],
         "source": "docs/native-ime-verification.md#fedora-wslg-x11-protocol"
       }

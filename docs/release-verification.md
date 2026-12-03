@@ -25,6 +25,8 @@ The four files staged in the GitHub draft `v0.1.0-preview.7` were downloaded to 
 | source-audit.json | 69083 | `c63430d084c01537141b56e0a0fbd06decef6fb543821b9adbddcabb0107485e` |
 | SHA256SUMS | 277 | `d615d9524c39bc0e1e4b328c6a95dbf85b03f10091c41d167bfb15b769380916` |
 
+Three optimized menu configurations ran from this archive on both Windows and Fedora. The full collation data appeared in the default localized executable on each host. [Optimized menu binaries and notices](release-licenses.md#optimized-menu-binaries-on-windows-and-fedora)
+
 ## Source preview 6 at 408980c
 
 This source preview targets commit `408980c7c04c7c1eb3e50bc456a2868040f92bb4`. An external Slint 1.19.1 application can import the library through `@chrovelleaf`. Use the source crate for the standard runtime or the optional preparation bundle for the extended accessibility and Popover exit behavior. Both use native windows.
