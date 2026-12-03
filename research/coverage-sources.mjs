@@ -174,10 +174,10 @@ const identityVerification = (status, observation) => ({
 });
 
 const disclosurePlatforms = ['windows-winit', 'linux-wslg-wayland', 'linux-wslg-xwayland'];
-const disclosureVerification = (observation, {windowsOnly} = {}) => Object.fromEntries(
+const disclosureVerification = (observation, {windowsOnly, additionalEvidence = []} = {}) => Object.fromEntries(
   disclosurePlatforms.map(platform => [platform, {
     status: 'compared',
-    evidence: ['docs/disclosure-verification.md#named-disclosure-and-tab-parts', observation,
+    evidence: ['docs/disclosure-verification.md#named-disclosure-and-tab-parts', observation, ...additionalEvidence,
       ...(platform === 'windows-winit' && windowsOnly ? [windowsOnly] : [])]
   }])
 );
@@ -1205,7 +1205,8 @@ add({
 add({
   Tabs: {
     verification: disclosureVerification('Compared controlled selected keys and commits in automatic and manual modes, a silent host write, and key preservation after reorder.', {
-      windowsOnly: 'docs/disclosure-verification.md#responsive-horizontal-tabs records picker threshold, selection and focus continuity, keyboard and pointer input, accessible state and sampled underline paint.'
+      additionalEvidence: ['docs/disclosure-verification.md#responsive-horizontal-tabs',
+        'Compared picker thresholds, keyed focus across model changes, scoped option metadata, keyboard and pointer input, and underline samples.']
     }),
     options: opts('TabsProps.density TabsProps.labelBehavior'),
     states: states('isDisabled disabledKeys isEveryTabDisabled'),
