@@ -262,7 +262,7 @@
   {
     "name": "Disclosure and table accessibility overlay composition",
     "program": "node",
-    "args": ["--test", "tools/native-semantics/composition.test.mjs"]
+    "args": ["--test", "tools/native-semantics/composition.test.mjs", "tools/native-semantics/bundle-archive.test.mjs"]
   },
   {
     "name": "Packaged menus consumer",
