@@ -1,0 +1,17 @@
+[package]
+name = "modal-provider-fixture"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[features]
+default = ["slint/backend-winit"]
+wayland = ["slint/backend-winit-wayland"]
+x11 = ["slint/backend-winit-x11"]
+
+[dependencies]
+slint = { version = "=1.19.1", default-features = false, features = ["std", "compat-1-2", "renderer-software", "accessibility"] }
+
+[build-dependencies]
+chrovelleaf = { path = CHROVELLEAF_PATH }
+slint-build = "=1.19.1"

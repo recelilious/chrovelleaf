@@ -19,6 +19,7 @@ export const bundledFiles = [
   'tools/native-semantics/workspace.mjs', 'tools/native-semantics/sources.mjs',
   'tools/native-semantics/patches.mjs', 'tools/native-semantics/disclosure-patches.mjs',
   'tools/native-semantics/form-validation-patches.mjs', 'tools/native-semantics/menu-patches.mjs',
+  'tools/native-semantics/modal-patches.mjs',
   'tools/native-semantics/tabs-panel-patches.mjs', 'tools/native-semantics/licenses/LICENSE-APACHE',
   'tools/native-semantics/licenses/LICENSE-MIT', 'tools/native-semantics/licenses/LICENSE.chromium',
   'tools/table-accessibility/patches.mjs', 'tools/overlay-pointer-gate/apply.mjs',
