@@ -38,10 +38,11 @@ In a Visual Studio C++ shell, build `tools/native-semantics/uia.cpp` with the Wi
 ```
 
 ```bash
+python3 -B tools/linux/smoke.py --logs "$receipt" "$protocol" -- "$client" --row-provider
 python3 -B tools/linux/selection-rows-atspi.py "$protocol" "$client"
 ```
 
-The probes query the complete group names, group and combined option descriptions, the disabled option, and the starting checked or selected values. They invoke the checkbox and the other radio through the native provider and verify the resulting values.
+The WSLg smoke receipt verifies the protocol socket, drawable window, renderer and loaded executable in a separate launch. The software snapshots measure the client renderer. The provider probes query the complete group names, group and combined option descriptions, the disabled option, and the starting checked or selected values. They invoke the checkbox and the other radio through the native provider and verify the resulting values.
 
 ## Observed results
 
@@ -52,6 +53,17 @@ The exact crate was built from `a4a49b2c99cba4c691653dd4866277d5a9aa2797`. Each 
 On Windows 11 x64 build 26200, both the stock and extended consumers passed all 160 full-row cases. Their captured heights ranged from 22 logical px shorter to 14 px taller than Chromium. The 144 px fine-pointer light Checkbox row grew from 65 px in the earlier archive to 117 px. Chromium measured 120 px. Replacing that row in a complete matrix with the earlier crop failed the height assertion. The full-row mean RGB channel error across the paired captures was 12.23 on a 0–255 scale.
 
 Both variants exposed the CheckboxGroup and RadioGroup as UIA Group controls. Their full descriptions carried the required help and invalid error respectively. The option descriptions included the group text. The provider reported the initially checked Email option, the disabled Text option and the selected Daily radio. UIA Toggle and SelectionItem actions cleared Email and selected Weekly. The existing directed selection behavior and 412 indicator comparisons also passed from the stock archive.
+
+### Projected WSLg Wayland and XWayland
+
+Fedora 44 ran on WSLg 1.0.73, WSL2 kernel `6.6.114.1-microsoft-standard-WSL2` and Rust 1.96.0. Fontconfig selected Arial Regular. Each consumer was built offline from the same crate with a separate single-protocol winit build per mode. Each mode and protocol passed 160 full-row cases. The native height ranges and full-crop RGB error matched the Windows measurements.
+
+| Path | Projected protocol witness | Stock and extended AT-SPI checks |
+| --- | --- | --- |
+| Wayland | Connected to the WSLg Wayland socket, configured an `xdg_toplevel` and committed a shared-memory buffer. | Two named panels, combined descriptions, disabled option, initial selections and the selections after both provider actions passed. |
+| XWayland | Connected to the projected X socket, confirmed the XWAYLAND extension and mapped a viewable window owned by the client. | The same group, description and value assertions passed on the independent X11-only build. |
+
+The protocol harness captured a displayed frame and intentionally stopped its own window after observation. The AT-SPI probe separately invoked the native actions through its private bus. Binary digests, all six comparison reports and the provider receipts are retained locally.
 
 ### Remaining differences
 

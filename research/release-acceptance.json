@@ -12,7 +12,6 @@
     "201": "Disclosure and Accordion interruption profiles",
     "236": "Interrupted Show all transitions",
     "259": "Match indeterminate progress cycles and preference changes",
-    "260": "Verify wrapped selection labels and group descriptions",
     "265": "Windows IME placement for TextField and TextArea"
   },
   "availableTargets": [
@@ -183,16 +182,17 @@
     "selection": [
       {
         "id": "selection-group-paint",
-        "title": "Selection labels, wrapping and group paint",
+        "title": "Horizontal selection group paint and system colors",
         "areas": [
           "visual",
           "accessibility"
         ],
-        "remaining": "The 412 comparisons cover indicator crops and focus rings. Group captions, help text, narrow wrap, high DPI and forced colors need their own comparisons.",
-        "check": "Run the pinned selection fixture across both schemes and directions, narrow widths, coarse input and at least two scale factors. Compare complete rows and check named groups and values through UIA and AT-SPI.",
+        "observed": "Complete vertical selection rows passed both width and scale profiles on Windows and both projected WSLg paths. Stock and extended providers passed the named group, description and selection assertions.",
+        "remaining": "Complete horizontal group paint, forced colors and wrap in scripts beyond the Latin fixture need separate evidence.",
+        "check": "Compare complete horizontal groups in forced colors and with localized multiline text. Exercise directional focus and verify that the captions remain visible.",
+        "source": "docs/selection-rows.md#observed-results",
         "issues": [
-          10,
-          260
+          10
         ]
       }
     ],
