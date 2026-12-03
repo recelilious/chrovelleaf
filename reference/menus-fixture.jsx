@@ -38,6 +38,24 @@ function MenuExample() {
   </MenuTrigger>;
 }
 
+function SubmenuEndpoint() {
+  return <MenuTrigger>
+    <ActionButton>Document actions</ActionButton>
+    <Commands>
+      <MenuItem id="edit">Edit document</MenuItem>
+      <MenuItem id="archive" isDisabled>Archive document</MenuItem>
+      <SubmenuTrigger>
+        <MenuItem id="move">Move document</MenuItem>
+        <Commands><MenuItem id="folder">Move to folder</MenuItem></Commands>
+      </SubmenuTrigger>
+      <SubmenuTrigger>
+        <MenuItem id="copy">Copy document</MenuItem>
+        <Commands><MenuItem id="clipboard">Copy to clipboard</MenuItem></Commands>
+      </SubmenuTrigger>
+    </Commands>
+  </MenuTrigger>;
+}
+
 function Materials({Section, Item, prefix}) {
   return [
     ...(prefix ? [<Item key="first" id="first">First</Item>] : []),
@@ -224,7 +242,8 @@ function LayoutExamples() {
 createRoot(document.getElementById('app')).render(
   <Provider locale={params.get('option-locale') ?? (params.has('rtl') ? 'ar' : 'en-US')} background="base"
     UNSAFE_style={{width: 640, height: params.has('layout') ? 390 : 470, fontFamily: 'Arial'}}>
-    {params.has('virtual-rows') ? <Anchor x={24} y={24}><LargeOptions /></Anchor> :
+    {params.has('submenu-endpoint') ? <Anchor x={14} y={40}><SubmenuEndpoint /></Anchor> :
+      params.has('virtual-rows') ? <Anchor x={24} y={24}><LargeOptions /></Anchor> :
       params.has('async-kind') ? <Anchor x={24} y={24}>
       <div id="async-parent"><div id="async-control">
         <AsyncMenuFixture inline={params.get('async-kind') === 'autocomplete'} />
