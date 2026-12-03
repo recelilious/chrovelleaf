@@ -1515,7 +1515,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare standalone and collection embedding, last visible count, reselect during exit, focus, input and motion in a packaged consumer.",
-      "resume": "PR 225 merged the collection lifecycle. PR 233 verifies anchoring, default and opt-out motion, retained keyboard focus and native provider invocation on Windows and both WSLg protocols. The provider trace records early activation, late clipping and rejected stale actions after dismissal.",
+      "resume": "PR 225 merged the collection lifecycle. PR 233 verifies anchoring, motion overrides, retained keyboard focus, early native provider activation and rejection after dismissal. Keep issue 220 open for late exit accessibility. Stock UIA and AT-SPI omit the fully clipped buttons while Chromium still exposes them. Evaluate a scoped opt-in Slint adapter fix.",
       "pr": 233
     },
     {
