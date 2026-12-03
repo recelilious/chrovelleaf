@@ -34,3 +34,11 @@ $linux = 'E:/Dev/chrovelleaf/tools/with-linux.ps1'
 ## Provider properties
 
 UIA uses `IsRequiredForForm`, `IsDataValidForForm`, `DescribedBy` and `FullDescription`. The probe reads validity with `GetCurrentPropertyValueEx` and requests the provider value because an unsupported validity property otherwise defaults to false. AT-SPI uses `required`, `invalid-entry`, `described-by` and the ordinary accessible description. The extended consumer retains the same editor node, accessible name and text editing interfaces. [Microsoft UI Automation property identifiers](https://learn.microsoft.com/en-us/windows/win32/winauto/uiauto-automation-element-propids) · [Read provider properties without defaults](https://learn.microsoft.com/en-us/windows/win32/api/uiautomationclient/nf-uiautomationclient-iuiautomationelement-getcurrentpropertyvalueex)
+
+## Observations
+
+The archive audit checked 161 members from source revision `bfa7b360fa745517ffc699729b4a0c583d1bd64b`. Its SHA-256 was `be63994985698913143dbbace55dc3c16f416c0924f81901a678c799083f75a5`. The stock and extended fixture builds used that archive. The existing external text-field fixture also passed its isolated caret, selection, editing, composition and form assertions from the same archive.
+
+### Windows UIA
+
+Windows 11 build 26200, Slint 1.19.1, winit and the software renderer passed both modes on December 3, 2026. Stock reported `Required. Shown in your library.` as the initial `FullDescription` and had no provider validity value or description target. Extended reported `IsRequiredForForm = true`, `IsDataValidForForm = true` and one `DescribedBy` target named `Shown in your library.`. An invalid submission changed the target to `Enter a title.` and set validity to false. Correcting the title and leaving the editor restored the help target and valid state. Both modes focused Title and then Notes, exposed the controlled server error, cleared it after correction and reset, and submitted the empty form in ARIA mode. The Windows probe used targeted UIA actions under the desktop mutex.
