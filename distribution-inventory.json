@@ -1108,6 +1108,7 @@
       ],
       "references": [
         "react-aria-color-area",
+        "react-stately-color-area",
         "react-aria-color-wheel",
         "react-stately-color-wheel",
         "colors-spectrum-styles",
@@ -1709,6 +1710,15 @@
       "commit": "740c6c5c4a717ca8c82fc4d15d199f6166cd42dc",
       "sources": [
         "packages/react-aria/src/color/useColorAreaGradient.ts"
+      ]
+    },
+    "react-stately-color-area": {
+      "repository": "https://github.com/adobe/react-spectrum",
+      "version": "3.51.0",
+      "commit": "1abc52dd5ad238143f168912963ff3ad932547a4",
+      "sources": [
+        "packages/react-stately/src/color/Color.ts",
+        "packages/react-stately/src/color/useColorAreaState.ts"
       ]
     },
     "react-aria-color-wheel": {

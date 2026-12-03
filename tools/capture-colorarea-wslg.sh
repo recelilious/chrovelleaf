@@ -19,3 +19,4 @@ unset WAYLAND_SOCKET
 export SLINT_BACKEND=winit-software
 python3 tools/linux/smoke.py --timeout 20 --logs "$output/transport" "$protocol" -- "$executable" "${frame[@]}"
 "$executable" "${frame[@]}" --area-gradient-matrix "$output"
+"$executable" "${frame[@]}" --area-gradient-edge-matrix "$output/axis-edges"

@@ -26,6 +26,14 @@ Across all included pixels with a given color space, the share whose largest cha
 
 The native RGB brushes evaluate the horizontal channel continuously and place vertical samples at the centers of device-aligned rows, grouped into at most 256 strips. At heights beyond 256 device px the strips may span multiple rows. The HSL and HSB canvases use two continuous native brush layers. When hue is held, interpolating between two opaque saturation endpoints gives the composite of the source's saturation fade over its solid base. Rounding of the encoded colors and the software rasterizer's gradient sampling contribute to the remaining interior differences. The outline, antialiased corners, forced colors, fractional device scales, native Linux outside WSLg, macOS and other rendering backends need separate measurements.
 
+## Repeated, alpha and incompatible axes
+
+Pinned Chromium rendered the nine repeated primary-axis combinations and all seven explicit alpha combinations in each color space. The 24 added scenes cover 120 cells at 192 × 176, 1× and 2×, in LTR and RTL. Native pointer input to each cell and subsequent Right and Up keys verified both callback payloads, including fixed channels and alpha. Worst pixel p95 across the Windows scenes was again 1 for RGB and 2 for HSL and HSB.
+
+In Chromium, repeated red painted both red ramps over green, leaving blue at zero in the paint while preserving the value's blue during edits. Either arrow axis edited red. A repeated saturation held value of 62.5% selected 25% when the click's Y exactly matched the current value and X was at one quarter. The native fixture checks this Y equality and the same-position release in both directions. A vertical alpha click at 62.5% selects 62% in both fixtures. The browser emitted a redundant change and end when a different X candidate was overwritten by a Y candidate snapping to the original saturation. The native fixture asserted only the end callback in that case, following Chrovelleaf's semantic change contract.
+
+Incompatible chromatic input threw `Unknown color channel` on either axis and rendered no control. The probe covered hue supplied to RGB, red supplied to HSL and lightness supplied to HSB. Chrovelleaf handles such an axis as if the host had omitted it. A native test supplies hue for X and red for Y in RGB and verifies the fallback to green for X.
+
 ## Packaged Windows consumer
 
 The 165-file source archive at commit `3d3343e71d18628a28a698a6d8f667afc1e2ad9c` passed both the fresh and retained audits. The SHA-256 is `485f3aa1a2e92f97e2f5d52d06569fd2938d8fd7aa1a3a7c673357d24024f34c`. The independent example built against the extracted archive in an empty Windows Cargo target and repeated the full gradient and input matrix. The three interior p95 endpoints were 1, 2 and 2 for RGB, HSL and HSB, respectively. The example also passed the ordinary color-control comparison for light, dark, RTL and disabled profiles.
@@ -62,6 +70,7 @@ $env:TMP = $env:TEMP
 $env:CARGO_TARGET_DIR = Join-Path $env:LOCALAPPDATA 'Chrovelleaf/area-gradient-package-target'
 $env:CARGO_PROFILE_DEV_DEBUG = '0'
 node reference/colorarea-gradients.mjs capture $deps "$out/browser"
+node reference/colorarea-gradients.mjs capture-edges $deps "$out/browser-edges"
 node tools/check-consumer-package.mjs --audit --save-archive "$out/archive"
 node tools/check-consumer-package.mjs --audit --archive "$out/archive/chrovelleaf-0.1.0.crate"
 New-Item -ItemType Directory -Force "$out/standalone" | Out-Null
@@ -71,8 +80,10 @@ cargo build --locked --manifest-path "$out/standalone/fixture/Cargo.toml"
 $exe = "$env:CARGO_TARGET_DIR/debug/chrovelleaf-colors-consumer.exe"
 & "$root/tools/with-desktop.ps1" -Program $exe -ArgumentList @('--area-gradient-matrix', "$out/native")
 node reference/colorarea-gradients.mjs compare $deps "$out/browser" "$out/native" --verify
+& "$root/tools/with-desktop.ps1" -Program $exe -ArgumentList @('--area-gradient-edge-matrix', "$out/native/axis-edges")
+node reference/colorarea-gradients.mjs compare-edges $deps "$out/browser-edges" "$out/native/axis-edges" --verify
 $bench = (Resolve-Path tools/capture-colorarea-benchmark.ps1).Path
 & "$root/tools/with-desktop.ps1" -Program (Get-Command pwsh).Source -ArgumentList @('-NoProfile', '-File', $bench, '-Executable', $exe, '-Output', "$out/native")
 ```
 
-For the baseline, build the example from `625eb5d` and generate a separate capture and timing report. Omit `--verify` for the baseline comparison. For WSLg, use the same standalone extracted source. Under `tools/with-linux.ps1 -BuildOnly`, use `"$HOME/.cargo/bin/cargo" +1.96.0` with `--no-default-features --features wayland` or `--no-default-features --features x11`, saving the resulting binaries under different names in the Linux Cargo target. Then run `bash tools/capture-colorarea-wslg.sh <wayland|x11> <executable> <output>` through `tools/with-linux.ps1 -Desktop`. The script records the software-frame receipt and runs the same matrix. Compare each output to `browser` with `--verify`.
+For the baseline, build the example from `625eb5d` and generate a separate capture and timing report. Omit `--verify` for the baseline comparison. For WSLg, use the same standalone extracted source. Under `tools/with-linux.ps1 -BuildOnly`, use `"$HOME/.cargo/bin/cargo" +1.96.0` with `--no-default-features --features wayland` or `--no-default-features --features x11`, saving the resulting binaries under different names in the Linux Cargo target. Then run `bash tools/capture-colorarea-wslg.sh <wayland|x11> <executable> <output>` through `tools/with-linux.ps1 -Desktop`. The script records the software-frame receipt and runs both matrices. Compare the root output to `browser` and the `axis-edges` child directory to `browser-edges` with their respective modes and `--verify`.
