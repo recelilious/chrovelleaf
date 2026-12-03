@@ -1515,7 +1515,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare standalone and collection embedding, last visible count, reselect during exit, focus, input and motion in a packaged consumer.",
-      "resume": "PR 233 merged the baseline and left the late exit provider difference open. Chromium CDP keeps the fully clipped buttons unignored, while stock UIA and AT-SPI omit them. PR 247 adds a scoped optional Slint adapter. Keep issue 220 open for stock provider support.",
+      "resume": "PR 233 merged the baseline. PR 247 verifies late action exposure and invocation from the real extended bundle on Windows and both WSLg protocols. Stock UIA and AT-SPI still omit the fully clipped buttons that Chromium CDP exposes. Keep issue 220 open for stock provider support.",
       "pr": 247
     },
     {
