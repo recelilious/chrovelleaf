@@ -1,12 +1,15 @@
 import { ChrovelleafTheme, Divider, DividerOrientation, DividerSize, StaticColor } from "@chrovelleaf";
-import { SpectrumTokens } from "../../../ui/generated/tokens.slint";
+import { SpectrumTokens } from "@chrovelleaf-tokens";
 
 component DividerCapSample inherits Rectangle {
     in property <DividerSize> size;
     in property <bool> vertical;
     in property <StaticColor> static-color;
     in property <length> major;
-    in property <length> offset;
+    in property <length> offset-x;
+    in property <length> offset-y;
+    in property <length> ancestor-x;
+    in property <length> ancestor-y;
     in property <int> drawing;
     in property <color> surface;
     background: surface;
@@ -32,52 +35,66 @@ component DividerCapSample inherits Rectangle {
     private property <float> radius: min(viewport-width, viewport-height) / 2;
     private property <bool> taller: ink-height > ink-width;
 
-    if drawing == 0 : Divider {
-        x: 4px + root.offset;
-        y: 4px + root.offset;
-        width: root.ink-width;
-        height: root.ink-height;
-        size: root.size;
-        orientation: root.vertical ? DividerOrientation.vertical : DividerOrientation.horizontal;
-        static-color: root.static-color;
-        container-color: root.surface;
-    }
+    Rectangle {
+        x: root.ancestor-x;
+        y: root.ancestor-y;
 
-    if drawing == 1 : Path {
-        x: 4px + root.offset;
-        y: 4px + root.offset;
-        width: root.ink-width;
-        height: root.ink-height;
-        viewbox-width: root.viewport-width;
-        viewbox-height: root.viewport-height;
-        fill: root.ink;
+        if root.drawing == 3 : Rectangle {
+            x: 4px + root.offset-x;
+            y: 4px + root.offset-y;
+            width: root.ink-width;
+            height: root.ink-height;
+            background: root.ink;
+            border-radius: min(self.width, self.height) / 2;
+        }
 
-        MoveTo { x: root.radius; y: 0; }
-        LineTo { x: root.viewport-width - root.radius; y: 0; }
-        ArcTo { x: root.viewport-width; y: root.radius; radius-x: root.radius; radius-y: root.radius; sweep: true; }
-        LineTo { x: root.viewport-width; y: root.viewport-height - root.radius; }
-        ArcTo { x: root.viewport-width - root.radius; y: root.viewport-height; radius-x: root.radius; radius-y: root.radius; sweep: true; }
-        LineTo { x: root.radius; y: root.viewport-height; }
-        ArcTo { x: 0; y: root.viewport-height - root.radius; radius-x: root.radius; radius-y: root.radius; sweep: true; }
-        LineTo { x: 0; y: root.radius; }
-        ArcTo { x: root.radius; y: 0; radius-x: root.radius; radius-y: root.radius; sweep: true; }
-        Close {}
-    }
+        if root.drawing == 0 : Divider {
+            x: 4px + root.offset-x;
+            y: 4px + root.offset-y;
+            width: root.ink-width;
+            height: root.ink-height;
+            size: root.size;
+            orientation: root.vertical ? DividerOrientation.vertical : DividerOrientation.horizontal;
+            static-color: root.static-color;
+            container-color: root.surface;
+        }
 
-    if drawing == 2 : Path {
-        x: 4px + root.offset;
-        y: 4px + root.offset;
-        width: root.ink-width;
-        height: root.ink-height;
-        fit: preserve;
-        stroke: root.ink;
-        stroke-width: 2 * root.radius * 1px;
-        stroke-line-cap: round;
+        if root.drawing == 1 : Path {
+            x: 4px + root.offset-x;
+            y: 4px + root.offset-y;
+            width: root.ink-width;
+            height: root.ink-height;
+            viewbox-width: root.viewport-width;
+            viewbox-height: root.viewport-height;
+            fill: root.ink;
 
-        MoveTo { x: root.radius; y: root.radius; }
-        LineTo {
-            x: root.taller ? root.radius : root.viewport-width - root.radius;
-            y: root.taller ? root.viewport-height - root.radius : root.radius;
+            MoveTo { x: root.radius; y: 0; }
+            LineTo { x: root.viewport-width - root.radius; y: 0; }
+            ArcTo { x: root.viewport-width; y: root.radius; radius-x: root.radius; radius-y: root.radius; sweep: true; }
+            LineTo { x: root.viewport-width; y: root.viewport-height - root.radius; }
+            ArcTo { x: root.viewport-width - root.radius; y: root.viewport-height; radius-x: root.radius; radius-y: root.radius; sweep: true; }
+            LineTo { x: root.radius; y: root.viewport-height; }
+            ArcTo { x: 0; y: root.viewport-height - root.radius; radius-x: root.radius; radius-y: root.radius; sweep: true; }
+            LineTo { x: 0; y: root.radius; }
+            ArcTo { x: root.radius; y: 0; radius-x: root.radius; radius-y: root.radius; sweep: true; }
+            Close {}
+        }
+
+        if root.drawing == 2 : Path {
+            x: 4px + root.offset-x;
+            y: 4px + root.offset-y;
+            width: root.ink-width;
+            height: root.ink-height;
+            fit: preserve;
+            stroke: root.ink;
+            stroke-width: 2 * root.radius * 1px;
+            stroke-line-cap: round;
+
+            MoveTo { x: root.radius; y: root.radius; }
+            LineTo {
+                x: root.taller ? root.radius : root.viewport-width - root.radius;
+                y: root.taller ? root.viewport-height - root.radius : root.radius;
+            }
         }
     }
 }
@@ -88,7 +105,11 @@ export component DividerCaps inherits Window {
     background: surface;
 
     in property <int> drawing;
-    in property <length> offset;
+    in property <length> offset-x;
+    in property <length> offset-y;
+    in property <length> ancestor-x;
+    in property <length> ancestor-y;
+    in property <length> length-delta;
     in property <bool> short;
     private property <color> surface: ChrovelleafTheme.dark ? #111111 : #ffffff;
     private property <[DividerSize]> sizes: [DividerSize.s, DividerSize.m, DividerSize.l, DividerSize.s, DividerSize.m, DividerSize.l];
@@ -114,8 +135,11 @@ export component DividerCaps inherits Window {
             height: 32px;
             size: size;
             vertical: column >= 3;
-            major: root.short ? 2.75px : self.vertical ? 20px : 44px;
-            offset: root.offset;
+            major: root.short ? 2.75px : (self.vertical ? 20px : 44px) + root.length-delta;
+            offset-x: root.offset-x;
+            offset-y: root.offset-y;
+            ancestor-x: root.ancestor-x;
+            ancestor-y: root.ancestor-y;
             drawing: root.drawing;
             static-color: swatch.static-color;
             surface: swatch.surface;

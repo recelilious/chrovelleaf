@@ -1,8 +1,10 @@
 fn main() {
     #[cfg(feature = "divider-caps")]
     {
-        let config = slint_build::CompilerConfiguration::new()
-            .with_library_paths(chrovelleaf::library_paths());
+        let mut paths = chrovelleaf::library_paths();
+        let tokens = paths["chrovelleaf"].with_file_name("generated/tokens.slint");
+        paths.insert("chrovelleaf-tokens".into(), tokens);
+        let config = slint_build::CompilerConfiguration::new().with_library_paths(paths);
         slint_build::compile_with_config("ui/divider-caps.slint", config)
             .expect("compile the divider cap fixture");
     }
