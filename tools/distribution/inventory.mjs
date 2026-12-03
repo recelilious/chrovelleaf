@@ -190,6 +190,7 @@ export function inspectArchive(archive, archiveRoot, root, scratch, command) {
     files: entries,
     origins: inventory.origins,
     referenceInputs: inventory.referenceInputs,
+    defaultRuntimeFeatures: inventory.defaultRuntimeFeatures,
     runtimeFeatures: inventory.runtimeFeatures,
     embeddedArtwork: inventory.embeddedArtwork,
   };

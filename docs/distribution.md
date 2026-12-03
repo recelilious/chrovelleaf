@@ -2,7 +2,7 @@
 
 ## Cargo source package
 
-The crate contains the Rust build helper, Slint sources, package guides and the corresponding license and attribution files. The default build helper has no Cargo dependencies. Hosts can opt in to the `native-preferences`, `file-dialog`, `date-locale`, `windows-drag-source`, `windows-drop-target` and `wayland-file-drop` runtime features. The generated Slint modules include Spectrum design values and ported SVG geometries. System fonts and host-provided images come from the application environment.
+The crate contains the Rust build helper, Slint sources, package guides and the corresponding license and attribution files. The default `menu-locale` feature uses native ICU4X for ComboBox and Autocomplete matching. Specify `default-features = false` on a build-only dependency to use the dependency-free `library_paths()` helper. Hosts can opt in to the `native-preferences`, `file-dialog`, `date-locale`, `windows-drag-source`, `windows-drop-target` and `wayland-file-drop` runtime features. The generated Slint modules include Spectrum design values and ported SVG geometries. System fonts and host-provided images come from the application environment.
 
 | Provenance | Contents | Packaged license or attribution |
 | --- | --- | --- |

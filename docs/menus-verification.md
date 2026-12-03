@@ -117,6 +117,23 @@ The external trace opens a Picker and a ComboBox with Alpha active, then disable
 
 The two WSLg receipts confirm the protocol socket, a drawable window, a software-rendered frame and a clean fixture exit. The window traces use directed input. Physical touch, screen-reader traversal at depth, macOS and Linux desktop sessions outside WSLg remain untested for this comparison.
 
+## Localized option matching
+
+Pinned Chromium 141.0.7390.37 exercised 14 cases each through the public S2 ComboBox and an Autocomplete configured with the pinned search matcher. They cover NFC in the option and query, a supplementary-plane character, accent equivalence, English and Turkish I, Swedish Å, fixed-length German expansion behavior, punctuation, and custom filtering. The S2 ComboBox uses controlled `items` for its custom case, and S2 Autocomplete uses its `filter` prop. A separate unconfigured Autocomplete retains the candidate for an unrelated query. [Source contract](menus-contract.md#localized-option-matching)
+
+The shared cases check input focus and the stable key sent on Enter. The native run also changes `MenuLogic.locale` with the same query and rows while each control has focus. The default filter refreshes in place. The ComboBox custom callback is registered before default installation, and the Autocomplete callback is registered after installation. The Windows directed input path composed the decomposed query; the Rust regression passes the raw decomposed query to the matcher as well.
+
+```powershell
+$out = "$project/.project-local/menu-locale-filter"
+node reference/menus.mjs "$project/reference" "$out/chromium-final" --locale-filter
+& "$project/tools/with-desktop.ps1" -Program "$env:CARGO_TARGET_DIR/debug/chrovelleaf-menus-consumer.exe" -ArgumentList @("$out/windows", '--locale-filter')
+node tools/compare-menu-locale-filter.mjs "$out/chromium-final" "$out/windows"
+& $linux -Worktree $menus -Command 'export PATH="$HOME/.cargo/bin:$PATH" CARGO_TARGET_DIR="$HOME/.cache/chrovelleaf/linux-smoke"; cargo fetch --locked --target x86_64-unknown-linux-gnu --manifest-path examples/menus-consumer/Cargo.toml && bash tools/check-menus-wslg.sh build wayland && bash tools/check-menus-wslg.sh build x11'
+& $linux -Worktree $menus -Desktop -Command 'export CARGO_TARGET_DIR="$HOME/.cache/chrovelleaf/linux-smoke"; out=/mnt/e/Dev/chrovelleaf/.project-local/menu-locale-filter; bash tools/check-menus-wslg.sh run wayland "$out/wayland" --locale-filter && bash tools/check-menus-wslg.sh run x11 "$out/x11" --locale-filter'
+node tools/compare-menu-locale-filter.mjs "$out/chromium-final" "$out/wayland"
+node tools/compare-menu-locale-filter.mjs "$out/chromium-final" "$out/x11"
+```
+
 ## Package and generated files
 
 All 27 Rust library tests and six coverage tests passed. The menu token generator reproduced the committed Slint and Markdown files from the two pinned archives. The unified package runner audited the archive and built an isolated external consumer against the extracted crate. The archive retained the Slint imports and Spectrum license. The JavaScript browser fixture remains in the checkout.
@@ -148,6 +165,6 @@ The stock UI Automation probe on Windows and stock AT-SPI probes on both WSLg pr
 
 - The in-window menu's outside-pointer shield consumes that click. Pointer-trajectory protection and a native touch tray still need implementation.
 - The geometry fixture uses directed input. Separate UI Automation and AT-SPI fixtures cover native roles and actions. [Native menu accessibility](menus-accessibility.md)
-- Filter matching is case-insensitive substring matching by default. Locale collation and diacritic equivalence depend on the host matcher. The row repeater materializes the filtered rows. Large-model virtualization, async load-more and loader spinner parity are pending.
+- The row repeater materializes the filtered rows. Large-model virtualization, async load-more and loader spinner parity are pending. The localized matching comparison covers `en-US`, `tr-TR`, `sv-SE` and `de-DE`. Broader locale tailoring across ICU data versions remains unmeasured.
 - Menu and option rows use a fixed height per size. Rich slots, long labels, quiet layouts and press-scale motion have limited coverage. The popup geometry comparison covers M controls at scale 1 with synthetic labels. Touch input, interrupted animations, other control sizes and additional scale factors were untested.
 - macOS and native Linux compositor sessions were untested. The WSLg desktop tests use the winit software backend without physical timing or latency measurement.

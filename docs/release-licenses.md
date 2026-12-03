@@ -4,7 +4,7 @@ Use the exact `.crate`, application fixture, lockfile, features, target and buil
 
 ## Source crate
 
-The `.crate` is the Apache-2.0 Chrovelleaf source distribution. Its verified member inventory includes the source and pinned notices for the Spectrum tokens, the Spectrum 2 styles and SVG geometries, and the Spectrum workflow artwork. Keep the root `LICENSE` and the six files under `ui/generated/licenses/` with the source. The default helper has no Cargo dependencies. Optional dependencies appear in the manifest as a means to build downstream integrations. The `source-audit.json` from each run records the actual source members, origins and file digests. [Source archive inventory and license files](distribution.md)
+The `.crate` is the Apache-2.0 Chrovelleaf source distribution. Its verified member inventory includes the source and pinned notices for the Spectrum tokens, the Spectrum 2 styles and SVG geometries, and the Spectrum workflow artwork. Keep the root `LICENSE` and the six files under `ui/generated/licenses/` with the source. The helper has no Cargo dependencies with `default-features = false`. The default `menu-locale` runtime feature uses registry ICU4X 2.4.0, including its compiled data, under Unicode-3.0. Preserve the dependency notices when redistributing binaries, as reported by the dependency receipt. Cargo resolves the ICU4X sources and data separately from the Chrovelleaf archive. The `source-audit.json` from each run records the actual source members, origins, feature declarations and file digests. [Source archive inventory and license files](distribution.md)
 
 ```sh
 node tools/check-consumer-package.mjs --audit --archive <retained-crate>

@@ -204,7 +204,7 @@ function retainArchive(archive, name, directory) {
   return path;
 }
 
-function hasReviewedDependencies(pkg, policy) {
+function hasReviewedDependencies(pkg, policy, defaults = []) {
   // Cargo declares a shared optional dependency once across features.
   const declarations = new Map();
   for (const member of Object.values(policy).flat()) {
@@ -213,7 +213,9 @@ function hasReviewedDependencies(pkg, policy) {
     if (previous && !isDeepStrictEqual(previous, member)) return false;
     declarations.set(key, member);
   }
-  if (pkg.features.default?.length || pkg.dependencies.length !== declarations.size) return false;
+  if (!Array.isArray(defaults) || !defaults.every(feature => Object.hasOwn(policy, feature)) ||
+      !isDeepStrictEqual([...(pkg.features.default ?? [])].sort(), [...defaults].sort()) ||
+      pkg.dependencies.length !== declarations.size) return false;
   for (const [feature, members] of Object.entries(policy)) {
     const enabled = members.map(({name}) => 'dep:' + name).sort();
     if (!isDeepStrictEqual([...(pkg.features[feature] ?? [])].sort(), enabled)) return false;
@@ -248,8 +250,8 @@ export function verifyConsumer(root, options) {
     const packaged = packageMetadata(join(scratch, archiveRoot));
     if (packaged.name !== pkg.name || packaged.version !== pkg.version ||
         packaged.license !== report.origins.chrovelleaf.license ||
-        !hasReviewedDependencies(packaged, report.runtimeFeatures)) {
-      throw new Error('The packaged build helper differs from the reviewed version, license or optional runtime dependencies.');
+        !hasReviewedDependencies(packaged, report.runtimeFeatures, report.defaultRuntimeFeatures)) {
+      throw new Error('The packaged build helper differs from the reviewed version, license or runtime features.');
     }
     if (options.audit) {
       console.log(JSON.stringify(report, null, 2));

@@ -1,19 +1,7 @@
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 
-const cases = [
-  ['canonical', 'en-US', 'Cafe\u0301', 'caf\u00e9', true],
-  ['accent', 'en-US', 'Caf\u00e9', 'cafe', true],
-  ['english-i', 'en-US', 'ISPARTA', 'is', true],
-  ['turkish-dotless', 'tr-TR', 'ISPARTA', '\u0131s', true],
-  ['turkish-dotted', 'tr-TR', '\u0130zmir', 'iz', true],
-  ['turkish-distinction', 'tr-TR', 'ISPARTA', 'is', false],
-  ['english-ring', 'en-US', '\u00c5re', 'are', true],
-  ['swedish-ring', 'sv-SE', '\u00c5re', 'are', false],
-  ['german-expansion', 'de-DE', 'Stra\u00dfe', 'strasse', false],
-  ['punctuation', 'en-US', 'A-B', 'ab', false],
-  ['custom-hit', 'tr-TR', '\u0130zmir', 'match', true, true],
-  ['custom-miss', 'tr-TR', '\u0130zmir', 'iz', false, true],
-];
+const cases = JSON.parse(readFileSync(new URL('../examples/menus-consumer/src/locale-filter-cases.json', import.meta.url)));
 
 export async function localizedOptions(browser, origin) {
   const result = {};
@@ -47,7 +35,7 @@ export async function localizedOptions(browser, origin) {
           committed = await page.evaluate(type => window.menuTrace.find(entry => entry[0] === type)[1], event);
           assert.equal(committed, 'candidate', id);
         }
-        result[kind][id] = {locale, visible: expected, committed};
+        result[kind][id] = {locale, visible: expected, committed, inputFocused: true};
       }
     }
     return result;

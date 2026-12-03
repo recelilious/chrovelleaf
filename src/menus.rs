@@ -60,8 +60,60 @@ impl Model for MenuRows<'_, '_> {
 /// Map the filtered panel to the original row indices. A header is included only when a
 /// matching row follows it before the next header in its own panel.
 pub fn visible_rows(rows: &[Row<'_>], parent: &str, query: &str) -> Vec<usize> {
+    visible_rows_in_locale(rows, parent, query, "en-US")
+}
+
+/// Filter a panel using the host's BCP 47 locale. Missing and invalid locale tags use `en-US`.
+/// Disabling the default `menu-locale` feature selects Unicode lowercase substring matching.
+pub fn visible_rows_in_locale(
+    rows: &[Row<'_>],
+    parent: &str,
+    query: &str,
+    locale: &str,
+) -> Vec<usize> {
+    if query.is_empty() {
+        return visible_rows_by(rows, parent, |_| true);
+    }
+    visible_rows_by(rows, parent, contains_matcher(query, locale))
+}
+
+#[cfg(feature = "menu-locale")]
+fn contains_matcher(query: &str, locale: &str) -> impl Fn(&str) -> bool {
+    use icu_collator::{
+        options::{CollatorOptions, Strength},
+        preferences::CollationType,
+        Collator, CollatorPreferences,
+    };
+    use icu_locale_core::{locale, Locale};
+    use icu_normalizer::ComposingNormalizer;
+
+    fn search_preferences(locale: &Locale) -> CollatorPreferences {
+        let mut preferences: CollatorPreferences = locale.into();
+        preferences.collation_type = Some(CollationType::Search);
+        preferences
+    }
+
+    let fallback = locale!("en-US");
+    let locale = locale.parse().unwrap_or_else(|_| fallback.clone());
+    let mut options = CollatorOptions::default();
+    options.strength = Some(Strength::Primary);
+    let collator = Collator::try_new(search_preferences(&locale), options)
+        .or_else(|_| Collator::try_new(search_preferences(&fallback), options))
+        .expect("compiled ICU data includes English search collation");
+    let nfc = ComposingNormalizer::new_nfc();
+    let query: Vec<_> = nfc.normalize(query).encode_utf16().collect();
+    move |text| {
+        let text: Vec<_> = nfc.normalize(text).encode_utf16().collect();
+        // React Aria uses the query's UTF-16 length before applying collation.
+        text.windows(query.len())
+            .any(|window| collator.compare_utf16(&query, window).is_eq())
+    }
+}
+
+#[cfg(not(feature = "menu-locale"))]
+fn contains_matcher(query: &str, _locale: &str) -> impl Fn(&str) -> bool {
     let query = query.to_lowercase();
-    visible_rows_by(rows, parent, |text| text.to_lowercase().contains(&query))
+    move |text| text.to_lowercase().contains(&query)
 }
 
 pub fn visible_rows_by(
@@ -177,17 +229,30 @@ macro_rules! install_menu_logic {
             }
         }
 
-        let logic = $global;
-        logic.on_default_visible_rows(|model, parent, query| {
+        fn filter_rows(
+            model: ModelRc<$menu_row>,
+            parent: SharedString,
+            query: SharedString,
+            locale: &str,
+        ) -> ModelRc<$menu_row> {
             let rows: Vec<_> = tracked_rows(&model).collect();
             let model: Vec<_> = rows.iter().map(model_row).collect();
-            let visible = menus::visible_rows(&model, parent.as_str(), query.as_str());
+            let visible =
+                menus::visible_rows_in_locale(&model, parent.as_str(), query.as_str(), locale);
             ModelRc::new(VecModel::from(
                 visible
                     .into_iter()
                     .map(|index| rows[index].clone())
                     .collect::<Vec<_>>(),
             ))
+        }
+
+        let logic = $global;
+        logic.on_default_visible_rows(|model, parent, query| {
+            filter_rows(model, parent, query, "en-US")
+        });
+        logic.on_default_visible_rows_in_locale(|model, parent, query, locale| {
+            filter_rows(model, parent, query, locale.as_str())
         });
         logic.on_default_index_of(|rows, key| {
             tracked_rows(&rows)
@@ -253,6 +318,34 @@ mod tests {
         assert_eq!(visible_rows(&rows, "branch", "mar"), [3]);
         assert!(visible_rows(&rows, "", "mar").is_empty());
         assert_eq!(visible_rows(&rows, "", ""), [0, 1, 2, 4]);
+    }
+
+    #[cfg(feature = "menu-locale")]
+    #[test]
+    fn localized_search_preserves_row_keys_and_search_text() {
+        let mut tea = row("tea", false, Kind::Item);
+        tea.search_text = "Cafe\u{0301}";
+        let rows = [
+            row("Drinks", false, Kind::Section),
+            tea,
+            row("Cities", false, Kind::Section),
+            row("ISPARTA", true, Kind::Item),
+            row("Åre", true, Kind::Item),
+        ];
+        assert_eq!(visible_rows(&rows, "", "cafe"), [0, 1]);
+        assert!(visible_rows(&rows, "", "tea").is_empty());
+        assert_eq!(visible_rows_in_locale(&rows, "", "ıs", "tr-TR"), [2, 3]);
+        assert!(visible_rows_in_locale(&rows, "", "is", "tr-TR").is_empty());
+        assert_eq!(
+            visible_rows_in_locale(&rows, "", "is", "invalid tag"),
+            [2, 3]
+        );
+        assert_eq!(visible_rows(&rows, "", "are"), [2, 4]);
+        assert!(visible_rows_in_locale(&rows, "", "are", "sv-SE").is_empty());
+        assert_eq!(
+            visible_rows(&[row("Café Noir", true, Kind::Item)], "", "Cafe\u{0301}"),
+            [0]
+        );
     }
 
     #[test]
