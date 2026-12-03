@@ -8,9 +8,11 @@
     "31": "Popover, tooltip and dialogs",
     "33": "Menus and pickers",
     "39": "Drag, drop and file triggers",
-    "165": "Table resize and keyboard gestures",
-    "174": "High-refresh table and tree workloads",
-    "176": "Native validation relationships and focus"
+    "176": "Native validation relationships and focus",
+    "182": "General Popover exit hit testing",
+    "188": "WSLg table and tree workloads",
+    "189": "Native table cell focus and lookup",
+    "190": "Async loading in editable menus"
   },
   "availableTargets": [
     "windows-winit",
@@ -24,8 +26,8 @@
       "areas": [
         "performance"
       ],
-      "remaining": "Available Windows measurements cover selected Divider and ListView workloads, directed Win32 messages and desktop image timestamps. Candidate-wide timing, mixed-DPI transitions, hardware input and optical presentation still need separate evidence.",
-      "check": "Repeat the archived workloads at the recorded refresh rate. Add representative overlay, editing, collection and multi-instance workloads. Record the candidate archive, render backend, p50/p95/p99, missed refreshes, process idle counters and which input and presentation endpoints were measured.",
+      "remaining": "Windows measurements cover selected Divider, ListView, TableView and TreeView workloads. Candidate-wide timing, mixed-DPI transitions, hardware input and optical presentation still need separate evidence.",
+      "check": "Repeat the archived workloads at their recorded refresh rates. Add overlay animation, mixed controls and DPI changes. Record the candidate archive, render backend, time distributions, unmatched images, idle counters and the input and presentation endpoints used.",
       "targets": [
         "windows-winit"
       ],
@@ -369,7 +371,8 @@
           "FullscreenDialog"
         ],
         "issues": [
-          31
+          31,
+          182
         ],
         "source": "docs/overlays.md#retained-exit-paint"
       }
@@ -436,6 +439,7 @@
           "Menu"
         ],
         "issues": [
+          190,
           33
         ]
       },
@@ -656,16 +660,18 @@
           "input",
           "accessibility"
         ],
-        "remaining": "The native resize hit target and F2 entry differ from the reference column menu. Keyboard bounds, focus, commit/cancel and operation order need their own traces.",
-        "check": "Reproduce the header resize menu, min/max clamp, RTL keyboard steps, Escape, Return and focus return in the pinned reference and the extracted-archive fixture.",
+        "remaining": "Physical touch and pen, held-key repeat, external capture interruption, custom header actions and intrinsic column sizing still need evidence.",
+        "check": "Exercise touch and pen resize at both bounds, interrupt capture outside the window, and compare repeated keys, custom actions and intrinsic widths against the pinned table.",
         "entries": [
           "TableView",
           "TableHeader",
           "Column"
         ],
         "issues": [
-          165
-        ]
+          10
+        ],
+        "observed": "The packaged controls reproduced the column menu, ten-pixel resize steps, RTL and limit behavior. Live model probes verified tightened bounds, host width updates and command identity on Windows and both WSLg paths.",
+        "source": "docs/table-column-resize.md#review-recheck"
       },
       {
         "id": "table-tree-layout",
@@ -684,8 +690,8 @@
         "areas": [
           "performance"
         ],
-        "remaining": "Large lazy projections have bounded-delegate evidence. High-refresh frame cost during measured-width changes, editing and expanding still needs evidence.",
-        "check": "Replay the million-row table and tree jump, width changes and collapse/reopen under a measured frame endpoint, retaining row reads, delegate counts and idle/active memory.",
+        "remaining": "The WSLg benchmark still needs protocol-specific timing and resource measurements. Physical input latency and native compositor presentation need separate evidence.",
+        "check": "Record editing, resize, expansion, jumps and idle on each projected client with its timestamp endpoints, observed model reads, viewport ranges and memory.",
         "entries": [
           "TableView",
           "TableBody",
@@ -694,10 +700,12 @@
           "TreeViewItem",
           "TreeViewLoadMoreItem"
         ],
-        "source": "docs/tables-verification.md#windows-evidence",
+        "source": "docs/performance-table-tree.md#windows-results",
         "issues": [
-          174
-        ]
+          188,
+          10
+        ],
+        "observed": "At the nominal 165 Hz Windows setting, all 600 directed actions at 24 ms spacing matched a DXGI desktop image. At 8 ms spacing all 200 actions completed and 132 matched an image. The fixture also recorded public viewport ranges, lazy reads and idle resources."
       },
       {
         "id": "table-native-navigation",
@@ -717,6 +725,7 @@
           "TreeViewItem"
         ],
         "issues": [
+          189,
           10
         ],
         "source": "docs/tables-accessibility.md#standard-consumer-verification",
