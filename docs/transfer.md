@@ -93,6 +93,50 @@ Compare each pair of Linux captures using `node reference/transfer.mjs --capture
 
 Run `python3 -B tools/linux/check-transfer-x11.py <x11-binary> <output>` for the cross-client XDND trace. The script uses Python Xlib to create a separate source window, negotiate with the winit destination and serve the actual X selection. It sends scoped X11 protocol events and never moves the system pointer.
 
+### Outgoing X11 drag
+
+Use the optional `x11-drag-source` feature on Linux. Drag the example's preview into an XDND-capable X11 application connected to the same server. The app can request UTF-8 text or a list of local file URIs. It receives both when it requests both. The host attaches `chrovelleaf::transfer::x11_drag::X11DragSource` using its native XID, starts the offer during a real primary-button drag, and polls on the winit UI thread through the terminal result. Escape cancels before the adapter sends the drop.
+
+```sh
+cargo run --locked --manifest-path examples/transfer/Cargo.toml \
+  --no-default-features --features x11-drag-source -- --x11-drag-source
+```
+
+To build the example from the audited library archive, use an empty ignored output directory as `X11_DRAG_OUTPUT` and an ordinary Fedora build launcher. The staging helper relocates both the example's build dependency and its runtime dependency to the expanded archive. [Cargo archive process](distribution.md)
+
+```sh
+: "${X11_DRAG_OUTPUT:?Set an absolute ignored output directory}"
+mkdir -p "$X11_DRAG_OUTPUT" "$X11_DRAG_OUTPUT/staged"
+node tools/check-consumer-package.mjs --audit --save-archive "$X11_DRAG_OUTPUT" \
+  > "$X11_DRAG_OUTPUT/archive-audit.json"
+tar -xf "$X11_DRAG_OUTPUT/chrovelleaf-0.1.0.crate" -C "$X11_DRAG_OUTPUT/staged"
+node --input-type=module -e '
+  import {stageFixture} from "./tools/distribution/consumer.mjs";
+  stageFixture(process.cwd(), "transfer", process.argv[1], "chrovelleaf-0.1.0");
+' "$X11_DRAG_OUTPUT/staged"
+cargo build --locked --manifest-path "$X11_DRAG_OUTPUT/staged/fixture/Cargo.toml" \
+  --no-default-features --features x11-drag-source
+```
+
+Run these checks with `binary` set to the archive-built executable. Use the project desktop launcher for the projected WSLg run. For Xvfb the input stays in the private X.Org server. That check requires bubblewrap, Xvfb, Xauth, xdpyinfo and Python Xlib with XTEST. The WSLg check uses `XWarpPointer` for motion and XTEST for buttons and Escape. It explicitly focuses the source XID before sending Escape. The checks start the native recipient in a separate process and require input to reach the actual X11 windows.
+
+```sh
+python3 -B tools/linux/check-x11-outgoing.py xvfb "$binary" "$X11_DRAG_OUTPUT/xvfb"
+python3 -B tools/linux/check-x11-outgoing.py wslg "$binary" "$X11_DRAG_OUTPUT/wslg"
+python3 -B tools/linux/check-x11-outgoing.py --mode rail-cancel wslg "$binary" "$X11_DRAG_OUTPUT/wslg-cancel"
+```
+
+The private checks can exercise additional protocol paths. The Move check uses disposable files and a host callback that renames them only after a confirmed Move. The Link target announces support through a proxy while reporting the original target XID. The other modes destroy a peer window or deliberately withhold an acknowledgement.
+
+```sh
+for mode in move link-proxy destroy-target status-timeout finish-timeout; do
+  python3 -B tools/linux/check-x11-outgoing.py --mode "$mode" xvfb \
+    "$binary" "$X11_DRAG_OUTPUT/xvfb-$mode" || exit
+done
+```
+
+The adapter offers Copy, Move and Link when the host includes them. The receiving application may choose Copy when the requested action is unavailable and Copy is allowed. The host decides how to handle a confirmed Move. The drop uses the first sampled root point with the button up, so rapid motion between samples can affect the final coordinates. Custom desktop drag cursors and icons, cross-server or Wayland destinations, Direct Save, modifier-driven selection of actions, touch, and incremental data beyond the single-property limit are outside this transport. The host can keep its DragPreview visible inside the source window. [X11 outgoing file and text contract](transfer-contract.md#x11-outgoing-text-and-files)
+
 ### Incoming Wayland files
 
 Run `cargo run --locked --manifest-path examples/transfer/Cargo.toml --no-default-features --features wayland,wayland-file-drop -- --wayland-file-drop` in a native Wayland session. The example attaches the recipient to a live Slint/winit surface and routes surface coordinates to a `DropZone`. Keep the native window alive until the adapter stops. Copy an existing file into the zone from a Wayland file manager or another client that offers `text/uri-list` and Copy.
@@ -102,6 +146,14 @@ For a repeatable local check, build the feature-enabled example and run `python3
 Run `python3 -B tools/linux/check-transfer-chooser.py <wayland|x11> <output> <binary> --mode <cancel|file|directory>` using the foreground Linux desktop wrapper. The test starts a private D-Bus session, enables accessibility there and acts only on the named GTK picker. It checks one `restore-focus` callback before the native outcome, then waits up to three seconds for the parent to regain winit focus and for AT-SPI to report the trigger as focused.
 
 ## Local platform evidence
+
+For outgoing X11, the transfer example built independently from the audited `de2518e` source archive with SHA-256 `1f6a1eb8dc859868adc8297fed302f3f06ed97df17cf9e1bc2699bb625c34128`. Both display servers ran the executable with SHA-256 `2143bbb088951bdd653d624fbc3e8e65a0bec37a62f52241bda105070038de1a`. The private Fedora 44 X.Org Xvfb 21.1.26 server used its own authorized `:93` socket and XTEST pointer and keyboard input. Six successive drags reported Copy, rejected, Copy after a delayed status across A → B → A, left, Escape cancellation, then Copy. The peer verified the four MIME atoms, UTF-8 text, two escaped local URIs, `TARGETS`, `TIMESTAMP` and `MULTIPLE`. Each terminal gesture released selection ownership. The clipboard and primary selection owners retained their initial values.
+
+Separate private Xvfb runs confirmed Move and Link on the wire and in the source result. During Move an extra requestor window was destroyed and the main target still received the payload. The consumer renamed its two disposable files after confirmation. The Link peer used a validated proxy while replies identified the actual target. Destroying the hovered target ended with `Left`. An unanswered status ended after 1.03 s. An unanswered finish ended after 5.04 s, after the peer had received the data.
+
+Fedora WSLg XWayland 24.1.6 at `:0` used the projected `/mnt/wslg/.X11-unix/X0` socket. The winit/software source and the native peer had separate process IDs and mapped windows. The run passed the same six outcomes, data assertions and selection cleanup checks under the desktop guard. Pure XTEST motion initially left the pointer at its prior root position, and projected Escape delivery varied in repeat runs. The fixture uses `XWarpPointer` for motion, checks source focus before each Escape attempt and verifies one terminal cancellation even if the key must be retried. The Move, Link, proxy, destroyed-window and timeout checks used private Xvfb. Physical input latency and desktop file manager interoperability remain unmeasured.
+
+The focused `rail-cancel` run identifies the source's new Windows RAIL window before starting the peer. It verifies foreground focus on that window, holds Escape through Win32 and completes a second gesture with Copy. The Windows helper is development-only and input is covered by the same desktop guard.
 
 The managed trace dispatches scoped Slint keyboard events to real winit windows. Its assertions cover copy negotiation when the source also allows move, delivery of both text and a Unicode path, destination focus after commit, type rejection, wrapping to the source, Escape and focus reuse. The pointer trace dispatches scoped Slint pointer events and verifies rejected and accepted offers, the bitmap preview input, one committed batch and exit, and the final source action. The chooser trace uses scoped Enter and Space, a stale completion, repeated activation while pending, two selections of the same name, and cancellation. On all three backends, scoped tests verify that disabled controls reject activation and delivery. Disabling an active zone produces exactly one exit. Dismissing a request after disabling its trigger produces exactly one cancellation and leaves focus with the host.
 
