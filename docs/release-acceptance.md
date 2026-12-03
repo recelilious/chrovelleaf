@@ -131,11 +131,13 @@ Font shaping, pill antialiasing and spinner arc rasterization differ in the reco
 
 ### Button pending announcement
 
-Available UIA and AT-SPI results establish named actions and pending/disabled states. Screen-reader announcement timing remains outside those probes.
+**Recorded evidence** The revised Windows archive published eight named UIA updates. NVDA 2026.3.2 submitted the Button name on seven edges. The stock baseline submitted unavailable on entry. The Chromium speech varied across the two paired runs.
 
-**Reproduce** Hold and release around the 1,000 ms pending threshold in the external fixture. Record focus, spoken progress, cancellation and the return to an enabled action.
+NVDA suppressed a same-name completion after 402 ms. Other reader versions, audible output and AT-SPI screen-reader delivery remain unmeasured.
 
-**Areas** accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](button.md#known-differences) · [#10](https://github.com/recelilious/chrovelleaf/issues/10) · [#277](https://github.com/recelilious/chrovelleaf/issues/277)
+**Reproduce** Run the paired isolated-reader fixture across the 1,000 ms visual threshold. Record Button focus, UIA event delivery and NVDA speech submission separately.
+
+**Areas** accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](button-pending-reader.md#packaged-live-update) · [#10](https://github.com/recelilious/chrovelleaf/issues/10) · [#277](https://github.com/recelilious/chrovelleaf/issues/277)
 
 ## Cards and select boxes
 

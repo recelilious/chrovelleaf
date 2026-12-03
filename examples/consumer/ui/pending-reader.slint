@@ -1,0 +1,26 @@
+import { Button } from "@chrovelleaf";
+
+export component PendingReaderWindow inherits Window {
+    title: "Pending Button Native Fixture";
+    width: 480px;
+    height: 240px;
+    background: white;
+    in property <bool> busy;
+    out property <bool> button-focused: subject.has-focus;
+    callback start();
+
+    subject := Button {
+        x: 24px;
+        y: 24px;
+        text: "Archive samples";
+        font-family: "Arial";
+        pending: root.busy;
+        activated => { root.start(); }
+    }
+    Button {
+        x: 24px;
+        y: 80px;
+        text: "Fixture anchor";
+        font-family: "Arial";
+    }
+}

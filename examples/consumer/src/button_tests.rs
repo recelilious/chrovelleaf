@@ -1,5 +1,5 @@
 use i_slint_backend_testing::{
-    init_no_event_loop, mock_elapsed_time, AccessibleRole, ElementHandle,
+    init_no_event_loop, mock_elapsed_time, AccessibleLiveness, AccessibleRole, ElementHandle,
 };
 
 use super::*;
@@ -102,8 +102,16 @@ fn button_motion_and_pending_semantics() {
         ElementHandle::find_by_accessible_label(window, "pending")
             .find(|element| element.accessible_role() == Some(AccessibleRole::ProgressIndicator))
     };
+    assert_eq!(
+        button.accessible_live_region(),
+        Some(AccessibleLiveness::Off)
+    );
     window.set_pending(true);
     tick(0);
+    assert_eq!(
+        button.accessible_live_region(),
+        Some(AccessibleLiveness::Assertive)
+    );
     assert_eq!(button.accessible_enabled(), Some(false));
     button.invoke_accessible_default_action();
     frame.key(Key::Space);
@@ -112,16 +120,26 @@ fn button_motion_and_pending_semantics() {
     assert!(progress().is_none());
     window.set_pending(false);
     tick(0);
+    assert_eq!(
+        button.accessible_live_region(),
+        Some(AccessibleLiveness::Polite)
+    );
     tick(600);
     assert!(progress().is_none());
     window.set_pending(true);
     tick(0);
+    assert_eq!(
+        button.accessible_live_region(),
+        Some(AccessibleLiveness::Assertive)
+    );
     tick(999);
     assert!(progress().is_none());
     tick(1);
+    let spinner = progress().expect("named progress at 1000 ms");
+    assert_eq!(spinner.size().width, 18.0);
     assert_eq!(
-        progress().expect("named progress at 1000 ms").size().width,
-        18.0
+        spinner.accessible_live_region(),
+        Some(AccessibleLiveness::Off)
     );
     assert_eq!(face.size().width, full_width);
     assert!(window.get_subject_focus_visible());
@@ -129,4 +147,22 @@ fn button_motion_and_pending_semantics() {
     tick(0);
     assert!(progress().is_none());
     assert_eq!(button.accessible_enabled(), Some(true));
+    assert_eq!(
+        button.accessible_live_region(),
+        Some(AccessibleLiveness::Polite)
+    );
+    frame.key(Key::Tab);
+    tick(0);
+    assert_eq!(
+        button.accessible_live_region(),
+        Some(AccessibleLiveness::Off)
+    );
+    window.set_pending(true);
+    tick(0);
+    window.set_pending(false);
+    tick(0);
+    assert_eq!(
+        button.accessible_live_region(),
+        Some(AccessibleLiveness::Off)
+    );
 }

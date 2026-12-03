@@ -31,6 +31,7 @@ export component Button inherits Pressable {
     in property <color> container-color: dark ? SpectrumTokens.background-base-color-dark : SpectrumTokens.background-base-color-light;
     accessible-role: button;
     accessible-label: text;
+    accessible-live-region: root.announcement-mode;
     in property <string> pending-label: @tr("pending");
     in property <bool> right-to-left;
     in property <bool> dark: ChrovelleafTheme.dark;
@@ -57,6 +58,7 @@ export component Button inherits Pressable {
     private property <bool> has-text: text != "";
     private property <bool> has-icon: icon.width > 0;
     private property <bool> show-progress;
+    private property <AccessibleLiveness> announcement-mode;
     private property <bool> visually-disabled: !self.enabled || show-progress;
     private property <bool> outline: fill-style == ButtonFillStyle.outline;
     private property <bool> gradient-variant: variant == ButtonVariant.premium || variant == ButtonVariant.genai;
@@ -99,7 +101,16 @@ export component Button inherits Pressable {
                 foreground: visually-disabled ? p.highlight-text : p.button-face, stroke: border };
     }
 
-    changed pending => { if (!self.pending) { show-progress = false; } }
+    changed pending => {
+        if (!self.pending) { show-progress = false; }
+        if (self.enabled && self.has-focus) {
+            // AccessKit sends a live update when the named Button's liveness changes.
+            announcement-mode = self.pending ? AccessibleLiveness.assertive : AccessibleLiveness.polite;
+        }
+    }
+    changed has-focus => { if (!self.has-focus) { announcement-mode = AccessibleLiveness.off; } }
+    changed enabled => { if (!self.enabled) { announcement-mode = AccessibleLiveness.off; } }
+
     Timer {
         interval: SpectrumButtonStyles.pending-delay;
         running: root.pending && !root.show-progress;
