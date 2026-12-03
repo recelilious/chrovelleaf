@@ -1881,9 +1881,9 @@
       "needs": [
         "menu-installer"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Run all three menu linkage profiles from the frozen crate on Windows and Fedora in release mode. Verify complete case results, embedded data and notices, inspect native imports, and reject substituted hosts, profiles, or incomplete observations.",
-      "resume": "The preview.7 source archive has been downloaded and hashed. Both native hosts are producing optimized external builds.",
+      "resume": "PR 303 records six optimized external executables from preview.7. Each passed twelve menu cases. Full collation data appeared only in both localized builds. Native replays verified binary identities, dependency roles, import tables and scoped notices.",
       "pr": 303
     }
   ],

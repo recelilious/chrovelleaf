@@ -272,3 +272,16 @@ For the cross-host comparison, copy each host's `release-receipt.json`, `menu-de
 ```sh
 node tools/release-licenses/compare-menu-release.mjs candidate.crate windows-proof fedora-proof
 ```
+
+The six release executables came from preview.7 source archive `d57d3dbb4520e15d6d9bfbecf24e449068bee079ba668a46f92c4075fc240ee7`. Each passed the twelve expected matching cases through the public Slint callback. On both hosts, only the default localized executable contained the full 975,852-byte collation file. The extracted archive and the inventory contained the same 29,802-byte Unicode notice. The two host inventories each preserved 32 scoped package notice records. [Machine-readable result](../research/release-licenses-menu-release-4afdc7c.json)
+
+| Target | Profile | Compiled packages | Runtime | Build |
+| --- | --- | ---: | ---: | ---: |
+| Windows MSVC x64 | Default localized | 226 | 105 | 198 |
+| Windows MSVC x64 | Rust fallback | 219 | 96 | 198 |
+| Windows MSVC x64 | Build dependency only | 219 | 95 | 198 |
+| Fedora GNU x86_64 | Default localized | 221 | 102 | 192 |
+| Fedora GNU x86_64 | Rust fallback | 214 | 93 | 192 |
+| Fedora GNU x86_64 | Build dependency only | 214 | 92 | 192 |
+
+A package may contribute to both the runtime and the build. Each Windows PE import table contained 15 recorded names, including VCRUNTIME140 and Universal CRT API sets. Each Fedora ELF had five direct NEEDED entries for the dynamic loader, libc, Fontconfig, libgcc and libm. Independent native replays checked all six executables. Four entries in each full inventory retain their manual-review flags for legacy slash-separated manifest licenses: quick-error, rustc-hash, unicode-vo and version_check. The runtime fixture used the offscreen backend. macOS linking and the final distributor's choice of application features and binary license require separate evidence.
