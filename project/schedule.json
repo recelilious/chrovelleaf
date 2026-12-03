@@ -1529,8 +1529,8 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare editor and stepper focus rings, modality changes, repeated pointer stepping and traversal in Chromium and the archived native consumer.",
-      "resume": "PR 231 merged. The packaged host binding passed all three available window paths. Track the 14 residual differences in 130 focus observations, including standalone sibling modality and repeat after stepper blur.",
-      "pr": 231
+      "resume": "PR 231 merged the host modality binding. Review PR 241's opt-in repeat across focus loss and Windows window-deactivation evidence. Standalone sibling modality and the mixed-sequence Chromium outline remain tracked.",
+      "pr": 241
     },
     {
       "id": "extended-workspace-distribution",
