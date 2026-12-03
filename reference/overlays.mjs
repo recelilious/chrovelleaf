@@ -8,6 +8,7 @@ import {build} from 'esbuild';
 import {chromium} from 'playwright';
 import pngjs from 'pngjs';
 import {measureExitActions, measureExitLifecycle, measureGeneralExitHitTesting} from './overlay-exit-lifecycle.mjs';
+import {measureModalProvider} from './modal-provider.mjs';
 
 const dir = fileURLToPath(new URL('.', import.meta.url));
 const output = process.argv[2] ?? join(dir, 'artifacts', 'overlays');
@@ -55,7 +56,9 @@ const exitLifecycleOnly = process.argv.includes('--exit-lifecycle-only');
 const exitUiaOnly = process.argv.includes('--exit-lifecycle-uia-only');
 const exitLatencyOnly = process.argv.includes('--exit-latency-only');
 const generalExitOnly = process.argv.includes('--general-exit-hit-testing-only');
-const exitOnly = exitPaintOnly || exitLifecycleOnly || exitUiaOnly || exitLatencyOnly || generalExitOnly;
+const modalProviderUia = process.argv.includes('--modal-provider-uia');
+const modalProviderOnly = modalProviderUia || process.argv.includes('--modal-provider-only');
+const exitOnly = exitPaintOnly || exitLifecycleOnly || exitUiaOnly || exitLatencyOnly || generalExitOnly || modalProviderOnly;
 let browser;
 const getSurface = page => page.locator('#surface, [role="dialog"], [role="alertdialog"], [role="tooltip"]').last();
 
@@ -350,8 +353,8 @@ async function measureExitLatency(browser) {
 
 try {
   const args = ['--force-color-profile=srgb', '--disable-gpu'];
-  if (exitUiaOnly) args.push('--force-renderer-accessibility', '--enable-features=UiaProvider');
-  browser = await chromium.launch({headless: !exitUiaOnly, args});
+  if (exitUiaOnly || modalProviderUia) args.push('--force-renderer-accessibility', '--enable-features=UiaProvider');
+  browser = await chromium.launch({headless: !exitUiaOnly && !modalProviderUia, args});
   const result = {browser: browser.version(), viewport, locale: 'en-US', cases: {}, traces: {}};
   if (handoverOnly) result.traces.tooltipHandover = await tooltipHandover(browser);
   if (exitPaintOnly) result.traces.exitPaint = await captureExitPaint(browser);
@@ -359,6 +362,7 @@ try {
   if (exitUiaOnly) result.traces.exitActions = await measureExitActions(browser, base, viewport);
   if (exitLatencyOnly) result.traces.exitLatency = await measureExitLatency(browser);
   if (generalExitOnly) result.traces.generalExitHitTesting = await measureGeneralExitHitTesting(browser, base, viewport);
+  if (modalProviderOnly) result.traces.modalProvider = await measureModalProvider(browser, base, viewport, modalProviderUia);
   if (!exitOnly && !handoverOnly && !arrowsOnly && !process.argv.includes('--traces-only')) {
     result.horizontal = await captureHorizontal(browser);
     await writeFile(join(output, 'horizontal.json'), JSON.stringify(result.horizontal, null, 2) + '\n');

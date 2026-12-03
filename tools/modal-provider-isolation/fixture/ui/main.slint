@@ -1,0 +1,86 @@
+// SPDX-License-Identifier: Apache-2.0
+import { AlertDialog, AlertDialogFocus, Button, Dialog, OverlayFocusBackground, OverlayFocusHost, Popover } from "@chrovelleaf";
+
+export component MainWindow inherits Window {
+    title: "Chrovelleaf modal provider host";
+    width: 640px;
+    height: 460px;
+    in property <bool> frameless;
+    no-frame: root.frameless;
+    in-out property <bool> outer-open;
+    in-out property <bool> inner-open;
+    in-out property <bool> popover-open;
+    out property <int> background-count;
+    out property <int> outer-count;
+    out property <int> inner-count;
+    out property <int> popover-count;
+    out property <bool> origin-focused: origin.has-focus;
+    out property <bool> nested-origin-focused: nested-origin.has-focus;
+
+    OverlayFocusHost {
+        modal-active: root.outer-open;
+        focus-request(request) => {
+            if (root.inner-open) { inner.handle-focus-request(request); }
+            else { outer.handle-focus-request(request); }
+        }
+
+        OverlayFocusBackground {
+            blocking: root.outer-open;
+            focus-request(request) => {
+                if (root.inner-open) { inner.handle-focus-request(request); }
+                else { outer.handle-focus-request(request); }
+            }
+
+            VerticalLayout {
+                padding: 16px;
+                alignment: start;
+                Button { text: "Provider background"; activated => { root.background-count += 1; } }
+                origin := Button { text: "Open provider outer"; activated => { root.outer-open = true; } }
+                popover-origin := Button { text: "Open provider popover"; activated => { root.popover-open = true; } }
+            }
+        }
+
+        outer := Dialog {
+            open <=> root.outer-open;
+            active-layer: !root.inner-open;
+            heading: "Provider outer";
+            initial-focus => { nested-origin.focus(); }
+            restore-focus => { origin.focus(); }
+            focus-content-first => { nested-origin.focus(); }
+            focus-content-last => { close-outer.focus(); }
+            covered-focus-request(request) => { inner.handle-focus-request(request); }
+
+            Button { text: "Provider outer action"; activated => { root.outer-count += 1; } }
+            nested-origin := Button { text: "Open provider inner"; activated => { root.inner-open = true; } }
+            close-outer := Button { text: "Close provider outer"; activated => { outer.dismiss(); } }
+        }
+
+        inner := AlertDialog {
+            open <=> root.inner-open;
+            heading: "Provider inner";
+            message: "Provider alert description";
+            primary-action-label: "Confirm provider inner";
+            cancel-label: "Cancel provider inner";
+            auto-focus-button: AlertDialogFocus.primary;
+            primary-action => { root.inner-count += 1; }
+            restore-focus => { nested-origin.focus(); }
+        }
+
+        popup := Popover {
+            open <=> root.popover-open;
+            accessible-name: "Provider popover";
+            anchor: { x: 12px, y: 12px, width: 100px, height: 20px };
+            Button { text: "Provider popover action"; activated => { root.popover-count += 1; } }
+        }
+    }
+}
+
+export component SiblingWindow inherits Window {
+    title: "Chrovelleaf modal provider sibling";
+    width: 300px;
+    height: 150px;
+    in property <bool> frameless;
+    no-frame: root.frameless;
+    out property <int> sibling-count;
+    Button { text: "Provider sibling action"; activated => { root.sibling-count += 1; } }
+}
