@@ -1,4 +1,5 @@
 import React from 'react';
+import {flushSync} from 'react-dom';
 import {createRoot} from 'react-dom/client';
 import {
   ActionButton, AlertDialog, Button, ButtonGroup, Content, ContextualHelp, CustomDialog,
@@ -22,6 +23,7 @@ function Fixture() {
   const [nested, setNested] = React.useState(false);
   const [origin, setOrigin] = React.useState('present');
   window.overlaySetOrigin = setOrigin;
+  if (scenario === 'exit-paint') window.overlaySetOpen = value => flushSync(() => setOpen(value));
   const set = (name, setter) => value => {
     trace.push([name, value]);
     setter(value);
@@ -59,7 +61,9 @@ function Fixture() {
       </DialogContainer>
     </>;
   } else {
-    const surface = scenario === 'popover'
+    const surface = scenario === 'exit-paint'
+      ? <Popover id="surface" size="S" placement="bottom"><div id="exit-marker" style={{width: 120, height: 36, background: '#ff0000'}} /></Popover>
+      : scenario === 'popover'
       ? <Popover id="surface" size="S" placement={placement} hideArrow={params.has('noArrow')} shouldFlip={!params.has('noFlip')}><div style={{width: 120, height: horizontal ? 52 : 36}} /></Popover>
       : scenario === 'help-popover'
       ? <ContextualHelpPopover id="surface" placement={placement ?? 'bottom start'}>{title}{body}</ContextualHelpPopover>

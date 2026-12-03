@@ -205,7 +205,10 @@ function retainArchive(archive, name, directory) {
 }
 
 function hasReviewedDependencies(pkg, policy) {
-  const expected = Object.values(policy).flat();
+  // Cargo lists a dependency once even when several runtime features enable it.
+  const expected = [...new Map(
+    Object.values(policy).flat().map(dep => [JSON.stringify([dep.name, dep.version, dep.target]), dep])
+  ).values()];
   if (pkg.features.default?.length || pkg.dependencies.length !== expected.length) return false;
   for (const [feature, members] of Object.entries(policy)) {
     const enabled = members.map(({name}) => 'dep:' + name).sort();
