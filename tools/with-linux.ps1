@@ -148,7 +148,8 @@ try {
         throw 'Unknown Linux launcher mode.'
     }
     if ($Desktop) {
-        & (Join-Path $root 'tools/with-desktop.ps1') -Program wsl.exe -ArgumentList $arguments
+        & (Join-Path $PSScriptRoot 'with-desktop.ps1') -Program wsl.exe -ArgumentList $arguments `
+            -RequireQuotaGate:$script:quotaGateRequired
     } else {
         & wsl.exe @arguments
     }

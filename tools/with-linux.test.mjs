@@ -24,6 +24,7 @@ function fixture(t, graceMs = 10_000) {
   const root = mkdtempSync(join(tmpdir(), 'chrovelleaf-linux-queue-'));
   const local = join(root, '.project-local');
   const slot = `Local\\Chrovelleaf.QueueFixture.${randomUUID()}`;
+  const desktopArrival = join(local, 'desktop-waiting');
   const active = new Set();
   t.after(async () => {
     for (const run of active) run.child.kill();
@@ -39,6 +40,13 @@ function fixture(t, graceMs = 10_000) {
     .replace('FromSeconds(90)', `FromMilliseconds(${graceMs})`)
     .replace('FromSeconds(15)', 'FromMilliseconds(100)')
     .replace('FromSeconds(5)', 'FromMilliseconds(40)'));
+  const desktopWait = '$owns = $mutex.WaitOne([TimeSpan]::FromSeconds($TimeoutSeconds))';
+  const desktopScript = readFileSync(new URL('./with-desktop.ps1', import.meta.url), 'utf8');
+  assert.ok(desktopScript.includes(desktopWait));
+  writeFileSync(join(root, 'tools', 'with-desktop.ps1'), desktopScript
+    .replace('Local\\Chrovelleaf.Desktop.Input', `${slot}.Desktop`)
+    .replace('$checkQuota =', 'if ($env:QUEUE_FIXTURE_LOSE_GATE_ON_HANDOFF) { Remove-Item -LiteralPath $gateFile }\n$checkQuota =')
+    .replace(desktopWait, `[IO.File]::WriteAllText($env:QUEUE_FIXTURE_DESKTOP_ARRIVAL, 'waiting')\n        ${desktopWait}`));
   copyFileSync(new URL('./quota/policy.mjs', import.meta.url), join(root, 'tools', 'quota', 'policy.mjs'));
 
   // This adapter uses the real gate reader and records each observation. The optional first
@@ -66,7 +74,8 @@ function fixture(t, graceMs = 10_000) {
         ConvertTo-Json -InputObject @($args) -Compress | Add-Content -LiteralPath $env:QUEUE_FIXTURE_WORK
         $global:LASTEXITCODE = 23
     }
-    & (Join-Path $PSScriptRoot 'tools/with-linux.ps1') -BuildOnly -Worktree $PSScriptRoot -Command $env:QUEUE_FIXTURE_COMMAND
+    $mode = if ($env:QUEUE_FIXTURE_DESKTOP) { @{ Desktop = $true } } else { @{ BuildOnly = $true } }
+    & (Join-Path $PSScriptRoot 'tools/with-linux.ps1') @mode -Worktree $PSScriptRoot -Command $env:QUEUE_FIXTURE_COMMAND
     exit $LASTEXITCODE
   `);
   writeFileSync(join(root, 'mutex.ps1'), `
@@ -103,17 +112,31 @@ function fixture(t, graceMs = 10_000) {
   const work = join(local, 'work.jsonl');
   const log = join(local, 'gate-reads');
   const lines = file => existsSync(file) ? readFileSync(file, 'utf8').trim().split(/\r?\n/) : [];
+  const mutexName = kind => ({ build: `${slot}.Build`, session: slot, desktop: `${slot}.Desktop` })[kind];
   return {
     reads: () => lines(log),
     commands: () => lines(work).map(line => JSON.parse(line)),
-    launcher: (firstOpen, stall) => start('launch.ps1', [], { QUEUE_FIXTURE_LOG: log, QUEUE_FIXTURE_WORK: work,
+    desktopWaiting: () => existsSync(desktopArrival),
+    useGateOnly: () => rmSync(join(local, 'chat-map.json')),
+    clearGate: () => rmSync(join(local, 'quota', 'gate.json')),
+    linkedCheckout() {
+      execFileSync('git', ['add', '--', 'tools', 'launch.ps1'], { cwd: root });
+      execFileSync('git', ['-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid',
+        '-c', 'commit.gpgSign=false', 'commit', '-qm', 'Fixture launcher'], { cwd: root });
+      const linked = join(local, 'linked');
+      execFileSync('git', ['worktree', 'add', '-q', '--detach', linked], { cwd: root });
+      writeFileSync(join(root, 'tools', 'with-desktop.ps1'), 'exit 91\n');
+      return linked;
+    },
+    launcher: ({ firstOpen, stall, desktop, checkout = root, loseGateOnHandoff } = {}) => start(join(checkout, 'launch.ps1'), [], { QUEUE_FIXTURE_LOG: log, QUEUE_FIXTURE_WORK: work,
       QUEUE_FIXTURE_LOCAL: local, QUEUE_FIXTURE_COMMAND: workload, QUEUE_FIXTURE_FIRST_OPEN: firstOpen ? '1' : '',
-      QUEUE_FIXTURE_STALL: stall ? '1' : '' }),
-    probe: () => start('mutex.ps1', ['-Name', `${slot}.Build`]).done,
-    async hold() {
+      QUEUE_FIXTURE_STALL: stall ? '1' : '', QUEUE_FIXTURE_DESKTOP: desktop ? '1' : '',
+      QUEUE_FIXTURE_DESKTOP_ARRIVAL: desktopArrival, QUEUE_FIXTURE_LOSE_GATE_ON_HANDOFF: loseGateOnHandoff ? '1' : '' }),
+    probe: (kind = 'build') => start('mutex.ps1', ['-Name', mutexName(kind)]).done,
+    async hold(kind = 'build') {
       const ready = join(local, `${randomUUID()}.ready`);
       const release = `${ready}.release`;
-      const holder = start('mutex.ps1', ['-Name', `${slot}.Build`, '-Ready', ready, '-Release', release]);
+      const holder = start('mutex.ps1', ['-Name', mutexName(kind), '-Ready', ready, '-Release', release]);
       await waitFor(() => existsSync(ready));
       return async () => {
         writeFileSync(release, 'release');
@@ -160,7 +183,7 @@ test('a contended queue survives unavailable and preserves the workload exit cod
 test('stale revalidation releases an acquired slot and reacquires before launching', platform, async t => {
   const f = fixture(t);
   await f.gate(null, { checkedAt: new Date(Date.now() - 600_000).toISOString() });
-  const launcher = f.launcher(true);
+  const launcher = f.launcher({ firstOpen: true });
   await waitFor(() => f.reads().includes('no-fresh-reading'));
   const release = await f.hold();
   assert.deepEqual(f.commands(), []);
@@ -182,7 +205,7 @@ test('initial closure and hard quota decisions exit immediately without launchin
   ]) {
     const f = fixture(t);
     await f.gate(reason, fields);
-    const result = await f.launcher(queued).done;
+    const result = await f.launcher({ firstOpen: queued }).done;
     assert.equal(result.code, 75, result.error);
     assert.equal(f.reads().length, queued ? 2 : 1);
     assert.deepEqual(f.commands(), []);
@@ -194,7 +217,7 @@ test('a queued helper can recheck an unavailable episode from the older gate for
   const f = fixture(t);
   const pauseSince = new Date().toISOString();
   await f.gate('unavailable', { blockingReason: undefined, pauseSince, checkedAt: pauseSince });
-  const launcher = f.launcher(true);
+  const launcher = f.launcher({ firstOpen: true });
   await waitFor(() => f.reads().includes('unavailable'));
   await f.gate('unavailable', { blockingReason: undefined, pauseSince });
   await waitFor(() => f.reads().filter(reason => reason === 'unavailable').length >= 2);
@@ -208,7 +231,7 @@ test('a queued helper can recheck an unavailable episode from the older gate for
 test('persistent unavailability times out with status 75 and leaves the slot available', platform, async t => {
   const f = fixture(t, 2_500);
   await f.gate('unavailable');
-  const result = await f.launcher(true).done;
+  const result = await f.launcher({ firstOpen: true }).done;
   assert.equal(result.code, 75, result.error);
   assert.ok(f.reads().filter(reason => reason === 'unavailable').length >= 2);
   assert.deepEqual(f.commands(), []);
@@ -219,7 +242,7 @@ test('a hung local gate probe cannot extend the grace period or launch work', pl
   const f = fixture(t, 2_500);
   await f.gate('unavailable');
   const start = Date.now();
-  const result = await f.launcher(true, true).done;
+  const result = await f.launcher({ firstOpen: true, stall: true }).done;
   assert.equal(result.code, 75, result.error);
   assert.ok(f.reads().includes('stalled'));
   assert.ok(Date.now() - start < 10_000);
@@ -230,10 +253,43 @@ test('a hung local gate probe cannot extend the grace period or launch work', pl
 test('cancelling a transient wait launches no work and leaves the slot available', platform, async t => {
   const f = fixture(t);
   await f.gate('unavailable');
-  const launcher = f.launcher(true);
+  const launcher = f.launcher({ firstOpen: true });
   await waitFor(() => f.reads().filter(reason => reason === 'unavailable').length >= 2);
   launcher.child.kill();
   assert.notEqual((await launcher.done).code, 0);
   assert.deepEqual(f.commands(), []);
   assert.equal((await f.probe()).code, 0);
+});
+
+test('the final desktop boundary blocks closed or missing gates after the Fedora slot was acquired', { ...platform, timeout: 35_000 }, async t => {
+  for (const [label, gateOnly, change] of [
+    ['gate file only', true, 'close'], ['chat map and gate file', false, 'close'],
+    ['gate file removed while waiting', true, 'remove-while-queued'], ['gate file removed during handoff', true, 'remove-on-handoff'],
+  ]) {
+    const f = fixture(t);
+    if (gateOnly) f.useGateOnly();
+    await f.gate(null);
+    const checkout = label === 'gate file only' ? f.linkedCheckout() : undefined;
+    const release = await f.hold('desktop');
+    const launcher = f.launcher({ desktop: true, checkout, loseGateOnHandoff: change === 'remove-on-handoff' });
+    await waitFor(f.desktopWaiting);
+    assert.deepEqual(f.reads(), ['open', 'open'], label);
+    assert.deepEqual(f.commands(), [], label);
+
+    if (change === 'remove-while-queued') f.clearGate();
+    if (change === 'close') await f.gate('threshold', { blockingReason: 'threshold' });
+    await release();
+    const result = await launcher.done;
+    assert.equal(result.code, 75, `${label}: ${result.error}`);
+    assert.equal(f.reads().at(-1), change === 'close' ? 'threshold' : 'no-fresh-reading', label);
+    assert.deepEqual(f.commands(), [], label);
+    const slots = await Promise.all([f.probe('session'), f.probe('desktop')]);
+    assert.ok(slots.every(slot => slot.code === 0), label);
+    if (checkout) {
+      await f.gate(null);
+      const opened = await f.launcher({ desktop: true, checkout }).done;
+      assert.equal(opened.code, 23, opened.error);
+      assert.equal(f.commands().length, 1);
+    }
+  }
 });
