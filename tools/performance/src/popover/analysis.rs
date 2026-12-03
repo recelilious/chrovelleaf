@@ -24,7 +24,7 @@ fn trend(images: &[&PopoverImage], increasing: bool) -> bool {
     let Some(first) = partial.next() else {
         return false;
     };
-    partial.last().is_some_and(|last| {
+    partial.next_back().is_some_and(|last| {
         if increasing {
             last > first
         } else {
@@ -86,9 +86,9 @@ pub(super) fn report(
     if [(1, FULL), (4, 0), (5, FULL), (7, FULL), (9, 0)]
         .iter()
         .any(|&(phase, code)| {
-            !phases(phase)
+            phases(phase)
                 .last()
-                .is_some_and(|image| image.opacity_code == code)
+                .is_none_or(|image| image.opacity_code != code)
         })
     {
         errors.push("desktop sequence lacks settled open or closed endpoints");
