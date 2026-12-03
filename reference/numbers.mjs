@@ -266,6 +266,99 @@ async function focusBehavior(theme) {
   return trace;
 }
 
+async function mixedFocus(theme) {
+  const {PNG} = require('pngjs');
+  const scenarios = {
+    'editor-entry': ['editor'],
+    'stepper-entry': ['increase', 'editor'],
+    'editor-first': ['editor', 'increase', 'editor'],
+    'outside-reset': ['increase', 'before', 'editor'],
+    'explicit-blur': ['increase', 'editor', 'blur'],
+    'editor-draft': ['editor', 'edit'],
+    'stepper-draft': ['increase', 'editor', 'edit']
+  };
+  const trace = {};
+  for (const [name, path] of Object.entries(scenarios)) {
+    const page = await makePage(theme, 1, '?focus');
+    const group = page.locator('.number [role=group]');
+    const editor = page.getByRole('textbox', {name: 'Amount'});
+    const targets = {editor, increase: page.getByRole('button', {name: 'Increase Amount'}), before: page.locator('#before')};
+    await page.evaluate(() => {
+      window.mixedFocusEvents = [];
+      for (const type of ['focusin', 'focusout', 'blur']) {
+        document.addEventListener(type, event => window.mixedFocusEvents.push([
+          type, event.target.getAttribute('slot') || (event.target.tagName === 'INPUT' ? 'editor' : event.target.id),
+          event.isTrusted
+        ]), true);
+      }
+    });
+    for (const target of path) {
+      if (target === 'blur') await editor.evaluate(el => el.blur());
+      else if (target === 'edit') {
+        await page.keyboard.press('Control+a');
+        await page.keyboard.insertText('6');
+      }
+      else await targets[target].evaluate(el => el.focus());
+    }
+    const states = {};
+    const mark = async state => {
+      await page.waitForTimeout(175);
+      const bounds = await group.boundingBox();
+      const x = Math.round(bounds.x);
+      const y = Math.round(bounds.y + bounds.height / 2);
+      const image = PNG.sync.read(await page.screenshot({clip: {x: x - 5, y, width: 9, height: 1}}));
+      const pixels = Array.from({length: image.width}, (_, column) =>
+        Array.from(image.data.subarray(column * 4, column * 4 + 3)));
+      const {active, outlines, draft, changes} = await focusSample(page);
+      states[state] = {active, outline: outlines[0], draft, changes, pixels, ...await group.evaluate(group => ({
+        focusWithin: group.hasAttribute('data-focus-within'),
+        border: getComputedStyle(group).borderLeftColor,
+        events: window.mixedFocusEvents.splice(0)
+      }))};
+    };
+    await mark('before-disable');
+    await page.evaluate(() => window.setNumericDisabled(true));
+    await mark('disabled');
+    await editor.evaluate(el => el.focus());
+    await mark('focus-while-disabled');
+    await page.evaluate(() => window.setNumericDisabled(false));
+    await mark('reenabled');
+    await targets.before.evaluate(el => el.focus());
+    await mark('outside-focus');
+    trace[name] = states;
+    await page.context().close();
+  }
+  return trace;
+}
+
+async function siblingModality() {
+  const page = await makePage('light', 1, '?focus');
+  const editor = page.getByRole('textbox', {name: 'Amount'});
+  const sibling = page.locator('#after-amount');
+  const bounds = await sibling.boundingBox();
+  const focus = target => target.evaluate(el => el.focus());
+  const sample = async () => {
+    const {active, outlines} = await focusSample(page);
+    return [active === 'editor', active === 'next', outlines[0]];
+  };
+  await focus(sibling);
+  await page.keyboard.press('Escape');
+  await focus(editor);
+  const keyboardEntry = await sample();
+  await page.mouse.move(bounds.x + 2, bounds.y + 2);
+  const pointerWhileFocused = await sample();
+  await focus(sibling);
+  await page.mouse.move(bounds.x + 4, bounds.y + 2);
+  await focus(editor);
+  const pointerEntry = await sample();
+  await focus(sibling);
+  await page.keyboard.press('Escape');
+  await focus(editor);
+  const keyboardReturn = await sample();
+  await page.context().close();
+  return {keyboardEntry, pointerWhileFocused, pointerEntry, keyboardReturn};
+}
+
 async function focusLifecycle(theme) {
   const page = await makePage(theme, 1, '?focus');
   const amount = page.getByRole('textbox', {name: 'Amount'});
@@ -652,7 +745,11 @@ async function checkRegressions() {
 }
 
 try {
-  if (process.argv.includes('--stepper-repeat-only')) {
+  if (process.argv.includes('--mixed-focus-only')) {
+    const mixed = {reference: {version: s2.version, commit: s2.commit, chromium: browser.version()},
+      light: await mixedFocus('light'), dark: await mixedFocus('dark'), sibling: await siblingModality()};
+    await writeFile(join(output, 'browser-mixed-focus.json'), JSON.stringify(mixed, null, 2) + '\n');
+  } else if (process.argv.includes('--stepper-repeat-only')) {
     const repeat = {reference: {version: s2.version, commit: s2.commit, chromium: browser.version()},
       light: await stepperRepeat('light'), dark: await stepperRepeat('dark')};
     await writeFile(join(output, 'browser-stepper-repeat.json'), JSON.stringify(repeat, null, 2) + '\n');
