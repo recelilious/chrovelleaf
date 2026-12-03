@@ -1441,7 +1441,8 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare clipping, focus and pointer reachability during collapse and reversal for coarse input, dark RTL, disabled accessories and reduced motion in the public controls.",
-      "resume": "Capture the pinned reference and Windows external consumer first. Complete Wayland and XWayland checks when the Fedora build and desktop queues are available."
+      "resume": "PR 207 verified the standalone Windows interruption matrix from the audited 08999fb crate. Run the projected Wayland and XWayland profiles from the same package and retain the three observed focus differences.",
+      "pr": 207
     },
     {
       "id": "switch-live-reversal",
@@ -1454,7 +1455,8 @@
       ],
       "status": "in-progress",
       "acceptance": "Reproduce both interrupted press directions and reduced motion with a packaged app and pinned reference. Record actual thumb geometry, frame intervals and measured endpoints.",
-      "resume": "Reuse the existing Switch motion fixture and physical display capture helpers on Windows. Record the two projected Fedora clients separately."
+      "resume": "The Windows package reproduced press reversal. Review the final desktop sampler and exact archive replay, then verify the two projected display paths.",
+      "pr": 206
     },
     {
       "id": "quota-sharing-recovery",
@@ -1465,9 +1467,10 @@
       "needs": [
         "queued-quota-recovery"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Exercise a Windows handle that blocks replacement, observe bounded recovery or terminal failure, and retain complete quota and checkpoint files.",
-      "resume": "Reproduce the e04f0bd EPERM during atomic checkpoint replacement in an isolated directory. Preserve prior data and rerun the quota and queue tests."
+      "resume": "PR 208 passed real Windows sharing-handle tests. The same monitor continued normal polling after a sustained conflict, published the threshold and preserved notification deduplication.",
+      "pr": 208
     }
   ],
   "reviews": [
@@ -1485,7 +1488,10 @@
         30,
         95,
         172,
-        182
+        182,
+        176,
+        189,
+        201
       ]
     },
     {
@@ -1521,7 +1527,9 @@
         11,
         155,
         180,
-        190
+        190,
+        202,
+        204
       ]
     }
   ]

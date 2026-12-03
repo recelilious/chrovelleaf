@@ -317,13 +317,15 @@ Run the example with `cargo run --locked --manifest-path examples/disclosure/Car
 
 ### Disclosure coarse, dark and RTL profiles
 
-Partial collapse and reversal samples use the observed fine input profile. Expanded and clipped child behavior under coarse touch, forced colors, dark RTL and additional sizes needs evidence.
+**Recorded evidence** A standalone Windows application built from the audited 08999fb archive passed 108 checkpoints across eight Accordion and Disclosure profiles. Pinned Chromium and winit/software covered clipped and exposed input, reversal, coarse touch simulation, dark RTL and reduced motion at scale 1. The 24-checkpoint Accordion parts comparison used the existing worktree fixture.
 
-**Reproduce** Extend the existing transition fixture with touch cancel and disabled accessory changes during a reversal. Capture clipped paint, focus, pointer reachability and reduced-motion collapse in the additional profiles.
+The Windows probes recorded focus differences for a click beyond the clip, a disabled accessory click and the first reduced-motion close sample. The interruption matrix still needs both WSLg protocols, physical touch, forced colors, additional sizes and elapsed-time measurements against the reference.
+
+**Reproduce** Replay the packaged example and pinned reference for each input profile. Check clipped and exposed children, per-step focus and reversal. Record the input path, geometry and frame endpoints separately on each platform.
 
 **Entries** `Accordion`, `AccordionItem`, `AccordionItemHeader`, `AccordionItemPanel`, `AccordionItemTitle`, `Disclosure`, `DisclosureHeader`, `DisclosurePanel`, `DisclosureTitle`.
 
-**Areas** visual, input, motion. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](disclosure-verification.md#accordion-header-and-panel-comparison) · [#30](https://github.com/recelilious/chrovelleaf/issues/30)
+**Areas** visual, input, motion. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](disclosure-verification.md#interruption-profiles) · [#30](https://github.com/recelilious/chrovelleaf/issues/30) · [#201](https://github.com/recelilious/chrovelleaf/issues/201)
 
 ### Responsive tab typography and screen readers
 
@@ -782,6 +784,7 @@ Remaining work covers desktop file-manager interoperability, projected WSLg Move
 - WSLg table and tree workloads [#188](https://github.com/recelilious/chrovelleaf/issues/188)
 - Native table cell focus and lookup [#189](https://github.com/recelilious/chrovelleaf/issues/189)
 - Async loading in editable menus [#190](https://github.com/recelilious/chrovelleaf/issues/190)
+- Disclosure and Accordion interruption profiles [#201](https://github.com/recelilious/chrovelleaf/issues/201)
 
 Issue links reflect the 2026-12-03 acceptance review. The linked issue keeps its current status.
 
