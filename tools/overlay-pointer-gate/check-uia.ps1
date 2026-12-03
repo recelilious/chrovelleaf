@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 [CmdletBinding()]
-param([Parameter(Mandatory)][string]$Executable)
+param([Parameter(Mandatory)][string]$Executable, [switch]$ExpectSeparator)
 
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
@@ -88,6 +88,13 @@ try {
     }
     Invoke-Button $origin
     $null = Wait-Element 'Independent child'
+    if ($ExpectSeparator) {
+        $divider = Wait-Element 'Combined probe divider'
+        if ($divider.Current.ControlType -ne [Windows.Automation.ControlType]::Separator) {
+            throw 'The combined application did not expose a native UI Automation separator.'
+        }
+        Write-Output 'Verified a native UI Automation separator in the Popover window.'
+    }
     Start-Sleep -Milliseconds 5000
     if (!(Request-Foreground)) { throw 'The fixture lost activation before close.' }
     $close = Wait-Element 'Close independent probe'

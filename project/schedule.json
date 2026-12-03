@@ -1428,9 +1428,9 @@
         "full-native-semantics",
         "popover-general-hit-testing"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Prepare one dependency tree and verify a native separator and live exiting Popover in the same external window with Windows UIA and projected AT-SPI.",
-      "resume": "Replay the combined package after parent PR 192 stabilizes. The existing Windows run exercised a native separator and pointer and wheel routing through an exiting Popover. Verify the same consumer over AT-SPI on each WSLg protocol.",
+      "resume": "PR 197 combined native semantics and pointer pass-through in the same downstream consumer. Windows UIA and both WSLg AT-SPI paths checked the named separator, invalid required editor, error relation, live action and removal. Issue 223 carries the distributable workspace preparation.",
       "pr": 197
     },
     {
