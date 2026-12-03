@@ -602,13 +602,13 @@ Run the example with `cargo run --locked --manifest-path examples/consumer/Cargo
 
 ### Full overlay geometry and native modalities
 
-**Recorded evidence** On Windows UIA and both WSLg AT-SPI paths the optional runtime isolated nested Dialog and AlertDialog providers, rejected covered actions, kept sibling windows usable and restored provider focus after both closes. Stock exposed the covered controls.
+**Recorded evidence** On Windows UIA and both WSLg AT-SPI paths the optional runtime isolated nested Dialog and AlertDialog providers, rejected covered actions, kept sibling windows usable and restored provider focus after both closes. Stock exposed the covered controls. In the optional 4afdc7c workspace, both modal close orders kept a sibling window actionable during ActionBar exit and restored provider focus on Windows UIA and both WSLg AT-SPI paths. The stock Windows comparison delivered three covered Copy callbacks.
 
 The comparison asserts interior and backdrop samples. Typography, warning glyphs, arrow shadow, decorated projected Wayland and Linux assistive-technology interactions have separate limits.
 
 **Reproduce** Exercise opening, focus restoration and animated dismissal in client-decorated windows. Compare full geometry, typography and shadows at 1× and 2× and capture real OS focus, UIA and AT-SPI roles.
 
-**Areas** visual, input, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](modal-provider-isolation.md#observed-results) · [#31](https://github.com/recelilious/chrovelleaf/issues/31) · [#272](https://github.com/recelilious/chrovelleaf/issues/272)
+**Areas** visual, input, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](modal-provider-isolation.md#observed-results) · [#31](https://github.com/recelilious/chrovelleaf/issues/31)
 
 ### Overlay exit timing and reversal
 
@@ -726,13 +726,13 @@ Run the example with `cargo run --locked --manifest-path examples/text-fields/Ca
 
 **Recorded evidence** Packaged Windows Microsoft Pinyin runs measured the candidate panel and caret for TextField, TextArea and SearchField. TextArea covered explicit and soft line breaks and a scrolled insertion point, and the newer editor probes measured before and after a window move.
 
-Per-monitor DPI changes, other IMEs, physical Linux candidate rendering and host clipboard interoperability still need verification.
+The pinned browser comparison used CDP for preedit. Actual Microsoft Pinyin handling in Chromium, per-monitor DPI transitions, other IMEs, physical Linux candidate rendering and host clipboard interoperability remain open.
 
 **Reproduce** Replay editing, cancellation and commit with UIA or AT-SPI state and physical caret coordinates. Move across displays with different DPI, exercise a second input method and verify clipboard operations with another application.
 
 **Entries** `TextField`, `TextArea`, `SearchField`.
 
-**Areas** input, visual, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](windows-ime-editor-placement.md#windows-desktop-observations) · [#10](https://github.com/recelilious/chrovelleaf/issues/10) · [#265](https://github.com/recelilious/chrovelleaf/issues/265)
+**Areas** input, visual, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](windows-ime-editor-placement.md#windows-desktop-observations) · [#10](https://github.com/recelilious/chrovelleaf/issues/10) · [#285](https://github.com/recelilious/chrovelleaf/issues/285)
 
 ### Form error and required-state relationships
 
@@ -795,12 +795,11 @@ Remaining work covers desktop file-manager interoperability, projected WSLg Move
 - Popover, tooltip and dialogs [#31](https://github.com/recelilious/chrovelleaf/issues/31)
 - Menus and pickers [#33](https://github.com/recelilious/chrovelleaf/issues/33)
 - Drag, drop and file triggers [#39](https://github.com/recelilious/chrovelleaf/issues/39)
-- Windows IME placement for TextField and TextArea [#265](https://github.com/recelilious/chrovelleaf/issues/265)
 - Match the two-dimensional ColorArea gradient across channel pairs [#268](https://github.com/recelilious/chrovelleaf/issues/268)
-- Verify exiting collection actions inside a modal provider workspace [#272](https://github.com/recelilious/chrovelleaf/issues/272)
 - Verify pending Button announcements with a Windows screen reader [#277](https://github.com/recelilious/chrovelleaf/issues/277)
 - Match Divider straight-body placement at fractional origins [#280](https://github.com/recelilious/chrovelleaf/issues/280)
 - Virtualize the native editable menu result list [#283](https://github.com/recelilious/chrovelleaf/issues/283)
+- Compare actual Windows Pinyin input in pinned Chromium and the native editors [#285](https://github.com/recelilious/chrovelleaf/issues/285)
 
 Issue links reflect the 2026-12-03 acceptance review. The linked issue keeps its current status.
 
