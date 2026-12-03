@@ -4,7 +4,7 @@ Install Rust, Node 24 and tar. On Windows, provision the pinned browser and fixt
 
 Run `node tools/local-ci.mjs` from the repository root with Node 24 and tar installed. The selected checks are listed in `project/local-ci.json`. The scope check verifies the npm archives, reproduces the export inventory from a fresh temporary extraction and checks task dependency integrity. The first run downloads locked archives into the ignored project-local directory. Subsequent runs reuse them.
 
-For a reviewed, pushed commit run `node tools/local-ci.mjs --report`. Windows publishes the `local/verification` commit status and Linux publishes `local/verification/linux`. The runner checks that the reviewed commit remains clean at case boundaries and publishes success after the entire suite is complete. A closed project quota gate stops execution at the next boundary. Each platform builds its own packaged transfer consumer and exercises the contracts for its optional drag source or drop target.
+For a reviewed, pushed commit run `node tools/local-ci.mjs --report`. Windows publishes the `local/verification` commit status and Linux publishes `local/verification/linux`. The runner checks that the reviewed commit remains clean at case boundaries and publishes success after the entire suite is complete. A closed project quota gate stops execution at the next boundary. Windows checks its packaged native drag source and drop target. Fedora checks the receive-only Wayland profile, then builds the packaged consumer with both Wayland transfer directions enabled. Separate X11 library and packaged-consumer checks cover the outgoing X11 source.
 
 ## Resume an interrupted run
 
@@ -22,5 +22,7 @@ Windows records the process creation time. Linux and WSL record the kernel boot 
 Historical receipts remain available for inspection. Resumption requires the signed receipts produced by the current runner. A fresh run without `--report` can still validate local edits, with its receipt marked ineligible for reuse. Keep the receipts and the key under the ignored primary checkout.
 
 Exercise the runner with `node --test tools/local-ci.test.mjs`. Its temporary repositories and mock GitHub client leave the project coordinator's runs and commit statuses untouched.
+
+The packaged menu installer check runs a standalone offscreen application with the default row callbacks and host overrides. The accessibility composition check runs the extended table preparer against a source archive and checks the patches for Disclosure, Table and Tree together. Populate the pinned Slint and AccessKit archives on a fresh host with `cargo fetch --locked --manifest-path examples/consumer/Cargo.toml` before running that check.
 
 Before merging, run the checks of each affected package from the PR head and again on the integration head. Include the commit, target, renderer, command and result in the review record. The local validation scripts are the CI entry points. The public repository accepts external contributions, so execution on this workstation is initiated by its local coordinator after reviewing the source.

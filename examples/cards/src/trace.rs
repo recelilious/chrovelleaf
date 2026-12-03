@@ -418,9 +418,105 @@ impl Trace {
         Ok(())
     }
 
-    async fn capture_all(&mut self, renderer: &str) -> Result<(), Box<dyn Error>> {
+    async fn capture_reflow(&self, renderer: &str) -> Result<(), Box<dyn Error>> {
+        let mut results = Map::new();
+        for (kind, layout) in [
+            ("grid", CardLayout::Grid),
+            ("waterfall", CardLayout::Waterfall),
+        ] {
+            let mut modes = Map::new();
+            for (name, measured) in [("before", false), ("after", true)] {
+                self.window.set_scene(Scene::Options);
+                self.window.invoke_refresh();
+                self.window.set_measure_cards(measured);
+                self.reset(
+                    Scene::MeasuredCards,
+                    SelectBoxOrientation::Vertical,
+                    CollectionSelectionMode::Multiple,
+                );
+                self.window.set_layout(layout);
+                self.window.invoke_refresh();
+                self.settle_reflow().await?;
+                self.tab_in();
+                self.key(Key::Space);
+                let initial = self.record_reflow();
+                if measured {
+                    self.snapshot(&format!("reflow-{kind}-initial"))?;
+                }
+
+                self.window.set_view_width(508.);
+                self.settle_reflow().await?;
+                let narrow = self.record_reflow();
+                self.key(Key::DownArrow);
+                self.settle_reflow().await?;
+                let arrow = self.record_reflow();
+                self.window.invoke_scroll_to(88.);
+                self.settle_reflow().await?;
+                let before_image = self.record_reflow();
+                self.window.invoke_load_image();
+                self.settle_reflow().await?;
+                let after_image = self.record_reflow();
+                if measured {
+                    self.snapshot(&format!("reflow-{kind}-after-image"))?;
+                }
+
+                self.window.invoke_scroll_to(0.);
+                self.window.set_view_width(688.);
+                self.settle_reflow().await?;
+                let wide = self.record_reflow();
+                self.key(Key::DownArrow);
+                self.settle_reflow().await?;
+                let wide_arrow = self.record_reflow();
+                modes.insert(name.into(), json!({"initial": initial, "narrow": narrow, "arrow": arrow,
+                    "beforeImage": before_image, "afterImage": after_image, "wide": wide, "wideArrow": wide_arrow}));
+            }
+            results.insert(kind.into(), Value::Object(modes));
+        }
+        fs::write(
+            self.output.join("cards-reflow-native.json"),
+            serde_json::to_vec_pretty(&json!({
+                "renderer": renderer, "slint": "1.19.1", "viewport": [WIDTH, HEIGHT], "layouts": results,
+            }))?,
+        )?;
+        Ok(())
+    }
+
+    async fn settle_reflow(&self) -> Result<(), Box<dyn Error>> {
+        for _ in 0..5 {
+            // The minimal renderer only realizes delegates when it draws a frame.
+            self.window.window().take_snapshot()?;
+            wait(12).await;
+        }
+        Ok(())
+    }
+
+    fn record_reflow(&self) -> Value {
+        let state = self.state.borrow();
+        let layout = state.layout.as_ref().unwrap();
+        let rows: Map<_, _> = state.rows.0.iter().enumerate().map(|(index, row)| {
+            let rect = layout.rect(index).unwrap();
+            let sample = state.measurements.samples.get(&row.key)
+                .filter(|sample| sample.width == rect.width && sample.size == render_size(layout.size()));
+            (row.key.to_string(), json!({"x": rect.x, "y": rect.y, "width": rect.width,
+                "height": rect.height, "natural": sample.map(|sample| sample.height),
+                "imageHeight": row.media.source.size().height,
+                "metadataHeight": sample.map(|sample| sample.height - if row.media.source.size().height > 0 {
+                    if self.window.get_layout() == CardLayout::Waterfall { rect.width / row.media.aspect_ratio }
+                    else { rect.width / 1.5 }
+                } else { 0. })}))
+        }).collect();
+        json!({"scroll": self.window.get_scroll_offset(), "extent": layout.content_height(),
+            "width": self.window.get_view_width(), "height": 360, "eventCount": state.events.len(),
+            "focus": state.controller.focused_key().unwrap_or(""), "focusVisible": self.window.get_view_focused(),
+            "selected": selected_keys(&state), "realized": self.window.get_realized_count(), "rows": rows})
+    }
+
+    async fn capture_all(&mut self, renderer: &str, reflow: bool) -> Result<(), Box<dyn Error>> {
         fs::create_dir_all(&self.output)?;
         wait(100).await;
+        if reflow {
+            return self.capture_reflow(renderer).await;
+        }
         let mut themes = Map::new();
         for (theme, dark) in [("light", false), ("dark", true)] {
             self.theme = theme;
@@ -462,6 +558,7 @@ pub(super) fn run(
     window: CardsExample,
     state: Rc<RefCell<State>>,
     output: PathBuf,
+    reflow: bool,
 ) -> Result<(), Box<dyn Error>> {
     let mut trace = Trace {
         window: window.clone_strong(),
@@ -472,7 +569,7 @@ pub(super) fn run(
     let (sender, receiver) = std::sync::mpsc::channel();
     slint::spawn_local(async move {
         sender
-            .send(trace.capture_all("winit-software").await)
+            .send(trace.capture_all("winit-software", reflow).await)
             .unwrap();
         slint::quit_event_loop().unwrap();
     })?;
@@ -480,7 +577,7 @@ pub(super) fn run(
     receiver.recv()?
 }
 
-pub(super) fn run_headless(output: PathBuf) -> Result<(), Box<dyn Error>> {
+pub(super) fn run_headless(output: PathBuf, reflow: bool) -> Result<(), Box<dyn Error>> {
     use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
     use slint::platform::{Platform, WindowAdapter};
     use std::{
@@ -511,7 +608,7 @@ pub(super) fn run_headless(output: PathBuf) -> Result<(), Box<dyn Error>> {
         output,
         theme: "light",
     };
-    let mut capture = pin!(trace.capture_all("minimal-software"));
+    let mut capture = pin!(trace.capture_all("minimal-software", reflow));
     let mut context = Context::from_waker(Waker::noop());
     let start = Instant::now();
     while start.elapsed() < Duration::from_secs(20) {

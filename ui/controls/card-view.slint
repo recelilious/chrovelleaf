@@ -36,6 +36,31 @@ export struct CardPlacement {
     height: length,
 }
 
+export struct CardMeasurement {
+    key: string,
+    index: int,
+    width: length,
+    size: CardSize,
+    height: length,
+}
+
+component CollectionCard inherits Card {
+    in property <bool> measurement-enabled;
+    in property <string> row-key;
+    callback measured(CardMeasurement);
+
+    private property <CardMeasurement> sample: measurement-enabled
+        ? {key: row-key, index: self.item-index, width: self.width, size: self.size,
+            height: max(1px, self.natural-height)} : {};
+
+    function report-size() {
+        if (sample.key != "" && sample.width > 0px) { measured(sample); }
+    }
+
+    init => { report-size(); }
+    changed sample => { report-size(); }
+}
+
 export enum CardArrow { no-arrow, start, end, up, down }
 
 export struct CardViewEvent {
@@ -88,10 +113,12 @@ component CardCollectionSurface inherits Rectangle {
     in property <bool> custom-status;
     in property <bool> coordinated-reveal: true;
     in property <bool> tile-options;
+    in property <bool> measure-items;
     out property <length> scroll-offset: -flick.content-y;
     out property <int> realized-count: visible-items.length;
     out property <bool> keyboard-focused: keyboard-focus && keys.has-focus;
     callback viewport-changed(CardViewport);
+    callback item-measured(CardMeasurement);
     callback item-event(CardViewEvent) -> bool;
     pure callback selected(string, int) -> bool;
     callback secondary-action(string);
@@ -237,7 +264,7 @@ component CardCollectionSurface inherits Rectangle {
         content-height: root.content-height;
         interactive: root.enabled && !root.loading;
 
-        for cell in (root.tile-options ? [] : root.visible-items): Card {
+        for cell in (root.tile-options ? [] : root.visible-items): CollectionCard {
             x: root.rtl ? flick.width - cell.x - cell.width : cell.x;
             y: cell.y;
             width: cell.width;
@@ -266,6 +293,9 @@ component CardCollectionSurface inherits Rectangle {
             managed: true;
             has-action: cell.row.has-action;
             item-index: cell.index;
+            measurement-enabled: root.measure-items;
+            row-key: cell.row.key;
+            measured(sample) => { root.item-measured(sample); }
             selectable: root.selection-mode != CollectionSelectionMode.none;
             checkbox-selection: root.selection-style == CollectionSelectionStyle.checkbox;
             selected: root.selected(cell.row.key, root.selection-revision);

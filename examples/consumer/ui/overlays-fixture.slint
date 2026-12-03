@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import {
     ActionButton, AlertDialog, AlertDialogFocus, AlertDialogVariant, Button, ChrovelleafTheme, ContextualHelp,
-    ContextualHelpPopover, CustomDialog, Dialog, DialogContainer, DialogTrigger, FullscreenDialog,
+    ContextualHelpPopover, CustomDialog, Dialog, DialogContainer, DialogTrigger, Divider, FullscreenDialog,
     FullscreenDialogVariant, OverlayAlignment, OverlayAnchor, OverlayFocusBackground, OverlayFocusHost, OverlayFocusRequest, OverlayPlacement, Popover, PopoverSize,
     Tooltip, TooltipTimingScope, TooltipTrigger
 } from "@chrovelleaf";
@@ -675,6 +675,7 @@ export component PopoverHitTestingFixture inherits Window {
     title: "Chrovelleaf Popover hit testing";
     width: 640px; height: 440px;
     background: white;
+    Divider { x: 490px; y: 390px; width: 90px; accessible-label: "Combined probe divider"; }
     in property <bool> frameless;
     no-frame: root.frameless;
     in-out property <bool> open;

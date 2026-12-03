@@ -243,6 +243,16 @@
     "args": ["tools/generate-menus-tokens.mjs", "--check"]
   },
   {
+    "name": "Packaged menu installer and host overrides",
+    "program": "node",
+    "args": ["tools/check-consumer-package.mjs", "--fixture", "menu-model-consumer", "--run"]
+  },
+  {
+    "name": "Disclosure and table accessibility overlay composition",
+    "program": "node",
+    "args": ["--test", "tools/native-semantics/composition.test.mjs"]
+  },
+  {
     "name": "Packaged menus consumer",
     "program": "node",
     "args": ["tools/check-consumer-package.mjs", "--fixture", "menus-consumer"]
@@ -333,6 +343,18 @@
     "args": ["test", "--locked", "--lib", "--features", "windows-drag-source"]
   },
   {
+    "name": "Windows drop target library contracts",
+    "platform": "win32",
+    "program": "cargo",
+    "args": ["test", "--locked", "--lib", "--features", "windows-drop-target"]
+  },
+  {
+    "name": "Packaged Windows drop target consumer",
+    "platform": "win32",
+    "program": "node",
+    "args": ["tools/check-consumer-package.mjs", "--fixture", "transfer", "--features", "windows-drop-target"]
+  },
+  {
     "name": "Packaged Windows system drag source consumer",
     "platform": "win32",
     "program": "node",
@@ -349,6 +371,30 @@
     "platform": "linux",
     "program": "node",
     "args": ["tools/check-consumer-package.mjs", "--fixture", "transfer", "--no-default-features", "--features", "wayland,wayland-file-drop"]
+  },
+  {
+    "name": "Wayland outgoing and incoming transfer contracts",
+    "platform": "linux",
+    "program": "cargo",
+    "args": ["test", "--locked", "--lib", "--features", "wayland-drag-source,wayland-file-drop"]
+  },
+  {
+    "name": "Packaged Wayland outgoing and incoming transfer consumer",
+    "platform": "linux",
+    "program": "node",
+    "args": ["tools/check-consumer-package.mjs", "--fixture", "transfer", "--no-default-features", "--features", "wayland-drag-source,wayland-file-drop"]
+  },
+  {
+    "name": "X11 outgoing transfer contracts",
+    "platform": "linux",
+    "program": "cargo",
+    "args": ["test", "--locked", "--lib", "--features", "x11-drag-source"]
+  },
+  {
+    "name": "Packaged X11 outgoing transfer consumer",
+    "platform": "linux",
+    "program": "node",
+    "args": ["tools/check-consumer-package.mjs", "--fixture", "transfer", "--no-default-features", "--features", "x11-drag-source"]
   },
   {
     "name": "Pinned browser transfer control trace",
@@ -477,6 +523,16 @@
       "tools/generate-overlay-tokens.mjs",
       "--check"
     ]
+  },
+  {
+    "name": "Overlay exit paint alpha and crop contracts",
+    "program": "cargo",
+    "args": ["test", "--locked", "--lib", "--features", "overlay-exit-paint", "overlays::tests"]
+  },
+  {
+    "name": "External consumer with retained overlay paint",
+    "program": "node",
+    "args": ["tools/check-consumer-package.mjs", "--fixture", "consumer", "--example", "overlays", "--features", "overlay-exit-paint"]
   },
   {
     "name": "Packaged overlay example and headless regressions",

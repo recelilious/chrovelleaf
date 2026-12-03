@@ -60,6 +60,47 @@ An optional fourth positional argument selects the candidate checkout for the co
 
 The native semantics consumer accepts `--disclosure` for a separate Disclosure and keyed Accordion fixture. See [native Disclosure accessibility](disclosure-accessibility.md) for stock and extended probes.
 
+## Exercise a Popover in the same prepared application
+
+The extended setup applies the Popover pointer-routing changes to the same compiler and core sources used by the accessibility adapters. Archives containing the `OverlayLayer.pointer-interactive` property receive the live Popover behavior. Older archives retain their existing exit behavior. The staged source directories include a modification notice listing the affected files. Stock mode uses the archive as supplied.
+
+To run the combined fixture, select the consumer's overlays example when preparing a fresh destination. The fixture includes an ordinary Divider and an interactive child inside a closing Popover. The UI Automation probe can require the native separator role in the same window before invoking the child and exercising the underlying pointer targets.
+
+```powershell
+node tools/native-semantics/prepare.mjs extended $archive $destination --overlays
+cargo build --offline --manifest-path "$destination/consumer/Cargo.toml" --example overlays
+$exe = "$destination/consumer/target/debug/examples/overlays.exe"
+./tools/with-desktop.ps1 -Program pwsh -ArgumentList @('-NoProfile', '-File', 'tools/overlay-pointer-gate/check-uia.ps1', '-Executable', $exe, '-ExpectSeparator')
+```
+
+For a Wayland-only or X11-only build, add `--no-default-features --features wayland` or `--no-default-features --features x11`. Use the Fedora desktop wrapper to invoke `python3 -B tools/overlay-pointer-gate/check-atspi.py <wayland|x11> <executable> --expect-separator`. [Popover routing contract and probe scope](popover-general-hit-testing.md)
+
+At `c1d7f08`, the Windows downstream build used the 163-member archive with SHA-256 `bfcb3a7010cd4d4b4fdb3f31e1a488614b49e5178d02274fbbfa9407d68a12dc`. UI Automation found the named separator in the same window as the closing Popover, invoked its renamed child during exit, observed the action, then observed removal. The child reported focusable and unfocused. In a second successful run the probe checked the native window at each pointer position. The underlying controls received the real click and wheel while the child was still present. Both runs used 24× animation slowdown. Two earlier attempts that activated the title bar before dismissal lost the child before the probe could invoke it.
+
+At `ad96b77` the independently prepared Windows consumer used the corrected hover and drop routing from PR 192. The audited archive contained 163 members with SHA-256 `4b9a64fba9847feb0ede967e033919364834b0939e404bc9049db1384a26dcbf`. The general Popover fixture exercised nested controls, scroll, reversal and reduced motion. All eight directed drag cases passed across the in-window source and backend drop paths. A stationary release after closing canceled the old negotiation. After pointer movement a rejecting target received no drop, and an accepting target received the payload and returned copy.
+
+The same executable exposed the Divider as a UI Automation separator. The guarded desktop probe invoked the renamed Popover child, delivered a real click and wheel to the underlying controls during exit, observed child removal, and restored the foreground window and cursor. The child reported focusable and unfocused during the native probe.
+
+On Fedora 44 after storage recovery, the same audited archive supplied separate Wayland-only and X11-only downstream builds. On both WSLg paths the AT-SPI probe found the named separator, invoked the renamed child during the 24× slowed exit, observed delivery, and confirmed removal. Both providers reported the child focused when sampled. The Wayland executable had SHA-256 `0f5e806f184600cd30ee98fc04f39685071d3d7ced77a9349d774ebfbc5cad2f` and the XWayland executable had SHA-256 `2d2c3feffb7386cf5ff83cfb90f5a8d13cde41d69d60e597858f265871585289`. The combined Fedora probe covers provider invocation and removal. The real click and wheel evidence above was collected on Windows. [General Popover acceptance](https://github.com/recelilious/chrovelleaf/issues/182)
+
+### Form and Popover in the same application
+
+After integrating the form validation adapter, revision `f8fbd72e16129bccb7353ea6f8a66013f34b6dd2` produced a 163-member archive with SHA-256 `8c7c7fa7748fefa1df7df5e80bee69ed1ea827f223aefe13660f106035667e2f`. The external test application added the following form beside the named Divider in the general Popover fixture. Import `Form` and `TextField` from `@chrovelleaf` in that fixture.
+
+```slint
+combined-form := Form {
+    x: 446px; y: 12px; width: 180px; height: 100px;
+    accessible-label: "Combination form";
+    TextField {
+        form-context: combined-form.field-context;
+        label: "Combination title"; required: true; invalid: true;
+        error-message: "Combination title required";
+    }
+}
+```
+
+Inspect the named editor before invoking the Popover origin. On Windows 11, UI Automation returned `IsRequiredForForm=True`, an explicit `IsDataValidForForm=False` and one `DescribedBy` element named “Combination title required”. On WSLg Wayland and XWayland, AT-SPI returned the required and invalid-entry states and one described-by relation to the same error. All three clients exposed the separator, delivered the action on the renamed child during exit and subsequently removed the child. Windows also delivered the guarded desktop click and wheel to the controls underneath. [Provider property checks](form-validation-verification.md) · [Popover probe](popover-general-hit-testing.md)
+
 ## Probe the existing native tree
 
 On Windows, use a Visual Studio x64 Developer PowerShell. This sequence prepares and builds both consumers, saves the two executables before reusing Cargo's output path, and runs each fixture under the project's desktop mutex. Choose a fresh output directory if the consumer directories already exist.
