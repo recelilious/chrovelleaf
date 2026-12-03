@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import sys
 import tempfile
+import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "linux"))
 import atspi
@@ -29,7 +30,16 @@ def exercise(process, commands, wide):
         pending.replace(commands)
 
     def check(message, *rules):
-        nodes = atspi.assert_tree(process, rules)
+        deadline = time.monotonic() + 5
+        while True:
+            try:
+                nodes = atspi.assert_tree(process, rules)
+                break
+            except atspi.GLib.Error:
+                # Nodes cached by the bus can disappear during a panel replacement.
+                if process.poll() is not None or time.monotonic() >= deadline:
+                    raise
+                time.sleep(0.08)
         print(message, flush=True)
         return nodes
 
