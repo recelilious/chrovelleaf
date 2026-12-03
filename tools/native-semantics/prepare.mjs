@@ -10,19 +10,20 @@ import {fileURLToPath} from 'node:url';
 import {parseArgs} from 'node:util';
 import {relocateManifest} from '../distribution/manifest.mjs';
 import {applyPointerGate} from '../overlay-pointer-gate/apply.mjs';
+import {actionBarWidgets} from './action-bar-patches.mjs';
 import {accessKitLicenses, applyChanges, upstream, widgets} from './patches.mjs';
 
-const {values: {menus, tables, overlays}, positionals: [mode, input, output, checkout, ...extra]} = parseArgs({
+const {values: {menus, tables, overlays, actions}, positionals: [mode, input, output, checkout, ...extra]} = parseArgs({
   allowPositionals: true,
-  options: {menus: {type: 'boolean'}, tables: {type: 'boolean'}, overlays: {type: 'boolean'}},
+  options: {menus: {type: 'boolean'}, tables: {type: 'boolean'}, overlays: {type: 'boolean'}, actions: {type: 'boolean'}},
 });
 assert(['stock', 'extended'].includes(mode) && input && output && extra.length === 0
-  && [menus, tables, overlays].filter(Boolean).length <= 1,
-  'Usage: node tools/native-semantics/prepare.mjs <stock|extended> <chrovelleaf-0.1.0.crate> <new directory> [candidate checkout] [--menus | --tables | --overlays]');
+  && [menus, tables, overlays, actions].filter(Boolean).length <= 1,
+  'Usage: node tools/native-semantics/prepare.mjs <stock|extended> <chrovelleaf-0.1.0.crate> <new directory> [candidate checkout] [--menus | --tables | --overlays | --actions]');
 const source = resolve(input);
 const destination = resolve(output);
 const project = resolve(checkout ?? fileURLToPath(new URL('../../', import.meta.url)));
-const example = menus ? 'menus-consumer' : tables ? 'tables' : overlays ? 'consumer' : null;
+const example = menus ? 'menus-consumer' : tables ? 'tables' : overlays ? 'consumer' : actions ? 'actions' : null;
 const fixture = example ? join(project, 'examples', example)
   : join(project, 'tools', 'native-semantics', 'consumer');
 const lockfile = join(project, 'examples', 'consumer', 'Cargo.lock');
@@ -92,6 +93,11 @@ if (mode === 'extended') {
   const overrides = archives.map(({name, stem}) => name + ' = { path = "../vendor/' + stem + '" }');
   appendFileSync(join(consumer, 'Cargo.toml'), '\n[patch.crates-io]\n' + overrides.join('\n') + '\n');
   applyChanges(chrovelleaf, widgets);
+  const actionBar = readFileSync(join(chrovelleaf, 'ui/controls/action-bar.slint'), 'utf8');
+  const supportsActionBarExit = actionBar.includes('out property <bool> presented:')
+    && actionBar.includes('            actions := ActionButtonGroup {');
+  if (supportsActionBarExit) applyChanges(chrovelleaf, actionBarWidgets);
+  else assert(!actions, 'The actions archive must include collection exit clipping.');
   // Earlier archives have no pointer-interactive contract for exiting surfaces.
   const layer = readFileSync(join(chrovelleaf, 'ui/overlays/layer.slint'), 'utf8');
   if (layer.includes('out property <bool> pointer-interactive:')) {
