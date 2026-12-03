@@ -77,6 +77,10 @@ test('an unpainted predecessor cannot stand in for a repeated publication', () =
   }
   assert.throws(() => checkPredecessor(image, 'repeat-remove-before'), /no painted predecessor/);
   for (let y = 546; y < 551; y++) {
+    for (let x = 520; x < 600; x++) image.data.set([101, 122, 197, 255], 4 * (y * image.width + x));
+  }
+  assert.throws(() => checkPredecessor(image, 'repeat-remove-before'), /no painted predecessor/);
+  for (let y = 546; y < 551; y++) {
     for (let x = 520; x < 600; x++) image.data.set([66, 83, 170, 255], 4 * (y * image.width + x));
   }
   assert.equal(checkPredecessor(image, 'repeat-remove-before'), 400);

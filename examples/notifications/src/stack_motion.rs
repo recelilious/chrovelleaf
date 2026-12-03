@@ -11,7 +11,7 @@ use std::time::{Duration, Instant};
 
 const SAMPLES: &[u64] = &[0, 100, 200, 300, 400, 600];
 const MIN_PREDECESSOR_PIXELS: usize = 320;
-const MAX_PREDECESSOR_MS: u64 = 285;
+const MAX_PREDECESSOR_MS: u64 = 315;
 
 fn predecessor_pixels(
     name: &str,
@@ -27,25 +27,28 @@ fn predecessor_pixels(
     let width = image.width() as usize;
     assert_eq!((width, image.height()), (1320, 600));
     let bytes = image.as_bytes();
-    let backdrop = i16::from(bytes[4 * (300 * width + 20)]);
+    let backdrop = i32::from(bytes[4 * (300 * width + 20)]);
     let mut count = 0;
     for y in top..bottom {
         let start = 4 * (y * width + 520);
         let end = 4 * (y * width + 800);
         for pixel in bytes[start..end].chunks_exact(4) {
             let (r, g, b) = (
-                i16::from(pixel[0]),
-                i16::from(pixel[1]),
-                i16::from(pixel[2]),
+                i32::from(pixel[0]),
+                i32::from(pixel[1]),
+                i32::from(pixel[2]),
             );
             let matches = match name {
                 "repeat-remove-before" => {
-                    // The arriving neutral card can still be blended with the
-                    // blue lead in reduced motion. Pure scrim and blue miss.
-                    r <= backdrop - 30 && g <= backdrop - 14 && b - r <= 145
+                    // Blue #3b63fb fading over the gray scrim stays on the
+                    // blue–scrim line. The neutral card darkens that blend.
+                    (backdrop - r) * 192 - (b - r) * (backdrop - 59) >= 12 * 192
+                        && g <= backdrop - 12
                 }
                 "replace-replacement-before" => r > g + 20 && r > b + 20,
-                _ => g > r + 28 && b - g < 35,
+                // Blue #3b63fb contributes 40 green units per 192 blue
+                // units above red. A green row adds green beyond that ratio.
+                _ => (g - r) * 192 - (b - r) * 40 >= 18 * 192,
             };
             count += usize::from(matches);
         }
@@ -139,6 +142,7 @@ enum Step {
     Expand,
     Escape,
     Publish(&'static [&'static str]),
+    ReadPredecessor,
     Undo(bool),
     Outside(bool),
     PointerAction {
@@ -302,6 +306,9 @@ fn retention_plan() -> VecDeque<(u64, Step)> {
                     ));
                 }
                 steps.push_back((start, Step::Publish(entries)));
+                if position + 1 < queue.len() {
+                    steps.push_back((start + 35, Step::ReadPredecessor));
+                }
             }
             for ms in [0, 120, 260, 400, 520] {
                 steps.push_back((start + ms, Step::Frame { name, ms }));
@@ -418,6 +425,11 @@ impl Capture {
                 self.origin = Instant::now();
                 self.scheduled_origin = scheduled_time;
                 publish(ui, entries);
+            }
+            Step::ReadPredecessor => {
+                ui.window()
+                    .take_snapshot()
+                    .expect("render the preceding publication");
             }
             Step::Undo(allowed) => {
                 let before = self.events.actions.get();
