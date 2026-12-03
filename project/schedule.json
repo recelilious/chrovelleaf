@@ -393,7 +393,7 @@
       "status": "in-progress",
       "pr": 258,
       "acceptance": "Audit packaged sources and third-party material, validate a standalone consumer on all target platforms, record known differences and release readiness.",
-      "resume": "Preview 6 is verified at 408980c. The 4afdc7c Windows source rebuild, registry dry run and prepared workspace passed. The external Windows archive consumer also completed all 20 pages. Collect both complete CI receipts and independent Fedora package and runtime checks."
+      "resume": "Preview 6 is verified at 408980c. At 4afdc7c both an extracted archive and the pinned Git dependency passed the 20-page Windows consumer. Windows reproduced the source archive and optional 26-member bundle. Collect complete local CI and independently compare the Fedora packages and client runs."
     },
     {
       "id": "press",
@@ -685,7 +685,7 @@
       "owner": "menus",
       "status": "implemented-with-gaps",
       "pr": 173,
-      "resume": "PR 173 verified locale filtering, packaged search data, custom matching and the optional dependency-free build helper. Issue 190 tracks asynchronous loading."
+      "resume": "The archived asynchronous result comparisons passed in PR 198. Issue 283 tracks large-model row realization and the focused option across editable result changes."
     },
     {
       "id": "navigation",
@@ -1529,7 +1529,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare editor and stepper focus rings, modality changes, repeated pointer stepping and traversal in Chromium and the archived native consumer.",
-      "resume": "PR 274 covered mixed focus and disabled drafts. PR 279 keeps optional window input on the requested protocol and adds a projected WSLg plain-sibling check. Review the protocol receipts and the remaining upstream focus differences.",
+      "resume": "PR 274 merged mixed focus and disable behavior. PR 279 preserves the selected protocol for the opt-in window observer and matches the plain-sibling outline through Win32 and both projected WSLg protocols. Review the protocol receipts and the remaining upstream focus differences.",
       "pr": 279
     },
     {
@@ -1760,7 +1760,8 @@
       ],
       "status": "in-progress",
       "acceptance": "Verify the overlap between a retained ActionBar and an active modal using a real externally prepared workspace. Compare held actions, counters, visibility, sibling windows and focus across the pinned browser, Windows UIA and both WSLg AT-SPI paths.",
-      "resume": "Prepare the 4afdc7c standard and extended consumers and establish a browser overlap witness before verifying provider action delivery."
+      "resume": "Review the browser UIA and two-window native workspace receipts from the frozen 4afdc7c kit. Compare the stock counterexample and both modal close orders.",
+      "pr": 282
     },
     {
       "id": "button-pending-reader",
@@ -1774,6 +1775,32 @@
       "status": "in-progress",
       "acceptance": "Compare timed pending, early cancellation, completion, repeat and retained focus with the same real Windows assistive client on pinned Chromium and the archived Button. Identify the speech and provider endpoints and preserve the tested desktop state.",
       "resume": "Set up the dedicated test window and screen-reader profile and establish the pinned reference announcement trace."
+    },
+    {
+      "id": "divider-fractional-placement",
+      "title": "Match Divider straight-body placement at fractional origins",
+      "issue": 280,
+      "owner": "divider",
+      "branch": "codex/divider-fractional-placement",
+      "needs": [
+        "divider"
+      ],
+      "status": "in-progress",
+      "acceptance": "Measure pinned and native straight edges independently of their caps across both axes and five scales. Compare aligned, shifted and nested positions, keep public layout stable and reject a one-device-pixel translation.",
+      "resume": "Use the existing five-scale capture and record physical edge coordinates before evaluating the packaged correction."
+    },
+    {
+      "id": "editable-menu-virtualization",
+      "title": "Virtualize the native editable menu result list",
+      "issue": 283,
+      "owner": "menus",
+      "branch": "codex/editable-menu-virtualization",
+      "needs": [
+        "menu-async-loading"
+      ],
+      "status": "in-progress",
+      "acceptance": "Bound realized editable menu rows to the viewport while preserving distant selection, keyboard and pointer behavior, section layout, asynchronous replacement and provider access. Record large-model timings and packaged comparisons on each available client.",
+      "resume": "Trace the pinned ComboBox Virtualizer and measure live row counts in the old external consumer at two large sizes before changing row realization."
     }
   ],
   "reviews": [
