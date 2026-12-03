@@ -489,8 +489,9 @@
           "motion",
           "performance"
         ],
-        "remaining": "The native panel interpolates width and changes child visibility. The reported reduced-motion profile leaves the browser's staggered stages and rapid reversal timing open.",
-        "check": "Replay the panel collapse, expansion and rapid reversal with normal motion. Record rail width, section headings, content visibility and compositor frame timings.",
+        "observed": "Pinned Chromium and packaged native Windows, WSLg Wayland and WSLg XWayland fixtures compared the rail and row geometry, delayed section headings, both reversal points, focus and routing under normal and reduced motion.",
+        "remaining": "Software snapshots and WSLg frame receipts establish the visual stages and successful client completion. Physical presentation timing and frame pacing remain unmeasured.",
+        "check": "Record system input, the first displayed rail or row change and subsequent frame presentation on physical displays at known refresh rates.",
         "entries": [
           "SideNav",
           "SideNavPanel",

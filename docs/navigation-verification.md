@@ -111,9 +111,17 @@ node tools/compare-side-nav-panel-motion.mjs "$out/browser-react-19.3/reference.
 
 For WSLg, build the staged manifest via `tools/with-linux.ps1 -BuildOnly` using separate `--no-default-features --features wayland` and `--no-default-features --features x11` invocations of `cargo build -j 2 --locked --example panel-motion`. Save each feature-specific binary before building the next. With the `-Desktop` guard, run `python3 tools/linux/smoke.py --timeout 55 --logs <new-log-dir> --require-exit <protocol> -- <binary> <report-dir>`. Pass `--frameless` to the Wayland fixture. Feed both `native.json` reports to the same comparison script.
 
-The browser samples animation properties and geometry at `requestAnimationFrame`. The native example times each software window snapshot and samples the position of row icons and the contrast of section heading pixels. Sampling can land after the nominal transition boundary. The native checks allow for that interval and distinguish intermediate motion from geometry after settling. WSLg protocol logs establish a configured surface and software frame. Presentation timing on physical displays and compositor frame pacing remain open.
+The browser samples animation properties and geometry at `requestAnimationFrame`. The native example brackets each software window snapshot with timestamps and samples row icon position and heading contrast. It schedules reversal on a separate timer and takes the reversal width immediately around directed keyboard input. In the initial XWayland run, checking the timer deadline inside the capture loop moved the 80 ms reversal to 117 ms. The independent timer keeps that capture cost out of the scheduling loop. The fixture also waits for the next animation tick after baseline readback before sending the first key. The comparison uses the observed reversal width to calculate the CSS shortening factor and allows for the snapshot interval when checking the return. These timestamps do not establish physical presentation timing or compositor frame pacing.
 
-On 2026-12-03, Windows 11 build 26200 passed all four motion profiles from the audited `9f4f707` archive. The first expanded layout sample arrived at 210–230 ms. The first partial heading samples arrived 95–123 ms after the first expanded layout sample, and the final heading and row paint was seen 191–207 ms after it. In the rapid reversal, the browser reported a 55 ms CSS return transition and native first sampled the 42 px endpoint 127–128 ms after its reversal input. The browser timer, native input dispatch, rendering and software readback use separate timestamps. The four Rust model tests and five established navigation and tagging capture profiles passed as well.
+On 2026-12-03, Windows 11 build 26200, Fedora 44 WSLg Wayland and Fedora 44 WSLg XWayland each passed the four-profile comparison from the audited `f507d23` crate archive with the `dfebe37` fixture. Wayland configured an `xdg_toplevel` and committed a `wl_shm` buffer. XWayland mapped the PID-owned client window with `IsViewable` and reported a software frame. Both WSLg clients exited 0 after their assertions. The four Rust navigation model tests and the established five-profile Windows navigation and tagging comparison also passed.
+
+| Native client | First expanded layout sample | First partial heading after first expanded sample | First 42 px sample after quick reversal |
+| --- | ---: | ---: | ---: |
+| Windows winit | 207–209 ms | 118–119 ms | 85–86 ms |
+| WSLg Wayland | 220–234 ms | 92–134 ms | 104–108 ms |
+| WSLg XWayland | 210–213 ms | 123–124 ms | 92–99 ms |
+
+The table covers light and dark at normal motion. The Chromium trace reported a 55 ms CSS active duration for its interrupted return. The native fixture reports elapsed time through the first sampled endpoint, including the sampling interval, and starts the return from each client's measured interruption width.
 
 ## Known differences
 

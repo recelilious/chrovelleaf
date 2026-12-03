@@ -131,8 +131,17 @@ function verifyMotion(reference, native) {
   assert.equal(window.expand.ignoredRevealPointer, true);
 
   const quick = window['reverse-width'];
-  const quickSettled = quick.samples.find(sample => sample.time > quick.reverseTime && sample.width === rail);
-  assert(quickSettled && mid(quickSettled.time - quick.reverseTime, 0, 180), 'Native width reversal shortens return');
+  assert(mid(quick.reverseTime, 60, 120), 'Native quick reversal input near 80 ms');
+  assert(mid(quick.reverseWidth, rail, expanded), 'Native reversal starts at an intermediate width');
+  assert(Math.abs(quick.reverseWidthAfterInput - quick.reverseWidth) < 1, 'Native reversal keeps width continuous');
+  const settledIndex = quick.samples.findIndex(sample => sample.time > quick.reverseTime && sample.width === rail);
+  assert(settledIndex > 0, 'Native return settles');
+  const quickSettled = quick.samples[settledIndex];
+  const previous = quick.samples[settledIndex - 1];
+  const expectedReturn = 200 * (quick.reverseWidth - rail) / (expanded - rail);
+  const tolerance = previous.snapshotEnd - previous.time + 18;
+  assert(previous.time - quick.reverseTime < expectedReturn + tolerance
+    && quickSettled.snapshotEnd - quick.reverseTime > expectedReturn - tolerance, 'Native return follows the CSS shortening factor');
   const late = window['reverse-content'];
   const restored = late.samples.find(sample => sample.time >= late.reverseTime);
   assert(restored?.rail && restored.headingInk === 0 && includesCenter(restored, startY),
@@ -140,7 +149,11 @@ function verifyMotion(reference, native) {
   return {
     widthRevealMs: round(firstMotion.time), headingsFadeAfterMs: round(fade.time - firstMotion.time),
     revealSettledAfterMs: round(settled.time - firstMotion.time),
-    browserShortReturnMs: round(browserReturn.active), nativeShortReturnSampleMs: round(quickSettled.time - quick.reverseTime),
+    browserReverseInputMs: round(web['reverse-width'].actions[1]),
+    browserShortReturnMs: round(browserReturn.active),
+    nativeReverseInputMs: round(quick.reverseTime),
+    nativeExpectedReturnMs: round(expectedReturn),
+    nativeShortReturnSampleMs: round(quickSettled.time - quick.reverseTime),
   };
 }
 
