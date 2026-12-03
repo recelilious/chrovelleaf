@@ -110,6 +110,8 @@ const localizedMenuEvidence = ['docs/menus-verification.md#localized-option-matc
   'Compared locale-sensitive visibility, punctuation, supplementary characters, editor focus, stable key commit and custom filtering in twenty-eight cases.'];
 const windowsAsyncMenuEvidence = ['docs/menus-verification.md#editable-menu-loading-comparison',
   'Compared independently completed requests, delayed and empty presentation, active keys, append, and UI Automation loading semantics.'];
+const wslgAsyncMenuEvidence = ['docs/menus-verification.md#editable-menu-loading-comparison',
+  'Compared independent request completions and paging visibility in the archived client. Verified eleven AT-SPI loading and completed stages.'];
 
 const publicPartEvidence = (verification, anchor, status) => Object.fromEntries(
   Object.entries(verification).map(([target, cell]) => [target, {
@@ -551,9 +553,11 @@ add({
         'Microsoft Pinyin delivered marked text and commits without activating a ComboBox option. The native candidate position, cancellation and focus were observed.',
         ...windowsAsyncMenuEvidence],
       'linux-wslg-wayland': ['docs/native-ime-verification.md#fedora-wslg-wayland-protocol',
-        'The Wayland-only client had editor focus and rendered. The compositor exposed text-input v1, so the client could not bind the required v3 protocol.'],
+        'The Wayland-only client had editor focus and rendered. The compositor exposed text-input v1, so the client could not bind the required v3 protocol.',
+        ...wslgAsyncMenuEvidence],
       'linux-wslg-xwayland': ['docs/native-ime-verification.md#fedora-wslg-x11-protocol',
-        'A temporary XIM service delivered preedit, cancellation and a single UTF-8 edit through XWayland without selecting or accepting a ComboBox option. The protocol reported caret spots.'],
+        'A temporary XIM service delivered preedit, cancellation and a single UTF-8 edit through XWayland without selecting or accepting a ComboBox option. The protocol reported caret spots.',
+        ...wslgAsyncMenuEvidence],
     }, [...liveMenuOptionsEvidence, ...localizedMenuEvidence]),
     size: 'ComboboxStyleProps.size', options: opts('ComboBoxProps.direction ComboBoxProps.align ComboBoxProps.menuWidth'),
     states: states('isOpen isFocused isDisabled isInvalid isRequired isLoadingOrFiltering isLoading'),
@@ -1391,7 +1395,11 @@ add({
   }),
   Autocomplete: helper({
     verification: menuPartVerification('Compared editor focus, the Granite option highlighted with Down and the key emitted by Enter.',
-      localizedMenuEvidence, {'windows-winit': windowsAsyncMenuEvidence}),
+      localizedMenuEvidence, {
+        'windows-winit': windowsAsyncMenuEvidence,
+        'linux-wslg-wayland': wslgAsyncMenuEvidence,
+        'linux-wslg-xwayland': wslgAsyncMenuEvidence,
+      }),
     interaction: delegated(null, 'S2 re-exports React Aria Autocomplete.'),
     delegates: [['react-aria-components/Autocomplete', 'Local options, collection filtering, keyboard focus/active-descendant behavior, text composition, selection and announcements.']],
     theme: unstyled('The S2 re-export supplies no styling. Child styling and any delegated theme behavior need review.')

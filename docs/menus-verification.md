@@ -156,7 +156,11 @@ The Chromium 141.0.7390.37 reference uses the locked S2 `ComboBox` and an `Autoc
 
 The timing trace opens an empty ComboBox before its 500 ms threshold, sees the loading label, closes the popup, and observes the delayed field indicator while closed. A new query starts 300 ms after an earlier query and the indicator is still absent 265 ms after the second query. The visible indicator then appears within the timed bracket, with 590–591 ms observed in Chromium and 506 ms in the Windows software client. Autocomplete shows an immediate collection progress indicator during initial load and stays free of a field indicator throughout filtering. Chromium exposed named progress and the ComboBox editor description in its accessibility tree. With the ComboBox open, its editor kept the description and the field indicator was absent as a separate node.
 
-The Windows winit/software consumer compiled against the audited Cargo archive and passed both paired traces. It also passed the 56 existing localized-filter scenarios and all four nesting profiles. UI Automation matched the 11 expected stages on the worktree consumer for the editor description, named nonfocusable progress, empty text and editor focus. The archived UI Automation repeat did not acquire foreground focus at its first observation. Its directed-input trace verified editor focus inside Slint. Fedora WSLg Wayland and XWayland are pending host storage recovery. Physical input, spoken announcements, notification timing, macOS and native Linux outside WSLg remain untested.
+The Windows winit/software consumer compiled against the audited Cargo archive and passed both paired traces. It also passed the 56 existing localized-filter scenarios and all four nesting profiles. UI Automation matched the 11 expected stages on the worktree consumer for the editor description, named nonfocusable progress, empty text and editor focus. The archived UI Automation repeat did not acquire foreground focus at its first observation. Its directed-input trace verified editor focus inside Slint.
+
+Fedora 44 WSLg built the extracted `5d7098c` archive consumer offline from its lockfile in separate Wayland-only and X11-only profiles. Each passed both editable-menu traces, including the hidden cursor and re-show cases. The restarted field spinner appeared at 509 ms on Wayland and 508 ms on XWayland. The Wayland receipt records a configured toplevel that committed a shared-memory buffer. The XWayland receipt records a viewable window on the WSLg X socket. Both used winit/software and exited with status 0.
+
+AT-SPI passed all 11 loading and completed stages on both profiles using the same archive executables. The editor retained focus and exposed the loading description where applicable. The named progress indicators were nonfocusable, and completed empty states exposed `No results`. The first Wayland probe raced the replacement of a temporary stage file. The probe now tolerates its absence between stages, and both clients passed with that change. Physical input, spoken announcements, notification timing, macOS and native Linux outside WSLg remain untested.
 
 The paging regression hides either the control or its parent before publishing a cursor, then shows it again. Chromium requested zero pages while each viewport was hidden and one page after showing it. The browser trace waits for a hidden ComboBox popup and its observer to settle before publishing the cursor. An exploratory run that published during the transition saw one request from the browser portal. The Windows external fixture also held the ComboBox open under a hidden control, advanced the generation while hidden, and tried showing a hidden nested layout in stages. Its `presented` binding follows the containing panes. Both native controls deferred the request while hidden or disabled, resumed the pending generation when shown or enabled, and deduplicated a page that had already been requested.
 
@@ -169,6 +173,18 @@ cargo build --locked --manifest-path examples/menus-consumer/Cargo.toml
   '-NoProfile', '-File', "$menus/tools/menu-async-loading/check-uia.ps1", '-Client',
   "$env:CARGO_TARGET_DIR/debug/chrovelleaf-menus-consumer.exe", '-Output', "$out/windows-uia")
 node tools/compare-menu-async-loading.mjs "$out/chromium" "$out/windows-uia"
+```
+
+Use the audited Cargo archive to stage `menus-consumer` with `stageFixture` from `tools/distribution/consumer.mjs`. Build the staged fixture with `--locked --no-default-features --features wayland` and `--features x11`. Copy each built executable before changing features. Run each profile through the guarded Linux queue with `protocol` set to `wayland` or `x11` and `client` set to its executable. Use fresh report directories for each run.
+
+```sh
+export SLINT_SCALE_FACTOR=1
+frame_args=()
+if [[ $protocol == wayland ]]; then frame_args+=(--frameless); fi
+python3 tools/linux/smoke.py --require-exit --logs "$out/protocol-$protocol" \
+  "$protocol" "$client" "$out/behavior-$protocol" --async-loading "${frame_args[@]}"
+python3 tools/menu-async-loading/check-atspi.py "$protocol" "$client" "$out/ax-$protocol"
+node tools/compare-menu-async-loading.mjs "$out/chromium" "$out/behavior-wayland" "$out/behavior-x11"
 ```
 
 ## Package and generated files

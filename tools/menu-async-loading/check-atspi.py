@@ -43,7 +43,11 @@ def exercise(process, output, protocol):
         deadline = time.monotonic() + 7
         observed = None
         while time.monotonic() < deadline and process.poll() is None:
-            if stage_path.is_file() and stage_path.read_text(encoding="utf-8") == stage:
+            try:
+                current_stage = stage_path.read_text(encoding="utf-8")
+            except FileNotFoundError:
+                current_stage = None
+            if current_stage == stage:
                 try:
                     observed = snapshot(process)
                 except atspi.GLib.Error:
