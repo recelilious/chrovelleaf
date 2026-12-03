@@ -62,9 +62,9 @@ The 24 ms trials verified and matched all 600 actions. Counts sum across three f
 | Width | 120 / 120 | 117 · 24.22 / 24.60 / 24.94 | 117 · 24.29 / 30.36 / 30.84 | 14 rows, 4 columns |
 | Expansion | 120 / 120 | 237 · 6.70 / 18.29 / 26.35 | 117 · 24.30 / 30.28 / 42.35 | 16 items |
 | Table jump | 120 / 120 | 117 · 24.27 / 24.63 / 25.17 | 117 · 24.27 / 30.79 / 36.61 | 16 rows, 9 columns |
-| Tree jump | 120 / 120 | 117 · 24.17 / 24.63 / 25.26 | 117 · 24.33 / 30.41 / 30.82 | 16 items |
+| Tree jump | 120 / 120 | 117 · 24.17 / 24.63 / 25.26 | 117 · 24.33 / 30.40 / 30.81 | 16 items |
 
-These action-image intervals reflect the requested input pacing. The 165 Hz desktop can also update between action markers. DXGI reported 11 extra accumulated desktop updates, zero unreadable marker updates and zero changes in marker visibility or position in the active 24 ms trials.
+These action-image intervals reflect the requested input pacing. The 165 Hz desktop can also update between action markers. The delegate maxima are the public viewport counts sampled at measurement start and at winit redraw dispatch, including overscan. They describe realized UI delegates. Model access counts and process memory are reported separately. DXGI reported 11 extra accumulated desktop updates, zero unreadable marker updates and zero changes in marker visibility or position in the active 24 ms trials.
 
 | Phase | Samples | Dispatch to verified state p50 / p95 / max (ms) | Dispatch to marked desktop image p50 / p95 / max (ms) |
 | --- | ---: | ---: | ---: |
