@@ -768,7 +768,7 @@ pub fn run(window: &MenuWindow, directory: PathBuf) {
     );
 }
 
-struct Offscreen(Rc<slint::platform::software_renderer::MinimalSoftwareWindow>);
+pub(crate) struct Offscreen(pub Rc<slint::platform::software_renderer::MinimalSoftwareWindow>);
 
 impl slint::platform::Platform for Offscreen {
     fn create_window_adapter(

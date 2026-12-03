@@ -1800,9 +1800,9 @@
       "needs": [
         "menu-async-loading"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Bound realized editable menu rows to the viewport while preserving distant selection, keyboard and pointer behavior, section layout, asynchronous replacement and provider access. Record large-model timings and packaged comparisons on each available client.",
-      "resume": "PR 293 bounds realized editable menu rows to the viewport. Independent review is checking large-model, provider and input evidence before integration.",
+      "resume": "PR 293 verified bounded visible row instances on Windows and both projected WSLg protocols through 16,384 options. Selection, scrolling and filtering still perform full-model work. The archived UIA and AT-SPI comparisons cover eleven provider stages.",
       "pr": 293
     },
     {

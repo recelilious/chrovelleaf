@@ -38,6 +38,8 @@ export global MenuLogic {
     pure callback default-navigate([MenuRow], string, MenuMovement, string, bool) -> string;
     pure callback default-contains-key([string], string) -> bool;
     pure callback default-toggle-key([string], string) -> [string];
+    pure callback default-section-gaps([MenuRow]) -> [int];
+    pure callback default-row-at([int], float, float, float) -> int;
 
     visible-rows(rows, parent, query) => { root.default-visible-rows-in-locale(rows, parent, query, root.locale) }
     default-visible-rows-in-locale(rows, parent, query, locale) => { root.default-visible-rows(rows, parent, query) }
