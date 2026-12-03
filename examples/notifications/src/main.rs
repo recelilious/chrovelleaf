@@ -189,6 +189,10 @@ fn connect(ui: &NotificationsWindow) -> State {
 
 fn capture(ui: &NotificationsWindow, output: &Path, name: &str) {
     let pixels = ui.window().take_snapshot().expect("render winit snapshot");
+    write_snapshot(&pixels, output, name);
+}
+
+fn write_snapshot(pixels: &slint::SharedPixelBuffer<slint::Rgba8Pixel>, output: &Path, name: &str) {
     let mut file = File::create(output.join(format!("{name}.rgba"))).unwrap();
     writeln!(file, "{} {}", pixels.width(), pixels.height()).unwrap();
     file.write_all(pixels.as_bytes()).unwrap();
@@ -459,8 +463,8 @@ fn main() -> Result<(), Box<dyn Error>> {
         [mode, output] if mode == "--capture" => {
             fixture_status = Some(render_captures(&ui, output.into()))
         }
-        [mode, output] if mode == "--stack-motion" => {
-            fixture_status = Some(stack_motion::run(&ui, output.into())?)
+        [mode, output] if mode == "--stack-motion" || mode == "--stack-retention" => {
+            fixture_status = Some(stack_motion::run(&ui, output.into(), mode == "--stack-retention")?)
         }
         [mode, announcement] if mode == "--accessibility" && (announcement == "assertive" || announcement == "polite") => {
             ui.set_capture_mode(true);
@@ -472,7 +476,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         }
         _ => {
             return Err(
-                "usage: chrovelleaf-notifications [--exercise | --capture DIRECTORY | --stack-motion DIRECTORY | --accessibility assertive|polite]".into(),
+                "usage: chrovelleaf-notifications [--exercise | --capture DIRECTORY | --stack-motion DIRECTORY | --stack-retention DIRECTORY | --accessibility assertive|polite]".into(),
             )
         }
     }

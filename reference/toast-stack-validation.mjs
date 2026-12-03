@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {hasGreenFill} from './toast-stack-frames.mjs';
 
 const modes = ['normal', 'reduced'];
 const steady = ['expand', 'collapse'];
@@ -35,10 +36,9 @@ export function validateBrowserTrace(reference) {
   }
 }
 
-export function indexFrames(text) {
+export function indexFrames(text, expected = capturePlan()) {
   const [header, ...rows] = text.trimEnd().split(/\r?\n/);
   assert.equal(header, indexHeader);
-  const expected = capturePlan();
   const frames = new Map();
   for (const row of rows) {
     const fields = row.split('\t');
@@ -64,6 +64,61 @@ export function validateAssets(files, extension, plan) {
   assert.equal(assets.size, 0, 'Unexpected captures ' + [...assets].join(', '));
 }
 
+export function checkRetentionTimes(frames, prefix) {
+  const windows = [
+    ['before-120', 120, 350],
+    ['0', 16, 100], ['120', 115, 235], ['260', 255, 370], ['400', 390, 500], ['520', 510, 650],
+  ];
+  let previous;
+  for (const [sample, lower, upper] of windows) {
+    const name = prefix + '-' + sample;
+    const elapsed = frames.get(name)?.elapsedMs;
+    assert(Number.isInteger(elapsed) && elapsed >= lower && elapsed <= upper,
+      name + ' elapsed ' + elapsed + ' ms falls outside the ' + lower + '–' + upper + ' ms window');
+    if (sample !== 'before-120') {
+      if (previous !== undefined) {
+        assert(elapsed - previous >= 60 && elapsed - previous <= 190,
+          name + ' elapsed gap from the previous sample is ' + (elapsed - previous) + ' ms');
+      }
+      previous = elapsed;
+    }
+  }
+}
+
+export function predecessorPixels(image, name) {
+  const band = {
+    'repeat-remove-before': [546, 583],
+    'replace-replacement-before': [472, 508],
+    'repeat-replacement-before': [472, 508],
+  }[name];
+  if (!band) return null;
+  assert.deepEqual([image.width, image.height], [1320, 600]);
+  const backdrop = image.data[4 * (300 * image.width + 20)];
+  let pixels = 0;
+  for (let y = band[0]; y < band[1]; y++) {
+    for (let x = 520; x < 800; x++) {
+      const i = 4 * (y * image.width + x);
+      const r = image.data[i];
+      const g = image.data[i + 1];
+      const b = image.data[i + 2];
+      // The native light blue token is #3b63fb. A fade of that blue over
+      // the gray scrim alone stays on the line, even at partial opacity.
+      const painted = name === 'repeat-remove-before'
+        ? (backdrop - r) * 192 - (b - r) * (backdrop - 59) >= 12 * 192 && g <= backdrop - 12
+        : name === 'replace-replacement-before' ? (r - b) * 53 + (g - b) * 73 >= 14 * 126
+          : hasGreenFill(r, g, b);
+      if (painted) pixels++;
+    }
+  }
+  return pixels;
+}
+
+export function checkPredecessor(image, name) {
+  const pixels = predecessorPixels(image, name);
+  assert(pixels === null || pixels >= 320, name + ' has no painted predecessor in its sampled band');
+  return pixels;
+}
+
 export function checkCard(box, references, tolerance, label) {
   assert(box && references.length && references.every(Boolean), label + ' requires visible card bounds');
   for (const [i, property] of ['x', 'y', 'width', 'height'].entries()) {
@@ -78,6 +133,14 @@ export function checkCard(box, references, tolerance, label) {
 const cardNames = ['lead', 'middle', 'old'];
 const card = (frame, renderer, key) => frame[renderer].cards[key]?.box;
 const layoutBox = row => [row.x, row.y, row.width, row.height];
+
+function combinedBounds(first, second) {
+  const x = Math.min(first[0], second[0]);
+  const y = Math.min(first[1], second[1]);
+  return [x, y,
+    Math.max(first[0] + first[2], second[0] + second[2]) - x,
+    Math.max(first[1] + first[3], second[1] + second[3]) - y];
+}
 
 function bracket(elapsed) {
   return [...new Set([
@@ -171,14 +234,24 @@ export function checkStackGeometry(captures, reference) {
       }
     }
 
-    // A host arrival reflows native rows immediately. The browser animates the same rows
-    // into their new slots. Both can occupy the interval between that frame and the target.
+    // An interrupted arrival can still paint both static layouts in reduced motion.
+    // Its color mask can therefore cover the union of one card's two boxes.
     for (const ms of interruptionOffsets) {
       const frame = at(mode, 'arrival', ms);
       for (const key of cardNames) {
         const destination = card(arrival, 'browser', key);
-        checkCard(card(frame, 'native', key), [card(frame, 'browser', key), destination],
-          ms >= 400 ? settled : motion, mode + ' arrival ' + key + ' at ' + ms);
+        const shapes = [card(frame, 'browser', key), destination];
+        const label = mode + ' arrival ' + key + ' at ' + ms;
+        const measured = card(frame, 'native', key);
+        if (mode === 'reduced' && ms < 400) {
+          // Blending two different card fills can remove qualifying hue pixels
+          // inside the envelope, leaving a visible fragment of either row.
+          const [x, y, width, height] = combinedBounds(combinedBounds(expanded[key], destination), shapes[0]);
+          assert(measured && measured[0] >= x - 14 && measured[0] + measured[2] <= x + width + 14
+            && measured[1] >= y - 26 && measured[1] + measured[3] <= y + height + 26, label + ' crossfade envelope');
+        } else {
+          checkCard(measured, shapes, ms >= 400 ? settled : motion, label);
+        }
       }
     }
     // The outgoing lead uses a different snapshot lifetime after host dismissal. Compare
@@ -188,10 +261,17 @@ export function checkStackGeometry(captures, reference) {
       const frame = at(mode, 'dismissal', ms);
       for (const key of ['middle', 'old']) {
         const destination = key === 'middle' ? promoted : card(dismissal, 'browser', key);
-        const shapes = ms >= 400 ? [destination] : [card(frame, 'browser', key), destination];
+        const shapes = ms >= 400 ? [destination] : [
+          card(frame, 'browser', key), card(closed, 'browser', key), destination,
+        ];
         // The native incoming slide can still be visible at the 200 ms sample.
         const slide = [motion[0], promoted[3] / 2, motion[2], motion[3]];
-        checkCard(card(frame, 'native', key), shapes, ms >= 400 ? [10, 6, 16, 9] : slide,
+        const measured = card(frame, 'native', key);
+        if (mode === 'reduced' && ms === 200 && key === 'middle') {
+          assert(measured && measured[2] >= promoted[2] / 2 && measured[3] >= promoted[3] / 2,
+            'reduced dismissal requires the promoted card through the outgoing blend');
+        }
+        checkCard(measured, shapes, ms >= 400 ? [10, 6, 16, 9] : slide,
           mode + ' dismissal ' + key + ' at ' + ms);
       }
     }

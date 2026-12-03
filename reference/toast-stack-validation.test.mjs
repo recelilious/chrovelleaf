@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
+import {scene} from './toast-stack-frames.mjs';
 import {
-  capturePlan, checkCard, checkWidthTrajectory, indexFrames, indexHeader, sampleOffsets, validateAssets, validateBrowserTrace,
+  capturePlan, checkCard, checkPredecessor, checkRetentionTimes, checkWidthTrajectory, indexFrames, indexHeader, sampleOffsets, validateAssets, validateBrowserTrace,
 } from './toast-stack-validation.mjs';
 
 test('the replay requires the full native and browser frame manifests', () => {
@@ -54,4 +55,58 @@ test('interruption geometry permits reflow within comparable positions and rejec
   checkCard([513, 467, 293, 56], browser, tolerance, 'arrival');
   assert.throws(() => checkCard([513, 420, 293, 56], browser, tolerance, 'arrival'), /arrival y measured 420/);
   assert.throws(() => checkCard([513, 467, 336, 56], browser, tolerance, 'arrival'), /arrival width measured 336/);
+});
+
+test('retention replay rejects forged times and compressed samples', () => {
+  const prefix = 'normal-repeat-remove';
+  const times = [['before-120', 135], ['0', 38], ['120', 147], ['260', 278], ['400', 410], ['520', 524]];
+  const frames = new Map(times.map(([name, elapsedMs]) => [prefix + '-' + name, {elapsedMs}]));
+  checkRetentionTimes(frames, prefix);
+  frames.get(prefix + '-before-120').elapsedMs = 400;
+  assert.throws(() => checkRetentionTimes(frames, prefix), /outside the 120–350 ms window/);
+  frames.get(prefix + '-before-120').elapsedMs = 135;
+  frames.get(prefix + '-260').elapsedMs = 50;
+  assert.throws(() => checkRetentionTimes(frames, prefix), /outside the 255–370 ms window/);
+  frames.get(prefix + '-260').elapsedMs = 278;
+  frames.get(prefix + '-0').elapsedMs = 99;
+  frames.get(prefix + '-120').elapsedMs = 120;
+  assert.throws(() => checkRetentionTimes(frames, prefix), /elapsed gap from the previous sample is 21 ms/);
+});
+
+test('an unpainted predecessor cannot stand in for a repeated publication', () => {
+  const image = {width: 1320, height: 600, data: new Uint8Array(1320 * 600 * 4).fill(147)};
+  assert.throws(() => checkPredecessor(image, 'repeat-remove-before'), /no painted predecessor/);
+  for (let y = 546; y < 551; y++) {
+    for (let x = 520; x < 600; x++) image.data.set([59, 88, 246, 255], 4 * (y * image.width + x));
+  }
+  assert.throws(() => checkPredecessor(image, 'repeat-remove-before'), /no painted predecessor/);
+  for (let y = 546; y < 551; y++) {
+    for (let x = 520; x < 600; x++) image.data.set([101, 122, 197, 255], 4 * (y * image.width + x));
+  }
+  assert.throws(() => checkPredecessor(image, 'repeat-remove-before'), /no painted predecessor/);
+  for (let y = 546; y < 551; y++) {
+    for (let x = 520; x < 600; x++) image.data.set([66, 83, 170, 255], 4 * (y * image.width + x));
+  }
+  assert.equal(checkPredecessor(image, 'repeat-remove-before'), 400);
+  for (let y = 480; y < 485; y++) {
+    for (let x = 520; x < 600; x++) image.data.set([5, 131, 78, 255], 4 * (y * image.width + x));
+  }
+  assert.throws(() => checkPredecessor(image, 'replace-replacement-before'), /no painted predecessor/);
+  for (let y = 480; y < 485; y++) {
+    for (let x = 520; x < 600; x++) image.data.set([45, 114, 68, 255], 4 * (y * image.width + x));
+  }
+  assert.equal(checkPredecessor(image, 'replace-replacement-before'), 400);
+});
+
+test('reduced dismissal can locate promoted green through the fading blue card', () => {
+  const image = {width: 1320, height: 600, data: new Uint8Array(1320 * 600 * 4).fill(147)};
+  for (let y = 500; y < 584; y++) {
+    for (let x = 546; x < 775; x++) image.data.set([59, 99, 251, 255], 4 * (y * image.width + x));
+  }
+  assert.equal(scene(image, {mixedGreen: true}).cards.middle, null);
+  for (let y = 500; y < 584; y++) {
+    for (let x = 546; x < 775; x++) image.data.set([44, 135, 126, 255], 4 * (y * image.width + x));
+  }
+  assert.equal(scene(image).cards.middle, null);
+  assert.deepEqual(scene(image, {mixedGreen: true}).cards.middle.box, [546, 500, 229, 84]);
 });

@@ -94,7 +94,8 @@ async function sample(page, ordinal, time, output, label) {
     const boxes = [...document.querySelectorAll('[role=alertdialog]')].map(card => {
       const {x, y, width, height} = card.getBoundingClientRect();
       return {message: card.querySelector('[role=alert]')?.textContent,
-        transitionName: card.style.viewTransitionName, x, y, width, height};
+        transitionName: card.style.viewTransitionName, x, y, width, height,
+        buttons: Array.from(card.querySelectorAll('button')).map(button => button.textContent.trim() || button.getAttribute('aria-label'))};
     });
     const button = label => [...document.querySelectorAll('button')].find(b => b.textContent.trim() === label);
     const target = button('Undo');
@@ -113,7 +114,7 @@ async function sample(page, ordinal, time, output, label) {
         const computed = pseudo && getComputedStyle(document.documentElement, pseudo);
         return {pseudo, name: a.animationName, duration, easing, frames,
           presented: computed && {transform: computed.transform, width: computed.width,
-            height: computed.height, opacity: computed.opacity, z: computed.zIndex}};
+            height: computed.height, opacity: computed.opacity, translate: computed.translate, z: computed.zIndex}};
       }),
     };
   }, {ordinal, time});
@@ -212,4 +213,65 @@ export async function traceToastStack(browser, openPage, add, output, reference)
   }
   await writeFile(join(output, 'stack-motion.json'), JSON.stringify({reference, offsets, scenarios}, null, 2) + '\n');
   console.log('Recorded nominal and reduced Show all, arrival, dismissal and reversal timelines.');
+}
+
+export async function traceToastRetention(browser, openPage, add, output, reference) {
+  const scenarios = {};
+  const samples = [0, 120, 260, 400];
+  for (const mode of ['normal', 'reduced']) {
+    const reduced = mode === 'reduced';
+    const trace = scenarios[mode] = {};
+    for (const scenario of ['remove', 'replace', 'arrival', 'repeat']) {
+      const {page, context, errors} = await openPage(browser, 'light', '?toastOnly=1', false, reduced ? 'reduce' : 'no-preference');
+      try {
+        await startStack(page, add);
+        let active = 3;
+        if (scenario === 'remove') {
+          await finish(page, active);
+          await page.keyboard.press('Escape');
+          await waitReady(page, ++active);
+        }
+        const close = key => () => page.evaluate(id => window.notificationFixture.close(id), key);
+        const arrival = (key, color, text, actionLabel) => () => add(page, key, color, text, {actionLabel});
+        const steps = {
+          remove: [['remove', close('lead')]],
+          replace: [['remove', close('middle')], ['replacement', arrival('replacement', 'neutral', 'Replacement message', 'Review')]],
+          arrival: [['arrival', arrival('arrival', 'neutral', 'Incoming message', 'Archive')]],
+          repeat: [['arrival', arrival('arrival', 'neutral', 'Incoming message', 'Archive')],
+            ['remove', close('lead')], ['replacement', arrival('replacement', 'positive', 'Replacement message', 'Review')]],
+        }[scenario];
+        trace[scenario] = [];
+        for (const [operation, mutate] of steps) {
+          const prefix = [mode, scenario, operation].join('-');
+          const before = await sample(page, active, 120, output, prefix + '-before');
+          await mutate();
+          await waitReady(page, ++active);
+          const after = [];
+          for (const ms of samples) after.push(await sample(page, active, ms, output, prefix));
+          const beforeNames = new Set(before.boxes.map(card => card.transitionName));
+          const nextNames = new Set(after[1].boxes.map(card => card.transitionName));
+          const removed = before.boxes.filter(card => !nextNames.has(card.transitionName));
+          const added = after[1].boxes.filter(card => !beforeNames.has(card.transitionName));
+          const old = after[1].animations.filter(animation =>
+            animation.pseudo?.startsWith('::view-transition-old(') && Number(animation.presented?.opacity) > 0);
+          assert(old.some(animation => !/toast-(background|controls)/.test(animation.pseudo)), prefix + ' retained a toast or list');
+          assert.equal(operation === 'remove' ? removed.length : added.length, 1, prefix + ' immediate live card change');
+          await page.evaluate(i => {
+            // Leave a known partially painted frame for the next interruption.
+            for (const animation of window.stackOperations[i].animations) animation.currentTime = 120;
+          }, active);
+          assert.equal(await page.evaluate(i => window.stackOperations[i].status, active - 1), 'finished');
+          trace[scenario].push({operation, before, after, removed, added});
+        }
+        await finish(page, active);
+        assert.deepEqual(errors, []);
+        const closes = (await page.evaluate(() => window.notificationFixture.events)).filter(event => event[0] === 'close');
+        assert.deepEqual(closes, scenario === 'arrival' ? [] : [['close', scenario === 'replace' ? 'middle' : 'lead']]);
+      } finally {
+        await context.close();
+      }
+    }
+  }
+  await writeFile(join(output, 'stack-retention.json'), JSON.stringify({reference, samples, scenarios}, null, 2) + '\n');
+  console.log('Recorded retained paint for removal, replacement, arrival and repeated interruptions in both motion modes.');
 }
