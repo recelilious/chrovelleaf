@@ -1,5 +1,77 @@
 import assert from 'node:assert/strict';
 
+async function dynamicColumnTrace(open) {
+  const {page, grid} = await open('light', false, '&resize');
+  try {
+    const header = grid.getByRole('columnheader', {name: /Name/});
+    const trigger = header.getByRole('button');
+    const range = header.locator('input[type=range]');
+    const resize = page.getByRole('menuitem', {name: 'Resize column'});
+    const ascending = page.getByRole('menuitem', {name: 'Sort Ascending'});
+    const settle = () => page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    const update = async options => {
+      await page.evaluate(options => window.setFixtureColumn(options), options);
+      await settle();
+    };
+    const trace = {};
+    const measure = async name => {
+      await settle();
+      trace[name] = {
+        width: await header.evaluate(element => element.getBoundingClientRect().width),
+        range: await range.evaluate(element => [Number(element.min), Number(element.max), Number(element.value)]),
+        last: await page.evaluate(() => window.fixtureEvents.at(-1)),
+      };
+    };
+    await trigger.click();
+    await resize.click();
+    await page.waitForFunction(() => document.activeElement?.getAttribute('type') === 'range');
+    await update({maxWidth: 150});
+    await measure('narrow upper bound');
+    await page.keyboard.press('ArrowUp');
+    await measure('grow to narrow upper bound');
+    await update({maxWidth: 220});
+    await page.keyboard.press('ArrowUp');
+    await measure('grow after widening upper bound');
+    await update({minWidth: 164});
+    await measure('raise lower bound past current width');
+    await page.keyboard.press('ArrowDown');
+    await measure('shrink to new lower bound');
+    await update({minWidth: 96});
+    await page.keyboard.press('ArrowDown');
+    await measure('shrink after lowering bound');
+    await page.keyboard.press('Escape');
+    await settle();
+
+    const focusedCommand = () => page.evaluate(() => document.activeElement?.dataset.key ?? '');
+    await trigger.click();
+    await resize.focus();
+    await update({allowsSorting: false});
+    await ascending.waitFor({state: 'hidden'});
+    trace.resizeAfterRemovingSort = await focusedCommand();
+    await update({allowsSorting: true});
+    await ascending.waitFor();
+    trace.resizeAfterAddingSort = await focusedCommand();
+    await ascending.focus();
+    await update({allowsSorting: false});
+    await ascending.waitFor({state: 'hidden'});
+    trace.focusAfterRemovingActiveSort = await focusedCommand();
+    assert.deepEqual(trace, {
+      'narrow upper bound': {width: 144, range: [96, 150, 144], last: ['resize-start', 'c0', 144]},
+      'grow to narrow upper bound': {width: 150, range: [96, 150, 150], last: ['resize-change', 'c0', 150]},
+      'grow after widening upper bound': {width: 160, range: [96, 220, 160], last: ['resize-change', 'c0', 160]},
+      'raise lower bound past current width': {width: 164, range: [164, 220, 164], last: ['resize-change', 'c0', 160]},
+      'shrink to new lower bound': {width: 164, range: [164, 220, 164], last: ['resize-change', 'c0', 164]},
+      'shrink after lowering bound': {width: 154, range: [96, 220, 154], last: ['resize-change', 'c0', 154]},
+      resizeAfterRemovingSort: 'resize',
+      resizeAfterAddingSort: 'resize',
+      focusAfterRemovingActiveSort: '',
+    });
+    return trace;
+  } finally {
+    await page.close();
+  }
+}
+
 export async function resizeTrace(open) {
   const traces = {};
   for (const rtl of [false, true]) {
@@ -111,5 +183,5 @@ export async function resizeTrace(open) {
       await page.close();
     }
   }
-  return traces;
+  return {...traces, dynamic: await dynamicColumnTrace(open)};
 }
