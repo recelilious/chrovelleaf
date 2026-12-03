@@ -80,8 +80,6 @@ fn main() -> Result<(), Box<dyn Error>> {
     };
     let output = PathBuf::from(output);
     fs::create_dir_all(&output)?;
-    // The offscreen sweep supplies scale events, even after a winit run at a fixed scale.
-    std::env::remove_var("SLINT_SCALE_FACTOR");
     slint::platform::set_platform(Box::new(Offscreen))?;
     let ui = DividerCaps::new()?;
     let window = ui.window();
