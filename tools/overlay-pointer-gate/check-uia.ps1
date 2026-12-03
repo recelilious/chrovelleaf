@@ -8,7 +8,9 @@ Add-Type -TypeDefinition @'
 using System;
 using System.Runtime.InteropServices;
 public static class PopoverMouse {
+    [StructLayout(LayoutKind.Sequential)] public struct Point { public int X; public int Y; }
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr window);
+    [DllImport("user32.dll")] public static extern bool GetCursorPos(out Point point);
     [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
     [DllImport("user32.dll")] public static extern void mouse_event(uint flags, int dx, int dy, int data, IntPtr extra);
 }
@@ -18,6 +20,8 @@ $start = [Diagnostics.ProcessStartInfo]::new((Resolve-Path -LiteralPath $Executa
 $start.UseShellExecute = $false
 $start.EnvironmentVariables['SLINT_SLOW_ANIMATIONS'] = '24'
 $client = [Diagnostics.Process]::Start($start)
+$originalCursor = [PopoverMouse+Point]::new()
+$restoreCursor = [PopoverMouse]::GetCursorPos([ref]$originalCursor)
 
 function Wait-Element([string]$Name, [switch]$Absent) {
     $condition = [Windows.Automation.PropertyCondition]::new($automation::NameProperty, $Name)
@@ -50,6 +54,8 @@ function Point-At($Node) {
         [int]($bounds.X + $bounds.Width / 2), [int]($bounds.Y + $bounds.Height / 2))) {
         throw "Could not position the pointer over $($Node.Current.Name)."
     }
+    Start-Sleep -Milliseconds 100
+    return $bounds.ToString()
 }
 
 try {
@@ -62,19 +68,23 @@ try {
     Invoke-Button $live
     $null = Wait-Element 'Independent action received'
     $null = [PopoverMouse]::SetForegroundWindow($client.MainWindowHandle)
-    Point-At (Wait-Element 'Underlying click target')
+    $clickBounds = Point-At (Wait-Element 'Underlying click target')
     [PopoverMouse]::mouse_event(0x0002, 0, 0, 0, [IntPtr]::Zero)
     [PopoverMouse]::mouse_event(0x0004, 0, 0, 0, [IntPtr]::Zero)
     $null = Wait-Element 'Underlying click received'
-    Point-At (Wait-Element 'Underlying scroll target')
+    $wheelBounds = Point-At (Wait-Element 'Underlying scroll target')
     [PopoverMouse]::mouse_event(0x0800, 0, 0, -120, [IntPtr]::Zero)
     $null = Wait-Element 'Underlying wheel received'
     if (!(Wait-Element 'Updated independent child')) { throw 'Native input missed the live exit.' }
     $null = Wait-Element 'Updated independent child' -Absent
     @{provider = 'UI Automation'; invocation = 'delivered'; focusedDuringExit = $focused;
         realMouseClick = 'passed-through'; realMouseWheel = 'passed-through'; childRemoved = $true;
-        animationSlowdown = 24} | ConvertTo-Json -Compress
+        clickBounds = $clickBounds; wheelBounds = $wheelBounds; animationSlowdown = 24} | ConvertTo-Json -Compress
+} catch {
+    if ($wheelBounds) { Write-Output "Native wheel target bounds: $wheelBounds" }
+    throw
 } finally {
+    if ($restoreCursor) { $null = [PopoverMouse]::SetCursorPos($originalCursor.X, $originalCursor.Y) }
     if (!$client.HasExited) {
         $null = $client.CloseMainWindow()
         if (!$client.WaitForExit(2000)) { $client.Kill() }
