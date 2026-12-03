@@ -591,7 +591,7 @@
       "owner": "disclosure",
       "status": "implemented-with-gaps",
       "pr": 150,
-      "resume": "PR 150 compares responsive Tabs selection, picker focus and list semantics across Windows and both WSLg paths. Track remaining narrow-layout accessibility and keyboard behavior under issue 30."
+      "resume": "Merged PR 150 after 51 responsive checkpoints and five width boundaries on Windows and both WSLg clients. The disclosure owner is aligning compact panel semantics and the precedence of row and collection disable flags on codex/narrow-tabs-parity."
     },
     {
       "id": "overlays",
