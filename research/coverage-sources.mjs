@@ -522,7 +522,15 @@ const colorEvidence = (status, additional = {}) => Object.fromEntries([
 
 add({
   ColorArea: {
-    verification: colorEvidence('compared'),
+    verification: colorEvidence('compared', {
+      'windows-winit': ['docs/colorarea-gradient-verification.md#packaged-windows-consumer',
+        'docs/colorarea-gradient-verification.md#pixel-errors',
+        'docs/colorarea-gradient-verification.md#repeated-alpha-and-incompatible-axes'],
+      'linux-wslg-wayland': ['docs/colorarea-gradient-verification.md#packaged-wslg-consumers',
+        'docs/colorarea-gradient-verification.md#repeated-alpha-and-incompatible-axes'],
+      'linux-wslg-xwayland': ['docs/colorarea-gradient-verification.md#packaged-wslg-consumers',
+        'docs/colorarea-gradient-verification.md#repeated-alpha-and-incompatible-axes'],
+    }),
     size: intrinsicSize('getAllowedOverrides({height:', 'Fixed style sizing with height override and a two-dimensional color surface.'),
     states: states('isDisabled'),
     interaction: action('<AriaColorArea', 'Renders a two-axis color gradient and a ColorHandle driven by the color area state.'),
