@@ -373,6 +373,30 @@
     "args": ["tools/check-consumer-package.mjs", "--fixture", "transfer", "--no-default-features", "--features", "wayland,wayland-file-drop"]
   },
   {
+    "name": "Wayland outgoing and incoming transfer contracts",
+    "platform": "linux",
+    "program": "cargo",
+    "args": ["test", "--locked", "--lib", "--features", "wayland-drag-source,wayland-file-drop"]
+  },
+  {
+    "name": "Packaged Wayland outgoing and incoming transfer consumer",
+    "platform": "linux",
+    "program": "node",
+    "args": ["tools/check-consumer-package.mjs", "--fixture", "transfer", "--no-default-features", "--features", "wayland-drag-source,wayland-file-drop"]
+  },
+  {
+    "name": "X11 outgoing transfer contracts",
+    "platform": "linux",
+    "program": "cargo",
+    "args": ["test", "--locked", "--lib", "--features", "x11-drag-source"]
+  },
+  {
+    "name": "Packaged X11 outgoing transfer consumer",
+    "platform": "linux",
+    "program": "node",
+    "args": ["tools/check-consumer-package.mjs", "--fixture", "transfer", "--no-default-features", "--features", "x11-drag-source"]
+  },
+  {
     "name": "Pinned browser transfer control trace",
     "platform": "win32",
     "program": "node",

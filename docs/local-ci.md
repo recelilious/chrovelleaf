@@ -4,7 +4,7 @@ Install Rust, Node 24 and tar. On Windows, provision the pinned browser and fixt
 
 Run `node tools/local-ci.mjs` from the repository root with Node 24 and tar installed. The selected checks are listed in `project/local-ci.json`. The scope check verifies the npm archives, reproduces the export inventory from a fresh temporary extraction and checks task dependency integrity. The first run downloads locked archives into the ignored project-local directory. Subsequent runs reuse them.
 
-For a reviewed, pushed commit run `node tools/local-ci.mjs --report`. Windows publishes the `local/verification` commit status and Linux publishes `local/verification/linux`. The runner checks that the reviewed commit remains clean at case boundaries and publishes success after the entire suite is complete. A closed project quota gate stops execution at the next boundary. Each platform builds its own packaged transfer consumer and exercises the contracts for its optional drag source or drop target.
+For a reviewed, pushed commit run `node tools/local-ci.mjs --report`. Windows publishes the `local/verification` commit status and Linux publishes `local/verification/linux`. The runner checks that the reviewed commit remains clean at case boundaries and publishes success after the entire suite is complete. A closed project quota gate stops execution at the next boundary. Windows checks its packaged native drag source and drop target. Fedora checks the receive-only Wayland profile, then builds the packaged consumer with both Wayland transfer directions enabled. Separate X11 library and packaged-consumer checks cover the outgoing X11 source.
 
 ## Resume an interrupted run
 
