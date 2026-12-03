@@ -9,7 +9,8 @@
     "33": "Menus and pickers",
     "39": "Drag, drop and file triggers",
     "280": "Match Divider straight-body placement at fractional origins",
-    "283": "Virtualize the native editable menu result list"
+    "283": "Virtualize the native editable menu result list",
+    "297": "Compare Windows Pinyin commit and search actions in SearchField"
   },
   "availableTargets": [
     "windows-winit",
@@ -170,7 +171,8 @@
         ],
         "source": "docs/windows-ime-editor-reference.md#observed-windows-endpoints",
         "issues": [
-          10
+          10,
+          297
         ]
       },
       {

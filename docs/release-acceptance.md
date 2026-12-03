@@ -736,7 +736,7 @@ Physical per-monitor DPI transitions, other IMEs, the live browser SearchField c
 
 **Entries** `TextField`, `TextArea`, `SearchField`.
 
-**Areas** input, visual, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](windows-ime-editor-reference.md#observed-windows-endpoints) · [#10](https://github.com/recelilious/chrovelleaf/issues/10)
+**Areas** input, visual, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](windows-ime-editor-reference.md#observed-windows-endpoints) · [#10](https://github.com/recelilious/chrovelleaf/issues/10) · [#297](https://github.com/recelilious/chrovelleaf/issues/297)
 
 ### Form error and required-state relationships
 
@@ -801,6 +801,7 @@ Remaining work covers desktop file-manager interoperability, projected WSLg Move
 - Drag, drop and file triggers [#39](https://github.com/recelilious/chrovelleaf/issues/39)
 - Match Divider straight-body placement at fractional origins [#280](https://github.com/recelilious/chrovelleaf/issues/280)
 - Virtualize the native editable menu result list [#283](https://github.com/recelilious/chrovelleaf/issues/283)
+- Compare Windows Pinyin commit and search actions in SearchField [#297](https://github.com/recelilious/chrovelleaf/issues/297)
 
 Issue links reflect the 2026-12-04 acceptance review. The linked issue keeps its current status.
 

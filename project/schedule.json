@@ -1832,6 +1832,19 @@
       "acceptance": "Retry an unanswered X.Org identity query within the server readiness deadline, preserve failure on exit and wrong server, and launch the frozen external client through the verified private server.",
       "resume": "PR 294 keeps the readiness deadline after individual query timeouts. The 19 Fedora regressions passed and the retained 4afdc7c X11 binary completed all 20 pages on private Xvfb.",
       "pr": 294
+    },
+    {
+      "id": "searchfield-windows-ime",
+      "title": "Compare Windows Pinyin commit and search actions in SearchField",
+      "issue": 297,
+      "owner": "text-fields",
+      "branch": "codex/searchfield-windows-ime",
+      "needs": [
+        "windows-ime-editor-reference"
+      ],
+      "status": "in-progress",
+      "acceptance": "Verify actual Microsoft Pinyin candidate placement, cancellation, commit, ordinary Return and SearchField actions at two window origins against pinned visible Chromium. Reproduce from a packaged consumer and reject displaced and stale-event controls.",
+      "resume": "Start with the verified four editor cases in PR 290 and the recorded native SearchField placement. Trace the pinned search and clear callbacks and capture both clients."
     }
   ],
   "reviews": [
