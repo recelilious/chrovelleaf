@@ -1,0 +1,137 @@
+import assert from 'node:assert/strict';
+import {once} from 'node:events';
+import {mkdir, readFile, writeFile} from 'node:fs/promises';
+import {createServer} from 'node:http';
+import {createRequire} from 'node:module';
+import {basename, join, resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
+
+const here = fileURLToPath(new URL('.', import.meta.url));
+const dependencies = resolve(process.argv[2] ?? here);
+const output = resolve(process.argv[3] ?? join(here, 'artifacts/form-validation'));
+const load = createRequire(join(dependencies, 'package.json'));
+const {build} = load('esbuild');
+const {chromium} = load('playwright');
+const pins = JSON.parse(await readFile(new URL('../research/upstreams.json', import.meta.url)));
+const expected = JSON.parse(await readFile(new URL('package-lock.json', import.meta.url)));
+const lock = JSON.parse(await readFile(join(dependencies, 'package-lock.json')));
+const versions = {};
+for (const name of [pins.s2.name, 'react-aria-components', 'react-aria', 'react-stately']) {
+  const key = `node_modules/${name}`;
+  const installed = JSON.parse(await readFile(join(dependencies, key, 'package.json')));
+  assert.equal(installed.version, expected.packages[key].version);
+  assert.equal(lock.packages[key].integrity, expected.packages[key].integrity);
+  if (name === pins.s2.name) {
+    assert.equal(installed.gitHead, pins.s2.commit);
+    assert.equal(expected.packages[key].integrity, pins.s2.integrity);
+  }
+  versions[name] = installed.version;
+}
+
+const {outputFiles} = await build({
+  absWorkingDir: here, entryPoints: ['form-validation-fixture.jsx'], outdir: output,
+  nodePaths: [join(dependencies, 'node_modules')], bundle: true, write: false, format: 'esm',
+  define: {'process.env.NODE_ENV': '"production"'},
+});
+const resources = new Map(outputFiles.map(file => ['/' + basename(file.path), file.contents]));
+const server = createServer((request, response) => {
+  const path = new URL(request.url, 'http://127.0.0.1').pathname;
+  if (path === '/') {
+    response.writeHead(200, {'Content-Type': 'text/html; charset=utf-8'}).end(
+      '<!doctype html><html lang="en-US"><meta charset="utf-8"><div id="app"></div>' +
+      '<link rel="stylesheet" href="/form-validation-fixture.css">' +
+      '<script type="module" src="/form-validation-fixture.js"></script>');
+  } else if (resources.has(path)) {
+    response.writeHead(200, {'Content-Type': path.endsWith('.css') ? 'text/css' : 'text/javascript'})
+      .end(resources.get(path));
+  } else {
+    response.writeHead(404).end();
+  }
+});
+await mkdir(output, {recursive: true});
+server.listen(0, '127.0.0.1');
+await once(server, 'listening');
+const origin = `http://127.0.0.1:${server.address().port}`;
+let browser;
+try {
+  browser = await chromium.launch({headless: true});
+  const page = await browser.newPage({locale: 'en-US', viewport: {width: 800, height: 680}});
+  await page.route('**/*', route => new URL(route.request().url()).origin === origin
+    ? route.continue() : route.abort());
+  const click = name => page.getByRole('button', {name, exact: true}).click();
+  const title = page.getByRole('textbox', {name: 'Title', exact: true});
+  const notes = page.getByRole('textbox', {name: 'Notes', exact: true});
+  const snapshot = async () => {
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    return page.getByRole('form', {name: 'Validation form'}).evaluate(form => ({
+      focus: document.activeElement?.form === form
+        ? document.activeElement.name || document.activeElement.textContent.trim() : '',
+      events: window.validationTrace,
+      fields: Array.from(form.querySelectorAll('input, textarea'), input => ({
+        name: input.name,
+        value: input.value,
+        required: input.required || input.getAttribute('aria-required') === 'true',
+        validates: input.willValidate,
+        invalid: input.getAttribute('aria-invalid') === 'true',
+        describedBy: (input.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean)
+          .map(id => document.getElementById(id)?.textContent.trim() ?? ''),
+        errorMessage: input.getAttribute('aria-errormessage'),
+      })),
+    }));
+  };
+
+  await page.goto(origin);
+  const native = {initial: await snapshot()};
+  await click('Submit');
+  native.empty = await snapshot();
+  await title.fill('Atlas');
+  native.typing = await snapshot();
+  await notes.focus();
+  native.blurred = await snapshot();
+  await click('Submit');
+  native.second = await snapshot();
+  await notes.fill('Routes');
+  await click('Submit');
+  native.valid = await snapshot();
+  await click('Reject title');
+  native.server = await snapshot();
+  await title.fill('Atlas revised');
+  native.typingServer = await snapshot();
+  await notes.focus();
+  native.correctedServer = await snapshot();
+  await click('Reset');
+  native.reset = await snapshot();
+
+  await page.goto(origin + '/?mode=aria');
+  const aria = {initial: await snapshot()};
+  await click('Submit');
+  aria.empty = await snapshot();
+  await click('Reject title');
+  await click('Submit');
+  aria.server = await snapshot();
+  await writeFile(join(output, 'reference.json'), JSON.stringify({browser: browser.version(), versions, native, aria}, null, 2) + '\n');
+  assert.equal(native.empty.focus, 'title');
+  assert.equal(native.second.focus, 'notes');
+  assert.equal(native.valid.events.at(-1)[0], 'submit');
+  assert.equal(aria.empty.events.at(-1)[0], 'submit');
+  const field = (snapshot, name) => snapshot.fields.find(field => field.name === name);
+  assert.deepEqual(native.empty.events, [['invalid', 'title'], ['invalid', 'notes']]);
+  assert.deepEqual(field(native.initial, 'title').describedBy, ['Shown in your library.']);
+  assert.deepEqual(field(native.empty, 'title').describedBy, ['Enter a title.']);
+  assert.deepEqual(field(native.empty, 'notes').describedBy, ['Enter notes.']);
+  assert.equal(field(native.typing, 'title').invalid, true);
+  assert.equal(field(native.blurred, 'title').invalid, false);
+  assert.equal(field(native.blurred, 'notes').invalid, true);
+  assert.equal(field(native.typingServer, 'title').invalid, true);
+  assert.equal(field(native.correctedServer, 'title').invalid, false);
+  assert.equal(field(native.reset, 'title').invalid, false);
+  assert.equal(field(aria.initial, 'title').required, true);
+  assert.equal(field(aria.empty, 'title').invalid, false);
+  assert.equal(field(aria.server, 'title').invalid, true);
+  assert.equal(aria.server.events.at(-1)[0], 'submit');
+  assert(native.empty.fields.every(item => item.errorMessage === null));
+  console.log(`Pinned form validation trace recorded with Chromium ${browser.version()}.`);
+} finally {
+  await browser?.close();
+  server.close();
+}
