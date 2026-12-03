@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {hasGreenFill} from './toast-stack-frames.mjs';
 
 const modes = ['normal', 'reduced'];
 const steady = ['expand', 'collapse'];
@@ -105,7 +106,7 @@ export function predecessorPixels(image, name) {
       const painted = name === 'repeat-remove-before'
         ? (backdrop - r) * 192 - (b - r) * (backdrop - 59) >= 12 * 192 && g <= backdrop - 12
         : name === 'replace-replacement-before' ? (r - b) * 53 + (g - b) * 73 >= 14 * 126
-          : (g - r) * 192 - (b - r) * 40 >= 18 * 192;
+          : hasGreenFill(r, g, b);
       if (painted) pixels++;
     }
   }
@@ -265,7 +266,12 @@ export function checkStackGeometry(captures, reference) {
         ];
         // The native incoming slide can still be visible at the 200 ms sample.
         const slide = [motion[0], promoted[3] / 2, motion[2], motion[3]];
-        checkCard(card(frame, 'native', key), shapes, ms >= 400 ? [10, 6, 16, 9] : slide,
+        const measured = card(frame, 'native', key);
+        if (mode === 'reduced' && ms === 200 && key === 'middle') {
+          assert(measured && measured[2] >= promoted[2] / 2 && measured[3] >= promoted[3] / 2,
+            'reduced dismissal requires the promoted card through the outgoing blend');
+        }
+        checkCard(measured, shapes, ms >= 400 ? [10, 6, 16, 9] : slide,
           mode + ' dismissal ' + key + ' at ' + ms);
       }
     }

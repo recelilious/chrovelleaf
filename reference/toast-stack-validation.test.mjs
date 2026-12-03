@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
+import {scene} from './toast-stack-frames.mjs';
 import {
   capturePlan, checkCard, checkPredecessor, checkRetentionTimes, checkWidthTrajectory, indexFrames, indexHeader, sampleOffsets, validateAssets, validateBrowserTrace,
 } from './toast-stack-validation.mjs';
@@ -95,4 +96,17 @@ test('an unpainted predecessor cannot stand in for a repeated publication', () =
     for (let x = 520; x < 600; x++) image.data.set([45, 114, 68, 255], 4 * (y * image.width + x));
   }
   assert.equal(checkPredecessor(image, 'replace-replacement-before'), 400);
+});
+
+test('reduced dismissal can locate promoted green through the fading blue card', () => {
+  const image = {width: 1320, height: 600, data: new Uint8Array(1320 * 600 * 4).fill(147)};
+  for (let y = 500; y < 584; y++) {
+    for (let x = 546; x < 775; x++) image.data.set([59, 99, 251, 255], 4 * (y * image.width + x));
+  }
+  assert.equal(scene(image, {mixedGreen: true}).cards.middle, null);
+  for (let y = 500; y < 584; y++) {
+    for (let x = 546; x < 775; x++) image.data.set([44, 135, 126, 255], 4 * (y * image.width + x));
+  }
+  assert.equal(scene(image).cards.middle, null);
+  assert.deepEqual(scene(image, {mixedGreen: true}).cards.middle.box, [546, 500, 229, 84]);
 });

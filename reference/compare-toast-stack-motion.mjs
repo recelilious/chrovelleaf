@@ -29,7 +29,8 @@ for (const [name, frame] of frames) {
   captures[name] = {
     ...frame,
     browser: browserPlan.has(name) ? scene(PNG.sync.read(await readFile(join(browserDir, name + '.png')))) : null,
-    native: scene(native),
+    // The promoted green fills a card underneath the fading blue snapshot.
+    native: scene(native, {mixedGreen: name === 'reduced-dismissal-200'}),
   };
 }
 checkStackGeometry(captures, reference);
@@ -57,7 +58,7 @@ for (const mode of ['normal', 'reduced']) {
 
 const result = {
   reference: reference.reference,
-  method: 'Flattened sRGB at 1320 × 600. Bounds enclose hue-qualified pixels, including translucent regions. Missing bounds indicate fewer than 20 qualifying pixels.',
+  method: 'Flattened sRGB at 1320 × 600. Bounds enclose hue-qualified pixels. The reduced dismissal midpoint also detects green through the outgoing blue blend. Missing bounds indicate fewer than 20 qualifying pixels.',
   captures,
 };
 await writeFile(join(nativeDir, 'comparison.json'), JSON.stringify(result, null, 2) + '\n');

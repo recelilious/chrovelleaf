@@ -7,14 +7,20 @@ export function readNative(bytes) {
   return {width, height, data: bytes.subarray(header + 1)};
 }
 
-export function scene(image) {
+export function scene(image, {mixedGreen = false} = {}) {
   return {
     backdrop: Array.from(image.data.subarray(4 * (300 * image.width + 20), 4 * (300 * image.width + 20) + 3)),
-    cards: geometry(image),
+    cards: geometry(image, mixedGreen),
   };
 }
 
-function geometry(image) {
+// A pure or faded #3b63fb source has 40 green units per 192 blue units
+// above red. Subtract its contribution to detect #05834e through a fade.
+export function hasGreenFill(r, g, b) {
+  return (g - r) * 192 - (b - r) * 40 >= 18 * 192;
+}
+
+function geometry(image, mixedGreen) {
   const colors = Object.fromEntries(['lead', 'middle', 'old'].map(
     key => [key, {left: Infinity, top: Infinity, right: -1, bottom: -1, count: 0}],
   ));
@@ -24,7 +30,8 @@ function geometry(image) {
       const r = image.data[i];
       const g = image.data[i + 1];
       const b = image.data[i + 2];
-      const key = b > r + 25 && b > g + 16 ? 'lead'
+      const key = mixedGreen && hasGreenFill(r, g, b) ? 'middle'
+        : b > r + 25 && b > g + 16 ? 'lead'
         : g > r + 25 && g > b + 12 ? 'middle'
           : r > g + 25 && r > b + 25 ? 'old' : null;
       if (!key) continue;
