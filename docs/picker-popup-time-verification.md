@@ -4,13 +4,14 @@ The [date control contract](dates-contract.md#time-editors-in-picker-popovers) d
 
 ## Reference and paired input
 
-Run `npm ci --prefix reference`, then run `node reference/capture-dates.mjs <browser-directory> --popup-time-fields`. The browser fixture verifies S2 1.8.2 against the pinned npm integrity and Git revision `064154814f6de5cd96968947b982431f8e6ff605`. The 19 Chromium traces use Chromium 141.0.7390.37, Arial, 720 by 650 CSS pixels, DPR 1, light theme, reduced motion and the fixed time February 28, 2024 at 17:00 UTC in America/New_York. Playwright directs input to its dedicated headless page. The native fixture dispatches Slint window events to the consumer client only.
+Run `npm ci --prefix reference`, then run `node reference/capture-dates.mjs <browser-directory> --popup-time-fields`. The browser fixture verifies S2 1.8.2 against the pinned npm integrity and Git revision `064154814f6de5cd96968947b982431f8e6ff605`. The 21 Chromium traces use Chromium 141.0.7390.37, Arial, 720 by 650 CSS pixels, DPR 1, light theme, reduced motion and the fixed time February 28, 2024 at 17:00 UTC in America/New_York. Playwright directs input to its dedicated headless page. The native fixture dispatches Slint window events to the consumer client only.
 
 The paired assertions cover the following cases.
 
 - Day omits both clock rows. Hour, minute and second include the corresponding clock segments. Single edits preserve the calendar day and hidden precision. Range edits preserve the other endpoint.
 - Edit in the popover, return to the anchor and edit again, reopen, then replace the controlled value while open. A host assignment updates the editor without another value callback.
 - Tab from the calendar grid into the time segments. Shift+Tab returns from the first time field to the grid and wraps from the calendar header to the end period in the range. Escape restores the trigger or the original editable segment. A time edit keeps the popover open.
+- Start a provisional range and tab or click into the clock row. The default Select behavior commits the previewed dates, preserves both clocks, and emits one value change. With close-on-selection enabled, the close follows the value change. The keep-open path leaves the clock row available.
 - In en-GB, type a clock before selecting a date, dismiss and reopen, then commit a date or range. On the keep-open path, select dates first and complete the clocks. Arabic RTL presentation shows localized digits and periods and mirrors the order of the fields.
 - Check disabled and read-only behavior. A native-only test feeds the popover a partly populated controlled range, then verifies that the pending edit survives while completing the other endpoint. A second native-only test normalizes a skipped New York hour through the host resolver and verifies that both the field value and accessible hour reflect the resolver.
 
@@ -42,7 +43,7 @@ For WSLg, stage the same archive a second time in the proof directory with `node
 
 ## Desktop results
 
-The staged archive from `5298305da42d513a11b1fabdddd2c8e7726103ef` contains 164 files and is 759,229 bytes. Its SHA-256 is `2a0ee21fa86618c1121f1372e6c24c870e7570279198ff64c64d8a2ad0cebc7a`. All three desktop runs used consumers built from that same archive.
+The staged archive from `daea184b4bc73dee7b8cf5a491fee16b16a97615` contains 164 files and is 759,297 bytes. Its SHA-256 is `32762602c802fef140e665cdde3ba9daa9712515235e47f9891b3de6178e5cff`. All three desktop runs used consumers built from that same archive.
 
 | Client | Desktop evidence | Paired assertions |
 | --- | --- | --- |
