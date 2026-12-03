@@ -391,7 +391,7 @@
         "colorwheel-continuous-ramp"
       ],
       "status": "in-progress",
-      "pr": 147,
+      "pr": 258,
       "acceptance": "Audit packaged sources and third-party material, validate a standalone consumer on all target platforms, record known differences and release readiness.",
       "resume": "Verified preview 6 at 408980c, both full local plans, the external applications and all four downloaded assets. Follow remaining native platform, component and distribution acceptance in the release index."
     },
@@ -1614,9 +1614,9 @@
       "needs": [
         "navigation"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Compare width, row imagery, staggered heading fades and focus during expansion, collapse, reversal and reduced motion in Chromium and a packaged application on Windows and both WSLg clients.",
-      "resume": "Review the packaged width, reveal reversals, selection and focus evidence on the three local runtime paths.",
+      "resume": "PR 254 merged. Width and reveal reversals, focus, route and pointer behavior matched the bounded profiles in Windows and both WSLg clients. Physical presentation remains in #10.",
       "pr": 254
     },
     {
@@ -1643,9 +1643,9 @@
         "overlays",
         "extended-workspace-distribution"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Compare modal roles, naming, background actions, nested restoration and window isolation in the browser, UIA and both WSLg AT-SPI clients using the archived external application.",
-      "resume": "Verify nested modal isolation, sibling window independence, focus restoration and stale actions with the combined provider runtime on all three local paths.",
+      "resume": "PR 256 merged. The extended runtime isolates nested modal providers with held-action rejection, sibling-window independence and both restore-focus checks on UIA and both WSLg AT-SPI paths. Stock behavior is documented.",
       "pr": 256
     },
     {
@@ -1659,7 +1659,8 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare time validity at the bound date across anchor, calendar and popup edits, separate range endpoints, precision and zoned input on each locally available native path.",
-      "resume": "Determine the reference models for date availability, complete date-time validation and empty time placeholders."
+      "resume": "Strengthen the complete 39-state comparison and detect corrupted initial and host-replaced values before accepting the bounded date-time profiles.",
+      "pr": 257
     },
     {
       "id": "reproducible-extended-envelope",

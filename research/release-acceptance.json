@@ -8,17 +8,10 @@
     "31": "Popover, tooltip and dialogs",
     "33": "Menus and pickers",
     "39": "Drag, drop and file triggers",
-    "176": "Native validation relationships and focus",
     "182": "General Popover exit hit testing",
-    "188": "WSLg table and tree workloads",
-    "189": "Native table cell focus and lookup",
-    "190": "Async loading in editable menus",
     "201": "Disclosure and Accordion interruption profiles",
-    "235": "Time fields in picker popovers",
     "236": "Interrupted Show all transitions",
-    "242": "SideNav panel and row motion",
     "243": "Wrapped Text skeleton line geometry",
-    "248": "Modal provider roles and background isolation",
     "252": "Complete date-time bounds in picker edits",
     "259": "Match indeterminate progress cycles and preference changes",
     "260": "Verify wrapped selection labels and group descriptions"
@@ -35,8 +28,8 @@
       "areas": [
         "performance"
       ],
-      "remaining": "Windows measurements cover selected Divider, Switch, ListView, TableView and TreeView workloads. Candidate-wide timing, mixed-DPI transitions, hardware input and optical presentation still need separate evidence.",
-      "check": "Repeat the archived workloads at their recorded refresh rates. Add overlay animation, mixed controls and DPI changes. Record the candidate archive, render backend, time distributions, unmatched images, idle counters and the input and presentation endpoints used.",
+      "remaining": "Windows measurements cover selected Divider, Switch, ListView, TableView, TreeView and Popover workloads. Candidate-wide timing, mixed-DPI transitions, hardware input and optical presentation need separate evidence.",
+      "check": "Repeat the archived workloads at their recorded refresh rates, including the 165 Hz Popover trials. Add mixed controls and DPI changes. Record the archive, renderer, distributions, unmatched images, idle counters and measurement endpoints.",
       "targets": [
         "windows-winit"
       ],
@@ -180,7 +173,7 @@
         ],
         "source": "docs/form-validation-verification.md#observations",
         "issues": [
-          176
+          10
         ]
       }
     ],
@@ -359,9 +352,10 @@
         "remaining": "The comparison asserts interior and backdrop samples. Typography, warning glyphs, arrow shadow, decorated projected Wayland and Linux assistive-technology interactions have separate limits.",
         "check": "Exercise opening, focus restoration and animated dismissal in client-decorated windows. Compare full geometry, typography and shadows at 1× and 2× and capture real OS focus, UIA and AT-SPI roles.",
         "issues": [
-          31,
-          248
-        ]
+          31
+        ],
+        "observed": "On Windows UIA and both WSLg AT-SPI paths the optional runtime isolated nested Dialog and AlertDialog providers, rejected covered actions, kept sibling windows usable and restored provider focus after both closes. Stock exposed the covered controls.",
+        "source": "docs/modal-provider-isolation.md#observed-results"
       },
       {
         "id": "overlay-exit-timing",
@@ -454,7 +448,6 @@
         ],
         "source": "docs/menus-verification.md#editable-menu-loading-comparison",
         "issues": [
-          190,
           33
         ]
       },
@@ -509,7 +502,7 @@
           "SideNavSection"
         ],
         "issues": [
-          242
+          10
         ]
       }
     ],
@@ -589,7 +582,6 @@
           "DateRangePicker"
         ],
         "issues": [
-          235,
           252
         ],
         "observed": "PR 246 compared single and range popup time editors on Windows and both WSLg clients, including range preview commitment by Tab and pointer.",
@@ -715,8 +707,8 @@
         "areas": [
           "performance"
         ],
-        "remaining": "The WSLg benchmark still needs protocol-specific timing and resource measurements. Physical input latency and native compositor presentation need separate evidence.",
-        "check": "Record editing, resize, expansion, jumps and idle on each projected client with its timestamp endpoints, observed model reads, viewport ranges and memory.",
+        "remaining": "Physical input latency and native Linux compositor presentation still need measurement. Fedora WSLg results cover one process per case and protocol.",
+        "check": "Repeat the archived workloads on physical Linux desktops and record refresh, presentation endpoints, run-to-run variation, model reads and memory.",
         "entries": [
           "TableView",
           "TableBody",
@@ -725,12 +717,11 @@
           "TreeViewItem",
           "TreeViewLoadMoreItem"
         ],
-        "source": "docs/performance-table-tree.md#windows-results",
+        "source": "docs/performance-table-tree.md#fedora-wslg-results",
         "issues": [
-          188,
           10
         ],
-        "observed": "At the nominal 165 Hz Windows setting, all 600 directed actions at 24 ms spacing matched a DXGI desktop image. At 8 ms spacing all 200 actions completed and 132 matched an image. The fixture also recorded public viewport ranges, lazy reads and idle resources."
+        "observed": "Windows and both WSLg protocols measured editing, resize, expansion, jumps and idle. The Fedora jump and idle cases used one million lazy rows or items, with 512 columns for the table."
       },
       {
         "id": "table-native-navigation",
@@ -738,8 +729,8 @@
         "areas": [
           "accessibility"
         ],
-        "remaining": "The extended adapter delegates focus to the active realized row. Individual body cells and header focus still need distinct native focus, and lookup of a cell by its logical coordinates remains unavailable.",
-        "check": "Navigate from the header through cells and across a virtualized boundary. Compare row and cell focus, logical coordinates and native table lookup on UIA and AT-SPI.",
+        "remaining": "Stock focus and lookup differ. AT-SPI Table interface support, cache and event consistency during child replacement, and assistive speech or braille still need separate evidence.",
+        "check": "Observe provider notifications and cached child identities during scroll and replacement. Exercise direct AT-SPI Table queries and record actual assistive output.",
         "entries": [
           "TableView",
           "TableHeader",
@@ -750,11 +741,10 @@
           "TreeViewItem"
         ],
         "issues": [
-          189,
           10
         ],
-        "source": "docs/tables-accessibility.md#standard-consumer-verification",
-        "observed": "The standard extended sources exposed seven roles in one mixed-family window on Windows, WSLg Wayland and XWayland. A separate table consumer using those sources exercised tree expansion, selection, sorting and scrolling."
+        "source": "docs/table-cell-accessibility.md#verification",
+        "observed": "The optional runtime exposed realized table cell focus and UIA Grid lookup on Windows. Both WSLg clients verified live focused objects and coordinate lookup through AT-SPI object attributes after scrolling and reordering."
       }
     ],
     "notifications": [

@@ -26,7 +26,9 @@ test('every scoped Slint import keeps the original verification and inherited re
   const resize = table.gaps.find(gap => gap.id === 'table-resize');
   assert.deepEqual(resize.issues, [10]);
   assert.match(resize.observed, /tightened bounds/);
-  assert.deepEqual(table.gaps.find(gap => gap.id === 'table-native-navigation').issues, [189, 10]);
+  const navigation = table.gaps.find(gap => gap.id === 'table-native-navigation');
+  assert.deepEqual(navigation.issues, [10]);
+  assert.equal(navigation.source, 'docs/table-cell-accessibility.md#verification');
   assert.deepEqual(resize.entries, ['TableView', 'TableHeader', 'Column']);
   assert.ok(!table.records.find(record => record.name === 'TreeView').gaps.includes(resize.id));
 });

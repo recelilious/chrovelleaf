@@ -323,7 +323,7 @@ add({
     theme: context('<ActionButton', 'ActionButton supplies trigger treatment and Menu supplies the overlay palette.')
   },
   AlertDialog: {
-    verification: overlayVerification('compared'),
+    verification: overlayVerification('compared', ['docs/modal-provider-isolation.md#observed-results']),
     size: 'AlertDialogProps.size', options: opts('AlertDialogProps.variant AlertDialogProps.autoFocusButton'),
     states: states('isPrimaryActionDisabled isSecondaryActionDisabled'),
     interaction: action('#autoFocusButton', 'Configures which of the displayed actions receives autofocus and wires cancel, primary and optional secondary callbacks.'),
@@ -698,7 +698,7 @@ add({
     theme: spectrum('#isInvalid', 'Uses dual field treatments with validation, focus and an overlay surface.')
   },
   Dialog: {
-    verification: overlayVerification('compared'),
+    verification: overlayVerification('compared', ['docs/modal-provider-isolation.md#observed-results']),
     size: 'DialogProps.size', options: opts('DialogProps.isDismissible DialogProps.isKeyboardDismissDisabled'),
     states: states('isDismissible isKeyboardDismissDisabled'),
     interaction: action('<Modal', 'Wraps dialog content in a modal and hands dismissal settings to the modal owner. Provides heading, content and action slots.'),
