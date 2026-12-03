@@ -107,7 +107,7 @@ const deepMenuEvidence = ['docs/menus-verification.md#deep-submenu-comparison',
 const liveMenuOptionsEvidence = ['docs/menus-verification.md#in-place-picker-and-combobox-updates',
   'Enter and Tab left disabled or removed options uncommitted after an in-place model update.'];
 const localizedMenuEvidence = ['docs/menus-verification.md#localized-option-matching',
-  'Compared locale-sensitive visibility, editor focus, stable key commit and custom filtering in fourteen cases.'];
+  'Compared locale-sensitive visibility, punctuation, supplementary characters, editor focus, stable key commit and custom filtering in twenty-eight cases.'];
 
 const publicPartEvidence = (verification, anchor, status) => Object.fromEntries(
   Object.entries(verification).map(([target, cell]) => [target, {
