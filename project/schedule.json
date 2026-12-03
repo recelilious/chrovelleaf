@@ -1173,9 +1173,9 @@
         "disclosure",
         "native-semantics"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Reproduce native Expand and Collapse, heading and keyed panel relationships in both stock and extended Windows UIA and Fedora AT-SPI profiles. Verify an external consumer and document the supported relationships.",
-      "resume": "PR 153 repairs table/tree preparation and verifies dynamic Disclosure relations and actions in a combined native Windows tree. Check the latest dynamic AT-SPI results before merge.",
+      "resume": "Merged PR 153 after Windows UIA and all four stock and extended WSLg AT-SPI checks. The extended preparer composes with Table and Tree. See docs/disclosure-accessibility.md for dynamic relationships, actions and the remaining environment limits.",
       "pr": 153
     },
     {
@@ -1189,9 +1189,9 @@
         "distribution"
       ],
       "status": "in-progress",
-      "pr": null,
+      "pr": 158,
       "acceptance": "Verify a packaged native X11 drag source with a separate text and multi-file target on Xvfb and WSLg XWayland. Exercise negotiation, replacement, rejection, cancellation and single completion.",
-      "resume": "Implement the pinned Xdnd source contract on codex/x11-drag-source. Record peer processes, offers and accepted operations for each X server."
+      "resume": "PR 158 implements the native X11 source. Review selection ownership and drag negotiation, then verify the packaged client against separate peers on Xvfb and WSLg XWayland."
     },
     {
       "id": "resumable-local-ci",
@@ -1239,7 +1239,8 @@
         87,
         93,
         151,
-        11
+        11,
+        155
       ]
     },
     {

@@ -8,6 +8,7 @@ import {homedir} from 'node:os';
 import {join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {parseArgs} from 'node:util';
+import {relocateManifest} from '../distribution/manifest.mjs';
 import {accessKitLicenses, applyChanges, upstream, widgets} from './patches.mjs';
 
 const {values: {menus}, positionals: [mode, input, output, checkout, ...extra]} = parseArgs({
@@ -56,12 +57,14 @@ if (!menus) {
   for (const entry of ['Cargo.toml', 'build.rs', 'src', 'ui']) {
     cpSync(join(fixture, entry), join(consumer, entry), {recursive: true});
   }
-  applyChanges(consumer, [
-    ['Cargo.toml', 'chrovelleaf = { path = "../.." }\npng',
-      'chrovelleaf = { path = "../chrovelleaf-0.1.0" }\npng'],
-    ['Cargo.toml', 'chrovelleaf = { path = "../.." }\nslint-build',
-      'chrovelleaf = { path = "../chrovelleaf-0.1.0" }\nslint-build'],
-  ]);
+  const examples = join(fixture, 'examples');
+  if (existsSync(examples)) cpSync(examples, join(consumer, 'examples'), {recursive: true});
+  const manifest = join(consumer, 'Cargo.toml');
+  const sourceManifest = readFileSync(manifest, 'utf8');
+  const relocated = relocateManifest(sourceManifest, new Set(['chrovelleaf']),
+    path => resolve(fixture, path) === project, '../chrovelleaf-0.1.0');
+  assert.notEqual(relocated, sourceManifest, 'Expected a Chrovelleaf path dependency in the menus fixture');
+  writeFileSync(manifest, relocated);
 }
 cpSync(menus ? join(fixture, 'Cargo.lock') : lockfile, join(consumer, 'Cargo.lock'));
 if (mode === 'extended') {
