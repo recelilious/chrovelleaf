@@ -27,6 +27,8 @@ export component IndicatorPortalWindow inherits Window {
     }
     ProgressCircle {
         x: 248px; y: 22px;
+        width: self.preferred-width;
+        height: self.preferred-height;
         visible: root.default-motion;
         indeterminate: true;
         accessibility-label: "Indexing";
@@ -40,6 +42,8 @@ export component IndicatorPortalWindow inherits Window {
     }
     ProgressCircle {
         x: 248px; y: 22px;
+        width: self.preferred-width;
+        height: self.preferred-height;
         visible: !root.default-motion;
         indeterminate: true;
         accessibility-label: "Indexing";

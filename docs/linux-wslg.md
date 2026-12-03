@@ -87,6 +87,8 @@ The fixture reported scale factor 1 and 320×160 physical pixels on both paths. 
 
 Use the [isolated Fedora display server procedure](linux-servers.md) to test Weston headless and standalone Xvfb.
 
+Use the [Fedora indicator preference fixture](linux-indicator-portal.md) to test the installed desktop portal and indicator paint with an external consumer on both projected protocols.
+
 ## Queue tests from Windows
 
 Run `tools/with-linux.ps1` from PowerShell 7. Worktrees share a Fedora session slot for builds that prepare a live fixture and for window tests. An additional `-BuildOnly` slot can run an independent compilation while the session slot is occupied. It sets `CARGO_TARGET_DIR` to a separate user cache at `$HOME/.cache/chrovelleaf/build-only`, and supports one build at a time. Use this slot for work such as `cargo check` that finishes without launching a client or writing into another running job's output. Add `-Desktop` only for the command that takes keyboard or pointer control.
