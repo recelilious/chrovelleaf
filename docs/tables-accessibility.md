@@ -2,6 +2,8 @@
 
 Issue [#129](https://github.com/recelilious/chrovelleaf/issues/129) uses the public table example as a standalone consumer of the Cargo archive. Stock and extended builds use the same named `@chrovelleaf` imports and one winit accessibility tree. The [table and tree contract](tables-contract.md) records the pinned React Aria source and the logical coordinate convention.
 
+Resizable headers now supply sorting and resize commands through the column menu. The probes invoke those menu items and verify the resulting width through UIA RangeValue or AT-SPI Value. Use `-ColumnsOnly` for `probe-uia.ps1` and `--columns-only` for `atspi-probe.py` to run the provider action subset without requiring desktop foreground focus. [Column resize observations](table-column-resize.md#native-observations)
+
 The extended preparation command uses the reviewed [native semantics installer](native-semantics.md). It retains the exact Slint 1.19.1 and AccessKit source pins and upstream notices. It adds the table-specific patches to the extracted copy and appends the touched files to the modification notices. The standard Cargo archive continues to use stock Slint.
 
 ## Reproduce

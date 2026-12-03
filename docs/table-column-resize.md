@@ -30,8 +30,28 @@ node reference/tables-resize-compare.mjs "$out/reference/browser-resize.json" "$
 
 Use the existing [WSLg table runner](tables-verification.md#reproduce-on-the-development-host) and the same comparator for each protocol's `native.json`. Run the [native accessibility probes](tables-accessibility.md) to open the column header menu and read the resizer through the platform provider. The directed fixtures keep keyboard and pointer events inside the test window.
 
+To build from the inspected archive, use a clean checkout and a fresh output directory. Run `node tools/check-consumer-package.mjs --audit --save-archive <output>` and `node tools/check-consumer-package.mjs --fixture tables --archive <output>/chrovelleaf-0.1.0.crate`. The [table accessibility preparation](tables-accessibility.md#reproduce) can also stage a stock consumer from the same archive for interactive runs. For a Fedora shell without the Rust path, export `PATH="$HOME/.cargo/bin:$PATH"` before building through the project launcher.
+
 ## Pinned browser trace
 
 Chromium 141.0.7390.37 used the synthetic inventory at scale 1 with reduced motion, a fine pointer and the `en-US` and `ar-AE` locales. The sortable Name column had a starting width of 144 px and a 96–220 px range. Right changed the width to 154 px in LTR and 134 px in RTL. Up grew the width in both locales. Keyboard Escape after a change to 154 px retained 154 px. Enter, Space and Tab kept their respective changes. After reaching 220 px, a single step back produced 210 px. At 96 px, the first step in the opposite direction produced 106 px. A 36 px drag towards the inline end grew 106 px to 142 px in both directions. Release outside the header reported 142 px once.
 
 The browser pressed Enter on the restored menu button and used End to reach Resize column. Enter and Space started resizing on key-down when the item had focus. The range took focus, moved on arrow key-down and finished on Escape key-down. After closing resize, the focused DOM element varied by how the interaction opened. The native consumer restores the logical header on keyboard completion and keeps the next focus target on blur. Its width callback suppresses repeated equal values at a bound. The comparator checks visible width steps and ordered start and end notifications. [Pinned menu item keys](https://github.com/adobe/react-spectrum/blob/740c6c5c4a717ca8c82fc4d15d199f6166cd42dc/packages/react-aria/src/menu/useMenuItem.ts#L313)
+
+## Native observations
+
+On December 3, 2026 the stock consumers were prepared from the audited 160-member archive for `b30a61c9b9e8996dc280d3e91280955c622d8cb3`, SHA-256 `d8b23881a77a5a2eb75a1f2033fe8cf0995e1d055a125e94620721902c7cea7e`. The shared `--fixture tables` also built a standalone consumer from that archive.
+
+| Target | Directed fixture and pinned comparison |
+| --- | --- |
+| Windows 11 25H2 build 26200.8655 | Passed with winit software. LTR and RTL each matched 18 widths and 12 start or end callbacks. |
+| Fedora 44 WSLg Wayland | Passed with the Wayland-only winit software consumer. LTR and RTL each matched 18 widths and 12 start or end callbacks. |
+| Fedora 44 WSLg XWayland | Passed with the X11-only winit software consumer. LTR and RTL each matched 18 widths and 12 start or end callbacks. |
+
+Each native fixture also checked that re-entering the menu reached the same header after keyboard completion, disabled and removed columns ended once, and disabling the table during a captured mouse drag rolled back without a second callback on release. The resize-only column offered one command. The sort-only column kept direct sorting.
+
+The stock Windows UIA column probe used the final archive. The extended UIA probe used the earlier `896f8d8` archive before menu key-down timing changed. Each activated the explicit sort commands, read bounds of 96–220 and width 144 through RangeValue, requested 200, observed a single step to 154, and reopened to read the committed width after Escape. The Windows column probes omit the global foreground assertion. The full provider probe could not activate both the previous baseline app and the new app on this host.
+
+AT-SPI 2.60.6 passed the same stock menu actions and range updates on Wayland and XWayland using the final archive. The full XWayland probe also observed native focus on the range. The Wayland run used the column subset after the foreground tree check lost activation. Its directed fixture still verified the logical header focus and resizing keyboard sequence.
+
+Physical touch, pen gestures, held-key repeat, external capture interruption, macOS and native Linux desktops outside WSLg remain untested. Custom header menu items and intrinsic browser column sizing remain unsupported.
