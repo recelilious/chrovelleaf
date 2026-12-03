@@ -393,7 +393,7 @@
       "status": "in-progress",
       "pr": 258,
       "acceptance": "Audit packaged sources and third-party material, validate a standalone consumer on all target platforms, record known differences and release readiness.",
-      "resume": "Preview 6 is verified at 408980c. The 4afdc7c Windows source rebuild, registry dry run and prepared workspace passed. The external Windows archive consumer also completed all 20 pages. Collect both complete CI receipts and independent Fedora package and runtime checks."
+      "resume": "Preview 6 is verified at 408980c. At 4afdc7c both an extracted archive and the pinned Git dependency passed the 20-page Windows consumer. Windows reproduced the source archive and optional 26-member bundle. Collect complete local CI and independently compare the Fedora packages and client runs."
     },
     {
       "id": "press",
@@ -1529,8 +1529,8 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare editor and stepper focus rings, modality changes, repeated pointer stepping and traversal in Chromium and the archived native consumer.",
-      "resume": "PR 274 traces mixed editor and stepper focus, discards disabled drafts, and verifies opt-in window modality with a plain sibling. Review the upstream stale outline, Slint forwarded focus fallback, and platform receipts before deciding which differences still need work.",
-      "pr": 274
+      "resume": "PR 274 merged mixed focus and disable behavior. PR 279 preserves the selected protocol for the opt-in window observer. Collect projected native input on Wayland and XWayland and compare with the Windows sibling trace.",
+      "pr": 279
     },
     {
       "id": "extended-workspace-distribution",
@@ -1774,6 +1774,19 @@
       "status": "in-progress",
       "acceptance": "Compare timed pending, early cancellation, completion, repeat and retained focus with the same real Windows assistive client on pinned Chromium and the archived Button. Identify the speech and provider endpoints and preserve the tested desktop state.",
       "resume": "Set up the dedicated test window and screen-reader profile and establish the pinned reference announcement trace."
+    },
+    {
+      "id": "divider-fractional-placement",
+      "title": "Match Divider straight-body placement at fractional origins",
+      "issue": 280,
+      "owner": "divider",
+      "branch": "codex/divider-fractional-placement",
+      "needs": [
+        "divider"
+      ],
+      "status": "in-progress",
+      "acceptance": "Measure pinned and native straight edges independently of their caps across both axes and five scales. Compare aligned, shifted and nested positions, keep public layout stable and reject a one-device-pixel translation.",
+      "resume": "Use the existing five-scale capture and record physical edge coordinates before evaluating the packaged correction."
     }
   ],
   "reviews": [
