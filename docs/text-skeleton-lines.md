@@ -100,9 +100,9 @@ $fixture` under the desktop guard to check accessibility.
 
 Chromium 141.0.7390.37 rendered the pinned fixture at a 330 × 240 CSS px
 viewport and DPR 2. The native consumer imported the public Text from the
-audited crate at source revision `01a2f5fcb8e6e3807a74817c38dc614ba334f6e1`.
+audited crate at source revision `70dc7b50a4446dadfb22025ac0174336086e6ef7`.
 Archive SHA-256 was
-`edda3ecb41ba25cc336c4ad94c6c1f1cfd0c53f2ff5bc813693b79fea75a4d00`.
+`731f25ace07112e1fbfb8eb60bbc45244a89629752c4f22d258d0d364b606658`.
 The consumer used winit's software renderer, a 330 × 240 logical px window,
 scale factor 2 and local Arial at 20 logical px. Font and viewport inputs were
 matched to the browser, including the direction and alignment for each sample.
