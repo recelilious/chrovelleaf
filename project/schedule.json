@@ -685,7 +685,7 @@
       "owner": "menus",
       "status": "implemented-with-gaps",
       "pr": 173,
-      "resume": "PR 173 verified locale filtering, packaged search data, custom matching and the optional dependency-free build helper. Issue 190 tracks asynchronous loading."
+      "resume": "The archived asynchronous result comparisons passed in PR 198. Issue 283 tracks large-model row realization and the focused option across editable result changes."
     },
     {
       "id": "navigation",
@@ -1760,7 +1760,8 @@
       ],
       "status": "in-progress",
       "acceptance": "Verify the overlap between a retained ActionBar and an active modal using a real externally prepared workspace. Compare held actions, counters, visibility, sibling windows and focus across the pinned browser, Windows UIA and both WSLg AT-SPI paths.",
-      "resume": "Prepare the 4afdc7c standard and extended consumers and establish a browser overlap witness before verifying provider action delivery."
+      "resume": "Review the browser UIA and two-window native workspace receipts from the frozen 4afdc7c kit. Compare the stock counterexample and both modal close orders.",
+      "pr": 282
     },
     {
       "id": "button-pending-reader",
@@ -1787,6 +1788,19 @@
       "status": "in-progress",
       "acceptance": "Measure pinned and native straight edges independently of their caps across both axes and five scales. Compare aligned, shifted and nested positions, keep public layout stable and reject a one-device-pixel translation.",
       "resume": "Use the existing five-scale capture and record physical edge coordinates before evaluating the packaged correction."
+    },
+    {
+      "id": "editable-menu-virtualization",
+      "title": "Virtualize the native editable menu result list",
+      "issue": 283,
+      "owner": "menus",
+      "branch": "codex/editable-menu-virtualization",
+      "needs": [
+        "menu-async-loading"
+      ],
+      "status": "in-progress",
+      "acceptance": "Bound realized editable menu rows to the viewport while preserving distant selection, keyboard and pointer behavior, section layout, asynchronous replacement and provider access. Record large-model timings and packaged comparisons on each available client.",
+      "resume": "Trace the pinned ComboBox Virtualizer and measure live row counts in the old external consumer at two large sizes before changing row realization."
     }
   ],
   "reviews": [

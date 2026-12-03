@@ -12,7 +12,8 @@
     "268": "Match the two-dimensional ColorArea gradient across channel pairs",
     "272": "Verify exiting collection actions inside a modal provider workspace",
     "277": "Verify pending Button announcements with a Windows screen reader",
-    "280": "Match Divider straight-body placement at fractional origins"
+    "280": "Match Divider straight-body placement at fractional origins",
+    "283": "Virtualize the native editable menu result list"
   },
   "availableTargets": [
     "windows-winit",
@@ -469,7 +470,8 @@
         ],
         "source": "docs/menus-verification.md#editable-menu-loading-comparison",
         "issues": [
-          33
+          33,
+          283
         ]
       },
       {
