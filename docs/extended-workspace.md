@@ -1,0 +1,32 @@
+# Extended Chrovelleaf in an existing Cargo workspace
+
+The extended runtime uses the normal `@chrovelleaf` import and the host's `build.rs`, Slint sources, window backend, and entry point. It composes the native accessibility additions with live Popover exit routing. The supported source set uses Chrovelleaf 0.1.0, Slint and `slint-build` 1.19.1, and the exact patched Slint and AccessKit packages listed in the bundle manifest. The same preparation works for a standalone package and for members of a Cargo workspace.
+
+## Release bundle contract
+
+The version 1 source preparation bundle contains the exact audited Chrovelleaf `.crate`, a manifest identifying the source revision and file digests, the preparation commands, the reviewed overlay inputs and the applicable notices. Keep the archive SHA-256 from the release alongside the downloaded archive and check it before extraction or execution. The bundle contains source preparation code. The application needs its ordinary Rust and Slint dependencies at runtime.
+
+Use Node.js, Git, `tar`, and the application's Cargo toolchain. The `fetch` command populates a directory with the checksum-pinned Slint and AccessKit registry archives. The application fetches its own dependencies with Cargo. `prepare` and `verify` work offline. Preparation leaves the release archive, input cache, application source and manifests untouched. It creates a source directory and `cargo-overlay.toml`. An identical prepared directory can be verified and reused. A changed input or edited prepared directory is an error. Use a new destination to prepare a different bundle.
+
+```sh
+node /path/to/bundle/tools/native-semantics/workspace.mjs fetch /path/to/overlay-inputs
+node /path/to/bundle/tools/native-semantics/workspace.mjs prepare /path/to/extended /path/to/overlay-inputs
+```
+
+## Connect an existing application
+
+Point the application's Chrovelleaf build dependency at `<extended>/chrovelleaf-0.1.0`. If Rust application code uses Chrovelleaf, point that runtime dependency at the same prepared directory and keep its chosen features. Use `default-features = false` on the build-only helper. Keep `slint` and `slint-build` pinned to `=1.19.1`. Select the applicable winit and accessibility features on `slint`. The usual `chrovelleaf::library_paths()` call continues to register the Slint library.
+
+Pass the generated config to Cargo from the workspace root. It supplies the registry patches without writing a `[patch]` section into the application. Cargo creates or updates the application's own lock when fetching the newly configured graph. Keep that lock at the workspace root. Apply the same backend, package and feature selections to all builds of the chosen application.
+
+```sh
+cargo fetch --config /path/to/extended/cargo-overlay.toml
+node /path/to/bundle/tools/native-semantics/workspace.mjs verify /path/to/extended /path/to/workspace/Cargo.toml
+cargo build --offline --locked --config /path/to/extended/cargo-overlay.toml
+```
+
+Run verification with the native target and the feature flags used by the application. The verifier checks that Cargo resolved the prepared Chrovelleaf, the pinned Slint compiler and runtime, and the applicable winit accessibility sources. Resolve version conflicts, conflicting Cargo overrides or an out-of-date workspace lock before building the extended application. The standard crate can still be used with stock Slint through the normal Cargo and Slint import configuration.
+
+## Redistribution records
+
+Keep the exact release bundle and its digest, the workspace lock and build configuration, the input archive identities, the prepared source and modification notices, and the license texts applicable to the resulting application. Select the upstream Slint license that covers the distribution and supply any corresponding source and attribution it requires. The bundle's reviewed deltas and pinned inputs reconstruct the modified dependencies. Retain the application's own source and build instructions with any corresponding-source distribution. [Cargo patch behavior](https://doc.rust-lang.org/cargo/reference/overriding-dependencies.html#the-patch-section)
