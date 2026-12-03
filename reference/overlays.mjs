@@ -7,6 +7,7 @@ import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 import {chromium} from 'playwright';
 import pngjs from 'pngjs';
+import {measureExitActions, measureExitLifecycle} from './overlay-exit-lifecycle.mjs';
 
 const dir = fileURLToPath(new URL('.', import.meta.url));
 const output = process.argv[2] ?? join(dir, 'artifacts', 'overlays');
@@ -50,8 +51,10 @@ const viewport = {width: 640, height: 440};
 const arrowsOnly = process.argv.includes('--arrows-only');
 const handoverOnly = process.argv.includes('--tooltip-handover-only');
 const exitPaintOnly = process.argv.includes('--exit-paint-only');
+const exitLifecycleOnly = process.argv.includes('--exit-lifecycle-only');
+const exitUiaOnly = process.argv.includes('--exit-lifecycle-uia-only');
 const exitLatencyOnly = process.argv.includes('--exit-latency-only');
-const exitOnly = exitPaintOnly || exitLatencyOnly;
+const exitOnly = exitPaintOnly || exitLifecycleOnly || exitUiaOnly || exitLatencyOnly;
 let browser;
 const getSurface = page => page.locator('#surface, [role="dialog"], [role="alertdialog"], [role="tooltip"]').last();
 
@@ -345,10 +348,14 @@ async function measureExitLatency(browser) {
 }
 
 try {
-  browser = await chromium.launch({headless: true, args: ['--force-color-profile=srgb', '--disable-gpu']});
+  const args = ['--force-color-profile=srgb', '--disable-gpu'];
+  if (exitUiaOnly) args.push('--force-renderer-accessibility', '--enable-features=UiaProvider');
+  browser = await chromium.launch({headless: !exitUiaOnly, args});
   const result = {browser: browser.version(), viewport, locale: 'en-US', cases: {}, traces: {}};
   if (handoverOnly) result.traces.tooltipHandover = await tooltipHandover(browser);
   if (exitPaintOnly) result.traces.exitPaint = await captureExitPaint(browser);
+  if (exitLifecycleOnly) result.traces.exitLifecycle = await measureExitLifecycle(browser, base, viewport, output);
+  if (exitUiaOnly) result.traces.exitActions = await measureExitActions(browser, base, viewport);
   if (exitLatencyOnly) result.traces.exitLatency = await measureExitLatency(browser);
   if (!exitOnly && !handoverOnly && !arrowsOnly && !process.argv.includes('--traces-only')) {
     result.horizontal = await captureHorizontal(browser);
