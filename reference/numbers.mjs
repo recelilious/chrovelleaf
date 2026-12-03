@@ -43,6 +43,7 @@ const html = `<!doctype html><html lang="en-US"><meta charset="utf-8"><title>Spe
 const files = new Map(outputFiles.map(file => ['/' + basename(file.path), file.text]));
 const origin = 'http://numbers.test';
 const browser = await chromium.launch({headless: true, args: ['--force-color-profile=srgb', '--disable-gpu']});
+assert.equal(browser.version(), '141.0.7390.37');
 await mkdir(output, {recursive: true});
 
 async function makePage(colorScheme, deviceScaleFactor, path) {
@@ -65,6 +66,126 @@ async function makePage(colorScheme, deviceScaleFactor, path) {
     .catch(error => { throw new AggregateError([error, ...errors.map(reason => new Error(reason))]); });
   assert.deepEqual(errors, []);
   return page;
+}
+
+async function focusBehavior(theme) {
+  const page = await makePage(theme, 1, '');
+  const trace = {};
+  const amount = page.getByRole('textbox', {name: 'Amount'});
+  const increase = page.getByRole('button', {name: 'Increase Amount'});
+  const label = page.locator('.number label');
+  const before = page.locator('#before');
+  const group = page.locator('.number [role=group]');
+  const mark = async name => {
+    await page.evaluate(() => new Promise(requestAnimationFrame));
+    trace[name] = await group.evaluate(group => {
+      const elements = [group, group.querySelector('input'), group.querySelector('[slot=decrement]'),
+        group.querySelector('[slot=increment]')];
+      return {
+        active: ['group', 'editor', 'decrease', 'increase'][elements.indexOf(document.activeElement)]
+          ?? (document.activeElement === document.body ? 'body'
+            : document.activeElement.id === 'before' ? 'before' : 'next'),
+        draft: elements[1].value,
+        outlines: elements.map(el => {
+          const css = getComputedStyle(el);
+          return css.outlineStyle === 'none' ? null : [css.outlineColor, css.outlineWidth, css.outlineOffset];
+        }),
+        focusVisible: elements.map(el => el.hasAttribute('data-focus-visible')),
+        cssFocusVisible: elements[1].matches(':focus-visible'),
+        changes: window.numericEvents.splice(0)
+      };
+    });
+  };
+  const scriptFocus = target => target.evaluate(el => el.focus());
+  const scriptBlur = target => target.evaluate(el => el.blur());
+  await mark('idle');
+  await scriptFocus(amount);
+  await mark('initial-programmatic');
+  await amount.click();
+  await mark('editor-click-on-ring');
+  await page.keyboard.press('Home');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowUp');
+  await mark('editor-keys');
+  await page.keyboard.press('Control+a');
+  await page.keyboard.press('1');
+  await mark('editor-type');
+  await page.keyboard.press('Escape');
+  await mark('editor-escape');
+  await page.keyboard.press('Tab');
+  await mark('tab-out');
+  await page.keyboard.press('Shift+Tab');
+  await mark('shift-tab-in');
+  await page.keyboard.press('Shift+Tab');
+  await mark('shift-tab-out');
+  await page.keyboard.press('Tab');
+  await mark('tab-in');
+  await before.click();
+  await amount.click();
+  await mark('direct-editor-click');
+  await before.click();
+  await label.click();
+  await mark('label-click');
+  await before.click();
+  await scriptFocus(amount);
+  await mark('programmatic-after-pointer');
+  await scriptBlur(amount);
+  await page.keyboard.press('Escape');
+  await scriptFocus(amount);
+  await mark('programmatic-after-keyboard');
+  await scriptBlur(amount);
+  await before.click();
+  await page.keyboard.press('Tab');
+  await amount.hover();
+  await mark('pointer-move-on-ring');
+
+  await increase.click();
+  await mark('stepper-from-keyboard-editor');
+  await before.click();
+  await increase.hover();
+  await page.mouse.down();
+  await mark('stepper-down');
+  await page.waitForFunction(() => window.numericEvents.length >= 1, {timeout: 2000});
+  await mark('stepper-repeat');
+  await page.mouse.move(735, 30);
+  await page.mouse.up();
+  await mark('stepper-release-outside');
+  await page.keyboard.press('ArrowDown');
+  await mark('stepper-then-arrow');
+  await page.keyboard.press('Escape');
+  await mark('stepper-then-escape');
+  await scriptBlur(amount);
+  await scriptFocus(increase);
+  await mark('programmatic-stepper-after-keyboard');
+  await page.keyboard.press('Space');
+  await mark('keyboard-stepper-activation');
+  await scriptBlur(increase);
+  await before.click();
+  await scriptFocus(increase);
+  await mark('programmatic-stepper-after-pointer');
+  await scriptFocus(amount);
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => window.setNumericDisabled(true));
+  await mark('disabled');
+  await page.waitForTimeout(180);
+  await mark('disabled-settled');
+  await page.evaluate(() => window.setNumericDisabled(false));
+  await mark('reenabled');
+  await scriptFocus(amount);
+  await mark('focus-after-reenable');
+  await scriptBlur(amount);
+  await mark('blur');
+  await increase.dispatchEvent('click', {detail: 0, pointerType: ''});
+  await mark('virtual-stepper');
+  await page.keyboard.press('Space');
+  await mark('virtual-stepper-space');
+  await before.click();
+  await page.mouse.move(735, 30);
+  await page.keyboard.press('Escape');
+  await scriptFocus(amount);
+  await mark('script-after-host-key');
+  await page.context().close();
+  return trace;
 }
 
 async function behavior() {
@@ -276,6 +397,12 @@ async function checkRegressions() {
 }
 
 try {
+  if (process.argv.includes('--focus-only')) {
+    const focus = {reference: {version: s2.version, commit: s2.commit, chromium: browser.version()},
+      light: await focusBehavior('light'), dark: await focusBehavior('dark')};
+    await writeFile(join(output, 'browser-focus.json'), JSON.stringify(focus, null, 2) + '\n');
+    console.log(`Captured Chromium ${browser.version()} NumberField focus in ${output}`);
+  } else {
   const regressions = await checkRegressions();
   const results = {reference: {version: s2.version, commit: s2.commit, chromium: browser.version()},
     behavior: await behavior(), regressions, matrix: {}};
@@ -284,6 +411,7 @@ try {
   }
   await writeFile(join(output, 'browser.json'), JSON.stringify(results, null, 2) + '\n');
   console.log(`Captured Chromium ${browser.version()} observations in ${output}`);
+  }
 } finally {
   await browser.close();
 }
