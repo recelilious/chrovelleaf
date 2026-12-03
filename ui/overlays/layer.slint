@@ -11,6 +11,7 @@ export struct OverlayAnchor { x: length, y: length, width: length, height: lengt
 
 export global OverlayExitCapture {
     callback sample(length, length, length, length, bool) -> image;
+    callback has-visible-focus() -> bool;
 }
 
 // Rounded tip from React Spectrum S2 1.8.2, src/Popover.tsx, Apache-2.0.
@@ -271,7 +272,9 @@ export component OverlayLayer inherits Rectangle {
     function finish-presentation() {
         if (root.has-presented) {
             root.has-presented = false;
-            root.restore-focus();
+            if (!root.live-content-exit || !OverlayExitCapture.has-visible-focus()) {
+                root.restore-focus();
+            }
         }
     }
 

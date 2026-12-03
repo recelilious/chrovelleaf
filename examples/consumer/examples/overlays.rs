@@ -130,6 +130,18 @@ async fn verify_modal_live_exit(ui: &ModalLiveExitFixture) {
     ui.set_open(false);
     wait(20).await;
     assert!(ui.get_origin_focused() && ui.get_surface_opacity() == 0.0);
+    #[cfg(feature = "overlay-exit-paint")]
+    {
+        ui.set_reduced(false);
+        ui.set_open(true);
+        wait(320).await;
+        ui.set_open(false);
+        wait(20).await;
+        ui.invoke_focus_outside();
+        assert!(ui.get_outside_focused());
+        wait(240).await;
+        assert!(ui.get_outside_focused() && !ui.get_origin_focused());
+    }
     println!(
         "fixture: modal child paint, updated AX name, pointer, Tab, reversal and return focus"
     );
@@ -1075,10 +1087,15 @@ fn main() -> Result<(), Box<dyn Error>> {
     if mode.as_deref() == Some("--verify-modal-live-exit") {
         let ui = ModalLiveExitFixture::new()?;
         ui.set_frameless(frameless);
+        #[cfg(feature = "overlay-exit-paint")]
+        ui.global::<OverlayExitCapture>()
+            .on_has_visible_focus(chrovelleaf::overlays::exit_focus_guard(ui.as_weak()));
         let weak = ui.as_weak();
         slint::spawn_local(async move {
             wait(160).await;
             verify_modal_live_exit(&weak.unwrap()).await;
+            // Leave a frame-report interval before the display smoke runner observes exit.
+            wait(350).await;
             slint::quit_event_loop().expect("quit live modal fixture");
         })?;
         ui.run()?;

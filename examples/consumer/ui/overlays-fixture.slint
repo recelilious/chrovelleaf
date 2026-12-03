@@ -490,6 +490,7 @@ export component ModalLiveExitFixture inherits Window {
     out property <bool> origin-focused: origin.focus-visible;
     out property <bool> first-focused: first.focus-visible;
     out property <bool> next-focused: next.focus-visible;
+    out property <bool> outside-focused: outside.focus-visible;
     out property <int> activations;
     out property <length> marker-x: marker.absolute-position.x + marker.width / 2;
     out property <length> marker-y: marker.absolute-position.y + marker.height / 2;
@@ -497,8 +498,10 @@ export component ModalLiveExitFixture inherits Window {
     out property <length> first-y: first.absolute-position.y + first.height / 2;
 
     public function focus-child() { first.focus(); }
+    public function focus-outside() { outside.focus(); }
 
     origin := Button { x: 12px; y: 12px; text: "Origin"; }
+    outside := Button { x: 110px; y: 12px; text: "Outside"; }
     dialog := Dialog {
         open <=> root.open;
         heading: "Live exit";

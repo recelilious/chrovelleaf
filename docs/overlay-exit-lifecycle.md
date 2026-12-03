@@ -13,6 +13,7 @@ On 2026-12-03, pinned Chromium 141.0.7390.37 used a 640 × 440 viewport at scale
 | Keyboard at close and mid-exit | Tab from the first child reaches its sibling. Direct focus reaches the first child. Enter activates it. | Same as default Popover. | Same child-to-child behavior. |
 | Live mutation and partial occlusion | At 80 ms, AX exposes the updated button name. The visible paint changes from red to blue at opacity 0.817 while a top-layer rectangle covers the other half. | Same as default Popover. | At 40 ms, AX exposes the updated name and the visible half changes to blue. Effective opacity across ancestors is about 0.597. |
 | Unmount | Child disappears from the DOM and AX. Focus is briefly on BODY and returns to the origin by two frame callbacks. The underlying button receives click. | Same as default Popover. | Same as default Popover. |
+| Focus moved outside | The external button that received programmatic focus during exit keeps focus after unmount. | Same as default Popover. | Same as default Popover. |
 | Reversal while fading | Same child and name remain mounted. Opacity is continuous and pointer input is enabled again. | Same as default Popover. | Same child, name, opacity and pointer access continue. |
 | Reduced motion | The media query matched and the 200 ms opacity and translate transitions remained active in this Provider fixture. Focus returned after the child eventually unmounted. | Same as default Popover. | The media query matched and exit animation and mounting still persisted beyond two frame callbacks in this fixture. Focus returned after unmount. |
 
@@ -32,6 +33,13 @@ node reference/overlays.mjs "$evidence/exit-lifecycle" --exit-lifecycle-only
 The separately audited sampler in #157 retains paint captured at close and hides the subtree on logical close. Its current focus restoration, Tab exclusion, role removal and reduced-motion handling describe the native adapter. The Chromium trace establishes continued child paint, accessibility and keyboard behavior through exit, and a pointer difference between Popover and Dialog. The live implementation should follow each observed profile. An explicit host reduced-motion override may continue to request immediate transition, independently of how the pinned browser fixture handles CSS media preference.
 
 The native Dialog can keep its existing child tree during the fade. Logical dismissal releases its Escape and Tab containment. The children keep receiving pointer and keyboard input while the surface is visible, and the origin is restored when the fade completes. Reversal preserves the focused child. The Window winit/software debug fixture passed at 1× and 2×, including a changed marker and accessible child name, keyboard and pointer activation, Tab, reversal, focus restoration, and explicit reduced motion.
+
+Under the existing `overlay-exit-paint` Cargo feature the host can register the pinned Slint focus query. It works independently of the paint sampler. The guard skips a return-focus callback when a focused item remains visible after the Dialog content hides. With stock Slint alone the host's existing `restore-focus` callback can check its own focus state before moving focus.
+
+```rust
+ui.global::<OverlayExitCapture>()
+    .on_has_visible_focus(chrovelleaf::overlays::exit_focus_guard(ui.as_weak()));
+```
 
 ```powershell
 cargo build --locked --manifest-path examples/consumer/Cargo.toml --features overlay-exit-paint --example overlays

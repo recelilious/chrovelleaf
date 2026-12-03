@@ -194,6 +194,20 @@ async function profileTrace(browser, base, viewport, output, profile) {
   await reduced.locator('[data-exit-target] #exit-child').waitFor({state: 'detached'});
   const reducedRemoved = await afterFrames(reduced);
   await reduced.close();
+
+  const outsidePage = await openFixture(browser, base, viewport, profile);
+  await closeAtStart(outsidePage);
+  const outsideFocus = await outsidePage.evaluate(() => {
+    document.querySelector('#exit-after').focus();
+    const duringExit = window.exitRead().active;
+    for (const animation of window.exitAnimations) animation.finish();
+    return duringExit;
+  });
+  await outsidePage.locator('[data-exit-target] #exit-child').waitFor({state: 'detached'});
+  const outsideAfter = (await afterFrames(outsidePage)).active;
+  assert.equal(outsideFocus, 'exit-after');
+  assert.equal(outsideAfter, 'exit-after');
+  await outsidePage.close();
   const pointerTarget = profile === 'dialog' ? 'exit-child' : 'exit-under';
   const activation = profile === 'dialog' ? 'child' : 'under';
   for (const stage of [close, middle]) {
@@ -215,7 +229,8 @@ async function profileTrace(browser, base, viewport, output, profile) {
   assert.equal(reducedClose.matchesReducedMotion, true);
   assert.equal(reducedAfterFrame.mounted, true);
   assert.equal(reducedRemoved.active, 'exit-origin');
-  return {initial, close, middle: {...middle, time}, removed, reversed, reducedClose, reducedAfterFrame, reducedRemoved};
+  return {initial, close, middle: {...middle, time}, removed, reversed, reducedClose, reducedAfterFrame, reducedRemoved,
+    outsideFocus, outsideAfter};
 }
 
 export async function measureExitLifecycle(browser, base, viewport, output) {
