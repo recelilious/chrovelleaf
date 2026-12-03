@@ -84,7 +84,7 @@ export component Menu inherits MenuStyle {
     accessible-role: AccessibleRole.list;
     accessible-label: root.accessible-name;
     accessible-enabled: root.interactive;
-    accessible-delegate-focus: root.interactive && scope.has-focus ? root.key-index(root.focused-key) : -1;
+    accessible-delegate-focus: root.interactive && scope.has-focus ? root.active-index : -1;
     preferred-height: self.rows-height;
     preferred-width: 192px;
     forward-focus: scope;
@@ -124,7 +124,7 @@ export component Menu inherits MenuStyle {
     }
 
     function reveal-focused() {
-        let index = root.key-index(root.focused-key);
+        let index = root.active-index;
         if (index >= 0) { root.reveal-row(root.row-top(index)); }
     }
 
@@ -152,7 +152,7 @@ export component Menu inherits MenuStyle {
     }
 
     function activate-key(key: string, keyboard-key: string) {
-        let index = root.key-index(key);
+        let index = key == root.focused-key ? root.active-index : root.key-index(key);
         if (index < 0 || !root.interactive) { return; }
         let row = root.displayed[index];
         if (!row.enabled || row.kind == MenuRowKind.section) { return; }

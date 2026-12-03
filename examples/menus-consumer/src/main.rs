@@ -5,6 +5,7 @@ mod async_loading;
 #[cfg(feature = "ime-probe")]
 mod ime_probe;
 mod menu_locale_filter;
+mod model_work;
 mod nested_menus;
 mod trigger_modes;
 mod verify;
@@ -50,6 +51,12 @@ fn main() -> Result<(), slint::PlatformError> {
         .backend_name("winit".into())
         .renderer_name("software".into())
         .select()?;
+    if flags.iter().any(|argument| argument == "--model-work") {
+        return model_work::run(
+            directory.expect("artifact directory").into(),
+            flags.iter().any(|argument| argument == "--frameless"),
+        );
+    }
     if flags.iter().any(|argument| argument == "--trigger-modes") {
         return trigger_modes::run(
             directory.expect("artifact directory").into(),

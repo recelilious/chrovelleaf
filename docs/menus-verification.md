@@ -275,6 +275,8 @@ The browser used DOM readiness after scripted input. At 2,048 options it observe
 
 The source model read counters distinguish realization from filtering. At 16,384 options the open workload read 166,400 source rows across its binding and input steps, wheel read zero, and filtering read 33,280. Larger models still increase host-model work when the collection or query changes.
 
+The later [release model comparison](#editable-model-work-comparison) measures publication and opening as separate steps.
+
 All three archived clients repeated the independent async completions, hidden and restored paging, disabled gating, and the existing loading comparison. UI Automation on Windows and AT-SPI on each WSLg protocol passed all 11 loading and completed states, including editor focus, named progress and the empty text. The Windows probe uses the exact JSON key spelling for PowerShell's ordered hashtable. Windows also passed the four regular menu profiles, four nested menu profiles, both trigger densities and all 56 localized-filter cases. Physical input, physical presentation timing, screen-reader speech, macOS, and Linux outside WSLg remain unmeasured.
 
 Stage `menus-consumer` against the extracted audited Cargo archive with `stageFixture` from `tools/distribution/consumer.mjs` and build from its lockfile. The baseline counting mode also works against the parent archive. Use a fresh directory for each run.
@@ -296,6 +298,46 @@ if [[ $protocol == wayland ]]; then frame_args+=(--frameless); fi
 python3 tools/linux/smoke.py --timeout 120 --require-exit --logs "$out/virtual-$protocol-receipt" \
   "$protocol" "$client" "$out/virtual-$protocol" --virtual-rows "${frame_args[@]}"
 ```
+
+## Editable model work comparison
+
+The [model invalidation contract](menus-contract.md#editable-model-invalidation) follows the pinned React Stately ComboBox and React Aria Autocomplete filter dependencies. The external fixture binds its instrumented Slint model to one public control at a time. It records `row_data` and `row_count` calls at the host model and calls to the custom `MenuLogic.visible-rows` override. The fixture uses group headings every 64 options, a disabled option per group, and a named distant option. Each release client uses winit/software at scale 1.
+
+The previous release archive is `e6e828a` (SHA-256 `5e097aeb88d678131f1fb350f30bd02b639191958cbfb7277e80286b3469179a`), with the same menu runtime as the issue's base `62548d5`. The candidate archive is `ad67a64` (SHA-256 `32458fb20ad2146784bb4554fee3be82bb67c7165fb1fd282fc1b97b9f1fc916`). Both extracted packages use the same staged standalone fixture and release lockfile. This trace measures model publication separately from opening the popup. The earlier debug capture combined those operations and bound the same model to both test controls.
+
+At publication the previous Windows client made three matcher calls with the instrumented host callback. The popup, inline list and initial unused submenu slot all received the source model. Empty-key label lookups also walked the source. The candidate forwards the source and query to the active editable presentation, creates submenu slots on demand and skips label lookup for an empty selection. The default projection indexes its stable keys and resolves navigation against indexed rows. Host-provided result models keep observable lookup and on-demand navigation.
+
+| Options | Logical rows | Publish reads, old → new | Query reads, old → new | Same-length disable reads, old → new | Model replacement reads, old → new |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 2,048 | 2,080 | 10,400 → 2,080 | 4,160 → 2,080 | 10,400 → 2,080 | 10,400 → 2,080 |
+| 16,384 | 16,640 | 83,200 → 16,640 | 33,280 → 16,640 | 83,200 → 16,640 | 83,200 → 16,640 |
+
+The same counts apply to both controls, with default and host matching. The comparison rejects the old archive on the single-pass publication bound. Opening and repeated arrow navigation after publication read zero source rows in both revisions. At 16,384 options, accepting the distant option in Autocomplete went from 16,641 source reads to zero. For ComboBox it went from 66,562 to 33,281, including its source label lookup and the resulting query change. A locale change now makes one pass through the model. Query and source changes still rebuild the filtered projection. A custom result model may require a linear lookup for a distant key.
+
+The probe disables a focused row with a write to the same model and checks that Return emits no action. It then renames and reenables the row, replaces the model, and changes the old model while the replacement remains focused. Only the replacement commits. The trace also checks in-place selected-label changes while the ComboBox is closed, a locale change for `ISPARTA`, and a host matcher dependency that can remove the active result without changing the source or query.
+
+The timings run from model publication or directed input to a completed software snapshot, including a 12 ms focus-timer settling interval. Selection also records synchronous dispatch through the action callback. The table shows single release runs in milliseconds at 16,384 options with default matching.
+
+| Client | Control | Publish, old → new | Open, old → new | Four arrows, old → new | Filter, old → new | Action dispatch, old → new |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Windows | ComboBox | 294.0 → 14.2 | 220.9 → 15.2 | 135.4 → 14.8 | 250.3 → 25.1 | 64.7 → 5.8 |
+| Windows | Autocomplete | 281.5 → 14.4 | 50.2 → 14.3 | 135.4 → 14.3 | 363.0 → 24.9 | 22.5 → <0.1 |
+| WSLg Wayland | ComboBox | 412.6 → 15.4 | 202.0 → 17.3 | 98.3 → 17.4 | 227.7 → 23.8 | 54.7 → 3.9 |
+| WSLg Wayland | Autocomplete | 180.7 → 14.6 | 45.8 → 14.5 | 109.5 → 14.5 | 296.3 → 22.8 | 17.0 → <0.1 |
+| WSLg XWayland | ComboBox | 396.1 → 14.7 | 195.5 → 15.0 | 101.7 → 14.8 | 228.7 → 23.9 | 55.8 → 4.0 |
+| WSLg XWayland | Autocomplete | 182.0 → 14.4 | 41.8 → 14.4 | 107.6 → 14.3 | 282.2 → 22.9 | 17.1 → <0.1 |
+
+All eight cases passed on both archives for each client. The Wayland smoke receipts report a configured toplevel and a committed shared-memory buffer. The XWayland receipts report a viewable X window. Both protocols report status 0. The candidate also repeated the scoped async loading and viewport regressions on all three clients. The stock UI Automation and both stock AT-SPI probes verified native disclosure, item activation, editor input and focus restoration. On Windows the candidate repeated the four regular and four nested menu profiles, both trigger densities and 56 localized-filter cases. Physical display presentation, real-device input latency, screen-reader speech, macOS and native Linux outside WSLg remain unmeasured.
+
+```powershell
+# Stage the same menus-consumer fixture with each extracted archive.
+cargo build --release --locked --offline --manifest-path "$stage/fixture/Cargo.toml"
+& "$project/tools/with-desktop.ps1" -Program $before -ArgumentList @("$out/before", '--model-work')
+& "$project/tools/with-desktop.ps1" -Program $after -ArgumentList @("$out/after", '--model-work')
+node tools/compare-menu-model-work.mjs "$out/before" "$out/after"
+```
+
+For WSLg, build each extracted fixture with the same release options, `--no-default-features` and `--features wayland` or `--features x11`. Use the guarded desktop queue and `tools/linux/smoke.py --require-exit` for each client and the same `--model-work` argument. Use `--frameless` on Wayland. Run the comparison on each pair of fresh report directories.
 
 ## Known differences
 
