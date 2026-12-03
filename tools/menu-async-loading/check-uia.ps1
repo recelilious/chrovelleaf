@@ -6,6 +6,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+. (Join-Path $PSScriptRoot '../fixture-window.ps1')
 $uia = [System.Windows.Automation.AutomationElement]
 $scope = [System.Windows.Automation.TreeScope]::Descendants
 $types = [System.Windows.Automation.ControlType]
@@ -51,6 +52,8 @@ if ((Test-Path -LiteralPath $stagePath) -or (Get-ChildItem -LiteralPath $directo
 $start = [Diagnostics.ProcessStartInfo]::new($Client)
 $start.UseShellExecute = $false
 foreach ($argument in @($directory, '--async-loading', '--async-ax')) { $start.ArgumentList.Add($argument) }
+$previousWindow = [Chrovelleaf.FixtureWindow]::GetForegroundWindow()
+$testWindow = [IntPtr]::Zero
 $fixture = [Diagnostics.Process]::Start($start)
 $results = [ordered]@{}
 try {
@@ -63,7 +66,11 @@ try {
             if ($fixture.HasExited) { throw "Fixture exited before $stage with code $($fixture.ExitCode)." }
             if ($fixture.MainWindowHandle -and (Test-Path -LiteralPath $stagePath) -and
                 [IO.File]::ReadAllText($stagePath) -eq $stage) {
-                $observed = Get-Stage ($uia::FromHandle($fixture.MainWindowHandle))
+                $testWindow = $fixture.MainWindowHandle
+                if ($stage -eq 'combo-closed' -and [Chrovelleaf.FixtureWindow]::GetForegroundWindow() -ne $testWindow) {
+                    [void][Chrovelleaf.FixtureWindow]::SetForegroundWindow($testWindow)
+                }
+                $observed = Get-Stage ($uia::FromHandle($testWindow))
                 if ($observed -and $observed.editorFocused -and $observed.description -eq [string]$expected.Description -and
                     $observed.progress.Count -eq [int]($null -ne $expected.Progress) -and
                     (!$expected.Progress -or ($observed.progress[0].Name -eq $expected.Progress -and !$observed.progress[0].Focusable)) -and
@@ -80,6 +87,10 @@ try {
     $results | ConvertTo-Json -Depth 5 | Set-Content -Encoding utf8NoBOM (Join-Path $directory 'uia.json')
     Write-Output "UI Automation passed $($results.Count) loading and completed states."
 } finally {
+    $restoreFocus = $testWindow -ne [IntPtr]::Zero -and [Chrovelleaf.FixtureWindow]::GetForegroundWindow() -eq $testWindow
     if (!$fixture.HasExited) { $fixture.Kill(); $fixture.WaitForExit() }
     $fixture.Dispose()
+    if ($restoreFocus -and $previousWindow -ne [IntPtr]::Zero) {
+        [void][Chrovelleaf.FixtureWindow]::SetForegroundWindow($previousWindow)
+    }
 }
