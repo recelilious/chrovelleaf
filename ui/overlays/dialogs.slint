@@ -41,6 +41,7 @@ export component CustomDialog inherits ModalSurface {
 }
 
 export component Dialog inherits ModalSurface {
+    live-content-exit: true;
     in property <string> heading;
     in property <string> close-label: "Close";
     in property <bool> dismissible;
@@ -140,6 +141,7 @@ export component FullscreenDialog inherits ModalSurface {
 }
 
 export component AlertDialog inherits Dialog {
+    live-content-exit: false;
     in property <AlertDialogVariant> variant: AlertDialogVariant.confirmation;
     in property <AlertDialogFocus> auto-focus-button: AlertDialogFocus.none;
     in property <string> message;
