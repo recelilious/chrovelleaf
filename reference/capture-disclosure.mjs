@@ -44,6 +44,43 @@ server.listen(0, '127.0.0.1');
 await once(server, 'listening');
 const origin = 'http://127.0.0.1:' + server.address().port;
 
+async function disclosureSemantics(browser) {
+  const page = await browser.newPage({reducedMotion: 'reduce'});
+  try {
+    await page.goto(origin);
+    await page.getByRole('heading', {name: 'Settings', level: 3}).getByRole('button').waitFor();
+    const read = () => page.evaluate(() =>
+      [...document.querySelectorAll('#disclosure [aria-expanded], #accordion [aria-expanded]')].map(button => {
+        const id = button.getAttribute('aria-controls');
+        const panel = document.getElementById(id);
+        return {
+          name: button.textContent.trim(), id, heading: button.closest('h3')?.localName,
+          expanded: button.getAttribute('aria-expanded') === 'true',
+          isLabelledByTrigger: panel?.getAttribute('aria-labelledby') === button.id,
+          hidden: panel?.getAttribute('aria-hidden') === 'true',
+          panelRole: panel?.getAttribute('role')
+        };
+      }));
+    const closed = await read();
+    assert.equal(closed.length, 4);
+    assert.equal(new Set(closed.map(item => item.id)).size, 4);
+    for (const item of closed) {
+      assert.ok(item.id && item.heading === 'h3' && item.isLabelledByTrigger);
+      assert.ok(!item.expanded && item.hidden && item.panelRole === 'group');
+    }
+    const button = page.getByRole('button', {name: 'Settings'});
+    await button.click();
+    const [opened] = await read();
+    assert.ok(opened.expanded && !opened.hidden && opened.isLabelledByTrigger);
+    await button.click();
+    const [dismissed] = await read();
+    assert.ok(!dismissed.expanded && dismissed.hidden && dismissed.isLabelledByTrigger);
+    return {closed, opened, dismissed};
+  } finally {
+    await page.close();
+  }
+}
+
 async function sample(page, trace, step) {
   trace[step] = await page.evaluate(() => {
     const disclosure = document.querySelector('#disclosure [aria-expanded]');
@@ -225,6 +262,7 @@ let browser;
 try {
   browser = await chromium.launch({args: ['--force-color-profile=srgb', '--disable-gpu']});
   const result = {s2, browser: browser.version(), dpr: 1, cases: {}};
+  result.disclosureSemantics = await disclosureSemantics(browser);
   for (const colorScheme of ['light', 'dark']) {
     const page = await browser.newPage({viewport: {width: 700, height: 680}, deviceScaleFactor: 1,
       locale: 'en-US', colorScheme});

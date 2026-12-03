@@ -3,5 +3,9 @@
 slint::include_modules!();
 
 fn main() -> Result<(), slint::PlatformError> {
-    NativeSemantics::new()?.run()
+    if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("--disclosure")) {
+        DisclosureSemantics::new()?.run()
+    } else {
+        NativeSemantics::new()?.run()
+    }
 }

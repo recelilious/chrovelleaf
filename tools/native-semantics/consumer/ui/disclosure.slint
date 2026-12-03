@@ -1,0 +1,78 @@
+// SPDX-License-Identifier: Apache-2.0
+
+import { Accordion, AccordionItem, AccordionItemTitle, AccordionItemPanel, Button,
+    ChrovelleafTheme, Disclosure, DisclosureHeader, DisclosureTitle, DisclosurePanel } from "@chrovelleaf";
+
+export component DisclosureSemantics inherits Window {
+    title: "Chrovelleaf native semantics";
+    no-frame: true;
+    width: 420px;
+    height: 470px;
+    private property <int> disclosure-commits;
+    private property <int> accordion-commits;
+    init => { ChrovelleafTheme.reduced-motion = true; }
+
+    VerticalLayout {
+        padding: 12px;
+        spacing: 4px;
+        Button { text: "Ordinary button"; }
+        Text { text: "Disclosure commits " + root.disclosure-commits; }
+        Text { text: "Accordion commits " + root.accordion-commits; }
+        network := Disclosure {
+            expanded-changed(_) => { root.disclosure-commits += 1; }
+            DisclosureHeader {
+                DisclosureTitle {
+                    text: "Network";
+                    accessible-id: "network-title";
+                    level: 4;
+                    expanded: network.expanded;
+                    activated => { network.toggle(); }
+                }
+            }
+            DisclosurePanel {
+                expanded: network.expanded;
+                accessible-name: "Network panel";
+                region: true;
+                Text { text: "Network contents"; }
+                inner := Disclosure {
+                    width: 220px;
+                    DisclosureTitle {
+                        text: "Proxy";
+                        accessible-id: "proxy-title";
+                        expanded: inner.expanded;
+                        activated => { inner.toggle(); }
+                    }
+                    DisclosurePanel {
+                        expanded: inner.expanded;
+                        accessible-name: "Proxy panel";
+                        Text { text: "Proxy contents"; }
+                    }
+                }
+            }
+        }
+        group := Accordion {
+            expanded-keys-changed(_) => { root.accordion-commits += 1; }
+            for entry in [{ key: "alpha", id: "alpha-title", level: 2, title: "Advanced", panel: "Alpha panel", enabled: true },
+                          { key: "beta", id: "beta-title", level: 5, title: "Advanced", panel: "Beta panel", enabled: true },
+                          { key: "locked", id: "locked-title", level: 3, title: "Unavailable", panel: "Locked panel", enabled: false }]: item := AccordionItem {
+                key: entry.key;
+                expanded: group.is-expanded(self.key);
+                enabled: entry.enabled;
+                AccordionItemTitle {
+                    accessible-id: entry.id;
+                    text: entry.title;
+                    level: entry.level;
+                    enabled: item.enabled;
+                    expanded: item.expanded;
+                    activated => { group.toggle-key(item.key); }
+                }
+                AccordionItemPanel {
+                    expanded: item.expanded;
+                    accessible-name: entry.panel;
+                    Text { text: entry.key + " contents"; }
+                }
+            }
+        }
+        Rectangle { vertical-stretch: 1; }
+    }
+}
