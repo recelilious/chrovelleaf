@@ -3,13 +3,13 @@ use std::error::Error;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
+use crate::native_winit::winit::event::WindowEvent;
+use crate::native_winit::winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
+use crate::native_winit::winit::window::WindowLevel;
+use crate::native_winit::{EventResult, WinitWindowAccessor};
 use serde::Serialize;
 use serde_json::{json, Map, Value};
 use slint::platform::{Key, PointerEventButton, WindowEvent as Directed};
-use slint::winit_030::winit::event::WindowEvent;
-use slint::winit_030::winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
-use slint::winit_030::winit::window::WindowLevel;
-use slint::winit_030::{EventResult, WinitWindowAccessor};
 use slint::{ComponentHandle, LogicalPosition, Model, SharedString, Timer, TimerMode};
 
 #[cfg(target_os = "linux")]
@@ -404,18 +404,14 @@ fn action(run: &mut Run, window: &TableTreeProbeWindow, host: &Host, case: Case,
 pub fn run(args: impl Iterator<Item = String>) -> Result<Value, Box<dyn Error>> {
     let config = Rc::new(Config::parse(args)?);
     let case = config.case;
-    slint::BackendSelector::new()
-        .backend_name("winit".into())
-        .renderer_name("software".into())
-        .with_winit_window_attributes_hook(move |attributes| {
-            let attributes = attributes.with_resizable(false).with_active(false);
-            if cfg!(windows) && !case.idle() {
-                attributes.with_window_level(WindowLevel::AlwaysOnTop)
-            } else {
-                attributes
-            }
-        })
-        .select()?;
+    crate::select_winit(move |attributes| {
+        let attributes = attributes.with_resizable(false).with_active(false);
+        if cfg!(windows) && !case.idle() {
+            attributes.with_window_level(WindowLevel::AlwaysOnTop)
+        } else {
+            attributes
+        }
+    })?;
     let window = TableTreeProbeWindow::new()?;
     let host = Rc::new(Host::install(&window, case));
     #[cfg(windows)]

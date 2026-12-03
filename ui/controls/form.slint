@@ -1,6 +1,6 @@
 import { ControlSize } from "../types.slint";
 import { TextFieldContext, FieldLabelPosition, FieldLabelAlignment, FieldNecessityIndicator,
-    FormValidation, FormField, FormValue } from "text-fields.slint";
+    FormValidation, FormValidationContext, FormField, FormValue } from "text-fields.slint";
 import { TextFieldTokens } from "../generated/text-field-tokens.slint";
 
 export struct FormEvaluation {
@@ -25,6 +25,15 @@ export component Form inherits VerticalLayout {
     in property <FieldNecessityIndicator> necessity-indicator: FieldNecessityIndicator.icon;
     in property <length> side-label-width;
     in property <FormValidation> validation: FormValidation.native;
+    private property <int> validation-attempt;
+    private property <int> validation-reset;
+    private property <int> invalid-index: -1;
+    out property <FormValidationContext> validation-context: {
+        mode: root.validation,
+        attempt: root.validation-attempt,
+        reset: root.validation-reset,
+        first-invalid-index: root.invalid-index,
+    };
     out property <TextFieldContext> field-context: {
         enabled: root.enabled,
         required: root.required,
@@ -43,7 +52,12 @@ export component Form inherits VerticalLayout {
         let fields = root.fields;
         let result = FormSupport.evaluate(fields, root.validation);
         if result.ready {
-            if result.invalid-index >= 0 && result.invalid-index < fields.length {
+            let failure = result.invalid-index >= 0 && result.invalid-index < fields.length;
+            if root.validation == FormValidation.native && (failure || result.invalid-index == -1) {
+                root.invalid-index = result.invalid-index;
+                root.validation-attempt += 1;
+            }
+            if failure {
                 root.invalid-field(result.invalid-index, fields[result.invalid-index].name);
             } else if result.invalid-index == -1 {
                 root.submitted(result.values);
@@ -52,6 +66,8 @@ export component Form inherits VerticalLayout {
     }
 
     public function reset() {
+        root.invalid-index = -1;
+        root.validation-reset += 1;
         root.reset-requested();
     }
 

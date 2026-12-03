@@ -3,15 +3,15 @@ use std::error::Error;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
+use crate::native_winit::winit::event::WindowEvent;
+use crate::native_winit::winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
+use crate::native_winit::winit::window::WindowLevel;
+use crate::native_winit::{EventResult, WinitWindowAccessor};
 use chrovelleaf::collection::{
     Collection as Controller, Direction, Input, Mode, Model, Modifiers, Options, Row,
 };
 use serde::Serialize;
 use serde_json::{json, Value};
-use slint::winit_030::winit::event::WindowEvent;
-use slint::winit_030::winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
-use slint::winit_030::winit::window::WindowLevel;
-use slint::winit_030::{EventResult, WinitWindowAccessor};
 use slint::{ComponentHandle, Model as SlintModel, Timer};
 
 use crate::{
@@ -328,18 +328,14 @@ impl Run {
 pub fn run(args: impl Iterator<Item = String>) -> Result<Value, Box<dyn Error>> {
     let config = Config::parse(args)?;
     let active = config.workload != Workload::Idle;
-    slint::BackendSelector::new()
-        .backend_name("winit".into())
-        .renderer_name("software".into())
-        .with_winit_window_attributes_hook(move |attributes| {
-            let attributes = attributes.with_resizable(false).with_active(false);
-            if active && cfg!(windows) {
-                attributes.with_window_level(WindowLevel::AlwaysOnTop)
-            } else {
-                attributes
-            }
-        })
-        .select()?;
+    crate::select_winit(move |attributes| {
+        let attributes = attributes.with_resizable(false).with_active(false);
+        if active && cfg!(windows) {
+            attributes.with_window_level(WindowLevel::AlwaysOnTop)
+        } else {
+            attributes
+        }
+    })?;
     let window = ListViewProbeWindow::new()?;
     let rows = Rc::new(Rows::new(config.rows));
     window.set_collection(Collection {

@@ -24,11 +24,16 @@ test('standard and specialized fixtures use the same combined native semantics',
   const staged = path => readFileSync(join(stage, path), 'utf8');
   const core = staged('vendor/i-slint-core-1.19.1/accessibility.rs');
   assert.match(core, /^    DisclosurePart,$/m);
+  assert.match(core, /^    FormPart,$/m);
   assert.match(core, /^    CompactTabPanel,$/m);
   assert.match(core, /^    TableRole,$/m);
   assert.match(core, /^    TreeLevel,$/m);
   const bridge = staged('vendor/i-slint-backend-winit-1.19.1/accesskit.rs');
   assert.match(bridge, /node\.set_labelled_by\(vec!\[title_id\]\)/);
+  assert.match(bridge, /node\.set_described_by\(vec!\[id\]\)/);
+  assert.match(staged('vendor/accesskit_consumer-0.39.2/src/node.rs'), /pub fn described_by\(/);
+  assert.match(staged('vendor/accesskit_windows-0.35.2/src/node.rs'), /UIA_DescribedByPropertyId =>/);
+  assert.match(staged('vendor/accesskit_atspi_common-0.21.1/src/node.rs'), /RelationType::DescribedBy/);
   assert.match(bridge, /node\.set_column_count\(count\)/);
   assert.match(bridge, /node\.set_level\(level\)/);
   assert.match(staged('chrovelleaf-0.1.0/ui/controls/disclosure.slint'), /accessible-disclosure-part: "title"/);

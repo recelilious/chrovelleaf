@@ -705,6 +705,7 @@ name = "chrovelleaf-performance"
 version = "0.1.0"
 dependencies = [
  "chrovelleaf",
+ "i-slint-backend-winit",
  "libc",
  "serde",
  "serde_json",
