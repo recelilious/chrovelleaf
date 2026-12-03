@@ -107,4 +107,4 @@ The visible candidate panel was absent from the UI Automation query, and reading
 | Candidate panel before selection | `[202, 443, 842, 477]` |
 | Candidate panel before cancellation | `[202, 443, 780, 477]` |
 
-Both candidate panels aligned to the caret's left edge. Their top was 9 px below the insertion estimate and 1 px below the visible caret bounds. This sample covers the Windows Microsoft Pinyin SearchField path. TextField and TextArea share the same editor. Physical candidate placement for those controls and other IMEs remains untested.
+Both candidate panels aligned to the caret's left edge. Their top was 9 px below the insertion estimate and 1 px below the visible caret bounds. This sample covers the Windows Microsoft Pinyin SearchField path. The later desktop probe measures TextField and TextArea at explicit, wrapped and scrolled insertion points. [Windows IME editor placement](windows-ime-editor-placement.md)

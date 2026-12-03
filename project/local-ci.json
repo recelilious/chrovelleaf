@@ -526,6 +526,11 @@
     ]
   },
   {
+    "name": "Windows IME caret and candidate placement comparison",
+    "program": "node",
+    "args": ["--test", "reference/measure-windows-ime-editors.test.mjs"]
+  },
+  {
     "name": "Selection caption, option label and help line regressions",
     "program": "node",
     "args": ["--test", "reference/selection-row-lines.test.mjs"]
