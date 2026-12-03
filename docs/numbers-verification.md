@@ -183,10 +183,10 @@ cargo tree --locked --no-default-features --features "$protocol,window-input" \
     --manifest-path examples/numbers/Cargo.toml -e features -i i-slint-backend-winit
 cargo build --locked --no-default-features --features "$protocol,winit-repeat-probe" \
     --manifest-path "$staged/fixture/Cargo.toml"
-python3 -B tools/linux/check-numberfield-wslg-input.py "$protocol" "$exe" "$new_input_dir"
+python3 -B tools/linux/check-numberfield-wslg-input.py "$protocol" "$exe" "$new_input_dir" --archive "$archive"
 ```
 
-The projected probe uses the existing RAIL input helper on a newly owned, title-matched window. It sends Windows cursor motion and Escape through WSLg and checks the winit events, including cursor coordinates over the plain sibling and Escape while that sibling owns focus. Wayland requires recorded `wl_pointer.motion` and `wl_keyboard.key` messages. XWayland requires a reported X11 window ID that belongs to the client on the projected X server. The probe emits `protocol-input.json`, `rail-actions.jsonl`, `native-wire.log` and `winit-modality.log`.
+The projected probe uses the existing RAIL input helper on a newly owned, title-matched window. It sends Windows cursor motion and Escape through WSLg and checks the winit events, including cursor coordinates over the plain sibling and Escape while that sibling owns focus. Wayland requires recorded `wl_pointer.motion` and `wl_keyboard.key` messages. XWayland requires a reported X11 window ID that belongs to the client on the projected X server. The probe emits `protocol-input.json`, `rail-actions.jsonl`, `native-wire.log` and `winit-modality.log`. The protocol receipt hashes the running executable through `/proc/<pid>/exe` and records the supplied archive's SHA-256 and source revision.
 
 ```powershell
 node reference/numbers.mjs --mixed-focus-only

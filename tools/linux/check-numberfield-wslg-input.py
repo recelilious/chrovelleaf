@@ -3,14 +3,16 @@
 
 import argparse
 from contextlib import ExitStack
+import hashlib
 import json
 from pathlib import Path
 import re
 import select
 import subprocess
+import tarfile
 import time
 
-from smoke import session, stop_client, xwayland_extension
+from smoke import executable_identity, session, stop_client, xwayland_extension
 
 
 TITLE = "Chrovelleaf numeric behavior fixture"
@@ -77,7 +79,20 @@ class Rail:
         return {window["handle"]: window["title"] for window in json.loads(self.send("list"))}
 
 
-def exercise(protocol, executable, output):
+def archive_identity(path):
+    if path is None:
+        return None
+    path = path.resolve(strict=True)
+    with path.open("rb") as file:
+        digest = hashlib.file_digest(file, "sha256").hexdigest()
+    with tarfile.open(path, "r:gz") as archive:
+        member = next(member for member in archive if member.name.endswith("/.cargo_vcs_info.json"))
+        with archive.extractfile(member) as metadata:
+            revision = json.load(metadata)["git"]["sha1"]
+    return {"path": str(path), "sha256": digest, "source_revision": revision}
+
+
+def exercise(protocol, executable, output, archive):
     environment, endpoint, projected = session(protocol)
     environment.update(SLINT_SCALE_FACTOR="1")
     wire = output / "native-wire.log"
@@ -119,7 +134,11 @@ def exercise(protocol, executable, output):
         expect("ready")
         window = wait_for(projected_handle, "the new projected numeric fixture")
         rail.send("focus", hwnd=window)
-        evidence = {"protocol": protocol, "socket": str(projected), "client_pid": client.pid}
+        evidence = {
+            "protocol": protocol, "socket": str(projected), "client_pid": client.pid,
+            "input_endpoint": "Windows RAIL input through the projected WSLg server",
+            "executable": executable_identity(client.pid), "archive": archive_identity(archive),
+        }
         if protocol == "wayland":
             expect("protocol wayland")
         else:
@@ -184,6 +203,7 @@ if __name__ == "__main__":
     parser.add_argument("protocol", choices=("wayland", "x11"))
     parser.add_argument("executable", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--archive", type=Path, help="the source archive used by the staged consumer")
     args = parser.parse_args()
     args.output.mkdir(parents=True)
-    exercise(args.protocol, args.executable.resolve(strict=True), args.output.resolve())
+    exercise(args.protocol, args.executable.resolve(strict=True), args.output.resolve(), args.archive)
