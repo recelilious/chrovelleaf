@@ -720,7 +720,7 @@ Native errors and required states use a shared description channel, while the br
 
 **Reproduce** Submit invalid and then corrected fields in the packaged fixture. Record first-invalid focus and visible errors, then trace screen-reader descriptions and required state before and after reset.
 
-**Areas** input, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](text-fields-verification.md#results) · [#10](https://github.com/recelilious/chrovelleaf/issues/10)
+**Areas** input, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](text-fields-verification.md#results) · [#176](https://github.com/recelilious/chrovelleaf/issues/176)
 
 ## Drag, drop and file triggers
 
@@ -754,7 +754,7 @@ Native dash paint and font fitting differ. Mixed DPI, nonmouse drag, Explorer fe
 
 ### Outgoing X11 desktop interoperability and WSLg extensions
 
-**Recorded evidence** From the audited de2518e archive, private Fedora X.Org Xvfb 21.1.26 passed all six XDND modes, including Move, Link through a proxy, peer destruction and both timeouts. Fedora WSLg XWayland 24.1.6 passed the basic six-outcome sequence with separate mapped source and recipient processes. The fd06807 foreground RAIL check passed twice, each with one Win32 Escape cancellation followed by a fresh Copy.
+**Recorded evidence** From the audited de2518e archive, private Fedora X.Org Xvfb 21.1.26 passed all six XDND modes, including Move, Link through a proxy, peer destruction and both timeouts. Fedora WSLg XWayland 24.1.6 passed the basic six-outcome sequence with separate mapped source and recipient processes. The fd06807 foreground RAIL check passed twice, each with one Win32 Escape cancellation followed by a fresh Copy. The final d6772cb binary repeated the six standard outcomes on Xvfb and the projected Escape followed by Copy on WSLg XWayland.
 
 Remaining work covers desktop file-manager interoperability, projected WSLg Move, Link, proxy, destroyed-window and timeout cases, and native X11 desktop input and presentation latency.
 
@@ -762,7 +762,7 @@ Remaining work covers desktop file-manager interoperability, projected WSLg Move
 
 **Entries** `DragPreview`, `DropZone`.
 
-**Areas** input. **Targets** WSLg XWayland. [Source and limits](transfer.md#local-platform-evidence) · [#155](https://github.com/recelilious/chrovelleaf/issues/155)
+**Areas** input. **Targets** WSLg XWayland. [Source and limits](transfer.md#local-platform-evidence) · [#39](https://github.com/recelilious/chrovelleaf/issues/39)
 
 ## Related open issues
 
@@ -773,9 +773,9 @@ Remaining work covers desktop file-manager interoperability, projected WSLg Move
 - Popover, tooltip and dialogs [#31](https://github.com/recelilious/chrovelleaf/issues/31)
 - Menus and pickers [#33](https://github.com/recelilious/chrovelleaf/issues/33)
 - Drag, drop and file triggers [#39](https://github.com/recelilious/chrovelleaf/issues/39)
-- Remaining outgoing X11 drag verification [#155](https://github.com/recelilious/chrovelleaf/issues/155)
 - Table resize and keyboard gestures [#165](https://github.com/recelilious/chrovelleaf/issues/165)
 - High-refresh table and tree workloads [#174](https://github.com/recelilious/chrovelleaf/issues/174)
+- Native validation relationships and focus [#176](https://github.com/recelilious/chrovelleaf/issues/176)
 
 Issue links reflect the 2026-12-03 acceptance review. The linked issue keeps its current status.
 
