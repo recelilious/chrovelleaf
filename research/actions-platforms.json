@@ -148,6 +148,55 @@
       "Physical input timing and native accessibility trees during the exit were outside this follow-up."
     ]
   },
+  "collectionAccessibility": {
+    "issue": 220,
+    "checkedOn": "2026-12-03",
+    "fixture": "examples/actions --collection-accessibility",
+    "nativeProbeRevision": "e2b9a4a277ff1f749474dd9c2327faa5b25b708c",
+    "archive": {
+      "sourceRevision": "b7f04c1416197474d35669a9cfc57e4abd5d13ff",
+      "sha256": "7c3f725ed3d528161a7b8a81f6994dc9ab5717427ce4dec1f4a62ca698fc8ff4",
+      "members": 164,
+      "audit": "Passed on Windows and Fedora"
+    },
+    "browser": {
+      "fixture": "reference/action-bar-lifecycle.mjs",
+      "engine": "Chromium 141.0.7390.37",
+      "lateSampleAnimationMs": 150,
+      "copyTopBelowClipCssPx": 7.31,
+      "accessibleChildren": ["Copy", "Clear selection", "All selected"]
+    },
+    "native": {
+      "renderer": "Slint 1.19.1 winit/software",
+      "animationSlowdown": 24,
+      "action": "The live provider invoked enabled Copy and delivered exactly one callback during the exit.",
+      "lateExit": "Both buttons were absent from fresh provider queries while the bar was still exiting. The 1 selected label stayed exposed.",
+      "dismissed": "The Copy and Clear selection buttons, count and Actions groups were absent. A cached provider action delivered no callback."
+    },
+    "platforms": {
+      "windows-winit": {
+        "status": "passed-with-observed-gap",
+        "provider": "UI Automation InvokePattern",
+        "earlyWallMs": 38,
+        "lateWallMs": 3623,
+        "staleAction": "System.Windows.Automation.ElementNotEnabledException"
+      },
+      "linux-wslg-wayland": {
+        "status": "passed-with-observed-gap",
+        "provider": "AT-SPI Action on an isolated bus",
+        "earlyWallMs": 361,
+        "lateWallMs": 3667,
+        "staleAction": "atspi_error: The application no longer exists (0)"
+      },
+      "linux-wslg-xwayland": {
+        "status": "passed-with-observed-gap",
+        "provider": "AT-SPI Action on an isolated bus",
+        "earlyWallMs": 282,
+        "lateWallMs": 3660,
+        "staleAction": "atspi_error: The application no longer exists (0)"
+      }
+    }
+  },
   "browser": {
     "fixture": "reference/actions.mjs",
     "engine": "Chromium 141.0.7390.37",

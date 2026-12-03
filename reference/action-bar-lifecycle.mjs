@@ -67,7 +67,7 @@ async function run(mode, reducedMotion, focus = 'inside') {
         text: bar?.innerText ?? null, position: cs?.position ?? null, transform: cs?.translate ?? null,
         easing: cs?.transitionTimingFunction ?? null,
         bottomFromHost: br ? hr.bottom - br.bottom : null, height: br?.height ?? null, hostHeight: hr.height,
-        width: br?.width ?? null,
+        width: br?.width ?? null, copyTopFromHostBottom: cr ? cr.top - hr.bottom : null,
         padding: grid ? getComputedStyle(grid).paddingBottom : null, hit: hit?.id ?? null,
         disabled: copy?.disabled ?? null, events: window.trace.slice()};
     };
@@ -131,7 +131,7 @@ async function run(mode, reducedMotion, focus = 'inside') {
     return {mediaReduced, absent, entered, entryMid, open, two, all, closed};
   }
   const exit = await step(0, true);
-  const exitTail = {...await step(180), ax: await ax()};
+  const exitTail = {...await step(150), ax: await ax()};
   const exitMid = {...await step(90), ax: await ax()};
   await page.screenshot({path: join(out, `${reducedMotion}-${focus}-exit.png`)});
   if (focus === 'inside') {
@@ -203,6 +203,7 @@ try {
     assert.equal(p.exitMid.hostHeight, p.absent.hostHeight);
     assert.equal(p.exitMid.hit, 'copy');
     assert.equal(p.exitTail.hit, null);
+    assert.ok(p.exitTail.copyTopFromHostBottom >= 0);
     assert.match(p.exitTail.ax, /button "Copy"/);
     assert.match(p.exitTail.ax, /button "Clear selection"/);
     assert.match(p.exitTail.ax, /All selected/);
