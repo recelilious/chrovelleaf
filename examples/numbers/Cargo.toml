@@ -10,7 +10,8 @@ winit = ["slint/backend-winit"]
 wayland = ["slint/backend-winit-wayland"]
 x11 = ["slint/backend-winit-x11"]
 fixture = ["dep:i-slint-backend-testing", "dep:i-slint-core", "dep:png"]
-winit-repeat-probe = ["fixture", "slint/unstable-winit-030"]
+window-input = ["slint/unstable-winit-030"]
+winit-repeat-probe = ["fixture", "window-input"]
 
 [dependencies]
 i-slint-backend-testing = { version = "=1.19.1", optional = true, features = ["renderer-software"] }

@@ -58,6 +58,7 @@ export component NumericBehavior inherits Window {
 
     public function edit-number() { amount.focus-editor(); amount.select-all(); }
     public function focus-number() { amount.focus-editor(); }
+    public function request-number-focus() { amount.focus(); }
     public function edit-price() { price.focus-editor(); price.select-all(); }
     public function edit-ratio() { ratio.focus-editor(); ratio.select-all(); }
     public function edit-arabic() { arabic.focus-editor(); arabic.select-all(); }
@@ -103,7 +104,7 @@ export component NumericBehavior inherits Window {
     }
 
     after-amount := FocusScope {
-        x: 16px; y: 102px; width: 20px; height: 1px;
+        x: 275px; y: 8px; width: 80px; height: 20px;
         enabled: root.focus-fixture;
     }
 

@@ -161,6 +161,28 @@ export component NumericWindow inherits Window {
 
 Update the property from the host's input path before invoking focus or forwarding an event that can invoke focus. The archived fixture exercises focus during and after unrelated sibling keyboard and pointer input, and checks pointer motion with an already focused editor. It also retains the standalone cases to show the dependency on the host binding.
 
+#### Stepper-to-editor transfer and disable
+
+The mixed trace visits the editor directly, after a stepper, after an editor–stepper round trip, and after visiting an outside control. It also covers explicit blur and a draft of `6` over a committed `3`, with and without an earlier stepper focus. At DPR 1 the locked Chromium 141.0.7390.37, S2 1.8.2 and React Aria 3.53.1 produce 70 observations across light and dark. Each records focus ownership, the text, the committed value, callbacks, and the left edge of the outline and body border. The browser records trusted blur and focusout when disabling the editor. It discards the draft without a value callback.
+
+React Aria's `dist/private/interactions/useFocusWithin.mjs` installs its synthetic-blur observer only on entry to the group. Its `dist/private/interactions/utils.mjs` observer watches the initial native target and disconnects when that target blurs. After a transfer within the group, disabling the input leaves stale group focus styling even though the document body owns focus. Browser screenshots confirm a 2 px blue outline at 2 px offset and, on re-enable, a focused body border. The native component discards the draft and clears the outline on disable. It has a neutral border on re-enable until focus returns. The comparator checks these deliberate rendering differences against both captures, along with the shared behavior. It separately records Slint 1.19.1's generated `focus()` forwarding to the next focusable item when the disabled editor rejects focus. The explicitly guarded `focus-editor()` preserves the existing focus owner.
+
+The external numbers example enables the winit pre-dispatch hook with the `window-input` Cargo feature. It passes window cursor motion, mouse/touch activity and accepted keyboard events to both NumberFields through the explicit binding. The same window hook supplies release and deactivation for stepper repeat. A sibling needs no callback or special focus scope for reporting input. A host already using the per-window hook can use the same observer in its existing callback and continue to propagate the event to Slint. The standalone control continues to use the input it receives when the host supplies no modality. The winit-specific API is unstable and window-scoped. This example does not transfer modality between separate native windows.
+
+The Windows probe directs cursor and Escape messages to the owned winit window. A timer moves focus between the editor and an ordinary sibling without sending a second input event. It checks the focus owners and the actual 2 px outline before and after pointer movement, after script focus with pointer modality, and again with keyboard modality. The WSLg `--capture` runs use fixture-directed events to compare the focus lifecycle and pixels. Real compositor input modality and physical touch hardware remain untested for this path.
+
+```powershell
+node reference/numbers.mjs --mixed-focus-only
+node reference/compare-numberfield-mixed-focus.mjs <native-output> <browser-output>
+
+cargo build --locked --features winit-repeat-probe --manifest-path examples/numbers/Cargo.toml
+& $desktop -Program pwsh.exe -ArgumentList @(
+    '-NoProfile', '-File', 'tools/check-numberfield-winit-modality.ps1',
+    '-Executable', "$env:CARGO_TARGET_DIR/debug/chrovelleaf-numbers.exe", '-Output', "$local/numbers-winit-modality")
+```
+
+Use a fresh local output directory for the winit probe. Numeric `--isolated` and `--capture` emit `native-mixed-light.tsv` and `native-mixed-dark.tsv` in their output directory.
+
 ## Known differences
 
 - Pressed Slider and RangeSlider thumb edges account for all four interactive pixel differences. Chromium uses a CSS perspective transform with subpixel sampling. The native software renderer uses contracted geometry and produces a solid stroke at the probe point. The rest of each thumb's pressed color follows the captured reference.

@@ -1,8 +1,8 @@
-use crate::{fixture::focus_fixture_item, NumericBehavior, NumericStepperRepeatState};
+use crate::{fixture::focus_fixture_item, window_input::WindowInput, NumericBehavior};
 use i_slint_core::{items::FocusReason, window::WindowInner};
 use slint::winit_030::winit::{
     event::{ElementState, WindowEvent},
-    keyboard::{Key, KeyCode, NamedKey, PhysicalKey},
+    keyboard::{Key, NamedKey},
 };
 use slint::winit_030::{EventResult, WinitWindowAccessor};
 use slint::ComponentHandle;
@@ -21,22 +21,19 @@ pub fn run(log: PathBuf) -> Result<(), Box<dyn std::error::Error>> {
     let weak = app.as_weak();
     let first = focus_fixture_item(app.window(), "Increase First count");
     let output = log.clone();
-    let mut state = NumericStepperRepeatState {
-        tracked: true,
-        ..Default::default()
-    };
-    app.set_window_stepper_repeat(state.clone());
+    let mut state = WindowInput::default();
+    app.set_window_modality(state.modality);
+    app.set_window_stepper_repeat(state.repeat.clone());
     app.window().on_winit_window_event(move |window, event| {
         let Some(app) = weak.upgrade() else {
             return EventResult::Propagate;
         };
+        if state.observe(event) {
+            app.set_window_modality(state.modality);
+            app.set_window_stepper_repeat(state.repeat.clone());
+        }
         match event {
             WindowEvent::Focused(active) => {
-                state.active = *active;
-                if !active {
-                    state.generation = state.generation.wrapping_add(1);
-                }
-                app.set_window_stepper_repeat(state.clone());
                 record(
                     &output,
                     if *active { "active" } else { "inactive" },
@@ -44,15 +41,8 @@ pub fn run(log: PathBuf) -> Result<(), Box<dyn std::error::Error>> {
                 );
             }
             WindowEvent::KeyboardInput { event, .. }
-                if event.state == ElementState::Released
-                    && !event.repeat
-                    && (matches!(
-                        event.logical_key,
-                        Key::Named(NamedKey::Space | NamedKey::Enter)
-                    ) || event.physical_key == PhysicalKey::Code(KeyCode::Space)) =>
+                if WindowInput::is_activation_release(event) =>
             {
-                state.generation = state.generation.wrapping_add(1);
-                app.set_window_stepper_repeat(state.clone());
                 record(&output, "release", app.get_first_count().value);
             }
             // The test driver uses two function keys to move focus while Space
