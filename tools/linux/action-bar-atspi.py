@@ -61,12 +61,13 @@ def check_exit(process, require_late_action):
     time.sleep(max(0, start + 3.6 - time.monotonic()))
     wait_for(process, "Collection bar exiting")
     late_time = round((time.monotonic() - start) * 1000)
-    late = dict(matching_nodes(process, {"Copy", "Clear selection", "1 selected"}))
+    late = matching_nodes(process, {"Copy", "Clear selection", "1 selected"})
+    late_names = {name for name, _ in late}
     expected_callbacks = 1
     late_copy = None
     if require_late_action:
-        assert set(late) == {"Copy", "Clear selection", "1 selected"}, late
-        late_copy = invoke(late["Copy"])
+        assert len(late) == 3 and late_names == {"Copy", "Clear selection", "1 selected"}, late
+        late_copy = invoke(copy)
         wait_for(process, "Exiting Copy callbacks: 2")
         wait_for(process, "Collection bar exiting")
         expected_callbacks = 2
@@ -84,8 +85,8 @@ def check_exit(process, require_late_action):
         "provider": "AT-SPI",
         "animationSlowdown": 24,
         "exiting": {**exiting, "label": label, "sampledAfterMs": sample},
-        "lateExit": {"sampledAfterMs": late_time, "copyPresent": "Copy" in late,
-                     "clearPresent": "Clear selection" in late, "labelPresent": "1 selected" in late,
+        "lateExit": {"sampledAfterMs": late_time, "copyPresent": "Copy" in late_names,
+                     "clearPresent": "Clear selection" in late_names, "labelPresent": "1 selected" in late_names,
                      "copy": late_copy},
         "callbackDeliveredDuringExit": True,
         "lateCallbackDelivered": require_late_action,

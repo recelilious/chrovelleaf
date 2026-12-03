@@ -90,7 +90,8 @@ try {
             throw 'The retained exit nodes were not exposed at the late sample.'
         }
         $late.copyOffscreen = $lateCopy.Current.IsOffscreen
-        (Get-Invoke $lateCopy).Invoke()
+        # Exercise the handle obtained at the start of exit again after clipping.
+        $invoke.Invoke()
         $null = Wait-Element 'Exiting Copy callbacks: 2'
         $null = Wait-Element 'Collection bar exiting'
         $expectedCallbacks = 2
