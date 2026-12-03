@@ -38,6 +38,13 @@ export component AsyncLoadingWindow inherits Window {
         combo.open = open;
     }
 
+    public function reset-editable-state() {
+        combo.open = false;
+        combo.selected-key = "";
+        combo.query = "";
+        search.query = "";
+    }
+
     panel := Rectangle {
         visible: root.panel-visible;
         VerticalLayout {

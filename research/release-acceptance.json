@@ -9,8 +9,9 @@
     "33": "Menus and pickers",
     "39": "Drag, drop and file triggers",
     "280": "Match Divider straight-body placement at fractional origins",
-    "283": "Virtualize the native editable menu result list",
-    "297": "Compare Windows Pinyin commit and search actions in SearchField"
+    "297": "Compare Windows Pinyin commit and search actions in SearchField",
+    "299": "Match Breadcrumbs inline and overflow items across resize",
+    "300": "Reduce repeated full-model work in editable menus"
   },
   "availableTargets": [
     "windows-winit",
@@ -464,8 +465,8 @@
           "performance",
           "accessibility"
         ],
-        "remaining": "The scoped editable menu comparison covers independently resolved requests, hidden pagination, empty and completed states, named loading indicators and stable keys on Windows and both WSLg protocols. Filtered rows are materialized. Large-model virtualization, spinner phase and native accessibility notification timing remain open.",
-        "check": "Use a large keyed result set and change queries during pending requests. Measure frame cost, realized rows, and the native loading animation and notification timing.",
+        "remaining": "The scoped editable menu comparison covers independently resolved requests, hidden pagination, empty and completed states, named loading indicators and stable keys on Windows and both WSLg protocols. The editable viewport bounds realized delegates across grouped result counts, and the full filtered model is still materialized. Physical frame presentation, spinner phase and native accessibility notification timing remain open.",
+        "check": "Use the editable viewport workload and change queries during pending requests. Record physical frame presentation and compare loading animation and notification timing.",
         "entries": [
           "Autocomplete",
           "ComboBox",
@@ -479,7 +480,7 @@
         "source": "docs/menus-verification.md#editable-menu-loading-comparison",
         "issues": [
           33,
-          283
+          300
         ]
       },
       {
@@ -514,7 +515,11 @@
           "accessibility"
         ],
         "remaining": "The browser breadcrumb width profile and native current-item rule give different results. The native tree uses available roles and a host navigation policy.",
-        "check": "Repeat the overflow trace at 200 and 600 px with matched fonts, routing modifiers and current-item changes. Record current, selected, collapsed and removal semantics during desktop assistive-technology navigation."
+        "check": "Repeat the overflow trace at 200 and 600 px with matched fonts, routing modifiers and current-item changes. Record current, selected, collapsed and removal semantics during desktop assistive-technology navigation.",
+        "issues": [
+          10,
+          299
+        ]
       },
       {
         "id": "side-nav-motion",
