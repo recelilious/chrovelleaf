@@ -53,6 +53,8 @@ export async function measureModalProvider(browser, base, viewport, useProvider)
   await page.getByRole('alertdialog', {name: labels.inner}).waitFor();
   const inner = await capture();
   assert.equal(inner.nodes[labels.inner].role, 'alertdialog');
+  assert.equal(inner.nodes[labels.inner].description, 'Provider alert description');
+  assert.equal(inner.nodes[labels.outer], undefined);
   assert.equal(inner.nodes[labels.outerAction], undefined);
   assert.equal(inner.nodes[labels.background], undefined);
   const innerInvoke = await action(labels.innerAction);
@@ -60,6 +62,7 @@ export async function measureModalProvider(browser, base, viewport, useProvider)
   await focus('provider-inner-origin');
   const restored = await capture();
   assert.equal(restored.nodes[labels.outer].role, 'dialog');
+  assert.equal(restored.nodes[labels.inner], undefined);
   assert.equal(restored.nodes[labels.background], undefined);
   assert.deepEqual(restored.actions, [['inner']]);
   const outerInvoke = await action(labels.outerAction);

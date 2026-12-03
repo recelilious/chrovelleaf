@@ -5,6 +5,7 @@ import argparse
 import json
 import os
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 import time
@@ -12,6 +13,9 @@ import time
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "linux"))
 import atspi
+
+HOST_TITLE = "Chrovelleaf modal provider host"
+SIBLING_TITLE = "Chrovelleaf modal provider sibling"
 
 
 def until(process, label, check):
@@ -61,17 +65,47 @@ def try_held(node):
     return result
 
 
-def exercise(process, directory, profile):
+def projected_focus():
+    helper = Path(__file__).resolve().parents[1] / "linux" / "wayland-outgoing-rail-input.ps1"
+    path = subprocess.check_output(["wslpath", "-w", helper], text=True).strip()
+    powershell = "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe"
+
+    def rail(operation, **fields):
+        replies = subprocess.run(
+            [powershell, "-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden",
+             "-ExecutionPolicy", "Bypass", "-File", path],
+            input=json.dumps({"op": operation, **fields}) + "\n", text=True,
+            capture_output=True, check=True, timeout=8,
+        ).stdout.splitlines()
+        if len(replies) != 2 or replies[0] != "ready" or replies[1].startswith("error "):
+            raise RuntimeError(f"Unexpected projected window response: {replies}")
+        return json.loads(replies[1])
+
+    baseline = {node["handle"] for node in rail("list")}
+
+    def activate(title):
+        candidates = [node["handle"] for node in rail("list")
+                      if node["handle"] not in baseline and node["title"].startswith(title)]
+        if len(candidates) != 1:
+            return False
+        return rail("focus", hwnd=candidates[0]) == candidates[0]
+
+    return activate
+
+
+def exercise(process, directory, profile, foreground, negative_focus):
     extended = profile == "extended"
     state_path = directory / "state.json"
 
     def state():
         return json.loads(state_path.read_text(encoding="utf-8"))
 
-    host = lambda: window(process, "Chrovelleaf modal provider host")
-    sibling = lambda: window(process, "Chrovelleaf modal provider sibling")
+    host = lambda: window(process, HOST_TITLE)
+    sibling = lambda: window(process, SIBLING_TITLE)
     until(process, "host window", host)
     until(process, "sibling window", sibling)
+    if foreground is not None:
+        until(process, "new title-matched WSLg host window", lambda: foreground(HOST_TITLE))
 
     def button(name, root=host):
         return until(process, name, lambda: find(root(), name))
@@ -79,12 +113,20 @@ def exercise(process, directory, profile):
     def covered(name):
         until(process, f"coverage of {name}", lambda: (find(host(), name) is None) == extended)
 
+    def provider_focus(name):
+        def focused():
+            return (node := find(host(), name)) is not None and "focused" in atspi.describe(node)["states"]
+
+        return until(process, f"AT-SPI focus on {name}", focused) if extended else focused()
+
     def role(name, expected):
         node = button(name)
         result = atspi.describe(node)
         assert result["role"] == (expected if extended else "panel"), result
         assert ("modal" in result["states"]) == extended, result
         result["description"] = node.get_description()
+        if expected == "alert":
+            assert result["description"] == "Provider alert description", result
         return result
 
     background = button("Provider background")
@@ -94,6 +136,7 @@ def exercise(process, directory, profile):
     held_background = try_held(background)
     invoke(button("Provider sibling action", sibling))
     until(process, "sibling in outer", lambda: state()["sibling"] == 1)
+    held_background["focusStayedInModal"] = provider_focus("Open provider inner")
 
     outer_action = button("Provider outer action")
     invoke(button("Open provider inner"))
@@ -103,18 +146,27 @@ def exercise(process, directory, profile):
     held_outer = try_held(outer_action)
     invoke(button("Provider sibling action", sibling))
     until(process, "sibling in inner", lambda: state()["sibling"] == 2)
+    held_outer["focusStayedInModal"] = provider_focus("Confirm provider inner")
+    if extended:
+        for attempt in (held_background, held_outer):
+            assert attempt["focus"] is not True and attempt["invoke"] is not True, attempt
     invoke(button("Confirm provider inner"))
     before = until(process, "inner close and restored focus",
                    lambda: s if (s := state())["nestedFocus"] and s["inner"] == 1 else None)
-    if extended:
-        assert (before["background"], before["outer"]) == (0, 0), before
+    expected_covered_count = 0 if extended else 1
+    assert before["background"] == before["outer"] == expected_covered_count, before
     restored = role("Provider outer", "dialog")
     covered("Provider background")
-    nested_provider_focus = "focused" in atspi.describe(button("Open provider inner"))["states"]
+    nested_provider_focus = provider_focus("Open provider inner")
     invoke(button("Provider outer action"))
     invoke(button("Close provider outer"))
     until(process, "origin focus", lambda: state()["originFocus"])
-    origin_provider_focus = "focused" in atspi.describe(button("Open provider outer"))["states"]
+    if negative_focus:
+        restored_before_transfer = provider_focus("Open provider outer")
+        until(process, "active sibling projection", lambda: foreground(SIBLING_TITLE))
+        until(process, "AT-SPI active sibling window", lambda: "active" in atspi.describe(sibling())["states"])
+        print(json.dumps({"activeWindow": SIBLING_TITLE, "restoredBeforeTransfer": restored_before_transfer}), flush=True)
+    origin_provider_focus = provider_focus("Open provider outer")
     invoke(button("Provider background"))
     until(process, "restored action counters", lambda: state()["background"] == before["background"] + 1
           and state()["outer"] == before["outer"] + 1)
@@ -149,7 +201,11 @@ if __name__ == "__main__":
     parser.add_argument("executable", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--profile", default="extended", choices=("stock", "extended"))
+    parser.add_argument("--wslg-focus", action="store_true", help="activate the verified host projection before input")
+    parser.add_argument("--negative-focus", action="store_true", help="transfer foreground to the sibling before the final focus check")
     args = parser.parse_args()
+    if args.negative_focus and (not args.wslg_focus or args.profile != "extended"):
+        parser.error("--negative-focus requires --wslg-focus and the extended profile")
     args.output.mkdir()
     os.environ["SLINT_SLOW_ANIMATIONS"] = "12"
     with tempfile.TemporaryDirectory(prefix="modal-atspi-") as directory:
@@ -158,4 +214,7 @@ if __name__ == "__main__":
         args.expected.write_text(json.dumps([{"name": "Provider background", "count": 1}]), encoding="utf-8")
         args.activate = None
         args.client = [str(args.executable.resolve()), str(args.output.resolve()), "--frameless"]
-        atspi.verify(args, runtime, inspect=lambda process, _nodes, _rules: exercise(process, args.output, args.profile))
+        foreground = projected_focus() if args.wslg_focus else None
+        atspi.verify(args, runtime,
+                     inspect=lambda process, _nodes, _rules: exercise(process, args.output, args.profile,
+                                                                     foreground, args.negative_focus))

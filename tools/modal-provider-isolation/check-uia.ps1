@@ -93,6 +93,23 @@ function Assert-Covered($Window, $Name) {
     $null = Until "coverage of $Name" { [bool](Find-Name $Window $Name) -ne $extended }
 }
 
+function Provider-Focus($Window, $Name, $Phase = 'after close') {
+    if ($extended) {
+        return Until "UIA focus on $Name ($Phase)" {
+            $node = Find-Name $Window $Name
+            $node -and $node.Current.HasKeyboardFocus
+        }
+    }
+    (Button $Window $Name).Current.HasKeyboardFocus
+}
+
+function Set-HostForeground([IntPtr]$Handle) {
+    if ([ModalUiaProperty]::GetForegroundWindow() -ne $Handle) {
+        $null = [ModalUiaProperty]::SetForegroundWindow($Handle)
+        $null = Until 'native host foreground' { [ModalUiaProperty]::GetForegroundWindow() -eq $Handle }
+    }
+}
+
 try {
     $hostWindow = Until 'host window' { Find-Name $root 'Chrovelleaf modal provider host' ([Windows.Automation.TreeScope]::Children) }
     $siblingWindow = Until 'sibling window' { Find-Name $root 'Chrovelleaf modal provider sibling' ([Windows.Automation.TreeScope]::Children) }
@@ -100,17 +117,18 @@ try {
         throw 'Unexpected fixture window owner.'
     }
     $handle = [IntPtr]$hostWindow.Current.NativeWindowHandle
-    if ([ModalUiaProperty]::GetForegroundWindow() -ne $handle) {
-        $null = [ModalUiaProperty]::SetForegroundWindow($handle)
-    }
+    Set-HostForeground $handle
     $heldBackground = Button $hostWindow 'Provider background'
     $heldBackgroundInvoke = $heldBackground.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern)
     Invoke-Provider (Button $hostWindow 'Open provider outer')
     $outer = Assert-Role $hostWindow 'Provider outer'
     Assert-Covered $hostWindow 'Provider background'
+    $null = Provider-Focus $hostWindow 'Open provider inner' 'before the retained request'
     $backgroundAttempt = Try-Held $heldBackground $heldBackgroundInvoke
+    $backgroundAttempt.focusStayedInModal = Provider-Focus $hostWindow 'Open provider inner' 'after the retained request'
     Invoke-Provider (Button $siblingWindow 'Provider sibling action')
     $null = Until 'first sibling action' { (Read-State).sibling -eq 1 }
+    Set-HostForeground $handle
     $heldOuter = Button $hostWindow 'Provider outer action'
     $heldOuterInvoke = $heldOuter.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern)
     Invoke-Provider (Button $hostWindow 'Open provider inner')
@@ -118,20 +136,33 @@ try {
     Assert-Covered $hostWindow 'Provider outer action'
     Assert-Covered $hostWindow 'Provider outer'
     Assert-Covered $hostWindow 'Provider background'
+    $null = Provider-Focus $hostWindow 'Confirm provider inner' 'before the retained request'
     $outerAttempt = Try-Held $heldOuter $heldOuterInvoke
+    $outerAttempt.focusStayedInModal = Provider-Focus $hostWindow 'Confirm provider inner' 'after the retained request'
     Invoke-Provider (Button $siblingWindow 'Provider sibling action')
     $null = Until 'second sibling action' { (Read-State).sibling -eq 2 }
+    Set-HostForeground $handle
+    if ($extended) {
+        foreach ($attempt in @($backgroundAttempt, $outerAttempt)) {
+            if ($attempt.focus -eq 'returned' -or $attempt.invoke -eq 'returned') {
+                throw 'A retained UIA handle accepted a covered focus or invoke request.'
+            }
+        }
+    }
     Invoke-Provider (Button $hostWindow 'Confirm provider inner')
     $null = Until 'inner closed and returned focus' { $s = Read-State; $s.inner -eq 1 -and !$s.innerOpen -and $s.nestedFocus }
     $restored = Assert-Role $hostWindow 'Provider outer'
     Assert-Covered $hostWindow 'Provider background'
-    $nestedProviderFocus = (Button $hostWindow 'Open provider inner').Current.HasKeyboardFocus
-    if ($extended -and ((Read-State).background -ne 0 -or (Read-State).outer -ne 0)) { throw 'A covered action reached the application.' }
+    $nestedProviderFocus = Provider-Focus $hostWindow 'Open provider inner'
     $coveredCounters = Read-State
+    $expectedCoveredCount = if ($extended) { 0 } else { 1 }
+    if ($coveredCounters.background -ne $expectedCoveredCount -or $coveredCounters.outer -ne $expectedCoveredCount) {
+        throw "Unexpected covered action counts: background=$($coveredCounters.background), outer=$($coveredCounters.outer)."
+    }
     Invoke-Provider (Button $hostWindow 'Provider outer action')
     Invoke-Provider (Button $hostWindow 'Close provider outer')
     $null = Until 'outer closed and returned focus' { $s = Read-State; !$s.outerOpen -and $s.originFocus }
-    $originProviderFocus = (Button $hostWindow 'Open provider outer').Current.HasKeyboardFocus
+    $originProviderFocus = Provider-Focus $hostWindow 'Open provider outer'
     Invoke-Provider (Button $hostWindow 'Provider background')
     $null = Until 'restored background and outer invocation' {
         $s = Read-State; $s.background -eq $coveredCounters.background + 1 -and $s.outer -eq $coveredCounters.outer + 1
