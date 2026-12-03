@@ -43,7 +43,7 @@ The Windows suite launches three fresh processes per case. Each uses a 2 s warmu
 
 For a single case, pass `table-tree CASE STEPS INTERVAL_MS` to the release binary under `tools/with-desktop.ps1`. Use `table-tree table-idle SECONDS` or `table-tree tree-idle SECONDS` for idle. A short stress pass uses 40 actions at 8 ms for each active case. Inspect the raw output when pacing prevents all transitions from receiving a redraw. The verifier keeps counts of synchronous outcomes, redraws and matching DXGI images separately.
 
-Use the shared Fedora queue for the packaged builds, and acquire the desktop lock only for the WSLg launches. Build separate Wayland-only and X11-only clients because Slint 1.19.1 selects X11 under WSL when the binary enables both protocols. The WSLg runner checks the raw window protocol and saves one process per case with 20 active actions at 24 ms requested spacing or five seconds idle. The runner sends input only through the fixture's own Slint window. Choose a fresh path for each output. [Fedora WSLg protocol smoke](linux-wslg.md)
+Use the shared Fedora queue for the packaged builds, and acquire the desktop lock only for the WSLg launches. Build separate Wayland-only and X11-only clients because Slint 1.19.1 selects X11 under WSL when the binary enables both protocols. The WSLg runner checks the raw window protocol and saves one report per process with 20 active actions at 24 ms requested spacing or five seconds idle. It sends input only through the fixture's own Slint window. Cases run independently. The runner saves each process's stderr and returns a nonzero suite status if a case fails. Choose a fresh path for each output. [Fedora WSLg protocol smoke](linux-wslg.md)
 
 ```powershell
 $worktree = (Get-Location).Path
@@ -110,6 +110,42 @@ Ranges are start and end snapshots over the three 24 ms or idle repetitions, in 
 
 All six 10 s idle runs observed zero redraws and zero lazy model reads. Process CPU usage was zero at the timer's resolution. Idle TableView reached 14 rows by 7 columns. Idle TreeView reached 16 items. The raw reports contain process snapshots, callback sequences, redraw timestamps and all captured marker IDs. They are retained in the main checkout's ignored `.project-local/table-tree-frame-cost` directory.
 
+## Fedora WSLg results
+
+The WSLg builds used the same frozen archive as Windows, Fedora 44 x86-64, WSL2 kernel `6.6.114.1-microsoft-standard-WSL2`, WSLg 1.0.73, Rust 1.96.0 and Slint 1.19.1 winit/software. The suite launches one fresh process for each case and protocol. Each process warms up for two seconds before the 20-action or five-second idle sample. The edit and width workloads use 32 rows and four columns. Expansion starts at 32 visible items. The jump and idle workloads use one million lazy rows or items and the large table has 512 columns. Reported percentiles use the nearest-rank sample from each case. Linux virtual size counts mapped address space. Windows private commit uses a different memory counter.
+
+### XWayland
+
+The native window reported an X11 handle, an 800 × 640 physical-pixel client, scale 1.0 and a nominal 59.960 Hz virtual monitor. A separate probe of the same binary connected to the projected `/tmp/.X11-unix/X0` Unix socket. The server advertised the `XWAYLAND` extension. The redraw samples below start before Slint draws and therefore do not establish XWayland or Weston presentation intervals.
+
+| Case | Verified / attempted actions | winit redraw intervals, n and p50 / p95 / max (ms) | Max realized delegates |
+| --- | ---: | ---: | --- |
+| Edit | 20 / 20 | 28 · 16.09 / 23.36 / 24.12 | 14 rows, 4 columns |
+| Width | 20 / 20 | 19 · 24.07 / 24.59 / 24.59 | 14 rows, 4 columns |
+| Expansion | 20 / 20 | 30 · 16.07 / 16.19 / 16.30 | 16 items |
+| Table jump | 20 / 20 | 19 · 24.07 / 24.33 / 24.33 | 16 rows, 9 columns |
+| Tree jump | 20 / 20 | 19 · 24.09 / 24.20 / 24.20 | 16 items |
+
+The callback and model checks verified all 100 directed or host-API actions. Table jumps reached both target axes and recorded 2,950 lazy row reads and 311 cell reads. Tree jumps recorded 320 lazy item reads. The probe checked target delegate reads on every jump. The public delegate counts include overscan and are sampled at measurement start and redraw dispatch.
+
+| Phase | Samples | Dispatch to verified state p50 / p95 / max (ms) |
+| --- | ---: | ---: |
+| Open editor via host API | 10 | 0.186 / 0.277 / 0.277 |
+| Submit text and Enter | 10 | 0.307 / 0.932 / 0.932 |
+| Resize through directed pointer drag | 20 | 0.188 / 0.226 / 1.187 |
+| Expand through directed Right | 10 | 0.102 / 0.224 / 0.224 |
+| Collapse through directed Left | 10 | 0.101 / 0.142 / 0.142 |
+| Table jump via host API | 20 | 0.321 / 0.401 / 0.662 |
+| Tree jump via host API | 20 | 0.053 / 0.099 / 0.099 |
+
+Both idle processes spent zero measured CPU ticks at 100 ticks/s and performed zero redraws and zero lazy reads. Table idle held 14 rows by seven columns and 23.63 MiB RSS and 369.23 MiB virtual size at both snapshots. Tree idle held 16 items and 21.81 MiB RSS and 367.79 MiB virtual size at both snapshots. Each active case's full report also records process counters. The raw reports and projected-client diagnostic logs are retained under the main checkout's ignored `.project-local/table-tree-frame-cost` directory.
+
+### Wayland
+
+The Wayland-only client negotiated `xdg_shell`, committed shared-memory buffers to its toplevel surface and received `wl_surface.frame` callback completions. These callbacks indicate when the client may start drawing another frame. The server advertised `wp_presentation`, which the probe did not bind. The diagnostic trace therefore establishes the window and scheduling path. It contains no compositor presentation timestamps. [Wayland surface protocol](https://wayland.freedesktop.org/docs/html/apa.html#protocol-spec-wl_surface-request-frame) · [Presentation-time protocol](https://github.com/wayland-mirror/wayland-protocols/blob/main/stable/presentation-time/presentation-time.xml)
+
+The initial run and a separately traced two-action edit launch both exited with `Broken pipe` and a winit event-loop failure before writing a report. The trace ends after a later toplevel buffer commit, with no completion for that frame request. A subsequent suite launch ended in `Wsl/Service/E_UNEXPECTED` before the runner started. These attempts yielded no Wayland action counts, timing distributions or process snapshots.
+
 ## Platform scope
 
-The launch-host baseline covers the Windows configuration above. Other Windows configurations, macOS, native Linux Wayland and native Linux X11 were untested. The earlier Fedora comparison established that the controls render and accept directed input through WSLg Wayland and XWayland. That separate comparison measured synchronous software snapshots. New WSLg timing and resource evidence for this benchmark was unavailable while the project launcher remained queued. [Table and tree comparison evidence](tables-verification.md)
+The Windows and WSLg results apply to the configurations above. The guest monitor mode and client timers provide no measurement of Windows host presentation, high-refresh behavior, hardware input, panel scanout or photon latency on WSLg. Other Windows configurations, macOS, native Linux Wayland and native Linux X11 were untested. The separate Fedora control comparison measures synchronous software snapshots. [Table and tree comparison evidence](tables-verification.md)
