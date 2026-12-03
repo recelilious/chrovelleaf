@@ -206,17 +206,20 @@ void verify(IUIAutomation* uia, DWORD pid, bool extended) {
 #include "disclosure-uia.h"
 #include "form-validation-uia.h"
 #include "form-reader-uia.h"
+#include "form-reader-events.h"
 #include "selection-rows-uia.h"
 
 int wmain(int argc, wchar_t** argv) {
     const bool form_reader = (argc == 3 || argc == 4) && std::wstring_view(argv[1]) == L"--form-reader";
-    if (!form_reader && ((argc != 3 && argc != 4)
+    const bool observe_form = argc == 4 && std::wstring_view(argv[1]) == L"--form-reader-events";
+    if (!form_reader && !observe_form && ((argc != 3 && argc != 4)
         || (std::wstring_view(argv[2]) != L"extended" && std::wstring_view(argv[2]) != L"stock")
         || (argc == 4 && std::wstring_view(argv[3]) != L"--disclosure"
             && std::wstring_view(argv[3]) != L"--form-validation"
             && std::wstring_view(argv[3]) != L"--row-provider"))) {
         std::fprintf(stderr, "Usage: uia.exe <fixture PID> <stock|extended> [--disclosure|--form-validation|--row-provider]\n"
-            "       uia.exe --form-reader <foreground HWND> [Title|Notes|Submit|Reset]\n");
+            "       uia.exe --form-reader <foreground HWND> [Title|Notes|Submit|Reset]\n"
+            "       uia.exe --form-reader-events <foreground HWND> <stop file>\n");
         return 2;
     }
     check(CoInitializeEx(nullptr, COINIT_MULTITHREADED), "initialize COM");
@@ -227,7 +230,9 @@ int wmain(int argc, wchar_t** argv) {
               "initialize UI Automation");
         check(uia->put_ConnectionTimeout(2000), "set UIA connection timeout");
         check(uia->put_TransactionTimeout(2000), "set UIA transaction timeout");
-        if (form_reader) {
+        if (observe_form) {
+            form_reader_events(uia.Get(), reinterpret_cast<HWND>(std::stoull(argv[2])), argv[3]);
+        } else if (form_reader) {
             form_reader_probe(uia.Get(), reinterpret_cast<HWND>(std::stoull(argv[2])), argc == 4 ? argv[3] : nullptr);
         } else {
             const auto verify_fixture = argc == 3 ? verify
