@@ -7,6 +7,7 @@ import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 import {chromium} from 'playwright';
 import pngjs from 'pngjs';
+import {measureExitActions, measureExitLifecycle} from './overlay-exit-lifecycle.mjs';
 
 const dir = fileURLToPath(new URL('.', import.meta.url));
 const output = process.argv[2] ?? join(dir, 'artifacts', 'overlays');
@@ -50,6 +51,9 @@ const viewport = {width: 640, height: 440};
 const arrowsOnly = process.argv.includes('--arrows-only');
 const handoverOnly = process.argv.includes('--tooltip-handover-only');
 const exitPaintOnly = process.argv.includes('--exit-paint-only');
+const exitLifecycleOnly = process.argv.includes('--exit-lifecycle-only');
+const exitUiaOnly = process.argv.includes('--exit-lifecycle-uia-only');
+const exitOnly = exitPaintOnly || exitLifecycleOnly || exitUiaOnly;
 let browser;
 const getSurface = page => page.locator('#surface, [role="dialog"], [role="alertdialog"], [role="tooltip"]').last();
 
@@ -306,15 +310,19 @@ async function captureExitPaint(browser) {
 }
 
 try {
-  browser = await chromium.launch({headless: true, args: ['--force-color-profile=srgb', '--disable-gpu']});
+  const args = ['--force-color-profile=srgb', '--disable-gpu'];
+  if (exitUiaOnly) args.push('--force-renderer-accessibility', '--enable-features=UiaProvider');
+  browser = await chromium.launch({headless: !exitUiaOnly, args});
   const result = {browser: browser.version(), viewport, locale: 'en-US', cases: {}, traces: {}};
   if (handoverOnly) result.traces.tooltipHandover = await tooltipHandover(browser);
   if (exitPaintOnly) result.traces.exitPaint = await captureExitPaint(browser);
-  if (!exitPaintOnly && !handoverOnly && !arrowsOnly && !process.argv.includes('--traces-only')) {
+  if (exitLifecycleOnly) result.traces.exitLifecycle = await measureExitLifecycle(browser, base, viewport, output);
+  if (exitUiaOnly) result.traces.exitActions = await measureExitActions(browser, base, viewport);
+  if (!exitOnly && !handoverOnly && !arrowsOnly && !process.argv.includes('--traces-only')) {
     result.horizontal = await captureHorizontal(browser);
     await writeFile(join(output, 'horizontal.json'), JSON.stringify(result.horizontal, null, 2) + '\n');
   }
-  if (!exitPaintOnly && !handoverOnly && !process.argv.includes('--horizontal-only')) {
+  if (!exitOnly && !handoverOnly && !process.argv.includes('--horizontal-only')) {
     for (const dpr of process.argv.includes("--traces-only") ? [] : [1, 2]) {
       for (const theme of ['light', 'dark']) {
         const context = await browser.newContext({viewport, deviceScaleFactor: dpr, colorScheme: theme});
@@ -339,7 +347,7 @@ try {
       }
     }
   }
-  if (!exitPaintOnly && !handoverOnly && !arrowsOnly && !process.argv.includes('--horizontal-only')) {
+  if (!exitOnly && !handoverOnly && !arrowsOnly && !process.argv.includes('--horizontal-only')) {
     const context = await browser.newContext({viewport, reducedMotion: 'reduce'});
     const dialog = await openCase(context, {scenario: 'dialog'}, true);
     result.traces.dialog = [await inspect(dialog)];
