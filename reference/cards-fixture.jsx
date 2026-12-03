@@ -79,10 +79,31 @@ function SpatialWaterfall() {
 
 const query = new URLSearchParams(location.search);
 const scene = query.get('scene');
+
+function MeasuredCards({waterfall}) {
+  const [late, setLate] = useState(false);
+  window.loadMeasuredImage = () => setLate(true);
+  return <CardView aria-label="Measured cards" layout={waterfall ? 'waterfall' : 'grid'}
+    selectionMode="multiple" onSelectionChange={keys => record('selection', [...keys].sort())}
+    UNSAFE_style={{height: 360, scrollbarWidth: 'none'}}>
+    {[...choices, ['i', 'Iris'], ['j', 'Juniper'], ['k', 'Kelp'], ['l', 'Lotus']].map(([id, name], index) => {
+      const mediaHeight = index === 0 && late ? 168 : [60, 124, 44, 94][index % 4];
+      const title = index % 2 ? `${name} and the summer collection along the harbor` : name;
+      return <Card key={id} id={id} aria-label={name} textValue={name}>
+        <div className="intrinsic" style={{flexShrink: 0, width: '100%'}}>
+          <img alt="" src={artwork(index % colors.length, 120, mediaHeight)} width="120" height={mediaHeight}
+            style={{display: 'block', width: '100%', height: mediaHeight}}/>
+          <div className="measured-title" style={{font: '14px Arial', lineHeight: '18px', padding: '12px'}}>{title}</div>
+        </div>
+      </Card>;
+    })}
+  </CardView>;
+}
+
 createRoot(document.getElementById('app')).render(<Provider locale="en-US" background="base">
   <button id="before">Before</button>
   <div id="subject" style={{width: scene === 'matrix' ? 1240 : 620}}>
-    {scene === 'matrix' ? <Matrix/> : scene === 'spatial-waterfall' ? <SpatialWaterfall/> : scene === 'boxes' ?
+    {scene === 'measured' ? <MeasuredCards waterfall={query.has('waterfall')}/> : scene === 'matrix' ? <Matrix/> : scene === 'spatial-waterfall' ? <SpatialWaterfall/> : scene === 'boxes' ?
       <Options horizontal={query.has('horizontal')} multiple={query.has('multiple')}/> :
       <Grid waterfall={query.has('waterfall')} highlight={query.has('highlight')}/>}
   </div>

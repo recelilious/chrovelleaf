@@ -4,9 +4,9 @@ set -euo pipefail
 mode=${1:-}
 output=${2:-}
 protocol=${3:-both}
-if [[ -z "$output" || ( "$mode" != --build && "$mode" != --trace ) ||
+if [[ -z "$output" || ( "$mode" != --build && "$mode" != --trace && "$mode" != --reflow ) ||
       ( "$protocol" != both && "$protocol" != wayland && "$protocol" != xwayland ) ]]; then
-    echo 'Usage: bash tools/cards-wslg.sh <--build|--trace> <output-directory> [wayland|xwayland]' >&2
+    echo 'Usage: bash tools/cards-wslg.sh <--build|--trace|--reflow> <output-directory> [wayland|xwayland]' >&2
     exit 2
 fi
 
@@ -28,13 +28,15 @@ fi
 mkdir -p "$output"
 export TMPDIR="$output"
 export SLINT_SCALE_FACTOR=1 SLINT_BACKEND=winit-software
+trace=--trace
+if [[ "$mode" == --reflow ]]; then trace=--reflow-trace; fi
 status=0
 if [[ "$protocol" != xwayland ]]; then
     (python3 -B tools/linux/smoke.py wayland "$wayland" --frameless --probe &&
-        env -u DISPLAY -u WAYLAND_SOCKET timeout 30s "$wayland" --frameless --trace "$output/wayland") || status=1
+        env -u DISPLAY -u WAYLAND_SOCKET timeout 30s "$wayland" --frameless "$trace" "$output/wayland") || status=1
 fi
 if [[ "$protocol" != wayland ]]; then
     (python3 -B tools/linux/smoke.py x11 "$x11" --probe &&
-        env -u WAYLAND_DISPLAY -u WAYLAND_SOCKET timeout 30s "$x11" --trace "$output/xwayland") || status=1
+        env -u WAYLAND_DISPLAY -u WAYLAND_SOCKET timeout 30s "$x11" "$trace" "$output/xwayland") || status=1
 fi
 exit "$status"

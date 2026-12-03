@@ -1,0 +1,84 @@
+import { Button, OverlayAlignment, OverlayAnchor, OverlayDismissReason, OverlayExitCapture,
+         OverlayPlacement, Popover, PopoverSize } from "@chrovelleaf";
+
+export { OverlayExitCapture }
+
+export component PopoverProbeWindow inherits Window {
+    width: 640px;
+    height: 440px;
+    no-frame: true;
+    title: "Chrovelleaf Popover presentation #227";
+    background: #26394d;
+
+    in property <bool> reduce-motion;
+    in property <int> phase;
+    in property <bool> baseline-pulse;
+    out property <bool> open: panel.open;
+    out property <bool> live-exit: panel.live-content-exit;
+    out property <bool> interactive: panel.interactive;
+    out property <bool> pointer-interactive: panel.pointer-interactive;
+    out property <float> opacity-value: panel.surface-opacity;
+    out property <int> opacity-code: round(clamp(self.opacity-value, 0, 1) * 4095);
+    out property <OverlayAnchor> panel-bounds: panel.surface-bounds;
+    out property <int> opened;
+    out property <int> closed;
+    out property <int> escaped;
+    out property <int> inner-clicks;
+    out property <int> background-clicks;
+
+    pure function tag(code: int) -> color {
+        return rgb(12 + mod(code, 16) * 16, 12 + mod(floor(code / 16), 16) * 16,
+            12 + mod(floor(code / 256), 16) * 16);
+    }
+
+    opener := Button {
+        x: 160px; y: 68px; width: 160px; height: 32px;
+        text: "Open details";
+        activated => { panel.show(); }
+    }
+
+    Button {
+        x: 256px; y: 148px; width: 128px; height: 36px;
+        text: "Change status";
+        activated => { root.background-clicks += 1; }
+    }
+
+    Button {
+        x: 160px; y: 276px; width: 160px; height: 32px;
+        text: "Background action";
+    }
+
+    panel := Popover {
+        anchor: { x: 160px, y: 68px, width: 160px, height: 32px };
+        placement: OverlayPlacement.bottom;
+        alignment: OverlayAlignment.start;
+        size: PopoverSize.s;
+        padded: false;
+        reduced-motion: root.reduce-motion;
+        accessible-name: "Details";
+        restore-focus => { opener.focus(); }
+        initial-focus => { detail.focus(); }
+        open-changed(value) => { if (value) { root.opened += 1; } }
+        closed(reason) => {
+            root.closed += 1;
+            if (reason == OverlayDismissReason.escape) { root.escaped += 1; }
+        }
+
+        Rectangle {
+            width: 336px; height: 124px;
+            Rectangle {
+                x: 24px; y: 20px; width: 40px; height: 56px;
+                background: root.background-clicks == 0 ? #ef3020 : #16ec55;
+            }
+            detail := Button {
+                x: 96px; y: 28px; width: 128px; height: 36px;
+                text: "Inside details";
+                activated => { root.inner-clicks += 1; }
+            }
+        }
+    }
+
+    Rectangle { x: 8px; y: 154px; width: 12px; height: 12px; background: root.tag(root.phase); }
+    Rectangle { x: 28px; y: 154px; width: 12px; height: 12px; background: root.tag(root.opacity-code); }
+    Rectangle { x: 8px; y: 148px; width: 4px; height: 4px; background: root.baseline-pulse ? #52acff : #26394d; }
+}

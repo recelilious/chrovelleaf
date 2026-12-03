@@ -74,8 +74,23 @@ pub struct CardGeometry {
     pub density: Density,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MeasuredLayout {
+    Grid,
+    Waterfall,
+}
+
+/// Geometry and key mapping from the last published layout.
+pub struct Reflow<'a> {
+    pub layout: &'a Layout,
+    /// The lower viewport edge in content coordinates, excluding overscan.
+    pub viewport_bottom: f32,
+    /// Map each current index to the previous index of the same key.
+    pub previous_index: &'a dyn Fn(usize) -> Option<usize>,
+}
+
 /// Cache placement until the model or geometry changes. Scrolling queries only the
-/// visible range of a regular grid, or performs a binary search in each waterfall column.
+/// visible range of a grid or performs a binary search in each waterfall column.
 pub struct Layout {
     size: Size,
     count: usize,
@@ -92,6 +107,7 @@ pub struct Layout {
 
 enum Placement {
     Uniform(f32),
+    MeasuredGrid(Vec<Rect>),
     Waterfall {
         rects: Vec<Rect>,
         members: Vec<Vec<usize>>,
@@ -147,29 +163,121 @@ impl Layout {
     /// Place each variable-height item in the shortest column. The callback receives
     /// its index, actual width and effective size. Rebuild when the measurements change.
     pub fn waterfall(options: CardGeometry, measure: impl Fn(usize, f32, Size) -> f32) -> Self {
+        Self::card_columns(options)
+            .place_waterfall(|index, width, size| (measure(index, width, size).max(1.), None))
+    }
+
+    /// Reflow after geometry or intrinsic height changes. Supply samples for the
+    /// requested width and size. Unmeasured items reuse the prior keyed geometry
+    /// as an estimate or start at the card width. Cache the result between changes.
+    pub fn measured(
+        options: CardGeometry,
+        kind: MeasuredLayout,
+        previous: Option<Reflow<'_>>,
+        measure: impl Fn(usize, f32, Size) -> Option<f32>,
+    ) -> Self {
         let mut layout = Self::card_columns(options);
-        let mut rects = Vec::with_capacity(layout.count);
-        let mut ends = vec![layout.top; layout.columns];
-        let mut members = vec![Vec::new(); layout.columns];
-        for index in 0..layout.count {
-            let col = (0..layout.columns)
-                .min_by(|&a, &b| ends[a].total_cmp(&ends[b]))
-                .unwrap();
+        let previous = previous.filter(|previous| {
+            let old = previous.layout;
+            old.orientation.is_none()
+                && matches!(old.placement, Placement::Waterfall { .. })
+                    == (kind == MeasuredLayout::Waterfall)
+        });
+        let old_item = |index| {
+            let previous = previous.as_ref()?;
+            let old_index = (previous.previous_index)(index)?;
+            Some((previous, old_index, previous.layout.rect(old_index)?))
+        };
+        let height = |index, width, size, estimate: Option<f32>| {
+            measure(index, width, size)
+                .filter(|h| h.is_finite() && *h > 0.)
+                .or(estimate)
+                .unwrap_or(width)
+                .max(1.)
+        };
+        let columns = layout.columns;
+        if kind == MeasuredLayout::Waterfall {
+            return layout.place_waterfall(|index, width, size| {
+                let old = old_item(index);
+                let estimate = old.map(|(_, _, rect)| {
+                    if rect.width > 0. {
+                        rect.height * (width / rect.width)
+                    } else {
+                        rect.height
+                    }
+                });
+                let column = old.and_then(|(previous, old_index, rect)| {
+                    (columns == previous.layout.columns
+                        && old_index == index
+                        && rect.y < previous.viewport_bottom)
+                        .then(|| previous.layout.column_at(rect.x))
+                });
+                (height(index, width, size, estimate), column)
+            });
+        }
+
+        let mut rows = Vec::with_capacity(layout.count.div_ceil(columns));
+        let mut y = layout.top;
+        for first in (0..layout.count).step_by(columns) {
+            let row_height = (first..first.saturating_add(columns).min(layout.count))
+                .map(|index| {
+                    height(
+                        index,
+                        layout.width,
+                        layout.size,
+                        old_item(index).map(|(_, _, rect)| rect.height),
+                    )
+                })
+                .fold(0., f32::max);
+            rows.push(Rect {
+                y,
+                height: row_height,
+                ..Rect::default()
+            });
+            y += row_height + layout.y_gap;
+        }
+        if !rows.is_empty() {
+            layout.content_height = y;
+        }
+        layout.placement = Placement::MeasuredGrid(rows);
+        layout
+    }
+
+    fn place_waterfall(mut self, place: impl Fn(usize, f32, Size) -> (f32, Option<usize>)) -> Self {
+        let mut rects = Vec::with_capacity(self.count);
+        let mut ends = vec![self.top; self.columns];
+        let mut members = vec![Vec::new(); self.columns];
+        for index in 0..self.count {
+            let (height, previous_column) = place(index, self.width, self.size);
+            let col = previous_column.unwrap_or_else(|| {
+                (0..self.columns)
+                    .min_by(|&a, &b| ends[a].total_cmp(&ends[b]))
+                    .unwrap()
+            });
             let rect = Rect {
-                x: layout.x(col),
+                x: self.x(col),
                 y: ends[col],
-                width: layout.width,
-                height: measure(index, layout.width, layout.size).max(1.),
+                width: self.width,
+                height,
             };
             rects.push(rect);
             members[col].push(index);
-            ends[col] = rect.bottom() + layout.y_gap;
+            ends[col] = rect.bottom() + self.y_gap;
         }
-        if layout.count > 0 {
-            layout.content_height = ends.into_iter().fold(0., f32::max);
+        if self.count > 0 {
+            self.content_height = ends.into_iter().fold(0., f32::max);
         }
-        layout.placement = Placement::Waterfall { rects, members };
-        layout
+        self.placement = Placement::Waterfall { rects, members };
+        self
+    }
+
+    fn column_at(&self, x: f32) -> usize {
+        let stride = self.width + self.x_gap;
+        if stride > 0. {
+            (((x - self.inset) / stride).round() as usize).min(self.columns - 1)
+        } else {
+            0
+        }
     }
 
     /// Center equal-width options in wrapping rows for the selected orientation.
@@ -235,6 +343,11 @@ impl Layout {
                 width: self.width,
                 height: *height,
             },
+            Placement::MeasuredGrid(rows) => Rect {
+                x: self.x(index % self.columns),
+                width: self.width,
+                ..rows[index / self.columns]
+            },
             Placement::Waterfall { rects, .. } => rects[index],
         })
     }
@@ -252,6 +365,11 @@ impl Layout {
                 let last = ((bottom - self.top) / stride).ceil() as usize;
                 let bound = |row: usize| row.saturating_mul(self.columns).min(self.count);
                 (bound(first)..bound(last)).collect()
+            }
+            Placement::MeasuredGrid(rows) => {
+                let first = rows.partition_point(|row| row.bottom() <= top);
+                let end = rows.partition_point(|row| row.y < bottom);
+                (first * self.columns..end.saturating_mul(self.columns).min(self.count)).collect()
             }
             Placement::Waterfall { rects, members } => {
                 let mut visible = Vec::new();
@@ -374,7 +492,7 @@ impl Layout {
                 self.waterfall_side(rects, index, forward, enabled)
             }
             (_, Arrow::Start | Arrow::End, _) => adjacent(),
-            (Placement::Uniform(_), _, _) => {
+            (Placement::Uniform(_) | Placement::MeasuredGrid(_), _, _) => {
                 let row = index / self.columns;
                 let column = index % self.columns;
                 let rows = self.count.div_ceil(self.columns);
@@ -487,6 +605,104 @@ mod tests {
             let r = layout.rect(i).unwrap();
             r.y < 500. && r.bottom() > 300.
         }));
+    }
+
+    #[test]
+    fn measured_grid_equalizes_rows_and_reuses_only_keyed_estimates() {
+        let prior = Layout::measured(geometry(5, 620.), MeasuredLayout::Grid, None, |i, _, _| {
+            Some([134., 216., 118., 186., 110.][i])
+        });
+        assert_eq!(prior.rect(0).unwrap().height, 216.);
+        assert_eq!(prior.rect(2).unwrap().y, 248.);
+        let previous_index = |index| [Some(0), Some(1), Some(2), Some(3), None][index];
+        let resized = Layout::measured(
+            geometry(5, 508.),
+            MeasuredLayout::Grid,
+            Some(Reflow {
+                layout: &prior,
+                viewport_bottom: 448.,
+                previous_index: &previous_index,
+            }),
+            |i, width, size| {
+                assert_eq!((width, size), (238., Size::M));
+                [Some(242.), Some(216.), Some(118.), None, Some(f32::NAN)][i]
+            },
+        );
+        assert_eq!(resized.rect(0).unwrap().height, 242.);
+        assert_eq!(resized.rect(1).unwrap().height, 242.);
+        assert_eq!(resized.rect(2).unwrap().y, 274.);
+        assert_eq!(resized.rect(3).unwrap().height, 186.);
+        assert_eq!(resized.rect(4).unwrap().height, 238.);
+        assert_eq!(resized.visible(258., 16., 0.), Vec::<usize>::new());
+        assert_eq!(resized.visible(258., 17., 0.), vec![2, 3]);
+        assert_eq!(resized.visible(475., 3., 0.), vec![4]);
+        assert_eq!(resized.content_height(), 730.);
+        let fixed = Layout::grid(geometry(5, 620.), Some(110.));
+        let measured =
+            Layout::measured(geometry(5, 620.), MeasuredLayout::Grid, None, |_, _, _| {
+                Some(110.)
+            });
+        for index in 0..5 {
+            assert_eq!(fixed.rect(index), measured.rect(index));
+        }
+        assert_eq!(fixed.content_height(), measured.content_height());
+    }
+
+    #[test]
+    fn measured_waterfall_retains_only_same_index_columns_above_viewport_bottom() {
+        fn build(width: f32, previous: Option<Reflow<'_>>, first: f32) -> Layout {
+            Layout::measured(
+                geometry(6, width),
+                MeasuredLayout::Waterfall,
+                previous,
+                |i, _, _| Some([first, 216., 118., 186., 134., 216.][i]),
+            )
+        }
+        let prior = build(508., None, 134.);
+        let reflow = |width, viewport_bottom, previous_index: &dyn Fn(usize) -> Option<usize>| {
+            build(
+                width,
+                Some(Reflow {
+                    layout: &prior,
+                    viewport_bottom,
+                    previous_index,
+                }),
+                242.,
+            )
+        };
+        let identity = |index| Some(index);
+        let stayed = reflow(508., 448., &identity);
+        assert_eq!(
+            (stayed.rect(2).unwrap().x, stayed.rect(2).unwrap().y),
+            (11., 274.)
+        );
+        assert_eq!(
+            (stayed.rect(3).unwrap().x, stayed.rect(3).unwrap().y),
+            (259., 248.)
+        );
+        assert_eq!(prior.rect(5).unwrap().x, 11.);
+        assert_eq!(stayed.rect(5).unwrap().x, 259.);
+        let outside = reflow(508., 166., &identity);
+        assert_eq!(outside.rect(2).unwrap().x, 259.);
+        let reordered = reflow(508., 448., &|i| Some([0, 1, 3, 2, 4, 5][i]));
+        assert_eq!(reordered.rect(2).unwrap().x, 259.);
+        let wider = reflow(688., 448., &identity);
+        assert_eq!(wider.columns(), 3);
+        assert_eq!(
+            (wider.rect(2).unwrap().x, wider.rect(2).unwrap().y),
+            (462., 16.)
+        );
+        let estimated = Layout::measured(
+            geometry(6, 620.),
+            MeasuredLayout::Waterfall,
+            Some(Reflow {
+                layout: &prior,
+                viewport_bottom: 448.,
+                previous_index: &identity,
+            }),
+            |_, _, _| None,
+        );
+        assert_eq!(estimated.rect(0).unwrap().height, 134. * (280. / 238.));
     }
 
     struct Rows(Vec<&'static str>, Option<&'static str>);

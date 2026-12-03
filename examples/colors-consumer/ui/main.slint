@@ -5,6 +5,30 @@ import {
 
 export { ColorModel, ColorSpace, ColorValue }
 
+export component WheelRampWindow inherits Window {
+    width: 940px;
+    height: 300px;
+    title: "ColorWheel ramp verification";
+    in property <bool> dark;
+    in property <bool> frameless;
+    in property <float> hue: 90;
+    no-frame: root.frameless;
+    background: root.dark ? #111 : #fff;
+    Rectangle { y: 120px; height: 24px; background: root.dark ? #263249 : #e0ecff; }
+    for diameter[i] in [160, 192, 240, 192]: ColorWheel {
+        x: i == 0 ? 16px : i == 1 ? 223px : i == 2 ? 447px : 725px;
+        y: 40px;
+        size: diameter * 1px;
+        width: max(175, diameter) * 1px;
+        height: self.width;
+        dark: root.dark;
+        enabled: i != 3;
+        reduced-motion: true;
+        value: { space: hsl, first: root.hue, second: 83, third: 40, alpha: 0.7 };
+        name: "Ramp sample";
+    }
+}
+
 export component ColorsWindow inherits Window {
     width: 624px;
     height: 470px;

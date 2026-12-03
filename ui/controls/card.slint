@@ -95,7 +95,7 @@ export component Card inherits Rectangle {
     private property <length> labels-height: max(title-height, action-in-footer ? 0px : action-height)
         + (title-height > 0px && description-height > 0px ? label-gap : 0px) + description-height;
     private property <bool> has-metadata: labels-height > 0px || footer-height > 0px;
-    private property <length> natural-height: has-metadata ? metadata-top + labels-height
+    out property <length> natural-height: has-metadata ? metadata-top + labels-height
         + (footer-height > 0px && labels-height > 0px ? spacing * 1.5 : 0px) + footer-height + pad
         : preview-height + emblem-end + (has-emblem ? pad : 0px);
     private property <length> stroke: style == CardVariant.tertiary ? CardsTokens.border : 0px;

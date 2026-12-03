@@ -34,6 +34,7 @@ libc = "0.2"
 slint = { version = "=1.19.1", default-features = false, features = ["unstable-winit-030"] }
 
 [target.'cfg(windows)'.dependencies]
+chrovelleaf = { path = "../..", features = ["overlay-exit-paint"] }
 windows = { version = "0.62.2", features = [
     "Win32_Graphics_Direct3D",
     "Win32_Graphics_Direct3D11",

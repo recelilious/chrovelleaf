@@ -140,6 +140,11 @@ const cardsVerification = observation => ({
     evidence: ['docs/cards.md#platform-results', `The WSLg XWayland winit/software fixture checked ${observation}.`]
   }
 });
+const cardViewVerification = cardsVerification('responsive widths, keyboard range, stable selection on reorder and resize, and load-more deduplication');
+for (const {evidence} of Object.values(cardViewVerification)) {
+  evidence.push('docs/cards.md#measured-reflow-comparison',
+    'The measured grid and waterfall trace checked late image and title reflow, retained scroll and key state, and spatial navigation after changing column count.');
+}
 const numericVerification = observation => Object.fromEntries(Object.entries({
   'windows-winit': 'windows-winit',
   'linux-wslg-wayland': 'wslg-wayland',
@@ -451,7 +456,7 @@ add({
     theme: context('#CollectionCardPreview', 'Uses preview layout and the parent card surface.')
   }),
   CardView: {
-    verification: cardsVerification('responsive widths, keyboard range, stable selection on reorder and resize, and load-more deduplication'),
+    verification: cardViewVerification,
     size: 'CardViewProps.size', options: opts('CardViewProps.layout CardViewProps.density CardViewProps.variant CardViewProps.selectionStyle'),
     states: states('isLoading loadingState isEmpty isFocusVisible'),
     interaction: action('#renderActionBar', 'Lays out responsive grid or waterfall cards and connects lazy loading and an optional selection action bar.'),
@@ -494,13 +499,14 @@ add({
 });
 
 
-const colorEvidence = status => Object.fromEntries([
+const colorEvidence = (status, additional = {}) => Object.fromEntries([
   ['windows-winit', 'windows-verification'],
   ['linux-wslg-wayland', 'wslg-verification'],
   ['linux-wslg-xwayland', 'wslg-verification'],
 ].map(([platform, heading]) => [platform, {
   status,
   evidence: [`docs/colors-verification.md#${heading}`,
+    ...(additional[platform] ?? []),
     'docs/colors-verification.md#common-test-cases', 'docs/colors-verification.md#known-differences'],
 }]));
 
@@ -549,7 +555,14 @@ add({
     theme: spectrum('#isSelected', 'Selected items get an outline and focus treatment around the sampled color.')
   },
   ColorWheel: {
-    verification: colorEvidence('compared'),
+    verification: colorEvidence('compared', {
+      'windows-winit': ['docs/colorwheel-ramp-verification.md#windows-before-and-after',
+        'docs/colorwheel-ramp-verification.md#home-end-and-edge-presses'],
+      'linux-wslg-wayland': ['docs/colorwheel-ramp-verification.md#packaged-wslg-ramp',
+        'docs/colorwheel-ramp-verification.md#home-end-and-edge-presses'],
+      'linux-wslg-xwayland': ['docs/colorwheel-ramp-verification.md#packaged-wslg-ramp',
+        'docs/colorwheel-ramp-verification.md#home-end-and-edge-presses'],
+    }),
     size: 'ColorWheelProps.size', states: states('isDisabled'),
     interaction: action('<AriaColorWheel', 'Renders the color wheel with a ColorHandle and numeric pixel sizing, defaulting to 192.'),
     uses: ['ColorHandle'],

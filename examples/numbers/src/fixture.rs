@@ -1,4 +1,7 @@
-use crate::{NumericBehavior, NumericFormatStyle, NumericMatrix, NumericRange, NumericValue};
+use crate::{
+    NumericBehavior, NumericFocusModality, NumericFormatStyle, NumericMatrix, NumericRange,
+    NumericValue,
+};
 use i_slint_backend_testing::{AccessibleRole, ElementHandle, Orientation};
 use i_slint_core::accessibility::AccessibleStringProperty;
 use i_slint_core::input::{InternalKeyEvent, KeyEventType, TouchPhase};
@@ -731,6 +734,83 @@ fn verify_focus(app: &NumericBehavior, output: &Path, dark: bool, isolated: bool
     mark("tab-enter-held-empty", "editor", true, "");
     key_event(w, Key::Tab, false);
 
+    blur(&input_item);
+    app.set_window_modality(NumericFocusModality::Keyboard);
+    app.set_number(NumericValue {
+        has_value: true,
+        value: 3.,
+    });
+    update_timers_and_animations();
+    app.invoke_focus_number();
+    mark("script-focus-before-input", "editor", true, "3");
+    app.set_disabled(true);
+    mark("disable-keyboard-direct", "body", false, "3");
+    wait_without_repeat(180);
+    mark("disable-keyboard-settled", "body", false, "3");
+    app.set_disabled(false);
+    mark("reenable-keyboard", "body", false, "3");
+
+    app.set_window_modality(NumericFocusModality::Pointer);
+    click(before);
+    mark("after-unrelated-pointer-press", "before", false, "3");
+    app.invoke_focus_number();
+    mark("script-after-unrelated-pointer-press", "editor", false, "3");
+    app.set_disabled(true);
+    mark("disable-pointer-direct", "body", false, "3");
+    app.set_disabled(false);
+    mark("reenable-pointer", "body", false, "3");
+    app.invoke_focus_before();
+    app.set_window_modality(NumericFocusModality::Keyboard);
+    key(w, Key::Escape);
+    app.invoke_focus_number();
+    mark("script-after-unrelated-key", "editor", true, "3");
+    app.set_window_modality(NumericFocusModality::Pointer);
+    move_to(w, outside);
+    mark("host-pointer-move-while-focused", "editor", true, "3");
+    blur(&input_item);
+    mark("explicit-blur", "body", false, "3");
+    app.invoke_focus_number();
+    mark("script-after-unrelated-pointer-move", "editor", false, "3");
+    blur(&input_item);
+    app.set_disabled(true);
+    mark("disable-after-explicit-blur", "body", false, "3");
+    app.set_disabled(false);
+
+    app.set_focus_number_on_host_click(true);
+    click(before);
+    mark("script-during-unrelated-click", "editor", false, "3");
+    app.set_focus_number_on_host_click(false);
+    app.invoke_focus_before();
+    app.set_window_modality(NumericFocusModality::Keyboard);
+    app.set_focus_number_on_host_key(true);
+    key_event(w, Key::Escape, true);
+    mark("script-during-unrelated-key", "editor", true, "3");
+    key_event(w, Key::Escape, false);
+    app.set_focus_number_on_host_key(false);
+    blur(&input_item);
+
+    focus_stepper();
+    key_event(w, " ", true);
+    mark("early-release-stepper-down", "increase", true, "5");
+    blur(&stepper_item);
+    key_event(w, " ", false);
+    wait_without_repeat(480);
+    mark("early-release-after-stepper-blur", "body", false, "5");
+    app.set_number(NumericValue {
+        has_value: true,
+        value: 9.,
+    });
+    update_timers_and_animations();
+    focus_stepper();
+    key_event(w, " ", true);
+    mark("held-stepper-down", "increase", true, "11");
+    blur(&stepper_item);
+    wait_without_repeat(500);
+    mark("held-after-stepper-blur", "body", false, "11");
+    key_event(w, " ", false);
+    wait_without_repeat(110);
+    mark("release-after-stepper-blur", "body", false, "11");
+
     fs::write(
         output.join(if dark {
             "native-focus-dark.tsv"
@@ -745,6 +825,7 @@ fn verify_focus(app: &NumericBehavior, output: &Path, dark: bool, isolated: bool
     update_timers_and_animations();
     app.set_disabled(false);
     app.set_focus_fixture(false);
+    app.set_window_modality(NumericFocusModality::Local);
     app.set_number(NumericValue {
         has_value: true,
         value: 3.,

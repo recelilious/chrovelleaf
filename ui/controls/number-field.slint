@@ -5,6 +5,7 @@ import { ChrovelleafTheme } from "../theme.slint";
 import { ControlSize } from "../types.slint";
 
 export enum NumericCommitBehavior { snap, validate }
+export enum NumericFocusModality { local, keyboard, pointer }
 
 component NumberFieldTabEntry inherits FocusScope {
     callback enter();
@@ -191,6 +192,7 @@ export component NumberField inherits Rectangle {
     in property <bool> invalid;
     in property <bool> hide-stepper;
     in property <bool> wheel-disabled;
+    in property <NumericFocusModality> focus-entry-modality;
     in property <bool> dark: ChrovelleafTheme.dark;
     in property <string> font-family: ChrovelleafTheme.font-family;
     in property <bool> rtl;
@@ -238,9 +240,13 @@ export component NumberField inherits Rectangle {
     private property <bool> side: root.label-position == NumericLabelPosition.side && !root.label.is-empty;
     private property <bool> has-invalid-icon: root.value-invalid && root.enabled;
     private property <bool> focus-within: root.has-focus || decrement.has-focus || increment-button.has-focus;
-    private property <bool> show-focus-ring: root.enabled && root.focus-within && root.focus-indication;
-    private property <bool> focus-indication: true;
-    private property <bool> keyboard-modality: true;
+    private property <NumericFocusModality> local-modality: NumericFocusModality.keyboard;
+    private property <NumericFocusModality> entry-modality: root.focus-entry-modality == NumericFocusModality.local
+        ? root.local-modality : root.focus-entry-modality;
+    private property <NumericFocusModality> outline-modality;
+    private property <bool> show-focus-ring: root.enabled && root.focus-within
+        && (root.outline-modality == NumericFocusModality.local ? root.entry-modality : root.outline-modality)
+            == NumericFocusModality.keyboard;
     private property <bool> setting-selection;
     private property <bool> leaving-editor-by-tab;
     private property <string> input-name: root.accessible-label.is-empty ? root.label : root.accessible-label;
@@ -299,7 +305,10 @@ export component NumberField inherits Rectangle {
             root.commit();
         }
     }
-    changed focus-within => { if !root.focus-within { root.focus-indication = root.keyboard-modality; } }
+    changed focus-within => {
+        if !root.focus-within { root.outline-modality = NumericFocusModality.local; }
+        else if root.outline-modality == NumericFocusModality.local { root.outline-modality = root.entry-modality; }
+    }
     changed enabled => { if !root.enabled { editor.clear-focus(); } }
 
     function set-value(present: bool, amount: float) {
@@ -350,23 +359,23 @@ export component NumberField inherits Rectangle {
     }
 
     function note-pointer() {
-        root.keyboard-modality = false;
-        root.focus-indication = false;
+        root.local-modality = NumericFocusModality.pointer;
+        if root.focus-within { root.outline-modality = NumericFocusModality.pointer; }
     }
 
     function note-key(event: KeyEvent, editing: bool) {
         if !event.modifiers.alt && !event.modifiers.control && !event.modifiers.meta
             && event.text != Key.Shift && event.text != Key.Control && event.text != Key.Meta {
-            root.keyboard-modality = true;
+            root.local-modality = NumericFocusModality.keyboard;
             if !editing || event.text == Key.Tab || event.text == Key.Backtab || event.text == Key.Escape {
-                root.focus-indication = true;
+                root.outline-modality = NumericFocusModality.keyboard;
             }
         }
     }
 
     function enter-editor-by-tab() {
-        root.keyboard-modality = true;
-        root.focus-indication = true;
+        root.local-modality = NumericFocusModality.keyboard;
+        root.outline-modality = NumericFocusModality.keyboard;
         editor.focus();
         // This handoff uses programmatic focus. Preserve TextInput's native
         // Tab selection behavior on platforms that normally select all.
@@ -376,9 +385,9 @@ export component NumberField inherits Rectangle {
     }
 
     function should-focus-stepper(touch: bool, virtual-activation: bool) -> bool {
-        if virtual-activation { root.keyboard-modality = true; }
+        if virtual-activation { root.local-modality = NumericFocusModality.keyboard; }
         if editor.has-focus { return false; }
-        if virtual-activation { root.focus-indication = true; }
+        root.outline-modality = virtual-activation ? NumericFocusModality.keyboard : NumericFocusModality.pointer;
         if touch || virtual-activation { return true; }
         editor.focus();
         return false;
@@ -412,7 +421,10 @@ export component NumberField inherits Rectangle {
         TouchArea {
             enabled: root.enabled;
             pointer-event(event) => { if event.kind == PointerEventKind.down { root.note-pointer(); } }
-            clicked => { root.focus-editor(); }
+            clicked => {
+                root.outline-modality = NumericFocusModality.pointer;
+                root.focus-editor();
+            }
         }
     }
 
@@ -451,7 +463,10 @@ export component NumberField inherits Rectangle {
             pointer-event(event) => {
                 if event.kind == PointerEventKind.down {
                     root.note-pointer();
-                    if event.button == PointerEventButton.left { editor.focus(); }
+                    if event.button == PointerEventButton.left {
+                        root.outline-modality = NumericFocusModality.pointer;
+                        editor.focus();
+                    }
                 }
             }
             scroll-event(event) => {

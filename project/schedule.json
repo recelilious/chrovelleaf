@@ -393,7 +393,7 @@
       "status": "in-progress",
       "pr": 147,
       "acceptance": "Audit packaged sources and third-party material, validate a standalone consumer on all target platforms, record known differences and release readiness.",
-      "resume": "Draft preview.4 retains the verified 161-member archive on five display paths. PR 194 completed the default ICU menu notice audit. Rebuild and verify a new integrated archive before advancing the draft."
+      "resume": "Draft preview.5 contains the frozen e04f0bd crate. Run the 84-entry plan and repeat the independent package, downstream and registry dry-run checks at 408980c."
     },
     {
       "id": "press",
@@ -1484,9 +1484,10 @@
       "needs": [
         "cards"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Compare keyed card rectangles, focus and viewport position through grid and waterfall reflow with variable content. Exercise the public model and layout helper from the packaged consumer.",
-      "resume": "Reproduce the pinned layout with matched widths, measured card content and a late extent change before modifying the native geometry."
+      "resume": "PR 218 merged. Independently replayed 41 grid rectangles and 51 waterfall rectangles using measured heights. Archived WSLg Wayland and XWayland consumers retained focus, selection and scrolling across reflow. Cross-font wrapping and estimates outside the realized band remain documented.",
+      "pr": 218
     },
     {
       "id": "colorwheel-continuous-ramp",
@@ -1497,9 +1498,10 @@
       "needs": [
         "colors"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Compare hue, seam and rim around the entire ring at matched sizes and scales. Preserve input behavior and verify rendering cost and pixels in an external packaged app.",
-      "resume": "Identify the pinned ramp and color interpolation. Measure the current native and browser rings across hue angles and at the wrap seam."
+      "resume": "PR 216 merged. The archived hue ramp and wrap boundary were compared at both scales and the input endpoints were replayed on Windows and both WSLg protocols. Large software snapshots have measured size-dependent cost.",
+      "pr": 216
     },
     {
       "id": "collection-actionbar-lifecycle",
@@ -1513,8 +1515,8 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare standalone and collection embedding, last visible count, reselect during exit, focus, input and motion in a packaged consumer.",
-      "resume": "Review the pinned Chromium trace and audited downstream replay on Win32, WSLg Wayland and WSLg XWayland. The WSLg Wayland run uses the project frameless probe mode.",
-      "pr": 225
+      "resume": "PR 233 covers standalone placement, provider motion and keyboard focus during exit. Verify actual UIA and AT-SPI actionability and removal before closing.",
+      "pr": 233
     },
     {
       "id": "numberfield-focus-modality",
@@ -1527,8 +1529,8 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare editor and stepper focus rings, modality changes, repeated pointer stepping and traversal in Chromium and the archived native consumer.",
-      "resume": "Review PR 226's archived consumer evidence on Windows and both WSLg protocols, including held Tab and Shift+Tab frames from plain siblings and the documented remaining differences.",
-      "pr": 226
+      "resume": "PR 231 merged. The packaged host binding passed all three available window paths. Track the 14 residual differences in 130 focus observations, including standalone sibling modality and repeat after stepper blur.",
+      "pr": 231
     },
     {
       "id": "extended-workspace-distribution",
@@ -1542,7 +1544,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Prepare existing independent single- and multi-crate Slint applications from a pinned distributable artifact, verify real extended behavior and input integrity, and retain licenses and source instructions.",
-      "resume": "Review the retained merged-runtime bundle and independent workspace evidence for release issue 11.",
+      "resume": "Review the refreshed bundle receipt and selected-package regressions for sibling edges and features in PR 234.",
       "pr": 234
     },
     {
@@ -1555,9 +1557,37 @@
         "popover-general-hit-testing",
         "table-tree-frame-cost"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Measure nominal-speed open, exit, reversal and idle in an archived native release consumer on Windows. Separate application redraw, marked desktop images and injected input; validate complete and missing samples.",
-      "resume": "Start with the existing Windows DXGI and sequence-marker harness and the reviewed live Popover source. Establish the test contract and record the actual display mode before timing."
+      "resume": "PR 229 merged. The maintained verifier independently replayed all 12 Windows trials and 108 actions across four profiles. See docs/performance-popover.md for the measured endpoints and unavailable physical latency.",
+      "pr": 229
+    },
+    {
+      "id": "picker-popup-time-fields",
+      "issue": 235,
+      "title": "Match the time fields inside DatePicker and DateRangePicker popovers",
+      "owner": "dates",
+      "branch": "codex/picker-popup-time-fields",
+      "needs": [
+        "dates",
+        "overlays"
+      ],
+      "status": "in-progress",
+      "acceptance": "Compare single and range popup edits, precision, focus, read-only and locale behavior in Chromium and the packaged native fixture on all three available client paths.",
+      "resume": "Trace pinned picker composition, then record the public contract and paired input sequences."
+    },
+    {
+      "id": "toast-stack-show-all",
+      "issue": 236,
+      "title": "Match interrupted Show all transitions in the native toast stack",
+      "owner": "notifications",
+      "branch": "codex/toast-stack-show-all",
+      "needs": [
+        "notifications"
+      ],
+      "status": "in-progress",
+      "acceptance": "Compare time, geometry, layering, focus, hit testing and interruption under both motion preferences for Show all in the browser and the packaged native fixture.",
+      "resume": "Capture the pinned stacked notification behavior and agree on the interruption and reduced-motion contract before editing the control."
     }
   ],
   "reviews": [
