@@ -519,6 +519,11 @@
     ]
   },
   {
+    "name": "Selection caption, option label and help line regressions",
+    "program": "node",
+    "args": ["--test", "reference/selection-row-lines.test.mjs"]
+  },
+  {
     "name": "Live Switch trace matrix and phase validation",
     "program": "node",
     "args": ["--test", "reference/selection-live-comparison.test.mjs"]

@@ -52,7 +52,7 @@ The comparison covers S/M/L/XL resting states and M keyboard focus, hover and pr
 | Switch | 132 | 3.239 | 9.772, light LTR XL off |
 | Radio | 132 | 2.616 | 14.495, light LTR M pressed |
 
-At M, Chromium measured a 16 px Checkbox or Radio mark at rest and 14.77 px on press. Slint starts from the same logical dimensions. At DPR 1 its software renderer paints a thinner fractional pressed outline than Chromium. Rounding of the fractionally sized switch track and differences at rounded antialiased edges are visible in the switch crops. Under narrow layouts, native labels and help text elide. The browser's wider slots and HTML form validation UI have separate layout and semantics.
+At M, Chromium measured a 16 px Checkbox or Radio mark at rest and 14.77 px on press. Slint starts from the same logical dimensions. At DPR 1 its software renderer paints a thinner fractional pressed outline than Chromium. Rounding of the fractionally sized switch track and differences at rounded antialiased edges are visible in the switch crops. A separate archived-consumer matrix compares the complete wrapped labels, group captions and help. [Complete-row verification](selection-rows.md)
 
 ## Switch motion
 
