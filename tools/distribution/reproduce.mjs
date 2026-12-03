@@ -21,6 +21,13 @@ export function verifyDryRun(retained, dryRun, output) {
   assert(dryRun.equals(retained), 'The registry dry-run archive differs from the retained bytes');
 }
 
+export function auditEnvironment(env) {
+  // The candidate verifier creates its own unique scratch directory and Cargo targets.
+  // Inheriting the dry-run target here adds a second staging tree to every linker path.
+  return Object.fromEntries(Object.entries(env).filter(([key]) =>
+    !['CARGO_TARGET_DIR', 'CARGO_BUILD_TARGET_DIR', 'CARGO_BUILD_BUILD_DIR'].includes(key.toUpperCase())));
+}
+
 function reproduce(checkout, archive) {
   const run = (program, args, env = process.env) => execFileSync(program, args, {
     cwd: checkout, env, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024,
@@ -36,9 +43,10 @@ function reproduce(checkout, archive) {
     copyFileSync(archive, input);
     const target = join(scratch, 'target');
     const env = {...process.env, CARGO_TARGET_DIR: target, CARGO_BUILD_BUILD_DIR: target};
+    const verifierEnv = auditEnvironment(process.env);
     const audit = (...args) => JSON.parse(run(process.execPath, [
       'tools/check-consumer-package.mjs', '--audit', ...args,
-    ], env));
+    ], verifierEnv));
     const retainedAudit = audit('--archive', input);
     const rebuildDir = join(scratch, 'rebuild');
     const rebuiltAudit = audit('--save-archive', rebuildDir);
