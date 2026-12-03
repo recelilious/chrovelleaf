@@ -27,9 +27,9 @@ pub fn run(command_file: PathBuf) -> Result<(), slint::PlatformError> {
                 let state = serde_json::json!({
                     "menuOpen": app.get_commands_open(),
                     "submenuOpen": app.get_submenu_open(),
-                    "focusedKey": app.get_command_focus(),
+                    "focusedKey": app.get_command_focus().as_str(),
                     "count": app.get_action_count(),
-                    "action": app.get_last_action(),
+                    "action": app.get_last_action().as_str(),
                 });
                 fs::write(path, state.to_string()).expect("publish menu state");
             } else {
