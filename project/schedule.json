@@ -1913,9 +1913,9 @@
       "needs": [
         "x11-drag-source"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Compare actual actions, UTF-8 and file payloads, proxy routing, destination loss, timeout and cleanup from a packaged X11 source on projected XWayland and private Xvfb. Exercise an independent file manager with disposable files.",
-      "resume": "Use the pinned transfer contract and the retained private server matrix. Extend the projected case and identify each synthetic and real desktop endpoint.",
+      "resume": "PR 315 verified seven modes on both projected XWayland and private Xvfb, including an independent Thunar Copy. The reusable comparator and eight independent altered-input cases passed review.",
       "pr": 315
     },
     {
@@ -2015,6 +2015,19 @@
       "status": "in-progress",
       "acceptance": "Compare actual label, value and bar bounds across directions and widths with pinned S2. Verify a full-size projected Wayland window or reproduce its compositor limit, keeping renderer and viewport bounds explicit.",
       "resume": "Reuse the pinned 45-state indicator profiles and retained compact Wayland comparison. Record actual configured size and scale alongside label measurements."
+    },
+    {
+      "issue": 327,
+      "id": "x11-file-manager-move-link",
+      "title": "Verify outgoing X11 file moves and links with an independent file manager",
+      "owner": "transfer",
+      "branch": "codex/x11-file-manager-move-link",
+      "needs": [
+        "projected-x11-drag-negotiation"
+      ],
+      "status": "in-progress",
+      "acceptance": "Use an external archived source and independent file manager on both X servers. Record actual input and negotiated action, destination bytes or link identity, original files and terminal cleanup.",
+      "resume": "Start from the working independent Thunar Copy and protocol-peer Move/Link fixtures in PR 315. Use exclusively generated disposable paths."
     }
   ],
   "reviews": [
