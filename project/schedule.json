@@ -1513,7 +1513,8 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare standalone and collection embedding, last visible count, reselect during exit, focus, input and motion in a packaged consumer.",
-      "resume": "Start with the pinned S2 ActionBar and a Chromium collection-hosted sequence. Retain source paths and measured phases before native changes."
+      "resume": "Review the pinned Chromium trace, collection contract and downstream lifecycle replay in the pull request.",
+      "pr": 225
     },
     {
       "id": "numberfield-focus-modality",

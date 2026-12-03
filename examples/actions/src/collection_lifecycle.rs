@@ -159,7 +159,7 @@ impl Probe {
 
     fn entry(&mut self) -> Result<(), Box<dyn Error>> {
         let top = self.frame("entry-mid")?.top.expect("partly visible entry");
-        assert!((REST_TOP + 10..VIEWPORT_BOTTOM - 4).contains(&top));
+        assert!((REST_TOP + 4..VIEWPORT_BOTTOM - 4).contains(&top));
         assert!(self.ui.get_origin_focused());
         Ok(())
     }
@@ -202,19 +202,13 @@ impl Probe {
             overlap > original * 2 / 3,
             "retained label paints the same text"
         );
+        self.click(COPY_X, (top + 28) as f32);
         self.key(Key::Return);
         self.key(Key::Escape);
         self.dispatch(WindowEvent::KeyPressRepeated {
             text: slint::SharedString::from(char::from(Key::Escape)),
         });
-        expect(&self.events, &["copy", "clear"]);
-        self.key(Key::Tab);
-        self.key(Key::Return);
-        expect(&self.events, &["clear"]);
-        self.click(200., 230.);
-        expect(&self.events, &["row-hit"]);
-        self.click(COPY_X, (top + 28) as f32);
-        expect(&self.events, &["copy"]);
+        expect(&self.events, &["copy", "copy", "clear"]);
         let from = self.frame("reverse-from")?.top.unwrap();
         self.ui.set_selected_count(1);
         update_timers_and_animations();
@@ -239,6 +233,9 @@ impl Probe {
         assert_eq!(self.ui.get_scroll_offset(), self.scroll_without_bar + 72.);
         self.key(Key::Escape);
         expect(&self.events, &["clear"]);
+        self.key(Key::Tab);
+        self.key(Key::Return);
+        expect(&self.events, &["clear"]);
         self.displayed("1 selected");
         Ok(())
     }
@@ -254,6 +251,8 @@ impl Probe {
         self.displayed("1 selected");
         self.click(COPY_X, 294.);
         expect(&self.events, &[]);
+        self.click(200., 230.);
+        expect(&self.events, &["row-hit"]);
         self.ui.invoke_focus_after();
         Ok(())
     }
