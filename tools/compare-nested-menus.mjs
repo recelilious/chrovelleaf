@@ -30,5 +30,9 @@ for (const profile of ['ltr-fine', 'ltr-coarse', 'rtl-fine', 'rtl-coarse']) {
 assert.deepEqual(native.mutations, {
   pointerGrew: true, depthNine: true, sibling: true, reorder: true, disable: true, delete: true, reparent: true,
 });
+assert.deepEqual(native.inPlace, {
+  disabledLeaf: true, removedLeaf: true, disable: true, remove: true, removeRoot: true, independent: true,
+  standalone: true,
+});
 console.log(JSON.stringify({platform: native.platform, browser: browser.browser,
-  profiles: Object.keys(native.nested), menusPerPath: 6, model: native.mutations}, null, 2));
+  profiles: Object.keys(native.nested), menusPerPath: 6, model: native.mutations, inPlace: native.inPlace}, null, 2));

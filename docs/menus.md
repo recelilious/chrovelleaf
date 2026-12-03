@@ -79,6 +79,8 @@ chrovelleaf::install_menu_logic!(
 
 The same installer serves `Menu`, `Picker`, `ComboBox` and `Autocomplete`. A handler attached to one of the five public `MenuLogic` callbacks takes precedence whether it is attached before or after installation. For example, use `window.global::<MenuLogic>().on_visible_rows(filter)` to customize filtering while keeping shared collection navigation. The Rust `chrovelleaf::menus::visible_rows_by` helper preserves group handling with a caller-supplied matching function. The application owns its event loop and row data.
 
+The installed defaults observe in-place notifications from a Slint row model. When a custom Rust filter returns a snapshot, use `ModelTracker::track_row_count_changes` and `ModelExt::row_data_tracked` when reading the source so that its notifications refresh the snapshot as well.
+
 From a clean checkout, build and run the independent installer fixture against an audited crate archive.
 
 ```powershell

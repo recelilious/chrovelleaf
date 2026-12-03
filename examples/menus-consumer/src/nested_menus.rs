@@ -7,11 +7,12 @@ use crate::{
 use serde_json::{json, Value};
 use slint::{
     platform::{Key, PointerEventButton},
-    ComponentHandle, ModelRc, PlatformError, VecModel, Window,
+    ComponentHandle, Model, ModelRc, PlatformError, VecModel, Window,
 };
 use std::{
     fs,
     path::{Path, PathBuf},
+    rc::Rc,
 };
 
 #[derive(Clone, Copy, Eq, PartialEq)]
@@ -35,7 +36,7 @@ fn row(key: &str, parent: &str, label: &str, kind: MenuRowKind, enabled: bool) -
     }
 }
 
-fn rows(depth: usize, case: ModelCase) -> ModelRc<MenuRow> {
+fn row_values(depth: usize, case: ModelCase) -> Vec<MenuRow> {
     let mut result = Vec::new();
     for level in 0..=depth {
         let parent = if level == 0 {
@@ -102,7 +103,11 @@ fn rows(depth: usize, case: ModelCase) -> ModelRc<MenuRow> {
             }
         }
     }
-    ModelRc::new(VecModel::from(result))
+    result
+}
+
+fn rows(depth: usize, case: ModelCase) -> ModelRc<MenuRow> {
+    ModelRc::new(VecModel::from(row_values(depth, case)))
 }
 
 fn bounds(rect: &OverlayAnchor) -> Value {
@@ -329,6 +334,130 @@ async fn mutations(ui: &NestedMenuWindow, directory: &Path) -> Value {
     json!({"pointerGrew":true,"depthNine":true,"sibling":true,"reorder":true,"disable":true,"delete":true,"reparent":true})
 }
 
+async fn in_place_updates(ui: &NestedMenuWindow) -> Value {
+    let window = ui.window();
+    for remove in [false, true] {
+        let model = Rc::new(VecModel::from(row_values(9, ModelCase::Basic)));
+        ui.set_rows(ModelRc::from(model.clone()));
+        wait(60).await;
+        enter(ui, 9, 9, false).await;
+        let leaf = model
+            .iter()
+            .position(|entry| entry.key == "deep-leaf")
+            .unwrap();
+        if remove {
+            model.remove(leaf);
+        } else {
+            let mut entry = model.row_data(leaf).unwrap();
+            entry.enabled = false;
+            model.set_row_data(leaf, entry);
+        }
+        wait(40).await;
+        let actions = ui.get_action_count();
+        key(window, Key::Return, None);
+        assert_eq!(
+            ui.get_action_count(),
+            actions,
+            "stale leaf must not activate after remove={remove}"
+        );
+        assert!(ui.get_open());
+        key(window, Key::DownArrow, None);
+        assert_eq!(ui.get_focused_key(), "");
+        for _ in 0..10 {
+            key(window, Key::Escape, None);
+        }
+        assert!(!ui.get_open());
+    }
+
+    let peer_model = Rc::new(VecModel::from(vec![
+        row("branch-1", "", "A", MenuRowKind::Item, true),
+        row("peer-only", "", "A", MenuRowKind::Item, true),
+    ]));
+    ui.set_peer_rows(ModelRc::from(peer_model.clone()));
+    ui.invoke_focus_peer();
+    assert_eq!(ui.get_peer_focused_key(), "branch-1");
+
+    for remove in [false, true] {
+        let mut values = row_values(9, ModelCase::Siblings);
+        for entry in &mut values {
+            if matches!(entry.key.as_str(), "alternate" | "fallback") {
+                entry.label = "Same".into();
+            }
+        }
+        let model = Rc::new(VecModel::from(values));
+        ui.set_rows(ModelRc::from(model.clone()));
+        wait(60).await;
+        enter(ui, 9, 9, false).await;
+        let branch = model
+            .iter()
+            .position(|entry| entry.key == "branch-4")
+            .unwrap();
+        if remove {
+            model.remove(branch);
+        } else {
+            let mut entry = model.row_data(branch).unwrap();
+            entry.enabled = false;
+            model.set_row_data(branch, entry);
+        }
+        wait(100).await;
+        assert_eq!(ui.get_focused_key(), "alternate");
+        for expected in ["fallback", "alternate", "fallback"] {
+            key(window, Key::DownArrow, None);
+            assert_eq!(
+                ui.get_focused_key(),
+                expected,
+                "same model after remove={remove}"
+            );
+        }
+        let actions = ui.get_action_count();
+        key(window, Key::Return, None);
+        assert_eq!(ui.get_last_action(), "fallback");
+        assert_eq!(ui.get_action_count(), actions + 1);
+        assert!(!ui.get_open());
+    }
+
+    let mut values = row_values(9, ModelCase::Basic);
+    values.push(row("root-fallback", "", "A", MenuRowKind::Item, true));
+    let model = Rc::new(VecModel::from(values));
+    ui.set_rows(ModelRc::from(model.clone()));
+    wait(60).await;
+    enter(ui, 9, 9, false).await;
+    let first = model
+        .iter()
+        .position(|entry| entry.key == "branch-1")
+        .unwrap();
+    model.remove(first);
+    wait(100).await;
+    assert_eq!(ui.get_submenu().width, 0.0);
+    assert_eq!(ui.get_focused_key(), "root-fallback");
+    key(window, Key::DownArrow, None);
+    assert_eq!(ui.get_focused_key(), "root-fallback");
+    let actions = ui.get_action_count();
+    key(window, Key::Return, None);
+    assert_eq!(ui.get_last_action(), "root-fallback");
+    assert_eq!(ui.get_action_count(), actions + 1);
+    assert!(!ui.get_open());
+
+    assert_eq!(ui.get_peer_focused_key(), "branch-1");
+    ui.invoke_focus_peer();
+    key(window, Key::DownArrow, None);
+    assert_eq!(ui.get_peer_focused_key(), "peer-only");
+    peer_model.remove(0);
+    wait(40).await;
+    assert_eq!(ui.get_peer_focused_key(), "peer-only");
+    key(window, Key::Return, None);
+    assert_eq!(ui.get_last_action(), "peer-only");
+    assert_eq!(ui.get_action_count(), actions + 2);
+    let mut entry = peer_model.row_data(0).unwrap();
+    entry.enabled = false;
+    peer_model.set_row_data(0, entry);
+    wait(40).await;
+    key(window, Key::Return, None);
+    assert_eq!(ui.get_peer_focused_key(), "");
+    assert_eq!(ui.get_action_count(), actions + 2);
+    json!({"disabledLeaf":true,"removedLeaf":true,"disable":true,"remove":true,"removeRoot":true,"independent":true,"standalone":true})
+}
+
 pub fn run(directory: PathBuf, frameless: bool) -> Result<(), PlatformError> {
     let ui = NestedMenuWindow::new()?;
     ui.set_frameless(frameless);
@@ -348,6 +477,7 @@ pub fn run(directory: PathBuf, frameless: bool) -> Result<(), PlatformError> {
             report["nested"][name] = trace(&ui, &directory, rtl, coarse).await;
         }
         report["mutations"] = mutations(&ui, &directory).await;
+        report["inPlace"] = in_place_updates(&ui).await;
         fs::write(
             directory.join("observed.json"),
             serde_json::to_vec_pretty(&report).unwrap(),

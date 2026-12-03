@@ -1,14 +1,16 @@
 // SPDX-License-Identifier: Apache-2.0
-import { ChrovelleafTheme, MenuRow, MenuTrigger, OverlayAnchor } from "@chrovelleaf";
+import { ChrovelleafTheme, Menu, MenuMovement, MenuRow, MenuTrigger, OverlayAnchor } from "@chrovelleaf";
 
 export component NestedMenuWindow inherits Window {
     in property <[MenuRow]> rows;
+    in property <[MenuRow]> peer-rows;
     in property <bool> coarse;
     in property <bool> rtl;
     in property <bool> frameless;
     out property <bool> open: menu.open;
     out property <bool> trigger-focused: menu.trigger-focused;
     out property <string> focused-key: menu.focused-key;
+    out property <string> peer-focused-key: peer.focused-key;
     out property <OverlayAnchor> popup: menu.popup-bounds;
     out property <OverlayAnchor> submenu: menu.submenu-bounds;
     out property <string> last-action;
@@ -21,6 +23,16 @@ export component NestedMenuWindow inherits Window {
     no-frame: root.frameless;
     init => { ChrovelleafTheme.font-family = "Arial"; }
     public function focus-trigger() { menu.focus-trigger(); }
+    public function focus-peer() { peer.take-focus(peer.focused-key, MenuMovement.keep, true); }
+
+    peer := Menu {
+        x: 530px; y: 360px;
+        width: 100px; height: self.rows-height;
+        rows: root.peer-rows;
+        visible: root.peer-rows.length > 0;
+        interactive: self.visible;
+        action(key) => { root.last-action = key; root.action-count += 1; }
+    }
 
     menu := MenuTrigger {
         trigger-x: root.rtl ? 512px : 24px;

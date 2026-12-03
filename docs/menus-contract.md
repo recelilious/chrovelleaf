@@ -40,6 +40,8 @@ Typeahead starts with the focused row and includes Space while a search prefix i
 
 Each submenu row identifies a popup by its stable key. Its children have that key as their `parent-key`. The menu renders the open path to any depth supported by the finite row model. A sibling branch replaces the open path below the shared parent. Logical back restores the owning branch. Escape starts with the deepest open panel and ultimately restores the root trigger. When an open branch is disabled, removed, or moved to another parent, close that branch and its descendants. Restore the branch if it remains eligible, or focus the first enabled row in the surviving parent. A retained branch follows its row anchor when the visible layout changes.
 
+An observable row model can be updated in place. The visible rows, subsequent navigation and activation reflect the notification without requiring the host to replace the model. Keys identify the rows even when labels repeat, and separate menu instances retain their own focus.
+
 The existing `MenuLogic` installer and callbacks serve the full path. The locked browser fixture opened five descendants and restored the branch at each level with alternating logical back and Escape in LTR and RTL. The pinned `react-stately/dist/private/menu/useMenuTriggerState.mjs` appends and slices `expandedKeysStack`, and `useSubmenuTriggerState.mjs` indexes it by level. S2 `src/Menu.tsx#SubmenuTrigger` supplies the end/top alignment and offsets for every descendant. In the same file, `focusRing()` follows keyboard focus while open ancestors receive the expanded row style.
 
 ## MenuTrigger activation modes

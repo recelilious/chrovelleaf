@@ -88,6 +88,8 @@ At scale 1 in a 640 × 470 viewport, the matching native trace compares all six 
 
 The native consumer uses the public `MenuTrigger`, `MenuRow` and `MenuLogic` installer. Its additional checks open a sixth descendant by pointer and a ninth by keyboard, exercise a sibling branch, and update the model while deep panels are open. Reordering a retained row moves its descendant anchor while preserving focus. Disabling, removing or reparenting a branch closes its suffix and focuses the first surviving enabled row in the owning panel without dispatching an action. These model updates are native checks.
 
+The same fixture edits the existing `VecModel` while the ninth descendant is open. Enter after disabling or removing its active leaf emits no action and leaves the popup open. In-place branch disable and removal update the active path, and repeated Down and Enter can only reach eligible rows. Removing the root branch restores the eligible root row. A second standalone `Menu` has its own model and focus, with some labels and a key shared with the cascade. It retains its stable focus when a preceding row is removed and suppresses Enter after its active row is disabled.
+
 Use the same build and desktop guard as above. The Fedora build uses the regular session queue and acquires the desktop only for the window run.
 
 ```powershell
