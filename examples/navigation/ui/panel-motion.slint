@@ -1,0 +1,46 @@
+// SPDX-License-Identifier: Apache-2.0
+import { ContentSettings, NavigationModel, NavigationEntry, SideNav, SideNavData, SideNavPanel,
+    SideNavPlacement, TagLayout, TagPlacement } from "@chrovelleaf";
+export { NavigationModel, NavigationEntry, SideNavData, SideNavPlacement, TagLayout, TagPlacement }
+
+export component PanelMotionWindow inherits Window {
+    title: "Chrovelleaf SideNav panel motion";
+    width: 640px;
+    height: 560px;
+    in property <bool> frameless;
+    no-frame: root.frameless;
+    in property <bool> dark;
+    in property <bool> reduced-motion;
+    in property <[SideNavData]> rows;
+    in-out property <bool> collapsed;
+    in-out property <string> route: "#usage";
+    out property <bool> rail: panel.content-collapsed;
+    out property <length> panel-width: panel.width;
+    out property <int> panel-activations;
+    out property <int> route-activations;
+    out property <int> row-count: nav.visible-count;
+    public function focus-nav() { nav.focus-nav(); }
+    background: root.dark ? #111111 : white;
+
+    private property <ContentSettings> environment: {
+        dark: root.dark, reduced-motion: root.reduced-motion, font-family: "Arial"
+    };
+    panel := SideNavPanel {
+        x: 16px; y: 16px;
+        height: 300px; expanded-width: 232px;
+        settings: root.environment;
+        accessible-name: "Workspace panel";
+        collapsed <=> root.collapsed;
+        collapsed-changed => { root.panel-activations += 1; }
+        nav := SideNav {
+            items: root.rows;
+            expanded-keys: ["reports"];
+            selected-route: root.route;
+            accessible-name: "Workspace";
+            in-panel: true;
+            rail: panel.content-collapsed;
+            settings: root.environment;
+            activated(_, target) => { root.route = target; root.route-activations += 1; }
+        }
+    }
+}

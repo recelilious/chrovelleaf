@@ -881,7 +881,7 @@
         "react-spectrum-navigation",
         "spectrum-navigation-tokens"
       ],
-      "textSha256": "cc07c649a0115ba65fea0eaf4ced3c7a19586a12ba26bf1c0b65082370df8035"
+      "textSha256": "4329bf50d36702782d46988d706b5a9eff29c66dc6de55d74210dacfb3649ea9"
     },
     "ui/navigation/base.slint": {
       "kind": "slint",
@@ -1592,6 +1592,7 @@
       "sources": [
         "src/Breadcrumbs.tsx",
         "src/SideNav.tsx",
+        "src/SideNav.module.css",
         "src/SideNavPanel.tsx",
         "src/TagGroup.tsx",
         "dist/private/TagGroup.css"

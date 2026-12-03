@@ -80,12 +80,68 @@ On 2026-12-02, the Fedora 44 Wayland and XWayland clients passed the full five-p
 
 The Wayland clients connected through `/run/user/1000/wayland-0` to `/mnt/wslg/runtime-dir/wayland-0`. All five profiles recorded a configured `xdg_toplevel`, committed `wl_shm` buffer and compositor frame callback. The wide profile produced the callback on its targeted retry. A previous single-process run ended with Weston signal 11. The X server advertised `XWAYLAND` and the X11 client connected through `/tmp/.X11-unix/X0` and reported a software rendering frame.
 
+## SideNavPanel motion
+
+The fixture uses a 232 × 300 logical pixel panel in a 640 × 560 window at scale 1. It records light and dark themes, each with normal and reduced motion. Each profile exercises collapse, expansion, reversal during width interpolation and reversal during row reveal. The native window also checks that Enter can reverse the panel again without refocusing the footer, the selected route survives the transitions, a click through moving rows emits no route, and a settled click routes to Settings once. [Source and motion contract](navigation-contract.md#panel-transition)
+
+Chromium 141.0.7390.37 with locked S2 1.8.2 and upstream React/React DOM 19.3.0 supplied the browser baseline. The width transitions between 42 and 232 px at 200 ms with `cubic-bezier(0.45, 0, 0.4, 1)`. Collapse switches to rail content immediately. Expansion completes width before the second stage. Row group positions and the two image opacities interpolate over another 200 ms with the same curve. The section headings fade in at their final coordinates over 100 ms, starting 100 ms into the reveal. The reversal during width interpolation shortened the return. Reversing during the reveal canceled the view transition and started a full collapse. Reduced motion had no animated width or row/header keyframes. Chromium with the regular project React 19.2.9 lock showed the width stage and snapped the new content into place.
+
+Use the dependencies installed for the existing browser reference and copy the motion fixture's separate React lock to an ignored evidence directory. Then stage the navigation fixture with its dependencies redirected to the audited archive.
+
+```powershell
+$shared = 'E:/Dev/chrovelleaf'
+$out = "$shared/.project-local/navigation/side-nav-motion"
+$env:CARGO_TARGET_DIR = Join-Path $env:LOCALAPPDATA 'Chrovelleaf/side-nav/cargo-target'
+$env:CARGO_PROFILE_DEV_DEBUG = '0'
+$env:SLINT_SCALE_FACTOR = '1'
+node "$shared/tools/quota/quota.mjs" gate $shared
+New-Item -ItemType Directory -Force "$out/react-19.3", "$out/package"
+Copy-Item reference/side-nav-motion-react/package*.json "$out/react-19.3"
+npm ci --prefix "$out/react-19.3"
+node reference/side-nav-panel-motion.mjs "$shared/reference" "$out/browser-react-19.3" "$out/react-19.3"
+node reference/side-nav-panel-motion.mjs "$shared/reference" "$out/browser-react-19.2"
+node tools/check-consumer-package.mjs --audit --save-archive "$out/package"
+tar -xf "$out/package/chrovelleaf-0.1.0.crate" -C "$out/package"
+node --input-type=module -e 'import {stageFixture} from "./tools/distribution/consumer.mjs"; stageFixture(process.cwd(), "navigation", process.argv[1], "chrovelleaf-0.1.0");' "$out/package"
+cargo build -j 2 --locked --manifest-path "$out/package/fixture/Cargo.toml" --example panel-motion
+& "$shared/tools/with-desktop.ps1" -Program "$env:CARGO_TARGET_DIR/debug/examples/panel-motion.exe" `
+  -ArgumentList @("$out/native-windows-package")
+node tools/compare-side-nav-panel-motion.mjs "$out/browser-react-19.3/reference.json" "$out/native-windows-package/native.json"
+```
+
+For WSLg, build the staged manifest via `tools/with-linux.ps1 -BuildOnly` using separate `--no-default-features --features wayland` and `--no-default-features --features x11` invocations of `cargo build -j 2 --locked --example panel-motion`. Save each feature-specific binary before building the next. With the `-Desktop` guard, run `python3 tools/linux/smoke.py --timeout 55 --logs <new-log-dir> --require-exit <protocol> -- <binary> <report-dir>`. Pass `--frameless` to the Wayland fixture. Feed both `native.json` reports to the same comparison script.
+
+The browser samples animation properties and geometry at `requestAnimationFrame`. The native example brackets each software window snapshot with timestamps and samples row icon position and heading contrast. It schedules reversal on a separate timer and takes the reversal width immediately around directed keyboard input. In the initial XWayland run, checking the timer deadline inside the capture loop moved the 80 ms reversal to 117 ms. The independent timer keeps that capture cost out of the scheduling loop. The fixture also waits for the next animation tick after baseline readback before sending the first key. The comparison uses the observed reversal width to calculate the CSS shortening factor and allows for the snapshot interval when checking the return. These timestamps do not establish physical presentation timing or compositor frame pacing.
+
+### Software snapshot timing
+
+On 2026-12-03, the independent `clock` runs used the audited `f507d23` crate archive and the `dfebe37` fixture, which refreshes the animation clock after the baseline snapshot. Windows 11 build 26200 and both Fedora 44 WSLg clients passed all four profiles. The table uses the Chromium comparison recorded in `comparison-final.ndjson` from the three `native.json` reports under the evidence directory.
+
+| Native client | Report directory | First expanded layout sample | First partial heading after first expanded sample | First 42 px sample after quick reversal |
+| --- | --- | ---: | ---: | ---: |
+| Windows winit | `native-windows-clock` | 207–209 ms | 118–119 ms | 85–86 ms |
+| WSLg Wayland | `native-wslg-wayland-clock` | 220–234 ms | 92–134 ms | 104–108 ms |
+| WSLg XWayland | `native-wslg-xwayland-clock` | 210–213 ms | 123–124 ms | 92–99 ms |
+
+The table covers light and dark at normal motion. The Chromium trace reported a 55 ms CSS active duration for its interrupted return. The native fixture reports elapsed time through the first sampled endpoint, including the sampling interval, and starts the return from each client's measured interruption width.
+
+### WSLg protocol and frame receipts
+
+The separate WSLg runs labeled `final` used the same audited crate with the earlier `70eab9f` fixture. The following paths are relative to the evidence directory. Both clients reported a Slint software frame and exited 0 after their assertions.
+
+| Native client | Protocol receipt | Window evidence |
+| --- | --- | --- |
+| WSLg Wayland | `wslg-wayland-final-protocol/wayland.receipt.json` | Configured `xdg_toplevel` and committed `wl_shm` buffer |
+| WSLg XWayland | `wslg-xwayland-final-protocol/x11.receipt.json` | PID-owned client window mapped with `IsViewable` |
+
+The four Rust navigation model tests and the established five-profile Windows navigation and tagging comparison also passed.
+
 ## Known differences
 
 - The pinned browser fixture renders `Home`, the folder and `Details` at 200 px. At 600 px it rendered `Home` and the folder in the observed fine and coarse profiles. The native version retains the current item at every width, following the pinned source's visible-suffix rule.
 - Native named navigation, tree, list, list item, text and button roles carry available semantic properties. Slint 1.19.1 has no link, treegrid row, menu item or current-page role in this surface. Direct fixture input and screenshots do not verify assistive technology or announcements.
 - Native paths draw the breadcrumb chevron, overflow folder and panel glyph. The tag remove mark reuses the licensed Spectrum cross from the [artwork package](artwork-contract.md). Font rasterization, geometric glyphs, popup surface and spacing contribute to per-state pixel differences.
-- The panel interpolates width and delays expanded content until the width settles. It does not reproduce React's second-stage view transitions for the row images and staggered section heading fade. The reduced-motion profiles give no evidence on compositor timing, rapid reversals or frame pacing.
+- The browser composites captured old and new row images. Native moves the live rows and interpolates labels, chevrons and rail selection paint. The browser can briefly hold the rail during its reduced-motion root view transition handshake. Native updates its width and content together.
 - Typeahead uses Unicode lowercase prefix matching and an input buffer. Locale collation, web browser routing modifiers, richer React tag slots and automatic browser link defaults require application behavior or an additional native integration. The host may supply translated accessible, action and empty labels.
 - The example exercises the standalone `SideNavSection` and `SideNavItemLink` through the public import. The comparison profiles use the model, which produces section headers and actionable rows directly.
 

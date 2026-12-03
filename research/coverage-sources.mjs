@@ -31,6 +31,7 @@ const navigationVerification = (standalone = false, details = []) => Object.from
   status: standalone ? 'behavior-tested' : 'compared',
   evidence: [`docs/navigation-verification.md#${anchor}`, 'docs/navigation-verification.md#known-differences', ...details]
 }]));
+const sideNavMotionEvidence = ['docs/navigation-verification.md#sidenavpanel-motion'];
 const tablesVerification = (status, observation) => Object.fromEntries([
   ['windows-winit', 'windows-evidence'],
   ['linux-wslg-wayland', 'wslg-wayland-evidence'],
@@ -1092,7 +1093,7 @@ add({
     theme: spectrum('#isSelected', 'Uses selected border and elevation with separate hover, disabled and focus treatments.')
   }),
   SideNav: {
-    verification: navigationVerification(),
+    verification: navigationVerification(false, sideNavMotionEvidence),
     states: states('isInSideNavPanel isCollapsed isSelected'),
     interaction: action('#NavigationTree', 'Builds a navigation tree of sections and items and adapts its presentation when housed inside a collapsed panel.'),
     uses: ['SideNavItem', 'SideNavSection', 'SideNavHeader', 'SideNavPanel'],
@@ -1121,19 +1122,19 @@ add({
     theme: context('#SideNavItemLinkProps', 'Inherits link treatment from the owning nav item.')
   }),
   SideNavSection: part('SideNav', {
-    verification: publicPartEvidence(navigationVerification(true), 'side-navigation-table-and-tree-parts', 'compared'),
+    verification: publicPartEvidence(navigationVerification(true, sideNavMotionEvidence), 'side-navigation-table-and-tree-parts', 'compared'),
     interaction: passive('Registers a named navigation group with the shared tree.'),
     uses: ['SideNav', 'SideNavHeader'],
     theme: context('#SideNavSectionProps', 'Uses nav section spacing and section labels.')
   }),
   SideNavHeader: part('SideNavSection', {
-    verification: navigationVerification(),
+    verification: navigationVerification(false, sideNavMotionEvidence),
     states: states('isCollapsed'), interaction: passive('Labels a navigation section and adapts to collapsed presentation.'),
     uses: ['SideNavSection'],
     theme: spectrum('#SideNavHeaderProps', 'Uses section heading typography and collapsed layout styles.')
   }),
   SideNavPanel: {
-    verification: navigationVerification(),
+    verification: navigationVerification(false, sideNavMotionEvidence),
     size: intrinsicSize('--collapsedWidth', 'Panel width follows the collapsed setting and measured expanded width.'),
     states: states('isCollapsed isHovered'),
     interaction: action('#onCollapsedChange', 'Supports controlled and default collapsed state, toggles from an action button and coordinates content visibility with width transitions.'),
