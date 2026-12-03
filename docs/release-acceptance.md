@@ -726,15 +726,15 @@ Run the example with `cargo run --locked --manifest-path examples/text-fields/Ca
 
 ### Physical text editing and composition
 
-**Recorded evidence** Packaged Windows Microsoft Pinyin runs measured the candidate panel and caret for TextField, TextArea and SearchField. TextArea covered explicit and soft line breaks and a scrolled insertion point, and the newer editor probes measured before and after a window move.
+**Recorded evidence** Packaged Windows and pinned visible Chromium matched Microsoft Pinyin candidate offsets and IME-owned Return for TextField and TextArea before and after a move. The browser reported intermediate edit callbacks. A separate Windows run covers native SearchField candidate placement.
 
-The pinned browser comparison used CDP for preedit. Actual Microsoft Pinyin handling in Chromium, per-monitor DPI transitions, other IMEs, physical Linux candidate rendering and host clipboard interoperability remain open.
+Physical per-monitor DPI transitions, other IMEs, the live browser SearchField comparison, physical Linux candidate rendering and host clipboard interoperability remain open.
 
 **Reproduce** Replay editing, cancellation and commit with UIA or AT-SPI state and physical caret coordinates. Move across displays with different DPI, exercise a second input method and verify clipboard operations with another application.
 
 **Entries** `TextField`, `TextArea`, `SearchField`.
 
-**Areas** input, visual, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](windows-ime-editor-placement.md#windows-desktop-observations) · [#10](https://github.com/recelilious/chrovelleaf/issues/10) · [#285](https://github.com/recelilious/chrovelleaf/issues/285)
+**Areas** input, visual, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](windows-ime-editor-reference.md#observed-windows-endpoints) · [#10](https://github.com/recelilious/chrovelleaf/issues/10) · [#285](https://github.com/recelilious/chrovelleaf/issues/285)
 
 ### Form error and required-state relationships
 
@@ -910,7 +910,7 @@ Issue links reflect the 2026-12-03 acceptance review. The linked issue keeps its
 [evidence-104]: form-validation-verification.md#fedora-wslg-at-spi
 [evidence-105]: ../research/text-fields-comparison.json
 [evidence-106]: text-fields-verification.md#windows-microsoft-pinyin-desktop-check
-[evidence-107]: windows-ime-editor-placement.md#windows-desktop-observations
+[evidence-107]: windows-ime-editor-reference.md#observed-windows-endpoints
 [evidence-108]: transfer.md#local-platform-evidence
 [evidence-109]: transfer.md#per-state-pixel-comparison
 [evidence-110]: transfer.md#known-differences

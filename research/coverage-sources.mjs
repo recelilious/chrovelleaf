@@ -1344,7 +1344,7 @@ add({
   }),
   TextField: {
     verification: formValidationEvidence(
-      textFieldVerification('compared', 'Sampled idle, focus, invalid, disabled and size states. Directed caret, selection, clipboard and error/help checks passed.', ['Windows UI Automation exposed the label and placeholder. Held Enter submitted a valid form twice in the directed and browser fixtures.', 'The archived editor passed live Microsoft Pinyin candidate placement, cancel, selection and Return before and after a window move.', 'docs/windows-ime-editor-placement.md#windows-desktop-observations']),
+      textFieldVerification('compared', 'Sampled idle, focus, invalid, disabled and size states. Directed caret, selection, clipboard and error/help checks passed.', ['Windows UI Automation exposed the label and placeholder. Held Enter submitted a valid form twice in the directed and browser fixtures.', 'The archived editor and visible pinned Chromium matched live Microsoft Pinyin candidate placement and IME-owned Return before and after a window move.', 'docs/windows-ime-editor-reference.md#observed-windows-endpoints']),
       'The extended provider reported typed required and invalid states and switched the description target between help, missing value and server error.'),
     size: 'TextFieldProps.size', states: states('isDisabled isInvalid isRequired'),
     interaction: action('#prefix', 'Composes a single-line input with optional prefix, field label and validation messages.'),
@@ -1354,7 +1354,7 @@ add({
   },
   TextArea: {
     verification: formValidationEvidence(
-      textFieldVerification('compared', 'Sampled multiline height and field paint. Directed capped wheel and caret scrolling, line breaks and CJK editing were exercised.', ['The archived editor passed live Microsoft Pinyin placement and commit on an explicit later row, a soft wrap and a scrolled caret. The first Return committed preedit. The next inserted a line break.', 'docs/windows-ime-editor-placement.md#windows-desktop-observations']),
+      textFieldVerification('compared', 'Sampled multiline height and field paint. Directed capped wheel and caret scrolling, line breaks and CJK editing were exercised.', ['The archived editor and visible pinned Chromium matched live Microsoft Pinyin placement and commit on an explicit later row, a soft wrap and a scrolled caret. The first Return committed preedit. The next inserted a line break.', 'docs/windows-ime-editor-reference.md#observed-windows-endpoints']),
       'The extended provider reported the required multiline editor, switched its description target after failed submit and correction, and exposed it as the next eligible failure.'),
     size: 'TextFieldProps.size', states: states('isDisabled isInvalid isRequired'),
     interaction: action('#isFirefox', 'Composes the multiline editor with field semantics, label and validation and applies browser-specific textarea sizing treatment.'),
