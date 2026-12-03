@@ -58,9 +58,7 @@ An optional fourth positional argument selects the candidate checkout for the co
 
 The native semantics consumer accepts `--disclosure` for a separate Disclosure and keyed Accordion fixture. See [native Disclosure accessibility](disclosure-accessibility.md) for stock and extended probes.
 
-## Probe the existing native tree
-
-### Exercise a Popover in the same prepared application
+## Exercise a Popover in the same prepared application
 
 The extended setup applies the Popover pointer-routing changes to the same compiler and core sources used by the accessibility adapters. Archives containing the `OverlayLayer.pointer-interactive` property receive the live Popover behavior. Older archives retain their existing exit behavior. The staged source directories include a modification notice listing the affected files. Stock mode uses the archive as supplied.
 
@@ -74,6 +72,12 @@ $exe = "$destination/consumer/target/debug/examples/overlays.exe"
 ```
 
 For a Wayland-only or X11-only build, add `--no-default-features --features wayland` or `--no-default-features --features x11`. Use the Fedora desktop wrapper to invoke `python3 -B tools/overlay-pointer-gate/check-atspi.py <wayland|x11> <executable> --expect-separator`. [Popover routing contract and probe scope](popover-general-hit-testing.md)
+
+At `c1d7f08`, the Windows downstream build used the 163-member archive with SHA-256 `bfcb3a7010cd4d4b4fdb3f31e1a488614b49e5178d02274fbbfa9407d68a12dc`. UI Automation found the named separator in the same window as the closing Popover, invoked its renamed child during exit, observed the action, then observed removal. The child reported focusable and unfocused. In a second successful run the probe checked the native window at each pointer position. The underlying controls received the real click and wheel while the child was still present. Both runs used 24× animation slowdown. Two earlier attempts that activated the title bar before dismissal lost the child before the probe could invoke it.
+
+The native software fixture also exercised nested controls, scroll, drag, reversal and reduced motion with directed input. Stationary hover and an already-negotiated drag crossing the close boundary have separate open issues in the pointer-routing implementation. The combined Fedora probe is pending after a host storage failure. [General Popover acceptance](https://github.com/recelilious/chrovelleaf/issues/182)
+
+## Probe the existing native tree
 
 On Windows, use a Visual Studio x64 Developer PowerShell. This sequence prepares and builds both consumers, saves the two executables before reusing Cargo's output path, and runs each fixture under the project's desktop mutex. Choose a fresh output directory if the consumer directories already exist.
 

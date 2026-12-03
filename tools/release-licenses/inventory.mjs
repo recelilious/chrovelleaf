@@ -79,7 +79,7 @@ function extractRegistryNotices(pkg, pkgDir, declaredFile, destination, pins) {
   };
 }
 
-function copyLocalNotices(pkg, pkgDir, declaredFile, destination, context) {
+export function copyLocalNotices(pkg, pkgDir, declaredFile, destination, context) {
   const vcs = join(pkgDir, '.cargo_vcs_info.json');
   const included = noticesOnDisk(pkgDir);
   if (safeRelative(declaredFile) && existsSync(join(pkgDir, declaredFile))) included.push(declaredFile);
@@ -95,11 +95,17 @@ function copyLocalNotices(pkg, pkgDir, declaredFile, destination, context) {
     copyFileSync(join(context.archivedRoot, 'LICENSE'), join(destination, 'LICENSE'));
     files.push('LICENSE');
   }
-  const pin = patched ? overlayPins[pkg.name] : null;
+  const archived = relative(pkgDir, context.archivedRoot) === '';
+  const pin = patched && !archived ? overlayPins[pkg.name] : null;
   const revision = existsSync(vcs) ? readJson(vcs).git?.sha1 ?? null : context.evidence.archive.sourceRevision;
-  if (patched) assert(pin && revision === pin.commit && pkg.version === pin.version, 'Overlay provenance differs for ' + pkg.name);
-  return {revision, files, archiveSha256: pin?.sha256 ??
-    (relative(pkgDir, context.archivedRoot) === '' ? context.evidence.archive.sha256 : null)};
+  if (patched && archived) {
+    assert(pkg.name === 'chrovelleaf' && basename(pkgDir) === pkg.name + '-' + pkg.version
+      && existsSync(vcs) && revision && revision === context.evidence.archive.sourceRevision,
+      'Modified package differs from its audited source archive');
+  } else if (patched) {
+    assert(pin && revision === pin.commit && pkg.version === pin.version, 'Overlay provenance differs for ' + pkg.name);
+  }
+  return {revision, files, archiveSha256: archived ? context.evidence.archive.sha256 : pin?.sha256 ?? null};
 }
 
 function systemConventions(evidence) {
