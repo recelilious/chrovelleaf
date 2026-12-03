@@ -71,6 +71,283 @@ fn window_pointer(
     window.dispatch_event(event);
 }
 
+async fn verify_popover_hit_testing(ui: &PopoverHitTestingFixture, live: bool, stock_forced: bool) {
+    use i_slint_backend_testing::ElementHandle;
+
+    let pointer =
+        |x, y, pressed| window_pointer(ui.window(), x, y, pressed, PointerEventButton::Left);
+    let click_child_point = || {
+        pointer(ui.get_child_x(), ui.get_child_y(), Some(true));
+        pointer(ui.get_child_x(), ui.get_child_y(), Some(false));
+    };
+    let wheel = || {
+        ui.window().dispatch_event(WindowEvent::PointerScrolled {
+            position: LogicalPosition::new(ui.get_scroll_x(), ui.get_scroll_y()),
+            delta_x: 0.0,
+            delta_y: -48.0,
+        })
+    };
+    let escape = || window_key(ui.window(), Key::Escape, false);
+    let payload = Rc::new("independent drag");
+    let mut data = ui.get_drag_data();
+    data.set_user_data(payload.clone());
+    ui.set_drag_data(data);
+    ui.on_payload_received(move |value| {
+        assert_eq!(
+            value.user_data().unwrap().downcast::<&str>().ok(),
+            Some(payload.clone())
+        );
+    });
+
+    ui.set_open(true);
+    wait(260).await;
+    assert!(ui.get_child_focused());
+    click_child_point();
+    wheel();
+    assert_eq!((ui.get_child_actions(), ui.get_under_actions()), (1, 0));
+    assert_eq!((ui.get_inner_scroll(), ui.get_under_scroll()), (-48.0, 0.0));
+
+    if stock_forced {
+        escape();
+        wait(25).await;
+        assert!(ui.get_child_focused() && ui.get_surface_opacity() > 0.0);
+        click_child_point();
+        wheel();
+        assert_eq!((ui.get_child_actions(), ui.get_under_actions()), (2, 0));
+        assert_eq!((ui.get_inner_scroll(), ui.get_under_scroll()), (-96.0, 0.0));
+        println!(
+            "stock Slint forced live: arbitrary Button and Flickable still consume click and wheel"
+        );
+        return;
+    }
+
+    pointer(ui.get_child_x(), ui.get_child_y(), Some(true));
+    assert!(ui.get_child_pressed());
+    escape();
+    assert!(!ui.get_open());
+    pointer(ui.get_child_x(), ui.get_child_y(), Some(false));
+    assert!(!ui.get_child_pressed());
+    assert_eq!((ui.get_child_actions(), ui.get_under_actions()), (1, 0));
+    assert_eq!(ui.get_dismissals(), 1);
+    wait(25).await;
+    assert!((0.0..1.0).contains(&ui.get_surface_opacity()) && ui.get_surface_opacity() > 0.0);
+    assert_eq!(ui.get_child_focused(), live);
+    assert_eq!(ui.get_origin_focused(), !live);
+    ui.set_renamed(true);
+    assert_eq!(
+        ElementHandle::find_by_accessible_label(ui, "Updated independent child").count(),
+        usize::from(live)
+    );
+    let before_scroll = ui.get_inner_scroll();
+    click_child_point();
+    wheel();
+    assert_eq!((ui.get_child_actions(), ui.get_under_actions()), (1, 1));
+    assert_eq!(
+        (ui.get_inner_scroll(), ui.get_under_scroll()),
+        (before_scroll, -48.0)
+    );
+
+    pointer(45.0, 120.0, Some(true));
+    pointer(62.0, 120.0, None);
+    pointer(ui.get_scroll_x(), ui.get_scroll_y(), None);
+    pointer(ui.get_scroll_x(), ui.get_scroll_y(), Some(false));
+    assert_eq!((ui.get_child_drops(), ui.get_under_drops()), (0, 1));
+
+    if live {
+        ui.invoke_focus_child();
+        escape();
+        assert_eq!(ui.get_dismissals(), 1);
+        window_key(ui.window(), Key::Tab, false);
+        assert!(ui.get_next_focused());
+        ui.invoke_focus_child();
+        window_key(ui.window(), Key::Return, false);
+        assert_eq!(ui.get_child_actions(), 2);
+        let opacity = ui.get_surface_opacity();
+        ui.set_open(true);
+        assert!(ui.get_child_focused() && (ui.get_surface_opacity() - opacity).abs() < 0.15);
+        click_child_point();
+        wheel();
+        assert_eq!((ui.get_child_actions(), ui.get_under_actions()), (3, 1));
+        assert_eq!(
+            (ui.get_inner_scroll(), ui.get_under_scroll()),
+            (-96.0, -48.0)
+        );
+        wait(240).await;
+
+        pointer(ui.get_delayed_x(), ui.get_delayed_y(), Some(true));
+        wait(160).await;
+        assert_eq!(
+            ui.get_delayed_presses(),
+            1,
+            "fixture reaches Flickable's delayed child"
+        );
+        pointer(ui.get_delayed_x(), ui.get_delayed_y(), Some(false));
+        assert_eq!(ui.get_delayed_actions(), 1);
+        ui.invoke_focus_child();
+        pointer(ui.get_delayed_x(), ui.get_delayed_y(), Some(true));
+        assert_eq!(
+            ui.get_delayed_presses(),
+            1,
+            "Flickable has queued the next press"
+        );
+        escape();
+        assert!(ui.get_child_focused());
+        wait(160).await;
+        assert!(ui.get_surface_opacity() > 0.0);
+        pointer(ui.get_delayed_x(), ui.get_delayed_y(), Some(false));
+        assert_eq!((ui.get_delayed_presses(), ui.get_delayed_actions()), (1, 1));
+        wait(100).await;
+        assert!(ui.get_origin_focused());
+    } else {
+        assert!(ui.get_under_focused());
+    }
+    assert_eq!(
+        ElementHandle::find_by_accessible_label(ui, "Updated independent child").count(),
+        0
+    );
+
+    ui.set_reduced(true);
+    ui.set_open(true);
+    wait(45).await;
+    escape();
+    assert!(ui.get_origin_focused());
+    assert_eq!(ui.get_surface_opacity(), 0.0);
+    println!("default Popover: live={live}, nested button, independent scroll, drag payload, focus and reduced motion");
+}
+
+async fn verify_popover_drag_negotiation(ui: &PopoverHitTestingFixture) {
+    use i_slint_core::{
+        input::BackendDragEvent,
+        items::{AllowedDragActions, DragAction, DropEvent},
+        window::WindowInner,
+    };
+
+    let pointer =
+        |x, y, pressed| window_pointer(ui.window(), x, y, pressed, PointerEventButton::Left);
+    ui.set_open(true);
+    wait(260).await;
+    pointer(ui.get_child_x(), ui.get_child_y(), None);
+    assert!(ui.get_child_hovered() && !ui.get_under_hovered());
+    ui.set_open(false);
+    wait(28).await;
+    assert!(
+        !ui.get_child_hovered() && ui.get_under_hovered(),
+        "stationary pointer after close"
+    );
+    ui.set_open(true);
+    wait(28).await;
+    assert!(
+        ui.get_child_hovered() && !ui.get_under_hovered(),
+        "stationary pointer after reversal"
+    );
+
+    let payload = Rc::new("negotiated drag payload");
+    let mut data = ui.get_drag_data();
+    data.set_user_data(payload.clone());
+    ui.set_drag_data(data.clone());
+    ui.on_payload_received(move |received| {
+        assert_eq!(
+            received.user_data().unwrap().downcast::<&str>().ok(),
+            Some(payload.clone())
+        );
+    });
+    let allowed = AllowedDragActions {
+        copy: true,
+        move_: true,
+        link: false,
+    };
+    let window = WindowInner::from_pub(ui.window());
+    let event_at = |x, y| {
+        let mut event = DropEvent::default();
+        event.position = LogicalPosition::new(x, y);
+        event.proposed_action = DragAction::Move;
+        event.data = data.clone();
+        event
+    };
+
+    for backend in [false, true] {
+        for accepts in [false, true] {
+            for moves in [false, true] {
+                ui.set_accept_under_drop(accepts);
+                ui.set_open(true);
+                wait(240).await;
+                let (x, y) = (ui.get_scroll_x(), ui.get_scroll_y());
+                let before = (
+                    ui.get_child_drops(),
+                    ui.get_under_drops(),
+                    ui.get_under_negotiations(),
+                );
+                let completions = ui.get_drag_completions();
+
+                if backend {
+                    assert_eq!(
+                        window.process_drag_event(BackendDragEvent::Move {
+                            event: event_at(x, y),
+                            allowed
+                        }),
+                        Some(DragAction::Move)
+                    );
+                } else {
+                    pointer(ui.get_drag_x(), ui.get_drag_y(), Some(true));
+                    pointer(ui.get_drag_x() + 14.0, ui.get_drag_y(), None);
+                    pointer(x, y, None);
+                }
+                assert!(ui.get_inner_has_drag());
+                ui.set_open(false);
+                // Let boundary notifications run without moving the pointer or inventing a drag move.
+                wait(25).await;
+                assert!(ui.get_surface_opacity() > 0.0);
+
+                let release_x = if moves { x + 2.0 } else { x };
+                if moves {
+                    if backend {
+                        assert_eq!(
+                            window.process_drag_event(BackendDragEvent::Move {
+                                event: event_at(release_x, y),
+                                allowed
+                            }),
+                            accepts.then_some(DragAction::Copy)
+                        );
+                    } else {
+                        pointer(release_x, y, None);
+                    }
+                }
+                let completed = if backend {
+                    window
+                        .process_drag_event(BackendDragEvent::Drop {
+                            event: event_at(release_x, y),
+                            allowed,
+                        })
+                        .unwrap_or(DragAction::None)
+                } else {
+                    pointer(release_x, y, Some(false));
+                    assert_eq!(ui.get_drag_completions(), completions + 1);
+                    ui.get_completed_action()
+                };
+                let expect_drop = accepts && moves;
+                let expected = if expect_drop {
+                    DragAction::Copy
+                } else {
+                    DragAction::None
+                };
+                assert_eq!(
+                    (ui.get_child_drops(), ui.get_under_drops()),
+                    (before.0, before.1 + i32::from(expect_drop)),
+                    "backend={backend}, accepts={accepts}, moves={moves}"
+                );
+                assert_eq!(ui.get_under_negotiations() > before.2, moves);
+                assert_eq!(completed, expected);
+                if expect_drop {
+                    assert_eq!(ui.get_under_drop_action(), DragAction::Copy);
+                }
+                assert!(!ui.get_inner_has_drag());
+                println!("exit drag backend={backend} accepts={accepts} moves={moves} operation={completed:?}");
+                wait(210).await;
+            }
+        }
+    }
+}
+
 async fn verify_popover_live_exit(ui: &PopoverLiveExitFixture) {
     use i_slint_backend_testing::ElementHandle;
 
@@ -1274,6 +1551,45 @@ fn main() -> Result<(), Box<dyn Error>> {
             .backend_name("winit".into())
             .renderer_name("software".into())
             .select()?;
+    }
+    if mode.as_deref() == Some("--verify-popover-drop-negotiation") {
+        let ui = PopoverHitTestingFixture::new()?;
+        ui.set_frameless(frameless);
+        let weak = ui.as_weak();
+        slint::spawn_local(async move {
+            wait(160).await;
+            verify_popover_drag_negotiation(&weak.unwrap()).await;
+            wait(350).await;
+            slint::quit_event_loop().expect("quit Popover drop negotiation fixture");
+        })?;
+        ui.run()?;
+        return Ok(());
+    }
+    if matches!(
+        mode.as_deref(),
+        Some(
+            "--verify-general-popover"
+                | "--verify-stock-popover"
+                | "--prove-stock-forced-live"
+                | "--probe-general-popover-ax"
+        )
+    ) {
+        let ui = PopoverHitTestingFixture::new()?;
+        ui.set_frameless(frameless);
+        if mode.as_deref() != Some("--probe-general-popover-ax") {
+            let live = mode.as_deref() == Some("--verify-general-popover");
+            let stock_forced = mode.as_deref() == Some("--prove-stock-forced-live");
+            ui.set_force_live_exit(stock_forced);
+            let weak = ui.as_weak();
+            slint::spawn_local(async move {
+                wait(160).await;
+                verify_popover_hit_testing(&weak.unwrap(), live, stock_forced).await;
+                wait(350).await;
+                slint::quit_event_loop().expect("quit Popover hit testing fixture");
+            })?;
+        }
+        ui.run()?;
+        return Ok(());
     }
     if mode.as_deref() == Some("--verify-popover-live-exit") {
         let ui = PopoverLiveExitFixture::new()?;

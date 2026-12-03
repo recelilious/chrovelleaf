@@ -7,7 +7,7 @@ import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 import {chromium} from 'playwright';
 import pngjs from 'pngjs';
-import {measureExitActions, measureExitLifecycle} from './overlay-exit-lifecycle.mjs';
+import {measureExitActions, measureExitLifecycle, measureGeneralExitHitTesting} from './overlay-exit-lifecycle.mjs';
 
 const dir = fileURLToPath(new URL('.', import.meta.url));
 const output = process.argv[2] ?? join(dir, 'artifacts', 'overlays');
@@ -54,7 +54,8 @@ const exitPaintOnly = process.argv.includes('--exit-paint-only');
 const exitLifecycleOnly = process.argv.includes('--exit-lifecycle-only');
 const exitUiaOnly = process.argv.includes('--exit-lifecycle-uia-only');
 const exitLatencyOnly = process.argv.includes('--exit-latency-only');
-const exitOnly = exitPaintOnly || exitLifecycleOnly || exitUiaOnly || exitLatencyOnly;
+const generalExitOnly = process.argv.includes('--general-exit-hit-testing-only');
+const exitOnly = exitPaintOnly || exitLifecycleOnly || exitUiaOnly || exitLatencyOnly || generalExitOnly;
 let browser;
 const getSurface = page => page.locator('#surface, [role="dialog"], [role="alertdialog"], [role="tooltip"]').last();
 
@@ -357,6 +358,7 @@ try {
   if (exitLifecycleOnly) result.traces.exitLifecycle = await measureExitLifecycle(browser, base, viewport, output);
   if (exitUiaOnly) result.traces.exitActions = await measureExitActions(browser, base, viewport);
   if (exitLatencyOnly) result.traces.exitLatency = await measureExitLatency(browser);
+  if (generalExitOnly) result.traces.generalExitHitTesting = await measureGeneralExitHitTesting(browser, base, viewport);
   if (!exitOnly && !handoverOnly && !arrowsOnly && !process.argv.includes('--traces-only')) {
     result.horizontal = await captureHorizontal(browser);
     await writeFile(join(output, 'horizontal.json'), JSON.stringify(result.horizontal, null, 2) + '\n');

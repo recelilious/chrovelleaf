@@ -1,0 +1,259 @@
+diff --git a/chrovelleaf/ui/overlays/layer.slint b/chrovelleaf/ui/overlays/layer.slint
+index 08382df..0535eb5 100644
+--- a/chrovelleaf/ui/overlays/layer.slint
++++ b/chrovelleaf/ui/overlays/layer.slint
+@@ -466,6 +466,7 @@ export component OverlayLayer inherits Rectangle {
+             width: 100%;
+             height: 100%;
+             visible: root.open || root.live-exiting || root.passive;
++            pointer-pass-through: root.live-exiting && !root.modal;
+             enabled: root.interactive;
+             blocking: root.open && !root.active-layer && !root.passive;
+             focus-request(request) => { root.covered-focus-request(request); }
+diff --git a/chrovelleaf/ui/overlays/popovers.slint b/chrovelleaf/ui/overlays/popovers.slint
+index d7f3ead..2347875 100644
+--- a/chrovelleaf/ui/overlays/popovers.slint
++++ b/chrovelleaf/ui/overlays/popovers.slint
+@@ -15,6 +15,7 @@ export component Popover inherits AnchoredOverlay {
+     in property <bool> padded: true;
+     in property <length> gap-offset: SpectrumOverlayTokens.popover-offset;
+
++    live-content-exit: true;
+     dismiss-on-outside: true;
+     elevated: true;
+     offset: self.gap-offset + (self.hide-arrow ? 0px : SpectrumOverlayTokens.popover-arrow-offset);
+diff --git a/compiler/builtin_elements.rs b/compiler/builtin_elements.rs
+index 45878dd..eb8755c 100644
+--- a/compiler/builtin_elements.rs
++++ b/compiler/builtin_elements.rs
+@@ -1493,6 +1493,9 @@ fn build(l: &mut Loader) {
+     item! { FocusScope {
+         /// Is `true` when the element has keyboard focus.
+         out property <bool> has-focus;
++        /// Exclude this item and its descendants from pointer hit testing.
++        /// Paint, keyboard focus, and accessibility continue to use the item tree.
++        in property <bool> pointer-pass-through;
+         /// When false, the FocusScope will not accept focus, neither via click nor via tab focus traversal, not even programmatically.
+         ///
+         /// A parent `FocusScope` will still receive key events from child `FocusScope`s that were rejected, even if `enabled` is set to false.
+diff --git a/core/input.rs b/core/input.rs
+index 8b08ed1..f663d10 100644
+--- a/core/input.rs
++++ b/core/input.rs
+@@ -1564,6 +1564,34 @@ pub(crate) struct MouseGrabResult {
+     pub accepted: bool,
+ }
+
++fn skips_pointer_subtree(item: Pin<ItemRef<'_>>) -> bool {
++    ItemRef::downcast_pin::<crate::items::FocusScope>(item)
++        .is_some_and(|scope| scope.pointer_pass_through())
++}
++
++pub(crate) fn cancel_excluded_pointer_path(
++    state: &mut MouseInputState,
++    window_adapter: &Rc<dyn WindowAdapter>,
++) {
++    if !state.grabbed && state.delayed.is_none() && state.drop_target.is_none() {
++        return;
++    }
++    let Some(boundary) = state.item_stack.iter().position(|(item, _)| {
++        item.upgrade().is_some_and(|item| skips_pointer_subtree(item.borrow()))
++    }) else {
++        return;
++    };
++    let excluded = MouseInputState {
++        item_stack: state.item_stack.split_off(boundary),
++        ..Default::default()
++    };
++    state.grabbed = false;
++    state.delayed = None;
++    state.delayed_previous_target = None;
++    state.drop_target = None;
++    send_exit_events(&excluded, state, None, window_adapter);
++}
++
+ /// Start a drag from `drag_area`, preferring a native (OS-level) drag and falling back to the
+ /// in-window drag (armed on `state`) when no backend takes over.
+ fn offer_native_drag(
+@@ -1819,6 +1847,8 @@ pub fn process_mouse_input(
+         // Release knows whether to deliver a Drop.
+         result.drop_target =
+             accepted.then(|| result.item_stack.last().map(|(w, _)| w.clone())).flatten();
++    } else if matches!(mouse_event, MouseEvent::Drop { .. }) && !accepted {
++        result.drop_target = None;
+     }
+     let delaying_item = mouse_input_state.item_stack.last().map(|(w, _)| w);
+     let is_move = matches!(mouse_event, MouseEvent::Moved { .. });
+@@ -1879,6 +1909,7 @@ pub(crate) fn process_delayed_event(
+     window_adapter: &Rc<dyn WindowAdapter>,
+     mut mouse_input_state: MouseInputState,
+ ) -> MouseInputState {
++    cancel_excluded_pointer_path(&mut mouse_input_state, window_adapter);
+     // the take bellow will also destroy the Timer
+     let Some(DelayedPress { event_for_children: event, original_event, .. }) =
+         mouse_input_state.delayed.take()
+@@ -2006,6 +2037,9 @@ fn send_mouse_event_to_item(
+     subtree_path: &[ItemWeak],
+ ) -> VisitChildrenResult {
+     let item = item_rc.borrow();
++    if skips_pointer_subtree(item) {
++        return VisitChildrenResult::CONTINUE;
++    }
+     let geom = item_rc.geometry();
+     // translated in our coordinate
+     let mut event_for_children = mouse_event.clone();
+diff --git a/core/items/drag_n_drop.rs b/core/items/drag_n_drop.rs
+index 05989f7..b996fb2 100644
+--- a/core/items/drag_n_drop.rs
++++ b/core/items/drag_n_drop.rs
+@@ -330,7 +330,7 @@ impl Item for DropArea {
+         _self_rc: &ItemRc,
+         cursor: &mut MouseCursorInner,
+     ) -> InputEventResult {
+-        if !self.enabled() {
++        if !self.enabled() && !matches!(event, MouseEvent::Exit) {
+             return InputEventResult::EventIgnored;
+         }
+         match event {
+@@ -348,9 +348,13 @@ impl Item for DropArea {
+                 }
+             }
+             MouseEvent::Drop { event, allowed } => {
++                if !self.has_drag() {
++                    return InputEventResult::EventIgnored;
++                }
+                 self.has_drag.set(false);
+-                let returned =
+-                    Self::FIELD_OFFSETS.dropped().apply_pin(self).call(&(event.clone(),));
++                let mut event = event.clone();
++                event.proposed_action = self.current_action();
++                let returned = Self::FIELD_OFFSETS.dropped().apply_pin(self).call(&(event,));
+                 // The target's `dropped` return value is the final action reported back to
+                 // the source. Clamp against the source's allowed set and stash on
+                 // `current_action` so the post-dispatch step in `window.rs` can read it.
+diff --git a/core/items/input_items.rs b/core/items/input_items.rs
+index 159e0a1..2405d2a 100644
+--- a/core/items/input_items.rs
++++ b/core/items/input_items.rs
+@@ -531,6 +531,8 @@ pub struct KeyBindingList {
+ #[pin]
+ pub struct FocusScope {
+     pub enabled: Property<bool>,
++    pub pointer_pass_through: Property<bool>,
++    pointer_pass_through_tracker: crate::properties::ChangeTracker,
+     pub has_focus: Property<bool>,
+     pub focus_on_click: Property<bool>,
+     pub focus_on_tab_navigation: Property<bool>,
+@@ -611,7 +613,21 @@ impl FocusScope {
+ }
+
+ impl Item for FocusScope {
+-    fn init(self: Pin<&Self>, _self_rc: &ItemRc) {}
++    fn init(self: Pin<&Self>, self_rc: &ItemRc) {
++        self.pointer_pass_through_tracker.init_delayed(
++            self_rc.downgrade(),
++            |item| {
++                item.upgrade()
++                    .and_then(|item| item.downcast::<FocusScope>())
++                    .is_some_and(|scope| scope.as_pin_ref().pointer_pass_through())
++            },
++            |item, _| {
++                if let Some(window) = item.upgrade().and_then(|item| item.window_adapter()) {
++                    WindowInner::from_pub(window.window()).schedule_pointer_refresh();
++                }
++            },
++        );
++    }
+
+     fn deinit(self: Pin<&Self>, _window_adapter: &Rc<dyn WindowAdapter>) {}
+
+diff --git a/core/window.rs b/core/window.rs
+index e6ef421..2190511 100644
+--- a/core/window.rs
++++ b/core/window.rs
+@@ -687,6 +687,8 @@ pub struct WindowInner {
+     /// When the window is visible, keep a strong reference, and keep the event loop running
+     strong_component_ref: RefCell<Option<(ItemTreeRc, crate::context::KeepAlive)>>,
+     mouse_input_state: Cell<MouseInputState>,
++    pointer_hover_position: Cell<Option<LogicalPoint>>,
++    pointer_refresh_pending: Cell<bool>,
+     touch_state: RefCell<TouchState>,
+     /// How the window adapter shows the current mouse cursor, `None` before the window asked.
+     mouse_cursor_handling: RefCell<Option<MouseCursorHandling>>,
+@@ -768,6 +770,8 @@ impl WindowInner {
+             component: Default::default(),
+             strong_component_ref: Default::default(),
+             mouse_input_state: Default::default(),
++            pointer_hover_position: Default::default(),
++            pointer_refresh_pending: Default::default(),
+             touch_state: Default::default(),
+             mouse_cursor_handling: Default::default(),
+             software_cursor_position: Default::default(),
+@@ -925,6 +929,15 @@ impl WindowInner {
+         let item_tree = self.try_component()?;
+         self.ensure_tree_instantiated();
+
++        match &event {
++            MouseEvent::Moved { position, touch_finger_id: 0, .. }
++            | MouseEvent::Pressed { position, touch_finger_id: 0, .. }
++            | MouseEvent::Released { position, touch_finger_id: 0, .. }
++            | MouseEvent::Wheel { position, .. } => self.pointer_hover_position.set(Some(*position)),
++            MouseEvent::Exit => self.pointer_hover_position.set(None),
++            _ => {}
++        }
++
+         // If the focused item became invisible (e.g. a TabWidget switched away from
+         // the tab holding it), drop the focus so that input methods get torn down.
+         // The key-event handler does the same, but a tab is switched with a pointer
+@@ -945,6 +958,7 @@ impl WindowInner {
+
+         let window_adapter = self.window_adapter();
+         let mut mouse_input_state = self.mouse_input_state.take();
++        crate::input::cancel_excluded_pointer_path(&mut mouse_input_state, &window_adapter);
+
+         let old_cursor = core::mem::replace(
+             &mut mouse_input_state.cursor,
+@@ -1236,6 +1250,7 @@ impl WindowInner {
+                 .and_then(|i| i.downcast::<crate::items::DropArea>());
+             let action = target
+                 .as_ref()
++                .filter(|_| accepted)
+                 .map(|d| d.as_pin_ref().current_action())
+                 .unwrap_or(crate::items::DragAction::None);
+             drag_area.as_pin_ref().finish_drag(action);
+@@ -1263,6 +1278,35 @@ impl WindowInner {
+         Some(MouseDispatchResult { drag_action, accepted })
+     }
+
++    pub(crate) fn schedule_pointer_refresh(&self) {
++        if self.pointer_refresh_pending.replace(true) {
++            return;
++        }
++        let adapter = self.window_adapter_weak.clone();
++        self.context().single_shot(Default::default(), move || {
++            let Some(adapter) = adapter.upgrade() else { return };
++            let window = WindowInner::from_pub(adapter.window());
++            window.pointer_refresh_pending.set(false);
++
++            let mut state = window.mouse_input_state.take();
++            let dragging = state.drag_data.is_some()
++                || state.drop_target.is_some()
++                || window.native_drag.borrow().is_some();
++            crate::input::cancel_excluded_pointer_path(&mut state, &adapter);
++            window.mouse_input_state.set(state);
++
++            // Refresh ordinary hover without negotiating a new drag target at rest.
++            if !dragging && let Some(position) = window.pointer_hover_position.get() {
++                window.process_mouse_input(MouseEvent::Moved {
++                    position,
++                    touch_finger_id: 0,
++                    event_time: None,
++                    history: Default::default(),
++                });
++            }
++        });
++    }
++
+     /// Dispatch a drag and drop event.
+     /// Returns the action negotiated with the accepting `DropArea`, or `None` when none accepted.
+     ///

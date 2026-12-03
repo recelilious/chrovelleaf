@@ -1278,9 +1278,9 @@
       "needs": [
         "menus"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Compile an external vertical and horizontal layout with the public controls and verify popup placement, pointer and keyboard interactions, cancellation and focus on available clients. Retain the explicit viewport API.",
-      "resume": "The Windows external consumer and reference comparisons passed. Rebuild the Fedora package consumer and repeat both projected display comparisons.",
+      "resume": "PR 196 merged after the measured in-flow and fixed controls matched. The combined runtime retained the async pagination behavior from PR 198, including after hiding and repositioning an editor.",
       "pr": 196
     },
     {
@@ -1339,9 +1339,9 @@
         "linux-servers",
         "distribution"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Start a real seat-driven drag from a packaged Wayland app, transfer UTF-8 text and local file URIs to a separate peer, verify completion and cancellation on Weston and WSLg Wayland, and record protocol and dependency limits.",
-      "resume": "A private Weston run exercised an outgoing text and file transfer. Verify the projected compositor receives an actual drag serial and a negotiated transfer.",
+      "resume": "PR 195 merged after independent review of the private Weston and projected WSLg outgoing source runs. The protocol serials, seven gestures per server, native payloads, cancellation and repeat were verified. Escape is compositor-dependent.",
       "pr": 195
     },
     {
@@ -1353,9 +1353,9 @@
       "needs": [
         "overlays"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Verify pointer and wheel delivery underneath a closing Popover while arbitrary descendants remain available for keyboard and native accessibility. Reproduce reversal and dismissal on the packaged Windows and WSLg clients.",
-      "resume": "Review grab, hover and drop routing after closing with a stationary pointer. Repeat native input and accessibility checks on the corrected package.",
+      "resume": "PR 192 merged. The version-pinned optional runtime passed stationary hover, fresh drag negotiation and the native provider checks. General cross-application transfer and physical Linux remain separate.",
       "pr": 192
     },
     {
@@ -1456,9 +1456,9 @@
       "needs": [
         "selection"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Reproduce both interrupted press directions and reduced motion with a packaged app and pinned reference. Record actual thumb geometry, frame intervals and measured endpoints.",
-      "resume": "The Windows package reproduced press reversal. Review the final desktop sampler and exact archive replay, then verify the two projected display paths.",
+      "resume": "PR 214 merged after the 16-case live Switch matrix passed on both WSLg paths. The comparator now rejects empty, partial and mismatched schedules, including on the retained Windows capture.",
       "pr": 206
     },
     {
@@ -1527,6 +1527,20 @@
       "status": "in-progress",
       "acceptance": "Compare editor and stepper focus rings, modality changes, repeated pointer stepping and traversal in Chromium and the archived native consumer.",
       "resume": "Verify editor and stepper states through actual pinned Chromium input, including direct field clicks and keyboard entry, before changing the existing focus indicator."
+    },
+    {
+      "id": "extended-workspace-distribution",
+      "issue": 223,
+      "title": "Distribute extended native runtime preparation for independent Slint workspaces",
+      "owner": "consumer",
+      "branch": "codex/extended-workspace-distribution",
+      "needs": [
+        "full-native-semantics",
+        "combined-overlay-semantics"
+      ],
+      "status": "in-progress",
+      "acceptance": "Prepare existing independent single- and multi-crate Slint applications from a pinned distributable artifact, verify real extended behavior and input integrity, and retain licenses and source instructions.",
+      "resume": "Agree the standalone preparation and Cargo workspace contract. Reuse the standard extended preparation; integrate the reviewed combined Popover changes from issue 193 before final verification."
     }
   ],
   "reviews": [

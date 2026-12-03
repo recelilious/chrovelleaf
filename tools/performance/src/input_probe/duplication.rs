@@ -20,7 +20,7 @@ use windows::Win32::Graphics::Dxgi::{
 use windows::Win32::Graphics::Gdi::{
     ClientToScreen, MonitorFromWindow, HMONITOR, MONITOR_DEFAULTTONULL,
 };
-use windows::Win32::UI::WindowsAndMessaging::WindowFromPoint;
+use windows::Win32::UI::WindowsAndMessaging::{IsChild, WindowFromPoint};
 
 use super::decode_marker;
 
@@ -207,8 +207,11 @@ impl Surface {
     }
 
     fn visible(&self) -> Result<bool, Error> {
-        Ok(unsafe { WindowFromPoint(self.screen_point) } == self.window
-            && screen_point(self.window, self.client_point)? == self.screen_point)
+        let at_crop = unsafe { WindowFromPoint(self.screen_point) };
+        Ok(
+            (at_crop == self.window || unsafe { IsChild(self.window, at_crop) }.as_bool())
+                && screen_point(self.window, self.client_point)? == self.screen_point,
+        )
     }
 
     fn read_texture<T>(
@@ -302,6 +305,7 @@ fn screen_point(window: HWND, mut point: POINT) -> Result<POINT, Error> {
 pub(crate) fn switch_crops(
     directory: &std::path::Path,
     seconds: u64,
+    projected: bool,
 ) -> Result<serde_json::Value, Error> {
     use std::fs::{self, File};
     use std::io::{BufWriter, Write};
@@ -314,21 +318,26 @@ pub(crate) fn switch_crops(
         GetDpiForWindow, SetThreadDpiAwarenessContext, DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2,
     };
     use windows::Win32::UI::WindowsAndMessaging::{
-        FindWindowW, GetClientRect, SetWindowPos, HWND_TOPMOST, SWP_NOACTIVATE, SWP_NOSIZE,
-        SWP_SHOWWINDOW,
+        FindWindowW, GetClassNameW, GetClientRect, SetWindowPos, HWND_TOPMOST, SWP_NOACTIVATE,
+        SWP_NOSIZE, SWP_SHOWWINDOW,
     };
 
     // This standalone capture command uses physical pixels throughout.
     unsafe { SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2) };
     let started = Instant::now();
     let mut client = Default::default();
-    let window = loop {
-        if let Ok(window) = unsafe { FindWindowW(None, w!("Chrovelleaf Switch live #202")) } {
+    let (window, viewport) = loop {
+        let window = if projected {
+            projected_switch_window()
+        } else {
+            unsafe { FindWindowW(None, w!("Chrovelleaf Switch live #202")) }.ok()
+        };
+        if let Some(window) = window {
             // Winit can create the HWND before applying Slint's declared client size.
-            if unsafe { GetClientRect(window, &mut client) }.is_ok()
-                && (client.right, client.bottom) == (320, 120)
-            {
-                break window;
+            if unsafe { GetClientRect(window, &mut client) }.is_ok() {
+                if let Some(viewport) = switch_viewport(client.right, client.bottom, projected) {
+                    break (window, viewport);
+                }
             }
         }
         if started.elapsed() >= Duration::from_secs(12) {
@@ -341,6 +350,8 @@ pub(crate) fn switch_crops(
         sleep(Duration::from_millis(40));
     };
     let dpi = unsafe { GetDpiForWindow(window) };
+    let mut class = [0; 128];
+    let class_len = unsafe { GetClassNameW(window, &mut class) }.max(0) as usize;
     let monitor = unsafe { MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST) };
     let mut bounds = MONITORINFO {
         cbSize: std::mem::size_of::<MONITORINFO>() as u32,
@@ -363,7 +374,11 @@ pub(crate) fn switch_crops(
         )
     }?;
     let (left, top, width, height) = (128, 32, 64_u32, 52_u32);
-    let surface = Surface::open(window, POINT { x: left, y: top }, width, height)?;
+    let origin = POINT {
+        x: left + viewport.x,
+        y: top + viewport.y,
+    };
+    let surface = Surface::open(window, origin, width, height)?;
     let show_deadline = Instant::now() + Duration::from_secs(2);
     while !surface.visible()? {
         if Instant::now() >= show_deadline {
@@ -412,11 +427,52 @@ pub(crate) fn switch_crops(
     frames.flush()?;
     Ok(serde_json::json!({
         "source": "DXGI Desktop Duplication", "input": "Slint WindowEvent", "frequency": frequency,
+        "window_class": String::from_utf16_lossy(&class[..class_len]),
         "dpi": dpi,
+        "client_size": [client.right, client.bottom], "viewport_origin": [viewport.x, viewport.y],
         "rect": [left, top, width as i32, height as i32],
         "mode": [surface.mode.Width, surface.mode.Height, surface.mode.RefreshRate.Numerator, surface.mode.RefreshRate.Denominator],
         "frames": rows, "occluded_or_moved": missing, "pointer_only": pointer_only,
     }))
+}
+
+fn switch_viewport(width: i32, height: i32, projected: bool) -> Option<POINT> {
+    let extra = width - 320;
+    // XWayland can surround the guest surface with a transparent shadow margin.
+    // The phase and thumb checks validate the crop against the guest coordinates.
+    let supported = extra == 0 || (projected && (1..=128).contains(&extra) && extra % 2 == 0);
+    (supported && height - 120 == extra).then_some(POINT {
+        x: extra / 2,
+        y: extra / 2,
+    })
+}
+
+fn projected_switch_window() -> Option<HWND> {
+    use windows::core::BOOL;
+    use windows::Win32::Foundation::LPARAM;
+    use windows::Win32::UI::WindowsAndMessaging::{EnumWindows, GetWindowTextW};
+
+    unsafe extern "system" fn visit(window: HWND, result: LPARAM) -> BOOL {
+        let mut title = [0; 256];
+        let length = unsafe { GetWindowTextW(window, &mut title) }.max(0) as usize;
+        // WSLg can append the distribution name to the projected title.
+        if String::from_utf16_lossy(&title[..length]).starts_with("Chrovelleaf Switch live #202") {
+            unsafe { *(result.0 as *mut Option<HWND>) = Some(window) };
+            return false.into();
+        }
+        true.into()
+    }
+
+    let mut result = None;
+    // EnumWindows invokes the callback synchronously. A deliberate early stop
+    // can return an error, so use the selected handle as the result.
+    let _ = unsafe {
+        EnumWindows(
+            Some(visit),
+            LPARAM(&mut result as *mut Option<HWND> as isize),
+        )
+    };
+    result
 }
 
 fn find_output(
@@ -446,7 +502,7 @@ fn find_output(
 
 #[cfg(test)]
 mod tests {
-    use super::{decode_frame, frame_rgb};
+    use super::{decode_frame, frame_rgb, switch_viewport};
 
     #[test]
     fn changing_viewport_markers_round_trip_without_wrapping() {
@@ -454,5 +510,15 @@ mod tests {
             assert_eq!(decode_frame(frame_rgb(sequence)), Some(sequence));
         }
         assert_eq!(decode_frame([229; 3]), None);
+    }
+
+    #[test]
+    fn projected_viewport_allows_equal_shadow_margins() {
+        let native = switch_viewport(320, 120, false).unwrap();
+        assert_eq!((native.x, native.y), (0, 0));
+        let projected = switch_viewport(384, 184, true).unwrap();
+        assert_eq!((projected.x, projected.y), (32, 32));
+        assert!(switch_viewport(384, 184, false).is_none());
+        assert!(switch_viewport(384, 160, true).is_none());
     }
 }
