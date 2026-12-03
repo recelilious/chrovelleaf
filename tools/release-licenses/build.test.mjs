@@ -31,3 +31,11 @@ test('the X11 drag audit requires Linux and an explicit X11 backend', () => {
     assert.match(result.stderr, /x11-drag-source requires a Linux build host and --backend x11/);
   }
 });
+
+test('the menu audit profiles use the offscreen fixture', () => {
+  for (const profile of ['menu-default', 'menu-rust-fallback', 'menu-build-only']) {
+    const result = runBuildAs('linux', ['--profile', profile, '--backend', 'wayland']);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /Menu audit profiles select the offscreen backend/);
+  }
+});
