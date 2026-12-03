@@ -123,7 +123,9 @@ Pinned Chromium 141.0.7390.37 exercised 14 cases each through the public S2 Comb
 
 The shared cases check input focus and the stable key sent on Enter. The native run also changes `MenuLogic.locale` with the same query and rows while each control has focus. The default filter refreshes in place. The ComboBox custom callback is registered before default installation, and the Autocomplete callback is registered after installation. The Windows directed input path composed the decomposed query; the Rust regression passes the raw decomposed query to the matcher as well.
 
-Windows 11 winit/software, Fedora 44 WSLg Wayland-only, and Fedora 44 WSLg XWayland-only each matched the 28 paired cases and passed both native locale changes. The WSLg receipts confirm the selected protocol, a drawable top-level window, a software frame and a clean exit. The fixtures use directed input. Physical typing and IME, macOS, native Linux outside WSLg and additional locales remain untested in this comparison.
+Windows 11 winit/software, Fedora 44 WSLg Wayland-only, and Fedora 44 WSLg XWayland-only each matched the 28 paired cases and passed both native locale changes. The independent Windows consumer compiled against the audited Cargo archive and repeated the same comparison. A separate build of that archive with default features disabled resolved only Chrovelleaf. The WSLg receipts confirm the selected protocol, a drawable top-level window, a software frame and a clean exit.
+
+The existing menu comparison passed in all four profiles on each client. The first XWayland run lost editor focus in its existing Autocomplete step. A fresh run passed all four profiles. These fixtures use directed input. Physical typing and IME, macOS, native Linux outside WSLg and additional locales remain untested in this comparison.
 
 ```powershell
 $out = "$project/.project-local/menu-locale-filter"
