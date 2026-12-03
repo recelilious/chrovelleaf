@@ -1901,7 +1901,8 @@
       ],
       "status": "in-progress",
       "acceptance": "Observe the actual focused provider, active option identity and editor input in large editable menus across both packaged modes on Windows and WSLg. Exercise scrolling, keyboard navigation, model replacement, collapse and a wrong-row negative.",
-      "resume": "Use the pinned Slint logical delegate index contract and the actual distant-row workload added by PRs 293 and 305. Compare the stock and extended provider endpoints with pinned S2."
+      "resume": "Use the pinned Slint logical delegate index contract and the actual distant-row workload added by PRs 293 and 305. Compare the stock and extended provider endpoints with pinned S2.",
+      "pr": 312
     },
     {
       "issue": 309,
@@ -1929,6 +1930,20 @@
       "status": "in-progress",
       "acceptance": "Compare actual localized invalid, corrected, repeated and reset states through isolated Windows NVDA on pinned S2 and a packaged native Form. Verify native focus and per-phase speech submission, including wrong-field or stale-event negatives in stock and prepared builds.",
       "resume": "Reuse the first-invalid native Form fixtures and isolated reader profile. Establish a real pinned reference on each timed sequence before changing behavior."
+    },
+    {
+      "issue": 313,
+      "id": "fedora-indicator-portal",
+      "title": "Verify native indicator motion through Fedora's installed settings portal",
+      "owner": "indicators",
+      "branch": "codex/fedora-indicator-portal",
+      "needs": [
+        "preferences",
+        "progress-cycle-preferences"
+      ],
+      "status": "in-progress",
+      "acceptance": "Deliver real desktop-portal setting reversals through the archived public preference watcher into a running native indicator. Observe the GTK backend, UI-thread callback, visual or clock state and explicit override on the available Linux display paths.",
+      "resume": "The installed Fedora 44 desktop portal and GTK backend reproduced light/dark/light and animations on/off/on in a disposable dconf profile on a private bus. Continue with the public native subscriber and indicator."
     }
   ],
   "reviews": [

@@ -1,5 +1,11 @@
 # Release verification
 
+## Integration snapshot at 06e3b93
+
+Windows and Fedora independently packaged revision `06e3b93cdae53415a30f0d1f3c0aefb3c2675972`. Fedora fetched this public commit into a fresh ext4 checkout. The 165-member Cargo archives matched byte for byte (781,256 bytes, SHA-256 `7d829bc574cc6d0b0e15f0357b4498254c2f9297f6475f1a8b83a934b16ccd7c`). A Windows downstream resolved the extracted manifest, built with Cargo locked and offline in release mode, and passed grouped menu filtering, keyboard selection and host-provided callbacks. A separate application resolved the exact public Git revision, opened a Windows winit software window and rendered all 20 pages, 136 components and the Collection binding. [Public consumer source](https://github.com/recelilious/chrovelleaf/tree/06e3b93cdae53415a30f0d1f3c0aefb3c2675972/examples/consumer)
+
+Both hosts produced the same 26-member extended bundle (848,441 bytes, SHA-256 `fe2ee3f50abbd88d586da94535e225e2ea4a21894313a19e04597b1351548ffe`). Its embedded crate matched the standalone archive on each host. The extracted workspace test passed on Windows and Fedora, including standalone and workspace-member selection, repeat preparation, modified inputs and compiler/backend dependency role checks. [Extended workspace guide](extended-workspace.md)
+
 ## Source preview 7 at 4afdc7c
 
 This native Slint source preview is pinned to `4afdc7c9214517cb6abaaea8842981c584c1fdcb`. The standard Cargo archive exports 136 components and the Collection data type through `@chrovelleaf`. The optional 26-member source bundle prepares an existing Cargo workspace for extended accessibility and overlay behavior with Slint 1.19.1.
