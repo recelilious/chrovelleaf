@@ -7,7 +7,11 @@ const read = path => JSON.parse(readFileSync(path, 'utf8'));
 const reference = read(referencePath);
 const native = read(nativePath);
 assert.deepEqual(reference.upstream, read(new URL('../research/upstreams.json', import.meta.url)).s2);
-assert.deepEqual(Object.keys(reference.cases).sort(), Object.keys(native).sort());
+const expectedCases = ['M', 'L'].flatMap(size => [200, 600].flatMap(width =>
+  ['present-ready', 'present-held', 'assigned-before-ready', 'assigned-after-ready']
+    .map(phase => `${size}-${width}-${phase}`))).sort();
+assert.deepEqual(Object.keys(reference.cases).sort(), expectedCases, 'browser mount cases');
+assert.deepEqual(Object.keys(native).sort(), expectedCases, 'native mount cases');
 
 const keys = frame => frame.inline.map(row => row.kind === 'folder' ? 'folder' : row.key);
 const widths = frame => frame.hidden.rows.map(row => [row.offset, row.width]);

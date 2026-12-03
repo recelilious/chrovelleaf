@@ -7,6 +7,33 @@ const read = path => JSON.parse(readFileSync(path, 'utf8'));
 const browser = read(referencePath);
 assert.deepEqual(browser.upstream, read(new URL('../research/upstreams.json', import.meta.url)).s2);
 
+const orientations = ['M-ltr', 'M-rtl', 'L-ltr', 'L-rtl'];
+const shortSweep = [600, 200, 80, 600];
+const fullSweep = [600, 420, 340, 300, 280, 260, 240, 220, 210, 200, 190, 180, 160, 120, 80, 200, 600];
+const expectedWidths = new Map(orientations.flatMap(orientation => ['0', '1', '2', '4', '6', 'long']
+  .map(model => [`${orientation}-${model}`, ['0', '1', '2'].includes(model) ? shortSweep : fullSweep])));
+
+function verifyMatrix(report, widthProperty, source) {
+  assert.deepEqual(Object.keys(report.profiles).sort(), [...expectedWidths.keys()].sort(),
+    `${source} width profiles`);
+  for (const [profile, widths] of expectedWidths) {
+    assert.deepEqual(report.profiles[profile].frames.map(frame => frame[widthProperty]), widths,
+      `${source} ${profile} width sequence`);
+  }
+  assert.deepEqual(Object.keys(report.interactions).sort(), [...orientations].sort(), `${source} interaction profiles`);
+  for (const [orientation, cases] of Object.entries(report.interactions)) {
+    assert.deepEqual(Object.keys(cases).sort(), ['moves-to-inline', 'removes', 'within'],
+      `${source} ${orientation} resize cases`);
+  }
+}
+
+verifyMatrix(browser, 'hostWidth', 'browser');
+const downstream = nativePaths.map(path => {
+  const report = read(path);
+  verifyMatrix(report, 'width', 'native');
+  return [path, report];
+});
+
 const tabOrder = frame => frame.inline.filter(row => row.kind !== 'current')
   .map(row => row.kind === 'folder' ? 'folder' : row.key);
 const inlineCount = frame => frame.inline.filter(row => row.kind !== 'folder').length;
@@ -63,15 +90,12 @@ function verifyInteractions(reference, native) {
   }
 }
 
-for (const path of nativePaths) {
-  const native = read(path);
-  assert.deepEqual(Object.keys(native.profiles).sort(), Object.keys(browser.profiles).sort());
+for (const [path, native] of downstream) {
   const residuals = [];
   const coldBrowserDifferences = [];
   let comparisons = 0;
   for (const [profile, {frames, folders}] of Object.entries(browser.profiles)) {
     const actual = native.profiles[profile];
-    assert.equal(actual.frames.length, frames.length);
     for (const [index, settled] of frames.entries()) {
       // Use the same 600 px browser layout after a live resize if font-ready captured an empty collection.
       const web = index === 0 ? frames.at(-1) : settled;
