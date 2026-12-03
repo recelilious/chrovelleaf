@@ -94,7 +94,36 @@ The fixture sends keys to a ComboBox on Slint's offscreen software backend. It c
 
 Import `MenuTriggerMode` to opt a command `MenuTrigger` into `trigger-mode: MenuTriggerMode.context-menu;` or `trigger-mode: MenuTriggerMode.long-press;`. Context menus open at the secondary release point or at the center of the focused trigger with Shift+F10 or the Menu key. Long-press menus open after a 500 ms hold or with Alt+Down, Alt+Up, Alt+Enter or Alt+Space. Ordinary press is the default.
 
-`Menu` can sit directly in a normal layout. Place `MenuTrigger`, `ActionMenu`, `Picker` and `ComboBox` as window-sized siblings on the overlay plane and set their `trigger-x`, `trigger-y` and width. Open controls rise above closed siblings. `Autocomplete` uses the same anchor coordinates and keeps its suggestions inline. A `MenuTrigger` accepts decorative content in its trigger slot. An application can bind `open`, selection and query with `<=>`, handle the user callbacks, and focus another application surface from `restore-fallback` when the original trigger is removed or disabled.
+`Menu`, `MenuTrigger`, `ActionMenu`, `Picker`, `ComboBox` and `Autocomplete` can sit directly in a `VerticalLayout` or `HorizontalLayout`. Place one `MenuViewport` beside the layout as a direct child of the window to supply client bounds for popup placement and outside dismissal. `Autocomplete` reserves space for its inline suggestions.
+
+```slint
+import { MenuViewport, Picker } from "@chrovelleaf";
+
+export component Materials inherits Window {
+    width: 420px;
+    height: 320px;
+    MenuViewport { }
+    VerticalLayout {
+        padding: 16px;
+        alignment: start;
+        HorizontalLayout {
+            alignment: start;
+            z: material.open ? 1 : 0;
+            material := Picker {
+                label: "Material";
+                rows: [{ key: "oak", label: "Oak", enabled: true }];
+            }
+        }
+        Text { text: "Following content"; }
+    }
+}
+```
+
+Set `z` on a nested layout branch when it needs to rise above a sibling branch, as in the example. Slint applies stacking per parent, and clipping ancestors also clip menu descendants. Use the positioned overlay plane for controls inside a clipping container if their popups must extend past it.
+
+Existing positioned hosts can keep their window-sized menu siblings and `trigger-x`, `trigger-y`, and `trigger-width` settings. When migrating a control into a layout, omit the trigger offsets to align its frame with the layout allocation. To preserve a separate local overlay extent in the same window as a shared `MenuViewport`, set `popup-viewport: {};` on that positioned host. A nonempty `popup-viewport` uses its explicit window-coordinate rectangle.
+
+A `MenuTrigger` accepts decorative content in its trigger slot. An application can bind `open`, selection and query with `<=>`, handle the user callbacks, and focus another application surface from `restore-fallback` when the original trigger is removed or disabled. [Layout contract](menus-contract.md#menu-controls-in-layouts)
 
 Each `MenuRow` uses a stable, nonempty key. Set `enabled: true` on rows that accept interaction. A section row starts a group and its `parent-key` specifies the same panel as the grouped rows. Set the `parent-key` of a submenu's entries to the branch key and repeat for each descendant. The same `MenuLogic` installer serves every depth. Use `MenuRowKind.unavailable` to open explanatory child rows while leaving the branch itself in keyboard traversal. The external example's `--nested` trace traverses five descendant panels by keyboard and pointer. `MenuItem`, `MenuSection`, `SubmenuTrigger`, `UnavailableMenuItemTrigger`, `PickerItem`, `PickerSection`, `ComboBoxItem` and `ComboBoxSection` can also be imported as visual delegates. [Reproduce the comparison](https://github.com/recelilious/chrovelleaf/blob/main/docs/menus-verification.md#deep-submenu-comparison)
 

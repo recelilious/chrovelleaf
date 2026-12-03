@@ -449,11 +449,13 @@ Run the example with `cargo run --locked --manifest-path examples/menus-consumer
 
 ### Menu layout, motion and physical touch
 
+**Recorded evidence** At M and scale 1, nested Slint layouts and positioned menu hosts matched locked S2 Picker and ComboBox geometry and directed interactions on Windows and both WSLg protocols. A combined Windows archive also passed the async reference and a hide, reflow, reopen, first-page and selection trace.
+
 The geometry comparisons emphasize M at scale 1 and directed events. The touch tray, pointer trajectory and click-through behavior still differ.
 
 **Reproduce** Exercise physical touch hold and cancellation, outside presses, deep pointer traversal and interrupted transitions across sizes, scales, rich slots and long labels.
 
-**Areas** visual, input, motion. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](menus-verification.md#known-differences) · [#33](https://github.com/recelilious/chrovelleaf/issues/33)
+**Areas** visual, input, motion. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](menus-verification.md#in-flow-menu-controls) · [#33](https://github.com/recelilious/chrovelleaf/issues/33)
 
 ### Editable menu loading and long result lists
 

@@ -422,8 +422,10 @@
           "input",
           "motion"
         ],
+        "observed": "At M and scale 1, nested Slint layouts and positioned menu hosts matched locked S2 Picker and ComboBox geometry and directed interactions on Windows and both WSLg protocols. A combined Windows archive also passed the async reference and a hide, reflow, reopen, first-page and selection trace.",
         "remaining": "The geometry comparisons emphasize M at scale 1 and directed events. The touch tray, pointer trajectory and click-through behavior still differ.",
         "check": "Exercise physical touch hold and cancellation, outside presses, deep pointer traversal and interrupted transitions across sizes, scales, rich slots and long labels.",
+        "source": "docs/menus-verification.md#in-flow-menu-controls",
         "issues": [
           33
         ]

@@ -1280,7 +1280,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Compile an external vertical and horizontal layout with the public controls and verify popup placement, pointer and keyboard interactions, cancellation and focus on available clients. Retain the explicit viewport API.",
-      "resume": "The Windows external consumer and reference comparisons passed. Rebuild the Fedora package consumer and repeat both projected display comparisons.",
+      "resume": "Windows, WSLg Wayland and WSLg XWayland matched the reference for nested and positioned layouts. The combined Windows archive also passed the async visibility and pagination trace. Review PR #196 for integration.",
       "pr": 196
     },
     {
