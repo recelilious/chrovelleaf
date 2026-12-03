@@ -196,6 +196,10 @@ The library calls the sampler while the overlay is open when it dismisses the su
 
 The image is clipped to the panel and follows its opacity and slide. Chrome and the current application backdrop remain live. Reopening switches to the live subtree, and reduced motion skips sampling entirely. Host focus targets that can be called programmatically bind their `enabled` to the layer's `interactive` state. Slint 1.19.1 permits a direct programmatic focus request to a hidden item.
 
+During the two capture passes, the active surface skips chrome covered by the opaque capture plate. Alpha reconstruction reads the white snapshot directly into the cropped black buffer and rejects changed origins, dimensions or window sizes between passes. A repaint of both backplates at close samples same-turn child changes. The software adapter produces a fixed copy of the child at dismissal, while S2 keeps rendering the mounted child until its exit finishes.
+
+Slint 1.19.1 exposes a full-window `Window::take_snapshot()` and no region or live subtree snapshot API. The software renderer allocates a premultiplied frame, redraws all items and converts it to straight RGBA for every call. A pixel already composited over a single opaque color cannot recover both the child color and its alpha. The two backplates preserve arbitrary child transparency and allow the backdrop to change during exit. [Window API](https://github.com/slint-ui/slint/blob/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/internal/core/api.rs#L838-L852) · [Software snapshot](https://github.com/slint-ui/slint/blob/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/internal/renderers/software/lib.rs#L1197-L1249)
+
 ```powershell
 node reference/overlays.mjs "$evidence/exit-browser" --exit-paint-only
 cargo build --locked --manifest-path examples/consumer/Cargo.toml --features overlay-exit-paint --example overlays
@@ -211,6 +215,24 @@ On 2026-12-03, Fedora 44 WSLg ran the `99b394d` external example at 1× using fr
 The Windows timing probe samples one owned window pixel through the desktop under the project mutex and records the two sampler calls separately. It reports the first observed desktop change, with polling delay and concurrent build load. At revision `60facc8`, the 1× black and white calls took 22.7 and 23.4 ms including crop and alpha work, dismissal returned after 51.6 ms, and the first changed pixel was intermediate at 89.2 ms. At 2× the calls took 84.3 and 88.4 ms, dismissal returned after 177.8 ms, and the first observed change was already fully faded at 246.0 ms. These are diagnostic samples from the shared host with a debug build and a polling observer.
 
 With the primed targets at `2f9be9f`, the black and white calls took 22.2 and 23.3 ms at 1× and 83.8 and 90.4 ms at 2×. The desktop observer saw an intermediate pixel at 128.1 ms and 338.8 ms, respectively, after the dismissal call began. Dismissal returned in 50.8 and 180.5 ms. The scheduling fix preserves the opportunity for intermediate frames. Synchronous sampling still delays dismissal, especially at 2× on this shared host.
+
+### Release exit latency
+
+Build both revisions with `cargo build --release --locked --manifest-path examples/consumer/Cargo.toml --features overlay-exit-paint --example overlays` using Rust 1.96.0. The release probe presents a 640 × 440 logical-pixel winit/software window with an elevated 336 px Popover, a 120 × 36 red marker and a button. Escape is dispatched into the test window after the entry settles. The polling observer checks a center pixel owned by the window and records the first green value above 10. The elapsed time starts before Escape dispatch. The two sampler call times include capture and crop or alpha work. The observer measures a desktop pixel with polling delay. Use the desktop mutex for every run.
+
+```powershell
+foreach ($trial in 1..9) {
+    foreach ($scale in @(1, 2)) {
+        & "$project/tools/with-desktop.ps1" -Program pwsh.exe -ArgumentList @(
+            '-NoProfile', '-File', 'tools/measure-overlay-exit-windows.ps1',
+            '-Executable', $exe, '-Output', "$evidence/scale-$scale-trial-$trial", '-Scale', "$scale"
+        )
+    }
+}
+node reference/overlays.mjs "$evidence/browser" --exit-paint-only --exit-latency-only
+```
+
+The Chromium comparator opens the pinned S2 fixture in a 640 × 440 viewport. It times a direct controlled close through the first `requestAnimationFrame` that reports opacity below `1 - 10/255`. This estimates the same color threshold but measures computed style on a browser frame callback. The native probe measures a desktop pixel change after directed input.
 
 ## Horizontal overflow and focus recovery
 
