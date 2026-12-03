@@ -1,0 +1,48 @@
+// SPDX-License-Identifier: Apache-2.0
+import {
+    ChrovelleafSystemPreferences, ChrovelleafTheme, ProgressBar, ProgressCircle,
+    SystemColorScheme, SystemMotionPreference
+} from "@chrovelleaf";
+export { ChrovelleafSystemPreferences, ChrovelleafTheme, SystemColorScheme, SystemMotionPreference }
+
+export enum IndicatorMotionPolicy { default-motion, follow-theme, stationary, moving }
+
+export component IndicatorPortalWindow inherits Window {
+    in property <IndicatorMotionPolicy> motion-policy: IndicatorMotionPolicy.default-motion;
+    private property <bool> default-motion: motion-policy == IndicatorMotionPolicy.default-motion;
+    private property <bool> stationary: motion-policy == IndicatorMotionPolicy.stationary
+        || (motion-policy == IndicatorMotionPolicy.follow-theme && ChrovelleafTheme.reduced-motion);
+
+    title: "Chrovelleaf indicator portal";
+    no-frame: true;
+    width: 300px;
+    height: 80px;
+    background: ChrovelleafTheme.dark ? #202020 : #ffffff;
+
+    ProgressBar {
+        x: 10px; y: 34px; width: 208px;
+        visible: root.default-motion;
+        indeterminate: true;
+        accessibility-label: "Transfer";
+    }
+    ProgressCircle {
+        x: 248px; y: 22px;
+        visible: root.default-motion;
+        indeterminate: true;
+        accessibility-label: "Indexing";
+    }
+    ProgressBar {
+        x: 10px; y: 34px; width: 208px;
+        visible: !root.default-motion;
+        indeterminate: true;
+        accessibility-label: "Transfer";
+        reduced-motion: root.stationary;
+    }
+    ProgressCircle {
+        x: 248px; y: 22px;
+        visible: !root.default-motion;
+        indeterminate: true;
+        accessibility-label: "Indexing";
+        reduced-motion: root.stationary;
+    }
+}
