@@ -1,5 +1,9 @@
 # Release verification
 
+## Release lock verification at 45e795f
+
+The external consumer and tool locks at `45e795faf1cb92407aefef0f382a9c6faf5fcf64` resolve pin-project-lite 0.2.19. Each of the 23 lockfiles changes only that package's version and registry checksum. The online Cargo publish dry run verified the 395,902-byte crate and stopped before upload. The archive contains 160 members and has SHA-256 `7b8f5b860c4f84b0e1b70d581da192f3c991be82c3db46059f8bd99f37f8a7f5`. The dry run emitted no yanked-package warnings. The license review covers the source dependency sets for optional overlay capture on Windows and Wayland and the Windows drop target. [Exact archive and lock checks](https://github.com/recelilious/chrovelleaf/pull/152) · [Optional profile licenses](https://github.com/recelilious/chrovelleaf/blob/45e795faf1cb92407aefef0f382a9c6faf5fcf64/docs/release-licenses.md#release-lock-refresh-and-optional-profile-review)
+
 ## Integration snapshot at a6b1005
 
 Windows and Fedora each packaged the reviewed source at `a6b1005cde71ebf3f9bf841d8c6f897b844121af` on its native filesystem. Both produced a 381,061-byte crate with 158 members and SHA-256 `5b3045d44bd6c6b0a9edc5cad0329d88ec7a307f0b06fd3dc9fdff266228b94a`. The per-file audits matched byte for byte. A Windows `cargo publish --locked --dry-run --registry crates-io` verified the same archive. The registry upload stopped at the dry run.

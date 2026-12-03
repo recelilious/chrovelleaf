@@ -375,7 +375,7 @@
       "status": "in-progress",
       "pr": 134,
       "acceptance": "Audit packaged sources and third-party material, validate a standalone consumer on all target platforms, record known differences and release readiness.",
-      "resume": "Preview.2 retains the reproducible e31f5ec archive. PR 142 audited the Linux file-drop binary. Revision a6b1005 passed all 68 Windows and 57 Fedora checks. Verify the newer archive at 31ffe65 with both suites and external consumers. The consumer owner is refreshing the transitive pin-project-lite lock and reviewing the optional feature license profiles."
+      "resume": "Preview.2 retains the reproducible e31f5ec archive. PR 142 audited the Linux file-drop binary. Revision a6b1005 passed all 68 Windows and 57 Fedora checks. Verify the newer archive at 31ffe65 with both suites and external consumers. PR 152 refreshed the yanked transitive dependency in all 23 lockfiles. Its audited 160-member archive passed an online publish dry run. Carry the new lock into the final candidate."
     },
     {
       "id": "press",
