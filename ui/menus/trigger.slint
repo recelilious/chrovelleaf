@@ -68,10 +68,11 @@ export component MenuTrigger inherits MenuStyle {
     in property <bool> composing;
     in property <MenuLoadingState> loading-state: self.loading ? MenuLoadingState.loading : MenuLoadingState.idle;
     in property <string> loading-more-label: @tr("Loading more…");
+    in property <bool> presented: true;
     in property <bool> has-more;
     in property <int> load-generation;
     in-out property <string> query;
-    out property <bool> field-loading: self.editable && !self.inline && self.pending-field-delay-elapsed
+    out property <bool> field-loading: self.presented && self.visible && self.editable && !self.inline && self.pending-field-delay-elapsed
         && self.field-pending && (self.open || self.open-mode == ComboBoxOpenMode.manual
             || self.loading-state == MenuLoadingState.loading);
     callback edited(string);
@@ -110,6 +111,8 @@ export component MenuTrigger inherits MenuStyle {
     private property <OverlayAnchor> gesture-anchor;
     private property <bool> field-pending: self.editable && !self.inline
         && (self.loading-state == MenuLoadingState.loading || self.loading-state == MenuLoadingState.filtering);
+    private property <bool> can-request-page: self.presented && self.visible && self.enabled && self.editable
+        && self.loading-state == MenuLoadingState.idle && self.has-more;
     private property <bool> pending-field-delay-elapsed;
     private property <length> field-spinner-space: self.field-loading ? self.label-line + 6px : 0px;
     private property <bool> input-blur-pending;
@@ -837,7 +840,7 @@ export component MenuTrigger inherits MenuStyle {
             loading: root.editable ? root.loading-state == MenuLoadingState.loading : root.loading;
             loading-more: root.editable && root.loading-state == MenuLoadingState.loading-more;
             loading-more-label: root.loading-more-label;
-            has-more: root.enabled && root.editable && root.loading-state == MenuLoadingState.idle && root.has-more;
+            has-more: root.can-request-page;
             load-generation: root.load-generation;
             dark: root.dark;
             coarse-input: root.coarse-input;
@@ -958,7 +961,7 @@ export component MenuTrigger inherits MenuStyle {
         progress-placeholder: true;
         loading-more: root.loading-state == MenuLoadingState.loading-more;
         loading-more-label: root.loading-more-label;
-        has-more: root.loading-state == MenuLoadingState.idle && root.has-more;
+        has-more: root.can-request-page;
         load-generation: root.load-generation;
         reduced-motion: root.reduced-motion;
         action(key) => { root.action(key); }

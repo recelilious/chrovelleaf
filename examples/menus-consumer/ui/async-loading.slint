@@ -5,6 +5,10 @@ export component AsyncLoadingWindow inherits Window {
     in property <[MenuRow]> rows;
     in property <bool> inline-mode;
     in property <bool> frameless;
+    in property <bool> control-visible: true;
+    in property <bool> control-enabled: true;
+    in property <bool> panel-visible: true;
+    in property <bool> nested-visible: true;
     in property <MenuLoadingState> load-state;
     in property <bool> has-more;
     in property <int> load-generation;
@@ -30,34 +34,48 @@ export component AsyncLoadingWindow inherits Window {
         else { combo.focus-trigger(); }
     }
 
-    combo := ComboBox {
-        visible: !root.inline-mode;
-        enabled: !root.inline-mode;
-        label: "Async results";
-        trigger-x: 24px; trigger-y: 24px;
-        rows: root.rows;
-        loading-state: self.visible ? root.load-state : MenuLoadingState.idle;
-        has-more: self.visible && root.has-more;
-        load-generation: root.load-generation;
-        reduced-motion: true;
-        edited(query) => { root.edited(query); }
-        action(key) => { root.action(key); }
-        load-more => { root.load-more(); }
+    public function set-popup-open(open: bool) {
+        combo.open = open;
     }
 
-    search := Autocomplete {
-        visible: root.inline-mode;
-        enabled: root.inline-mode;
-        label: "Async results";
-        trigger-x: 24px; trigger-y: 24px;
-        rows: root.rows;
-        loading-state: self.visible ? root.load-state : MenuLoadingState.idle;
-        has-more: self.visible && root.has-more;
-        load-generation: root.load-generation;
-        disable-auto-focus-first: true;
-        reduced-motion: true;
-        edited(query) => { root.edited(query); }
-        action(key) => { root.action(key); }
-        load-more => { root.load-more(); }
+    panel := Rectangle {
+        visible: root.panel-visible;
+        VerticalLayout {
+            nested := Rectangle {
+                visible: root.nested-visible;
+                combo := ComboBox {
+                    visible: !root.inline-mode && root.control-visible;
+                    presented: panel.visible && nested.visible;
+                    enabled: !root.inline-mode && root.control-enabled;
+                    label: "Async results";
+                    trigger-x: 24px; trigger-y: 24px;
+                    rows: root.rows;
+                    loading-state: !root.inline-mode ? root.load-state : MenuLoadingState.idle;
+                    has-more: !root.inline-mode && root.has-more;
+                    load-generation: root.load-generation;
+                    reduced-motion: true;
+                    edited(query) => { root.edited(query); }
+                    action(key) => { root.action(key); }
+                    load-more => { root.load-more(); }
+                }
+
+                search := Autocomplete {
+                    visible: root.inline-mode && root.control-visible;
+                    presented: panel.visible && nested.visible;
+                    enabled: root.inline-mode && root.control-enabled;
+                    label: "Async results";
+                    trigger-x: 24px; trigger-y: 24px;
+                    rows: root.rows;
+                    loading-state: root.inline-mode ? root.load-state : MenuLoadingState.idle;
+                    has-more: root.inline-mode && root.has-more;
+                    load-generation: root.load-generation;
+                    disable-auto-focus-first: true;
+                    reduced-motion: true;
+                    edited(query) => { root.edited(query); }
+                    action(key) => { root.action(key); }
+                    load-more => { root.load-more(); }
+                }
+            }
+        }
     }
 }

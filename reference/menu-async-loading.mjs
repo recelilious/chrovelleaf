@@ -149,7 +149,54 @@ async function checkBrowser(browser, origin, kind) {
 }
 
 export async function asyncLoading(browser, origin) {
-  const result = {};
-  for (const kind of ['combo', 'autocomplete']) result[kind] = await checkBrowser(browser, origin, kind);
+  const result = {pageVisibility: {}};
+  for (const kind of ['combo', 'autocomplete']) {
+    result[kind] = await checkBrowser(browser, origin, kind);
+    result.pageVisibility[kind] = await checkPaginationVisibility(browser, origin, kind);
+  }
   return result;
+}
+
+async function checkPaginationVisibility(browser, origin, kind) {
+  const inline = kind === 'autocomplete';
+  const page = await browser.newPage({viewport: {width: 640, height: 470}, locale: 'en-US', reducedMotion: 'reduce'});
+  page.setDefaultTimeout(4000);
+  const field = page.getByRole(inline ? 'searchbox' : 'combobox', {name: 'Async results'});
+  const popup = page.getByRole('listbox');
+  const pageRequests = () => page.evaluate(() => window.asyncMenu.events.filter(([event, id]) => event === 'request' && id === 'next').length);
+  const result = {};
+  try {
+    await page.route('**/*', route => route.request().url().startsWith(origin + '/') ? route.continue() : route.abort());
+    for (const target of ['Control', 'Parent']) {
+      await page.goto(`${origin}/?async-kind=${kind}`);
+      await page.waitForFunction(() => window.asyncMenu?.pending('initial'));
+      if (!inline) {
+        await field.focus();
+        await field.press('ArrowDown');
+        await popup.waitFor();
+      }
+      const id = `async-${target.toLowerCase()}`;
+      await page.evaluate(id => { document.getElementById(id).hidden = true; }, id);
+      await field.waitFor({state: 'hidden'});
+      if (!inline) await page.locator('[role="listbox"]').waitFor({state: 'hidden'});
+      // Let the observer deliver the pane's visibility change before publishing a new cursor.
+      await page.waitForTimeout(140);
+      await page.evaluate(() => window.asyncMenu.release('initial', [{id: 'one', label: 'One'}], 'next'));
+      await page.waitForFunction(() => window.asyncMenu.loadingState === 'idle' || window.asyncMenu.pending('next'));
+      await page.waitForTimeout(140);
+      result[`hidden${target}`] = await pageRequests();
+      assert.equal(result[`hidden${target}`], 0, `${kind}: hidden ${target.toLowerCase()} (popup visible ${await popup.isVisible()})`);
+      await page.evaluate(id => { document.getElementById(id).hidden = false; }, id);
+      if (!inline && !await popup.isVisible()) {
+        await field.focus();
+        await field.press('ArrowDown');
+      }
+      await page.waitForFunction(() => window.asyncMenu.pending('next'));
+      result[`shown${target}`] = await pageRequests();
+      assert.equal(result[`shown${target}`], 1, `${kind}: shown ${target.toLowerCase()}`);
+    }
+    return result;
+  } finally {
+    await page.context().close();
+  }
 }

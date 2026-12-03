@@ -21,6 +21,11 @@ function trace(report) {
 const referenceTrace = trace(chromium);
 for (const [index, client] of native.entries()) {
   assert.deepEqual(trace(client), referenceTrace, clients[index]);
+  for (const kind of ['combo', 'autocomplete']) {
+    const {disabled, enabled, hiddenNestedLayout, reshownSamePage, ...paired} = client.asyncLoading.pageVisibility[kind];
+    assert.deepEqual(paired, chromium.asyncLoading.pageVisibility[kind], `${clients[index]} ${kind} presented page requests`);
+    assert.deepEqual([disabled, enabled, hiddenNestedLayout, reshownSamePage], [0, 1, 0, 1], `${clients[index]} ${kind} native paging gates`);
+  }
   console.log(`${clients[index]}: ComboBox and Autocomplete match Chromium ${chromium.browser}. ` +
     `ComboBox field progress ${client.asyncLoading.combo.fieldTimingMs} ms, Chromium ${chromium.asyncLoading.combo.fieldTimingMs} ms.`);
 }

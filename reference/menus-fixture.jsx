@@ -171,7 +171,11 @@ function Review() {
 createRoot(document.getElementById('app')).render(
   <Provider locale={params.get('option-locale') ?? (params.has('rtl') ? 'ar' : 'en-US')} background="base"
     UNSAFE_style={{width: 640, height: 470, fontFamily: 'Arial'}}>
-    {params.has('async-kind') ? <Anchor x={24} y={24}><AsyncMenuFixture inline={params.get('async-kind') === 'autocomplete'} /></Anchor> :
+    {params.has('async-kind') ? <Anchor x={24} y={24}>
+      <div id="async-parent"><div id="async-control">
+        <AsyncMenuFixture inline={params.get('async-kind') === 'autocomplete'} />
+      </div></div>
+    </Anchor> :
       params.has('option-kind') ? <Anchor x={24} y={24}><LocalizedOption /></Anchor> : params.has('nested') ? <NestedMenus /> :
       params.has('triggers') ? <TriggerModes /> : geometry ? <Geometry /> : review ? <Review /> : <>
       <Anchor x={32} y={32}><MenuExample /></Anchor>

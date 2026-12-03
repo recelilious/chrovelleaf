@@ -292,6 +292,86 @@ async fn check(ui: &AsyncLoadingWindow, directory: &Path, inline: bool, ax: bool
     result
 }
 
+async fn check_pagination_visibility(ui: &AsyncLoadingWindow, inline: bool) -> Value {
+    let kind = if inline { "autocomplete" } else { "combo" };
+    let count = Rc::new(Cell::new(0));
+    ui.on_load_more({
+        let count = count.clone();
+        move || count.set(count.get() + 1)
+    });
+    ui.set_has_more(false);
+    ui.set_inline_mode(inline);
+    ui.set_control_visible(false);
+    ui.set_load_state(MenuLoadingState::Idle);
+    ui.set_load_generation(100);
+    ui.set_rows(ModelRc::new(VecModel::from(vec![MenuRow {
+        key: "visible-page".into(),
+        label: "Visible page".into(),
+        enabled: true,
+        ..Default::default()
+    }])));
+    ui.invoke_set_popup_open(!inline);
+    ui.set_has_more(true);
+    wait(85).await;
+    assert_eq!(count.get(), 0, "{kind}: hidden control");
+    ui.set_load_generation(101);
+    wait(85).await;
+    assert_eq!(
+        count.get(),
+        0,
+        "{kind}: a new generation stays pending while hidden"
+    );
+    assert_eq!(ui.get_popup_open(), !inline);
+    ui.set_control_visible(true);
+    wait_until("visible control requests the current page", || {
+        count.get() == 1
+    })
+    .await;
+
+    ui.set_control_visible(false);
+    wait(50).await;
+    ui.set_control_visible(true);
+    wait(80).await;
+    assert_eq!(
+        count.get(),
+        1,
+        "{kind}: hiding and reopening does not duplicate a page"
+    );
+
+    ui.set_panel_visible(false);
+    ui.set_load_generation(102);
+    wait(85).await;
+    assert_eq!(count.get(), 1, "{kind}: the outer panel is hidden");
+    ui.set_nested_visible(false);
+    ui.set_panel_visible(true);
+    wait(85).await;
+    assert_eq!(count.get(), 1, "{kind}: the nested layout is still hidden");
+    ui.set_nested_visible(true);
+    wait_until("presented layout requests the current page", || {
+        count.get() == 2
+    })
+    .await;
+
+    ui.set_control_enabled(false);
+    wait(50).await;
+    ui.invoke_set_popup_open(!inline);
+    ui.set_load_generation(103);
+    wait(85).await;
+    assert_eq!(count.get(), 2, "{kind}: a disabled control cannot page");
+    ui.set_control_enabled(true);
+    ui.invoke_set_popup_open(!inline);
+    wait_until("re-enabled control requests the current page", || {
+        count.get() == 3
+    })
+    .await;
+    ui.set_has_more(false);
+    ui.invoke_set_popup_open(false);
+    println!("{kind}: hidden, restored, nested and disabled paging gates passed");
+    json!({"hiddenControl": 0, "shownControl": 1, "reshownSamePage": 1,
+        "hiddenParent": 0, "hiddenNestedLayout": 0, "shownParent": 1,
+        "disabled": 0, "enabled": 1})
+}
+
 pub fn run(directory: PathBuf, frameless: bool, accessibility: bool) -> Result<(), PlatformError> {
     let ui = AsyncLoadingWindow::new()?;
     ui.set_frameless(frameless);
@@ -305,6 +385,10 @@ pub fn run(directory: PathBuf, frameless: bool, accessibility: bool) -> Result<(
         let mut results = json!({"platform": std::env::consts::OS, "backend": "winit/software"});
         results["asyncLoading"]["combo"] = check(&ui, &directory, false, accessibility).await;
         results["asyncLoading"]["autocomplete"] = check(&ui, &directory, true, accessibility).await;
+        results["asyncLoading"]["pageVisibility"]["combo"] =
+            check_pagination_visibility(&ui, false).await;
+        results["asyncLoading"]["pageVisibility"]["autocomplete"] =
+            check_pagination_visibility(&ui, true).await;
         fs::write(
             directory.join("observed.json"),
             serde_json::to_vec_pretty(&results).unwrap(),
