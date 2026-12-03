@@ -137,7 +137,7 @@ NVDA suppressed the same-name completion after 403 ms. Other reader versions, au
 
 **Reproduce** Run the paired isolated-reader fixture across the 1,000 ms visual threshold and edit the focused name after pending. Record Button focus, UIA event delivery and NVDA speech submission separately.
 
-**Areas** accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](button-pending-reader.md#focused-name-edits-after-pending) · [#10](https://github.com/recelilious/chrovelleaf/issues/10) · [#277](https://github.com/recelilious/chrovelleaf/issues/277)
+**Areas** accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](button-pending-reader.md#focused-name-edits-after-pending) · [#10](https://github.com/recelilious/chrovelleaf/issues/10)
 
 ## Cards and select boxes
 
@@ -736,7 +736,7 @@ Physical per-monitor DPI transitions, other IMEs, the live browser SearchField c
 
 **Entries** `TextField`, `TextArea`, `SearchField`.
 
-**Areas** input, visual, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](windows-ime-editor-reference.md#observed-windows-endpoints) · [#10](https://github.com/recelilious/chrovelleaf/issues/10) · [#285](https://github.com/recelilious/chrovelleaf/issues/285)
+**Areas** input, visual, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](windows-ime-editor-reference.md#observed-windows-endpoints) · [#10](https://github.com/recelilious/chrovelleaf/issues/10)
 
 ### Form error and required-state relationships
 
@@ -799,12 +799,10 @@ Remaining work covers desktop file-manager interoperability, projected WSLg Move
 - Popover, tooltip and dialogs [#31](https://github.com/recelilious/chrovelleaf/issues/31)
 - Menus and pickers [#33](https://github.com/recelilious/chrovelleaf/issues/33)
 - Drag, drop and file triggers [#39](https://github.com/recelilious/chrovelleaf/issues/39)
-- Verify pending Button announcements with a Windows screen reader [#277](https://github.com/recelilious/chrovelleaf/issues/277)
 - Match Divider straight-body placement at fractional origins [#280](https://github.com/recelilious/chrovelleaf/issues/280)
 - Virtualize the native editable menu result list [#283](https://github.com/recelilious/chrovelleaf/issues/283)
-- Compare actual Windows Pinyin input in pinned Chromium and the native editors [#285](https://github.com/recelilious/chrovelleaf/issues/285)
 
-Issue links reflect the 2026-12-03 acceptance review. The linked issue keeps its current status.
+Issue links reflect the 2026-12-04 acceptance review. The linked issue keeps its current status.
 
 [evidence-1]: actions.md#windows
 [evidence-2]: actions.md#known-differences

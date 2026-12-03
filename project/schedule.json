@@ -1527,9 +1527,9 @@
       "needs": [
         "numbers"
       ],
-      "status": "in-progress",
+      "status": "implemented-with-gaps",
       "acceptance": "Compare editor and stepper focus rings, modality changes, repeated pointer stepping and traversal in Chromium and the archived native consumer.",
-      "resume": "PR 279 verified the opt-in observer on Win32 and both projected WSLg protocols. PR 289 matches the retained outline and border, with separate native focus witnesses and the explicit outside-focus paint reset. Review the archived platform receipts and the standalone Slint boundary.",
+      "resume": "PRs 279 and 289 verified the opt-in input observer and corrected eighteen measured focus outlines. A host that moves focus outside without a local event must explicitly clear the retained outline.",
       "pr": 289
     },
     {
@@ -1772,9 +1772,9 @@
       "needs": [
         "button"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Compare timed pending, early cancellation, completion, repeat and retained focus with the same real Windows assistive client on pinned Chromium and the archived Button. Identify the speech and provider endpoints and preserve the tested desktop state.",
-      "resume": "Set up the dedicated test window and screen-reader profile and establish the pinned reference announcement trace.",
+      "resume": "PR 292 verified eight named UIA updates, seven NVDA name submissions and zero additional live updates for two focused name edits after completion. The isolated-reader fixture rejects delayed completion and missing speech.",
       "pr": 292
     },
     {
@@ -1802,7 +1802,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Bound realized editable menu rows to the viewport while preserving distant selection, keyboard and pointer behavior, section layout, asynchronous replacement and provider access. Record large-model timings and packaged comparisons on each available client.",
-      "resume": "Trace the pinned ComboBox Virtualizer and measure live row counts in the old external consumer at two large sizes before changing row realization.",
+      "resume": "PR 293 bounds realized editable menu rows to the viewport. Independent review is checking large-model, provider and input evidence before integration.",
       "pr": 293
     },
     {
@@ -1814,9 +1814,9 @@
       "needs": [
         "windows-ime-editor-placement"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Compare actual Microsoft Pinyin candidate ownership, caret-relative placement, commit, cancellation and subsequent ordinary Enter in pinned Chromium and archived native editors. Cover the four observed insertion positions and window movement with matched client inputs.",
-      "resume": "Review the actual Pinyin Enter, cancellation and selection traces from the pinned browser against the previously archived native field captures.",
+      "resume": "PR 290 compared actual Microsoft Pinyin on visible pinned Chromium and the archived Windows editors across four insertion positions before and after moving the window. Separate IME-owned Return, cancellation, candidate selection and the following ordinary Return have recorded witnesses.",
       "pr": 290
     },
     {
