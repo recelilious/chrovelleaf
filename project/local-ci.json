@@ -178,6 +178,12 @@
     "args": ["--test", "reference/toast-stack-validation.test.mjs"]
   },
   {
+    "name": "Pinned retained toast stack paint on repeated interruptions",
+    "platform": "win32",
+    "program": "node",
+    "args": ["reference/notifications.mjs", "--stack-retention"]
+  },
+  {
     "name": "Generated indicator tokens and provenance",
     "program": "node",
     "args": [
@@ -517,6 +523,11 @@
     "args": [
       "reference/check-selection.mjs"
     ]
+  },
+  {
+    "name": "Selection caption, option label and help line regressions",
+    "program": "node",
+    "args": ["--test", "reference/selection-row-lines.test.mjs"]
   },
   {
     "name": "Live Switch trace matrix and phase validation",

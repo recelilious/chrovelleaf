@@ -393,7 +393,7 @@
       "status": "in-progress",
       "pr": 258,
       "acceptance": "Audit packaged sources and third-party material, validate a standalone consumer on all target platforms, record known differences and release readiness.",
-      "resume": "Verified preview 6 at 408980c, both full local plans, the external applications and all four downloaded assets. Follow remaining native platform, component and distribution acceptance in the release index."
+      "resume": "Preview 6 is verified at 408980c. The 4afdc7c Windows source rebuild, registry dry run and prepared workspace passed. The external Windows archive consumer also completed all 20 pages. Collect both complete CI receipts and independent Fedora package and runtime checks."
     },
     {
       "id": "press",
@@ -1586,9 +1586,9 @@
       "needs": [
         "notifications"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Compare time, geometry, layering, focus, hit testing and interruption under both motion preferences for Show all in the browser and the packaged native fixture.",
-      "resume": "Review model replacement and keyboard activation in the new retention fixture, including nominal frame timestamps and interrupted paint.",
+      "resume": "PRs 245 and 262 cover nominal and interrupted Show all transitions. On each native path 84 captured frames, six preceding-paint checks and twelve input attempts verified outgoing paint and live action ownership.",
       "pr": 262
     },
     {
@@ -1685,9 +1685,9 @@
       "needs": [
         "indicators"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Match source-backed cycle phase, visibility and accessibility value semantics across live preference changes in the browser and the archived Windows and WSLg consumers. Verify reduced motion and idle behavior.",
-      "resume": "Measure pinned bar and circle phases and record the host preference contract.",
+      "resume": "PR 264 merged. The three packaged native paths matched default indeterminate motion across preference changes. Explicit stationary presentation and idle behavior were verified separately.",
       "pr": 264
     },
     {
@@ -1699,9 +1699,9 @@
       "needs": [
         "selection"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Compare complete caption, help and wrapped selection rows across theme, direction, density and scale factors. Probe group naming and selected values through UIA and both AT-SPI clients.",
-      "resume": "Create the narrow-width reference matrix and establish the supported group description contract.",
+      "resume": "PR 266 merged. Each stock and extended consumer passed 160 complete row cases on Windows and both WSLg protocols. Replaying damaged captions, help and wrapped labels rejected missing native lines.",
       "pr": 266
     },
     {
@@ -1716,7 +1716,8 @@
       ],
       "status": "in-progress",
       "acceptance": "Verify actual Pinyin preedit, cancel, commit, candidate placement and Return handling for the archived TextField and TextArea, including wrapped text and a scrolled caret. Record available DPI and desktop conditions.",
-      "resume": "Trace the native editor contract and establish cursor and candidate geometry from the dedicated host window."
+      "resume": "Trace the native editor contract and establish cursor and candidate geometry from the dedicated host window.",
+      "pr": 276
     },
     {
       "id": "color-area-channel-gradients",
@@ -1729,7 +1730,8 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare full area interiors across RGB, HSL and HSB axis pairs, fixed channel values, both directions, two sizes and two scales on the Windows and WSLg archive consumers. Verify interaction, costs and documented residuals.",
-      "resume": "Trace pinned CSS layer order, interpolation and hue wrap, then establish native and Chromium interior error maps."
+      "resume": "Trace pinned CSS layer order, interpolation and hue wrap, then establish native and Chromium interior error maps.",
+      "pr": 273
     },
     {
       "id": "release-verifier-scratch-layout",
@@ -1740,9 +1742,38 @@
       "needs": [
         "distribution"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Reproduce the exact retained archive under the Windows TEMP that triggered LNK1104, with conflicting inherited Cargo target settings. Verify the full source audit and registry dry run.",
-      "resume": "The corrected verifier reproduced all 165 members and exact registry dry-run bytes. Review the scratch isolation change."
+      "resume": "PR 271 merged. The release verifier reproduced all 165 members and identical registry dry-run bytes at 4afdc7c with the original Windows TEMP path.",
+      "pr": 271
+    },
+    {
+      "id": "integrated-modal-collection-action",
+      "issue": 272,
+      "owner": "consumer",
+      "branch": "codex/integrated-modal-collection-action",
+      "title": "Verify exiting collection actions inside a modal provider workspace",
+      "needs": [
+        "extended-workspace-distribution",
+        "reproducible-extended-envelope",
+        "modal-provider-isolation"
+      ],
+      "status": "in-progress",
+      "acceptance": "Verify the overlap between a retained ActionBar and an active modal using a real externally prepared workspace. Compare held actions, counters, visibility, sibling windows and focus across the pinned browser, Windows UIA and both WSLg AT-SPI paths.",
+      "resume": "Prepare the 4afdc7c standard and extended consumers and establish a browser overlap witness before verifying provider action delivery."
+    },
+    {
+      "id": "button-pending-reader",
+      "title": "Verify pending Button announcements with a Windows screen reader",
+      "issue": 277,
+      "owner": "button",
+      "branch": "codex/button-pending-reader",
+      "needs": [
+        "button"
+      ],
+      "status": "in-progress",
+      "acceptance": "Compare timed pending, early cancellation, completion, repeat and retained focus with the same real Windows assistive client on pinned Chromium and the archived Button. Identify the speech and provider endpoints and preserve the tested desktop state.",
+      "resume": "Set up the dedicated test window and screen-reader profile and establish the pinned reference announcement trace."
     }
   ],
   "reviews": [

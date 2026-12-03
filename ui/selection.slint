@@ -18,44 +18,82 @@ export struct SelectionOption {
 
 enum SelectionKind { checkbox, switch, radio }
 
-component SelectionCaption inherits FlexboxLayout {
+component SelectionCaption inherits Rectangle {
     in property <string> text;
     in property <string> font-family;
     in property <length> font-size;
-    in property <color> color;
+    in property <length> line-height;
+    in property <length> start-indent;
+    in property <length> end-indent;
+    in property <color> ink;
     in property <bool> right-to-left;
     in property <bool> required-marker;
     in property <length> error-icon-extent;
     in property <ControlSize> size;
 
-    flex-direction: right-to-left != required-marker ? row-reverse : row;
-    flex-wrap: no-wrap;
-    alignment: start;
-    cross-axis-alignment: center;
-    spacing: SelectionTokens.error-icon-gap * (font-size / SelectionTokens.baseline-font);
+    private property <length> gap: SelectionTokens.error-icon-gap * (font-size / SelectionTokens.baseline-font);
+    private property <length> icon-slot: required-marker || error-icon-extent > 0px ? icon-width + gap : 0px;
+    private property <length> icon-width: required-marker
+        ? SpectrumGlyphMetrics.source-extent(SpectrumGlyphKind.asterisk,
+            SpectrumGlyphMetrics.control-tier(SpectrumGlyphKind.asterisk, size)) : error-icon-extent;
+    private property <length> available: max(0px, self.width - start-indent - end-indent - icon-slot);
+    private property <length> text-leading: right-to-left == required-marker ? icon-slot : 0px;
+    private property <length> text-x: (right-to-left ? end-indent : start-indent) + text-leading;
+    private property <length> text-width: required-marker ? min(available, intrinsic.preferred-width) : available;
+    min-height: self.preferred-height;
+    preferred-height: max(line-height, content.preferred-height);
+    horizontal-stretch: 1;
     vertical-stretch: 0;
+
+    intrinsic := Text {
+        accessible-role: none;
+        visible: false;
+        text: root.text;
+        font-family: root.font-family;
+        font-size: root.font-size;
+    }
+
+    line-measure := Text {
+        accessible-role: none;
+        visible: false;
+        text: "M";
+        font-family: root.font-family;
+        font-size: root.font-size;
+    }
 
     if root.required-marker || root.error-icon-extent > 0px : SpectrumGlyph {
         kind: root.required-marker ? SpectrumGlyphKind.asterisk : SpectrumGlyphKind.alert-triangle;
         size: root.size;
         extent: root.error-icon-extent;
-        foreground: root.color;
+        foreground: root.ink;
+        x: root.required-marker ? (root.right-to-left ? root.available - root.text-width
+            : root.text-x + root.text-width + root.gap) : (root.right-to-left
+            ? parent.width - root.start-indent - self.width : root.start-indent);
+        y: (root.required-marker ? max(0px, content.preferred-height - root.line-height) : 0px)
+            + max(0px, (root.line-height - self.height) / 2);
     }
 
-    Text {
+    content := Text {
         accessible-role: none;
         text: root.text;
+        x: root.right-to-left && root.required-marker ? root.text-x + root.available - root.text-width : root.text-x;
+        y: 0px;
+        width: root.text-width;
+        height: self.preferred-height;
         font-family: root.font-family;
         font-size: root.font-size;
-        color: root.color;
+        color: root.ink;
         horizontal-alignment: root.right-to-left ? right : left;
-        overflow: elide;
+        vertical-alignment: top;
+        wrap: word-wrap;
+        line-height-factor: root.line-height / max(1px, line-measure.preferred-height);
     }
 }
 
 component SelectionSettings inherits Rectangle {
     in property <string> label;
     in property <string> description;
+    in property <string> group-description;
     in property <string> error-message;
     in property <bool> enabled: true;
     in property <bool> read-only;
@@ -73,8 +111,8 @@ component SelectionSettings inherits Rectangle {
     out property <length> small-font-size: size == ControlSize.s
         ? SelectionTokens.font-xs * font-scale : font-for(size == ControlSize.m
         ? ControlSize.s : size == ControlSize.l ? ControlSize.m : ControlSize.l);
-    out property <length> line-height: round(font-size / 1px
-        * (1.30 - (min(32, font-size / 1px) - 10) / 22 * 0.15) / 2) * 2px;
+    out property <length> line-height: line-height-for(font-size);
+    out property <length> small-line-height: line-height-for(small-font-size);
     property <length> field-height: density * (size == ControlSize.s ? SelectionTokens.field-s
         : size == ControlSize.l ? SelectionTokens.field-l
         : size == ControlSize.xl ? SelectionTokens.field-xl : SelectionTokens.field-m);
@@ -84,7 +122,8 @@ component SelectionSettings inherits Rectangle {
     out property <bool> show-error: invalid && error-message != "";
     out property <string> help-text: show-error ? error-message : description;
     out property <string> state-description: (required ? @tr("Required. ") : "")
-        + (invalid ? @tr("Invalid. ") : "") + help-text;
+        + (invalid ? @tr("Invalid. ") : "") + help-text
+        + (help-text != "" && group-description != "" ? " " : "") + group-description;
     out property <color> disabled-color: dark ? SelectionTokens.disabled-dark : SelectionTokens.disabled-light;
     out property <color> invalid-color: dark ? SelectionTokens.invalid-dark : SelectionTokens.invalid-light;
     out property <color> neutral-color: dark ? SelectionTokens.neutral-dark : SelectionTokens.neutral-light;
@@ -102,6 +141,10 @@ component SelectionSettings inherits Rectangle {
         return font-scale * (size == ControlSize.s ? SelectionTokens.font-s
             : size == ControlSize.l ? SelectionTokens.font-l
             : size == ControlSize.xl ? SelectionTokens.font-xl : SelectionTokens.font-m);
+    }
+
+    pure function line-height-for(font: length) -> length {
+        return round(font / 1px * (1.30 - (min(32, font / 1px) - 10) / 22 * 0.15) / 2) * 2px;
     }
 }
 
@@ -155,6 +198,8 @@ component SelectionControl inherits SelectionSettings {
     private property <length> ring-inset: SelectionTokens.ring-offset + SelectionTokens.ring-width;
     private property <duration> transition-time: root.reduced-motion ? 0ms : SelectionTokens.transition-time;
     private property <length> text-gap: SelectionTokens.label-gap-base * (root.font-size / SelectionTokens.baseline-font);
+    private property <length> label-end-gap: root.kind == SelectionKind.checkbox ? root.text-gap : 0px;
+    private property <bool> subordinate-help: root.group-option || root.kind == SelectionKind.radio;
 
     horizontal-stretch: 0;
     vertical-stretch: 0;
@@ -237,12 +282,13 @@ component SelectionControl inherits SelectionSettings {
 
         content := VerticalLayout {
             alignment: start;
-            spacing: root.group-option ? (root.size == ControlSize.s || root.size == ControlSize.m ? 1px : 2px)
+            spacing: root.subordinate-help ? (root.size == ControlSize.s || root.size == ControlSize.m ? 1px : 2px)
                 : root.field-gap;
             Rectangle {
-                min-height: max(root.mark-size, root.label == "" ? 0px : root.line-height);
+                min-height: max(root.mark-size, root.label == "" ? 0px : max(root.line-height, label-text.preferred-height));
                 min-width: root.mark-width;
-                preferred-width: root.mark-width + (root.label == "" ? 0px : root.text-gap + label-measure.preferred-width);
+                preferred-width: root.mark-width + (root.label == "" ? 0px
+                    : root.text-gap + root.label-end-gap + label-measure.preferred-width);
                 horizontal-stretch: 1;
                 vertical-stretch: 0;
 
@@ -359,16 +405,25 @@ component SelectionControl inherits SelectionSettings {
                     font-size: root.font-size;
                 }
 
+                label-line := Text {
+                    visible: false;
+                    accessible-role: none;
+                    text: "M";
+                    font-family: root.font-family;
+                    font-size: root.font-size;
+                }
+
                 label-text := Text {
                     visible: root.label != "";
-                    x: root.right-to-left ? 0px : root.mark-width + root.text-gap;
+                    x: root.right-to-left ? root.label-end-gap : root.mark-width + root.text-gap;
                     y: 0px;
-                    width: max(0px, parent.width - root.mark-width - root.text-gap);
+                    width: max(0px, root.width - root.mark-width - root.text-gap - root.label-end-gap);
                     accessible-role: none;
                     text: root.label;
-                    overflow: elide;
+                    wrap: word-wrap;
+                    line-height-factor: root.line-height / max(1px, label-line.preferred-height);
                     horizontal-alignment: root.right-to-left ? right : left;
-                    vertical-alignment: center;
+                    vertical-alignment: top;
                     height: parent.height;
                     font-family: root.font-family;
                     font-size: root.font-size;
@@ -403,9 +458,12 @@ component SelectionControl inherits SelectionSettings {
                 text: root.help-text;
                 right-to-left: root.right-to-left;
                 font-family: root.font-family;
-                font-size: root.group-option ? root.small-font-size : root.font-size;
-                color: root.help-color;
-                error-icon-extent: root.group-option ? 0px : root.error-icon-extent;
+                font-size: root.subordinate-help ? root.small-font-size : root.font-size;
+                line-height: root.subordinate-help ? root.small-line-height : root.line-height;
+                start-indent: root.subordinate-help && root.label != "" ? root.mark-width + root.text-gap : 0px;
+                end-indent: root.subordinate-help && root.label != "" ? root.label-end-gap : 0px;
+                ink: root.help-color;
+                error-icon-extent: root.subordinate-help ? 0px : root.error-icon-extent;
             }
         }
     }
@@ -447,8 +505,9 @@ component SelectionGroup inherits SelectionSettings {
             text: root.label;
             right-to-left: root.right-to-left;
             font-family: root.font-family;
-            font-size: root.small-font-size;
-            color: root.enabled ? root.neutral-color : root.disabled-color;
+            font-size: root.font-size;
+            line-height: root.line-height;
+            ink: root.enabled ? root.neutral-color : root.disabled-color;
             required-marker: root.required;
             size: root.size;
         }
@@ -469,7 +528,8 @@ component SelectionGroup inherits SelectionSettings {
             right-to-left: root.right-to-left;
             font-family: root.font-family;
             font-size: root.font-size;
-            color: root.help-color;
+            line-height: root.line-height;
+            ink: root.help-color;
             error-icon-extent: root.error-icon-extent;
         }
     }
@@ -508,10 +568,12 @@ export component CheckboxGroup inherits SelectionGroup {
     }
 
     for option[index] in root.options : Checkbox {
+        width: root.orientation == SelectionOrientation.horizontal ? min(root.width, self.preferred-width) : root.width;
         label: option.label;
         accessible-label: option.accessible-label == "" ? option.label : option.accessible-label;
         accessible-item-index: index;
         description: option.description;
+        group-description: root.help-text;
         mixed: option.mixed;
         enabled: root.enabled && !option.disabled;
         checked: lookup.index >= 0;
@@ -603,10 +665,12 @@ export component RadioGroup inherits SelectionGroup {
     }
 
     for option[index] in root.options : Radio {
+        width: root.orientation == SelectionOrientation.horizontal ? min(root.width, self.preferred-width) : root.width;
         label: option.label;
         accessible-label: option.accessible-label == "" ? option.label : option.accessible-label;
         accessible-item-index: index;
         description: option.description;
+        group-description: root.help-text;
         enabled: root.enabled && !option.disabled;
         checked: root.selected-value == option.key;
         toggled(_) => { root.select(option.key); }

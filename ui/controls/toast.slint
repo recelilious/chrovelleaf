@@ -17,6 +17,40 @@ export struct ToastEntry {
     close-on-action: bool,
 }
 
+struct ToastPaint {
+    entry: ToastEntry,
+    x: length,
+    y: length,
+    width: length,
+    height: length,
+    clip-top: length,
+    clip-bottom: length,
+    depth: int,
+    expanded: bool,
+    stacked: bool,
+    plate: bool,
+}
+
+struct ToastPaintLayout {
+    offset-y: length,
+    clipped: bool,
+}
+
+global ToastMotion {
+    // Solve the time coordinate of CSS ease (0.25, 0.1, 0.25, 1).
+    public pure function ease-step(t: float, elapsed: float) -> float {
+        return clamp(t - ((t - 0.75) * t * t + 0.75 * t - elapsed)
+            / (3 * t * t - 1.5 * t + 0.75), 0, 1);
+    }
+
+    public pure function ease(elapsed: float) -> float {
+        let first = ToastMotion.ease-step(elapsed, elapsed);
+        let second = ToastMotion.ease-step(first, elapsed);
+        let t = ToastMotion.ease-step(second, elapsed);
+        return 0.3 * t + (2.4 - 1.7 * t) * t * t;
+    }
+}
+
 global ToastPalette {
     public pure function paint(variant: ToastVariant, dark: bool) -> color {
     return variant == ToastVariant.info ? N.bold-info(dark)
@@ -118,6 +152,7 @@ component ToastCard inherits Rectangle {
     in property <bool> stacked;
     in property <bool> expanded;
     in property <bool> interactive: true;
+    in property <bool> passive-chrome;
     in property <bool> paint-show-all: true;
     in property <float> collapsed-content;
     in property <string> family;
@@ -312,6 +347,132 @@ component ToastCard inherits Rectangle {
         }
         changed has-focus => { root.report-part-focus(4, self.has-focus); }
     }
+    if root.passive-chrome: Rectangle {
+        width: 100%;
+        height: 100%;
+        if root.stacked: ToastButtonLabel {
+            x: show-all-button.x;
+            y: show-all-button.y;
+            width: show-all-button.width;
+            height: show-all-button.height;
+            label: root.show-all-label;
+            family: root.family;
+            type-size: root.type-size;
+            chevron: true;
+            flip-chevron: !root.top;
+            rtl: root.rtl;
+        }
+        if root.has-action: Rectangle {
+            x: action-button.x;
+            y: action-button.y;
+            width: action-button.width;
+            height: action-button.height;
+            border-width: 2px;
+            border-color: #ffffff26;
+            border-radius: self.height / 2;
+            Text {
+                width: parent.width;
+                height: parent.height;
+                text: root.entry.action-label;
+                font-family: root.family;
+                font-size: root.type-size;
+                font-weight: 700;
+                color: #ffffff;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                overflow: elide;
+                accessible-role: none;
+            }
+        }
+        SpectrumGlyph {
+            x: close-button.x + (close-button.width - self.width) / 2;
+            y: close-button.y + (close-button.height - self.height) / 2;
+            kind: SpectrumGlyphKind.cross;
+            glyph-size: xl;
+            foreground: #ffffff;
+        }
+    }
+}
+
+component ToastPaintLayer inherits Rectangle {
+    in property <[ToastPaint]> cards;
+    in property <[ToastPaint]> peers;
+    in property <ToastPaintLayout> layout;
+    in property <ToastPaintLayout> peer-layout;
+    in property <bool> outgoing;
+    in property <float> progress;
+    in property <bool> reduced;
+    in property <bool> top;
+    in property <bool> edge-aligned;
+    in property <bool> rtl;
+    in property <bool> dark;
+    in property <bool> coarse;
+    in property <string> family;
+    in property <string> show-all-label;
+
+    for card in root.cards: painted := Rectangle {
+        private property <int> peer-index: matches.min-width / 1px - 1;
+        private property <bool> paired: self.peer-index >= 0;
+        private property <ToastPaint> peer: self.paired ? root.peers[self.peer-index] : card;
+        private property <bool> same-paint: self.paired && !root.reduced && card.entry == self.peer.entry
+            && card.expanded == self.peer.expanded && card.stacked == self.peer.stacked && card.plate == self.peer.plate;
+        private property <float> fraction: root.outgoing ? root.progress : 1 - root.progress;
+        private property <float> travel: root.reduced || self.paired ? 0 : self.fraction;
+        private property <float> interpolation: root.reduced ? 0 : self.fraction;
+        private property <length> base-y: card.y + root.layout.offset-y;
+        private property <length> peer-y: self.paired ? self.peer.y + root.peer-layout.offset-y : self.base-y;
+        private property <length> base-top: root.layout.clipped ? card.clip-top : 0px;
+        private property <length> base-bottom: root.layout.clipped ? card.clip-bottom : 0px;
+        private property <length> other-top: self.paired ? (root.peer-layout.clipped ? self.peer.clip-top : 0px) : self.base-top;
+        private property <length> other-bottom: self.paired ? (root.peer-layout.clipped ? self.peer.clip-bottom : 0px) : self.base-bottom;
+        private property <length> crop-start: self.base-top + self.interpolation * (self.other-top - self.base-top);
+        private property <length> crop-end: self.base-bottom + self.interpolation * (self.other-bottom - self.base-bottom);
+        x: card.x + self.interpolation * (self.peer.x - card.x) + (root.edge-aligned
+            ? self.travel * (root.rtl ? -1 : 1) * (card.width + N.slide-inset) : 0px);
+        y: self.base-y + self.interpolation * (self.peer-y - self.base-y) + (root.edge-aligned
+            ? 0px : self.travel * (root.top ? -1 : 1) * (card.height + N.slide-inset));
+        width: card.width + self.interpolation * (self.peer.width - card.width);
+        height: card.height + self.interpolation * (self.peer.height - card.height);
+        z: -card.depth;
+        visible: !self.same-paint || !root.outgoing;
+        opacity: (self.same-paint ? 1 : 1 - self.fraction) * (card.plate ? 0.85 : 1);
+
+        matches := VerticalLayout {
+            visible: false;
+            for candidate[index] in root.peers: Rectangle {
+                min-width: candidate.entry.key == card.entry.key ? (index + 1) * 1px : 0px;
+            }
+        }
+        Rectangle {
+            x: 0px; y: parent.crop-start;
+            width: parent.width;
+            height: max(0px, parent.height - parent.crop-start - parent.crop-end);
+            clip: parent.crop-start > 0px || parent.crop-end > 0px;
+            if card.plate: Rectangle {
+                x: 0px; y: -parent.y;
+                width: parent.width; height: painted.height;
+                border-radius: N.radius;
+                background: ToastPalette.paint(card.entry.variant, root.dark);
+            }
+            if !card.plate: ToastCard {
+                x: 0px; y: -parent.y;
+                width: parent.width; height: painted.height;
+                entry: card.entry;
+                limit: card.width;
+                layout-width: card.width;
+                dark: root.dark;
+                coarse: root.coarse;
+                rtl: root.rtl;
+                top: root.top;
+                family: root.family;
+                expanded: card.expanded;
+                stacked: card.stacked;
+                interactive: false;
+                passive-chrome: true;
+                show-all-label: root.show-all-label;
+            }
+        }
+    }
 }
 
 component ToastAnnouncement inherits Rectangle {
@@ -373,15 +534,31 @@ export component ToastContainer inherits Rectangle {
     private property <bool> at-end: root.placement == ToastPlacement.top-end || root.placement == ToastPlacement.bottom-end;
     private property <length> cap: min(root.width * 0.9, root.coarse-input ? N.toast-max-width-coarse : N.toast-max-width-fine);
     private property <length> control-height: root.coarse-input ? 35px : 28px;
+    private property <length> stack-padding: 8px;
     private property <length> type-size: root.coarse-input ? N.font-coarse : N.font-fine;
     private property <ToastEntry> lead: root.entries.length > 0 ? root.entries[0] : { key: "" };
     private property <string> lead-key: root.lead.key;
-    private property <ToastEntry> previous-lead;
-    private property <ToastEntry> retiring;
     private property <bool> entering;
     private property <float> lead-opacity: root.entering ? 0 : 1;
     animate lead-opacity { duration: root.entering ? 0ms : N.transition-duration; easing: ease; }
-    private property <bool> retiring-out;
+    private property <[ToastPaint]> committed-paint: [];
+    private property <[ToastPaint]> sampled-paint: [];
+    private property <[ToastPaint]> outgoing-paint: [];
+    private property <ToastPaintLayout> committed-layout;
+    private property <ToastPaintLayout> outgoing-layout;
+    private property <length> sampled-height;
+    private property <ToastPaint> sampled-lead;
+    private property <int> painted-count;
+    private property <int> model-revision;
+    private property <int> paint-request;
+    private property <int> paint-reports;
+    private property <bool> reading-paint;
+    private property <bool> transition-pending;
+    private property <bool> retaining;
+    private property <duration> retention-start;
+    private property <float> retention-time: root.retaining
+        ? clamp((animation-tick() - root.retention-start) / N.transition-duration, 0, 1) : 1;
+    private property <float> retention-progress: ToastMotion.ease(root.retention-time);
     private property <length> stack-origin: root.hovered ? N.stack-perspective-hover : N.stack-perspective-rest;
     private property <length> companion-height: root.coarse-input ? N.toast-height-coarse : N.toast-height-fine;
     private property <int> focus-part;
@@ -443,8 +620,8 @@ export component ToastContainer inherits Rectangle {
     function block-stack-pointer(interval: duration) {
         root.pointer-delay = interval;
         root.stack-transition = true;
-        unblock-pointer.stop();
         unblock-pointer.start();
+        unblock-pointer.restart();
     }
 
     function note-focus(key: string, part: int, focused: bool, slot: int) {
@@ -522,31 +699,122 @@ export component ToastContainer inherits Rectangle {
         }
     }
 
-    changed lead-key => {
-        if (root.stack-transition && !root.queue-empty) {
-            root.block-stack-pointer(N.transition-duration);
+    function queue-paint() {
+        refresh-paint.stop();
+        refresh-paint.start();
+    }
+
+    private property <bool> has-new-paint-model: root.painted-count != root.entry-count || changed-paint.min-width > 0px;
+
+    function collect-paint(published: bool) {
+        // A layout refresh can run before the row-change callbacks. Compare
+        // the saved values with the host model before replacing the source.
+        if ((published || root.has-new-paint-model) && !root.transition-pending && root.committed-paint.length > 0) {
+            // The successor starts from the preceding committed layout, not
+            // from an older outgoing scene or a partially blended frame.
+            root.outgoing-paint = root.committed-paint;
+            root.outgoing-layout = root.committed-layout;
+            root.retention-start = animation-tick();
+            root.transition-pending = true;
+            if (!root.queue-empty) { root.block-stack-pointer(N.transition-duration); }
         }
+        root.sampled-paint = [];
+        root.paint-reports = 0;
+        root.sampled-height = 0px;
+        // Evaluating the preferred height updates the repeater before its
+        // existing delegates receive this request. A delegate being created
+        // can still have its default model index during initialization.
+        root.reading-paint = false;
+        root.reading-paint = root.open && !root.queue-empty && stack.preferred-height > 0px;
+        if (root.reading-paint) {
+            root.paint-request += 1;
+        } else {
+            if (root.entries.length > 0) { root.append-collapsed(0); }
+            if (root.entries.length > 1) { root.append-collapsed(1); }
+            if (root.entries.length > 2) { root.append-collapsed(2); }
+            root.commit-paint();
+        }
+    }
+
+    function append-collapsed(depth: int) {
+        let scale = root.stack-scale(depth);
+        root.sampled-paint.push({
+            entry: root.entries[depth],
+            x: root.collapsed-x + (1 - scale) * main-card.width / 2,
+            y: root.collapsed-y + root.stack-offset(depth, scale),
+            width: main-card.width * scale,
+            height: depth == 0 ? main-card.height : root.companion-height * scale,
+            depth: depth, stacked: root.entries.length > 1, plate: depth > 0,
+        });
+    }
+
+    function report-expanded(paint: ToastPaint) {
+        if (!root.reading-paint) { return; }
+        // Include nearby rows while the viewport is being reanchored.
+        if (paint.clip-top + paint.clip-bottom < paint.height + root.height) {
+            root.sampled-paint.push(paint);
+        }
+        root.sampled-height += paint.height;
+        if (paint.depth == 0) { root.sampled-lead = paint; }
+        root.paint-reports += 1;
+        if (root.paint-reports == root.entries.length) { root.commit-paint(); }
+    }
+
+    function commit-paint() {
+        let expanded = root.reading-paint;
+        let needed = root.sampled-height + max(0, root.entry-count - 1) * N.stack-gap + 2 * root.stack-padding;
+        let fits = expanded && needed <= root.height - root.control-height - 2 * N.edge;
+        let lead-y = root.top ? N.edge : root.height - N.edge - root.sampled-lead.height;
+        // Repeater rows can already reflect the new model while the surrounding
+        // ScrollView is still anchored using its previous preferred height.
+        root.committed-layout = { offset-y: fits ? lead-y - root.sampled-lead.y : 0px, clipped: expanded && !fits };
+        root.reading-paint = false;
+        root.committed-paint = root.sampled-paint;
+        root.painted-count = root.entry-count;
+        if (root.transition-pending) {
+            root.transition-pending = false;
+            root.retaining = true;
+        }
+    }
+
+    changed lead-key => {
         // A fresh live node lets platform adapters announce equal text from distinct toasts.
         root.alternate-announcement = !root.alternate-announcement;
-        if (root.previous-lead.key != "" && !root.open) {
-            root.retiring = root.previous-lead;
-            root.retiring-out = false;
-            begin-retire.stop();
-            begin-retire.start();
-            end-retire.stop();
-            end-retire.start();
-        }
-        root.previous-lead = root.lead;
         if (root.lead-key != "" && !root.open) {
             root.entering = true;
             begin-enter.stop();
             begin-enter.start();
         }
     }
-    changed entry-count => {
-        if (root.stack-transition && !root.queue-empty) {
-            root.block-stack-pointer(N.transition-duration);
+    // Coalesce list and row notifications in the property-change pass, then
+    // collect the new layout before scheduling a render.
+    changed entry-count => { root.model-revision += 1; }
+    changed model-revision => { root.collect-paint(true); }
+    changed open => { root.collect-paint(false); }
+    changed width => { root.queue-paint(); }
+    changed height => { root.queue-paint(); }
+    changed placement => { root.queue-paint(); }
+    changed font-family => { root.queue-paint(); }
+    changed coarse-input => { root.queue-paint(); }
+    changed show-all-label => { root.queue-paint(); }
+
+    changed-paint := VerticalLayout {
+        visible: false;
+        for card in root.committed-paint: Rectangle {
+            min-width: card.depth >= root.entry-count || root.entries[card.depth] != card.entry ? 1px : 0px;
         }
+    }
+    for row[index] in root.entry-count: Rectangle {
+        visible: false;
+        // Watching the indexed value catches both a model replacement and
+        // in-place content edits without putting a watcher on the host.
+        private property <ToastEntry> observed: root.entries[index];
+        changed observed => { root.model-revision += 1; }
+    }
+    refresh-paint := Timer {
+        running: false;
+        interval: 1ms;
+        triggered => { self.stop(); root.collect-paint(false); }
     }
     unblock-pointer := Timer {
         running: false;
@@ -560,13 +828,11 @@ export component ToastContainer inherits Rectangle {
         running: false; interval: 1ms;
         triggered => { root.entering = false; self.stop(); }
     }
-    begin-retire := Timer {
-        running: false; interval: 1ms;
-        triggered => { root.retiring-out = true; self.stop(); }
-    }
-    end-retire := Timer {
-        running: false; interval: N.transition-duration + 1ms;
-        triggered => { root.retiring = { key: "" }; self.stop(); }
+    changed retention-time => {
+        if (root.retaining && !root.transition-pending && root.retention-time >= 1) {
+            root.retaining = false;
+            root.outgoing-paint = [];
+        }
     }
 
     keyboard := FocusScope {
@@ -616,20 +882,23 @@ export component ToastContainer inherits Rectangle {
             opacity: root.reduced-motion ? root.expanded-opacity : 1;
             z: 2;
             x: root.at-end ? (root.right-to-left ? N.edge : root.width - self.width - N.edge) : (root.width - self.width) / 2;
-            width: min(root.cap, max(stack.preferred-width - 16px, expanded-controls.preferred-width));
+            width: min(root.cap, max(stack.preferred-width - 2 * root.stack-padding, expanded-controls.preferred-width));
             y: root.top ? 0px : root.height - self.height;
             height: min(root.height, expanded-list.height + root.control-height + 2 * N.edge);
 
             expanded-list := ScrollView {
-                x: -8px; width: parent.width + 16px;
-                y: N.edge - 8px + (root.top ? 0px : root.control-height + N.edge);
+                x: -root.stack-padding;
+                width: parent.width + 2 * root.stack-padding;
+                y: N.edge - root.stack-padding + (root.top ? 0px : root.control-height + N.edge);
                 height: min(max(0px, root.height - root.control-height - 2 * N.edge), stack.preferred-height);
                 content-width: self.width;
                 content-height: stack.preferred-height;
+                opacity: root.retaining ? 0 : 1;
+                changed content-y => { root.queue-paint(); }
                 horizontal-scrollbar-policy: always-off;
                 stack := VerticalLayout {
                     width: parent.width;
-                    padding: 8px;
+                    padding: root.stack-padding;
                     spacing: N.stack-gap;
                     for item[i] in root.entries: Rectangle {
                         private property <int> index: root.top ? i : root.entries.length - 1 - i;
@@ -637,9 +906,32 @@ export component ToastContainer inherits Rectangle {
                         private property <length> start-width: main-card.width * self.scale;
                         private property <length> start-height: self.index == 0 ? main-card.height : root.companion-height * self.scale;
                         private property <length> start-y: root.collapsed-y + root.stack-offset(self.index, self.scale);
+                        private property <int> request: root.paint-request;
+                        private property <int> handled-request: -1;
                         preferred-width: card.intrinsic-width;
                         height: card.resting-height;
                         z: root.entries.length - self.index;
+
+                        function record() {
+                            if (!root.reading-paint || self.handled-request == self.request || self.index >= root.entries.length) {
+                                return;
+                            }
+                            self.handled-request = self.request;
+                            let clip-y = expanded-pointer.y + expanded-list.y;
+                            let y = clip-y + self.y + expanded-list.content-y;
+                            root.report-expanded({
+                                entry: root.entries[self.index], depth: self.index,
+                                x: expanded-pointer.x, y: y, width: expanded-pointer.width, height: self.height,
+                                expanded: true,
+                                clip-top: max(0px, clip-y - y),
+                                clip-bottom: max(0px, y + self.height - clip-y - expanded-list.height),
+                            });
+                        }
+                        changed request => { self.record(); }
+                        // New delegates receive their model index after init.
+                        // Sample them with the settled repeater on the next pass.
+                        init => { root.queue-paint(); }
+
                         card := ToastCard {
                             entry: root.entries[parent.index];
                             x: root.collapsed-position * (root.collapsed-x + (main-card.width - parent.start-width) / 2
@@ -709,29 +1001,8 @@ export component ToastContainer inherits Rectangle {
             }
         }
 
-        retired-card := ToastCard {
-            entry: root.retiring;
-            limit: root.cap;
-            visible: !root.open && root.retiring.key != "";
-            interactive: false;
-            dark: root.dark;
-            coarse: root.coarse-input;
-            rtl: root.right-to-left;
-            top: root.top;
-            family: root.font-family;
-            close-label: root.close-label;
-            opacity: root.retiring-out ? 0 : 1;
-            x: (root.at-end ? (root.right-to-left ? N.edge : root.width - self.width - N.edge)
-                : (root.width - self.width) / 2) + (!root.reduced-motion && root.at-end && root.retiring-out
-                ? (root.right-to-left ? -1 : 1) * (self.width + N.slide-inset) : 0px);
-            y: (root.top ? N.edge : root.height - self.height - N.edge)
-                + (!root.reduced-motion && !root.at-end && root.retiring-out
-                ? (root.top ? -1 : 1) * (self.height + N.slide-inset) : 0px);
-            animate x, y, opacity { duration: root.retiring-out ? N.transition-duration : 0ms; easing: ease; }
-        }
-
         for depth in [2, 1]: Rectangle {
-            visible: root.expanded-opacity < 1 && depth < root.entries.length;
+            visible: !root.retaining && root.expanded-opacity < 1 && depth < root.entries.length;
             private property <ToastVariant> variant: self.visible ? root.entries[depth].variant : ToastVariant.neutral;
             private property <float> scale: root.stack-scale(depth);
             width: main-card.width * self.scale;
@@ -750,7 +1021,7 @@ export component ToastContainer inherits Rectangle {
             visible: root.expanded-opacity < 1 && root.entries.length > 0;
             enabled: !root.open && root.entries.length > 0;
             clicked => { root.show-all(); }
-            opacity: root.lead-opacity * root.collapsed-paint;
+            opacity: root.retaining ? 0 : root.lead-opacity * root.collapsed-paint;
             z: 1;
             x: root.collapsed-x + (!root.reduced-motion && root.at-end && root.entering
                 ? (root.right-to-left ? -1 : 1) * (self.width + N.slide-inset) : 0px);
@@ -782,7 +1053,27 @@ export component ToastContainer inherits Rectangle {
             }
         }
 
-        if root.paint-previous-show-all: ToastButtonLabel {
+        for outgoing in (root.retaining ? [false, true] : []): ToastPaintLayer {
+            width: 100%;
+            height: 100%;
+            cards: outgoing ? root.outgoing-paint : root.committed-paint;
+            peers: outgoing ? root.committed-paint : root.outgoing-paint;
+            layout: outgoing ? root.outgoing-layout : root.committed-layout;
+            peer-layout: outgoing ? root.committed-layout : root.outgoing-layout;
+            outgoing: outgoing;
+            progress: root.retention-progress;
+            reduced: root.reduced-motion;
+            top: root.top;
+            edge-aligned: root.at-end;
+            rtl: root.right-to-left;
+            dark: root.dark;
+            coarse: root.coarse-input;
+            family: root.font-family;
+            show-all-label: root.show-all-label;
+            z: 3;
+        }
+
+        if root.paint-previous-show-all && !root.retaining: ToastButtonLabel {
             x: root.collapsed-x + main-card.show-all-x;
             y: root.collapsed-y + main-card.show-all-y;
             width: main-card.show-all-width;

@@ -1,0 +1,8 @@
+[
+  {"name":"Notification channels for this account","count":1},
+  {"name":"Delivery frequency for grouped summaries","count":1},
+  {"name":"Send notifications by email","role":"check-box","count":1,"requiredStates":["checked"]},
+  {"name":"Send text messages","role":"check-box","count":1,"absentStates":["enabled","checked"]},
+  {"name":"Send the daily email summary","role":"radio-button","count":1,"requiredStates":["checked"]},
+  {"name":"Send the weekly email summary","role":"radio-button","count":1,"absentStates":["checked"]}
+]

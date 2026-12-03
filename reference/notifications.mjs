@@ -3,7 +3,7 @@ import {mkdir, readFile, writeFile} from 'node:fs/promises';
 import {createRequire} from 'node:module';
 import {basename, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {traceToastStack} from './toast-stack-motion.mjs';
+import {traceToastRetention, traceToastStack} from './toast-stack-motion.mjs';
 
 const fixture = fileURLToPath(new URL('.', import.meta.url));
 const dependencies = resolve(process.env.NOTIFICATIONS_REFERENCE_DIR ?? fixture);
@@ -230,6 +230,8 @@ try {
     viewport: [1320, 600], font: 'Arial', dpr: 1};
   if (process.argv.includes('--stack-motion')) {
     await traceToastStack(browser, openPage, add, output, reference);
+  } else if (process.argv.includes('--stack-retention')) {
+    await traceToastRetention(browser, openPage, add, output, reference);
   } else {
     await traceNotifications(browser, reference);
   }
