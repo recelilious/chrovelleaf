@@ -112,10 +112,25 @@ export function checkProvenance(inventory, root) {
   if (!inventory.files['src/date_locale/data.rs']?.origins.includes('unicode-cldr')) {
     throw new Error('Missing CLDR origin for the generated date locale subset.');
   }
+  const menuSearch = inventory.files['data/menu-search-collation.postcard'];
+  for (const [origin, lock] of [['unicode-cldr-menu-search', locks.menuCollation.cldr],
+    ['unicode-icu-menu-search', locks.menuCollation.icu]]) {
+    const source = inventory.origins[origin];
+    if (source?.license !== 'Unicode-3.0' || !source.licenseFiles?.includes('data/menu-search-collation.LICENSE')) {
+      throw new Error(`Missing required license declaration for ${origin}`);
+    }
+    if (menuSearch?.kind !== 'binary-data' || menuSearch.optional || !menuSearch.origins?.includes(origin) ||
+        ['repository', 'version', 'archive'].some(key => !isDeepStrictEqual(source[key], lock[key]))) {
+      throw new Error(`Missing reviewed menu search data or source: ${origin}`);
+    }
+  }
   for (const [path, entry] of Object.entries(inventory.files)) {
     const derived = entry.kind.startsWith('derived-') || /^ui\/generated\/.+\.slint$/.test(path);
     if ((derived || entry.textSha256 !== undefined) && !/^[0-9a-f]{64}$/.test(entry.textSha256 ?? '')) {
       throw new Error(`Missing or invalid reviewed text digest: ${path}`);
+    }
+    if (entry.kind === 'binary-data' && !/^[0-9a-f]{64}$/.test(entry.binarySha256 ?? '')) {
+      throw new Error(`Missing or invalid reviewed binary digest: ${path}`);
     }
     if (entry.kind === 'derived-artwork' && !Object.hasOwn(embedded, path)) {
       throw new Error(`Missing reviewed artwork sources: ${path}`);
@@ -169,9 +184,13 @@ export function inspectArchive(archive, archiveRoot, root, scratch, command) {
 
   const files = new Set(names);
   const entries = names.sort().map(path => {
-    const {kind, origins, textSha256, references} = inventory.files[path];
+    const {kind, origins, textSha256, binarySha256, references} = inventory.files[path];
     const bytes = readFileSync(join(scratch, archiveRoot, path));
+    const digest = sha256(bytes);
     if (textSha256 && normalizedTextSha256(bytes) !== textSha256) {
+      throw new Error(`Reviewed content digest mismatch: ${path}`);
+    }
+    if (binarySha256 && digest !== binarySha256) {
       throw new Error(`Reviewed content digest mismatch: ${path}`);
     }
     const text = bytes.toString('utf8');
@@ -179,7 +198,7 @@ export function inspectArchive(archive, archiveRoot, root, scratch, command) {
       throw new Error('Archive and checkout distribution inventories differ. Use the checkout for the archive source revision.');
     }
     checkReferences(path, text, files);
-    return {path, kind, origins, ...(references ? {references} : {}), bytes: bytes.length, sha256: sha256(bytes)};
+    return {path, kind, origins, ...(references ? {references} : {}), bytes: bytes.length, sha256: digest};
   });
   const vcs = files.has('.cargo_vcs_info.json')
     ? readJson(join(scratch, archiveRoot, '.cargo_vcs_info.json')).git : null;

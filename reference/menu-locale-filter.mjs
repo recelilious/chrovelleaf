@@ -7,6 +7,10 @@ export async function localizedOptions(browser, origin) {
   const result = {};
   const page = await browser.newPage({viewport: {width: 640, height: 470}});
   try {
+    const locales = [...new Set(cases.map(([, locale]) => locale))];
+    result.ignorePunctuation = await page.evaluate(tags => Object.fromEntries(tags.map(locale => [locale,
+      new Intl.Collator(locale, {usage: 'search', sensitivity: 'base'}).resolvedOptions().ignorePunctuation])), locales);
+    assert.deepEqual(Object.values(result.ignorePunctuation), locales.map(() => false));
     for (const [kind, probes] of [
       ['combo', cases], ['autocomplete', cases],
       ['unfiltered', [['unrelated', 'sv-SE', '\u00c5re', 'unrelated', true]]],

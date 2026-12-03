@@ -11,6 +11,7 @@ const browser = read(browserDirectory);
 const native = read(nativeDirectory);
 assert.deepEqual(browser.upstream, s2);
 assert.equal(native.backend, 'winit/software');
+assert.equal(browser.localizedOptions.ignorePunctuation['th-TH'], false);
 for (const widget of ['combo', 'autocomplete']) {
   assert.deepEqual(native.localizedOptions[widget], browser.localizedOptions[widget], widget);
 }

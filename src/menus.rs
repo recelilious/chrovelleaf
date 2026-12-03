@@ -80,33 +80,46 @@ pub fn visible_rows_in_locale(
 #[cfg(feature = "menu-locale")]
 fn contains_matcher(query: &str, locale: &str) -> impl Fn(&str) -> bool {
     use icu_collator::{
-        options::{CollatorOptions, Strength},
+        options::{AlternateHandling, CollatorOptions, Strength},
         preferences::CollationType,
         Collator, CollatorPreferences,
     };
     use icu_locale_core::{locale, Locale};
+    use icu_locale_fallback::LocaleFallbacker;
     use icu_normalizer::ComposingNormalizer;
+    use icu_provider_adapters::fallback::LocaleFallbackProvider;
+    use icu_provider_blob::BlobDataProvider;
 
-    fn search_preferences(locale: &Locale) -> CollatorPreferences {
-        let mut preferences: CollatorPreferences = locale.into();
-        preferences.collation_type = Some(CollationType::Search);
-        preferences
+    thread_local! {
+        static SEARCH_DATA: LocaleFallbackProvider<BlobDataProvider> = LocaleFallbackProvider::new(
+            BlobDataProvider::try_new_from_static_blob(include_bytes!("../data/menu-search-collation.postcard"))
+                .expect("packaged ICU search data is valid"),
+            LocaleFallbacker::new().static_to_owned(),
+        );
     }
 
-    let fallback = locale!("en-US");
-    let locale = locale.parse().unwrap_or_else(|_| fallback.clone());
+    let locale: Locale = locale.parse().unwrap_or_else(|_| locale!("en-US"));
+    let mut preferences: CollatorPreferences = (&locale).into();
+    preferences.collation_type = Some(CollationType::Search);
     let mut options = CollatorOptions::default();
     options.strength = Some(Strength::Primary);
-    let collator = Collator::try_new(search_preferences(&locale), options)
-        .or_else(|_| Collator::try_new(search_preferences(&fallback), options))
-        .expect("compiled ICU data includes English search collation");
+    options.alternate_handling = Some(AlternateHandling::NonIgnorable);
+    let collator = SEARCH_DATA.with(|provider| {
+        Collator::try_new_with_buffer_provider(provider, preferences, options)
+            .expect("packaged ICU search data includes the root fallback")
+    });
     let nfc = ComposingNormalizer::new_nfc();
     let query: Vec<_> = nfc.normalize(query).encode_utf16().collect();
     move |text| {
+        let collator = collator.as_borrowed();
         let text: Vec<_> = nfc.normalize(text).encode_utf16().collect();
         // React Aria uses the query's UTF-16 length before applying collation.
-        text.windows(query.len())
-            .any(|window| collator.compare_utf16(&query, window).is_eq())
+        text.windows(query.len()).any(|window| {
+            // A split surrogate cannot match a well-formed query. ICU would compare it as U+FFFD.
+            !(0xdc00..=0xdfff).contains(&window[0])
+                && !(0xd800..=0xdbff).contains(&window[window.len() - 1])
+                && collator.compare_utf16(&query, window).is_eq()
+        })
     }
 }
 
@@ -346,6 +359,32 @@ mod tests {
             visible_rows(&[row("Café Noir", true, Kind::Item)], "", "Cafe\u{0301}"),
             [0]
         );
+    }
+
+    #[cfg(feature = "menu-locale")]
+    #[test]
+    fn localized_search_uses_search_tailoring_and_keeps_punctuation() {
+        for (locale, label, query, expected) in [
+            ("en-US", "أ", "ا", true),
+            ("en-US", "ا", "أ", true),
+            ("ar", "ب", "ت", false),
+            ("cs", "dž", "dz", true),
+            ("cs", "dž", "tz", false),
+            ("lt", "dž", "dz", true),
+            ("th-TH", "A-B", "a b", false),
+            ("th-TH", "A-B", "a-b", true),
+            ("en-US", "🍎", "\u{fffd}", false),
+            ("en-US", "🍎\u{fffd}", "\u{fffd}", true),
+            ("en-US", "\u{fffd}", "🍎", false),
+        ] {
+            let rows = [row(label, true, Kind::Item)];
+            let visible = visible_rows_in_locale(&rows, "", query, locale);
+            assert_eq!(
+                !visible.is_empty(),
+                expected,
+                "{locale}: {label:?} / {query:?}"
+            );
+        }
     }
 
     #[test]

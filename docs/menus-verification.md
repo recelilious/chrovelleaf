@@ -119,7 +119,7 @@ The two WSLg receipts confirm the protocol socket, a drawable window, a software
 
 ## Localized option matching
 
-Pinned Chromium 141.0.7390.37 exercised 14 cases each through the public S2 ComboBox and an Autocomplete configured with the pinned search matcher. They cover NFC in the option and query, a supplementary-plane character, accent equivalence, English and Turkish I, Swedish Å, fixed-length German expansion behavior, punctuation, and custom filtering. The S2 ComboBox uses controlled `items` for its custom case, and S2 Autocomplete uses its `filter` prop. A separate unconfigured Autocomplete retains the candidate for an unrelated query. [Source contract](menus-contract.md#localized-option-matching)
+Pinned Chromium 141.0.7390.37 exercised 28 cases each through the public S2 ComboBox and an Autocomplete configured with the pinned search matcher. They cover NFC in the option and query, supplementary characters and literal U+FFFD, accents, English and Turkish I, Swedish Å, Arabic alef, Czech and Lithuanian carons, fixed-length German expansion behavior, Thai punctuation, and custom filtering. The S2 ComboBox uses controlled `items` for its custom case, and S2 Autocomplete uses its `filter` prop. A separate unconfigured Autocomplete retains the candidate for an unrelated query. [Source contract](menus-contract.md#localized-option-matching)
 
 The shared cases check input focus and the stable key sent on Enter. The native run also changes `MenuLogic.locale` with the same query and rows while each control has focus. The default filter refreshes in place. The ComboBox custom callback is registered before default installation, and the Autocomplete callback is registered after installation. The Windows directed input path composed the decomposed query; the Rust regression passes the raw decomposed query to the matcher as well.
 
@@ -136,6 +136,16 @@ node tools/compare-menu-locale-filter.mjs "$out/chromium-final" "$out/windows"
 & $linux -Worktree $menus -Desktop -Command 'export CARGO_TARGET_DIR="$HOME/.cache/chrovelleaf/linux-smoke"; out=/mnt/e/Dev/chrovelleaf/.project-local/menu-locale-filter; bash tools/check-menus-wslg.sh run wayland "$out/wayland" --locale-filter && bash tools/check-menus-wslg.sh run x11 "$out/x11" --locale-filter'
 node tools/compare-menu-locale-filter.mjs "$out/chromium-final" "$out/wayland"
 node tools/compare-menu-locale-filter.mjs "$out/chromium-final" "$out/x11"
+```
+
+### Reproduce the data
+
+The search data is generated with `icu4x-datagen` 2.4.0 from CLDR 49.0.0 and ICU release 79.1rc. The generator checks the three input digests, the reviewed raw digest of the 975,852-byte blob, and the license notices. Download the pinned files into the ignored input directory. Use the `file` value for the ICU license and the archive basenames for the two ZIP files. [Input pins](../research/upstreams.json) · [Bundled notices](../data/menu-search-collation.LICENSE)
+
+```powershell
+$inputs = "$project/.project-local/menu-collation-inputs"
+cargo install --locked --version 2.4.0 --no-default-features --features provider,blob_exporter --root "$inputs/datagen" icu4x-datagen
+node tools/generate-menu-collation.mjs --check "$inputs/datagen/bin/icu4x-datagen.exe" $inputs
 ```
 
 ## Package and generated files
