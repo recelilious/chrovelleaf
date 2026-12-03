@@ -373,7 +373,10 @@
         "disclosure-semantics",
         "x11-drag-source",
         "table-column-resize",
-        "release-acceptance-index"
+        "release-acceptance-index",
+        "full-native-semantics",
+        "in-flow-menu-controls",
+        "table-tree-frame-cost"
       ],
       "status": "in-progress",
       "pr": 147,
@@ -592,8 +595,8 @@
       "issue": 30,
       "owner": "disclosure",
       "status": "implemented-with-gaps",
-      "pr": 162,
-      "resume": "PR 162 retained the same editor, caret and keyboard focus when a TabPanel switches presentation. Update the public responsive example to use the verified single-panel pattern."
+      "pr": 170,
+      "resume": "PR 170 verified the public single-panel example, stateful resizing, stock accessibility roles and retained focus on the three available clients."
     },
     {
       "id": "overlays",
@@ -620,7 +623,7 @@
       "owner": "overlays",
       "status": "implemented-with-gaps",
       "pr": 161,
-      "resume": "PR 157 measured retained-exit rendering costs. PR 161 compares live child state, accessibility, pointer input and focus during exit and reversal against the pinned reference."
+      "resume": "PR 161 keeps Dialog exit content live and matches the scoped Escape and focus cases. Complete live Popover exit with pointer pass-through."
     },
     {
       "id": "collections",
@@ -669,8 +672,8 @@
       "issue": 33,
       "owner": "menus",
       "status": "implemented-with-gaps",
-      "pr": 154,
-      "resume": "PR 154 covered deep submenus and stale item commits. Check default text matching against the pinned React Aria behavior for locale and combining characters."
+      "pr": 173,
+      "resume": "Review the default locale filter against search-tailoring, punctuation, supplementary characters and override-order cases."
     },
     {
       "id": "navigation",
@@ -1232,9 +1235,53 @@
         "component-index",
         "part-comparisons"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Account for 137 names using scoped evidence, family contracts, specific outstanding acceptance checks and target environments. Demonstrate reproducibility.",
-      "resume": "Reconcile the existing family evidence and known differences before updating the release matrix."
+      "resume": "PR 171 mapped 137 names to family evidence and the remaining available-host and physical desktop checks.",
+      "pr": 171
+    },
+    {
+      "id": "full-native-semantics",
+      "issue": 168,
+      "title": "Include table and tree semantics in the standard extended consumer setup",
+      "owner": "root",
+      "branch": "codex/complete-native-semantics",
+      "needs": [
+        "native-semantics",
+        "tree-table-semantics",
+        "disclosure-semantics"
+      ],
+      "status": "done",
+      "acceptance": "Prepare all supported mappings through the standard entry point, preserve source pins and notices, and compile a separate application using the prepared sources.",
+      "resume": "The standard extended source setup includes table, tree, menu and panel mappings. Windows UIA and the two WSLg AT-SPI clients verified the mixed window and navigation probes.",
+      "pr": 169
+    },
+    {
+      "id": "in-flow-menu-controls",
+      "issue": 172,
+      "title": "Place Picker and menu triggers in ordinary Slint layouts",
+      "owner": "navigation",
+      "branch": "codex/in-flow-menu-controls",
+      "needs": [
+        "menus"
+      ],
+      "status": "in-progress",
+      "acceptance": "Compile an external vertical and horizontal layout with the public controls and verify popup placement, pointer and keyboard interactions, cancellation and focus on available clients. Retain the explicit viewport API.",
+      "resume": "An external VerticalLayout failed at the MenuTrigger y binding under Slint 1.19.1. Compare the viewport and ordinary layout contracts."
+    },
+    {
+      "id": "table-tree-frame-cost",
+      "issue": 174,
+      "title": "Measure native table and tree frame cost during editing and expansion",
+      "owner": "performance",
+      "branch": "codex/table-tree-frame-cost",
+      "needs": [
+        "tables",
+        "listview-performance"
+      ],
+      "status": "in-progress",
+      "acceptance": "Measure frames, latency endpoints, model access and idle resources in release builds during verified resize, edit, expansion and lazy jumps. Record actual presentation coverage.",
+      "resume": "Define the workload and timestamp endpoints before the guarded native runs."
     }
   ],
   "reviews": [

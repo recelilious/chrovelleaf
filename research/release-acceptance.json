@@ -10,7 +10,7 @@
     "39": "Drag, drop and file triggers",
     "155": "Remaining outgoing X11 drag verification",
     "165": "Table resize and keyboard gestures",
-    "168": "Standard extended table and tree semantics setup"
+    "174": "High-refresh table and tree workloads"
   },
   "availableTargets": [
     "windows-winit",
@@ -691,16 +691,19 @@
           "TreeViewItem",
           "TreeViewLoadMoreItem"
         ],
-        "source": "docs/tables-verification.md#windows-evidence"
+        "source": "docs/tables-verification.md#windows-evidence",
+        "issues": [
+          174
+        ]
       },
       {
-        "id": "table-accessibility-setup",
-        "title": "Standard downstream table and tree accessibility setup",
+        "id": "table-native-navigation",
+        "title": "Native table cell focus and lookup",
         "areas": [
           "accessibility"
         ],
-        "remaining": "The table and tree opt-in fixture has UIA and AT-SPI receipts. The standard external setup still needs a single compatible Slint and AccessKit patch tree including these mappings.",
-        "check": "Prepare the standard extended source tree and build an independent consumer from the audited package. Confirm the actual patched table and tree sources and rerun the realized cells, headers and node navigation probes.",
+        "remaining": "The extended adapter delegates focus to the active realized row. Individual body cells and header focus still need distinct native focus, and lookup of a cell by its logical coordinates remains unavailable.",
+        "check": "Navigate from the header through cells and across a virtualized boundary. Compare row and cell focus, logical coordinates and native table lookup on UIA and AT-SPI.",
         "entries": [
           "TableView",
           "TableHeader",
@@ -711,9 +714,10 @@
           "TreeViewItem"
         ],
         "issues": [
-          168
+          10
         ],
-        "source": "docs/tables-verification.md#known-differences"
+        "source": "docs/tables-accessibility.md#standard-consumer-verification",
+        "observed": "The standard extended sources exposed seven roles in one mixed-family window on Windows, WSLg Wayland and XWayland. A separate table consumer using those sources exercised tree expansion, selection, sorting and scrolling."
       }
     ],
     "notifications": [
