@@ -64,7 +64,8 @@
       "--test",
       "tools/distribution/distribution.test.mjs",
       "tools/distribution/isolation.test.mjs",
-      "tools/distribution/archive.test.mjs"
+      "tools/distribution/archive.test.mjs",
+      "tools/distribution/reproduce.test.mjs"
     ]
   },
   {
