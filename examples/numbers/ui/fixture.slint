@@ -1,4 +1,4 @@
-import { ChrovelleafTheme, ControlSize, NumberField, NumericCommitBehavior, NumericFormatStyle,
+import { ChrovelleafTheme, ControlSize, NumberField, NumericCommitBehavior, NumericFocusModality, NumericFormatStyle,
     NumericRange, NumericValue, RangeSlider, Slider, SliderThumbStyle, SliderTrackStyle } from "@chrovelleaf";
 
 export component NumericBehavior inherits Window {
@@ -15,6 +15,9 @@ export component NumericBehavior inherits Window {
     in-out property <bool> disabled;
     in property <bool> dark;
     in property <bool> focus-fixture;
+    in property <NumericFocusModality> window-modality;
+    in property <bool> focus-number-on-host-key;
+    in property <bool> focus-number-on-host-click;
     in-out property <bool> read-only;
     in-out property <bool> wheel-disabled;
     in-out property <string> ungrouped-locale: "en-US";
@@ -67,13 +70,23 @@ export component NumericBehavior inherits Window {
 
     before := FocusScope {
         x: 16px; y: 8px; width: 20px; height: 20px;
-        TouchArea { clicked => { before.focus(); } }
+        key-pressed(event) => {
+            if root.focus-number-on-host-key && event.text == Key.Escape { amount.focus(); }
+            return reject;
+        }
+        TouchArea {
+            pointer-event(event) => {
+                if event.kind == PointerEventKind.down && event.button == PointerEventButton.left { before.focus(); }
+            }
+            clicked => { if root.focus-number-on-host-click { amount.focus(); } }
+        }
     }
 
     amount := NumberField {
         x: 16px; y: 40px; width: 240px;
         label: "Amount";
         dark: root.dark;
+        focus-entry-modality: root.window-modality;
         minimum: 1; maximum: 15; step: 2;
         enabled: !root.disabled;
         read-only: root.read-only;
