@@ -887,7 +887,7 @@
         "react-spectrum-navigation",
         "spectrum-navigation-tokens"
       ],
-      "textSha256": "4329bf50d36702782d46988d706b5a9eff29c66dc6de55d74210dacfb3649ea9"
+      "textSha256": "fe4fc26fa8534f28239be975dfd73af5296d70ae9549354433c0195eff509dce"
     },
     "ui/navigation/base.slint": {
       "kind": "slint",
@@ -1599,6 +1599,9 @@
       "version": "1.8.2",
       "sources": [
         "src/Breadcrumbs.tsx",
+        "style/spectrum-theme.ts",
+        "dist/private/Chevron.mjs",
+        "dist/private/Chevron.css",
         "src/SideNav.tsx",
         "src/SideNav.module.css",
         "src/SideNavPanel.tsx",

@@ -1,0 +1,45 @@
+// SPDX-License-Identifier: Apache-2.0
+import { Breadcrumbs, BreadcrumbData, ContentSettings, ContentDirection, ControlSize, NavigationModel,
+    NavigationEntry, SideNavPlacement, TagLayout, TagPlacement } from "@chrovelleaf";
+export { BreadcrumbData, NavigationModel, NavigationEntry, SideNavPlacement, TagLayout, TagPlacement }
+
+export component BreadcrumbWindow inherits Window {
+    title: "Chrovelleaf Breadcrumbs intrinsic overflow";
+    width: 680px; height: 440px;
+    in property <bool> frameless;
+    no-frame: root.frameless;
+    in property <bool> rtl;
+    in property <bool> large;
+    in property <length> trail-width: 600px;
+    in property <[BreadcrumbData]> crumbs;
+    out property <int> visible-count: trail.visible-count;
+    out property <int> overflow-count: trail.overflow-count;
+    out property <bool> open: trail.overflow-open;
+    out property <bool> after-focused: after.has-focus;
+    callback activated(string, string);
+    public function focus-before() { before.focus(); }
+    public function focus-after() { after.focus(); }
+    background: white;
+
+    before := FocusScope {
+        x: 16px; y: 64px;
+        width: 1px; height: 1px;
+    }
+    trail := Breadcrumbs {
+        x: root.rtl ? root.width - root.trail-width - 16px : 16px;
+        y: 16px; width: root.trail-width; height: self.preferred-height;
+        accessible-name: "Location";
+        items: root.crumbs;
+        size: root.large ? ControlSize.l : ControlSize.m;
+        settings: {
+            font-family: "Arial",
+            direction: root.rtl ? ContentDirection.rtl : ContentDirection.ltr,
+            reduced-motion: true,
+        };
+        activated(key, target) => { root.activated(key, target); }
+    }
+    after := FocusScope {
+        x: 16px; y: 64px;
+        width: 1px; height: 1px;
+    }
+}

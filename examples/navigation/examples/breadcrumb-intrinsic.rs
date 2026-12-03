@@ -1,0 +1,286 @@
+// SPDX-License-Identifier: Apache-2.0
+use serde_json::{json, Value};
+use slint::{
+    platform::{Key, PointerEventButton, WindowEvent},
+    ComponentHandle, LogicalPosition, ModelRc, Timer, VecModel,
+};
+use std::{
+    cell::RefCell,
+    error::Error,
+    fs,
+    future::poll_fn,
+    path::{Path, PathBuf},
+    rc::Rc,
+    task::Poll,
+    time::Duration,
+};
+
+include!(concat!(env!("OUT_DIR"), "/breadcrumb-intrinsic.rs"));
+
+const SHORT: [&str; 6] = [
+    "Home",
+    "Documents",
+    "Shared",
+    "Reports",
+    "Summary",
+    "Details",
+];
+const LONG: [&str; 6] = [
+    "Start",
+    "A long project library",
+    "Quarterly archive for the whole organization",
+    "One more long folder",
+    "Final review and supporting records",
+    "Published details for this report",
+];
+const FULL_SWEEP: [u32; 17] = [
+    600, 420, 340, 300, 280, 260, 240, 220, 210, 200, 190, 180, 160, 120, 80, 200, 600,
+];
+
+struct Probe {
+    ui: BreadcrumbWindow,
+    events: Rc<RefCell<Vec<String>>>,
+}
+
+impl Probe {
+    fn use_rows(&self, labels: &[&str]) {
+        self.ui.set_crumbs(ModelRc::new(VecModel::from(
+            labels
+                .iter()
+                .enumerate()
+                .map(|(index, label)| BreadcrumbData {
+                    key: format!("k{index}").into(),
+                    label: (*label).into(),
+                    target: format!("#k{index}").into(),
+                    ..Default::default()
+                })
+                .collect::<Vec<_>>(),
+        )));
+    }
+
+    fn key(&self, key: Key) {
+        self.ui
+            .window()
+            .dispatch_event(WindowEvent::KeyPressed { text: key.into() });
+        self.ui
+            .window()
+            .dispatch_event(WindowEvent::KeyReleased { text: key.into() });
+    }
+
+    fn click(&self, x: f32, y: f32) {
+        let position = LogicalPosition::new(x, y);
+        let button = PointerEventButton::Left;
+        self.ui
+            .window()
+            .dispatch_event(WindowEvent::PointerMoved { position });
+        self.ui
+            .window()
+            .dispatch_event(WindowEvent::PointerPressed { position, button });
+        self.ui
+            .window()
+            .dispatch_event(WindowEvent::PointerReleased { position, button });
+    }
+
+    fn take_events(&self) -> Vec<String> {
+        self.events.take()
+    }
+
+    fn capture(&self, path: &Path) {
+        let frame = self.ui.window().take_snapshot().unwrap();
+        let mut encoder = png::Encoder::new(
+            fs::File::create(path).unwrap(),
+            frame.width(),
+            frame.height(),
+        );
+        encoder.set_color(png::ColorType::Rgba);
+        encoder.set_depth(png::BitDepth::Eight);
+        encoder
+            .write_header()
+            .unwrap()
+            .write_image_data(frame.as_bytes())
+            .unwrap();
+    }
+
+    fn open_folder(&self) {
+        self.ui.invoke_focus_before();
+        self.key(Key::Tab);
+        self.key(Key::Tab);
+        self.key(Key::Return);
+        assert!(self.ui.get_open(), "folder opens from the second tab stop");
+        assert!(self.take_events().is_empty());
+    }
+
+    fn tab_order(&self) -> Vec<String> {
+        let mut order = Vec::new();
+        self.ui.invoke_focus_before();
+        for _ in 0..5 {
+            self.key(Key::Tab);
+            if self.ui.get_after_focused() {
+                return order;
+            }
+            self.key(Key::Return);
+            if self.ui.get_open() {
+                assert!(self.take_events().is_empty());
+                self.key(Key::Escape);
+                assert!(!self.ui.get_open());
+                order.push("folder".into());
+            } else {
+                let event = self.take_events();
+                assert_eq!(event.len(), 1, "one activation at each inline tab stop");
+                order.extend(event);
+            }
+        }
+        panic!("tab leaves the trail after at most four controls");
+    }
+
+    async fn resize(&self, width: u32) {
+        self.ui.set_trail_width(width as f32);
+        wait(1).await;
+    }
+
+    async fn folders(&self) -> Value {
+        let mut folders = json!({});
+        for width in [120, 200, 600] {
+            self.resize(width).await;
+            let count = self.ui.get_overflow_count();
+            if count == 0 {
+                continue;
+            }
+            let mut keys = Vec::new();
+            for position in 0..count {
+                self.open_folder();
+                for _ in 0..position {
+                    self.key(Key::DownArrow);
+                }
+                self.key(Key::Return);
+                assert!(!self.ui.get_open());
+                let events = self.take_events();
+                assert_eq!(events.len(), 1);
+                keys.extend(events);
+            }
+            folders[width.to_string()] = json!(keys);
+        }
+        folders
+    }
+
+    async fn interactions(&self) -> Value {
+        let mut output = json!({});
+        for (name, count, navigation) in [
+            ("within", 6, Key::DownArrow),
+            ("moves-to-inline", 6, Key::End),
+            ("removes", 4, Key::DownArrow),
+        ] {
+            self.use_rows(&SHORT[..count]);
+            self.resize(120).await;
+            self.open_folder();
+            self.key(navigation);
+            self.resize(600).await;
+            let open_after_resize = self.ui.get_open();
+            self.key(Key::Return);
+            let activated = self.take_events();
+            let open_after_enter = self.ui.get_open();
+            if open_after_resize {
+                if open_after_enter {
+                    self.key(Key::Escape);
+                }
+                self.key(Key::Return);
+                assert!(
+                    self.ui.get_open(),
+                    "closed menu restores focus to its folder"
+                );
+                self.key(Key::Escape);
+            }
+            assert!(!self.ui.get_open());
+            let x = if self.ui.get_rtl() { 648. } else { 32. };
+            self.click(x, 33.);
+            assert_eq!(self.take_events(), ["k0"], "settled root link hit");
+            output[name] = json!({
+                "openAfterResize": open_after_resize,
+                "openAfterEnter": open_after_enter,
+                "activated": activated,
+            });
+        }
+        output
+    }
+}
+
+async fn wait(ms: u64) {
+    let mut scheduled = false;
+    poll_fn(|cx| {
+        if scheduled {
+            return Poll::Ready(());
+        }
+        scheduled = true;
+        let waker = cx.waker().clone();
+        Timer::single_shot(Duration::from_millis(ms), move || waker.wake());
+        Poll::Pending
+    })
+    .await;
+}
+
+fn main() -> Result<(), Box<dyn Error>> {
+    let mut args = std::env::args_os().skip(1);
+    let output = PathBuf::from(args.next().expect("provide an evidence directory"));
+    let frameless = args.any(|arg| arg == "--frameless");
+    let backend = slint::BackendSelector::new()
+        .backend_name("winit".into())
+        .renderer_name("software".into());
+    #[cfg(windows)]
+    let backend =
+        backend.with_winit_window_attributes_hook(|attributes| attributes.with_active(false));
+    backend.select()?;
+    let ui = BreadcrumbWindow::new()?;
+    ui.set_frameless(frameless);
+    chrovelleaf::install_navigation_model!(ui.global::<NavigationModel>());
+    let events = Rc::new(RefCell::new(Vec::new()));
+    let record = Rc::clone(&events);
+    ui.on_activated(move |key, target| {
+        assert_eq!(target, format!("#{key}").as_str());
+        record.borrow_mut().push(key.to_string());
+    });
+    ui.show()?;
+    ui.window()
+        .dispatch_event(WindowEvent::WindowActiveChanged(true));
+    let weak = ui.as_weak();
+    slint::spawn_local(async move {
+        let probe = Probe { ui: weak.unwrap(), events };
+        fs::create_dir_all(&output).unwrap();
+        let mut profiles = json!({});
+        let mut interactions = json!({});
+        for (size, large) in [("M", false), ("L", true)] {
+            for (direction, rtl) in [("ltr", false), ("rtl", true)] {
+                probe.ui.set_large(large);
+                probe.ui.set_rtl(rtl);
+                for (name, labels) in [
+                    ("0", &SHORT[..0]), ("1", &SHORT[..1]), ("2", &SHORT[..2]),
+                    ("4", &SHORT[..4]), ("6", &SHORT[..]), ("long", &LONG[..]),
+                ] {
+                    probe.use_rows(labels);
+                    let widths: &[u32] = if labels.len() < 4 { &[600, 200, 80, 600] } else { &FULL_SWEEP };
+                    let mut frames = Vec::new();
+                    for &width in widths {
+                        probe.resize(width).await;
+                        frames.push(json!({
+                            "width": width,
+                            "inlineTabOrder": probe.tab_order(),
+                            "visible": probe.ui.get_visible_count(),
+                            "overflow": probe.ui.get_overflow_count(),
+                        }));
+                        if name == "6" && (width == 200 || width == 600) {
+                            probe.capture(&output.join(format!("{size}-{direction}-{width}.png")));
+                        }
+                    }
+                    let folders = probe.folders().await;
+                    profiles[format!("{size}-{direction}-{name}")] = json!({"frames": frames, "folders": folders});
+                }
+                interactions[format!("{size}-{direction}")] = probe.interactions().await;
+            }
+        }
+        let report = json!({"platform": std::env::consts::OS, "profiles": profiles, "interactions": interactions});
+        fs::write(output.join("native.json"), serde_json::to_vec_pretty(&report).unwrap()).unwrap();
+        println!("fixture: Breadcrumbs intrinsic overflow, tab order and activation captured.");
+        slint::quit_event_loop().unwrap();
+    }).expect("start external breadcrumbs fixture");
+    slint::run_event_loop()?;
+    Ok(())
+}

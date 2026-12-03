@@ -98,6 +98,7 @@ async function snapshot(page) {
           key: key(node) ?? (link?.getAttribute('href')?.slice(1) || null),
           label: folder ? folder.getAttribute('aria-label') : node.textContent,
           labelWidth: link ? rect(link).width : null,
+          labelFont: getComputedStyle(link ?? node.firstElementChild ?? node).font,
           glyph: glyph ? {width: rect(glyph).width, gap: getComputedStyle(glyph).marginInlineStart} : null,
           insideHost: box.x < ancestor.right && box.x + box.width > ancestor.left,
           hit: node.contains(hit), ...box};
@@ -116,7 +117,8 @@ async function snapshot(page) {
         key: node.dataset.key ?? key(node), label: node.textContent,
       })),
       focus: document.activeElement === document.body ? 'body'
-        : document.activeElement.dataset.key ?? document.activeElement.getAttribute('aria-label')
+        : document.activeElement.matches('ol[aria-label="Location"] > li > button') ? 'folder'
+          : document.activeElement.dataset.key ?? key(document.activeElement) ?? document.activeElement.getAttribute('aria-label')
           ?? document.activeElement.getAttribute('role') ?? document.activeElement.textContent.trim().slice(0, 90),
       events: window.breadcrumbProbe?.events ?? window.navigationEvents,
     };
@@ -168,7 +170,7 @@ try {
   const session = await context.newCDPSession(page);
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  const report = {upstream: s2, chromium: browser.version(), legacy: {}, profiles: {}};
+  const report = {upstream: s2, chromium: browser.version(), legacy: {}, profiles: {}, interactions: {}};
   for (const size of ['M', 'L']) {
     for (const width of [200, 600]) {
       await page.goto(`${origin}/legacy?width=${width}&size=${size}`);
@@ -221,40 +223,46 @@ try {
     }
   }
   await writeFile(join(output, 'profiles.json'), JSON.stringify(report.profiles, null, 2) + '\n');
-  for (const [name, count, focusKey] of [['within', 6, 'ArrowDown'], ['moves-to-inline', 6, 'End'],
-    ['removes', 4, 'ArrowDown']]) {
-    const nextWidth = 600;
-    await page.goto(`${origin}/?count=${count}&width=120`);
-    const folder = page.getByRole('button', {name: 'More items'});
-    await folder.focus();
-    await page.keyboard.press('Enter');
-    const menu = page.getByRole('menu');
-    await menu.waitFor();
-    await settle(page);
-    await page.keyboard.press(focusKey);
-    const opened = await snapshot(page);
-    await resize(page, nextWidth);
-    const resized = await snapshot(page);
-    await page.keyboard.press('Enter');
-    await settle(page);
-    const activated = await snapshot(page);
-    await dismiss(page, menu);
-    if (await folder.count()) {
-      await folder.focus();
-      await page.keyboard.press('Enter');
-      await menu.waitFor();
-      await settle(page);
-      await page.keyboard.press('Escape');
-      await settle(page);
+  for (const size of ['M', 'L']) {
+    for (const direction of ['ltr', 'rtl']) {
+      const cases = {};
+      for (const [name, count, focusKey] of [
+        ['within', 6, 'ArrowDown'], ['moves-to-inline', 6, 'End'], ['removes', 4, 'ArrowDown'],
+      ]) {
+        const query = `size=${size}&${direction}&count=${count}`;
+        await page.goto(`${origin}/?${query}&width=120`);
+        const folder = page.locator('ol[aria-label="Location"] > li button');
+        await folder.focus();
+        await page.keyboard.press('Enter');
+        const menu = page.getByRole('menu');
+        await menu.waitFor();
+        await settle(page);
+        await page.keyboard.press(focusKey);
+        const opened = await snapshot(page);
+        await resize(page, 600);
+        const resized = await snapshot(page);
+        await page.keyboard.press('Enter');
+        await settle(page);
+        const activated = await snapshot(page);
+        await dismiss(page, menu);
+        if (await folder.count()) {
+          await folder.focus();
+          await page.keyboard.press('Enter');
+          await menu.waitFor();
+          await settle(page);
+          await page.keyboard.press('Escape');
+          await settle(page);
+        }
+        const escaped = await snapshot(page);
+        await page.goto(`${origin}/?${query}&width=600`);
+        const ancestor = page.locator('ol[aria-label="Location"] > li a').first();
+        await ancestor.waitFor();
+        await settle(page);
+        await ancestor.click({timeout: 3500});
+        cases[name] = {opened, resized, activated, escaped, inline: await snapshot(page)};
+      }
+      report.interactions[`${size}-${direction}`] = cases;
     }
-    const escaped = await snapshot(page);
-    await page.goto(`${origin}/?count=${count}&width=${nextWidth}`);
-    const ancestor = page.locator('ol[aria-label="Location"] > li a').first();
-    await ancestor.waitFor();
-    await settle(page);
-    await ancestor.click({timeout: 3500});
-    const inline = await snapshot(page);
-    report[name] = {opened, resized, activated, escaped, inline};
   }
   assert.deepEqual(errors, []);
   await writeFile(join(output, 'reference.json'), JSON.stringify(report, null, 2) + '\n');

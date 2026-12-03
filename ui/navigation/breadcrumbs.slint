@@ -17,8 +17,9 @@ export component Breadcrumb inherits NavigationStyle {
     public function focus-item() { action.focus(); }
 
     private property <bool> actionable: enabled && !item.disabled && !current;
-    private property <length> glyph-size: 10px * root.density;
-    private property <length> glyph-gap: root.metrics.gap;
+    private property <length> glyph-size: NavigationTokens.breadcrumb-chevron-m * root.density;
+    private property <length> glyph-gap: root.settings.coarse-input
+        ? NavigationTokens.breadcrumb-chevron-gap-coarse : NavigationTokens.breadcrumb-chevron-gap;
     private property <length> text-width: label.preferred-width;
     private property <length> menu-inset: menu-item ? 10px : 0px;
     private property <length> marker-space: current || menu-item ? 0px : glyph-size + glyph-gap;
@@ -97,14 +98,26 @@ export component Breadcrumbs inherits NavigationStyle {
     out property <bool> overflow-open: popup.is-open;
     callback activated(string, string);
 
+    private property <int> count: items.length;
     private property <length> gap: root.density * (root.size == ControlSize.l ? NavigationTokens.breadcrumb-gap-l : NavigationTokens.breadcrumb-gap-m);
-    private property <bool> collapsed: items.length > 2 && (items.length > 4 || measurements.preferred-width + 2 * gap > root.width);
-    private property <int> trailing: root.width > first.preferred-width + toggle.preferred-width + 10px * root.density
-        + previous.preferred-width + last.preferred-width + 2 * gap + 4px ? 2 : 1;
+    private property <length> measurement-width: round(root.width / 1px) * 1px;
+    private property <length> measured-total: (count > 0 ? measure(first.preferred-width) : 0px)
+        + (count > 1 ? measure(last.preferred-width) : 0px)
+        + (count > 2 ? measure(previous.preferred-width) : 0px)
+        + (count > 3 ? measure(middle.preferred-width) : 0px);
+    private property <bool> collapsed: count > 2 && (count > 4 || measured-total + count * gap > measurement-width);
+    private property <length> trailing-room: measurement-width - measure(first.preferred-width)
+        - round(toggle.preferred-width / 1px) * 1px - gap;
+    private property <int> trailing: trailing-room > measure(last.preferred-width) + gap
+        + measure(previous.preferred-width) ? 2 : 1;
     private property <int> menu-index: -1;
     private property <int> armed: -1;
-    private property <length> folder-width: toggle.preferred-width + 10px * root.density;
-    private property <length> folder-start: first.preferred-width + gap + (root.size == ControlSize.l ? gap - 6px * root.density : 0px);
+    private property <length> folder-chevron: root.density * (root.size == ControlSize.l
+        ? NavigationTokens.breadcrumb-chevron-l : NavigationTokens.breadcrumb-chevron-m);
+    private property <length> folder-width: toggle.preferred-width + folder-chevron;
+    private property <length> folder-start: first.width + 2 * gap - NavigationTokens.breadcrumb-gap-m * root.density;
+    private property <length> inline-start: first.width + 2 * gap;
+    private property <length> suffix-start: folder-start + folder-width + gap;
 
     preferred-height: root.metrics.minimum;
     min-width: 0px;
@@ -112,20 +125,28 @@ export component Breadcrumbs inherits NavigationStyle {
     accessible-label: root.accessible-name;
 
     pure function logical-x(x: length, extent: length) -> length { return root.rtl ? root.width - x - extent : x; }
+    pure function measure(natural: length) -> length { return round(natural / 1px) * 1px + 1px; }
 
     function step-menu(delta: int) {
-        let next = NavigationModel.next-breadcrumb(items, overflow-count, menu-index, delta);
+        let from = menu-index < 1 && delta < 0 ? overflow-count + 1 : menu-index;
+        let next = NavigationModel.next-breadcrumb(items, overflow-count, from, delta);
         if (next >= 0) { menu-index = next; }
     }
     function open-menu() {
         menu-index = -1;
+        armed = -1;
         step-menu(1);
         popup.show();
+    }
+    function close-menu() {
+        armed = -1;
+        popup.close();
+        if (enabled && collapsed) { toggle.focus(); }
     }
     function choose-menu(index: int) {
         if (index >= 1 && index <= overflow-count && enabled && !items[index].disabled) {
             let item = items[index];
-            popup.close();
+            close-menu();
             root.activated(item.key, item.target);
         }
     }
@@ -135,24 +156,11 @@ export component Breadcrumbs inherits NavigationStyle {
             if (enabled && items.length > 1 && !items[0].disabled) { first.focus-item(); }
         }
     }
+    changed overflow-count => {
+        if (menu-index > overflow-count) { menu-index = -1; }
+        if (armed > overflow-count) { armed = -1; }
+    }
     changed enabled => { if (!enabled && overflow-open) { popup.close(); } }
-
-    measurements := HorizontalLayout {
-        visible: false;
-        spacing: root.gap;
-        for item[index] in root.items: Breadcrumb {
-            settings: root.settings; size: root.size;
-            item: item; current: index == root.items.length - 1;
-        }
-    }
-    previous := Breadcrumb {
-        visible: false; item: root.items[max(0, root.items.length - 2)];
-        settings: root.settings; size: root.size;
-    }
-    last := Breadcrumb {
-        visible: false; item: root.items[max(0, root.items.length - 1)]; current: true;
-        settings: root.settings; size: root.size;
-    }
 
     first := Breadcrumb {
         visible: root.items.length > 0;
@@ -163,22 +171,6 @@ export component Breadcrumbs inherits NavigationStyle {
         enabled: root.enabled && self.visible;
         activated => { root.activated(self.item.key, self.item.target); }
     }
-    if !collapsed: HorizontalLayout {
-        private property <length> inset: first.width + 2 * root.gap;
-        x: root.rtl ? 0px : inset;
-        width: max(0px, root.width - inset); height: 100%;
-        alignment: root.rtl ? end : start;
-        spacing: root.gap;
-        for index in max(0, root.items.length - 1): Breadcrumb {
-            private property <int> logical-index: root.rtl ? root.items.length - 1 - index : index + 1;
-            item: root.items[logical-index];
-            current: logical-index == root.items.length - 1;
-            enabled: root.enabled;
-            settings: root.settings; size: root.size;
-            activated => { root.activated(self.item.key, self.item.target); }
-        }
-    }
-
     toggle := NavigationAction {
         visible: root.collapsed;
         x: root.logical-x(root.folder-start, root.folder-width) + (root.rtl ? root.folder-width - self.width : 0px);
@@ -187,28 +179,39 @@ export component Breadcrumbs inherits NavigationStyle {
         label: root.overflow-label;
         active: root.overflow-open;
         enabled: root.enabled && root.collapsed;
-        activated => { if (root.overflow-open) { popup.close(); } else { root.open-menu(); } }
+        activated => { if (root.overflow-open) { root.close-menu(); } else { root.open-menu(); } }
     }
     if collapsed: NavigationGlyph {
-        width: 10px * root.density; height: self.width;
+        width: root.folder-chevron; height: self.width;
         x: root.logical-x(root.folder-start + toggle.width, self.width);
         y: (root.height - self.height) / 2;
         ink: root.ink; rtl: root.rtl; reduced-motion: true;
     }
-    shown-previous := Breadcrumb {
-        visible: root.collapsed && root.trailing == 2;
-        x: root.logical-x(root.folder-start + root.folder-width + root.gap, self.width);
+    middle := Breadcrumb {
+        visible: !root.collapsed && root.count == 4;
+        x: root.logical-x(root.inline-start, self.width);
         width: self.preferred-width; height: root.height;
-        item: previous.item; settings: root.settings; size: root.size;
+        item: root.items[1]; settings: root.settings; size: root.size;
         enabled: root.enabled && self.visible;
         activated => { root.activated(self.item.key, self.item.target); }
     }
-    if collapsed: Breadcrumb {
-        private property <length> start: root.folder-start + root.folder-width + root.gap
-            + (root.trailing == 2 ? shown-previous.width + root.gap : 0px);
-        width: min(self.preferred-width, max(0px, root.width - start)); height: root.height;
-        x: root.logical-x(start, self.width);
-        item: last.item; current: true;
+    previous := Breadcrumb {
+        private property <length> logical-start: root.collapsed ? root.suffix-start
+            : root.inline-start + (middle.visible ? middle.width + root.gap : 0px);
+        visible: root.count > 2 && (!root.collapsed || root.trailing == 2);
+        x: root.logical-x(logical-start, self.width);
+        width: self.preferred-width; height: root.height;
+        item: root.items[max(0, root.count - 2)]; settings: root.settings; size: root.size;
+        enabled: root.enabled && self.visible;
+        activated => { root.activated(self.item.key, self.item.target); }
+    }
+    last := Breadcrumb {
+        private property <length> logical-start: previous.visible ? previous.logical-start + previous.width + root.gap
+            : root.collapsed ? root.suffix-start : root.inline-start;
+        visible: root.count > 1;
+        width: min(self.preferred-width, max(0px, root.width - logical-start)); height: root.height;
+        x: root.logical-x(logical-start, self.width);
+        item: root.items[max(0, root.count - 1)]; current: true;
         settings: root.settings; size: root.size;
     }
 
@@ -230,7 +233,7 @@ export component Breadcrumbs inherits NavigationStyle {
             width: 100%; height: 100%;
             init => { self.focus(); }
             key-pressed(event) => {
-                if (event.text == Key.Escape) { popup.close(); return accept; }
+                if (event.text == Key.Escape) { root.close-menu(); return accept; }
                 if (event.text == Key.UpArrow || event.text == Key.DownArrow) {
                     root.step-menu(event.text == Key.UpArrow ? -1 : 1);
                     return accept;
