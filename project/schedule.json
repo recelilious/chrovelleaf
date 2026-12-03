@@ -1484,9 +1484,9 @@
       "needs": [
         "cards"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Compare keyed card rectangles, focus and viewport position through grid and waterfall reflow with variable content. Exercise the public model and layout helper from the packaged consumer.",
-      "resume": "Review the verified grid and waterfall geometry, measured height updates and collection identities. Complete the external WSLg runs.",
+      "resume": "PR 218 merged. Independently replayed 41 grid rectangles and 51 waterfall rectangles using measured heights. Archived WSLg Wayland and XWayland consumers retained focus, selection and scrolling across reflow. Cross-font wrapping and estimates outside the realized band remain documented.",
       "pr": 218
     },
     {
