@@ -1,5 +1,9 @@
 # Release verification
 
+## Local verification at 8394003
+
+The signed Windows run for this revision completed 75 checks and skipped the two Fedora-specific checks. It resumed after a temporary registry connection failure. The Fedora run for this revision stopped after 32 passes and four platform skips when the build filesystem returned an I/O error. Its terminal receipt records the failure. Subsequent revisions require their own local suite results. [Committed verification plan](https://github.com/recelilious/chrovelleaf/blob/839400378c79e1a627bf9af18a77dba4821c84df/project/local-ci.json)
+
 ## Source preview 4 at 6f70c48
 
 Windows and Fedora independently packaged commit `6f70c48296973b46c9ac4d750544327c8a760a87`. Both 161-file archives and their complete per-file inventories matched. The archive is 418,078 bytes and its SHA-256 is `5c6dfaa0d4ee855eb01d4ef4ce42e039b85efcad8d7037b55829b572d0bcd4fc`. Each host also produced identical package bytes during its Cargo registry dry run. The GitHub prerelease draft `v0.1.0-preview.4` holds the archive, checksum and source inventory. All three remote sizes and digests matched the retained files. [Frozen source](https://github.com/recelilious/chrovelleaf/tree/6f70c48296973b46c9ac4d750544327c8a760a87)
