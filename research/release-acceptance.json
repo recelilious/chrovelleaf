@@ -12,7 +12,8 @@
     "182": "General Popover exit hit testing",
     "188": "WSLg table and tree workloads",
     "189": "Native table cell focus and lookup",
-    "190": "Async loading in editable menus"
+    "190": "Async loading in editable menus",
+    "201": "Disclosure and Accordion interruption profiles"
   },
   "availableTargets": [
     "windows-winit",
@@ -276,8 +277,8 @@
           "input",
           "motion"
         ],
-        "remaining": "Partial collapse and reversal samples use the observed fine input profile. Expanded and clipped child behavior under coarse touch, forced colors, dark RTL and additional sizes needs evidence.",
-        "check": "Extend the existing transition fixture with touch cancel and disabled accessory changes during a reversal. Capture clipped paint, focus, pointer reachability and reduced-motion collapse in the additional profiles.",
+        "remaining": "The Windows probes recorded focus differences for a click beyond the clip, a disabled accessory click and the first reduced-motion close sample. The interruption matrix still needs both WSLg protocols, physical touch, forced colors, additional sizes and elapsed-time measurements against the reference.",
+        "check": "Replay the packaged example and pinned reference for each input profile. Check clipped and exposed children, per-step focus and reversal. Record the input path, geometry and frame endpoints separately on each platform.",
         "entries": [
           "Accordion",
           "AccordionItem",
@@ -290,9 +291,11 @@
           "DisclosureTitle"
         ],
         "issues": [
-          30
+          30,
+          201
         ],
-        "source": "docs/disclosure-verification.md#accordion-header-and-panel-comparison"
+        "source": "docs/disclosure-verification.md#interruption-profiles",
+        "observed": "A standalone Windows application built from the audited 08999fb archive passed 108 checkpoints across eight Accordion and Disclosure profiles. Pinned Chromium and winit/software covered clipped and exposed input, reversal, coarse touch simulation, dark RTL and reduced motion at scale 1. The 24-checkpoint Accordion parts comparison used the existing worktree fixture."
       },
       {
         "id": "tabs-boundary",
