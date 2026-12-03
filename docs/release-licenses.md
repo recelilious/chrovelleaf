@@ -186,3 +186,30 @@ The crates.io registry lists `pin-project-lite` 0.2.18 as yanked and 0.2.19 as a
 | `windows-drop-target` | The Windows drop-target and drag-source Transfer graphs resolved the same package sources. The drop target directly references `windows` and `windows-core` 0.62.2, both already covered by the drag-source receipt with `MIT OR Apache-2.0` and matching license files. |
 
 This comparison covers resolved Cargo sources and archive membership. Review a final application's imports, bundled resources and chosen Slint terms using its own distribution configuration. [Overlay capture](overlays.md#retained-exit-paint) · [Windows drop target](transfer.md#incoming-windows-files) · [Windows drag receipt](../research/release-licenses-windows-drag-158bb4d.json)
+
+## X11 drag source follow-up
+
+The audit uses the 161-member Fedora Cargo archive retained for pull request #158's merged head `d6772cbf0c8fa9758d588737ff46bd9fa6f38406`. Its SHA-256 is `983919a024483c26fa21b6324734ccb5a9b66502fcb09ce6540b43582d8f684e`. Use a separate checkout of that revision for the fixture and the source inventory. Build the external Transfer fixture with `x11,x11-drag-source` on Fedora. [X11 drag source integration](https://github.com/recelilious/chrovelleaf/pull/158)
+
+Queue the build and license collection in the Fedora build slot. Run the loader probe separately in the session slot. The private Xvfb fixture verifies the running executable digest, X11 socket connection and rendered frame. The probe records the X11 libraries initialized by that process, their owning RPMs and the Fedora license file digests. The Cargo receipt records each compiled package's runtime or build roles, its verified registry notices and the executable's direct ELF imports.
+
+```powershell
+$main = '<main-checkout>'
+$worktree = '<audit-tools-worktree>'
+$paths = @'
+set -e
+proof="<Linux path to the local candidate proof directory>"
+archive="<Linux path to the retained .crate>"
+candidate="<Linux path to the matching checkout>"
+'@
+$build = @'
+node tools/release-licenses/build.mjs --archive "$archive" --checkout "$candidate" \
+  --output "$proof/fedora-x11-drag" --profile x11-drag-source --backend x11
+node tools/release-licenses/inventory.mjs --output "$proof/fedora-inventory" "$proof/fedora-x11-drag"
+node tools/release-licenses/record.mjs --output "$proof/fedora-record.json" "$proof/fedora-inventory/inventory.json"
+'@
+& "$main/tools/with-linux.ps1" -BuildOnly -Worktree $worktree -Command ("$paths`n$build")
+if ($LASTEXITCODE) { throw 'Fedora build or inventory failed' }
+$probe = 'node tools/release-licenses/x11-drag-evidence.mjs "$proof/fedora-x11-drag" "$proof/native-loader"'
+& "$main/tools/with-linux.ps1" -Worktree $worktree -Command ("$paths`n$probe")
+```
