@@ -3,7 +3,8 @@ param (
     [Parameter(Mandatory)][string]$Fixture,
     [Parameter(Mandatory)][string]$Output,
     [Parameter(Mandatory)][double]$Scale,
-    [switch]$Moved
+    [switch]$Moved,
+    [switch]$SearchField
 )
 
 # Loaded by check-text-fields-ime.ps1, which supplies the shared input and layout guards.
@@ -119,13 +120,37 @@ function Read-Commit([int]$After, [string]$Expected, $Baseline) {
     @{ commit = $commit.commit; value = $expectedValue; caret = $uiaCaret; edits = 1 }
 }
 
+function Read-SearchPhase([int]$After, [string]$Release, [string]$Text, [int]$Searches = -1) {
+    Wait-For {
+        $tail = @(Read-EditorEvents $After)
+        $released = $tail | Where-Object {
+            $_.state -eq 'Released' -and ($_.key -ceq $Release -or $_.button -ceq $Release)
+        }
+        $state = (Read-EditorSnapshot).query
+        $clearVisible = [bool](Get-NamedElement $window 'Clear search')
+        $caretState = Get-Caret
+        if ($released -and $state.focused -and $editor.Current.HasKeyboardFocus -and $state.value -ceq $Text -and
+            ($Searches -lt 0 -or $state.accepts -eq $Searches) -and $clearVisible -eq ($Text -ne '') -and $caretState) {
+            @{
+                range = @($After, ($After + $tail.Count))
+                state = $state
+                caret = $caretState
+                clearVisible = $clearVisible
+            }
+        }
+    } "winit and the focused SearchField did not report the completed $Release action."
+}
+
 $scaleText = $Scale.ToString([Globalization.CultureInfo]::InvariantCulture)
 $outputPath = [IO.Path]::GetFullPath($Output)
 $artifactBase = Join-Path ([IO.Path]::GetDirectoryName($outputPath)) ([IO.Path]::GetFileNameWithoutExtension($outputPath))
 $statePath = "$artifactBase.state"
 $eventPath = "$artifactBase.events.jsonl"
 $restorePath = "$artifactBase.restore"
-if (Test-Path -LiteralPath $restorePath) { throw 'Choose a fresh output name for this desktop run.' }
+if ((Test-Path -LiteralPath $restorePath) -or ($SearchField -and
+    ((Test-Path -LiteralPath $outputPath) -or (Test-Path -LiteralPath $statePath) -or (Test-Path -LiteralPath $eventPath)))) {
+    throw 'Choose a fresh output name for this desktop run.'
+}
 $originalWindow = [FieldImeWindows]::GetForegroundWindow()
 if ($originalWindow -eq [IntPtr]::Zero) { throw 'An interactive foreground window is required.' }
 $originalThread = [FieldImeWindows]::GetWindowThreadProcessId($originalWindow, [IntPtr]::Zero)
@@ -146,7 +171,7 @@ try {
     $start = [Diagnostics.ProcessStartInfo]::new((Resolve-Path -LiteralPath $Fixture).Path)
     $start.UseShellExecute = $false
     $start.CreateNoWindow = $true
-    $start.ArgumentList.Add('--ime-editors')
+    $start.ArgumentList.Add($(if ($SearchField) { '--ime-search' } else { '--ime-editors' }))
     $start.ArgumentList.Add($statePath)
     $start.EnvironmentVariables['SLINT_BACKEND'] = 'winit-software'
     $start.EnvironmentVariables['SLINT_SCALE_FACTOR'] = $scaleText
@@ -163,8 +188,9 @@ try {
     $result.layout = '{0:X8}' -f $layout.ToInt64()
     $window = [System.Windows.Automation.AutomationElement]::FromHandle($testWindow)
     [EditorImeGeometry]::Place($testWindow, $Moved)
-    $title = Wait-For { Get-NamedElement $window 'Title' } 'UIA did not expose Title.'
-    $note = Wait-For { Get-NamedElement $window 'Notes' } 'UIA did not expose Notes.'
+    $firstName = if ($SearchField) { 'Query' } else { 'Title' }
+    $title = Wait-For { Get-NamedElement $window $firstName } "UIA did not expose $firstName."
+    if (!$SearchField) { $note = Wait-For { Get-NamedElement $window 'Notes' } 'UIA did not expose Notes.' }
     $title.SetFocus()
     $null = [FieldImeWindows]::SetForegroundWindow($testWindow)
     Start-Sleep -Milliseconds 150
@@ -188,12 +214,14 @@ try {
 
     $line = [string][char]10
     $tall = (0..11 | ForEach-Object { 'Line {0:D2} atlas row' -f $_ }) -join $line
-    $cases = @(
+    $cases = if ($SearchField) {
+        @{name='search'; field='query'; element=$title; seed='Atlas seed'; offset=5}
+    } else { @(
         @{name='single'; field='title'; element=$title; seed='Atlas seed'; offset=5},
         @{name='newline'; field='notes'; element=$note; seed=('first line','second row','third line' -join $line); offset=17},
         @{name='wrapped'; field='notes'; element=$note; seed='alpha bravo charlie delta echo foxtrot golf hotel india juliet kilo lima'; offset=47},
         @{name='scrolled'; field='notes'; element=$note; seed=$tall; offset=$tall.LastIndexOf(' atlas') + 6}
-    )
+    ) }
     foreach ($case in $cases) {
         $editor = $case.element
         $editor.SetFocus()
@@ -207,7 +235,9 @@ try {
         $sample.caret = Set-Caret $case.offset
         $sample.editor = Get-Rect $editor.Current.BoundingRectangle
         $baseline = Get-CurrentEditor $case.seed
+        if ($SearchField) { $sample.baseline = $baseline }
         $sample.client = Capture-Caret "$($case.name)-baseline"
+        $preeditFrom = @(Read-EditorEvents).Count
         $sample.cancelPreedit = Start-Composition 'shijie' "^shi'?jie$" $baseline
         $sample.cancelClient = Capture-Client "$($case.name)-cancel-preedit"
         $cancelFrom = @(Read-EditorEvents).Count
@@ -223,8 +253,15 @@ try {
         if ($cancelCommits | Where-Object { $_.commit -ne '' }) { throw 'Escape committed IME text.' }
         $sample.emptyCommitOnCancel = $cancelCommits.Count -gt 0
         $sample.canceled = $true
+        if ($SearchField) {
+            $sample.searchPhases = [ordered]@{
+                cancelPreedit = @($preeditFrom, $cancelFrom)
+                cancel = Read-SearchPhase $cancelFrom 'Named(Escape)' $case.seed
+            }
+        }
         $sample.postCancelClient = Capture-Client "$($case.name)-post-cancel" -Baseline
 
+        $preeditFrom = @(Read-EditorEvents).Count
         $sample.selectionPreedit = Start-Composition 'nihao' "^ni'?hao$" $baseline
         $display = Normalize-Text $value.Current.Value
         $sample.uiaPreeditValue = $display
@@ -238,18 +275,49 @@ try {
         $commitFrom = @(Read-EditorEvents).Count
         [FieldImeWindows]::Press($testWindow, 0x31)
         $sample.selected = Read-Commit $commitFrom '^你好$' $baseline
+        if ($SearchField) {
+            $sample.searchPhases.selectionPreedit = @($preeditFrom, $commitFrom)
+            $sample.searchPhases.selection = Read-SearchPhase $commitFrom 'Character("1")' $sample.selected.value
+        }
 
         $value.SetValue($case.seed)
         $null = Get-CurrentEditor $case.seed
         $null = Set-Caret $case.offset
         $beforeReturn = Get-CurrentEditor $case.seed
+        $preeditFrom = @(Read-EditorEvents).Count
         $sample.returnPreedit = Start-Composition 'nihao' "^ni'?hao$" $beforeReturn
+        if ($SearchField) { $sample.returnClient = Capture-Client "$($case.name)-return-preedit" }
         $returnFrom = @(Read-EditorEvents).Count
         [FieldImeWindows]::Press($testWindow, 0x0D)
         $sample.firstReturn = Read-Commit $returnFrom "^(ni'?hao|你好)$" $beforeReturn
         $afterComposition = Get-CurrentEditor $sample.firstReturn.value
+        if ($SearchField) {
+            $sample.searchPhases.returnPreedit = @($preeditFrom, $returnFrom)
+            $sample.searchPhases.imeReturn = Read-SearchPhase $returnFrom 'Named(Enter)' $afterComposition.value
+        }
         [FieldImeWindows]::Press($testWindow, 0x0D)
-        if ($case.field -eq 'title') {
+        if ($SearchField) {
+            $after = $sample.searchPhases.imeReturn.range[1]
+            $sample.searchPhases.ordinaryReturn = Read-SearchPhase $after 'Named(Enter)' $afterComposition.value ($afterComposition.accepts + 1)
+            [FieldImeWindows]::Press($testWindow, 0x1B)
+            $sample.searchPhases.escapeClear = Read-SearchPhase $sample.searchPhases.ordinaryReturn.range[1] 'Named(Escape)' ''
+            [FieldImeWindows]::Press($testWindow, 0x1B)
+            $sample.searchPhases.emptyEscape = Read-SearchPhase $sample.searchPhases.escapeClear.range[1] 'Named(Escape)' ''
+
+            $value.SetValue($case.seed)
+            $sample.pointerStart = Get-CurrentEditor $case.seed
+            $null = Set-Caret $case.offset
+            $clear = Wait-For {
+                $button = Get-NamedElement $window 'Clear search'
+                if ($button -and $button.Current.ControlType -eq [System.Windows.Automation.ControlType]::Button) { $button }
+            } 'UIA did not expose the SearchField clear button.'
+            $bounds = $clear.Current.BoundingRectangle
+            $sample.pointerButton = @(Get-Rect $bounds)
+            $sample.pointerPoint = @([int]($bounds.Left + $bounds.Width / 2), [int]($bounds.Top + $bounds.Height / 2))
+            $after = @(Read-EditorEvents).Count
+            [FieldImeWindows]::ClickOwned($testWindow, $sample.pointerPoint[0], $sample.pointerPoint[1])
+            $sample.searchPhases.pointerClear = Read-SearchPhase $after 'Left' ''
+        } elseif ($case.field -eq 'title') {
             $sample.plainReturn = Wait-For {
                 $now = (Read-EditorSnapshot).title
                 if ($now.focused -and $now.value -ceq $afterComposition.value -and
@@ -264,7 +332,7 @@ try {
             }
         }
     }
-    foreach ($editor in $title, $note) {
+    foreach ($editor in @($title, $note).Where({ $_ })) {
         $editor.SetFocus()
         $null = Wait-For { $editor.Current.HasKeyboardFocus } 'The editor did not recover focus.'
     }

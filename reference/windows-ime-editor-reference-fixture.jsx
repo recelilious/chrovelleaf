@@ -1,22 +1,36 @@
 import React from 'react';
 import {createRoot} from 'react-dom/client';
 import {Form} from '@react-spectrum/s2/Form';
+import {SearchField} from '@react-spectrum/s2/SearchField';
 import {TextArea} from '@react-spectrum/s2/TextArea';
 import {TextField} from '@react-spectrum/s2/TextField';
 import '@react-spectrum/s2/page.css';
 
 const callbacks = [];
 const native = [];
+const app = document.getElementById('app');
+const search = app.hasAttribute('data-search');
+const clearSelector = '.reference-query button[aria-label="Clear search"]';
 const watched = ['keydown', 'keyup', 'compositionstart', 'compositionupdate', 'compositionend', 'beforeinput', 'input'];
 
 for (const type of watched) {
   document.addEventListener(type, event => {
-    if (!event.target?.matches('input[name=title], textarea[name=notes]')) return;
+    if (!event.target?.matches('input[name=title], textarea[name=notes], input[name=query]')) return;
     native.push({
       type, editor: event.target.name, isTrusted: event.isTrusted, data: event.data ?? null,
       inputType: event.inputType ?? null, isComposing: event.isComposing ?? null,
       key: event.key ?? null, keyCode: event.keyCode ?? null, value: event.target.value,
       offset: [event.target.selectionStart, event.target.selectionEnd],
+    });
+  }, true);
+}
+
+for (const type of ['pointerdown', 'pointerup']) {
+  document.addEventListener(type, event => {
+    if (!event.target?.closest(clearSelector)) return;
+    native.push({
+      type, editor: 'query', target: 'clear', isTrusted: event.isTrusted, pointerType: event.pointerType,
+      button: event.button, point: [event.clientX, event.clientY],
     });
   }, true);
 }
@@ -27,12 +41,19 @@ function Fixture() {
       event.preventDefault();
       callbacks.push({type: 'submit', title: new FormData(event.currentTarget).get('title')});
     }}>
+      {search ? <div className="reference-query">
+        <SearchField label="Query" name="query"
+          onChange={value => callbacks.push({type: 'edit', editor: 'query', value})}
+          onSubmit={value => callbacks.push({type: 'search', editor: 'query', value})}
+          onClear={() => callbacks.push({type: 'clear', editor: 'query'})}/>
+      </div> : <>
       <div className="reference-title">
         <TextField label="Title" name="title" onChange={value => callbacks.push({type: 'edit', editor: 'title', value})}/>
       </div>
       <div className="reference-notes">
         <TextArea label="Notes" name="notes" onChange={value => callbacks.push({type: 'edit', editor: 'notes', value})}/>
       </div>
+      </>}
       <button type="submit" hidden>Submit</button>
     </Form>
     <div id="reference-origin" aria-hidden="true"/>
@@ -81,6 +102,7 @@ window.imeReference = {
   snapshot(name) {
     const editor = document.querySelector('[name=' + name + ']');
     const style = getComputedStyle(editor);
+    const clear = search ? document.querySelector(clearSelector) : null;
     return {
       name, value: editor.value, selection: [editor.selectionStart, editor.selectionEnd],
       focused: document.hasFocus() && document.activeElement === editor,
@@ -89,8 +111,9 @@ window.imeReference = {
       deviceScale: window.devicePixelRatio, viewport: [window.innerWidth, window.innerHeight],
       markers: [bounds(document.querySelector('#reference-origin')), bounds(document.querySelector('#reference-scale'))],
       dom: [...native], callbacks: [...callbacks],
+      ...(search ? {clearButton: clear ? bounds(clear) : null} : {}),
     };
   },
 };
 
-createRoot(document.getElementById('app')).render(<Fixture/>);
+createRoot(app).render(<Fixture/>);

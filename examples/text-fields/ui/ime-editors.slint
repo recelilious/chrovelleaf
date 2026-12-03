@@ -1,4 +1,4 @@
-import { TextField, TextArea } from "@chrovelleaf";
+import { SearchField, TextField, TextArea } from "@chrovelleaf";
 
 export component ImeEditorWindow inherits Window {
     title: "Chrovelleaf IME editors";
@@ -6,6 +6,13 @@ export component ImeEditorWindow inherits Window {
     height: 400px;
     background: #fafafa;
     default-font-family: "Courier New";
+
+    in property <bool> search-only;
+    out property <string> query-value: search.text;
+    out property <bool> query-focused: search.has-focus;
+    out property <int> query-edits;
+    out property <int> query-searches;
+    callback query-action(string, string);
 
     out property <string> title-value: title-field.text;
     out property <bool> title-focused: title-field.has-focus;
@@ -16,6 +23,7 @@ export component ImeEditorWindow inherits Window {
     out property <int> notes-edits;
 
     title-field := TextField {
+        visible: !root.search-only;
         x: 32px;
         y: 36px;
         width: 318px;
@@ -25,11 +33,30 @@ export component ImeEditorWindow inherits Window {
     }
 
     notes := TextArea {
+        visible: !root.search-only;
         x: 32px;
         y: 132px;
         width: 318px;
         height: 102px;
         label: "Notes";
         edited => { root.notes-edits += 1; }
+    }
+
+    search := SearchField {
+        visible: root.search-only;
+        x: 32px;
+        y: 36px;
+        width: 318px;
+        label: "Query";
+        edited(value) => {
+            root.query-edits += 1;
+            root.query-action("edit", value);
+        }
+        submitted(value) => {
+            root.query-searches += 1;
+            root.query-action("search", value);
+        }
+        form-accepted(value) => { root.query-action("form", value); }
+        cleared => { root.query-action("clear", root.query-value); }
     }
 }

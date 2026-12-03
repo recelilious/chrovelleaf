@@ -162,8 +162,8 @@
           "visual",
           "accessibility"
         ],
-        "observed": "Packaged Windows and pinned visible Chromium matched Microsoft Pinyin candidate offsets and IME-owned Return for TextField and TextArea before and after a move. The browser reported intermediate edit callbacks. A separate Windows run covers native SearchField candidate placement.",
-        "remaining": "Physical per-monitor DPI transitions, other IMEs, the live browser SearchField comparison, physical Linux candidate rendering and host clipboard interoperability remain open.",
+        "observed": "Packaged Windows and pinned visible Chromium matched Microsoft Pinyin candidate offsets and IME-owned Return for TextField and TextArea before and after a move. The browser reported intermediate edit callbacks.",
+        "remaining": "Physical per-monitor DPI transitions, other IMEs, physical Linux candidate rendering and host clipboard interoperability remain open.",
         "check": "Replay editing, cancellation and commit with UIA or AT-SPI state and physical caret coordinates. Move across displays with different DPI, exercise a second input method and verify clipboard operations with another application.",
         "entries": [
           "TextField",
@@ -172,9 +172,20 @@
         ],
         "source": "docs/windows-ime-editor-reference.md#observed-windows-endpoints",
         "issues": [
-          10,
-          297
+          10
         ]
+      },
+      {
+        "id": "searchfield-windows-ime",
+        "title": "SearchField composition, search and clear",
+        "areas": ["input", "visual", "accessibility"],
+        "targets": ["windows-winit"],
+        "entries": ["SearchField"],
+        "observed": "The archived standalone SearchField and visible pinned Chromium matched Pinyin cancellation, commit, ordinary search and keyboard and mouse clear at two origins. Over both Returns the browser Form recorded zero submissions and the native field emitted zero form-accepted callbacks. Independent event and caret checks rejected stale and jointly shifted capture variants.",
+        "remaining": "Additional Windows IMEs and scale factors, speech and physical Linux and macOS candidate rendering remain unmeasured in this comparison.",
+        "check": "Use the two-origin Windows capture with real Microsoft Pinyin. Compare candidate pixels, fresh platform input, public callbacks and independent insertion coordinates.",
+        "source": "docs/searchfield-windows-ime.md#observed-windows-endpoints",
+        "issues": [297]
       },
       {
         "id": "form-errors",
