@@ -1413,9 +1413,9 @@
       "needs": [
         "menus"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Compare pending, completed and superseded requests with the reference ComboBox and Autocomplete, including focus, announcements and selection.",
-      "resume": "Packaged behavior passed on Windows and both Fedora WSLg protocols. The documented UI Automation and AT-SPI checks passed. PR 198 is ready for final review.",
+      "resume": "PR 198 merged. The archived editable menu controls matched Chromium on Windows and both projected WSLg paths. Recheck async completion, hidden pagination and native provider states after changes to the field or list.",
       "pr": 198
     },
     {
@@ -1442,9 +1442,9 @@
       "needs": [
         "disclosure"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Compare clipping, focus and pointer reachability during collapse and reversal for coarse input, dark RTL, disabled accessories and reduced motion in the public controls.",
-      "resume": "PR 207 verified the standalone Windows interruption matrix from the audited 08999fb crate. Run the projected Wayland and XWayland profiles from the same package and retain the three observed focus differences.",
+      "resume": "PR 215 merged. Both WSLg protocols passed 108 Disclosure checkpoints against 124 verified Chromium artifacts. Reuse the 16 protocol receipts and damaged-capture tests. The broader focus differences remain tracked separately.",
       "pr": 207
     },
     {
