@@ -76,6 +76,20 @@ Generate the pinned headless Chromium samples with `node reference/notifications
 
 Run `node reference/compare-toast-stack-motion.mjs BROWSER_DIRECTORY NATIVE_DIRECTORY` for each capture. It converts the native snapshots to PNG and records the actual sample times, native focus and visible model, flattened sRGB card bounds and backdrop color. Both fixtures cover expansion, collapse, a new lead arriving during expansion, host removal of the lead during collapse, and an Escape reversal during expansion. The fixtures use a 1320 × 600 light window, Arial, fine pointer settings and the bottom placement. The browser seeks the pinned animation clock to each sample. The native fixture records wall-clock sample time at the start of each software snapshot, including delays caused by rendering, snapshot work and event-loop scheduling.
 
+The captured crate from `554a08c1bf15` contained 164 files and had SHA-256 `7730f1c7fd07fd02597569d8fe6f440614b6e7aeeea8e7b4103335d5fc2204ea`. The collapsed lead occupied approximately `(537, 500, 247, 84)` in the native capture and `(508, 500, 305, 84)` in the browser layout. The expanded lead occupied `(492, 528, 336, 56)` natively and `(513, 528, 293, 56)` in Chromium. Both expanded layouts put the older rows 64 and 128 px above the lead. The native stack uses the full 336 px cap in the expanded state. A returning Show all label stays above the stack as the lead message moves back to the upper row.
+
+The deterministic Slint clock holds pointer input through 390 ms on collapse for either preference. At 430 ms reduced motion accepts input and nominal motion still holds it. At 630 ms both accept input. Expansion moves focus to the lead and blocks Undo until the shield clears. Newest-first insertion moves the focused toast one row farther from the lead while retaining its key. Escape reversal leaves focus on the region, and a host removal during collapse promotes the next toast without emitting a dismissal request.
+
+Each packaged winit/software run produced 66 snapshots. The 400 ms columns report actual snapshot start times for the requested 400 ms sample. At those samples, the cards had reached their settled geometry in both motion preferences. The nominal Show all fade continued independently of card geometry. Pointer times are elapsed from the operation they probe.
+
+| Platform | Nominal 400 ms sample, expand / collapse | Reduced 400 ms sample, expand / collapse | Nominal collapse, outside pointer blocked / accepted | Reduced collapse, outside pointer accepted |
+| --- | ---: | ---: | ---: | ---: |
+| Windows 11 | 450 / 419 ms | 438 / 437 ms | 478 / 654 ms | 502 ms |
+| WSLg Wayland | 411 / 400 ms | 423 / 590 ms | 471 / 661 ms | 652 ms |
+| WSLg XWayland | 605 / 446 ms | 501 / 475 ms | 513 / 667 ms | 553 ms |
+
+The WSLg checks verified the projected Wayland socket, configured xdg toplevel and software buffer, and separately verified the XWayland socket and a viewable X11 window owned by the example. Wayland's reduced-motion outside probe ran after both nominal deadlines in this capture. The deterministic clock and the earlier Windows and XWayland probes distinguish the two shield intervals. These observations measure software snapshots and events delivered directly to the fixture. Physical presentation timing and screen reader speech remain untested.
+
 ## Known differences
 
 The Chromium 141.0.7390.37 and Slint fixtures use Arial, en-US, fine pointer settings, a 1320 × 600 viewport and DPR 1. The RTL placement scenario uses an ar-AE Spectrum provider. The 44 comparisons consist of 30 InlineAlert combinations, eight single-toasts, four additional placement/direction examples and two stack scenes. All three platform comparison reports were identical. The least exact InlineAlert region was 92.84% identical in raw RGB values. The least exact single-toast region was 90.70% identical. Single-toast horizontal fill width differed by at most 1 px. Region data includes glyph rasterization, text placement and rounded edges. The minimum across the four placement regions and two full-frame stack scenes was 72.48% exact pixels. Solid colors and geometry probes are asserted separately.

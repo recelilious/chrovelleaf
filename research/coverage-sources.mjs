@@ -1353,9 +1353,9 @@ add({
   },
   ToastContainer: {
     verification: {
-      'windows-winit': {status: 'compared', evidence: ['docs/notifications.md#windows-winit', 'docs/notifications.md#known-differences']},
-      'linux-wslg-wayland': {status: 'compared', evidence: ['docs/notifications.md#wslg-wayland', 'docs/notifications.md#known-differences']},
-      'linux-wslg-xwayland': {status: 'compared', evidence: ['docs/notifications.md#wslg-xwayland', 'docs/notifications.md#known-differences']}
+      'windows-winit': {status: 'compared', evidence: ['docs/notifications.md#windows-winit', 'docs/notifications.md#show-all-motion-and-interruption', 'docs/notifications.md#known-differences']},
+      'linux-wslg-wayland': {status: 'compared', evidence: ['docs/notifications.md#wslg-wayland', 'docs/notifications.md#show-all-motion-and-interruption', 'docs/notifications.md#known-differences']},
+      'linux-wslg-xwayland': {status: 'compared', evidence: ['docs/notifications.md#wslg-xwayland', 'docs/notifications.md#show-all-motion-and-interruption', 'docs/notifications.md#known-differences']}
     },
     options: opts('ToastContainerProps.placement SpectrumToastValue.variant'),
     states: states('isExpanded isSingle isOpen isHovered'),
