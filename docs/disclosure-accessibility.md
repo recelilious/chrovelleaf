@@ -16,7 +16,9 @@ The dynamic UIA checks reordered the two identically named titles with Beta expa
 
 ## Fedora WSLg AT-SPI
 
-On Fedora 44 with AT-SPI 2.60.6, both modes opened and closed via the native default Action on Wayland and XWayland. Stock exposed the title button and content group. Extended exposed named headings, their levels, expanded state, the requested region and native ControllerFor and LabelledBy. Nested disclosures and the duplicate Accordion title names resolved to separate targets in the extended tree. Disabled activation left the panel closed.
+On Fedora 44 with AT-SPI 2.60.6, both modes opened and closed via the native default Action on Wayland and XWayland. Stock exposed the title button and content group. Its expandability states and native relationships were absent. Extended exposed named headings, their levels, expanded state, the requested region and native ControllerFor and LabelledBy. Nested disclosures and the duplicate Accordion title names resolved to separate targets in the extended tree. Disabled activation left the panel closed.
+
+All four native runs also passed the dynamic checks. Reordering the duplicate titles retained the active Beta key. In extended mode its ControllerFor and its panel's LabelledBy still named the correct objects after reorder. Removing that open panel cleared the relationship without a commit in either mode. The ambiguous panel exposed no link to either of its titles.
 
 ## Reproduce from the archive
 
