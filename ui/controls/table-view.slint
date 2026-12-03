@@ -239,8 +239,12 @@ export component TableView inherits TablesInteraction {
             observed-focus-column = focused-column;
             focused-column-key = key-at-focused-column;
         } else if (focused-column-key != key-at-focused-column) {
-            focused-column = resolve-column(focused-column-key, observed-focus-column);
+            let replacement = resolve-column(focused-column-key, observed-focus-column);
+            focused-column = replacement >= 0 ? replacement
+                : focus-header && column-count > 0 ? min(observed-focus-column, column-count - 1) : -1;
             if (focused-column < 0) { focus-header = false; }
+            observed-focus-column = focused-column;
+            focused-column-key = key-at-focused-column;
             scroll-column(focused-column);
         }
     }

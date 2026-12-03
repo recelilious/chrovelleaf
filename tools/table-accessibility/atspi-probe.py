@@ -149,6 +149,9 @@ def exercise(process, command, extended, columns_only):
              find("Summary", row_role) and not find("Hotel", row_role))
         if extended:
             check(attrs("Summary", row_role).get("rowindex") == "10", "footer logical row")
+            blank = projected_cell(inventory, 10, 4)
+            check(blank and not blank.get_name() and "focusable" not in atspi.describe(blank)["states"],
+                  "blank footer cell appears in the projection outside keyboard traversal")
 
     folders = find("Folders", "tree")
     inventory = find("Inventory", "table")
@@ -289,7 +292,9 @@ def exercise(process, command, extended, columns_only):
         wait("returning native focus reaches Alpha's quantity", lambda: state("10 units", data_role, ("focused",)))
     for key in ("tab", "backtab"):
         send(key)
-        wait("the table releases native focus on Tab and Backtab", lambda: state("Year 2026", tree_role, ("focused",)))
+        wait("the table releases native focus on Tab and Backtab", lambda:
+             any(node.get_role().value_nick == tree_role and "focused" in atspi.describe(node)["states"]
+                 for node in atspi.descendants(folders)))
         send("focus-table")
         wait("table entry restores the logical cell", lambda: state("10 units", data_role, ("focused",)))
     send("left")

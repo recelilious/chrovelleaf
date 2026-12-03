@@ -6,6 +6,8 @@ The extended preparation command uses the reviewed [native semantics installer](
 
 Resizable headers supply sorting and resize commands through the column menu. The probes invoke those menu items and verify the resulting width through UIA RangeValue or AT-SPI Value. The default Windows wrapper uses the shared fixture-window helper to acquire foreground ownership and restore the pointer after any activation click. Use `-ColumnsOnly` for `probe-uia.ps1` and `--columns-only` for `atspi-probe.py` to run the provider action subset without requesting foreground focus. [Column resize observations](table-column-resize.md#native-observations)
 
+The full probes also check focus on header and data cells, including a row and a cell with the same name. The extended Windows provider offers Grid and GridItem, and the extended AT-SPI tree supplies coordinates for projected lookups. See the [cell focus and lookup contract](table-cell-accessibility.md) for coordinates, behavior, and platform evidence.
+
 ## Reproduce
 
 In a Windows x64 Developer PowerShell, run from this checkout using a new output directory.
@@ -83,8 +85,8 @@ The 3 December run used the 160-file archive from `329c773`. A separate applicat
 ## Adapter limits
 
 - Only realized rows and columns, including overscan, appear in the tree. Native provider identities belong to those delegates and can be reused for new data. Query the updated tree after a move.
-- Row and column relationships use accessible parent and child roles and logical coordinates. The adapters expose those coordinates through UIA ARIA properties or AT-SPI object attributes. UIA Grid and Table query patterns and the AT-SPI Table interface are absent.
-- The accessible focus delegate identifies the active realized tree item or table body row. Moving among cells within a row or moving to a table header has no separate native active-cell focus. The tree projection exposes levels in extended mode. The flat projection's index does not encode sibling position and size or a nested provider ancestry.
+- Row and column relationships use accessible parent and child roles and logical coordinates. The extended adapters expose those coordinates through UIA Grid and GridItem, UIA ARIA properties, and AT-SPI object attributes. The UIA Table and TableItem patterns and the AT-SPI Table interface remain unavailable.
+- A table row or the table container represents focus when no data cell or header is active. The tree projection exposes levels in extended mode. The flat tree projection's index does not encode sibling position and size or a nested provider ancestry.
 - UIA sorting exposes the committed direction in the extended header's ARIA properties. AT-SPI exposes it as the header's `sort` object attribute. Sort activation and the updated description are available in stock. Unsorted headers omit the extended sort attribute.
 - The AT-SPI Action interface exposes click. The named expand and collapse buttons remain actionable in both modes. Extended AT-SPI exposes the corresponding expandable and expanded states on the tree item.
 - The table's AT-SPI role does not provide a container Selection interface. Use the named checkbox there. The verified Windows UIA SelectionItem operations are additive selection and removal. They do not clear unrelated selected rows.

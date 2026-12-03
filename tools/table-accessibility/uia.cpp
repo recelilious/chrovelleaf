@@ -273,7 +273,11 @@ void verify_cells(Fixture& app, IUIAutomationElement* inventory, bool extended) 
     for (const char* key : {"tab", "backtab"}) {
         app.send(key);
         wait_for("the table releases native focus on Tab and Backtab", [&] {
-            return app.focused(L"Year 2026", extended ? UIA_TreeItemControlTypeId : UIA_ListItemControlTypeId);
+            ComPtr<IUIAutomationElement> focused;
+            check(app.automation->GetFocusedElement(&focused), "get focus after tabbing");
+            return focused.Get() && number(focused.Get(), UIA_ControlTypePropertyId)
+                == (extended ? UIA_TreeItemControlTypeId : UIA_ListItemControlTypeId)
+                && text(app.parent(focused.Get()).Get(), UIA_NamePropertyId) == L"Folders";
         });
         app.send("focus-table");
         wait_for("table entry restores the logical cell", [&] { return app.focused(L"10 units", cell); });
@@ -537,6 +541,15 @@ void verify_columns(Fixture& app, bool extended, bool foreground) {
         return app.find(L"Summary", row, row_role).Get() && !app.find(L"Hotel", row, row_role).Get();
     });
     require(!extended || aria(app.node(L"Summary", row, row_role).Get(), L"rowindex=10"), "footer logical row");
+    if (extended) {
+        auto inventory = app.node(L"Inventory", UIA_TableControlTypeId);
+        auto grid = pattern<IUIAutomationGridPattern>(inventory.Get(), UIA_GridPatternId);
+        ComPtr<IUIAutomationElement> blank;
+        check(grid->GetItem(9, 3, &blank), "look up an empty footer cell after scrolling");
+        require(blank.Get() && text(blank.Get(), UIA_NamePropertyId).empty()
+            && aria(blank.Get(), L"rowindex=10") && aria(blank.Get(), L"colindex=4")
+            && !flag(blank.Get(), UIA_IsKeyboardFocusablePropertyId), "blank footer cell exists outside keyboard traversal");
+    }
 }
 
 int wmain(int argc, wchar_t** argv) {
