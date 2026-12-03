@@ -5,6 +5,7 @@ mod capture;
 mod live;
 #[cfg(test)]
 mod motion_tests;
+mod rows;
 
 slint::include_modules!();
 
@@ -28,6 +29,11 @@ fn main() -> Result<(), slint::PlatformError> {
             let directory = arguments.next().expect("live trace directory");
             live::run(std::path::Path::new(&directory))
         }
+        Some("--capture-rows") => {
+            let directory = arguments.next().expect("row capture directory");
+            rows::capture(std::path::Path::new(&directory))
+        }
+        Some("--row-provider") => rows::provider(),
         _ => SelectionExample::new()?.run(),
     }
 }

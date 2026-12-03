@@ -62,7 +62,8 @@ const selectionEvidence = (status, extra = [], byTarget = {}) => Object.fromEntr
   ['windows-winit', 'linux-wslg-wayland', 'linux-wslg-xwayland'].map(target => [target, {
     status,
     evidence: ['docs/selection-verification.md#observed-on-2026-12-02',
-      ...(status === 'compared' ? ['docs/selection-verification.md#indicator-regression-check'] : []),
+      ...(status === 'compared' ? ['docs/selection-verification.md#indicator-regression-check',
+        'docs/selection-rows.md#observed-results'] : []),
       ...extra, ...(byTarget[target] ?? [])]
   }])
 );
