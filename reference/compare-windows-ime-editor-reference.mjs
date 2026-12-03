@@ -35,12 +35,17 @@ export function locateCandidate(panel, caret, client) {
   return {bounds, delta};
 }
 
-function returnEvents(before, after, editor, {key, keyCode, composing, phase}) {
+export function editorEvents(before, after, editor, phase) {
   const start = before.dom.length;
   assert.deepEqual(after.dom.slice(0, start), before.dom, `${phase} changed the earlier DOM trace.`);
   const events = after.dom.slice(start);
   assert(before.name === editor && after.name === editor && events.every(event => event.editor === editor),
     `${phase} was not recorded in the active fixture editor.`);
+  return events;
+}
+
+export function returnEvents(before, after, editor, {key, keyCode, composing, phase}) {
+  const events = editorEvents(before, after, editor, phase);
   const keys = events.filter(event => event.type === 'keydown' || event.type === 'keyup');
   assert(
     keys.length === 2 && keys.every(event => event.key === key && event.keyCode === keyCode && event.isTrusted) &&
@@ -115,7 +120,7 @@ function markerBounds(image, rgb) {
   return bounds;
 }
 
-function screenTransform(image, snapshot, client) {
+export function screenTransform(image, snapshot, client) {
   const actual = markerColors.map(color => markerBounds(image, color));
   const origin = [0, 1].map(i => client[i] + actual[0][i] - snapshot.markers[0][i]);
   const screen = rect => rect.map((coord, i) => coord + origin[i % 2]);
@@ -125,7 +130,7 @@ function screenTransform(image, snapshot, client) {
   return {screen, origin};
 }
 
-function visibleCaret(actual, mirror, editor) {
+export function visibleCaret(actual, mirror, editor) {
   assert(actual[0] >= editor[0] && actual[1] >= editor[1] && actual[2] <= editor[2] && actual[3] <= editor[3],
     'The painted caret lies outside the browser editor.');
   assert(Math.abs(actual[0] - mirror[0]) <= 2 &&
@@ -206,7 +211,7 @@ function measureBrowser(probe, read) {
   });
 }
 
-function loadReceipt(path, PNG) {
+export function loadReceipt(path, PNG) {
   const {dir, name, base} = parse(resolve(path));
   const probe = JSON.parse(readFileSync(join(dir, base), 'utf8'));
   return {probe, read: (sample, state, bounds) => {

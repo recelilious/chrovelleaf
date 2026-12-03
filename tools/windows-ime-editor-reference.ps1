@@ -3,7 +3,8 @@ param (
     [Parameter(Mandatory)][string]$Node,
     [Parameter(Mandatory)][string]$Output,
     [Parameter(Mandatory)][string]$Dependencies,
-    [switch]$Moved
+    [switch]$Moved,
+    [switch]$SearchField
 )
 
 $ErrorActionPreference = 'Stop'
@@ -81,6 +82,15 @@ function Wait-For-End([int]$After) {
     } 'Chromium did not report finished composition, trusted input and key release.'
 }
 
+function Read-BrowserSearchAction([int]$After, [string]$EventType, [string]$Key, [string]$Value) {
+    Wait-For {
+        $state = Request-Browser '/snapshot'
+        $end = $state.dom | Select-Object -Skip $After | Select-Object -Last 1
+        if ($state.focused -and $state.value -ceq $Value -and $end.type -eq $EventType -and
+            (!$Key -or $end.key -ceq $Key)) { $state }
+    } 'Chromium did not observe the completed search action.'
+}
+
 $outputPath = [IO.Path]::GetFullPath($Output)
 $artifactBase = Join-Path ([IO.Path]::GetDirectoryName($outputPath)) ([IO.Path]::GetFileNameWithoutExtension($outputPath))
 $readyPath = "$artifactBase.ready.json"
@@ -108,6 +118,7 @@ try {
     foreach ($arg in "$PSScriptRoot/../reference/windows-ime-editor-reference.mjs", $Dependencies, $readyPath) {
         $launcher.ArgumentList.Add($arg)
     }
+    if ($SearchField) { $launcher.ArgumentList.Add('--search') }
     $parent = [Diagnostics.Process]::Start($launcher)
     $connection = Wait-For {
         if ($parent.HasExited) { throw "The browser launcher exited with code $($parent.ExitCode)." }
@@ -154,8 +165,9 @@ try {
     $null = Wait-For { [FieldImeWindows]::GetKeyboardLayout($testThread) -eq $layout } 'The browser did not activate its zh-CN layout.'
     $receipt.windowDpi = [EditorImeGeometry]::GetDpiForWindow($testWindow)
 
-    foreach ($case in 'single', 'newline', 'wrapped', 'scrolled') {
-        $uiaName = if ($case -eq 'single') { 'Title' } else { 'Notes' }
+    $cases = if ($SearchField) { 'search' } else { 'single', 'newline', 'wrapped', 'scrolled' }
+    foreach ($case in $cases) {
+        $uiaName = if ($SearchField) { 'Query' } elseif ($case -eq 'single') { 'Title' } else { 'Notes' }
         $sample = [ordered]@{ name = $case; origin = Prepare-BrowserEditor $case 'origin' }
         $receipt.cases.Add($sample)
         $sample.originClient = Capture-Caret "$case-first"
@@ -185,6 +197,24 @@ try {
             if (($newEvents | Where-Object { $_.type -eq 'keydown' -and $_.key -eq 'Enter' -and !$_.isComposing }) -and
                 ($state.dom | Select-Object -Last 1).type -eq 'keyup') { $state }
         } 'Chromium did not observe the ordinary Return release.'
+        if ($SearchField) {
+            [FieldImeWindows]::Press($testWindow, 0x1B)
+            $sample.escapeClear = Read-BrowserSearchAction $sample.plainReturn.dom.Count 'keyup' 'Escape' ''
+            [FieldImeWindows]::Press($testWindow, 0x1B)
+            $sample.emptyEscape = Read-BrowserSearchAction $sample.escapeClear.dom.Count 'keyup' 'Escape' ''
+
+            $sample.pointerStart = Prepare-BrowserEditor $case 'target'
+            $button = $sample.pointerStart.clearButton
+            if (!$button) { throw 'Chromium did not expose the clear button.' }
+            $client = [EditorImeGeometry]::ClientBounds($testWindow)
+            $viewportTop = $client[3] - $sample.pointerStart.viewport[1]
+            $sample.pointerPoint = @(
+                [int]($client[0] + ($button[0] + $button[2]) / 2),
+                [int]($viewportTop + ($button[1] + $button[3]) / 2)
+            )
+            [FieldImeWindows]::ClickOwned($testWindow, $sample.pointerPoint[0], $sample.pointerPoint[1])
+            $sample.pointerClear = Read-BrowserSearchAction $sample.pointerStart.dom.Count 'pointerup' '' ''
+        }
     }
 } catch {
     $receipt.failure = $_.Exception.GetBaseException().Message

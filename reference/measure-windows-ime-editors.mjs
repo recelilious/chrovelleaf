@@ -6,7 +6,7 @@ import {fileURLToPath, pathToFileURL} from 'node:url';
 
 // The fixture uses Courier New from the Windows host at the M token size (14px).
 // cour.ttf gives the ASCII glyphs and space an advance of 1229 units at 2048 units/em.
-const courierNewAdvance = 14 * 1229 / 2048;
+export const courierNewAdvance = 14 * 1229 / 2048;
 
 export function findPanel(before, active) {
   // The tested Windows theme renders the opaque Pinyin surface dark and the shadow lighter.
@@ -134,7 +134,7 @@ function visualLineStarts(text, width, advance) {
   return starts;
 }
 
-function verifyInsertion(sample, before, current, viewport, scale) {
+export function verifyInsertion(sample, before, current, viewport, scale) {
   assert.equal(sample.firstCaret.offset, 0, 'The initial UIA caret did not identify the document start.');
   const {offset} = sample.caret;
   const {value, commit} = sample.selected;
@@ -142,7 +142,7 @@ function verifyInsertion(sample, before, current, viewport, scale) {
     'The committed text did not identify the UIA insertion offset.');
   const text = value.slice(0, offset) + value.slice(offset + commit.length);
   assert.match(text, /^[ -~\n]+$/, 'The fixture requires printable monospaced ASCII and explicit newlines.');
-  const singleLine = sample.name === 'single';
+  const singleLine = sample.name === 'single' || sample.name === 'search';
   const scrolled = sample.name === 'scrolled';
   const advance = courierNewAdvance * scale;
   const starts = singleLine ? [0] : visualLineStarts(text, viewport[2] - viewport[0], advance);

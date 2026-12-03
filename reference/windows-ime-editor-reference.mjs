@@ -8,7 +8,8 @@ import {basename, dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
-const [dependencies, readyFile] = process.argv.slice(2).map(arg => resolve(arg));
+const [dependencies, readyFile] = process.argv.slice(2, 4).map(arg => resolve(arg));
+const search = process.argv[4] === '--search';
 assert(dependencies && readyFile, 'Expected the pinned dependency directory and private ready file path.');
 const output = await realpath(dirname(readyFile));
 const load = createRequire(join(dependencies, 'package.json'));
@@ -36,9 +37,13 @@ const {outputFiles} = await build({
 const resources = new Map(outputFiles.map(file => ['/' + basename(file.path), file.contents]));
 const css = `
 html, body { margin: 0; overflow: hidden; background: #fafafa; }
-.reference-title, .reference-notes { position: absolute; left: 32px; width: 318px; }
-.reference-title { top: 36px; }
+.reference-title, .reference-notes, .reference-query { position: absolute; left: 32px; width: 318px; }
+.reference-title, .reference-query { top: 36px; }
 .reference-notes { top: 132px; }
+.reference-query input[name=query] {
+  padding: 0 !important; border: 0;
+  font: 14px/18px "Courier New", monospace !important; caret-color: #111;
+}
 .reference-title input[name=title], .reference-notes textarea[name=notes] {
   box-sizing: border-box; display: block; flex: none !important;
   width: 290px !important; padding: 0 !important; border: 0;
@@ -62,6 +67,7 @@ const cases = {
   wrapped: {name: 'notes', seed: 'alpha bravo charlie delta echo foxtrot golf hotel india juliet kilo lima', offset: 47},
   scrolled: {name: 'notes', seed: tall, offset: tall.lastIndexOf(' atlas') + 6},
 };
+const fixtureCases = search ? {search: {name: 'query', seed: 'Atlas seed', offset: 5}} : cases;
 let page;
 let active;
 let finish;
@@ -76,8 +82,8 @@ async function command(path, query, response) {
   }
   if (path === '/prepare') {
     const id = query.get('case');
-    assert(Object.hasOwn(cases, id), 'Unknown fixture case.');
-    active = cases[id];
+    assert(Object.hasOwn(fixtureCases, id), 'Unknown fixture case.');
+    active = fixtureCases[id];
     const editor = page.locator('[name=' + active.name + ']');
     const offset = query.get('position') === 'origin' ? 0 : active.offset;
     await editor.evaluate((element, {seed, offset, scrolled}) => {
@@ -117,7 +123,7 @@ const server = createServer(async (request, response) => {
       response.writeHead(200, {'Content-Type': 'text/html; charset=utf-8'}).end(
         '<!doctype html><html lang="en-US"><meta charset="utf-8"><title>' + title + '</title>' +
         '<link rel="stylesheet" href="' + entry + '.css"><style>' + css + '</style>' +
-        '<div id="app"></div><script type="module" src="' + entry + '.js"></script>');
+        '<div id="app"' + (search ? ' data-search' : '') + '></div><script type="module" src="' + entry + '.js"></script>');
     } else if (resources.has(pathname)) {
       response.writeHead(200, {'Content-Type': pathname.endsWith('.css') ? 'text/css' : 'text/javascript'})
         .end(resources.get(pathname));
@@ -144,7 +150,7 @@ try {
   page = context.pages().find(candidate => candidate.url().startsWith(origin)) ?? context.pages()[0];
   assert(page, 'Chromium did not create a visible page.');
   if (!page.url().startsWith(origin)) await page.goto(origin);
-  await page.locator('[name=title]').waitFor();
+  await page.locator(search ? '[name=query]' : '[name=title]').waitFor();
   await page.bringToFront();
   const browser = context.browser();
   const cdp = await browser.newBrowserCDPSession();
