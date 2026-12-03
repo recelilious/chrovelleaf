@@ -617,8 +617,8 @@
       "issue": 31,
       "owner": "overlays",
       "status": "implemented-with-gaps",
-      "pr": 148,
-      "resume": "PR 148 verified opt-in retained exit paint on Windows at 1x and 2x and both WSLg protocols. Windows debug capture took about 51/180 ms at 1x/2x. On codex/overlay-exit-latency the overlays owner is measuring release close-to-frame timing and reducing the synchronous cost. Unregistered hosts retain only chrome during exit."
+      "pr": 157,
+      "resume": "PR 148 retained exit content. PR 157 measures release close-to-frame latency and reduces capture work while testing semi-transparent child changes, clipping and reversal."
     },
     {
       "id": "collections",
@@ -668,7 +668,7 @@
       "owner": "menus",
       "status": "implemented-with-gaps",
       "pr": 154,
-      "resume": "PR 154 implements an arbitrary-depth stable-key submenu path. Review cross-level input, invalidation and restoration against the five-level reference."
+      "resume": "PR 154 retains an arbitrary-depth path. Fix stale commits after in-place removal or disabling of the focused row in Menu, Picker and ComboBox, then verify the repaired head on Windows and both WSLg protocols."
     },
     {
       "id": "navigation",
@@ -1175,7 +1175,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Reproduce native Expand and Collapse, heading and keyed panel relationships in both stock and extended Windows UIA and Fedora AT-SPI profiles. Verify an external consumer and document the supported relationships.",
-      "resume": "PR 153 adds stock and extended Disclosure probes. Repair downstream table/tree overlay composition and validate native AT-SPI before merging.",
+      "resume": "PR 153 repairs table/tree preparation and verifies dynamic Disclosure relations and actions in a combined native Windows tree. Check the latest dynamic AT-SPI results before merge.",
       "pr": 153
     },
     {
@@ -1237,7 +1237,9 @@
         38,
         34,
         87,
-        93
+        93,
+        151,
+        11
       ]
     },
     {
@@ -1250,7 +1252,8 @@
         32,
         39,
         40,
-        88
+        88,
+        11
       ]
     }
   ]
