@@ -1730,6 +1730,19 @@
       "status": "in-progress",
       "acceptance": "Compare full area interiors across RGB, HSL and HSB axis pairs, fixed channel values, both directions, two sizes and two scales on the Windows and WSLg archive consumers. Verify interaction, costs and documented residuals.",
       "resume": "Trace pinned CSS layer order, interpolation and hue wrap, then establish native and Chromium interior error maps."
+    },
+    {
+      "id": "release-verifier-scratch-layout",
+      "issue": 270,
+      "title": "Keep the release rebuild audit within Windows linker path limits",
+      "owner": "root",
+      "branch": "codex/release-scratch-layout",
+      "needs": [
+        "distribution"
+      ],
+      "status": "in-progress",
+      "acceptance": "Reproduce the exact retained archive under the Windows TEMP that triggered LNK1104, with conflicting inherited Cargo target settings. Verify the full source audit and registry dry run.",
+      "resume": "The corrected verifier reproduced all 165 members and exact registry dry-run bytes. Review the scratch isolation change."
     }
   ],
   "reviews": [

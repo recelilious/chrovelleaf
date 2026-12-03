@@ -14,9 +14,10 @@ void require(bool condition, const char* message) {
 }
 
 struct Example {
-    explicit Example(const wchar_t* executable) {
+    explicit Example(const wchar_t* executable, bool lifecycle) {
         STARTUPINFOW startup{sizeof(startup)};
-        require(CreateProcessW(executable, nullptr, nullptr, nullptr, FALSE, CREATE_NO_WINDOW,
+        wchar_t command[] = L"indicators --lifecycle-semantics";
+        require(CreateProcessW(executable, lifecycle ? command : nullptr, nullptr, nullptr, FALSE, CREATE_NO_WINDOW,
                                nullptr, nullptr, &startup, &process), "open the indicator example");
     }
 
@@ -73,8 +74,51 @@ ComPtr<IUIAutomationElement> check_node(IUIAutomation* automation, IUIAutomation
     return element;
 }
 
-int verify(const wchar_t* executable) {
-    Example child(executable);
+void verify_lifecycle(IUIAutomation* automation, IUIAutomationElement* root) {
+    auto next = find(automation, root, L"advance-progress");
+    require(next.Get(), "missing lifecycle action");
+    ComPtr<IUIAutomationInvokePattern> invoke;
+    require(SUCCEEDED(next->GetCurrentPatternAs(UIA_InvokePatternId, IID_PPV_ARGS(&invoke))) &&
+            invoke.Get(), "missing lifecycle Invoke pattern");
+    const wchar_t* ids[] = {L"bar-moving", L"bar-moving-rtl", L"circle-moving"};
+    const wchar_t* names[] = {L"Loading LTR", L"Loading RTL", L"Loading circle"};
+    for (int stage = 0; stage <= 7; ++stage) {
+        const auto expected = L"Progress stage " + std::to_wstring(stage);
+        bool reached = false;
+        for (int attempt = 0; attempt < 40; ++attempt) {
+            auto status = find(automation, root, L"progress-stage");
+            reached = status.Get() && property(status.Get(), UIA_NamePropertyId) == expected;
+            if (reached) break;
+            Sleep(50);
+        }
+        require(reached, "progress lifecycle stage did not update");
+        for (int index = 0; index < 3; ++index) {
+            if (stage == 4) {
+                require(!find(automation, root, ids[index]).Get(), "hidden node remains exposed");
+                continue;
+            }
+            auto node = check_node(automation, root, ids[index], names[index]);
+            auto text = property(node.Get(), UIA_FullDescriptionPropertyId);
+            ComPtr<IUIAutomationRangeValuePattern> range;
+            node->GetCurrentPatternAs(UIA_RangeValuePatternId, IID_PPV_ARGS(&range));
+            if (stage == 6) {
+                require(range.Get(), "determinate stage lacks numeric range");
+                double min{}, max{}, value{};
+                require(SUCCEEDED(range->get_CurrentMinimum(&min)) && min == 0 &&
+                        SUCCEEDED(range->get_CurrentMaximum(&max)) && max == 100 &&
+                        SUCCEEDED(range->get_CurrentValue(&value)) && value == 42 && text == L"42%",
+                        "determinate stage range or description");
+            } else {
+                require(!range.Get() && text.empty(), "indeterminate stage exposes a value");
+            }
+        }
+        std::wcout << L"passed " << expected << L"\n";
+        if (stage < 7) require(SUCCEEDED(invoke->Invoke()), "invoke lifecycle action");
+    }
+}
+
+int verify(const wchar_t* executable, bool lifecycle) {
+    Example child(executable, lifecycle);
     ComPtr<IUIAutomation> automation;
     require(SUCCEEDED(CoCreateInstance(CLSID_CUIAutomation, nullptr, CLSCTX_INPROC_SERVER,
                                       IID_PPV_ARGS(&automation))), "create UI Automation client");
@@ -89,11 +133,15 @@ int verify(const wchar_t* executable) {
             return FALSE;
         }, reinterpret_cast<LPARAM>(&child));
         if (child.window && SUCCEEDED(automation->ElementFromHandle(child.window, &root)) &&
-            find(automation.Get(), root.Get(), L"default")) break;
+            find(automation.Get(), root.Get(), lifecycle ? L"progress-stage" : L"default")) break;
         root.Reset();
         Sleep(100);
     }
     require(root.Get(), "indicator accessibility tree did not initialize");
+    if (lifecycle) {
+        verify_lifecycle(automation.Get(), root.Get());
+        return 0;
+    }
 
     struct RangeCase {
         const wchar_t* id;
@@ -139,14 +187,15 @@ int verify(const wchar_t* executable) {
 }
 
 int wmain(int argc, wchar_t** argv) {
-    if (argc != 2) {
-        std::cerr << "Pass the absolute path to chrovelleaf-indicators-example.exe.\n";
+    const bool lifecycle = argc == 3 && std::wstring_view(argv[2]) == L"--lifecycle";
+    if (argc != 2 && !lifecycle) {
+        std::cerr << "Pass the absolute path to chrovelleaf-indicators-example.exe and optionally --lifecycle.\n";
         return 1;
     }
     if (FAILED(CoInitializeEx(nullptr, COINIT_MULTITHREADED))) return 1;
     int status = 1;
     try {
-        status = verify(argv[1]);
+        status = verify(argv[1], lifecycle);
     } catch (const std::exception& error) {
         std::cerr << "UI Automation check failed: " << error.what() << '\n';
     }

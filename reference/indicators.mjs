@@ -6,6 +6,7 @@ import {basename, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 import {chromium} from 'playwright';
+import {captureProgressLifecycle} from './progress-lifecycle.mjs';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const output = resolve(process.argv[2] ?? join(root, 'artifacts', 'indicators'));
@@ -22,7 +23,7 @@ const {outputFiles} = await build({
 });
 const bundle = new Map(outputFiles.map(file => ['/' + basename(file.path), file.contents]));
 const server = createServer((request, response) => {
-  if (request.url === '/') {
+  if (request.url === '/' || request.url === '/?lifecycle') {
     response.writeHead(200, {'Content-Type': 'text/html'}).end(`<!doctype html>
       <html lang="en-US"><meta charset="utf-8"><link rel="icon" href="data:,">
       <link rel="stylesheet" href="/indicators.css">
@@ -155,6 +156,12 @@ try {
     evidence.profiles[profile] = report;
     await context.close();
   }
+  for (const name of ['bar-moving', 'bar-moving-side', 'bar-moving-rtl', 'circle-moving']) {
+    assert.deepEqual(evidence.profiles.light.cases[name][0].frames, evidence.profiles.reduced.cases[name][0].frames,
+      `${name} phase geometry under reduced motion`);
+  }
+  const lifecycle = await captureProgressLifecycle(browser, origin);
+  await writeFile(join(output, 'reference-progress-lifecycle.json'), JSON.stringify({s2, chromium: browser.version(), ...lifecycle}, null, 2) + '\n');
   await writeFile(join(output, 'reference-indicators.json'), JSON.stringify(evidence, null, 2) + '\n');
   console.log(`Verified ${Object.keys(profiles).length} Chromium profiles`);
 } finally {
