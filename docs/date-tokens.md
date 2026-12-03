@@ -21,6 +21,8 @@ Color mappings follow `cellInnerStyles`, `todayStyles`, `dateSegment` and the sh
 | `segment-block-padding` | `2px` | S2 DateField.tsx dateSegment |
 | `popup-inline-padding` | `16px` | S2 DatePicker.tsx CalendarPopover |
 | `popup-block-padding` | `24px` | S2 DatePicker.tsx CalendarPopover |
+| `popup-time-inline-gap` | `16px` | S2 DateRangePicker.tsx time row |
+| `popup-range-time-block-gap` | `24px` | S2 DateRangePicker.tsx time row |
 | `trigger-size-s` | `16px` | S2 DatePicker.tsx inputButton |
 | `trigger-size-m` | `20px` | S2 DatePicker.tsx inputButton |
 | `trigger-size-l` | `24px` | S2 DatePicker.tsx inputButton |

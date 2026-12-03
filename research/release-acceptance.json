@@ -17,7 +17,8 @@
     "235": "Time fields in picker popovers",
     "236": "Interrupted Show all transitions",
     "242": "SideNav panel and row motion",
-    "243": "Wrapped Text skeleton line geometry"
+    "243": "Wrapped Text skeleton line geometry",
+    "248": "Modal provider roles and background isolation"
   },
   "availableTargets": [
     "windows-winit",
@@ -347,7 +348,8 @@
         "remaining": "The comparison asserts interior and backdrop samples. Typography, warning glyphs, arrow shadow, decorated projected Wayland and Linux assistive-technology interactions have separate limits.",
         "check": "Exercise opening, focus restoration and animated dismissal in client-decorated windows. Compare full geometry, typography and shadows at 1× and 2× and capture real OS focus, UIA and AT-SPI roles.",
         "issues": [
-          31
+          31,
+          248
         ]
       },
       {

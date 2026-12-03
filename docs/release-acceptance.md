@@ -590,7 +590,7 @@ The comparison asserts interior and backdrop samples. Typography, warning glyphs
 
 **Reproduce** Exercise opening, focus restoration and animated dismissal in client-decorated windows. Compare full geometry, typography and shadows at 1× and 2× and capture real OS focus, UIA and AT-SPI roles.
 
-**Areas** visual, input, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](overlays.md#comparison-scope-and-known-differences) · [#31](https://github.com/recelilious/chrovelleaf/issues/31)
+**Areas** visual, input, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](overlays.md#comparison-scope-and-known-differences) · [#31](https://github.com/recelilious/chrovelleaf/issues/31) · [#248](https://github.com/recelilious/chrovelleaf/issues/248)
 
 ### Overlay exit timing and reversal
 
@@ -783,6 +783,7 @@ Remaining work covers desktop file-manager interoperability, projected WSLg Move
 - Interrupted Show all transitions [#236](https://github.com/recelilious/chrovelleaf/issues/236)
 - SideNav panel and row motion [#242](https://github.com/recelilious/chrovelleaf/issues/242)
 - Wrapped Text skeleton line geometry [#243](https://github.com/recelilious/chrovelleaf/issues/243)
+- Modal provider roles and background isolation [#248](https://github.com/recelilious/chrovelleaf/issues/248)
 
 Issue links reflect the 2026-12-03 acceptance review. The linked issue keeps its current status.
 

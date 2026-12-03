@@ -29,6 +29,7 @@ const calendar = s2('src/Calendar.tsx');
 const calendarCss = s2('dist/private/Calendar.css');
 const dateField = s2('src/DateField.tsx');
 const picker = s2('src/DatePicker.tsx');
+const rangePicker = s2('src/DateRangePicker.tsx');
 const page = s2('page.css');
 const palette = JSON.parse(tokens('src/color-palette.json'));
 const aliases = JSON.parse(tokens('src/color-aliases.json'));
@@ -60,6 +61,8 @@ number('segment-inline-padding', dateField, /paddingX: \{\s*default: (\d+),\s*is
 number('segment-block-padding', dateField, /paddingY: (\d+)/, 'S2 DateField.tsx dateSegment');
 number('popup-inline-padding', picker, /paddingX: (\d+)/, 'S2 DatePicker.tsx CalendarPopover');
 number('popup-block-padding', picker, /paddingY: (\d+)/, 'S2 DatePicker.tsx CalendarPopover');
+number('popup-time-inline-gap', rangePicker, /showTimeField && \([\s\S]*?gap: (\d+)/, 'S2 DateRangePicker.tsx time row');
+number('popup-range-time-block-gap', rangePicker, /showTimeField && \([\s\S]*?marginTop: (\d+)/, 'S2 DateRangePicker.tsx time row');
 
 const triggerSizes = /width: \{\s*size: \{\s*S: (\d+),\s*M: (\d+),\s*L: (\d+),\s*XL: (\d+)/.exec(picker);
 assert(triggerSizes, 'Date picker trigger sizes');

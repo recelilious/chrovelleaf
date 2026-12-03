@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import assert from 'node:assert/strict';
 import {execFileSync, spawnSync} from 'node:child_process';
-import {appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync,
+import {appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync,
   writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join, resolve} from 'node:path';
@@ -44,6 +44,10 @@ test('the shipped bundle prepares and verifies independently owned Cargo workspa
   }
 
   run(['prepare', prepared, resolve(inputs)]);
+  assert.match(readFileSync(join(prepared, 'chrovelleaf-0.1.0/ui/controls/action-bar.slint'), 'utf8'),
+    /keep-clipped-accessibility: root\.presented && !root\.shown;/);
+  assert.match(readFileSync(join(prepared, 'vendor/i-slint-backend-winit-1.19.1/accesskit.rs'), 'utf8'),
+    /if !item\.is_visible_to_accessibility\(\)/);
   const metadata = statSync(config);
   run(['prepare', prepared, resolve(inputs)]);
   assert.equal(statSync(config).mtimeMs, metadata.mtimeMs, 'Retry should reuse the prepared tree');
@@ -62,6 +66,15 @@ test('the shipped bundle prepares and verifies independently owned Cargo workspa
   appendFileSync(readme, 'changed distributable');
   fail(['prepare', prepared, resolve(inputs)], /Changed extended bundle files/);
   writeFileSync(readme, originalReadme);
+
+  const actionBarModule = join(release, 'tools', 'native-semantics', 'action-bar-patches.mjs');
+  const displacedModule = join(scratch, 'action-bar-patches.mjs');
+  renameSync(actionBarModule, displacedModule);
+  try {
+    fail(['prepare', prepared, resolve(inputs)], /Changed extended bundle files/);
+  } finally {
+    renameSync(displacedModule, actionBarModule);
+  }
 
   const originalConfig = readFileSync(config);
   appendFileSync(config, '# changed link configuration\n');
