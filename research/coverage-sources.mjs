@@ -32,6 +32,10 @@ const navigationVerification = (standalone = false, details = []) => Object.from
   evidence: [`docs/navigation-verification.md#${anchor}`, 'docs/navigation-verification.md#known-differences', ...details]
 }]));
 const sideNavMotionEvidence = ['docs/navigation-verification.md#sidenavpanel-motion'];
+const breadcrumbsVerification = navigationVerification(false, ['docs/navigation-verification.md#breadcrumbs-intrinsic-overflow',
+  'Compared the arrow openers, disabled group, Escape focus and Enter after the folder disappears. Measured cold and resized folder keys independently.']);
+breadcrumbsVerification['windows-winit'].evidence.push(
+  'The archived consumer matched both open-folder arrow boundaries, disabled endpoints, held keys and Tab focus in forty cases.');
 const tablesVerification = (status, observation) => Object.fromEntries([
   ['windows-winit', 'windows-evidence'],
   ['linux-wslg-wayland', 'wslg-wayland-evidence'],
@@ -365,8 +369,7 @@ add({
     theme: spectrum('backgroundColor:', 'Semantic and named-color variants use bold, subtle or outline palettes.')
   },
   Breadcrumbs: {
-    verification: navigationVerification(false, ['docs/navigation-verification.md#breadcrumbs-intrinsic-overflow',
-      'Compared the arrow openers, disabled group, Escape focus and Enter after the folder disappears. Measured cold and resized folder keys independently.']),
+    verification: breadcrumbsVerification,
     size: 'BreadcrumbsStyleProps.size', options: opts('BreadcrumbsStyleProps.isDisabled'),
     states: states('isDisabled isMenu'),
     interaction: action('#useResizeObserver', 'Measures space and collapses ancestor breadcrumbs into an overflow menu while keeping the current item visible.'),
