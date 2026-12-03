@@ -89,6 +89,12 @@ fn main() -> Result<(), slint::PlatformError> {
             flags.iter().any(|argument| argument == "--baseline"),
         );
     }
+    if flags
+        .iter()
+        .any(|argument| argument == "--virtual-provider")
+    {
+        return virtual_rows::provider(directory.expect("probe directory").into());
+    }
     let window = MenuWindow::new()?;
     install_menu_logic(window.global::<MenuLogic>());
     if let Some(directory) = directory {

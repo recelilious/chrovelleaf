@@ -7,7 +7,7 @@ use crate::{
 use i_slint_core::{
     accessibility::AccessibleStringProperty,
     item_tree::{visit_items, ItemRc, ItemVisitorResult, TraversalOrder},
-    items::{AccessibleRole, Flickable, ScrollBehavior},
+    items::{AccessibleRole, Flickable, ScrollBehavior, TextInput},
     lengths::LogicalPoint,
     window::WindowInner,
 };
@@ -173,6 +173,100 @@ pub(crate) fn make_rows(count: usize) -> Vec<MenuRow> {
         });
     }
     rows
+}
+
+pub fn provider(directory: PathBuf) -> Result<(), PlatformError> {
+    const SIZE: usize = 16_384;
+    let ui = AsyncLoadingWindow::new()?;
+    install_menu_logic(ui.global::<MenuLogic>());
+    let rows = Rc::new(slint::VecModel::from(make_rows(SIZE)));
+    ui.set_rows(ModelRc::from(rows.clone()));
+    ui.set_frameless(true);
+    let commits = Rc::new(RefCell::new(Vec::new()));
+    ui.on_action({
+        let commits = commits.clone();
+        move |key| commits.borrow_mut().push(key.to_string())
+    });
+    ui.show()?;
+    ui.invoke_focus_input();
+
+    let command = directory.join("input");
+    let response = directory.join("fixture.json");
+    let busy = Rc::new(Cell::new(false));
+    let weak = ui.as_weak();
+    let input = slint::Timer::default();
+    input.start(slint::TimerMode::Repeated, std::time::Duration::from_millis(20), move || {
+        if busy.get() {
+            return;
+        }
+        let Ok(request) = fs::read_to_string(&command) else { return };
+        fs::remove_file(&command).expect("consume provider command");
+        let Some(ui) = weak.upgrade() else { return };
+        let request = request.trim().to_owned();
+        match request.as_str() {
+            "ready" => ui.invoke_focus_input(),
+            "first" | "skip-gap" | "restore-by-key" => key(ui.window(), Key::DownArrow, None),
+            "home" => key(ui.window(), Key::Home, None),
+            "end" => key(ui.window(), Key::End, None),
+            "before-gap" => {
+                for _ in 0..62 { key(ui.window(), Key::DownArrow, None); }
+            }
+            "far" => key(ui.window(), Key::UpArrow, None),
+            "close" => key(ui.window(), Key::Escape, None),
+            "commit" => key(ui.window(), Key::Return, None),
+            "wheel-away" | "wheel-back" => {
+                let state = sample(ui.window(), Instant::now());
+                let x = state["viewportOrigin"][0].as_f64().unwrap() as f32 + 60.0;
+                let y = state["viewportOrigin"][1].as_f64().unwrap() as f32 + 80.0;
+                ui.window().dispatch_event(WindowEvent::PointerScrolled {
+                    position: LogicalPosition::new(x, y),
+                    delta_x: 0.0,
+                    delta_y: if request == "wheel-away" { 960.0 } else { -960.0 },
+                });
+            }
+            "pointer-hover" => {
+                let state = sample(ui.window(), Instant::now());
+                let x = state["special"]["x"].as_f64().unwrap() as f32;
+                let y = state["special"]["y"].as_f64().unwrap() as f32 - 32.0;
+                ui.window().dispatch_event(WindowEvent::PointerMoved {
+                    position: LogicalPosition::new(x, y),
+                });
+            }
+            "rename" => {
+                let index = rows.row_count() - 1;
+                let mut row = rows.row_data(index).unwrap();
+                row.label = "Renamed result".into();
+                rows.set_row_data(index, row);
+            }
+            "replace" => {
+                let mut replacement = make_rows(SIZE);
+                let last = replacement.last_mut().unwrap();
+                last.key = "replacement".into();
+                last.label = "Replacement result".into();
+                ui.set_rows(ModelRc::new(slint::VecModel::from(replacement)));
+            }
+            other => panic!("unknown provider fixture command {other}"),
+        }
+        busy.set(true);
+        let (weak, commits, response, busy) = (weak.clone(), commits.clone(), response.clone(), busy.clone());
+        slint::Timer::single_shot(std::time::Duration::from_millis(250), move || {
+            let Some(ui) = weak.upgrade() else { return };
+            let window = WindowInner::from_pub(ui.window());
+            let editor_focused = window.focus_item.borrow().upgrade().is_some_and(|item| {
+                item.downcast::<TextInput>().is_some()
+                    && item.accessible_string_property(AccessibleStringProperty::Label).as_deref() == Some("Async results")
+            });
+            let result = json!({"step": request, "logicalKey": ui.get_focused_key().as_str(),
+                "editorInput": editor_focused, "open": ui.get_popup_open(),
+                "query": ui.get_query().as_str(), "selection": ui.get_selection().as_str(), "commits": *commits.borrow(),
+                "layout": sample(ui.window(), Instant::now())});
+            let temporary = response.with_extension("new");
+            fs::write(&temporary, serde_json::to_vec(&result).unwrap()).expect("write fixture observation");
+            fs::rename(&temporary, &response).expect("publish fixture observation");
+            busy.set(false);
+        });
+    });
+    slint::run_event_loop()
 }
 
 async fn case(ui: &AsyncLoadingWindow, size: usize, inline: bool, baseline: bool) -> Value {

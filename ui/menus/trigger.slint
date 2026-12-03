@@ -591,6 +591,11 @@ export component MenuTrigger inherits MenuStyle {
                     else { root.open-with(down ? MenuMovement.first : MenuMovement.last, true); }
                     return accept;
                 }
+                if (!root.inline && root.open && !event.repeat
+                    && (event.text == Key.Home || event.text == Key.End)) {
+                    main.move-focus(event.text == Key.Home ? MenuMovement.first : MenuMovement.last);
+                    return reject;
+                }
                 if (event.text == Key.Escape && root.open) {
                     if (!event.repeat) { root.close-menu(false, true); }
                     return accept;
