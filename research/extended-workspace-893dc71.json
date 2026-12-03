@@ -246,6 +246,18 @@
         "invocation": "delivered",
         "childRemoved": true,
         "animationSlowdown": 24
+      },
+      "x11": {
+        "provider": "AT-SPI",
+        "display": "WSLg XWayland",
+        "separator": {
+          "role": "separator",
+          "orientation": "horizontal"
+        },
+        "liveChild": "Updated independent child",
+        "invocation": "delivered",
+        "childRemoved": true,
+        "animationSlowdown": 24
       }
     }
   }

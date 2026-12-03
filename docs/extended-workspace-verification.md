@@ -36,7 +36,7 @@ The merged runtime at `893dc71ecd85dd6b1b2dbce9585105b135efcc4c` supplied the 16
 
 Windows 11 build 26200 built the single package, two-member workspace and stock client with locked offline Cargo. The extended builds resolved Chrovelleaf for the build helper and the application's runtime. The stock build resolved registry Slint. UI Automation verified the separator, invoked the renamed child during Popover exit and observed its removal. The underlying controls received a real click and wheel while the child remained present at 24× animation slowdown.
 
-Fedora 44 on WSL2 verified the same prepared source digest and built the workspace for WSLg Wayland and XWayland with winit and software rendering. The Wayland client exposed a horizontal separator and delivered the exiting child's action through a private AT-SPI bus before removing it. The receipt includes the prepared tree, crate and workspace locks, and the executable digests. [Merged release preparation receipt](../research/extended-workspace-893dc71.json)
+Fedora 44 on WSL2 verified the same prepared source digest and built the workspace for WSLg Wayland and XWayland with winit and software rendering. Both clients exposed a horizontal separator and delivered the exiting child's action through a private AT-SPI bus before removing it. The receipt includes the prepared tree, crate and workspace locks, and the executable digests. Testing covers development builds and projected WSLg. Physical Linux desktops, macOS and release-profile binaries require separate evidence. [Merged release preparation receipt](../research/extended-workspace-893dc71.json)
 
 ## Pre-merge candidate
 
