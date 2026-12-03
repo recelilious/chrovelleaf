@@ -637,7 +637,14 @@ add({
     theme: context('#KeyboardContext', 'Inherits shortcut typography and layout from the slot owner.')
   }),
   Text: helper({
-    verification: contentVerification('compared', 'compared', 'Wrap and elision heights were compared. The shared native shimmer is verified in docs/identity-verification.md.', 'The skeleton and hidden text were excluded by Windows UI Automation.'),
+    verification: {
+      'windows-winit': {status: 'compared', evidence: ['docs/text-skeleton-lines.md#windows-winit',
+        'Compared each loading line box. Windows UI Automation verified the loading and settled states.']},
+      'linux-wslg-wayland': {status: 'compared', evidence: ['docs/text-skeleton-lines.md#wslg-wayland',
+        'Compared live line geometry and normal and reduced motion using the packaged Wayland consumer.']},
+      'linux-wslg-xwayland': {status: 'compared', evidence: ['docs/text-skeleton-lines.md#wslg-xwayland',
+        'Compared live line geometry and normal and reduced motion using the packaged XWayland consumer.']},
+    },
     states: states('isHidden isSkeleton'),
     interaction: passive('Displays a text slot and makes its contents inert in a skeleton.'),
     uses: ['Skeleton'],

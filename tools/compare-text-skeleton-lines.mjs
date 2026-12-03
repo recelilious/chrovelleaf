@@ -27,10 +27,10 @@ function foreground(png, x, y) {
 function rectangles(png) {
   const lines = [];
   let current = null;
-  for (let y = origin; y < png.height; y++) {
+  for (let y = 0; y < png.height; y++) {
     let x0 = png.width;
     let x1 = -1;
-    for (let x = origin; x < png.width; x++) {
+    for (let x = 0; x < png.width; x++) {
       if (foreground(png, x, y)) {
         x0 = Math.min(x, x0);
         x1 = x;
@@ -95,7 +95,10 @@ for (const [name, sample] of Object.entries(pinned.samples)) {
 
 const first = readPng(native, 'motion-first');
 const second = readPng(native, 'motion-second');
-const wrap = rectangles(readPng(native, 'wrap'));
+const staticWrap = readPng(native, 'wrap');
+assert(staticWrap.data.equals(readPng(native, 'restored-wrap').data),
+  'Reduced-motion paint should stay identical when the same layout returns.');
+const wrap = rectangles(staticWrap);
 assert.equal(actual['motion-first'].reducedMotion, false);
 assert.equal(actual['motion-second'].reducedMotion, false);
 delta('Motion first', rectangles(first), wrap, 0.5);

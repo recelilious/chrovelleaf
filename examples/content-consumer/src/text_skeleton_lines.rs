@@ -99,7 +99,9 @@ fn advance(weak: Weak<TextSkeletonLinesWindow>, run: Rc<Run>, index: usize) {
     let window = weak.upgrade().unwrap();
     if let Some(name) = SAMPLES.get(index) {
         set_sample(&window, &run.reference["samples"][name]);
-        Timer::single_shot(Duration::from_millis(50), move || {
+        // On Wayland the first window configure and paint may still be pending.
+        let delay = if index == 0 { 250 } else { 50 };
+        Timer::single_shot(Duration::from_millis(delay), move || {
             capture(&weak.upgrade().unwrap(), &run, name);
             advance(weak, run, index + 1);
         });
