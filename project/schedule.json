@@ -1945,7 +1945,8 @@
       ],
       "status": "in-progress",
       "acceptance": "Deliver real desktop-portal setting reversals through the archived public preference watcher into a running native indicator. Observe the GTK backend, UI-thread callback, visual or clock state and explicit override on the available Linux display paths.",
-      "resume": "The installed Fedora 44 desktop portal and GTK backend reproduced light/dark/light and animations on/off/on in a disposable dconf profile on a private bus. Continue with the public native subscriber and indicator."
+      "resume": "The installed Fedora 44 desktop portal and GTK backend reproduced light/dark/light and animations on/off/on in a disposable dconf profile on a private bus. Continue with the public native subscriber and indicator.",
+      "pr": 320
     },
     {
       "id": "menu-legacy-license-evidence",
@@ -1956,9 +1957,10 @@
       "needs": [
         "optimized-menu-distribution"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Verify both native inventory digests and all four exact registry archives, author license statements and retained notice files.",
-      "resume": "Replay each host inventory against the exact archive evidence and review the scoped disposition."
+      "resume": "Both retained host inventories, all four published archive and grant digests, and eight notice bytes per host passed replay. The reviewed source and both original declarations remain traceable through the scoped record.",
+      "pr": 319
     },
     {
       "issue": 318,
