@@ -19,7 +19,9 @@
     "242": "SideNav panel and row motion",
     "243": "Wrapped Text skeleton line geometry",
     "248": "Modal provider roles and background isolation",
-    "252": "Complete date-time bounds in picker edits"
+    "252": "Complete date-time bounds in picker edits",
+    "259": "Match indeterminate progress cycles and preference changes",
+    "260": "Verify wrapped selection labels and group descriptions"
   },
   "availableTargets": [
     "windows-winit",
@@ -135,7 +137,11 @@
           "accessibility"
         ],
         "remaining": "The reduced-motion native bars and circles stop while the pinned Chromium fixtures continue cycling. Side-label metrics and the stock Meter role also differ.",
-        "check": "Repeat the live cycle and reduced-motion transition in both orientations where supported. Compare formatted value text and roles in stock and opt-in accessibility modes, and record full-size Wayland geometry."
+        "check": "Repeat the live cycle and reduced-motion transition in both orientations where supported. Compare formatted value text and roles in stock and opt-in accessibility modes, and record full-size Wayland geometry.",
+        "issues": [
+          10,
+          259
+        ]
       }
     ],
     "text-fields": [
@@ -187,7 +193,11 @@
           "accessibility"
         ],
         "remaining": "The 412 comparisons cover indicator crops and focus rings. Group captions, help text, narrow wrap, high DPI and forced colors need their own comparisons.",
-        "check": "Run the pinned selection fixture across both schemes and directions, narrow widths, coarse input and at least two scale factors. Compare complete rows and check named groups and values through UIA and AT-SPI."
+        "check": "Run the pinned selection fixture across both schemes and directions, narrow widths, coarse input and at least two scale factors. Compare complete rows and check named groups and values through UIA and AT-SPI.",
+        "issues": [
+          10,
+          260
+        ]
       }
     ],
     "content": [
@@ -765,8 +775,8 @@
           "motion",
           "performance"
         ],
-        "remaining": "Native two-dimensional stack transitions and the Chromium snapshot transition paint different intermediate frames. The comparison covers the settled stack, and physical presentation remains unmeasured.",
-        "check": "Replay expand, collapse and interruption at several scales. Capture intermediate paint, input-to-mutation and presentation timestamps and test reduced motion without changing focus.",
+        "remaining": "The lead width and interrupted expansion and collapse now have sampled frame comparisons. Replacing the host model can remove the outgoing toast before its exit paint completes. Physical presentation remains unmeasured.",
+        "check": "Replace the model during exit and verify outgoing paint, focus and final removal. Repeat at several scales and record input and presentation timing.",
         "entries": [
           "ToastContainer"
         ],

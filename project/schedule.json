@@ -344,7 +344,7 @@
       "status": "in-progress",
       "pr": 91,
       "acceptance": "Split the remaining surface into dependency-ordered family PRs, match public behavior, provide examples and local verification per control; collect frame, latency, scrolling and idle evidence.",
-      "resume": "All 137 upstream entries have scoped comparisons on Windows, WSLg Wayland and WSLg XWayland. PR 141 merged the index after the local Windows and Fedora verification suites passed. Continue the family-specific interaction gaps and platform verification."
+      "resume": "All 137 entries have scoped comparisons on the three local runtime paths. Preview 6 verifies the public consumer and independent distribution. Continue the component-specific interaction, visual and performance checks in the acceptance index."
     },
     {
       "id": "release",
@@ -393,7 +393,7 @@
       "status": "in-progress",
       "pr": 147,
       "acceptance": "Audit packaged sources and third-party material, validate a standalone consumer on all target platforms, record known differences and release readiness.",
-      "resume": "Draft preview.5 contains the frozen e04f0bd crate. Run the 84-entry plan and repeat the independent package, downstream and registry dry-run checks at 408980c."
+      "resume": "Verified preview 6 at 408980c, both full local plans, the external applications and all four downloaded assets. Follow remaining native platform, component and distribution acceptance in the release index."
     },
     {
       "id": "press",
@@ -1588,7 +1588,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare time, geometry, layering, focus, hit testing and interruption under both motion preferences for Show all in the browser and the packaged native fixture.",
-      "resume": "Verify stack transition and pointer behavior. Correct the lead width that grows during nominal expansion while the pinned browser lead shrinks, and validate the complete frame set.",
+      "resume": "Nominal and interrupted stack geometry were replayed on all three local paths. Retain outgoing paint through host model replacement and verify removal and focus.",
       "pr": 245
     },
     {
@@ -1616,7 +1616,8 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare width, row imagery, staggered heading fades and focus during expansion, collapse, reversal and reduced motion in Chromium and a packaged application on Windows and both WSLg clients.",
-      "resume": "Capture nominal-speed Chromium and trace the pinned panel transitions before fixing the native motion."
+      "resume": "Review the packaged width, reveal reversals, selection and focus evidence on the three local runtime paths.",
+      "pr": 254
     },
     {
       "id": "text-skeleton-lines",
@@ -1629,7 +1630,8 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare wrapped line silhouettes, last-line width, loading, resize, direction, intrinsic size and accessibility in the reference and a packaged external Text consumer.",
-      "resume": "Measure the source behavior and determine the line box contract before editing the native loading surface."
+      "resume": "Repair and regress pending Text measurement invalidation when width or line height changes before the first paint settles.",
+      "pr": 255
     },
     {
       "id": "modal-provider-isolation",
@@ -1643,7 +1645,8 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare modal roles, naming, background actions, nested restoration and window isolation in the browser, UIA and both WSLg AT-SPI clients using the archived external application.",
-      "resume": "Trace the pinned modal provider and imperative action semantics, including the initial stock runtime observation."
+      "resume": "Verify nested modal isolation, sibling window independence, focus restoration and stale actions with the combined provider runtime on all three local paths.",
+      "pr": 256
     },
     {
       "id": "picker-date-time-bounds",
@@ -1671,6 +1674,32 @@
       "acceptance": "Reproduce the exact same source kit on Windows and Fedora from identical frozen inputs, confirm canonical member metadata and contents, and verify independent preparation and changed-input rejection.",
       "resume": "PR 251 reproduced the 24- and 25-member source kits on Windows and Fedora. Both hosts passed the external workspace regression with their locally assembled kits. See research/extended-bundle-reproduction.json.",
       "pr": 251
+    },
+    {
+      "id": "progress-cycle-preferences",
+      "issue": 259,
+      "title": "Match indeterminate progress cycles and preference changes",
+      "owner": "indicators",
+      "branch": "codex/progress-cycle-preferences",
+      "needs": [
+        "indicators"
+      ],
+      "status": "in-progress",
+      "acceptance": "Match source-backed cycle phase, visibility and accessibility value semantics across live preference changes in the browser and the archived Windows and WSLg consumers. Verify reduced motion and idle behavior.",
+      "resume": "Measure pinned bar and circle phases and record the host preference contract."
+    },
+    {
+      "id": "wrapped-selection-labels",
+      "issue": 260,
+      "title": "Verify wrapped selection labels and group descriptions",
+      "owner": "selection",
+      "branch": "codex/wrapped-selection-labels",
+      "needs": [
+        "selection"
+      ],
+      "status": "in-progress",
+      "acceptance": "Compare complete caption, help and wrapped selection rows across theme, direction, density and scale factors. Probe group naming and selected values through UIA and both AT-SPI clients.",
+      "resume": "Create the narrow-width reference matrix and establish the supported group description contract."
     }
   ],
   "reviews": [
