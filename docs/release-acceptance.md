@@ -424,7 +424,7 @@ The reduced-motion native bars and circles stop while the pinned Chromium fixtur
 
 **Reproduce** Repeat the live cycle and reduced-motion transition in both orientations where supported. Compare formatted value text and roles in stock and opt-in accessibility modes, and record full-size Wayland geometry.
 
-**Areas** visual, motion, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](indicators-verification.md#known-differences) · [#10](https://github.com/recelilious/chrovelleaf/issues/10)
+**Areas** visual, motion, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](indicators-verification.md#known-differences) · [#10](https://github.com/recelilious/chrovelleaf/issues/10) · [#259](https://github.com/recelilious/chrovelleaf/issues/259)
 
 ## Menus and pickers
 
@@ -624,7 +624,7 @@ The 412 comparisons cover indicator crops and focus rings. Group captions, help 
 
 **Reproduce** Run the pinned selection fixture across both schemes and directions, narrow widths, coarse input and at least two scale factors. Compare complete rows and check named groups and values through UIA and AT-SPI.
 
-**Areas** visual, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](selection-verification.md#indicator-regression-check) · [#10](https://github.com/recelilious/chrovelleaf/issues/10)
+**Areas** visual, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](selection-verification.md#indicator-regression-check) · [#10](https://github.com/recelilious/chrovelleaf/issues/10) · [#260](https://github.com/recelilious/chrovelleaf/issues/260)
 
 ## Table and tree views
 
@@ -787,6 +787,8 @@ Remaining work covers desktop file-manager interoperability, projected WSLg Move
 - Wrapped Text skeleton line geometry [#243](https://github.com/recelilious/chrovelleaf/issues/243)
 - Modal provider roles and background isolation [#248](https://github.com/recelilious/chrovelleaf/issues/248)
 - Complete date-time bounds in picker edits [#252](https://github.com/recelilious/chrovelleaf/issues/252)
+- Match indeterminate progress cycles and preference changes [#259](https://github.com/recelilious/chrovelleaf/issues/259)
+- Verify wrapped selection labels and group descriptions [#260](https://github.com/recelilious/chrovelleaf/issues/260)
 
 Issue links reflect the 2026-12-03 acceptance review. The linked issue keeps its current status.
 
