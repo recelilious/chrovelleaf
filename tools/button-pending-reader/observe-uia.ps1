@@ -42,9 +42,9 @@ public sealed class ButtonLiveEvents : IDisposable {
         if (!(sender is AutomationElement element)) return;
         var timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
         try {
-            if (element.Current.Name != "Archive samples") return;
-            var role = element.Current.ControlType.ProgrammaticName;
-            lock (gate) File.AppendAllText(output, timestamp + "," + role + Environment.NewLine);
+            if (element.Current.ControlType != ControlType.Button) return;
+            var name = element.Current.Name;
+            lock (gate) File.AppendAllText(output, timestamp + ",ControlType.Button," + name + Environment.NewLine);
         } catch (ElementNotAvailableException) {}
     }
 

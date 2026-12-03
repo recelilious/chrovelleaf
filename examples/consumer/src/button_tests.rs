@@ -166,3 +166,78 @@ fn button_motion_and_pending_semantics() {
         Some(AccessibleLiveness::Off)
     );
 }
+
+#[test]
+fn button_announces_pending_edges_without_announcing_label_edits_as_live_updates() {
+    init_no_event_loop();
+    let window = ButtonProbe::new().unwrap();
+    window.show().unwrap();
+    let frame = Frame {
+        window,
+        output: None,
+    };
+    let tick = |ms| mock_elapsed_time(Duration::from_millis(ms));
+    let window = &frame.window;
+    frame.key(Key::Tab);
+    frame.key(Key::Tab);
+    assert!(window.get_subject_focus_visible());
+    let button = ElementHandle::find_by_accessible_label(window, "Reference button")
+        .next()
+        .unwrap();
+    let expect_live = |mode| assert_eq!(button.accessible_live_region(), Some(mode));
+
+    window.set_pending(true);
+    tick(0);
+    expect_live(AccessibleLiveness::Assertive);
+    tick(80);
+    window.set_pending(false);
+    tick(0);
+    expect_live(AccessibleLiveness::Polite);
+    tick(45);
+    expect_live(AccessibleLiveness::Polite);
+    tick(75);
+    expect_live(AccessibleLiveness::Off);
+    window.set_label("New idle label".into());
+    tick(0);
+    expect_live(AccessibleLiveness::Off);
+
+    window.set_pending(true);
+    tick(0);
+    expect_live(AccessibleLiveness::Assertive);
+    tick(20);
+    window.set_pending(false);
+    tick(0);
+    expect_live(AccessibleLiveness::Polite);
+    window.set_label("Edited before expiry".into());
+    expect_live(AccessibleLiveness::Off);
+    tick(0);
+    window.set_label("New idle label".into());
+    tick(0);
+    expect_live(AccessibleLiveness::Off);
+
+    window.set_pending(true);
+    tick(0);
+    expect_live(AccessibleLiveness::Assertive);
+    window.set_subject_enabled(false);
+    expect_live(AccessibleLiveness::Off);
+    tick(0);
+    window.set_pending(false);
+    tick(0);
+    window.set_subject_enabled(true);
+    tick(120);
+    expect_live(AccessibleLiveness::Off);
+
+    for _ in 0..5 {
+        if window.get_subject_focus_visible() {
+            break;
+        }
+        frame.key(Key::Tab);
+    }
+    assert!(window.get_subject_focus_visible());
+    window.set_pending(true);
+    tick(0);
+    expect_live(AccessibleLiveness::Assertive);
+    drop(button);
+    drop(frame);
+    tick(120);
+}

@@ -38,6 +38,20 @@ fn run_interval(
         if let Some(app) = window.upgrade() {
             app.set_busy(false);
             mark("pending-off", &name, app.get_button_focused());
+            if intervals.is_empty() {
+                for (delay, interval, label) in [
+                    (80, "near-completion", "Review samples"),
+                    (650, "idle", "Save samples"),
+                ] {
+                    let window = window.clone();
+                    slint::Timer::single_shot(Duration::from_millis(delay), move || {
+                        if let Some(app) = window.upgrade() {
+                            app.set_button_label(label.into());
+                            mark("rename", interval, app.get_button_focused());
+                        }
+                    });
+                }
+            }
             slint::Timer::single_shot(gap, move || run_interval(window, intervals, gap));
         }
     });

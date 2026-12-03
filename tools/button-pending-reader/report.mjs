@@ -6,6 +6,7 @@ const [session, ...args] = process.argv.slice(2);
 assert(session, 'Usage: node tools/button-pending-reader/report.mjs <private session> [--verify-native] [browser|native ...]');
 const verifyNative = args.includes('--verify-native');
 const phases = args.filter(value => value !== '--verify-native');
+assert(!verifyNative || !phases.length || phases.includes('native'), '--verify-native requires the native phase');
 const lines = file => readFileSync(join(session, file), 'utf8').trim().split(/\r?\n/).filter(Boolean);
 const records = file => lines(file).map(line => JSON.parse(line));
 const speech = records('nvda-speech.jsonl');
@@ -14,17 +15,23 @@ assert(ready?.synth === 'espeak' && ready?.volume === 0 && ready?.language.repla
 const uiaReady = speech.find(entry => entry.event === 'uia-ready');
 const fixtureName = 'Archive samples';
 const schedule = [['cancel', 400], ['sustain', 2400], ['repeat-a', 1700], ['repeat-b', 1700]];
+const renames = [['near-completion', 80, 'Review samples'], ['idle', 650, 'Save samples']];
+const referenceCompletionMs = 30;
+const submissionToleranceMs = 70;
+const sameEdgeDeadlineMs = referenceCompletionMs + submissionToleranceMs;
 
 for (const phase of phases.length ? phases : ['browser', 'native']) {
   assert(['browser', 'native'].includes(phase));
   const states = records(phase + '.jsonl');
   const observed = speech.filter(entry => entry.phase === phase);
-  assert.equal(states.length, 2 * schedule.length + 1, `${phase} capture did not complete`);
+  const hasRenames = phase === 'native' && states.some(entry => entry.event === 'rename');
+  const planned = schedule.flatMap(([name]) => [['pending-on', name], ['pending-off', name]]);
+  if (hasRenames) planned.push(...renames.map(([interval]) => ['rename', interval]));
+  assert.deepEqual(states.slice(0, -1).map(({event, interval}) => [event, interval]), planned,
+    `${phase} capture did not complete the planned sequence`);
+  assert.equal(states.at(-1).event, 'done');
   assert(uiaReady && uiaReady.ms < states[0].ms, `${phase} was recorded before NVDA registered its UIA handlers`);
   assert(states.every(boundary => boundary.focused), `${phase} lost the fixture's focus`);
-  assert.deepEqual(states.slice(0, -1).map(({event, interval}) => [event, interval]),
-    schedule.flatMap(([name]) => [['pending-on', name], ['pending-off', name]]));
-  assert.equal(states.at(-1).event, 'done');
   for (const [index, [, requested]] of schedule.entries()) {
     const elapsed = states[2 * index + 1].ms - states[2 * index].ms;
     assert(Math.abs(elapsed - requested) <= 200, `${phase} interval lasted ${elapsed} ms, expected ${requested}`);
@@ -44,8 +51,8 @@ for (const phase of phases.length ? phases : ['browser', 'native']) {
   const hasProviderLog = phase === 'native' && existsSync(join(session, 'native-uia-ready'));
   const provider = hasProviderLog && existsSync(join(session, 'native-uia.csv'))
     ? lines('native-uia.csv').map(line => {
-      const [ms, role] = line.split(',');
-      return {ms: Number(ms), role};
+      const [ms, role, name] = line.split(',');
+      return {ms: Number(ms), role, name};
     }) : [];
   const report = states.slice(0, -1).map((boundary, i) => {
     const window = entry => entry.ms >= boundary.ms && entry.ms < states[i + 1].ms;
@@ -55,17 +62,37 @@ for (const phase of phases.length ? phases : ['browser', 'native']) {
       submissions: spoken.filter(window)
         .map(entry => ({offsetMs: entry.ms - boundary.ms, text: entry.text.join(' ').replace(/\s+/g, ' ').trim()})),
       liveRegionEvents: hasProviderLog ? provider.filter(window)
-        .map(entry => ({offsetMs: entry.ms - boundary.ms, role: entry.role})) : undefined
+        .map(entry => ({offsetMs: entry.ms - boundary.ms, role: entry.role, name: entry.name})) : undefined
     };
   });
+  if (hasRenames) {
+    const finalCompletion = states[2 * schedule.length - 1].ms;
+    for (const [index, [interval, requested, name]] of renames.entries()) {
+      const boundary = 2 * schedule.length + index;
+      const elapsed = states[boundary].ms - finalCompletion;
+      assert(Math.abs(elapsed - requested) <= 40, `${interval} edit occurred ${elapsed} ms after completion`);
+      const nameChange = observed.find(entry => entry.event === 'focus' && entry.name === name &&
+        entry.ms >= states[boundary].ms && entry.ms < states[boundary + 1].ms);
+      assert(nameChange, `NVDA did not observe the focused Button name change to ${name}`);
+    }
+  }
   if (verifyNative && phase === 'native') {
     assert(hasProviderLog, 'Use -ObserveUia for native verification');
+    assert(hasRenames, 'Use the native fixture with both post-completion edits');
     for (const {event, interval, submissions, liveRegionEvents} of report) {
-      assert.equal(liveRegionEvents.filter(value => value.role === 'ControlType.Button').length, 1,
-        `Expected one Button provider event at ${interval}/${event}`);
-      if (interval !== 'cancel' || event !== 'pending-off') {
-        assert(submissions.some(value => value.text === fixtureName), `NVDA omitted the name at ${interval}/${event}`);
+      if (event === 'rename') {
+        assert.equal(liveRegionEvents.length, 0, `Unexpected Button live event for ${interval} rename`);
+        assert(!submissions.some(value => value.text === fixtureName), `Late pending submission during ${interval} rename`);
+        continue;
       }
+      assert.equal(liveRegionEvents.length, 1, `Expected one Button provider event at ${interval}/${event}`);
+      assert(liveRegionEvents[0].name === fixtureName && liveRegionEvents[0].offsetMs <= sameEdgeDeadlineMs,
+        `Expected the named Button provider event within ${sameEdgeDeadlineMs} ms at ${interval}/${event}`);
+      const nameSubmissions = submissions.filter(value => value.text === fixtureName);
+      const canSuppress = interval === 'cancel' && event === 'pending-off';
+      if (canSuppress && !nameSubmissions.length) continue;
+      assert(nameSubmissions.length === 1 && nameSubmissions[0].offsetMs <= sameEdgeDeadlineMs,
+        `NVDA did not submit the name once within ${sameEdgeDeadlineMs} ms at ${interval}/${event}`);
     }
   }
   // These summaries still contain the fixture utterances and belong with the private session.

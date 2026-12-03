@@ -31,7 +31,8 @@ export component Button inherits Pressable {
     in property <color> container-color: dark ? SpectrumTokens.background-base-color-dark : SpectrumTokens.background-base-color-light;
     accessible-role: button;
     accessible-label: text;
-    accessible-live-region: root.announcement-mode;
+    accessible-live-region: root.enabled && root.has-focus && self.accessible-label == root.announcement-name
+        ? root.announcement-mode : AccessibleLiveness.off;
     in property <string> pending-label: @tr("pending");
     in property <bool> right-to-left;
     in property <bool> dark: ChrovelleafTheme.dark;
@@ -59,6 +60,7 @@ export component Button inherits Pressable {
     private property <bool> has-icon: icon.width > 0;
     private property <bool> show-progress;
     private property <AccessibleLiveness> announcement-mode;
+    private property <string> announcement-name;
     private property <bool> visually-disabled: !self.enabled || show-progress;
     private property <bool> outline: fill-style == ButtonFillStyle.outline;
     private property <bool> gradient-variant: variant == ButtonVariant.premium || variant == ButtonVariant.genai;
@@ -105,11 +107,23 @@ export component Button inherits Pressable {
         if (!self.pending) { show-progress = false; }
         if (self.enabled && self.has-focus) {
             // AccessKit sends a live update when the named Button's liveness changes.
+            announcement-name = self.accessible-label;
             announcement-mode = self.pending ? AccessibleLiveness.assertive : AccessibleLiveness.polite;
+            announcement-expiry.restart();
         }
+    }
+    changed accessible-label => {
+        if (self.accessible-label != announcement-name) { announcement-mode = AccessibleLiveness.off; }
     }
     changed has-focus => { if (!self.has-focus) { announcement-mode = AccessibleLiveness.off; } }
     changed enabled => { if (!self.enabled) { announcement-mode = AccessibleLiveness.off; } }
+
+    announcement-expiry := Timer {
+        // Keep the live setting available while the provider and reader process the edge.
+        interval: 120ms;
+        running: root.announcement-mode != AccessibleLiveness.off;
+        triggered => { root.announcement-mode = AccessibleLiveness.off; }
+    }
 
     Timer {
         interval: SpectrumButtonStyles.pending-delay;

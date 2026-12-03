@@ -6,13 +6,14 @@ export component PendingReaderWindow inherits Window {
     height: 240px;
     background: white;
     in property <bool> busy;
+    in property <string> button-label: "Archive samples";
     out property <bool> button-focused: subject.has-focus;
     callback start();
 
     subject := Button {
         x: 24px;
         y: 24px;
-        text: "Archive samples";
+        text: root.button-label;
         font-family: "Arial";
         pending: root.busy;
         activated => { root.start(); }

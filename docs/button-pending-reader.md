@@ -41,9 +41,11 @@ The isolated desktop matters on the development host. On the ordinary desktop bo
 
 ## Sequence and endpoint
 
-The browser focuses the isolated `Archive samples` Button through DOM focus after its window is foreground. The native fixture uses UI Automation’s `SetFocus` on its named Button, with an auxiliary focus target if the reader misses the initial focus. The runner waits for the NVDA Button focus baseline and sends one Enter key to the foreground window. That launches four pending intervals on the same Button with planned holds of 400, 2,400, 1,700 and 1,700 ms. There are 1,500 ms between intervals and after the last one. The early cancellation ends before the visual threshold. The later intervals cross it. Both fixtures record whether their Button holds focus at every boundary, and the report separately tracks the identity of NVDA’s focused object and the reader’s first Button name submission.
+The browser focuses the isolated `Archive samples` Button through DOM focus after its window is foreground. The native fixture uses UI Automation’s `SetFocus` on its named Button, with an auxiliary focus target if the reader misses the initial focus. The runner waits for the NVDA Button focus baseline and sends one Enter key to the foreground window. That launches four pending intervals on the same Button with planned holds of 400, 2,400, 1,700 and 1,700 ms. There are 1,500 ms between intervals and after the last one. The early cancellation ends before the visual threshold. The later intervals cross it. The native fixture edits the still-focused Button’s name at about 80 and 650 ms after the final completion. Both fixtures record whether their Button holds focus at every boundary, and the report separately tracks the identity of NVDA’s focused object and the reader’s first Button name submission.
 
 The browser timestamp records the committed React update in a layout effect. The native timestamp follows the Slint `pending` input assignment. The NVDA probe timestamps `pre_synthSpeak`, where NVDA hands the speech sequence to eSpeak. All records use the same Windows wall clock in milliseconds. These offsets include the intervening accessibility and reader processing. The probe also records the reader’s focused object and synth completion or cancellation callbacks. With `-ObserveUia`, a separate UIA client timestamps receipt of `LiveRegionChanged` event 20024 for the native Button name. That endpoint measures provider event delivery to a UIA subscriber. Phoneme timing, speaker output and human perception remain unmeasured. [NVDA speech hook](https://github.com/nvaccess/nvda/blob/release-2026.3.2/source/synthDriverHandler.py#L584)
+
+The report attributes observations to the window from each state boundary up to the next boundary, including the two name edits. Native verification requires a Button provider event and any expected name submission within the first 100 ms of that window. The bound uses the 30 ms reference completion submission below and a 70 ms allowance for host scheduling and capture variation. The millisecond clock measures the endpoint directly. The readiness and focus checks poll separately. A test moves a genuine completion submission from 15 ms to 1,400 ms within the 1,500 ms gap and verifies that the report rejects it.
 
 ## Paired baseline
 
@@ -74,3 +76,18 @@ The staged candidate archive SHA-256 was `94db542b7651674b3f1bf0c18f5ee096da42fc
 | Second repeat | 1,703 ms | 5 / 4 ms | 38 / 20 ms |
 
 For the Chromium run paired with the revised archive, NVDA again submitted `unavailable` on all four entries. It submitted `pending` twice and `Archive samples` once, 1,019 ms after the first repeat began. The two isolated paired runs therefore establish a stable native provider difference and variable Chromium speech for the same settings. The offsets describe these captures on one machine. Other NVDA versions with fully initialized UIA, voices, languages, Windows readers, audible output, Chromium versions and AT-SPI screen-reader delivery on Linux and WSLg remain unmeasured.
+
+## Focused name edits after pending
+
+The first live-update archive kept its polite setting after completion and emitted two extra `LiveRegionChanged` events. The 83 ms edit to `Review samples` emitted its event 3 ms after the edit. The 653 ms idle edit to `Save samples` emitted its event after 4 ms. Both edits kept the same Button focused.
+
+The corrected Button snapshots the accessible name at each pending edge and clears liveness on name change, disable, blur or expiry. Its component timer restarts the 120 ms delivery window on a new edge. The externally staged archive with that code had SHA-256 `89f91ca1d1e4893303296b0cd5bee750c6a0bb6db58c611177d3195b4336ad1f`. With the same native UIA subscriber and NVDA 2026.3.2, it delivered eight edge events in 3–6 ms. Seven names reached eSpeak in 13–38 ms. There were zero live-region events for the edits at 82 and 652 ms. NVDA registered both names on the same focus object and submitted `Save samples` once as an ordinary focused-name update, 37 ms after the idle edit.
+
+| Interval | Native hold | Provider event enter / leave | Name submission enter / leave |
+| --- | ---: | ---: | ---: |
+| Early cancellation | 403 ms | 6 / 5 ms | 29 ms / — |
+| Sustained pending | 2,403 ms | 5 / 3 ms | 37 / 28 ms |
+| First repeat | 1,703 ms | 5 / 4 ms | 38 / 13 ms |
+| Second repeat | 1,703 ms | 4 / 4 ms | 21 / 19 ms |
+
+The paired Chromium trace with the corrected native archive submitted the name once, 18 ms after the sustained completion. The earlier reference completion at 30 ms remains the more conservative observed comparison for the 100 ms acceptance bound. Moving the corrected native capture’s sustained completion submission from 28 ms to 1,400 ms made the report fail on that edge. The unit regression also checks expiry, rapid rearming, a name change during the delivery window, disabling and disposal with an active timer.
