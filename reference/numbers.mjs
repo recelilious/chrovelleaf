@@ -46,9 +46,9 @@ const browser = await chromium.launch({headless: true, args: ['--force-color-pro
 assert.equal(browser.version(), '141.0.7390.37');
 await mkdir(output, {recursive: true});
 
-async function makePage(colorScheme, deviceScaleFactor, path) {
+async function makePage(colorScheme, deviceScaleFactor, path, hasTouch = false) {
   const context = await browser.newContext({viewport: {width: 760, height: 580}, colorScheme,
-    deviceScaleFactor, locale: 'en-US', reducedMotion: 'no-preference'});
+    deviceScaleFactor, locale: 'en-US', reducedMotion: 'no-preference', hasTouch});
   const errors = [];
   await context.route('**/*', route => {
     const url = new URL(route.request().url());
@@ -68,6 +68,28 @@ async function makePage(colorScheme, deviceScaleFactor, path) {
   return page;
 }
 
+async function focusSample(page) {
+  const group = page.locator('.number [role=group]');
+  await page.evaluate(() => new Promise(requestAnimationFrame));
+  return group.evaluate(group => {
+    const elements = [group, group.querySelector('input'), group.querySelector('[slot=decrement]'),
+      group.querySelector('[slot=increment]')];
+    return {
+      active: ['group', 'editor', 'decrease', 'increase'][elements.indexOf(document.activeElement)]
+        ?? (document.activeElement === document.body ? 'body'
+          : document.activeElement.id === 'before' ? 'before' : 'next'),
+      draft: elements[1].value,
+      outlines: elements.map(el => {
+        const css = getComputedStyle(el);
+        return css.outlineStyle === 'none' ? null : [css.outlineColor, css.outlineWidth, css.outlineOffset];
+      }),
+      focusVisible: elements.map(el => el.hasAttribute('data-focus-visible')),
+      cssFocusVisible: elements[1].matches(':focus-visible'),
+      changes: window.numericEvents.splice(0)
+    };
+  });
+}
+
 async function focusBehavior(theme) {
   const page = await makePage(theme, 1, '');
   const trace = {};
@@ -75,27 +97,7 @@ async function focusBehavior(theme) {
   const increase = page.getByRole('button', {name: 'Increase Amount'});
   const label = page.locator('.number label');
   const before = page.locator('#before');
-  const group = page.locator('.number [role=group]');
-  const mark = async name => {
-    await page.evaluate(() => new Promise(requestAnimationFrame));
-    trace[name] = await group.evaluate(group => {
-      const elements = [group, group.querySelector('input'), group.querySelector('[slot=decrement]'),
-        group.querySelector('[slot=increment]')];
-      return {
-        active: ['group', 'editor', 'decrease', 'increase'][elements.indexOf(document.activeElement)]
-          ?? (document.activeElement === document.body ? 'body'
-            : document.activeElement.id === 'before' ? 'before' : 'next'),
-        draft: elements[1].value,
-        outlines: elements.map(el => {
-          const css = getComputedStyle(el);
-          return css.outlineStyle === 'none' ? null : [css.outlineColor, css.outlineWidth, css.outlineOffset];
-        }),
-        focusVisible: elements.map(el => el.hasAttribute('data-focus-visible')),
-        cssFocusVisible: elements[1].matches(':focus-visible'),
-        changes: window.numericEvents.splice(0)
-      };
-    });
-  };
+  const mark = async name => { trace[name] = await focusSample(page); };
   const scriptFocus = target => target.evaluate(el => el.focus());
   const scriptBlur = target => target.evaluate(el => el.blur());
   await mark('idle');
@@ -145,7 +147,7 @@ async function focusBehavior(theme) {
   await increase.hover();
   await page.mouse.down();
   await mark('stepper-down');
-  await page.waitForFunction(() => window.numericEvents.length >= 1, {timeout: 2000});
+  await page.waitForFunction(() => window.numericEvents.length >= 1, undefined, {timeout: 2000});
   await mark('stepper-repeat');
   await page.mouse.move(735, 30);
   await page.mouse.up();
@@ -160,7 +162,7 @@ async function focusBehavior(theme) {
   await page.keyboard.press('Space');
   await mark('keyboard-stepper-activation');
   await scriptBlur(increase);
-  await before.click();
+  await increase.click({button: 'right'});
   await scriptFocus(increase);
   await mark('programmatic-stepper-after-pointer');
   await scriptFocus(amount);
@@ -179,12 +181,32 @@ async function focusBehavior(theme) {
   await mark('virtual-stepper');
   await page.keyboard.press('Space');
   await mark('virtual-stepper-space');
-  await before.click();
-  await page.mouse.move(735, 30);
-  await page.keyboard.press('Escape');
-  await scriptFocus(amount);
-  await mark('script-after-host-key');
+  await page.keyboard.press('Shift+Tab');
+  await mark('stepper-shift-tab');
   await page.context().close();
+
+  const touchPage = await makePage(theme, 1, '', true);
+  const cdp = await touchPage.context().newCDPSession(touchPage);
+  const bounds = await touchPage.getByRole('button', {name: 'Increase Amount'}).boundingBox();
+  const touchPoints = [{x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2}];
+  await touchPage.evaluate(() => window.setNumericNumber(9));
+  await cdp.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints});
+  trace['touch-down'] = await focusSample(touchPage);
+  await cdp.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []});
+  trace['touch-tap'] = await focusSample(touchPage);
+  const touchAmount = touchPage.getByRole('textbox', {name: 'Amount'});
+  await touchPage.locator('#before').click();
+  await touchPage.mouse.move(735, 30);
+  await touchPage.keyboard.press('Escape');
+  await scriptFocus(touchAmount);
+  trace['script-after-host-key'] = await focusSample(touchPage);
+  await touchPage.keyboard.press('Escape');
+  await scriptBlur(touchAmount);
+  await touchAmount.hover();
+  await touchPage.mouse.move(735, 30);
+  await scriptFocus(touchAmount);
+  trace['script-after-host-pointer-move'] = await focusSample(touchPage);
+  await touchPage.context().close();
   return trace;
 }
 
