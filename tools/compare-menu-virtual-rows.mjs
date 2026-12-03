@@ -12,6 +12,7 @@ const baseline = load(baselineDir);
 const browser = load(browserDir).virtualRows;
 const commonSizes = [512, 2048];
 const sizes = [...commonSizes, 16384];
+assert.deepEqual(browser.map(test => test.options), [2048, 16384]);
 for (const directory of nativeDirs) {
   const native = load(directory);
   const summaries = {};
@@ -29,6 +30,7 @@ for (const directory of nativeDirs) {
       assert.equal(test.logicalRows, test.options + test.options / 64);
       for (const phase of [test.open, test.scroll, test.distant]) {
         assert.ok(phase.visible > 0 && phase.realized >= phase.visible && phase.realized < 64);
+        assert.ok(phase.realized - phase.visible <= 4, 'only nearby or retained rows may be mounted');
       }
       assert.ok(test.scroll.firstOption > test.open.firstOption);
       assert.equal(test.scroll.sourceReads, 0);

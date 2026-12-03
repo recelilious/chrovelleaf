@@ -1800,7 +1800,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Bound realized editable menu rows to the viewport while preserving distant selection, keyboard and pointer behavior, section layout, asynchronous replacement and provider access. Record large-model timings and packaged comparisons on each available client.",
-      "resume": "The archived baseline mounted 520 and 2,080 rows. The bounded viewport passed the three-size Windows archive and pinned Chromium comparison. Replay the archive on both WSLg profiles before closing the issue."
+      "resume": "PR 293 records the 520- and 2,080-row archive baseline and the bounded viewport on Windows, Wayland, and XWayland. The archived consumers passed the independent loading replay and native provider stages. Independent review remains."
     },
     {
       "id": "windows-ime-editor-reference",

@@ -189,7 +189,7 @@ AT-SPI passed all 11 loading and completed stages on both profiles using the sam
 
 The paging regression hides either the control or its parent before publishing a cursor, then shows it again. Chromium requested zero pages while each viewport was hidden and one page after showing it. The browser trace waits for a hidden ComboBox popup and its observer to settle before publishing the cursor. An exploratory run that published during the transition saw one request from the browser portal. The Windows external fixture also held the ComboBox open under a hidden control, advanced the generation while hidden, and tried showing a hidden nested layout in stages. Its `presented` binding follows the containing panes. Both native controls deferred the request while hidden or disabled, resumed the pending generation when shown or enabled, and deduplicated a page that had already been requested.
 
-The scoped trace checks replacement of all current options and retention of a stable row during append. React Stately `dist/private/list/useListState.mjs` can prefer a surviving neighbor from the earlier collection after an active option disappears. The native editable menu clears its invalid active key. Spinner phase and pixel parity are outside this timed comparison. [Source contract](menus-contract.md#editable-menu-loading)
+The scoped trace checks replacement of all current options and retention of a stable row during append. React Stately `dist/private/list/useListState.mjs` can prefer a surviving neighbor from the earlier collection after an active option disappears. The native editable menu clears its invalid active key. Spinner phase and pixel parity are outside this timed comparison. [Large result lists](#editable-result-realization-comparison), [source contract](menus-contract.md#editable-menu-loading)
 
 ```powershell
 node reference/menus.mjs "$project/reference" "$out/chromium" --async-loading
@@ -243,7 +243,7 @@ The stock UI Automation probe on Windows and stock AT-SPI probes on both WSLg pr
 
 The [editable viewport contract](menus-contract.md#editable-result-realization) follows the locked S2 ComboBox's `Virtualizer` with `ListLayout`. The browser fixture uses the exact S2 1.8.2 lock and Chromium 141.0.7390.37 on Windows. The model has 64 options per section and a disabled first option in each section. The native model applies the workload to both ComboBox and inline Autocomplete.
 
-The native baseline was the audited Cargo archive from `3bfe994` (SHA-256 `81315e9d0aa3f1d05084f60196ba7cac9e5eaa913d0783c1cdfe4c3b4f12160c`). The standalone fixture renders a 640 × 470 software frame and traverses the live Slint item tree under the active results list. This counts instantiated native rows, including section headings. All four archived baseline counts fail the viewport bound of 64. Both baseline sizes were observed offscreen after the large real-window attempt exceeded its observation window. The Windows winit/software consumer built from the audited `e6e828a` archive (SHA-256 `5e097aeb88d678131f1fb350f30bd02b639191958cbfb7277e80286b3469179a`) repeated all six viewport cases and reproduced the offscreen counts below.
+The native baseline was the audited Cargo archive from `3bfe994` (SHA-256 `81315e9d0aa3f1d05084f60196ba7cac9e5eaa913d0783c1cdfe4c3b4f12160c`). The standalone fixture renders a 640 × 470 software frame and traverses the live Slint item tree under the active results list. This counts instantiated native rows, including section headings. All four archived baseline counts fail the viewport bound of 64. Both baseline sizes were observed offscreen after the large real-window attempt exceeded its observation window. Consumers built from the audited `e6e828a` archive (SHA-256 `5e097aeb88d678131f1fb350f30bd02b639191958cbfb7277e80286b3469179a`) repeated all six viewport cases and reproduced the offscreen counts below on Windows winit and on both Fedora 44 WSLg protocols. The Wayland client committed a shared-memory buffer and the XWayland client mapped a viewable window. Both smoke receipts recorded status 0.
 
 | Options | Logical native rows | Archived rows at open, both controls | Viewport rows at open, ComboBox / Autocomplete | Viewport rows after wheel, ComboBox / Autocomplete |
 | ---: | ---: | ---: | ---: | ---: |
@@ -251,11 +251,11 @@ The native baseline was the audited Cargo archive from `3bfe994` (SHA-256 `81315
 | 2,048 | 2,080 | 2,080 | 11 / 12 | 13 / 13 |
 | 16,384 | 16,640 | Unmeasured | 11 / 12 | 13 / 13 |
 
-The native viewport was 192 × 320 logical pixels. Down skipped the heading and disabled row. A directly scrolled test retained the active option outside the viewport. A directed wheel event moved the first visible row without reading the source model again. Up from a cleared active key reached the last option, scrolled its provider node fully into view, and preserved its logical index through recycling. Reaching the end requested one page and exposed the named append indicator. Enter committed at 512 and 2,048 options. A directed primary press and release committed at 16,384 options. Both controls then narrowed the list to one heading and the matching option. The established [loading trace](#editable-menu-loading-comparison) covers asynchronous replacement and the named empty state.
+The native viewport was 192 × 320 logical pixels. Down skipped the heading and disabled row. A directly scrolled test retained the active option outside the viewport. A directed wheel event moved the first visible row without reading the source model again. Up from a cleared active key reached the last option, scrolled its item-tree node fully into view, and preserved the logical index exposed by that node through recycling. Reaching the end requested one page and exposed the named append indicator. Enter committed at 512 and 2,048 options. A directed primary press and release committed at 16,384 options. Both controls then narrowed the list to one heading and the matching option. The established [loading trace](#editable-menu-loading-comparison) covers asynchronous replacement and the named empty state through separate platform provider probes.
 
 The pinned ComboBox mounted 15 option nodes at open and after wheel, and 16 after distant keyboard navigation, at both 2,048 and 16,384 options. This DOM count excludes headings. It committed `row-2047` and `row-16383`, the same stable keys as native. Its active descendant was present but clipped during the measured Up/Enter sequence. The browser filtered to one option at 2,048. The 16,384-option grouped filter reproducibly produced React error #185. The S2 Autocomplete export delegates virtualization to the supplied collection. The browser's large-list trace exercises its built-in virtualized ComboBox.
 
-These are single-run debug measurements in milliseconds. Native open, wheel and filter run from dispatch or model publication to a completed software snapshot, before the tree count. Wheel includes a 205 ms settling wait. Selection runs from directed input through the synchronous action callback. The open samples include model installation and filtering. The browser uses DOM readiness after scripted input. These endpoints establish workload and row counts independently of display presentation.
+These are single-run native offscreen debug measurements in milliseconds. Open, wheel and filter run from dispatch or model publication to a completed software snapshot, before the tree count. Wheel includes a 205 ms settling wait. Selection runs from directed input through the synchronous action callback. The open samples include model installation and filtering.
 
 | Options | Baseline open, ComboBox / Autocomplete | Viewport open | Wheel | Filter | Select |
 | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -263,7 +263,19 @@ These are single-run debug measurements in milliseconds. Native open, wheel and 
 | 2,048 | 17,265 / 17,987 | 305 / 431 | 287 / 315 | 174 / 244 | 56 / 40 |
 | 16,384 | Unmeasured | 2,755 / 3,000 | 884 / 783 | 2,093 / 1,261 | 806 / 530 |
 
-The source model read counters distinguish realization from filtering. At 16,384 options the open workload read 166,400 source rows across its binding and input steps, wheel read zero, and filtering read 33,280. Larger models still increase host-model work when the collection or query changes. No physical presentation or screen-reader speech timing was measured.
+The extracted winit/software debug clients reported the following milliseconds at 16,384 options. Each cell lists ComboBox / Autocomplete.
+
+| Client | Open | Wheel | Filter | Select |
+| --- | ---: | ---: | ---: | ---: |
+| Windows | 4,620 / 4,558 | 2,803 / 3,006 | 1,289 / 1,522 | 616 / 432 |
+| WSLg Wayland | 5,119 / 4,257 | 2,714 / 2,696 | 1,169 / 1,339 | 528 / 369 |
+| WSLg XWayland | 5,100 / 4,275 | 2,762 / 2,670 | 1,229 / 1,408 | 534 / 367 |
+
+The browser used DOM readiness after scripted input. At 2,048 options it observed 64 ms for open, 9 ms for wheel, 41 ms for filter and 8 ms for select. At 16,384 it observed 44 ms for open, 7 ms for wheel and 20 ms for select. These endpoints establish workload and row counts independently of display presentation.
+
+The source model read counters distinguish realization from filtering. At 16,384 options the open workload read 166,400 source rows across its binding and input steps, wheel read zero, and filtering read 33,280. Larger models still increase host-model work when the collection or query changes.
+
+All three archived clients repeated the independent async completions, hidden and restored paging, disabled gating, and the existing loading comparison. UI Automation on Windows and AT-SPI on each WSLg protocol passed all 11 loading and completed states, including editor focus, named progress and the empty text. The Windows probe uses the exact JSON key spelling for PowerShell's ordered hashtable. Windows also passed the four regular menu profiles, four nested menu profiles, both trigger densities and all 56 localized-filter cases. Physical input, physical presentation timing, screen-reader speech, macOS, and Linux outside WSLg remain unmeasured.
 
 Stage `menus-consumer` against the extracted audited Cargo archive with `stageFixture` from `tools/distribution/consumer.mjs` and build from its lockfile. The baseline counting mode also works against the parent archive. Use a fresh directory for each run.
 
@@ -273,6 +285,16 @@ node reference/menus.mjs "$project/reference" "$out/chromium" --virtual-rows
 & $client "$out/software" --virtual-offscreen
 & "$project/tools/with-desktop.ps1" -Program $client -ArgumentList @("$out/windows", '--virtual-rows')
 node tools/compare-menu-virtual-rows.mjs "$out/baseline" "$out/chromium" "$out/software" "$out/windows"
+```
+
+On WSLg, use the protocol-specific archive executables and guarded desktop queue described for the loading trace. Run each profile with the same software renderer and scale.
+
+```sh
+export SLINT_SCALE_FACTOR=1
+frame_args=()
+if [[ $protocol == wayland ]]; then frame_args+=(--frameless); fi
+python3 tools/linux/smoke.py --timeout 120 --require-exit --logs "$out/virtual-$protocol-receipt" \
+  "$protocol" "$client" "$out/virtual-$protocol" --virtual-rows "${frame_args[@]}"
 ```
 
 ## Known differences
