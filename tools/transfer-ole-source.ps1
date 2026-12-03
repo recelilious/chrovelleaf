@@ -9,6 +9,7 @@ public static class OleFixtureWindow {
     [DllImport("user32.dll")]
     public static extern bool ShowWindow(IntPtr hwnd, int command);
 }
+
 '@
 $form = [System.Windows.Forms.Form]::new()
 $form.Text = 'Chrovelleaf OLE Source'
@@ -27,13 +28,25 @@ $paths = [string[]]@((Join-Path $Directory $file), (Join-Path $Directory 'Second
 foreach ($path in $paths) {
     if (!(Test-Path -LiteralPath $path -PathType Leaf)) { throw "Fixture file is missing: $path" }
 }
+$lastFeedback = @{}
+$surface.Add_GiveFeedback({
+    param($sender, $eventArgs)
+    $point = [System.Windows.Forms.Cursor]::Position
+    $line = "ole-source-feedback:$($eventArgs.Effect):$($point.X),$($point.Y)"
+    if ($lastFeedback.line -cne $line) {
+        [Console]::WriteLine($line)
+        $lastFeedback.line = $line
+    }
+})
 $surface.Add_MouseDown({
     param($sender, $eventArgs)
     if ($eventArgs.Button -ne 'Left') { return }
     [Console]::WriteLine('ole-source-mousedown')
     $payload = [System.Windows.Forms.DataObject]::new()
     $payload.SetData([System.Windows.Forms.DataFormats]::FileDrop, $paths)
-    [void]$sender.DoDragDrop($payload, [System.Windows.Forms.DragDropEffects]::Copy)
+    $lastFeedback.Clear()
+    $effect = $sender.DoDragDrop($payload, [System.Windows.Forms.DragDropEffects]::Copy)
+    [Console]::WriteLine("ole-source-result:$effect")
 })
 $show = [System.Windows.Forms.Timer]::new()
 $show.Interval = 200

@@ -280,6 +280,10 @@
       "kind": "rust",
       "origins": ["chrovelleaf"]
     },
+    "src/transfer/windows_drop.rs": {
+      "kind": "rust",
+      "origins": ["chrovelleaf"]
+    },
     "src/transfer/wayland_drop.rs": {
       "kind": "rust",
       "origins": ["chrovelleaf"]
@@ -759,6 +763,12 @@
     },
     "docs/notifications.md": {
       "kind": "documentation",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "src/overlays.rs": {
+      "kind": "rust",
       "origins": [
         "chrovelleaf"
       ]
@@ -1669,6 +1679,10 @@
     }
   },
   "runtimeFeatures": {
+    "windows-drop-target": [
+      {"name": "windows", "version": "0.62.2", "target": "cfg(target_os = \"windows\")", "license": "MIT OR Apache-2.0"},
+      {"name": "windows-core", "version": "0.62.2", "target": "cfg(target_os = \"windows\")", "license": "MIT OR Apache-2.0"}
+    ],
     "wayland-file-drop": [
       {
         "name": "wayland-client",
@@ -1717,6 +1731,14 @@
         "version": "0.17.2",
         "target": null,
         "license": "MIT"
+      }
+    ],
+    "overlay-exit-paint": [
+      {
+        "name": "slint",
+        "version": "1.19.1",
+        "target": "cfg(any(target_os = \"windows\", target_os = \"macos\", target_os = \"linux\"))",
+        "license": "GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-3.0"
       }
     ],
     "native-preferences": [

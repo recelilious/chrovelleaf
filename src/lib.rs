@@ -11,6 +11,12 @@ pub mod date_locale;
 ))]
 pub mod preferences;
 
+#[cfg(all(
+    feature = "overlay-exit-paint",
+    any(target_os = "windows", target_os = "macos", target_os = "linux")
+))]
+pub mod overlays;
+
 pub mod cards;
 mod cards_tokens;
 pub mod notifications;

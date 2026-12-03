@@ -205,13 +205,20 @@ function retainArchive(archive, name, directory) {
 }
 
 function hasReviewedDependencies(pkg, policy) {
-  const expected = Object.values(policy).flat();
-  if (pkg.features.default?.length || pkg.dependencies.length !== expected.length) return false;
+  // Cargo declares a shared optional dependency once across features.
+  const declarations = new Map();
+  for (const member of Object.values(policy).flat()) {
+    const key = JSON.stringify([member.name, member.target]);
+    const previous = declarations.get(key);
+    if (previous && !isDeepStrictEqual(previous, member)) return false;
+    declarations.set(key, member);
+  }
+  if (pkg.features.default?.length || pkg.dependencies.length !== declarations.size) return false;
   for (const [feature, members] of Object.entries(policy)) {
     const enabled = members.map(({name}) => 'dep:' + name).sort();
     if (!isDeepStrictEqual([...(pkg.features[feature] ?? [])].sort(), enabled)) return false;
   }
-  return expected.every(({name, version, target}) => pkg.dependencies.some(dep =>
+  return [...declarations.values()].every(({name, version, target}) => pkg.dependencies.some(dep =>
     dep.name === name && dep.req === '=' + version && dep.target === target &&
     dep.optional && !dep.kind && !dep.rename && !dep.path && !dep.registry &&
     dep.source === 'registry+https://github.com/rust-lang/crates.io-index'));

@@ -10,6 +10,9 @@ pub use chooser::{choose_paths, FileDialogOptions};
 #[cfg(all(windows, feature = "windows-drag-source"))]
 pub mod windows_drag;
 
+#[cfg(all(windows, feature = "windows-drop-target"))]
+pub mod windows_drop;
+
 #[cfg(all(target_os = "linux", feature = "wayland-file-drop"))]
 pub mod wayland_drop;
 

@@ -9,6 +9,10 @@ export enum OverlayPlacement { top, bottom, left, right, start, end }
 export enum OverlayAlignment { center, start, end }
 export struct OverlayAnchor { x: length, y: length, width: length, height: length }
 
+export global OverlayExitCapture {
+    callback sample(length, length, length, length, bool) -> image;
+}
+
 // Rounded tip from React Spectrum S2 1.8.2, src/Popover.tsx, Apache-2.0.
 // Convert its 18 × 10 viewBox into the 18 × 9 CSS viewport, then rotate around
 // the edge attachment point. Coordinates stay in logical pixels on winit/software.
@@ -124,19 +128,32 @@ export component OverlayLayer inherits Rectangle {
     private property <bool> outside-armed;
     private property <bool> has-presented;
     private property <int> pending-focus;
+    private property <image> retained-exit-paint;
+    private property <image> empty-exit-paint;
+    private property <bool> sampling-exit-paint;
+    private property <bool> white-sample;
+    private property <OverlayAnchor> sample-bounds;
+    private property <bool> exit-clock-pending;
+    private property <bool> holding-exit: !root.open && root.exit-clock-pending
+        && !root.reduced-motion && !root.snap-transition;
+    private property <float> held-progress;
+    private property <float> held-backdrop-progress;
+    private property <length> held-travel-x;
+    private property <length> held-travel-y;
 
     // Reversible transitions retain their current opacity when the host changes open mid-flight.
-    private property <float> backdrop-progress: root.open ? 1 : 0;
+    private property <float> backdrop-progress: root.exit-clock-pending ? 1 : root.open ? 1 : 0;
     animate backdrop-progress {
         duration: root.reduced-motion ? 0ms : root.open ? SpectrumOverlayTokens.modal-enter : SpectrumOverlayTokens.modal-exit;
         easing: ease;
     }
     // Keep the animation current while showing the final state of an instant handover.
     private property <float> progress: {
+        if (root.holding-exit) { return root.held-progress; }
         let motion = root.animated-progress;
         return root.snap-transition ? (root.open ? 1 : 0) : motion;
     }
-    private property <float> animated-progress: root.open ? 1 : 0;
+    private property <float> animated-progress: root.exit-clock-pending ? 1 : root.open ? 1 : 0;
     animate animated-progress {
         duration: root.reduced-motion || root.snap-transition ? 0ms : root.modal
             ? (root.open ? SpectrumOverlayTokens.modal-enter : SpectrumOverlayTokens.modal-exit)
@@ -146,15 +163,17 @@ export component OverlayLayer inherits Rectangle {
             : root.open ? ease : SpectrumOverlayTokens.ease-exit;
     }
     private property <length> travel-x: {
+        if (root.holding-exit) { return root.held-travel-x; }
         let motion = root.animated-travel-x;
         return root.snap-transition ? (root.open ? 0px : root.slide-x) : motion;
     }
     private property <length> travel-y: {
+        if (root.holding-exit) { return root.held-travel-y; }
         let motion = root.animated-travel-y;
         return root.snap-transition ? (root.open ? 0px : root.slide-y) : motion;
     }
-    private property <length> animated-travel-x: root.open ? 0px : root.slide-x;
-    private property <length> animated-travel-y: root.open ? 0px : root.slide-y;
+    private property <length> animated-travel-x: root.exit-clock-pending ? 0px : root.open ? 0px : root.slide-x;
+    private property <length> animated-travel-y: root.exit-clock-pending ? 0px : root.open ? 0px : root.slide-y;
     animate animated-travel-x, animated-travel-y {
         duration: root.reduced-motion || root.snap-transition ? 0ms : root.modal ? SpectrumOverlayTokens.modal-enter
             : SpectrumOverlayTokens.anchor-duration;
@@ -192,20 +211,55 @@ export component OverlayLayer inherits Rectangle {
 
     public function dismiss() { root.close-overlay(OverlayDismissReason.programmatic); }
 
+    public function retain-exit-paint() {
+        if (root.interactive && !root.sampling-exit-paint && !root.reduced-motion
+            && !root.snap-transition && root.progress > 0) {
+            root.sample-bounds = root.surface-bounds;
+            let bounds = root.sample-bounds;
+            root.white-sample = false;
+            root.sampling-exit-paint = true;
+            let black = OverlayExitCapture.sample(bounds.x, bounds.y, bounds.width, bounds.height, false);
+            if (black.width > 0) {
+                root.white-sample = true;
+                root.retained-exit-paint = OverlayExitCapture.sample(bounds.x, bounds.y, bounds.width, bounds.height, true);
+            } else {
+                root.retained-exit-paint = root.empty-exit-paint;
+            }
+            root.sampling-exit-paint = false;
+            root.exit-clock-pending = root.retained-exit-paint.width > 0;
+            if (root.exit-clock-pending) {
+                // Resolve the staged targets before open changes so the old
+                // event's clock cannot mark the eventual exit bindings dirty.
+                root.held-progress = root.animated-progress;
+                root.held-backdrop-progress = root.backdrop-progress;
+                root.held-travel-x = root.animated-travel-x;
+                root.held-travel-y = root.animated-travel-y;
+            }
+        }
+    }
+
     public function close-overlay(reason: OverlayDismissReason) {
-        if (root.open && root.active-layer) {
-            root.open = false;
-            root.open-changed(false);
-            root.closed(reason);
+        if (root.open && root.active-layer && !root.sampling-exit-paint) {
+            root.retain-exit-paint();
+            if (root.open) {
+                root.open = false;
+                root.open-changed(false);
+                root.closed(reason);
+            }
         }
     }
 
     function update-open() {
         root.outside-armed = false;
         if (root.open) {
+            root.exit-clock-pending = false;
+            root.retained-exit-paint = root.empty-exit-paint;
             root.has-presented = !root.passive;
             if (root.interactive) { root.pending-focus = 1; }
         } else {
+            if (root.reduced-motion || root.snap-transition || root.progress <= 0) {
+                root.retained-exit-paint = root.empty-exit-paint;
+            }
             root.pending-focus = 0;
             if (root.has-presented) {
                 root.has-presented = false;
@@ -220,6 +274,16 @@ export component OverlayLayer inherits Rectangle {
         root.content-height = root.measured-height;
     }
     changed open => { root.update-open(); }
+    changed progress => {
+        if (!root.open && root.progress <= 0) { root.retained-exit-paint = root.empty-exit-paint; }
+    }
+    // Snapshot work can span an animation interval. Start the exit on a fresh
+    // event-loop tick while logical dismissal has already excluded live input.
+    Timer {
+        interval: 1ms;
+        running: !root.open && root.exit-clock-pending;
+        triggered => { root.exit-clock-pending = false; }
+    }
     changed interactive => {
         if (!root.interactive) { root.outside-armed = false; }
     }
@@ -241,7 +305,7 @@ export component OverlayLayer inherits Rectangle {
         width: 100%;
         height: 100%;
         background: SpectrumOverlayTokens.backdrop;
-        opacity: root.backdrop-progress;
+        opacity: root.holding-exit ? root.held-backdrop-progress : root.backdrop-progress;
     }
 
     shield := TouchArea {
@@ -302,12 +366,14 @@ export component OverlayLayer inherits Rectangle {
     }
 
     panel := Rectangle {
-        x: root.panel-x + root.travel-x;
-        y: root.panel-y + (root.modal && !root.open ? 0px : root.travel-y);
+        x: root.sampling-exit-paint ? root.sample-bounds.x - root.absolute-position.x
+            : root.panel-x + root.travel-x;
+        y: root.sampling-exit-paint ? root.sample-bounds.y - root.absolute-position.y
+            : root.panel-y + (root.modal && !root.open ? 0px : root.travel-y);
         width: max(0px, root.panel-width);
         height: max(0px, root.panel-height);
         visible: root.open || root.progress > 0;
-        opacity: root.progress;
+        opacity: root.sampling-exit-paint ? 1 : root.progress;
 
         // In the reference the filter values are Gaussian standard deviations.
         // Slint box shadow blur takes twice that value.
@@ -351,6 +417,27 @@ export component OverlayLayer inherits Rectangle {
             panel-height: panel.height;
             fill: root.arrow-fill;
             stroke: root.outline-color;
+        }
+
+        if !root.open && !root.passive && !root.reduced-motion && !root.snap-transition
+            && root.progress > 0 && root.retained-exit-paint.width > 0: Rectangle {
+            width: 100%;
+            height: 100%;
+            border-radius: root.panel-radius;
+            clip: true;
+            Image {
+                width: 100%;
+                height: 100%;
+                source: root.retained-exit-paint;
+                image-fit: fill;
+                accessible-role: none;
+            }
+        }
+
+        if root.sampling-exit-paint: Rectangle {
+            width: 100%;
+            height: 100%;
+            background: root.white-sample ? white : black;
         }
 
         scope := OverlayKeyGate {

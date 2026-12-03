@@ -7,7 +7,9 @@ param(
     [switch]$CancelOnly,
     [switch]$AcceptOnly,
     [switch]$FocusOnly,
-    [switch]$SourceOnly
+    [switch]$SourceOnly,
+    [switch]$TargetOnly,
+    [ValidateSet(1,2)][int]$TargetScale = 1
 )
 $ErrorActionPreference = 'Stop'
 if ($CancelOnly -or $AcceptOnly) { $SkipOle = $true }
@@ -31,6 +33,7 @@ public static class TransferInput {
     [DllImport("user32.dll")] private static extern IntPtr WindowFromPoint(Point point);
     [DllImport("user32.dll")] private static extern IntPtr GetAncestor(IntPtr window, uint flags);
     [DllImport("user32.dll")] private static extern bool ClientToScreen(IntPtr window, ref Point point);
+    [DllImport("user32.dll")] public static extern uint GetDpiForWindow(IntPtr window);
     [DllImport("user32.dll")] private static extern IntPtr GetDC(IntPtr window);
     [DllImport("user32.dll")] private static extern int ReleaseDC(IntPtr window, IntPtr dc);
     [DllImport("gdi32.dll")] private static extern bool BitBlt(IntPtr dest, int x, int y, int width, int height,
@@ -471,12 +474,132 @@ function Test-Ole($Target, $TargetHandle, $Directory, $Log, $File) {
     Write-Output 'Windows transfer fixture passed native OLE hover, cancellation and two-path delivery.'
 }
 
+function Test-PreciseTarget($File) {
+    $targetTitle = 'Chrovelleaf Windows File Drop'
+    $sourceTitle = 'Chrovelleaf OLE Source'
+    $previousScale = $env:SLINT_SCALE_FACTOR
+    try {
+        $env:SLINT_SCALE_FACTOR = [string]$TargetScale
+        foreach ($mode in 'enabled', 'disabled') {
+            $targetLog = Join-Path $Output "$mode-target.log"
+            $sourceLog = Join-Path $Output "$mode-source.log"
+            $arguments = @('--windows-drop-target')
+            if ($mode -eq 'disabled') { $arguments += '--disable-right' }
+            $receiver = Start-Process $Executable -ArgumentList $arguments -PassThru -WindowStyle Hidden `
+                -RedirectStandardOutput $targetLog -RedirectStandardError (Join-Path $Output "$mode-target-errors.log")
+            $sender = $target = $source = $null
+            try {
+                $target = Wait-For 'precise OLE target' { Top-Window $targetTitle $receiver.Id }
+                Wait-Log $targetLog "target-ready:scale=$TargetScale"
+                $targetHandle = [IntPtr]$target.Current.NativeWindowHandle
+                if (![TransferInput]::SetWindowPos($targetHandle, [IntPtr]::new(-1), 120, 180, 0, 0, 0x11)) {
+                    throw 'Could not position the file drop target.'
+                }
+                $nativeDpi = [TransferInput]::GetDpiForWindow($targetHandle)
+                if (!$nativeDpi) { throw 'Could not read the Win32 window DPI.' }
+                $directory = ((Lines $targetLog) -match '^target-fixtures:' | Select-Object -First 1).Substring('target-fixtures:'.Length)
+                $peer = Join-Path $PSScriptRoot 'transfer-ole-source.ps1'
+                $command = '-NoProfile -ExecutionPolicy Bypass -Sta -File "{0}" -Directory "{1}"' -f $peer, $directory
+                $sender = Start-Process powershell.exe -ArgumentList $command -PassThru -WindowStyle Hidden `
+                    -RedirectStandardOutput $sourceLog -RedirectStandardError (Join-Path $Output "$mode-source-errors.log")
+                $source = Wait-For 'external file sender' { Top-Window $sourceTitle $sender.Id }
+                Wait-Log $sourceLog 'ole-source-ready'
+                $sourceHandle = [IntPtr]$source.Current.NativeWindowHandle
+                $sourcePoint = [TransferInput]::ClientPoint($sourceHandle, 120, 65)
+                $points = @{
+                    left = [TransferInput]::ClientPoint($targetHandle, (60 * $TargetScale), (60 * $TargetScale));
+                    inner = [TransferInput]::ClientPoint($targetHandle, (80 * $TargetScale), (65 * $TargetScale));
+                    right = [TransferInput]::ClientPoint($targetHandle, (210 * $TargetScale), (70 * $TargetScale));
+                    outside = [TransferInput]::ClientPoint($targetHandle, (330 * $TargetScale), (80 * $TargetScale));
+                }
+                $routes = if ($mode -eq 'enabled') { @('right','left','outside') } else { @('right') }
+                $attempt = 0
+                foreach ($destination in $routes) {
+                    $attempt++
+                    $accept = $mode -eq 'enabled' -and $destination -ne 'outside'
+                    $start = if ($destination -eq 'left') { 'right' } else { 'left' }
+                    $startZone = if ($start -eq 'left') { 0 } else { 1 }
+                    $entered = @((Lines $targetLog) -match "^target-enter:${startZone}:").Count
+                    $point = $points[$destination]
+                    $effectLine = "ole-source-feedback:Copy:$($point.x),$($point.y)"
+                    $feedbackCount = @((Lines $sourceLog) -ceq $effectLine).Count
+                    if (![TransferInput]::MoveOnto($sourceHandle, $sourcePoint.x, $sourcePoint.y)) { throw 'File sender is obscured.' }
+                    [TransferInput]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero)
+                    try {
+                        Wait-Log $sourceLog 'ole-source-mousedown' $attempt
+                        $point = $points[$start]
+                        if (![TransferInput]::MoveOnto($targetHandle, $point.x, $point.y)) { throw 'Drop target is obscured.' }
+                        [void](Wait-For 'start zone' { @((Lines $targetLog) -match "^target-enter:${startZone}:").Count -gt $entered })
+                        if ($mode -eq 'enabled' -and $attempt -eq 1) {
+                            $inner = $points.inner
+                            if (![TransferInput]::MoveOnto($targetHandle, $inner.x, $inner.y)) { throw 'Left zone is obscured.' }
+                            $scaled = '{0},{1}' -f (80 * $TargetScale), (65 * $TargetScale)
+                            Wait-Log $targetLog "target-motion:0:${scaled}:80,65:60,40"
+                        }
+                        $point = $points[$destination]
+                        if (![TransferInput]::MoveOnto($targetHandle, $point.x, $point.y)) { throw 'Release point is obscured.' }
+                        if ($accept) {
+                            $zone = 1 - $startZone
+                            $logical = if ($zone) { '210,70:45,45' } else { '60,60:40,35' }
+                            $physical = if ($zone) { "$(210 * $TargetScale),$(70 * $TargetScale)" } else { "$(60 * $TargetScale),$(60 * $TargetScale)" }
+                            Wait-Log $targetLog "target-enter:${zone}:${physical}:$logical"
+                            Wait-Log $sourceLog $effectLine ($feedbackCount + 1)
+                        } else {
+                            $count = if ($mode -eq 'enabled') { 3 } else { 1 }
+                            Wait-Log $targetLog "target-exit:$startZone" $count
+                        }
+                        $cursor = [System.Windows.Forms.Cursor]::Position
+                        if ($cursor.X -ne $point.x -or $cursor.Y -ne $point.y) {
+                            throw 'The pointer left the intended release point.'
+                        }
+                    } finally { [TransferInput]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero) }
+                    $result = Wait-For 'OLE source completion' {
+                        (Lines $sourceLog) -match '^ole-source-result:' | Select-Object -Skip ($attempt - 1) -First 1
+                    }
+                    if ($accept) {
+                        if ($result -cne 'ole-source-result:Copy') {
+                            throw "A valid release reported $result."
+                        }
+                        Wait-Log $targetLog "target-release:${zone}:${physical}:$logical"
+                        Wait-Log $targetLog "target-drop:${zone}:Copy:$File|Second.txt"
+                    }
+                }
+                $left = '{0},{1}:60,60:40,35' -f (60 * $TargetScale), (60 * $TargetScale)
+                $inner = '{0},{1}:80,65:60,40' -f (80 * $TargetScale), (65 * $TargetScale)
+                $right = '{0},{1}:210,70:45,45' -f (210 * $TargetScale), (70 * $TargetScale)
+                $expected = @("target-enter:0:$left", 'target-exit:0')
+                if ($mode -eq 'enabled') {
+                    $expected = @(
+                        "target-enter:0:$left", "target-motion:0:$inner", 'target-exit:0',
+                        "target-enter:1:$right", "target-release:1:$right", "target-drop:1:Copy:$File|Second.txt", 'target-exit:1',
+                        "target-enter:1:$right", 'target-exit:1',
+                        "target-enter:0:$left", "target-release:0:$left", "target-drop:0:Copy:$File|Second.txt", 'target-exit:0',
+                        "target-enter:0:$left", 'target-exit:0'
+                    )
+                }
+                $events = (Lines $targetLog) -match '^target-(enter|motion|exit|release|drop):'
+                if (($events -join "`n") -cne ($expected -join "`n")) {
+                    throw "Unexpected $mode target events: $($events -join ', ')"
+                }
+                Write-Output "Native OLE $mode target passed at Win32 DPI $nativeDpi, Slint scale $TargetScale."
+            } finally {
+                if ($sender) { Stop-App $sender $source $null }
+                Stop-App $receiver $target $null
+            }
+        }
+    } finally { $env:SLINT_SCALE_FACTOR = $previousScale }
+}
+
 [IO.Directory]::CreateDirectory($Output) | Out-Null
 $env:TRANSFER_FIXTURE_DIR = $Output
 $file = 'Sample ' + [char]0x6587 + '.txt'
 $folder = 'Sample folder ' + [char]0x6587
 $chooseButton = 'Choose files' + [char]0x2026
 try {
+    if ($TargetOnly) {
+        Test-PreciseTarget $file
+        return
+    }
     if ($SourceOnly) {
         Test-NativeSource $file
         return

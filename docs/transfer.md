@@ -55,6 +55,28 @@ powershell.exe -NoProfile -Sta -File tools/native-drag-target.ps1
 
 After building the feature-enabled example, run `tools/check-transfer-windows.ps1` with `-SourceOnly` in `tools/with-desktop.ps1`. The script drives both windows, asserts the two exact drop effects and checks that Escape and the rejecting area deliver zero drops. It compares small target crops with and without the system preview and looks for both the card background and its blue badge beyond the pointer glyph. The source uses `take_snapshot` from Slint's software renderer to crop the `DragPreview` in physical pixels.
 
+### Incoming Windows files
+
+Enable `windows-drop-target` and run the example below. Drop a file from Explorer into either zone. The example replaces winit's file-drop registration for this HWND and forwards the OLE pointer's logical position to the selected DropZone. Add `--disable-right` to show the rejecting right zone.
+
+```powershell
+cargo run --locked --manifest-path examples/transfer/Cargo.toml --features windows-drop-target -- --windows-drop-target
+```
+
+A host integrating the adapter turns off winit's drag-and-drop registration before creating the HWND, attaches `WindowsFileDrop` on the owning UI thread, and drops the registration while the HWND is still alive. Supply the current render scale, a hit test in logical window coordinates, and callbacks that forward zone-local coordinates and report whether the host accepted the released batch. The adapter exposes native paths as Rust `PathBuf`. The example uses a UTF-8 Slint string model. [Windows incoming file contract](transfer-contract.md#windows-incoming-file-coordinates)
+
+To reproduce the two-process check, build the feature-enabled example and use the desktop lock. The script offers two private files from a WinForms OLE source. It tests movement between adjacent zones, release in either direction and rejection outside or over the disabled zone. It records native window DPI separately from the Slint scale.
+
+```powershell
+$exe = Join-Path $env:CARGO_TARGET_DIR 'debug/chrovelleaf-transfer.exe'
+foreach ($scale in 1, 2) {
+    $output = Join-Path $env:TRANSFER_OUTPUT_DIR "windows-target-$scale"
+    & ./tools/with-desktop.ps1 -Program powershell.exe -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', 'tools/check-transfer-windows.ps1', '-Executable', $exe, '-Output', $output, '-TargetOnly', '-TargetScale', $scale)
+}
+```
+
+### WSLg
+
 On Fedora WSLg, build the example once for each backend, as in the [WSLg guide](https://github.com/recelilious/chrovelleaf/blob/20205c5a343c07cc048b2b54988c4d20e45e5a24/docs/linux-wslg.md). File chooser builds use `wayland-devel` with the RFD default features. A desktop portal or Zenity supplies the Linux picker. Set `TRANSFER_OUTPUT` to the ignored Linux-visible artifacts directory. Run the following from Fedora. For any foreground-dependent run, invoke the Linux command through the Windows desktop lock.
 
 ```bash
@@ -87,6 +109,8 @@ The example built from a locally generated crate archive on Windows and on both 
 
 The outgoing source ran on Windows 11 with winit/software at scale 1. A separate WinForms process registered a genuine OLE target and used the Shell drop-target helper to display the source bitmap. The target received exactly one Copy and one Link, each with the Unicode text and two fixture paths. Escape and releasing over the rejecting region each produced cancellation. The 206 × 46 px preview changed the sampled 1,800 target pixels beyond the pointer, including the card and the blue count badge.
 
+The incoming adapter ran on Windows 11 build 26200 with Slint 1.19.1 and winit 0.30.13. At Win32 DPI 96, the right zone received a release at client physical `(210, 70)` with Slint scale 1 and `(420, 140)` with the Slint scale overridden to 2. Both releases resolved to window logical `(210, 70)` and zone-local `(45, 45)`. Each run crossed the adjacent zones in both directions, exited the old zone before entering the new one and copied one batch of two paths per accepted release. Releasing outside the zones or over the disabled right zone delivered no batch. The development peer still reported Copy in those rejecting regions. An instrumented run confirmed that the recipient returned `DROPEFFECT_NONE` from OLE hover and received `DragLeave` on release outside. A COM-level test also checks `DROPEFFECT_NONE` for a rejected point and a Move-only offer. Native DPI above 96, mixed-DPI monitors, and feedback from Explorer remain unverified.
+
 On Fedora 44, Weston 15.0.1 and GTK 3 delivered a genuine external Copy to the Slint receiver. The destination rejected plain text and Move-only URI offers. Leaving the zone within its surface and leaving the surface entirely each cleared the hover and delivered zero drops. The recipient logged an enter at `(35, 36)` and motion to `(59, 44)` before committing one batch of two unique paths. The GTK offer also included one duplicate, a comment, and non-local entries. In the same session, the stock Slint clipboard pasted text from the GTK client with the adapter enabled.
 
 | Environment | Window and transfer checks | Chooser checks |
@@ -115,7 +139,7 @@ Measured on the development host on 2026-12-02 using Chromium 141.0.7390.37 and 
 
 ## Known differences
 
-The winit 0.30.13 window event bridge uses window-wide incoming copy-only paths on Windows and X11. Hit testing for that bridge uses the destination center. The separate Slint pointer bridge supports in-window drags, including the live drag image and logical coordinates. Applications need additional integration for incoming system text and non-file URIs, desktop clipboard paste into the zone and drag announcements. The standalone trace uses a visible status for announcements.
+The stock winit 0.30.13 window event bridge uses the destination center when routing incoming files on Windows and X11. Windows hosts can opt into the OLE recipient for precise targeting of incoming file copies. The Slint pointer bridge supports in-window drags, including the live drag image and logical coordinates. Applications need additional integration for incoming system text and non-file URIs, desktop clipboard paste into the zone and drag announcements. The standalone trace uses a visible status for announcements.
 
 The Wayland adapter covers one surface and the initial seat. It allows Copy from a local URI list. Delivery relies on the compositor routing drag events to the adapter's data device alongside Slint's clipboard device. The measured run used private Fedora Weston. Projected WSLg, KWin, other compositors, seat changes and outgoing Wayland drags remain unverified by this fixture. The Rust adapter preserves native path bytes. The Slint sample requires UTF-8 when building its string model.
 
