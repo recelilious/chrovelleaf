@@ -98,6 +98,17 @@ export component TablesCheckbox inherits TablesSurface {
     }
 }
 
+component TableCellFocus inherits FocusScope {
+    in property <bool> current-cell;
+    callback cell-focus(bool);
+    focus-on-click: false;
+    focus-on-tab-navigation: false;
+    init => { if (current-cell) { self.focus(); } }
+    changed current-cell => { if (current-cell) { self.focus(); } }
+    focus-gained => { cell-focus(true); }
+    focus-lost => { cell-focus(false); }
+}
+
 export component Cell inherits TablesSurface {
     in property <TableCellData> cell-data;
     in property <TableAlignment> alignment;
@@ -111,16 +122,25 @@ export component Cell inherits TablesSurface {
     in property <bool> custom-content;
     in property <bool> cell-semantics: true;
     in property <bool> row-header;
+    in property <bool> current-cell;
+    callback cell-focus(bool);
+    callback cell-pressed(KeyEvent) -> EventResult;
+    callback cell-released(KeyEvent) -> EventResult;
     private property <length> inset: TablesTokens.cell-padding * self.scale;
 
     clip: true;
-    if cell-semantics: Rectangle {
+    if cell-semantics: TableCellFocus {
         width: parent.width;
         height: parent.height;
         accessible-role: text;
         accessible-label: root.cell-data.accessible-label == "" ? root.cell-data.text : root.cell-data.accessible-label;
         accessible-description: root.row-header ? @tr("Row header") : "";
         accessible-enabled: root.enabled;
+        enabled: root.enabled;
+        current-cell: root.current-cell;
+        cell-focus(focused) => { root.cell-focus(focused); }
+        key-pressed(event) => { return root.cell-pressed(event); }
+        key-released(event) => { return root.cell-released(event); }
     }
 
     if !custom-content: Text {
@@ -189,7 +209,7 @@ export component Column inherits Cell {
         else { root.sort(); }
     }
 
-    if has-sort || header-menu: Rectangle {
+    if has-sort || header-menu: TableCellFocus {
         width: max(0px, parent.width - root.handle-width);
         x: root.right-to-left ? root.handle-width : 0px;
         height: parent.height;
@@ -202,6 +222,11 @@ export component Column inherits Cell {
         accessible-expanded: root.header-menu && root.menu-open;
         accessible-action-default => { root.activate-header(); }
         accessible-action-expand => { if (root.header-menu && !root.menu-open) { root.activate-header(); } }
+        enabled: root.enabled;
+        current-cell: root.current-cell;
+        cell-focus(focused) => { root.cell-focus(focused); }
+        key-pressed(event) => { return root.cell-pressed(event); }
+        key-released(event) => { return root.cell-released(event); }
 
         TouchArea {
             width: parent.width;

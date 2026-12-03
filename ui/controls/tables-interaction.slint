@@ -106,7 +106,9 @@ export component TablesInteraction inherits TablesSurface {
     in property <int> page-size: 1;
     in property <bool> drag-enabled;
     in property <DropOperation> drop-operation: DropOperation.move;
-    out property <bool> focused: keys.has-focus;
+    in property <bool> content-focused;
+    in property <bool> focusable-content;
+    out property <bool> focused: keys.has-focus || content-focused;
     out property <bool> keyboard-focus-visible: focused && keyboard-focus;
     out property <string> drag-source-key;
     out property <string> drag-target-key;
@@ -123,7 +125,13 @@ export component TablesInteraction inherits TablesSurface {
 
     forward-focus: keys;
 
-    public function grab-focus() { keys.focus(); }
+    public function grab-focus() { if (!content-focused) { keys.focus(); } }
+
+    public function return-navigation-focus() {
+        pointer-focusing = true;
+        keys.focus();
+        pointer-focusing = false;
+    }
 
     public function begin-drag(key: string) {
         if (drag-enabled && enabled && key != "") {
@@ -164,6 +172,9 @@ export component TablesInteraction inherits TablesSurface {
 
     changed enabled => { if (!enabled) { end-drag(false); } }
     changed drag-enabled => { if (!drag-enabled) { end-drag(false); } }
+    changed focused => {
+        if (focusable-content && !focused) { send(CollectionIntent.leave-view, focused-index, "", "", {}); }
+    }
 
     function notify-drag(phase: TableDragPhase) {
         drag-event({phase: phase, source-key: drag-source-key, target-key: drag-target-key,
@@ -182,8 +193,54 @@ export component TablesInteraction inherits TablesSurface {
     public function point-focus() {
         pointer-focusing = true;
         keyboard-focus = false;
-        keys.focus();
+        if (!content-focused) { keys.focus(); }
         pointer-focusing = false;
+    }
+
+    public function handle-pressed(event: KeyEvent) -> EventResult {
+        let key = event.text;
+        if (key == Key.Tab || key == Key.Backtab || key == Key.Shift || key == Key.Control
+            || key == Key.Meta || key == Key.Alt || key == Key.AltGr) { return reject; }
+        root.keyboard-focus = true;
+        if (event.repeat && (key == Key.Space || key == Key.Return || key == Key.Escape || key == Key.F2)) { return accept; }
+        if (root.dragging) {
+            if (key == Key.Escape) { root.end-drag(false); return accept; }
+            if (key == Key.Return || key == Key.Space) { root.end-drag(true); return accept; }
+            if (key == Key.LeftArrow || key == Key.RightArrow) {
+                let later = (key == Key.RightArrow) != root.right-to-left;
+                root.target-drag(root.row-key(root.focused-index), later
+                    ? (root.drag-position == TableDropPosition.before ? TableDropPosition.on : TableDropPosition.after)
+                    : (root.drag-position == TableDropPosition.after ? TableDropPosition.on : TableDropPosition.before));
+                return accept;
+            }
+        } else if (root.special-key(event)) { return accept; }
+
+        let intent = key == Key.UpArrow ? CollectionIntent.previous
+            : key == Key.DownArrow ? CollectionIntent.next
+            : key == Key.Home ? CollectionIntent.first
+            : key == Key.End ? CollectionIntent.last
+            : key == Key.PageUp ? CollectionIntent.page-up
+            : key == Key.PageDown ? CollectionIntent.page-down
+            : key == Key.Escape ? CollectionIntent.clear
+            : key == Key.Return ? CollectionIntent.enter-down
+            : (key == "a" || key == "A") && root.modifier(event.modifiers) ? CollectionIntent.select-all
+            : CollectionIntent.search;
+        if (intent != CollectionIntent.search || !(event.modifiers.control || event.modifiers.meta || event.modifiers.alt)) {
+            if (root.send(intent, root.focused-index, "", key, event.modifiers)) {
+                if (root.dragging) { root.target-drag(root.row-key(root.focused-index), root.drag-position); }
+                return accept;
+            }
+        }
+        if (key == Key.Space && root.send(CollectionIntent.space, root.focused-index, "", key, event.modifiers)) { return accept; }
+        return reject;
+    }
+
+    public function handle-released(event: KeyEvent) -> EventResult {
+        if (event.text == Key.Return) {
+            root.send(CollectionIntent.enter-up, root.focused-index, "", "", {});
+            return accept;
+        }
+        return reject;
     }
 
     keys := FocusScope {
@@ -196,50 +253,10 @@ export component TablesInteraction inherits TablesSurface {
                 root.reveal-focused();
             }
         }
-        focus-lost => { root.send(CollectionIntent.leave-view, root.focused-index, "", "", {}); }
-        key-pressed(event) => {
-            let key = event.text;
-            if (key == Key.Tab || key == Key.Backtab || key == Key.Shift || key == Key.Control
-                || key == Key.Meta || key == Key.Alt || key == Key.AltGr) { return reject; }
-            root.keyboard-focus = true;
-            if (event.repeat && (key == Key.Space || key == Key.Return || key == Key.Escape || key == Key.F2)) { return accept; }
-            if (root.dragging) {
-                if (key == Key.Escape) { root.end-drag(false); return accept; }
-                if (key == Key.Return || key == Key.Space) { root.end-drag(true); return accept; }
-                if (key == Key.LeftArrow || key == Key.RightArrow) {
-                    let later = (key == Key.RightArrow) != root.right-to-left;
-                    root.target-drag(root.row-key(root.focused-index), later
-                        ? (root.drag-position == TableDropPosition.before ? TableDropPosition.on : TableDropPosition.after)
-                        : (root.drag-position == TableDropPosition.after ? TableDropPosition.on : TableDropPosition.before));
-                    return accept;
-                }
-            } else if (root.special-key(event)) { return accept; }
-
-            let intent = key == Key.UpArrow ? CollectionIntent.previous
-                : key == Key.DownArrow ? CollectionIntent.next
-                : key == Key.Home ? CollectionIntent.first
-                : key == Key.End ? CollectionIntent.last
-                : key == Key.PageUp ? CollectionIntent.page-up
-                : key == Key.PageDown ? CollectionIntent.page-down
-                : key == Key.Escape ? CollectionIntent.clear
-                : key == Key.Return ? CollectionIntent.enter-down
-                : (key == "a" || key == "A") && root.modifier(event.modifiers) ? CollectionIntent.select-all
-                : CollectionIntent.search;
-            if (intent != CollectionIntent.search || !(event.modifiers.control || event.modifiers.meta || event.modifiers.alt)) {
-                if (root.send(intent, root.focused-index, "", key, event.modifiers)) {
-                    if (root.dragging) { root.target-drag(root.row-key(root.focused-index), root.drag-position); }
-                    return accept;
-                }
-            }
-            if (key == Key.Space && root.send(CollectionIntent.space, root.focused-index, "", key, event.modifiers)) { return accept; }
-            return reject;
+        focus-lost => {
+            if (!root.focusable-content) { root.send(CollectionIntent.leave-view, root.focused-index, "", "", {}); }
         }
-        key-released(event) => {
-            if (event.text == Key.Return) {
-                root.send(CollectionIntent.enter-up, root.focused-index, "", "", {});
-                return accept;
-            }
-            return reject;
-        }
+        key-pressed(event) => { return root.handle-pressed(event); }
+        key-released(event) => { return root.handle-released(event); }
     }
 }

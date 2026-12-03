@@ -106,6 +106,17 @@ export component TableView inherits TablesInteraction {
     private property <int> edit-column-index: find-column(edit-column-key);
     private property <bool> edit-available: edit-row-index >= 0 && edit-column-index >= 0
         && !rows[edit-row-index].disabled && read-cell(rows[edit-row-index], edit-column-index).editable;
+    private property <bool> cell-has-focus;
+    private property <bool> can-focus-cell: self.enabled && self.focused && !editor.editing
+        && menu-key == "" && resized-key == "" && !self.dragging;
+    private property <bool> cell-in-viewport: focused-column >= first-column && focused-column < first-column + visible-columns
+        && (focus-header || (self.focused-index >= first-row && self.focused-index < first-row + visible-rows
+            && self.focused-index < rows.length && !rows[self.focused-index].disabled));
+    private property <bool> focus-row-only: can-focus-cell && !cell-in-viewport;
+    private property <int> observed-focus-column: -1;
+    private property <string> focused-column-key;
+    private property <string> key-at-focused-column: focused-column < 0 || focused-column >= column-count
+        ? "" : columns[focused-column].key;
 
     min-width: 120px * self.scale;
     preferred-height: header-height + step * 4 + 2 * edge;
@@ -118,7 +129,9 @@ export component TableView inherits TablesInteraction {
     accessible-label: accessible-name;
     accessible-enabled: self.enabled;
     accessible-item-count: row-count;
-    accessible-delegate-focus: focus-header ? -1 : self.focused-index;
+    accessible-delegate-focus: focus-header || cell-in-viewport ? -1 : self.focused-index;
+    focusable-content: true;
+    content-focused: cell-has-focus;
     page-size: max(1, floor(body.height / step));
     row-key(index) => { return index >= 0 && index < rows.length ? rows[index].key : ""; }
     column-at-offset(offset) => {
@@ -130,7 +143,11 @@ export component TableView inherits TablesInteraction {
     init => { if (should-load) { request-load(); } }
     changed should-load => { if (should-load) { request-load(); } }
     changed focused-index => { if (!focus-header) { scroll-to-cell(self.focused-index, focused-column); } }
-    changed focused-column => { scroll-column(focused-column); }
+    changed focused-column => { reconcile-focused-column(); scroll-column(focused-column); }
+    changed key-at-focused-column => { reconcile-focused-column(); }
+    changed focus-row-only => {
+        if (focus-row-only && cell-has-focus) { self.return-navigation-focus(); }
+    }
     changed data-width => { body.content-x = max(body.content-x, body.width - body.content-width); }
     changed rows-height => { body.content-y = max(body.content-y, body.height - body.content-height); }
     changed edit-available => { if (editor.editing && !edit-available) { editor.cancel(); } }
@@ -207,6 +224,25 @@ export component TableView inherits TablesInteraction {
 
     pure function body-row(index: int) -> TableRowData {
         return index < rows.length ? rows[index] : footer-rows[index - rows.length];
+    }
+
+    function report-cell-focus(focused: bool, row: int, column: int) {
+        cell-has-focus = focused;
+        if (!focused) { return; }
+        if (row >= 0 && row != self.focused-index) { focus-row-request(rows[row].key); }
+        focus-header = row < 0;
+        focused-column = column;
+    }
+
+    function reconcile-focused-column() {
+        if (focused-column != observed-focus-column || focused-column-key == "") {
+            observed-focus-column = focused-column;
+            focused-column-key = key-at-focused-column;
+        } else if (focused-column-key != key-at-focused-column) {
+            focused-column = resolve-column(focused-column-key, observed-focus-column);
+            if (focused-column < 0) { focus-header = false; }
+            scroll-column(focused-column);
+        }
     }
 
     pure function row-label(row: TableRowData) -> string {
@@ -369,9 +405,10 @@ export component TableView inherits TablesInteraction {
         }
         if (!tab-navigation && column-count > 0 && (key == Key.LeftArrow || key == Key.RightArrow)) {
             let later = (key == Key.RightArrow) != self.right-to-left;
-            focused-column = focused-column < 0 ? (later ? 0 : column-count - 1)
-                : max(-1, min(column-count - 1, focused-column + (later ? 1 : -1)));
-            if (focus-header) { focused-column = max(0, focused-column); }
+            let next = focused-column + (later ? 1 : -1);
+            if (focus-header) { focused-column = max(0, min(column-count - 1, next)); }
+            else if (focused-column < 0) { focused-column = later ? 0 : column-count - 1; }
+            else { focused-column = next >= column-count ? -1 : next; }
             return true;
         }
         return false;
@@ -409,6 +446,7 @@ export component TableView inherits TablesInteraction {
             drop-target: root.dragging && root.drag-target-key == self.row-data.key && root.drag-position == TableDropPosition.on;
             default-action => {
                 root.focus-header = false;
+                root.focused-column = -1;
                 root.point-focus();
                 root.send(CollectionIntent.accessible-default, self.row-index, self.row-data.key, "", {});
             }
@@ -434,6 +472,11 @@ export component TableView inherits TablesInteraction {
                 subdued-text: !parent.selected && !parent.footer;
                 focused: !root.focus-header && root.keyboard-focus-visible && root.focused-index == model-row
                     && root.focused-column == column-index;
+                current-cell: root.can-focus-cell && !root.focus-header && !parent.footer && self.enabled
+                    && root.focused-index == model-row && root.focused-column == column-index;
+                cell-focus(active) => { root.report-cell-focus(active, model-row, column-index); }
+                cell-pressed(event) => { return root.handle-pressed(event); }
+                cell-released(event) => { return root.handle-released(event); }
                 end-reserve: editable ? 28px * self.scale : 0px;
 
                 if self.editable && (root.coarse-input || parent.hovered || self.focused || self.cell-data.saving): Rectangle {
@@ -550,6 +593,8 @@ export component TableView inherits TablesInteraction {
                     checked: parent.selected;
                     label: parent.label;
                     toggle => {
+                        root.focus-header = false;
+                        root.focused-column = -1;
                         root.point-focus();
                         root.send(CollectionIntent.checkbox, parent.rendered-index, parent.key, "", {});
                     }
@@ -590,6 +635,10 @@ export component TableView inherits TablesInteraction {
             settings: root.settings;
             enabled: root.enabled;
             focused: root.focus-header && root.keyboard-focus-visible && root.focused-column == column-index;
+            current-cell: root.can-focus-cell && root.focus-header && self.enabled && root.focused-column == column-index;
+            cell-focus(active) => { root.report-cell-focus(active, -1, column-index); }
+            cell-pressed(event) => { return root.handle-pressed(event); }
+            cell-released(event) => { return root.handle-released(event); }
             resizing: root.resized-key == self.column-data.key;
             draggable-handle: false;
             header-menu: self.column-data.resizable;

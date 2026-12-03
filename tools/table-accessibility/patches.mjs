@@ -33,6 +33,22 @@ export const adapters = {
       '        const Collapse = 1 << 7;\n        const SelectRow = 1 << 8;\n        const DeselectRow = 1 << 9;'],
   ],
   'i-slint-backend-winit': [
+    ['accesskit.rs', '        if matches!(\n            role,\n            Role::Button',
+      `        if matches!(role, Role::GridCell | Role::RowHeader | Role::ColumnHeader)
+            && index(AccessibleStringProperty::ColumnIndex).is_some()
+            && !node.is_disabled()
+        {
+            node.add_action(Action::Focus);
+        }
+
+        if matches!(
+            role,
+            Role::Button`],
+    ['accesskit.rs', '                WindowInner::from_pub(window).set_focus_item(item, true, FocusReason::PointerClick);',
+      `                let cell = item.accessible_string_property(AccessibleStringProperty::TableRole)
+                    .is_some_and(|role| matches!(role.as_str(), "2" | "3" | "4"));
+                let reason = if cell { FocusReason::Programmatic } else { FocusReason::PointerClick };
+                WindowInner::from_pub(window).set_focus_item(item, true, reason);`],
     ['accesskit.rs', '            Action::Click => AccessibilityAction::Default,',
       `            Action::Click => AccessibilityAction::Default,
             Action::CustomAction => match request.data {
@@ -106,6 +122,85 @@ export const adapters = {
         }`],
   ],
   accesskit_windows: [
+    ['src/node.rs', '    IRangeValueProvider,\n    IScrollItemProvider,',
+      '    IRangeValueProvider,\n    IGridProvider,\n    IGridItemProvider,\n    IScrollItemProvider,'],
+    ['src/node.rs', '    fn is_selection_pattern_supported(&self) -> bool {',
+      `    fn is_grid_pattern_supported(&self) -> bool {
+        table_grid(self.node)
+    }
+
+    fn is_grid_item_pattern_supported(&self) -> bool {
+        table_cell(self.node) && containing_grid(*self.node).is_some()
+    }
+
+    fn grid_row_count(&self) -> i32 {
+        self.node.data().row_count().and_then(|count| i32::try_from(count).ok()).unwrap_or(0)
+    }
+
+    fn grid_column_count(&self) -> i32 {
+        self.node.data().column_count().and_then(|count| i32::try_from(count).ok()).unwrap_or(0)
+    }
+
+    fn grid_row(&self) -> i32 {
+        self.node.data().row_index().and_then(|row| i32::try_from(row).ok()).unwrap_or(-1)
+    }
+
+    fn grid_column(&self) -> i32 {
+        self.node.data().column_index().and_then(|col| i32::try_from(col).ok()).unwrap_or(-1)
+    }
+
+    fn is_selection_pattern_supported(&self) -> bool {`],
+    ['src/node.rs', 'patterns! {\n    (UIA_TogglePatternId',
+      `fn table_grid(node: &NodeRef<'_>) -> bool {
+    node.role() == Role::Table && node.data().row_count().is_some() && node.data().column_count().is_some()
+}
+
+fn table_cell(node: &NodeRef<'_>) -> bool {
+    matches!(node.role(), Role::GridCell | Role::RowHeader | Role::ColumnHeader)
+        && node.data().row_index().is_some() && node.data().column_index().is_some()
+}
+
+fn containing_grid(node: NodeRef<'_>) -> Option<NodeRef<'_>> {
+    let row = node.parent()?;
+    let grid = row.parent()?;
+    (row.role() == Role::Row && table_grid(&grid)).then_some(grid)
+}
+
+patterns! {
+    (UIA_GridPatternId, IGridProvider, IGridProvider_Impl, is_grid_pattern_supported, (
+        (UIA_GridRowCountPropertyId, RowCount, grid_row_count, i32),
+        (UIA_GridColumnCountPropertyId, ColumnCount, grid_column_count, i32)
+    ), (
+        fn GetItem(&self, row: i32, column: i32) -> Result<IRawElementProviderSimple> {
+            self.resolve_with_context(|grid, context| {
+                let (row, column) = (usize::try_from(row).map_err(|_| E_INVALIDARG)?, usize::try_from(column).map_err(|_| E_INVALIDARG)?);
+                if row >= grid.data().row_count().unwrap_or(0) || column >= grid.data().column_count().unwrap_or(0) {
+                    return Err(E_INVALIDARG.into());
+                }
+                let cell = grid.children()
+                    .find(|candidate| candidate.role() == Role::Row && candidate.data().row_index() == Some(row))
+                    .and_then(|row| row.children().find(|candidate| {
+                        table_cell(candidate) && candidate.data().column_index() == Some(column)
+                    }))
+                    .ok_or_else(element_not_available)?;
+                Ok(context.get_or_create_platform_node(cell.id()).into_interface())
+            })
+        }
+    )),
+    (UIA_GridItemPatternId, IGridItemProvider, IGridItemProvider_Impl, is_grid_item_pattern_supported, (
+        (UIA_GridItemRowPropertyId, Row, grid_row, i32),
+        (UIA_GridItemColumnPropertyId, Column, grid_column, i32)
+    ), (
+        fn RowSpan(&self) -> Result<i32> { Ok(1) },
+        fn ColumnSpan(&self) -> Result<i32> { Ok(1) },
+        fn ContainingGrid(&self) -> Result<IRawElementProviderSimple> {
+            self.resolve_with_context(|cell, context| {
+                let grid = containing_grid(cell).ok_or_else(element_not_available)?;
+                Ok(context.get_or_create_platform_node(grid.id()).into_interface())
+            })
+        }
+    )),
+    (UIA_TogglePatternId`],
     ['src/node.rs', '        if let Some(level) = self.node.level() {',
       `        let exposed_level = if self.node.role() == Role::TreeItem {
             self.node.level().and_then(|level| level.checked_add(1))
@@ -244,6 +339,7 @@ export const controls = [
             function set-native-selected(selected: bool) {
                 if (self.enabled && !self.footer && self.selectable && self.selected != selected) {
                     root.focus-header = false;
+                    root.focused-column = -1;
                     root.point-focus();
                     root.send(CollectionIntent.checkbox, self.row-index, self.row-data.key, "", {});
                 }

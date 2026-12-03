@@ -48,6 +48,15 @@ def exercise(process, command, extended, columns_only):
         node = find(name, role)
         return node.get_attributes() if node else {}
 
+    def projected_cell(table, row, column):
+        for candidate in atspi.descendants(table):
+            if candidate.get_role().value_nick not in ("table-cell", "row-header", "column-header"):
+                continue
+            coordinates = candidate.get_attributes()
+            if (coordinates.get("rowindex"), coordinates.get("colindex")) == (str(row), str(column)):
+                return candidate
+        return None
+
     def wait(label, test):
         deadline = time.monotonic() + 8
         error = None
@@ -227,6 +236,49 @@ def exercise(process, command, extended, columns_only):
     send("down")
     wait("table keyboard skips disabled Bravo without transferring selection", lambda:
          state("Charlie", row_role, ("focused",), ("selected",)) and state("Alpha", row_role, ("selected",)))
+    data_role = "table-cell" if extended else "label"
+    send("home")
+    wait("Alpha starts with row focus", lambda: state("Alpha", row_role, ("focused",)))
+    send("right")
+    wait("a horizontal move focuses Alpha's cell instead of its row", lambda:
+         state("Alpha", "row-header" if extended else data_role, ("focused",))
+         and state("Alpha", row_role, ("selected",), ("focused",)))
+    send("right")
+    wait("the next horizontal move focuses Alpha's quantity", lambda: state("10 units", data_role, ("focused",)))
+    if extended:
+        cell = projected_cell(inventory, 2, 2)
+        check(cell and cell.get_name() == "10 units" and cell.get_parent().get_name() == "Alpha"
+              and "focused" in atspi.describe(cell)["states"], "coordinate lookup returns the focused object")
+        check(projected_cell(inventory, 1, 1).get_name() == "Name", "coordinate lookup includes the header")
+        check(not projected_cell(inventory, 10, 2), "coordinate lookup omits the unrealized footer")
+    send("up")
+    wait("vertical movement reaches the Quantity header", lambda: state("Quantity", header_role, ("focused",)))
+    send("down")
+    wait("moving down preserves the column", lambda: state("10 units", data_role, ("focused",)))
+    send("down")
+    wait("vertical movement skips Bravo in the same column", lambda: state("30 units", data_role, ("focused",)))
+    send("f2")
+    wait("F2 moves native focus into the editor", lambda: state("Quantity", "text", ("focused",)))
+    send("escape")
+    wait("canceling the editor restores the cell", lambda: state("30 units", data_role, ("focused",)))
+    send("home")
+    wait("Home restores the first row in the current column", lambda: state("10 units", data_role, ("focused",)))
+    send("move-first-row")
+    wait("the focused cell follows its row key through a replacement model", lambda:
+         state("10 units", data_role, ("focused",))
+         and (not extended or attrs("10 units", data_role).get("rowindex") == "8"))
+    send("restore-first-row")
+    wait("returning the row restores its first logical position", lambda:
+         state("10 units", data_role, ("focused",))
+         and (not extended or attrs("10 units", data_role).get("rowindex") == "2"))
+    if extended:
+        check(projected_cell(inventory, 4, 2).grab_focus(), "request native focus on Charlie's quantity cell")
+        wait("native grab-focus reaches the requested body cell", lambda: state("30 units", data_role, ("focused",)))
+        check(projected_cell(inventory, 2, 2).grab_focus(), "request native focus on Alpha's quantity cell")
+        wait("returning native focus reaches Alpha's quantity", lambda: state("10 units", data_role, ("focused",)))
+    send("left")
+    send("left")
+    wait("moving left out of the first data cell returns to row focus", lambda: state("Alpha", row_role, ("focused",)))
     verify_column_actions()
 
 

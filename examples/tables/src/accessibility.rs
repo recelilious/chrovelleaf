@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
-use super::{node, publish_tree, update_first_column, State, TablesDemo};
+use super::{node, publish_table, publish_tree, update_first_column, State, TablesDemo};
 use slint::{
     platform::{Key, WindowEvent},
     ComponentHandle, SharedString, Timer, TimerMode,
@@ -56,6 +56,10 @@ fn send_input(app: &TablesDemo, state: &Rc<RefCell<State>>, command: &str) {
         "focus-tree" => app.invoke_focus_tree(),
         "down" => key(Key::DownArrow.into()),
         "left" => key(Key::LeftArrow.into()),
+        "right" => key(Key::RightArrow.into()),
+        "up" => key(Key::UpArrow.into()),
+        "home" => key(Key::Home.into()),
+        "f2" => key(Key::F2.into()),
         "escape" => key(Key::Escape.into()),
         "end" => key(Key::End.into()),
         "remove-sort-options" => update_first_column(app, state, |column| column.sortable = false),
@@ -69,6 +73,20 @@ fn send_input(app: &TablesDemo, state: &Rc<RefCell<State>>, command: &str) {
             column.max_width = 220.0;
         }),
         "space" => key(Key::Space.into()),
+        "move-first-row" => {
+            let mut model = state.borrow_mut();
+            let first = model.records.remove(0);
+            model.records.insert(6, first);
+            drop(model);
+            publish_table(app, state);
+        }
+        "restore-first-row" => {
+            let mut model = state.borrow_mut();
+            let first = model.records.remove(6);
+            model.records.insert(0, first);
+            drop(model);
+            publish_table(app, state);
+        }
         "table-tail" => app.invoke_table_jump(8, 3),
         other => panic!("unknown fixture input {other}"),
     }
