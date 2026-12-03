@@ -273,6 +273,12 @@ fn capture_profile(
         );
         for &index in &animated {
             assert!(
+                crop(&hidden, index, columns)
+                    .iter()
+                    .all(|pixel| (pixel.r, pixel.g, pixel.b) == (255, 255, 255)),
+                "hidden cells are clear"
+            );
+            assert!(
                 crop(&hidden, index, columns) == crop(&still_hidden, index, columns),
                 "hidden pixels do not change"
             );
@@ -310,6 +316,25 @@ fn capture_profile(
             window.set_stationary(true);
             advance(0);
             let still = snapshot(window);
+            for &index in &animated {
+                let cell = crop(&still, index, columns);
+                if samples[index].kind == IndicatorKind::Circle {
+                    assert!(
+                        cell == crop(&initial, index, columns),
+                        "stationary circle starts at twelve o'clock with a quarter arc"
+                    );
+                } else if !samples[index].side {
+                    let track = &cell[30 * 208..31 * 208];
+                    let blue = |p: &Rgba8Pixel| (p.r, p.g, p.b) == (59, 99, 251);
+                    let left = track.iter().position(blue).expect("stationary fill");
+                    let right = track.iter().rposition(blue).expect("stationary fill");
+                    assert!(
+                        (143..=147).contains(&(right - left + 1))
+                            && (206..=208).contains(&(left + right)),
+                        "stationary pill is centered at 70% width"
+                    );
+                }
+            }
             advance(350);
             assert_phase(&snapshot(window), &still);
             assert!(!window.window().has_active_animations());
@@ -330,7 +355,17 @@ fn capture_profile(
             window.set_hide_ancestor(false);
             advance(0);
             assert_phase(&snapshot(window), &frames[3]);
-            println!("Lifecycle: same phase across system changes, explicit stationary, direct hide restart, ancestor idle, and determinate idle");
+
+            window.set_follow_host_motion(true);
+            window.invoke_set_system_reduced(true);
+            advance(0);
+            assert_phase(&snapshot(window), &still);
+            assert!(!window.window().has_active_animations());
+            window.invoke_set_system_reduced(false);
+            advance(0);
+            assert_phase(&snapshot(window), &initial);
+            window.set_follow_host_motion(false);
+            println!("Lifecycle: phase 300 → 500 → 750 across system changes, explicit and host-bound stationary, direct hide restart, ancestor idle, and determinate idle");
         }
     }
     Ok(frames)

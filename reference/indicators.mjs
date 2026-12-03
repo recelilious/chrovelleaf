@@ -156,6 +156,10 @@ try {
     evidence.profiles[profile] = report;
     await context.close();
   }
+  for (const name of ['bar-moving', 'bar-moving-side', 'bar-moving-rtl', 'circle-moving']) {
+    assert.deepEqual(evidence.profiles.light.cases[name][0].frames, evidence.profiles.reduced.cases[name][0].frames,
+      `${name} phase geometry under reduced motion`);
+  }
   const lifecycle = await captureProgressLifecycle(browser, origin);
   await writeFile(join(output, 'reference-progress-lifecycle.json'), JSON.stringify({s2, chromium: browser.version(), ...lifecycle}, null, 2) + '\n');
   await writeFile(join(output, 'reference-indicators.json'), JSON.stringify(evidence, null, 2) + '\n');

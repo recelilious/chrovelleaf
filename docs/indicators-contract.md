@@ -41,7 +41,7 @@ The native default follows that continuation across system motion snapshots. The
 
 ## Accessibility
 
-The browser references are `react-aria-components/dist/private/{ProgressBar,Meter}.mjs` and `react-aria/dist/private/{progress/useProgressBar,meter/useMeter}.mjs`. Both use the visible label or an explicit name and publish the clamped numeric value, bounds and formatted text. Indeterminate progress retains only the name, role and bounds. Slint 1.19.1 provides a progress-indicator role and numeric value slot. The native Meter uses that role as a fallback for the unavailable meter role, and formatted text is the accessible description when it is exposed. The Slint/AccessKit adapter treats an empty `accessible-value` as a string and does not expose it as a current numeric value. Decorative geometry and visible text children do not expose additional accessible nodes.
+The browser references are `react-aria-components/dist/private/{ProgressBar,Meter}.mjs` and `react-aria/dist/private/{progress/useProgressBar,meter/useMeter}.mjs`. Both use the visible label or an explicit name and publish the clamped numeric value, bounds and formatted text. Indeterminate progress retains only the name, role and bounds. Slint 1.19.1 provides a progress-indicator role and numeric value slot. The native Meter uses that role as a fallback for the unavailable meter role, and formatted text is the accessible description when it is exposed. The Slint/AccessKit adapter treats an empty `accessible-value` as a string and does not expose it as a current numeric value. The visual labels have an empty accessible name so the progress node owns the name and value description.
 
 ## Verification conditions
 

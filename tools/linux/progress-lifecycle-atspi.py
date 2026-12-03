@@ -22,6 +22,7 @@ def inspect(process, nodes, _rules):
         rules += [{"name": name, "role": "progress-bar", "count": 0 if stage == 4 else 1,
                    "absentStates": ["focusable", "indeterminate"] if stage == 6 else ["focusable"],
                    "requiredStates": [] if stage == 6 else ["indeterminate"]} for name in NAMES]
+        rules += [{"name": name, "count": 0 if stage == 4 else 1} for name in NAMES]
         nodes = atspi.assert_tree(process, rules)
         readings = []
         for node in nodes:
@@ -47,7 +48,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="chrovelleaf-progress-atspi-") as directory:
         runtime = Path(directory)
         args.expected = runtime / "expected.json"
-        args.expected.write_text(json.dumps([{"name": BUTTON, "role": "push-button", "count": 1}]))
+        args.expected.write_text(json.dumps([{"name": BUTTON, "role": "button", "count": 1}]))
         atspi.verify(args, runtime, inspect)
 
 

@@ -29,6 +29,7 @@ export component IndicatorWindow inherits Window {
     in property <bool> hide-indeterminate;
     in property <bool> hide-ancestor;
     in property <bool> stationary;
+    in property <bool> follow-host-motion;
     in property <bool> lifecycle;
     in property <bool> compact;
     in property <bool> row-matrix;
@@ -92,7 +93,10 @@ export component IndicatorWindow inherits Window {
                 visible: !sample.indeterminate || !root.hidden;
                 static-color: sample.static-color;
                 container-color: sample.backdrop;
-                states [ stationary when root.still: { reduced-motion: true; } ]
+                states [
+                    stationary when root.still: { reduced-motion: true; }
+                    host when root.follow-host-motion: { reduced-motion: ChrovelleafTheme.reduced-motion; }
+                ]
             }
 
             if sample.kind == IndicatorKind.circle: ProgressCircle {
@@ -110,7 +114,10 @@ export component IndicatorWindow inherits Window {
                 visible: !sample.indeterminate || !root.hidden;
                 static-color: sample.static-color;
                 container-color: sample.backdrop;
-                states [ stationary when root.still: { reduced-motion: true; } ]
+                states [
+                    stationary when root.still: { reduced-motion: true; }
+                    host when root.follow-host-motion: { reduced-motion: ChrovelleafTheme.reduced-motion; }
+                ]
             }
 
             if sample.kind == IndicatorKind.meter: Meter {
