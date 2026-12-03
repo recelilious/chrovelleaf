@@ -39,6 +39,8 @@ def invoke(node):
 
 
 def check_exit(process, _nodes, _expected):
+    invoke(wait_for(process, "Independent origin"))
+    wait_for(process, "Independent child")
     time.sleep(5)
     invoke(wait_for(process, "Close independent probe"))
     live = invoke(wait_for(process, "Updated independent child"))
@@ -57,7 +59,7 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory(prefix="popover-atspi-") as temp:
         runtime = Path(temp)
         args.expected = runtime / "expected.json"
-        args.expected.write_text(json.dumps([{"name": "Independent child", "count": 1}]), encoding="utf-8")
+        args.expected.write_text(json.dumps([{"name": "Independent origin", "count": 1}]), encoding="utf-8")
         args.activate = None
         args.client = [str(args.executable.resolve()), "--frameless", "--probe-general-popover-ax"]
         atspi.verify(args, runtime, inspect=check_exit)

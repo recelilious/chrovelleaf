@@ -11,6 +11,16 @@ public struct Point { public int X; public int Y; }
 [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
 [DllImport("user32.dll")] private static extern void mouse_event(uint flags, uint x, uint y, uint data, UIntPtr extra);
 
+public static bool SetFixtureTopmost(IntPtr window, bool topmost) {
+    const uint NoSize = 0x0001, NoMove = 0x0002, NoActivate = 0x0010;
+    return SetWindowPos(window, new IntPtr(topmost ? -1 : -2), 0, 0, 0, 0, NoSize | NoMove | NoActivate);
+}
+
+public static IntPtr RootWindowAtCursor() {
+    Point point;
+    return GetCursorPos(out point) ? GetAncestor(WindowFromPoint(point), 2) : IntPtr.Zero;
+}
+
 private static bool CursorHitsForegroundWindow(IntPtr window, int x, int y) {
     const uint RootWindow = 2;
     Point point;
