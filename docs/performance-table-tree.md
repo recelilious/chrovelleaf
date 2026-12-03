@@ -112,7 +112,7 @@ All six 10 s idle runs observed zero redraws and zero lazy model reads. Process 
 
 ## Fedora WSLg results
 
-The WSLg builds used the same frozen archive as Windows, Fedora 44 x86-64, WSL2 kernel `6.6.114.1-microsoft-standard-WSL2`, WSLg 1.0.73, Rust 1.96.0 and Slint 1.19.1 winit/software. The suite launches one fresh process for each case and protocol. Each process warms up for two seconds before the 20-action or five-second idle sample. The edit and width workloads use 32 rows and four columns. Expansion starts at 32 visible items. The jump and idle workloads use one million lazy rows or items and the large table has 512 columns. Reported percentiles use the nearest-rank sample from each case. Linux virtual size counts mapped address space. Windows private commit uses a different memory counter.
+The WSLg builds used the same frozen archive as Windows, Fedora 44 x86-64, WSL2 kernel `6.6.114.1-microsoft-standard-WSL2`, WSLg 1.0.73, Rust 1.96.0 and Slint 1.19.1 winit/software. The results report one successful process per case and protocol. Each process warms up for two seconds before the 20-action or five-second idle sample. The edit and width workloads use 32 rows and four columns. Expansion starts at 32 visible items. The jump and idle workloads use one million lazy rows or items and the large table has 512 columns. Reported percentiles use the nearest-rank sample from each case. Linux virtual size counts mapped address space. Windows private commit uses a different memory counter.
 
 ### XWayland
 
@@ -144,7 +144,33 @@ Both idle processes spent zero measured CPU ticks at 100 ticks/s and performed z
 
 The Wayland-only client negotiated `xdg_shell`, committed shared-memory buffers to its toplevel surface and received `wl_surface.frame` callback completions. These callbacks indicate when the client may start drawing another frame. The server advertised `wp_presentation`, which the probe did not bind. The diagnostic trace therefore establishes the window and scheduling path. It contains no compositor presentation timestamps. [Wayland surface protocol](https://wayland.freedesktop.org/docs/html/apa.html#protocol-spec-wl_surface-request-frame) · [Presentation-time protocol](https://github.com/wayland-mirror/wayland-protocols/blob/main/stable/presentation-time/presentation-time.xml)
 
-The initial run and a separately traced two-action edit launch both exited with `Broken pipe` and a winit event-loop failure before writing a report. The trace ends after a later toplevel buffer commit, with no completion for that frame request. A subsequent suite launch ended in `Wsl/Service/E_UNEXPECTED` before the runner started. These attempts yielded no Wayland action counts, timing distributions or process snapshots.
+The initial edit run and a separate two-action trace exited with `Broken pipe` and a winit event-loop failure before writing a report. The trace ends after a later toplevel buffer commit, with no completion for that frame request. Another suite launch ended in `Wsl/Service/E_UNEXPECTED` before the runner started.
+
+The first suite after storage recovery ran December 3 from 18:50:47 to 18:51:18 AEDT. The Fedora guest's virtual disk was on a mechanical HDD. The frozen-archive release binary and report directory were on the project drive mounted in the guest. Other heavy project Fedora jobs were held for this first suite. Guest one-, five- and fifteen-minute load averages were 5.06 / 3.26 / 1.42 at start and 7.10 / 4.00 / 1.74 at end. Resize, expansion, tree jump and table idle returned complete reports. Edit, table jump and tree idle terminated with `Broken pipe` and winit event-loop failure. Their action and resource counts are unavailable.
+
+All three incomplete cases passed on their first targeted retry from 18:52:27 to 18:52:50 AEDT. Guest load averages were 0.68 / 0.15 / 0.05 at start and 3.59 / 0.91 / 0.31 at end. The tables use these retries for edit and table jump. Tree idle also uses the retry. The seven successful processes reported a Wayland handle, an 800 × 640 physical-pixel client, scale 1.0 and a nominal 60.000 Hz virtual monitor.
+
+| Case | Verified / attempted actions | winit redraw intervals, n and p50 / p95 / max (ms) | Max realized delegates |
+| --- | ---: | ---: | --- |
+| Edit | 20 / 20 | 28 · 16.09 / 21.72 / 23.94 | 14 rows, 4 columns |
+| Width | 20 / 20 | 19 · 24.05 / 24.14 / 24.14 | 14 rows, 4 columns |
+| Expansion | 20 / 20 | 30 · 16.26 / 16.37 / 16.67 | 16 items |
+| Table jump | 20 / 20 | 19 · 24.06 / 24.40 / 24.40 | 16 rows, 9 columns |
+| Tree jump | 20 / 20 | 19 · 24.05 / 24.13 / 24.13 | 16 items |
+
+The successful processes verified all 100 actions. The editor submitted each new value to the keyed cell, the resize callbacks committed alternating widths and updated the next column offset, and expand and collapse changed the keyed branch projection. Every jump changed the applicable viewport offsets and read the target. The table jump process recorded 2,950 lazy row reads and 311 cell reads. The tree jump process recorded 320 lazy item reads. Every verified action had a subsequent winit redraw before the next action or sample end.
+
+| Phase | Samples | Dispatch to verified state p50 / p95 / max (ms) |
+| --- | ---: | ---: |
+| Open editor via host API | 10 | 0.134 / 0.223 / 0.223 |
+| Submit text and Enter | 10 | 0.249 / 0.300 / 0.300 |
+| Resize through directed pointer drag | 20 | 0.188 / 0.259 / 0.544 |
+| Expand through directed Right | 10 | 0.083 / 0.291 / 0.291 |
+| Collapse through directed Left | 10 | 0.084 / 0.132 / 0.132 |
+| Table jump via host API | 20 | 0.280 / 0.502 / 0.519 |
+| Tree jump via host API | 20 | 0.044 / 0.059 / 0.066 |
+
+Both idle processes spent zero measured CPU ticks at 100 ticks/s, issued zero redraws and made zero lazy reads over five seconds. Table idle held 14 rows by seven columns, 25.73 MiB RSS and 373.70 MiB virtual size at both snapshots. Tree idle held 16 items, 24.71 MiB RSS and 372.53 MiB virtual size at both snapshots. The Wayland recovery rounds and the earlier XWayland measurements used different storage and launch conditions. The samples do not isolate a protocol performance difference.
 
 ## Platform scope
 
