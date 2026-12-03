@@ -61,7 +61,7 @@ async function run(mode, reducedMotion, focus = 'inside') {
       const cs = bar && getComputedStyle(bar);
       const hit = cr && document.elementFromPoint(cr.x + cr.width / 2, cr.y + cr.height / 2)?.closest('button,[role=row]');
       return {mounted: !!bar, retained: !!bar && bar === window.originalBar, active,
-        activeName: a.getAttribute('aria-label') ?? a.textContent,
+        activeName: a.getAttribute('aria-label') ?? (a.matches('button') ? a.textContent : null),
         text: bar?.innerText ?? null, position: cs?.position ?? null, transform: cs?.translate ?? null,
         easing: cs?.transitionTimingFunction ?? null,
         bottomFromHost: br ? hr.bottom - br.bottom : null, height: br?.height ?? null, hostHeight: hr.height,
@@ -118,7 +118,13 @@ async function run(mode, reducedMotion, focus = 'inside') {
     await page.keyboard.press('Enter');
     await page.keyboard.press('Tab');
     exitMid.afterTab = await read();
+    await page.keyboard.press('Enter');
+    exitMid.afterClear = await read();
     await page.locator('#copy').focus();
+    await page.keyboard.down('Escape');
+    await page.keyboard.down('Escape');
+    await page.keyboard.up('Escape');
+    exitMid.afterEscape = await read();
     const copy = await page.locator('#copy').boundingBox();
     await page.mouse.click(copy.x + copy.width / 2, copy.y + copy.height / 2);
     exitMid.afterClick = await read();
@@ -163,7 +169,9 @@ try {
     assert.equal(p.exitTail.hit, null);
     assert.match(p.exitMid.ax, /button "Copy"/);
     assert.equal(p.exitMid.afterTab.activeName, 'Clear selection');
-    assert.deepEqual(p.exitMid.afterClick.events.slice(-2), [['copy'], ['copy']]);
+    assert.deepEqual(p.exitMid.afterClear.events, [...p.exitMid.afterTab.events, ['selection', []]]);
+    assert.deepEqual(p.exitMid.afterEscape.events, [...p.exitMid.afterClear.events, ['selection', []]]);
+    assert.deepEqual(p.exitMid.afterClick.events, [...p.exitMid.afterEscape.events, ['copy']]);
     assert.equal(p.reopened.retained, true);
     assert.equal(p.reopened.active, 'copy');
     assert.equal(p.reopened.text, 'Copy\n1 selected');

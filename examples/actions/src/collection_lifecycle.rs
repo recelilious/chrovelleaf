@@ -204,10 +204,13 @@ impl Probe {
         );
         self.key(Key::Return);
         self.key(Key::Escape);
-        expect(&self.events, &["copy"]);
+        self.dispatch(WindowEvent::KeyPressRepeated {
+            text: slint::SharedString::from(char::from(Key::Escape)),
+        });
+        expect(&self.events, &["copy", "clear"]);
         self.key(Key::Tab);
         self.key(Key::Return);
-        expect(&self.events, &[]);
+        expect(&self.events, &["clear"]);
         self.click(200., 230.);
         expect(&self.events, &["row-hit"]);
         self.click(COPY_X, (top + 28) as f32);

@@ -1507,6 +1507,7 @@
       "commit": "740c6c5c4a717ca8c82fc4d15d199f6166cd42dc",
       "sources": [
         "packages/react-aria/src/focus/FocusScope.tsx",
+        "packages/react-aria/src/interactions/useKeyboard.ts",
         "packages/react-aria/src/utils/animation.ts"
       ]
     },

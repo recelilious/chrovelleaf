@@ -122,10 +122,8 @@ export component ActionBar inherits FocusScope {
     }
 
     function clear-requested() {
-        if (shown) {
-            if (!collection-hosted) { restore-on-hide = restore-on-hide || focus-within; }
-            root.clear-selection();
-        }
+        if (!collection-hosted) { restore-on-hide = restore-on-hide || focus-within; }
+        root.clear-selection();
     }
     key-pressed(event) => {
         if (presented && event.text == Key.Escape) {
