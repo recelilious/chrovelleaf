@@ -97,6 +97,31 @@ try {
       await page.mouse.click(434, 128);
       await page.keyboard.press('ArrowLeft');
       await mark('wheel-wrap', wheel);
+      await page.mouse.click(304, 199);
+      await mark('wheel-prepare-home', wheel);
+      await page.keyboard.press('Home');
+      await mark('wheel-home', wheel);
+      await page.mouse.click(304, 199);
+      await mark('wheel-prepare-end', wheel);
+      await page.keyboard.press('End');
+      await mark('wheel-end', wheel);
+      await page.keyboard.press('Home');
+      await page.keyboard.press('End');
+      await mark('wheel-at-zero', wheel);
+      await page.mouse.click(304, 199);
+      await mark('wheel-prepare-edge', wheel);
+      await page.mouse.click(422, 128);
+      await mark('wheel-inner-edge', wheel);
+      await page.mouse.click(254, 128);
+      await mark('wheel-outer-edge', wheel);
+      await page.mouse.click(423, 128);
+      await mark('wheel-inside-track', wheel);
+      await page.evaluate(() => window.updateWheel('hsba(360, 55%, 90%, 0.7)'));
+      await mark('wheel-host-maximum', wheel);
+      await page.keyboard.press('End');
+      await mark('wheel-end-at-maximum', wheel);
+      await page.keyboard.press('Home');
+      await mark('wheel-home-at-maximum', wheel);
       await page.mouse.click(72, sliderTrack.y + sliderTrack.height / 2);
       await mark('slider-quarter', alpha);
       await page.keyboard.press('Shift+ArrowRight');
@@ -138,6 +163,29 @@ try {
   assert.deepEqual(result.profiles.light.values['wheel-bottom'], [90]);
   assert.deepEqual(result.profiles.light.values['wheel-center'], [90]);
   assert.deepEqual(result.profiles.light.values['wheel-wrap'], [359]);
+  const light = result.profiles.light;
+  for (const action of ['home', 'end', 'edge']) {
+    assert.deepEqual(light.values['wheel-prepare-' + action], [123]);
+  }
+  for (const action of ['home', 'end']) {
+    assert.deepEqual(light.values['wheel-' + action], [0]);
+    assert.deepEqual(light.events['wheel-' + action].map(({type, channels}) => [type, channels]),
+      [['change', [0, 55, 90, 0.7]]]);
+  }
+  for (const edge of ['inner', 'outer']) {
+    assert.deepEqual(light.values['wheel-' + edge + '-edge'], [123]);
+    assert.deepEqual(light.events['wheel-' + edge + '-edge'], []);
+  }
+  assert.deepEqual(light.values['wheel-at-zero'], [0]);
+  assert.deepEqual(light.events['wheel-at-zero'], []);
+  assert.deepEqual(light.values['wheel-inside-track'], [0]);
+  assert.deepEqual(light.values['wheel-host-maximum'], [360]);
+  assert.deepEqual(light.events['wheel-host-maximum'], []);
+  assert.deepEqual(light.values['wheel-end-at-maximum'], [360]);
+  assert.deepEqual(light.events['wheel-end-at-maximum'], []);
+  assert.deepEqual(light.values['wheel-home-at-maximum'], [0]);
+  assert.deepEqual(light.events['wheel-home-at-maximum'].map(({type, channels}) => [type, channels]),
+    [['change', [0, 55, 90, 0.7]]]);
   assert.deepEqual(result.profiles.disabled.values['wheel-bottom'], [30]);
   await writeFile(join(output, 'browser.json'), JSON.stringify(result, null, 2) + '\n');
   console.log('Captured pinned Spectrum color profiles in ' + output);

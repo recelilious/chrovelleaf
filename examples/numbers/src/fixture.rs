@@ -1,6 +1,11 @@
 use crate::{NumericBehavior, NumericFormatStyle, NumericMatrix, NumericRange, NumericValue};
 use i_slint_backend_testing::{AccessibleRole, ElementHandle, Orientation};
-use i_slint_core::input::{InternalKeyEvent, KeyEventType};
+use i_slint_core::accessibility::AccessibleStringProperty;
+use i_slint_core::input::{InternalKeyEvent, KeyEventType, TouchPhase};
+use i_slint_core::item_tree::{visit_items, ItemRc, ItemVisitorResult, TraversalOrder};
+use i_slint_core::items::{FocusReason, FocusScope};
+use i_slint_core::platform::InternalEvent;
+use i_slint_core::window::WindowInner;
 use slint::platform::{update_timers_and_animations, Key, PointerEventButton, WindowEvent};
 use slint::{ComponentHandle, LogicalPosition, LogicalSize, PhysicalSize, SharedString, Window};
 use std::cell::RefCell;
@@ -451,6 +456,303 @@ fn verify_fractional_inputs(app: &NumericBehavior) {
     assert_eq!(app.get_arabic_draft(), "١٬٢٣٤٫٥");
 }
 
+fn focus_fixture_item(w: &Window, name: &str) -> ItemRc {
+    let mut found = None;
+    visit_items(
+        &WindowInner::from_pub(w).component(),
+        TraversalOrder::BackToFront,
+        |tree, _, index, _| {
+            let item = ItemRc::new(tree.clone(), index);
+            if item
+                .accessible_string_property(AccessibleStringProperty::Label)
+                .is_some_and(|label| label == name)
+            {
+                found = Some(item);
+                ItemVisitorResult::Abort
+            } else {
+                ItemVisitorResult::Continue(())
+            }
+        },
+        (),
+    );
+    found.unwrap_or_else(|| panic!("missing fixture item: {name}"))
+}
+
+fn verify_focus(app: &NumericBehavior, output: &Path, dark: bool, isolated: bool) -> Result {
+    app.set_focus_fixture(true);
+    let w = app.window();
+    let input = node(app, "Amount");
+    let increase = node(app, "Increase Amount");
+    let editor = center(&input);
+    let stepper = center(&increase);
+    let before = LogicalPosition::new(26., 18.);
+    let label = LogicalPosition::new(40., input.absolute_position().y - 18.);
+    let outside = LogicalPosition::new(325., 32.);
+    let color = if dark { [64, 105, 253] } else { [75, 117, 255] };
+    let input_item = focus_fixture_item(w, "Amount");
+    let stepper_item = focus_fixture_item(w, "Increase Amount");
+    let stepper_scope = stepper_item
+        .downcast::<FocusScope>()
+        .expect("stepper focus target");
+    let window = WindowInner::from_pub(w);
+    let blur = |item| window.set_focus_item(item, false, FocusReason::Programmatic);
+    let focus_stepper = || window.set_focus_item(&stepper_item, true, FocusReason::Programmatic);
+    let mut trace = String::new();
+    let mut mark = |name: &str, active: &str, ring: bool, draft: &str| {
+        update_timers_and_animations();
+        let increase_focused = stepper_scope.as_pin_ref().has_focus();
+        let observed = if app.get_number_focused() {
+            "editor"
+        } else if app.get_before_focused() {
+            "before"
+        } else if app.get_after_focused() {
+            "next"
+        } else if increase_focused {
+            "increase"
+        } else {
+            "body"
+        };
+        assert_eq!(observed, active, "{name} active element");
+        assert_eq!(app.get_draft(), draft, "{name} draft");
+        let pixels = w.take_snapshot().unwrap();
+        let pixel = |x: usize| {
+            let offset = (editor.y as usize * pixels.width() as usize + x) * 4;
+            pixels.as_bytes()[offset..offset + 3] == color
+        };
+        let edges = (11..18).filter(|x| pixel(*x)).collect::<Vec<_>>();
+        assert_eq!(
+            edges,
+            if ring { vec![12, 13] } else { vec![] },
+            "{name} outline"
+        );
+        let (width, offset) = if edges.is_empty() {
+            (0, 0)
+        } else {
+            (edges.len(), 16 - edges[1] - 1)
+        };
+        trace.push_str(&format!("{name}\t{observed}\t{width}\t{offset}\t{draft}\n"));
+    };
+    let click = |point| {
+        press(w, point);
+        release(w, point);
+    };
+    let wait_for_repeat = |current| {
+        if isolated {
+            i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(400));
+        } else {
+            let deadline = std::time::Instant::now() + Duration::from_millis(650);
+            while app.get_draft() == current && std::time::Instant::now() < deadline {
+                std::thread::sleep(Duration::from_millis(8));
+                update_timers_and_animations();
+            }
+        }
+    };
+    let wait_without_repeat = |ms| {
+        if isolated {
+            i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(ms));
+        } else {
+            let deadline = std::time::Instant::now() + Duration::from_millis(ms);
+            while std::time::Instant::now() < deadline {
+                std::thread::sleep(Duration::from_millis(8));
+                update_timers_and_animations();
+            }
+        }
+    };
+
+    mark("idle", "body", false, "3");
+    app.invoke_focus_number();
+    mark("initial-programmatic", "editor", true, "3");
+    click(editor);
+    mark("editor-click-on-ring", "editor", false, "3");
+    key(w, Key::Home);
+    key(w, Key::RightArrow);
+    key(w, Key::UpArrow);
+    mark("editor-keys", "editor", false, "3");
+    app.invoke_edit_number();
+    key(w, "1");
+    mark("editor-type", "editor", false, "1");
+    key(w, Key::Escape);
+    mark("editor-escape", "editor", true, "1");
+    key(w, Key::Tab);
+    mark("tab-out", "next", false, "1");
+    key(w, Key::Backtab);
+    mark("shift-tab-in", "editor", true, "1");
+    key(w, Key::Backtab);
+    mark("shift-tab-out", "before", false, "1");
+    key(w, Key::Tab);
+    mark("tab-in", "editor", true, "1");
+    click(before);
+    click(editor);
+    mark("direct-editor-click", "editor", false, "1");
+    app.invoke_focus_before();
+    key_event(w, Key::Tab, true);
+    wait_without_repeat(24);
+    mark("tab-enter-held-from-before", "editor", true, "1");
+    key_event(w, Key::Tab, false);
+    click(editor);
+    mark("stationary-editor-click-after-tab", "editor", false, "1");
+    app.invoke_focus_after();
+    key_event(w, Key::Shift, true);
+    key_event(w, Key::Tab, true);
+    wait_without_repeat(24);
+    mark("shift-tab-enter-held-from-after", "editor", true, "1");
+    key_event(w, Key::Tab, false);
+    key_event(w, Key::Shift, false);
+    click(before);
+    click(label);
+    mark("label-click", "editor", false, "1");
+    click(before);
+    app.invoke_focus_number();
+    mark("programmatic-after-pointer", "editor", false, "1");
+    key(w, Key::Escape);
+    app.invoke_focus_before();
+    app.invoke_focus_number();
+    mark("programmatic-after-keyboard", "editor", true, "1");
+    move_to(w, editor);
+    mark("pointer-move-on-ring", "editor", true, "1");
+    click(stepper);
+    mark("stepper-from-keyboard-editor", "editor", false, "3");
+    click(before);
+    press(w, stepper);
+    mark("stepper-down", "editor", false, "5");
+    wait_for_repeat("5");
+    mark("stepper-repeat", "editor", false, "7");
+    move_to(w, outside);
+    release(w, outside);
+    mark("stepper-release-outside", "editor", false, "7");
+    key(w, Key::DownArrow);
+    mark("stepper-then-arrow", "editor", false, "5");
+    key(w, Key::Escape);
+    mark("stepper-then-escape", "editor", true, "5");
+    blur(&input_item);
+    focus_stepper();
+    mark("programmatic-stepper-after-keyboard", "increase", true, "5");
+    key(w, " ");
+    mark("keyboard-stepper-activation", "increase", true, "7");
+    key_event(w, " ", true);
+    mark("keyboard-stepper-down", "increase", true, "9");
+    wait_for_repeat("9");
+    mark("keyboard-stepper-repeat", "increase", true, "11");
+    key_event(w, " ", false);
+    wait_without_repeat(90);
+    mark("keyboard-stepper-up", "increase", true, "11");
+    key_event(w, " ", true);
+    mark("keyboard-stepper-cancel-start", "increase", true, "13");
+    blur(&stepper_item);
+    wait_without_repeat(440);
+    key_event(w, " ", false);
+    mark("keyboard-stepper-cancel", "body", false, "13");
+    app.set_number(NumericValue {
+        has_value: true,
+        value: 7.,
+    });
+    update_timers_and_animations();
+    move_to(w, stepper);
+    for pressed in [true, false] {
+        w.dispatch_event(if pressed {
+            WindowEvent::PointerPressed {
+                position: stepper,
+                button: PointerEventButton::Right,
+            }
+        } else {
+            WindowEvent::PointerReleased {
+                position: stepper,
+                button: PointerEventButton::Right,
+            }
+        });
+    }
+    focus_stepper();
+    mark("programmatic-stepper-after-pointer", "increase", false, "7");
+    app.invoke_focus_number();
+    key(w, Key::Escape);
+    app.set_disabled(true);
+    mark("disabled", "body", false, "7");
+    app.set_disabled(false);
+    mark("reenabled", "body", false, "7");
+    app.invoke_focus_number();
+    mark("focus-after-reenable", "editor", true, "7");
+    blur(&input_item);
+    mark("blur", "body", false, "7");
+    increase.invoke_accessible_default_action();
+    mark("virtual-stepper", "increase", true, "9");
+    key(w, " ");
+    mark("virtual-stepper-space", "increase", true, "11");
+    key(w, Key::Backtab);
+    mark("stepper-shift-tab", "editor", true, "11");
+    app.set_number(NumericValue {
+        has_value: true,
+        value: 9.,
+    });
+    update_timers_and_animations();
+    app.invoke_focus_before();
+    let touch = |phase| {
+        w.dispatch_event(WindowEvent::internal(InternalEvent::Touch {
+            id: 0,
+            position: i_slint_core::lengths::logical_point_from_api(stepper),
+            phase,
+            event_time: None,
+            history: Default::default(),
+        }));
+    };
+    touch(TouchPhase::Started);
+    mark("touch-down", "increase", false, "9");
+    touch(TouchPhase::Ended);
+    mark("touch-tap", "increase", false, "11");
+    click(before);
+    move_to(w, outside);
+    key(w, Key::Escape);
+    app.invoke_focus_number();
+    mark("script-after-host-key", "editor", false, "11");
+    key(w, Key::Escape);
+    blur(&input_item);
+    move_to(w, editor);
+    move_to(w, outside);
+    app.invoke_focus_number();
+    mark("script-after-host-pointer-move", "editor", true, "11");
+    app.set_read_only(true);
+    click(editor);
+    app.invoke_focus_after();
+    key_event(w, Key::Shift, true);
+    key_event(w, Key::Tab, true);
+    wait_without_repeat(24);
+    mark("shift-tab-enter-held-read-only", "editor", true, "11");
+    key_event(w, Key::Tab, false);
+    key_event(w, Key::Shift, false);
+    app.set_read_only(false);
+    app.set_number(NumericValue {
+        has_value: false,
+        value: 0.,
+    });
+    update_timers_and_animations();
+    click(editor);
+    app.invoke_focus_before();
+    key_event(w, Key::Tab, true);
+    wait_without_repeat(24);
+    mark("tab-enter-held-empty", "editor", true, "");
+    key_event(w, Key::Tab, false);
+
+    fs::write(
+        output.join(if dark {
+            "native-focus-dark.tsv"
+        } else {
+            "native-focus-light.tsv"
+        }),
+        trace,
+    )?;
+    app.invoke_focus_number();
+    key(w, Key::Escape);
+    app.set_disabled(true);
+    update_timers_and_animations();
+    app.set_disabled(false);
+    app.set_focus_fixture(false);
+    app.set_number(NumericValue {
+        has_value: true,
+        value: 3.,
+    });
+    update_timers_and_animations();
+    Ok(())
+}
+
 fn node(app: &NumericBehavior, label: &str) -> ElementHandle {
     let mut matching = ElementHandle::find_by_accessible_label(app, label);
     let first = matching
@@ -611,6 +913,10 @@ pub fn isolated(output: PathBuf) -> Result {
     app.invoke_configure();
     app.show()?;
     setup(app.window(), Some(1.));
+    verify_focus(&app, &output, false, true)?;
+    app.set_dark(true);
+    verify_focus(&app, &output, true, true)?;
+    app.set_dark(false);
     verify(&app, &output, true)?;
     app.hide()?;
     let matrix = NumericMatrix::new()?;
@@ -634,6 +940,10 @@ pub fn windowed(output: PathBuf, frameless: bool) -> Result {
         slint::invoke_from_event_loop(move || {
             let app = handle.unwrap();
             setup(app.window(), None);
+            verify_focus(&app, &output, false, false).unwrap();
+            app.set_dark(true);
+            verify_focus(&app, &output, true, false).unwrap();
+            app.set_dark(false);
             verify(&app, &output, false).unwrap();
             let matrix = NumericMatrix::new().unwrap();
             matrix.invoke_configure();

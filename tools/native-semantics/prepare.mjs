@@ -9,18 +9,20 @@ import {join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {parseArgs} from 'node:util';
 import {relocateManifest} from '../distribution/manifest.mjs';
+import {applyPointerGate} from '../overlay-pointer-gate/apply.mjs';
 import {accessKitLicenses, applyChanges, upstream, widgets} from './patches.mjs';
 
-const {values: {menus, tables}, positionals: [mode, input, output, checkout, ...extra]} = parseArgs({
+const {values: {menus, tables, overlays}, positionals: [mode, input, output, checkout, ...extra]} = parseArgs({
   allowPositionals: true,
-  options: {menus: {type: 'boolean'}, tables: {type: 'boolean'}},
+  options: {menus: {type: 'boolean'}, tables: {type: 'boolean'}, overlays: {type: 'boolean'}},
 });
-assert(['stock', 'extended'].includes(mode) && input && output && extra.length === 0 && !(menus && tables),
-  'Usage: node tools/native-semantics/prepare.mjs <stock|extended> <chrovelleaf-0.1.0.crate> <new directory> [candidate checkout] [--menus | --tables]');
+assert(['stock', 'extended'].includes(mode) && input && output && extra.length === 0
+  && [menus, tables, overlays].filter(Boolean).length <= 1,
+  'Usage: node tools/native-semantics/prepare.mjs <stock|extended> <chrovelleaf-0.1.0.crate> <new directory> [candidate checkout] [--menus | --tables | --overlays]');
 const source = resolve(input);
 const destination = resolve(output);
 const project = resolve(checkout ?? fileURLToPath(new URL('../../', import.meta.url)));
-const example = menus ? 'menus-consumer' : tables ? 'tables' : null;
+const example = menus ? 'menus-consumer' : tables ? 'tables' : overlays ? 'consumer' : null;
 const fixture = example ? join(project, 'examples', example)
   : join(project, 'tools', 'native-semantics', 'consumer');
 const lockfile = join(project, 'examples', 'consumer', 'Cargo.lock');
@@ -90,6 +92,15 @@ if (mode === 'extended') {
   const overrides = archives.map(({name, stem}) => name + ' = { path = "../vendor/' + stem + '" }');
   appendFileSync(join(consumer, 'Cargo.toml'), '\n[patch.crates-io]\n' + overrides.join('\n') + '\n');
   applyChanges(chrovelleaf, widgets);
+  // Earlier archives have no pointer-interactive contract for exiting surfaces.
+  const layer = readFileSync(join(chrovelleaf, 'ui/overlays/layer.slint'), 'utf8');
+  if (layer.includes('out property <bool> pointer-interactive:')) {
+    applyPointerGate(destination, {
+      core: 'vendor/i-slint-core-' + upstream['i-slint-core'].version,
+      compiler: 'vendor/i-slint-compiler-' + upstream['i-slint-compiler'].version,
+      chrovelleaf: 'chrovelleaf-0.1.0',
+    });
+  }
 }
 writeFileSync(join(destination, 'mode.txt'), mode + '\n');
 console.log('Prepared ' + mode + ' consumer at ' + consumer);

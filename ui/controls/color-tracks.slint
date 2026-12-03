@@ -369,23 +369,76 @@ export component ColorWheel inherits ColorTrack {
         border-color: root.disabled-fill;
     }
     if root.enabled: Rectangle {
-        for segment in 120: Path {
-            property <angle> start: (segment * 3 - 0.25) * 1deg;
-            property <angle> end: (segment * 3 + 3.25) * 1deg;
-            property <float> r: root.radius / 1px;
-            property <float> inner-r: root.inner / 1px;
-            width: root.width;
-            height: root.height;
-            viewbox-width: root.width / 1px;
-            viewbox-height: root.height / 1px;
-            fill: ColorModel.display(ColorModel.with-channel(ColorModel.red-hsl, ColorChannel.hue, segment * 3 + 1.5));
-            MoveTo { x: r + cos(start) * r; y: r + sin(start) * r; }
-            LineTo { x: r + cos(end) * r; y: r + sin(end) * r; }
-            LineTo { x: r + cos(end) * inner-r; y: r + sin(end) * inner-r; }
-            LineTo { x: r + cos(start) * inner-r; y: r + sin(start) * inner-r; }
+        width: 2 * root.radius;
+        height: self.width;
+        border-radius: root.radius;
+        clip: true;
+        ring := Path {
+            private property <float> outer: root.radius / 1px;
+            private property <float> inner: root.inner / 1px;
+            // Quarter-circle cubic controls avoid the larger radial error from Slint's SVG arc conversion.
+            private property <float> outer-control: self.outer * 0.55228475;
+            private property <float> inner-control: self.inner * 0.55228475;
+            x: 0px;
+            y: 0px;
+            width: 2 * root.radius;
+            height: self.width;
+            viewbox-width: 2 * self.outer;
+            viewbox-height: self.viewbox-width;
+            fill-rule: evenodd;
+            // React Aria useColorWheel: legacy HSL stops every 30 degrees, painted in sRGB.
+            fill: @conic-gradient(from 90deg,
+                #ff0000 0deg, #ff8000 30deg, #ffff00 60deg, #80ff00 90deg,
+                #00ff00 120deg, #00ff80 150deg, #00ffff 180deg, #0080ff 210deg,
+                #0000ff 240deg, #8000ff 270deg, #ff00ff 300deg, #ff0080 330deg, #ff0000 360deg);
+            MoveTo { x: 2 * ring.outer; y: ring.outer; }
+            CubicTo {
+                control-1-x: 2 * ring.outer; control-1-y: ring.outer + ring.outer-control;
+                control-2-x: ring.outer + ring.outer-control; control-2-y: 2 * ring.outer;
+                x: ring.outer; y: 2 * ring.outer;
+            }
+            CubicTo {
+                control-1-x: ring.outer - ring.outer-control; control-1-y: 2 * ring.outer;
+                control-2-x: 0; control-2-y: ring.outer + ring.outer-control;
+                x: 0; y: ring.outer;
+            }
+            CubicTo {
+                control-1-x: 0; control-1-y: ring.outer - ring.outer-control;
+                control-2-x: ring.outer - ring.outer-control; control-2-y: 0;
+                x: ring.outer; y: 0;
+            }
+            CubicTo {
+                control-1-x: ring.outer + ring.outer-control; control-1-y: 0;
+                control-2-x: 2 * ring.outer; control-2-y: ring.outer - ring.outer-control;
+                x: 2 * ring.outer; y: ring.outer;
+            }
+            Close {}
+            MoveTo { x: ring.outer + ring.inner; y: ring.outer; }
+            CubicTo {
+                control-1-x: ring.outer + ring.inner; control-1-y: ring.outer + ring.inner-control;
+                control-2-x: ring.outer + ring.inner-control; control-2-y: ring.outer + ring.inner;
+                x: ring.outer; y: ring.outer + ring.inner;
+            }
+            CubicTo {
+                control-1-x: ring.outer - ring.inner-control; control-1-y: ring.outer + ring.inner;
+                control-2-x: ring.outer - ring.inner; control-2-y: ring.outer + ring.inner-control;
+                x: ring.outer - ring.inner; y: ring.outer;
+            }
+            CubicTo {
+                control-1-x: ring.outer - ring.inner; control-1-y: ring.outer - ring.inner-control;
+                control-2-x: ring.outer - ring.inner-control; control-2-y: ring.outer - ring.inner;
+                x: ring.outer; y: ring.outer - ring.inner;
+            }
+            CubicTo {
+                control-1-x: ring.outer + ring.inner-control; control-1-y: ring.outer - ring.inner;
+                control-2-x: ring.outer + ring.inner; control-2-y: ring.outer - ring.inner-control;
+                x: ring.outer + ring.inner; y: ring.outer;
+            }
             Close {}
         }
         Rectangle { border-radius: root.radius; border-width: 1px; border-color: root.outline; }
+    }
+    if root.enabled: Rectangle {
         Rectangle {
             x: ColorTokens.wheel-track;
             y: self.x;
@@ -411,6 +464,12 @@ export component ColorWheel inherits ColorTrack {
         key-pressed(event) => {
             if event.modifiers.alt || event.modifiers.control || event.modifiers.meta { return reject; }
             let key = event.text;
+            if key == Key.Home || key == Key.End {
+                root.keyboard-focus = true;
+                // The range input only reports a changed endpoint. The wheel wraps it to zero.
+                if key == Key.Home || root.hue != 360 { root.adjust(0); }
+                return accept;
+            }
             let plus = key == Key.RightArrow || key == Key.UpArrow || key == Key.PageUp;
             let minus = key == Key.LeftArrow || key == Key.DownArrow || key == Key.PageDown;
             if !plus && !minus { return reject; }
@@ -432,7 +491,7 @@ export component ColorWheel inherits ColorTrack {
             let hdy = (y - root.handle-y) / 1px;
             let distance = sqrt(px * px + py * py) * 1px;
             let hits-handle = sqrt(hdx * hdx + hdy * hdy) * 1px <= (root.focus-visible ? ColorTokens.thumb-focused : ColorTokens.thumb) / 2;
-            if !hits-handle && (distance < root.inner || distance > root.radius) { return false; }
+            if !hits-handle && (distance <= root.inner || distance >= root.radius) { return false; }
             axis.focus();
             root.keyboard-focus = false;
             root.point(x, y);

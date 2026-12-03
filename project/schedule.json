@@ -1399,9 +1399,9 @@
         "full-native-semantics",
         "table-column-resize"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Verify focused header and body cells, logical coordinates and native lookup in a packaged app, including navigation across a virtualized viewport.",
-      "resume": "Windows stock and extended consumers exercised native cell focus and Grid lookup. Complete the Fedora AT-SPI probes on both protocols.",
+      "resume": "PR 199 merged. Windows UIA and both WSLg AT-SPI profiles checked realized logical cells as rows and columns changed. Native provider cache and removal-event consistency remain separate checks.",
       "pr": 199
     },
     {
@@ -1428,9 +1428,9 @@
         "full-native-semantics",
         "popover-general-hit-testing"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Prepare one dependency tree and verify a native separator and live exiting Popover in the same external window with Windows UIA and projected AT-SPI.",
-      "resume": "Replay the combined package after parent PR 192 stabilizes. The existing Windows run exercised a native separator and pointer and wheel routing through an exiting Popover. Verify the same consumer over AT-SPI on each WSLg protocol.",
+      "resume": "PR 197 combined native semantics and pointer pass-through in the same downstream consumer. Windows UIA and both WSLg AT-SPI paths checked the named separator, invalid required editor, error relation, live action and removal. Issue 223 carries the distributable workspace preparation.",
       "pr": 197
     },
     {
@@ -1513,7 +1513,8 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare standalone and collection embedding, last visible count, reselect during exit, focus, input and motion in a packaged consumer.",
-      "resume": "Start with the pinned S2 ActionBar and a Chromium collection-hosted sequence. Retain source paths and measured phases before native changes."
+      "resume": "Review the pinned Chromium trace and audited downstream replay on Win32, WSLg Wayland and WSLg XWayland. The WSLg Wayland run uses the project frameless probe mode.",
+      "pr": 225
     },
     {
       "id": "numberfield-focus-modality",
@@ -1526,7 +1527,8 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare editor and stepper focus rings, modality changes, repeated pointer stepping and traversal in Chromium and the archived native consumer.",
-      "resume": "Verify editor and stepper states through actual pinned Chromium input, including direct field clicks and keyboard entry, before changing the existing focus indicator."
+      "resume": "Review PR 226's archived consumer evidence on Windows and both WSLg protocols, including held Tab and Shift+Tab frames from plain siblings and the documented remaining differences.",
+      "pr": 226
     },
     {
       "id": "extended-workspace-distribution",
@@ -1541,6 +1543,20 @@
       "status": "in-progress",
       "acceptance": "Prepare existing independent single- and multi-crate Slint applications from a pinned distributable artifact, verify real extended behavior and input integrity, and retain licenses and source instructions.",
       "resume": "Agree the standalone preparation and Cargo workspace contract. Reuse the standard extended preparation; integrate the reviewed combined Popover changes from issue 193 before final verification."
+    },
+    {
+      "id": "popover-presentation-performance",
+      "issue": 227,
+      "title": "Measure interrupted Popover presentation with active controls beneath it",
+      "owner": "performance",
+      "branch": "codex/popover-presentation-performance",
+      "needs": [
+        "popover-general-hit-testing",
+        "table-tree-frame-cost"
+      ],
+      "status": "in-progress",
+      "acceptance": "Measure nominal-speed open, exit, reversal and idle in an archived native release consumer on Windows. Separate application redraw, marked desktop images and injected input; validate complete and missing samples.",
+      "resume": "Start with the existing Windows DXGI and sequence-marker harness and the reviewed live Popover source. Establish the test contract and record the actual display mode before timing."
     }
   ],
   "reviews": [

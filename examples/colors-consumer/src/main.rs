@@ -2,6 +2,7 @@ use slint::ComponentHandle;
 use std::{env, path::PathBuf, time::Duration};
 
 mod fixture;
+mod wheel_ramp;
 
 slint::include_modules!();
 
@@ -10,6 +11,25 @@ fn main() -> Result<(), slint::PlatformError> {
     let frameless = arguments.peek().is_some_and(|arg| arg == "--frameless");
     if frameless {
         arguments.next();
+    }
+    if env::var_os("SLINT_BACKEND").is_none() {
+        env::set_var("SLINT_BACKEND", "winit-software");
+    }
+    if arguments
+        .peek()
+        .is_some_and(|arg| arg == "--wheel-ramp-matrix")
+    {
+        arguments.next();
+        let directory = PathBuf::from(arguments.next().expect("wheel ramp output directory"));
+        wheel_ramp::matrix(&directory, frameless);
+        return Ok(());
+    }
+    if arguments.peek().is_some_and(|arg| arg == "--wheel-ramp") {
+        arguments.next();
+        let directory = PathBuf::from(arguments.next().expect("wheel ramp output directory"));
+        let theme = arguments.next().expect("light or dark wheel ramp");
+        assert!(matches!(theme.as_str(), "light" | "dark"));
+        return wheel_ramp::run(&directory, theme == "dark", frameless);
     }
     let capture = match arguments.next().as_deref() {
         Some("--capture") => Some((
@@ -21,9 +41,6 @@ fn main() -> Result<(), slint::PlatformError> {
         None => None,
         Some(other) => panic!("unknown option {other}"),
     };
-    if env::var_os("SLINT_BACKEND").is_none() {
-        env::set_var("SLINT_BACKEND", "winit-software");
-    }
     let window = ColorsWindow::new()?;
     window.set_frameless(frameless);
     if let Some((directory, profile)) = capture {

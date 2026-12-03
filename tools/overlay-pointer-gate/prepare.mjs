@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {mkdirSync, readFileSync, renameSync, writeFileSync} from 'node:fs';
-import {dirname, join, resolve} from 'node:path';
-import {fileURLToPath} from 'node:url';
+import {join, resolve} from 'node:path';
+import {applyPointerGate} from './apply.mjs';
 
 assert.equal(process.argv.length, 5,
   'Usage: node prepare.mjs <Slint crate cache> <chrovelleaf-0.1.0.crate> <new output directory>');
@@ -31,13 +31,7 @@ for (const [crate, checksum] of Object.entries(locked)) {
   assert.equal(vcs.git.sha1, slintRevision, name);
 }
 unpack(chrovelleaf, 'chrovelleaf-0.1.0', 'chrovelleaf');
-const patch = fileURLToPath(new URL('./slint-1.19.1.patch', import.meta.url));
-// The output can be nested in an ignored directory of a different repository.
-const patchOptions = {cwd: output, stdio: 'inherit', env: {
-  ...process.env, GIT_CEILING_DIRECTORIES: dirname(output)
-}};
-execFileSync('git', ['apply', '--check', patch], patchOptions);
-execFileSync('git', ['apply', patch], patchOptions);
+applyPointerGate(output, {core: 'core', compiler: 'compiler', chrovelleaf: 'chrovelleaf'});
 
 const config = join(output, 'popover-pointer-gate.toml');
 const path = name => JSON.stringify(join(output, name).replaceAll('\\', '/'));

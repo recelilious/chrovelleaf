@@ -6,41 +6,92 @@ import { ControlSize } from "../types.slint";
 
 export enum NumericCommitBehavior { snap, validate }
 
-component NumberStepper inherits Rectangle {
-    in property <bool> enabled;
+component NumberFieldTabEntry inherits FocusScope {
+    callback enter();
+
+    focus-on-click: false;
+    accessible-role: none;
+    focus-gained(reason) => {
+        if reason == FocusReason.tab-navigation { root.enter(); }
+    }
+}
+
+component NumberStepper inherits FocusScope {
+    in property <bool> can-step;
     in property <bool> increase;
     in property <bool> dark;
     in property <ControlSize> size;
     in property <string> name;
     in property <length> radius;
     callback activate();
+    callback pointer-pressed();
+    callback focus-stepper(bool, bool) -> bool;
+    callback key-used(KeyEvent);
+
+    focus-on-click: false;
+    focus-on-tab-navigation: false;
 
     accessible-role: button;
     accessible-label: root.name;
-    accessible-enabled: root.enabled;
-    accessible-action-default => { if root.enabled { root.activate(); } }
+    accessible-enabled: root.can-step;
+    accessible-action-default => {
+        if root.can-step {
+            if root.focus-stepper(false, true) { root.focus(); }
+            root.activate();
+        }
+    }
+    key-pressed(event) => {
+        root.key-used(event);
+        if !root.can-step || event.modifiers.alt || event.modifiers.control || event.modifiers.meta
+            || (event.text != " " && event.text != Key.Return) { return reject; }
+        if !event.repeat && root.pressed-key.is-empty {
+            root.stop-repeat();
+            root.pressed-key = event.text;
+            root.activate();
+            if root.can-step { delay.start(); }
+        }
+        return accept;
+    }
+    key-released(event) => {
+        root.key-used(event);
+        if event.text != root.pressed-key || root.pressed-key.is-empty { return reject; }
+        root.stop-repeat();
+        return accept;
+    }
+    focus-lost(_) => { if !root.pressed-key.is-empty { root.stop-repeat(); } }
 
-    private property <color> ink: !root.enabled ? (root.dark ? NumberTokens.disabled-content-dark : NumberTokens.disabled-content-light)
+    private property <bool> pending-tap;
+    private property <string> pressed-key;
+    private property <bool> holding: !root.pressed-key.is-empty || (hit.pressed && hit.has-hover);
+    private property <color> ink: !root.can-step ? (root.dark ? NumberTokens.disabled-content-dark : NumberTokens.disabled-content-light)
         : root.dark ? NumberTokens.foreground-dark : NumberTokens.foreground-light;
     private property <duration> transition-time: ChrovelleafTheme.reduced-motion ? 0ms : NumberTokens.transition-time;
 
     function stop-repeat() {
+        root.pressed-key = "";
+        root.pending-tap = false;
         delay.stop();
         repeat.stop();
     }
 
-    changed enabled => { if !root.enabled { root.stop-repeat(); } }
+    changed can-step => { if !root.can-step { root.stop-repeat(); } }
+    changed enabled => {
+        if !root.enabled {
+            root.stop-repeat();
+            root.clear-focus();
+        }
+    }
 
     face := Rectangle {
         property <float> perspective: max(root.height / 1px, 24);
-        property <float> scale: root.enabled && hit.pressed && hit.has-hover && !ChrovelleafTheme.reduced-motion
+        property <float> scale: root.can-step && root.holding && !ChrovelleafTheme.reduced-motion
             ? self.perspective / (self.perspective + 2) : 1;
         width: root.width * self.scale;
         height: root.height * self.scale;
         x: (parent.width - self.width) / 2;
         y: (parent.height - self.height) / 2;
         border-radius: root.radius * self.scale;
-        background: !root.enabled ? (root.dark ? NumberTokens.disabled-background-dark : NumberTokens.disabled-background-light)
+        background: !root.can-step ? (root.dark ? NumberTokens.disabled-background-dark : NumberTokens.disabled-background-light)
             : hit.has-hover ? (root.dark ? NumberTokens.stepper-hover-dark : NumberTokens.stepper-hover-light)
             : (root.dark ? NumberTokens.stepper-background-dark : NumberTokens.stepper-background-light);
         animate background, scale {
@@ -77,26 +128,34 @@ component NumberStepper inherits Rectangle {
 
     hit := TouchArea {
         enabled: root.enabled;
-        changed has-hover => { if !self.has-hover { root.stop-repeat(); } }
+        changed has-hover => { if !self.has-hover && root.pressed-key.is-empty { root.stop-repeat(); } }
         pointer-event(event) => {
             if event.kind == PointerEventKind.cancel || (event.kind == PointerEventKind.up && event.button == PointerEventButton.left) {
-                root.stop-repeat();
-            } else if event.kind == PointerEventKind.down && event.button == PointerEventButton.left
-                && !event.modifiers.alt && !event.modifiers.control && !event.modifiers.meta {
-                root.activate();
-                if root.enabled { delay.start(); }
+                if root.pressed-key.is-empty { root.stop-repeat(); }
+            } else if event.kind == PointerEventKind.down {
+                root.pointer-pressed();
+                if root.can-step && event.button == PointerEventButton.left
+                    && !event.modifiers.alt && !event.modifiers.control && !event.modifiers.meta {
+                    root.stop-repeat();
+                    root.pending-tap = event.touch-finger-id != 0;
+                    if root.focus-stepper(root.pending-tap, false) { root.focus(); }
+                    if !root.pending-tap { root.activate(); }
+                    if root.can-step { delay.start(); }
+                }
             }
         }
+        clicked => { if root.pending-tap && root.can-step { root.activate(); } }
     }
 
     delay := Timer {
-        interval: 400ms;
+        interval: root.pending-tap ? 600ms : 400ms;
         running: false;
         triggered => {
             self.stop();
-            if hit.pressed && hit.has-hover && root.enabled {
+            if root.holding && root.can-step {
+                root.pending-tap = false;
                 root.activate();
-                if root.enabled { repeat.start(); }
+                if root.can-step { repeat.start(); }
             }
         }
     }
@@ -105,7 +164,7 @@ component NumberStepper inherits Rectangle {
         interval: 60ms;
         running: false;
         triggered => {
-            if hit.pressed && hit.has-hover && root.enabled { root.activate(); }
+            if root.holding && root.can-step { root.activate(); }
             else { self.stop(); }
         }
     }
@@ -149,7 +208,13 @@ export component NumberField inherits Rectangle {
 
     forward-focus: editor;
     public function focus-editor() { if root.enabled { editor.focus(); } }
-    public function select-all() { if root.enabled { editor.select-all(); } }
+    public function select-all() {
+        if root.enabled {
+            root.setting-selection = true;
+            editor.select-all();
+            root.setting-selection = false;
+        }
+    }
 
     preferred-width: root.field-width + (root.side ? label-text.preferred-width + 12px : 0px);
     preferred-height: root.field-top + root.band + root.help-height;
@@ -172,8 +237,12 @@ export component NumberField inherits Rectangle {
     private property <string> last-valid: root.written-text;
     private property <bool> side: root.label-position == NumericLabelPosition.side && !root.label.is-empty;
     private property <bool> has-invalid-icon: root.value-invalid && root.enabled;
-    private property <bool> show-focus-ring: root.enabled && root.has-focus && !root.stepper-focus;
-    private property <bool> stepper-focus;
+    private property <bool> focus-within: root.has-focus || decrement.has-focus || increment-button.has-focus;
+    private property <bool> show-focus-ring: root.enabled && root.focus-within && root.focus-indication;
+    private property <bool> focus-indication: true;
+    private property <bool> keyboard-modality: true;
+    private property <bool> setting-selection;
+    private property <bool> leaving-editor-by-tab;
     private property <string> input-name: root.accessible-label.is-empty ? root.label : root.accessible-label;
     private property <string> help: root.value-invalid ? root.error-message : root.description;
 
@@ -226,10 +295,12 @@ export component NumberField inherits Rectangle {
     changed format-options => { root.sync-editor(); }
     changed has-focus => {
         if !root.has-focus {
+            root.leaving-editor-by-tab = false;
             root.commit();
-            root.stepper-focus = false;
         }
     }
+    changed focus-within => { if !root.focus-within { root.focus-indication = root.keyboard-modality; } }
+    changed enabled => { if !root.enabled { editor.clear-focus(); } }
 
     function set-value(present: bool, amount: float) {
         let changed = root.value.has-value != present || (present && root.value.value != amount);
@@ -278,10 +349,50 @@ export component NumberField inherits Rectangle {
         if root.editable { root.set-value(true, root.next-step(direction)); }
     }
 
-    function stepper(direction: float) {
-        root.stepper-focus = !editor.has-focus || root.stepper-focus;
+    function note-pointer() {
+        root.keyboard-modality = false;
+        root.focus-indication = false;
+    }
+
+    function note-key(event: KeyEvent, editing: bool) {
+        if !event.modifiers.alt && !event.modifiers.control && !event.modifiers.meta
+            && event.text != Key.Shift && event.text != Key.Control && event.text != Key.Meta {
+            root.keyboard-modality = true;
+            if !editing || event.text == Key.Tab || event.text == Key.Backtab || event.text == Key.Escape {
+                root.focus-indication = true;
+            }
+        }
+    }
+
+    function enter-editor-by-tab() {
+        root.keyboard-modality = true;
+        root.focus-indication = true;
         editor.focus();
-        root.nudge(direction);
+        // This handoff uses programmatic focus. Preserve TextInput's native
+        // Tab selection behavior on platforms that normally select all.
+        if root.editable && Platform.os != OperatingSystemType.macos && Platform.os != OperatingSystemType.ios {
+            root.select-all();
+        }
+    }
+
+    function should-focus-stepper(touch: bool, virtual-activation: bool) -> bool {
+        if virtual-activation { root.keyboard-modality = true; }
+        if editor.has-focus { return false; }
+        if virtual-activation { root.focus-indication = true; }
+        if touch || virtual-activation { return true; }
+        editor.focus();
+        return false;
+    }
+
+    // Keep the native keyboard and IME editing path on TextInput. An editor click
+    // is consumed by TextInput, whose cursor callback also runs for caret keys.
+    caret-key := Timer {
+        interval: 0ms;
+        running: false;
+        triggered => {
+            root.leaving-editor-by-tab = false;
+            self.stop();
+        }
     }
 
     label-text := Text {
@@ -298,7 +409,11 @@ export component NumberField inherits Rectangle {
         overflow: elide;
         accessible-role: none;
 
-        TouchArea { enabled: root.enabled; clicked => { root.focus-editor(); } }
+        TouchArea {
+            enabled: root.enabled;
+            pointer-event(event) => { if event.kind == PointerEventKind.down { root.note-pointer(); } }
+            clicked => { root.focus-editor(); }
+        }
     }
 
     body := Rectangle {
@@ -310,9 +425,9 @@ export component NumberField inherits Rectangle {
         border-radius: root.radius;
         background: root.surface;
         border-color: !root.enabled ? (root.dark ? NumberTokens.disabled-border-dark : NumberTokens.disabled-border-light)
-            : root.value-invalid ? (root.has-focus || backing.has-hover
+            : root.value-invalid ? (root.focus-within || backing.has-hover
                 ? (root.dark ? NumberTokens.invalid-active-dark : NumberTokens.invalid-active-light) : root.invalid-color)
-            : root.has-focus ? (root.dark ? NumberTokens.strong-foreground-dark : NumberTokens.strong-foreground-light)
+            : root.focus-within ? (root.dark ? NumberTokens.strong-foreground-dark : NumberTokens.strong-foreground-light)
             : backing.has-hover ? (root.dark ? NumberTokens.hover-border-dark : NumberTokens.hover-border-light)
             : (root.dark ? NumberTokens.track-background-dark : NumberTokens.track-background-light);
         animate border-color {
@@ -334,9 +449,9 @@ export component NumberField inherits Rectangle {
             enabled: root.enabled;
             mouse-cursor: MouseCursor.text;
             pointer-event(event) => {
-                if event.kind == PointerEventKind.down && event.button == PointerEventButton.left {
-                    root.stepper-focus = false;
-                    editor.focus();
+                if event.kind == PointerEventKind.down {
+                    root.note-pointer();
+                    if event.button == PointerEventButton.left { editor.focus(); }
                 }
             }
             scroll-event(event) => {
@@ -386,6 +501,15 @@ export component NumberField inherits Rectangle {
             accessible-role: none;
         }
 
+        // TextInput does not expose the focus reason. These entries surround
+        // it in tab order, then immediately hand focus to the real editor.
+        forward-entry := NumberFieldTabEntry {
+            x: editor.x; y: editor.y; width: editor.width; height: editor.height;
+            enabled: root.enabled;
+            focus-on-tab-navigation: !root.leaving-editor-by-tab;
+            enter => { root.enter-editor-by-tab(); }
+        }
+
         editor := TextInput {
             x: root.rtl ? root.trailing-inset + root.invalid-inset : root.leading-inset + root.prefix-width;
             y: NumberTokens.input-border;
@@ -417,9 +541,23 @@ export component NumberField inherits Rectangle {
                 else { self.text = root.last-valid; }
             }
             accepted => { root.commit(); }
+            cursor-position-changed(_) => {
+                if self.has-focus && !root.setting-selection && !caret-key.running
+                    && self.text == root.last-valid && self.preedit-text.is-empty {
+                    root.note-pointer();
+                }
+            }
+            key-released(event) => {
+                root.note-key(event, true);
+                root.leaving-editor-by-tab = false;
+                caret-key.stop();
+                return reject;
+            }
             key-pressed(event) => {
+                root.note-key(event, true);
+                root.leaving-editor-by-tab = event.text == Key.Tab || event.text == Key.Backtab;
+                caret-key.restart();
                 if !root.editable || event.modifiers.alt || event.modifiers.control || event.modifiers.meta { return reject; }
-                root.stepper-focus = false;
                 if event.text == Key.UpArrow || event.text == Key.PageUp { root.nudge(1); }
                 else if event.text == Key.DownArrow || event.text == Key.PageDown { root.nudge(-1); }
                 else if event.text == Key.Home && root.bounded-minimum && !event.modifiers.shift { root.set-value(true, root.minimum); }
@@ -430,7 +568,15 @@ export component NumberField inherits Rectangle {
             }
         }
 
-        if !root.hide-stepper: NumberStepper {
+        backward-entry := NumberFieldTabEntry {
+            x: editor.x; y: editor.y; width: editor.width; height: editor.height;
+            enabled: root.enabled;
+            focus-on-tab-navigation: !root.leaving-editor-by-tab;
+            enter => { root.enter-editor-by-tab(); }
+        }
+
+        decrement := NumberStepper {
+            visible: !root.hide-stepper;
             x: root.rtl ? root.stepper-inset + root.stepper-size + root.stepper-gap
                 : body.width - root.stepper-inset - 2 * root.stepper-size - root.stepper-gap;
             y: (body.height - self.height) / 2;
@@ -440,11 +586,16 @@ export component NumberField inherits Rectangle {
             size: root.size;
             dark: root.dark;
             name: root.decrement-label.is-empty ? @tr("Decrease {}", root.input-name) : root.decrement-label;
-            enabled: root.can-step(-1);
-            activate => { root.stepper(-1); }
+            enabled: root.enabled && !root.hide-stepper;
+            can-step: root.can-step(-1);
+            pointer-pressed => { root.note-pointer(); }
+            focus-stepper(touch, virtual-activation) => { root.should-focus-stepper(touch, virtual-activation) }
+            key-used(event) => { root.note-key(event, false); }
+            activate => { root.nudge(-1); }
         }
 
-        if !root.hide-stepper: NumberStepper {
+        increment-button := NumberStepper {
+            visible: !root.hide-stepper;
             x: root.rtl ? root.stepper-inset : body.width - root.stepper-inset - root.stepper-size;
             y: (body.height - self.height) / 2;
             width: root.stepper-size;
@@ -454,8 +605,12 @@ export component NumberField inherits Rectangle {
             dark: root.dark;
             increase: true;
             name: root.increment-label.is-empty ? @tr("Increase {}", root.input-name) : root.increment-label;
-            enabled: root.can-step(1);
-            activate => { root.stepper(1); }
+            enabled: root.enabled && !root.hide-stepper;
+            can-step: root.can-step(1);
+            pointer-pressed => { root.note-pointer(); }
+            focus-stepper(touch, virtual-activation) => { root.should-focus-stepper(touch, virtual-activation) }
+            key-used(event) => { root.note-key(event, false); }
+            activate => { root.nudge(1); }
         }
     }
 

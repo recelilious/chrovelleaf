@@ -11,6 +11,80 @@
       "linux-wslg-xwayland": "passed"
     }
   },
+  "collectionLifecycle": {
+    "issue": 220,
+    "checkedOn": "2026-12-03",
+    "controls": ["ActionBar", "ListView"],
+    "fixture": "examples/actions",
+    "fixtureRevision": "2a3a7666597a5fe2bd8a90a199fa69b4d9d7ccd5",
+    "archive": {
+      "sourceRevision": "15a7aad299cf1d2316cbafa43e26dbc9cbb7fe91",
+      "sha256": "5439441b92b7f9599b791f4852d5f736293884f30a92f95d63d64045a527e86e",
+      "members": 164,
+      "audit": "Passed on Windows and Fedora",
+      "windowsConsumer": "The distribution fixture compiled the extracted crate and passed --self-test."
+    },
+    "browser": {
+      "fixture": "reference/action-bar-lifecycle.mjs",
+      "engine": "Chromium 141.0.7390.37",
+      "windowCssPx": [700, 540],
+      "devicePixelRatio": 1,
+      "barHeightPx": 56,
+      "scrollPaddingPx": 72,
+      "durationMs": 200,
+      "reversalAfter90MsDurationMs": 102.624,
+      "reducedMotion": "The transition still ran with prefers-reduced-motion enabled."
+    },
+    "native": {
+      "mode": "--collection-lifecycle",
+      "input": "Directed Slint WindowEvent dispatch in a real frameless window",
+      "renderer": "Slint 1.19.1 winit/software",
+      "windowLogicalPx": [424, 344],
+      "collectionLogicalPx": [384, 220],
+      "devicePixelRatio": 1,
+      "restTopPx": 218,
+      "scrollWithoutBarPx": 422,
+      "scrollWithBarPx": 494,
+      "cases": [
+        "First selection, count changes and select-all",
+        "Retained label ink and scroll inset through dismissal",
+        "Copy via pointer and keyboard during exit, distinct clear requests, Escape repeat and clipped pointer bounds",
+        "In-place reversal, new selection label and preserved keyboard focus",
+        "Second dismissal, surviving origin, outside focus and collection fallback for a removed origin",
+        "Immediate reduced-motion presentation and dismissal"
+      ]
+    },
+    "platforms": {
+      "windows-winit": {
+        "status": "passed",
+        "window": "Win32",
+        "entrySampleTopPx": 238,
+        "exitSampleTopPx": 244,
+        "reversalSampleTopPx": 261
+      },
+      "linux-wslg-wayland": {
+        "status": "passed",
+        "window": "xdg_toplevel with a committed wl_shm buffer on /run/user/1000/wayland-0",
+        "entrySampleTopPx": 234,
+        "exitSampleTopPx": 243,
+        "reversalSampleTopPx": 262
+      },
+      "linux-wslg-xwayland": {
+        "status": "passed",
+        "window": "Mapped fixture window on /tmp/.X11-unix/X0 with the XWAYLAND extension",
+        "entrySampleTopPx": 235,
+        "exitSampleTopPx": 244,
+        "reversalSampleTopPx": 262
+      },
+      "macos-winit": {"status": "untested"},
+      "linux-native-wayland": {"status": "untested"},
+      "linux-native-x11": {"status": "untested"}
+    },
+    "limits": [
+      "Two decorated WSLg Wayland runs lost the compositor connection during entry. The frameless replay passed.",
+      "Native animated-exit UI Automation and AT-SPI trees, screen-reader speech, physical input timing, coarse profiles and forced colors were outside this lifecycle replay."
+    ]
+  },
   "browser": {
     "fixture": "reference/actions.mjs",
     "engine": "Chromium 141.0.7390.37",
