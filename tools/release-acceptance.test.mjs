@@ -1,0 +1,78 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {fileURLToPath} from 'node:url';
+import {test} from 'node:test';
+import {headingId} from './component-index.mjs';
+import {buildReleaseAcceptance, renderReleaseAcceptance, verifyReference} from './release-acceptance.mjs';
+
+const root = fileURLToPath(new URL('../', import.meta.url));
+const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
+const json = path => JSON.parse(read(path));
+const plan = json('research/release-acceptance.json');
+const index = buildReleaseAcceptance(root);
+const records = index.families.flatMap(family => family.records);
+
+test('every scoped Slint import keeps the original verification and inherited research', () => {
+  const matrix = new Map(json('research/coverage.json').records.map(record => [record.name, record]));
+  const expected = json('research/exports.json').filter(entry => entry.kind === 'component-or-part').map(entry => entry.name).sort();
+  assert.deepEqual(records.map(record => record.name).sort(), expected);
+  for (const record of records) {
+    const upstream = matrix.get(record.name);
+    assert.deepEqual(record.verification, upstream.verification, record.name);
+    assert.deepEqual(record.inheritedBehavior, upstream.inheritedBehavior, record.name);
+    assert.ok(record.gaps.length, record.name);
+  }
+  const table = index.families.find(family => family.id === 'tables');
+  const resize = table.gaps.find(gap => gap.id === 'table-resize');
+  assert.deepEqual(resize.issues, [165]);
+  assert.deepEqual(resize.entries, ['TableView', 'TableHeader', 'Column']);
+  assert.ok(!table.records.find(record => record.name === 'TreeView').gaps.includes(resize.id));
+});
+
+test('available-host checks stay separate from physical desktop work', () => {
+  assert.deepEqual(index.availableTargets, ['windows-winit', 'linux-wslg-wayland', 'linux-wslg-xwayland']);
+  assert.deepEqual(index.physicalTargets, ['macos-winit', 'linux-native-wayland', 'linux-native-x11']);
+  for (const family of index.families) {
+    for (const gap of family.gaps) assert.ok(gap.targets.every(target => index.availableTargets.includes(target)), gap.id);
+  }
+  for (const record of records) {
+    const physicalTargets = index.physicalGaps.filter(gap => record.sharedGaps.includes(gap.id)).flatMap(gap => gap.targets);
+    assert.deepEqual(physicalTargets.sort(), [...index.physicalTargets].sort(), record.name);
+  }
+});
+
+test('generation is deterministic and every rendered evidence or gap link resolves', () => {
+  const markdown = renderReleaseAcceptance(index);
+  assert.equal(markdown, renderReleaseAcceptance(buildReleaseAcceptance(root)));
+  assert.equal(markdown, read('docs/release-acceptance.md').replace(/\r\n/g, '\n'));
+  const familyChecks = index.families.reduce((total, family) => total + family.gaps.length, 0);
+  assert.ok(markdown.includes(index.count + ' pinned import names across ' + index.families.length + ' families'));
+  assert.ok(markdown.includes(familyChecks + ' family checks and ' +
+    (index.availableGaps.length + index.physicalGaps.length) + ' shared checks are reused'));
+  const transfer = index.families.find(family => family.id === 'transfer');
+  const x11 = transfer.gaps.find(gap => gap.id === 'x11-drag-source');
+  assert.ok(markdown.includes('**Recorded evidence** ' + x11.observed + '\n\n' + x11.remaining));
+  const headings = new Set([...markdown.matchAll(/^#{1,6} (.+)$/gm)].map(([, title]) => headingId(title)));
+  for (const [, anchor] of markdown.matchAll(/\]\(#([\w-]+)\)/g)) assert.ok(headings.has(anchor), anchor);
+  const references = new Set([...markdown.matchAll(/^\[(evidence-\d+)\]: (.+)$/gm)].map(([, key, path]) => {
+    verifyReference(root, path.startsWith('../') ? path.slice(3) : 'docs/' + path);
+    return key;
+  }));
+  for (const [, key] of markdown.matchAll(/\]\[(evidence-\d+)\]/g)) assert.ok(references.has(key), key);
+});
+
+test('rejects missing family work, out-of-family names and dead headings', () => {
+  const noWork = structuredClone(plan);
+  noWork.families.divider = [];
+  assert.throws(() => buildReleaseAcceptance(root, noWork), /No remaining family check recorded for Divider/);
+
+  const wrongName = structuredClone(plan);
+  wrongName.families.divider[0].entries = ['Calendar'];
+  assert.throws(() => buildReleaseAcceptance(root, wrongName), /Invalid public entries for acceptance gap/);
+
+  const mixedHosts = structuredClone(plan);
+  mixedHosts.shared[0].targets.push('macos-winit');
+  assert.throws(() => buildReleaseAcceptance(root, mixedHosts), /available-host gaps and physical-host gaps distinct/);
+
+  assert.throws(() => verifyReference(root, 'docs/divider.md#unknown-heading'), /Missing acceptance heading/);
+});

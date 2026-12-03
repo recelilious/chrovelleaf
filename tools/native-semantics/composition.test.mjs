@@ -10,20 +10,21 @@ import {fileURLToPath} from 'node:url';
 
 const project = fileURLToPath(new URL('../../', import.meta.url));
 
-test('table preparation composes the pinned Disclosure, table, and tree overlays', t => {
+test('standard and specialized fixtures use the same combined native semantics', t => {
   const scratch = mkdtempSync(join(tmpdir(), 'chrovelleaf-overlay-test-'));
   t.after(() => rmSync(scratch, {recursive: true, force: true}));
   const cargoTarget = join(scratch, 'target');
   execFileSync('cargo', ['package', '--offline', '--locked', '--no-verify', '--target-dir', cargoTarget],
     {cwd: project});
   const archive = join(cargoTarget, 'package', 'chrovelleaf-0.1.0.crate');
-  const stage = join(scratch, 'prepared');
-  execFileSync(process.execPath, ['tools/table-accessibility/prepare.mjs', 'extended', archive, stage],
+  const stage = join(scratch, 'standard');
+  execFileSync(process.execPath, ['tools/native-semantics/prepare.mjs', 'extended', archive, stage],
     {cwd: project});
 
   const staged = path => readFileSync(join(stage, path), 'utf8');
   const core = staged('vendor/i-slint-core-1.19.1/accessibility.rs');
   assert.match(core, /^    DisclosurePart,$/m);
+  assert.match(core, /^    CompactTabPanel,$/m);
   assert.match(core, /^    TableRole,$/m);
   assert.match(core, /^    TreeLevel,$/m);
   const bridge = staged('vendor/i-slint-backend-winit-1.19.1/accesskit.rs');
@@ -33,4 +34,18 @@ test('table preparation composes the pinned Disclosure, table, and tree overlays
   assert.match(staged('chrovelleaf-0.1.0/ui/controls/disclosure.slint'), /accessible-disclosure-part: "title"/);
   assert.match(staged('chrovelleaf-0.1.0/ui/controls/table-view.slint'), /accessible-column-count: column-count/);
   assert.match(staged('chrovelleaf-0.1.0/ui/controls/tree-view.slint'), /accessible-tree-level: max\(1, item\.level\)/);
+  for (const [fixture, script, flags] of [
+    ['tables', 'tools/table-accessibility/prepare.mjs', []],
+    ['menus-consumer', 'tools/native-semantics/prepare.mjs', ['--menus']],
+  ]) {
+    const alternate = join(scratch, fixture);
+    execFileSync(process.execPath, [script, 'extended', archive, alternate, ...flags], {cwd: project});
+    const manifest = readFileSync(join(alternate, 'consumer/Cargo.toml'), 'utf8');
+    assert.match(manifest, /\[patch\.crates-io\]/);
+    assert.doesNotMatch(manifest, /path = "\.\.\/\.\."/);
+    for (const path of ['vendor/i-slint-backend-winit-1.19.1/accesskit.rs',
+      'vendor/i-slint-backend-winit-1.19.1/CHROVELLEAF-PATCH.md', 'chrovelleaf-0.1.0/ui/controls/table-view.slint']) {
+      assert.equal(readFileSync(join(alternate, path), 'utf8'), staged(path), path);
+    }
+  }
 });

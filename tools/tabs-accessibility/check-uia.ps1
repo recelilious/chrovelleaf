@@ -4,6 +4,7 @@ param([Parameter(Mandatory)][string] $FixturePath)
 
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+. (Join-Path $PSScriptRoot '../fixture-window.ps1')
 $env:SLINT_BACKEND = 'winit-software'
 $automation = [System.Windows.Automation.AutomationElement]
 $control = [System.Windows.Automation.ControlType]
@@ -25,6 +26,11 @@ function Wait-For([string] $label, [scriptblock] $condition) {
         } catch [System.Windows.Automation.ElementNotAvailableException] {}
         Start-Sleep -Milliseconds 100
     }
+    if ($window) {
+        foreach ($node in $window.FindAll($descendants, [System.Windows.Automation.Condition]::TrueCondition)) {
+            Write-Host "$($node.Current.ControlType.ProgrammaticName) $($node.Current.Name) enabled=$($node.Current.IsEnabled) focus=$($node.Current.HasKeyboardFocus)"
+        }
+    }
     throw "Timed out waiting for $label."
 }
 
@@ -42,21 +48,36 @@ $directory = New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPa
 $commands = Join-Path $directory.FullName 'input'
 $pending = "$commands.new"
 $executable = (Resolve-Path -LiteralPath $FixturePath).Path
+$originalWindow = [Chrovelleaf.FixtureWindow]::GetForegroundWindow()
+$testWindow = [IntPtr]::Zero
 $app = Start-Process -FilePath $executable -ArgumentList @('--tabs-accessibility', ('"{0}"' -f $commands)) -WindowStyle Hidden -PassThru
 try {
-    $handle = Wait-For 'the winit window' {
-        $app.Refresh()
-        if ($app.MainWindowHandle -ne 0) { $app.MainWindowHandle }
+    $byProcess = [System.Windows.Automation.PropertyCondition]::new($automation::ProcessIdProperty, $app.Id)
+    $byRole = [System.Windows.Automation.PropertyCondition]::new($automation::ControlTypeProperty, $control::Window)
+    $windowFilter = [System.Windows.Automation.AndCondition]::new($byProcess, $byRole)
+    $window = Wait-For 'the responsive tabs window' {
+        $candidate = $automation::RootElement.FindFirst([System.Windows.Automation.TreeScope]::Children, $windowFilter)
+        if ($candidate -and (Find-Node $candidate 'Overview' $control::Pane)) { $candidate }
     }
-    $window = $automation::FromHandle($handle)
+    $testWindow = [IntPtr]$window.Current.NativeWindowHandle
+    [void][Chrovelleaf.FixtureWindow]::SetForegroundWindow($testWindow)
+    if ([Chrovelleaf.FixtureWindow]::GetForegroundWindow() -ne $testWindow) {
+        $bounds = $window.Current.BoundingRectangle
+        if (![Chrovelleaf.FixtureWindow]::ActivateHitPoint($testWindow, [int]($bounds.Left + 40), [int]($bounds.Top + 14))) {
+            Write-Host 'The fixture title bar did not own the desktop hit point.'
+        }
+    }
+    $null = Wait-For 'foreground ownership by the responsive tabs fixture' {
+        [Chrovelleaf.FixtureWindow]::GetForegroundWindow() -eq $testWindow
+    }
     $null = Wait-For 'the wide panel and disabled rows' {
         $details = Find-Node $window 'Details' $control::TabItem
         $history = Find-Node $window 'History' $control::TabItem
         (Test-Panel 'Overview' $control::Pane 'A') -and $details -and $history -and !$details.Current.IsEnabled -and !$history.Current.IsEnabled
     }
     Send-Command narrow
-    $null = Wait-For 'the narrow group and its child' {
-        (Test-Panel 'Sections Overview' $control::Group 'A') -and !(Find-Node $window 'Overview' $control::Pane)
+    $null = Wait-For 'the renamed narrow Pane and its child' {
+        (Test-Panel 'Sections Overview' $control::Pane 'A') -and !(Find-Node $window 'Overview' $control::Pane)
     }
     Send-Command open
     $null = Wait-For 'the scoped list and row/key precedence' {
@@ -85,7 +106,7 @@ try {
     $null = Wait-For 'the restored History focus' { (Find-Node $window 'History' $control::ListItem).Current.HasKeyboardFocus }
     Send-Command commit
     $null = Wait-For 'the newly selected History content' {
-        (Test-Panel 'Sections History' $control::Group 'C') -and !(Find-Node $window 'Sections' $control::List)
+        (Test-Panel 'Sections History' $control::Pane 'C') -and !(Find-Node $window 'Sections' $control::List)
     }
     Send-Command wide
     $null = Wait-For 'the wide History pane and the still-selected disabled tab' {
@@ -95,13 +116,17 @@ try {
     }
     Send-Command quit
     if (!$app.WaitForExit(5000) -or $app.ExitCode -ne 0) { throw 'Fixture did not exit successfully.' }
-    'Windows UI Automation passed the responsive roles, scoped descendants, disabled precedence, focus and selected content.'
+    'Windows UI Automation passed the responsive names, stock panel role, scoped descendants, disabled precedence, focus and selected content.'
 } finally {
+    $restoreFocus = [Chrovelleaf.FixtureWindow]::GetForegroundWindow() -in @($testWindow, [IntPtr]::Zero)
     if (!$app.HasExited) {
         $null = $app.CloseMainWindow()
         if (!$app.WaitForExit(3000)) { Stop-Process -Id $app.Id }
     }
     $app.Dispose()
+    if ($restoreFocus -and $originalWindow -ne [IntPtr]::Zero) {
+        [void][Chrovelleaf.FixtureWindow]::SetForegroundWindow($originalWindow)
+    }
     foreach ($path in @($commands, $pending)) {
         if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path }
     }

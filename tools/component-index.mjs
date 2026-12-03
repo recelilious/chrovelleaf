@@ -42,7 +42,7 @@ function slintKind(root, {file, sourceName}, seen = new Set()) {
   throw new Error('Missing Slint declaration for ' + key);
 }
 
-function headingId(heading) {
+export function headingId(heading) {
   return heading.trim().toLowerCase().replace(/[^\p{L}\p{N}_ -]/gu, '').replaceAll(' ', '-');
 }
 

@@ -197,7 +197,6 @@ void verify(Fixture& app, DWORD pid, bool extended, bool columns_only) {
         verify_columns(app, extended, false);
         return;
     }
-    if (GetForegroundWindow() != fixture_window) SetForegroundWindow(fixture_window);
     wait_for("the fixture window has foreground focus", [&] { return GetForegroundWindow() == fixture_window; });
     app.node(L"Folders", UIA_TreeControlTypeId);
     const int tree_item = extended ? UIA_TreeItemControlTypeId : UIA_ListItemControlTypeId;
