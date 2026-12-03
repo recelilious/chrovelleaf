@@ -2,7 +2,7 @@
 
 use super::{Data, Offer, Operation};
 use std::{
-    collections::HashSet,
+    collections::{HashMap, HashSet},
     error::Error as StdError,
     ffi::OsStr,
     io,
@@ -95,6 +95,7 @@ struct Drag {
     media: Vec<Atom>,
     operations: Vec<Operation>,
     hover: Option<Hover>,
+    retired_positions: HashMap<Window, Instant>,
     released: Option<(Recipient, (i16, i16))>,
     committed: Option<(Operation, Instant)>,
 }
@@ -289,6 +290,7 @@ impl X11DragSource {
             media,
             operations: operations.to_vec(),
             hover: None,
+            retired_positions: HashMap::new(),
             released: None,
             committed: None,
         })
@@ -359,6 +361,9 @@ impl X11DragSource {
                 return Ok(Some(Outcome::Rejected));
             }
         }
+        if let Some(&deadline) = drag.retired_positions.get(&hover.recipient.window) {
+            return Ok((now >= deadline).then_some(Outcome::TimedOut));
+        }
         if let Some(last) = &hover.last {
             if last.status.is_none() {
                 return Ok((now >= last.deadline).then_some(Outcome::TimedOut));
@@ -399,8 +404,14 @@ impl X11DragSource {
     }
 
     fn reply(&self, drag: &mut Drag, event: ClientMessageEvent) -> Option<Outcome> {
-        let hover = drag.hover.as_mut()?;
         let [window, flags, action, _, status_action] = event.data.as_data32();
+        // Status has no position serial. Consume the former window's last reply before
+        // sending it another position, including when the pointer re-enters that window.
+        if event.type_ == self.atoms.XdndStatus && drag.retired_positions.remove(&window).is_some()
+        {
+            return None;
+        }
+        let hover = drag.hover.as_mut()?;
         if window != hover.recipient.window {
             return None;
         }
@@ -507,6 +518,10 @@ impl X11DragSource {
 
     fn leave(&self, drag: &mut Drag) -> Result<()> {
         if let Some(hover) = drag.hover.take() {
+            if let Some(position) = hover.last.filter(|position| position.status.is_none()) {
+                drag.retired_positions
+                    .insert(hover.recipient.window, position.deadline);
+            }
             self.send(
                 hover.recipient,
                 self.atoms.XdndLeave,

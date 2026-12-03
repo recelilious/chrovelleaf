@@ -52,6 +52,8 @@ class Peer:
         root = self.connection.screen().root
         self.windows = {}
         self.offers = {}
+        self.endpoints = []
+        self.deferred = {}
         self.selection = self.atom("XdndSelection")
         self.property = self.atom("_CHROVELLEAF_PEER_VALUE")
         self.pair_property = self.atom("_CHROVELLEAF_PEER_PAIR")
@@ -85,21 +87,37 @@ class Peer:
                 offered = source.get_full_property(self.atom("XdndTypeList"), Xatom.ATOM).value
             operations = source.get_full_property(self.atom("XdndActionList"), Xatom.ATOM).value
             assert self.connection.get_selection_owner(self.selection).id == xid
+            if xid not in self.endpoints:
+                self.endpoints.append(xid)
             self.offers[window.id] = {"source": source, "zone": zone}
             emit("enter", zone=zone, source=xid, recipient=window.id, version=flags >> 24,
                  media=sorted(self.name(atom) for atom in offered if atom),
                  operations=[self.name(atom) for atom in operations])
+            if zone == "accept" and self.deferred.get(xid, False):
+                self.deferred[xid] = False
+                emit("stale-status", zone=zone, source=xid)
+                self.reply(source, "XdndStatus", [window.id, 0, 0, 0, 0])
         elif kind == "XdndLeave":
             assert self.offers.pop(window.id)["source"] == source
             emit("leave", zone=zone, source=xid)
         elif kind == "XdndPosition":
-            assert self.offers[window.id]["source"] == source
-            accepted = zone == "accept"
+            offer = self.offers[window.id]
+            assert offer["source"] == source
+            deferred = zone == "accept" and len(self.endpoints) == 3 and not offer.get("position_seen")
+            # Delay the first answer for the third gesture until the same window is entered
+            # again. A reply from the old position must not apply to the new visit.
+            if deferred and xid not in self.deferred:
+                self.deferred[xid] = True
+            else:
+                deferred = False
+            offer["position_seen"] = True
+            accepted = zone == "accept" and not deferred
             reply = self.atom("XdndActionCopy") if accepted else 0
             emit("position", zone=zone, source=xid, requested=self.name(action),
                  accepted=self.name(reply) if reply else None,
-                 point=[position >> 16, position & 0xffff], timestamp=timestamp)
-            self.reply(source, "XdndStatus", [window.id, int(accepted), 0, 0, reply])
+                 point=[position >> 16, position & 0xffff], timestamp=timestamp, deferred=deferred)
+            if not deferred:
+                self.reply(source, "XdndStatus", [window.id, int(accepted), 0, 0, reply])
         elif kind == "XdndDrop":
             offer = self.offers[window.id]
             assert offer["source"] == source and zone == "accept" and position
@@ -199,6 +217,8 @@ def run_check(args, env, socket, projected=None, server_pid=None):
     def move(point):
         xtest.fake_input(connection, X.MotionNotify, x=point[0], y=point[1])
         connection.sync()
+        observed = root.query_pointer()
+        assert (observed.root_x, observed.root_y) == point, (point, observed)
 
     def button(event):
         xtest.fake_input(connection, event, detail=1)
@@ -223,10 +243,14 @@ def run_check(args, env, socket, projected=None, server_pid=None):
         assert int(source_fields["pid"]) == source.pid
         fixtures = Path(source_line("xdnd-fixtures:"))
         source_window = connection.create_resource_object("window", int(source_fields["xid"]))
+        wait_for("mapped winit window", lambda: True if source_window.get_attributes().map_state == X.IsViewable else None)
+        window_pid = source_window.get_full_property(connection.intern_atom("_NET_WM_PID"), Xatom.CARDINAL)
+        assert window_pid is not None and list(window_pid.value) == [source.pid]
         peer_ready = event_after(0, "ready")
         assert peer_ready["pid"] == peer.pid != source.pid
         wins = {zone: connection.create_resource_object("window", xid) for zone, xid in peer_ready["windows"].items()}
         assert source_window.id not in peer_ready["windows"].values()
+        assert all(win.get_attributes().map_state == X.IsViewable for win in wins.values())
         place(source_window, 100, 150)
         for zone, y in (("accept", 160), ("reject", 330)):
             place(wins[zone], 470, y)
@@ -252,7 +276,7 @@ def run_check(args, env, socket, projected=None, server_pid=None):
             assert holder and holder.id != source_window.id and holder.id not in endpoints
             endpoints.append(holder.id)
 
-        def enter(zone):
+        def enter(zone, deferred=False):
             offset = len(peer_events())
             move(points[zone])
             entered = event_after(offset, "enter", zone)
@@ -261,7 +285,8 @@ def run_check(args, env, socket, projected=None, server_pid=None):
             assert entered["version"] == 5 and set(entered["media"]) == MEDIA
             assert entered["operations"] == ["XdndActionMove", "XdndActionCopy", "XdndActionLink"]
             assert position["requested"] == "XdndActionMove"
-            assert position["accepted"] == ("XdndActionCopy" if zone == "accept" else None)
+            assert position["deferred"] == deferred
+            assert position["accepted"] == ("XdndActionCopy" if zone == "accept" and not deferred else None)
             assert position["point"] == list(points[zone]) and position["timestamp"] != X.CurrentTime
             return offset
 
@@ -292,13 +317,19 @@ def run_check(args, env, socket, projected=None, server_pid=None):
         event_after(offset, "leave", "reject")
 
         begin()
-        accept = enter("accept")
+        accept = enter("accept", deferred=True)
         reject = enter("reject")
         event_after(accept, "leave", "accept")
         reentry = enter("accept")
+        event_after(reentry, "stale-status", "accept")
         event_after(reject, "leave", "reject")
+        finish("Dropped(Copy)")
+        event_after(reentry, "delivery", "accept")
+
+        begin()
+        offset = enter("accept")
         move(points["outside"])
-        event_after(reentry, "leave", "accept")
+        event_after(offset, "leave", "accept")
         finish("Left")
 
         begin()
@@ -315,7 +346,9 @@ def run_check(args, env, socket, projected=None, server_pid=None):
 
         seen = peer_events()
         for expected_event in ("drop", "delivery"):
-            assert [row["source"] for row in seen if row["event"] == expected_event] == [endpoints[0], endpoints[-1]]
+            assert [row["source"] for row in seen if row["event"] == expected_event] == [
+                endpoints[0], endpoints[2], endpoints[-1],
+            ]
         receipt.update(source_pid=source.pid, source_window=source_window.id, peer_pid=peer.pid,
                        peer_windows=peer_ready["windows"], endpoints=endpoints, outcomes=outcomes)
         (output / "receipt.json").write_text(json.dumps(receipt, indent=2) + "\n")
