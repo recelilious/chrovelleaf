@@ -526,7 +526,7 @@
           "input",
           "accessibility"
         ],
-        "observed": "Packaged Breadcrumbs compared stable inline and folder keys, keyboard focus, routing and mirrored separators on Windows and both WSLg protocols. Chromium and the independent archived Windows mount probe isolated four held-font startup differences at 600 px.",
+        "observed": "Packaged Breadcrumbs compared stable inline and folder keys, keyboard focus, routing and mirrored separators on Windows and both WSLg protocols. The independent Chromium and archived native mount probes isolated four held-font startup differences at 600 px on all three clients.",
         "remaining": "The browser can move the current crumb into the folder when an unrelated document font finishes loading. The native public contract exposes layout and font settings without the browser's font-ready event. The native tree uses available roles and a host navigation policy.",
         "check": "Keep the held-font mount cases open in #299 and rerun them if a corresponding native readiness event becomes available. Record current, selected, collapsed and removal semantics during desktop assistive-technology navigation.",
         "issues": [

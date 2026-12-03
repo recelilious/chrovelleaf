@@ -12,7 +12,7 @@ assert.deepEqual(Object.keys(reference.cases).sort(), Object.keys(native).sort()
 const keys = frame => frame.inline.map(row => row.kind === 'folder' ? 'folder' : row.key);
 const widths = frame => frame.hidden.rows.map(row => [row.offset, row.width]);
 const remaining = [];
-for (const [name, {phases, folderKeys, activation}] of Object.entries(reference.cases)) {
+for (const [name, {phases, ax, folderKeys, activation}] of Object.entries(reference.cases)) {
   const [, width, ...phaseParts] = name.split('-');
   const phase = phaseParts.join('-');
   const window = native[name];
@@ -49,11 +49,14 @@ for (const [name, {phases, folderKeys, activation}] of Object.entries(reference.
   if (wide && pendingAfterData) {
     assert.deepEqual(keys(phases.settled), ['k0', 'folder'], name);
     assert.deepEqual(folderKeys, [...hidden, 'k4', 'k5'], name);
+    assert(ax.every(node => node.name !== 'Details'), name);
+    assert.deepEqual(activation.filter(event => event.kind === 'action').map(event => event.value), ['k5']);
     assert.deepEqual(activation.filter(event => event.kind === 'route').map(event => event.value), ['#k5']);
     remaining.push({name, browser: keys(phases.settled), native: expected, nativeFolder: window.folderKeys});
   } else {
     assert.deepEqual(keys(phases.settled), expected, name);
     assert.deepEqual(folderKeys, hidden, name);
+    assert(ax.some(node => node.role === 'StaticText' && node.name === 'Details'), name);
   }
 }
 assert.equal(remaining.length, 4);
