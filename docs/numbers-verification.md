@@ -161,6 +161,48 @@ export component NumericWindow inherits Window {
 
 Update the property from the host's input path before invoking focus or forwarding an event that can invoke focus. The archived fixture exercises focus during and after unrelated sibling keyboard and pointer input, and checks pointer motion with an already focused editor. It also retains the standalone cases to show the dependency on the host binding.
 
+#### Stepper-to-editor transfer and disable
+
+The mixed trace visits the editor directly, after a stepper, after an editor–stepper round trip, and after visiting an outside control. It also covers explicit blur and a draft of `6` over a committed `3`, with and without an earlier stepper focus. At DPR 1 the locked Chromium 141.0.7390.37, S2 1.8.2 and React Aria 3.53.1 produce 70 observations across light and dark. Each records focus ownership, the text, callbacks, and the left edge of the outline and body border. The browser records trusted blur and focusout when disabling the editor. It discards the draft without a value callback.
+
+React Aria's `dist/private/interactions/useFocusWithin.mjs` installs its synthetic-blur observer only on entry to the group. Its `dist/private/interactions/utils.mjs` observer watches the initial native target and disconnects when that target blurs. After a transfer within the group, disabling the input leaves stale group focus styling even though the document body owns focus. Browser screenshots confirm a 2 px blue outline at 2 px offset and, on re-enable, a focused body border. The native component discards the draft and clears the outline on disable. It has a neutral border on re-enable until focus returns. The comparator checks these deliberate rendering differences against both captures, along with the shared behavior. It separately records Slint 1.19.1's generated `focus()` forwarding to the next focusable item when the disabled editor rejects focus. The explicitly guarded `focus-editor()` preserves the existing focus owner.
+
+The external numbers example enables the winit pre-dispatch hook with the `window-input` Cargo feature. It passes window cursor motion, mouse/touch activity and accepted keyboard events to both NumberFields through the explicit binding. The same window hook supplies release and deactivation for stepper repeat. A sibling needs no callback or special focus scope for reporting input. A host already using the per-window hook can use the same observer in its existing callback and continue to propagate the event to Slint. The standalone control continues to use the input it receives when the host supplies no modality. The winit-specific API is unstable and window-scoped. This example does not transfer modality between separate native windows.
+
+The Windows probe directs cursor and Escape messages to the owned winit window. A timer moves focus between the editor and an ordinary sibling without sending a second input event. It checks the focus owners and the actual 2 px outline before and after pointer movement, after script focus with pointer modality, and again with keyboard modality.
+
+Slint 1.19.1's `Cargo.toml` defines `unstable-winit-030` in terms of full `backend-winit`. In the pinned `i-slint-backend-winit/lib.rs`, the WSL workaround forces X11 when both protocol features are active. The original opt-in binary failed to open X11 in a Wayland-only session with `DISPLAY` removed. The numbers example can access the same pre-dispatch hook through the exact-version backend crate's `WinitWindowAccessor`, `EventResult` and `winit` exports. The optional backend dependency must preserve the host's protocol selection. The Wayland-only build must contain only the Wayland protocol feature and the XWayland build only X11. The default example and the distributed crate retain their existing dependency contracts.
+
+The WSLg `--capture` runs use fixture-directed events to compare the focus lifecycle and pixels. Verifying the window hook on either WSLg protocol additionally requires input sent through the projected window, a protocol witness, and pre-dispatch records for cursor motion and Escape while a plain sibling participates in the same focus sequence. The focus commands used by the test must avoid injecting another input event. Physical input hardware is outside this check.
+
+Check the protocol features before building. Use the pinned backend accessor compiled by `window-input` with the default `winit` profile or with one explicit protocol. Build independently from the audited archive with the archive staging recipe above. Run only the graphical checks through the shared desktop lock.
+
+```sh
+# Inside Fedora, once for each of wayland and x11.
+cargo tree --locked --no-default-features --features "$protocol,window-input" \
+    --manifest-path examples/numbers/Cargo.toml -e features -i i-slint-backend-winit
+cargo build --locked --no-default-features --features "$protocol,winit-repeat-probe" \
+    --manifest-path "$staged/fixture/Cargo.toml"
+python3 -B tools/linux/check-numberfield-wslg-input.py "$protocol" "$exe" "$new_input_dir" --archive "$archive"
+```
+
+The projected probe uses the existing RAIL input helper on a newly owned, title-matched window. It sends Windows cursor motion and Escape through WSLg and checks the winit events, including cursor coordinates over the plain sibling and Escape while that sibling owns focus. Wayland requires recorded `wl_pointer.motion` and `wl_keyboard.key` messages. XWayland requires a reported X11 window ID that belongs to the client on the projected X server. The probe emits `protocol-input.json`, `rail-actions.jsonl`, `native-wire.log` and `winit-modality.log`. The protocol receipt hashes the running executable through `/proc/<pid>/exe` and records the supplied archive's SHA-256 and source revision.
+
+On Fedora 44 WSLg with Slint 1.19.1 and winit 0.30.13, the frameless Wayland client and decorated XWayland client each matched all four plain-sibling focus and outline observations from Chromium 141.0.7390.37. The projected Windows client area included XWayland decorations, so the probe targets the interior of the Slint window. The Windows-only probe sends `PostMessage` to the owned Win32 HWND. The WSLg probe forwards operating-system input through RAIL to the projected display server and records the resulting backend events. The `--capture` comparisons use directed component events in a separate run. [Archive and platform receipts for PR 279](https://github.com/recelilious/chrovelleaf/pull/279)
+
+```powershell
+node reference/numbers.mjs --mixed-focus-only
+node reference/compare-numberfield-mixed-focus.mjs <native-output> <browser-output>
+
+cargo build --locked --features winit-repeat-probe --manifest-path examples/numbers/Cargo.toml
+& $desktop -Program pwsh.exe -ArgumentList @(
+    '-NoProfile', '-File', 'tools/check-numberfield-winit-modality.ps1',
+    '-Executable', "$env:CARGO_TARGET_DIR/debug/chrovelleaf-numbers.exe", '-Output', "$local/numbers-winit-modality")
+```
+
+Use a fresh local output directory for the winit probe. Numeric `--isolated` and `--capture` emit `native-mixed-light.tsv` and `native-mixed-dark.tsv` in their output directory.
+Pass the probe's `winit-modality.log` as the optional third argument to the comparator to check the four plain-sibling observations against Chromium.
+
 ## Known differences
 
 - Pressed Slider and RangeSlider thumb edges account for all four interactive pixel differences. Chromium uses a CSS perspective transform with subpixel sampling. The native software renderer uses contracted geometry and produces a solid stroke at the probe point. The rest of each thumb's pressed color follows the captured reference.

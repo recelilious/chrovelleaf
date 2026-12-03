@@ -10,10 +10,12 @@ winit = ["slint/backend-winit"]
 wayland = ["slint/backend-winit-wayland"]
 x11 = ["slint/backend-winit-x11"]
 fixture = ["dep:i-slint-backend-testing", "dep:i-slint-core", "dep:png"]
-winit-repeat-probe = ["fixture", "slint/unstable-winit-030"]
+window-input = ["dep:i-slint-backend-winit"]
+winit-repeat-probe = ["fixture", "window-input"]
 
 [dependencies]
 i-slint-backend-testing = { version = "=1.19.1", optional = true, features = ["renderer-software"] }
+i-slint-backend-winit = { version = "=1.19.1", optional = true, default-features = false }
 i-slint-core = { version = "=1.19.1", optional = true }
 png = { version = "=0.18.1", optional = true }
 slint = { version = "=1.19.1", default-features = false, features = [

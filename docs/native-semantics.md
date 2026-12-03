@@ -26,6 +26,8 @@ Use `node tools/native-semantics/prepare.mjs extended <crate> <stage> --actions`
 
 An independent workspace prepared from the extended bundle retained both buttons and the count at the late sample on Windows, WSLg Wayland and WSLg XWayland. The original provider handle still invoked Copy during exit and delivered no callback after dismissal. The extended providers keep their existing platform visibility flags. UIA reported `IsOffscreen: false` and AT-SPI reported `showing` and `visible` for the clipped Copy. Stock provider exposure remains open in [issue 220](https://github.com/recelilious/chrovelleaf/issues/220). See the [bundle verification](extended-workspace-verification.md#actionbar-adapter-candidate).
 
+The integrated downstream fixture also checks the exiting toolbar while a modal is active in the same window. [Collection ActionBar under a modal](modal-collection-action.md)
+
 S2 1.8.2 delegates these semantics to React Aria. The relevant S2 sources are `src/Divider.tsx`, `src/Content.tsx` for Heading, `src/Meter.tsx` and `src/Checkbox.tsx`. [Pinned S2 sources](https://github.com/adobe/react-spectrum/tree/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2/src)
 
 ## Prepare a fresh consumer

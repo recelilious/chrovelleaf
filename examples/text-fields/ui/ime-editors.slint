@@ -1,0 +1,35 @@
+import { TextField, TextArea } from "@chrovelleaf";
+
+export component ImeEditorWindow inherits Window {
+    title: "Chrovelleaf IME editors";
+    width: 1000px;
+    height: 400px;
+    background: #fafafa;
+    default-font-family: "Courier New";
+
+    out property <string> title-value: title-field.text;
+    out property <bool> title-focused: title-field.has-focus;
+    out property <int> title-edits;
+    out property <int> title-accepts;
+    out property <string> notes-value: notes.text;
+    out property <bool> notes-focused: notes.has-focus;
+    out property <int> notes-edits;
+
+    title-field := TextField {
+        x: 32px;
+        y: 36px;
+        width: 318px;
+        label: "Title";
+        edited => { root.title-edits += 1; }
+        accepted => { root.title-accepts += 1; }
+    }
+
+    notes := TextArea {
+        x: 32px;
+        y: 132px;
+        width: 318px;
+        height: 102px;
+        label: "Notes";
+        edited => { root.notes-edits += 1; }
+    }
+}

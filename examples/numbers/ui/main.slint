@@ -1,4 +1,4 @@
-import { NumberField, NumericFormatStyle, NumericRange, NumericValue,
+import { NumberField, NumericFocusModality, NumericFormatStyle, NumericRange, NumericStepperRepeatState, NumericValue,
     RangeSlider, Slider, SliderThumbStyle, SliderTrackStyle } from "@chrovelleaf";
 
 export { NumericBehavior, NumericMatrix } from "fixture.slint";
@@ -6,6 +6,8 @@ export { NumericBehavior, NumericMatrix } from "fixture.slint";
 export component NumbersExample inherits Window {
     title: "Chrovelleaf numeric inputs";
     in property <bool> frameless;
+    in property <NumericFocusModality> window-modality;
+    in property <NumericStepperRepeatState> window-stepper-repeat;
     no-frame: root.frameless;
     preferred-width: 608px;
     preferred-height: 410px;
@@ -22,6 +24,8 @@ export component NumbersExample inherits Window {
             spacing: 24px;
             NumberField {
                 label: "Copies";
+                focus-entry-modality: root.window-modality;
+                stepper-repeat-state: root.window-stepper-repeat;
                 value <=> root.copies;
                 minimum: 1;
                 maximum: 15;
@@ -30,6 +34,8 @@ export component NumbersExample inherits Window {
             }
             NumberField {
                 label: "Budget";
+                focus-entry-modality: root.window-modality;
+                stepper-repeat-state: root.window-stepper-repeat;
                 value: { has-value: true, value: 1234.5 };
                 locale: "de-DE";
                 format-options: { style: NumericFormatStyle.currency, currency: "EUR", use-grouping: true,

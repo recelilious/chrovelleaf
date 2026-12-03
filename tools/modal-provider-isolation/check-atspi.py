@@ -85,7 +85,8 @@ def projected_focus():
 
     def activate(title):
         candidates = [node["handle"] for node in rail("list")
-                      if node["handle"] not in baseline and node["title"].startswith(title)]
+                      if node["handle"] not in baseline
+                      and node["title"].removeprefix("[WARN:COPY MODE] ").startswith(title)]
         if len(candidates) != 1:
             return False
         return rail("focus", hwnd=candidates[0]) == candidates[0]

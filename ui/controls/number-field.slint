@@ -333,7 +333,12 @@ export component NumberField inherits Rectangle {
         if !root.focus-within { root.outline-modality = NumericFocusModality.local; }
         else if root.outline-modality == NumericFocusModality.local { root.outline-modality = root.entry-modality; }
     }
-    changed enabled => { if !root.enabled { editor.clear-focus(); } }
+    changed enabled => {
+        if !root.enabled {
+            editor.clear-focus();
+            root.sync-editor();
+        }
+    }
 
     function set-value(present: bool, amount: float) {
         let changed = root.value.has-value != present || (present && root.value.value != amount);

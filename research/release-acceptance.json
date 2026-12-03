@@ -8,12 +8,11 @@
     "31": "Popover, tooltip and dialogs",
     "33": "Menus and pickers",
     "39": "Drag, drop and file triggers",
-    "182": "General Popover exit hit testing",
-    "201": "Disclosure and Accordion interruption profiles",
-    "265": "Windows IME placement for TextField and TextArea",
     "268": "Match the two-dimensional ColorArea gradient across channel pairs",
-    "272": "Verify exiting collection actions inside a modal provider workspace",
-    "277": "Verify pending Button announcements with a Windows screen reader"
+    "277": "Verify pending Button announcements with a Windows screen reader",
+    "280": "Match Divider straight-body placement at fractional origins",
+    "283": "Virtualize the native editable menu result list",
+    "285": "Compare actual Windows Pinyin input in pinned Chromium and the native editors"
   },
   "availableTargets": [
     "windows-winit",
@@ -95,6 +94,20 @@
         "issues": [
           9
         ]
+      },
+      {
+        "id": "divider-fractional-placement",
+        "title": "Divider placement at fractional origins",
+        "areas": [
+          "visual"
+        ],
+        "remaining": "The shifted 2× light L sample paints an eight-device-pixel straight section one pixel below the native rounded Rectangle. Cap coverage also differs between renderers.",
+        "check": "Measure both edges in device pixels on both axes across five scales, shift each axis independently, and repeat with a nested parent. Keep aligned and short swatches as controls.",
+        "issues": [
+          9,
+          280
+        ],
+        "source": "docs/divider.md#rounded-cap-rasterization"
       }
     ],
     "button": [
@@ -151,17 +164,18 @@
           "visual",
           "accessibility"
         ],
-        "remaining": "Windows Microsoft Pinyin candidate bounds were measured for SearchField. Targeted Wayland/X11 protocol checks and directed edits leave real desktop Linux candidate rendering, other editors and IMEs, and host clipboard interoperability open.",
-        "check": "Replay edit, cancel, commit and Return in the external application, with UIA or AT-SPI state and caret coordinates. Include TextField, multiline TextArea and SearchField, crossing a DPI change and an external clipboard owner.",
+        "observed": "Packaged Windows Microsoft Pinyin runs measured the candidate panel and caret for TextField, TextArea and SearchField. TextArea covered explicit and soft line breaks and a scrolled insertion point, and the newer editor probes measured before and after a window move.",
+        "remaining": "The pinned browser comparison used CDP for preedit. Actual Microsoft Pinyin handling in Chromium, per-monitor DPI transitions, other IMEs, physical Linux candidate rendering and host clipboard interoperability remain open.",
+        "check": "Replay editing, cancellation and commit with UIA or AT-SPI state and physical caret coordinates. Move across displays with different DPI, exercise a second input method and verify clipboard operations with another application.",
         "entries": [
           "TextField",
           "TextArea",
           "SearchField"
         ],
-        "source": "docs/text-fields-verification.md#windows-microsoft-pinyin-desktop-check",
+        "source": "docs/windows-ime-editor-placement.md#windows-desktop-observations",
         "issues": [
           10,
-          265
+          285
         ]
       },
       {
@@ -287,7 +301,7 @@
           "input",
           "motion"
         ],
-        "remaining": "The Windows probes recorded focus differences for a click beyond the clip, a disabled accessory click and the first reduced-motion close sample. The interruption matrix still needs both WSLg protocols, physical touch, forced colors, additional sizes and elapsed-time measurements against the reference.",
+        "remaining": "Windows and both WSLg protocols reproduced focus differences for a click beyond the clip, a disabled accessory click and the first reduced-motion close sample. Physical touch, forced colors, additional sizes and elapsed-time measurements against the reference remain open.",
         "check": "Replay the packaged example and pinned reference for each input profile. Check clipped and exposed children, per-step focus and reversal. Record the input path, geometry and frame endpoints separately on each platform.",
         "entries": [
           "Accordion",
@@ -301,11 +315,10 @@
           "DisclosureTitle"
         ],
         "issues": [
-          30,
-          201
+          30
         ],
         "source": "docs/disclosure-verification.md#interruption-profiles",
-        "observed": "A standalone Windows application built from the audited 08999fb archive passed 108 checkpoints across eight Accordion and Disclosure profiles. Pinned Chromium and winit/software covered clipped and exposed input, reversal, coarse touch simulation, dark RTL and reduced motion at scale 1. The 24-checkpoint Accordion parts comparison used the existing worktree fixture."
+        "observed": "A standalone Windows application built from the audited 08999fb archive passed 108 checkpoints across eight Accordion and Disclosure profiles. Pinned Chromium and winit/software covered clipped and exposed input, reversal, coarse touch simulation, dark RTL and reduced motion at scale 1. The 24-checkpoint Accordion parts comparison used the existing worktree fixture. Each WSLg protocol passed the same 108 checkpoints against 124 hash-verified browser files, with eight verified native window receipts per protocol."
       },
       {
         "id": "tabs-boundary",
@@ -362,10 +375,9 @@
         "remaining": "The comparison asserts interior and backdrop samples. Typography, warning glyphs, arrow shadow, decorated projected Wayland and Linux assistive-technology interactions have separate limits.",
         "check": "Exercise opening, focus restoration and animated dismissal in client-decorated windows. Compare full geometry, typography and shadows at 1× and 2× and capture real OS focus, UIA and AT-SPI roles.",
         "issues": [
-          31,
-          272
+          31
         ],
-        "observed": "On Windows UIA and both WSLg AT-SPI paths the optional runtime isolated nested Dialog and AlertDialog providers, rejected covered actions, kept sibling windows usable and restored provider focus after both closes. Stock exposed the covered controls.",
+        "observed": "On Windows UIA and both WSLg AT-SPI paths the optional runtime isolated nested Dialog and AlertDialog providers, rejected covered actions, kept sibling windows usable and restored provider focus after both closes. Stock exposed the covered controls. In the optional 4afdc7c workspace, both modal close orders kept a sibling window actionable during ActionBar exit and restored provider focus on Windows UIA and both WSLg AT-SPI paths. The stock Windows comparison delivered three covered Copy callbacks.",
         "source": "docs/modal-provider-isolation.md#observed-results"
       },
       {
@@ -387,8 +399,7 @@
           "FullscreenDialog"
         ],
         "issues": [
-          31,
-          182
+          31
         ],
         "source": "docs/overlays.md#retained-exit-paint"
       }
@@ -459,7 +470,8 @@
         ],
         "source": "docs/menus-verification.md#editable-menu-loading-comparison",
         "issues": [
-          33
+          33,
+          283
         ]
       },
       {

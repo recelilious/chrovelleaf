@@ -3,7 +3,11 @@ slint::include_modules!();
 #[cfg(feature = "fixture")]
 mod fixture;
 #[cfg(feature = "winit-repeat-probe")]
+mod mixed_winit;
+#[cfg(feature = "winit-repeat-probe")]
 mod stepper_winit;
+#[cfg(feature = "window-input")]
+mod window_input;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let frameless = std::env::args_os().any(|flag| flag == "--frameless");
@@ -29,6 +33,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     #[cfg(feature = "winit-repeat-probe")]
     if mode
         .as_deref()
+        .is_some_and(|arg| arg == "--mixed-focus-winit")
+    {
+        let output = args.next().expect("winit mixed focus output");
+        return mixed_winit::run(output.into(), frameless);
+    }
+    #[cfg(feature = "winit-repeat-probe")]
+    if mode
+        .as_deref()
         .is_some_and(|arg| arg == "--stepper-repeat-winit")
     {
         let log = args.next().expect("winit repeat log");
@@ -42,6 +54,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     use slint::ComponentHandle;
     let app = NumbersExample::new()?;
     app.set_frameless(frameless);
+    #[cfg(feature = "window-input")]
+    window_input::watch_example(&app);
     app.run()?;
     Ok(())
 }

@@ -1,0 +1,337 @@
+# SPDX-License-Identifier: Apache-2.0
+"""Compare retained modal and ActionBar actions in the same native fixture."""
+
+import argparse
+import importlib.util
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import time
+
+SLOWDOWN = 128
+HOST = "Chrovelleaf modal collection host"
+SIBLING = "Chrovelleaf modal collection sibling"
+COPY = "Collection Copy"
+CLEAR = "Clear selection"
+COUNT = "1 selected"
+OPEN = "Open collection modal"
+DIALOG = "Collection modal"
+ACTION = "Modal action"
+CLOSE = "Close collection modal"
+SIDE_ACTION = "Sibling action"
+SELECT = "Select one"
+
+
+class WindowsProvider:
+    name = "UI Automation"
+
+    def __init__(self, client, directory):
+        self.trace = (directory / "uia-requests.jsonl").open("w", encoding="utf-8", buffering=1)
+        script = Path(__file__).with_name("uia.ps1")
+        self.bridge = subprocess.Popen(
+            ["pwsh", "-NoProfile", "-NonInteractive", "-File", script, "-ClientPid", str(client.pid)],
+            text=True, encoding="utf-8", stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+            creationflags=subprocess.CREATE_NO_WINDOW,
+        )
+
+    def command(self, op, **fields):
+        request = {"op": op, **fields}
+        started = time.monotonic()
+        self.bridge.stdin.write(json.dumps(request) + "\n")
+        self.bridge.stdin.flush()
+        line = self.bridge.stdout.readline()
+        if not line:
+            raise RuntimeError(f"UI Automation bridge exited ({self.bridge.poll()})")
+        reply = json.loads(line)
+        result = reply.get("error") or reply["value"]
+        self.trace.write(json.dumps({"request": request, "result": result,
+                                     "elapsedMs": round((time.monotonic() - started) * 1000)}) + "\n")
+        return result
+
+    def window(self, title):
+        return self.command("window", window=title) is True
+
+    def activate(self):
+        result = self.command("activate", window=HOST)
+        if isinstance(result, (str, dict)):
+            raise RuntimeError(f"UI Automation could not activate the fixture: {result}")
+        return result is True
+
+    def lookup(self, name, title=HOST, slot=None):
+        result = self.command("lookup", window=title, name=name, slot=slot)
+        return result if isinstance(result, dict) else None
+
+    def invoke(self, name, title=HOST):
+        return self.command("invoke", window=title, name=name) is True
+
+    def request(self, slot, method):
+        return self.command("request", slot=slot, method=method)
+
+    def close(self):
+        self.trace.close()
+        self.bridge.stdin.close()
+        try:
+            self.bridge.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            self.bridge.kill()
+            self.bridge.wait()
+
+
+def linux_support():
+    source = Path(__file__).resolve().parents[1] / "modal-provider-isolation" / "check-atspi.py"
+    spec = importlib.util.spec_from_file_location("modal_provider", source)
+    support = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(support)
+    return support
+
+
+class LinuxProvider:
+    name = "AT-SPI"
+
+    def __init__(self, client, support, foreground):
+        self.client = client
+        self.support = support
+        self.foreground = foreground
+        self.atspi = support.atspi
+        self.retained = {}
+
+    def window(self, title):
+        return self.support.window(self.client, title)
+
+    def activate(self):
+        window = self.window(HOST)
+        if window:
+            window.clear_cache()
+            if window.get_state_set().contains(self.atspi.Atspi.StateType.ACTIVE):
+                return True
+        return self.foreground(HOST)
+
+    def node(self, name, title):
+        window = self.window(title)
+        if window:
+            window.clear_cache()
+        return self.support.find(window, name)
+
+    def lookup(self, name, title=HOST, slot=None):
+        node = self.node(name, title)
+        if node is None:
+            return None
+        if slot:
+            self.retained[slot] = node
+        result = self.atspi.describe(node)
+        result.update(focused="focused" in result["states"], modal="modal" in result["states"],
+                      invoke=node.get_n_actions() == 1)
+        return result
+
+    def invoke(self, name, title=HOST):
+        node = self.node(name, title)
+        return node is not None and node.get_n_actions() == 1 and node.do_action(0)
+
+    def request(self, slot, method):
+        node = self.retained[slot]
+        try:
+            return node.do_action(0) if method == "invoke" else node.grab_focus()
+        except self.atspi.GLib.Error as error:
+            return error.message
+
+
+def exercise(process, directory, provider, profile):
+    state_path = directory / "state.json"
+    extended = profile == "extended"
+
+    def state():
+        try:
+            return json.loads(state_path.read_text(encoding="utf-8"))
+        except (FileNotFoundError, json.JSONDecodeError, PermissionError):
+            return {}
+
+    def wait(label, condition, timeout=10):
+        deadline = time.monotonic() + timeout
+        while process.poll() is None and time.monotonic() < deadline:
+            if result := condition():
+                return result
+            time.sleep(0.025)
+        raise RuntimeError(f"Timed out observing {label}; last app state: {state()}")
+
+    def app(label, predicate, timeout=30):
+        return wait(label, lambda: (data := state()) and predicate(data) and data, timeout)
+
+    def snapshot():
+        return app("complete app receipt", lambda _data: True)
+
+    def node(name, slot=None):
+        return wait(name, lambda: provider.lookup(name, slot=slot))
+
+    def absent(name):
+        wait(f"absence of {name}", lambda: provider.lookup(name) is None)
+
+    def invoke(name, title=HOST):
+        wait(f"{title} / {name}", lambda: provider.lookup(name, title))
+        if not provider.invoke(name, title):
+            raise RuntimeError(f"Provider did not accept a fresh invocation for {name}")
+
+    def focus(name):
+        return wait(f"provider focus on {name}", lambda: (result := provider.lookup(name)) and result["focused"])
+
+    def held(slot):
+        return {method: provider.request(slot, method) for method in ("invoke", "focus")}
+
+    def toolbar():
+        return {name: result for name in (COPY, CLEAR, COUNT) if (result := provider.lookup(name)) is not None}
+
+    def assert_counter(label, baseline):
+        time.sleep(0.18)
+        actual = snapshot()
+        assert actual and actual["copies"] == baseline, (label, baseline, actual)
+        return actual
+
+    wait("host window", lambda: provider.window(HOST))
+    wait("sibling window", lambda: provider.window(SIBLING))
+    wait("host foreground", provider.activate)
+    absent(COPY)
+    profiles = {}
+    for after_removal in (False, True):
+        phase = "after-removal" if after_removal else "before-removal"
+        invoke(SELECT)
+        app("selected toolbar", lambda data: data["shown"])
+        before = snapshot()["copies"]
+        assert node(COPY, "open")["invoke"]
+        assert provider.request("open", "invoke") is True
+        app("open Copy callback", lambda data: data["copies"] == before + 1)
+        assert node(OPEN, "opener")["invoke"]
+        invoke(CLEAR)
+        app("retained exiting toolbar", lambda data: data["presented"] and not data["shown"])
+        before_coverage = {COPY: node(COPY, "exiting")}
+        before_modal_time = snapshot()["exitMs"]
+        assert before_coverage[COPY]["invoke"], before_coverage
+        assert provider.request("opener", "invoke") is True
+        overlap = app("active modal overlapping retained exit",
+                      lambda data: data["modalOpen"] and data["presented"] and not data["shown"])
+        dialog = node(DIALOG)
+        assert dialog["modal"] == extended, (provider.name, profile, dialog)
+        covered = toolbar()
+        if extended and covered:
+            wait("covered toolbar removed from provider tree", lambda: not toolbar())
+            covered = {}
+        after_held = {}
+        for slot in ("open", "exiting"):
+            prior = snapshot()["copies"]
+            response = held(slot)
+            time.sleep(0.15)
+            observed = snapshot()["copies"]
+            after_held[slot] = {"response": response, "copyBefore": prior, "copyAfter": observed}
+        fresh = provider.invoke(COPY) if COPY in covered else None
+        invoke(ACTION)
+        invoke(SIDE_ACTION, SIBLING)
+        modal_and_sibling = app("both modal and sibling callbacks", lambda data: data["modalActions"] == len(profiles) + 1
+                                and data["siblingActions"] == len(profiles) + 1)
+        wait("host foreground after sibling action", provider.activate)
+        if extended:
+            focus(ACTION)
+            for observation in after_held.values():
+                assert observation["copyBefore"] == observation["copyAfter"] == before + 1, observation
+            assert_counter("covered Copy requests", before + 1)
+            assert not covered, covered
+        else:
+            assert COPY in covered and fresh is True and modal_and_sibling["copies"] > before + 1, (covered, fresh, modal_and_sibling)
+        late = None
+        if extended:
+            late = app("late exit under modal", lambda data:
+                       data["modalOpen"] and data["presented"] and data["exitMs"] >= 145 * SLOWDOWN)
+        if after_removal:
+            app("toolbar removed under modal", lambda data: data["modalOpen"] and not data["presented"])
+            absent(COPY)
+            if extended:
+                focus(ACTION)
+        invoke(CLOSE)
+        restored = app("modal focus restored on close", lambda data: not data["modalOpen"] and data["originFocus"])
+        assert restored["presented"] != after_removal, (phase, restored)
+        focus(OPEN)
+        current = toolbar()
+        if extended and not after_removal:
+            current = wait("uncovered retained toolbar", lambda: (data := toolbar()) and len(data) == 3 and data, timeout=1.5)
+            before_uncovered = snapshot()["copies"]
+            invoke(COPY)
+            app("restored late Copy callback", lambda data: data["copies"] == before_uncovered + 1
+                and data["exitingCopies"] >= 1)
+        if not after_removal:
+            app("toolbar still exiting before reversal", lambda data: data["presented"] and not data["shown"])
+            invoke(SELECT)
+            app("toolbar reversal", lambda data: data["shown"] and data["presented"])
+            before_reverse = snapshot()["copies"]
+            invoke(COPY)
+            app("Copy callback after reversal", lambda data: data["copies"] == before_reverse + 1)
+            invoke(CLEAR)
+            app("toolbar removed after reversed cycle", lambda data: not data["presented"])
+        for name in (COPY, CLEAR, COUNT):
+            absent(name)
+        before_stale = snapshot()["copies"]
+        stale = held("exiting")
+        final = assert_counter("removed Copy requests", before_stale)
+        profiles[phase] = {
+            "beforeCoverage": before_coverage, "beforeModalMs": before_modal_time, "overlap": overlap,
+            "dialog": dialog, "covered": covered,
+            "held": after_held, "freshCoveredInvoke": fresh, "activeCounters": modal_and_sibling,
+            "late": late, "restored": restored, "restoredToolbar": current, "stale": stale, "final": final,
+        }
+    return {"provider": provider.name, "animationSlowdown": SLOWDOWN, "profile": profile, "scenarios": profiles}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("protocol", choices=("windows", "wayland", "x11"))
+    parser.add_argument("executable", type=Path)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--profile", choices=("stock", "extended"), required=True)
+    args = parser.parse_args()
+    args.output = args.output.resolve()
+    args.output.mkdir(parents=True)
+    executable = str(args.executable.resolve())
+    os.environ.update(SLINT_SLOW_ANIMATIONS=str(SLOWDOWN), SLINT_SCALE_FACTOR="1")
+    if args.protocol == "windows":
+        with (args.output / "client.log").open("w", encoding="utf-8") as log:
+            process = subprocess.Popen([executable, args.output], stdout=log, stderr=subprocess.STDOUT,
+                                       creationflags=subprocess.CREATE_NO_WINDOW)
+            try:
+                provider = WindowsProvider(process, args.output)
+                try:
+                    result = exercise(process, args.output, provider, args.profile)
+                finally:
+                    provider.close()
+            finally:
+                (args.output / "quit").touch()
+                try:
+                    process.wait(timeout=4)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+                    process.wait()
+    else:
+        support = linux_support()
+        foreground = support.projected_focus()
+        with tempfile.TemporaryDirectory(prefix="collection-modal-atspi-") as temp:
+            runtime = Path(temp)
+            args.expected = runtime / "expected.json"
+            args.expected.write_text(json.dumps([{"name": SELECT, "count": 1}]), encoding="utf-8")
+            args.activate = None
+            args.client = [executable, str(args.output), "--frameless"]
+            result = None
+
+            def inspect(process, _nodes, _expected):
+                nonlocal result
+                try:
+                    result = exercise(process, args.output, LinuxProvider(process, support, foreground), args.profile)
+                finally:
+                    (args.output / "quit").touch()
+
+            support.atspi.verify(args, runtime, inspect=inspect)
+            assert result is not None
+    result["protocol"] = args.protocol
+    (args.output / "receipt.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    print(f'{result["provider"]} {args.profile}: both modal close orders and the sibling action verified.')
+
+
+if __name__ == "__main__":
+    main()

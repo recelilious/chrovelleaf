@@ -393,7 +393,7 @@
       "status": "in-progress",
       "pr": 258,
       "acceptance": "Audit packaged sources and third-party material, validate a standalone consumer on all target platforms, record known differences and release readiness.",
-      "resume": "Preview 6 is verified at 408980c. The 4afdc7c Windows source rebuild, registry dry run and prepared workspace passed. The external Windows archive consumer also completed all 20 pages. Collect both complete CI receipts and independent Fedora package and runtime checks."
+      "resume": "Preview 6 is verified at 408980c. At 4afdc7c both an extracted archive and the pinned Git dependency passed the 20-page Windows consumer. Windows reproduced the source archive and optional 26-member bundle. Collect complete local CI and independently compare the Fedora packages and client runs."
     },
     {
       "id": "press",
@@ -685,7 +685,7 @@
       "owner": "menus",
       "status": "implemented-with-gaps",
       "pr": 173,
-      "resume": "PR 173 verified locale filtering, packaged search data, custom matching and the optional dependency-free build helper. Issue 190 tracks asynchronous loading."
+      "resume": "The archived asynchronous result comparisons passed in PR 198. Issue 283 tracks large-model row realization and the focused option across editable result changes."
     },
     {
       "id": "navigation",
@@ -1529,8 +1529,8 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare editor and stepper focus rings, modality changes, repeated pointer stepping and traversal in Chromium and the archived native consumer.",
-      "resume": "Trace the remaining mixed stepper/editor outline sequence through disable and re-enable. Verify the available native window modality integration with unmodified siblings and compare the documented Chromium behavior.",
-      "pr": 274
+      "resume": "PR 274 merged mixed focus and disable behavior. PR 279 preserves the selected protocol for the opt-in window observer and matches the plain-sibling outline through Win32 and both projected WSLg protocols. Review the protocol receipts and the remaining upstream focus differences.",
+      "pr": 279
     },
     {
       "id": "extended-workspace-distribution",
@@ -1714,9 +1714,9 @@
         "native-ime",
         "text-fields"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Verify actual Pinyin preedit, cancel, commit, candidate placement and Return handling for the archived TextField and TextArea, including wrapped text and a scrolled caret. Record available DPI and desktop conditions.",
-      "resume": "Trace the native editor contract and establish cursor and candidate geometry from the dedicated host window.",
+      "resume": "PR 276 verified the Microsoft Pinyin panel and independent insertion position across four archived editor cases and three Windows profiles. The reference used CDP. Issue 285 tracks real Pinyin in pinned Chromium.",
       "pr": 276
     },
     {
@@ -1758,9 +1758,10 @@
         "reproducible-extended-envelope",
         "modal-provider-isolation"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Verify the overlap between a retained ActionBar and an active modal using a real externally prepared workspace. Compare held actions, counters, visibility, sibling windows and focus across the pinned browser, Windows UIA and both WSLg AT-SPI paths.",
-      "resume": "Prepare the 4afdc7c standard and extended consumers and establish a browser overlap witness before verifying provider action delivery."
+      "resume": "PR 282 verified both close orders in the combined workspace using Windows UIA and both WSLg AT-SPI paths. The stock Windows workspace exposed the covered actions.",
+      "pr": 282
     },
     {
       "id": "button-pending-reader",
@@ -1774,6 +1775,45 @@
       "status": "in-progress",
       "acceptance": "Compare timed pending, early cancellation, completion, repeat and retained focus with the same real Windows assistive client on pinned Chromium and the archived Button. Identify the speech and provider endpoints and preserve the tested desktop state.",
       "resume": "Set up the dedicated test window and screen-reader profile and establish the pinned reference announcement trace."
+    },
+    {
+      "id": "divider-fractional-placement",
+      "title": "Match Divider straight-body placement at fractional origins",
+      "issue": 280,
+      "owner": "divider",
+      "branch": "codex/divider-fractional-placement",
+      "needs": [
+        "divider"
+      ],
+      "status": "in-progress",
+      "acceptance": "Measure pinned and native straight edges independently of their caps across both axes and five scales. Compare aligned, shifted and nested positions, keep public layout stable and reject a one-device-pixel translation.",
+      "resume": "Use the existing five-scale capture and record physical edge coordinates before evaluating the packaged correction."
+    },
+    {
+      "id": "editable-menu-virtualization",
+      "title": "Virtualize the native editable menu result list",
+      "issue": 283,
+      "owner": "menus",
+      "branch": "codex/editable-menu-virtualization",
+      "needs": [
+        "menu-async-loading"
+      ],
+      "status": "in-progress",
+      "acceptance": "Bound realized editable menu rows to the viewport while preserving distant selection, keyboard and pointer behavior, section layout, asynchronous replacement and provider access. Record large-model timings and packaged comparisons on each available client.",
+      "resume": "Trace the pinned ComboBox Virtualizer and measure live row counts in the old external consumer at two large sizes before changing row realization."
+    },
+    {
+      "id": "windows-ime-editor-reference",
+      "title": "Compare actual Windows Pinyin input in pinned Chromium and the native editors",
+      "issue": 285,
+      "owner": "text-fields",
+      "branch": "codex/windows-ime-editor-reference",
+      "needs": [
+        "windows-ime-editor-placement"
+      ],
+      "status": "in-progress",
+      "acceptance": "Compare actual Microsoft Pinyin candidate ownership, caret-relative placement, commit, cancellation and subsequent ordinary Enter in pinned Chromium and archived native editors. Cover the four observed insertion positions and window movement with matched client inputs.",
+      "resume": "Set up the isolated headful upstream fixture and establish how real Pinyin consumes Enter during preedit."
     }
   ],
   "reviews": [

@@ -1,0 +1,112 @@
+// SPDX-License-Identifier: Apache-2.0
+import {
+    ActionBar, ActionButton, Button, CollectionSelectionMode, Dialog, ListView, ListViewRow,
+    OverlayFocusBackground, OverlayFocusHost
+} from "@chrovelleaf";
+
+export component MainWindow inherits Window {
+    title: "Chrovelleaf modal collection host";
+    width: 640px;
+    height: 440px;
+    in property <bool> frameless;
+    no-frame: root.frameless;
+    in property <[ListViewRow]> rows;
+    out property <bool> shown: bar.shown;
+    out property <bool> presented: bar.presented;
+    out property <bool> modal-open;
+    out property <bool> modal-focus: modal-action.has-focus || close-modal.has-focus;
+    out property <bool> origin-focus: opener.has-focus;
+    out property <int> copies;
+    out property <int> exiting-copies;
+    out property <int> modal-actions;
+    private property <int> selected-count;
+    private property <bool> instant-entry: true;
+
+    OverlayFocusHost {
+        modal-active: root.modal-open;
+        focus-request(request) => { modal.handle-focus-request(request); }
+
+        OverlayFocusBackground {
+            blocking: root.modal-open;
+            focus-request(request) => { modal.handle-focus-request(request); }
+
+            origin := ActionButton {
+                x: 20px;
+                y: 16px;
+                text: "Select one";
+                activated => {
+                    if (!root.presented) { root.instant-entry = true; }
+                    root.selected-count = 1;
+                }
+            }
+            opener := Button {
+                x: 142px;
+                y: 16px;
+                text: "Open collection modal";
+                activated => { self.focus(); root.modal-open = true; }
+            }
+
+            view := Rectangle {
+                x: 20px;
+                y: 62px;
+                width: 384px;
+                height: 220px;
+                clip: true;
+
+                ListView {
+                    width: parent.width;
+                    height: parent.height;
+                    accessible-name: "Collection items";
+                    collection: { rows: root.rows };
+                    content-bottom-inset: bar.collection-bottom-inset;
+                    selection-mode: CollectionSelectionMode.multiple;
+                    selection-revision: root.selected-count;
+                    is-selected(key, revision) => { return key == "0" && revision == 1; }
+                }
+                bar := ActionBar {
+                    collection-hosted: true;
+                    x: 8px;
+                    y: view.height - self.height;
+                    width: view.width - 16px;
+                    height: self.preferred-height;
+                    emphasized: true;
+                    items: [{ key: "copy", text: "Collection Copy" }];
+                    selected-count: root.selected-count;
+                    reduced-motion: root.instant-entry;
+                    activated(key) => {
+                        if (key == "copy") {
+                            root.copies += 1;
+                            if (self.presented && !self.shown) { root.exiting-copies += 1; }
+                        }
+                    }
+                    clear-selection => {
+                        root.instant-entry = false;
+                        root.selected-count = 0;
+                    }
+                    restore-focus => { origin.focus(); }
+                }
+            }
+        }
+
+        modal := Dialog {
+            heading: "Collection modal";
+            open <=> root.modal-open;
+            initial-focus => { modal-action.focus(); }
+            restore-focus => { opener.focus(); }
+            focus-content-first => { modal-action.focus(); }
+            focus-content-last => { close-modal.focus(); }
+            modal-action := Button { text: "Modal action"; activated => { root.modal-actions += 1; } }
+            close-modal := Button { text: "Close collection modal"; activated => { modal.dismiss(); } }
+        }
+    }
+}
+
+export component SiblingWindow inherits Window {
+    title: "Chrovelleaf modal collection sibling";
+    width: 320px;
+    height: 160px;
+    in property <bool> frameless;
+    no-frame: root.frameless;
+    out property <int> actions;
+    Button { text: "Sibling action"; activated => { root.actions += 1; } }
+}
