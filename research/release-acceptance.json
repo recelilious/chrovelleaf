@@ -9,9 +9,10 @@
     "33": "Menus and pickers",
     "39": "Drag, drop and file triggers",
     "280": "Match Divider straight-body placement at fractional origins",
-    "297": "Compare Windows Pinyin commit and search actions in SearchField",
     "299": "Match Breadcrumbs inline and overflow items across resize",
-    "306": "Verify provider focus across recycled editable menu rows"
+    "306": "Verify provider focus across recycled editable menu rows",
+    "309": "Verify outgoing X11 drag negotiation and cleanup on WSLg XWayland",
+    "310": "Verify screen-reader delivery during native Form validation"
   },
   "availableTargets": [
     "windows-winit",
@@ -178,14 +179,24 @@
       {
         "id": "searchfield-windows-ime",
         "title": "SearchField composition, search and clear",
-        "areas": ["input", "visual", "accessibility"],
-        "targets": ["windows-winit"],
-        "entries": ["SearchField"],
+        "areas": [
+          "input",
+          "visual",
+          "accessibility"
+        ],
+        "targets": [
+          "windows-winit"
+        ],
+        "entries": [
+          "SearchField"
+        ],
         "observed": "The archived standalone SearchField and visible pinned Chromium matched Pinyin cancellation, commit, ordinary search and keyboard and mouse clear at two origins. Over both Returns the browser Form recorded zero submissions and the native field emitted zero form-accepted callbacks. Independent event and caret checks rejected stale and jointly shifted capture variants.",
         "remaining": "Additional Windows IMEs and scale factors, speech and physical Linux and macOS candidate rendering remain unmeasured in this comparison.",
         "check": "Use the two-origin Windows capture with real Microsoft Pinyin. Compare candidate pixels, fresh platform input, public callbacks and independent insertion coordinates.",
         "source": "docs/searchfield-windows-ime.md#observed-windows-endpoints",
-        "issues": [297]
+        "issues": [
+          10
+        ]
       },
       {
         "id": "form-errors",
@@ -205,7 +216,8 @@
         ],
         "source": "docs/form-validation-verification.md#observations",
         "issues": [
-          10
+          10,
+          310
         ]
       }
     ],
@@ -705,7 +717,8 @@
           "DropZone"
         ],
         "issues": [
-          39
+          39,
+          309
         ],
         "source": "docs/transfer.md#local-platform-evidence",
         "observed": "From the audited de2518e archive, private Fedora X.Org Xvfb 21.1.26 passed all six XDND modes, including Move, Link through a proxy, peer destruction and both timeouts. Fedora WSLg XWayland 24.1.6 passed the basic six-outcome sequence with separate mapped source and recipient processes. The fd06807 foreground RAIL check passed twice, each with one Win32 Escape cancellation followed by a fresh Copy. The final d6772cb binary repeated the six standard outcomes on Xvfb and the projected Escape followed by Copy on WSLg XWayland."

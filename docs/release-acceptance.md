@@ -750,7 +750,7 @@ Additional Windows IMEs and scale factors, speech and physical Linux and macOS c
 
 **Entries** `SearchField`.
 
-**Areas** input, visual, accessibility. **Targets** Windows. [Source and limits](searchfield-windows-ime.md#observed-windows-endpoints) · [#297](https://github.com/recelilious/chrovelleaf/issues/297)
+**Areas** input, visual, accessibility. **Targets** Windows. [Source and limits](searchfield-windows-ime.md#observed-windows-endpoints) · [#10](https://github.com/recelilious/chrovelleaf/issues/10)
 
 ### Form error and required-state relationships
 
@@ -760,7 +760,7 @@ Spoken announcements, braille output and localized required-error phrasing still
 
 **Reproduce** Run the packaged invalid, corrected and reset sequence with a screen reader and braille display. Record the announcement order and localized required message when focus moves to the first failing field.
 
-**Areas** input, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](form-validation-verification.md#observations) · [#10](https://github.com/recelilious/chrovelleaf/issues/10)
+**Areas** input, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](form-validation-verification.md#observations) · [#10](https://github.com/recelilious/chrovelleaf/issues/10) · [#310](https://github.com/recelilious/chrovelleaf/issues/310)
 
 ## Drag, drop and file triggers
 
@@ -802,7 +802,7 @@ Remaining work covers desktop file-manager interoperability, projected WSLg Move
 
 **Entries** `DragPreview`, `DropZone`.
 
-**Areas** input. **Targets** WSLg XWayland. [Source and limits](transfer.md#local-platform-evidence) · [#39](https://github.com/recelilious/chrovelleaf/issues/39)
+**Areas** input. **Targets** WSLg XWayland. [Source and limits](transfer.md#local-platform-evidence) · [#39](https://github.com/recelilious/chrovelleaf/issues/39) · [#309](https://github.com/recelilious/chrovelleaf/issues/309)
 
 ## Related issues
 
@@ -814,9 +814,10 @@ Remaining work covers desktop file-manager interoperability, projected WSLg Move
 - Menus and pickers [#33](https://github.com/recelilious/chrovelleaf/issues/33)
 - Drag, drop and file triggers [#39](https://github.com/recelilious/chrovelleaf/issues/39)
 - Match Divider straight-body placement at fractional origins [#280](https://github.com/recelilious/chrovelleaf/issues/280)
-- Compare Windows Pinyin commit and search actions in SearchField [#297](https://github.com/recelilious/chrovelleaf/issues/297)
 - Match Breadcrumbs inline and overflow items across resize [#299](https://github.com/recelilious/chrovelleaf/issues/299)
 - Verify provider focus across recycled editable menu rows [#306](https://github.com/recelilious/chrovelleaf/issues/306)
+- Verify outgoing X11 drag negotiation and cleanup on WSLg XWayland [#309](https://github.com/recelilious/chrovelleaf/issues/309)
+- Verify screen-reader delivery during native Form validation [#310](https://github.com/recelilious/chrovelleaf/issues/310)
 
 Issue links reflect the 2026-12-04 acceptance review. The linked issue keeps its current status.
 
