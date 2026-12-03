@@ -41,7 +41,8 @@ export component Example inherits Window {
     out property <string> events;
     out property <string> accordion-commits;
     out property <length> disclosure-height: disclosure.height;
-    out property <length> header-gap: help.absolute-position.x - toggle.absolute-position.x - toggle.width;
+    out property <length> header-gap: rtl ? toggle.absolute-position.x - help.absolute-position.x - help.width :
+        help.absolute-position.x - toggle.absolute-position.x - toggle.width;
     out property <length> header-center-offset: help.absolute-position.y + help.height / 2 - toggle.absolute-position.y - toggle.height / 2;
     out property <length> panel-height: panel.height;
     out property <length> title-height: toggle.height;
@@ -90,6 +91,7 @@ export component Example inherits Window {
                     expanded: disclosure.expanded;
                     dark: root.dark;
                     rtl: root.rtl;
+                    layout-order: root.rtl ? 1 : 0;
                     activated => { disclosure.toggle(); }
                 }
                 help := Button {

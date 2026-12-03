@@ -97,6 +97,53 @@ On the Windows baseline the accessory had a 0px top offset, the 64px panel's con
 
 Chromium marks the collapsing body `aria-hidden` even while the visible part remains interactive. Stock Slint 1.19.1 uses clip visibility for the accessible subtree, so it can still expose the visible body during collapse. Chromium clears focus on a click outside an enabled control, and Slint preserves the focused child. This focused comparison leaves dark, RTL, other sizes, touch, forced colors, native assistive technology and macOS untested.
 
+## Interruption profiles
+
+The Accordion and standalone Disclosure fixtures each mount the public parts with an independent accessory and a focusable child in the panel. They use S2 1.8.2 at `064154814f6de5cd96968947b982431f8e6ff605`. S2 `src/Accordion.tsx` delegates to the Disclosure parts. `src/Disclosure.tsx` uses a centered flex row with a 4px gap, logical reading direction, 8px top panel inset and a clipped height transition. `react-aria` 3.53.1 `dist/private/disclosure/useDisclosure.mjs` sets the measured CSS target, marks the closing panel `aria-hidden`, and sets `hidden` after the transition. The S2 stylesheet removes the transition under `prefers-reduced-motion`.
+
+Windows 11 Pro x64 build 26200 ran Chromium 141.0.7390.37 and Slint 1.19.1 winit/software. Both used Arial, M/regular controls, a 320 logical pixel row, a 400 × 230 viewport and a measured scale of 1×. Chromium ran in sRGB. The coarse reference uses Playwright touchscreen input with `(pointer: coarse)` and checks each trusted `pointerdown` for type `touch`. The native fixture sets `coarse-input` and sends Slint's pinned internal touch start/end events to the displayed winit window. The other native profiles send window-local pointer press/release and Tab events. These are targeted synthetic events. They leave the system pointer untouched and do not exercise Windows touch drivers.
+
+The browser holds the height transition at 55ms into collapse, 33ms into the reversal and 116ms into a second collapse. Slint waits the same nominal intervals on the live loop. Each PNG is checked against the height measured for its own frame. Event-loop scheduling and capture/input work can advance the native transition while Chromium's sample is held. In the retained capture, Chromium measured 42.38px at the first collapse, 60.55px during reversal and 3.75px at the padding-only clip. Windows measured 25.55–31.61px, 35.56–43.75px and 2.26–2.45px respectively across the animated runs. Both return to 64px after reversal and to 0px after settlement. The comparison checks the direction, paint and input at the observed clips rather than requiring equal heights at asynchronous samples.
+
+| Windows profile | Checkpoints per control | Observations against locked Chromium |
+| --- | ---: | --- |
+| Coarse touch | 14 | 40px title, touch hit on the exposed child, no activation past the clip, and a second expansion that retains body focus. |
+| Dark RTL | 14 | Dark canvas and keyboard focus ink. The native consumer uses Slint `HorizontalLayout.layout-order` on the title. On both controls the title moves from x=24 to x=68 and the accessory from x=304 to x=24. The body remains aligned to logical start at x=279 throughout the transition. Title, accessory and body keep source-order Tab traversal. A further native check changes to a wrapped title at 230px with 6px header padding, then switches to LTR while the same title remains focused. |
+| Disabled accessory | 15 | Independent pointer attempts while open and during exit produce no accessory activation. The first Tab after the title reaches the body while it is exposed. The exposed body accepts its own click and Tab skips it after settlement. |
+| Reduced motion | 11 | Pointer open and close and host close and reopen snap to 64px or 0px. The closing body no longer paints or receives hits. The first sequential traversal after the host closes reaches the following sentinel. |
+
+Chromium clears DOM focus when the pointer hits blank space or the disabled accessory. The native fixture preserves the previous focus in those cases. At a reduced-motion host close, the native child loses focus in the immediate sample. Chromium can still report the previous active element in the first zero-height sample. Both clear focus by the following frame checkpoint, before pointer input, and skip the body on the next traversal. In animated profiles both retain the focused child during the padding-only clip and remove it after closing. Chromium's DOM accessibility attributes are captured separately from Slint's focus state. This comparison covers window behavior and pixels. Windows assistive-technology bridges, physical touch hardware, WSLg Wayland, WSLg XWayland and other platforms were outside this run.
+
+From the issue worktree with the reference dependencies installed, run the matrix and comparison. The verifier requires a complete trace, geometry and matching PNGs for every checkpoint. The negative test removes or corrupts evidence to check that the comparison fails.
+
+```powershell
+$project = 'E:/Dev/chrovelleaf'
+$evidence = Join-Path $project '.project-local/disclosure/interruption-profiles'
+$env:TMP = Join-Path $evidence 'tmp'
+$env:TEMP = $env:TMP
+$env:CARGO_TARGET_DIR = Join-Path $project '.project-local/cargo-target'
+$env:SLINT_BACKEND = 'winit-software'
+New-Item -ItemType Directory -Force $env:TMP | Out-Null
+node (Join-Path $project 'tools/quota/quota.mjs') gate $project
+if ($LASTEXITCODE) { exit $LASTEXITCODE }
+cargo build --locked -j2 --manifest-path examples/disclosure/Cargo.toml
+if ($LASTEXITCODE) { exit $LASTEXITCODE }
+$exe = Join-Path $env:CARGO_TARGET_DIR 'debug/chrovelleaf-disclosure-example.exe'
+foreach ($control in 'accordion', 'disclosure') {
+    foreach ($profile in 'coarse', 'dark-rtl', 'disabled-accessory', 'reduced-motion') {
+        node (Join-Path $project 'tools/quota/quota.mjs') gate $project
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        node reference/capture-accordion-parts.mjs "$evidence/browser/$control/$profile" $control $profile
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        & (Join-Path $project 'tools/with-desktop.ps1') -RequireQuotaGate -Program $exe -ArgumentList @('--interruption-profile', $control, $profile, "$evidence/windows/$control/$profile")
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+    }
+}
+node reference/compare-disclosure-interruption.mjs "$evidence/browser" "$evidence/windows"
+if ($LASTEXITCODE) { exit $LASTEXITCODE }
+node reference/test-disclosure-interruption.mjs "$evidence/browser" "$evidence/windows"
+```
+
 ## Named disclosure and tab parts
 
 The part trace extends the runnable family consumer with 61 matched checkpoints over light and dark M/regular, horizontal automatic and manual activation, horizontal RTL, vertical navigation, and multiple expansion. It uses pinned S2 1.8.2 and the same 1× Chromium reference and winit/software fixture as above. The comparator reads named Slint elements and their scoped descendants through `ElementHandle`. It reads reference roles, relationships and exposed descendants through Chromium's DOM and ARIA state. The trace uses targeted input. These are accessibility metadata observations in the fixtures. External screen-reader behavior and OS accessibility bridges have separate results.
