@@ -1826,9 +1826,10 @@
       "needs": [
         "linux-servers"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Retry an unanswered X.Org identity query within the server readiness deadline, preserve failure on exit and wrong server, and launch the frozen external client through the verified private server.",
-      "resume": "Preserve the first Xvfb timeout and replay the private X11 client with the corrected readiness probe."
+      "resume": "PR 294 keeps the readiness deadline after individual query timeouts. The 19 Fedora regressions passed and the retained 4afdc7c X11 binary completed all 20 pages on private Xvfb.",
+      "pr": 294
     }
   ],
   "reviews": [

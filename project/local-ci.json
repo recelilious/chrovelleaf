@@ -9,63 +9,122 @@
   {
     "name": "Release acceptance index and scoped evidence",
     "program": "node",
-    "args": ["--test", "tools/release-acceptance.test.mjs"]
+    "args": [
+      "--test",
+      "tools/release-acceptance.test.mjs"
+    ]
   },
   {
     "name": "Local verification receipt and resume fixtures",
     "program": "node",
-    "args": ["--test", "tools/local-ci.test.mjs"]
+    "args": [
+      "--test",
+      "tools/local-ci.test.mjs"
+    ]
   },
   {
     "name": "Windows Fedora launcher queue and quota fixtures",
     "platform": "win32",
     "program": "node",
-    "args": ["--test", "tools/with-linux.test.mjs", "tools/quota/sharing.test.mjs"]
+    "args": [
+      "--test",
+      "tools/with-linux.test.mjs",
+      "tools/quota/sharing.test.mjs"
+    ]
   },
   {
     "name": "Resolved native license graph and notice files",
     "program": "node",
-    "args": ["--test","tools/release-licenses/graph.test.mjs","tools/release-licenses/inventory.test.mjs"]
+    "args": [
+      "--test",
+      "tools/release-licenses/graph.test.mjs",
+      "tools/release-licenses/inventory.test.mjs"
+    ]
   },
   {
     "name": "Generated native CLDR profiles and Unicode license",
     "program": "node",
-    "args": ["tools/generate-date-locale.mjs","--check"]
+    "args": [
+      "tools/generate-date-locale.mjs",
+      "--check"
+    ]
   },
   {
     "name": "Native date, locale and IANA time-zone contracts",
     "program": "cargo",
-    "args": ["test","--locked","--lib","--features","date-locale"]
+    "args": [
+      "test",
+      "--locked",
+      "--lib",
+      "--features",
+      "date-locale"
+    ]
   },
   {
     "name": "Packaged native date locale and time-zone consumer",
     "program": "node",
-    "args": ["tools/check-consumer-package.mjs","--fixture","date-locale-consumer","--features","fixture","--run","--","--isolated"]
+    "args": [
+      "tools/check-consumer-package.mjs",
+      "--fixture",
+      "date-locale-consumer",
+      "--features",
+      "fixture",
+      "--run",
+      "--",
+      "--isolated"
+    ]
   },
   {
     "name": "Complete pinned upstream import surface",
     "program": "node",
-    "args": ["tools/delivery-status.mjs", "--require-all-exports"]
+    "args": [
+      "tools/delivery-status.mjs",
+      "--require-all-exports"
+    ]
   },
   {
     "name": "Generated date tokens and source mapping",
     "program": "node",
-    "args": ["tools/generate-date-tokens.mjs", "--check"]
+    "args": [
+      "tools/generate-date-tokens.mjs",
+      "--check"
+    ]
   },
   {
     "name": "Packaged date controls and segmented editing sequences",
     "program": "node",
-    "args": ["tools/check-consumer-package.mjs", "--fixture", "dates-consumer", "--features", "fixture", "--run", "--", "--isolated"]
+    "args": [
+      "tools/check-consumer-package.mjs",
+      "--fixture",
+      "dates-consumer",
+      "--features",
+      "fixture",
+      "--run",
+      "--",
+      "--isolated"
+    ]
   },
   {
     "name": "Packaged picker date-time bounds and popup editing",
     "program": "node",
-    "args": ["tools/check-consumer-package.mjs", "--fixture", "dates-consumer", "--features", "fixture", "--run", "--", "--picker-bounds-isolated"]
+    "args": [
+      "tools/check-consumer-package.mjs",
+      "--fixture",
+      "dates-consumer",
+      "--features",
+      "fixture",
+      "--run",
+      "--",
+      "--picker-bounds-isolated"
+    ]
   },
   {
     "name": "Picker date-time bounds trace completeness and controlled values",
     "program": "node",
-    "args": ["--test", "reference/compare-picker-date-time-bounds.test.mjs"]
+    "args": [
+      "--test",
+      "reference/compare-picker-date-time-bounds.test.mjs"
+    ]
   },
   {
     "name": "Distribution runner and archive audit fixtures",
@@ -81,12 +140,18 @@
   {
     "name": "Standalone public consumer fixture matches the upstream inventory",
     "program": "node",
-    "args": ["tools/generate-public-consumer.mjs", "--check"]
+    "args": [
+      "tools/generate-public-consumer.mjs",
+      "--check"
+    ]
   },
   {
     "name": "Consumer component index and links",
     "program": "node",
-    "args": ["--test", "tools/component-index.test.mjs"]
+    "args": [
+      "--test",
+      "tools/component-index.test.mjs"
+    ]
   },
   {
     "name": "Native collection key and selection regressions",
@@ -143,45 +208,74 @@
   {
     "name": "Generated notification tokens and workflow artwork",
     "program": "node",
-    "args": ["tools/generate-notification-tokens.mjs", "--check"]
+    "args": [
+      "tools/generate-notification-tokens.mjs",
+      "--check"
+    ]
   },
   {
     "name": "Native toast queue clock and lifecycle",
     "program": "cargo",
-    "args": ["test", "--locked", "--lib", "notifications::tests"]
+    "args": [
+      "test",
+      "--locked",
+      "--lib",
+      "notifications::tests"
+    ]
   },
   {
     "name": "Host toast model, stack motion and focus recovery",
     "program": "cargo",
-    "args": ["test", "--locked", "--manifest-path", "examples/notifications/Cargo.toml", "external_models"]
+    "args": [
+      "test",
+      "--locked",
+      "--manifest-path",
+      "examples/notifications/Cargo.toml",
+      "external_models"
+    ]
   },
   {
     "name": "Packaged external notification example",
     "program": "node",
-    "args": ["tools/check-consumer-package.mjs", "--fixture", "notifications"]
+    "args": [
+      "tools/check-consumer-package.mjs",
+      "--fixture",
+      "notifications"
+    ]
   },
   {
     "name": "Pinned notification placement and browser input traces",
     "platform": "win32",
     "program": "node",
-    "args": ["reference/notifications.mjs"]
+    "args": [
+      "reference/notifications.mjs"
+    ]
   },
   {
     "name": "Pinned Show all and interrupted stack transitions",
     "platform": "win32",
     "program": "node",
-    "args": ["reference/notifications.mjs", "--stack-motion"]
+    "args": [
+      "reference/notifications.mjs",
+      "--stack-motion"
+    ]
   },
   {
     "name": "Toast stack frame replay validation",
     "program": "node",
-    "args": ["--test", "reference/toast-stack-validation.test.mjs"]
+    "args": [
+      "--test",
+      "reference/toast-stack-validation.test.mjs"
+    ]
   },
   {
     "name": "Pinned retained toast stack paint on repeated interruptions",
     "platform": "win32",
     "program": "node",
-    "args": ["reference/notifications.mjs", "--stack-retention"]
+    "args": [
+      "reference/notifications.mjs",
+      "--stack-retention"
+    ]
   },
   {
     "name": "Generated indicator tokens and provenance",
@@ -230,12 +324,19 @@
   {
     "name": "Generated table and tree tokens",
     "program": "node",
-    "args": ["tools/generate-tables-tokens.mjs", "--check"]
+    "args": [
+      "tools/generate-tables-tokens.mjs",
+      "--check"
+    ]
   },
   {
     "name": "Packaged table and tree example",
     "program": "node",
-    "args": ["tools/check-consumer-package.mjs", "--fixture", "tables"]
+    "args": [
+      "tools/check-consumer-package.mjs",
+      "--fixture",
+      "tables"
+    ]
   },
   {
     "name": "Native Button motion and pending semantics",
@@ -268,22 +369,38 @@
   {
     "name": "Generated menu token provenance",
     "program": "node",
-    "args": ["tools/generate-menus-tokens.mjs", "--check"]
+    "args": [
+      "tools/generate-menus-tokens.mjs",
+      "--check"
+    ]
   },
   {
     "name": "Packaged menu installer and host overrides",
     "program": "node",
-    "args": ["tools/check-consumer-package.mjs", "--fixture", "menu-model-consumer", "--run"]
+    "args": [
+      "tools/check-consumer-package.mjs",
+      "--fixture",
+      "menu-model-consumer",
+      "--run"
+    ]
   },
   {
     "name": "Disclosure and table accessibility overlay composition",
     "program": "node",
-    "args": ["--test", "tools/native-semantics/composition.test.mjs", "tools/native-semantics/bundle-archive.test.mjs"]
+    "args": [
+      "--test",
+      "tools/native-semantics/composition.test.mjs",
+      "tools/native-semantics/bundle-archive.test.mjs"
+    ]
   },
   {
     "name": "Packaged menus consumer",
     "program": "node",
-    "args": ["tools/check-consumer-package.mjs", "--fixture", "menus-consumer"]
+    "args": [
+      "tools/check-consumer-package.mjs",
+      "--fixture",
+      "menus-consumer"
+    ]
   },
   {
     "name": "Pinned Windows browser pixels and input traces",
@@ -323,12 +440,19 @@
   {
     "name": "Generated color control tokens and swatch model lookup",
     "program": "node",
-    "args": ["tools/generate-colors-tokens.mjs", "--check"]
+    "args": [
+      "tools/generate-colors-tokens.mjs",
+      "--check"
+    ]
   },
   {
     "name": "Packaged color controls and external consumer",
     "program": "node",
-    "args": ["tools/check-consumer-package.mjs", "--fixture", "colors-consumer"]
+    "args": [
+      "tools/check-consumer-package.mjs",
+      "--fixture",
+      "colors-consumer"
+    ]
   },
   {
     "name": "Native Pressable event trace against the locked Button",
@@ -352,83 +476,162 @@
   {
     "name": "Transfer token provenance",
     "program": "node",
-    "args": ["tools/generate-transfer-tokens.mjs", "--check"]
+    "args": [
+      "tools/generate-transfer-tokens.mjs",
+      "--check"
+    ]
   },
   {
     "name": "Transfer negotiation and file type hints",
     "program": "cargo",
-    "args": ["test", "--locked", "--features", "file-dialog"]
+    "args": [
+      "test",
+      "--locked",
+      "--features",
+      "file-dialog"
+    ]
   },
   {
     "name": "Transfer example from the package archive",
     "program": "node",
-    "args": ["tools/check-consumer-package.mjs", "--fixture", "transfer", "--features", "chooser"]
+    "args": [
+      "tools/check-consumer-package.mjs",
+      "--fixture",
+      "transfer",
+      "--features",
+      "chooser"
+    ]
   },
   {
     "name": "Windows drag source library contracts",
     "platform": "win32",
     "program": "cargo",
-    "args": ["test", "--locked", "--lib", "--features", "windows-drag-source"]
+    "args": [
+      "test",
+      "--locked",
+      "--lib",
+      "--features",
+      "windows-drag-source"
+    ]
   },
   {
     "name": "Windows drop target library contracts",
     "platform": "win32",
     "program": "cargo",
-    "args": ["test", "--locked", "--lib", "--features", "windows-drop-target"]
+    "args": [
+      "test",
+      "--locked",
+      "--lib",
+      "--features",
+      "windows-drop-target"
+    ]
   },
   {
     "name": "Packaged Windows drop target consumer",
     "platform": "win32",
     "program": "node",
-    "args": ["tools/check-consumer-package.mjs", "--fixture", "transfer", "--features", "windows-drop-target"]
+    "args": [
+      "tools/check-consumer-package.mjs",
+      "--fixture",
+      "transfer",
+      "--features",
+      "windows-drop-target"
+    ]
   },
   {
     "name": "Packaged Windows system drag source consumer",
     "platform": "win32",
     "program": "node",
-    "args": ["tools/check-consumer-package.mjs", "--fixture", "transfer", "--features", "windows-drag-source"]
+    "args": [
+      "tools/check-consumer-package.mjs",
+      "--fixture",
+      "transfer",
+      "--features",
+      "windows-drag-source"
+    ]
   },
   {
     "name": "Wayland file drop library contracts",
     "platform": "linux",
     "program": "cargo",
-    "args": ["test", "--locked", "--lib", "--features", "wayland-file-drop"]
+    "args": [
+      "test",
+      "--locked",
+      "--lib",
+      "--features",
+      "wayland-file-drop"
+    ]
   },
   {
     "name": "Packaged Wayland file drop consumer",
     "platform": "linux",
     "program": "node",
-    "args": ["tools/check-consumer-package.mjs", "--fixture", "transfer", "--no-default-features", "--features", "wayland,wayland-file-drop"]
+    "args": [
+      "tools/check-consumer-package.mjs",
+      "--fixture",
+      "transfer",
+      "--no-default-features",
+      "--features",
+      "wayland,wayland-file-drop"
+    ]
   },
   {
     "name": "Wayland outgoing and incoming transfer contracts",
     "platform": "linux",
     "program": "cargo",
-    "args": ["test", "--locked", "--lib", "--features", "wayland-drag-source,wayland-file-drop"]
+    "args": [
+      "test",
+      "--locked",
+      "--lib",
+      "--features",
+      "wayland-drag-source,wayland-file-drop"
+    ]
   },
   {
     "name": "Packaged Wayland outgoing and incoming transfer consumer",
     "platform": "linux",
     "program": "node",
-    "args": ["tools/check-consumer-package.mjs", "--fixture", "transfer", "--no-default-features", "--features", "wayland-drag-source,wayland-file-drop"]
+    "args": [
+      "tools/check-consumer-package.mjs",
+      "--fixture",
+      "transfer",
+      "--no-default-features",
+      "--features",
+      "wayland-drag-source,wayland-file-drop"
+    ]
   },
   {
     "name": "X11 outgoing transfer contracts",
     "platform": "linux",
     "program": "cargo",
-    "args": ["test", "--locked", "--lib", "--features", "x11-drag-source"]
+    "args": [
+      "test",
+      "--locked",
+      "--lib",
+      "--features",
+      "x11-drag-source"
+    ]
   },
   {
     "name": "Packaged X11 outgoing transfer consumer",
     "platform": "linux",
     "program": "node",
-    "args": ["tools/check-consumer-package.mjs", "--fixture", "transfer", "--no-default-features", "--features", "x11-drag-source"]
+    "args": [
+      "tools/check-consumer-package.mjs",
+      "--fixture",
+      "transfer",
+      "--no-default-features",
+      "--features",
+      "x11-drag-source"
+    ]
   },
   {
     "name": "Pinned browser transfer control trace",
     "platform": "win32",
     "program": "node",
-    "args": ["reference/transfer.mjs"]
+    "args": [
+      "reference/transfer.mjs"
+    ]
   },
   {
     "name": "Generated identity token provenance",
@@ -499,12 +702,22 @@
   {
     "name": "Generated disclosure tokens and chevron provenance",
     "program": "node",
-    "args": ["tools/generate-disclosure-tokens.mjs", "--check"]
+    "args": [
+      "tools/generate-disclosure-tokens.mjs",
+      "--check"
+    ]
   },
   {
     "name": "Packaged disclosure behavior and model focus fixture",
     "program": "node",
-    "args": ["tools/check-consumer-package.mjs", "--fixture", "disclosure", "--run", "--", "--headless"]
+    "args": [
+      "tools/check-consumer-package.mjs",
+      "--fixture",
+      "disclosure",
+      "--run",
+      "--",
+      "--headless"
+    ]
   },
   {
     "name": "Native Switch interrupted-transition timelines",
@@ -527,32 +740,53 @@
   {
     "name": "Windows IME caret and candidate placement comparison",
     "program": "node",
-    "args": ["--test", "reference/measure-windows-ime-editors.test.mjs"]
+    "args": [
+      "--test",
+      "reference/measure-windows-ime-editors.test.mjs"
+    ]
   },
   {
     "name": "Selection caption, option label and help line regressions",
     "program": "node",
-    "args": ["--test", "reference/selection-row-lines.test.mjs"]
+    "args": [
+      "--test",
+      "reference/selection-row-lines.test.mjs"
+    ]
   },
   {
     "name": "Live Switch trace matrix and phase validation",
     "program": "node",
-    "args": ["--test", "reference/selection-live-comparison.test.mjs"]
+    "args": [
+      "--test",
+      "reference/selection-live-comparison.test.mjs"
+    ]
   },
   {
     "name": "Navigation token provenance",
     "program": "node",
-    "args": ["tools/generate-navigation-tokens.mjs", "--check"]
+    "args": [
+      "tools/generate-navigation-tokens.mjs",
+      "--check"
+    ]
   },
   {
     "name": "Navigation model transitions",
     "program": "cargo",
-    "args": ["test", "--locked", "--lib", "navigation::tests"]
+    "args": [
+      "test",
+      "--locked",
+      "--lib",
+      "navigation::tests"
+    ]
   },
   {
     "name": "Packaged navigation example",
     "program": "node",
-    "args": ["tools/check-consumer-package.mjs", "--fixture", "navigation"]
+    "args": [
+      "tools/check-consumer-package.mjs",
+      "--fixture",
+      "navigation"
+    ]
   },
   {
     "name": "Generated overlay tokens and provenance",
@@ -565,12 +799,27 @@
   {
     "name": "Overlay exit paint alpha and crop contracts",
     "program": "cargo",
-    "args": ["test", "--locked", "--lib", "--features", "overlay-exit-paint", "overlays::tests"]
+    "args": [
+      "test",
+      "--locked",
+      "--lib",
+      "--features",
+      "overlay-exit-paint",
+      "overlays::tests"
+    ]
   },
   {
     "name": "External consumer with retained overlay paint",
     "program": "node",
-    "args": ["tools/check-consumer-package.mjs", "--fixture", "consumer", "--example", "overlays", "--features", "overlay-exit-paint"]
+    "args": [
+      "tools/check-consumer-package.mjs",
+      "--fixture",
+      "consumer",
+      "--example",
+      "overlays",
+      "--features",
+      "overlay-exit-paint"
+    ]
   },
   {
     "name": "Packaged overlay example and headless regressions",
@@ -618,6 +867,15 @@
       "tools/check-consumer-package.mjs",
       "--fixture",
       "cards"
+    ]
+  },
+  {
+    "name": "Linux display evidence and private server readiness",
+    "platform": "linux",
+    "program": "python3",
+    "args": [
+      "-B",
+      "tools/linux/test_smoke.py"
     ]
   }
 ]
