@@ -113,15 +113,28 @@ For WSLg, build the staged manifest via `tools/with-linux.ps1 -BuildOnly` using 
 
 The browser samples animation properties and geometry at `requestAnimationFrame`. The native example brackets each software window snapshot with timestamps and samples row icon position and heading contrast. It schedules reversal on a separate timer and takes the reversal width immediately around directed keyboard input. In the initial XWayland run, checking the timer deadline inside the capture loop moved the 80 ms reversal to 117 ms. The independent timer keeps that capture cost out of the scheduling loop. The fixture also waits for the next animation tick after baseline readback before sending the first key. The comparison uses the observed reversal width to calculate the CSS shortening factor and allows for the snapshot interval when checking the return. These timestamps do not establish physical presentation timing or compositor frame pacing.
 
-On 2026-12-03, Windows 11 build 26200, Fedora 44 WSLg Wayland and Fedora 44 WSLg XWayland each passed the four-profile comparison from the audited `f507d23` crate archive with the `dfebe37` fixture. Wayland configured an `xdg_toplevel` and committed a `wl_shm` buffer. XWayland mapped the PID-owned client window with `IsViewable` and reported a software frame. Both WSLg clients exited 0 after their assertions. The four Rust navigation model tests and the established five-profile Windows navigation and tagging comparison also passed.
+### Software snapshot timing
 
-| Native client | First expanded layout sample | First partial heading after first expanded sample | First 42 px sample after quick reversal |
-| --- | ---: | ---: | ---: |
-| Windows winit | 207–209 ms | 118–119 ms | 85–86 ms |
-| WSLg Wayland | 220–234 ms | 92–134 ms | 104–108 ms |
-| WSLg XWayland | 210–213 ms | 123–124 ms | 92–99 ms |
+On 2026-12-03, the independent `clock` runs used the audited `f507d23` crate archive and the `dfebe37` fixture, which refreshes the animation clock after the baseline snapshot. Windows 11 build 26200 and both Fedora 44 WSLg clients passed all four profiles. The table uses the Chromium comparison recorded in `comparison-final.ndjson` from the three `native.json` reports under the evidence directory.
+
+| Native client | Report directory | First expanded layout sample | First partial heading after first expanded sample | First 42 px sample after quick reversal |
+| --- | --- | ---: | ---: | ---: |
+| Windows winit | `native-windows-clock` | 207–209 ms | 118–119 ms | 85–86 ms |
+| WSLg Wayland | `native-wslg-wayland-clock` | 220–234 ms | 92–134 ms | 104–108 ms |
+| WSLg XWayland | `native-wslg-xwayland-clock` | 210–213 ms | 123–124 ms | 92–99 ms |
 
 The table covers light and dark at normal motion. The Chromium trace reported a 55 ms CSS active duration for its interrupted return. The native fixture reports elapsed time through the first sampled endpoint, including the sampling interval, and starts the return from each client's measured interruption width.
+
+### WSLg protocol and frame receipts
+
+The separate WSLg runs labeled `final` used the same audited crate with the earlier `70eab9f` fixture. The following paths are relative to the evidence directory. Both clients reported a Slint software frame and exited 0 after their assertions.
+
+| Native client | Protocol receipt | Window evidence |
+| --- | --- | --- |
+| WSLg Wayland | `wslg-wayland-final-protocol/wayland.receipt.json` | Configured `xdg_toplevel` and committed `wl_shm` buffer |
+| WSLg XWayland | `wslg-xwayland-final-protocol/x11.receipt.json` | PID-owned client window mapped with `IsViewable` |
+
+The four Rust navigation model tests and the established five-profile Windows navigation and tagging comparison also passed.
 
 ## Known differences
 
