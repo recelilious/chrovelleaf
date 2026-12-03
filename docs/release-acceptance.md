@@ -24,9 +24,9 @@ The Windows and Fedora WSLg columns refer to distinct runtime paths. The family 
 
 ### Physical Windows presentation and input
 
-Available Windows measurements cover selected Divider and ListView workloads, directed Win32 messages and desktop image timestamps. Candidate-wide timing, mixed-DPI transitions, hardware input and optical presentation still need separate evidence.
+Windows measurements cover selected Divider, ListView, TableView and TreeView workloads. Candidate-wide timing, mixed-DPI transitions, hardware input and optical presentation still need separate evidence.
 
-**Reproduce** Repeat the archived workloads at the recorded refresh rate. Add representative overlay, editing, collection and multi-instance workloads. Record the candidate archive, render backend, p50/p95/p99, missed refreshes, process idle counters and which input and presentation endpoints were measured.
+**Reproduce** Repeat the archived workloads at their recorded refresh rates. Add overlay animation, mixed controls and DPI changes. Record the candidate archive, render backend, time distributions, unmatched images, idle counters and the input and presentation endpoints used.
 
 **Areas** performance. **Targets** Windows. [Source and limits](performance.md#measurement-endpoints) · [#10](https://github.com/recelilious/chrovelleaf/issues/10)
 
@@ -461,7 +461,7 @@ Filtered rows are materialized. Large-model virtualization, async loading and sp
 
 **Entries** `Autocomplete`, `ComboBox`, `ComboBoxItem`, `ComboBoxSection`, `Picker`, `PickerItem`, `PickerSection`, `Menu`.
 
-**Areas** input, performance. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](menus-verification.md#known-differences) · [#33](https://github.com/recelilious/chrovelleaf/issues/33)
+**Areas** input, performance. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](menus-verification.md#known-differences) · [#190](https://github.com/recelilious/chrovelleaf/issues/190) · [#33](https://github.com/recelilious/chrovelleaf/issues/33)
 
 ### Accessible depth and composition
 
@@ -596,7 +596,7 @@ Retained exit paint and normal-motion samples cover selected widths and scales. 
 
 **Entries** `Dialog`, `DialogContainer`, `DialogTrigger`, `Popover`, `AlertDialog`, `CustomDialog`, `FullscreenDialog`.
 
-**Areas** motion, performance. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](overlays.md#retained-exit-paint) · [#31](https://github.com/recelilious/chrovelleaf/issues/31)
+**Areas** motion, performance. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](overlays.md#retained-exit-paint) · [#31](https://github.com/recelilious/chrovelleaf/issues/31) · [#182](https://github.com/recelilious/chrovelleaf/issues/182)
 
 ## Checkboxes, switches and radios
 
@@ -653,13 +653,15 @@ Run the example with `cargo run --locked --manifest-path examples/tables/Cargo.t
 
 ### Table column resize and keyboard gestures
 
-The native resize hit target and F2 entry differ from the reference column menu. Keyboard bounds, focus, commit/cancel and operation order need their own traces.
+**Recorded evidence** The packaged controls reproduced the column menu, ten-pixel resize steps, RTL and limit behavior. Live model probes verified tightened bounds, host width updates and command identity on Windows and both WSLg paths.
 
-**Reproduce** Reproduce the header resize menu, min/max clamp, RTL keyboard steps, Escape, Return and focus return in the pinned reference and the extracted-archive fixture.
+Physical touch and pen, held-key repeat, external capture interruption, custom header actions and intrinsic column sizing still need evidence.
+
+**Reproduce** Exercise touch and pen resize at both bounds, interrupt capture outside the window, and compare repeated keys, custom actions and intrinsic widths against the pinned table.
 
 **Entries** `TableView`, `TableHeader`, `Column`.
 
-**Areas** input, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](tables-verification.md#known-differences) · [#165](https://github.com/recelilious/chrovelleaf/issues/165)
+**Areas** input, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](table-column-resize.md#review-recheck) · [#10](https://github.com/recelilious/chrovelleaf/issues/10)
 
 ### Table and tree composition, editor and focus
 
@@ -671,13 +673,15 @@ Sticky user columns and spanning cells, custom editing and cross-window drag rem
 
 ### Large table and tree frame cost
 
-Large lazy projections have bounded-delegate evidence. High-refresh frame cost during measured-width changes, editing and expanding still needs evidence.
+**Recorded evidence** At the nominal 165 Hz Windows setting, all 600 directed actions at 24 ms spacing matched a DXGI desktop image. At 8 ms spacing all 200 actions completed and 132 matched an image. The fixture also recorded public viewport ranges, lazy reads and idle resources.
 
-**Reproduce** Replay the million-row table and tree jump, width changes and collapse/reopen under a measured frame endpoint, retaining row reads, delegate counts and idle/active memory.
+The WSLg benchmark still needs protocol-specific timing and resource measurements. Physical input latency and native compositor presentation need separate evidence.
+
+**Reproduce** Record editing, resize, expansion, jumps and idle on each projected client with its timestamp endpoints, observed model reads, viewport ranges and memory.
 
 **Entries** `TableView`, `TableBody`, `Row`, `TreeView`, `TreeViewItem`, `TreeViewLoadMoreItem`.
 
-**Areas** performance. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](tables-verification.md#windows-evidence) · [#174](https://github.com/recelilious/chrovelleaf/issues/174)
+**Areas** performance. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](performance-table-tree.md#windows-results) · [#188](https://github.com/recelilious/chrovelleaf/issues/188) · [#10](https://github.com/recelilious/chrovelleaf/issues/10)
 
 ### Native table cell focus and lookup
 
@@ -689,7 +693,7 @@ The extended adapter delegates focus to the active realized row. Individual body
 
 **Entries** `TableView`, `TableHeader`, `Column`, `Row`, `Cell`, `TreeView`, `TreeViewItem`.
 
-**Areas** accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](tables-accessibility.md#standard-consumer-verification) · [#10](https://github.com/recelilious/chrovelleaf/issues/10)
+**Areas** accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](tables-accessibility.md#standard-consumer-verification) · [#189](https://github.com/recelilious/chrovelleaf/issues/189) · [#10](https://github.com/recelilious/chrovelleaf/issues/10)
 
 ## Text fields and forms
 
@@ -773,9 +777,11 @@ Remaining work covers desktop file-manager interoperability, projected WSLg Move
 - Popover, tooltip and dialogs [#31](https://github.com/recelilious/chrovelleaf/issues/31)
 - Menus and pickers [#33](https://github.com/recelilious/chrovelleaf/issues/33)
 - Drag, drop and file triggers [#39](https://github.com/recelilious/chrovelleaf/issues/39)
-- Table resize and keyboard gestures [#165](https://github.com/recelilious/chrovelleaf/issues/165)
-- High-refresh table and tree workloads [#174](https://github.com/recelilious/chrovelleaf/issues/174)
 - Native validation relationships and focus [#176](https://github.com/recelilious/chrovelleaf/issues/176)
+- General Popover exit hit testing [#182](https://github.com/recelilious/chrovelleaf/issues/182)
+- WSLg table and tree workloads [#188](https://github.com/recelilious/chrovelleaf/issues/188)
+- Native table cell focus and lookup [#189](https://github.com/recelilious/chrovelleaf/issues/189)
+- Async loading in editable menus [#190](https://github.com/recelilious/chrovelleaf/issues/190)
 
 Issue links reflect the 2026-12-03 acceptance review. The linked issue keeps its current status.
 
