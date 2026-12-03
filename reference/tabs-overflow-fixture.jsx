@@ -20,6 +20,7 @@ function Fixture() {
     resize: width => flushSync(() => setWidth(width)),
     select: key => flushSync(() => setSelected(key)),
     disableAll: value => flushSync(() => setDisabled(value ? ['a', 'b', 'c'] : ['b'])),
+    onlyOverviewEnabled: () => flushSync(() => setDisabled(['b', 'c'])),
     disableHistory: value => flushSync(() => setDisabled(value ? ['c'] : ['b'])),
     enableAll: () => flushSync(() => setDisabled([])),
     disable: value => flushSync(() => setEnabled(!value)),

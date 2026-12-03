@@ -134,6 +134,7 @@ export component TabList inherits Rectangle {
     in property <TabsDensity> density: TabsDensity.regular;
     in property <TabsActivation> keyboard-activation: TabsActivation.automatic;
     in property <TabsLabels> labels: TabsLabels.show;
+    in property <bool> skip-disabled-selection;
     in property <bool> dark: ChrovelleafTheme.dark;
     in property <bool> coarse-input: ChrovelleafTheme.coarse-input;
     in property <bool> reduced-motion: ChrovelleafTheme.reduced-motion;
@@ -154,7 +155,7 @@ export component TabList inherits Rectangle {
     private property <int> selected-index: entries.length > 0 && selectable(0) ? 0 : -1;
     private property <int> focused-index: -1;
     private property <int> stop-index: selectable(focused-index) ? focused-index :
-        selectable(selected-index) ? selected-index : first-index;
+        selectable(selected-index) ? selected-index : skip-disabled-selection && selected-index >= 0 ? -1 : first-index;
     private property <int> requested-focus-index: -1;
     private property <string> requested-focus-key;
     private property <int> focus-serial;
@@ -483,7 +484,7 @@ component TabsOverflowPicker inherits MenuStyle {
 
     pure function selectable(index: int) -> bool {
         return root.enabled && index >= 0 && index < root.entries.length && root.entries[index].key != ""
-            && !root.entries[index].disabled && !DisclosureKeys.contains(root.disabled-keys, root.entries[index].key);
+            && !DisclosureKeys.contains(root.disabled-keys, root.entries[index].key);
     }
 
     function scan(start: int, step: int, loop: bool, commit: bool) {
@@ -639,7 +640,6 @@ component TabsOverflowPicker inherits MenuStyle {
     for entry[index] in (root.visible ? root.entries : []): Rectangle {
         visible: false;
         property <string> option-key: entry.key;
-        property <bool> option-disabled: entry.disabled;
         property <int> scan-request: root.serial;
         property <int> handled-request: -1;
         function report() {
@@ -650,7 +650,6 @@ component TabsOverflowPicker inherits MenuStyle {
         }
         init => { self.report(); }
         changed option-key => { root.row-revision += 1; }
-        changed option-disabled => { root.row-revision += 1; }
         changed scan-request => { self.report(); }
     }
 
@@ -747,10 +746,11 @@ component TabsOverflowPicker inherits MenuStyle {
             init => { self.focus(); }
             key-pressed(event) => {
                 if (event.modifiers.alt || event.modifiers.control || event.modifiers.meta) { return reject; }
-                if (event.text == Key.Escape || event.text == Key.Tab || event.text == Key.Backtab) {
+                if (event.text == Key.Escape) {
                     root.close(true);
-                    return event.text == Key.Escape ? accept : reject;
+                    return accept;
                 }
+                if (event.text == Key.Tab || event.text == Key.Backtab) { return accept; }
                 if (event.text == Key.Return || event.text == Key.Space) {
                     if (!event.repeat) {
                         root.armed = event.text;
@@ -831,7 +831,9 @@ export component Tabs inherits Rectangle {
     in property <bool> reduced-motion: ChrovelleafTheme.reduced-motion;
     in property <string> font-family: ChrovelleafTheme.font-family;
     out property <string> effective-selected-key: list.effective-selected-key;
-    out property <bool> collapsed: entries.length > 0 && orientation == Orientation.horizontal && self.width < list.preferred-width;
+    out property <bool> collapsed;
+    out property <string> active-panel-name: !collapsed || accessible-name == "" ? list.effective-entry.label :
+        list.effective-entry.label == "" ? accessible-name : accessible-name + " " + list.effective-entry.label;
     out property <string> focused-key: collapsed ? (picker.open ? picker.focused-key : "") : list.focused-key;
     out property <bool> header-focused: collapsed ? picker.has-focus : focused-key != "";
     out property <length> indicator-x: collapsed ? picker.x : list.indicator-x;
@@ -839,6 +841,20 @@ export component Tabs inherits Rectangle {
     out property <length> indicator-width: collapsed ? picker.width : list.indicator-width;
     out property <length> indicator-height: collapsed ? Tokens.tab-indicator-thickness : list.indicator-height;
     callback selection-changed(string);
+
+    private property <int> row-count: entries.length;
+    function measure-overflow() {
+        // Like the reference ResizeObserver, use the latest intrinsic width at layout checkpoints.
+        collapsed = row-count > 0 && orientation == Orientation.horizontal && self.width < list.preferred-width;
+    }
+    init => { measure-overflow(); }
+    changed width => { measure-overflow(); }
+    changed height => { measure-overflow(); }
+    changed row-count => { measure-overflow(); }
+    changed orientation => { measure-overflow(); }
+    changed density => { measure-overflow(); }
+    changed labels => { measure-overflow(); }
+    changed font-family => { measure-overflow(); }
 
     // A closing popup otherwise restores focus to its now-hidden trigger. Slint
     // advances that request to the first strip item, even when another tab is selected.
@@ -892,6 +908,7 @@ export component Tabs inherits Rectangle {
             orientation: root.orientation;
             density: root.density;
             keyboard-activation: root.keyboard-activation;
+            skip-disabled-selection: true;
             labels: root.labels;
             dark: root.dark;
             coarse-input: root.coarse-input;

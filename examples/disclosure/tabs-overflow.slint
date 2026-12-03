@@ -1,5 +1,34 @@
 import { TabEntry, TabPanel, Tabs, TabsActivation, TabsDensity } from "@chrovelleaf";
 
+component ExampleTabPanel inherits TabPanel {
+    Text { text: root.key.to-uppercase(); accessible-label: self.text; }
+}
+
+component ExamplePanelPair inherits VerticalLayout {
+    in property <string> key;
+    in property <string> selected-key;
+    in property <string> accessible-name;
+    in property <bool> collapsed;
+    out property <bool> active: self.key == self.selected-key;
+    out property <bool> has-focus: strip-panel.has-focus || picker-panel.has-focus;
+
+    padding: 0px; spacing: 0px;
+    visible: active;
+    vertical-stretch: active ? 1 : 0;
+    max-height: active ? 1000000px : 0px;
+    strip-panel := ExampleTabPanel {
+        key: root.key;
+        selected-key: root.collapsed ? "" : root.selected-key;
+        accessible-name: root.accessible-name;
+    }
+    picker-panel := ExampleTabPanel {
+        accessible-role: groupbox;
+        key: root.key;
+        selected-key: root.collapsed ? root.selected-key : "";
+        accessible-name: root.accessible-name;
+    }
+}
+
 export component TabsOverflowExample inherits Window {
     title: "Chrovelleaf · Responsive tabs";
     width: 640px;
@@ -19,6 +48,7 @@ export component TabsOverflowExample inherits Window {
     ];
     in-out property <string> selected-key <=> tabs.selected-key;
     out property <bool> collapsed: tabs.collapsed;
+    out property <string> panel-name: tabs.active-panel-name;
     out property <string> panel: a.active ? "a" : b.active ? "b" : c.active ? "c" : "";
     out property <string> focused: before.has-focus ? "before" : after.has-focus ? "after" :
         a.has-focus || b.has-focus || c.has-focus ? "panel" : tabs.focused-key != "" ? tabs.focused-key :
@@ -46,9 +76,21 @@ export component TabsOverflowExample inherits Window {
         rtl: root.rtl;
         keyboard-activation: root.manual ? TabsActivation.manual : TabsActivation.automatic;
         selection-changed(key) => { root.commits += key + ","; }
-        a := TabPanel { key: "a"; accessible-name: "Overview"; selected-key: tabs.effective-selected-key; Text { text: "A"; } }
-        b := TabPanel { key: "b"; accessible-name: "Details"; selected-key: tabs.effective-selected-key; Text { text: "B"; } }
-        c := TabPanel { key: "c"; accessible-name: "History"; selected-key: tabs.effective-selected-key; Text { text: "C"; } }
+        a := ExamplePanelPair {
+            key: "a"; selected-key: tabs.effective-selected-key;
+            collapsed: tabs.collapsed;
+            accessible-name: tabs.active-panel-name;
+        }
+        b := ExamplePanelPair {
+            key: "b"; selected-key: tabs.effective-selected-key;
+            collapsed: tabs.collapsed;
+            accessible-name: tabs.active-panel-name;
+        }
+        c := ExamplePanelPair {
+            key: "c"; selected-key: tabs.effective-selected-key;
+            collapsed: tabs.collapsed;
+            accessible-name: tabs.active-panel-name;
+        }
     }
     after := FocusScope {
         x: 24px; y: 330px; width: 70px; height: 24px;
