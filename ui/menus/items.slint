@@ -54,6 +54,11 @@ export component MenuItem inherits MenuStyle {
     private property <length> icon-space: root.row-data.icon.width > 0 ? root.font-size + 6px : 0px;
     private property <length> trailing: root.branch ? 16px : root.row-data.shortcut.is-empty ? 0px : shortcut.preferred-width + 8px;
     private property <color> item-color: root.row-data.enabled ? root.foreground : root.disabled-color;
+    private property <string> pressed-key;
+    private property <bool> pointer-armed;
+    private property <string> bound-key: self.row-data.key;
+
+    changed bound-key => { root.pointer-armed = false; }
 
     if root.selected: SpectrumGlyph {
         kind: SpectrumGlyphKind.checkmark;
@@ -119,7 +124,18 @@ export component MenuItem inherits MenuStyle {
 
     hit := TouchArea {
         enabled: root.interactive && root.row-data.enabled;
-        clicked => { root.activated(); }
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                root.pressed-key = root.row-data.key;
+                root.pointer-armed = true;
+            } else if (event.kind == PointerEventKind.cancel) {
+                root.pointer-armed = false;
+            }
+        }
+        clicked => {
+            if (root.pointer-armed && root.pressed-key == root.row-data.key) { root.activated(); }
+            root.pointer-armed = false;
+        }
         changed has-hover => { root.hover-changed(self.has-hover); }
     }
 }

@@ -31,6 +31,18 @@ fn main() -> Result<(), slint::PlatformError> {
             .expect("command file for the accessibility fixture");
         return accessibility::run(path.into());
     }
+    if flags
+        .iter()
+        .any(|argument| argument == "--virtual-baseline-offscreen")
+    {
+        return virtual_rows::baseline_offscreen(directory.expect("artifact directory").into());
+    }
+    if flags
+        .iter()
+        .any(|argument| argument == "--virtual-offscreen")
+    {
+        return virtual_rows::verify_offscreen(directory.expect("artifact directory").into());
+    }
     if flags.iter().any(|argument| argument == "--offscreen") {
         return verify::run_offscreen(directory.expect("artifact directory").into());
     }

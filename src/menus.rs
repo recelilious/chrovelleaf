@@ -272,6 +272,39 @@ macro_rules! install_menu_logic {
                 .position(|row| row.key == key)
                 .map_or(-1, |index| index as i32)
         });
+        logic.on_default_section_gaps(|rows| {
+            let mut seen_section = false;
+            let mut gaps = 0;
+            let offsets = tracked_rows(&rows)
+                .map(|row| {
+                    if row.kind == <$row_kind>::Section {
+                        gaps += i32::from(seen_section);
+                        seen_section = true;
+                    }
+                    gaps
+                })
+                .collect::<Vec<_>>();
+            ModelRc::new(VecModel::from(offsets))
+        });
+        logic.on_default_row_at(|gaps, offset, row_height, gap_height| {
+            // A divider band is part of the following heading's frame.
+            let mut first = 0;
+            let mut end = gaps.row_count();
+            while first < end {
+                let index = first + (end - first) / 2;
+                let prior_gaps = index
+                    .checked_sub(1)
+                    .and_then(|previous| gaps.row_data(previous));
+                let top =
+                    index as f32 * row_height + prior_gaps.unwrap_or_default() as f32 * gap_height;
+                if top <= offset {
+                    first = index + 1;
+                } else {
+                    end = index;
+                }
+            }
+            first.saturating_sub(1) as i32
+        });
         logic.on_default_navigate(|model, key, movement, query, wrap| {
             let rows: Vec<_> = model.iter().collect();
             let model: Vec<_> = rows.iter().map(model_row).collect();
