@@ -161,7 +161,7 @@ const states = [];
 for (const [profile, {cases}] of Object.entries(reference.profiles)) {
   const summary = {linearSamples: 0, circleSamples: 0, labelsCompared: 0, maxLinearTrackWidthDelta: 0,
     maxLinearFillWidthDelta: 0, maxLinearStrokeDelta: 0, maxLinearVerticalOffset: 0,
-    maxCircleStrokeDelta: 0, maxCircleAngularSampleDelta: 0, divergent: []};
+    maxCircleStrokeDelta: 0, maxCircleAngularSampleDelta: 0};
   for (const phase of [0, 150, 300, 500, 750, 999, 1000, 1300]) {
     const native = ppm(`native-${profile}-${phase}.ppm`);
     const browser = png(`reference-${profile}-${phase}.png`);
@@ -177,11 +177,6 @@ for (const [profile, {cases}] of Object.entries(reference.profiles)) {
         const track = rendered(example.trackColor, backdrop);
         const fill = rendered(example.fillColor, track);
         const label = `${profile}/${id}/${phase}ms`;
-        if (profile === 'reduced' && example.duration.length) {
-          summary.divergent.push(id);
-          states.push({profile, id, phase, difference: 'reduced motion'});
-          continue;
-        }
         if (phase === 0) {
           for (const [i, text] of example.labels.entries()) {
             const wrapProbe = i === 1 && ['meter-narrow', 'meter-wrap-rtl'].includes(name);
@@ -231,7 +226,6 @@ for (const [profile, {cases}] of Object.entries(reference.profiles)) {
       }
     }
   }
-  summary.divergent = [...new Set(summary.divergent)];
   results[profile] = summary;
 }
 

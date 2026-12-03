@@ -218,13 +218,13 @@ Run the example with `cargo run --locked --manifest-path examples/colors-consume
 
 ### Color gradient, swatch and loupe profiles
 
-Native sampled bands and sectors differ from CSS gradients. Loupe transparency, clipping, HSL/HSB, varied sizes/DPI and interruption remain gaps.
+ColorArea uses 64 horizontal bands. Its HSL and HSB interiors need full-area comparisons. The ColorWheel now has continuous hue, seam and rim evidence at two scales. Loupe transparency, clipping and interruption remain open.
 
 **Reproduce** Repeat captures at additional scale factors, sizes and color spaces. Move a translucent handle near a clipping boundary and through an animation interruption. Capture gradients, rim and background separately.
 
 **Entries** `ColorArea`, `ColorSlider`, `ColorWheel`, `ColorSwatch`, `ColorSwatchPicker`.
 
-**Areas** visual, motion. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](colors-verification.md#known-differences) · [#10](https://github.com/recelilious/chrovelleaf/issues/10)
+**Areas** visual, motion. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](colors-verification.md#known-differences) · [#10](https://github.com/recelilious/chrovelleaf/issues/10) · [#268](https://github.com/recelilious/chrovelleaf/issues/268)
 
 ### Color picker navigation and names
 
@@ -786,6 +786,7 @@ Remaining work covers desktop file-manager interoperability, projected WSLg Move
 - Interrupted Show all transitions [#236](https://github.com/recelilious/chrovelleaf/issues/236)
 - Match indeterminate progress cycles and preference changes [#259](https://github.com/recelilious/chrovelleaf/issues/259)
 - Windows IME placement for TextField and TextArea [#265](https://github.com/recelilious/chrovelleaf/issues/265)
+- Match the two-dimensional ColorArea gradient across channel pairs [#268](https://github.com/recelilious/chrovelleaf/issues/268)
 
 Issue links reflect the 2026-12-03 acceptance review. The linked issue keeps its current status.
 
