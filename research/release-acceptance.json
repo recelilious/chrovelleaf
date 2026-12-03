@@ -12,7 +12,8 @@
     "299": "Match Breadcrumbs inline and overflow items across resize",
     "306": "Verify provider focus across recycled editable menu rows",
     "309": "Verify outgoing X11 drag negotiation and cleanup on WSLg XWayland",
-    "310": "Verify screen-reader delivery during native Form validation"
+    "310": "Verify screen-reader delivery during native Form validation",
+    "313": "Verify native indicator motion through Fedora's installed settings portal"
   },
   "availableTargets": [
     "windows-winit",
@@ -148,7 +149,8 @@
         "remaining": "Label metrics and stock Meter semantics differ. The captured clock phases leave actual system preference notifications, full-size Wayland layout and physical frame presentation open.",
         "check": "Exercise the real host preference notification and repeat at full size on Wayland. Compare formatted value text, label baselines and physical presentation timing.",
         "issues": [
-          10
+          10,
+          313
         ],
         "observed": "Pinned Chromium and three packaged native paths verified continuous indeterminate cycles across preference changes. The native fixture tested explicit stationary and host-bound modes, idle drivers and accessible range values through eight lifecycle stages.",
         "source": "docs/indicators-verification.md#motion-lifecycle-from-the-crate-archive"

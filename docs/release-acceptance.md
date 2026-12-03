@@ -438,7 +438,7 @@ Label metrics and stock Meter semantics differ. The captured clock phases leave 
 
 **Reproduce** Exercise the real host preference notification and repeat at full size on Wayland. Compare formatted value text, label baselines and physical presentation timing.
 
-**Areas** visual, motion, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](indicators-verification.md#motion-lifecycle-from-the-crate-archive) · [#10](https://github.com/recelilious/chrovelleaf/issues/10)
+**Areas** visual, motion, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](indicators-verification.md#motion-lifecycle-from-the-crate-archive) · [#10](https://github.com/recelilious/chrovelleaf/issues/10) · [#313](https://github.com/recelilious/chrovelleaf/issues/313)
 
 ## Menus and pickers
 
@@ -816,6 +816,7 @@ Remaining work covers desktop file-manager interoperability, projected WSLg Move
 - Verify provider focus across recycled editable menu rows [#306](https://github.com/recelilious/chrovelleaf/issues/306)
 - Verify outgoing X11 drag negotiation and cleanup on WSLg XWayland [#309](https://github.com/recelilious/chrovelleaf/issues/309)
 - Verify screen-reader delivery during native Form validation [#310](https://github.com/recelilious/chrovelleaf/issues/310)
+- Verify native indicator motion through Fedora's installed settings portal [#313](https://github.com/recelilious/chrovelleaf/issues/313)
 
 Issue links reflect the 2026-12-04 acceptance review. The linked issue keeps its current status.
 
