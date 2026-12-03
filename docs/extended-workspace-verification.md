@@ -26,11 +26,19 @@ try {
 } finally { Pop-Location }
 ```
 
-Use `single` in place of `workspace` to stage a standalone package. The fixture chooses winit with software rendering and has its own entry point. On Fedora, select `--no-default-features --features independent-overlay-client/wayland` for both Cargo build and verification when preparing a Wayland-only workspace. Run Fedora compilation through the guarded build slot.
+Use `single` in place of `workspace` to stage a standalone package. The fixture chooses winit with software rendering and has its own entry point. On Fedora, select `--no-default-features --features independent-overlay-client/wayland` for both Cargo build and verification when preparing a Wayland-only workspace. Select `independent-overlay-client/x11` instead for XWayland. Run Fedora compilation through the guarded build slot.
 
-After building, run the Windows UI Automation checker under the desktop guard with `-ExpectSeparator` and the actual external executable. Run `tools/overlay-pointer-gate/check-atspi.py wayland <external-executable> --expect-separator` through a guarded Fedora desktop session. The Windows checker verifies the native separator, keeps an accessible child live during Popover exit, and checks that the underlying controls receive the pointer click and wheel. The Wayland checker verifies the native separator and invokes the exiting child through the private AT-SPI bus.
+After building, run the Windows UI Automation checker under the desktop guard with `-ExpectSeparator` and the actual external executable. Run `tools/overlay-pointer-gate/check-atspi.py wayland <external-executable> --expect-separator` through a guarded Fedora desktop session, passing `x11` for the XWayland build. The Windows checker verifies the native separator, keeps an accessible child live during Popover exit, and checks that the underlying controls receive the pointer click and wheel. The Fedora checker verifies the native separator and invokes the exiting child through the private AT-SPI bus.
 
-## Retained candidate
+## Merged release candidate
+
+The merged runtime at `893dc71ecd85dd6b1b2dbce9585105b135efcc4c` supplied the 164-member source archive with SHA-256 `1dc0ba4fb33fa9902c172f66bb37f9fabefef9001909caaffd7f7e2214d876e2`. The 24-member version 1 bundle had SHA-256 `9e8d0dc252932e52c8a486f79b63b571d1b71724c6c6ba95a32519c5035e944c` in two independent assemblies. All 22 distribution, composition, independent workspace and license inventory tests passed.
+
+Windows 11 build 26200 built the single package, two-member workspace and stock client with locked offline Cargo. The extended builds resolved Chrovelleaf for the build helper and the application's runtime. The stock build resolved registry Slint. UI Automation verified the separator, invoked the renamed child during Popover exit and observed its removal. The underlying controls received a real click and wheel while the child remained present at 24× animation slowdown.
+
+Fedora 44 on WSL2 verified the same prepared source digest and built the workspace for WSLg Wayland and XWayland with winit and software rendering. The Wayland client exposed a horizontal separator and delivered the exiting child's action through a private AT-SPI bus before removing it. The receipt includes the prepared tree, crate and workspace locks, and the executable digests. [Merged release preparation receipt](../research/extended-workspace-893dc71.json)
+
+## Pre-merge candidate
 
 The source archive for `816d184564fcc6dfc6601ff34d78e07c4070cc32` contained 164 members and had SHA-256 `a6c795ade0f13204a5a1eb43906395227546792ed6379eda90e2175b2d176d85`. Two independent Windows bundles contained the same 24 members and had SHA-256 `819992c83bae6b1fdc8d36821f6f6c2740603f99f6cfadad40111063e0fd8528`. Windows and Fedora verified the same prepared source tree digest from that bundle. The receipt records all seven registry archive pins, workspace lock digests, resolved edges and executable digests. [Release preparation receipt](../research/extended-workspace-816d184.json)
 
