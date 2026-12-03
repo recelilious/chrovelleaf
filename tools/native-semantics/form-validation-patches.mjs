@@ -21,13 +21,12 @@ fn form_help(editor: &ItemRc) -> Option<ItemRc> {
     use i_slint_core::item_tree::ParentItemTraversalMode::StopAtPopups;
     let mut parent = editor.parent_item(StopAtPopups);
     while let Some(item) = parent {
-        // FieldBase always keeps its help item as a direct child, even when empty.
-        let mut child = item.first_child();
-        while let Some(current) = child {
-            child = current.next_sibling();
-            if form_part(&current).as_deref() == Some("help") {
-                return Some(current);
-            }
+        // The compiler can wrap the help item for visibility. Its accessibility
+        // node is still present in this field's descendants when hidden.
+        if let Some(help) = i_slint_core::accessibility::accessible_descendents(&item)
+            .find(|child| form_part(child).as_deref() == Some("help"))
+        {
+            return Some(help);
         }
         parent = item.parent_item(StopAtPopups);
     }

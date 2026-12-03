@@ -108,12 +108,17 @@ void verify_form_validation(IUIAutomation* uia, DWORD pid, bool extended) {
     edit(title.Get(), L"Atlas revised");
     check(notes->SetFocus(), "commit host correction by moving focus");
     wait_for_form([&] { return validate(title.Get(), true, false, L"Shown in your library."); }, "clear server error");
+    invoke(L"Reject title");
+    wait_for_form([&] { return validate(title.Get(), true, true, L"Already assigned."); }, "reapply server error");
     invoke(L"Reset");
     wait_for_form([&] { return present(L"Reset complete")
-        && validate(notes.Get(), true, false, L"Shared with your team."); }, "reset notes validation");
+        && validate(title.Get(), true, false, L"Shown in your library.")
+        && validate(notes.Get(), true, false, L"Shared with your team."); }, "reset form validation");
     invoke(L"ARIA mode");
     invoke(L"Submit");
     wait_for_form([&] { return present(L"Submitted"); }, "submit empty ARIA form");
     require(validate(title.Get(), true, false, L"Shown in your library."), "ARIA submission preserved help");
+    invoke(L"Reject title");
+    wait_for_form([&] { return validate(title.Get(), true, true, L"Already assigned."); }, "ARIA mode exposes controlled error");
     std::puts("UIA native, ARIA, relationship, correction and reset assertions passed");
 }

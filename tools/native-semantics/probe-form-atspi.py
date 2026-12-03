@@ -80,12 +80,18 @@ def observe(nodes, extended):
     assert api.EditableText.set_text_contents(title, "Atlas revised"), "correct rejected title"
     assert api.Component.grab_focus(notes), "commit rejected title correction"
     validate(title, True, False, "Shown in your library.")
+    invoke("Reject title")
+    validate(title, True, True, "Already assigned.")
     invoke("Reset")
     wait(lambda: named("Reset complete"), "reset form")
+    validate(title, True, False, "Shown in your library.")
+    validate(notes, True, False, "Shared with your team.")
     invoke("ARIA mode")
     invoke("Submit")
     wait(lambda: named("Submitted"), "submit empty ARIA form")
     validate(title, True, False, "Shown in your library.")
+    invoke("Reject title")
+    validate(title, True, True, "Already assigned.")
     print("AT-SPI native, ARIA, relationship, correction and reset assertions passed", flush=True)
 
 
