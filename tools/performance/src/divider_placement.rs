@@ -88,6 +88,7 @@ pub fn render_window() -> Result<(), Box<dyn Error>> {
     let out = PathBuf::from(args.next().ok_or("pass the capture directory")?);
     let renderer = args.next().ok_or("pass the winit renderer name")?;
     let renderer = renderer.to_str().ok_or("invalid winit renderer name")?;
+    assert!(matches!(renderer, "software" | "femtovg"));
     fs::create_dir_all(&out)?;
     crate::select_winit_renderer(renderer, |attrs| {
         attrs.with_resizable(false).with_active(false)
@@ -95,7 +96,21 @@ pub fn render_window() -> Result<(), Box<dyn Error>> {
     let ui = BenchmarkWindow::new()?;
     ui.set_population_count(128);
     ui.set_move_population(true);
+    let rendered_gl = Rc::new(std::cell::Cell::new(false));
+    if renderer == "femtovg" {
+        let observed_gl = rendered_gl.clone();
+        ui.window()
+            .set_rendering_notifier(move |state, api| {
+                if matches!(state, slint::RenderingState::AfterRendering)
+                    && matches!(api, slint::GraphicsAPI::NativeOpenGL { .. })
+                {
+                    observed_gl.set(true);
+                }
+            })
+            .map_err(|err| format!("open an OpenGL rendering notifier: {err:?}"))?;
+    }
     ui.show()?;
+    let renderer_receipt = out.join("renderer.json");
     let result = Rc::new(std::cell::RefCell::new(None));
     let capture_result = result.clone();
     let weak = ui.as_weak();
@@ -132,5 +147,16 @@ pub fn render_window() -> Result<(), Box<dyn Error>> {
         .borrow_mut()
         .take()
         .ok_or("the window closed before its capture")?;
-    captured
+    captured?;
+    assert!(
+        renderer != "femtovg" || rendered_gl.get(),
+        "no OpenGL draw observed"
+    );
+    fs::write(
+        renderer_receipt,
+        serde_json::to_vec_pretty(
+            &json!({"requested": renderer, "observedOpenGL": rendered_gl.get()}),
+        )?,
+    )?;
+    Ok(())
 }
