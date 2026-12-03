@@ -19,7 +19,7 @@ Intel and ARM macOS coverage consists of Cargo checks. Native macOS execution, p
 | SHA256SUMS | 277 | `b86682188ef3f4d6ee5b2c5fd96b8bed016abdfd5aff46c82ddfc66579440082` |
 | source-audit.json | 68801 | `2803ce643e3b5e9d16a4644ab0776fe9cafc435390c9d4684b321c1b0f8dad41` |
 
-The prepared source tree SHA-256 was `a95fa8f67c59c725e94ffba03afcd3a1c644b44a686c4c74ab973032de6ee0d7` in both extended packagings. The canonical packaging changed the README and its manifest digest. The Windows first-window guide also verified the Save action through UIA from the public Git dependency with default library features disabled. [Extended workspace verification](extended-workspace-verification.md) · [Component acceptance](release-acceptance.md)
+The prepared source tree SHA-256 was `a95fa8f67c59c725e94ffba03afcd3a1c644b44a686c4c74ab973032de6ee0d7` in both extended packagings. The canonical packaging changed the README and its manifest digest. The first-window guide verified the Save action through Windows UIA and through AT-SPI on the protocol-specific WSLg Wayland and XWayland builds. All three used the public Git dependency with default library features disabled. [Extended workspace verification](extended-workspace-verification.md) · [Component acceptance](release-acceptance.md)
 
 ## Downstream source verification at e04f0bd
 

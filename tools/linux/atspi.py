@@ -77,6 +77,14 @@ def matches(node, rule):
 
 
 def verify(args, runtime, inspect=None):
+    expected = json.loads(args.expected.read_text(encoding="utf-8"))
+    after = getattr(args, "after", None)
+    if after is not None:
+        post_action = json.loads(after.read_text(encoding="utf-8"))
+        if not isinstance(post_action, list) or not post_action:
+            raise ValueError("Expected at least one post-action accessibility rule")
+    elif args.activate:
+        post_action = expected + [{"name": args.result, "role": "label", "count": 1}]
     client_env = dict(os.environ, SLINT_BACKEND="winit-software", LC_ALL="C.UTF-8")
     if args.protocol == "wayland":
         socket = Path(client_env["WAYLAND_DISPLAY"])
@@ -123,7 +131,6 @@ def verify(args, runtime, inspect=None):
         Atspi.init()
         process = subprocess.Popen(args.client, env=client_env)
         try:
-            expected = json.loads(args.expected.read_text(encoding="utf-8"))
             nodes = assert_tree(process, expected)
             if inspect is not None:
                 inspect(process, nodes, expected)
@@ -132,7 +139,7 @@ def verify(args, runtime, inspect=None):
                            and node.get_role() == Atspi.Role.BUTTON]
                 if button.get_n_actions() != 1 or not button.do_action(0):
                     raise RuntimeError("The expected Button action could not be invoked")
-                assert_tree(process, expected + [{"name": args.result, "role": "label", "count": 1}])
+                assert_tree(process, post_action)
         finally:
             stop(process)
             Atspi.exit()
@@ -143,7 +150,9 @@ def verify(args, runtime, inspect=None):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--activate", help="invoke the single action of this named button")
-    parser.add_argument("--result", help="text label expected after the accessibility action")
+    result = parser.add_mutually_exclusive_group()
+    result.add_argument("--result", help="additional text label expected after the accessibility action")
+    result.add_argument("--after", type=Path, help="complete set of rules for the tree after the action")
     parser.add_argument("protocol", choices=["wayland", "x11"])
     parser.add_argument("expected", type=Path)
     parser.add_argument("client", nargs=argparse.REMAINDER)
@@ -152,7 +161,7 @@ if __name__ == "__main__":
         args.client.pop(0)
     if not args.client:
         parser.error("provide a native executable and any arguments")
-    if bool(args.activate) != bool(args.result):
-        parser.error("--activate and --result must be supplied together")
+    if bool(args.activate) != bool(args.result or args.after):
+        parser.error("--activate requires one of --result or --after, and vice versa")
     with tempfile.TemporaryDirectory(prefix="chrovelleaf-atspi-") as temp:
         verify(args, Path(temp))
