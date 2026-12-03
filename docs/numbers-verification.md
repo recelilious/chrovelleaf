@@ -171,7 +171,24 @@ The external numbers example enables the winit pre-dispatch hook with the `windo
 
 The Windows probe directs cursor and Escape messages to the owned winit window. A timer moves focus between the editor and an ordinary sibling without sending a second input event. It checks the focus owners and the actual 2 px outline before and after pointer movement, after script focus with pointer modality, and again with keyboard modality.
 
-The WSLg `--capture` runs use fixture-directed events to compare the focus lifecycle and pixels. Slint 1.19.1's `unstable-winit-030` feature enables full `backend-winit`. Its backend forces X11 under WSL when both protocol features are active. The Wayland-only session verified that this opt-in binary fails to open X11 with `DISPLAY` removed. Use `--no-default-features --features wayland,fixture` for the Wayland comparison. Real compositor input modality and physical touch hardware remain untested for this path.
+Slint 1.19.1's `Cargo.toml` defines `unstable-winit-030` in terms of full `backend-winit`. In the pinned `i-slint-backend-winit/lib.rs`, the WSL workaround forces X11 when both protocol features are active. The original opt-in binary failed to open X11 in a Wayland-only session with `DISPLAY` removed. The numbers example can access the same pre-dispatch hook through the exact-version backend crate's `WinitWindowAccessor`, `EventResult` and `winit` exports. The optional backend dependency must preserve the host's protocol selection. The Wayland-only build must contain only the Wayland protocol feature and the XWayland build only X11. The default example and the distributed crate retain their existing dependency contracts.
+
+The WSLg `--capture` runs use fixture-directed events to compare the focus lifecycle and pixels. Verifying the window hook on either WSLg protocol additionally requires input sent through the projected window, a protocol witness, and pre-dispatch records for cursor motion and Escape while a plain sibling participates in the same focus sequence. The focus commands used by the test must avoid injecting another input event. Physical input hardware is outside this check.
+
+Check the protocol features before building. Use the pinned backend accessor compiled by `window-input` with the default `winit` profile or with one explicit protocol. Build independently from the audited archive with the archive staging recipe above. Run only the graphical checks through the shared desktop lock.
+
+```sh
+# Inside Fedora, once for each of wayland and x11.
+cargo tree --locked --no-default-features --features "$protocol,window-input" \
+    --manifest-path examples/numbers/Cargo.toml -e features -i i-slint-backend-winit
+cargo build --locked --no-default-features --features "$protocol,winit-repeat-probe" \
+    --manifest-path "$staged/fixture/Cargo.toml"
+python3 -B tools/linux/check-numberfield-wslg-input.py "$protocol" "$exe" "$new_input_dir" --archive "$archive"
+```
+
+The projected probe uses the existing RAIL input helper on a newly owned, title-matched window. It sends Windows cursor motion and Escape through WSLg and checks the winit events, including cursor coordinates over the plain sibling and Escape while that sibling owns focus. Wayland requires recorded `wl_pointer.motion` and `wl_keyboard.key` messages. XWayland requires a reported X11 window ID that belongs to the client on the projected X server. The probe emits `protocol-input.json`, `rail-actions.jsonl`, `native-wire.log` and `winit-modality.log`. The protocol receipt hashes the running executable through `/proc/<pid>/exe` and records the supplied archive's SHA-256 and source revision.
+
+On Fedora 44 WSLg with Slint 1.19.1 and winit 0.30.13, the frameless Wayland client and decorated XWayland client each matched all four plain-sibling focus and outline observations from Chromium 141.0.7390.37. The projected Windows client area included XWayland decorations, so the probe targets the interior of the Slint window. The Windows-only probe sends `PostMessage` to the owned Win32 HWND. The WSLg probe forwards operating-system input through RAIL to the projected display server and records the resulting backend events. The `--capture` comparisons use directed component events in a separate run. [Archive and platform receipts for PR 279](https://github.com/recelilious/chrovelleaf/pull/279)
 
 ```powershell
 node reference/numbers.mjs --mixed-focus-only
