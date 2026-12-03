@@ -1068,7 +1068,7 @@ add({
   },
   SearchField: {
     verification: formValidationEvidence(
-      textFieldVerification('compared', 'The pill field and read-only decoration were sampled. Clear order, focus and marked-text delivery were checked.', ['Directed and browser fixtures checked all delivered modifier combinations for Enter and Escape. Windows UI Automation invoked the clear button. Microsoft Pinyin candidate selection, cancellation, focus and popup bounds were observed on the desktop.', 'docs/text-fields-verification.md#windows-microsoft-pinyin-desktop-check']),
+      textFieldVerification('compared', 'The pill field and read-only decoration were sampled. Clear order, focus and marked-text delivery were checked.', ['Directed and browser fixtures checked all delivered modifier combinations for Enter and Escape. Windows UI Automation invoked the clear button.', 'Packaged SearchField and pinned visible Chromium matched Microsoft Pinyin placement, selection, cancel, IME-owned Return, ordinary search and keyboard and pointer clear at both window origins.', 'docs/searchfield-windows-ime.md#observed-windows-endpoints', 'docs/text-fields-verification.md#windows-microsoft-pinyin-desktop-check']),
       'The extended provider exposed the optional search editor and its description target.'),
     size: 'SearchFieldProps.size', states: states('isDisabled isInvalid isEmpty isRequired isReadOnly'),
     interaction: action('#isEmpty', 'Combines a search input and a clear affordance with visual treatment that depends on emptiness and read-only state.'),
