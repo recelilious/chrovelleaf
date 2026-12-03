@@ -65,9 +65,21 @@ function blink(before, after) {
 
 function paintedCaret(read, sample, prefix, rect, baseline) {
   const frames = [baseline, ...[1, 2].map(frame => read(sample, prefix + '-blink-' + frame, rect))];
-  const bounds = blink(frames[0], frames[1]) ?? blink(frames[0], frames[2]) ?? blink(frames[1], frames[2]);
-  assert(bounds, `No isolated painted caret blink in ${sample.name} ${prefix}.`);
-  return bounds.map((point, i) => point + rect[i % 2]);
+  for (const [a, b] of [[0, 1], [0, 2], [1, 2]]) {
+    const bounds = blink(frames[a], frames[b]);
+    if (!bounds) continue;
+    const [left, top, right, bottom] = bounds;
+    let difference = 0;
+    for (let y = top; y < bottom; y++) {
+      for (let x = left; x < right; x++) {
+        const i = (y * baseline.width + x) * 4;
+        difference += frames[a].data[i] - frames[b].data[i];
+      }
+    }
+    assert(difference !== 0, 'Could not distinguish the caret-free frame.');
+    return {bounds: bounds.map((point, i) => point + rect[i % 2]), textFrame: difference > 0 ? frames[a] : frames[b]};
+  }
+  assert.fail(`No isolated painted caret blink in ${sample.name} ${prefix}.`);
 }
 
 function intersection(a, b) {
@@ -78,15 +90,16 @@ function assertCaretVisible(caret, viewport, name) {
   assert.deepEqual(intersection(caret, viewport), caret, `Painted caret lies outside the independent ${name} viewport.`);
 }
 
-function rowTops(image, client, viewport, scale) {
-  // The scrolled case starts each row with "Line ". Sample its first few letters,
-  // away from the insertion point, so a moved blink cannot also move the row evidence.
+function rowTops(image, client, viewport, scale, repeatedPrefix) {
+  // The scroll case has the same "Line " glyphs at the start of every row.
+  // The other cases use the caret-free image across the editable text lane.
   const left = Math.ceil(viewport[0] - client[0] + 3 * scale);
-  const right = Math.floor(viewport[0] - client[0] + 29 * scale);
+  const right = Math.floor((repeatedPrefix ? viewport[0] + 29 * scale : viewport[2] - 3 * scale) - client[0]);
+  const borderInset = repeatedPrefix ? 0 : Math.ceil(scale);
   const glyphGap = Math.ceil(3 * scale);
   const rows = [];
   let lastInk = -Infinity;
-  for (let y = Math.ceil(viewport[1]); y < Math.floor(viewport[3]); y++) {
+  for (let y = Math.ceil(viewport[1]) + borderInset; y < Math.floor(viewport[3]) - borderInset; y++) {
     let hasInk = false;
     for (let x = left; x < right; x++) {
       const i = ((y - client[1]) * image.width + x) * 4;
@@ -103,34 +116,74 @@ function rowTops(image, client, viewport, scale) {
   return rows;
 }
 
-function scrolledRow(sample, baseline, firstFrame, viewport, first, caret, scale) {
+function visualLineStarts(text, width, advance) {
+  const starts = [];
+  let documentStart = 0;
+  for (const line of text.split('\n')) {
+    let rowStart = 0;
+    starts.push(documentStart);
+    for (const word of line.matchAll(/[^ ]+/g)) {
+      assert(word[0].length * advance <= width, 'The fixture expects every word to fit within an editor row.');
+      if ((word.index + word[0].length - rowStart) * advance > width) {
+        rowStart = word.index;
+        starts.push(documentStart + rowStart);
+      }
+    }
+    documentStart += line.length + 1;
+  }
+  return starts;
+}
+
+function verifyInsertion(sample, before, current, viewport, scale) {
   assert.equal(sample.firstCaret.offset, 0, 'The initial UIA caret did not identify the document start.');
-  const scroll = viewport[1] - sample.editor[1];
-  assert(scroll > viewport[3] - viewport[1], 'UIA did not report scrolling past the first visible page.');
-  const initialRows = rowTops(firstFrame, sample.client, viewport, scale);
-  const scrolledRows = rowTops(baseline, sample.client, viewport, scale);
-  assert(initialRows.length >= 2 && scrolledRows.length >= 2, 'Could not resolve the TextArea ink rows.');
-  const step = (initialRows.at(-1) - initialRows[0]) / (initialRows.length - 1);
-  const inkTop = scrolledRows.at(-1);
-  const row = Math.round((inkTop - initialRows[0] + scroll) / step);
   const {offset} = sample.caret;
   const {value, commit} = sample.selected;
-  assert(commit && value.slice(offset, offset + commit.length) === commit && !value.slice(offset).includes('\n'),
-    'The committed text did not identify the last document row.');
-  const linesBeforeInsertion = value.slice(0, offset).split('\n');
-  const documentRow = linesBeforeInsertion.length - 1;
-  const prefix = linesBeforeInsertion.at(-1);
-  assert.match(prefix, /^[ -~]+$/, 'The scrolled fixture requires a printable monospaced prefix.');
-  const documentColumn = prefix.length;
-  assert.equal(row, documentRow, 'The last visible ink row did not match the UIA insertion row.');
-  const expectedTop = inkTop - (initialRows[0] - first[1]);
-  const expectedBottom = expectedTop + (first[3] - first[1]);
-  assert(Math.abs(caret[1] - expectedTop) <= 2 && Math.abs(caret[3] - expectedBottom) <= 2,
-    'The painted caret did not align with the actual scrolled ink row.');
+  assert(Number.isInteger(offset) && offset >= 0 && commit && value.slice(offset, offset + commit.length) === commit,
+    'The committed text did not identify the UIA insertion offset.');
+  const text = value.slice(0, offset) + value.slice(offset + commit.length);
+  assert.match(text, /^[ -~\n]+$/, 'The fixture requires printable monospaced ASCII and explicit newlines.');
+  const singleLine = sample.name === 'single';
+  const scrolled = sample.name === 'scrolled';
+  const advance = courierNewAdvance * scale;
+  const starts = singleLine ? [0] : visualLineStarts(text, viewport[2] - viewport[0], advance);
+  const row = starts.findLastIndex(start => start <= offset);
+  const lineStart = starts[row];
+  const column = offset - lineStart;
+  const documentRow = text.slice(0, offset).split('\n').length - 1;
+  if (singleLine) assert(!text.includes('\n'), 'The single-line capture contains an explicit newline.');
+  if (sample.name === 'newline') assert(documentRow > 0 && documentRow === row, 'Expected a later explicit row.');
+  if (sample.name === 'wrapped') assert(row > 0 && !text.includes('\n'), 'Expected a later soft-wrapped row.');
+  const first = before.bounds;
+  const caret = current.bounds;
+  const height = first[3] - first[1];
+  const originY = singleLine ? Math.round((viewport[1] + viewport[3] - height) / 2) : viewport[1];
   assert(Math.abs(first[0] - viewport[0]) <= 2, 'The document start did not align with the UIA text origin.');
-  const expectedCaretX = Math.round(viewport[0] + documentColumn * courierNewAdvance * scale);
+  assert(Math.abs(first[1] - originY) <= 2, 'The document start did not align with the UIA viewport row.');
+  const initialRows = rowTops(before.textFrame, sample.client, viewport, scale, scrolled);
+  const currentRows = rowTops(current.textFrame, sample.client, viewport, scale, scrolled);
+  const scroll = viewport[1] - sample.editor[1];
+  let inkTop;
+  if (scrolled) {
+    assert(scroll > viewport[3] - viewport[1], 'UIA did not report scrolling past the first visible page.');
+    assert(initialRows.length >= 2 && currentRows.length >= 2, 'Could not resolve the scrolled TextArea ink rows.');
+    assert.equal(row, starts.length - 1, 'The UIA insertion must be on the last visual row of the scrolled fixture.');
+    const step = (initialRows.at(-1) - initialRows[0]) / (initialRows.length - 1);
+    inkTop = currentRows.at(-1);
+    assert.equal(Math.round((inkTop - initialRows[0] + scroll) / step), row,
+      'The last visible ink row did not match the UIA insertion row.');
+  } else {
+    assert.equal(scroll, 0, 'An unscrolled fixture reported a translated Edit.');
+    assert.equal(initialRows.length, starts.length, `The independent line breaks did not match the initial ${sample.name} rows.`);
+    assert.deepEqual(currentRows, initialRows, 'The unscrolled text rows moved when placing the caret.');
+    inkTop = currentRows[row];
+  }
+  const expectedTop = originY + inkTop - initialRows[0];
+  const expectedBottom = expectedTop + height;
+  assert(Math.abs(caret[1] - expectedTop) <= 2 && Math.abs(caret[3] - expectedBottom) <= 2,
+    `The painted caret did not align with the actual ${sample.name} ink row.`);
+  const expectedCaretX = Math.round(viewport[0] + column * advance);
   assert(Math.abs(caret[0] - expectedCaretX) <= 2, 'The painted caret did not align with the UIA insertion column.');
-  return {scroll, documentRow, documentColumn, inkTop, expectedCaretX, expectedCaretY: [expectedTop, expectedBottom]};
+  return {scroll, documentRow, row, lineStart, column, inkTop, expectedCaretX, expectedCaretY: [expectedTop, expectedBottom]};
 }
 
 export function measureWindowsImeEditors(probe, read) {
@@ -148,14 +201,13 @@ export function measureWindowsImeEditors(probe, read) {
     const viewport = sample.name === 'single' ? intersection(sample.editor, client) : notesViewport;
     const baseline = read(sample, 'baseline', client);
     const firstFrame = read(sample, 'first', client);
-    const caret = paintedCaret(read, sample, 'baseline', client, baseline);
-    const first = paintedCaret(read, sample, 'first', client, firstFrame);
+    const current = paintedCaret(read, sample, 'baseline', client, baseline);
+    const before = paintedCaret(read, sample, 'first', client, firstFrame);
+    const caret = current.bounds;
+    const first = before.bounds;
     assertCaretVisible(first, viewport, sample.name);
     assertCaretVisible(caret, intersection(viewport, sample.editor), sample.name);
-    if (['newline', 'wrapped'].includes(sample.name)) assert(caret[1] > first[1], 'Expected a later visible row.');
-    const scrollEvidence = sample.name === 'scrolled'
-      ? scrolledRow(sample, baseline, firstFrame, viewport, first, caret, probe.slintScale)
-      : undefined;
+    const insertionEvidence = verifyInsertion(sample, before, current, viewport, probe.slintScale);
     assert.deepEqual(sample.postCancelClient, client, 'Window moved during cancel.');
     assert.equal(findPanel(baseline, read(sample, 'post-cancel', client)), null,
       'The candidate surface remained after Escape.');
@@ -170,7 +222,7 @@ export function measureWindowsImeEditors(probe, read) {
       return {bounds, fromCaretBottom};
     };
     return {
-      name: sample.name, editor: sample.editor, viewport, first, caret, uiaCaret: sample.caret, scrollEvidence,
+      name: sample.name, editor: sample.editor, viewport, first, caret, uiaCaret: sample.caret, insertionEvidence,
       selection: candidate('selection-preedit', sample.selectionClient),
       cancellation: candidate('cancel-preedit', sample.cancelClient),
       uiaCandidate: sample.uiaCandidate ?? null, immAnchor: sample.immAnchor ?? null,
