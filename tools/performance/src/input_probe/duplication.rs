@@ -26,6 +26,20 @@ use super::decode_marker;
 
 type Error = Box<dyn std::error::Error>;
 
+pub(crate) fn frame_rgb(id: u16) -> [u8; 3] {
+    [0, 4, 8].map(|shift| 12 + (((id >> shift) & 0x0f) as u8) * 16)
+}
+
+pub(crate) fn decode_frame(rgb: [u8; 3]) -> Option<u16> {
+    let [lo, middle, hi] = rgb.map(|channel| u16::from(channel / 16));
+    let id = lo | (middle << 4) | (hi << 8);
+    let expected = frame_rgb(id);
+    rgb.into_iter()
+        .zip(expected)
+        .all(|(actual, reference)| actual.abs_diff(reference) <= 2)
+        .then_some(id)
+}
+
 #[derive(Serialize)]
 pub(crate) struct MarkerFrame {
     pub sequence: u16,
@@ -268,4 +282,17 @@ fn find_output(
         }
     }
     Err("DXGI could not find the benchmark window's attached display".into())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{decode_frame, frame_rgb};
+
+    #[test]
+    fn changing_viewport_markers_round_trip_without_wrapping() {
+        for sequence in 0..=4095 {
+            assert_eq!(decode_frame(frame_rgb(sequence)), Some(sequence));
+        }
+        assert_eq!(decode_frame([229; 3]), None);
+    }
 }

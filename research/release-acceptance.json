@@ -8,9 +8,9 @@
     "31": "Popover, tooltip and dialogs",
     "33": "Menus and pickers",
     "39": "Drag, drop and file triggers",
-    "155": "Remaining outgoing X11 drag verification",
     "165": "Table resize and keyboard gestures",
-    "174": "High-refresh table and tree workloads"
+    "174": "High-refresh table and tree workloads",
+    "176": "Native validation relationships and focus"
   },
   "availableTargets": [
     "windows-winit",
@@ -161,6 +161,9 @@
           "TextField",
           "TextArea",
           "SearchField"
+        ],
+        "issues": [
+          176
         ]
       }
     ],
@@ -639,10 +642,10 @@
           "DropZone"
         ],
         "issues": [
-          155
+          39
         ],
         "source": "docs/transfer.md#local-platform-evidence",
-        "observed": "From the audited de2518e archive, private Fedora X.Org Xvfb 21.1.26 passed all six XDND modes, including Move, Link through a proxy, peer destruction and both timeouts. Fedora WSLg XWayland 24.1.6 passed the basic six-outcome sequence with separate mapped source and recipient processes. The fd06807 foreground RAIL check passed twice, each with one Win32 Escape cancellation followed by a fresh Copy."
+        "observed": "From the audited de2518e archive, private Fedora X.Org Xvfb 21.1.26 passed all six XDND modes, including Move, Link through a proxy, peer destruction and both timeouts. Fedora WSLg XWayland 24.1.6 passed the basic six-outcome sequence with separate mapped source and recipient processes. The fd06807 foreground RAIL check passed twice, each with one Win32 Escape cancellation followed by a fresh Copy. The final d6772cb binary repeated the six standard outcomes on Xvfb and the projected Escape followed by Copy on WSLg XWayland."
       }
     ],
     "tables": [

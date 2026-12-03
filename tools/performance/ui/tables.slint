@@ -1,0 +1,83 @@
+import { ContentSettings, TableCellData, TableColumnData, TableRowData, TableView, TreeRowData, TreeView } from "@chrovelleaf";
+export { TableCellData, TableColumnData, TableRowData, TreeRowData }
+
+export component TableTreeProbeWindow inherits Window {
+    width: 800px;
+    height: 640px;
+    title: "Chrovelleaf packaged TableView and TreeView benchmark";
+    background: #e5e5e5;
+
+    in property <bool> show-table;
+    in property <color> marker-color: #101010;
+    in property <bool> capture-pulse;
+    in property <[TableColumnData]> columns;
+    in property <[TableRowData]> table-rows;
+    in property <[TreeRowData]> tree-items;
+    out property <int> table-realized-rows: table.realized-rows;
+    out property <int> table-realized-columns: table.realized-columns;
+    out property <int> tree-realized-items: tree.realized-items;
+    out property <length> table-x: table.scroll-x;
+    out property <length> table-y: table.scroll-y;
+    out property <length> tree-y: tree.scroll-offset;
+    out property <bool> editing: table.editing;
+    out property <length> header-height: table.header-height;
+    out property <length> table-row-height: table.row-height;
+    out property <length> tree-row-height: tree.row-height;
+
+    pure callback column-at(length) -> int;
+    pure callback locate-row(string) -> int;
+    pure callback locate-column(string) -> int;
+    callback resize-start(string, length);
+    callback resize-change(string, length);
+    callback resize-end(string, length, bool);
+    callback edit-opened(string, string);
+    callback edit-submitted(string, string, string);
+    callback edit-canceled(string, string);
+    callback expand(string, bool);
+
+    private property <ContentSettings> bench-settings: {locale: "en-US", reduced-motion: true};
+    public function table-jump(row: int, column: int) { table.scroll-to-cell(row, column); }
+    public function tree-jump(row: int) { tree.scroll-to(row); }
+    public function open-editor(row: int, column: int) { table.begin-edit(row, column); }
+    public function focus-branch() { tree.grab-focus(); }
+
+    Rectangle {
+        x: 20px;
+        y: 20px;
+        width: 48px;
+        height: 48px;
+        background: root.marker-color;
+        Rectangle {
+            x: 0px; y: 0px; width: 8px; height: 8px;
+            background: root.capture-pulse ? #ffffff : #000000;
+        }
+    }
+
+    table := TableView {
+        x: 20px; y: 84px; width: 760px; height: 536px;
+        visible: root.show-table;
+        settings: root.bench-settings;
+        accessible-name: "Inventory benchmark";
+        columns: root.columns;
+        rows: root.table-rows;
+        column-at-offset(offset) => { return root.column-at(offset); }
+        locate-row(key) => { return root.locate-row(key); }
+        locate-column(key) => { return root.locate-column(key); }
+        resize-start(key, width) => { root.resize-start(key, width); }
+        resize-change(key, width) => { root.resize-change(key, width); }
+        resize-end(key, width, canceled) => { root.resize-end(key, width, canceled); }
+        edit-opened(row, column) => { root.edit-opened(row, column); }
+        edit-submitted(row, column, value) => { root.edit-submitted(row, column, value); }
+        edit-canceled(row, column) => { root.edit-canceled(row, column); }
+    }
+
+    tree := TreeView {
+        x: 20px; y: 84px; width: 760px; height: 536px;
+        visible: !root.show-table;
+        settings: root.bench-settings;
+        accessible-name: "Folders benchmark";
+        items: root.tree-items;
+        focused-index: 0;
+        expand-request(key, expanded) => { root.expand(key, expanded); }
+    }
+}

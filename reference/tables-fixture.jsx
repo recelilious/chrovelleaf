@@ -15,12 +15,16 @@ function Fixture() {
   const [selected, setSelected] = useState(new Set());
   const [expanded, setExpanded] = useState(new Set(['photos']));
   const [widths, setWidths] = useState(new Map([['c0', 144]]));
+  const [columnOptions, setColumnOptions] = useState({
+    minWidth: 96, maxWidth: 220, allowsSorting: true, allowsResizing: true,
+  });
   const [sort, setSort] = useState(null);
   const [footerText, setFooterText] = useState('Summary');
   const [loadingTree, setLoadingTree] = useState(true);
   const [loadedTree, setLoadedTree] = useState(false);
   window.finishTreeLoad = () => setLoadingTree(false);
   window.setFooterText = setFooterText;
+  window.setFixtureColumn = options => setColumnOptions(previous => ({...previous, ...options}));
   const events = window.fixtureEvents;
   const handleSort = descriptor => {
     events.push(['sort', descriptor.column, descriptor.direction]);
@@ -34,15 +38,18 @@ function Fixture() {
     events.push(['edit-submit', id, 'c1', quantity]);
     setRows(previous => previous.map(row => row.id === id ? {...row, quantity} : row));
   };
-  return <Provider colorScheme={params.get('theme') ?? 'light'} locale="en-US">
+  return <Provider colorScheme={params.get('theme') ?? 'light'} locale={params.has('rtl') ? 'ar-AE' : 'en-US'}>
     <section id="fixture-table">
       <TableView aria-label="Inventory" selectionMode="multiple" selectedKeys={selected}
         onSelectionChange={setSelected} disabledKeys={['r1']} sortDescriptor={sort}
         onAction={key => events.push(['table-action', key])}
         onSortChange={handleSort} onResizeStart={value => events.push(['resize-start', 'c0', value.get('c0')])}
-        onResize={setWidths} onResizeEnd={value => events.push(['resize-end', 'c0', value.get('c0')])}>
+        onResize={value => {
+          if (params.has('resize')) events.push(['resize-change', 'c0', value.get('c0')]);
+          setWidths(value);
+        }} onResizeEnd={value => events.push(['resize-end', 'c0', value.get('c0')])}>
         <TableHeader>
-          <Column id="c0" width={widths.get('c0')} minWidth={96} maxWidth={220} isRowHeader allowsSorting allowsResizing>Name</Column>
+          <Column id="c0" width={widths.get('c0')} isRowHeader {...columnOptions}>Name</Column>
           <Column id="c1" width={128} allowsSorting>Quantity</Column>
           <Column id="c2" width={128} allowsSorting>Status</Column>
           <Column id="c3" width={128}>Location</Column>

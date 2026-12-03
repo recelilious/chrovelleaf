@@ -23,3 +23,11 @@ test('the Wayland file drop audit requires Linux and an explicit Wayland backend
     assert.match(result.stderr, /wayland-file-drop requires a Linux build host and --backend wayland/);
   }
 });
+
+test('the X11 drag audit requires Linux and an explicit X11 backend', () => {
+  for (const [platform, backend] of [['win32', 'x11'], ['linux', 'wayland']]) {
+    const result = runBuildAs(platform, ['--profile', 'x11-drag-source', '--backend', backend]);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /x11-drag-source requires a Linux build host and --backend x11/);
+  }
+});

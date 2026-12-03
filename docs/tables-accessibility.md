@@ -4,6 +4,8 @@ Issue [#129](https://github.com/recelilious/chrovelleaf/issues/129) uses the pub
 
 The extended preparation command uses the reviewed [native semantics installer](native-semantics.md). It retains the exact Slint 1.19.1 and AccessKit source pins and upstream notices. The standard preparer applies the table and tree patches with the other widget and adapter changes and records all touched files in the modification notices. The table-specific command selects the table demonstration. The standard Cargo archive continues to use stock Slint.
 
+Resizable headers supply sorting and resize commands through the column menu. The probes invoke those menu items and verify the resulting width through UIA RangeValue or AT-SPI Value. The default Windows wrapper uses the shared fixture-window helper to acquire foreground ownership and restore the pointer after any activation click. Use `-ColumnsOnly` for `probe-uia.ps1` and `--columns-only` for `atspi-probe.py` to run the provider action subset without requesting foreground focus. [Column resize observations](table-column-resize.md#native-observations)
+
 ## Reproduce
 
 In a Windows x64 Developer PowerShell, run from this checkout using a new output directory.

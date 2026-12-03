@@ -21,7 +21,7 @@ test('two checkouts with the same executable name run their own sources', async 
     const checkout = join(scratch, label);
     await mkdir(checkout);
     for (const name of ['Cargo.toml', 'Cargo.lock', 'LICENSE', 'README.md', 'distribution-inventory.json',
-      'docs', 'research', 'src', 'ui']) {
+      'data', 'docs', 'research', 'src', 'ui']) {
       await cp(join(root, name), join(checkout, name), {recursive: true});
     }
     const fixture = join(checkout, 'examples', 'named');

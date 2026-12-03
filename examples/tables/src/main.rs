@@ -510,6 +510,20 @@ fn model<T: Clone + 'static>(values: Vec<T>) -> ModelRc<T> {
     ModelRc::new(VecModel::from(values))
 }
 
+fn update_first_column(
+    window: &TablesDemo,
+    shared: &Rc<RefCell<State>>,
+    update: impl FnOnce(&mut TableColumnData),
+) {
+    let column = {
+        let mut state = shared.borrow_mut();
+        let column = &mut state.columns[0];
+        update(column);
+        column.clone()
+    };
+    window.get_columns().set_row_data(0, column);
+}
+
 fn publish_table(window: &TablesDemo, shared: &Rc<RefCell<State>>) {
     let rows = {
         let mut state = shared.borrow_mut();
