@@ -1,5 +1,5 @@
 {
-  "sourceRevision": "66a0e539c54e7b20a0e2d6342dd988d275f898a2",
+  "sourceRevision": "709aaee631e8752616f363e21e89ded01ea2ee62",
   "additionalModules": {
     "ui/internal/glyph.slint": "artwork",
     "ui/overlays/focus-host.slint": "overlays"

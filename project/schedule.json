@@ -1202,10 +1202,10 @@
         "coordination",
         "quota"
       ],
-      "status": "in-progress",
+      "status": "done",
       "pr": 159,
       "acceptance": "Persist per-check receipts, resume the verified prefix for the same clean commit and platform, and report only complete successful suites.",
-      "resume": "PR 159 records case-boundary receipts for clean local runs. Distinguish a still-running process from a recycled PID and verify recovery on Windows and Fedora."
+      "resume": "Merged PR 159. All seven interruption and recovery fixtures passed on Windows and Fedora, including recycled process IDs. Resume a run ID with the documented local CI command."
     }
   ],
   "reviews": [
