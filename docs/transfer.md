@@ -121,8 +121,8 @@ cargo build --locked --manifest-path "$X11_DRAG_OUTPUT/staged/fixture/Cargo.toml
 Run these checks with `binary` set to the archive-built executable. Use the project desktop launcher for the projected WSLg run. For Xvfb the input stays in the private X.Org server. That check requires bubblewrap, Xvfb, Xauth, xdpyinfo and Python Xlib with XTEST. The projected verifier focuses the newly opened source by its Windows RAIL title and its native XID, uses `XWarpPointer` and XTEST for the pointer, and sends Escape to the verified Windows foreground window. The checks start a native recipient in a separate process and require input to reach the actual X11 windows.
 
 ```sh
-python3 -B tools/linux/check-x11-outgoing.py xvfb "$binary" "$X11_DRAG_OUTPUT/xvfb"
-python3 -B tools/linux/check-x11-outgoing.py wslg "$binary" "$X11_DRAG_OUTPUT/wslg"
+python3 -B tools/linux/check-x11-outgoing.py xvfb "$binary" "$X11_DRAG_OUTPUT/xvfb-standard"
+python3 -B tools/linux/check-x11-outgoing.py wslg "$binary" "$X11_DRAG_OUTPUT/wslg-standard"
 python3 -B tools/linux/check-x11-outgoing.py --mode rail-cancel wslg "$binary" "$X11_DRAG_OUTPUT/wslg-cancel"
 ```
 
@@ -139,7 +139,14 @@ The file-manager mode opens Thunar on X11 in a private D-Bus session with an emp
 
 ```sh
 python3 -B tools/linux/check-x11-outgoing.py --mode file-manager "$server" \
-  "$binary" "$X11_DRAG_OUTPUT/$server-thunar"
+  "$binary" "$X11_DRAG_OUTPUT/$server-file-manager"
+```
+
+Replay the retained evidence on Windows or Linux without opening a display. Use the directory with the audited `.crate`, `source-audit.json`, `fedora-build/`, and the live capture directories. Use `xvfb-<mode>` and `wslg-<mode>` for all seven mode names, including `standard` and `file-manager`. For retries, use `--runs` with a JSON object keyed by `xvfb` and `wslg` whose mode keys supply different capture directories beneath the same root. Use the selected runs' source and peer logs, receipts, original fixtures and retained copies. The replay checks the two server types and independent receiver identities, the recorded terminal cleanup, the peer payloads and the actual files Thunar copied. `--self-test` checks that incomplete and interchanged capture sets are rejected. The replay uses recorded cleanup observations from the live input driver.
+
+```sh
+node tools/compare-x11-outgoing.mjs "$X11_DRAG_OUTPUT" \
+  "$X11_DRAG_OUTPUT/offline-comparison.json" --self-test
 ```
 
 The adapter offers Copy, Move and Link when the host includes them. The receiving application may choose Copy when the requested action is unavailable and Copy is allowed. The host decides how to handle a confirmed Move. The drop uses the first sampled root point with the button up, so rapid motion between samples can affect the final coordinates. Custom desktop drag cursors and icons, cross-server or Wayland destinations, Direct Save, modifier-driven selection of actions, touch, and incremental data beyond the single-property limit are outside this transport. The host can keep its DragPreview visible inside the source window. [X11 outgoing file and text contract](transfer-contract.md#x11-outgoing-text-and-files)

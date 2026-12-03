@@ -409,6 +409,9 @@ def run_check(args, env, socket, projected=None, server_pid=None):
             receipt["file_manager"] = {"executable": executable.name, "wm_class": window.get_wm_class(),
                                        "source_device": fixtures.stat().st_dev,
                                        "destination_device": destination.stat().st_dev}
+            identity = {"pid": owner, "window": window.id, "executable": executable.name,
+                        "wm_class": window.get_wm_class()}
+            (output / "file-manager-identity.json").write_text(json.dumps(identity) + "\n")
         else:
             with peer_log.open("w") as peer_output, (output / "peer.stderr").open("w") as errors:
                 peer = subprocess.Popen([sys.executable, "-B", __file__, "--peer", args.mode, args.server], env=env,
