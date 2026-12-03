@@ -30,7 +30,8 @@ const files = new Map(outputFiles.map(file => ['/' + basename(file.path), file.t
 const url = 'http://actionbar.test/';
 const html = `<!doctype html><html lang="en"><meta charset="utf-8"><title>Collection ActionBar</title>
 <link rel="icon" href="data:,"><link rel="stylesheet" href="/fixture.css">
-<style>:root{--s2-font-family-sans:Arial;font-family:Arial}#host{width:384px;margin:20px}</style>
+<style>:root{--s2-font-family-sans:Arial;font-family:Arial}#host{width:384px;margin:20px}
+.standalone-host{height:220px;display:flex;flex-direction:column;justify-content:end;overflow:hidden}</style>
 <div id="app"></div><script type="module" src="/fixture.js"></script></html>`;
 await mkdir(out, {recursive: true});
 const browser = await chromium.launch({args: ['--disable-gpu', '--force-color-profile=srgb']});
@@ -48,6 +49,7 @@ async function run(mode, reducedMotion, focus = 'inside') {
     return route.abort();
   });
   await page.goto(url + '?mode=' + mode);
+  const mediaReduced = await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
   const origin = page.locator('#origin');
   await origin.focus();
   await page.evaluate(() => {
@@ -65,6 +67,7 @@ async function run(mode, reducedMotion, focus = 'inside') {
         text: bar?.innerText ?? null, position: cs?.position ?? null, transform: cs?.translate ?? null,
         easing: cs?.transitionTimingFunction ?? null,
         bottomFromHost: br ? hr.bottom - br.bottom : null, height: br?.height ?? null, hostHeight: hr.height,
+        width: br?.width ?? null,
         padding: grid ? getComputedStyle(grid).paddingBottom : null, hit: hit?.id ?? null,
         disabled: copy?.disabled ?? null, events: window.trace.slice()};
     };
@@ -91,6 +94,23 @@ async function run(mode, reducedMotion, focus = 'inside') {
   await origin.click();
   await page.locator('#bar').waitFor({state: 'attached'});
   await page.evaluate(() => { window.originalBar = document.querySelector('#bar'); });
+  if (mode === 'live') {
+    await page.waitForFunction(() => window.readBar().bottomFromHost === 8);
+    await page.locator('#copy').focus();
+    await page.keyboard.press('Escape');
+    const late = await page.waitForFunction(() => {
+      const animation = window.animations()[0];
+      if (animation?.currentTime >= 125) {
+        return {time: animation.currentTime, duration: animation.effect.getTiming().duration, ...window.readBar()};
+      }
+    }, null, {timeout: 3000});
+    await page.keyboard.press('Enter');
+    await page.locator('#bar').waitFor({state: 'detached'});
+    await page.evaluate(() => window.frames());
+    const result = {mediaReduced, late: await late.jsonValue(), closed: await read()};
+    await page.close();
+    return result;
+  }
   const entered = await step(0, mode !== 'standalone');
   const entryMid = mode !== 'standalone' ? await step(90) : null;
   await finish();
@@ -108,7 +128,7 @@ async function run(mode, reducedMotion, focus = 'inside') {
     await page.evaluate(() => window.frames());
     const closed = await read();
     await page.close();
-    return {absent, entered, entryMid, open, two, all, closed};
+    return {mediaReduced, absent, entered, entryMid, open, two, all, closed};
   }
   const exit = await step(0, true);
   const exitTail = await step(180);
@@ -145,7 +165,7 @@ async function run(mode, reducedMotion, focus = 'inside') {
   await page.evaluate(() => window.frames());
   const closed = await read();
   await page.close();
-  return {absent, entered, entryMid, open, two, all, exit, exitMid, exitTail, reopened, secondExit, closed};
+  return {mediaReduced, absent, entered, entryMid, open, two, all, exit, exitMid, exitTail, reopened, secondExit, closed};
 }
 
 try {
@@ -153,10 +173,26 @@ try {
     ['standalone', 'standalone', 'no-preference', 'inside'], ['collection', 'collection', 'no-preference', 'inside'],
     ['reduced', 'collection', 'reduce', 'inside'], ['outside', 'collection', 'no-preference', 'outside'],
     ['removed', 'collection', 'no-preference', 'removed'],
+    ['live', 'live', 'no-preference'], ['liveReduced', 'live', 'reduce'],
   ]) evidence.profiles[name] = await run(mode, motion, focus);
-  const {standalone, collection, reduced, outside, removed} = evidence.profiles;
+  const {standalone, collection, reduced, outside, removed, live, liveReduced} = evidence.profiles;
   assert.equal(standalone.entered.motion.length, 0);
+  assert.equal(standalone.open.hostHeight, collection.open.hostHeight);
+  assert.equal(standalone.open.width, 384);
+  assert.equal(standalone.open.height, collection.open.height);
+  assert.equal(standalone.open.bottomFromHost, 8);
   assert.equal(standalone.closed.active, 'origin');
+  assert.equal(live.mediaReduced, false);
+  assert.equal(liveReduced.mediaReduced, true);
+  for (const p of [live, liveReduced]) {
+    assert.ok(Math.abs(p.late.duration - 200) < 0.1);
+    assert.equal(p.late.active, 'copy');
+    assert.equal(p.late.retained, true);
+    assert.equal(p.late.text, 'Copy\n1 selected');
+    assert.equal(p.late.hit, null);
+    assert.deepEqual(p.closed.events, [['selection', []], ['copy']]);
+    assert.equal(p.closed.active, 'origin');
+  }
   for (const p of [collection, reduced]) {
     assert.equal(p.entered.motion[0].duration, 200);
     assert.equal(p.open.easing, 'cubic-bezier(0.45, 0, 0.4, 1)');
