@@ -1,0 +1,56 @@
+// SPDX-License-Identifier: Apache-2.0
+
+import { Button, Tabs, TabPanel } from "@chrovelleaf";
+
+component DraftPanel inherits TabPanel {
+    out property <string> snapshot: "\{editor.text}|\{editor.cursor-position-byte-offset}|\{edits}|\{editor.has-focus}";
+    private property <int> edits;
+    public function focus-draft() { editor.focus(); }
+
+    has-tabbable-content: true;
+    editor := TextInput {
+        min-height: 26px;
+        single-line: true;
+        accessible-role: text-input;
+        accessible-label: "Draft field";
+        edited => { root.edits += 1; }
+    }
+}
+
+export component StatefulTabs inherits Window {
+    title: "Chrovelleaf stateful tab panel";
+    no-frame: true;
+    width: 420px;
+    height: 250px;
+    in property <bool> duplicated;
+    in property <length> tab-width: 320px;
+    out property <string> snapshot: duplicated && tabs.collapsed ? duplicate-snapshot : panel.snapshot;
+    out property <bool> collapsed: tabs.collapsed;
+    private property <string> duplicate-snapshot;
+
+    public function focus-draft() { panel.focus-draft(); }
+
+    tabs := Tabs {
+        x: 16px; y: 16px; width: root.tab-width; height: 110px;
+        accessible-name: "Sections";
+        selected-key: "a";
+        entries: [{ key: "a", label: "Overview" }, { key: "b", label: "Details" }, { key: "c", label: "History" }];
+        panel := DraftPanel {
+            key: "a";
+            selected-key: root.duplicated && tabs.collapsed ? "" : tabs.effective-selected-key;
+            compact: tabs.collapsed; accessible-name: tabs.active-panel-name;
+        }
+        if root.duplicated: DraftPanel {
+            accessible-role: groupbox;
+            key: "a"; selected-key: tabs.collapsed ? tabs.effective-selected-key : "";
+            accessible-name: tabs.active-panel-name;
+            init => { root.duplicate-snapshot = self.snapshot; }
+            changed snapshot => { root.duplicate-snapshot = self.snapshot; }
+        }
+    }
+
+    Button {
+        x: 16px; y: 160px; text: "Switch layout";
+        clicked => { root.tab-width = root.tab-width == 320px ? 110px : 320px; }
+    }
+}

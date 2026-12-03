@@ -400,6 +400,7 @@ export component TabPanel inherits Rectangle {
     in property <string> key;
     in property <string> selected-key;
     in property <string> accessible-name;
+    in property <bool> compact;
     in property <bool> has-tabbable-content;
     in property <bool> dark: ChrovelleafTheme.dark;
     out property <bool> active: key != "" && key == selected-key;

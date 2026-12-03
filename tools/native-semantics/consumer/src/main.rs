@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 
 slint::include_modules!();
+mod tab_panel;
 
 fn main() -> Result<(), slint::PlatformError> {
-    if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("--disclosure")) {
-        DisclosureSemantics::new()?.run()
-    } else {
-        NativeSemantics::new()?.run()
+    let mut args = std::env::args().skip(1);
+    match args.next().as_deref() {
+        Some("--disclosure") => DisclosureSemantics::new()?.run(),
+        Some("--tab-panel") => tab_panel::run(&args.next().expect("choose live, single, or dual")),
+        _ => NativeSemantics::new()?.run(),
     }
 }
