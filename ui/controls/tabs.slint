@@ -4,6 +4,9 @@ import { ChrovelleafTheme } from "../theme.slint";
 import { SpectrumTokens } from "../generated/tokens.slint";
 import { SpectrumDisclosureTokens as Tokens } from "../generated/disclosure-tokens.slint";
 import { PressInteraction } from "../internal/pressable.slint";
+import { PickerItem } from "../menus/items.slint";
+import { MenuChevron, MenuStyle } from "../menus/metrics.slint";
+import { MenuRowKind } from "../menus/model.slint";
 import { DisclosureKeys } from "disclosure.slint";
 
 export enum TabsDensity { compact, regular }
@@ -138,6 +141,8 @@ export component TabList inherits Rectangle {
     out property <string> focused-key;
     out property <string> effective-selected-key: selected-index < 0 || selected-index >= entries.length ?
         "" : entries[selected-index].key;
+    out property <TabEntry> effective-entry: effective-selected-key != "" ? entries[selected-index] : {};
+    out property <int> effective-index: selected-index;
     out property <length> indicator-x: marker.x;
     out property <length> indicator-y: marker.y;
     out property <length> indicator-width: marker.width;
@@ -426,6 +431,390 @@ export component TabPanel inherits Rectangle {
     }
 }
 
+struct TabPickerPosition { key: string, index: int }
+
+component TabsOverflowPicker inherits MenuStyle {
+    in property <[TabEntry]> entries;
+    in property <string> disabled-keys;
+    in property <string> accessible-name;
+    in property <bool> enabled;
+    in property <int> selected-index;
+    in property <TabEntry> selected-entry;
+    in property <bool> show-label;
+    in property <string> font-family;
+    out property <bool> open: popup.is-open;
+    out property <bool> has-focus: press.has-focus || popup.is-open;
+    out property <string> focused-key: popup.is-open ? focused-option : "";
+    out property <length> intrinsic-width: 16px + (show-label ? measure.preferred-width : 0px) + icon-space;
+    callback select(string);
+    callback prepare-open();
+
+    private property <length> icon-space: selected-entry.icon.width > 0 ? self.font-size + (show-label ? 6px : 0px) : 0px;
+    private property <int> focused-index: -1;
+    private property <string> focused-option;
+    private property <int> origin;
+    private property <int> direction;
+    private property <bool> wrap;
+    private property <bool> committing;
+    private property <bool> scanning;
+    private property <int> serial;
+    private property <int> reports;
+    private property <int> candidate;
+    private property <int> rank;
+    private property <string> prefix;
+    private property <bool> typing;
+    private property <string> armed;
+    private property <int> armed-index: -1;
+    private property <string> armed-option;
+    private property <bool> opening;
+    private property <bool> reconciling;
+    private property <int> matching-index;
+    private property <string> requested-option;
+    private property <int> row-count: entries.length;
+    private property <int> row-revision;
+    private property <[TabPickerPosition]> remembered-options: [];
+    private property <[TabPickerPosition]> current-options: [];
+    private property <string> available-keys;
+    private property <bool> walking-history;
+    private property <int> history-serial;
+    private property <int> history-reports;
+    private property <int> history-rank;
+    private property <string> surviving-option;
+
+    pure function selectable(index: int) -> bool {
+        return root.enabled && index >= 0 && index < root.entries.length && root.entries[index].key != ""
+            && !root.entries[index].disabled && !DisclosureKeys.contains(root.disabled-keys, root.entries[index].key);
+    }
+
+    function scan(start: int, step: int, loop: bool, commit: bool) {
+        reconciling = false;
+        requested-option = "";
+        begin-scan(start, step, loop, commit);
+    }
+
+    function begin-scan(start: int, step: int, loop: bool, commit: bool) {
+        origin = start; direction = step; wrap = loop; committing = commit;
+        reports = 0; candidate = -1; rank = entries.length + 1;
+        scanning = root.entries.length > 0 && root.visible && root.enabled;
+        if (scanning) { serial += 1; }
+    }
+
+    function consider(index: int) {
+        if (!scanning || index >= entries.length) { return; }
+        let key = entries[index].key;
+        let eligible = selectable(index);
+        if (reconciling) {
+            current-options.push({ key: key, index: index });
+            if (eligible) { available-keys += DisclosureKeys.token(key); }
+            if (key == focused-option) { matching-index = index; }
+        }
+        let matches = requested-option != "" ? key == requested-option :
+            (prefix == "" || entries[index].label.to-lowercase().starts-with(prefix));
+        if (eligible && (reconciling || matches)) {
+            let distance = (index - origin) * direction;
+            let next-rank = distance > 0 ? distance : wrap ? distance + entries.length : entries.length + 1;
+            if (next-rank < rank) { rank = next-rank; candidate = index; }
+        }
+        reports += 1;
+        if (reports == entries.length) {
+            scanning = false;
+            if (reconciling) { finish-reconcile(); }
+            else if (requested-option != "") {
+                focus-option(candidate);
+                remembered-options = current-options;
+                requested-option = "";
+            }
+            else if (candidate >= 0) {
+                if (committing) { root.commit(candidate); }
+                else { root.focus-option(candidate); }
+            }
+        }
+    }
+
+    function focus-option(index: int) {
+        focused-index = index;
+        focused-option = index >= 0 ? entries[index].key : "";
+    }
+
+    function reconcile() {
+        if (!root.open || !root.visible || !root.enabled) { return; }
+        if (entries.length == 0) { focus-option(-1); return; }
+        reconciling = true;
+        walking-history = false;
+        requested-option = "";
+        matching-index = -1;
+        available-keys = "";
+        current-options = [];
+        begin-scan(-1, 1, false, false);
+    }
+
+    function finish-reconcile() {
+        reconciling = false;
+        if (opening) {
+            opening = false;
+            focus-option(selectable(selected-index) ? selected-index : candidate);
+        } else if (matching-index >= 0) {
+            // A disabled focused key leaves focus on the list itself.
+            focus-option(selectable(matching-index) ? matching-index : -1);
+        } else if (focused-option != "" && remembered-options.length > 0) {
+            // On removal the reference walks the old order forwards, then backwards.
+            history-reports = 0;
+            history-rank = 2 * remembered-options.length + 1;
+            surviving-option = "";
+            walking-history = true;
+            history-serial += 1;
+            return;
+        }
+        remembered-options = current-options;
+    }
+
+    function consider-survivor(position: TabPickerPosition) {
+        if (!walking-history) { return; }
+        if (DisclosureKeys.contains(available-keys, position.key)) {
+            let offset = position.index - focused-index;
+            let rank = offset > 0 ? offset : remembered-options.length - offset;
+            if (rank < history-rank) { history-rank = rank; surviving-option = position.key; }
+        }
+        history-reports += 1;
+        if (history-reports == remembered-options.length) {
+            walking-history = false;
+            if (surviving-option != "") {
+                requested-option = surviving-option;
+                begin-scan(-1, 1, false, false);
+            } else {
+                focus-option(-1);
+                remembered-options = current-options;
+            }
+        }
+    }
+
+    function commit(index: int) {
+        if (!root.visible || !root.selectable(index)) { return; }
+        if (index != selected-index) { root.select(entries[index].key); }
+        if (popup.is-open) { root.close(true); }
+    }
+
+    function show() {
+        if (!root.enabled || !root.visible || popup.is-open || entries.length == 0) { return; }
+        prefix = "";
+        typing = false;
+        root.prepare-open();
+        popup.show();
+        opening = true;
+        reconcile();
+    }
+
+    function close(restore: bool) {
+        if (popup.is-open) { popup.close(); }
+        if (restore && root.visible && root.enabled) { press.take-focus(); }
+    }
+
+    changed visible => { if (!root.visible) { root.close(false); } }
+    changed enabled => { if (!root.enabled) { root.close(false); } }
+    changed open => {
+        if (!root.open) {
+            focus-option(-1); armed = ""; scanning = false;
+            opening = false; walking-history = false; remembered-options = [];
+        }
+    }
+    changed entries => { reconcile(); }
+    changed row-count => { reconcile(); }
+    changed row-revision => { reconcile(); }
+    changed disabled-keys => { reconcile(); }
+
+    typeahead-expiry := Timer {
+        interval: 1000ms;
+        running: root.typing;
+        triggered => { root.typing = false; root.prefix = ""; }
+    }
+
+    measure := Text {
+        visible: false;
+        width: 0px; height: 0px;
+        text: root.selected-entry.label;
+        font-family: root.font-family;
+        font-size: root.font-size;
+    }
+
+    for entry[index] in (root.visible ? root.entries : []): Rectangle {
+        visible: false;
+        property <string> option-key: entry.key;
+        property <bool> option-disabled: entry.disabled;
+        property <int> scan-request: root.serial;
+        property <int> handled-request: -1;
+        function report() {
+            if (self.scan-request != self.handled-request) {
+                self.handled-request = self.scan-request;
+                root.consider(index);
+            }
+        }
+        init => { self.report(); }
+        changed option-key => { root.row-revision += 1; }
+        changed option-disabled => { root.row-revision += 1; }
+        changed scan-request => { self.report(); }
+    }
+
+    for position[index] in root.remembered-options: Rectangle {
+        visible: false;
+        property <int> request: root.history-serial;
+        property <int> handled-request: -1;
+        function report() {
+            if (request != handled-request && index < root.remembered-options.length) {
+                handled-request = request;
+                // A reused repeat delegate can still hold the previous model row.
+                root.consider-survivor(root.remembered-options[index]);
+            }
+        }
+        init => { self.report(); }
+        changed request => { self.report(); }
+    }
+
+    press := PressInteraction {
+        width: 100%; height: 100%;
+        enabled: root.enabled && root.visible;
+        accessible-role: button;
+        accessible-label: root.accessible-name;
+        accessible-value: root.selected-entry.label;
+        accessible-enabled: self.enabled;
+        accessible-expandable: true;
+        accessible-expanded: root.open;
+        accessible-action-default => { if (root.open) { root.close(true); } else { root.show(); } }
+        accessible-action-expand => { root.show(); }
+        activated => { if (root.open) { root.close(true); } else { root.show(); } }
+        navigate(event) => {
+            if (event.modifiers.alt || event.modifiers.control || event.modifiers.meta) { return reject; }
+            if (event.text == Key.DownArrow || event.text == Key.UpArrow) {
+                root.show();
+            } else if (event.text == Key.LeftArrow || event.text == Key.RightArrow) {
+                root.prefix = "";
+                let step = event.text == Key.RightArrow ? 1 : -1;
+                root.scan(root.selected-index >= 0 ? root.selected-index : (step > 0 ? -1 : root.entries.length), step, false, true);
+            } else if (event.text.character-count == 1 && event.text > " ") {
+                root.prefix = root.typing ? root.prefix + event.text.to-lowercase() : event.text.to-lowercase();
+                root.typing = true;
+                typeahead-expiry.restart();
+                root.scan(root.selected-index - 1, 1, true, true);
+            } else { return reject; }
+            return accept;
+        }
+
+        if press.focus-visible: Rectangle {
+            x: -4px; y: -4px; width: root.width + 8px; height: root.height + 8px;
+            border-radius: 4px; border-width: 2px; border-color: root.outline-color;
+        }
+        if root.selected-entry.icon.width > 0: Image {
+            x: root.rtl ? root.width - self.width : 0px;
+            y: (root.height - self.height) / 2;
+            width: root.font-size; height: self.width;
+            source: root.selected-entry.icon;
+            colorize: root.enabled ? root.foreground : root.disabled-color;
+            accessible-role: none;
+        }
+        label := Text {
+            visible: root.show-label;
+            text: root.selected-entry.label;
+            font-family: root.font-family;
+            font-size: root.font-size;
+            x: root.rtl ? 16px : root.icon-space;
+            y: 0px; height: root.height;
+            width: max(0px, root.width - 16px - root.icon-space);
+            vertical-alignment: center; horizontal-alignment: root.rtl ? right : left;
+            overflow: elide;
+            color: root.enabled ? root.foreground : root.disabled-color;
+            accessible-role: none;
+        }
+        MenuChevron {
+            x: root.rtl ? 0px : root.width - self.width;
+            y: (root.height - self.height) / 2;
+            foreground: root.enabled ? root.foreground : root.disabled-color;
+        }
+    }
+
+    popup := PopupWindow {
+        width: max(192px, root.width - 24px);
+        height: min(320px, root.entries.length * root.control-height + 16px);
+        x: root.rtl ? root.width - self.width + 12px : -12px;
+        y: root.height + 6px;
+        close-policy: close-on-click-outside;
+        forward-focus: options-focus;
+        options-focus := FocusScope {
+            width: 100%; height: 100%; focus-on-click: false;
+            accessible-role: list;
+            accessible-label: root.accessible-name;
+            accessible-item-count: root.entries.length;
+            accessible-delegate-focus: self.has-focus && root.selectable(root.focused-index)
+                && root.entries[root.focused-index].key == root.focused-option ? root.focused-index : -1;
+            init => { self.focus(); }
+            key-pressed(event) => {
+                if (event.modifiers.alt || event.modifiers.control || event.modifiers.meta) { return reject; }
+                if (event.text == Key.Escape || event.text == Key.Tab || event.text == Key.Backtab) {
+                    root.close(true);
+                    return event.text == Key.Escape ? accept : reject;
+                }
+                if (event.text == Key.Return || event.text == Key.Space) {
+                    if (!event.repeat) {
+                        root.armed = event.text;
+                        root.armed-index = root.focused-index;
+                        root.armed-option = root.focused-key;
+                    }
+                } else if (event.text == Key.DownArrow || event.text == Key.UpArrow) {
+                    root.prefix = "";
+                    root.scan(root.focused-index, event.text == Key.DownArrow ? 1 : -1, true, false);
+                } else if (event.text == Key.Home || event.text == Key.End) {
+                    root.prefix = "";
+                    root.scan(event.text == Key.Home ? -1 : root.entries.length,
+                        event.text == Key.Home ? 1 : -1, false, false);
+                } else if (event.text.character-count == 1 && event.text > " ") {
+                    root.prefix = root.typing ? root.prefix + event.text.to-lowercase() : event.text.to-lowercase();
+                    root.typing = true;
+                    typeahead-expiry.restart();
+                    root.scan(root.focused-index - 1, 1, true, false);
+                } else { return reject; }
+                return accept;
+            }
+            key-released(event) => {
+                if (event.text != root.armed) { return reject; }
+                root.armed = "";
+                if (root.focused-index == root.armed-index && root.selectable(root.armed-index)
+                    && root.entries[root.armed-index].key == root.armed-option) {
+                    root.commit(root.armed-index);
+                }
+                return accept;
+            }
+
+            Rectangle {
+                width: 100%; height: 100%; border-radius: 8px;
+                background: root.dark ? #252525 : white;
+                border-width: 1px; border-color: root.border-color-token;
+            }
+            viewport := Flickable {
+                x: 8px; y: 8px; width: parent.width - 16px; height: parent.height - 16px;
+                content-width: self.width; content-height: root.entries.length * root.control-height;
+                property <int> current: root.focused-index;
+                function reveal-option() {
+                    if (current < 0) { return; }
+                    let top = current * root.control-height;
+                    let bottom = top + root.control-height;
+                    if (top < -self.content-y) { self.content-y = -top; }
+                    else if (bottom > self.height - self.content-y) { self.content-y = self.height - bottom; }
+                }
+                init => { self.reveal-option(); }
+                changed current => { self.reveal-option(); }
+                for entry[index] in root.entries: PickerItem {
+                    x: 0px; y: index * root.control-height; width: viewport.width; height: root.control-height;
+                    dark: root.dark; coarse-input: root.coarse-input; rtl: root.rtl;
+                    logical-index: index;
+                    row-data: { key: entry.key, label: entry.label, icon: entry.icon, kind: MenuRowKind.item,
+                        enabled: root.selectable(index) };
+                    active: root.focused-key == entry.key && root.selectable(index);
+                    selected: root.selected-index == index;
+                    activated => { root.commit(index); }
+                }
+            }
+        }
+    }
+}
+
 export component Tabs inherits Rectangle {
     in property <[TabEntry]> entries;
     in property <string> disabled-keys;
@@ -442,18 +831,58 @@ export component Tabs inherits Rectangle {
     in property <bool> reduced-motion: ChrovelleafTheme.reduced-motion;
     in property <string> font-family: ChrovelleafTheme.font-family;
     out property <string> effective-selected-key: list.effective-selected-key;
-    out property <string> focused-key: list.focused-key;
-    out property <length> indicator-x: list.indicator-x;
-    out property <length> indicator-y: list.indicator-y;
-    out property <length> indicator-width: list.indicator-width;
-    out property <length> indicator-height: list.indicator-height;
+    out property <bool> collapsed: entries.length > 0 && orientation == Orientation.horizontal && self.width < list.preferred-width;
+    out property <string> focused-key: collapsed ? (picker.open ? picker.focused-key : "") : list.focused-key;
+    out property <bool> header-focused: collapsed ? picker.has-focus : focused-key != "";
+    out property <length> indicator-x: collapsed ? picker.x : list.indicator-x;
+    out property <length> indicator-y: collapsed ? picker.y + picker.height - Tokens.tab-indicator-thickness : list.indicator-y;
+    out property <length> indicator-width: collapsed ? picker.width : list.indicator-width;
+    out property <length> indicator-height: collapsed ? Tokens.tab-indicator-thickness : list.indicator-height;
     callback selection-changed(string);
+
+    // A closing popup otherwise restores focus to its now-hidden trigger. Slint
+    // advances that request to the first strip item, even when another tab is selected.
+    before-header := FocusScope {
+        width: 1px; height: 1px;
+        focus-on-click: false;
+        focus-on-tab-navigation: false;
+    }
+
+    changed collapsed => {
+        if (!root.collapsed && before-header.has-focus) { before-header.clear-focus(); }
+    }
+
+    picker := TabsOverflowPicker {
+        x: root.rtl ? root.width - self.width : 0px;
+        y: list.y;
+        width: min(root.width, self.intrinsic-width);
+        height: list.height;
+        visible: root.collapsed;
+        enabled: root.enabled && root.collapsed;
+        entries: root.entries;
+        disabled-keys: root.disabled-keys;
+        selected-index: list.effective-index;
+        selected-entry: list.effective-entry;
+        accessible-name: root.accessible-name;
+        rtl: root.rtl;
+        dark: root.dark;
+        coarse-input: root.coarse-input;
+        reduced-motion: root.reduced-motion;
+        font-family: root.font-family;
+        show-label: root.labels == TabsLabels.show;
+        prepare-open => { before-header.focus(); }
+        select(key) => {
+            root.selected-key = key;
+            root.selection-changed(key);
+        }
+    }
 
     layout := FlexboxLayout {
         flex-wrap: no-wrap;
         flex-direction: root.orientation == Orientation.horizontal ? column : root.rtl ? row-reverse : row;
         alignment: stretch;
         list := TabList {
+            visible: !root.collapsed;
             entries: root.entries;
             disabled-keys: root.disabled-keys;
             selected-key: root.selected-key;
@@ -477,5 +906,15 @@ export component Tabs inherits Rectangle {
             horizontal-stretch: 1;
             @children
         }
+    }
+
+    if root.collapsed: Rectangle {
+        x: picker.x;
+        y: root.indicator-y;
+        width: picker.width;
+        height: root.indicator-height;
+        border-radius: self.height / 2;
+        background: root.enabled ? (root.dark ? SpectrumTokens.gray-800-dark : SpectrumTokens.gray-800-light)
+            : (root.dark ? Tokens.tab-indicator-disabled-dark : Tokens.tab-indicator-disabled-light);
     }
 }
