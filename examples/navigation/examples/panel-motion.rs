@@ -163,8 +163,10 @@ async fn trace(
             if !ui.get_reduced_motion() && deadline > 200.0 {
                 assert!(!ui.get_rail(), "reverse during the reveal");
             }
-            reversal.set(Some(millis(start)));
+            let input_time = millis(start);
+            let width_before = ui.get_panel_width();
             key(&ui, Key::Return);
+            reversal.set(Some((input_time, width_before, ui.get_panel_width())));
         });
     }
     let mut tested_pointer = false;
@@ -216,7 +218,12 @@ async fn trace(
     assert_eq!(ui.get_route_activations(), route_count);
     assert_eq!(tested_pointer, check_blocked_pointer);
     save_frame(output, &format!("{name}-300ms"), &image.unwrap());
-    json!({"reverseTime": reversed, "samples": samples, "ignoredRevealPointer": tested_pointer})
+    json!({
+        "reverseTime": reversed.map(|(time, _, _)| time),
+        "reverseWidth": reversed.map(|(_, width, _)| width),
+        "reverseWidthAfterInput": reversed.map(|(_, _, width)| width),
+        "samples": samples, "ignoredRevealPointer": tested_pointer,
+    })
 }
 
 fn main() -> Result<(), Box<dyn Error>> {
