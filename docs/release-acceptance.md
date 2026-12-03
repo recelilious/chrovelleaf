@@ -481,7 +481,7 @@ The scoped editable menu comparison covers independently resolved requests, hidd
 
 **Entries** `Autocomplete`, `ComboBox`, `ComboBoxItem`, `ComboBoxSection`, `Picker`, `PickerItem`, `PickerSection`, `Menu`.
 
-**Areas** input, performance, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](menus-verification.md#editable-menu-loading-comparison) · [#33](https://github.com/recelilious/chrovelleaf/issues/33)
+**Areas** input, performance, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](menus-verification.md#editable-menu-loading-comparison) · [#33](https://github.com/recelilious/chrovelleaf/issues/33) · [#300](https://github.com/recelilious/chrovelleaf/issues/300)
 
 ### Accessible depth and composition
 
@@ -519,7 +519,7 @@ The browser breadcrumb width profile and native current-item rule give different
 
 **Reproduce** Repeat the overflow trace at 200 and 600 px with matched fonts, routing modifiers and current-item changes. Record current, selected, collapsed and removal semantics during desktop assistive-technology navigation.
 
-**Areas** visual, input, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](navigation-verification.md#known-differences) · [#10](https://github.com/recelilious/chrovelleaf/issues/10)
+**Areas** visual, input, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](navigation-verification.md#known-differences) · [#10](https://github.com/recelilious/chrovelleaf/issues/10) · [#299](https://github.com/recelilious/chrovelleaf/issues/299)
 
 ### SideNav panel intermediate frame timing
 
@@ -801,6 +801,8 @@ Remaining work covers desktop file-manager interoperability, projected WSLg Move
 - Drag, drop and file triggers [#39](https://github.com/recelilious/chrovelleaf/issues/39)
 - Match Divider straight-body placement at fractional origins [#280](https://github.com/recelilious/chrovelleaf/issues/280)
 - Compare Windows Pinyin commit and search actions in SearchField [#297](https://github.com/recelilious/chrovelleaf/issues/297)
+- Match Breadcrumbs inline and overflow items across resize [#299](https://github.com/recelilious/chrovelleaf/issues/299)
+- Reduce repeated full-model work in editable menus [#300](https://github.com/recelilious/chrovelleaf/issues/300)
 
 Issue links reflect the 2026-12-04 acceptance review. The linked issue keeps its current status.
 
