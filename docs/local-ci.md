@@ -4,6 +4,21 @@ Install Rust, Node 24 and tar. On Windows, provision the pinned browser and fixt
 
 Run `node tools/local-ci.mjs` from the repository root with Node 24 and tar installed. The selected checks are listed in `project/local-ci.json`. The scope check verifies the npm archives, reproduces the export inventory from a fresh temporary extraction and checks task dependency integrity. The first run downloads locked archives into the ignored project-local directory. Subsequent runs reuse them.
 
-For a reviewed, pushed commit run `node tools/local-ci.mjs --report`. Windows publishes the `local/verification` commit status and Linux publishes `local/verification/linux`. The command checks for a clean checkout before and after execution and records per-check outcomes under the primary checkout's `.project-local/ci` directory. A paused project gate stops execution before each check. Each platform builds its own packaged transfer consumer and exercises the contracts for its optional drag source or drop target.
+For a reviewed, pushed commit run `node tools/local-ci.mjs --report`. Windows publishes the `local/verification` commit status and Linux publishes `local/verification/linux`. The runner checks that the reviewed commit remains clean at case boundaries and publishes success after the entire suite is complete. A closed project quota gate stops execution at the next boundary. Each platform builds its own packaged transfer consumer and exercises the contracts for its optional drag source or drop target.
+
+## Resume an interrupted run
+
+Save the `Local CI run` ID printed when a run starts. The primary checkout stores its receipt in `.project-local/ci/<commit>/<run-id>.json`, including when running from a linked worktree. Each case boundary atomically records the ordered completed prefix. An `active` entry identifies an unfinished or failed case. Replace `RUN_ID` with the saved value.
+
+```sh
+node tools/local-ci.mjs --resume RUN_ID
+node tools/local-ci.mjs --resume RUN_ID --report
+```
+
+Use the same clean commit, operating system, architecture and ordered check configuration. The runner verifies the receipt using the primary checkout's local receipt key and starts a new run with a separate ID and a `resumedFrom` reference. Passed cases and valid platform skips in the prefix are reused. The first unfinished or failed case runs again. If the old runner or its current child is still active on the same host, wait for it to exit before resuming.
+
+Historical receipts remain available for inspection. Resumption requires the signed receipts produced by the current runner. A fresh run without `--report` can still validate local edits, with its receipt marked ineligible for reuse. Keep the receipts and the key under the ignored primary checkout.
+
+Exercise the runner with `node --test tools/local-ci.test.mjs`. Its temporary repositories and mock GitHub client leave the project coordinator's runs and commit statuses untouched.
 
 Before merging, run the checks of each affected package from the PR head and again on the integration head. Include the commit, target, renderer, command and result in the review record. The local validation scripts are the CI entry points. The public repository accepts external contributions, so execution on this workstation is initiated by its local coordinator after reviewing the source.
