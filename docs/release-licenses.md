@@ -203,13 +203,26 @@ archive="<Linux path to the retained .crate>"
 candidate="<Linux path to the matching checkout>"
 '@
 $build = @'
+export PATH="$HOME/.cargo/bin:$PATH"
 node tools/release-licenses/build.mjs --archive "$archive" --checkout "$candidate" \
   --output "$proof/fedora-x11-drag" --profile x11-drag-source --backend x11
 node tools/release-licenses/inventory.mjs --output "$proof/fedora-inventory" "$proof/fedora-x11-drag"
 node tools/release-licenses/record.mjs --output "$proof/fedora-record.json" "$proof/fedora-inventory/inventory.json"
+cargo metadata --locked --offline --format-version 1 \
+  --filter-platform "$(rustc -vV | sed -n 's/^host: //p')" \
+  --manifest-path "$proof/fedora-x11-drag/sources/chrovelleaf-0.1.0/Cargo.toml" > "$proof/fedora-default-metadata.json"
 '@
 & "$main/tools/with-linux.ps1" -BuildOnly -Worktree $worktree -Command ("$paths`n$build")
 if ($LASTEXITCODE) { throw 'Fedora build or inventory failed' }
 $probe = 'node tools/release-licenses/x11-drag-evidence.mjs "$proof/fedora-x11-drag" "$proof/native-loader"'
 & "$main/tools/with-linux.ps1" -Worktree $worktree -Command ("$paths`n$probe")
+if ($LASTEXITCODE) { throw 'Fedora X11 loader probe failed' }
 ```
+
+The default archived crate resolved zero dependency edges. The Fedora 44 development build targeted `x86_64-unknown-linux-gnu` with Rust and Cargo 1.96.0. It compiled 309 packages, including 235 with a runtime role and 227 with a build role. No compiled package was unclassified. Chrovelleaf's sole direct runtime dependency with `x11-drag-source` enabled was `x11rb` 0.13.2, which depends on `x11rb-protocol` 0.13.2. Cargo produced both host and target artifacts for these two packages. [X11 drag Cargo receipt](../research/release-licenses-x11-drag-d6772cb.json)
+
+Both X11 registry sources declare `MIT OR Apache-2.0` at revision `1b73245acc5dce4c4987c80dd7589e7b60af3532`. The checksum-verified `LICENSE-APACHE` and `LICENSE-MIT` files match the previous Fedora Wayland drop receipt. The audit verified 608 notice and toolchain file digests and retains five legacy manifest entries for manual review. [Packaged x11rb sources](https://docs.rs/crate/x11rb/0.13.2/source/) · [Packaged x11rb-protocol sources](https://docs.rs/crate/x11rb-protocol/0.13.2/source/) · [Wayland drop Cargo receipt](../research/release-licenses-wayland-drop-c97977e.json)
+
+The same executable opened a window and rendered a software frame on Fedora's private X.Org Xvfb 21.1.26 server. Its process initialized 12 X11-related shared libraries. The loader recorded explicit runtime loads of `libX11.so.6`, `libX11-xcb.so.1`, `libXcursor.so.1`, `libXi.so.6` and `libxkbcommon-x11.so.0`. Direct ELF imports were the dynamic loader, libc, Fontconfig, libgcc and libm. The native receipt records each library's owning RPM, source RPM and declared license. Nine distinct notice files cover the 12 observed libraries. Fedora supplies the `libX11` and `libX11-xcb` notice through `libX11-common` and the `libxkbcommon-x11` notice through `libxkbcommon`. The receipt identifies the installed provider and digest for each file. [X11 drag native loader receipt](../research/release-licenses-x11-drag-native-d6772cb.json)
+
+The source preview consists of the `.crate`. The development executable, loader trace and RPM notice bytes stay in local audit storage. This loader probe covers startup on one Fedora Xvfb installation. The transfer verification covers the observed drag behavior on Xvfb and projected XWayland. [Outgoing X11 transfer verification](transfer.md#outgoing-x11-drag)

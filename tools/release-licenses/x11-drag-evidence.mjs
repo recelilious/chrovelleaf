@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { sha256 } from '../distribution/inventory.mjs';
+import { isNotice } from './inventory.mjs';
 
 const [build, destination, ...extra] = process.argv.slice(2);
 assert(build && destination && !extra.length,
@@ -43,19 +44,47 @@ for (const line of trace) {
 assert(initialized.has('libX11.so.6'), 'The audited executable did not record Xlib loader initialization.');
 
 const rpm = args => execFileSync('rpm', args, {encoding: 'utf8'}).trim();
+const installedBySource = new Map();
+const packageId = '%{NAME}-%{VERSION}-%{RELEASE}.%{ARCH}';
+for (const line of rpm(['-qa', '--qf', `${packageId}\t%{SOURCERPM}\n`]).split('\n')) {
+  const [provider, sourceRpm] = line.split('\t');
+  const siblings = installedBySource.get(sourceRpm) ?? [];
+  siblings.push(provider);
+  installedBySource.set(sourceRpm, siblings);
+}
+
+const installedFile = file => file.startsWith('/') && statSync(file, {throwIfNoEntry: false})?.isFile();
+function packageNoticeFiles(provider) {
+  const files = new Map();
+  for (const file of rpm(['-q', '--licensefiles', provider]).split('\n')) {
+    if (installedFile(file)) files.set(file, 'license');
+  }
+  for (const file of rpm(['-qd', provider]).split('\n')) {
+    if (isNotice(basename(file)) && installedFile(file) && !files.has(file)) {
+      files.set(file, 'documentation');
+    }
+  }
+  return [...files].map(([path, kind]) => ({path, kind, provider}));
+}
+
 const libraries = [...initialized.keys()].sort().map(library => {
   const path = initialized.get(library);
-  const [name, version, license] = rpm(['-qf', '--qf', '%{NAME}\n%{VERSION}-%{RELEASE}\n%{LICENSE}\n', path]).split('\n');
-  const files = rpm(['-qf', '--licensefiles', path]).split('\n').filter(file => file.startsWith('/')).sort().map(file => {
+  const [name, version, license, provider, sourceRpm] = rpm(['-qf', '--qf',
+    `%{NAME}\n%{VERSION}-%{RELEASE}\n%{LICENSE}\n${packageId}\n%{SOURCERPM}\n`, path]).split('\n');
+  const ownNotices = packageNoticeFiles(provider);
+  const notices = ownNotices.length ? ownNotices : (installedBySource.get(sourceRpm) ?? [])
+    .filter(sibling => sibling !== provider).sort().flatMap(packageNoticeFiles);
+  const files = notices.map(notice => {
+    const file = notice.path;
     const bytes = readFileSync(file);
     const copy = join(out, 'system-notices', file.slice(1));
     mkdirSync(dirname(copy), {recursive: true});
     writeFileSync(copy, bytes);
-    return {path: file, sha256: sha256(bytes)};
+    return {...notice, sha256: sha256(bytes)};
   });
   return {library, resolvedFilename: basename(path), sha256: sha256(readFileSync(path)),
     directNeeded: evidence.dynamicImports.names.includes(library), dynamicallyLoaded: runtimeLoads.has(library),
-    rpm: {name, version, license, files}};
+    rpm: {name, version, license, sourceRpm, files}};
 });
 const display = {server: smoke.server, connectedSocket: smoke.display.connected_socket,
   renderer: smoke.evidence.renderer, frame: smoke.evidence.frame};
