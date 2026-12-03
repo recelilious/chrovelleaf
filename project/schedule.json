@@ -1513,8 +1513,8 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare standalone and collection embedding, last visible count, reselect during exit, focus, input and motion in a packaged consumer.",
-      "resume": "Review the pinned Chromium trace and audited downstream replay on Win32, WSLg Wayland and WSLg XWayland. The WSLg Wayland run uses the project frameless probe mode.",
-      "pr": 225
+      "resume": "Review the standalone 8 px anchoring, default motion under the native preference, explicit host opt-out and keyboard focus during exit. The audited downstream replay passed on Windows and both frameless WSLg protocols.",
+      "pr": 233
     },
     {
       "id": "numberfield-focus-modality",
