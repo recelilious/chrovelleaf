@@ -145,14 +145,15 @@
           "visual",
           "accessibility"
         ],
-        "remaining": "Windows Microsoft Pinyin candidate bounds were measured for SearchField. Targeted Wayland/X11 protocol checks and directed edits leave real desktop Linux candidate rendering, other editors and IMEs, and host clipboard interoperability open.",
-        "check": "Replay edit, cancel, commit and Return in the external application, with UIA or AT-SPI state and caret coordinates. Include TextField, multiline TextArea and SearchField, crossing a DPI change and an external clipboard owner.",
+        "observed": "Packaged Windows Microsoft Pinyin runs measured the candidate panel and caret for TextField, TextArea and SearchField. TextArea covered explicit and soft line breaks and a scrolled insertion point, and the newer editor probes measured before and after a window move.",
+        "remaining": "Per-monitor DPI changes, other IMEs, physical Linux candidate rendering and host clipboard interoperability still need verification.",
+        "check": "Replay editing, cancellation and commit with UIA or AT-SPI state and physical caret coordinates. Move across displays with different DPI, exercise a second input method and verify clipboard operations with another application.",
         "entries": [
           "TextField",
           "TextArea",
           "SearchField"
         ],
-        "source": "docs/text-fields-verification.md#windows-microsoft-pinyin-desktop-check",
+        "source": "docs/windows-ime-editor-placement.md#windows-desktop-observations",
         "issues": [
           10,
           265

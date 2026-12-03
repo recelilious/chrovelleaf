@@ -705,18 +705,20 @@ Run the example with `cargo run --locked --manifest-path examples/text-fields/Ca
 | --- | --- | --- | --- | --- |
 | `Form` | Compared [94][evidence-94] [95][evidence-95] [96][evidence-96] [97][evidence-97] [98][evidence-98] | Compared [94][evidence-94] [95][evidence-95] [99][evidence-99] [98][evidence-98] | Compared [94][evidence-94] [95][evidence-95] [99][evidence-99] [98][evidence-98] | [Form error and required-state relationships](#form-error-and-required-state-relationships) |
 | `SearchField` | Compared [94][evidence-94] [95][evidence-95] [100][evidence-100] [96][evidence-96] [101][evidence-101] [97][evidence-97] | Compared [94][evidence-94] [95][evidence-95] [100][evidence-100] [99][evidence-99] | Compared [94][evidence-94] [95][evidence-95] [100][evidence-100] [99][evidence-99] | [Physical text editing and composition](#physical-text-editing-and-composition), [Form error and required-state relationships](#form-error-and-required-state-relationships) |
-| `TextArea` | Compared [94][evidence-94] [95][evidence-95] [100][evidence-100] [96][evidence-96] [97][evidence-97] | Compared [94][evidence-94] [95][evidence-95] [100][evidence-100] [99][evidence-99] | Compared [94][evidence-94] [95][evidence-95] [100][evidence-100] [99][evidence-99] | [Physical text editing and composition](#physical-text-editing-and-composition), [Form error and required-state relationships](#form-error-and-required-state-relationships) |
-| `TextField` | Compared [94][evidence-94] [95][evidence-95] [100][evidence-100] [96][evidence-96] [97][evidence-97] | Compared [94][evidence-94] [95][evidence-95] [100][evidence-100] [99][evidence-99] | Compared [94][evidence-94] [95][evidence-95] [100][evidence-100] [99][evidence-99] | [Physical text editing and composition](#physical-text-editing-and-composition), [Form error and required-state relationships](#form-error-and-required-state-relationships) |
+| `TextArea` | Compared [94][evidence-94] [95][evidence-95] [100][evidence-100] [96][evidence-96] [102][evidence-102] [97][evidence-97] | Compared [94][evidence-94] [95][evidence-95] [100][evidence-100] [99][evidence-99] | Compared [94][evidence-94] [95][evidence-95] [100][evidence-100] [99][evidence-99] | [Physical text editing and composition](#physical-text-editing-and-composition), [Form error and required-state relationships](#form-error-and-required-state-relationships) |
+| `TextField` | Compared [94][evidence-94] [95][evidence-95] [100][evidence-100] [96][evidence-96] [102][evidence-102] [97][evidence-97] | Compared [94][evidence-94] [95][evidence-95] [100][evidence-100] [99][evidence-99] | Compared [94][evidence-94] [95][evidence-95] [100][evidence-100] [99][evidence-99] | [Physical text editing and composition](#physical-text-editing-and-composition), [Form error and required-state relationships](#form-error-and-required-state-relationships) |
 
 ### Physical text editing and composition
 
-Windows Microsoft Pinyin candidate bounds were measured for SearchField. Targeted Wayland/X11 protocol checks and directed edits leave real desktop Linux candidate rendering, other editors and IMEs, and host clipboard interoperability open.
+**Recorded evidence** Packaged Windows Microsoft Pinyin runs measured the candidate panel and caret for TextField, TextArea and SearchField. TextArea covered explicit and soft line breaks and a scrolled insertion point, and the newer editor probes measured before and after a window move.
 
-**Reproduce** Replay edit, cancel, commit and Return in the external application, with UIA or AT-SPI state and caret coordinates. Include TextField, multiline TextArea and SearchField, crossing a DPI change and an external clipboard owner.
+Per-monitor DPI changes, other IMEs, physical Linux candidate rendering and host clipboard interoperability still need verification.
+
+**Reproduce** Replay editing, cancellation and commit with UIA or AT-SPI state and physical caret coordinates. Move across displays with different DPI, exercise a second input method and verify clipboard operations with another application.
 
 **Entries** `TextField`, `TextArea`, `SearchField`.
 
-**Areas** input, visual, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](text-fields-verification.md#windows-microsoft-pinyin-desktop-check) · [#10](https://github.com/recelilious/chrovelleaf/issues/10) · [#265](https://github.com/recelilious/chrovelleaf/issues/265)
+**Areas** input, visual, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](windows-ime-editor-placement.md#windows-desktop-observations) · [#10](https://github.com/recelilious/chrovelleaf/issues/10) · [#265](https://github.com/recelilious/chrovelleaf/issues/265)
 
 ### Form error and required-state relationships
 
@@ -736,9 +738,9 @@ Run the example with `cargo run --locked --manifest-path examples/transfer/Cargo
 
 | Import | Windows | WSLg Wayland | WSLg XWayland | Remaining family checks |
 | --- | --- | --- | --- | --- |
-| `DragPreview` | Compared [102][evidence-102] [103][evidence-103] [104][evidence-104] | Compared [102][evidence-102] [103][evidence-103] [104][evidence-104] | Compared [102][evidence-102] [103][evidence-103] [104][evidence-104] | [External transfer peers and negotiated operations](#external-transfer-peers-and-negotiated-operations), [Transfer geometry and chooser focus](#transfer-geometry-and-chooser-focus), [Outgoing X11 desktop interoperability and WSLg extensions](#outgoing-x11-desktop-interoperability-and-wslg-extensions) |
-| `DropZone` | Compared [102][evidence-102] [103][evidence-103] [104][evidence-104] | Compared [102][evidence-102] [103][evidence-103] [104][evidence-104] | Compared [102][evidence-102] [103][evidence-103] [104][evidence-104] | [External transfer peers and negotiated operations](#external-transfer-peers-and-negotiated-operations), [Transfer geometry and chooser focus](#transfer-geometry-and-chooser-focus), [Outgoing X11 desktop interoperability and WSLg extensions](#outgoing-x11-desktop-interoperability-and-wslg-extensions) |
-| `FileTrigger` | Compared [102][evidence-102] [103][evidence-103] [104][evidence-104] | Compared [102][evidence-102] [103][evidence-103] [104][evidence-104] | Compared [102][evidence-102] [103][evidence-103] [104][evidence-104] | [Transfer geometry and chooser focus](#transfer-geometry-and-chooser-focus) |
+| `DragPreview` | Compared [103][evidence-103] [104][evidence-104] [105][evidence-105] | Compared [103][evidence-103] [104][evidence-104] [105][evidence-105] | Compared [103][evidence-103] [104][evidence-104] [105][evidence-105] | [External transfer peers and negotiated operations](#external-transfer-peers-and-negotiated-operations), [Transfer geometry and chooser focus](#transfer-geometry-and-chooser-focus), [Outgoing X11 desktop interoperability and WSLg extensions](#outgoing-x11-desktop-interoperability-and-wslg-extensions) |
+| `DropZone` | Compared [103][evidence-103] [104][evidence-104] [105][evidence-105] | Compared [103][evidence-103] [104][evidence-104] [105][evidence-105] | Compared [103][evidence-103] [104][evidence-104] [105][evidence-105] | [External transfer peers and negotiated operations](#external-transfer-peers-and-negotiated-operations), [Transfer geometry and chooser focus](#transfer-geometry-and-chooser-focus), [Outgoing X11 desktop interoperability and WSLg extensions](#outgoing-x11-desktop-interoperability-and-wslg-extensions) |
+| `FileTrigger` | Compared [103][evidence-103] [104][evidence-104] [105][evidence-105] | Compared [103][evidence-103] [104][evidence-104] [105][evidence-105] | Compared [103][evidence-103] [104][evidence-104] [105][evidence-105] | [Transfer geometry and chooser focus](#transfer-geometry-and-chooser-focus) |
 
 ### External transfer peers and negotiated operations
 
@@ -889,6 +891,7 @@ Issue links reflect the 2026-12-03 acceptance review. The linked issue keeps its
 [evidence-99]: form-validation-verification.md#fedora-wslg-at-spi
 [evidence-100]: ../research/text-fields-comparison.json
 [evidence-101]: text-fields-verification.md#windows-microsoft-pinyin-desktop-check
-[evidence-102]: transfer.md#local-platform-evidence
-[evidence-103]: transfer.md#per-state-pixel-comparison
-[evidence-104]: transfer.md#known-differences
+[evidence-102]: windows-ime-editor-placement.md#windows-desktop-observations
+[evidence-103]: transfer.md#local-platform-evidence
+[evidence-104]: transfer.md#per-state-pixel-comparison
+[evidence-105]: transfer.md#known-differences
