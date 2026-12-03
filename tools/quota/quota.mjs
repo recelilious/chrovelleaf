@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
 import { promisify } from 'node:util';
 import { readAccountLimits } from './app-server.mjs';
-import { accountWindows, checkGate, observe, pollIntervalMs, saveCheckpoint } from './policy.mjs';
+import { accountWindows, checkGate, isSharingConflict, observe, pollIntervalMs, saveCheckpoint } from './policy.mjs';
 import { publishRootRecovery, waitForRootRecovery } from './recovery.mjs';
 
 const exec = promisify(execFile);
@@ -40,7 +40,7 @@ async function monitor(project, local, codexPath) {
   });
   guard.unref();
   for (;;) {
-    const startedAt = Date.now();
+    const startedAt = performance.now();
     let reading;
     try {
       if (!existsSync(codexPath)) codexPath = await findCodex(codexPath);
@@ -48,13 +48,21 @@ async function monitor(project, local, codexPath) {
     } catch {
       // Publish unavailability without retaining credentials or backend error payloads.
     }
-    const gate = await observe(local, reading, showToast);
+    let gate;
     try {
-      await publishRootRecovery(project, local, gate);
-    } catch {
-      // The recovery event remains in the gate for the next delivery attempt.
+      gate = await observe(local, reading, showToast);
+    } catch (error) {
+      if (!isSharingConflict(error)) throw error;
+      console.error('Quota state is locked. Retrying on the next poll.');
     }
-    await delay(Math.max(0, pollIntervalMs - (Date.now() - startedAt)));
+    if (gate) {
+      try {
+        await publishRootRecovery(project, local, gate);
+      } catch {
+        // The recovery event remains in the gate for the next delivery attempt.
+      }
+    }
+    await delay(Math.max(0, pollIntervalMs - (performance.now() - startedAt)));
   }
 }
 
