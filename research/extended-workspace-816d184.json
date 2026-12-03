@@ -1,0 +1,209 @@
+{
+  "sourceArchive": {
+    "revision": "816d184564fcc6dfc6601ff34d78e07c4070cc32",
+    "sha256": "a6c795ade0f13204a5a1eb43906395227546792ed6379eda90e2175b2d176d85",
+    "members": 164
+  },
+  "bundle": {
+    "name": "chrovelleaf-extended-0.1.0-v1.tar.gz",
+    "format": "chrovelleaf-extended-source-v1",
+    "sha256": "819992c83bae6b1fdc8d36821f6f6c2740603f99f6cfadad40111063e0fd8528",
+    "members": 24,
+    "preparedTreeSha256": "f5795806798d8e82f7c4959825a47306e6ca181c8f624a2541143c2f905d329a"
+  },
+  "registryArchives": [
+    {
+      "name": "i-slint-common",
+      "version": "1.19.1",
+      "commit": "5d235f5fbf237c74d18c1c6af4dd1821fe46acd0",
+      "sha256": "676891b286d16a92564780d48b8890f2eca3a49f02b5ecdaa0201e84cb9c10b0"
+    },
+    {
+      "name": "i-slint-compiler",
+      "version": "1.19.1",
+      "commit": "5d235f5fbf237c74d18c1c6af4dd1821fe46acd0",
+      "sha256": "1667da24d1930e9f28e41a987e74611c6c923598d7c67a338ed585ad8b43a900"
+    },
+    {
+      "name": "i-slint-core",
+      "version": "1.19.1",
+      "commit": "5d235f5fbf237c74d18c1c6af4dd1821fe46acd0",
+      "sha256": "8764dedbc051cd5813c320dfe91e0c5be99169f171e1385c6fc183ae7e1b90ba"
+    },
+    {
+      "name": "i-slint-backend-winit",
+      "version": "1.19.1",
+      "commit": "5d235f5fbf237c74d18c1c6af4dd1821fe46acd0",
+      "sha256": "2d170c0918bd38f3afd3dcced2056f8741b8652867ab2554d58a47ad870eab09"
+    },
+    {
+      "name": "accesskit_consumer",
+      "version": "0.39.2",
+      "commit": "f3026222559c7f5f46d8f25cb7404de68eb149f0",
+      "sha256": "f3da8f27636015191b2264ee1df681503170a632cafd832fdc1edfdd4e3a2fd3"
+    },
+    {
+      "name": "accesskit_atspi_common",
+      "version": "0.21.1",
+      "commit": "f3026222559c7f5f46d8f25cb7404de68eb149f0",
+      "sha256": "24f5baf62e34a4a6c30e3d697e4782f821a7337049c44c3b40576a27dfbb580d"
+    },
+    {
+      "name": "accesskit_windows",
+      "version": "0.35.2",
+      "commit": "f3026222559c7f5f46d8f25cb7404de68eb149f0",
+      "sha256": "498668b90da9995302a0055aaecad4756932333da2ddef6baee1c00844c430fc"
+    }
+  ],
+  "build": {
+    "profile": "dev",
+    "rust": "1.96.0",
+    "windows": {
+      "os": "Windows 11 (build 26200)",
+      "extended": [
+        {
+          "layout": "single",
+          "target": "x86_64-pc-windows-msvc",
+          "sources": [
+            "i-slint-common",
+            "i-slint-compiler",
+            "i-slint-core",
+            "i-slint-backend-winit",
+            "accesskit_consumer",
+            "accesskit_windows",
+            "chrovelleaf"
+          ],
+          "edges": [
+            {
+              "package": "independent-overlay-client",
+              "dependency": "chrovelleaf",
+              "kind": "runtime"
+            },
+            {
+              "package": "independent-overlay-client",
+              "dependency": "chrovelleaf",
+              "kind": "build"
+            },
+            {
+              "package": "independent-overlay-client",
+              "dependency": "slint",
+              "kind": "runtime"
+            },
+            {
+              "package": "independent-overlay-client",
+              "dependency": "slint-build",
+              "kind": "build"
+            }
+          ],
+          "executableSha256": "b0b46842aef49b6974983749951fa317136c011eef7c659ce566086eebbb6a90",
+          "workspaceLockSha256": "77dacace745e7f2e4f48d38ff0a15dea419287a15f65b4932875e8511015e593"
+        },
+        {
+          "layout": "workspace",
+          "target": "x86_64-pc-windows-msvc",
+          "sources": [
+            "i-slint-common",
+            "i-slint-compiler",
+            "i-slint-core",
+            "i-slint-backend-winit",
+            "accesskit_consumer",
+            "accesskit_windows",
+            "chrovelleaf"
+          ],
+          "edges": [
+            {
+              "package": "independent-overlay-client",
+              "dependency": "chrovelleaf",
+              "kind": "runtime"
+            },
+            {
+              "package": "independent-overlay-client",
+              "dependency": "chrovelleaf",
+              "kind": "build"
+            },
+            {
+              "package": "independent-overlay-client",
+              "dependency": "slint",
+              "kind": "runtime"
+            },
+            {
+              "package": "independent-overlay-client",
+              "dependency": "slint-build",
+              "kind": "build"
+            }
+          ],
+          "executableSha256": "52123713d1894116d99471a458bde75f6af1bbfecd6f6fb9cdc2ef715a7b4062",
+          "workspaceLockSha256": "8cacd9bf21669e83d937de032e753a72bd296966ce0f1c69f3531e15834d03a1"
+        }
+      ],
+      "stock": {
+        "renderer": "software",
+        "slintCoreSource": "crates.io",
+        "executableSha256": "d3ba3adfccf8598e8c24fd9864c4c933ab78f5869ea021ae9e310ed86640ca0b",
+        "workspaceLockSha256": "eea4e06c5c68c49bf93b3f04d06b67eabbe323d25eac184c11df16f01a24f7f6"
+      }
+    },
+    "wayland": {
+      "os": "Fedora 44 on WSL2",
+      "renderer": "winit/software",
+      "layout": "workspace",
+      "target": "x86_64-unknown-linux-gnu",
+      "sources": [
+        "i-slint-common",
+        "i-slint-compiler",
+        "i-slint-core",
+        "i-slint-backend-winit",
+        "accesskit_consumer",
+        "accesskit_atspi_common",
+        "chrovelleaf"
+      ],
+      "edges": [
+        {
+          "package": "independent-overlay-client",
+          "dependency": "chrovelleaf",
+          "kind": "runtime"
+        },
+        {
+          "package": "independent-overlay-client",
+          "dependency": "chrovelleaf",
+          "kind": "build"
+        },
+        {
+          "package": "independent-overlay-client",
+          "dependency": "slint",
+          "kind": "runtime"
+        },
+        {
+          "package": "independent-overlay-client",
+          "dependency": "slint-build",
+          "kind": "build"
+        }
+      ],
+      "executableSha256": "a23f7647ad23428fdf1c5fd0f1463340da20379c6c6365266cf6be989c941a25",
+      "workspaceLockSha256": "8326c1afec63ceba87858d363baa6b73684929d9b1a8f8fb6cdc637ae96e5611"
+    }
+  },
+  "native": {
+    "windows": {
+      "provider": "UI Automation",
+      "separator": true,
+      "invocation": "delivered",
+      "childRemoved": true,
+      "realMouseClick": "passed-through",
+      "realMouseWheel": "passed-through",
+      "animationSlowdown": 24
+    },
+    "wayland": {
+      "provider": "AT-SPI",
+      "display": "WSLg Wayland",
+      "separator": {
+        "role": "separator",
+        "orientation": "horizontal"
+      },
+      "liveChild": "Updated independent child",
+      "invocation": "delivered",
+      "childRemoved": true,
+      "animationSlowdown": 24
+    }
+  }
+}

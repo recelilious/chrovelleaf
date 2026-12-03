@@ -29,3 +29,13 @@ try {
 Use `single` in place of `workspace` to stage a standalone package. The fixture chooses winit with software rendering and has its own entry point. On Fedora, select `--no-default-features --features independent-overlay-client/wayland` for both Cargo build and verification when preparing a Wayland-only workspace. Run Fedora compilation through the guarded build slot.
 
 After building, run the Windows UI Automation checker under the desktop guard with `-ExpectSeparator` and the actual external executable. Run `tools/overlay-pointer-gate/check-atspi.py wayland <external-executable> --expect-separator` through a guarded Fedora desktop session. The Windows checker verifies the native separator, keeps an accessible child live during Popover exit, and checks that the underlying controls receive the pointer click and wheel. The Wayland checker verifies the native separator and invokes the exiting child through the private AT-SPI bus.
+
+## Retained candidate
+
+The source archive for `816d184564fcc6dfc6601ff34d78e07c4070cc32` contained 164 members and had SHA-256 `a6c795ade0f13204a5a1eb43906395227546792ed6379eda90e2175b2d176d85`. Two independent Windows bundles contained the same 24 members and had SHA-256 `819992c83bae6b1fdc8d36821f6f6c2740603f99f6cfadad40111063e0fd8528`. Windows and Fedora verified the same prepared source tree digest from that bundle. The receipt records all seven registry archive pins, workspace lock digests, resolved edges and executable digests. [Release preparation receipt](../research/extended-workspace-816d184.json)
+
+Windows 11 build 26200 compiled a standalone client and the two-member workspace in the development profile. Cargo resolved the prepared Chrovelleaf source for both build and runtime. The workspace lock stayed at the root. The standalone application also built with the unmodified source archive and registry Slint. Four tests passed across independent preparation, composed developer fixtures and license inventory.
+
+Windows UI Automation found the separator in the extended workspace client, invoked the renamed child during Popover exit and observed its removal. At 24× animation slowdown, the guarded real mouse click and wheel reached the underlying controls while the child was still present. The probe restored the foreground window and cursor.
+
+Fedora 44 on WSL2 built the two-member workspace for WSLg Wayland with winit and software rendering. The private AT-SPI bus observed a horizontal separator in the same window and delivered the exiting child's native action before removal at 24× slowdown. The Fedora probe covered semantic actions. Native pointer passage was measured on Windows. XWayland, macOS, physical Linux desktops and release-profile binaries remain outside this receipt.
