@@ -255,6 +255,11 @@
     "args": ["--test", "tools/button-pending-reader/report.test.mjs"]
   },
   {
+    "name": "Form validation screen-reader receipt",
+    "program": "node",
+    "args": ["--test", "tools/form-validation-reader/report.test.mjs"]
+  },
+  {
     "name": "Generated content token provenance",
     "program": "node",
     "args": [

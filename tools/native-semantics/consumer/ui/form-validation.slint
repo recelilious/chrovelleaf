@@ -8,15 +8,27 @@ export { FormEvaluation, FormField, FormSupport, FormValidation, FormValue }
 
 export component FormValidationWindow inherits Window {
     width: 520px;
-    height: 510px;
+    height: root.reader-profile ? 575px : 510px;
     no-frame: true;
     title: "Chrovelleaf form validation";
+
+    in property <bool> reader-profile;
+    out property <int> attempts: details.validation-context.attempt;
+    out property <int> resets: details.validation-context.reset;
+    out property <bool> title-invalid: title-field.is-invalid;
+    out property <bool> notes-invalid: notes.is-invalid;
 
     private property <string> title-value;
     private property <string> note-value;
     private property <string> result: "Ready";
     private property <bool> server-rejected;
     private property <bool> aria-mode;
+
+    if root.reader-profile: Rectangle {
+        width: parent.width;
+        height: parent.height;
+        background: #fafafa;
+    }
 
     details := Form {
         x: 24px;
@@ -62,7 +74,8 @@ export component FormValidationWindow inherits Window {
             required: true;
             invalid: root.server-rejected;
             description: "Shown in your library.";
-            error-message: root.server-rejected ? "Already assigned." : "Enter a title.";
+            error-message: root.server-rejected ? "Already assigned." : root.reader-profile ? "" : "Enter a title.";
+            required-error-message: root.reader-profile ? "Escribe un título." : "Please fill out this field.";
             text <=> root.title-value;
             accepted => { details.submit(); }
             editing-committed => { root.server-rejected = false; }

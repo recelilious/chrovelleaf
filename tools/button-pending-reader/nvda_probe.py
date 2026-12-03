@@ -59,12 +59,22 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         if (focus and get_foreground() == target["window"] and (
                 get_ancestor(getattr(focus, "windowHandle", 0), 2) == target["window"]
                 or focus.processID == target["process"])):
-            return target["phase"]
+            return target
         return None
 
     def record(self, event, phase, **fields):
         with self.write_lock, self.log.open("a", encoding="utf-8") as out:
             out.write(json.dumps(dict(event=event, phase=phase, ms=time.time_ns() // 1_000_000, **fields)) + "\n")
+
+    def focus_details(self, focus):
+        mro = type(focus).__mro__
+        adapter = next((cls.__module__ for cls in mro if cls.__module__.startswith(
+            ("NVDAObjects.UIA", "NVDAObjects.IAccessible"))), type(focus).__module__)
+        uia = getattr(focus, "UIAElement", None)
+        ia2_id = getattr(focus, "IA2UniqueID", None)
+        runtime_id = tuple(uia.GetRuntimeId()) if uia else (
+            (focus.windowHandle, ia2_id) if ia2_id is not None else None)
+        return dict(name=focus.name, role=focus.role.name, adapter=adapter, runtimeId=runtime_id)
 
     def observe_focus(self):
         try:
@@ -73,42 +83,44 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
                     and not handler.MTAThreadInitException):
                 self.uia_ready = True
                 self.record("uia-ready", "")
-            phase = self.fixture()
-            if not phase:
+            target = self.fixture()
+            if not target:
                 if self.last_focus:
                     self.record("focus-left", self.last_focus[0])
                 self.last_focus = None
                 return
             focus = api.getFocusObject()
             if focus:
-                mro = type(focus).__mro__
-                adapter = next((cls.__module__ for cls in mro if cls.__module__.startswith(
-                    ("NVDAObjects.UIA", "NVDAObjects.IAccessible"))), type(focus).__module__)
                 try:
-                    uia = getattr(focus, "UIAElement", None)
-                    ia2_id = getattr(focus, "IA2UniqueID", None)
-                    runtime_id = tuple(uia.GetRuntimeId()) if uia else (
-                        (focus.windowHandle, ia2_id) if ia2_id is not None else None)
+                    details = self.focus_details(focus)
                 except COMError:
                     return
-                state = (phase, focus.name, focus.role.name, adapter, runtime_id)
+                if "step" in target:
+                    details["step"] = target["step"]
+                state = (target["phase"], details)
                 if state != self.last_focus:
                     self.last_focus = state
-                    self.record("focus", phase, name=state[1], role=state[2], adapter=state[3],
-                                runtimeId=state[4])
+                    self.record("focus", target["phase"], **details)
         finally:
             self.poll.Restart(40)
 
     def on_speech(self, speechSequence):
-        if phase := self.fixture():
+        if target := self.fixture():
             text = [part for part in speechSequence if isinstance(part, str) and part.strip()]
             if text:
-                self.record("synth-submit", phase, text=text)
+                details = {}
+                if "step" in target:
+                    details["step"] = target["step"]
+                    try:
+                        details["focus"] = self.focus_details(api.getFocusObject())
+                    except COMError:
+                        details["focus"] = None
+                self.record("synth-submit", target["phase"], text=text, **details)
 
     def on_cancel(self):
-        if phase := self.fixture():
-            self.record("speech-canceled", phase)
+        if target := self.fixture():
+            self.record("speech-canceled", target["phase"])
 
     def on_done(self, synth):
-        if phase := self.fixture():
-            self.record("synth-done", phase)
+        if target := self.fixture():
+            self.record("synth-done", target["phase"])

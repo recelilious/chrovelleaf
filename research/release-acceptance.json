@@ -208,8 +208,8 @@
           "accessibility"
         ],
         "observed": "Packaged Windows UIA and Fedora WSLg Wayland and XWayland verified first-invalid focus, correction and reset. Stock exposes state and the visible message in its description. The optional native adapter adds typed state and a relationship to the visible help or error.",
-        "remaining": "Spoken announcements, braille output and localized required-error phrasing still need verification with native assistive technology.",
-        "check": "Run the packaged invalid, corrected and reset sequence with a screen reader and braille display. Record the announcement order and localized required message when focus moves to the first failing field.",
+        "remaining": "Braille, audible speech and reader delivery outside the measured Windows NVDA profiles remain open.",
+        "check": "Run the packaged invalid, corrected and reset sequence with native assistive technology and compare focus, provider relationships and output.",
         "entries": [
           "Form",
           "TextField",
@@ -218,9 +218,20 @@
         ],
         "source": "docs/form-validation-verification.md#observations",
         "issues": [
-          10,
-          310
+          10
         ]
+      },
+      {
+        "id": "form-windows-reader",
+        "title": "Windows Form reader delivery",
+        "areas": ["input", "accessibility"],
+        "targets": ["windows-winit"],
+        "entries": ["Form", "TextField", "TextArea"],
+        "observed": "NVDA submitted the host-supplied Spanish Title error, restored English help and the Notes error in pinned Chromium and both packaged native modes. Both final extended runs omitted the separate invalid-entry phrase on the first Title failure while settled UIA reported invalid.",
+        "remaining": "Audible pronunciation, braille, other readers and locales, and non-Windows reader delivery remain unmeasured.",
+        "check": "Replay the isolated NVDA phases for explicit submit, focused repeat, correction, next-invalid focus and reset. Check the message, reader runtime ID and time boundary.",
+        "source": "docs/form-validation-reader.md#observed-windows-endpoints",
+        "issues": [310]
       }
     ],
     "selection": [
