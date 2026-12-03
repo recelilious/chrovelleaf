@@ -2,6 +2,10 @@
 
 Chrovelleaf's standard Cargo archive uses stock Slint 1.19.1. Its `@chrovelleaf` import and `chrovelleaf::library_paths()` stay the same in both modes. The optional source overlay prepares an external consumer from that archive and adds semantic properties to the existing Slint winit accessibility tree. The consumer owns backend selection and uses `slint` and `slint-build` at the same version.
 
+## Consumer contract
+
+The extended setup must prepare one compatible set of widget, compiler and winit adapter sources for a consuming workspace. Choosing a demonstration application must select only the example UI and its dependencies. An application that combines menus, responsive panels, tables and trees must be able to use their native semantics in the same window. The stock setup must continue to compile with the original Slint sources.
+
 ## Why an overlay
 
 Stock Slint 1.19.1 has `accessible-orientation` and Boolean `accessible-checked`. Its role enumeration omits separator, heading and meter. Its compiler has no property for heading level or indeterminate checked state. Its public window API has no hook to transform the winit AccessKit tree. The unstable winit window accessor exposes the window and events, while Slint's backend retains ownership of the tree, node IDs, actions, focus and updates. A separate AccessKit provider would require ownership of those responsibilities. [Pinned Slint role definitions](https://github.com/slint-ui/slint/blob/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/internal/common/enums.rs) · [Pinned compiler properties](https://github.com/slint-ui/slint/blob/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/internal/compiler/typeregister.rs) · [Pinned winit adapter](https://github.com/slint-ui/slint/blob/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/internal/backends/winit/accesskit.rs)
@@ -27,6 +31,24 @@ cargo build --offline --manifest-path /tmp/chrovelleaf-extended/consumer/Cargo.t
 ```
 
 On Windows substitute absolute scratch paths. If `CARGO_TARGET_DIR` is set, use its `package/` directory for the archive. Use a separate target directory per mode or save the first executable before building the second. Each mode generates an independent lockfile from the project's locked consumer dependency set. After the initial build resolves the path overrides, subsequent builds can use `--offline --locked`. The sample emits `chrovelleaf-native-semantics` on Linux and `chrovelleaf-native-semantics.exe` on Windows. The fixture imports public Divider, Heading, Meter and Checkbox from the archive. Stock mode uses the original archive. Extended mode applies widget changes to the extracted copy and adds Cargo path overrides to the example application's manifest.
+
+Run the prepared example with `--combined` to open a single window containing a heading, separator, picker, compact tab panel, table and tree. The standard extended setup includes the table and tree adapter changes in the same six patched dependencies used by the other controls. Use `--menus` or `--tables` on the preparation command to stage the respective family demonstration. Each demonstration uses the same widget sources and adapters for the selected mode.
+
+On Windows 11, a separately created Cargo application used the standard extended sources through its own workspace manifest and its own Slint and Rust entry points. In its running winit/software window, UI Automation reported the heading as Text, a Separator, the picker as Button, the compact panel as Group, Inventory as Table, Folders as Tree and its Projects child as TreeItem. Reproduce the seven name and role checks with the prepared extended example:
+
+```powershell
+$client = '<absolute path to the extended chrovelleaf-native-semantics.exe>'
+$probe = (Resolve-Path tools/native-semantics/probe-combined-uia.ps1).Path
+& ./tools/with-desktop.ps1 -Program pwsh -ArgumentList @('-NoProfile', '-File', $probe, '-Client', $client)
+```
+
+Fedora 44 WSL2 built the prepared example twice from the same archive, with `--no-default-features --features wayland` and `--no-default-features --features x11`. The WSLg Wayland and XWayland clients each exposed seven expected roles in their own AT-SPI tree, including a horizontal separator, a compact panel, a table, and a tree item. Both used the winit software renderer at scale 1. The checks cover the named fixture and exclude screen-reader speech and physical Linux desktops. With a separately saved executable for each protocol, run the corresponding command in the Fedora desktop test slot:
+
+```sh
+export SLINT_BACKEND=winit-software SLINT_SCALE_FACTOR=1
+python3 -B tools/linux/atspi.py wayland tools/linux/atspi/combined-semantics.json /path/to/client-wayland --combined
+python3 -B tools/linux/atspi.py x11 tools/linux/atspi/combined-semantics.json /path/to/client-x11 --combined
+```
 
 For responsive Tabs, bind one public `TabPanel` per key to `Tabs.effective-selected-key`, `Tabs.collapsed` through the panel's `compact` input, and `Tabs.active-panel-name` through `accessible-name`. In the extended build the existing panel node switches from tab panel to group in the compact layout. Stock keeps the tab panel role and the same child state at both widths. The adapter reads its new flag at the dedicated TabPanel role-mapping arm, alongside the other pinned changes. [Stateful panel verification](disclosure-verification.md#stateful-responsive-tabpanel)
 

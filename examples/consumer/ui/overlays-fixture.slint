@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import {
-    AlertDialog, AlertDialogFocus, AlertDialogVariant, Button, ChrovelleafTheme, ContextualHelp,
+    ActionButton, AlertDialog, AlertDialogFocus, AlertDialogVariant, Button, ChrovelleafTheme, ContextualHelp,
     ContextualHelpPopover, CustomDialog, Dialog, DialogContainer, DialogTrigger, FullscreenDialog,
     FullscreenDialogVariant, OverlayAlignment, OverlayAnchor, OverlayFocusBackground, OverlayFocusHost, OverlayFocusRequest, OverlayPlacement, Popover, PopoverSize,
     Tooltip, TooltipTimingScope, TooltipTrigger
@@ -473,5 +473,140 @@ export component OverlayExitFixture inherits Window {
             enabled: popup.interactive;
             activated => { root.child-activations += 1; }
         }
+    }
+}
+
+export component ModalLiveExitFixture inherits Window {
+    title: "Chrovelleaf live modal exit";
+    width: 640px;
+    height: 440px;
+    background: white;
+    in property <bool> frameless;
+    no-frame: root.frameless;
+    in-out property <bool> open;
+    in property <bool> reduced;
+    in property <bool> changed;
+    in property <bool> keyboard-dismiss-disabled;
+    out property <float> surface-opacity: dialog.surface-opacity;
+    out property <bool> origin-focused: origin.focus-visible;
+    out property <bool> first-focused: first.focus-visible;
+    out property <bool> next-focused: next.focus-visible;
+    out property <bool> outside-focused: outside.focus-visible;
+    out property <int> activations;
+    out property <int> dismissals;
+    out property <int> app-escape-presses;
+    out property <int> app-escape-repeats;
+    out property <length> marker-x: marker.absolute-position.x + marker.width / 2;
+    out property <length> marker-y: marker.absolute-position.y + marker.height / 2;
+    out property <length> first-x: first.absolute-position.x + first.width / 2;
+    out property <length> first-y: first.absolute-position.y + first.height / 2;
+
+    public function focus-child() { first.focus(); }
+    public function focus-outside() { outside.focus(); }
+
+    FocusScope {
+        width: 100%;
+        height: 100%;
+        focus-on-click: false;
+        focus-on-tab-navigation: false;
+        key-pressed(event) => {
+            if (event.text != Key.Escape) { return reject; }
+            if (event.repeat) { root.app-escape-repeats += 1; }
+            else { root.app-escape-presses += 1; }
+            return accept;
+        }
+
+        origin := Button { x: 12px; y: 12px; text: "Origin"; }
+        outside := Button { x: 110px; y: 12px; text: "Outside"; }
+        dialog := Dialog {
+            open <=> root.open;
+            heading: "Live exit";
+            reduced-motion: root.reduced;
+            keyboard-dismiss-disabled: root.keyboard-dismiss-disabled;
+            initial-focus => { first.focus(); }
+            restore-focus => { origin.focus(); }
+            closed(_) => { root.dismissals += 1; }
+            marker := Rectangle { width: 120px; height: 36px; background: root.changed ? blue : red; }
+            first := Button {
+                text: root.changed ? "Updated child" : "Original child";
+                enabled: dialog.interactive;
+                activated => { root.activations += 1; }
+            }
+            next := Button { text: "Next child"; enabled: dialog.interactive; }
+        }
+    }
+}
+
+export component PopoverLiveExitFixture inherits Window {
+    title: "Chrovelleaf live popover exit";
+    width: 640px;
+    height: 440px;
+    background: white;
+    in property <bool> frameless;
+    no-frame: root.frameless;
+    in-out property <bool> open;
+    in property <bool> reduced;
+    in property <bool> changed;
+    in property <bool> occluded;
+    out property <float> surface-opacity: popup.surface-opacity;
+    out property <bool> pointer-interactive: popup.pointer-interactive;
+    out property <bool> origin-focused: origin.has-focus;
+    out property <bool> first-focused: first.has-focus;
+    out property <bool> next-focused: next.has-focus;
+    out property <bool> under-focused: under.has-focus;
+    out property <bool> first-pressed: first.pressed;
+    out property <int> first-activations;
+    out property <int> under-activations;
+    out property <int> under-scrolls;
+    out property <int> dismissals;
+    out property <length> marker-x: marker.absolute-position.x;
+    out property <length> marker-y: marker.absolute-position.y + marker.height / 2;
+    out property <length> first-x: first.absolute-position.x + first.width / 2;
+    out property <length> first-y: first.absolute-position.y + first.height / 2;
+
+    public function focus-first() { first.focus(); }
+
+    origin := Button { x: 12px; y: 12px; text: "Origin"; }
+    TouchArea {
+        x: root.first-x - 80px;
+        y: root.first-y - 24px;
+        width: 160px;
+        height: 48px;
+        scroll-event(_) => { root.under-scrolls += 1; return accept; }
+
+        under := Button {
+            width: 100%; height: 100%; text: "Under";
+            activated => { root.under-activations += 1; }
+        }
+    }
+
+    popup := Popover {
+        open <=> root.open;
+        live-content-exit: true;
+        size: PopoverSize.s;
+        anchor: { x: 282px, y: 100px, width: 70px, height: 32px };
+        panel-color: white;
+        reduced-motion: root.reduced;
+        initial-focus => { first.focus(); }
+        restore-focus => { origin.focus(); }
+        closed(_) => { root.dismissals += 1; }
+
+        marker := Rectangle { width: 120px; height: 36px; background: root.changed ? blue : red; }
+        first := Button {
+            text: root.changed ? "Updated child" : "Original child";
+            pointer-enabled: popup.pointer-interactive;
+            activated => { root.first-activations += 1; }
+        }
+        next := ActionButton {
+            text: "Next child";
+            pointer-enabled: popup.pointer-interactive;
+        }
+    }
+
+    Rectangle {
+        visible: root.occluded;
+        x: marker.absolute-position.x; y: marker.absolute-position.y;
+        width: 60px; height: 36px;
+        background: #00aa00;
     }
 }

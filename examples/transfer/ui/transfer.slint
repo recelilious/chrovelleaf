@@ -338,6 +338,8 @@ export component TransferSystemSource inherits Window {
     width: 250px;
     height: 114px;
     background: #f8f8f8;
+    in property <bool> undecorated;
+    no-frame: undecorated;
     in property <string> status: "Drag this preview to another window.";
     callback start-drag();
 

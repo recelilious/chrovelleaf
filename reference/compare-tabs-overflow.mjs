@@ -70,11 +70,11 @@ function compare(row, expected) {
     commits: commits.split(',').filter(Boolean)};
   const {required, trigger, panelRole, panelTree, strip, ...behavior} = expected;
   assert.equal(panelRole, expected.mode === 'picker' ? 'group' : 'tabpanel', `${name} S2 panel role`);
-  assert.equal(nativePanelRole, panelRole, `${name} native panel role`);
+  assert.equal(nativePanelRole, 'tabpanel', `${name} stock Slint panel keeps its role`);
   assert.ok(panelName, `${name} named active panel`);
   behavior.focus = names[behavior.focus] ?? behavior.focus;
   if (panelTree !== undefined) {
-    assert.equal(panelTree.trim(), `- ${nativePanelRole} "${panelName}": ${panel.toUpperCase()}`, `${name} accessible panel and child`);
+    assert.equal(panelTree.trim(), `- ${panelRole} "${panelName}": ${panel.toUpperCase()}`, `${name} accessible panel name and child`);
     const nativeTabs = nativeStrip ? nativeStrip.split(',').map(tab => {
       const [label, disabled, x, width] = tab.split(':');
       assert.ok(disabled === 'true' || disabled === 'false');

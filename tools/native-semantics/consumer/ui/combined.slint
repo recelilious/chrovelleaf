@@ -1,0 +1,29 @@
+// SPDX-License-Identifier: Apache-2.0
+
+import { Divider, Heading, Picker, TabPanel, TableView, TreeView } from "@chrovelleaf";
+
+export component CombinedSemantics inherits Window {
+    title: "Chrovelleaf combined semantics";
+    width: 520px;
+    height: 500px;
+
+    Heading { x: 12px; y: 8px; text: "Inventory heading"; level: 2; }
+    Divider { x: 12px; y: 45px; width: 490px; }
+    Picker { trigger-x: 12px; trigger-y: 54px; label: "Category"; accessible-name: "Category"; }
+    TabPanel {
+        x: 12px; y: 125px; width: 490px; height: 35px;
+        key: "details"; selected-key: "details"; compact: true;
+        accessible-name: "Compact details";
+        Text { text: "Details body"; }
+    }
+    TableView {
+        x: 12px; y: 170px; width: 490px; height: 145px;
+        accessible-name: "Inventory";
+        columns: [{ key: "name", title: "Name", width: 180px }];
+    }
+    TreeView {
+        x: 12px; y: 330px; width: 490px; height: 145px;
+        accessible-name: "Folders";
+        items: [{ key: "projects", label: "Projects", accessible-label: "Projects", level: 1 }];
+    }
+}

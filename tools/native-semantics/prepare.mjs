@@ -11,16 +11,17 @@ import {parseArgs} from 'node:util';
 import {relocateManifest} from '../distribution/manifest.mjs';
 import {accessKitLicenses, applyChanges, upstream, widgets} from './patches.mjs';
 
-const {values: {menus}, positionals: [mode, input, output, checkout, ...extra]} = parseArgs({
+const {values: {menus, tables}, positionals: [mode, input, output, checkout, ...extra]} = parseArgs({
   allowPositionals: true,
-  options: {menus: {type: 'boolean'}},
+  options: {menus: {type: 'boolean'}, tables: {type: 'boolean'}},
 });
-assert(['stock', 'extended'].includes(mode) && input && output && extra.length === 0,
-  'Usage: node tools/native-semantics/prepare.mjs <stock|extended> <chrovelleaf-0.1.0.crate> <new directory> [candidate checkout] [--menus]');
+assert(['stock', 'extended'].includes(mode) && input && output && extra.length === 0 && !(menus && tables),
+  'Usage: node tools/native-semantics/prepare.mjs <stock|extended> <chrovelleaf-0.1.0.crate> <new directory> [candidate checkout] [--menus | --tables]');
 const source = resolve(input);
 const destination = resolve(output);
 const project = resolve(checkout ?? fileURLToPath(new URL('../../', import.meta.url)));
-const fixture = menus ? join(project, 'examples', 'menus-consumer')
+const example = menus ? 'menus-consumer' : tables ? 'tables' : null;
+const fixture = example ? join(project, 'examples', example)
   : join(project, 'tools', 'native-semantics', 'consumer');
 const lockfile = join(project, 'examples', 'consumer', 'Cargo.lock');
 
@@ -50,7 +51,7 @@ extract(source, destination);
 const chrovelleaf = join(destination, 'chrovelleaf-0.1.0');
 assert(existsSync(join(chrovelleaf, 'ui', 'chrovelleaf.slint')), 'Expected the Chrovelleaf 0.1.0 Cargo archive');
 const consumer = join(destination, 'consumer');
-if (!menus) {
+if (!example) {
   cpSync(fixture, consumer, {recursive: true});
 } else {
   mkdirSync(consumer);
@@ -63,10 +64,10 @@ if (!menus) {
   const sourceManifest = readFileSync(manifest, 'utf8');
   const relocated = relocateManifest(sourceManifest, new Set(['chrovelleaf']),
     path => resolve(fixture, path) === project, '../chrovelleaf-0.1.0');
-  assert.notEqual(relocated, sourceManifest, 'Expected a Chrovelleaf path dependency in the menus fixture');
+  assert.notEqual(relocated, sourceManifest, 'Expected a Chrovelleaf path dependency in ' + fixture);
   writeFileSync(manifest, relocated);
 }
-cpSync(menus ? join(fixture, 'Cargo.lock') : lockfile, join(consumer, 'Cargo.lock'));
+cpSync(example ? join(fixture, 'Cargo.lock') : lockfile, join(consumer, 'Cargo.lock'));
 if (mode === 'extended') {
   const vendor = join(destination, 'vendor');
   mkdirSync(vendor);

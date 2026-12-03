@@ -181,6 +181,52 @@ The comparator checks interior surface RGB exactly and modal backdrop RGB within
 
 Slint 1.19.1 exposes Group and Text as the closest accessible roles here. The reference exposes dialog, alertdialog and tooltip roles with linked labels and hides the background tree while modal. In-window pointer interception and Tab containment are implemented. Windows UI Automation exposed the named Overlay group and its Done and Continue buttons. It also exposed the background Before button while the modal was open. The host must manage assistive-technology isolation. Browser removal of a trigger leaves focus on the document. The native fixture verifies explicit host fallback for disabled or hidden triggers.
 
+## Dialog live exit
+
+`Dialog` keeps its children live during the fade, including their accessibility names, keyboard actions and pointer input. Dismissal releases Tab containment immediately. While focus is still inside, a fresh Escape press is consumed without another close notification when the shortcut is enabled. Auto-repeat and Escape from outside the dialog reach the application. The `restore-focus` callback can run when the children leave the window. Explicit host reduced motion still closes immediately. Keep `Dialog` mounted and bind its `open` property when composing it through a trigger. Alert, custom and fullscreen dialogs keep their existing lifecycle.
+
+If the application can move focus elsewhere during the fade, its existing `restore-focus` handler can check whether it should move focus back. With the `overlay-exit-paint` Cargo feature, a window can instead register a focus query against the pinned Slint runtime. This query also works in a window that never uses the paint sampler.
+
+```rust
+ui.global::<OverlayExitCapture>()
+    .on_has_visible_focus(chrovelleaf::overlays::exit_focus_guard(ui.as_weak()));
+```
+
+The query preserves a focused item that remains visible after Dialog content hides. Import and re-export the same `OverlayExitCapture` global used by the optional sampler below.
+
+## Popover live exit with composed content
+
+For fitting content whose pointer targets you control, keep `Popover` mounted through the fade. Set `live-content-exit` and bind each press control's `pointer-enabled` to the Popover's `pointer-interactive` output. The flag disables pointer press, hover and click focus. Keyboard focus, keyboard actions and accessible activation still follow the control's ordinary `enabled` property.
+
+```slint
+import { Button, Popover } from "@chrovelleaf";
+
+export component PopoverWindow inherits Window {
+    in-out property <bool> popup-open;
+    origin := Button {
+        x: 24px; y: 24px; text: "Open";
+        activated => { root.popup-open = true; }
+    }
+    popup := Popover {
+        open <=> root.popup-open;
+        live-content-exit: true;
+        anchor: { x: origin.absolute-position.x, y: origin.absolute-position.y,
+                  width: origin.width, height: origin.height };
+        initial-focus => { action.focus(); }
+        restore-focus => { origin.focus(); }
+        action := Button {
+            text: "Done";
+            pointer-enabled: popup.pointer-interactive;
+            activated => { popup.dismiss(); }
+        }
+    }
+}
+```
+
+Bind custom pointer handlers at the leaf, for example by combining `popup.pointer-interactive` with a custom `TouchArea`'s existing enablement. Slint 1.19.1 has no public pointer-only filter for a subtree. Controls whose pointer handling cannot be bound independently still use the default paint-only path. Keep that path for internally scrollable content that requires wheel pass-through during exit. A stock `Flickable` can continue consuming wheel input when it overflows.
+
+Live paint requires only the Slint composition above. To preserve a visible focus target selected outside the Popover during exit, check focus in the existing restore callback or register the optional pinned focus query shown for Dialog. Native reduced motion still removes the surface immediately.
+
 ## Retained exit paint
 
 The pinned S2 `src/Popover.tsx` fades and translates the same mounted content over 200 ms with the exit ease and `pointer-events: none`. React Aria keeps the popover mounted through `isExiting`. S2's pointer rule establishes the pointer behavior. Browser focus and accessible descendants during that interval need separate verification. [Pinned S2 Popover](https://github.com/adobe/react-spectrum/blob/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2/src/Popover.tsx) · [React Aria exit lifecycle](https://github.com/adobe/react-spectrum/blob/740c6c5c4a717ca8c82fc4d15d199f6166cd42dc/packages/react-aria-components/src/Popover.tsx)
