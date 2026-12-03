@@ -183,7 +183,7 @@ Slint 1.19.1 exposes Group and Text as the closest accessible roles here. The re
 
 ## Retained exit paint
 
-The pinned S2 `src/Popover.tsx` fades and translates the same mounted content over 200 ms with the exit ease and `pointer-events: none`. The native adapter must sample the content that exists when the close input arrives, including changes since the previous frame. The first and intermediate exit frames must retain the current content and its alpha over the current backdrop, with the overlay clipped and the live descendants excluded from focus, pointer input and the accessible tree. The final frame removes the content. Reopening restores the live child tree at the current animation progress. Reduced motion skips sampling and hides the child tree immediately. [Pinned S2 Popover](https://github.com/adobe/react-spectrum/blob/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2/src/Popover.tsx)
+The pinned S2 `src/Popover.tsx` fades and translates the same mounted content over 200 ms with the exit ease and `pointer-events: none`. The native adapter must sample the content that exists when the close input arrives, including changes since the previous frame. The first and intermediate exit frames must retain the current content and its alpha over the current backdrop, with the overlay clipped and the live descendants excluded from focus, pointer input and the accessible tree. The final frame removes the content. Reopening restores the live child tree at the current animation progress. Reduced motion skips sampling and hides the child tree immediately. [Pinned S2 Popover](https://github.com/adobe/react-spectrum/blob/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2/src/Popover.tsx) · [React Aria exit lifecycle](https://github.com/adobe/react-spectrum/blob/740c6c5c4a717ca8c82fc4d15d199f6166cd42dc/packages/react-aria-components/src/Popover.tsx)
 
 Enable the crate's `overlay-exit-paint` feature and import and re-export `OverlayExitCapture` in the host Slint file. Register the sampler once on each winit/software window:
 
@@ -198,7 +198,7 @@ The image is clipped to the panel and follows its opacity and slide. Chrome and 
 
 During the two capture passes, the active surface skips chrome covered by the opaque capture plate. Alpha reconstruction reads the white snapshot directly into the cropped black buffer and rejects changed origins, dimensions or window sizes between passes. A repaint of both backplates at close samples same-turn child changes. The software adapter produces a fixed copy of the child at dismissal, while S2 keeps rendering the mounted child until its exit finishes.
 
-Slint 1.19.1 exposes a full-window `Window::take_snapshot()` and no region or live subtree snapshot API. The software renderer allocates a premultiplied frame, redraws all items and converts it to straight RGBA for every call. A pixel already composited over a single opaque color cannot recover both the child color and its alpha. The two backplates preserve arbitrary child transparency and allow the backdrop to change during exit. [Window API](https://github.com/slint-ui/slint/blob/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/internal/core/api.rs#L838-L852) · [Software snapshot](https://github.com/slint-ui/slint/blob/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/internal/renderers/software/lib.rs#L1197-L1249)
+Slint 1.19.1 exposes a full-window `Window::take_snapshot()` and no region or live subtree snapshot API. The software renderer allocates a premultiplied frame, renders the full window and converts it to straight RGBA for every call. A pixel already composited over a single opaque color cannot recover both the child color and its alpha. The two backplates preserve arbitrary child transparency and allow the backdrop to change during exit. [Window API](https://github.com/slint-ui/slint/blob/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/internal/core/api.rs#L838-L852) · [Software snapshot](https://github.com/slint-ui/slint/blob/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/internal/renderers/software/lib.rs#L1197-L1249)
 
 ```powershell
 node reference/overlays.mjs "$evidence/exit-browser" --exit-paint-only
@@ -233,6 +233,17 @@ node reference/overlays.mjs "$evidence/browser" --exit-paint-only --exit-latency
 ```
 
 The Chromium comparator opens the pinned S2 fixture in a 640 × 440 viewport. It times a direct controlled close through the first `requestAnimationFrame` that reports opacity below `1 - 10/255`. This estimates the same color threshold but measures computed style on a browser frame callback. The native probe measures a desktop pixel change after directed input.
+
+The Windows 11 build 26200 run on 2026-12-03 used the shared development desktop with a reported 164 Hz refresh rate. It alternated the order of baseline `a4b3f39` and optimized `9e3a433` on successive trials. There were nine new processes per revision and scale. The physical buffers were 640 × 440 and 1280 × 880 at forced 1× and 2×. All 36 first changed pixels were intermediate colors.
+
+| Scale | First desktop change before, ms | First desktop change after, ms | Two sampler calls before, ms | Two sampler calls after, ms |
+| --- | ---: | ---: | ---: | ---: |
+| 1× | 67.3 (60.8–83.3) | 67.2 (55.6–85.4) | 5.85 (4.78–7.16) | 5.50 (4.49–7.91) |
+| 2× | 88.6 (72.4–98.0) | 81.8 (70.5–100.6) | 18.89 (17.97–25.70) | 17.67 (17.27–24.36) |
+
+Values are medians with observed ranges. The paired median sampler time fell by 0.66 ms at 1× and 0.84 ms at 2×, with lower sampler times in seven of nine pairs at each scale. At 2× the Escape dispatch returned in a median 22.7 ms after the change, including both sampler calls. The desktop timing varied widely, and the 1× median barely moved.
+
+Chromium 141.0.7390.37 at nine runs per scale reported median style changes at 56.3 ms (41.1–66.1) at 1× and 55.4 ms (49.9–66.8) at 2×. Its fixed 20 ms exit sample retained all 4320 marker pixels at opacity 0.987. Native 2× still showed a later median desktop change under this workload. The different clocks and polling prevent interpreting the gap as renderer time alone.
 
 ## Horizontal overflow and focus recovery
 

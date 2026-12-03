@@ -139,7 +139,9 @@ async fn verify_exit_paint(ui: &OverlayExitFixture, sample_calls: &Cell<u32>) {
         1
     );
 
+    let calls_before_exit = sample_calls.get();
     ui.invoke_dismiss();
+    assert_eq!(sample_calls.get(), calls_before_exit + 2);
     wait(20).await;
     let exit = exit_paint_pixels(ui, "exit20");
     assert!(

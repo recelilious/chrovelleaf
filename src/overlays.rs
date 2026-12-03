@@ -159,9 +159,14 @@ mod tests {
     #[test]
     fn crops_without_repositioning_viewport_overflow() {
         let frame = pixels(&[(255, 0, 0, 255), (0, 255, 0, 255)]);
-        let left = PanelCapture::new(&frame, [-1, 0, 2, 1]).unwrap();
+        let bounds = [-1, 0, 2, 1];
+        let left = PanelCapture::new(&frame, bounds)
+            .unwrap()
+            .finish(&frame, bounds)
+            .to_rgba8_premultiplied()
+            .unwrap();
         assert_eq!(
-            left.pixels.as_slice(),
+            left.as_slice(),
             &[Rgba8Pixel::default(), frame.as_slice()[0]]
         );
         assert!(PanelCapture::new(&frame, [3, 0, 1, 1]).is_none());
