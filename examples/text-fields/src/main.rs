@@ -17,6 +17,10 @@ fn main() -> Result<(), slint::PlatformError> {
         let app = application()?;
         app.show()?;
         fixture::verify(&app, true);
+        app.hide()?;
+        let form_app = application()?;
+        form_app.show()?;
+        fixture::verify_form_revalidation(&form_app);
         return Ok(());
     }
 

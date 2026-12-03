@@ -79,6 +79,7 @@ ComPtr<IUIAutomationElement> named(
 
 struct FixtureWindow {
     DWORD pid;
+    std::wstring_view title;
     HWND handle = nullptr;
 };
 
@@ -89,17 +90,18 @@ BOOL CALLBACK select_window(HWND window, LPARAM data) {
     if (owner != fixture.pid || !IsWindowVisible(window)) return TRUE;
     wchar_t title[128]{};
     GetWindowTextW(window, title, 128);
-    if (std::wstring_view(title) != L"Chrovelleaf native semantics") return TRUE;
+    if (std::wstring_view(title) != fixture.title) return TRUE;
     fixture.handle = window;
     return FALSE;
 }
 
-ComPtr<IUIAutomationElement> wait_for_tree(IUIAutomation* uia, DWORD pid) {
-    const auto positive = text_condition(uia, UIA_NamePropertyId, L"Ordinary button");
+ComPtr<IUIAutomationElement> wait_for_tree(IUIAutomation* uia, DWORD pid,
+    std::wstring_view title = L"Chrovelleaf native semantics", const wchar_t* ready_name = L"Ordinary button") {
+    const auto positive = text_condition(uia, UIA_NamePropertyId, ready_name);
     const auto deadline = GetTickCount64() + 15000;
     bool found_window = false;
     do {
-        FixtureWindow fixture{pid};
+        FixtureWindow fixture{pid, title};
         EnumWindows(select_window, reinterpret_cast<LPARAM>(&fixture));
         if (fixture.handle) {
             found_window = true;
@@ -114,7 +116,7 @@ ComPtr<IUIAutomationElement> wait_for_tree(IUIAutomation* uia, DWORD pid) {
         Sleep(100);
     } while (GetTickCount64() < deadline);
     throw std::runtime_error(found_window
-        ? "Timed out waiting for the Ordinary button in the fixture UIA tree"
+        ? "Timed out waiting for the named control in the fixture UIA tree"
         : "Timed out waiting for the native fixture window");
 }
 
@@ -202,12 +204,14 @@ void verify(IUIAutomation* uia, DWORD pid, bool extended) {
 }
 
 #include "disclosure-uia.h"
+#include "form-validation-uia.h"
 
 int wmain(int argc, wchar_t** argv) {
     if ((argc != 3 && argc != 4)
         || (std::wstring_view(argv[2]) != L"extended" && std::wstring_view(argv[2]) != L"stock")
-        || (argc == 4 && std::wstring_view(argv[3]) != L"--disclosure")) {
-        std::fprintf(stderr, "Usage: uia.exe <fixture PID> <stock|extended> [--disclosure]\n");
+        || (argc == 4 && std::wstring_view(argv[3]) != L"--disclosure"
+            && std::wstring_view(argv[3]) != L"--form-validation")) {
+        std::fprintf(stderr, "Usage: uia.exe <fixture PID> <stock|extended> [--disclosure|--form-validation]\n");
         return 2;
     }
     check(CoInitializeEx(nullptr, COINIT_MULTITHREADED), "initialize COM");
@@ -218,7 +222,8 @@ int wmain(int argc, wchar_t** argv) {
               "initialize UI Automation");
         check(uia->put_ConnectionTimeout(2000), "set UIA connection timeout");
         check(uia->put_TransactionTimeout(2000), "set UIA transaction timeout");
-        const auto verify_fixture = argc == 4 ? verify_disclosure : verify;
+        const auto verify_fixture = argc == 3 ? verify
+            : std::wstring_view(argv[3]) == L"--disclosure" ? verify_disclosure : verify_form_validation;
         verify_fixture(uia.Get(), std::stoul(argv[1]), std::wstring_view(argv[2]) == L"extended");
     } catch (const std::exception& error) {
         std::fprintf(stderr, "%s\n", error.what());

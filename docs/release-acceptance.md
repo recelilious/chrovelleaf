@@ -707,10 +707,10 @@ Run the example with `cargo run --locked --manifest-path examples/text-fields/Ca
 
 | Import | Windows | WSLg Wayland | WSLg XWayland | Remaining family checks |
 | --- | --- | --- | --- | --- |
-| `Form` | Compared [79][evidence-79] [80][evidence-80] [81][evidence-81] [82][evidence-82] | Compared [79][evidence-79] [80][evidence-80] [82][evidence-82] | Compared [79][evidence-79] [80][evidence-80] [82][evidence-82] | [Form error and required-state relationships](#form-error-and-required-state-relationships) |
-| `SearchField` | Compared [79][evidence-79] [80][evidence-80] [83][evidence-83] [81][evidence-81] [84][evidence-84] | Compared [79][evidence-79] [80][evidence-80] [83][evidence-83] | Compared [79][evidence-79] [80][evidence-80] [83][evidence-83] | [Physical text editing and composition](#physical-text-editing-and-composition), [Form error and required-state relationships](#form-error-and-required-state-relationships) |
-| `TextArea` | Compared [79][evidence-79] [80][evidence-80] [83][evidence-83] [81][evidence-81] | Compared [79][evidence-79] [80][evidence-80] [83][evidence-83] | Compared [79][evidence-79] [80][evidence-80] [83][evidence-83] | [Physical text editing and composition](#physical-text-editing-and-composition), [Form error and required-state relationships](#form-error-and-required-state-relationships) |
-| `TextField` | Compared [79][evidence-79] [80][evidence-80] [83][evidence-83] [81][evidence-81] | Compared [79][evidence-79] [80][evidence-80] [83][evidence-83] | Compared [79][evidence-79] [80][evidence-80] [83][evidence-83] | [Physical text editing and composition](#physical-text-editing-and-composition), [Form error and required-state relationships](#form-error-and-required-state-relationships) |
+| `Form` | Compared [79][evidence-79] [80][evidence-80] [81][evidence-81] [82][evidence-82] [83][evidence-83] | Compared [79][evidence-79] [80][evidence-80] [84][evidence-84] [83][evidence-83] | Compared [79][evidence-79] [80][evidence-80] [84][evidence-84] [83][evidence-83] | [Form error and required-state relationships](#form-error-and-required-state-relationships) |
+| `SearchField` | Compared [79][evidence-79] [80][evidence-80] [85][evidence-85] [81][evidence-81] [86][evidence-86] [82][evidence-82] | Compared [79][evidence-79] [80][evidence-80] [85][evidence-85] [84][evidence-84] | Compared [79][evidence-79] [80][evidence-80] [85][evidence-85] [84][evidence-84] | [Physical text editing and composition](#physical-text-editing-and-composition), [Form error and required-state relationships](#form-error-and-required-state-relationships) |
+| `TextArea` | Compared [79][evidence-79] [80][evidence-80] [85][evidence-85] [81][evidence-81] [82][evidence-82] | Compared [79][evidence-79] [80][evidence-80] [85][evidence-85] [84][evidence-84] | Compared [79][evidence-79] [80][evidence-80] [85][evidence-85] [84][evidence-84] | [Physical text editing and composition](#physical-text-editing-and-composition), [Form error and required-state relationships](#form-error-and-required-state-relationships) |
+| `TextField` | Compared [79][evidence-79] [80][evidence-80] [85][evidence-85] [81][evidence-81] [82][evidence-82] | Compared [79][evidence-79] [80][evidence-80] [85][evidence-85] [84][evidence-84] | Compared [79][evidence-79] [80][evidence-80] [85][evidence-85] [84][evidence-84] | [Physical text editing and composition](#physical-text-editing-and-composition), [Form error and required-state relationships](#form-error-and-required-state-relationships) |
 
 ### Physical text editing and composition
 
@@ -724,11 +724,13 @@ Windows Microsoft Pinyin candidate bounds were measured for SearchField. Targete
 
 ### Form error and required-state relationships
 
-Native errors and required states use a shared description channel, while the browser uses separate state and ID relationships.
+**Recorded evidence** Packaged Windows UIA and Fedora WSLg Wayland and XWayland verified first-invalid focus, correction and reset. Stock exposes state and the visible message in its description. The optional native adapter adds typed state and a relationship to the visible help or error.
 
-**Reproduce** Submit invalid and then corrected fields in the packaged fixture. Record first-invalid focus and visible errors, then trace screen-reader descriptions and required state before and after reset.
+Spoken announcements, braille output and localized required-error phrasing still need verification with native assistive technology.
 
-**Areas** input, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](text-fields-verification.md#results) · [#176](https://github.com/recelilious/chrovelleaf/issues/176)
+**Reproduce** Run the packaged invalid, corrected and reset sequence with a screen reader and braille display. Record the announcement order and localized required message when focus moves to the first failing field.
+
+**Areas** input, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](form-validation-verification.md#observations) · [#176](https://github.com/recelilious/chrovelleaf/issues/176)
 
 ## Drag, drop and file triggers
 
@@ -738,9 +740,9 @@ Run the example with `cargo run --locked --manifest-path examples/transfer/Cargo
 
 | Import | Windows | WSLg Wayland | WSLg XWayland | Remaining family checks |
 | --- | --- | --- | --- | --- |
-| `DragPreview` | Compared [85][evidence-85] [86][evidence-86] [87][evidence-87] | Compared [85][evidence-85] [86][evidence-86] [87][evidence-87] | Compared [85][evidence-85] [86][evidence-86] [87][evidence-87] | [External transfer peers and negotiated operations](#external-transfer-peers-and-negotiated-operations), [Transfer geometry and chooser focus](#transfer-geometry-and-chooser-focus), [Outgoing X11 desktop interoperability and WSLg extensions](#outgoing-x11-desktop-interoperability-and-wslg-extensions) |
-| `DropZone` | Compared [85][evidence-85] [86][evidence-86] [87][evidence-87] | Compared [85][evidence-85] [86][evidence-86] [87][evidence-87] | Compared [85][evidence-85] [86][evidence-86] [87][evidence-87] | [External transfer peers and negotiated operations](#external-transfer-peers-and-negotiated-operations), [Transfer geometry and chooser focus](#transfer-geometry-and-chooser-focus), [Outgoing X11 desktop interoperability and WSLg extensions](#outgoing-x11-desktop-interoperability-and-wslg-extensions) |
-| `FileTrigger` | Compared [85][evidence-85] [86][evidence-86] [87][evidence-87] | Compared [85][evidence-85] [86][evidence-86] [87][evidence-87] | Compared [85][evidence-85] [86][evidence-86] [87][evidence-87] | [Transfer geometry and chooser focus](#transfer-geometry-and-chooser-focus) |
+| `DragPreview` | Compared [87][evidence-87] [88][evidence-88] [89][evidence-89] | Compared [87][evidence-87] [88][evidence-88] [89][evidence-89] | Compared [87][evidence-87] [88][evidence-88] [89][evidence-89] | [External transfer peers and negotiated operations](#external-transfer-peers-and-negotiated-operations), [Transfer geometry and chooser focus](#transfer-geometry-and-chooser-focus), [Outgoing X11 desktop interoperability and WSLg extensions](#outgoing-x11-desktop-interoperability-and-wslg-extensions) |
+| `DropZone` | Compared [87][evidence-87] [88][evidence-88] [89][evidence-89] | Compared [87][evidence-87] [88][evidence-88] [89][evidence-89] | Compared [87][evidence-87] [88][evidence-88] [89][evidence-89] | [External transfer peers and negotiated operations](#external-transfer-peers-and-negotiated-operations), [Transfer geometry and chooser focus](#transfer-geometry-and-chooser-focus), [Outgoing X11 desktop interoperability and WSLg extensions](#outgoing-x11-desktop-interoperability-and-wslg-extensions) |
+| `FileTrigger` | Compared [87][evidence-87] [88][evidence-88] [89][evidence-89] | Compared [87][evidence-87] [88][evidence-88] [89][evidence-89] | Compared [87][evidence-87] [88][evidence-88] [89][evidence-89] | [Transfer geometry and chooser focus](#transfer-geometry-and-chooser-focus) |
 
 ### External transfer peers and negotiated operations
 
@@ -872,9 +874,11 @@ Issue links reflect the 2026-12-03 acceptance review. The linked issue keeps its
 [evidence-79]: text-fields-verification.md#results
 [evidence-80]: text-fields-contract.md
 [evidence-81]: ../research/text-fields-browser.json
-[evidence-82]: public-part-comparisons.md#form
-[evidence-83]: ../research/text-fields-comparison.json
-[evidence-84]: text-fields-verification.md#windows-microsoft-pinyin-desktop-check
-[evidence-85]: transfer.md#local-platform-evidence
-[evidence-86]: transfer.md#per-state-pixel-comparison
-[evidence-87]: transfer.md#known-differences
+[evidence-82]: form-validation-verification.md#windows-uia
+[evidence-83]: public-part-comparisons.md#form
+[evidence-84]: form-validation-verification.md#fedora-wslg-at-spi
+[evidence-85]: ../research/text-fields-comparison.json
+[evidence-86]: text-fields-verification.md#windows-microsoft-pinyin-desktop-check
+[evidence-87]: transfer.md#local-platform-evidence
+[evidence-88]: transfer.md#per-state-pixel-comparison
+[evidence-89]: transfer.md#known-differences

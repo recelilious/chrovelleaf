@@ -18,7 +18,7 @@ S2 1.8.2 delegates these semantics to React Aria. The relevant S2 sources are `s
 
 ## Prepare a fresh consumer
 
-Use Node.js, Cargo and `tar` from the project checkout. Fetch the locked Windows and Linux dependencies once to make all six patch inputs available in Cargo's registry archive cache. The installer works offline using those archives. It checks each archive's SHA-256 and recorded Git revision, and every change must match exactly one source location. It creates a new directory and leaves the Cargo cache and input Chrovelleaf archive intact.
+Use Node.js, Cargo and `tar` from the project checkout. Fetch the locked Windows and Linux dependencies once to make the seven patch inputs available in Cargo's registry archive cache. The installer works offline using those archives. It checks each archive's SHA-256 and recorded Git revision, and every change must match exactly one source location. It creates a new directory and leaves the Cargo cache and input Chrovelleaf archive intact.
 
 ```sh
 cargo fetch --locked --manifest-path examples/consumer/Cargo.toml --target x86_64-pc-windows-msvc
@@ -32,7 +32,9 @@ cargo build --offline --manifest-path /tmp/chrovelleaf-extended/consumer/Cargo.t
 
 On Windows substitute absolute scratch paths. If `CARGO_TARGET_DIR` is set, use its `package/` directory for the archive. Use a separate target directory per mode or save the first executable before building the second. Each mode generates an independent lockfile from the project's locked consumer dependency set. After the initial build resolves the path overrides, subsequent builds can use `--offline --locked`. The sample emits `chrovelleaf-native-semantics` on Linux and `chrovelleaf-native-semantics.exe` on Windows. The fixture imports public Divider, Heading, Meter and Checkbox from the archive. Stock mode uses the original archive. Extended mode applies widget changes to the extracted copy and adds Cargo path overrides to the example application's manifest.
 
-Run the prepared example with `--combined` to open a single window containing a heading, separator, picker, compact tab panel, table and tree. The standard extended setup includes the table and tree adapter changes in the same six patched dependencies used by the other controls. Use `--menus` or `--tables` on the preparation command to stage the respective family demonstration. Each demonstration uses the same widget sources and adapters for the selected mode.
+Run the prepared example with `--combined` to open a single window containing a heading, separator, picker, compact tab panel, table and tree. Use `--menus` or `--tables` on the preparation command to stage the respective family demonstration. Each demonstration uses the same widget sources and adapters for the selected mode.
+
+Run the prepared example with `--form-validation` to open a Form with native and ARIA validation controls. The extended editor exposes required and invalid states and a relationship to the currently visible help or error. The installer composes the form adapters with Disclosure, menus, Tabs, Table and Tree. [Form verification](form-validation-verification.md)
 
 On Windows 11, a separately created Cargo application used the standard extended sources through its own workspace manifest and its own Slint and Rust entry points. In its running winit/software window, UI Automation reported the heading as Text, a Separator, the picker as Button, the compact panel as Group, Inventory as Table, Folders as Tree and its Projects child as TreeItem. Reproduce the seven name and role checks with the prepared extended example:
 
