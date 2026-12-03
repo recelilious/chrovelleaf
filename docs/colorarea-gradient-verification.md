@@ -40,7 +40,13 @@ A single 720 × 560 area occupies a 744 × 584 software window at 1×. Each batc
 | HSL | 38.29 → 42.44 ms | 39.43 → 43.30 ms | 30.62 → 30.61 MiB | 22%/40% → 23%/30% |
 | HSB | 38.71 → 43.24 ms | 39.42 → 50.97 ms | 30.83 → 30.68 MiB | 39%/41% → 30%/57% |
 
-The cylindrical brushes improved the pixel results with higher sampled snapshot costs. The host CPU readings also varied, especially in the HSB update run. Physical presentation and input latency require separate measurements.
+The cylindrical brushes improved the pixel results with higher sampled snapshot costs. In a second run, the before and after executables shared one desktop guard and ran consecutively. The HSB CPU readings were closer in this run, and both cylindrical spaces again took longer. The second run's peak working sets ranged from 30.55 to 31.13 MiB. Physical presentation and input latency require separate measurements.
+
+| Space | Repeat static median before → after | Repeat update median before → after | Host CPU at endpoints before → after |
+| --- | ---: | ---: | ---: |
+| RGB | 38.72 → 39.80 ms | 40.31 → 42.52 ms | 9%/36% → 42%/41% |
+| HSL | 40.82 → 43.60 ms | 44.15 → 45.18 ms | 51%/60% → 47%/55% |
+| HSB | 40.31 → 45.53 ms | 43.15 → 48.18 ms | 49%/42% → 45%/43% |
 
 ## Reproduce
 
