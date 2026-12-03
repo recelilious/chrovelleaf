@@ -14,6 +14,7 @@ const labels = query.has('long')
   : original;
 const count = Number(query.get('count') ?? labels.length);
 const keys = labels.slice(0, count).map((label, index) => ({key: `k${index}`, label}));
+const disabledKeys = new Set(query.get('disabled-keys')?.split(','));
 const events = [];
 window.breadcrumbProbe = {events};
 if (query.has('held-font')) {
@@ -30,10 +31,12 @@ function trail(items) {
   return <Provider locale={rtl ? 'ar' : 'en-US'} background="base"
     UNSAFE_style={{'--s2-font-family-sans': 'Arial'}}
     router={{navigate(value) {record('route', value);}}}>
+    {query.has('folder-keys') && <button id="before" style={{position: 'absolute', top: 300}}>Before breadcrumbs</button>}
     <Breadcrumbs aria-label="Location" size={query.get('size') ?? 'M'}
       UNSAFE_style={{width: '100%'}} isDisabled={query.has('disabled')}
       onAction={value => record('action', value)}>
-      {items.map(({key, label}) => <Breadcrumb key={key} id={key} href={'#' + key}>
+      {items.map(({key, label}) => <Breadcrumb key={key} id={key} href={'#' + key}
+        {...(disabledKeys.has(key) ? {isDisabled: true} : {})}>
         <span data-probe-key={key}>{label}</span>
       </Breadcrumb>)}
     </Breadcrumbs>

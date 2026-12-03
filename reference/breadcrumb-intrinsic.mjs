@@ -12,6 +12,7 @@ assert(dependencyDir && outputDir, 'Provide the reference dependencies and an ev
 const [dependencies, output] = [resolve(dependencyDir), resolve(outputDir)];
 const traceRenderer = mode === '--trace-renderer';
 const probeMount = mode === '--mount';
+const probeFolder = mode === '--folder-keys';
 assert(!probeMount || fontFile, 'The mount probe requires a local font file');
 const mountFont = probeMount ? await readFile(resolve(fontFile)) : null;
 const load = createRequire(join(dependencies, 'package.json'));
@@ -102,6 +103,7 @@ async function snapshot(page) {
         return {kind: folder ? 'folder' : node.matches('[data-current]') ? 'current' : 'ancestor',
           key: key(node) ?? (link?.getAttribute('href')?.slice(1) || null),
           label: folder ? folder.getAttribute('aria-label') : node.textContent,
+          disabled: folder ? folder.disabled : link?.getAttribute('aria-disabled') === 'true',
           labelWidth: link ? rect(link).width : null,
           labelFont: getComputedStyle(link ?? node.firstElementChild ?? node).font,
           glyph: glyph ? {width: rect(glyph).width, gap: getComputedStyle(glyph).marginInlineStart} : null,
@@ -120,6 +122,7 @@ async function snapshot(page) {
       },
       menu: [...document.querySelectorAll('[role=menuitem]')].filter(node => !node.closest('[data-exiting]')).map(node => ({
         key: node.dataset.key ?? key(node), label: node.textContent,
+        disabled: node.getAttribute('aria-disabled') === 'true',
       })),
       focus: document.activeElement === document.body ? 'body'
         : document.activeElement.matches('ol[aria-label="Location"] > li > button') ? 'folder'
@@ -163,6 +166,89 @@ async function dismiss(page, menu) {
     await page.mouse.click(674, 430);
     await menu.waitFor({state: 'hidden', timeout: 3000});
   }
+}
+
+async function captureFolderKeys(context, chromiumVersion) {
+  const profiles = {};
+  for (const size of ['M', 'L']) {
+    for (const direction of ['ltr', 'rtl']) {
+      const page = await context.newPage();
+      const query = `size=${size}&${direction}&count=6&width=120&folder-keys`;
+      const folder = page.locator('ol[aria-label="Location"] > li button');
+      const menu = page.getByRole('menu');
+      const press = async key => {
+        await page.keyboard.press(key);
+        await settle(page);
+        return snapshot(page);
+      };
+      const open = async key => {
+        await folder.focus();
+        await page.keyboard.press(key);
+        await menu.waitFor({timeout: 2000});
+        await settle(page);
+        return snapshot(page);
+      };
+      const click = async target => {
+        const box = await target.boundingBox();
+        assert(box, 'The directed pointer target is painted');
+        await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+        await settle(page);
+        return snapshot(page);
+      };
+      try {
+        await page.goto(`${origin}/?${query}&disabled-keys=k1,k4`);
+        const down = await open('ArrowDown');
+        const skipped = await press('ArrowDown');
+        const disabledRow = await click(menu.getByRole('menuitem', {name: 'Documents'}));
+        await press('Escape');
+        await menu.waitFor({state: 'hidden'});
+        await page.locator('ol[aria-label="Location"] > li button:focus').waitFor({timeout: 3000});
+        const escaped = await snapshot(page);
+        const up = await open('ArrowUp');
+        await resize(page, 600);
+        const resized = await snapshot(page);
+        await press('Escape');
+        await menu.waitFor({state: 'hidden'});
+        await page.locator('ol[aria-label="Location"] > li button:focus').waitFor({timeout: 3000});
+        const restored = await snapshot(page);
+        const reopened = await press('ArrowDown');
+        const activated = await press('Enter');
+        await menu.waitFor({state: 'hidden'});
+        await page.locator('ol[aria-label="Location"] > li button:focus').waitFor({timeout: 3000});
+        const activatedFocus = await snapshot(page);
+        await open('ArrowDown');
+        const pointerActivation = await click(menu.getByRole('menuitem', {name: 'Shared'}));
+        await menu.waitFor({state: 'hidden'});
+
+        await page.goto(`${origin}/?${query}&disabled-keys=k2`);
+        const middle = [await open('ArrowDown'), await press('ArrowDown'), await press('ArrowUp')];
+        await dismiss(page, menu);
+
+        await page.goto(`${origin}/?${query}&disabled-keys=k1,k2,k3,k4`);
+        const allDisabledDown = [await open('ArrowDown'), await press('Enter')];
+        await dismiss(page, menu);
+        const allDisabledUp = [await open('ArrowUp'), await press('Enter')];
+        await dismiss(page, menu);
+
+        await page.goto(`${origin}/?${query}&disabled`);
+        await folder.waitFor();
+        await page.locator('#before').focus();
+        const disabledTab = await press('Tab');
+        const disabledClick = await click(folder);
+        const disabledArrows = [await press('ArrowDown'), await press('ArrowUp')];
+        await resize(page, 600);
+        const disabledResize = await snapshot(page);
+        profiles[`${size}-${direction}`] = {
+          down, skipped, disabledRow, escaped, up, resized, restored, reopened, activated, activatedFocus,
+          pointerActivation, middle, allDisabledDown, allDisabledUp, disabledTab, disabledClick, disabledArrows,
+          disabledResize,
+        };
+      } finally {
+        await page.close();
+      }
+    }
+  }
+  return {upstream: s2, chromium: chromiumVersion, profiles};
 }
 
 async function captureMounts(context, chromiumVersion) {
@@ -244,7 +330,15 @@ async function captureMounts(context, chromiumVersion) {
           await resize(page, width - 1);
           await resize(page, width);
           phases.afterResize = await snapshot(page);
-          cases[`${size}-${width}-${phase}`] = {phases, ax, folderKeys, timeline, activation};
+          await folder.focus();
+          await page.keyboard.press('Enter');
+          const resizedMenu = page.getByRole('menu');
+          await resizedMenu.waitFor();
+          const afterResizeFolderKeys = (await snapshot(page)).menu.map(row => row.key);
+          await dismiss(page, resizedMenu);
+          cases[`${size}-${width}-${phase}`] = {
+            phases, ax, folderKeys, afterResizeFolderKeys, timeline, activation,
+          };
         } finally {
           releaseFont();
           await page.close();
@@ -369,6 +463,10 @@ try {
     const mount = await captureMounts(context, browser.version());
     await writeFile(join(output, 'mount.json'), JSON.stringify(mount, null, 2) + '\n');
     console.log(`Captured ${Object.keys(mount.cases).length} Breadcrumbs mount cases with a real font load.`);
+  } else if (probeFolder) {
+    const keys = await captureFolderKeys(context, browser.version());
+    await writeFile(join(output, 'folder-keys.json'), JSON.stringify(keys, null, 2) + '\n');
+    console.log(`Captured Breadcrumbs folder keys in ${Object.keys(keys.profiles).length} profiles.`);
   } else {
     await captureWidths(context, browser.version());
   }
