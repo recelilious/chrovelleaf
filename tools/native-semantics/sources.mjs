@@ -6,6 +6,7 @@ import {existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync} from 'n
 import {homedir} from 'node:os';
 import {join} from 'node:path';
 import {applyPointerGate} from '../overlay-pointer-gate/apply.mjs';
+import {actionBarWidgets} from './action-bar-patches.mjs';
 import {accessKitLicenses, applyChanges, upstream, widgets} from './patches.mjs';
 
 export const chrovelleafDirectory = 'chrovelleaf-0.1.0';
@@ -45,7 +46,7 @@ function writeNotice(path, revision, changes) {
     + 'Modified files: ' + [...new Set(changes.map(([file]) => file))].join(', ') + '\n');
 }
 
-export function prepareSources({archive, destination, registry, requirePointer = false}) {
+export function prepareSources({archive, destination, registry, requirePointer = false, requireActionBar = false}) {
   for (const input of registry ?? []) verifyRegistryArchive(input);
   extract(archive, destination);
   const chrovelleaf = join(destination, chrovelleafDirectory);
@@ -67,10 +68,15 @@ export function prepareSources({archive, destination, registry, requirePointer =
     }
   }
 
-  applyChanges(chrovelleaf, widgets);
+  const actionBar = readFileSync(join(chrovelleaf, 'ui/controls/action-bar.slint'), 'utf8');
+  const supportsActionBarExit = actionBar.includes('out property <bool> presented:')
+    && actionBar.includes('            actions := ActionButtonGroup {');
+  assert(supportsActionBarExit || !requireActionBar, 'The actions archive must include collection exit clipping.');
+  const controlChanges = supportsActionBarExit ? [...widgets, ...actionBarWidgets] : widgets;
+  applyChanges(chrovelleaf, controlChanges);
   const vcs = join(chrovelleaf, '.cargo_vcs_info.json');
   const revision = existsSync(vcs) ? JSON.parse(readFileSync(vcs, 'utf8')).git.sha1 : 'Unavailable';
-  writeNotice(chrovelleaf, revision, widgets);
+  writeNotice(chrovelleaf, revision, controlChanges);
   const layer = readFileSync(join(chrovelleaf, 'ui/overlays/layer.slint'), 'utf8');
   const pointer = layer.includes('out property <bool> pointer-interactive:');
   assert(pointer || !requirePointer, 'This Chrovelleaf source does not support the composed Popover overlay');

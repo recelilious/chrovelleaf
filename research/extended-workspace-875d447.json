@@ -1,0 +1,235 @@
+{
+  "issue": 220,
+  "checkedOn": "2026-12-03",
+  "sourceArchive": {
+    "revision": "875d44746a7b7f4f624865e17d7a88467808cae5",
+    "sha256": "c40869202c79eea0e00ba1dc77ab5c219da7d98c2e4402876c77811bd3154b64",
+    "members": 164
+  },
+  "bundle": {
+    "name": "chrovelleaf-extended-0.1.0-v1.tar.gz",
+    "format": "chrovelleaf-extended-source-v1",
+    "sha256": "9db8b254bab6e8dead0811a8785ccabc080ddd7aa562133fe3eecae6d3d8420d",
+    "members": 25,
+    "sameBytesFromTwoAssemblies": true,
+    "preparedTreeSha256": "8224d11d36cd792f6c670129be8b8b052b06e3827e14c649243c22833b03ec70",
+    "actionBarPatchSha256": "f7e60e977f1fa12e9999c456160298805fcb957877b0c19f0b518e002c91a49b"
+  },
+  "registryArchives": [
+    {
+      "name": "i-slint-common",
+      "version": "1.19.1",
+      "commit": "5d235f5fbf237c74d18c1c6af4dd1821fe46acd0",
+      "sha256": "676891b286d16a92564780d48b8890f2eca3a49f02b5ecdaa0201e84cb9c10b0"
+    },
+    {
+      "name": "i-slint-compiler",
+      "version": "1.19.1",
+      "commit": "5d235f5fbf237c74d18c1c6af4dd1821fe46acd0",
+      "sha256": "1667da24d1930e9f28e41a987e74611c6c923598d7c67a338ed585ad8b43a900"
+    },
+    {
+      "name": "i-slint-core",
+      "version": "1.19.1",
+      "commit": "5d235f5fbf237c74d18c1c6af4dd1821fe46acd0",
+      "sha256": "8764dedbc051cd5813c320dfe91e0c5be99169f171e1385c6fc183ae7e1b90ba"
+    },
+    {
+      "name": "i-slint-backend-winit",
+      "version": "1.19.1",
+      "commit": "5d235f5fbf237c74d18c1c6af4dd1821fe46acd0",
+      "sha256": "2d170c0918bd38f3afd3dcced2056f8741b8652867ab2554d58a47ad870eab09"
+    },
+    {
+      "name": "accesskit_consumer",
+      "version": "0.39.2",
+      "commit": "f3026222559c7f5f46d8f25cb7404de68eb149f0",
+      "sha256": "f3da8f27636015191b2264ee1df681503170a632cafd832fdc1edfdd4e3a2fd3"
+    },
+    {
+      "name": "accesskit_atspi_common",
+      "version": "0.21.1",
+      "commit": "f3026222559c7f5f46d8f25cb7404de68eb149f0",
+      "sha256": "24f5baf62e34a4a6c30e3d697e4782f821a7337049c44c3b40576a27dfbb580d"
+    },
+    {
+      "name": "accesskit_windows",
+      "version": "0.35.2",
+      "commit": "f3026222559c7f5f46d8f25cb7404de68eb149f0",
+      "sha256": "498668b90da9995302a0055aaecad4756932333da2ddef6baee1c00844c430fc"
+    }
+  ],
+  "independentWorkspaces": {
+    "regression": "workspace.test.mjs passed with the actual bundle and checksum-pinned sources. It exercises standalone and two-member workspaces, rejects a missing ActionBar module, and checks the patched tree and Cargo dependency roles.",
+    "probe": "A separate two-member workspace built the actions fixture with a fresh root Cargo.lock and the extracted bundle CLI.",
+    "profile": "dev",
+    "windows": {
+      "package": "chrovelleaf-actions",
+      "target": "x86_64-pc-windows-msvc",
+      "sources": [
+        "i-slint-common",
+        "i-slint-compiler",
+        "i-slint-core",
+        "i-slint-backend-winit",
+        "accesskit_consumer",
+        "accesskit_windows",
+        "chrovelleaf"
+      ],
+      "edges": [
+        {
+          "package": "chrovelleaf-actions",
+          "dependency": "chrovelleaf",
+          "kind": "build"
+        },
+        {
+          "package": "chrovelleaf-actions",
+          "dependency": "slint",
+          "kind": "runtime"
+        },
+        {
+          "package": "chrovelleaf-actions",
+          "dependency": "slint-build",
+          "kind": "build"
+        }
+      ],
+      "lockSha256": "58b93a3df4eab83fe5996ffa87db711719aa374445c8288b5dc232ad3657802d",
+      "executableSha256": "5dfa8f5ebac3e0600b9a7cae9ab3ca62825016b3b71b8b4899556da447359520",
+      "directedSelfTest": "passed",
+      "provider": "UI Automation",
+      "slowdown": 24,
+      "lateExit": {
+        "copyOffscreen": false,
+        "copyPresent": true,
+        "sampledAfterMs": 3621,
+        "clearPresent": true,
+        "labelPresent": true
+      },
+      "invokedOriginalHandle": true,
+      "removedAfterExit": true,
+      "staleAction": "System.Windows.Automation.ElementNotEnabledException",
+      "staleActionDelivered": false
+    },
+    "wayland": {
+      "package": "chrovelleaf-actions",
+      "target": "x86_64-unknown-linux-gnu",
+      "sources": [
+        "i-slint-common",
+        "i-slint-compiler",
+        "i-slint-core",
+        "i-slint-backend-winit",
+        "accesskit_consumer",
+        "accesskit_atspi_common",
+        "chrovelleaf"
+      ],
+      "edges": [
+        {
+          "package": "chrovelleaf-actions",
+          "dependency": "chrovelleaf",
+          "kind": "build"
+        },
+        {
+          "package": "chrovelleaf-actions",
+          "dependency": "slint",
+          "kind": "runtime"
+        },
+        {
+          "package": "chrovelleaf-actions",
+          "dependency": "slint-build",
+          "kind": "build"
+        }
+      ],
+      "lockSha256": "7f14f2aa85f5e245686908fda65f7dedd26f5035fa3b8521030b1124393eaa5b",
+      "executableSha256": "3e333d49c1fd30f7aa7a6399c0351a25f31bc9a3f08b6be06bece259cf6d8599",
+      "directedSelfTest": "passed",
+      "provider": "AT-SPI",
+      "slowdown": 24,
+      "lateExit": {
+        "sampledAfterMs": 3689,
+        "copyPresent": true,
+        "clearPresent": true,
+        "labelPresent": true,
+        "copy": {
+          "role": "button",
+          "name": "Copy",
+          "states": [
+            "enabled",
+            "focusable",
+            "sensitive",
+            "showing",
+            "visible"
+          ]
+        }
+      },
+      "invokedOriginalHandle": true,
+      "removedAfterExit": true,
+      "staleAction": {
+        "error": "atspi_error: The application no longer exists (0)"
+      },
+      "staleActionDelivered": false,
+      "endpoint": "/run/user/1000/wayland-0"
+    },
+    "xwayland": {
+      "package": "chrovelleaf-actions",
+      "target": "x86_64-unknown-linux-gnu",
+      "sources": [
+        "i-slint-common",
+        "i-slint-compiler",
+        "i-slint-core",
+        "i-slint-backend-winit",
+        "accesskit_consumer",
+        "accesskit_atspi_common",
+        "chrovelleaf"
+      ],
+      "edges": [
+        {
+          "package": "chrovelleaf-actions",
+          "dependency": "chrovelleaf",
+          "kind": "build"
+        },
+        {
+          "package": "chrovelleaf-actions",
+          "dependency": "slint",
+          "kind": "runtime"
+        },
+        {
+          "package": "chrovelleaf-actions",
+          "dependency": "slint-build",
+          "kind": "build"
+        }
+      ],
+      "lockSha256": "7f14f2aa85f5e245686908fda65f7dedd26f5035fa3b8521030b1124393eaa5b",
+      "executableSha256": "6fbf8be3d9b2ad288b3ea181c2acf43173347a78af3bc303b77a12dfbcd72085",
+      "directedSelfTest": "passed",
+      "provider": "AT-SPI",
+      "slowdown": 24,
+      "lateExit": {
+        "sampledAfterMs": 3684,
+        "copyPresent": true,
+        "clearPresent": true,
+        "labelPresent": true,
+        "copy": {
+          "role": "button",
+          "name": "Copy",
+          "states": [
+            "enabled",
+            "focusable",
+            "sensitive",
+            "showing",
+            "visible"
+          ]
+        }
+      },
+      "invokedOriginalHandle": true,
+      "removedAfterExit": true,
+      "staleAction": {
+        "error": "atspi_error: The application no longer exists (0)"
+      },
+      "staleActionDelivered": false,
+      "endpoint": "/tmp/.X11-unix/X0"
+    }
+  },
+  "limits": [
+    "Stock Slint still omits fully clipped buttons. The extended provider keeps them actionable with the existing UI Automation and AT-SPI visibility flags.",
+    "Physical Linux, macOS, screen-reader speech and timing under hardware input remain untested for this candidate."
+  ]
+}

@@ -7,8 +7,9 @@ fn main() -> Result<(), slint::PlatformError> {
     #[cfg(feature = "fixture")]
     {
         let mut args = std::env::args_os().skip(1);
-        match args.next().as_deref().and_then(std::ffi::OsStr::to_str) {
-            Some("--isolated") => {
+        let mode = args.next();
+        match mode.as_deref().and_then(std::ffi::OsStr::to_str) {
+            Some(mode @ ("--isolated" | "--popup-times-isolated")) => {
                 let output = args.next().map(std::path::PathBuf::from);
                 let options = i_slint_backend_testing::TestingBackendOptions {
                     mock_time: true,
@@ -21,12 +22,21 @@ fn main() -> Result<(), slint::PlatformError> {
                 .expect("initialize the isolated fixture backend");
                 let app = DatesExample::new()?;
                 app.show()?;
-                fixture::verify(&app, output.as_deref(), true);
+                if mode == "--popup-times-isolated" {
+                    fixture::popup_times::verify(&app, output.as_deref(), true);
+                } else {
+                    fixture::verify(&app, output.as_deref(), true);
+                }
                 return Ok(());
             }
-            Some("--fixture") => {
+            Some(mode @ ("--fixture" | "--popup-times")) => {
                 let output = args.next().expect("output directory");
-                return fixture::run_windowed(DatesExample::new()?, output.into());
+                let verify = if mode == "--popup-times" {
+                    fixture::popup_times::verify
+                } else {
+                    fixture::verify
+                };
+                return fixture::run_windowed(DatesExample::new()?, output.into(), verify);
             }
             _ => {}
         }

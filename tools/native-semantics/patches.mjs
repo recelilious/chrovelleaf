@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
+import {actionBarExtensions} from './action-bar-patches.mjs';
 import {disclosureExtensions, disclosureWidgets} from './disclosure-patches.mjs';
 import {formValidationExtensions, formValidationWidgets} from './form-validation-patches.mjs';
 import {menuExtensions, menuWidgets} from './menu-patches.mjs';
@@ -119,6 +120,7 @@ for (const [name, changes] of Object.entries(disclosureExtensions)) upstream[nam
 for (const [name, changes] of Object.entries(tabsPanelExtensions)) upstream[name].changes.push(...changes);
 for (const [name, changes] of Object.entries(tableExtensions)) upstream[name].changes.push(...changes);
 for (const [name, changes] of Object.entries(formValidationExtensions)) upstream[name].changes.push(...changes);
+for (const [name, changes] of Object.entries(actionBarExtensions)) upstream[name].changes.push(...changes);
 
 export function applyChanges(root, changes) {
   for (const [file, original, replacement] of changes) {
