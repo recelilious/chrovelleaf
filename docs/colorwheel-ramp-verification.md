@@ -28,6 +28,10 @@ Each native batch timed 30 synchronous snapshots after five warmup snapshots on 
 
 Snapshot timing measures offscreen rendering plus readback across the fixture board. Physical presentation timing, macOS, native Linux and alternate native renderers require separate measurements.
 
+## Packaged Windows consumer
+
+The fixture built and ran on Windows from the audited 163-member crate at source revision `4343ebeea540640046bc6de09c19731b96ff0653`, archive SHA-256 `94d704c6e6223ce1a6a611d1e97f20a39c3d52ca7a9d8f4a358ded7ad03127a9`. All four packaged profiles passed the ring, seam, rim, backdrop and hue stability assertions. The ordinary external color consumer also passed its existing Chromium comparison and both seam-side pointer checks through targeted Slint window events.
+
 ## Reproduce
 
 From the wheel worktree on Windows, set process TEMP, TMP and the Cargo target to the development drive. Keep snapshots and the retained archive under the main checkout's ignored directory.
@@ -35,6 +39,7 @@ From the wheel worktree on Windows, set process TEMP, TMP and the Cargo target t
 ```powershell
 $evidence = 'E:/Dev/chrovelleaf/.project-local/colorwheel-continuous-ramp'
 $pinned = 'E:/Dev/chrovelleaf/reference'
+New-Item -ItemType Directory -Force -Path "$evidence/temp" | Out-Null
 $env:TEMP = "$evidence/temp"
 $env:TMP = $env:TEMP
 $env:CARGO_TARGET_DIR = 'E:/Dev/chrovelleaf/.project-local/cargo-target'
@@ -48,4 +53,6 @@ node tools/check-consumer-package.mjs --fixture colors-consumer --archive "$evid
 node reference/colorwheel-ramp.mjs compare $pinned "$evidence/browser" "$evidence/packaged-windows" --verify
 ```
 
-For the baseline, run the same fixture against the sector implementation and omit `--verify` when generating its report. The existing `--capture` example mode exercises ColorWheel keys, fractional wrapping, pointer hits and live events. The two seam-side pointer checks retain the selected color space and complementary channels and cover 360° above the right ray and 0° below it.
+For the baseline, build the same fixture with `ui/controls/color-tracks.slint` from `e33ae40`, then restore the current file after capture. This is the only runtime source file that differs. Omit `--verify` when generating the baseline report. The existing `--capture` example mode exercises ColorWheel keys, fractional wrapping, pointer hits and live events. The two seam-side pointer checks retain the selected color space and complementary channels and cover 360° above the right ray and 0° below it.
+
+For Fedora, extract the retained crate next to a copy of the external consumer and set the consumer's Chrovelleaf build dependency path to the extracted crate. Compile the Wayland and X11 feature sets separately using `tools/with-linux.ps1 -BuildOnly`. Invoke the toolchain through `"$HOME/.cargo/bin/cargo" +1.96.0` in the non-login shell. Retain each resulting executable under a distinct name in the Linux target directory. After compilation, use `tools/with-linux.ps1 -Desktop` to invoke `tools/capture-colorwheel-ramp-wslg.sh` with the protocol, executable and a new output directory under `.project-local`. The script saves the transport receipt and verifies the software frame, then captures the same matrix in winit windows. Run the same comparator against each output directory.

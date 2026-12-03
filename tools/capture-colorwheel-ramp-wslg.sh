@@ -15,5 +15,7 @@ case "$protocol" in
     x11) unset WAYLAND_DISPLAY ;;
     *) echo "Expected wayland or x11" >&2; exit 2 ;;
 esac
-python3 tools/linux/smoke.py --timeout 20 "$protocol" -- "$executable" "${frame[@]}"
+unset WAYLAND_SOCKET
+export SLINT_BACKEND=winit-software
+python3 tools/linux/smoke.py --timeout 20 --logs "$output/transport" "$protocol" -- "$executable" "${frame[@]}"
 "$executable" "${frame[@]}" --wheel-ramp-matrix "$output"
