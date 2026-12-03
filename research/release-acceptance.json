@@ -11,10 +11,9 @@
     "182": "General Popover exit hit testing",
     "201": "Disclosure and Accordion interruption profiles",
     "236": "Interrupted Show all transitions",
-    "243": "Wrapped Text skeleton line geometry",
-    "252": "Complete date-time bounds in picker edits",
     "259": "Match indeterminate progress cycles and preference changes",
-    "260": "Verify wrapped selection labels and group descriptions"
+    "260": "Verify wrapped selection labels and group descriptions",
+    "265": "Windows IME placement for TextField and TextArea"
   },
   "availableTargets": [
     "windows-winit",
@@ -153,7 +152,11 @@
           "TextArea",
           "SearchField"
         ],
-        "source": "docs/text-fields-verification.md#windows-microsoft-pinyin-desktop-check"
+        "source": "docs/text-fields-verification.md#windows-microsoft-pinyin-desktop-check",
+        "issues": [
+          10,
+          265
+        ]
       },
       {
         "id": "form-errors",
@@ -235,7 +238,7 @@
         "remaining": "Representative samples cover masks, fills and shapes. Text wrapping, locale glyphs and spoken status remain narrower than the release target.",
         "check": "Repeat full card, status and badge regions with matched and fallback fonts in LTR and RTL. Compare accessible names and live status while replacing a badge value or image fallback.",
         "issues": [
-          243
+          10
         ]
       }
     ],
@@ -573,7 +576,7 @@
         "areas": [
           "visual"
         ],
-        "remaining": "Date-only bounds omit the clock at the boundary date. Native read-only guards block the Alt+Down edit allowed by the pinned reference. Glyph, locale-label and multi-scale details remain open.",
+        "remaining": "Default validation timing and error layout differ. Native read-only guards block the Alt+Down edit allowed by the pinned reference. Glyph, locale-label and multi-scale details remain open.",
         "check": "Capture both pickers with time granularity and both themes, coarse touch, multiple scale factors and a forced-color profile. Record trigger/pager geometry and focus separately from calendar accent fills.",
         "entries": [
           "Calendar",
@@ -582,10 +585,10 @@
           "DateRangePicker"
         ],
         "issues": [
-          252
+          10
         ],
-        "observed": "PR 246 compared single and range popup time editors on Windows and both WSLg clients, including range preview commitment by Tab and pointer.",
-        "source": "docs/picker-popup-time-verification.md#known-differences-and-scope"
+        "observed": "Single and range popup time editors passed Tab and pointer commitment. The archived DatePicker and DateRangePicker passed 39 paired date-time bound states on Windows and both WSLg paths, including hidden precision and cross-day range edits.",
+        "source": "docs/picker-date-time-bounds-verification.md#differences-and-scope"
       }
     ],
     "cards": [
