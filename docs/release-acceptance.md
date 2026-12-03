@@ -475,13 +475,13 @@ The geometry comparisons emphasize M at scale 1 and directed events. The touch t
 
 ### Editable menu loading and long result lists
 
-The scoped editable menu comparison covers independently resolved requests, hidden pagination, empty and completed states, named loading indicators and stable keys on Windows and both WSLg protocols. The editable viewport bounds realized delegates across grouped result counts, and the full filtered model is still materialized. Physical frame presentation, spinner phase and native accessibility notification timing remain open.
+The scoped editable menu comparison covers independently resolved requests, hidden pagination, empty and completed states, named loading indicators and stable keys on Windows and both WSLg protocols. The release archive comparison observed one source pass on model publication and query changes. The editable viewport bounds realized delegates, and the full filtered model is still materialized. Physical frame presentation, spinner phase and native accessibility notification timing remain open.
 
 **Reproduce** Use the editable viewport workload and change queries during pending requests. Record physical frame presentation and compare loading animation and notification timing.
 
 **Entries** `Autocomplete`, `ComboBox`, `ComboBoxItem`, `ComboBoxSection`, `Picker`, `PickerItem`, `PickerSection`, `Menu`.
 
-**Areas** input, performance, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](menus-verification.md#editable-menu-loading-comparison) · [#33](https://github.com/recelilious/chrovelleaf/issues/33) · [#300](https://github.com/recelilious/chrovelleaf/issues/300)
+**Areas** input, performance, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](menus-verification.md#editable-menu-loading-comparison) · [#33](https://github.com/recelilious/chrovelleaf/issues/33)
 
 ### Accessible depth and composition
 
@@ -491,7 +491,7 @@ Native roles and actions and several IME paths have receipts. Screen-reader trav
 
 **Entries** `Menu`, `MenuItem`, `SubmenuTrigger`, `ComboBox`, `Autocomplete`.
 
-**Areas** input, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](native-ime-verification.md#fedora-wslg-x11-protocol) · [#33](https://github.com/recelilious/chrovelleaf/issues/33)
+**Areas** input, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](native-ime-verification.md#fedora-wslg-x11-protocol) · [#33](https://github.com/recelilious/chrovelleaf/issues/33) · [#306](https://github.com/recelilious/chrovelleaf/issues/306)
 
 ## Navigation and tags
 
@@ -802,7 +802,7 @@ Remaining work covers desktop file-manager interoperability, projected WSLg Move
 - Match Divider straight-body placement at fractional origins [#280](https://github.com/recelilious/chrovelleaf/issues/280)
 - Compare Windows Pinyin commit and search actions in SearchField [#297](https://github.com/recelilious/chrovelleaf/issues/297)
 - Match Breadcrumbs inline and overflow items across resize [#299](https://github.com/recelilious/chrovelleaf/issues/299)
-- Reduce repeated full-model work in editable menus [#300](https://github.com/recelilious/chrovelleaf/issues/300)
+- Verify provider focus across recycled editable menu rows [#306](https://github.com/recelilious/chrovelleaf/issues/306)
 
 Issue links reflect the 2026-12-04 acceptance review. The linked issue keeps its current status.
 

@@ -32,7 +32,7 @@ fn presented(item: &ItemRc) -> bool {
             != Some("false")
 }
 
-fn sample(window: &Window, start: Instant) -> Value {
+pub(crate) fn sample(window: &Window, start: Instant) -> Value {
     let frame = window.take_snapshot().expect("render a software frame");
     let frame_ms = start.elapsed().as_secs_f64() * 1000.0;
     let tree = WindowInner::from_pub(window).component();
@@ -150,7 +150,7 @@ impl Model for CountedRows {
     }
 }
 
-fn make_rows(count: usize) -> Vec<MenuRow> {
+pub(crate) fn make_rows(count: usize) -> Vec<MenuRow> {
     let mut rows = Vec::with_capacity(count + count / 64);
     for index in 0..count {
         if index % 64 == 0 {

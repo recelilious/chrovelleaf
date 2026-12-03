@@ -1868,9 +1868,10 @@
       "needs": [
         "editable-menu-virtualization"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Measure and reduce repeated reads when the editable result model and query are unchanged. Preserve localization, selection, sections, same-length changes and asynchronous replacement. Compare release-mode access counts and timing on available native clients.",
-      "resume": "Use PR 293 as the realized-row baseline. Isolate reads per input step and model invalidation, then compare matching archived release consumers."
+      "resume": "PR 305 verified single-pass model publication and filtering on the archived Windows and two WSLg release clients. At 16,384 options, publication read 16,640 source rows and accepting the distant Autocomplete result read zero. ComboBox retains its label lookup.",
+      "pr": 305
     },
     {
       "id": "optimized-menu-distribution",
@@ -1885,6 +1886,20 @@
       "acceptance": "Run all three menu linkage profiles from the frozen crate on Windows and Fedora in release mode. Verify complete case results, embedded data and notices, inspect native imports, and reject substituted hosts, profiles, or incomplete observations.",
       "resume": "PR 303 records six optimized external executables from preview.7. Each passed twelve menu cases. Full collation data appeared only in both localized builds. Native replays verified binary identities, dependency roles, import tables and scoped notices.",
       "pr": 303
+    },
+    {
+      "id": "virtual-menu-provider-focus",
+      "title": "Verify provider focus across recycled editable menu rows",
+      "issue": 306,
+      "owner": "press",
+      "branch": "codex/virtual-menu-provider-focus",
+      "needs": [
+        "menu-accessibility",
+        "editable-menu-model-work"
+      ],
+      "status": "in-progress",
+      "acceptance": "Observe the actual focused provider, active option identity and editor input in large editable menus across both packaged modes on Windows and WSLg. Exercise scrolling, keyboard navigation, model replacement, collapse and a wrong-row negative.",
+      "resume": "Use the pinned Slint logical delegate index contract and the actual distant-row workload added by PRs 293 and 305. Compare the stock and extended provider endpoints with pinned S2."
     }
   ],
   "reviews": [
