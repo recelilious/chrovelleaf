@@ -3,8 +3,17 @@ import { ControlSize } from "../types.slint";
 import { ContentDefaults, ContentSettings } from "../content/settings.slint";
 import { NavigationTokens } from "../generated/navigation-tokens.slint";
 import { Pressable } from "../internal/pressable.slint";
-import { NavigationAction, NavigationGlyph, NavigationGlyphKind, NavigationStyle } from "base.slint";
+import { NavigationAction, NavigationStyle } from "base.slint";
 import { BreadcrumbData, NavigationModel } from "model.slint";
+
+component BreadcrumbChevron inherits Path {
+    in property <bool> rtl;
+    viewbox-width: 10; viewbox-height: 10;
+    // The software renderer needs the mirrored path coordinates.
+    commands: rtl ? "M7 0 L2 5 L7 10 L8.2 8.8 L4.4 5 L8.2 1.2 Z"
+        : "M3 0 L8 5 L3 10 L1.8 8.8 L5.6 5 L1.8 1.2 Z";
+    accessible-role: none;
+}
 
 export component Breadcrumb inherits NavigationStyle {
     in property <BreadcrumbData> item;
@@ -77,13 +86,12 @@ export component Breadcrumb inherits NavigationStyle {
         width: action.width + 6px; height: action.height + 6px;
         border-radius: 4px; border-color: root.ring; border-width: 2px;
     }
-    if marker-space > 0px: NavigationGlyph {
+    if marker-space > 0px: BreadcrumbChevron {
         x: root.rtl ? 0px : root.width - self.width;
         y: (root.height - self.height) / 2;
         width: root.glyph-size; height: self.width;
         rtl: root.rtl;
-        ink: root.ink;
-        reduced-motion: true;
+        fill: root.ink;
     }
     @children
 }
@@ -181,11 +189,11 @@ export component Breadcrumbs inherits NavigationStyle {
         enabled: root.enabled && root.collapsed;
         activated => { if (root.overflow-open) { root.close-menu(); } else { root.open-menu(); } }
     }
-    if collapsed: NavigationGlyph {
+    if collapsed: BreadcrumbChevron {
         width: root.folder-chevron; height: self.width;
         x: root.logical-x(root.folder-start + toggle.width, self.width);
         y: (root.height - self.height) / 2;
-        ink: root.ink; rtl: root.rtl; reduced-motion: true;
+        fill: root.ink; rtl: root.rtl;
     }
     middle := Breadcrumb {
         visible: !root.collapsed && root.count == 4;

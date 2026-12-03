@@ -136,9 +136,32 @@ The separate WSLg runs labeled `final` used the same audited crate with the earl
 
 The four Rust navigation model tests and the established five-profile Windows navigation and tagging comparison also passed.
 
+## Breadcrumbs intrinsic overflow
+
+The independent observer uses pinned S2 1.8.2 in Chromium 141.0.7390.37 at DPR 1 with reduced motion and blocked external requests. It waits for `document.fonts.ready` and samples the actual list children, pointer hit geometry, and Chromium accessibility tree by DOM identity. It separately reads the inert measurement row geometry and opens the real overflow menu to read each key. [Public contract](navigation-contract.md#breadcrumbs)
+
+| Legacy host width | Measured list width | Visible trail | Open folder keys |
+| --- | ---: | --- | --- |
+| 200 px | 188 px | Home, folder, Details as current text | Documents, Shared, Reports, Summary |
+| 600 px | 588 px | Home, folder | Documents, Shared, Reports, Summary, Details |
+
+Both sizes showed this pattern at initial mount. All six hidden measurement rows remained inert and hidden at both widths. Chromium's accessibility tree contained the Details text at 200 px and had no Details node in the closed trail at 600 px. The separate renderer diagnostic observed two valid wide-layout writes of a two-item suffix, followed by a write of zero from the initially empty collection captured by the font-ready effect. The narrow callback instead returned a one-item suffix. After resizing the populated six-item trail back to 600 px, Chromium showed Home, the folder, Summary and Details. Native uses that measured suffix from first layout.
+
+The paired example sweeps widths from 80 to 600 px and back with zero, one, two, four, six and six long labels in M and L, LTR and RTL. It measures inline candidates in logical model order. The native fixture drives Tab and Enter through the actual downstream control, opens and activates each menu entry at 120, 200 and 600 px, and clicks the settled root link. The resize probe checks that a hidden focus key survives when the menu stays open, that Enter emits no action after the focused item moves inline, and that removing the folder closes its menu. Browser DOM focus sometimes falls back to the first menu item when its focused option moves inline. When the folder disappears, Chromium leaves focus on the document body and native restores focus to the enabled root crumb.
+
+```powershell
+$shared = 'E:/Dev/chrovelleaf'
+$out = "$shared/.project-local/navigation/breadcrumb-intrinsic"
+node "$shared/tools/quota/quota.mjs" gate $shared
+node reference/breadcrumb-intrinsic.mjs "$shared/reference" "$out/browser-comparison"
+node reference/breadcrumb-intrinsic.mjs "$shared/reference" "$out/browser-renderer" --trace-renderer
+```
+
+Follow the [archive staging commands](#sidenavpanel-motion) with this evidence directory and build the staged consumer with `--example breadcrumb-intrinsic`. On Windows, run `debug/examples/breadcrumb-intrinsic.exe <report-dir>` through `tools/with-desktop.ps1`. On WSLg, build each feature separately through `tools/with-linux.ps1 -BuildOnly` with `-j 2 --no-default-features --features wayland` or `--features x11`. Capture with the desktop guard using `python3 tools/linux/smoke.py --timeout 55 --logs <new-log-dir> --require-exit <protocol> -- <binary> <report-dir>`. Pass `--frameless` on Wayland. Compare the reports with `node tools/compare-breadcrumb-intrinsic.mjs <reference.json> <native.json> ...`.
+
 ## Known differences
 
-- The pinned browser fixture renders `Home`, the folder and `Details` at 200 px. At 600 px it rendered `Home` and the folder in the observed fine and coarse profiles. The native version retains the current item at every width, following the pinned source's visible-suffix rule.
+- The pinned Breadcrumbs font-ready callback can calculate from its initially empty collection and leave the current item in the folder until the next resize. The native component sizes the populated trail and keeps its current item out of the menu and tab chain. [Reproduction and measurements](#breadcrumbs-intrinsic-overflow)
 - Native named navigation, tree, list, list item, text and button roles carry available semantic properties. Slint 1.19.1 has no link, treegrid row, menu item or current-page role in this surface. Direct fixture input and screenshots do not verify assistive technology or announcements.
 - Native paths draw the breadcrumb chevron, overflow folder and panel glyph. The tag remove mark reuses the licensed Spectrum cross from the [artwork package](artwork-contract.md). Font rasterization, geometric glyphs, popup surface and spacing contribute to per-state pixel differences.
 - The browser composites captured old and new row images. Native moves the live rows and interpolates labels, chevrons and rail selection paint. The browser can briefly hold the rail during its reduced-motion root view transition handshake. Native updates its width and content together.

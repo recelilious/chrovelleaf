@@ -101,6 +101,34 @@ impl Probe {
             .unwrap();
     }
 
+    async fn assert_chevron_direction(&self) {
+        self.ui.set_show_chevron_probe(true);
+        wait(1).await;
+        let frame = self.ui.window().take_snapshot().unwrap();
+        self.ui.set_show_chevron_probe(false);
+        let rtl = self.ui.get_rtl();
+        let left = if rtl { 16 } else { 86 };
+        let center_of_ink = |rows: std::ops::Range<usize>| {
+            let mut position = 0;
+            let mut weight = 0;
+            for y in rows {
+                for x in 0..10 {
+                    let pixel = frame.as_slice()[y * frame.width() as usize + left + x];
+                    let ink = usize::from(255 - pixel.r);
+                    position += ink * x;
+                    weight += ink;
+                }
+            }
+            assert!(weight > 0, "the separator is painted");
+            position as f32 / weight as f32
+        };
+        let tip = center_of_ink(115..118) - center_of_ink(111..114);
+        assert!(
+            if rtl { tip < -1. } else { tip > 1. },
+            "separator direction, rtl={rtl}, tip={tip}"
+        );
+    }
+
     fn open_folder(&self) {
         self.ui.invoke_focus_before();
         self.key(Key::Tab);
@@ -251,6 +279,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             for (direction, rtl) in [("ltr", false), ("rtl", true)] {
                 probe.ui.set_large(large);
                 probe.ui.set_rtl(rtl);
+                probe.assert_chevron_direction().await;
                 for (name, labels) in [
                     ("0", &SHORT[..0]), ("1", &SHORT[..1]), ("2", &SHORT[..2]),
                     ("4", &SHORT[..4]), ("6", &SHORT[..]), ("long", &LONG[..]),

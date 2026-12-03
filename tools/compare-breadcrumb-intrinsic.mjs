@@ -51,7 +51,8 @@ function verifyInteractions(reference, native) {
     verifyActivation(cases.within.activated, 'k2');
     assert.deepEqual(actual.within, {openAfterResize: true, openAfterEnter: false, activated: ['k2']});
     assert.equal(cases['moves-to-inline'].opened.focus, 'k4', profile);
-    assert.equal(cases['moves-to-inline'].resized.focus, 'menu', profile);
+    assert(['menu', 'k1'].includes(cases['moves-to-inline'].resized.focus), profile);
+    assert.deepEqual(menuKeys(cases['moves-to-inline'].resized.menu), ['k1', 'k2', 'k3']);
     assert.deepEqual(cases['moves-to-inline'].activated.events, []);
     assert.deepEqual(actual['moves-to-inline'], {openAfterResize: true, openAfterEnter: true, activated: []});
     assert.equal(cases.removes.resized.focus, 'body', profile);
