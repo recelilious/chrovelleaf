@@ -78,7 +78,7 @@ These action-image intervals reflect the requested input pacing. The 165 Hz desk
 | Table jump via host API | 120 | 0.368 / 0.429 / 0.629 | 12.673 / 16.874 / 17.662 |
 | Tree jump via host API | 120 | 0.074 / 0.210 / 0.453 | 9.601 / 11.431 / 14.023 |
 
-Every editor submit changed the keyed model cell, every drag committed the requested width and updated the next offset, and every expansion changed the visible projection. Each 40-action table jump process issued 5,269 row reads and 621 cell reads. Each tree jump process issued 640 item reads. The probe observed all requested target rows and table cells in the lazy model and checked their viewport geometry. Read counts include repeated accesses made by realized delegates.
+Every editor submit changed the keyed model cell, every drag committed the requested width and updated the next offset, and every expansion changed the visible projection. Each 40-action table jump process issued 621 row reads and 5,269 cell reads. Each tree jump process issued 640 item reads. The probe observed all requested target rows and table cells in the lazy model and checked their viewport geometry. Read counts include repeated accesses made by realized delegates.
 
 ### 8 ms stress pass
 
@@ -126,7 +126,7 @@ The native window reported an X11 handle, an 800 × 640 physical-pixel client, s
 | Table jump | 20 / 20 | 19 · 24.07 / 24.33 / 24.33 | 16 rows, 9 columns |
 | Tree jump | 20 / 20 | 19 · 24.09 / 24.20 / 24.20 | 16 items |
 
-The callback and model checks verified all 100 directed or host-API actions. Table jumps reached both target axes and recorded 2,950 lazy row reads and 311 cell reads. Tree jumps recorded 320 lazy item reads. The probe checked target delegate reads on every jump. The public delegate counts include overscan and are sampled at measurement start and redraw dispatch.
+The callback and model checks verified all 100 directed or host-API actions. Table jumps reached both target axes and recorded 311 lazy row reads and 2,950 cell reads. Tree jumps recorded 320 lazy item reads. The probe checked target delegate reads on every jump. The public delegate counts include overscan and are sampled at measurement start and redraw dispatch.
 
 | Phase | Samples | Dispatch to verified state p50 / p95 / max (ms) |
 | --- | ---: | ---: |
@@ -158,7 +158,7 @@ All three incomplete cases passed on their first targeted retry from 18:52:27 to
 | Table jump | 20 / 20 | 19 · 24.06 / 24.40 / 24.40 | 16 rows, 9 columns |
 | Tree jump | 20 / 20 | 19 · 24.05 / 24.13 / 24.13 | 16 items |
 
-The successful processes verified all 100 actions. The editor submitted each new value to the keyed cell, the resize callbacks committed alternating widths and updated the next column offset, and expand and collapse changed the keyed branch projection. Every jump changed the applicable viewport offsets and read the target. The table jump process recorded 2,950 lazy row reads and 311 cell reads. The tree jump process recorded 320 lazy item reads. Every verified action had a subsequent winit redraw before the next action or sample end.
+The successful processes verified all 100 actions. The editor submitted each new value to the keyed cell, the resize callbacks committed alternating widths and updated the next column offset, and expand and collapse changed the keyed branch projection. Every jump changed the applicable viewport offsets and read the target. The table jump process recorded 311 lazy row reads and 2,950 cell reads. The tree jump process recorded 320 lazy item reads. Every verified action had a subsequent winit redraw before the next action or sample end.
 
 | Phase | Samples | Dispatch to verified state p50 / p95 / max (ms) |
 | --- | ---: | ---: |
