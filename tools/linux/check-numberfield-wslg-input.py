@@ -103,9 +103,11 @@ def exercise(protocol, executable, output, archive):
         rail = Rail(stack, output)
         occupied = set(rail.windows())
         diagnostic = stack.enter_context(wire.open("wb"))
+        arguments = [executable, "--mixed-focus-winit", output]
+        if protocol == "wayland":
+            arguments.append("--frameless")
         client = subprocess.Popen(
-            [executable, "--mixed-focus-winit", output, "--frameless"],
-            env=environment, stdout=diagnostic, stderr=diagnostic, start_new_session=True,
+            arguments, env=environment, stdout=diagnostic, stderr=diagnostic, start_new_session=True,
         )
         stack.callback(stop_client, client)
 
@@ -134,10 +136,12 @@ def exercise(protocol, executable, output, archive):
         expect("ready")
         window = wait_for(projected_handle, "the new projected numeric fixture")
         rail.send("focus", hwnd=window)
+        rail.send("describe", hwnd=window)
         evidence = {
             "protocol": protocol, "socket": str(projected), "client_pid": client.pid,
             "input_endpoint": "Windows RAIL input through the projected WSLg server",
             "executable": executable_identity(client.pid), "archive": archive_identity(archive),
+            "completed": False,
         }
         if protocol == "wayland":
             expect("protocol wayland")
@@ -149,6 +153,8 @@ def exercise(protocol, executable, output, archive):
             if not xwayland_extension(server) or int(properties.split("=")[-1]) != client.pid:
                 raise RuntimeError("The reported X11 window does not belong to the fixture on XWayland")
             evidence.update(xwayland=True, xid=xid)
+        receipt = output / "protocol-input.json"
+        receipt.write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
 
         def key():
             start = len(lines())
@@ -158,14 +164,14 @@ def exercise(protocol, executable, output, archive):
 
         def move(x, sibling_focused):
             start = len(lines())
-            rail.send("move", hwnd=window, x=x, y=18, width=760, height=580)
+            rail.send("move", hwnd=window, x=x, y=160, width=760, height=580)
             state = str(sibling_focused).lower()
 
             def inside_sibling():
                 for line in lines()[start:]:
                     if line.startswith("cursor "):
                         _, cx, cy, focused = line.split()
-                        if 275 <= float(cx) < 355 and 8 <= float(cy) < 28 and state == focused:
+                        if 420 <= float(cx) < 500 and 105 <= float(cy) < 205 and state == focused:
                             return line
                 return None
 
@@ -175,10 +181,10 @@ def exercise(protocol, executable, output, archive):
         key()
         request(2, "sample", "Keyboard false true 0")
         request(3, "editor", "Keyboard true false 2")
-        move(300, False)
+        move(450, False)
         request(4, "sample", "Pointer true false 2")
         request(5, "sibling", "Pointer false true 0")
-        move(310, True)
+        move(465, True)
         request(6, "editor", "Pointer true false 0")
         request(7, "sibling", "Pointer false true 0")
         key()
@@ -194,7 +200,8 @@ def exercise(protocol, executable, output, archive):
             if not presses:
                 raise RuntimeError("Missing Wayland Escape press on the wire")
             evidence.update(wayland_pointer_motions=len(motions), wayland_escape_presses=len(presses))
-        (output / "protocol-input.json").write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
+        evidence["completed"] = True
+        receipt.write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
         print(f"PASS {protocol}: {endpoint}, projected cursor motion and Escape, four NumberField outline states")
 
 

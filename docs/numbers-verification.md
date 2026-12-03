@@ -188,6 +188,8 @@ python3 -B tools/linux/check-numberfield-wslg-input.py "$protocol" "$exe" "$new_
 
 The projected probe uses the existing RAIL input helper on a newly owned, title-matched window. It sends Windows cursor motion and Escape through WSLg and checks the winit events, including cursor coordinates over the plain sibling and Escape while that sibling owns focus. Wayland requires recorded `wl_pointer.motion` and `wl_keyboard.key` messages. XWayland requires a reported X11 window ID that belongs to the client on the projected X server. The probe emits `protocol-input.json`, `rail-actions.jsonl`, `native-wire.log` and `winit-modality.log`. The protocol receipt hashes the running executable through `/proc/<pid>/exe` and records the supplied archive's SHA-256 and source revision.
 
+On Fedora 44 WSLg with Slint 1.19.1 and winit 0.30.13, the frameless Wayland client and decorated XWayland client each matched all four plain-sibling focus and outline observations from Chromium 141.0.7390.37. The projected Windows client area included XWayland decorations, so the probe targets the interior of the Slint window. The Windows-only probe sends `PostMessage` to the owned Win32 HWND. The WSLg probe forwards operating-system input through RAIL to the projected display server and records the resulting backend events. The `--capture` comparisons use directed component events in a separate run. [Archive and platform receipts for PR 279](https://github.com/recelilious/chrovelleaf/pull/279)
+
 ```powershell
 node reference/numbers.mjs --mixed-focus-only
 node reference/compare-numberfield-mixed-focus.mjs <native-output> <browser-output>
