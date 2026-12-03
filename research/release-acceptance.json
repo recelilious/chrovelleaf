@@ -10,10 +10,10 @@
     "39": "Drag, drop and file triggers",
     "182": "General Popover exit hit testing",
     "201": "Disclosure and Accordion interruption profiles",
-    "236": "Interrupted Show all transitions",
     "265": "Windows IME placement for TextField and TextArea",
     "268": "Match the two-dimensional ColorArea gradient across channel pairs",
-    "272": "Verify exiting collection actions inside a modal provider workspace"
+    "272": "Verify exiting collection actions inside a modal provider workspace",
+    "277": "Verify pending Button announcements with a Windows screen reader"
   },
   "availableTargets": [
     "windows-winit",
@@ -116,7 +116,11 @@
         ],
         "remaining": "Available UIA and AT-SPI results establish named actions and pending/disabled states. Screen-reader announcement timing remains outside those probes.",
         "check": "Hold and release around the 1,000 ms pending threshold in the external fixture. Record focus, spoken progress, cancellation and the return to an enabled action.",
-        "source": "docs/button.md#known-differences"
+        "source": "docs/button.md#known-differences",
+        "issues": [
+          10,
+          277
+        ]
       }
     ],
     "indicators": [
@@ -776,14 +780,16 @@
           "motion",
           "performance"
         ],
-        "remaining": "The lead width and interrupted expansion and collapse now have sampled frame comparisons. Replacing the host model can remove the outgoing toast before its exit paint completes. Physical presentation remains unmeasured.",
-        "check": "Replace the model during exit and verify outgoing paint, focus and final removal. Repeat at several scales and record input and presentation timing.",
+        "remaining": "The comparisons use captured software frames at the recorded scale and observed time intervals. Physical presentation, mixed DPI, touch and spoken output require separate measurements.",
+        "check": "Reproduce the mutation sequence at other scales and measure actual input and presentation endpoints during interruption.",
         "entries": [
           "ToastContainer"
         ],
         "issues": [
-          236
-        ]
+          10
+        ],
+        "observed": "Each tested native path supplied 84 frames, six observations of the preceding publication and twelve directed input probes. The exiting queue retained its paint while only the live actions received input.",
+        "source": "docs/notifications.md#retained-paint-on-queue-changes"
       }
     ]
   }
