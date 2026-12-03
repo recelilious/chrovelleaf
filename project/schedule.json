@@ -1588,6 +1588,20 @@
       "status": "in-progress",
       "acceptance": "Compare time, geometry, layering, focus, hit testing and interruption under both motion preferences for Show all in the browser and the packaged native fixture.",
       "resume": "Capture the pinned stacked notification behavior and agree on the interruption and reduced-motion contract before editing the control."
+    },
+    {
+      "id": "release-source-reproduction",
+      "issue": 238,
+      "title": "Reproduce retained source archives and registry dry runs from their frozen checkout",
+      "owner": "root",
+      "branch": "codex/reproduce-release",
+      "needs": [
+        "release-licenses"
+      ],
+      "status": "done",
+      "acceptance": "Compare a clean Cargo package, its complete per-file audit and independently generated crates.io dry-run bytes with the retained archive. Reject changed bytes and incomplete receipts.",
+      "resume": "PR 239 merged. The new command reproduced the 408980c archive and registry dry run on Windows. Recompressing the same members produced a failing exit and no success receipt. The Fedora release verification has separate phase records.",
+      "pr": 239
     }
   ],
   "reviews": [

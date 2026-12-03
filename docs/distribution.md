@@ -31,6 +31,17 @@ Every embedded artwork module must also match the checkout's reviewed source rec
 
 Use the inspected archive to build or run an independent example. [Consumer build guide](build.md)
 
+### Reproduce a retained release archive
+
+Use a clean checkout at the archive's exact source revision. With the release tool checkout as the working directory, run the command below using the project's Cargo 1.96 toolchain, Node 24, Git and tar. Cargo needs access to the crates.io index and dependencies for the registry dry run. Run it once on each build host to obtain independent receipts.
+
+```sh
+node tools/distribution/reproduce.mjs /path/to/frozen-checkout /path/to/chrovelleaf-0.1.0.crate
+```
+
+The verifier uses the frozen checkout's inventory audit on both the retained archive and a fresh package. It compares every byte, including Cargo-generated metadata, checks the complete per-file reports and reads the archive produced by `cargo publish --locked --dry-run --registry crates-io` from an isolated target. Successful stdout is a JSON receipt with the revision, digest, byte and member counts, Cargo version and host platform. A mismatch or incomplete dry run exits unsuccessfully. Downstream rendering and platform CI results have separate verification records.
+
+
 ## Reproduce the same source archive on Windows and Fedora
 
 At `e31f5ecc637c246e644d73a7a521e2edbd7c3a38`, Cargo 1.96.0 produced the same 362,295-byte archive in a fresh Windows checkout and a separate Fedora 44 WSL2 checkout on the Linux filesystem. Both archives contained 156 members and had SHA-256 `6c21657235872b46f61b95132cdb80a2d9de5ef575c3042c1ded2d294da1274e`. The complete source-audit JSON reports were byte-identical as well. On Windows, `cargo publish --locked --dry-run --registry crates-io` verified the package and produced a third archive with the same SHA-256. The dry run stopped before publishing.
