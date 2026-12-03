@@ -50,6 +50,8 @@ const viewport = {width: 640, height: 440};
 const arrowsOnly = process.argv.includes('--arrows-only');
 const handoverOnly = process.argv.includes('--tooltip-handover-only');
 const exitPaintOnly = process.argv.includes('--exit-paint-only');
+const exitLatencyOnly = process.argv.includes('--exit-latency-only');
+const exitOnly = exitPaintOnly || exitLatencyOnly;
 let browser;
 const getSurface = page => page.locator('#surface, [role="dialog"], [role="alertdialog"], [role="tooltip"]').last();
 
@@ -305,16 +307,54 @@ async function captureExitPaint(browser) {
   return records;
 }
 
+async function measureExitLatency(browser) {
+  const records = [];
+  for (const deviceScaleFactor of [1, 2]) {
+    const page = await browser.newPage({viewport, deviceScaleFactor, reducedMotion: 'no-preference'});
+    for (let trial = 1; trial <= 9; trial++) {
+      await page.goto(base + '/?scenario=exit-paint&x=282&y=100');
+      await page.locator('#origin').waitFor();
+      await page.evaluate(() => window.overlaySetOpen(true));
+      await page.waitForFunction(() => {
+        const surface = document.querySelector('#surface');
+        return surface && !surface.hasAttribute('data-entering') && Number(getComputedStyle(surface).opacity) === 1;
+      });
+      await page.waitForTimeout(240);
+      const result = await page.evaluate(() => new Promise(resolve => {
+        const start = performance.now();
+        window.overlaySetOpen(false);
+        const sample = () => {
+          const surface = document.querySelector('#surface');
+          const opacity = surface ? Number(getComputedStyle(surface).opacity) : 0;
+          const elapsedMs = performance.now() - start;
+          if (opacity < 1 - 10 / 255 || elapsedMs > 500) {
+            resolve({elapsedMs, opacity});
+          } else {
+            requestAnimationFrame(sample);
+          }
+        };
+        requestAnimationFrame(sample);
+      }));
+      assert.ok(result.opacity > 0 && result.opacity < 1 - 10 / 255,
+        `expected an intermediate S2 frame at ${deviceScaleFactor}× in trial ${trial}: ${JSON.stringify(result)}`);
+      records.push({deviceScaleFactor, trial, ...result});
+    }
+    await page.close();
+  }
+  return records;
+}
+
 try {
   browser = await chromium.launch({headless: true, args: ['--force-color-profile=srgb', '--disable-gpu']});
   const result = {browser: browser.version(), viewport, locale: 'en-US', cases: {}, traces: {}};
   if (handoverOnly) result.traces.tooltipHandover = await tooltipHandover(browser);
   if (exitPaintOnly) result.traces.exitPaint = await captureExitPaint(browser);
-  if (!exitPaintOnly && !handoverOnly && !arrowsOnly && !process.argv.includes('--traces-only')) {
+  if (exitLatencyOnly) result.traces.exitLatency = await measureExitLatency(browser);
+  if (!exitOnly && !handoverOnly && !arrowsOnly && !process.argv.includes('--traces-only')) {
     result.horizontal = await captureHorizontal(browser);
     await writeFile(join(output, 'horizontal.json'), JSON.stringify(result.horizontal, null, 2) + '\n');
   }
-  if (!exitPaintOnly && !handoverOnly && !process.argv.includes('--horizontal-only')) {
+  if (!exitOnly && !handoverOnly && !process.argv.includes('--horizontal-only')) {
     for (const dpr of process.argv.includes("--traces-only") ? [] : [1, 2]) {
       for (const theme of ['light', 'dark']) {
         const context = await browser.newContext({viewport, deviceScaleFactor: dpr, colorScheme: theme});
@@ -339,7 +379,7 @@ try {
       }
     }
   }
-  if (!exitPaintOnly && !handoverOnly && !arrowsOnly && !process.argv.includes('--horizontal-only')) {
+  if (!exitOnly && !handoverOnly && !arrowsOnly && !process.argv.includes('--horizontal-only')) {
     const context = await browser.newContext({viewport, reducedMotion: 'reduce'});
     const dialog = await openCase(context, {scenario: 'dialog'}, true);
     result.traces.dialog = [await inspect(dialog)];

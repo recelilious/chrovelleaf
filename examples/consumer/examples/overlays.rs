@@ -124,7 +124,7 @@ fn verify_partial_exit_alpha(ui: &OverlayExitFixture, stage: &str) {
 }
 
 #[cfg(feature = "overlay-exit-paint")]
-async fn verify_exit_paint(ui: &OverlayExitFixture) {
+async fn verify_exit_paint(ui: &OverlayExitFixture, sample_calls: &Cell<u32>) {
     use i_slint_backend_testing::ElementHandle;
 
     ui.set_open(true);
@@ -180,8 +180,10 @@ async fn verify_exit_paint(ui: &OverlayExitFixture) {
     ui.set_open(true);
     ui.set_reduced_motion(true);
     wait(25).await;
-    ui.set_open(false);
+    let calls_before_reduced_motion = sample_calls.get();
+    ui.invoke_dismiss();
     wait(20).await;
+    assert_eq!(sample_calls.get(), calls_before_reduced_motion);
     assert_eq!(exit_paint_pixels(ui, "reduced-motion"), 0);
     assert_eq!(ui.get_surface_opacity(), 0.0);
     assert!(ui.get_origin_focused() && !ui.get_action_focused());
@@ -237,6 +239,64 @@ async fn verify_exit_paint(ui: &OverlayExitFixture) {
     assert_eq!(disposed_sampler(0.0, 0.0, 1.0, 1.0, false).size().width, 0);
     assert_eq!(disposed_sampler(0.0, 0.0, 1.0, 1.0, true).size().width, 0);
     println!("fixture: independent windows and disposed sampler passed");
+
+    verify_dynamic_exit_paint(ui).await;
+}
+
+#[cfg(feature = "overlay-exit-paint")]
+async fn verify_dynamic_exit_paint(ui: &OverlayExitFixture) {
+    ui.set_translucent(false);
+    ui.set_backdrop_color(slint::Color::from_rgb_u8(255, 255, 255));
+    wait(250).await;
+    let scale = ui.window().scale_factor();
+    let x = (ui.get_marker_x() * scale).round() as usize;
+    let y = (ui.get_marker_y() * scale).round() as usize;
+    let sample = || {
+        let frame = ui
+            .window()
+            .take_snapshot()
+            .expect("dynamic exit framebuffer");
+        frame.as_slice()[y * frame.width() as usize + x]
+    };
+    assert!(sample().g < 5, "settled marker should be red");
+
+    // Change paint and dismiss in the same event-loop turn. There has been no
+    // presented blue frame that the adapter could use as a cache.
+    ui.set_marker_color(slint::Color::from_argb_u8(192, 0, 0, 255));
+    window_key(ui.window(), Key::Escape, false);
+    assert!(!ui.get_open());
+    ui.set_marker_color(slint::Color::from_rgb_u8(0, 255, 0));
+    wait(20).await;
+
+    let verify_blue = |stage| {
+        let pixel = sample();
+        let opacity = ui.get_surface_opacity();
+        println!("fixture: dynamic {stage} opacity={opacity} pixel={pixel:?}");
+        assert_eq!(pixel.a, 255);
+        assert!(pixel.r.abs_diff(pixel.g) <= 4 && pixel.b >= 245, "{stage}");
+        assert!(
+            (f32::from(pixel.r) - (255.0 - 192.0 * opacity)).abs() <= 12.0,
+            "{stage}"
+        );
+        opacity
+    };
+    assert!(verify_blue("first") > 0.8);
+    for _ in 0..7 {
+        if ui.get_surface_opacity() < 0.92 {
+            break;
+        }
+        wait(12).await;
+    }
+    assert!((0.1..0.92).contains(&verify_blue("intermediate")));
+    wait(250).await;
+    assert_eq!(sample(), slint::Rgba8Pixel::new(255, 255, 255, 255));
+
+    ui.set_open(true);
+    wait(250).await;
+    assert!(
+        sample().r < 5 && sample().g > 250,
+        "reopening should paint the live green marker"
+    );
 }
 
 fn handover_step(ui: &TooltipHandoverFixture, step: &str, expected: &str, paint: &str) {
@@ -955,6 +1015,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         ui.set_frameless(frameless);
         let timing = mode.as_deref() == Some("--probe-exit-paint-timing");
         let sample = chrovelleaf::overlays::exit_paint_sampler(ui.as_weak());
+        let sample_calls = Rc::new(Cell::new(0));
         if timing {
             ui.global::<OverlayExitCapture>()
                 .on_sample(move |x, y, w, h, white| {
@@ -968,7 +1029,12 @@ fn main() -> Result<(), Box<dyn Error>> {
                     result
                 });
         } else {
-            ui.global::<OverlayExitCapture>().on_sample(sample);
+            let calls = sample_calls.clone();
+            ui.global::<OverlayExitCapture>()
+                .on_sample(move |x, y, w, h, white| {
+                    calls.set(calls.get() + 1);
+                    sample(x, y, w, h, white)
+                });
         }
         let weak = ui.as_weak();
         slint::spawn_local(async move {
@@ -996,7 +1062,7 @@ fn main() -> Result<(), Box<dyn Error>> {
                 assert!(!ui.get_open(), "Escape should dismiss the timed overlay");
                 wait(750).await;
             } else {
-                verify_exit_paint(&ui).await;
+                verify_exit_paint(&ui, &sample_calls).await;
             }
             slint::quit_event_loop().expect("quit overlay exit paint fixture");
         })?;

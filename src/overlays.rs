@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Paint retention for interactive Slint overlays on a winit software window.
 
-use slint::{ComponentHandle, Image, Rgba8Pixel, SharedPixelBuffer, Weak, Window};
-use std::cell::RefCell;
+use slint::{ComponentHandle, Image, Rgba8Pixel, SharedPixelBuffer, Weak};
+use std::{cell::RefCell, ops::Range};
 
 /// Supplies the `OverlayExitCapture.sample` callback for one Slint window.
 ///
@@ -12,41 +12,82 @@ use std::cell::RefCell;
 pub fn exit_paint_sampler<C: ComponentHandle + 'static>(
     component: Weak<C>,
 ) -> impl Fn(f32, f32, f32, f32, bool) -> Image {
-    let black = RefCell::new(None);
+    let black = RefCell::<Option<PanelCapture>>::new(None);
     move |x, y, width, height, white_pass| {
         if !white_pass {
             black.replace(None);
         }
-        let Some(sample) = component
-            .upgrade()
-            .and_then(|ui| sample_panel(ui.window(), [x, y, width, height]))
-        else {
+        let Some(ui) = component.upgrade() else {
             black.replace(None);
             return Image::default();
         };
+        let window = ui.window();
+        let Ok(frame) = window.take_snapshot() else {
+            black.replace(None);
+            return Image::default();
+        };
+        let scale = window.scale_factor();
+        let bounds = [x, y, width, height].map(|value| (value * scale).round() as i32);
         if white_pass {
             black
                 .take()
-                .map_or_else(Image::default, |black| restore_alpha(black, sample))
+                .map_or_else(Image::default, |sample| sample.finish(&frame, bounds))
         } else {
-            black.replace(Some(sample.clone()));
-            Image::from_rgba8(sample)
+            let Some(sample) = PanelCapture::new(&frame, bounds) else {
+                return Image::default();
+            };
+            let image = Image::from_rgba8(sample.pixels.clone());
+            black.replace(Some(sample));
+            image
         }
     }
 }
 
-fn sample_panel(window: &Window, bounds: [f32; 4]) -> Option<SharedPixelBuffer<Rgba8Pixel>> {
-    let frame = window.take_snapshot().ok()?;
-    crop_frame(
-        &frame,
-        bounds.map(|value| (value * window.scale_factor()).round() as i32),
-    )
+struct PanelCapture {
+    bounds: [i32; 4],
+    frame_size: (u32, u32),
+    pixels: SharedPixelBuffer<Rgba8Pixel>,
 }
 
-fn crop_frame(
+impl PanelCapture {
+    fn new(frame: &SharedPixelBuffer<Rgba8Pixel>, bounds: [i32; 4]) -> Option<Self> {
+        let rows = crop_rows(frame, bounds)?;
+        let [_, _, width, height] = bounds;
+        let mut pixels = SharedPixelBuffer::<Rgba8Pixel>::new(width as u32, height as u32);
+        let target = pixels.make_mut_slice();
+        for (range, row) in rows {
+            target[range].copy_from_slice(row);
+        }
+        Some(Self {
+            bounds,
+            frame_size: (frame.width(), frame.height()),
+            pixels,
+        })
+    }
+
+    fn finish(mut self, white: &SharedPixelBuffer<Rgba8Pixel>, bounds: [i32; 4]) -> Image {
+        if self.bounds != bounds || self.frame_size != (white.width(), white.height()) {
+            return Image::default();
+        }
+        let Some(rows) = crop_rows(white, bounds) else {
+            return Image::default();
+        };
+        // Read the white rows directly into the retained black crop. Off-window
+        // pixels in the black crop were initialized to transparent.
+        let target = self.pixels.make_mut_slice();
+        for (range, row) in rows {
+            for (dark, light) in target[range].iter_mut().zip(row) {
+                restore_alpha(dark, *light);
+            }
+        }
+        Image::from_rgba8_premultiplied(self.pixels)
+    }
+}
+
+fn crop_rows(
     frame: &SharedPixelBuffer<Rgba8Pixel>,
     [x, y, width, height]: [i32; 4],
-) -> Option<SharedPixelBuffer<Rgba8Pixel>> {
+) -> Option<impl Iterator<Item = (Range<usize>, &[Rgba8Pixel])>> {
     if width <= 0 || height <= 0 || width as u32 > frame.width() || height as u32 > frame.height() {
         return None;
     }
@@ -57,44 +98,30 @@ fn crop_frame(
     if left >= right || top >= bottom {
         return None;
     }
-    let mut panel = SharedPixelBuffer::<Rgba8Pixel>::new(width as u32, height as u32);
     let source = frame.as_slice();
-    let target = panel.make_mut_slice();
+    let stride = frame.width() as usize;
     let row_width = (right - left) as usize;
-    for row in top..bottom {
-        let first = row as usize * frame.width() as usize + left as usize;
+    Some((top..bottom).map(move |row| {
+        let first = row as usize * stride + left as usize;
         let dest = (row - y) as usize * width as usize + (left - x) as usize;
-        target[dest..dest + row_width].copy_from_slice(&source[first..first + row_width]);
-    }
-    Some(panel)
+        (dest..dest + row_width, &source[first..first + row_width])
+    }))
 }
 
-fn restore_alpha(
-    mut black: SharedPixelBuffer<Rgba8Pixel>,
-    white: SharedPixelBuffer<Rgba8Pixel>,
-) -> Image {
-    if (black.width(), black.height()) != (white.width(), white.height()) {
-        return Image::default();
+fn restore_alpha(dark: &mut Rgba8Pixel, light: Rgba8Pixel) {
+    // The opaque backplates share geometry. On black, RGB is already
+    // premultiplied. The median channel difference tolerates channel rounding.
+    if dark.a != 255 || light.a != 255 {
+        *dark = Rgba8Pixel::default();
+        return;
     }
-    for (dark, light) in black.make_mut_slice().iter_mut().zip(white.as_slice()) {
-        // The opaque backplates share geometry. Uncaptured pixels are transparent
-        // in both buffers. On black, RGB is already premultiplied by content alpha.
-        if dark.a != 255 || light.a != 255 {
-            *dark = Rgba8Pixel::default();
-            continue;
-        }
-        let mut differences = [
-            light.r.saturating_sub(dark.r),
-            light.g.saturating_sub(dark.g),
-            light.b.saturating_sub(dark.b),
-        ];
-        differences.sort_unstable();
-        dark.a = 255 - differences[1];
-        dark.r = dark.r.min(dark.a);
-        dark.g = dark.g.min(dark.a);
-        dark.b = dark.b.min(dark.a);
-    }
-    Image::from_rgba8_premultiplied(black)
+    let red = light.r.saturating_sub(dark.r);
+    let green = light.g.saturating_sub(dark.g);
+    let blue = light.b.saturating_sub(dark.b);
+    dark.a = 255 - red.max(green).min(blue).max(red.min(green));
+    dark.r = dark.r.min(dark.a);
+    dark.g = dark.g.min(dark.a);
+    dark.b = dark.b.min(dark.a);
 }
 
 #[cfg(test)]
@@ -113,7 +140,10 @@ mod tests {
     fn reconstructs_premultiplied_color_and_transparent_pixels() {
         let black = pixels(&[(64, 0, 0, 255), (0, 0, 0, 255), (0, 0, 0, 0)]);
         let white = pixels(&[(255, 191, 191, 255), (255, 255, 255, 255), (0, 0, 0, 0)]);
-        let alpha = restore_alpha(black, white)
+        let bounds = [0, 0, 3, 1];
+        let alpha = PanelCapture::new(&black, bounds)
+            .unwrap()
+            .finish(&white, bounds)
             .to_rgba8_premultiplied()
             .unwrap();
         assert_eq!(
@@ -124,21 +154,33 @@ mod tests {
                 Rgba8Pixel::default()
             ]
         );
-        assert_eq!(
-            restore_alpha(pixels(&[(0, 0, 0, 255)]), alpha).size().width,
-            0
-        );
     }
 
     #[test]
     fn crops_without_repositioning_viewport_overflow() {
         let frame = pixels(&[(255, 0, 0, 255), (0, 255, 0, 255)]);
-        let left = crop_frame(&frame, [-1, 0, 2, 1]).unwrap();
+        let left = PanelCapture::new(&frame, [-1, 0, 2, 1]).unwrap();
         assert_eq!(
-            left.as_slice(),
+            left.pixels.as_slice(),
             &[Rgba8Pixel::default(), frame.as_slice()[0]]
         );
-        assert!(crop_frame(&frame, [3, 0, 1, 1]).is_none());
-        assert!(crop_frame(&frame, [0, 0, 0, 1]).is_none());
+        assert!(PanelCapture::new(&frame, [3, 0, 1, 1]).is_none());
+        assert!(PanelCapture::new(&frame, [0, 0, 0, 1]).is_none());
+    }
+
+    #[test]
+    fn rejects_misaligned_or_resized_white_pass() {
+        let black = pixels(&[(0, 0, 0, 255), (0, 0, 0, 255)]);
+        let white = pixels(&[(255, 255, 255, 255), (255, 255, 255, 255)]);
+        let bounds = [0, 0, 1, 1];
+        let misaligned = PanelCapture::new(&black, bounds)
+            .unwrap()
+            .finish(&white, [1, 0, 1, 1]);
+        assert_eq!(misaligned.size().width, 0);
+        let smaller = pixels(&[(255, 255, 255, 255)]);
+        let resized = PanelCapture::new(&black, bounds)
+            .unwrap()
+            .finish(&smaller, bounds);
+        assert_eq!(resized.size().width, 0);
     }
 }
