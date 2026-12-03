@@ -10,7 +10,7 @@ The optional bundle contains 24 members. The Windows and Fedora workspace checks
 
 Intel and ARM macOS coverage consists of Cargo checks. Native macOS execution, physical Linux presentation and remaining component-level differences are open. The preview is staged as GitHub draft `v0.1.0-preview.6`. All four attachments were independently downloaded and verified against their local sizes and SHA-256 digests. The Cargo package has not been published to crates.io.
 
-[Build and import the library](https://github.com/recelilious/chrovelleaf/blob/408980c7c04c7c1eb3e50bc456a2868040f92bb4/docs/build.md) · [Prepare an extended workspace](https://github.com/recelilious/chrovelleaf/blob/6173d4cfecc1c6d467c99e9ea0edd249f7ccddb5/docs/extended-workspace.md) · [Cross-host bundle reproduction](https://github.com/recelilious/chrovelleaf/blob/6341865617bfc83180039231081a3d2389868d22/research/extended-bundle-reproduction.json)
+[Build and import the library](https://github.com/recelilious/chrovelleaf/blob/6f760b17a7702681fcf037cea558bdbc194ef106/docs/build.md) · [Prepare an extended workspace](https://github.com/recelilious/chrovelleaf/blob/6173d4cfecc1c6d467c99e9ea0edd249f7ccddb5/docs/extended-workspace.md) · [Cross-host bundle reproduction](https://github.com/recelilious/chrovelleaf/blob/6341865617bfc83180039231081a3d2389868d22/research/extended-bundle-reproduction.json)
 
 | Download | Bytes | SHA-256 |
 | --- | ---: | --- |
