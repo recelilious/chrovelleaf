@@ -39,6 +39,8 @@ test('standard and specialized fixtures use the same combined native semantics',
   assert.match(staged('chrovelleaf-0.1.0/ui/controls/disclosure.slint'), /accessible-disclosure-part: "title"/);
   assert.match(staged('chrovelleaf-0.1.0/ui/controls/table-view.slint'), /accessible-column-count: column-count/);
   assert.match(staged('chrovelleaf-0.1.0/ui/controls/tree-view.slint'), /accessible-tree-level: max\(1, item\.level\)/);
+  assert.match(staged('chrovelleaf-0.1.0/ui/controls/text-fields.slint'), /accessible-form-invalid: root\.is-invalid/);
+  assert.match(staged('chrovelleaf-0.1.0/ui/controls/table-parts.slint'), /accessible-focusable-table-cell: root\.cell-focus-enabled/);
   assert.match(staged('chrovelleaf-0.1.0/ui/overlays/popovers.slint'), /live-content-exit: true/);
   assert.match(staged('vendor/i-slint-compiler-1.19.1/builtin_elements.rs'), /in property <bool> pointer-pass-through/);
   for (const [fixture, script, flags] of [
@@ -53,6 +55,7 @@ test('standard and specialized fixtures use the same combined native semantics',
     assert.doesNotMatch(manifest, /path = "\.\.\/\.\."/);
     for (const path of ['vendor/i-slint-backend-winit-1.19.1/accesskit.rs',
       'vendor/i-slint-backend-winit-1.19.1/CHROVELLEAF-PATCH.md', 'chrovelleaf-0.1.0/ui/controls/table-view.slint',
+      'chrovelleaf-0.1.0/ui/controls/text-fields.slint', 'chrovelleaf-0.1.0/ui/controls/table-parts.slint',
       'vendor/i-slint-core-1.19.1/input.rs', 'vendor/i-slint-core-1.19.1/CHROVELLEAF-PATCH.md',
       'chrovelleaf-0.1.0/ui/overlays/popovers.slint']) {
       assert.equal(readFileSync(join(alternate, path), 'utf8'), staged(path), path);

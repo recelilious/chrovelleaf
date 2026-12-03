@@ -13,6 +13,7 @@ chooser = ["chrovelleaf/file-dialog"]
 windows-drag-source = ["chrovelleaf/windows-drag-source"]
 windows-drop-target = ["chrovelleaf/windows-drop-target"]
 wayland-file-drop = ["chrovelleaf/wayland-file-drop"]
+wayland-drag-source = ["wayland", "chrovelleaf/wayland-drag-source"]
 x11-drag-source = ["x11", "chrovelleaf/x11-drag-source"]
 
 [dependencies]
