@@ -68,6 +68,10 @@ impl Probe {
     }
 
     fn use_rows(&self, labels: &[&str]) {
+        self.use_rows_with_disabled(labels, &[]);
+    }
+
+    fn use_rows_with_disabled(&self, labels: &[&str], disabled: &[usize]) {
         self.ui.set_crumbs(ModelRc::new(VecModel::from(
             labels
                 .iter()
@@ -76,6 +80,7 @@ impl Probe {
                     key: format!("k{index}").into(),
                     label: (*label).into(),
                     target: format!("#k{index}").into(),
+                    disabled: disabled.contains(&index),
                     ..Default::default()
                 })
                 .collect::<Vec<_>>(),
@@ -153,11 +158,11 @@ impl Probe {
         );
     }
 
-    fn open_folder(&self) {
+    fn open_folder(&self, key: Key) {
         self.ui.invoke_focus_before();
         self.key(Key::Tab);
         self.key(Key::Tab);
-        self.key(Key::Return);
+        self.key(key);
         assert!(self.ui.get_open(), "folder opens from the second tab stop");
         assert!(self.take_events().is_empty());
     }
@@ -194,25 +199,129 @@ impl Probe {
         let mut folders = json!({});
         for width in [120, 200, 600] {
             self.resize(width).await;
-            let count = self.ui.get_overflow_count();
-            if count == 0 {
-                continue;
+            let keys = self.folder_keys();
+            if !keys.is_empty() {
+                folders[width.to_string()] = json!(keys);
             }
-            let mut keys = Vec::new();
-            for position in 0..count {
-                self.open_folder();
+        }
+        folders
+    }
+
+    fn folder_keys(&self) -> Vec<String> {
+        (0..self.ui.get_overflow_count())
+            .map(|position| {
+                self.open_folder(Key::Return);
                 for _ in 0..position {
                     self.key(Key::DownArrow);
                 }
-                self.key(Key::Return);
-                assert!(!self.ui.get_open());
-                let events = self.take_events();
-                assert_eq!(events.len(), 1);
-                keys.extend(events);
-            }
-            folders[width.to_string()] = json!(keys);
+                self.activate_focused_option()
+            })
+            .collect()
+    }
+
+    fn activate_focused_option(&self) -> String {
+        self.key(Key::Return);
+        assert!(!self.ui.get_open());
+        let events = self.take_events();
+        assert_eq!(events.len(), 1);
+        events.into_iter().next().unwrap()
+    }
+
+    async fn folder_keyboard(&self) -> Value {
+        self.use_rows_with_disabled(&SHORT, &[1, 4]);
+        self.resize(120).await;
+        self.open_folder(Key::DownArrow);
+        let first = self.activate_focused_option();
+        self.open_folder(Key::UpArrow);
+        let last = self.activate_focused_option();
+
+        self.key(Key::UpArrow);
+        assert!(self.ui.get_open(), "activation restores the folder");
+        self.resize(600).await;
+        assert!(self.ui.get_open(), "resize keeps the folder open");
+        let resized = self.activate_focused_option();
+        self.key(Key::DownArrow);
+        assert!(self.ui.get_open());
+        self.key(Key::Escape);
+        assert!(!self.ui.get_open());
+        self.key(Key::DownArrow);
+        assert!(
+            self.ui.get_open(),
+            "Escape after a resize restores the folder"
+        );
+        let reopened = self.activate_focused_option();
+
+        self.resize(120).await;
+        self.open_folder(Key::DownArrow);
+        let (menu_y, row_height) = if self.ui.get_large() {
+            (84., 40.)
+        } else {
+            (72., 32.)
+        };
+        let menu_x = if self.ui.get_rtl() { 560. } else { 110. };
+        self.click(menu_x, menu_y);
+        assert!(self.ui.get_open());
+        assert!(
+            self.take_events().is_empty(),
+            "a disabled option ignores pointer release"
+        );
+        self.click(menu_x, menu_y + row_height);
+        assert!(
+            !self.ui.get_open(),
+            "enabled option at the next row closes the menu"
+        );
+        let pointer = self.take_events();
+        assert_eq!(pointer.len(), 1);
+
+        self.use_rows_with_disabled(&SHORT, &[2]);
+        self.open_folder(Key::DownArrow);
+        self.key(Key::DownArrow);
+        let skipped_down = self.activate_focused_option();
+        self.open_folder(Key::UpArrow);
+        self.key(Key::UpArrow);
+        self.key(Key::UpArrow);
+        let skipped_up = self.activate_focused_option();
+
+        self.use_rows_with_disabled(&SHORT, &[1, 2, 3, 4]);
+        for key in [Key::DownArrow, Key::UpArrow] {
+            self.open_folder(key);
+            self.key(Key::Return);
+            assert!(self.ui.get_open());
+            assert!(
+                self.take_events().is_empty(),
+                "an all-disabled menu has no routable option"
+            );
+            self.key(Key::Escape);
         }
-        folders
+
+        self.ui.set_trail_enabled(false);
+        wait(1).await;
+        self.ui.invoke_focus_before();
+        self.key(Key::Tab);
+        assert!(self.ui.get_after_focused(), "Tab skips the disabled group");
+        let folder_x = if self.ui.get_rtl() { 584. } else { 96. };
+        self.click(folder_x, 32.);
+        self.key(Key::DownArrow);
+        self.key(Key::UpArrow);
+        self.key(Key::Return);
+        assert!(!self.ui.get_open());
+        assert!(self.take_events().is_empty());
+        self.resize(600).await;
+        self.key(Key::Return);
+        assert!(!self.ui.get_open());
+        assert!(self.take_events().is_empty());
+        self.resize(120).await;
+        self.ui.set_trail_enabled(true);
+        self.click(folder_x, 32.);
+        assert!(
+            self.ui.get_open(),
+            "the same target opens the re-enabled group"
+        );
+        self.key(Key::Escape);
+
+        json!({"first": first, "last": last, "resized": resized, "reopened": reopened,
+            "pointer": pointer, "skippedDown": skipped_down, "skippedUp": skipped_up,
+            "disabledOptionIgnored": true, "allDisabledIgnored": true, "disabledGroupIgnored": true})
     }
 
     async fn interactions(&self) -> Value {
@@ -224,22 +333,34 @@ impl Probe {
         ] {
             self.use_rows(&SHORT[..count]);
             self.resize(120).await;
-            self.open_folder();
+            self.open_folder(Key::Return);
             self.key(navigation);
             self.resize(600).await;
             let open_after_resize = self.ui.get_open();
             self.key(Key::Return);
             let activated = self.take_events();
             let open_after_enter = self.ui.get_open();
-            if open_after_resize {
-                if open_after_enter {
-                    self.key(Key::Escape);
-                }
-                self.key(Key::Return);
+            if name == "removes" {
                 assert!(
-                    self.ui.get_open(),
-                    "closed menu restores focus to its folder"
+                    activated.is_empty(),
+                    "Enter after losing the folder does not route"
                 );
+            }
+            if open_after_resize && !open_after_enter {
+                self.key(Key::Return);
+                assert!(self.ui.get_open(), "selection restores focus to the folder");
+            }
+            self.key(Key::Escape);
+            assert!(!self.ui.get_open(), "Escape dismisses an open folder");
+            assert!(self.take_events().is_empty(), "Escape does not route");
+            self.key(Key::Return);
+            let reopened_after_escape = self.ui.get_open();
+            assert_eq!(
+                reopened_after_escape, open_after_resize,
+                "Escape restores a surviving folder and leaves a missing folder inert"
+            );
+            assert!(self.take_events().is_empty());
+            if reopened_after_escape {
                 self.key(Key::Escape);
             }
             assert!(!self.ui.get_open());
@@ -250,6 +371,7 @@ impl Probe {
                 "openAfterResize": open_after_resize,
                 "openAfterEnter": open_after_enter,
                 "activated": activated,
+                "reopenedAfterEscape": reopened_after_escape,
             });
         }
         output
@@ -331,11 +453,12 @@ async fn capture_mounts(output: &Path, font: Vec<u8>, frameless: bool) {
                 let after_assignment = state(&probe);
                 wait(1).await;
                 let settled = state(&probe);
+                let cold_folder_keys = probe.folder_keys();
                 let tab_order = probe.tab_order();
-                let folders = probe.folders().await;
                 probe.resize(width - 1).await;
                 probe.resize(width).await;
                 let resized = state(&probe);
+                let after_resize_folder_keys = probe.folder_keys();
                 assert_eq!(settled, resized);
                 assert_eq!(before_registration, after_registration);
                 assert_eq!(after_assignment, settled);
@@ -353,7 +476,8 @@ async fn capture_mounts(output: &Path, font: Vec<u8>, frameless: bool) {
                     "beforeShow": before_show, "afterShow": after_show, "firstSnapshot": first_snapshot,
                     "beforeRegistration": before_registration, "afterRegistration": after_registration,
                     "afterAssignment": after_assignment, "settled": settled, "resized": resized,
-                    "tabOrder": tab_order, "folderKeys": folders[width.to_string()],
+                    "tabOrder": tab_order, "coldFolderKeys": cold_folder_keys,
+                    "afterResizeFolderKeys": after_resize_folder_keys,
                 });
             }
         }
@@ -403,17 +527,26 @@ fn main() -> Result<(), Box<dyn Error>> {
         fs::create_dir_all(&output).unwrap();
         let mut profiles = json!({});
         let mut interactions = json!({});
+        let mut folder_keyboard = json!({});
         for (size, large) in [("M", false), ("L", true)] {
             for (direction, rtl) in [("ltr", false), ("rtl", true)] {
                 probe.ui.set_large(large);
                 probe.ui.set_rtl(rtl);
                 probe.assert_chevron_direction().await;
                 for (name, labels) in [
-                    ("0", &SHORT[..0]), ("1", &SHORT[..1]), ("2", &SHORT[..2]),
-                    ("4", &SHORT[..4]), ("6", &SHORT[..]), ("long", &LONG[..]),
+                    ("0", &SHORT[..0]),
+                    ("1", &SHORT[..1]),
+                    ("2", &SHORT[..2]),
+                    ("4", &SHORT[..4]),
+                    ("6", &SHORT[..]),
+                    ("long", &LONG[..]),
                 ] {
                     probe.use_rows(labels);
-                    let widths: &[u32] = if labels.len() < 4 { &[600, 200, 80, 600] } else { &FULL_SWEEP };
+                    let widths: &[u32] = if labels.len() < 4 {
+                        &[600, 200, 80, 600]
+                    } else {
+                        &FULL_SWEEP
+                    };
                     let mut frames = Vec::new();
                     for &width in widths {
                         probe.resize(width).await;
@@ -428,16 +561,24 @@ fn main() -> Result<(), Box<dyn Error>> {
                         }
                     }
                     let folders = probe.folders().await;
-                    profiles[format!("{size}-{direction}-{name}")] = json!({"frames": frames, "folders": folders});
+                    profiles[format!("{size}-{direction}-{name}")] =
+                        json!({"frames": frames, "folders": folders});
                 }
                 interactions[format!("{size}-{direction}")] = probe.interactions().await;
+                folder_keyboard[format!("{size}-{direction}")] = probe.folder_keyboard().await;
             }
         }
-        let report = json!({"platform": std::env::consts::OS, "profiles": profiles, "interactions": interactions});
-        fs::write(output.join("native.json"), serde_json::to_vec_pretty(&report).unwrap()).unwrap();
+        let report = json!({"platform": std::env::consts::OS, "profiles": profiles,
+            "interactions": interactions, "folderKeyboard": folder_keyboard});
+        fs::write(
+            output.join("native.json"),
+            serde_json::to_vec_pretty(&report).unwrap(),
+        )
+        .unwrap();
         println!("fixture: Breadcrumbs intrinsic overflow, tab order and activation captured.");
         slint::quit_event_loop().unwrap();
-    }).expect("start external breadcrumbs fixture");
+    })
+    .expect("start external breadcrumbs fixture");
     slint::run_event_loop()?;
     Ok(())
 }

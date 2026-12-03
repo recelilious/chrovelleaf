@@ -140,16 +140,25 @@ export component Breadcrumbs inherits NavigationStyle {
         let next = NavigationModel.next-breadcrumb(items, overflow-count, from, delta);
         if (next >= 0) { menu-index = next; }
     }
-    function open-menu() {
+    function open-menu(direction: int) {
         menu-index = -1;
         armed = -1;
-        step-menu(1);
+        step-menu(direction);
+        // PopupWindow skips forward if its saved focus target disappears.
+        // Save a stable target so resize can clear focus instead of arming another crumb.
+        return-focus.focus();
         popup.show();
+    }
+    function restore-menu-focus() {
+        if (!overflow-open && return-focus.has-focus) {
+            if (enabled && collapsed) { toggle.focus(); }
+            else { return-focus.clear-focus(); }
+        }
     }
     function close-menu() {
         armed = -1;
         popup.close();
-        if (enabled && collapsed) { toggle.focus(); }
+        restore-menu-focus();
     }
     function choose-menu(index: int) {
         if (index >= 1 && index <= overflow-count && enabled && !items[index].disabled) {
@@ -159,16 +168,14 @@ export component Breadcrumbs inherits NavigationStyle {
         }
     }
     changed collapsed => {
-        if (!collapsed && overflow-open) {
-            popup.close();
-            if (enabled && items.length > 1 && !items[0].disabled) { first.focus-item(); }
-        }
+        if (!collapsed && overflow-open) { close-menu(); }
     }
     changed overflow-count => {
         if (menu-index > overflow-count) { menu-index = -1; }
         if (armed > overflow-count) { armed = -1; }
     }
-    changed enabled => { if (!enabled && overflow-open) { popup.close(); } }
+    changed enabled => { if (!enabled && overflow-open) { close-menu(); } }
+    changed overflow-open => { restore-menu-focus(); }
 
     first := Breadcrumb {
         visible: root.items.length > 0;
@@ -187,7 +194,15 @@ export component Breadcrumbs inherits NavigationStyle {
         label: root.overflow-label;
         active: root.overflow-open;
         enabled: root.enabled && root.collapsed;
-        activated => { if (root.overflow-open) { root.close-menu(); } else { root.open-menu(); } }
+        activated => { if (root.overflow-open) { root.close-menu(); } else { root.open-menu(1); } }
+        unhandled-key(event) => {
+            if (!root.overflow-open && !event.modifiers.control && !event.modifiers.meta && !event.modifiers.shift
+                && (event.text == Key.DownArrow || event.text == Key.UpArrow)) {
+                root.open-menu(event.text == Key.DownArrow ? 1 : -1);
+                return accept;
+            }
+            return reject;
+        }
     }
     if collapsed: BreadcrumbChevron {
         width: root.folder-chevron; height: self.width;
@@ -223,6 +238,12 @@ export component Breadcrumbs inherits NavigationStyle {
         settings: root.settings; size: root.size;
     }
 
+    return-focus := FocusScope {
+        width: 1px; height: 1px;
+        focus-on-tab-navigation: false;
+        focus-on-click: false;
+        accessible-role: none;
+    }
     popup := PopupWindow {
         x: root.rtl ? toggle.x + toggle.width - self.width : toggle.x;
         y: root.height + 4px;

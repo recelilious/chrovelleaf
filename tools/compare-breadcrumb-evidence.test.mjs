@@ -18,7 +18,8 @@ function widthReport(field) {
         : [600, 420, 340, 300, 280, 260, 240, 220, 210, 200, 190, 180, 160, 120, 80, 200, 600];
       profiles[`${orientation}-${name}`] = {frames: widths.map(width => ({[field]: width}))};
     }
-    interactions[orientation] = {within: {}, 'moves-to-inline': {}, removes: {}};
+    interactions[orientation] = Object.fromEntries(['within', 'moves-to-inline', 'removes'].map(name =>
+      [name, {escaped: {focus: name === 'removes' ? 'body' : 'folder', menu: []}}]));
   }
   return {upstream: s2, profiles, interactions};
 }
@@ -65,6 +66,12 @@ test('rejects an independently incomplete native width sequence', t => {
   const native = widthReport('width');
   native.profiles['L-rtl-0'].frames[1].width = 80;
   rejects(t, './compare-breadcrumb-intrinsic.mjs', browser, native, 'native L-rtl-0 width sequence');
+});
+
+test('rejects a single wrong browser focus after Escape', t => {
+  const browser = widthReport('hostWidth');
+  browser.interactions['M-ltr'].within.escaped.focus = 'body';
+  rejects(t, './compare-breadcrumb-intrinsic.mjs', browser, widthReport('width'), 'browser M-ltr/within Escape focus');
 });
 
 test('rejects deleting a ready-at-mount case from both reports', t => {

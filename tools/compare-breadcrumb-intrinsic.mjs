@@ -34,6 +34,14 @@ const downstream = nativePaths.map(path => {
   return [path, report];
 });
 
+for (const [profile, cases] of Object.entries(browser.interactions)) {
+  for (const [name, {escaped}] of Object.entries(cases)) {
+    assert.deepEqual(escaped.menu, [], `browser ${profile}/${name} Escape closes the menu`);
+    assert.equal(escaped.focus, name === 'removes' ? 'body' : 'folder',
+      `browser ${profile}/${name} Escape focus`);
+  }
+}
+
 const tabOrder = frame => frame.inline.filter(row => row.kind !== 'current')
   .map(row => row.kind === 'folder' ? 'folder' : row.key);
 const inlineCount = frame => frame.inline.filter(row => row.kind !== 'folder').length;
@@ -76,16 +84,22 @@ function verifyInteractions(reference, native) {
     assert.equal(cases.within.resized.focus, 'k2', profile);
     assert.deepEqual(menuKeys(cases.within.resized.menu), ['k1', 'k2', 'k3']);
     verifyActivation(cases.within.activated, 'k2');
-    assert.deepEqual(actual.within, {openAfterResize: true, openAfterEnter: false, activated: ['k2']});
+    assert.deepEqual(actual.within, {
+      openAfterResize: true, openAfterEnter: false, activated: ['k2'], reopenedAfterEscape: true,
+    });
     assert.equal(cases['moves-to-inline'].opened.focus, 'k4', profile);
     assert(['menu', 'k1'].includes(cases['moves-to-inline'].resized.focus), profile);
     assert.deepEqual(menuKeys(cases['moves-to-inline'].resized.menu), ['k1', 'k2', 'k3']);
     assert.deepEqual(cases['moves-to-inline'].activated.events, []);
-    assert.deepEqual(actual['moves-to-inline'], {openAfterResize: true, openAfterEnter: true, activated: []});
+    assert.deepEqual(actual['moves-to-inline'], {
+      openAfterResize: true, openAfterEnter: true, activated: [], reopenedAfterEscape: true,
+    });
     assert.equal(cases.removes.resized.focus, 'body', profile);
     assert.deepEqual(cases.removes.resized.menu, []);
     assert.deepEqual(cases.removes.activated.events, []);
-    assert.deepEqual(actual.removes, {openAfterResize: false, openAfterEnter: false, activated: ['k0']});
+    assert.deepEqual(actual.removes, {
+      openAfterResize: false, openAfterEnter: false, activated: [], reopenedAfterEscape: false,
+    });
     for (const trace of Object.values(cases)) verifyActivation(trace.inline, 'k0');
   }
 }

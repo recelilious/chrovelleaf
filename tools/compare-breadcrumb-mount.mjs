@@ -16,7 +16,7 @@ assert.deepEqual(Object.keys(native).sort(), expectedCases, 'native mount cases'
 const keys = frame => frame.inline.map(row => row.kind === 'folder' ? 'folder' : row.key);
 const widths = frame => frame.hidden.rows.map(row => [row.offset, row.width]);
 const remaining = [];
-for (const [name, {phases, ax, folderKeys, activation}] of Object.entries(reference.cases)) {
+for (const [name, {phases, ax, folderKeys, afterResizeFolderKeys, activation}] of Object.entries(reference.cases)) {
   const [, width, ...phaseParts] = name.split('-');
   const phase = phaseParts.join('-');
   const window = native[name];
@@ -27,7 +27,9 @@ for (const [name, {phases, ax, folderKeys, activation}] of Object.entries(refere
   const nativePopulated = {visible: expected.length - 1, overflow: hidden.length};
   assert.deepEqual(keys(phases.afterResize), expected, name);
   assert.deepEqual(window.tabOrder, expected.slice(0, -1), name);
-  assert.deepEqual(window.folderKeys, hidden, name);
+  assert.deepEqual(window.coldFolderKeys, hidden, `${name} native before resize`);
+  assert.deepEqual(window.afterResizeFolderKeys, hidden, `${name} native after resize`);
+  assert.deepEqual(afterResizeFolderKeys, hidden, `${name} browser after resize`);
   assert.deepEqual(window.afterAssignment, nativePopulated, name);
   assert.deepEqual(window.settled, nativePopulated, name);
   assert.deepEqual(window.resized, nativePopulated, name);
@@ -56,7 +58,8 @@ for (const [name, {phases, ax, folderKeys, activation}] of Object.entries(refere
     assert(ax.every(node => node.name !== 'Details'), name);
     assert.deepEqual(activation.filter(event => event.kind === 'action').map(event => event.value), ['k5']);
     assert.deepEqual(activation.filter(event => event.kind === 'route').map(event => event.value), ['#k5']);
-    remaining.push({name, browser: keys(phases.settled), native: expected, nativeFolder: window.folderKeys});
+    remaining.push({name, browser: keys(phases.settled), native: expected, browserFolder: folderKeys,
+      nativeFolder: window.coldFolderKeys, afterResizeFolder: afterResizeFolderKeys});
   } else {
     assert.deepEqual(keys(phases.settled), expected, name);
     assert.deepEqual(folderKeys, hidden, name);

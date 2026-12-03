@@ -11,6 +11,7 @@ export component BreadcrumbWindow inherits Window {
     in property <bool> rtl;
     in property <bool> large;
     in property <bool> show-chevron-probe;
+    in property <bool> trail-enabled: true;
     in property <length> trail-width: 600px;
     in property <[BreadcrumbData]> crumbs;
     out property <int> visible-count: trail.visible-count;
@@ -35,6 +36,7 @@ export component BreadcrumbWindow inherits Window {
         y: 16px; width: root.trail-width; height: self.preferred-height;
         accessible-name: "Location";
         items: root.crumbs;
+        enabled: root.trail-enabled;
         size: root.large ? ControlSize.l : ControlSize.m;
         settings: root.environment;
         activated(key, target) => { root.activated(key, target); }
