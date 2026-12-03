@@ -1399,9 +1399,9 @@
         "full-native-semantics",
         "table-column-resize"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Verify focused header and body cells, logical coordinates and native lookup in a packaged app, including navigation across a virtualized viewport.",
-      "resume": "Windows stock and extended consumers exercised native cell focus and Grid lookup. Complete the Fedora AT-SPI probes on both protocols.",
+      "resume": "PR 199 merged. Windows UIA and both WSLg AT-SPI profiles checked realized logical cells as rows and columns changed. Native provider cache and removal-event consistency remain separate checks.",
       "pr": 199
     },
     {
@@ -1541,6 +1541,20 @@
       "status": "in-progress",
       "acceptance": "Prepare existing independent single- and multi-crate Slint applications from a pinned distributable artifact, verify real extended behavior and input integrity, and retain licenses and source instructions.",
       "resume": "Agree the standalone preparation and Cargo workspace contract. Reuse the standard extended preparation; integrate the reviewed combined Popover changes from issue 193 before final verification."
+    },
+    {
+      "id": "popover-presentation-performance",
+      "issue": 227,
+      "title": "Measure interrupted Popover presentation with active controls beneath it",
+      "owner": "performance",
+      "branch": "codex/popover-presentation-performance",
+      "needs": [
+        "popover-general-hit-testing",
+        "table-tree-frame-cost"
+      ],
+      "status": "in-progress",
+      "acceptance": "Measure nominal-speed open, exit, reversal and idle in an archived native release consumer on Windows. Separate application redraw, marked desktop images and injected input; validate complete and missing samples.",
+      "resume": "Start with the existing Windows DXGI and sequence-marker harness and the reviewed live Popover source. Establish the test contract and record the actual display mode before timing."
     }
   ],
   "reviews": [
