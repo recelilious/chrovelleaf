@@ -125,6 +125,8 @@ The shared cases check input focus and the stable key sent on Enter. The native 
 
 Windows 11 winit/software, Fedora 44 WSLg Wayland-only, and Fedora 44 WSLg XWayland-only each matched the 56 paired cases and passed both native locale changes. The independent Windows consumer compiled against the audited Cargo archive and repeated the same comparison. The archived no-default dependency graph resolved only Chrovelleaf. The WSLg receipts confirm the selected protocol, a drawable top-level window, a software frame and a clean exit. A separate replay of the review corpus compared 83,616 candidate matches across 1,248 locale and query combinations with the same Chromium release and found no differences.
 
+A separate locale-resolution probe found 10 differing query cases across 27,132 candidate comparisons. In this Chromium installation `Intl.Collator.supportedLocalesOf()` returned no locale for `az` or `und-u-kn-true`, and the search collator resolved both to the default `zh-CN` with `numeric: false`. Native ICU4X applies Azerbaijani I tailoring for `az` (`I` matches `ı`) and honors numeric collation for `und-u-kn-true` (`2` and `²` are distinct). The comparison results depend on locale resolution and the collator data available to each client.
+
 The existing menu comparison passed in all four profiles on each client. The first XWayland run lost editor focus in its existing Autocomplete step. A fresh run passed all four profiles. These fixtures use directed input. Physical typing and IME, macOS, native Linux outside WSLg and additional locales remain untested in this comparison.
 
 ```powershell

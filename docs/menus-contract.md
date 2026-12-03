@@ -44,6 +44,8 @@ Set `MenuLogic.locale` to the host's BCP 47 locale. Its default and the fallback
 
 S2 `exports/Autocomplete.ts` re-exports React Aria Components Autocomplete. Its collection stays unfiltered when no `filter` is supplied, as shown by `react-aria/dist/private/autocomplete/useAutocomplete.mjs`. The native combined editor and collection already filters by default. Preserve that behavior and use a reference Autocomplete configured with the exported `useFilter({sensitivity: 'base'}).contains` when comparing the native default. Record the unconfigured reference separately and verify that a custom matcher can supply its own behavior in both controls.
 
+Locale results can differ when the reference browser resolves a requested locale or Unicode extension differently from the bundled ICU4X data. Native lookup uses the requested locale, its search-data fallback and supported collation options. Browser fallback depends on the installed browser locale data and its default locale.
+
 The locked hook returned a match for `Cafe\u0301` and `café`, and for `Café` and `cafe` in `en-US`. In `tr-TR`, `ISPARTA` matches `ıs` and `İzmir` matches `iz`. `ISPARTA` and `is` are distinct there and match in `en-US`. `Åre` and `are` match in `en-US` and are distinct in `sv-SE`. `Straße` and `strasse` are distinct in `de-DE` with the fixed UTF-16 search window, and `A-B` and `ab` are distinct in all four tested locales. These observations are from the installed locked hook under Node 24.19.0 with ICU 78.3. Confirm the same cases in Chromium through the public control bindings and compare visible keys, focus, selection and matcher overrides in the external native consumer.
 
 ## Submenu paths
