@@ -680,7 +680,10 @@ impl Payload {
                     Data::Text(value) if !text => {
                         let separator = usize::from(payload.text.is_some());
                         let joined = payload.text.get_or_insert_with(Vec::new);
-                        if value.len() > PAYLOAD_LIMIT.saturating_sub(joined.len() + separator) {
+                        if PAYLOAD_LIMIT
+                            .checked_sub(joined.len() + separator)
+                            .is_none_or(|remaining| value.len() > remaining)
+                        {
                             return Err(invalid("X11 drag text exceeds 64 KiB"));
                         }
                         if separator != 0 {
@@ -756,11 +759,11 @@ mod tests {
     }
 
     #[test]
-    fn bounds_text_and_keeps_one_text_representation_per_item() {
+    fn keeps_one_text_representation_per_item() {
         let mut item = Item::text("one", "first");
         item.representations
             .extend(Item::text("alt", "alternate").representations);
-        let mut offer = Offer {
+        let offer = Offer {
             items: vec![item, Item::text("two", "second")],
             operations: vec![Operation::Copy],
         };
@@ -768,9 +771,58 @@ mod tests {
             Payload::new(&offer).unwrap().text.unwrap(),
             b"first\nsecond"
         );
-        offer
-            .items
-            .push(Item::text("large", "x".repeat(PAYLOAD_LIMIT)));
-        assert!(Payload::new(&offer).is_err());
+    }
+
+    fn text_offer(items: &[&str]) -> Offer {
+        Offer {
+            items: items
+                .iter()
+                .enumerate()
+                .map(|(index, value)| Item::text(index.to_string(), *value))
+                .collect(),
+            operations: vec![Operation::Copy],
+        }
+    }
+
+    #[test]
+    fn rejects_an_empty_item_after_text_at_the_limit() {
+        let full = "x".repeat(PAYLOAD_LIMIT);
+        let payload = Payload::new(&text_offer(&[&full])).unwrap();
+        assert_eq!(payload.text.unwrap().len(), PAYLOAD_LIMIT);
+        assert!(Payload::new(&text_offer(&[&full, ""])).is_err());
+    }
+
+    #[test]
+    fn preserves_the_separators_between_empty_text_items() {
+        let payload = Payload::new(&text_offer(&["", "", ""])).unwrap();
+        assert_eq!(payload.text.unwrap(), b"\n\n");
+    }
+
+    #[test]
+    fn counts_text_in_utf8_bytes_including_the_separator() {
+        let leading = "é".repeat(PAYLOAD_LIMIT / 2 - 1);
+        let joined = Payload::new(&text_offer(&[&leading, "x"]))
+            .unwrap()
+            .text
+            .unwrap();
+        assert_eq!(joined.len(), PAYLOAD_LIMIT);
+        assert!(joined.ends_with(b"\nx"));
+        assert!(Payload::new(&text_offer(&[&leading, "é"])).is_err());
+        assert!(Payload::new(&text_offer(&[&"é".repeat(PAYLOAD_LIMIT / 2 + 1)])).is_err());
+    }
+
+    #[test]
+    fn counts_escaped_path_bytes_and_terminators_against_the_uri_list_limit() {
+        let path = OsStr::new("/文 #");
+        let encoded = b"file:///%E6%96%87%20%23\r\n";
+        let prefix_length = PAYLOAD_LIMIT - encoded.len();
+        let mut within_limit = vec![b'x'; prefix_length];
+        file_uri(path, &mut within_limit).unwrap();
+        assert_eq!(within_limit.len(), PAYLOAD_LIMIT);
+        assert_eq!(&within_limit[prefix_length..], encoded);
+        assert!(file_uri(OsStr::new("/x"), &mut within_limit).is_err());
+
+        let mut over_limit = vec![b'x'; prefix_length + 1];
+        assert!(file_uri(path, &mut over_limit).is_err());
     }
 }
