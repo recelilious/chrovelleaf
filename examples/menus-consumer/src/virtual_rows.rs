@@ -7,7 +7,7 @@ use crate::{
 use i_slint_core::{
     accessibility::AccessibleStringProperty,
     item_tree::{visit_items, ItemRc, ItemVisitorResult, TraversalOrder},
-    items::{AccessibleRole, Flickable, ScrollBehavior},
+    items::{AccessibleRole, Flickable, ScrollBehavior, TextInput},
     lengths::LogicalPoint,
     window::WindowInner,
 };
@@ -251,8 +251,13 @@ pub fn provider(directory: PathBuf) -> Result<(), PlatformError> {
         let (weak, commits, response, busy) = (weak.clone(), commits.clone(), response.clone(), busy.clone());
         slint::Timer::single_shot(std::time::Duration::from_millis(250), move || {
             let Some(ui) = weak.upgrade() else { return };
+            let window = WindowInner::from_pub(ui.window());
+            let editor_focused = window.focus_item.borrow().upgrade().is_some_and(|item| {
+                item.downcast::<TextInput>().is_some()
+                    && item.accessible_string_property(AccessibleStringProperty::Label).as_deref() == Some("Async results")
+            });
             let result = json!({"step": request, "logicalKey": ui.get_focused_key().as_str(),
-                "editorInput": ui.get_input_focused(), "open": ui.get_popup_open(),
+                "editorInput": editor_focused, "open": ui.get_popup_open(),
                 "query": ui.get_query().as_str(), "selection": ui.get_selection().as_str(), "commits": *commits.borrow(),
                 "layout": sample(ui.window(), Instant::now())});
             let temporary = response.with_extension("new");

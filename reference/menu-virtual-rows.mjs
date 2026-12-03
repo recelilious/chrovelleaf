@@ -90,6 +90,7 @@ export async function virtualProviderFocus(browser, origin) {
         selected: active?.getAttribute('aria-selected') ?? null,
         fullyVisible: Boolean(bounds && viewport && bounds.top >= viewport.top && bounds.bottom <= viewport.bottom + 1),
         scroll: list?.scrollTop ?? null,
+        scrollMax: list ? list.scrollHeight - list.clientHeight : null,
         commits: window.menuTrace.filter(([event]) => event === 'large-choice').map(([, key]) => key)};
     });
     assert(observation.editorFocus, `The DOM editor lost focus at ${step}`);
@@ -98,62 +99,54 @@ export async function virtualProviderFocus(browser, origin) {
   }
   const paint = () => page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   const press = async (step, key) => { await editor.press(key); await paint(); return sample(step); };
-  async function openFar(step) {
-    await editor.press('ArrowUp');
-    await list.waitFor();
-    await paint();
-    return sample(step);
-  }
   try {
-    await page.goto(`${origin}/?virtual-rows=16384&provider-focus`);
+    const url = `${origin}/?virtual-rows=16384&provider-focus`;
+    await page.goto(url);
     await editor.focus();
     await sample('ready');
-    assert.equal((await press('first', 'ArrowDown')).option, 'Result 1');
-    await press('end', 'End');
-    await press('home', 'Home');
+    assert.equal((await press('first', 'ArrowDown')).key, 'row-1');
+    assert.equal((await press('end', 'End')).key, 'row-16383');
+    assert.equal((await press('home', 'Home')).key, 'row-1');
     for (let index = 0; index < 62; index++) await editor.press('ArrowDown');
     await paint();
     assert.equal((await sample('before-gap')).option, 'Result 63');
     assert.equal((await press('skip-gap', 'ArrowDown')).option, 'Result 65');
-    // Reopen a fresh collection for the distant navigation sequence.
-    await page.goto(`${origin}/?virtual-rows=16384&provider-focus`);
-    await editor.focus();
-    await editor.press('ArrowDown');
-    await list.getByRole('option', {name: 'Result 1', exact: true}).waitFor();
-    await list.evaluate(node => { node.scrollTop = 992; });
-    await page.waitForFunction(() => document.querySelector('[role=listbox]').scrollTop > 900);
-    await press('close', 'Escape');
-    await openFar('far');
-    // The reference can persist the far option without revealing its bounds.
-    // Establish the bottom before directing wheel input away and back.
-    await list.evaluate(node => { node.scrollTop = node.scrollHeight; });
-    await paint();
-    await sample('wheel-start');
-    const box = await list.boundingBox();
-    assert(box);
-    await page.mouse.move(box.x + 60, box.y + 80);
-    const bottom = await list.evaluate(node => node.scrollTop);
+    assert.equal((await press('close', 'Escape')).activeId, null);
+    await press('reopen', 'ArrowDown');
+    await list.hover({position: {x: 60, y: 80}});
+    const far = await press('far', 'End');
+    assert.equal(far.key, 'row-16383');
+    assert(far.fullyVisible);
     await page.mouse.wheel(0, -960);
-    await page.waitForFunction(bottom => document.querySelector('[role=listbox]').scrollTop < bottom - 100, bottom);
+    await page.waitForFunction(bottom => document.querySelector('[role=listbox]').scrollTop < bottom - 100, far.scroll);
     await paint();
-    await sample('wheel-away');
+    const away = await sample('wheel-away');
+    assert.equal(away.key, far.key);
+    assert.equal(away.fullyVisible, false);
     await page.mouse.wheel(0, 960);
-    await page.waitForFunction(bottom => document.querySelector('[role=listbox]').scrollTop >= bottom - 1, bottom);
+    await page.waitForFunction(bottom => document.querySelector('[role=listbox]').scrollTop >= bottom - 1, far.scroll);
     await paint();
-    await sample('wheel-back');
+    const restored = await sample('wheel-back');
+    assert.equal(restored.key, far.key);
+    assert(restored.fullyVisible);
     await page.evaluate(() => window.setVirtualRows('rename'));
     await paint();
-    await sample('rename');
+    const renamed = await sample('rename');
+    assert.equal(renamed.key, far.key);
+    assert.equal(renamed.option, 'Renamed result');
     await page.evaluate(() => window.setVirtualRows('replace'));
     await paint();
-    await sample('replace');
-    await press('close', 'Escape');
-    await openFar('replacement-far');
-    await press('commit', 'Enter');
+    const replaced = await sample('replace');
+    assert.notEqual(replaced.key, far.key);
+    assert.equal((await press('close', 'Escape')).activeId, null);
+    await press('replacement-open', 'ArrowDown');
+    assert.equal((await press('replacement-far', 'End')).key, 'replacement');
+    const committed = await press('commit', 'Enter');
+    assert.deepEqual(committed.commits, ['replacement']);
+    assert.equal(committed.value, 'Replacement result');
+    assert.equal(committed.activeId, null);
+    assert.deepEqual(errors, []);
     return {rows, errors};
-  } catch (error) {
-    if (!errors.some(message => message.includes('Minified React error #185'))) throw error;
-    return {rows, errors, stoppedAfter: rows.at(-1)?.step};
   } finally {
     await page.context().close();
   }

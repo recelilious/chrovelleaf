@@ -66,15 +66,9 @@ try {
                 $app.Refresh()
             }
             $handle = $app.MainWindowHandle
-            do {
-                $root = $uia::FromHandle($handle)
-                $positive = @(Nodes $root $uia::NameProperty 'Async results' |
-                    Where-Object { $_.Current.ControlType -eq $editorType })
-                if ($positive.Count -eq 1) { break }
-                Start-Sleep -Milliseconds 80
-            } while ([DateTime]::UtcNow -lt $deadline)
-            if ($positive.Count -ne 1) { throw 'Missing the named editor in the native fixture tree' }
-            if (![Chrovelleaf.FixtureWindow]::SetFixtureTopmost($handle, $true)) { throw 'Could not raise the verified fixture' }
+            $root = $uia::FromHandle($handle)
+            if ($root.Current.ProcessId -ne $app.Id) { throw 'The fixture HWND belongs to a different process' }
+            if (![Chrovelleaf.FixtureWindow]::SetFixtureTopmost($handle, $true)) { throw 'Could not raise the owned fixture' }
             $bounds = $root.Current.BoundingRectangle
             do {
                 [void][Chrovelleaf.FixtureWindow]::SetForegroundWindow($handle)
@@ -83,7 +77,18 @@ try {
                         [int]($bounds.X + $bounds.Width / 2), [int]($bounds.Y + $bounds.Height * 0.75))) { break }
                 Start-Sleep -Milliseconds 80
             } while ([DateTime]::UtcNow -lt $deadline)
-            if ([Chrovelleaf.FixtureWindow]::GetForegroundWindow() -ne $handle) { throw 'Could not activate the verified fixture' }
+            if ([Chrovelleaf.FixtureWindow]::GetForegroundWindow() -ne $handle) { throw 'Could not activate the owned fixture' }
+            $positiveDeadline = [DateTime]::UtcNow.AddSeconds(12)
+            do {
+                $positive = @(Nodes ($uia::FromHandle($handle)) $uia::NameProperty 'Async results')
+                if (@($positive | Where-Object { $_.Current.ControlType -eq $editorType }).Count -eq 1) { break }
+                Start-Sleep -Milliseconds 80
+            } while ([DateTime]::UtcNow -lt $positiveDeadline)
+            if (@($positive | Where-Object { $_.Current.ControlType -eq $editorType }).Count -ne 1) {
+                $roles = $positive | ForEach-Object { $_.Current.ControlType.ProgrammaticName }
+                throw "Missing the named editor in the native fixture tree. Observed roles: $roles"
+            }
+            $deadline = [DateTime]::UtcNow.AddSeconds(12)
         }
         [IO.File]::Delete($fixtureFile)
         [IO.File]::WriteAllText("$inputFile.new", $case.step)
@@ -99,7 +104,12 @@ try {
                 $fixture = Get-Content -LiteralPath $fixtureFile -Raw | ConvertFrom-Json -AsHashtable
                 try { $observed = Observe ($uia::FromHandle($handle)) }
                 catch [System.Windows.Automation.ElementNotAvailableException] { $observed = $null }
-                if ($observed -and (Matches-Focus $observed $expectedName $expectedRole)) { break }
+                if ($observed -and (Matches-Focus $observed $expectedName $expectedRole) -and
+                    $observed.value -ceq [string]$case.value) {
+                    $names = @($observed.options | ForEach-Object { $_.name })
+                    $optionAvailable = !$case.option -or ($case.clipped -and !$optionFocus) -or $names -ccontains $case.option
+                    if ($optionAvailable -and $names -cnotcontains $case.absent) { break }
+                }
             }
             Start-Sleep -Milliseconds 80
         } while ([DateTime]::UtcNow -lt $deadline)

@@ -1,7 +1,7 @@
 [
   {"step":"ready","key":"","option":""},
   {"step":"first","key":"row-1","option":"Result 1"},
-  {"step":"end","key":"row-1","option":"Result 1"},
+  {"step":"end","key":"row-16383","option":"Special result","wrong":"Result 16382"},
   {"step":"home","key":"row-1","option":"Result 1"},
   {"step":"before-gap","key":"row-63","option":"Result 63"},
   {"step":"skip-gap","key":"row-65","option":"Result 65","wrong":"Result 66"},

@@ -21,7 +21,10 @@ def require(condition, message):
 
 def observe(app, role):
     nodes = list(atspi.descendants(app))
-    editor, = [node for node in nodes if node.get_name() == "Async results" and node.get_role().value_nick == role]
+    editors = [node for node in nodes if node.get_name() == "Async results" and node.get_role().value_nick == role]
+    if len(editors) != 1:
+        return None
+    editor = editors[0]
     options = [atspi.describe(node) for node in nodes if node.get_role().value_nick == "list-item"]
     editor_focused = "focused" in atspi.describe(editor)["states"]
     focused = [{"name": "Async results", "role": role}] if editor_focused else []
@@ -61,8 +64,11 @@ def inspect(process, directory, extended):
                 fixture = json.loads(fixture_path.read_text(encoding="utf-8"))
                 try:
                     observed = observe(app, role)
-                    if matches_focus(observed, name, endpoint):
-                        break
+                    option_available = not option or (case.get("clipped") and not extended)
+                    if observed and matches_focus(observed, name, endpoint) and observed["value"] == value:
+                        names = [node["name"] for node in observed["options"]]
+                        if (option_available or option in names) and case.get("absent") not in names:
+                            break
                 except atspi.GLib.Error:
                     pass
             time.sleep(0.08)
