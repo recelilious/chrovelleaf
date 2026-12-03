@@ -1500,6 +1500,33 @@
       "status": "in-progress",
       "acceptance": "Compare hue, seam and rim around the entire ring at matched sizes and scales. Preserve input behavior and verify rendering cost and pixels in an external packaged app.",
       "resume": "Identify the pinned ramp and color interpolation. Measure the current native and browser rings across hue angles and at the wrap seam."
+    },
+    {
+      "id": "collection-actionbar-lifecycle",
+      "issue": 220,
+      "title": "Match the collection ActionBar entrance, retained count and interrupted exit",
+      "owner": "actions",
+      "branch": "codex/collection-actionbar-lifecycle",
+      "needs": [
+        "actions",
+        "collections"
+      ],
+      "status": "in-progress",
+      "acceptance": "Compare standalone and collection embedding, last visible count, reselect during exit, focus, input and motion in a packaged consumer.",
+      "resume": "Start with the pinned S2 ActionBar and a Chromium collection-hosted sequence. Retain source paths and measured phases before native changes."
+    },
+    {
+      "id": "numberfield-focus-modality",
+      "issue": 221,
+      "title": "Match NumberField focus indication across editor and stepper input",
+      "owner": "numbers",
+      "branch": "codex/numberfield-focus-modality",
+      "needs": [
+        "numbers"
+      ],
+      "status": "in-progress",
+      "acceptance": "Compare editor and stepper focus rings, modality changes, repeated pointer stepping and traversal in Chromium and the archived native consumer.",
+      "resume": "Verify editor and stepper states through actual pinned Chromium input, including direct field clicks and keyboard entry, before changing the existing focus indicator."
     }
   ],
   "reviews": [
