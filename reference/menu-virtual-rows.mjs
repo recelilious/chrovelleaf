@@ -68,3 +68,93 @@ export async function virtualRows(browser, origin) {
     await page.context().close();
   }
 }
+
+export async function virtualProviderFocus(browser, origin) {
+  const page = await browser.newPage({viewport: {width: 640, height: 470}, locale: 'en-US', reducedMotion: 'reduce'});
+  page.setDefaultTimeout(8000);
+  const rows = [];
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  const editor = page.getByRole('combobox', {name: 'Large options'});
+  const list = page.getByRole('listbox');
+  async function sample(step) {
+    const observation = await editor.evaluate(field => {
+      const activeId = field.getAttribute('aria-activedescendant');
+      const active = document.getElementById(activeId);
+      const list = document.querySelector('[role=listbox]');
+      const bounds = active?.getBoundingClientRect();
+      const viewport = list?.getBoundingClientRect();
+      return {editorFocus: document.activeElement === field, value: field.value, caret: field.selectionStart,
+        open: field.getAttribute('aria-expanded') === 'true', activeId,
+        option: active?.textContent.trim() ?? null, key: active?.dataset.key ?? null,
+        selected: active?.getAttribute('aria-selected') ?? null,
+        fullyVisible: Boolean(bounds && viewport && bounds.top >= viewport.top && bounds.bottom <= viewport.bottom + 1),
+        scroll: list?.scrollTop ?? null,
+        commits: window.menuTrace.filter(([event]) => event === 'large-choice').map(([, key]) => key)};
+    });
+    assert(observation.editorFocus, `The DOM editor lost focus at ${step}`);
+    rows.push({step, ...observation});
+    return observation;
+  }
+  const paint = () => page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  const press = async (step, key) => { await editor.press(key); await paint(); return sample(step); };
+  async function openFar(step) {
+    await editor.press('ArrowUp');
+    await list.waitFor();
+    await paint();
+    return sample(step);
+  }
+  try {
+    await page.goto(`${origin}/?virtual-rows=16384&provider-focus`);
+    await editor.focus();
+    await sample('ready');
+    assert.equal((await press('first', 'ArrowDown')).option, 'Result 1');
+    await press('end', 'End');
+    await press('home', 'Home');
+    for (let index = 0; index < 62; index++) await editor.press('ArrowDown');
+    await paint();
+    assert.equal((await sample('before-gap')).option, 'Result 63');
+    assert.equal((await press('skip-gap', 'ArrowDown')).option, 'Result 65');
+    // Reopen a fresh collection for the distant navigation sequence.
+    await page.goto(`${origin}/?virtual-rows=16384&provider-focus`);
+    await editor.focus();
+    await editor.press('ArrowDown');
+    await list.getByRole('option', {name: 'Result 1', exact: true}).waitFor();
+    await list.evaluate(node => { node.scrollTop = 992; });
+    await page.waitForFunction(() => document.querySelector('[role=listbox]').scrollTop > 900);
+    await press('close', 'Escape');
+    await openFar('far');
+    // The reference can persist the far option without revealing its bounds.
+    // Establish the bottom before directing wheel input away and back.
+    await list.evaluate(node => { node.scrollTop = node.scrollHeight; });
+    await paint();
+    await sample('wheel-start');
+    const box = await list.boundingBox();
+    assert(box);
+    await page.mouse.move(box.x + 60, box.y + 80);
+    const bottom = await list.evaluate(node => node.scrollTop);
+    await page.mouse.wheel(0, -960);
+    await page.waitForFunction(bottom => document.querySelector('[role=listbox]').scrollTop < bottom - 100, bottom);
+    await paint();
+    await sample('wheel-away');
+    await page.mouse.wheel(0, 960);
+    await page.waitForFunction(bottom => document.querySelector('[role=listbox]').scrollTop >= bottom - 1, bottom);
+    await paint();
+    await sample('wheel-back');
+    await page.evaluate(() => window.setVirtualRows('rename'));
+    await paint();
+    await sample('rename');
+    await page.evaluate(() => window.setVirtualRows('replace'));
+    await paint();
+    await sample('replace');
+    await press('close', 'Escape');
+    await openFar('replacement-far');
+    await press('commit', 'Enter');
+    return {rows, errors};
+  } catch (error) {
+    if (!errors.some(message => message.includes('Minified React error #185'))) throw error;
+    return {rows, errors, stoppedAfter: rows.at(-1)?.step};
+  } finally {
+    await page.context().close();
+  }
+}
