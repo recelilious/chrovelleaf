@@ -1095,6 +1095,12 @@
       "kind": "slint",
       "origins": [
         "chrovelleaf"
+      ],
+      "references": [
+        "react-aria-color-wheel",
+        "react-stately-color-wheel",
+        "colors-spectrum-styles",
+        "colors-spectrum-tokens"
       ]
     },
     "ui/generated/colors-swatch-search.slint": {
@@ -1668,6 +1674,22 @@
         "packages/react-stately/src/layout/WaterfallLayout.ts"
       ]
     },
+    "react-aria-color-wheel": {
+      "repository": "https://github.com/adobe/react-spectrum",
+      "version": "3.53.1",
+      "commit": "740c6c5c4a717ca8c82fc4d15d199f6166cd42dc",
+      "sources": [
+        "packages/react-aria/src/color/useColorWheel.ts"
+      ]
+    },
+    "react-stately-color-wheel": {
+      "repository": "https://github.com/adobe/react-spectrum",
+      "version": "3.51.0",
+      "commit": "1abc52dd5ad238143f168912963ff3ad932547a4",
+      "sources": [
+        "packages/react-stately/src/color/useColorWheelState.ts"
+      ]
+    },
     "colors-spectrum-styles": {
       "repository": "https://github.com/adobe/react-spectrum",
       "commit": "064154814f6de5cd96968947b982431f8e6ff605",
@@ -1690,6 +1712,7 @@
       "sources": [
         "src/color-aliases.json",
         "src/color-palette.json",
+        "src/color-wheel.json",
         "src/layout.json"
       ]
     },
