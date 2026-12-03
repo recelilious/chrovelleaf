@@ -475,3 +475,42 @@ export component OverlayExitFixture inherits Window {
         }
     }
 }
+
+export component ModalLiveExitFixture inherits Window {
+    title: "Chrovelleaf live modal exit";
+    width: 640px;
+    height: 440px;
+    background: white;
+    in property <bool> frameless;
+    no-frame: root.frameless;
+    in-out property <bool> open;
+    in property <bool> reduced;
+    in property <bool> changed;
+    out property <float> surface-opacity: dialog.surface-opacity;
+    out property <bool> origin-focused: origin.focus-visible;
+    out property <bool> first-focused: first.focus-visible;
+    out property <bool> next-focused: next.focus-visible;
+    out property <int> activations;
+    out property <length> marker-x: marker.absolute-position.x + marker.width / 2;
+    out property <length> marker-y: marker.absolute-position.y + marker.height / 2;
+    out property <length> first-x: first.absolute-position.x + first.width / 2;
+    out property <length> first-y: first.absolute-position.y + first.height / 2;
+
+    public function focus-child() { first.focus(); }
+
+    origin := Button { x: 12px; y: 12px; text: "Origin"; }
+    dialog := Dialog {
+        open <=> root.open;
+        heading: "Live exit";
+        reduced-motion: root.reduced;
+        initial-focus => { first.focus(); }
+        restore-focus => { origin.focus(); }
+        marker := Rectangle { width: 120px; height: 36px; background: root.changed ? blue : red; }
+        first := Button {
+            text: root.changed ? "Updated child" : "Original child";
+            enabled: dialog.interactive;
+            activated => { root.activations += 1; }
+        }
+        next := Button { text: "Next child"; enabled: dialog.interactive; }
+    }
+}

@@ -30,3 +30,12 @@ node reference/overlays.mjs "$evidence/exit-lifecycle" --exit-lifecycle-only
 ## Native behavior to compare
 
 The separately audited sampler in #157 retains paint captured at close and hides the subtree on logical close. Its current focus restoration, Tab exclusion, role removal and reduced-motion handling describe the native adapter. The Chromium trace establishes continued child paint, accessibility and keyboard behavior through exit, and a pointer difference between Popover and Dialog. The live implementation should follow each observed profile. An explicit host reduced-motion override may continue to request immediate transition, independently of how the pinned browser fixture handles CSS media preference.
+
+The native Dialog can keep its existing child tree during the fade. Logical dismissal releases its Escape and Tab containment. The children keep receiving pointer and keyboard input while the surface is visible, and the origin is restored when the fade completes. Reversal preserves the focused child. The Window winit/software debug fixture passed at 1× and 2×, including a changed marker and accessible child name, keyboard and pointer activation, Tab, reversal, focus restoration, and explicit reduced motion.
+
+```powershell
+cargo build --locked --manifest-path examples/consumer/Cargo.toml --features overlay-exit-paint --example overlays
+& "$project/tools/with-desktop.ps1" -Program $exe -ArgumentList @('--verify-modal-live-exit')
+```
+
+Popover's live pointer-through path remains unresolved. In stock Slint 1.19.1, a disabled `TouchArea` still forwards pointer events to its descendants, and `FocusScope` forwards pointer events regardless of its focus handling. `Clip` and `Flickable` couple their pointer bounds to visual clipping. Slint's `Intercept` result can skip children inside its item dispatcher, but the public winit window event filter receives the window event before item hit testing and exposes no subtree filter. The retained Popover adapter still uses its existing exclusion and capture behavior. [Stock input items](https://github.com/slint-ui/slint/blob/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/internal/core/items/input_items.rs) · [Item dispatch](https://github.com/slint-ui/slint/blob/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/internal/core/input.rs) · [Winit event filter](https://github.com/slint-ui/slint/blob/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/internal/backends/winit/lib.rs)
