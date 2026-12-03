@@ -6,9 +6,10 @@ import { cargoExecutable } from '../distribution/consumer.mjs';
 import { inspectArchive } from '../distribution/inventory.mjs';
 import { relocateManifest } from '../distribution/manifest.mjs';
 
-const [archiveArg, directoryArg, ...extra] = process.argv.slice(2);
-if (!archiveArg || !directoryArg || extra.length) {
-  throw new Error('Usage: node tools/performance/build-packaged.mjs ARCHIVE NEW_BUILD_DIRECTORY');
+const [archiveArg, directoryArg, protocol, ...extra] = process.argv.slice(2);
+if (!archiveArg || !directoryArg || extra.length ||
+    (protocol && (process.platform !== 'linux' || !['wayland', 'x11'].includes(protocol)))) {
+  throw new Error('Usage: node tools/performance/build-packaged.mjs ARCHIVE NEW_BUILD_DIRECTORY [wayland|x11]');
 }
 const archive = resolve(archiveArg);
 const archiveRoot = basename(archive, '.crate');
@@ -54,13 +55,16 @@ for (const kind of [null, 'build']) {
     throw new Error(`Missing archived Chrovelleaf ${kind ?? 'runtime'} dependency.`);
   }
 }
-const build = command('cargo', ['build', '--locked', '--release', '--message-format=json'], consumer, { capture: true });
+const features = protocol ? ['--no-default-features', '--features', protocol] : [];
+const build = command('cargo', ['build', '--locked', '--release', '--message-format=json', ...features],
+  consumer, { capture: true });
 const executable = cargoExecutable(build, pkg, { kind: 'bin', name }, metadata.target_directory);
 const installed = join(directory, basename(executable));
 cpSync(executable, installed);
 const report = {
   archive: provenance.archive, source_revision: provenance.sourceRevision,
   archive_sha256: provenance.sha256, executable: basename(installed),
+  ...(protocol ? { protocol } : {}),
 };
 writeFileSync(join(directory, 'build.json'), JSON.stringify(report, null, 2) + '\n');
 console.log(JSON.stringify(report));

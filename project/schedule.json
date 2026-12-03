@@ -383,12 +383,17 @@
         "native-table-cell-lookup",
         "menu-async-loading",
         "wayland-drag-source",
-        "popover-general-hit-testing"
+        "popover-general-hit-testing",
+        "combined-overlay-semantics",
+        "disclosure-interruption-profiles",
+        "switch-live-reversal",
+        "cardview-measured-reflow",
+        "colorwheel-continuous-ramp"
       ],
       "status": "in-progress",
       "pr": 147,
       "acceptance": "Audit packaged sources and third-party material, validate a standalone consumer on all target platforms, record known differences and release readiness.",
-      "resume": "Preview.4 stages the verified 161-member 6f70c48 archive on five display paths. PR 147 records frozen candidate suites. Recheck the default menu dependency distribution after PR 173."
+      "resume": "Draft preview.4 retains the verified 161-member archive on five display paths. PR 194 completed the default ICU menu notice audit. Rebuild and verify a new integrated archive before advancing the draft."
     },
     {
       "id": "press",
@@ -1275,7 +1280,8 @@
       ],
       "status": "in-progress",
       "acceptance": "Compile an external vertical and horizontal layout with the public controls and verify popup placement, pointer and keyboard interactions, cancellation and focus on available clients. Retain the explicit viewport API.",
-      "resume": "An external VerticalLayout failed at the MenuTrigger y binding under Slint 1.19.1. Compare the viewport and ordinary layout contracts."
+      "resume": "Windows, WSLg Wayland and WSLg XWayland matched the reference for nested and positioned layouts. The combined Windows archive also passed the async visibility and pagination trace. Review PR #196 for integration.",
+      "pr": 196
     },
     {
       "id": "table-tree-frame-cost",
@@ -1302,9 +1308,9 @@
         "text-fields",
         "full-native-semantics"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Compare required and invalid states, field descriptions and error relations, first-invalid focus and error clearing with the pinned form. Record native stock and extended results.",
-      "resume": "Capture the pinned form sequence and record the public API contract.",
+      "resume": "PR 186 merged after the pinned editing regressions and six archived provider runs passed. Recheck first-invalid focus, edit commits and native relations when the shared text fields or semantics adapter change.",
       "pr": 186
     },
     {
@@ -1335,7 +1341,8 @@
       ],
       "status": "in-progress",
       "acceptance": "Start a real seat-driven drag from a packaged Wayland app, transfer UTF-8 text and local file URIs to a separate peer, verify completion and cancellation on Weston and WSLg Wayland, and record protocol and dependency limits.",
-      "resume": "Map the gesture, ownership and protocol to pinned sources. Preserve incoming, X11 and Windows behavior."
+      "resume": "A private Weston run exercised an outgoing text and file transfer. Verify the projected compositor receives an actual drag serial and a negotiated transfer.",
+      "pr": 195
     },
     {
       "id": "popover-general-hit-testing",
@@ -1348,7 +1355,8 @@
       ],
       "status": "in-progress",
       "acceptance": "Verify pointer and wheel delivery underneath a closing Popover while arbitrary descendants remain available for keyboard and native accessibility. Reproduce reversal and dismissal on the packaged Windows and WSLg clients.",
-      "resume": "Reproduce the default behavior with a nested input and unmodified scrollable content. Compare the pinned reference and native hit-testing rules."
+      "resume": "Review grab, hover and drop routing after closing with a stationary pointer. Repeat native input and accessibility checks on the corrected package.",
+      "pr": 192
     },
     {
       "id": "default-menu-license-audit",
@@ -1360,9 +1368,10 @@
         "release-licenses",
         "menus"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Audit the packaged data and compiled dependency roles in a consumer that invokes localized search. Verify locked notice bytes and the opt-out dependency graph.",
-      "resume": "Use the audited 8add4da archive and the matching external menu fixture."
+      "resume": "The retained package and three external binaries verified the default data notice, compiled dependencies and build-only opt-out. Repeat the audit when the data or package graph changes.",
+      "pr": 194
     },
     {
       "id": "wslg-table-tree-benchmark",
@@ -1374,9 +1383,10 @@
         "table-tree-frame-cost",
         "linux-servers"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Repeat the archived editing, resize, expansion, jump and idle workloads on both WSLg protocols. Record native timing endpoints, range sizes, reads and memory.",
-      "resume": "Retain existing Fedora queue positions and compare the same packaged controls."
+      "resume": "PR 210 merged after independent replay of the 14 accepted reports and retained 9 + 9 Linux and 11 Windows tests. Reproduce the documented workload before changing table or tree virtualization. Physical presentation timing remains open.",
+      "pr": 210
     },
     {
       "id": "native-table-cell-lookup",
@@ -1391,7 +1401,8 @@
       ],
       "status": "in-progress",
       "acceptance": "Verify focused header and body cells, logical coordinates and native lookup in a packaged app, including navigation across a virtualized viewport.",
-      "resume": "Read the pinned grid navigation and provider contracts before changing the adapters."
+      "resume": "Windows stock and extended consumers exercised native cell focus and Grid lookup. Complete the Fedora AT-SPI probes on both protocols.",
+      "pr": 199
     },
     {
       "id": "menu-async-loading",
@@ -1404,7 +1415,91 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare pending, completed and superseded requests with the reference ComboBox and Autocomplete, including focus, announcements and selection.",
-      "resume": "Determine the host and widget responsibilities from the pinned async loading example."
+      "resume": "Packaged behavior passed on Windows and both Fedora WSLg protocols. The documented UI Automation and AT-SPI checks passed. PR 198 is ready for final review.",
+      "pr": 198
+    },
+    {
+      "id": "combined-overlay-semantics",
+      "issue": 193,
+      "title": "Combine general Popover hit testing with the standard native accessibility setup",
+      "owner": "root",
+      "branch": "codex/combined-overlay-semantics",
+      "needs": [
+        "full-native-semantics",
+        "popover-general-hit-testing"
+      ],
+      "status": "in-progress",
+      "acceptance": "Prepare one dependency tree and verify a native separator and live exiting Popover in the same external window with Windows UIA and projected AT-SPI.",
+      "resume": "Replay the combined package after parent PR 192 stabilizes. The existing Windows run exercised a native separator and pointer and wheel routing through an exiting Popover. Verify the same consumer over AT-SPI on each WSLg protocol.",
+      "pr": 197
+    },
+    {
+      "id": "disclosure-interruption-profiles",
+      "issue": 201,
+      "title": "Verify Disclosure and Accordion during interrupted collapse across input profiles",
+      "owner": "disclosure",
+      "branch": "codex/disclosure-interruption-profiles",
+      "needs": [
+        "disclosure"
+      ],
+      "status": "in-progress",
+      "acceptance": "Compare clipping, focus and pointer reachability during collapse and reversal for coarse input, dark RTL, disabled accessories and reduced motion in the public controls.",
+      "resume": "PR 207 verified the standalone Windows interruption matrix from the audited 08999fb crate. Run the projected Wayland and XWayland profiles from the same package and retain the three observed focus differences.",
+      "pr": 207
+    },
+    {
+      "id": "switch-live-reversal",
+      "issue": 202,
+      "title": "Measure and match Switch press reversal on a live display",
+      "owner": "selection",
+      "branch": "codex/switch-live-reversal",
+      "needs": [
+        "selection"
+      ],
+      "status": "in-progress",
+      "acceptance": "Reproduce both interrupted press directions and reduced motion with a packaged app and pinned reference. Record actual thumb geometry, frame intervals and measured endpoints.",
+      "resume": "The Windows package reproduced press reversal. Review the final desktop sampler and exact archive replay, then verify the two projected display paths.",
+      "pr": 206
+    },
+    {
+      "id": "quota-sharing-recovery",
+      "issue": 204,
+      "title": "Recover atomic quota state writes from transient Windows sharing violations",
+      "owner": "quota",
+      "branch": "codex/quota-sharing-recovery",
+      "needs": [
+        "queued-quota-recovery"
+      ],
+      "status": "done",
+      "acceptance": "Exercise a Windows handle that blocks replacement, observe bounded recovery or terminal failure, and retain complete quota and checkpoint files.",
+      "resume": "PR 208 passed real Windows sharing-handle tests. The same monitor continued normal polling after a sustained conflict, published the threshold and preserved notification deduplication.",
+      "pr": 208
+    },
+    {
+      "id": "cardview-measured-reflow",
+      "issue": 211,
+      "title": "Match measured CardView grid and waterfall reflow",
+      "owner": "cards",
+      "branch": "codex/cardview-measured-reflow",
+      "needs": [
+        "cards"
+      ],
+      "status": "in-progress",
+      "acceptance": "Compare keyed card rectangles, focus and viewport position through grid and waterfall reflow with variable content. Exercise the public model and layout helper from the packaged consumer.",
+      "resume": "Reproduce the pinned layout with matched widths, measured card content and a late extent change before modifying the native geometry."
+    },
+    {
+      "id": "colorwheel-continuous-ramp",
+      "issue": 212,
+      "title": "Match the continuous ColorWheel hue ramp and wrap seam",
+      "owner": "colors",
+      "branch": "codex/colorwheel-continuous-ramp",
+      "needs": [
+        "colors"
+      ],
+      "status": "in-progress",
+      "acceptance": "Compare hue, seam and rim around the entire ring at matched sizes and scales. Preserve input behavior and verify rendering cost and pixels in an external packaged app.",
+      "resume": "Identify the pinned ramp and color interpolation. Measure the current native and browser rings across hue angles and at the wrap seam."
     }
   ],
   "reviews": [
@@ -1420,7 +1515,12 @@
         36,
         29,
         30,
-        95
+        95,
+        172,
+        182,
+        176,
+        189,
+        201
       ]
     },
     {
@@ -1454,7 +1554,11 @@
         40,
         88,
         11,
-        155
+        155,
+        180,
+        190,
+        202,
+        204
       ]
     }
   ]

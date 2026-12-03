@@ -12,7 +12,9 @@
     "182": "General Popover exit hit testing",
     "188": "WSLg table and tree workloads",
     "189": "Native table cell focus and lookup",
-    "190": "Async loading in editable menus"
+    "190": "Async loading in editable menus",
+    "201": "Disclosure and Accordion interruption profiles",
+    "202": "Live Switch press reversal"
   },
   "availableTargets": [
     "windows-winit",
@@ -26,7 +28,7 @@
       "areas": [
         "performance"
       ],
-      "remaining": "Windows measurements cover selected Divider, ListView, TableView and TreeView workloads. Candidate-wide timing, mixed-DPI transitions, hardware input and optical presentation still need separate evidence.",
+      "remaining": "Windows measurements cover selected Divider, Switch, ListView, TableView and TreeView workloads. Candidate-wide timing, mixed-DPI transitions, hardware input and optical presentation still need separate evidence.",
       "check": "Repeat the archived workloads at their recorded refresh rates. Add overlay animation, mixed controls and DPI changes. Record the candidate archive, render backend, time distributions, unmatched images, idle counters and the input and presentation endpoints used.",
       "targets": [
         "windows-winit"
@@ -156,14 +158,16 @@
           "input",
           "accessibility"
         ],
-        "remaining": "Native errors and required states use a shared description channel, while the browser uses separate state and ID relationships.",
-        "check": "Submit invalid and then corrected fields in the packaged fixture. Record first-invalid focus and visible errors, then trace screen-reader descriptions and required state before and after reset.",
+        "observed": "Packaged Windows UIA and Fedora WSLg Wayland and XWayland verified first-invalid focus, correction and reset. Stock exposes state and the visible message in its description. The optional native adapter adds typed state and a relationship to the visible help or error.",
+        "remaining": "Spoken announcements, braille output and localized required-error phrasing still need verification with native assistive technology.",
+        "check": "Run the packaged invalid, corrected and reset sequence with a screen reader and braille display. Record the announcement order and localized required message when focus moves to the first failing field.",
         "entries": [
           "Form",
           "TextField",
           "TextArea",
           "SearchField"
         ],
+        "source": "docs/form-validation-verification.md#observations",
         "issues": [
           176
         ]
@@ -187,12 +191,15 @@
           "motion",
           "performance"
         ],
-        "remaining": "Controlled timeline samples cover reversal points. The display endpoint for a user interruption remains unmeasured.",
-        "check": "Repeat a reversal during both directions of physical press animation. Record intermediate thumb geometry and frame intervals with normal motion and while toggling reduce motion.",
+        "observed": "The packaged Windows consumer passed 16 directed pointer and reduced-motion cases. Desktop Duplication recorded thumb geometry, compositor image intervals and painted endpoints.",
+        "remaining": "Live press reversal still needs separate Wayland and XWayland presentation evidence. Physical mouse latency and panel scanout remain unmeasured.",
+        "check": "Replay the directed press schedule with the packaged consumer on each WSLg display path. Record intermediate thumb geometry, frame intervals and endpoints with normal motion and while toggling reduced motion.",
         "entries": [
           "Switch"
         ],
-        "source": "docs/selection-verification.md#switch-motion"
+        "targets": ["linux-wslg-wayland", "linux-wslg-xwayland"],
+        "issues": [202],
+        "source": "docs/switch-live-reversal.md#observed-on-windows"
       }
     ],
     "content": [
@@ -276,8 +283,8 @@
           "input",
           "motion"
         ],
-        "remaining": "Partial collapse and reversal samples use the observed fine input profile. Expanded and clipped child behavior under coarse touch, forced colors, dark RTL and additional sizes needs evidence.",
-        "check": "Extend the existing transition fixture with touch cancel and disabled accessory changes during a reversal. Capture clipped paint, focus, pointer reachability and reduced-motion collapse in the additional profiles.",
+        "remaining": "The Windows probes recorded focus differences for a click beyond the clip, a disabled accessory click and the first reduced-motion close sample. The interruption matrix still needs both WSLg protocols, physical touch, forced colors, additional sizes and elapsed-time measurements against the reference.",
+        "check": "Replay the packaged example and pinned reference for each input profile. Check clipped and exposed children, per-step focus and reversal. Record the input path, geometry and frame endpoints separately on each platform.",
         "entries": [
           "Accordion",
           "AccordionItem",
@@ -290,9 +297,11 @@
           "DisclosureTitle"
         ],
         "issues": [
-          30
+          30,
+          201
         ],
-        "source": "docs/disclosure-verification.md#accordion-header-and-panel-comparison"
+        "source": "docs/disclosure-verification.md#interruption-profiles",
+        "observed": "A standalone Windows application built from the audited 08999fb archive passed 108 checkpoints across eight Accordion and Disclosure profiles. Pinned Chromium and winit/software covered clipped and exposed input, reversal, coarse touch simulation, dark RTL and reduced motion at scale 1. The 24-checkpoint Accordion parts comparison used the existing worktree fixture."
       },
       {
         "id": "tabs-boundary",
@@ -413,21 +422,24 @@
           "input",
           "motion"
         ],
+        "observed": "At M and scale 1, nested Slint layouts and positioned menu hosts matched locked S2 Picker and ComboBox geometry and directed interactions on Windows and both WSLg protocols. A combined Windows archive also passed the async reference and a hide, reflow, reopen, first-page and selection trace.",
         "remaining": "The geometry comparisons emphasize M at scale 1 and directed events. The touch tray, pointer trajectory and click-through behavior still differ.",
         "check": "Exercise physical touch hold and cancellation, outside presses, deep pointer traversal and interrupted transitions across sizes, scales, rich slots and long labels.",
+        "source": "docs/menus-verification.md#in-flow-menu-controls",
         "issues": [
           33
         ]
       },
       {
         "id": "menu-async-model",
-        "title": "Menu async filters and loader performance",
+        "title": "Editable menu loading and long result lists",
         "areas": [
           "input",
-          "performance"
+          "performance",
+          "accessibility"
         ],
-        "remaining": "Filtered rows are materialized. Large-model virtualization, async loading and spinner behavior remain open.",
-        "check": "Use a large keyed result set and change queries during pending requests. Record stale result handling, active option, callback count, realized rows and loader appearance.",
+        "remaining": "The scoped editable menu comparison covers independently resolved requests, hidden pagination, empty and completed states, named loading indicators and stable keys on Windows and both WSLg protocols. Filtered rows are materialized. Large-model virtualization, spinner phase and native accessibility notification timing remain open.",
+        "check": "Use a large keyed result set and change queries during pending requests. Measure frame cost, realized rows, and the native loading animation and notification timing.",
         "entries": [
           "Autocomplete",
           "ComboBox",
@@ -438,6 +450,7 @@
           "PickerSection",
           "Menu"
         ],
+        "source": "docs/menus-verification.md#editable-menu-loading-comparison",
         "issues": [
           190,
           33

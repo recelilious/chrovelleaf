@@ -131,4 +131,12 @@ Set `window.global::<MenuLogic>().set_locale("tr-TR".into())` to match the appli
 
 The ComboBox input-method checks cover composition and option navigation as separate operations. [Native input method verification](https://github.com/recelilious/chrovelleaf/blob/main/docs/native-ime-verification.md)
 
+### Asynchronous results
+
+Set `loading-state` on `ComboBox` or `Autocomplete` from a host request state. Import `MenuLoadingState` from `@chrovelleaf`. Use `loading` for an initial load, `filtering` for a changed query, `loading-more` while appending a page, and `idle` after publishing its results. `sorting` and `error` keep the last published rows and use the normal empty state when those rows are empty. The existing `loading` boolean derives the default state when no explicit state is bound.
+
+Bind `has-more` when the host has another page, and handle `load-more()` by starting it and updating the loading state. Increment `load-generation` for a new cursor or retry, including when the count is unchanged. Keep existing stable keys when appending. If you issue another query before an earlier one completes, compare the response's generation before updating the rows, cursor or loading state. The runnable example independently releases these requests and supplies a host matcher for server-filtered rows. [Loading contract](menus-contract.md#editable-menu-loading)
+
+For a control retained within a hidden tab or panel, bind `presented` to the visibility of its containing views, for example `presented: tab.visible && panel.visible;`. The control's own `visible` and `enabled` also gate automatic requests. Revealing the same requested page keeps it deduplicated, and revealing a page generation that arrived while hidden lets it load.
+
 The overflow glyph uses circular primitives based on `icons/More.mjs` from the pinned `@react-spectrum/s2` package. The checkmark uses the project's existing licensed glyph. The menu chevron is a native line drawing. [Pinned spectrum license](../ui/generated/licenses/react-spectrum-s2.LICENSE) · [Artwork contracts](https://github.com/recelilious/chrovelleaf/blob/main/docs/artwork-contract.md)

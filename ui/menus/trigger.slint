@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { ChrovelleafTheme } from "../theme.slint";
 import { ControlSize } from "../types.slint";
+import { ProgressCircle, ProgressCircleSize } from "../indicators.slint";
 import { Pressable } from "../internal/pressable.slint";
 import { OverlayAlignment, OverlayAnchor, OverlayPlacement } from "../overlays/layer.slint";
 import { SpectrumMenuTokens as T } from "../generated/menus-tokens.slint";
@@ -8,7 +9,7 @@ import { MenuChevron, MenuMetrics, MenuStyle } from "metrics.slint";
 import { Menu } from "menu.slint";
 import { MenuSurface } from "surface.slint";
 import { ActionMenuSize, ComboBoxOpenMode, MenuClosePolicy, MenuLabelPosition, MenuLogic, MenuMovement,
-    MenuRow, MenuRowKind, MenuSelectionMode, MenuTriggerMode } from "model.slint";
+    MenuLoadingState, MenuRow, MenuRowKind, MenuSelectionMode, MenuTriggerMode } from "model.slint";
 
 struct SubmenuSlot { key: string, anchor: OverlayAnchor }
 
@@ -81,9 +82,18 @@ export component MenuTrigger inherits MenuStyle {
     in property <bool> allows-custom-value;
     in property <bool> disable-auto-focus-first;
     in property <bool> composing;
+    in property <MenuLoadingState> loading-state: self.loading ? MenuLoadingState.loading : MenuLoadingState.idle;
+    in property <string> loading-more-label: @tr("Loading more…");
+    in property <bool> presented: true;
+    in property <bool> has-more;
+    in property <int> load-generation;
     in-out property <string> query;
+    out property <bool> field-loading: self.presented && self.visible && self.editable && !self.inline && self.pending-field-delay-elapsed
+        && self.field-pending && (self.open || self.open-mode == ComboBoxOpenMode.manual
+            || self.loading-state == MenuLoadingState.loading);
     callback edited(string);
     callback accepted(string);
+    callback load-more();
 
     // Retain the visited slots so a panel can finish its exit before its slot is reused.
     private property <[SubmenuSlot]> submenu-slots: [{ key: "" }];
@@ -115,7 +125,12 @@ export component MenuTrigger inherits MenuStyle {
     private property <bool> restore-context-trigger;
     private property <bool> disabled-mouse-hold;
     private property <OverlayAnchor> gesture-anchor;
-    private property <bool> show-loading;
+    private property <bool> field-pending: self.editable && !self.inline
+        && (self.loading-state == MenuLoadingState.loading || self.loading-state == MenuLoadingState.filtering);
+    private property <bool> can-request-page: self.presented && self.visible && self.enabled && self.editable
+        && self.loading-state == MenuLoadingState.idle && self.has-more;
+    private property <bool> pending-field-delay-elapsed;
+    private property <length> field-spinner-space: self.field-loading ? self.label-line + 6px : 0px;
     private property <bool> input-blur-pending;
     private property <bool> picker-search-active;
     private property <string> picker-search;
@@ -403,9 +418,11 @@ export component MenuTrigger inherits MenuStyle {
             root.query = root.committed-label;
         }
     }
-    changed loading => {
-        root.show-loading = root.loading && !root.editable;
-        if (root.loading && root.editable) { loading-delay.restart(); }
+    changed field-pending => {
+        if (!root.field-pending) { root.pending-field-delay-elapsed = false; }
+    }
+    changed query => {
+        if (root.field-pending && !root.pending-field-delay-elapsed) { loading-delay.restart(); }
     }
     init => {
         root.focus-pending = root.open;
@@ -429,8 +446,8 @@ export component MenuTrigger inherits MenuStyle {
     }
     loading-delay := Timer {
         interval: T.loading-delay;
-        running: root.loading && root.editable && !root.show-loading;
-        triggered => { root.show-loading = true; }
+        running: root.field-pending && !root.pending-field-delay-elapsed;
+        triggered => { root.pending-field-delay-elapsed = true; }
     }
     Timer {
         interval: 1ms;
@@ -537,8 +554,8 @@ export component MenuTrigger inherits MenuStyle {
         }
 
         editor := TextInput {
-            x: root.rtl && !root.inline ? root.trigger-height + 4px : 10px;
-            width: max(0px, parent.width - (root.inline ? 20px : root.trigger-height + 14px));
+            x: root.rtl && !root.inline ? root.trigger-height + 4px + root.field-spinner-space : 10px;
+            width: max(0px, parent.width - (root.inline ? 20px : root.trigger-height + 14px + root.field-spinner-space));
             height: 100%;
             single-line: true;
             enabled: root.enabled && root.editable;
@@ -550,7 +567,8 @@ export component MenuTrigger inherits MenuStyle {
             vertical-alignment: center;
             accessible-role: AccessibleRole.text-input;
             accessible-label: root.field-name;
-            accessible-description: root.help;
+            accessible-description: !root.field-loading ? root.help : root.help == "" ? root.loading-label
+                : "\{root.help} \{root.loading-label}";
             accessible-placeholder-text: root.placeholder;
             accessible-expandable: root.editable && !root.inline;
             accessible-expanded: root.open;
@@ -584,7 +602,6 @@ export component MenuTrigger inherits MenuStyle {
             edited => {
                 if (!root.inline) { main.clear-highlight(); }
                 root.edited(root.query);
-                if (root.loading && !root.show-loading) { loading-delay.restart(); }
                 if (root.inline && !root.disable-auto-focus-first) { suggestions.move-focus(MenuMovement.first); }
                 else if (!root.inline && root.open-mode != ComboBoxOpenMode.manual) { root.open-with(MenuMovement.keep, false); }
             }
@@ -599,6 +616,31 @@ export component MenuTrigger inherits MenuStyle {
                 if (self.has-focus && root.open-mode == ComboBoxOpenMode.focus) { root.open-with(MenuMovement.keep, false); }
                 if (!self.has-focus && root.editable && root.open) { root.input-blur-pending = true; }
                 if (!self.has-focus && root.inline) { suggestions.clear-highlight(); }
+            }
+        }
+
+        if root.field-loading: Rectangle {
+            x: root.rtl ? root.trigger-height + 4px : parent.width - root.trigger-height - self.width - 4px;
+            y: (parent.height - self.height) / 2;
+            width: root.label-line;
+            height: self.width;
+
+            ProgressCircle {
+                width: parent.width;
+                height: parent.height;
+                size: ProgressCircleSize.s;
+                indeterminate: true;
+                dark: root.dark;
+                reduced-motion: root.reduced-motion;
+                accessible-role: none;
+            }
+            // An open ComboBox exposes the indicator's name as the editor description only.
+            if !root.open: Rectangle {
+                width: parent.width;
+                height: parent.height;
+                accessible-role: progress-indicator;
+                accessible-label: root.loading-label;
+                accessible-read-only: true;
             }
         }
     }
@@ -823,7 +865,11 @@ export component MenuTrigger inherits MenuStyle {
             accessible-name: root.field-name;
             empty-label: root.empty-label;
             loading-label: root.loading-label;
-            loading: root.show-loading;
+            loading: root.editable ? root.loading-state == MenuLoadingState.loading : root.loading;
+            loading-more: root.editable && root.loading-state == MenuLoadingState.loading-more;
+            loading-more-label: root.loading-more-label;
+            has-more: root.can-request-page;
+            load-generation: root.load-generation;
             dark: root.dark;
             coarse-input: root.coarse-input;
             reduced-motion: root.reduced-motion;
@@ -837,6 +883,7 @@ export component MenuTrigger inherits MenuStyle {
             action(key) => { root.action(key); }
             committed(key, input) => { root.finalize(key, input); }
             selection-changed => { root.selection-changed(); }
+            load-more => { root.load-more(); }
             property <OverlayAnchor> child-anchor: self.branch-key == "" ? {} : self.item-anchor(self.branch-key);
             changed child-anchor => { root.update-submenu-anchor(0, self.branch-key, self.child-anchor); }
             branch-requested(key, keyboard) => { root.open-branch(0, key, self.item-anchor(key), keyboard); }
@@ -938,9 +985,16 @@ export component MenuTrigger inherits MenuStyle {
         rtl: root.rtl;
         empty-label: root.empty-label;
         loading-label: root.loading-label;
-        loading: root.show-loading;
+        loading: root.loading-state == MenuLoadingState.loading;
+        progress-placeholder: true;
+        loading-more: root.loading-state == MenuLoadingState.loading-more;
+        loading-more-label: root.loading-more-label;
+        has-more: root.can-request-page;
+        load-generation: root.load-generation;
+        reduced-motion: root.reduced-motion;
         action(key) => { root.action(key); }
         committed(key, input) => { root.finalize(key, input); }
+        load-more => { root.load-more(); }
     }
 }
 

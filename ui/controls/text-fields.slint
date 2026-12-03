@@ -9,6 +9,13 @@ export enum FieldLabelAlignment { start, end }
 export enum FieldNecessityIndicator { icon, label }
 export enum FormValidation { native, aria }
 
+export struct FormValidationContext {
+    mode: FormValidation,
+    attempt: int,
+    reset: int,
+    first-invalid-index: int,
+}
+
 export struct TextFieldContext {
     size: ControlSize,
     enabled: bool,
@@ -75,16 +82,20 @@ component FieldBase inherits FieldMetrics {
     in property <string> prefix;
     in property <string> description;
     in property <string> error-message;
+    in property <string> required-error-message: @tr("Please fill out this field.");
     in property <FieldLabelPosition> label-position: root.form-context.label-position;
     in property <FieldLabelAlignment> label-alignment: root.form-context.label-alignment;
     in property <FieldNecessityIndicator> necessity-indicator: root.form-context.necessity-indicator;
     in property <TextFieldContext> form-context: { size: ControlSize.m, enabled: true };
+    in property <FormValidationContext> form-validation-context: { mode: FormValidation.aria, first-invalid-index: -1 };
+    in property <int> form-validation-index: -1;
     in property <length> side-label-width: root.form-context.side-label-width;
     in property <bool> dark: ChrovelleafTheme.dark;
     in property <string> required-label: @tr("Required");
     in property <string> optional-label: @tr("Optional");
     in property <string> invalid-label: @tr("Invalid");
     out property <bool> has-focus: editor.has-focus;
+    out property <bool> is-invalid: root.invalid || root.missing-error;
     out property <FormField> form-field: {
         name: root.name,
         value: root.text,
@@ -94,6 +105,7 @@ component FieldBase inherits FieldMetrics {
         invalid: root.invalid,
     };
     callback edited(string);
+    callback editing-committed(string);
 
     // Mode and events shared by the three public controls.
     in property <bool> multiline;
@@ -102,6 +114,60 @@ component FieldBase inherits FieldMetrics {
     callback accept-text(string);
     callback clear-search();
     callback accept-search-form(string);
+
+    private property <bool> validates-required: root.form-validation-context.mode == FormValidation.native
+        && root.enabled && !root.read-only && root.required;
+    private property <bool> missing-error;
+    private property <bool> editing-pending;
+    private property <string> editing-baseline;
+    private property <int> observed-attempt;
+    private property <int> observed-reset;
+
+    init => {
+        root.observed-attempt = root.form-validation-context.attempt;
+        root.observed-reset = root.form-validation-context.reset;
+        root.editing-baseline = root.text;
+    }
+
+    changed form-validation-context => {
+        let validation = root.form-validation-context;
+        if validation.reset != root.observed-reset {
+            root.missing-error = false;
+            root.editing-pending = false;
+            root.editing-baseline = root.text;
+        } else if validation.mode != FormValidation.native {
+            root.missing-error = false;
+        } else if validation.attempt != root.observed-attempt && validation.first-invalid-index >= 0 {
+            if root.validates-required && root.text.is-empty { root.missing-error = true; }
+            if root.form-validation-index >= 0 && root.form-validation-index == validation.first-invalid-index
+                && root.enabled && !root.read-only {
+                editor.focus();
+            }
+        }
+        root.observed-attempt = validation.attempt;
+        root.observed-reset = validation.reset;
+    }
+
+    changed text => {
+        if !root.editing-pending { root.editing-baseline = root.text; }
+    }
+
+    function notify-edit() {
+        root.editing-pending = true;
+        root.edited(root.text);
+        if !editor.has-focus { root.commit-edit(); }
+    }
+
+    function commit-edit() {
+        if root.editing-pending {
+            root.editing-pending = false;
+            if root.text != root.editing-baseline {
+                root.editing-baseline = root.text;
+                root.missing-error = root.validates-required && root.text.is-empty;
+                root.editing-committed(root.text);
+            }
+        }
+    }
 
     public function select-all() {
         if root.enabled { editor.select-all(); }
@@ -112,7 +178,7 @@ component FieldBase inherits FieldMetrics {
             editor.focus();
             root.text = "";
             editor.set-selection-offsets(0, 0);
-            root.edited("");
+            root.notify-edit();
             if notify-clear { root.clear-search(); }
         }
     }
@@ -125,13 +191,15 @@ component FieldBase inherits FieldMetrics {
     private property <bool> show-required-mark: root.has-label && root.required &&
         root.necessity-indicator == FieldNecessityIndicator.icon;
     private property <bool> show-clear: root.search && !root.read-only && !root.text.is-empty;
-    private property <bool> show-error-mark: !root.search && root.invalid && root.enabled;
-    private property <string> help: root.invalid ? root.error-message : root.description;
+    private property <bool> show-error-mark: !root.search && root.is-invalid && root.enabled;
+    private property <string> help: !root.is-invalid ? root.description
+        : root.error-message.is-empty && root.missing-error
+            ? root.required-error-message : root.error-message;
     private property <string> editor-name: root.accessible-label.is-empty
         ? (root.required ? root.label : label-text.text) : root.accessible-label;
-    private property <string> editor-status: root.required && root.invalid
+    private property <string> editor-status: root.required && root.is-invalid
         ? root.required-label + ". " + root.invalid-label
-        : root.required ? root.required-label : root.invalid ? root.invalid-label : "";
+        : root.required ? root.required-label : root.is-invalid ? root.invalid-label : "";
     private property <color> foreground: !root.enabled
         ? (root.dark ? TextFieldTokens.disabled-dark : TextFieldTokens.disabled-light)
         : root.has-focus
@@ -227,10 +295,10 @@ component FieldBase inherits FieldMetrics {
         border-color: !root.enabled
             ? (root.dark ? TextFieldTokens.disabled-border-dark : TextFieldTokens.disabled-border-light)
             : root.has-focus
-                ? (root.invalid
+                ? (root.is-invalid
                     ? (root.dark ? TextFieldTokens.invalid-focus-border-dark : TextFieldTokens.invalid-focus-border-light)
                     : (root.dark ? TextFieldTokens.focus-border-dark : TextFieldTokens.focus-border-light))
-                : root.invalid
+                : root.is-invalid
                     ? (field-hit.has-hover
                         ? (root.dark ? TextFieldTokens.invalid-focus-border-dark : TextFieldTokens.invalid-focus-border-light)
                         : (root.dark ? TextFieldTokens.invalid-border-dark : TextFieldTokens.invalid-border-light))
@@ -373,7 +441,7 @@ component FieldBase inherits FieldMetrics {
                         accessible-action-set-value(value) => {
                             if root.enabled && !root.read-only && value != self.text {
                                 self.text = value;
-                                root.edited(value);
+                                root.notify-edit();
                             }
                         }
 
@@ -384,7 +452,8 @@ component FieldBase inherits FieldMetrics {
                             clipper.content-y = min(0px, max(clipper.height - clipper.content-height, clipper.content-y));
                         }
 
-                        edited => { root.edited(self.text); }
+                        edited => { root.notify-edit(); }
+                        changed has-focus => { if !self.has-focus { root.commit-edit(); } }
                         key-pressed(event) => {
                             if event.text != Key.Return && (event.text != Key.Escape || !root.search) {
                                 reject
@@ -395,6 +464,7 @@ component FieldBase inherits FieldMetrics {
                                 (event.text == Key.Escape && (root.text.is-empty || root.read-only)) {
                                 reject
                             } else if !root.search {
+                                root.commit-edit();
                                 root.accept-text(self.text);
                                 accept
                             } else {
@@ -404,6 +474,7 @@ component FieldBase inherits FieldMetrics {
                                         root.clear-current-search(!event.modifiers.shift && !command-modifier);
                                     } else if !command-modifier {
                                         if event.modifiers.shift || root.read-only {
+                                            root.commit-edit();
                                             root.accept-search-form(self.text);
                                         } else {
                                             root.accept-text(self.text);
@@ -484,7 +555,7 @@ component FieldBase inherits FieldMetrics {
         text: root.help;
         font-family: root.font-family;
         font-size: root.font-size;
-        color: !root.enabled ? root.foreground : root.invalid ? root.negative : root.subdued;
+        color: !root.enabled ? root.foreground : root.is-invalid ? root.negative : root.subdued;
         wrap: word-wrap;
         accessible-role: none;
     }
