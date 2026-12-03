@@ -485,13 +485,13 @@ The scoped editable menu comparison covers independently resolved requests, hidd
 
 ### Accessible depth and composition
 
-Six native provider traces cover editable menu recycling in stock and extended modes. The generic extended Windows UIA submenu probe missed Move document on both the baseline and candidate. Deep screen-reader traversal and native Linux desktop IME candidate rendering remain open.
+Six native provider traces cover editable menu recycling in stock and extended modes. The corrected extended Windows provider opened and invoked the named submenu child. An initial Collapse probe timeout remains recorded. Deep screen-reader traversal and native Linux desktop IME candidate rendering remain open.
 
 **Reproduce** Use the native tree probes with spoken interaction in deeply nested menus. Recheck candidate-window placement, composition cancellation and committed selection in the editable fixtures with a desktop IME.
 
 **Entries** `Menu`, `MenuItem`, `SubmenuTrigger`, `ComboBox`, `Autocomplete`.
 
-**Areas** input, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](native-ime-verification.md#fedora-wslg-x11-protocol) · [#33](https://github.com/recelilious/chrovelleaf/issues/33) · [#318](https://github.com/recelilious/chrovelleaf/issues/318)
+**Areas** input, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](native-ime-verification.md#fedora-wslg-x11-protocol) · [#33](https://github.com/recelilious/chrovelleaf/issues/33)
 
 ## Navigation and tags
 
@@ -772,7 +772,7 @@ Audible pronunciation, braille, other readers and locales, and non-Windows reade
 
 **Entries** `Form`, `TextField`, `TextArea`.
 
-**Areas** input, accessibility. **Targets** Windows. [Source and limits](form-first-invalid-status.md#observed-focus-and-validity) · [#321](https://github.com/recelilious/chrovelleaf/issues/321)
+**Areas** input, accessibility. **Targets** Windows. [Source and limits](form-first-invalid-status.md#observed-focus-and-validity) · [#10](https://github.com/recelilious/chrovelleaf/issues/10)
 
 ## Drag, drop and file triggers
 
@@ -827,8 +827,6 @@ Independent file-manager Move and Link and physical native X11 input and present
 - Drag, drop and file triggers [#39](https://github.com/recelilious/chrovelleaf/issues/39)
 - Match Divider straight-body placement at fractional origins [#280](https://github.com/recelilious/chrovelleaf/issues/280)
 - Match Breadcrumbs inline and overflow items across resize [#299](https://github.com/recelilious/chrovelleaf/issues/299)
-- Verify the extended Windows UIA submenu endpoint in an external application [#318](https://github.com/recelilious/chrovelleaf/issues/318)
-- Match first-invalid Form status at the Windows focus event [#321](https://github.com/recelilious/chrovelleaf/issues/321)
 - Match keyboard wrapping in the Breadcrumbs overflow folder [#324](https://github.com/recelilious/chrovelleaf/issues/324)
 - Match indicator label layout in a full-size native window [#325](https://github.com/recelilious/chrovelleaf/issues/325)
 - Verify outgoing X11 file moves and links with an independent file manager [#327](https://github.com/recelilious/chrovelleaf/issues/327)
