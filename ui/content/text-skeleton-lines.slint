@@ -11,7 +11,6 @@ export struct TextSkeletonStyle {
     wrap: TextWrap,
     horizontal-alignment: TextHorizontalAlignment,
     vertical-alignment: TextVerticalAlignment,
-    right-to-left: bool,
 }
 
 struct SkeletonLine {
@@ -112,9 +111,8 @@ component MeasureLines inherits Rectangle {
             if (next.y != start.y || next.x == start.x) { return; }
         }
         let alignment = style.horizontal-alignment;
-        let right = alignment == TextHorizontalAlignment.right
-            || (alignment == TextHorizontalAlignment.start && style.right-to-left)
-            || (alignment == TextHorizontalAlignment.end && !style.right-to-left);
+        // Native Text uses physical alignment for Start/Left and End/Right.
+        let right = alignment == TextHorizontalAlignment.right || alignment == TextHorizontalAlignment.end;
         lines.push({
             x: alignment == TextHorizontalAlignment.center ? (self.width - width) / 2 : right ? self.width - width : 0px,
             y: at.y + (row-height - glyph-box) / 2,

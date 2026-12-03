@@ -12,7 +12,7 @@ export component TextSkeletonLinesWindow inherits Window {
     in property <length> line-height;
     in property <string> mode;
     in property <bool> right-to-left;
-    in property <bool> centered;
+    in property <string> alignment;
     in property <bool> loading: true;
     in property <bool> dark;
     in property <bool> reduced-motion: true;
@@ -52,7 +52,8 @@ export component TextSkeletonLinesWindow inherits Window {
             line-height-factor: root.line-height / root.nominal-height;
             wrap: root.mode == "elide" ? no-wrap : root.mode == "character" ? char-wrap : word-wrap;
             overflow: root.mode == "elide" ? elide : clip;
-            horizontal-alignment: root.centered ? center : root.right-to-left ? right : left;
+            horizontal-alignment: root.alignment == "center" ? center
+                : root.alignment == "left" ? start : root.right-to-left ? right : left;
             skeleton: root.loading;
         }
     }

@@ -3,11 +3,12 @@ use serde_json::{json, Map, Value};
 use slint::{ComponentHandle, Timer, Weak};
 use std::{fs, path::PathBuf, rc::Rc, time::Duration};
 
-const SAMPLES: [&str; 11] = [
+const SAMPLES: [&str; 12] = [
     "wrap",
     "resize",
     "arabic-ltr",
     "rtl",
+    "rtl-left",
     "center",
     "leading",
     "hard-break",
@@ -53,7 +54,7 @@ fn set_sample(window: &TextSkeletonLinesWindow, sample: &Value) {
     window.set_line_height(sample["lineHeight"].as_f64().unwrap() as f32);
     window.set_mode(sample["mode"].as_str().unwrap_or("wrap").into());
     window.set_right_to_left(sample["direction"].as_str() == Some("rtl"));
-    window.set_centered(sample["align"].as_str() == Some("center"));
+    window.set_alignment(sample["align"].as_str().unwrap_or_default().into());
     window.set_loading(sample["inert"].as_bool().unwrap());
     window.set_dark(sample["dark"].as_bool().unwrap_or(false));
 }

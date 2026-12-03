@@ -50,6 +50,7 @@ const samples = [
   ['resize', {width: 222}],
   ['arabic-ltr', {width: 178, copy: arabic}],
   ['rtl', {direction: 'rtl', width: 178, copy: arabic}],
+  ['rtl-left', {direction: 'rtl', align: 'left', width: 178, copy: arabic}],
   ['center', {align: 'center'}],
   ['leading', {lineHeight: 34, dark: true}],
   ['hard-break', {copy: 'Bright leaves\n\nUnder the garden gate.', width: 159}],
