@@ -101,13 +101,15 @@ class PrivateInput:
 
 
 class ProjectedInput:
-    description = "Win32 pointer and Escape on individually identified projected RAIL windows"
+    description = "Win32 SendInput and Escape on title-matched projected RAIL windows"
+    titles = {"source": "Chrovelleaf Wayland Drag Source", "peer": "Chrovelleaf Wayland Drag Target"}
 
     def __init__(self, stack, logs):
         script = str(Path(__file__).resolve().with_name("wayland-outgoing-rail-input.ps1"))
         path = subprocess.check_output(["wslpath", "-w", script], text=True).strip()
         powershell = "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe"
         errors = stack.enter_context((logs / "rail-input.log").open("w"))
+        self.events = stack.enter_context((logs / "rail-actions.jsonl").open("w"))
         self.process = subprocess.Popen(
             [powershell, "-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden",
              "-ExecutionPolicy", "Bypass", "-File", path],
@@ -117,7 +119,11 @@ class ProjectedInput:
         if self.reply() != "ready":
             raise RuntimeError("Projected input helper did not initialize")
         self.windows = {}
-        self.baseline = self.list_windows()
+        self.baseline = set(self.list_windows())
+        self._released = True
+
+    def record(self, op, **data):
+        print(json.dumps({"op": op, "at": time.time(), **data}), file=self.events, flush=True)
 
     def reply(self):
         ready, _, _ = select.select([self.process.stdout], [], [], 8)
@@ -131,19 +137,28 @@ class ProjectedInput:
     def send(self, op, **fields):
         self.process.stdin.write(json.dumps({"op": op, **fields}) + "\n")
         self.process.stdin.flush()
-        return self.reply()
+        try:
+            reply = self.reply()
+        except RuntimeError as error:
+            self.record(op, args=fields, error=str(error))
+            raise
+        if op != "list":
+            self.record(op, args=fields, reply=reply)
+        return reply
 
     def list_windows(self):
-        return set(json.loads(self.send("list")))
+        return {window["handle"]: window["title"] for window in json.loads(self.send("list"))}
 
     def register(self, name):
         def unique():
-            candidates = self.list_windows() - self.baseline
-            return next(iter(candidates)) if len(candidates) == 1 else None
+            candidates = [(handle, title) for handle, title in self.list_windows().items()
+                          if handle not in self.baseline and title.startswith(self.titles[name])]
+            return candidates[0] if len(candidates) == 1 else None
 
-        window = wait_for(unique, f"unique new RAIL window for {name}", 12)
+        window, title = wait_for(unique, f"unique new RAIL window titled {self.titles[name]}", 12)
         self.windows[name] = window
         self.baseline.add(window)
+        self.record("registered", role=name, hwnd=window, title=title)
 
     def prepare(self):
         self.send("place", hwnd=self.windows["source"], x=110, y=150)
@@ -151,12 +166,17 @@ class ProjectedInput:
         time.sleep(.3)
 
     def move(self, role, dx=0):
-        window = self.windows["source" if role == "source" else "peer"]
+        source = role == "source"
+        window = self.windows["source" if source else "peer"]
+        if source and dx == 0 and self._released:
+            self.send("focus", hwnd=window)
         x = {"source": 42, "copy": 55, "move": 165, "reject": 275}[role]
-        self.send("move", hwnd=window, x=x + dx, y=36 if role == "source" else 52)
+        width, height = (250, 114) if source else (330, 104)
+        self.send("move", hwnd=window, x=x + dx, y=36 if source else 52, width=width, height=height)
 
     def button(self, pressed):
-        self.send("button", down=pressed)
+        self.send("button", down=pressed, source=self.windows["source"])
+        self._released = not pressed
 
     def escape(self):
         self.send("escape", source=self.windows["source"], peer=self.windows["peer"])
@@ -218,14 +238,23 @@ def exercise(args, environment, stack, input_driver, endpoint, server):
         return [line.removeprefix("wayland-drag-result:") for line in source_lines()
                 if line.startswith("wayland-drag-result:")]
 
+    def note_wire(stage):
+        if isinstance(input_driver, ProjectedInput):
+            wire = source_wire.read_text(errors="replace")
+            events = re.findall(r"wl_pointer[#@]\d+\.(enter|leave|motion|button)\(([^\n]*)\)", wire)
+            input_driver.record("wayland-pointer", stage=stage, seen=len(events), tail=events[-6:])
+
     def start(zone):
         nonlocal pressed
         count = len(serials)
+        note_wire("before-position")
         input_driver.move("source")
         time.sleep(.12)
+        note_wire("positioned")
         input_driver.button(True)
         pressed = True
         time.sleep(.1)
+        note_wire("after-press")
         input_driver.move("source", 22)
 
         def serial():
@@ -233,7 +262,10 @@ def exercise(args, environment, stack, input_driver, endpoint, server):
                       if line.startswith("wayland-drag-start:")]
             return values[-1] if len(values) == count + 1 else None
 
-        serials.append(wait_for(serial, "native pointer drag start"))
+        try:
+            serials.append(wait_for(serial, "native pointer drag start"))
+        finally:
+            note_wire("after-drag-threshold")
         offset = len(peer_events())
         input_driver.move(zone)
         hover = peer_event(offset, "hover", zone)
