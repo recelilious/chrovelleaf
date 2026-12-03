@@ -18,7 +18,7 @@ function fill(image, [left, top, right, bottom], red) {
   }
 }
 
-function fixture(shift = 0) {
+function fixture(shift = 0, transform = cases => cases) {
   const cases = [
     {name: 'single', editor: [20, 24, 190, 42], firstY: 26, caretY: 26},
     {name: 'newline', editor: notesViewport, firstY: 62, caretY: 74},
@@ -32,7 +32,7 @@ function fixture(shift = 0) {
     ...sample, client, firstClient: client, postCancelClient: client, selectionClient: client, cancelClient: client,
   }));
   const probe = {
-    cases, focusRestored: true, testLayoutRestored: true, foregroundRestored: true,
+    cases: transform(cases), focusRestored: true, testLayoutRestored: true, foregroundRestored: true,
     originalLayoutUnchanged: true, clipboardUnchanged: true, slintScale: 1, winitScale: 1, windowDpi: 96,
   };
   return measureWindowsImeEditors(probe, (sample, state) => {
@@ -64,4 +64,14 @@ test('rejects shifting the caret and both candidate panels outside the viewport'
 
 test('rejects shifting the caret and both candidate panels to another visible row', () => {
   assert.throws(() => fixture(-12), /did not align with the actual scrolled ink row/);
+});
+
+test('rejects replacing all four cases with copies of the single-line capture', () => {
+  assert.throws(() => fixture(0, cases => cases.map(() => structuredClone(cases[0]))),
+    /Expected the four distinct IME case IDs in fixture order/);
+});
+
+test('rejects relabeling the single-line capture as the other three IDs', () => {
+  assert.throws(() => fixture(0, cases => cases.map(({name}) => ({...cases[0], name}))),
+    /Expected a later visible row/);
 });

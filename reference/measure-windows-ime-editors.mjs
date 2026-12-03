@@ -125,7 +125,8 @@ function scrolledRow(sample, baseline, firstFrame, viewport, first, caret, scale
 export function measureWindowsImeEditors(probe, read) {
   assert(!probe.failure && probe.focusRestored && probe.testLayoutRestored && probe.foregroundRestored &&
     probe.originalLayoutUnchanged && probe.clipboardUnchanged, 'Expected a completed and cleaned-up desktop probe.');
-  assert.deepEqual(probe.cases.map(sample => sample.name), ['single', 'newline', 'wrapped', 'scrolled']);
+  assert.deepEqual(probe.cases.map(sample => sample.name), ['single', 'newline', 'wrapped', 'scrolled'],
+    'Expected the four distinct IME case IDs in fixture order.');
   const [single, newline, wrapped] = probe.cases;
   const client = single.client;
   assert.deepEqual(newline.editor, wrapped.editor, 'The unscrolled Notes samples did not agree on the viewport.');
