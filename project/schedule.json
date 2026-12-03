@@ -1542,7 +1542,8 @@
       ],
       "status": "in-progress",
       "acceptance": "Prepare existing independent single- and multi-crate Slint applications from a pinned distributable artifact, verify real extended behavior and input integrity, and retain licenses and source instructions.",
-      "resume": "Agree the standalone preparation and Cargo workspace contract. Reuse the standard extended preparation; integrate the reviewed combined Popover changes from issue 193 before final verification."
+      "resume": "Review the retained merged-runtime bundle and independent workspace evidence for release issue 11.",
+      "pr": 234
     },
     {
       "id": "popover-presentation-performance",
