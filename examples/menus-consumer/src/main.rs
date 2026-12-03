@@ -8,6 +8,7 @@ mod menu_locale_filter;
 mod nested_menus;
 mod trigger_modes;
 mod verify;
+mod virtual_rows;
 
 slint::include_modules!();
 
@@ -60,6 +61,13 @@ fn main() -> Result<(), slint::PlatformError> {
             directory.expect("artifact directory").into(),
             flags.iter().any(|argument| argument == "--frameless"),
             flags.iter().any(|argument| argument == "--async-ax"),
+        );
+    }
+    if flags.iter().any(|argument| argument == "--virtual-rows") {
+        return virtual_rows::run(
+            directory.expect("artifact directory").into(),
+            flags.iter().any(|argument| argument == "--frameless"),
+            flags.iter().any(|argument| argument == "--baseline"),
         );
     }
     let window = MenuWindow::new()?;
