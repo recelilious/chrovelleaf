@@ -19,6 +19,7 @@ include = [
     "/src/text_fields.rs",
     "/src/collection.rs",
     "/src/notifications.rs",
+    "/src/overlays.rs",
     "/src/preferences/*.rs",
     "/src/transfer.rs",
     "/src/transfer/chooser.rs",
@@ -66,6 +67,7 @@ include = [
 
 [features]
 native-preferences = ["dep:slint", "dep:mundy", "dep:windows-sys"]
+overlay-exit-paint = ["dep:slint"]
 file-dialog = ["dep:mime_guess", "dep:raw-window-handle", "dep:rfd"]
 windows-drag-source = ["dep:windows"]
 windows-drop-target = ["dep:windows", "dep:windows-core"]

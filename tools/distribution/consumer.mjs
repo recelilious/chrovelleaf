@@ -205,6 +205,7 @@ function retainArchive(archive, name, directory) {
 }
 
 function hasReviewedDependencies(pkg, policy) {
+  // Cargo declares a shared optional dependency once across features.
   const declarations = new Map();
   for (const member of Object.values(policy).flat()) {
     const key = JSON.stringify([member.name, member.target]);

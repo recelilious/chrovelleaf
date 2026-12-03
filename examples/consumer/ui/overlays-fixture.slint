@@ -416,3 +416,61 @@ export component TooltipHandoverFixture inherits Window {
     primary := TooltipExamplePair { y: 100px; width: 100%; height: 32px; }
     independent := TooltipExamplePair { y: 200px; width: 100%; height: 32px; }
 }
+
+export component OverlayExitFixture inherits Window {
+    title: "Chrovelleaf overlay exit paint";
+    width: 640px;
+    height: 440px;
+    background: root.backdrop-color;
+    in property <bool> frameless;
+    no-frame: root.frameless;
+    in-out property <bool> open;
+    in property <bool> reduced-motion;
+    in property <bool> clip-case;
+    in property <bool> translucent;
+    in property <color> backdrop-color: white;
+    out property <float> surface-opacity: popup.surface-opacity;
+    out property <bool> origin-focused: origin.focus-visible;
+    out property <bool> action-focused: action.focus-visible;
+    out property <bool> under-focused: under.focus-visible;
+    out property <int> child-activations;
+    out property <int> background-activations;
+    out property <length> action-x: action.absolute-position.x + action.width / 2;
+    out property <length> action-y: action.absolute-position.y + action.height / 2;
+    out property <length> marker-x: marker.absolute-position.x + marker.width / 2;
+    out property <length> marker-y: marker.absolute-position.y + marker.height / 2;
+    out property <length> panel-pixel-x: popup.surface-bounds.x + popup.surface-bounds.width - 20px;
+    out property <length> panel-pixel-y: popup.surface-bounds.y + 14px;
+
+    public function dismiss() { popup.dismiss(); }
+    public function retain-exit-paint() { popup.retain-exit-paint(); }
+    public function focus-action() { action.focus(); }
+    public function focus-origin() { origin.focus(); }
+
+    origin := Button { x: 12px; y: 12px; text: "Origin"; }
+    under := Button {
+        x: root.action-x - 24px;
+        y: root.action-y - 16px;
+        width: 48px;
+        height: 32px;
+        text: "Under";
+        activated => { root.background-activations += 1; }
+    }
+    popup := Popover {
+        open <=> root.open;
+        size: PopoverSize.s;
+        placement: OverlayPlacement.bottom;
+        anchor: { x: 282px, y: root.clip-case ? 348px : 100px, width: 70px, height: 32px };
+        should-flip: !root.clip-case;
+        panel-color: root.translucent ? #ffffff60 : white;
+        reduced-motion: root.reduced-motion;
+        initial-focus => { if (!root.clip-case) { action.focus(); } }
+        restore-focus => { origin.focus(); }
+        marker := Rectangle { width: 120px; height: 36px; background: #ff0000; }
+        action := Button {
+            text: "Child";
+            enabled: popup.interactive;
+            activated => { root.child-activations += 1; }
+        }
+    }
+}

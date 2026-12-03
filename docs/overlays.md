@@ -177,9 +177,38 @@ node tools/check-consumer-package.mjs --fixture consumer --example overlays --ru
 | ContextualHelp, ContextualHelpPopover | Both settled panels were 2 px taller on Windows and matched Chromium on both tested Fedora paths. Pointer activation and Escape passed for the integrated trigger. The authored help and information glyphs approximate the upstream icons. |
 | Tooltip, TooltipTrigger | Keyboard focus showed the tooltip immediately. Cold hover, delayed leave, Escape and press were exercised in the native client. Grouped triggers share warm-up and can hand over immediately. The native panel was 4.45 logical px narrower and its left edge was 2 px farther right in the label sample. |
 
-The comparator checks interior surface RGB exactly and modal backdrop RGB within one channel value. It reports the browser and native rectangles separately from those assertions. Typography, focus-ring, shadow, arrow and full-frame pixel parity remain unverified. The closed interactive content leaves the native focus and accessibility tree as soon as the layer closes, so the native exit transition retains the chrome while the reference can retain painted content. The reduced-motion binding disables native transition delays and durations. The pinned Chromium dialog trace retained a 250 ms entrance and 160 ms panel delay with its reduced-motion preference enabled.
+The comparator checks interior surface RGB exactly and modal backdrop RGB within one channel value. It reports the browser and native rectangles separately from those assertions. Typography, focus-ring, shadow, arrow and full-frame pixel parity remain unverified. The live interactive subtree is hidden when the layer closes. A host-supplied image can retain its paint through the exit under the existing panel clipping and opacity. The reduced-motion binding disables native transition delays and durations. The pinned Chromium dialog trace retained a 250 ms entrance and 160 ms panel delay with its reduced-motion preference enabled.
 
 Slint 1.19.1 exposes Group and Text as the closest accessible roles here. The reference exposes dialog, alertdialog and tooltip roles with linked labels and hides the background tree while modal. In-window pointer interception and Tab containment are implemented. Windows UI Automation exposed the named Overlay group and its Done and Continue buttons. It also exposed the background Before button while the modal was open. The host must manage assistive-technology isolation. Browser removal of a trigger leaves focus on the document. The native fixture verifies explicit host fallback for disabled or hidden triggers.
+
+## Retained exit paint
+
+Enable the crate's `overlay-exit-paint` feature and import and re-export `OverlayExitCapture` in the host Slint file. Register the sampler once on each winit/software window:
+
+```rust
+ui.global::<OverlayExitCapture>()
+    .on_sample(chrovelleaf::overlays::exit_paint_sampler(ui.as_weak()));
+```
+
+The library calls the sampler while the overlay is open when it dismisses the surface. A host that writes `open: false` directly calls `retain-exit-paint()` before changing the binding. The adapter renders two full software snapshots, then retains a cropped RGBA bitmap at four bytes per device pixel for the duration of the exit. It rounds panel bounds at the current device scale and leaves off-window pixels transparent. Sampling requires the active panel to be unobscured. The alpha reconstruction targets Slint 1.19.1's winit/software renderer. An unregistered callback or unavailable snapshot uses the default chrome-only exit.
+
+The image is clipped to the panel and follows its opacity and slide. Chrome and the current application backdrop remain live. Reopening switches to the live subtree, and reduced motion skips sampling entirely. Host focus targets that can be called programmatically bind their `enabled` to the layer's `interactive` state. Slint 1.19.1 permits a direct programmatic focus request to a hidden item.
+
+```powershell
+node reference/overlays.mjs "$evidence/exit-browser" --exit-paint-only
+cargo build --locked --manifest-path examples/consumer/Cargo.toml --features overlay-exit-paint --example overlays
+& "$project/tools/with-desktop.ps1" -Program $exe -ArgumentList @('--verify-exit-paint')
+```
+
+On Fedora build with `--no-default-features --features wayland,overlay-exit-paint` or `x11,overlay-exit-paint`, then use `tools/linux/smoke.py --require-exit` and the project desktop mutex. Pass `--frameless` as the first executable argument on projected Wayland. The probe checks positive red pixels during exit and reversal, clipped content, both dismissal paths, focus restoration and traversal, pointer passage to the underlying button, Slint's visible accessible-element query, and reduced motion. A second partially faded exit and reversal check the red content's opacity and change the background beneath a translucent panel.
+
+The Windows winit/software debug example built from the audited `99b394d` archive passed at 1× and 2×. Its first 1× sample measured opacity 0.990 and retained all 4202 marked pixels. Its first 2× sample retained all 16818 marked pixels while the exit was staged. The cropped samples retained 2880 pixels at 1× and 11520 at 2×. Before the clock fix, two forced 2× runs faded before the first probe.
+
+On 2026-12-03, Fedora 44 WSLg ran the `99b394d` external example at 1× using frameless projected Wayland and XWayland. Both software clients presented a frame and exited successfully for `--verify-exit-paint` and `--verify`. The first exit samples retained all 4202 marked pixels at opacity 0.982 on Wayland and 0.990 on XWayland. Both retained all 2880 clipped pixels, passed the second exit and reversal over the changing background, and verified independent window registration and disposal. The general suite covered disabled and removed focus targets, attempted focus outside a modal, Tab followed by Escape, and nested return targets. Fedora at 2×, decorated projected Wayland, physical Linux, macOS and other renderers remain untested for retained exit paint.
+
+The Windows timing probe samples one owned window pixel through the desktop under the project mutex and records the two sampler calls separately. It reports the first observed desktop change, with polling delay and concurrent build load. At revision `60facc8`, the 1× black and white calls took 22.7 and 23.4 ms including crop and alpha work, dismissal returned after 51.6 ms, and the first changed pixel was intermediate at 89.2 ms. At 2× the calls took 84.3 and 88.4 ms, dismissal returned after 177.8 ms, and the first observed change was already fully faded at 246.0 ms. These are diagnostic samples from the shared host with a debug build and a polling observer.
+
+With the primed targets at `2f9be9f`, the black and white calls took 22.2 and 23.3 ms at 1× and 83.8 and 90.4 ms at 2×. The desktop observer saw an intermediate pixel at 128.1 ms and 338.8 ms, respectively, after the dismissal call began. Dismissal returned in 50.8 and 180.5 ms. The scheduling fix preserves the opportunity for intermediate frames. Synchronous sampling still delays dismissal, especially at 2× on this shared host.
 
 ## Horizontal overflow and focus recovery
 
