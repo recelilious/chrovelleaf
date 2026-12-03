@@ -1,13 +1,20 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {sha256} from './inventory.mjs';
-import {verifyDryRun, verifyRebuild} from './reproduce.mjs';
+import {auditEnvironment, verifyDryRun, verifyRebuild} from './reproduce.mjs';
 
 const revision = 'e'.repeat(40);
 const bytes = Buffer.from('a retained source package');
 const audit = {sourceRevision: revision, archive: 'chrovelleaf-0.1.0.crate', sha256: sha256(bytes),
   files: [{path: 'Cargo.toml', bytes: 42, sha256: '3'.repeat(64)}]};
 const aborted = 'warning: aborting upload due to dry run\n';
+
+test('the package auditor keeps the release temp root without nesting inherited Cargo targets', () => {
+  const env = {TEMP: 'long-release-temp', CARGO_HOME: 'cached-inputs', PATH: 'toolchain',
+    CARGO_TARGET_DIR: 'build-one', Cargo_Build_Target_Dir: 'build-two', CARGO_BUILD_BUILD_DIR: 'build-three'};
+  assert.deepEqual(auditEnvironment(env), {TEMP: env.TEMP, CARGO_HOME: env.CARGO_HOME, PATH: env.PATH});
+  assert.equal(env.CARGO_TARGET_DIR, 'build-one');
+});
 
 test('a matching source rebuild and registry dry run yield a content receipt', () => {
   const record = verifyRebuild(revision, bytes, Buffer.from(bytes), audit, structuredClone(audit));

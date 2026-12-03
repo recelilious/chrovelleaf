@@ -187,9 +187,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     window
         .global::<ChrovelleafTheme>()
         .set_coarse_input(args.iter().any(|arg| arg == "--coarse"));
-    window
-        .global::<ChrovelleafTheme>()
-        .set_reduced_motion(args.iter().any(|arg| arg == "--reduced-motion"));
+    window.set_stationary(args.iter().any(|arg| arg == "--reduced-motion"));
     let mut samples = samples();
     if args.iter().any(|arg| arg == "--smoke") {
         window.set_compact(true);
@@ -202,6 +200,24 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         slint::Timer::single_shot(Duration::from_secs(5), || {
             slint::quit_event_loop().expect("exit indicator example");
         });
+    }
+    if args.iter().any(|arg| arg == "--lifecycle-semantics") {
+        window.set_row_matrix(true);
+        window.set_lifecycle(true);
+        samples.retain(|sample| {
+            matches!(
+                sample.name.as_str(),
+                "bar-moving" | "bar-moving-rtl" | "circle-moving"
+            )
+        });
+        for (sample, name) in
+            samples
+                .iter_mut()
+                .zip(["Loading LTR", "Loading RTL", "Loading circle"])
+        {
+            sample.label = name.into();
+            sample.value = 42.;
+        }
     }
     window.set_samples(Rc::new(slint::VecModel::from(samples)).into());
     window.run()?;
