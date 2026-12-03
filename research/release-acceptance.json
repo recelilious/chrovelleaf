@@ -13,7 +13,8 @@
     "188": "WSLg table and tree workloads",
     "189": "Native table cell focus and lookup",
     "190": "Async loading in editable menus",
-    "201": "Disclosure and Accordion interruption profiles"
+    "201": "Disclosure and Accordion interruption profiles",
+    "202": "Live Switch press reversal"
   },
   "availableTargets": [
     "windows-winit",
@@ -27,7 +28,7 @@
       "areas": [
         "performance"
       ],
-      "remaining": "Windows measurements cover selected Divider, ListView, TableView and TreeView workloads. Candidate-wide timing, mixed-DPI transitions, hardware input and optical presentation still need separate evidence.",
+      "remaining": "Windows measurements cover selected Divider, Switch, ListView, TableView and TreeView workloads. Candidate-wide timing, mixed-DPI transitions, hardware input and optical presentation still need separate evidence.",
       "check": "Repeat the archived workloads at their recorded refresh rates. Add overlay animation, mixed controls and DPI changes. Record the candidate archive, render backend, time distributions, unmatched images, idle counters and the input and presentation endpoints used.",
       "targets": [
         "windows-winit"
@@ -188,12 +189,15 @@
           "motion",
           "performance"
         ],
-        "remaining": "Controlled timeline samples cover reversal points. The display endpoint for a user interruption remains unmeasured.",
-        "check": "Repeat a reversal during both directions of physical press animation. Record intermediate thumb geometry and frame intervals with normal motion and while toggling reduce motion.",
+        "observed": "The packaged Windows consumer passed 16 directed pointer and reduced-motion cases. Desktop Duplication recorded thumb geometry, compositor image intervals and painted endpoints.",
+        "remaining": "Live press reversal still needs separate Wayland and XWayland presentation evidence. Physical mouse latency and panel scanout remain unmeasured.",
+        "check": "Replay the directed press schedule with the packaged consumer on each WSLg display path. Record intermediate thumb geometry, frame intervals and endpoints with normal motion and while toggling reduced motion.",
         "entries": [
           "Switch"
         ],
-        "source": "docs/selection-verification.md#switch-motion"
+        "targets": ["linux-wslg-wayland", "linux-wslg-xwayland"],
+        "issues": [202],
+        "source": "docs/switch-live-reversal.md#observed-on-windows"
       }
     ],
     "content": [
