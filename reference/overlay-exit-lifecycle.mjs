@@ -5,9 +5,9 @@ import {fileURLToPath} from 'node:url';
 import {promisify} from 'node:util';
 import pngjs from 'pngjs';
 
-async function openFixture(browser, base, viewport, profile, reducedMotion = 'no-preference') {
+async function openFixture(browser, base, viewport, profile, reducedMotion = 'no-preference', general = false) {
   const page = await browser.newPage({viewport, deviceScaleFactor: 1, reducedMotion});
-  await page.goto(`${base}/?scenario=exit-lifecycle&profile=${profile}`);
+  await page.goto(`${base}/?scenario=exit-lifecycle&profile=${profile}${general ? '&general' : ''}`);
   await page.locator('#exit-origin').focus();
   await page.evaluate(() => window.exitSetOpen(true));
   const original = page.getByRole('button', {name: 'Original child'});
@@ -276,6 +276,72 @@ export async function measureExitLifecycle(browser, base, viewport, output) {
   for (const profile of ['popover', 'nonmodal', 'dialog']) {
     traces[profile] = await profileTrace(browser, base, viewport, output, profile);
     traces[profile].escape = await measureExitEscape(browser, base, viewport, profile);
+  }
+  return traces;
+}
+
+export async function measureGeneralExitHitTesting(browser, base, viewport) {
+  const traces = {};
+  for (const profile of ['popover', 'nonmodal']) {
+    const page = await openFixture(browser, base, viewport, profile, 'no-preference', true);
+    const client = await page.context().newCDPSession(page);
+    await client.send('Accessibility.enable');
+    const alignScrollTargets = () => page.evaluate(() => {
+      const inner = document.querySelector('#exit-inner-scroll');
+      const outer = document.querySelector('#exit-outer-scroll');
+      const rect = inner.getBoundingClientRect();
+      const point = {x: rect.x + rect.width / 2, y: rect.y + rect.height / 2};
+      Object.assign(outer.style, {left: `${rect.x}px`, top: `${rect.y}px`});
+      return {...point, hit: document.elementFromPoint(point.x, point.y).closest('[id]')?.id};
+    });
+    const scrollPositions = () => page.evaluate(() => ({
+      inner: document.querySelector('#exit-inner-scroll')?.scrollTop ?? null,
+      under: document.querySelector('#exit-outer-scroll').scrollTop
+    }));
+    const wheel = async target => {
+      await page.mouse.move(target.x, target.y);
+      await page.mouse.wheel(0, 64);
+      await afterFrames(page);
+      return scrollPositions();
+    };
+    const opened = await alignScrollTargets();
+    const openScroll = await wheel(opened);
+    assert.equal(opened.hit, 'exit-inner-scroll');
+    assert.deepEqual(openScroll, {inner: 64, under: 0});
+
+    const closed = await closeAtStart(page);
+    await page.evaluate(() => {
+      for (const animation of window.exitAnimations) animation.currentTime = 80;
+      window.exitMutateChild();
+    });
+    const target = await alignScrollTargets();
+    const exitScroll = await wheel(target);
+    assert.equal(target.hit, 'exit-outer-scroll');
+    assert.deepEqual(exitScroll, {inner: 64, under: 64});
+    const click = await pointerClick(page);
+    assert.deepEqual(click, {hit: 'exit-under', activations: [['under']]});
+    const source = await page.locator('#exit-drag').boundingBox();
+    await page.mouse.move(source.x + source.width / 2, source.y + source.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(target.x, target.y, {steps: 10});
+    await page.mouse.move(target.x + 1, target.y);
+    await page.mouse.up();
+    const drag = await page.evaluate(() => window.overlayTrace.filter(event => event[0].startsWith('drop-')));
+    assert.deepEqual(drag, [['drop-under', 'overlay drag']]);
+
+    await page.locator('#exit-child').focus();
+    await page.keyboard.press('Tab');
+    const tab = await page.evaluate(() => document.activeElement.id);
+    assert.equal(tab, 'exit-next');
+    const ax = await accessible(client);
+    assert.equal(ax['exit-child'].name, 'Updated child');
+    assert.equal(ax['exit-child'].properties.focusable, true);
+    await page.evaluate(() => window.exitSetOpen(true));
+    const reversed = await alignScrollTargets();
+    assert.equal(reversed.hit, 'exit-inner-scroll');
+    assert.equal((await page.evaluate(() => window.exitRead())).sameChild, true);
+    traces[profile] = {opened, openScroll, closed, target, exitScroll, click, drag, tab, ax, reversed};
+    await page.close();
   }
   return traces;
 }
