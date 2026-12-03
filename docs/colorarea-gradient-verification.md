@@ -28,15 +28,17 @@ The native RGB brushes evaluate the horizontal channel continuously and place ve
 
 ## Repeated, alpha and incompatible axes
 
-Pinned Chromium rendered the nine repeated primary-axis combinations and all seven explicit alpha combinations in each color space. The 24 added scenes cover 120 cells at 192 × 176, 1× and 2×, in LTR and RTL. Native pointer input to each cell and subsequent Right and Up keys verified both callback payloads, including fixed channels and alpha. Worst pixel p95 across the Windows scenes was again 1 for RGB and 2 for HSL and HSB.
+Pinned Chromium rendered the nine repeated primary-axis combinations and all seven explicit alpha combinations in each color space. The 24 added scenes cover 120 cells and 9,486,000 inset pixels at 192 × 176, 1× and 2×, in LTR and RTL. Native pointer input to each cell and subsequent Right and Up keys verified both callback payloads, including fixed channels and alpha. Worst pixel p95 across the Windows scenes was again 1 for RGB and 2 for HSL and HSB. The respective maxima were 2, 3 and 3.
 
 In Chromium, repeated red painted both red ramps over green, leaving blue at zero in the paint while preserving the value's blue during edits. Either arrow axis edited red. A repeated saturation held value of 62.5% selected 25% when the click's Y exactly matched the current value and X was at one quarter. The native fixture checks this Y equality and the same-position release in both directions. A vertical alpha click at 62.5% selects 62% in both fixtures. The browser emitted a redundant change and end when a different X candidate was overwritten by a Y candidate snapping to the original saturation. The native fixture asserted only the end callback in that case, following Chrovelleaf's semantic change contract.
+
+At exact alpha midpoints, the native pointer calculation selects the lower hundredth. React Stately `dist/private/utils/number.mjs#snapValueToStep` uses the JavaScript double remainder and selects the upper hundredth at some decimal midpoints. Subdivision-level rounding differences can therefore reach one percentage point.
 
 Incompatible chromatic input threw `Unknown color channel` on either axis and rendered no control. The probe covered hue supplied to RGB, red supplied to HSL and lightness supplied to HSB. Chrovelleaf handles such an axis as if the host had omitted it. A native test supplies hue for X and red for Y in RGB and verifies the fallback to green for X.
 
 ## Packaged Windows consumer
 
-The 165-file source archive at commit `3d3343e71d18628a28a698a6d8f667afc1e2ad9c` passed both the fresh and retained audits. The SHA-256 is `485f3aa1a2e92f97e2f5d52d06569fd2938d8fd7aa1a3a7c673357d24024f34c`. The independent example built against the extracted archive in an empty Windows Cargo target and repeated the full gradient and input matrix. The three interior p95 endpoints were 1, 2 and 2 for RGB, HSL and HSB, respectively. The example also passed the ordinary color-control comparison for light, dark, RTL and disabled profiles.
+The reviewed 165-file source archive at commit `d1c70f0212b1a3fdc903a831cfc26f71b23864f8` passed both the fresh and retained audits. The SHA-256 is `9ed98d5a112a853fb8c9178691da70db54b60f75fa22f6a00b651df93164e0b3`. The independent Windows example built against the extracted archive and repeated both gradient and input matrices. The three interior p95 endpoints were 1, 2 and 2 for RGB, HSL and HSB, respectively, in both matrices. The example also passed the ordinary color-control comparison for light, dark, RTL and disabled profiles.
 
 ## Large area snapshot cost
 
@@ -55,6 +57,8 @@ The cylindrical brushes improved the pixel results with higher sampled snapshot 
 | RGB | 38.72 → 39.80 ms | 40.31 → 42.52 ms | 9%/36% → 42%/41% |
 | HSL | 40.82 → 43.60 ms | 44.15 → 45.18 ms | 51%/60% → 47%/55% |
 | HSB | 40.31 → 45.53 ms | 43.15 → 48.18 ms | 49%/42% → 45%/43% |
+
+The reviewed runtime at `d1c70f0` repeated the static and held-channel batches. The static/update medians were 38.36/44.72 ms for RGB, 42.89/43.51 ms for HSL and 41.90/43.02 ms for HSB. Host CPU endpoints were 31%/48%, 45%/39% and 40%/29%, respectively. The highest observed process peaks were 31.18 MiB for RGB and 30.68 MiB for HSL and HSB.
 
 ## Reproduce
 
