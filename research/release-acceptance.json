@@ -9,7 +9,6 @@
     "33": "Menus and pickers",
     "39": "Drag, drop and file triggers",
     "280": "Match Divider straight-body placement at fractional origins",
-    "297": "Compare Windows Pinyin commit and search actions in SearchField",
     "299": "Match Breadcrumbs inline and overflow items across resize",
     "306": "Verify provider focus across recycled editable menu rows"
   },
@@ -178,14 +177,22 @@
       {
         "id": "searchfield-windows-ime",
         "title": "SearchField composition, search and clear",
-        "areas": ["input", "visual", "accessibility"],
-        "targets": ["windows-winit"],
-        "entries": ["SearchField"],
+        "areas": [
+          "input",
+          "visual",
+          "accessibility"
+        ],
+        "targets": [
+          "windows-winit"
+        ],
+        "entries": [
+          "SearchField"
+        ],
         "observed": "The archived standalone SearchField and visible pinned Chromium matched Pinyin cancellation, commit, ordinary search and keyboard and mouse clear at two origins. Over both Returns the browser Form recorded zero submissions and the native field emitted zero form-accepted callbacks. Independent event and caret checks rejected stale and jointly shifted capture variants.",
         "remaining": "Additional Windows IMEs and scale factors, speech and physical Linux and macOS candidate rendering remain unmeasured in this comparison.",
         "check": "Use the two-origin Windows capture with real Microsoft Pinyin. Compare candidate pixels, fresh platform input, public callbacks and independent insertion coordinates.",
         "source": "docs/searchfield-windows-ime.md#observed-windows-endpoints",
-        "issues": [297]
+        "issues": []
       },
       {
         "id": "form-errors",

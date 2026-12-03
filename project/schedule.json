@@ -1788,7 +1788,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Measure pinned and native straight edges independently of their caps across both axes and five scales. Compare aligned, shifted and nested positions, keep public layout stable and reject a one-device-pixel translation.",
-      "resume": "The 1,440-swatch geometry comparison passed. Review the 8,192-instance population regression and moving-parent benchmark before merging.",
+      "resume": "PR 287 remains on hold. A later local candidate matched all 1,440 placement cases but its forced 2x moving-parent run retained about 64% of baseline redraw throughput. The owner is profiling ancestor-position invalidation versus paint.",
       "pr": 287
     },
     {
@@ -1842,9 +1842,10 @@
       "needs": [
         "windows-ime-editor-reference"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Verify actual Microsoft Pinyin candidate placement, cancellation, commit, ordinary Return and SearchField actions at two window origins against pinned visible Chromium. Reproduce from a packaged consumer and reject displaced and stale-event controls.",
-      "resume": "Start with the verified four editor cases in PR 290 and the recorded native SearchField placement. Trace the pinned search and clear callbacks and capture both clients."
+      "resume": "PR 304 compared the real Microsoft Pinyin SearchField on Windows at two origins. The four sampled client/origin combinations passed all phases. Separate panel-shift and stale-event negatives guard the covered candidate offset and callback order.",
+      "pr": 304
     },
     {
       "id": "breadcrumb-intrinsic-overflow",
@@ -1857,7 +1858,8 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare actual inline and folder keys across stable layouts and resizes with the pinned reference and packaged native consumers. Verify activation, current item, open-folder focus, sizes, item counts and direction.",
-      "resume": "Inspect the pinned hidden measurement list and the original 200 px and 600 px captures. Reproduce visible items independently of hidden DOM measurements."
+      "resume": "Inspect the pinned hidden measurement list and the original 200 px and 600 px captures. Reproduce visible items independently of hidden DOM measurements.",
+      "pr": 307
     },
     {
       "id": "editable-menu-model-work",
