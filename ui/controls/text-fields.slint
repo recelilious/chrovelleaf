@@ -95,7 +95,7 @@ component FieldBase inherits FieldMetrics {
     in property <string> optional-label: @tr("Optional");
     in property <string> invalid-label: @tr("Invalid");
     out property <bool> has-focus: editor.has-focus;
-    out property <bool> is-invalid: root.invalid || (root.validates-required && root.missing-error);
+    out property <bool> is-invalid: root.invalid || root.missing-error;
     out property <FormField> form-field: {
         name: root.name,
         value: root.text,
@@ -119,12 +119,14 @@ component FieldBase inherits FieldMetrics {
         && root.enabled && !root.read-only && root.required;
     private property <bool> missing-error;
     private property <bool> editing-pending;
+    private property <string> editing-baseline;
     private property <int> observed-attempt;
     private property <int> observed-reset;
 
     init => {
         root.observed-attempt = root.form-validation-context.attempt;
         root.observed-reset = root.form-validation-context.reset;
+        root.editing-baseline = root.text;
     }
 
     changed form-validation-context => {
@@ -132,8 +134,11 @@ component FieldBase inherits FieldMetrics {
         if validation.reset != root.observed-reset {
             root.missing-error = false;
             root.editing-pending = false;
-        } else if validation.mode == FormValidation.native && validation.attempt != root.observed-attempt {
-            root.missing-error = root.validates-required && root.text.is-empty;
+            root.editing-baseline = root.text;
+        } else if validation.mode != FormValidation.native {
+            root.missing-error = false;
+        } else if validation.attempt != root.observed-attempt && validation.first-invalid-index >= 0 {
+            if root.validates-required && root.text.is-empty { root.missing-error = true; }
             if root.form-validation-index >= 0 && root.form-validation-index == validation.first-invalid-index
                 && root.enabled && !root.read-only {
                 editor.focus();
@@ -143,8 +148,8 @@ component FieldBase inherits FieldMetrics {
         root.observed-reset = validation.reset;
     }
 
-    changed validates-required => {
-        if !root.validates-required { root.missing-error = false; }
+    changed text => {
+        if !root.editing-pending { root.editing-baseline = root.text; }
     }
 
     function notify-edit() {
@@ -156,8 +161,11 @@ component FieldBase inherits FieldMetrics {
     function commit-edit() {
         if root.editing-pending {
             root.editing-pending = false;
-            root.missing-error = root.validates-required && root.text.is-empty;
-            root.editing-committed(root.text);
+            if root.text != root.editing-baseline {
+                root.editing-baseline = root.text;
+                root.missing-error = root.validates-required && root.text.is-empty;
+                root.editing-committed(root.text);
+            }
         }
     }
 
@@ -185,7 +193,7 @@ component FieldBase inherits FieldMetrics {
     private property <bool> show-clear: root.search && !root.read-only && !root.text.is-empty;
     private property <bool> show-error-mark: !root.search && root.is-invalid && root.enabled;
     private property <string> help: !root.is-invalid ? root.description
-        : root.error-message.is-empty && root.validates-required && root.missing-error
+        : root.error-message.is-empty && root.missing-error
             ? root.required-error-message : root.error-message;
     private property <string> editor-name: root.accessible-label.is-empty
         ? (root.required ? root.label : label-text.text) : root.accessible-label;
@@ -456,6 +464,7 @@ component FieldBase inherits FieldMetrics {
                                 (event.text == Key.Escape && (root.text.is-empty || root.read-only)) {
                                 reject
                             } else if !root.search {
+                                root.commit-edit();
                                 root.accept-text(self.text);
                                 accept
                             } else {
@@ -465,6 +474,7 @@ component FieldBase inherits FieldMetrics {
                                         root.clear-current-search(!event.modifiers.shift && !command-modifier);
                                     } else if !command-modifier {
                                         if event.modifiers.shift || root.read-only {
+                                            root.commit-edit();
                                             root.accept-search-form(self.text);
                                         } else {
                                             root.accept-text(self.text);

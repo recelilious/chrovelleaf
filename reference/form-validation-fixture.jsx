@@ -10,6 +10,8 @@ const mode = new URLSearchParams(location.search).get('mode') ?? 'native';
 
 function Fixture() {
   const [serverError, setServerError] = React.useState(false);
+  const [constraint, setConstraint] = React.useState('required');
+  window.setValidationConstraint = setConstraint;
   return <Form aria-label="Validation form" validationBehavior={mode}
     validationErrors={serverError ? {title: 'Already assigned.'} : undefined}
     onInvalid={event => window.validationTrace.push(['invalid', event.target.name])}
@@ -20,7 +22,9 @@ function Fixture() {
     }}>
     <TextField name="disabled" label="Disabled required" isDisabled isRequired />
     <TextField name="readonly" label="Read-only required" isReadOnly isRequired />
-    <TextField name="title" label="Title" isRequired description="Shown in your library."
+    <TextField name="title" label="Title" isRequired={constraint !== 'optional'}
+      isDisabled={constraint === 'disabled'} isReadOnly={constraint === 'readonly'}
+      description="Shown in your library."
       errorMessage={({validationErrors}) => validationErrors.includes('Already assigned.')
         ? 'Already assigned.' : 'Enter a title.'} />
     <TextArea name="notes" label="Notes" isRequired description="Shared with your team."

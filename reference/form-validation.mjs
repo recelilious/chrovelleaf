@@ -82,6 +82,11 @@ try {
 
   await page.goto(origin);
   const native = {initial: await snapshot()};
+  await title.press('A');
+  assert.equal(await title.inputValue(), 'A');
+  await title.press('Backspace');
+  await notes.focus();
+  native.returnedToInitial = await snapshot();
   await click('Submit');
   native.empty = await snapshot();
   await title.fill('Atlas');
@@ -95,12 +100,35 @@ try {
   native.valid = await snapshot();
   await click('Reject title');
   native.server = await snapshot();
+  const original = await title.inputValue();
+  await title.fill('Temporary title');
+  await title.fill(original);
+  await notes.focus();
+  native.returnedToServerValue = await snapshot();
   await title.fill('Atlas revised');
   native.typingServer = await snapshot();
   await notes.focus();
   native.correctedServer = await snapshot();
+  await click('Reject title');
+  await title.fill('Atlas final');
+  await title.press('Enter');
+  native.enter = await snapshot();
   await click('Reset');
   native.reset = await snapshot();
+
+  const constraints = {};
+  for (const kind of ['optional', 'disabled', 'readonly']) {
+    const change = () => page.evaluate(kind => window.setValidationConstraint(kind), kind);
+    await page.goto(origin);
+    await title.waitFor();
+    await change();
+    await click('Submit');
+    const initial = await snapshot();
+    await page.goto(origin);
+    await click('Submit');
+    await change();
+    constraints[kind] = {initial, shown: await snapshot()};
+  }
 
   await page.goto(origin + '/?mode=aria');
   const aria = {initial: await snapshot()};
@@ -109,13 +137,16 @@ try {
   await click('Reject title');
   await click('Submit');
   aria.server = await snapshot();
-  await writeFile(join(output, 'reference.json'), JSON.stringify({browser: browser.version(), versions, native, aria}, null, 2) + '\n');
+  await writeFile(join(output, 'reference.json'), JSON.stringify({browser: browser.version(), versions, native, aria, constraints}, null, 2) + '\n');
   assert.equal(native.empty.focus, 'title');
   assert.equal(native.second.focus, 'notes');
   assert.equal(native.valid.events.at(-1)[0], 'submit');
   assert.equal(aria.empty.events.at(-1)[0], 'submit');
   const field = (snapshot, name) => snapshot.fields.find(field => field.name === name);
   assert.deepEqual(native.empty.events, [['invalid', 'title'], ['invalid', 'notes']]);
+  assert.deepEqual(native.returnedToInitial.events, []);
+  assert.equal(field(native.returnedToInitial, 'title').value, '');
+  assert.equal(field(native.returnedToInitial, 'title').invalid, false);
   assert.deepEqual(field(native.initial, 'title').describedBy, ['Shown in your library.']);
   assert.deepEqual(field(native.empty, 'title').describedBy, ['Enter a title.']);
   assert.deepEqual(field(native.empty, 'notes').describedBy, ['Enter notes.']);
@@ -123,13 +154,24 @@ try {
   assert.equal(field(native.blurred, 'title').invalid, false);
   assert.equal(field(native.blurred, 'notes').invalid, true);
   assert.equal(field(native.typingServer, 'title').invalid, true);
+  assert.equal(field(native.returnedToServerValue, 'title').invalid, true);
+  assert.deepEqual(field(native.returnedToServerValue, 'title').describedBy, ['Already assigned.']);
   assert.equal(field(native.correctedServer, 'title').invalid, false);
+  assert.equal(native.enter.focus, 'title');
+  assert.equal(native.enter.events.filter(([kind]) => kind === 'submit').length, 2);
+  assert.equal(field(native.enter, 'title').invalid, false);
   assert.equal(field(native.reset, 'title').invalid, false);
   assert.equal(field(aria.initial, 'title').required, true);
   assert.equal(field(aria.empty, 'title').invalid, false);
   assert.equal(field(aria.server, 'title').invalid, true);
   assert.equal(aria.server.events.at(-1)[0], 'submit');
   assert(native.empty.fields.every(item => item.errorMessage === null));
+  for (const {initial, shown} of Object.values(constraints)) {
+    assert.equal(initial.focus, 'notes');
+    assert.equal(field(initial, 'title').invalid, false);
+    assert.equal(field(shown, 'title').invalid, true);
+    assert.deepEqual(field(shown, 'title').describedBy, ['Enter a title.']);
+  }
   console.log(`Pinned form validation trace recorded with Chromium ${browser.version()}.`);
 } finally {
   await browser?.close();

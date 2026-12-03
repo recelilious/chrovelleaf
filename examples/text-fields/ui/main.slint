@@ -20,9 +20,15 @@ export component FieldWindow inherits Window {
     in-out property <bool> readonly-search;
     in-out property <bool> enable-search: true;
     in-out property <bool> show-aria-decoration;
+    in property <bool> use-form-validation;
+    in-out property <bool> reject-title;
+    in property <bool> title-optional;
+    in property <bool> title-disabled;
+    in property <bool> title-read-only;
     in-out property <bool> expanded-area;
     in-out property <int> matrix-state;
     out property <bool> title-focused: title-field.has-focus;
+    out property <bool> title-invalid: title-field.is-invalid;
     out property <bool> note-focused: notes.has-focus;
     out property <bool> search-focused: query.has-focus;
     out property <length> area-height: notes.height;
@@ -63,10 +69,12 @@ export component FieldWindow inherits Window {
         }
         invalid-field(index, name) => {
             root.events.push("invalid:" + name);
-            root.show-validation = true;
-            if index == 0 { title-field.focus(); }
-            if index == 1 { notes.focus(); }
-            if index == 2 { query.focus(); }
+            if !root.use-form-validation {
+                root.show-validation = true;
+                if index == 0 { title-field.focus(); }
+                if index == 1 { notes.focus(); }
+                if index == 2 { query.focus(); }
+            }
         }
         reset-requested => {
             root.title-value = "";
@@ -74,36 +82,52 @@ export component FieldWindow inherits Window {
             root.search-value = "maps";
             root.show-validation = false;
             root.show-aria-decoration = false;
+            root.reject-title = false;
             root.events.push("form-reset");
         }
 
         title-field := TextField {
             form-context: details.field-context;
+            form-validation-context: root.use-form-validation ? details.validation-context : { mode: FormValidation.aria };
+            form-validation-index: root.use-form-validation ? 0 : -1;
             name: "title";
             label: "Title";
             prefix: "Map";
             placeholder: "Add a title";
             description: "Shown in your library";
-            required: true;
-            invalid: root.show-validation && self.text.is-empty;
+            required: !root.title-optional;
+            enabled: details.field-context.enabled && !root.title-disabled;
+            read-only: root.title-read-only;
+            invalid: root.reject-title || (root.show-validation && self.text.is-empty);
             error-message: "Enter a title.";
             text <=> root.title-value;
             accepted(_) => { details.submit(); }
             edited(value) => { root.events.push("title-edit:" + value); }
+            editing-committed(value) => {
+                if root.use-form-validation {
+                    root.reject-title = false;
+                    root.events.push("title-commit:" + value);
+                }
+            }
         }
 
         notes := TextArea {
             form-context: details.field-context;
+            form-validation-context: root.use-form-validation ? details.validation-context : { mode: FormValidation.aria };
             name: "notes";
             label: "Notes";
             placeholder: "Add notes";
             max-height: root.expanded-area ? 260px : 98px;
             text <=> root.note-value;
             edited(value) => { root.events.push("note-edit:" + value); }
+            editing-committed(value) => {
+                if root.use-form-validation { root.events.push("note-commit:" + value); }
+            }
         }
 
         query := SearchField {
             form-context: details.field-context;
+            form-validation-context: root.use-form-validation ? details.validation-context : { mode: FormValidation.aria };
             name: "query";
             label: "Search";
             placeholder: "Search places";
@@ -114,6 +138,9 @@ export component FieldWindow inherits Window {
             enabled: root.enable-search;
             read-only: root.readonly-search;
             edited(value) => { root.events.push("search-edit:" + value); }
+            editing-committed(value) => {
+                if root.use-form-validation { root.events.push("search-commit:" + value); }
+            }
             submitted(value) => { root.events.push("search-submit:" + value); }
             form-accepted(_) => { details.submit(); }
             cleared => { root.events.push("search-clear"); }
