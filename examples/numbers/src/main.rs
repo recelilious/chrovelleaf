@@ -36,7 +36,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .is_some_and(|arg| arg == "--mixed-focus-winit")
     {
         let output = args.next().expect("winit mixed focus output");
-        return mixed_winit::run(output.into());
+        return mixed_winit::run(output.into(), frameless);
     }
     #[cfg(feature = "winit-repeat-probe")]
     if mode

@@ -67,11 +67,11 @@ try {
     Invoke-Sample 3 editor 'Keyboard true false 2'
 
     $skip = @(Get-Content -LiteralPath $log).Count
-    Send-WindowMessage 0x0200 0 ((18 -shl 16) -bor 300)
+    Send-WindowMessage 0x0200 0 ((160 -shl 16) -bor 450)
     Wait-Log 'modality Pointer' $skip
     Invoke-Sample 4 sample 'Pointer true false 2'
     Invoke-Sample 5 sibling 'Pointer false true 0'
-    Send-WindowMessage 0x0200 0 ((18 -shl 16) -bor 310)
+    Send-WindowMessage 0x0200 0 ((160 -shl 16) -bor 465)
     Invoke-Sample 6 editor 'Pointer true false 0'
 
     Invoke-Sample 7 sibling 'Pointer false true 0'

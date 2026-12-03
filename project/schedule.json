@@ -1529,7 +1529,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare editor and stepper focus rings, modality changes, repeated pointer stepping and traversal in Chromium and the archived native consumer.",
-      "resume": "PR 274 merged mixed focus and disable behavior. PR 279 preserves the selected protocol for the opt-in window observer. Collect projected native input on Wayland and XWayland and compare with the Windows sibling trace.",
+      "resume": "PR 274 merged mixed focus and disable behavior. PR 279 preserves the selected protocol for the opt-in window observer and matches the plain-sibling outline through Win32 and both projected WSLg protocols. Review the protocol receipts and the remaining upstream focus differences.",
       "pr": 279
     },
     {
