@@ -4,6 +4,7 @@ import { CloseButton } from "action-buttons.slint";
 import { ChrovelleafTheme } from "../theme.slint";
 import { StaticColor } from "../types.slint";
 import { SpectrumActionStyles } from "../generated/action-styles.slint";
+import { ButtonMotion } from "../internal/button-motion.slint";
 
 export component ActionBar inherits FocusScope {
     in property <[ActionItem]> items;
@@ -19,13 +20,30 @@ export component ActionBar inherits FocusScope {
     in property <bool> reduced-motion: ChrovelleafTheme.reduced-motion;
     in property <bool> right-to-left;
     in property <string> font-family: ChrovelleafTheme.font-family;
+    in property <bool> collection-hosted;
     out property <bool> shown: selected-count > 0 || all-selected;
+    out property <bool> presented: shown || (collection-hosted && mounted);
+    out property <string> displayed-count-text: shown ? count-text : presented ? last-count-text : "";
+    out property <length> collection-bottom-inset: collection-hosted && presented
+        ? self.height + 16px : 0px;
     callback activated(string);
     callback clear-selection();
     callback restore-focus();
 
     private property <bool> focus-within: clear.focused || actions.focused-key != "";
     private property <bool> restore-on-hide;
+    private property <string> last-count-text;
+    private property <bool> mounted;
+    private property <bool> opening;
+    private property <bool> moving;
+    private property <float> from: 1;
+    private property <float> shortening: 1;
+    private property <duration> start;
+    private property <duration> span;
+    private property <float> progress: moving && span > 0ms
+        ? clamp((animation-tick() - start) / span, 0, 1) : 1;
+    private property <float> eased: ButtonMotion.transition(progress);
+    private property <float> travel: from + ((opening ? 0 : 1) - from) * eased;
     private property <length> padding-x: 8px;
     private property <length> padding-y: 12px;
     private property <length> label-gap: 4px;
@@ -33,37 +51,84 @@ export component ActionBar inherits FocusScope {
     private property <color> surface: emphasized ? SpectrumActionStyles.palettes[dark ? 1 : 0].selected
         : SpectrumActionStyles.palettes[dark ? 1 : 0].elevated;
 
-    visible: shown;
-    enabled: shown;
+    visible: presented;
+    enabled: presented;
     focus-on-click: false;
     focus-on-tab-navigation: false;
     accessible-role: groupbox;
     accessible-label: actions-label;
-    min-width: shown ? 2 * padding-x + clear.preferred-width + label-gap + count.preferred-width
+    min-width: presented ? 2 * padding-x + clear.preferred-width + label-gap + count.preferred-width
         + gap + actions.min-width : 0px;
-    preferred-width: shown ? min(960px, self.min-width + actions.preferred-width - actions.min-width) : 0px;
-    preferred-height: shown ? max(clear.preferred-height, actions.preferred-height) + 2 * padding-y : 0px;
+    preferred-width: presented ? min(960px, self.min-width + actions.preferred-width - actions.min-width) : 0px;
+    preferred-height: presented ? max(clear.preferred-height, actions.preferred-height) + 2 * padding-y : 0px;
     min-height: self.preferred-height;
     max-height: self.preferred-height;
     max-width: 960px;
     vertical-stretch: 0;
 
     changed focus-within => {
-        if (shown) { restore-on-hide = focus-within; }
+        if (!collection-hosted && shown) { restore-on-hide = focus-within; }
     }
+    init => {
+        if (shown) { last-count-text = count-text; }
+        if (collection-hosted) { retarget(); }
+    }
+    changed count-text => { if (shown) { last-count-text = count-text; } }
     changed shown => {
-        if (!shown && restore-on-hide) {
+        if (shown) { last-count-text = count-text; }
+        if (collection-hosted) {
+            retarget();
+        } else if (!shown && restore-on-hide) {
             restore-on-hide = false;
             root.restore-focus();
         }
     }
+    changed collection-hosted => {
+        if (collection-hosted) {
+            retarget();
+        } else {
+            moving = false;
+            mounted = false;
+            opening = false;
+            restore-on-hide = shown && focus-within;
+        }
+    }
+    changed progress => { if (moving && progress >= 1) { finish-motion(); } }
+    changed reduced-motion => { if (collection-hosted && reduced-motion && moving) { finish-motion(); } }
+
+    function retarget() {
+        if (shown == opening) { return; }
+        let current = travel;
+        // An interrupted binary transition always returns toward the reversing-adjusted start.
+        let next-shortening = moving && progress < 1
+            ? clamp(abs(eased * shortening + 1 - shortening), 0, 1) : 1;
+        from = current;
+        shortening = next-shortening;
+        opening = shown;
+        mounted = true;
+        span = 200ms * shortening;
+        start = animation-tick();
+        moving = !reduced-motion && span > 0ms;
+        if (!moving) { finish-motion(); }
+    }
+
+    function finish-motion() {
+        moving = false;
+        if (!opening && !shown) {
+            let restore = focus-within;
+            mounted = false;
+            if (restore) { root.restore-focus(); }
+        }
+    }
 
     function clear-requested() {
-        restore-on-hide = restore-on-hide || focus-within;
-        root.clear-selection();
+        if (shown) {
+            if (!collection-hosted) { restore-on-hide = restore-on-hide || focus-within; }
+            root.clear-selection();
+        }
     }
     key-pressed(event) => {
-        if (shown && event.text == Key.Escape) {
+        if (presented && event.text == Key.Escape) {
             if (!event.repeat) { clear-requested(); }
             return accept;
         }
@@ -73,55 +138,66 @@ export component ActionBar inherits FocusScope {
     Rectangle {
         width: root.width;
         height: root.height;
-        background: root.surface;
-        border-width: root.emphasized ? 0px : 1px;
-        border-color: root.dark ? SpectrumActionStyles.palettes[1].surface-active : #ffffff40;
-        border-radius: root.coarse-input ? 12.5px : 10px;
-        drop-shadow-color: #00000040;
-        drop-shadow-blur: 12px;
-        drop-shadow-offset-y: 3px;
-    }
-    actions := ActionButtonGroup {
-        enabled: root.shown;
-        items: root.items;
-        accessible-name: root.actions-label;
-        width: min(self.preferred-width, max(0px, root.width - root.min-width + self.min-width));
-        height: self.preferred-height;
-        x: root.right-to-left ? root.padding-x : root.width - root.padding-x - self.width;
-        y: (root.height - self.height) / 2;
-        quiet: true;
-        static-color: root.emphasized ? StaticColor.auto : StaticColor.none;
-        container-color: root.surface;
-        dark: root.dark;
-        coarse-input: root.coarse-input;
-        right-to-left: root.right-to-left;
-        reduced-motion: root.reduced-motion;
-        font-family: root.font-family;
-        activated(key) => { root.activated(key); }
-    }
-    clear := CloseButton {
-        enabled: root.shown;
-        width: self.preferred-width;
-        height: self.preferred-height;
-        x: root.right-to-left ? root.width - root.padding-x - self.width : root.padding-x;
-        y: (root.height - self.height) / 2;
-        static-color: root.emphasized ? StaticColor.auto : StaticColor.none;
-        container-color: root.surface;
-        accessible-name: root.clear-label;
-        dark: root.dark;
-        coarse-input: root.coarse-input;
-        reduced-motion: root.reduced-motion;
-        activated => { root.clear-requested(); }
-    }
-    count := Text {
-        text: root.count-text;
-        width: self.preferred-width;
-        height: parent.height;
-        x: root.right-to-left ? clear.x - root.label-gap - self.width : clear.x + clear.width + root.label-gap;
-        vertical-alignment: center;
-        font-size: SpectrumActionStyles.metrics[root.coarse-input ? 7 : 2].font;
-        font-family: root.font-family;
-        color: root.emphasized ? SpectrumActionStyles.palettes[root.dark ? 1 : 0].selected-text
-            : SpectrumActionStyles.palettes[root.dark ? 1 : 0].neutral;
+        y: root.collection-hosted ? -8px + (root.height + 8px) * root.travel : 0px;
+
+        Rectangle {
+            width: root.width;
+            height: root.height;
+            background: root.surface;
+            border-width: root.emphasized ? 0px : 1px;
+            border-color: root.dark ? SpectrumActionStyles.palettes[1].surface-active : #ffffff40;
+            border-radius: root.coarse-input ? 12.5px : 10px;
+            drop-shadow-color: #00000040;
+            drop-shadow-blur: 12px;
+            drop-shadow-offset-y: 3px;
+        }
+        if root.collection-hosted: TouchArea {
+            width: parent.width;
+            height: parent.height;
+            enabled: root.presented;
+        }
+        actions := ActionButtonGroup {
+            enabled: root.presented;
+            items: root.items;
+            accessible-name: root.actions-label;
+            width: min(self.preferred-width, max(0px, root.width - root.min-width + self.min-width));
+            height: self.preferred-height;
+            x: root.right-to-left ? root.padding-x : root.width - root.padding-x - self.width;
+            y: (root.height - self.height) / 2;
+            quiet: true;
+            static-color: root.emphasized ? StaticColor.auto : StaticColor.none;
+            container-color: root.surface;
+            dark: root.dark;
+            coarse-input: root.coarse-input;
+            right-to-left: root.right-to-left;
+            reduced-motion: root.reduced-motion;
+            font-family: root.font-family;
+            activated(key) => { root.activated(key); }
+        }
+        clear := CloseButton {
+            enabled: root.presented;
+            width: self.preferred-width;
+            height: self.preferred-height;
+            x: root.right-to-left ? root.width - root.padding-x - self.width : root.padding-x;
+            y: (root.height - self.height) / 2;
+            static-color: root.emphasized ? StaticColor.auto : StaticColor.none;
+            container-color: root.surface;
+            accessible-name: root.clear-label;
+            dark: root.dark;
+            coarse-input: root.coarse-input;
+            reduced-motion: root.reduced-motion;
+            activated => { root.clear-requested(); }
+        }
+        count := Text {
+            text: root.displayed-count-text;
+            width: self.preferred-width;
+            height: parent.height;
+            x: root.right-to-left ? clear.x - root.label-gap - self.width : clear.x + clear.width + root.label-gap;
+            vertical-alignment: center;
+            font-size: SpectrumActionStyles.metrics[root.coarse-input ? 7 : 2].font;
+            font-family: root.font-family;
+            color: root.emphasized ? SpectrumActionStyles.palettes[root.dark ? 1 : 0].selected-text
+                : SpectrumActionStyles.palettes[root.dark ? 1 : 0].neutral;
+        }
     }
 }

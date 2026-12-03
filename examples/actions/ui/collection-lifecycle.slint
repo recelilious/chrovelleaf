@@ -1,0 +1,102 @@
+import {
+    ActionBar, ActionButton, CollectionIntent, CollectionSelectionMode, ListView, ListViewRow
+} from "@chrovelleaf";
+
+export component CollectionActionBarWindow inherits Window {
+    title: "Chrovelleaf collection ActionBar";
+    preferred-width: 424px;
+    preferred-height: 344px;
+    background: #e9e9e9;
+    default-font-family: "Arial";
+
+    in property <[ListViewRow]> rows;
+    in property <bool> remove-origin;
+    in property <bool> reduced-motion;
+    in-out property <int> selected-count;
+    in-out property <bool> select-all;
+    out property <bool> shown: bar.shown;
+    out property <bool> presented: bar.presented;
+    out property <string> label: bar.displayed-count-text;
+    out property <length> inset: bar.collection-bottom-inset;
+    out property <length> scroll-offset: list.scroll-offset;
+    out property <bool> origin-focused: origin.focused;
+    out property <bool> collection-focused: list.focused;
+    out property <bool> after-focused: after.focused;
+    private property <int> focused-index: -1;
+    callback record(string);
+
+    public function focus-origin() { origin.focus(); }
+    public function focus-after() { after.focus(); }
+    public function scroll-first() { list.scroll-to(0); }
+    public function scroll-last() { list.scroll-to(rows.length - 1); }
+
+    origin := ActionButton {
+        x: 20px;
+        y: 16px;
+        text: "Select one";
+        visible: !root.remove-origin;
+        enabled: self.visible;
+        activated => { root.selected-count = 1; }
+    }
+    viewport := Rectangle {
+        x: 20px;
+        y: 62px;
+        width: 384px;
+        height: 220px;
+        clip: true;
+
+        list := ListView {
+            width: viewport.width;
+            height: viewport.height;
+            accessible-name: "Items";
+            collection: { rows: root.rows };
+            content-bottom-inset: bar.collection-bottom-inset;
+            selection-mode: CollectionSelectionMode.multiple;
+            focused-index: root.focused-index;
+            selection-revision: root.select-all ? -1 : root.selected-count;
+            is-selected(key, revision) => {
+                return revision == -1 || (revision >= 1 && key == "0") || (revision >= 2 && key == "1");
+            }
+            item-event(event) => {
+                if (event.intent == CollectionIntent.enter-view && root.focused-index < 0) {
+                    root.focused-index = 0;
+                }
+                if (event.intent == CollectionIntent.checkbox) { root.selected-count = 1; }
+                if (event.intent == CollectionIntent.pointer-up) { root.record("row-hit"); }
+                return true;
+            }
+        }
+        bar := ActionBar {
+            collection-hosted: true;
+            x: (viewport.width - self.width) / 2;
+            y: viewport.height - self.height;
+            width: min(960px, viewport.width - 16px);
+            height: self.preferred-height;
+            emphasized: true;
+            items: [{ key: "copy", text: "Copy" }];
+            selected-count: root.selected-count;
+            all-selected: root.select-all;
+            reduced-motion: root.reduced-motion;
+            activated(key) => { root.record(key); }
+            clear-selection => {
+                root.record("clear");
+                root.selected-count = 0;
+                root.select-all = false;
+            }
+            restore-focus => {
+                if (root.remove-origin) {
+                    list.grab-focus();
+                    root.record("restore:collection");
+                } else {
+                    origin.focus();
+                    root.record("restore:origin");
+                }
+            }
+        }
+    }
+    after := ActionButton {
+        x: 20px;
+        y: 298px;
+        text: "After";
+    }
+}
