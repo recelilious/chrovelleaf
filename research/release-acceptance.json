@@ -1,5 +1,5 @@
 {
-  "reviewedOn": "2026-12-03",
+  "reviewedOn": "2026-12-04",
   "openIssues": {
     "9": "Divider release acceptance",
     "10": "Control parity and performance",
@@ -8,12 +8,12 @@
     "31": "Popover, tooltip and dialogs",
     "33": "Menus and pickers",
     "39": "Drag, drop and file triggers",
-    "265": "Windows IME placement for TextField and TextArea",
-    "268": "Match the two-dimensional ColorArea gradient across channel pairs",
-    "272": "Verify exiting collection actions inside a modal provider workspace",
-    "277": "Verify pending Button announcements with a Windows screen reader",
     "280": "Match Divider straight-body placement at fractional origins",
-    "283": "Virtualize the native editable menu result list"
+    "299": "Match Breadcrumbs inline and overflow items across resize",
+    "306": "Verify provider focus across recycled editable menu rows",
+    "309": "Verify outgoing X11 drag negotiation and cleanup on WSLg XWayland",
+    "310": "Verify screen-reader delivery during native Form validation",
+    "313": "Verify native indicator motion through Fedora's installed settings portal"
   },
   "availableTargets": [
     "windows-winit",
@@ -128,12 +128,12 @@
         "areas": [
           "accessibility"
         ],
-        "remaining": "Available UIA and AT-SPI results establish named actions and pending/disabled states. Screen-reader announcement timing remains outside those probes.",
-        "check": "Hold and release around the 1,000 ms pending threshold in the external fixture. Record focus, spoken progress, cancellation and the return to an enabled action.",
-        "source": "docs/button.md#known-differences",
+        "observed": "The corrected Windows archive published eight named UIA updates and zero live updates for two focused name edits after completion. NVDA 2026.3.2 submitted the pending name on seven edges in 13–38 ms. Chromium's speech varied across the paired runs.",
+        "remaining": "NVDA suppressed the same-name completion after 403 ms. Other reader versions, audible output and AT-SPI screen-reader delivery remain unmeasured.",
+        "check": "Run the paired isolated-reader fixture across the 1,000 ms visual threshold and edit the focused name after pending. Record Button focus, UIA event delivery and NVDA speech submission separately.",
+        "source": "docs/button-pending-reader.md#focused-name-edits-after-pending",
         "issues": [
-          10,
-          277
+          10
         ]
       }
     ],
@@ -149,7 +149,8 @@
         "remaining": "Label metrics and stock Meter semantics differ. The captured clock phases leave actual system preference notifications, full-size Wayland layout and physical frame presentation open.",
         "check": "Exercise the real host preference notification and repeat at full size on Wayland. Compare formatted value text, label baselines and physical presentation timing.",
         "issues": [
-          10
+          10,
+          313
         ],
         "observed": "Pinned Chromium and three packaged native paths verified continuous indeterminate cycles across preference changes. The native fixture tested explicit stationary and host-bound modes, idle drivers and accessible range values through eight lifecycle stages.",
         "source": "docs/indicators-verification.md#motion-lifecycle-from-the-crate-archive"
@@ -164,18 +165,39 @@
           "visual",
           "accessibility"
         ],
-        "observed": "Packaged Windows Microsoft Pinyin runs measured the candidate panel and caret for TextField, TextArea and SearchField. TextArea covered explicit and soft line breaks and a scrolled insertion point, and the newer editor probes measured before and after a window move.",
-        "remaining": "Per-monitor DPI changes, other IMEs, physical Linux candidate rendering and host clipboard interoperability still need verification.",
+        "observed": "Packaged Windows and pinned visible Chromium matched Microsoft Pinyin candidate offsets and IME-owned Return for TextField and TextArea before and after a move. The browser reported intermediate edit callbacks.",
+        "remaining": "Physical per-monitor DPI transitions, other IMEs, physical Linux candidate rendering and host clipboard interoperability remain open.",
         "check": "Replay editing, cancellation and commit with UIA or AT-SPI state and physical caret coordinates. Move across displays with different DPI, exercise a second input method and verify clipboard operations with another application.",
         "entries": [
           "TextField",
           "TextArea",
           "SearchField"
         ],
-        "source": "docs/windows-ime-editor-placement.md#windows-desktop-observations",
+        "source": "docs/windows-ime-editor-reference.md#observed-windows-endpoints",
         "issues": [
-          10,
-          265
+          10
+        ]
+      },
+      {
+        "id": "searchfield-windows-ime",
+        "title": "SearchField composition, search and clear",
+        "areas": [
+          "input",
+          "visual",
+          "accessibility"
+        ],
+        "targets": [
+          "windows-winit"
+        ],
+        "entries": [
+          "SearchField"
+        ],
+        "observed": "The archived standalone SearchField and visible pinned Chromium matched Pinyin cancellation, commit, ordinary search and keyboard and mouse clear at two origins. Over both Returns the browser Form recorded zero submissions and the native field emitted zero form-accepted callbacks. Independent event and caret checks rejected stale and jointly shifted capture variants.",
+        "remaining": "Additional Windows IMEs and scale factors, speech and physical Linux and macOS candidate rendering remain unmeasured in this comparison.",
+        "check": "Use the two-origin Windows capture with real Microsoft Pinyin. Compare candidate pixels, fresh platform input, public callbacks and independent insertion coordinates.",
+        "source": "docs/searchfield-windows-ime.md#observed-windows-endpoints",
+        "issues": [
+          10
         ]
       },
       {
@@ -196,7 +218,8 @@
         ],
         "source": "docs/form-validation-verification.md#observations",
         "issues": [
-          10
+          10,
+          310
         ]
       }
     ],
@@ -375,10 +398,9 @@
         "remaining": "The comparison asserts interior and backdrop samples. Typography, warning glyphs, arrow shadow, decorated projected Wayland and Linux assistive-technology interactions have separate limits.",
         "check": "Exercise opening, focus restoration and animated dismissal in client-decorated windows. Compare full geometry, typography and shadows at 1× and 2× and capture real OS focus, UIA and AT-SPI roles.",
         "issues": [
-          31,
-          272
+          31
         ],
-        "observed": "On Windows UIA and both WSLg AT-SPI paths the optional runtime isolated nested Dialog and AlertDialog providers, rejected covered actions, kept sibling windows usable and restored provider focus after both closes. Stock exposed the covered controls.",
+        "observed": "On Windows UIA and both WSLg AT-SPI paths the optional runtime isolated nested Dialog and AlertDialog providers, rejected covered actions, kept sibling windows usable and restored provider focus after both closes. Stock exposed the covered controls. In the optional 4afdc7c workspace, both modal close orders kept a sibling window actionable during ActionBar exit and restored provider focus on Windows UIA and both WSLg AT-SPI paths. The stock Windows comparison delivered three covered Copy callbacks.",
         "source": "docs/modal-provider-isolation.md#observed-results"
       },
       {
@@ -457,8 +479,8 @@
           "performance",
           "accessibility"
         ],
-        "remaining": "The scoped editable menu comparison covers independently resolved requests, hidden pagination, empty and completed states, named loading indicators and stable keys on Windows and both WSLg protocols. Filtered rows are materialized. Large-model virtualization, spinner phase and native accessibility notification timing remain open.",
-        "check": "Use a large keyed result set and change queries during pending requests. Measure frame cost, realized rows, and the native loading animation and notification timing.",
+        "remaining": "The scoped editable menu comparison covers independently resolved requests, hidden pagination, empty and completed states, named loading indicators and stable keys on Windows and both WSLg protocols. The release archive comparison observed one source pass on model publication and query changes. The editable viewport bounds realized delegates, and the full filtered model is still materialized. Physical frame presentation, spinner phase and native accessibility notification timing remain open.",
+        "check": "Use the editable viewport workload and change queries during pending requests. Record physical frame presentation and compare loading animation and notification timing.",
         "entries": [
           "Autocomplete",
           "ComboBox",
@@ -471,8 +493,7 @@
         ],
         "source": "docs/menus-verification.md#editable-menu-loading-comparison",
         "issues": [
-          33,
-          283
+          33
         ]
       },
       {
@@ -492,7 +513,8 @@
           "Autocomplete"
         ],
         "issues": [
-          33
+          33,
+          306
         ],
         "source": "docs/native-ime-verification.md#fedora-wslg-x11-protocol"
       }
@@ -507,7 +529,11 @@
           "accessibility"
         ],
         "remaining": "The browser breadcrumb width profile and native current-item rule give different results. The native tree uses available roles and a host navigation policy.",
-        "check": "Repeat the overflow trace at 200 and 600 px with matched fonts, routing modifiers and current-item changes. Record current, selected, collapsed and removal semantics during desktop assistive-technology navigation."
+        "check": "Repeat the overflow trace at 200 and 600 px with matched fonts, routing modifiers and current-item changes. Record current, selected, collapsed and removal semantics during desktop assistive-technology navigation.",
+        "issues": [
+          10,
+          299
+        ]
       },
       {
         "id": "side-nav-motion",
@@ -551,7 +577,7 @@
           "visual",
           "motion"
         ],
-        "remaining": "ColorArea uses 64 horizontal bands. Its HSL and HSB interiors need full-area comparisons. The ColorWheel now has continuous hue, seam and rim evidence at two scales. Loupe transparency, clipping and interruption remain open.",
+        "remaining": "The recorded HSL and HSB software snapshot costs increased. Display presentation timing, alpha midpoint rounding, clipped loupe behavior and swatch interaction profiles remain open.",
         "check": "Repeat captures at additional scale factors, sizes and color spaces. Move a translucent handle near a clipping boundary and through an animation interruption. Capture gradients, rim and background separately.",
         "entries": [
           "ColorArea",
@@ -561,9 +587,10 @@
           "ColorSwatchPicker"
         ],
         "issues": [
-          10,
-          268
-        ]
+          10
+        ],
+        "observed": "The packaged ColorArea full-interior comparisons covered normal, repeated and alpha axes, RTL and two scales. On Windows and both WSLg protocols, the ordinary RGB, HSL and HSB scenes had worst per-profile p95 channel differences of 1, 2 and 2 respectively. The ColorWheel has continuous hue, seam and rim evidence at two scales.",
+        "source": "docs/colorarea-gradient-verification.md"
       },
       {
         "id": "color-selection",
@@ -691,7 +718,8 @@
           "DropZone"
         ],
         "issues": [
-          39
+          39,
+          309
         ],
         "source": "docs/transfer.md#local-platform-evidence",
         "observed": "From the audited de2518e archive, private Fedora X.Org Xvfb 21.1.26 passed all six XDND modes, including Move, Link through a proxy, peer destruction and both timeouts. Fedora WSLg XWayland 24.1.6 passed the basic six-outcome sequence with separate mapped source and recipient processes. The fd06807 foreground RAIL check passed twice, each with one Win32 Escape cancellation followed by a fresh Copy. The final d6772cb binary repeated the six standard outcomes on Xvfb and the projected Escape followed by Copy on WSLg XWayland."

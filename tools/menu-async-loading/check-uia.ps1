@@ -59,6 +59,8 @@ $results = [ordered]@{}
 try {
     foreach ($stage in $expectations.Keys) {
         $expected = $expectations[$stage]
+        $expectedProgress = $expected['progress']
+        $expectedText = $expected['text']
         $deadline = [DateTime]::UtcNow.AddSeconds(7)
         $observed = $null
         do {
@@ -71,11 +73,11 @@ try {
                     [void][Chrovelleaf.FixtureWindow]::SetForegroundWindow($testWindow)
                 }
                 $observed = Get-Stage ($uia::FromHandle($testWindow))
-                if ($observed -and $observed.editorFocused -and $observed.description -eq [string]$expected.Description -and
-                    $observed.progress.Count -eq [int]($null -ne $expected.Progress) -and
-                    (!$expected.Progress -or ($observed.progress[0].Name -eq $expected.Progress -and !$observed.progress[0].Focusable)) -and
-                    $observed.text.Count -eq [int]($null -ne $expected.Text) -and
-                    (!$expected.Text -or $observed.text[0] -eq $expected.Text)) { break }
+                if ($observed -and $observed.editorFocused -and $observed.description -eq [string]$expected['description'] -and
+                    $observed.progress.Count -eq [int]($null -ne $expectedProgress) -and
+                    (!$expectedProgress -or ($observed.progress[0].Name -eq $expectedProgress -and !$observed.progress[0].Focusable)) -and
+                    $observed.text.Count -eq [int]($null -ne $expectedText) -and
+                    (!$expectedText -or $observed.text[0] -eq $expectedText)) { break }
             }
             Start-Sleep -Milliseconds 55
         } while ([DateTime]::UtcNow -lt $deadline)

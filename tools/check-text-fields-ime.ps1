@@ -4,6 +4,9 @@ param (
     [Parameter(Mandatory)][string]$Output,
     [switch]$ComboBox,
     [switch]$EditorPlacement,
+    [switch]$BrowserReference,
+    [switch]$SearchField,
+    [string]$ReferenceDependencies,
     [ValidateRange(1.0, 2.0)][double]$Scale = 1,
     [switch]$Moved
 )
@@ -297,11 +300,18 @@ function Enter-Phonetic([string]$Text) {
     }
 }
 
-if ($EditorPlacement) {
-    if ($ComboBox) { throw 'Select one IME fixture.' }
-    & "$PSScriptRoot/windows-ime-editor-placement.ps1" -Fixture $Fixture -Output $Output -Scale $Scale -Moved:$Moved
+if ($BrowserReference) {
+    if ($EditorPlacement -or $ComboBox -or !$ReferenceDependencies) { throw 'Select the browser fixture and its pinned dependencies.' }
+    & "$PSScriptRoot/windows-ime-editor-reference.ps1" -Node $Fixture -Output $Output -Dependencies $ReferenceDependencies -Moved:$Moved -SearchField:$SearchField
     exit $LASTEXITCODE
 }
+
+if ($EditorPlacement) {
+    if ($ComboBox) { throw 'Select one IME fixture.' }
+    & "$PSScriptRoot/windows-ime-editor-placement.ps1" -Fixture $Fixture -Output $Output -Scale $Scale -Moved:$Moved -SearchField:$SearchField
+    exit $LASTEXITCODE
+}
+if ($SearchField) { throw 'Select BrowserReference or EditorPlacement for the paired SearchField fixture.' }
 
 $originalWindow = [FieldImeWindows]::GetForegroundWindow()
 if ($originalWindow -eq [IntPtr]::Zero) { throw 'An interactive desktop with a foreground window is required.' }

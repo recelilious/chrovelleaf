@@ -79,6 +79,30 @@ const params = new URLSearchParams(location.search);
 const review = params.has('review');
 const geometry = params.get('geometry');
 
+function LargeOptions() {
+  const count = Number(params.get('virtual-rows'));
+  const [variant, setVariant] = React.useState('initial');
+  React.useEffect(() => {
+    if (!params.has('provider-focus')) return;
+    window.setVirtualRows = setVariant;
+    return () => { delete window.setVirtualRows; };
+  }, []);
+  const groups = React.useMemo(() => Array.from({length: count / 64}, (_, group) => {
+    const first = group * 64;
+    return <ComboBoxSection key={first}><Header>Section {first}</Header>
+      {Array.from({length: 64}, (_, offset) => {
+        const index = first + offset;
+        const last = index === count - 1;
+        const label = last ? ({initial: 'Special result', rename: 'Renamed result', replace: 'Replacement result'})[variant]
+          : `Result ${index}`;
+        const key = last && variant === 'replace' ? 'replacement' : `row-${index}`;
+        return <ComboBoxItem key={last && variant === 'replace' ? key : index} id={key} textValue={label} isDisabled={offset === 0}>{label}</ComboBoxItem>;
+      })}
+    </ComboBoxSection>;
+  }), [count, variant]);
+  return <ComboBox label="Large options" onSelectionChange={key => trace.push(['large-choice', key])}>{groups}</ComboBox>;
+}
+
 function LocalizedOption() {
   const {contains} = useFilter({sensitivity: 'base'});
   const [query, setQuery] = React.useState('');
@@ -200,7 +224,8 @@ function LayoutExamples() {
 createRoot(document.getElementById('app')).render(
   <Provider locale={params.get('option-locale') ?? (params.has('rtl') ? 'ar' : 'en-US')} background="base"
     UNSAFE_style={{width: 640, height: params.has('layout') ? 390 : 470, fontFamily: 'Arial'}}>
-    {params.has('async-kind') ? <Anchor x={24} y={24}>
+    {params.has('virtual-rows') ? <Anchor x={24} y={24}><LargeOptions /></Anchor> :
+      params.has('async-kind') ? <Anchor x={24} y={24}>
       <div id="async-parent"><div id="async-control">
         <AsyncMenuFixture inline={params.get('async-kind') === 'autocomplete'} />
       </div></div>

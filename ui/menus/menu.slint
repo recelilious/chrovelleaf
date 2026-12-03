@@ -7,7 +7,6 @@ import { MenuItem, MenuSection } from "items.slint";
 import { MenuLogic, MenuRow, MenuRowKind, MenuSelectionMode, MenuMovement } from "model.slint";
 
 export struct MenuItemBounds { x: length, y: length, width: length, height: length }
-struct OptionRowPosition { key: string, revision: int, top: length }
 
 export component Menu inherits MenuStyle {
     in property <[MenuRow]> rows;
@@ -53,8 +52,7 @@ export component Menu inherits MenuStyle {
     private property <length> loader-height: self.progress-placeholder ? self.spinner-size + 16px : self.row-height;
     private property <length> collection-height: 2 * self.inset + (self.displayed.length == 0
         ? (self.progress-placeholder && self.loading ? self.loader-height : self.row-height)
-        : self.row-height * self.displayed.length) + (self.option-section-gaps
-            ? max(0, self.section-count - 1) * self.section-gap : 0px);
+        : self.row-height * self.displayed.length) + self.gaps-before(self.displayed.length) * self.section-gap;
     private property <int> requested-count: -1;
     private property <int> requested-generation;
     private property <bool> page-in-range: self.interactive && self.visible && self.has-more
@@ -63,43 +61,50 @@ export component Menu inherits MenuStyle {
         && (self.requested-count != self.displayed.length || self.requested-generation != self.load-generation);
     private property <bool> option-section-gaps: !self.command-menu && self.padded;
     private property <length> section-gap: self.coarse-input ? T.section-gap-coarse : T.section-gap-fine;
-    private property <int> first-section: -1;
-    private property <int> section-count;
-    private property <int> collection-revision;
-    // Reuse the delegates' content coordinates. Scrolling translates them at lookup time.
-    private property <[OptionRowPosition]> option-positions: [{ revision: -1 }];
-    private property <string> reveal-key;
+    private property <[int]> section-gaps: self.option-section-gaps ? MenuLogic.default-section-gaps(self.displayed) : [];
+    private property <int> first-mounted: self.virtual-focus ? max(0, self.row-at(-list.content-y) - 1) : 0;
+    private property <int> viewport-count: !self.virtual-focus ? self.displayed.length
+        : self.interactive && self.visible && list.height > 0px
+            ? max(0, min(self.displayed.length, self.row-at(list.height - list.content-y) + 2) - self.first-mounted) : 0;
     private property <int> active-index: self.focused-key == "" ? -1 : self.key-index(self.focused-key);
+    private property <bool> retain-active: self.virtual-focus && self.viewport-count > 0 && self.active-index >= 0
+        && (self.active-index < self.first-mounted || self.active-index >= self.first-mounted + self.viewport-count);
+    private property <int> mounted-count: self.viewport-count + (self.retain-active ? 1 : 0);
     private property <bool> invalid-active-option: self.virtual-focus && self.focused-key != ""
         && (self.active-index < 0 || !self.displayed[self.active-index].enabled
             || self.displayed[self.active-index].kind == MenuRowKind.section);
-    private property <int> reveal-request;
+    private property <length> viewport-height: list.height;
     private property <length> scroll-range: list.content-height - list.height;
     private property <bool> keyboard-focus;
     private property <string> armed-key;
     private property <string> armed-row;
     private property <string> search-prefix;
     private property <bool> search-active;
+    private property <bool> scrolling-under-pointer;
 
     accessible-role: AccessibleRole.list;
     accessible-label: root.accessible-name;
     accessible-enabled: root.interactive;
-    accessible-delegate-focus: root.interactive && scope.has-focus ? root.key-index(root.focused-key) : -1;
+    accessible-delegate-focus: root.interactive && scope.has-focus ? root.active-index : -1;
     preferred-height: self.rows-height;
     preferred-width: 192px;
     forward-focus: scope;
 
     pure function key-index(key: string) -> int { return MenuLogic.index-of(root.displayed, key); }
 
-    function report-section(index: int) {
-        if (root.first-section < 0 || index < root.first-section) { root.first-section = index; }
-        root.section-count += 1;
+    pure function gaps-before(index: int) -> int {
+        return index > 0 && index <= root.section-gaps.length ? root.section-gaps[index - 1] : 0;
     }
 
-    function reset-sections() {
-        root.first-section = -1;
-        root.section-count = 0;
-        root.collection-revision += 1;
+    pure function row-at(offset: length) -> int {
+        let y = max(0px, offset - root.inset);
+        return root.section-gaps.length > 0
+            ? MenuLogic.default-row-at(root.section-gaps, y / 1px, root.row-height / 1px, root.section-gap / 1px)
+            : min(max(0, root.displayed.length - 1), floor(y / root.row-height));
+    }
+
+    pure function row-top(index: int) -> length {
+        return root.inset + index * root.row-height + root.gaps-before(index + 1) * root.section-gap;
     }
 
     function reveal-row(row-top: length) {
@@ -112,24 +117,16 @@ export component Menu inherits MenuStyle {
 
     public pure function item-bounds(key: string) -> MenuItemBounds {
         let index = max(0, root.key-index(key));
-        let position = root.option-section-gaps ? root.option-positions[index] : { revision: -1 };
-        let top = position.revision == root.collection-revision
-            && position.key == key && key != "" ? position.top : root.inset + index * root.row-height;
         return {
             x: root.absolute-position.x + root.inset,
-            y: root.absolute-position.y + top + list.content-y,
+            y: root.absolute-position.y + root.row-top(index) + list.content-y,
             width: max(0px, root.width - 2 * root.inset), height: root.row-height
         };
     }
 
     function reveal-focused() {
-        if (root.option-section-gaps) {
-            root.reveal-key = root.focused-key;
-            root.reveal-request += 1;
-            return;
-        }
-        let index = root.key-index(root.focused-key);
-        if (index >= 0) { root.reveal-row(root.inset + index * root.row-height); }
+        let index = root.active-index;
+        if (index >= 0) { root.reveal-row(root.row-top(index)); }
     }
 
     public function take-focus(key: string, move: MenuMovement, keyboard: bool) {
@@ -156,7 +153,7 @@ export component Menu inherits MenuStyle {
     }
 
     function activate-key(key: string, keyboard-key: string) {
-        let index = root.key-index(key);
+        let index = key == root.focused-key ? root.active-index : root.key-index(key);
         if (index < 0 || !root.interactive) { return; }
         let row = root.displayed[index];
         if (!row.enabled || row.kind == MenuRowKind.section) { return; }
@@ -190,7 +187,6 @@ export component Menu inherits MenuStyle {
     }
 
     changed displayed => {
-        if (root.option-section-gaps) { root.reset-sections(); }
         if (root.focused-key != "") {
             if (!root.virtual-focus) {
                 root.focused-key = MenuLogic.navigate(root.displayed, root.focused-key, MenuMovement.keep, "", false);
@@ -201,7 +197,9 @@ export component Menu inherits MenuStyle {
 
     changed invalid-active-option => { if (root.invalid-active-option) { root.clear-highlight(); } }
 
-    changed option-section-gaps => { root.reset-sections(); }
+    changed viewport-height => {
+        if (root.interactive && root.keyboard-focus && root.focused-key != "") { root.reveal-focused(); }
+    }
     changed scroll-range => { list.content-y = clamp(list.content-y, -root.scroll-range, 0px); }
     changed interactive => { if (root.option-section-gaps && !root.interactive) { list.content-y = 0px; } }
 
@@ -273,58 +271,34 @@ export component Menu inherits MenuStyle {
         }
     }
 
+    // Slint refreshes TouchArea hover with a synthetic move after an accepted
+    // wheel. Keep the active key through that dispatch and its change handlers.
+    Timer {
+        interval: 0ms;
+        running: root.scrolling-under-pointer;
+        triggered => { root.scrolling-under-pointer = false; }
+    }
+
     list := Flickable {
         width: root.width;
         height: root.height;
         content-width: self.width;
         content-height: max(self.height, root.rows-height);
         interactive: root.interactive && self.content-height > self.height;
+        flicked => { if (root.virtual-focus) { root.scrolling-under-pointer = true; } }
 
-        row-layout := VerticalLayout {
+        Rectangle {
             x: root.inset;
             y: root.inset;
             width: max(0px, list.width - 2 * root.inset);
             height: root.collection-height - 2 * root.inset;
-            for row[index] in root.displayed: row-frame := Rectangle {
-                property <length> gap: root.option-section-gaps && root.first-section >= 0 && index > root.first-section
-                    && row.kind == MenuRowKind.section ? root.section-gap : 0px;
-                property <string> section-identity: root.option-section-gaps && row.kind == MenuRowKind.section
-                    ? "\{root.collection-revision}:\{row.key}" : "";
-                property <string> reported-section;
-                property <length> row-top: row-layout.y + self.y + self.gap;
-                property <int> position-slot: root.option-section-gaps && index < root.option-positions.length ? index : -1;
-                property <int> next-position-slot: root.option-section-gaps && index == root.option-positions.length ? index : -1;
-                property <OptionRowPosition> position: self.position-slot >= 0
-                    ? { key: row.key, revision: root.collection-revision, top: self.row-top }
-                    : { revision: -1 };
-                property <int> reveal: row.key != "" && row.key == root.reveal-key && row.key == root.focused-key
-                    ? root.reveal-request : -1;
+            for slot in root.mounted-count: row-frame := Rectangle {
+                property <int> index: slot < root.viewport-count ? root.first-mounted + slot : root.active-index;
+                property <MenuRow> option: root.displayed[self.index];
+                property <length> gap: (root.gaps-before(self.index + 1) - root.gaps-before(self.index)) * root.section-gap;
+                y: root.row-top(self.index) - root.inset - self.gap;
+                width: parent.width;
                 height: root.row-height + self.gap;
-
-                function register-section() {
-                    // Reused delegates can temporarily carry rows from the previous model.
-                    let current = root.displayed[index];
-                    if (self.section-identity != "" && self.section-identity != self.reported-section
-                        && current.key == row.key && current.kind == MenuRowKind.section) {
-                        self.reported-section = self.section-identity;
-                        root.report-section(index);
-                    }
-                }
-                function reserve-position() {
-                    if (self.next-position-slot >= 0) { root.option-positions.push({ revision: -1 }); }
-                }
-                function update-position() {
-                    if (self.position-slot >= 0 && root.displayed[self.position-slot].key == row.key) {
-                        root.option-positions[self.position-slot] = self.position;
-                    }
-                }
-                init => { self.register-section(); self.reserve-position(); }
-                changed section-identity => { self.register-section(); }
-                changed next-position-slot => { self.reserve-position(); }
-                changed position-slot => { self.update-position(); }
-                changed position => { self.update-position(); }
-                changed reveal => { if (self.reveal >= 0) { root.reveal-row(self.row-top); } }
-                changed row-top => { if (self.reveal >= 0) { root.reveal-row(self.row-top); } }
 
                 if row-frame.gap > 0px: Rectangle {
                     x: root.control-height * T.section-divider-inset-ratio;
@@ -334,51 +308,50 @@ export component Menu inherits MenuStyle {
                     border-radius: self.height / 2;
                     background: root.active-color;
                 }
-                if row.kind == MenuRowKind.section: MenuSection {
+                if row-frame.option.kind == MenuRowKind.section: MenuSection {
                     y: row-frame.gap;
                     height: root.row-height;
-                    label: row.label;
-                    separated: !root.option-section-gaps && index != 0;
+                    label: row-frame.option.label;
+                    separated: !root.option-section-gaps && row-frame.index != 0;
                     size: root.size;
                     coarse-input: root.coarse-input;
                     dark: root.dark;
                     rtl: root.rtl;
                 }
-                if row.kind != MenuRowKind.section: MenuItem {
+                if row-frame.option.kind != MenuRowKind.section: MenuItem {
                     height: root.row-height;
-                    row-data: row;
+                    row-data: row-frame.option;
                     size: root.size;
                     coarse-input: root.coarse-input;
                     dark: root.dark;
                     rtl: root.rtl;
                     interactive: root.interactive;
-                    active: root.focused-key == row.key;
+                    active: root.focused-key == row-frame.option.key;
                     focus-visible: self.active && root.keyboard-focus && scope.has-focus && !root.virtual-focus;
-                    expanded: root.branch-key == row.key;
+                    expanded: root.branch-key == row-frame.option.key;
                     selectable: root.selection-mode != MenuSelectionMode.none && !self.branch;
                     selected: !self.branch && (root.selection-mode == MenuSelectionMode.single
-                        ? row.key == root.selected-key : root.selection-mode == MenuSelectionMode.multiple
-                            && MenuLogic.contains-key(root.selected-keys, row.key));
-                    logical-index: index;
+                        ? row-frame.option.key == root.selected-key : root.selection-mode == MenuSelectionMode.multiple
+                            && MenuLogic.contains-key(root.selected-keys, row-frame.option.key));
+                    logical-index: row-frame.index;
                     command-role: !root.command-menu ? 0 : !self.selectable ? 2
                         : root.selection-mode == MenuSelectionMode.single ? 3 : 4;
-                    virtual-active: root.interactive && root.virtual-focus && self.active && row.enabled;
-                    activated => { root.activate-key(row.key, ""); }
+                    virtual-active: root.interactive && root.virtual-focus && self.active && row-frame.option.enabled;
+                    activated => { root.activate-key(row-frame.option.key, ""); }
                     activate-accessibly => {
                         if (self.branch) {
-                            root.focused-key = row.key;
-                            root.branch-requested(row.key, true);
-                        } else { root.activate-key(row.key, ""); }
+                            root.focused-key = row-frame.option.key;
+                            root.branch-requested(row-frame.option.key, true);
+                        } else { root.activate-key(row-frame.option.key, ""); }
                     }
-                    dismiss-branch => { root.branch-dismissed(row.key); }
+                    dismiss-branch => { root.branch-dismissed(row-frame.option.key); }
                     hover-changed(value) => {
-                        if (value && root.interactive) {
-                            root.reveal-key = "";
+                        if (value && root.interactive && !root.scrolling-under-pointer) {
                             root.keyboard-focus = false;
-                            root.focused-key = row.key;
-                            root.branch-hovered(self.branch ? row.key : "");
+                            root.focused-key = row-frame.option.key;
+                            root.branch-hovered(self.branch ? row-frame.option.key : "");
                         }
-                        if (!value && self.branch) { root.cancel-hover(row.key); }
+                        if (!value && self.branch) { root.cancel-hover(row-frame.option.key); }
                     }
                 }
             }

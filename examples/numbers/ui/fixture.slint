@@ -13,6 +13,7 @@ export component NumericBehavior inherits Window {
     in-out property <NumericFormatStyle> range-style: NumericFormatStyle.decimal;
     in-out property <float> level: 40;
     in-out property <bool> disabled;
+    in-out property <bool> price-disabled;
     in property <bool> dark;
     in property <bool> focus-fixture;
     in property <NumericFocusModality> window-modality;
@@ -31,6 +32,7 @@ export component NumericBehavior inherits Window {
     out property <string> arabic-draft: arabic.draft-text;
     out property <string> range-text: interval.display-text;
     out property <bool> number-focused: amount.has-focus;
+    out property <bool> price-focused: price.has-focus;
     out property <bool> before-focused: before.has-focus;
     out property <bool> after-focused: after-amount.has-focus;
     out property <bool> invalid: validation.value-invalid;
@@ -58,8 +60,11 @@ export component NumericBehavior inherits Window {
 
     public function edit-number() { amount.focus-editor(); amount.select-all(); }
     public function focus-number() { amount.focus-editor(); }
+    public function clear-number-focus-paint() { amount.clear-retained-focus-paint(); }
     public function request-number-focus() { amount.focus(); }
     public function edit-price() { price.focus-editor(); price.select-all(); }
+    public function focus-price() { price.focus-editor(); }
+    public function clear-price-focus-paint() { price.clear-retained-focus-paint(); }
     public function edit-ratio() { ratio.focus-editor(); ratio.select-all(); }
     public function edit-arabic() { arabic.focus-editor(); arabic.select-all(); }
     public function edit-validation() { validation.focus-editor(); validation.select-all(); }
@@ -104,7 +109,7 @@ export component NumericBehavior inherits Window {
     }
 
     after-amount := FocusScope {
-        x: 275px; y: 8px; width: 80px; height: 20px;
+        x: 420px; y: 105px; width: 80px; height: 100px;
         enabled: root.focus-fixture;
     }
 
@@ -133,6 +138,9 @@ export component NumericBehavior inherits Window {
     price := NumberField {
         x: 16px; y: 110px; width: 240px;
         label: "Price";
+        dark: root.dark;
+        enabled: !root.price-disabled;
+        focus-entry-modality: root.window-modality;
         value: { has-value: true, value: 1234.5 };
         locale: "de-DE";
         format-options: { style: NumericFormatStyle.currency, currency: "EUR", use-grouping: true,

@@ -1,5 +1,38 @@
 # Release verification
 
+## Integration snapshot at 06e3b93
+
+Windows and Fedora independently packaged revision `06e3b93cdae53415a30f0d1f3c0aefb3c2675972`. Fedora fetched this public commit into a fresh ext4 checkout. The 165-member Cargo archives matched byte for byte (781,256 bytes, SHA-256 `7d829bc574cc6d0b0e15f0357b4498254c2f9297f6475f1a8b83a934b16ccd7c`). A Windows downstream resolved the extracted manifest, built with Cargo locked and offline in release mode, and passed grouped menu filtering, keyboard selection and host-provided callbacks. A separate application resolved the exact public Git revision, opened a Windows winit software window and rendered all 20 pages, 136 components and the Collection binding. [Public consumer source](https://github.com/recelilious/chrovelleaf/tree/06e3b93cdae53415a30f0d1f3c0aefb3c2675972/examples/consumer)
+
+Both hosts produced the same 26-member extended bundle (848,441 bytes, SHA-256 `fe2ee3f50abbd88d586da94535e225e2ea4a21894313a19e04597b1351548ffe`). Its embedded crate matched the standalone archive on each host. The extracted workspace test passed on Windows and Fedora, including standalone and workspace-member selection, repeat preparation, modified inputs and compiler/backend dependency role checks. [Extended workspace guide](extended-workspace.md)
+
+## Source preview 7 at 4afdc7c
+
+This native Slint source preview is pinned to `4afdc7c9214517cb6abaaea8842981c584c1fdcb`. The standard Cargo archive exports 136 components and the Collection data type through `@chrovelleaf`. The optional 26-member source bundle prepares an existing Cargo workspace for extended accessibility and overlay behavior with Slint 1.19.1.
+
+Windows 11 and Fedora 44 independently assembled identical Cargo archives and extended bundles. Both hosts verified crates.io publication dry runs and the extracted workspace tests. The 88-entry local plan completed with 82 passes and six platform skips on Windows, and 71 passes and seventeen platform skips on Fedora.
+
+An external application built from the source archive rendered all 20 pages, mounted 136 controls, verified Collection and exited on Windows, WSLg Wayland, WSLg XWayland, private Weston and private Xvfb. A separate public Git consumer also completed all 20 pages on Windows. The first-window guide built from this Git revision and changed Save to Saved on Windows and on both projected Fedora clients.
+
+The prepared workspace ran two native windows with a modal over an exiting collection ActionBar. Windows UI Automation and AT-SPI on both WSLg paths verified that requests to covered actions produced no callbacks. The sibling window remained actionable. Both close orders restored provider focus. The stock Windows comparison exposed the covered actions. The measurement used slowed animation.
+
+Intel and ARM macOS coverage consists of Cargo checks of the public examples and all library features. Physical macOS and Linux desktop runs remain outstanding. Registry publication is pending.
+
+[Build and import the library](https://github.com/recelilious/chrovelleaf/blob/6186bf895b9513c84796a7e75aaa851018f604d6/docs/build.md) · [Prepare an extended workspace](https://github.com/recelilious/chrovelleaf/blob/4afdc7c9214517cb6abaaea8842981c584c1fdcb/docs/extended-workspace.md) · [Combined provider comparison](https://github.com/recelilious/chrovelleaf/blob/f60c804d2c790cd59687beb1c18326d5201ccd8d/docs/modal-collection-action.md)
+
+The first private X11 attempt ended before client launch when Xvfb took longer than two seconds to answer the server identity query. The replay used the same client executable and the corrected readiness probe. It identified standalone X.Org Xvfb 21.1.26 and completed all 20 pages. [Xvfb startup and regression tests](https://github.com/recelilious/chrovelleaf/pull/294)
+
+The four files staged in the GitHub draft `v0.1.0-preview.7` were downloaded to a new directory. Each name, byte length and SHA-256 matched the local file and the corresponding GitHub asset.
+
+| Download | Bytes | SHA-256 |
+| --- | ---: | --- |
+| chrovelleaf-0.1.0.crate | 770608 | `d57d3dbb4520e15d6d9bfbecf24e449068bee079ba668a46f92c4075fc240ee7` |
+| chrovelleaf-extended-0.1.0-v1.tar.gz | 838801 | `034eec86c3afe87cfbb77808630c47e1bf802d89879562f80fb7ccb627fec34e` |
+| source-audit.json | 69083 | `c63430d084c01537141b56e0a0fbd06decef6fb543821b9adbddcabb0107485e` |
+| SHA256SUMS | 277 | `d615d9524c39bc0e1e4b328c6a95dbf85b03f10091c41d167bfb15b769380916` |
+
+Three optimized menu configurations ran from this archive on both Windows and Fedora. The full collation data appeared in the default localized executable on each host. [Optimized menu binaries and notices](release-licenses.md#optimized-menu-binaries-on-windows-and-fedora)
+
 ## Source preview 6 at 408980c
 
 This source preview targets commit `408980c7c04c7c1eb3e50bc456a2868040f92bb4`. An external Slint 1.19.1 application can import the library through `@chrovelleaf`. Use the source crate for the standard runtime or the optional preparation bundle for the extended accessibility and Popover exit behavior. Both use native windows.

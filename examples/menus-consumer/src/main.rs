@@ -5,9 +5,11 @@ mod async_loading;
 #[cfg(feature = "ime-probe")]
 mod ime_probe;
 mod menu_locale_filter;
+mod model_work;
 mod nested_menus;
 mod trigger_modes;
 mod verify;
+mod virtual_rows;
 
 slint::include_modules!();
 
@@ -30,6 +32,18 @@ fn main() -> Result<(), slint::PlatformError> {
             .expect("command file for the accessibility fixture");
         return accessibility::run(path.into());
     }
+    if flags
+        .iter()
+        .any(|argument| argument == "--virtual-baseline-offscreen")
+    {
+        return virtual_rows::baseline_offscreen(directory.expect("artifact directory").into());
+    }
+    if flags
+        .iter()
+        .any(|argument| argument == "--virtual-offscreen")
+    {
+        return virtual_rows::verify_offscreen(directory.expect("artifact directory").into());
+    }
     if flags.iter().any(|argument| argument == "--offscreen") {
         return verify::run_offscreen(directory.expect("artifact directory").into());
     }
@@ -37,6 +51,12 @@ fn main() -> Result<(), slint::PlatformError> {
         .backend_name("winit".into())
         .renderer_name("software".into())
         .select()?;
+    if flags.iter().any(|argument| argument == "--model-work") {
+        return model_work::run(
+            directory.expect("artifact directory").into(),
+            flags.iter().any(|argument| argument == "--frameless"),
+        );
+    }
     if flags.iter().any(|argument| argument == "--trigger-modes") {
         return trigger_modes::run(
             directory.expect("artifact directory").into(),
@@ -61,6 +81,19 @@ fn main() -> Result<(), slint::PlatformError> {
             flags.iter().any(|argument| argument == "--frameless"),
             flags.iter().any(|argument| argument == "--async-ax"),
         );
+    }
+    if flags.iter().any(|argument| argument == "--virtual-rows") {
+        return virtual_rows::run(
+            directory.expect("artifact directory").into(),
+            flags.iter().any(|argument| argument == "--frameless"),
+            flags.iter().any(|argument| argument == "--baseline"),
+        );
+    }
+    if flags
+        .iter()
+        .any(|argument| argument == "--virtual-provider")
+    {
+        return virtual_rows::provider(directory.expect("probe directory").into());
     }
     let window = MenuWindow::new()?;
     install_menu_logic(window.global::<MenuLogic>());

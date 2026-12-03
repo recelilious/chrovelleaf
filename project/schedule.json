@@ -391,9 +391,9 @@
         "colorwheel-continuous-ramp"
       ],
       "status": "in-progress",
-      "pr": 258,
+      "pr": 295,
       "acceptance": "Audit packaged sources and third-party material, validate a standalone consumer on all target platforms, record known differences and release readiness.",
-      "resume": "Preview 6 is verified at 408980c. At 4afdc7c both an extracted archive and the pinned Git dependency passed the 20-page Windows consumer. Windows reproduced the source archive and optional 26-member bundle. Collect complete local CI and independently compare the Fedora packages and client runs."
+      "resume": "Preview 7 is verified at 4afdc7c. Independent Windows and Fedora packages and 88-entry plans passed, including five external runtime paths and two Apple target checks. All four draft attachments were independently downloaded and verified. Later control and performance changes remain under review."
     },
     {
       "id": "press",
@@ -1527,10 +1527,10 @@
       "needs": [
         "numbers"
       ],
-      "status": "in-progress",
+      "status": "implemented-with-gaps",
       "acceptance": "Compare editor and stepper focus rings, modality changes, repeated pointer stepping and traversal in Chromium and the archived native consumer.",
-      "resume": "PR 274 merged mixed focus and disable behavior. PR 279 preserves the selected protocol for the opt-in window observer. Collect projected native input on Wayland and XWayland and compare with the Windows sibling trace.",
-      "pr": 279
+      "resume": "PRs 279 and 289 verified the opt-in input observer and corrected eighteen measured focus outlines. A host that moves focus outside without a local event must explicitly clear the retained outline.",
+      "pr": 289
     },
     {
       "id": "extended-workspace-distribution",
@@ -1714,9 +1714,9 @@
         "native-ime",
         "text-fields"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Verify actual Pinyin preedit, cancel, commit, candidate placement and Return handling for the archived TextField and TextArea, including wrapped text and a scrolled caret. Record available DPI and desktop conditions.",
-      "resume": "Trace the native editor contract and establish cursor and candidate geometry from the dedicated host window.",
+      "resume": "PR 276 verified the Microsoft Pinyin panel and independent insertion position across four archived editor cases and three Windows profiles. The reference used CDP. Issue 285 tracks real Pinyin in pinned Chromium.",
       "pr": 276
     },
     {
@@ -1728,9 +1728,9 @@
       "needs": [
         "colors"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Compare full area interiors across RGB, HSL and HSB axis pairs, fixed channel values, both directions, two sizes and two scales on the Windows and WSLg archive consumers. Verify interaction, costs and documented residuals.",
-      "resume": "Trace pinned CSS layer order, interpolation and hue wrap, then establish native and Chromium interior error maps.",
+      "resume": "PR 273 replaced the 64-band paint and verified ordinary and explicit repeated or alpha channel pairs on the three available backends. The guide records sampling, performance and remaining rounding and callback differences.",
       "pr": 273
     },
     {
@@ -1758,9 +1758,9 @@
         "reproducible-extended-envelope",
         "modal-provider-isolation"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Verify the overlap between a retained ActionBar and an active modal using a real externally prepared workspace. Compare held actions, counters, visibility, sibling windows and focus across the pinned browser, Windows UIA and both WSLg AT-SPI paths.",
-      "resume": "Review the browser UIA and two-window native workspace receipts from the frozen 4afdc7c kit. Compare the stock counterexample and both modal close orders.",
+      "resume": "PR 282 verified both close orders in the combined workspace using Windows UIA and both WSLg AT-SPI paths. The stock Windows workspace exposed the covered actions.",
       "pr": 282
     },
     {
@@ -1772,9 +1772,10 @@
       "needs": [
         "button"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Compare timed pending, early cancellation, completion, repeat and retained focus with the same real Windows assistive client on pinned Chromium and the archived Button. Identify the speech and provider endpoints and preserve the tested desktop state.",
-      "resume": "Set up the dedicated test window and screen-reader profile and establish the pinned reference announcement trace."
+      "resume": "PR 292 verified eight named UIA updates, seven NVDA name submissions and zero additional live updates for two focused name edits after completion. The isolated-reader fixture rejects delayed completion and missing speech.",
+      "pr": 292
     },
     {
       "id": "divider-fractional-placement",
@@ -1787,7 +1788,8 @@
       ],
       "status": "in-progress",
       "acceptance": "Measure pinned and native straight edges independently of their caps across both axes and five scales. Compare aligned, shifted and nested positions, keep public layout stable and reject a one-device-pixel translation.",
-      "resume": "Use the existing five-scale capture and record physical edge coordinates before evaluating the packaged correction."
+      "resume": "PR 287 remains on hold. A later local candidate matched all 1,440 placement cases but its forced 2x moving-parent run retained about 64% of baseline redraw throughput. The owner is profiling ancestor-position invalidation versus paint.",
+      "pr": 287
     },
     {
       "id": "editable-menu-virtualization",
@@ -1798,9 +1800,150 @@
       "needs": [
         "menu-async-loading"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Bound realized editable menu rows to the viewport while preserving distant selection, keyboard and pointer behavior, section layout, asynchronous replacement and provider access. Record large-model timings and packaged comparisons on each available client.",
-      "resume": "Trace the pinned ComboBox Virtualizer and measure live row counts in the old external consumer at two large sizes before changing row realization."
+      "resume": "PR 293 verified bounded visible row instances on Windows and both projected WSLg protocols through 16,384 options. Selection, scrolling and filtering still perform full-model work. The archived UIA and AT-SPI comparisons cover eleven provider stages.",
+      "pr": 293
+    },
+    {
+      "id": "windows-ime-editor-reference",
+      "title": "Compare actual Windows Pinyin input in pinned Chromium and the native editors",
+      "issue": 285,
+      "owner": "text-fields",
+      "branch": "codex/windows-ime-editor-reference",
+      "needs": [
+        "windows-ime-editor-placement"
+      ],
+      "status": "done",
+      "acceptance": "Compare actual Microsoft Pinyin candidate ownership, caret-relative placement, commit, cancellation and subsequent ordinary Enter in pinned Chromium and archived native editors. Cover the four observed insertion positions and window movement with matched client inputs.",
+      "resume": "PR 290 compared actual Microsoft Pinyin on visible pinned Chromium and the archived Windows editors across four insertion positions before and after moving the window. Separate IME-owned Return, cancellation, candidate selection and the following ordinary Return have recorded witnesses.",
+      "pr": 290
+    },
+    {
+      "id": "private-xvfb-readiness",
+      "title": "Honor the private Xvfb readiness deadline after a slow first query",
+      "issue": 291,
+      "owner": "root",
+      "branch": "codex/private-xvfb-readiness",
+      "needs": [
+        "linux-servers"
+      ],
+      "status": "done",
+      "acceptance": "Retry an unanswered X.Org identity query within the server readiness deadline, preserve failure on exit and wrong server, and launch the frozen external client through the verified private server.",
+      "resume": "PR 294 keeps the readiness deadline after individual query timeouts. The 19 Fedora regressions passed and the retained 4afdc7c X11 binary completed all 20 pages on private Xvfb.",
+      "pr": 294
+    },
+    {
+      "id": "searchfield-windows-ime",
+      "title": "Compare Windows Pinyin commit and search actions in SearchField",
+      "issue": 297,
+      "owner": "text-fields",
+      "branch": "codex/searchfield-windows-ime",
+      "needs": [
+        "windows-ime-editor-reference"
+      ],
+      "status": "done",
+      "acceptance": "Verify actual Microsoft Pinyin candidate placement, cancellation, commit, ordinary Return and SearchField actions at two window origins against pinned visible Chromium. Reproduce from a packaged consumer and reject displaced and stale-event controls.",
+      "resume": "PR 304 compared the real Microsoft Pinyin SearchField on Windows at two origins. The four sampled client/origin combinations passed all phases. Separate panel-shift and stale-event negatives guard the covered candidate offset and callback order.",
+      "pr": 304
+    },
+    {
+      "id": "breadcrumb-intrinsic-overflow",
+      "title": "Match Breadcrumbs inline and overflow items across resize",
+      "issue": 299,
+      "owner": "navigation",
+      "branch": "codex/breadcrumb-intrinsic-overflow",
+      "needs": [
+        "navigation"
+      ],
+      "status": "in-progress",
+      "acceptance": "Compare actual inline and folder keys across stable layouts and resizes with the pinned reference and packaged native consumers. Verify activation, current item, open-folder focus, sizes, item counts and direction.",
+      "resume": "Inspect the pinned hidden measurement list and the original 200 px and 600 px captures. Reproduce visible items independently of hidden DOM measurements.",
+      "pr": 307
+    },
+    {
+      "id": "editable-menu-model-work",
+      "title": "Reduce repeated full-model work in editable menus",
+      "issue": 300,
+      "owner": "menus",
+      "branch": "codex/editable-menu-model-work",
+      "needs": [
+        "editable-menu-virtualization"
+      ],
+      "status": "done",
+      "acceptance": "Measure and reduce repeated reads when the editable result model and query are unchanged. Preserve localization, selection, sections, same-length changes and asynchronous replacement. Compare release-mode access counts and timing on available native clients.",
+      "resume": "PR 305 verified single-pass model publication and filtering on the archived Windows and two WSLg release clients. At 16,384 options, publication read 16,640 source rows and accepting the distant Autocomplete result read zero. ComboBox retains its label lookup.",
+      "pr": 305
+    },
+    {
+      "id": "optimized-menu-distribution",
+      "title": "Verify optimized menu data and notices in Windows and Linux distributions",
+      "issue": 302,
+      "owner": "root",
+      "branch": "codex/optimized-menu-distribution",
+      "needs": [
+        "menu-installer"
+      ],
+      "status": "done",
+      "acceptance": "Run all three menu linkage profiles from the frozen crate on Windows and Fedora in release mode. Verify complete case results, embedded data and notices, inspect native imports, and reject substituted hosts, profiles, or incomplete observations.",
+      "resume": "PR 303 records six optimized external executables from preview.7. Each passed twelve menu cases. Full collation data appeared only in both localized builds. Native replays verified binary identities, dependency roles, import tables and scoped notices.",
+      "pr": 303
+    },
+    {
+      "id": "virtual-menu-provider-focus",
+      "title": "Verify provider focus across recycled editable menu rows",
+      "issue": 306,
+      "owner": "press",
+      "branch": "codex/virtual-menu-provider-focus",
+      "needs": [
+        "menu-accessibility",
+        "editable-menu-model-work"
+      ],
+      "status": "in-progress",
+      "acceptance": "Observe the actual focused provider, active option identity and editor input in large editable menus across both packaged modes on Windows and WSLg. Exercise scrolling, keyboard navigation, model replacement, collapse and a wrong-row negative.",
+      "resume": "Use the pinned Slint logical delegate index contract and the actual distant-row workload added by PRs 293 and 305. Compare the stock and extended provider endpoints with pinned S2.",
+      "pr": 312
+    },
+    {
+      "issue": 309,
+      "id": "projected-x11-drag-negotiation",
+      "title": "Verify outgoing X11 drag negotiation and cleanup on WSLg XWayland",
+      "owner": "transfer",
+      "branch": "codex/projected-x11-drag-negotiation",
+      "needs": [
+        "x11-drag-source"
+      ],
+      "status": "in-progress",
+      "acceptance": "Compare actual actions, UTF-8 and file payloads, proxy routing, destination loss, timeout and cleanup from a packaged X11 source on projected XWayland and private Xvfb. Exercise an independent file manager with disposable files.",
+      "resume": "Use the pinned transfer contract and the retained private server matrix. Extend the projected case and identify each synthetic and real desktop endpoint."
+    },
+    {
+      "issue": 310,
+      "id": "form-validation-reader",
+      "title": "Verify screen-reader delivery during native Form validation",
+      "owner": "text-fields",
+      "branch": "codex/form-validation-reader",
+      "needs": [
+        "form-validation-semantics",
+        "button-pending-reader"
+      ],
+      "status": "in-progress",
+      "acceptance": "Compare actual localized invalid, corrected, repeated and reset states through isolated Windows NVDA on pinned S2 and a packaged native Form. Verify native focus and per-phase speech submission, including wrong-field or stale-event negatives in stock and prepared builds.",
+      "resume": "Reuse the first-invalid native Form fixtures and isolated reader profile. Establish a real pinned reference on each timed sequence before changing behavior."
+    },
+    {
+      "issue": 313,
+      "id": "fedora-indicator-portal",
+      "title": "Verify native indicator motion through Fedora's installed settings portal",
+      "owner": "indicators",
+      "branch": "codex/fedora-indicator-portal",
+      "needs": [
+        "preferences",
+        "progress-cycle-preferences"
+      ],
+      "status": "in-progress",
+      "acceptance": "Deliver real desktop-portal setting reversals through the archived public preference watcher into a running native indicator. Observe the GTK backend, UI-thread callback, visual or clock state and explicit override on the available Linux display paths.",
+      "resume": "The installed Fedora 44 desktop portal and GTK backend reproduced light/dark/light and animations on/off/on in a disposable dconf profile on a private bus. Continue with the public native subscriber and indicator."
     }
   ],
   "reviews": [

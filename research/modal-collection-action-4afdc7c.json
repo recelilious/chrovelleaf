@@ -1,0 +1,633 @@
+{
+  "archive": {
+    "revision": "4afdc7c9214517cb6abaaea8842981c584c1fdcb",
+    "sha256": "d57d3dbb4520e15d6d9bfbecf24e449068bee079ba668a46f92c4075fc240ee7",
+    "members": 165
+  },
+  "bundle": {
+    "sha256": "034eec86c3afe87cfbb77808630c47e1bf802d89879562f80fb7ccb627fec34e",
+    "members": 26,
+    "preparedTreeSha256": "2c06f206954844c4f65870fc09b763d3f102bd5f5f431bbae5d714a7d49bcbeb"
+  },
+  "consumer": {
+    "member": "independent-overlay-client",
+    "workspace": "virtual Cargo root with an independent support member",
+    "rust": "1.96.0",
+    "slint": "1.19.1",
+    "renderer": "winit/software"
+  },
+  "browser": {
+    "headless": {
+      "browser": "141.0.7390.37",
+      "pins": {
+        "@react-spectrum/s2": "064154814f6de5cd96968947b982431f8e6ff605",
+        "react-aria": "740c6c5c4a717ca8c82fc4d15d199f6166cd42dc",
+        "react-aria-components": "740c6c5c4a717ca8c82fc4d15d199f6166cd42dc"
+      },
+      "clock": {
+        "mode": "paused CSS transition",
+        "animationTimeMs": 90
+      },
+      "viewport": {
+        "width": 700,
+        "height": 540
+      },
+      "dpr": 1,
+      "input": "Chromium AX lookup and trusted Playwright input",
+      "profiles": {
+        "before-removal": {
+          "visibleToolbarCssPixels": 31.160400390625,
+          "modalRole": "dialog",
+          "freshCoveredCopy": false,
+          "copyRestoredOnClose": true,
+          "reversal": true,
+          "finalCopyCallbacks": 3,
+          "modalCallbacks": 1,
+          "siblingWindowAction": true,
+          "dismissedByWindowTransfer": false
+        },
+        "after-removal": {
+          "visibleToolbarCssPixels": 31.160400390625,
+          "modalRole": "dialog",
+          "freshCoveredCopy": false,
+          "copyRestoredOnClose": false,
+          "reversal": false,
+          "finalCopyCallbacks": 1,
+          "modalCallbacks": 1,
+          "siblingWindowAction": true,
+          "dismissedByWindowTransfer": false
+        }
+      },
+      "receiptSha256": "e32fe6a786ff3ff4922e7d17d427f40c5a52057d89f88ad11c8171f8bd9e11be"
+    },
+    "WindowsUIA": {
+      "browser": "141.0.7390.37",
+      "pins": {
+        "@react-spectrum/s2": "064154814f6de5cd96968947b982431f8e6ff605",
+        "react-aria": "740c6c5c4a717ca8c82fc4d15d199f6166cd42dc",
+        "react-aria-components": "740c6c5c4a717ca8c82fc4d15d199f6166cd42dc"
+      },
+      "clock": {
+        "mode": "paused CSS transition",
+        "animationTimeMs": 90
+      },
+      "viewport": {
+        "width": 700,
+        "height": 540
+      },
+      "dpr": 1,
+      "input": "Chromium Windows UI Automation plus trusted Playwright input",
+      "profiles": {
+        "before-removal": {
+          "visibleToolbarCssPixels": 31.160400390625,
+          "modalRole": "dialog",
+          "freshCoveredCopy": false,
+          "copyRestoredOnClose": true,
+          "reversal": true,
+          "finalCopyCallbacks": 3,
+          "modalCallbacks": 1,
+          "siblingWindowAction": true,
+          "dismissedByWindowTransfer": false,
+          "heldCovered": {
+            "open": {
+              "invoke": "ElementNotAvailableException",
+              "focus": "ElementNotAvailableException"
+            },
+            "exit": {
+              "invoke": "ElementNotAvailableException",
+              "focus": "ElementNotAvailableException"
+            }
+          },
+          "removedRequest": "ElementNotAvailableException"
+        },
+        "after-removal": {
+          "visibleToolbarCssPixels": 31.160400390625,
+          "modalRole": "dialog",
+          "freshCoveredCopy": false,
+          "copyRestoredOnClose": false,
+          "reversal": false,
+          "finalCopyCallbacks": 1,
+          "modalCallbacks": 1,
+          "siblingWindowAction": true,
+          "dismissedByWindowTransfer": false,
+          "heldCovered": {
+            "open": {
+              "invoke": "ElementNotAvailableException",
+              "focus": "ElementNotAvailableException"
+            },
+            "exit": {
+              "invoke": "ElementNotAvailableException",
+              "focus": "ElementNotAvailableException"
+            }
+          },
+          "removedRequest": "ElementNotAvailableException"
+        }
+      },
+      "receiptSha256": "a9734985e868fe29472c07b6603c94a132322a486978b0d08cd25089ca3e0491"
+    },
+    "earlierWindowTransfer": {
+      "receiptSha256": "85df54299de50e231f37c7601f0be14bdd46f930fc52b54091d9dc66ee77c360",
+      "dismissedByWindowTransfer": {
+        "before-removal": true,
+        "after-removal": true
+      }
+    }
+  },
+  "Windows11Build26200": {
+    "extended": {
+      "provider": "UI Automation",
+      "animationSlowdown": 128,
+      "executableSha256": "a556019ba623a06e2461bbc6dfba02f1ac9d0ca3c8a69695f6425f062c01250a",
+      "lockSha256": "9a8bb8fffc0acdc89aabd8e4828a67eee089f846531b0ff5267f2b556f0b007c",
+      "graph": {
+        "package": "independent-overlay-client",
+        "target": "x86_64-pc-windows-msvc",
+        "sources": [
+          "i-slint-common",
+          "i-slint-compiler",
+          "i-slint-core",
+          "i-slint-backend-winit",
+          "accesskit_consumer",
+          "accesskit_windows",
+          "chrovelleaf"
+        ],
+        "edges": [
+          {
+            "package": "independent-overlay-client",
+            "dependency": "chrovelleaf",
+            "kind": "runtime"
+          },
+          {
+            "package": "independent-overlay-client",
+            "dependency": "chrovelleaf",
+            "kind": "build"
+          },
+          {
+            "package": "independent-overlay-client",
+            "dependency": "slint",
+            "kind": "runtime"
+          },
+          {
+            "package": "independent-overlay-client",
+            "dependency": "slint-build",
+            "kind": "build"
+          }
+        ]
+      },
+      "scenarios": {
+        "before-removal": {
+          "overlapWallMs": 26,
+          "lateExitWallMs": 18575,
+          "dialog": {
+            "role": "ControlType.Window",
+            "modal": true
+          },
+          "coveredNames": [],
+          "freshCoveredInvoke": null,
+          "held": {
+            "open": {
+              "response": {
+                "invoke": "ElementNotAvailableException",
+                "focus": "ElementNotAvailableException"
+              },
+              "copyBefore": 1,
+              "copyAfter": 1
+            },
+            "exiting": {
+              "response": {
+                "invoke": "ElementNotAvailableException",
+                "focus": "ElementNotAvailableException"
+              },
+              "copyBefore": 1,
+              "copyAfter": 1
+            }
+          },
+          "copiesDuringModal": 1,
+          "restoredToolbarNames": [
+            "Collection Copy",
+            "Clear selection",
+            "1 selected"
+          ],
+          "restoredOpenerFocus": true,
+          "stale": {
+            "invoke": "ElementNotEnabledException",
+            "focus": "ElementNotEnabledException"
+          },
+          "final": {
+            "copies": 3,
+            "exitingCopies": 1,
+            "modalActions": 1,
+            "siblingActions": 1
+          }
+        },
+        "after-removal": {
+          "overlapWallMs": 33,
+          "lateExitWallMs": 18581,
+          "dialog": {
+            "role": "ControlType.Window",
+            "modal": true
+          },
+          "coveredNames": [],
+          "freshCoveredInvoke": null,
+          "held": {
+            "open": {
+              "response": {
+                "invoke": "ElementNotAvailableException",
+                "focus": "ElementNotAvailableException"
+              },
+              "copyBefore": 4,
+              "copyAfter": 4
+            },
+            "exiting": {
+              "response": {
+                "invoke": "ElementNotAvailableException",
+                "focus": "ElementNotAvailableException"
+              },
+              "copyBefore": 4,
+              "copyAfter": 4
+            }
+          },
+          "copiesDuringModal": 4,
+          "restoredToolbarNames": [],
+          "restoredOpenerFocus": true,
+          "stale": {
+            "invoke": "ElementNotEnabledException",
+            "focus": "ElementNotEnabledException"
+          },
+          "final": {
+            "copies": 4,
+            "exitingCopies": 1,
+            "modalActions": 2,
+            "siblingActions": 2
+          }
+        }
+      },
+      "receiptSha256": "335035fc614989835f450207d037dcc84fe6d761ad4f710b3a4db526262c7f88"
+    },
+    "stock": {
+      "provider": "UI Automation",
+      "animationSlowdown": 128,
+      "executableSha256": "868bda9cce405db9a788be1e5b3b674ff040ab3f310eebeb86c06b261719d06c",
+      "lockSha256": "578ed666f790dec680bc7c71e5aee64efe5b8904b36fbfcfe777a80f8a116936",
+      "scenarios": {
+        "before-removal": {
+          "overlapWallMs": 31,
+          "lateExitWallMs": null,
+          "dialog": {
+            "role": "ControlType.Group",
+            "modal": false
+          },
+          "coveredNames": [
+            "Collection Copy",
+            "Clear selection",
+            "1 selected"
+          ],
+          "freshCoveredInvoke": true,
+          "held": {
+            "open": {
+              "response": {
+                "invoke": true,
+                "focus": true
+              },
+              "copyBefore": 1,
+              "copyAfter": 2
+            },
+            "exiting": {
+              "response": {
+                "invoke": true,
+                "focus": true
+              },
+              "copyBefore": 2,
+              "copyAfter": 3
+            }
+          },
+          "copiesDuringModal": 4,
+          "restoredToolbarNames": [
+            "Collection Copy",
+            "Clear selection",
+            "1 selected"
+          ],
+          "restoredOpenerFocus": true,
+          "stale": {
+            "invoke": "ElementNotEnabledException",
+            "focus": "ElementNotEnabledException"
+          },
+          "final": {
+            "copies": 5,
+            "exitingCopies": 3,
+            "modalActions": 1,
+            "siblingActions": 1
+          }
+        },
+        "after-removal": {
+          "overlapWallMs": 48,
+          "lateExitWallMs": null,
+          "dialog": {
+            "role": "ControlType.Group",
+            "modal": false
+          },
+          "coveredNames": [
+            "Collection Copy",
+            "Clear selection",
+            "1 selected"
+          ],
+          "freshCoveredInvoke": true,
+          "held": {
+            "open": {
+              "response": {
+                "invoke": true,
+                "focus": true
+              },
+              "copyBefore": 6,
+              "copyAfter": 7
+            },
+            "exiting": {
+              "response": {
+                "invoke": true,
+                "focus": true
+              },
+              "copyBefore": 7,
+              "copyAfter": 8
+            }
+          },
+          "copiesDuringModal": 9,
+          "restoredToolbarNames": [],
+          "restoredOpenerFocus": true,
+          "stale": {
+            "invoke": "ElementNotEnabledException",
+            "focus": "ElementNotEnabledException"
+          },
+          "final": {
+            "copies": 9,
+            "exitingCopies": 6,
+            "modalActions": 2,
+            "siblingActions": 2
+          }
+        }
+      },
+      "receiptSha256": "d87bd0f9e3d250771bf0bad140c5a047b903b535edad457c0d43a7730fb0862e"
+    }
+  },
+  "Fedora44WSLg": {
+    "wayland": {
+      "provider": "AT-SPI",
+      "animationSlowdown": 128,
+      "executableSha256": "caec96dea6aa0c55308d721a4ffbf25b787c815007671b02dd0e767d079be991",
+      "lockSha256": "9a8bb8fffc0acdc89aabd8e4828a67eee089f846531b0ff5267f2b556f0b007c",
+      "graph": {
+        "package": "independent-overlay-client",
+        "target": "x86_64-unknown-linux-gnu",
+        "sources": [
+          "i-slint-common",
+          "i-slint-compiler",
+          "i-slint-core",
+          "i-slint-backend-winit",
+          "accesskit_consumer",
+          "accesskit_atspi_common",
+          "chrovelleaf"
+        ],
+        "edges": [
+          {
+            "package": "independent-overlay-client",
+            "dependency": "chrovelleaf",
+            "kind": "runtime"
+          },
+          {
+            "package": "independent-overlay-client",
+            "dependency": "chrovelleaf",
+            "kind": "build"
+          },
+          {
+            "package": "independent-overlay-client",
+            "dependency": "slint",
+            "kind": "runtime"
+          },
+          {
+            "package": "independent-overlay-client",
+            "dependency": "slint-build",
+            "kind": "build"
+          }
+        ]
+      },
+      "scenarios": {
+        "before-removal": {
+          "overlapWallMs": 97,
+          "lateExitWallMs": 18564,
+          "dialog": {
+            "role": "dialog",
+            "modal": true
+          },
+          "coveredNames": [],
+          "freshCoveredInvoke": null,
+          "held": {
+            "open": {
+              "response": {
+                "invoke": "The application no longer exists",
+                "focus": "The application no longer exists"
+              },
+              "copyBefore": 1,
+              "copyAfter": 1
+            },
+            "exiting": {
+              "response": {
+                "invoke": "The application no longer exists",
+                "focus": "The application no longer exists"
+              },
+              "copyBefore": 1,
+              "copyAfter": 1
+            }
+          },
+          "copiesDuringModal": 1,
+          "restoredToolbarNames": [
+            "Collection Copy",
+            "Clear selection",
+            "1 selected"
+          ],
+          "restoredOpenerFocus": true,
+          "stale": {
+            "invoke": "The application no longer exists",
+            "focus": "The application no longer exists"
+          },
+          "final": {
+            "copies": 3,
+            "exitingCopies": 1,
+            "modalActions": 1,
+            "siblingActions": 1
+          }
+        },
+        "after-removal": {
+          "overlapWallMs": 95,
+          "lateExitWallMs": 18602,
+          "dialog": {
+            "role": "dialog",
+            "modal": true
+          },
+          "coveredNames": [],
+          "freshCoveredInvoke": null,
+          "held": {
+            "open": {
+              "response": {
+                "invoke": "The application no longer exists",
+                "focus": "The application no longer exists"
+              },
+              "copyBefore": 4,
+              "copyAfter": 4
+            },
+            "exiting": {
+              "response": {
+                "invoke": "The application no longer exists",
+                "focus": "The application no longer exists"
+              },
+              "copyBefore": 4,
+              "copyAfter": 4
+            }
+          },
+          "copiesDuringModal": 4,
+          "restoredToolbarNames": [],
+          "restoredOpenerFocus": true,
+          "stale": {
+            "invoke": "The application no longer exists",
+            "focus": "The application no longer exists"
+          },
+          "final": {
+            "copies": 4,
+            "exitingCopies": 1,
+            "modalActions": 2,
+            "siblingActions": 2
+          }
+        }
+      },
+      "receiptSha256": "76cd16d578408e09ba712a985397571821457ce50418320837b8b03c2d0d8160"
+    },
+    "xWayland": {
+      "provider": "AT-SPI",
+      "animationSlowdown": 128,
+      "executableSha256": "307585892062dadf8269506502a52fae94b6aaf0563ff095489357e0600186ff",
+      "lockSha256": "9a8bb8fffc0acdc89aabd8e4828a67eee089f846531b0ff5267f2b556f0b007c",
+      "graph": {
+        "package": "independent-overlay-client",
+        "target": "x86_64-unknown-linux-gnu",
+        "sources": [
+          "i-slint-common",
+          "i-slint-compiler",
+          "i-slint-core",
+          "i-slint-backend-winit",
+          "accesskit_consumer",
+          "accesskit_atspi_common",
+          "chrovelleaf"
+        ],
+        "edges": [
+          {
+            "package": "independent-overlay-client",
+            "dependency": "chrovelleaf",
+            "kind": "runtime"
+          },
+          {
+            "package": "independent-overlay-client",
+            "dependency": "chrovelleaf",
+            "kind": "build"
+          },
+          {
+            "package": "independent-overlay-client",
+            "dependency": "slint",
+            "kind": "runtime"
+          },
+          {
+            "package": "independent-overlay-client",
+            "dependency": "slint-build",
+            "kind": "build"
+          }
+        ]
+      },
+      "scenarios": {
+        "before-removal": {
+          "overlapWallMs": 83,
+          "lateExitWallMs": 18582,
+          "dialog": {
+            "role": "dialog",
+            "modal": true
+          },
+          "coveredNames": [],
+          "freshCoveredInvoke": null,
+          "held": {
+            "open": {
+              "response": {
+                "invoke": "The application no longer exists",
+                "focus": "The application no longer exists"
+              },
+              "copyBefore": 1,
+              "copyAfter": 1
+            },
+            "exiting": {
+              "response": {
+                "invoke": "The application no longer exists",
+                "focus": "The application no longer exists"
+              },
+              "copyBefore": 1,
+              "copyAfter": 1
+            }
+          },
+          "copiesDuringModal": 1,
+          "restoredToolbarNames": [
+            "Collection Copy",
+            "Clear selection",
+            "1 selected"
+          ],
+          "restoredOpenerFocus": true,
+          "stale": {
+            "invoke": "The application no longer exists",
+            "focus": "The application no longer exists"
+          },
+          "final": {
+            "copies": 3,
+            "exitingCopies": 1,
+            "modalActions": 1,
+            "siblingActions": 1
+          }
+        },
+        "after-removal": {
+          "overlapWallMs": 110,
+          "lateExitWallMs": 18579,
+          "dialog": {
+            "role": "dialog",
+            "modal": true
+          },
+          "coveredNames": [],
+          "freshCoveredInvoke": null,
+          "held": {
+            "open": {
+              "response": {
+                "invoke": "The application no longer exists",
+                "focus": "The application no longer exists"
+              },
+              "copyBefore": 4,
+              "copyAfter": 4
+            },
+            "exiting": {
+              "response": {
+                "invoke": "The application no longer exists",
+                "focus": "The application no longer exists"
+              },
+              "copyBefore": 4,
+              "copyAfter": 4
+            }
+          },
+          "copiesDuringModal": 4,
+          "restoredToolbarNames": [],
+          "restoredOpenerFocus": true,
+          "stale": {
+            "invoke": "The application no longer exists",
+            "focus": "The application no longer exists"
+          },
+          "final": {
+            "copies": 4,
+            "exitingCopies": 1,
+            "modalActions": 2,
+            "siblingActions": 2
+          }
+        }
+      },
+      "receiptSha256": "cc756d7a35347f1f92489936d494bd15fdca083a93fc2fc551d52dbe82c08901"
+    }
+  }
+}

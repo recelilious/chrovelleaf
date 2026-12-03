@@ -66,16 +66,28 @@ export component ColorArea inherits ColorTrack {
     private property <ColorChannel> first: ColorModel.primary(root.color-space);
     private property <ColorChannel> second: ColorModel.secondary(root.color-space);
     private property <ColorChannel> third: ColorModel.tertiary(root.color-space);
-    private property <ColorChannel> axis-x: ColorModel.available(root.color-space, root.x-channel) ? root.x-channel
+    private property <ColorChannel> axis-x: root.supports-axis(root.x-channel) ? root.x-channel
         : root.y-channel == root.first ? root.second : root.first;
-    private property <ColorChannel> axis-y: ColorModel.available(root.color-space, root.y-channel) && root.y-channel != root.axis-x
+    private property <ColorChannel> axis-y: root.supports-axis(root.y-channel)
         ? root.y-channel : root.axis-x == root.first ? root.second : root.first;
     private property <float> x-maximum: ColorModel.maximum(root.axis-x);
     private property <float> y-maximum: ColorModel.maximum(root.axis-y);
     private property <float> x-value: ColorModel.channel(root.working, root.axis-x);
     private property <float> y-value: ColorModel.channel(root.working, root.axis-y);
     private property <bool> keyboard-focus: true;
-    private property <int> bands: 64;
+    private property <length> last-gesture-x;
+    private property <length> last-gesture-y;
+    private property <ColorChannel> held-channel: root.first != root.axis-x && root.first != root.axis-y ? root.first
+        : root.second != root.axis-x && root.second != root.axis-y ? root.second : root.third;
+    private property <float> held-value: ColorModel.channel(root.working, root.held-channel);
+    private property <angle> x-gradient: root.rtl ? 270deg : 90deg;
+    private property <length> device-pixel: 1phx;
+    private property <int> device-rows: max(1, ceil(root.height / root.device-pixel));
+    private property <int> rgb-rows: min(256, root.device-rows);
+    private property <ColorValue> cylindrical-base: ColorModel.with-channel(
+        root.color-space == ColorSpace.hsl ? ColorModel.red-hsl
+            : { space: ColorSpace.hsb, second: 100, third: 100, alpha: 1 },
+        root.held-channel, root.held-value);
 
     forward-focus: x-access;
     focus-visible: (x-access.has-focus || y-access.has-focus) && root.keyboard-focus;
@@ -87,22 +99,49 @@ export component ColorArea inherits ColorTrack {
     accessible-label: root.name == "" ? "Color Picker" : root.name;
     accessible-enabled: root.enabled;
 
-    pure function sample-at(x: float, y: float) -> color {
-        let next-x = ColorModel.with-channel(root.working, root.axis-x, root.x-maximum * x);
-        let next = ColorModel.with-channel(next-x, root.axis-y, root.y-maximum * y);
-        return ColorModel.display(ColorModel.opaque(next));
+    pure function supports-axis(channel: ColorChannel) -> bool {
+        return channel == ColorChannel.alpha || ColorModel.available(root.color-space, channel);
+    }
+
+    pure function rgb-channel(channel: ColorChannel, x: float, y: float) -> float {
+        return round(channel == root.axis-x ? x : channel == root.axis-y ? y
+            : channel == root.held-channel ? root.held-value : 0);
+    }
+
+    pure function rgb-at(x: float, y: float) -> color {
+        let screen = root.axis-x == root.axis-y ? x + y - x * y / 255 : x;
+        return rgb(
+            root.rgb-channel(ColorChannel.red, screen, y),
+            root.rgb-channel(ColorChannel.green, screen, y),
+            root.rgb-channel(ColorChannel.blue, screen, y));
+    }
+
+    pure function gradient-direction(channel: ColorChannel) -> angle {
+        return root.axis-x == channel ? root.x-gradient : 0deg;
+    }
+
+    pure function hue-stop(hue: float) -> color {
+        return ColorModel.display(ColorModel.with-channel(root.cylindrical-base, ColorChannel.hue, hue));
     }
 
     function adjust(channel: ColorChannel, amount: float) {
         root.apply(ColorModel.with-channel(root.working, channel, ColorModel.snap(channel, amount)), root.working);
     }
 
+    pure function snap-point(channel: ColorChannel, amount: float) -> float {
+        // The browser's hundredth-step pointer quantization selects 0.62 at exactly 0.625.
+        return channel == ColorChannel.alpha ? ceil(amount * 100 - 0.5) / 100 : ColorModel.snap(channel, amount);
+    }
+
     function point(x: length, y: length) {
         let px = clamp(x / max(1px, root.width), 0, 1);
         let py = clamp(y / max(1px, root.height), 0, 1);
-        let next-x = ColorModel.with-channel(root.working, root.axis-x,
-            ColorModel.snap(root.axis-x, root.x-maximum * (root.rtl ? 1 - px : px)));
-        let next = ColorModel.with-channel(next-x, root.axis-y, ColorModel.snap(root.axis-y, root.y-maximum * (1 - py)));
+        let x-target = root.x-maximum * (root.rtl ? 1 - px : px);
+        let y-target = root.y-maximum * (1 - py);
+        let next-x = x-target == root.x-value ? root.working
+            : ColorModel.with-channel(root.working, root.axis-x, root.snap-point(root.axis-x, x-target));
+        let next = y-target == root.y-value ? next-x
+            : ColorModel.with-channel(next-x, root.axis-y, root.snap-point(root.axis-y, y-target));
         root.apply(next, root.working);
     }
 
@@ -111,18 +150,36 @@ export component ColorArea inherits ColorTrack {
         height: root.height;
         border-radius: ColorTokens.track-radius;
         clip: true;
-        background: root.enabled ? root.sample-at(0, 0) : root.disabled-fill;
-        if root.enabled: Rectangle {
-            for band in root.bands: Rectangle {
-                property <float> level: 1 - (band + 0.5) / root.bands;
-                y: floor(root.height / 1px * band / root.bands) * 1px;
+        background: root.enabled ? transparent : root.disabled-fill;
+        if root.enabled && root.color-space == ColorSpace.rgb: Rectangle {
+            // Screen blending the independent RGB primaries is equivalent to assigning each channel directly.
+            // Align the Y samples to device rows and bound their number to the depth of an encoded channel.
+            for row in root.rgb-rows: Rectangle {
+                property <float> level: 255 * (1 - (self.y + self.height / 2) / max(root.device-pixel, root.height));
+                y: floor(row * root.device-rows / root.rgb-rows) * root.device-pixel;
                 width: root.width;
-                height: floor(root.height / 1px * (band + 1) / root.bands) * 1px - self.y;
-                background: @linear-gradient(root.rtl ? 270deg : 90deg,
-                    root.sample-at(0, level) 0%, root.sample-at(1 / 6, level) 16.6667%,
-                    root.sample-at(2 / 6, level) 33.3333%, root.sample-at(0.5, level) 50%,
-                    root.sample-at(4 / 6, level) 66.6667%, root.sample-at(5 / 6, level) 83.3333%,
-                    root.sample-at(1, level) 100%);
+                height: min(root.height, floor((row + 1) * root.device-rows / root.rgb-rows) * root.device-pixel) - self.y;
+                background: @linear-gradient(root.x-gradient, root.rgb-at(0, self.level), root.rgb-at(255, self.level));
+            }
+        }
+        if root.enabled && root.color-space != ColorSpace.rgb: Rectangle {
+            // React Aria paints hue first, then saturation, then lightness or brightness.
+            if root.held-channel != ColorChannel.hue: Rectangle {
+                background: @linear-gradient(root.gradient-direction(ColorChannel.hue),
+                    root.hue-stop(0), root.hue-stop(60), root.hue-stop(120), root.hue-stop(180),
+                    root.hue-stop(240), root.hue-stop(300), root.hue-stop(360));
+            }
+            if root.held-channel != ColorChannel.saturation: Rectangle {
+                // With a held hue, bake the solid hue into the saturation layer's opaque endpoint.
+                background: @linear-gradient(root.gradient-direction(ColorChannel.saturation),
+                    ColorModel.display(ColorModel.with-channel(root.cylindrical-base, ColorChannel.saturation, 0)),
+                    root.held-channel == ColorChannel.hue ? ColorModel.display(root.cylindrical-base) : transparent);
+            }
+            if root.held-channel != root.third && root.color-space == ColorSpace.hsl: Rectangle {
+                background: @linear-gradient(root.gradient-direction(ColorChannel.lightness), black, transparent, white);
+            }
+            if root.held-channel != root.third && root.color-space == ColorSpace.hsb: Rectangle {
+                background: @linear-gradient(root.gradient-direction(ColorChannel.brightness), black, transparent);
             }
         }
     }
@@ -179,10 +236,18 @@ export component ColorArea inherits ColorTrack {
         start(x, y) => {
             x-access.focus();
             root.keyboard-focus = false;
+            root.last-gesture-x = x;
+            root.last-gesture-y = y;
             root.point(x, y);
             return root.enabled;
         }
-        track(x, y) => { root.point(x, y); }
+        track(x, y) => {
+            if root.axis-x != root.axis-y || x != root.last-gesture-x || y != root.last-gesture-y {
+                root.last-gesture-x = x;
+                root.last-gesture-y = y;
+                root.point(x, y);
+            }
+        }
         finish => { root.change-ended(root.value); }
     }
 }

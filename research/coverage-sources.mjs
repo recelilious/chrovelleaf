@@ -123,6 +123,10 @@ const windowsAsyncMenuEvidence = ['docs/menus-verification.md#editable-menu-load
   'Compared independently completed requests, delayed and empty presentation, active keys, append, and UI Automation loading semantics.'];
 const wslgAsyncMenuEvidence = ['docs/menus-verification.md#editable-menu-loading-comparison',
   'Compared independent request completions and paging visibility in the archived client. Verified eleven AT-SPI loading and completed stages.'];
+const editableMenuViewportEvidence =
+  'Observed bounded native row realization through opening, scrolling and committing distant options, up to 16,384 options with headings and disabled rows.';
+const editableMenuModelEvidence =
+  'Compared release archive source reads at 2,048 and 16,384 options with default and host matching, same-model edits, stale model notifications and stable selection.';
 
 const publicPartEvidence = (verification, anchor, status) => Object.fromEntries(
   Object.entries(verification).map(([target, cell]) => [target, {
@@ -522,7 +526,15 @@ const colorEvidence = (status, additional = {}) => Object.fromEntries([
 
 add({
   ColorArea: {
-    verification: colorEvidence('compared'),
+    verification: colorEvidence('compared', {
+      'windows-winit': ['docs/colorarea-gradient-verification.md#packaged-windows-consumer',
+        'docs/colorarea-gradient-verification.md#pixel-errors',
+        'docs/colorarea-gradient-verification.md#repeated-alpha-and-incompatible-axes'],
+      'linux-wslg-wayland': ['docs/colorarea-gradient-verification.md#packaged-wslg-consumers',
+        'docs/colorarea-gradient-verification.md#repeated-alpha-and-incompatible-axes'],
+      'linux-wslg-xwayland': ['docs/colorarea-gradient-verification.md#packaged-wslg-consumers',
+        'docs/colorarea-gradient-verification.md#repeated-alpha-and-incompatible-axes'],
+    }),
     size: intrinsicSize('getAllowedOverrides({height:', 'Fixed style sizing with height override and a two-dimensional color surface.'),
     states: states('isDisabled'),
     interaction: action('<AriaColorArea', 'Renders a two-axis color gradient and a ColorHandle driven by the color area state.'),
@@ -583,13 +595,13 @@ add({
     verification: menuVerification('compared', 'The editor filtered a substring and committed the Maple key. Filtered popup bounds and a representative pixel were compared.', {
       'windows-winit': ['docs/native-ime-verification.md#windows-microsoft-pinyin',
         'Microsoft Pinyin delivered marked text and commits without activating a ComboBox option. The native candidate position, cancellation and focus were observed.',
-        ...windowsAsyncMenuEvidence],
+        ...windowsAsyncMenuEvidence, editableMenuViewportEvidence, editableMenuModelEvidence],
       'linux-wslg-wayland': ['docs/native-ime-verification.md#fedora-wslg-wayland-protocol',
         'The Wayland-only client had editor focus and rendered. The compositor exposed text-input v1, so the client could not bind the required v3 protocol.',
-        ...wslgAsyncMenuEvidence],
+        ...wslgAsyncMenuEvidence, editableMenuViewportEvidence, editableMenuModelEvidence],
       'linux-wslg-xwayland': ['docs/native-ime-verification.md#fedora-wslg-x11-protocol',
         'A temporary XIM service delivered preedit, cancellation and a single UTF-8 edit through XWayland without selecting or accepting a ComboBox option. The protocol reported caret spots.',
-        ...wslgAsyncMenuEvidence],
+        ...wslgAsyncMenuEvidence, editableMenuViewportEvidence, editableMenuModelEvidence],
     }, [...liveMenuOptionsEvidence, ...localizedMenuEvidence]),
     size: 'ComboboxStyleProps.size', options: opts('ComboBoxProps.direction ComboBoxProps.align ComboBoxProps.menuWidth'),
     states: states('isOpen isFocused isDisabled isInvalid isRequired isLoadingOrFiltering isLoading'),
@@ -1060,7 +1072,7 @@ add({
   },
   SearchField: {
     verification: formValidationEvidence(
-      textFieldVerification('compared', 'The pill field and read-only decoration were sampled. Clear order, focus and marked-text delivery were checked.', ['Directed and browser fixtures checked all delivered modifier combinations for Enter and Escape. Windows UI Automation invoked the clear button. Microsoft Pinyin candidate selection, cancellation, focus and popup bounds were observed on the desktop.', 'docs/text-fields-verification.md#windows-microsoft-pinyin-desktop-check']),
+      textFieldVerification('compared', 'The pill field and read-only decoration were sampled. Clear order, focus and marked-text delivery were checked.', ['Directed and browser fixtures checked all delivered modifier combinations for Enter and Escape. Windows UI Automation invoked the clear button.', 'Packaged SearchField and pinned visible Chromium matched Microsoft Pinyin placement, selection, cancel, IME-owned Return, ordinary search and keyboard and pointer clear at both window origins.', 'docs/searchfield-windows-ime.md#observed-windows-endpoints', 'docs/text-fields-verification.md#windows-microsoft-pinyin-desktop-check']),
       'The extended provider exposed the optional search editor and its description target.'),
     size: 'SearchFieldProps.size', states: states('isDisabled isInvalid isEmpty isRequired isReadOnly'),
     interaction: action('#isEmpty', 'Combines a search input and a clear affordance with visual treatment that depends on emptiness and read-only state.'),
@@ -1336,7 +1348,7 @@ add({
   }),
   TextField: {
     verification: formValidationEvidence(
-      textFieldVerification('compared', 'Sampled idle, focus, invalid, disabled and size states. Directed caret, selection, clipboard and error/help checks passed.', ['Windows UI Automation exposed the label and placeholder. Held Enter submitted a valid form twice in the directed and browser fixtures.', 'The archived editor passed live Microsoft Pinyin candidate placement, cancel, selection and Return before and after a window move.', 'docs/windows-ime-editor-placement.md#windows-desktop-observations']),
+      textFieldVerification('compared', 'Sampled idle, focus, invalid, disabled and size states. Directed caret, selection, clipboard and error/help checks passed.', ['Windows UI Automation exposed the label and placeholder. Held Enter submitted a valid form twice in the directed and browser fixtures.', 'The archived editor and visible pinned Chromium matched live Microsoft Pinyin candidate placement and IME-owned Return before and after a window move.', 'docs/windows-ime-editor-reference.md#observed-windows-endpoints']),
       'The extended provider reported typed required and invalid states and switched the description target between help, missing value and server error.'),
     size: 'TextFieldProps.size', states: states('isDisabled isInvalid isRequired'),
     interaction: action('#prefix', 'Composes a single-line input with optional prefix, field label and validation messages.'),
@@ -1346,7 +1358,7 @@ add({
   },
   TextArea: {
     verification: formValidationEvidence(
-      textFieldVerification('compared', 'Sampled multiline height and field paint. Directed capped wheel and caret scrolling, line breaks and CJK editing were exercised.', ['The archived editor passed live Microsoft Pinyin placement and commit on an explicit later row, a soft wrap and a scrolled caret. The first Return committed preedit. The next inserted a line break.', 'docs/windows-ime-editor-placement.md#windows-desktop-observations']),
+      textFieldVerification('compared', 'Sampled multiline height and field paint. Directed capped wheel and caret scrolling, line breaks and CJK editing were exercised.', ['The archived editor and visible pinned Chromium matched live Microsoft Pinyin placement and commit on an explicit later row, a soft wrap and a scrolled caret. The first Return committed preedit. The next inserted a line break.', 'docs/windows-ime-editor-reference.md#observed-windows-endpoints']),
       'The extended provider reported the required multiline editor, switched its description target after failed submit and correction, and exposed it as the next eligible failure.'),
     size: 'TextFieldProps.size', states: states('isDisabled isInvalid isRequired'),
     interaction: action('#isFirefox', 'Composes the multiline editor with field semantics, label and validation and applies browser-specific textarea sizing treatment.'),
@@ -1447,9 +1459,9 @@ add({
   Autocomplete: helper({
     verification: menuPartVerification('Compared editor focus, the Granite option highlighted with Down and the key emitted by Enter.',
       localizedMenuEvidence, {
-        'windows-winit': windowsAsyncMenuEvidence,
-        'linux-wslg-wayland': wslgAsyncMenuEvidence,
-        'linux-wslg-xwayland': wslgAsyncMenuEvidence,
+        'windows-winit': [...windowsAsyncMenuEvidence, editableMenuViewportEvidence, editableMenuModelEvidence],
+        'linux-wslg-wayland': [...wslgAsyncMenuEvidence, editableMenuViewportEvidence, editableMenuModelEvidence],
+        'linux-wslg-xwayland': [...wslgAsyncMenuEvidence, editableMenuViewportEvidence, editableMenuModelEvidence],
       }),
     interaction: delegated(null, 'S2 re-exports React Aria Autocomplete.'),
     delegates: [['react-aria-components/Autocomplete', 'Local options, collection filtering, keyboard focus/active-descendant behavior, text composition, selection and announcements.']],

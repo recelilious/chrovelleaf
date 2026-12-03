@@ -12,12 +12,11 @@ fn main() -> Result<(), slint::PlatformError> {
     #[cfg(all(feature = "ime-editor-trace", target_os = "windows"))]
     {
         let mut args = std::env::args_os().skip(1);
-        if args
-            .next()
-            .as_deref()
-            .is_some_and(|arg| arg == "--ime-editors")
-        {
-            return ime_editors::run(args.next().expect("IME state file").into());
+        if let Some(mode) = args.next() {
+            let search_only = mode == "--ime-search";
+            if search_only || mode == "--ime-editors" {
+                return ime_editors::run(args.next().expect("IME state file").into(), search_only);
+            }
         }
     }
     #[cfg(feature = "fixture")]

@@ -96,7 +96,7 @@ export component MenuTrigger inherits MenuStyle {
     callback load-more();
 
     // Retain the visited slots so a panel can finish its exit before its slot is reused.
-    private property <[SubmenuSlot]> submenu-slots: [{ key: "" }];
+    private property <[SubmenuSlot]> submenu-slots: [];
     private property <int> submenu-depth;
     private property <OverlayAnchor> tip-bounds;
     private property <string> tip-focus;
@@ -168,6 +168,7 @@ export component MenuTrigger inherits MenuStyle {
     forward-focus: button;
 
     pure function lookup-label(key: string) -> string {
+        if (key == "") { return ""; }
         let index = MenuLogic.index-of(root.rows, key);
         return index < 0 ? "" : root.rows[index].label;
     }
@@ -282,10 +283,12 @@ export component MenuTrigger inherits MenuStyle {
 
     function finalize(key: string, input: string) {
         if (root.editable) {
-            let label = root.lookup-label(key);
-            if (!root.inline && root.query != label) {
-                root.query = label;
-                root.edited(root.query);
+            if (!root.inline) {
+                let label = root.selected-key == key ? root.committed-label : root.lookup-label(key);
+                if (root.query != label) {
+                    root.query = label;
+                    root.edited(root.query);
+                }
             }
             root.accepted(root.query);
         }
@@ -588,6 +591,11 @@ export component MenuTrigger inherits MenuStyle {
                     else { root.open-with(down ? MenuMovement.first : MenuMovement.last, true); }
                     return accept;
                 }
+                if (!root.inline && root.open && !event.repeat
+                    && (event.text == Key.Home || event.text == Key.End)) {
+                    main.move-focus(event.text == Key.Home ? MenuMovement.first : MenuMovement.last);
+                    return reject;
+                }
                 if (event.text == Key.Escape && root.open) {
                     if (!event.repeat) { root.close-menu(false, true); }
                     return accept;
@@ -859,9 +867,9 @@ export component MenuTrigger inherits MenuStyle {
             cross-offset: root.option-trigger && root.quiet ? (root.rtl ? 12px : -12px) : 0px;
             requested-width: root.option-trigger ? root.menu-width : min(T.maximum-menu-width, root.menu-width);
             max-menu-height: root.max-menu-height;
-            rows: root.rows;
+            rows: root.inline ? [] : root.rows;
             branch-key: root.submenu-key(1);
-            query: root.editable ? root.query : "";
+            query: root.editable && !root.inline ? root.query : "";
             accessible-name: root.field-name;
             empty-label: root.empty-label;
             loading-label: root.loading-label;
@@ -976,8 +984,8 @@ export component MenuTrigger inherits MenuStyle {
         y: root.field-y + root.trigger-height + MenuMetrics.option-offset(root.size) + (root.help == "" ? 0px : root.control-height);
         width: root.field-width;
         height: min(root.max-menu-height, self.rows-height);
-        rows: root.rows;
-        query: root.query;
+        rows: root.inline ? root.rows : [];
+        query: root.inline ? root.query : "";
         accessible-name: root.field-name;
         dark: root.dark;
         coarse-input: root.coarse-input;

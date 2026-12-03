@@ -1,6 +1,7 @@
 use slint::ComponentHandle;
 use std::{env, path::PathBuf, time::Duration};
 
+mod area_gradients;
 mod fixture;
 mod wheel_ramp;
 
@@ -14,6 +15,12 @@ fn main() -> Result<(), slint::PlatformError> {
     }
     if env::var_os("SLINT_BACKEND").is_none() {
         env::set_var("SLINT_BACKEND", "winit-software");
+    }
+    if arguments
+        .peek()
+        .is_some_and(|arg| arg.starts_with("--area-gradient-"))
+    {
+        return area_gradients::run(arguments, frameless);
     }
     if arguments
         .peek()

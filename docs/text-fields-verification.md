@@ -107,4 +107,4 @@ The visible candidate panel was absent from the UI Automation query, and reading
 | Candidate panel before selection | `[202, 443, 842, 477]` |
 | Candidate panel before cancellation | `[202, 443, 780, 477]` |
 
-Both candidate panels aligned to the caret's left edge. Their top was 9 px below the insertion estimate and 1 px below the visible caret bounds. This sample covers the Windows Microsoft Pinyin SearchField path. The later desktop probe measures TextField and TextArea at explicit, wrapped and scrolled insertion points. [Windows IME editor placement](windows-ime-editor-placement.md)
+Both candidate panels aligned to the caret's left edge. Their top was 9 px below the insertion estimate and 1 px below the visible caret bounds. This sample covers the Windows Microsoft Pinyin SearchField path. Later probes measured [TextField and TextArea at explicit, wrapped and scrolled insertion points](windows-ime-editor-placement.md) and [compared SearchField search, clear and placement with visible Chromium](searchfield-windows-ime.md#observed-windows-endpoints).
