@@ -1,7 +1,12 @@
 use super::TextSkeletonLinesWindow;
 use serde_json::{json, Map, Value};
-use slint::{ComponentHandle, Timer, Weak};
-use std::{fs, path::PathBuf, rc::Rc, time::Duration};
+use slint::{ComponentHandle, Rgba8Pixel, SharedPixelBuffer, Timer, Weak};
+use std::{
+    fs,
+    path::PathBuf,
+    rc::Rc,
+    time::{Duration, Instant},
+};
 
 const SAMPLES: [&str; 12] = [
     "wrap",
@@ -59,11 +64,19 @@ fn set_sample(window: &TextSkeletonLinesWindow, sample: &Value) {
     window.set_dark(sample["dark"].as_bool().unwrap_or(false));
 }
 
-fn capture(window: &TextSkeletonLinesWindow, run: &Run, name: &str) {
-    let pixels = window
+fn frame(window: &TextSkeletonLinesWindow) -> SharedPixelBuffer<Rgba8Pixel> {
+    window
         .window()
         .take_snapshot()
-        .expect("snapshot from winit software");
+        .expect("snapshot from winit software")
+}
+
+fn capture(
+    window: &TextSkeletonLinesWindow,
+    run: &Run,
+    name: &str,
+    pixels: SharedPixelBuffer<Rgba8Pixel>,
+) {
     assert_eq!(
         (pixels.width(), pixels.height()),
         (660, 480),
@@ -99,19 +112,16 @@ fn advance(weak: Weak<TextSkeletonLinesWindow>, run: Rc<Run>, index: usize) {
     let window = weak.upgrade().unwrap();
     if let Some(name) = SAMPLES.get(index) {
         set_sample(&window, &run.reference["samples"][name]);
-        // On Wayland the first window configure and paint may still be pending.
-        let delay = if index == 0 { 250 } else { 50 };
-        Timer::single_shot(Duration::from_millis(delay), move || {
-            capture(&weak.upgrade().unwrap(), &run, name);
-            advance(weak, run, index + 1);
-        });
+        capture_sample(weak, run, index, Instant::now());
     } else {
         set_sample(&window, &run.reference["samples"]["wrap"]);
         window.set_reduced_motion(false);
         Timer::single_shot(Duration::from_millis(110), move || {
-            capture(&weak.upgrade().unwrap(), &run, "motion-first");
+            let window = weak.upgrade().unwrap();
+            capture(&window, &run, "motion-first", frame(&window));
             Timer::single_shot(Duration::from_millis(473), move || {
-                capture(&weak.upgrade().unwrap(), &run, "motion-second");
+                let window = weak.upgrade().unwrap();
+                capture(&window, &run, "motion-second", frame(&window));
                 fs::write(
                     run.output.join("native.json"),
                     serde_json::to_vec_pretty(&*run.measurements.borrow()).unwrap(),
@@ -124,4 +134,28 @@ fn advance(weak: Weak<TextSkeletonLinesWindow>, run: Rc<Run>, index: usize) {
             });
         });
     }
+}
+
+fn capture_sample(
+    weak: Weak<TextSkeletonLinesWindow>,
+    run: Rc<Run>,
+    index: usize,
+    started: Instant,
+) {
+    Timer::single_shot(Duration::from_millis(50), move || {
+        let window = weak.upgrade().unwrap();
+        let pixels = frame(&window);
+        // Keep the first case unchanged while Wayland configures and paints the window.
+        let background = pixels.as_slice()[0];
+        if index == 0 && pixels.as_slice().iter().all(|pixel| *pixel == background) {
+            assert!(
+                started.elapsed() < Duration::from_secs(3),
+                "Initial loading Text never painted"
+            );
+            capture_sample(weak, run, index, started);
+            return;
+        }
+        capture(&window, &run, SAMPLES[index], pixels);
+        advance(weak, run, index + 1);
+    });
 }

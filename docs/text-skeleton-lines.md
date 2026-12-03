@@ -131,9 +131,9 @@ its four theme and density profiles and hidden-slot assertions.
 The Wayland-only build connected to the projected WSLg socket, configured its
 frameless toplevel, committed a software-rendered shared-memory buffer and
 exited successfully. All 12 states passed, and the largest silhouette
-difference was 0.5 logical px. The initial 50 ms capture in an earlier run
-was blank during window startup. The fixture now waits 250 ms for the initial
-configure and paint before taking its first capture.
+difference was 0.5 logical px. An earlier capture was blank during startup.
+The fixture now holds the first state until it sees foreground paint and
+fails if the first state stays blank for three seconds.
 
 ### WSLg XWayland
 
