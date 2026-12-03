@@ -19,5 +19,29 @@
     "version": "48.2.0",
     "repository": "https://github.com/unicode-org/cldr-json",
     "commit": "bb334e8d6250c9363e957e131bf7e6d08ec72f91"
+  },
+  "menuCollation": {
+    "datagenVersion": "2.4.0",
+    "cldr": {
+      "version": "49.0.0",
+      "repository": "https://github.com/unicode-org/cldr-json",
+      "archive": {
+        "url": "https://github.com/unicode-org/cldr-json/releases/download/49.0.0/cldr-49.0.0-json-full.zip",
+        "sha256": "3b1f5d684d29c541d3acf91fe834b3fe36ae0f34775e3ee50e93558bf14ca174"
+      }
+    },
+    "icu": {
+      "version": "release-79.1rc",
+      "repository": "https://github.com/unicode-org/icu",
+      "archive": {
+        "url": "https://github.com/unicode-org/icu/releases/download/release-79.1rc/icu4x-icuexportdata-79.1rc.zip",
+        "sha256": "ba95a2b748772a4984bcead9bc556f834448ef46e375c4163f27929d8c2d98c9"
+      },
+      "license": {
+        "file": "icu-79.1rc.LICENSE",
+        "url": "https://raw.githubusercontent.com/unicode-org/icu/release-79.1rc/LICENSE",
+        "sha256": "e09827667e0bb3c808b2a463548ba814a5e6249b67353234d70c8dfc2bcc417d"
+      }
+    }
   }
 }
