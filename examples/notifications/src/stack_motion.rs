@@ -143,7 +143,6 @@ enum Step {
     Expand,
     Escape,
     Publish(&'static [&'static str]),
-    ReadPredecessor,
     Undo(bool),
     Outside(bool),
     PointerAction {
@@ -307,9 +306,6 @@ fn retention_plan() -> VecDeque<(u64, Step)> {
                     ));
                 }
                 steps.push_back((start, Step::Publish(entries)));
-                if position + 1 < queue.len() {
-                    steps.push_back((start + 35, Step::ReadPredecessor));
-                }
             }
             for ms in [0, 120, 260, 400, 520] {
                 steps.push_back((start + ms, Step::Frame { name, ms }));
@@ -429,11 +425,6 @@ impl Capture {
                 self.origin = Instant::now();
                 self.scheduled_origin = scheduled_time;
                 publish(ui, entries);
-            }
-            Step::ReadPredecessor => {
-                ui.window()
-                    .take_snapshot()
-                    .expect("render the preceding publication");
             }
             Step::Undo(allowed) => {
                 let before = self.events.actions.get();

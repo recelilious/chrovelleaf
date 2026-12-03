@@ -36,6 +36,21 @@ struct ToastPaintLayout {
     clipped: bool,
 }
 
+global ToastMotion {
+    // Solve the time coordinate of CSS ease (0.25, 0.1, 0.25, 1).
+    public pure function ease-step(t: float, elapsed: float) -> float {
+        return clamp(t - ((t - 0.75) * t * t + 0.75 * t - elapsed)
+            / (3 * t * t - 1.5 * t + 0.75), 0, 1);
+    }
+
+    public pure function ease(elapsed: float) -> float {
+        let first = ToastMotion.ease-step(elapsed, elapsed);
+        let second = ToastMotion.ease-step(first, elapsed);
+        let t = ToastMotion.ease-step(second, elapsed);
+        return 0.3 * t + (2.4 - 1.7 * t) * t * t;
+    }
+}
+
 global ToastPalette {
     public pure function paint(variant: ToastVariant, dark: bool) -> color {
     return variant == ToastVariant.info ? N.bold-info(dark)
@@ -540,9 +555,10 @@ export component ToastContainer inherits Rectangle {
     private property <bool> reading-paint;
     private property <bool> transition-pending;
     private property <bool> retaining;
-    private property <bool> retention-starting;
-    private property <float> retention-progress: root.retention-starting ? 0 : 1;
-    animate retention-progress { duration: root.retention-starting ? 0ms : N.transition-duration; easing: ease; }
+    private property <duration> retention-start;
+    private property <float> retention-time: root.retaining
+        ? clamp((animation-tick() - root.retention-start) / N.transition-duration, 0, 1) : 1;
+    private property <float> retention-progress: ToastMotion.ease(root.retention-time);
     private property <length> stack-origin: root.hovered ? N.stack-perspective-hover : N.stack-perspective-rest;
     private property <length> companion-height: root.coarse-input ? N.toast-height-coarse : N.toast-height-fine;
     private property <int> focus-part;
@@ -698,6 +714,7 @@ export component ToastContainer inherits Rectangle {
             // from an older outgoing scene or a partially blended frame.
             root.outgoing-paint = root.committed-paint;
             root.outgoing-layout = root.committed-layout;
+            root.retention-start = animation-tick();
             root.transition-pending = true;
             if (!root.queue-empty) { root.block-stack-pointer(N.transition-duration); }
         }
@@ -757,9 +774,6 @@ export component ToastContainer inherits Rectangle {
         if (root.transition-pending) {
             root.transition-pending = false;
             root.retaining = true;
-            root.retention-starting = true;
-            begin-retire.start();
-            begin-retire.restart();
         }
     }
 
@@ -814,12 +828,8 @@ export component ToastContainer inherits Rectangle {
         running: false; interval: 1ms;
         triggered => { root.entering = false; self.stop(); }
     }
-    begin-retire := Timer {
-        running: false; interval: 1ms;
-        triggered => { root.retention-starting = false; self.stop(); }
-    }
-    changed retention-progress => {
-        if (root.retaining && !root.retention-starting && root.retention-progress >= 1) {
+    changed retention-time => {
+        if (root.retaining && !root.transition-pending && root.retention-time >= 1) {
             root.retaining = false;
             root.outgoing-paint = [];
         }
