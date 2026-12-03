@@ -180,6 +180,128 @@ bool aria(IUIAutomationElement* node, const wchar_t* property) {
 
 void verify_columns(Fixture& app, bool extended, bool foreground);
 
+void verify_cells(Fixture& app, IUIAutomationElement* inventory, bool extended) {
+    const int row = extended ? UIA_DataItemControlTypeId : UIA_ListItemControlTypeId;
+    const int cell = extended ? UIA_DataItemControlTypeId : UIA_TextControlTypeId;
+    const int header = extended ? UIA_DataItemControlTypeId : UIA_ButtonControlTypeId;
+    auto verify_at = [&](int r, int c, const wchar_t* name, const wchar_t* role) {
+        auto grid = pattern<IUIAutomationGridPattern>(inventory, UIA_GridPatternId);
+        int rows = 0, columns = 0;
+        check(grid->get_CurrentRowCount(&rows), "read Grid.RowCount");
+        check(grid->get_CurrentColumnCount(&columns), "read Grid.ColumnCount");
+        require(rows == 10 && columns == 4, "Grid counts include logical rows and data columns");
+        ComPtr<IUIAutomationElement> result;
+        check(grid->GetItem(r, c, &result), "Grid.GetItem returns realized cell");
+        require(result.Get() && text(result.Get(), UIA_NamePropertyId) == name
+            && text(result.Get(), UIA_AriaRolePropertyId) == role, "Grid.GetItem returns the requested role and value");
+        auto item = pattern<IUIAutomationGridItemPattern>(result.Get(), UIA_GridItemPatternId);
+        int actual_row = -1, actual_column = -1, rs = 0, cs = 0;
+        ComPtr<IUIAutomationElement> owner;
+        check(item->get_CurrentRow(&actual_row), "read GridItem.Row");
+        check(item->get_CurrentColumn(&actual_column), "read GridItem.Column");
+        check(item->get_CurrentRowSpan(&rs), "read GridItem.RowSpan");
+        check(item->get_CurrentColumnSpan(&cs), "read GridItem.ColumnSpan");
+        check(item->get_CurrentContainingGrid(&owner), "read GridItem.ContainingGrid");
+        BOOL equal = FALSE;
+        check(app.automation->CompareElements(owner.Get(), inventory, &equal), "compare containing table identity");
+        require(equal && r == actual_row && c == actual_column && rs == 1 && cs == 1,
+                "GridItem coordinates, spans and containing table");
+        return result;
+    };
+
+    app.send("home");
+    wait_for("Alpha starts with row focus", [&] {
+        return flag(app.node(L"Alpha", row, extended ? L"row" : L"").Get(), UIA_HasKeyboardFocusPropertyId);
+    });
+    app.send("right");
+    wait_for("a horizontal move focuses Alpha's cell instead of its row", [&] {
+        return flag(app.node(L"Alpha", cell, extended ? L"rowheader" : L"").Get(), UIA_HasKeyboardFocusPropertyId);
+    });
+    app.send("right");
+    wait_for("the next horizontal move focuses Alpha's quantity", [&] { return app.focused(L"10 units", cell); });
+    if (extended) {
+        verify_at(0, 0, L"Name", L"columnheader");
+        const auto alpha = verify_at(1, 1, L"10 units", L"gridcell");
+        ComPtr<IUIAutomationElement> focused;
+        BOOL equal = FALSE;
+        check(app.automation->GetFocusedElement(&focused), "read native focused cell");
+        check(app.automation->CompareElements(alpha.Get(), focused.Get(), &equal), "compare cell identity with Grid.GetItem");
+        require(equal, "cell focus and Grid.GetItem return the same provider");
+        auto grid = pattern<IUIAutomationGridPattern>(inventory, UIA_GridPatternId);
+        ComPtr<IUIAutomationElement> invalid;
+        require(FAILED(grid->GetItem(-1, 1, &invalid)) && !invalid.Get(), "negative grid coordinates return no cell");
+        require((FAILED(grid->GetItem(9, 1, &invalid)) || !invalid.Get()) && !invalid.Get(),
+                "unrealized grid coordinate returns no cell");
+    }
+    app.send("up");
+    wait_for("vertical movement reaches the Quantity header", [&] { return app.focused(L"Quantity", header); });
+    app.send("down");
+    wait_for("moving down preserves the column", [&] { return app.focused(L"10 units", cell); });
+    app.send("down");
+    wait_for("vertical movement skips Bravo in the same column", [&] { return app.focused(L"30 units", cell); });
+    app.send("f2");
+    wait_for("F2 moves native focus into the editor", [&] {
+        return app.focused(L"Quantity", UIA_EditControlTypeId);
+    });
+    app.send("escape");
+    wait_for("canceling the editor restores the cell", [&] { return app.focused(L"30 units", cell); });
+    app.send("f2");
+    wait_for("the same cell can open its editor again", [&] { return app.focused(L"Quantity", UIA_EditControlTypeId); });
+    app.send("enter");
+    wait_for("committing the editor restores the cell", [&] { return app.focused(L"30 units", cell); });
+    app.send("end");
+    wait_for("End scrolls to and focuses the last row in the same column", [&] { return app.focused(L"80 units", cell); });
+    app.send("home");
+    wait_for("Home restores the first row in the current column", [&] { return app.focused(L"10 units", cell); });
+    app.send("move-first-row");
+    wait_for("the focused cell follows its row key through a replacement model", [&] { return app.focused(L"10 units", cell); });
+    if (extended) verify_at(7, 1, L"10 units", L"gridcell");
+    app.send("restore-first-row");
+    wait_for("returning the row restores its first logical position", [&] { return app.focused(L"10 units", cell); });
+    app.send("swap-first-columns");
+    wait_for("the focused cell follows its column key through reordering", [&] { return app.focused(L"10 units", cell); });
+    if (extended) verify_at(1, 0, L"10 units", L"gridcell");
+    app.send("swap-first-columns");
+    wait_for("restoring column order keeps Quantity focused", [&] { return app.focused(L"10 units", cell); });
+    if (extended) {
+        const auto charlie = verify_at(3, 1, L"30 units", L"gridcell");
+        check(charlie->SetFocus(), "request native focus on the Charlie quantity cell");
+        wait_for("native SetFocus reaches the requested body cell", [&] { return app.focused(L"30 units", cell); });
+        check(verify_at(1, 1, L"10 units", L"gridcell")->SetFocus(), "return native focus to Alpha's quantity");
+        wait_for("returning native focus reaches Alpha's quantity", [&] { return app.focused(L"10 units", cell); });
+    }
+    for (const char* key : {"tab", "backtab"}) {
+        app.send(key);
+        wait_for("the table releases native focus on Tab and Backtab", [&] {
+            ComPtr<IUIAutomationElement> focused;
+            check(app.automation->GetFocusedElement(&focused), "get focus after tabbing");
+            return focused.Get() && number(focused.Get(), UIA_ControlTypePropertyId)
+                == (extended ? UIA_TreeItemControlTypeId : UIA_ListItemControlTypeId)
+                && text(app.parent(focused.Get()).Get(), UIA_NamePropertyId) == L"Folders";
+        });
+        app.send("focus-table");
+        wait_for("table entry restores the logical cell", [&] { return app.focused(L"10 units", cell); });
+    }
+    app.send("left");
+    wait_for("the first left arrow focuses Alpha's row-header cell", [&] {
+        return flag(app.node(L"Alpha", cell, extended ? L"rowheader" : L"").Get(), UIA_HasKeyboardFocusPropertyId);
+    });
+    app.send("left");
+    wait_for("moving left out of the first data cell returns to row focus", [&] {
+        return flag(app.node(L"Alpha", row, extended ? L"row" : L"").Get(), UIA_HasKeyboardFocusPropertyId);
+    });
+    app.send("rtl");
+    app.send("left");
+    app.send("left");
+    wait_for("RTL left arrow enters and moves through the row in model order", [&] { return app.focused(L"10 units", cell); });
+    app.send("right");
+    app.send("right");
+    wait_for("RTL right arrow exits the first data cell to row focus", [&] {
+        return flag(app.node(L"Alpha", row, extended ? L"row" : L"").Get(), UIA_HasKeyboardFocusPropertyId);
+    });
+    app.send("ltr");
+}
+
 void verify(Fixture& app, DWORD pid, bool extended, bool columns_only) {
     HWND fixture_window = nullptr;
     wait_for("attached to the native Inventory table", [&] {
@@ -206,8 +328,8 @@ void verify(Fixture& app, DWORD pid, bool extended, bool columns_only) {
     const auto inventory = app.node(L"Inventory", UIA_TableControlTypeId);
     require(aria(inventory.Get(), L"rowcount=10") == extended, "table row count includes header and footer");
     require(aria(inventory.Get(), L"colcount=4") == extended, "table data column count");
-    require(!flag(inventory.Get(), UIA_IsGridPatternAvailablePropertyId)
-        && !flag(inventory.Get(), UIA_IsTablePatternAvailablePropertyId), "table metadata does not provide lookup patterns");
+    require(flag(inventory.Get(), UIA_IsGridPatternAvailablePropertyId) == extended
+        && !flag(inventory.Get(), UIA_IsTablePatternAvailablePropertyId), "Grid lookup is available in extended mode");
     if (extended) {
         const auto name = app.node(L"Name", header);
         const auto header_row = app.parent(name.Get());
@@ -322,6 +444,7 @@ void verify(Fixture& app, DWORD pid, bool extended, bool columns_only) {
             return !selected(charlie().Get()) && selected(alpha().Get());
         });
     }
+    verify_cells(app, inventory.Get(), extended);
     verify_columns(app, extended, true);
 }
 
@@ -418,6 +541,15 @@ void verify_columns(Fixture& app, bool extended, bool foreground) {
         return app.find(L"Summary", row, row_role).Get() && !app.find(L"Hotel", row, row_role).Get();
     });
     require(!extended || aria(app.node(L"Summary", row, row_role).Get(), L"rowindex=10"), "footer logical row");
+    if (extended) {
+        auto inventory = app.node(L"Inventory", UIA_TableControlTypeId);
+        auto grid = pattern<IUIAutomationGridPattern>(inventory.Get(), UIA_GridPatternId);
+        ComPtr<IUIAutomationElement> blank;
+        check(grid->GetItem(9, 3, &blank), "look up an empty footer cell after scrolling");
+        require(blank.Get() && text(blank.Get(), UIA_NamePropertyId).empty()
+            && aria(blank.Get(), L"rowindex=10") && aria(blank.Get(), L"colindex=4")
+            && !flag(blank.Get(), UIA_IsKeyboardFocusablePropertyId), "blank footer cell exists outside keyboard traversal");
+    }
 }
 
 int wmain(int argc, wchar_t** argv) {
@@ -428,19 +560,34 @@ int wmain(int argc, wchar_t** argv) {
     }
     if (FAILED(CoInitializeEx(nullptr, COINIT_MULTITHREADED))) return 2;
     int status = 0;
+    ComPtr<IUIAutomation> uia;
     try {
-        ComPtr<IUIAutomation> uia;
         check(CoCreateInstance(CLSID_CUIAutomation, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&uia)),
               "start UI Automation");
         Fixture app{uia.Get(), argv[3], {}};
         verify(app, std::stoul(argv[1]), std::wstring_view(argv[2]) == L"extended", columns_only);
     } catch (const std::exception& error) {
         std::fprintf(stderr, "UIA table and tree probe: %s\n", error.what());
+        ComPtr<IUIAutomationElement> focused;
+        if (uia.Get() && SUCCEEDED(uia->GetFocusedElement(&focused)) && focused.Get()) {
+            try {
+                if (number(focused.Get(), UIA_ProcessIdPropertyId) == std::stoi(argv[1])) {
+                    std::fwprintf(stderr, L"Fixture focus: %ls (%ls, %d)\n",
+                        text(focused.Get(), UIA_NamePropertyId).c_str(), text(focused.Get(), UIA_AriaRolePropertyId).c_str(),
+                        number(focused.Get(), UIA_ControlTypePropertyId));
+                } else {
+                    std::fputs("Focus was outside the fixture process\n", stderr);
+                }
+            } catch (...) {
+                std::fputs("Focused element changed while reading diagnostics\n", stderr);
+            }
+        }
         status = 1;
     } catch (const ReplacedElement&) {
         std::fputs("UIA element disappeared outside a bounded provider wait\n", stderr);
         status = 1;
     }
+    uia.Reset();
     CoUninitialize();
     return status;
 }
