@@ -1,0 +1,9 @@
+[
+  {"role": "heading", "name": "Inventory heading", "count": 1},
+  {"role": "separator", "name": "", "count": 1, "requiredStates": ["horizontal"]},
+  {"role": "button", "name": "Category", "count": 1},
+  {"role": "panel", "name": "Compact details", "count": 1},
+  {"role": "table", "name": "Inventory", "count": 1},
+  {"role": "tree", "name": "Folders", "count": 1},
+  {"role": "tree-item", "name": "Projects", "count": 1}
+]

@@ -42,6 +42,14 @@ $probe = (Resolve-Path tools/native-semantics/probe-combined-uia.ps1).Path
 & ./tools/with-desktop.ps1 -Program pwsh -ArgumentList @('-NoProfile', '-File', $probe, '-Client', $client)
 ```
 
+Fedora 44 WSL2 built the prepared example twice from the same archive, with `--no-default-features --features wayland` and `--no-default-features --features x11`. The WSLg Wayland and XWayland clients each exposed seven expected roles in their own AT-SPI tree, including a horizontal separator, a compact panel, a table, and a tree item. Both used the winit software renderer at scale 1. The checks cover the named fixture and exclude screen-reader speech and physical Linux desktops. With a separately saved executable for each protocol, run the corresponding command in the Fedora desktop test slot:
+
+```sh
+export SLINT_BACKEND=winit-software SLINT_SCALE_FACTOR=1
+python3 -B tools/linux/atspi.py wayland tools/linux/atspi/combined-semantics.json /path/to/client-wayland --combined
+python3 -B tools/linux/atspi.py x11 tools/linux/atspi/combined-semantics.json /path/to/client-x11 --combined
+```
+
 For responsive Tabs, bind one public `TabPanel` per key to `Tabs.effective-selected-key`, `Tabs.collapsed` through the panel's `compact` input, and `Tabs.active-panel-name` through `accessible-name`. In the extended build the existing panel node switches from tab panel to group in the compact layout. Stock keeps the tab panel role and the same child state at both widths. The adapter reads its new flag at the dedicated TabPanel role-mapping arm, alongside the other pinned changes. [Stateful panel verification](disclosure-verification.md#stateful-responsive-tabpanel)
 
 To adopt this overlay in another application, use its patched source directories from the application's top-level Cargo manifest and set the Chrovelleaf build dependency to the prepared Chrovelleaf directory. Use the sample's `build.rs` and regular import path. Cargo applies `[patch.crates-io]` at the workspace root. Keep the resulting application lockfile and source preparation instructions together. [Cargo patch reference](https://doc.rust-lang.org/cargo/reference/overriding-dependencies.html#the-patch-section)
