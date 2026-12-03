@@ -11,9 +11,9 @@
     "182": "General Popover exit hit testing",
     "201": "Disclosure and Accordion interruption profiles",
     "236": "Interrupted Show all transitions",
-    "259": "Match indeterminate progress cycles and preference changes",
     "265": "Windows IME placement for TextField and TextArea",
-    "268": "Match the two-dimensional ColorArea gradient across channel pairs"
+    "268": "Match the two-dimensional ColorArea gradient across channel pairs",
+    "272": "Verify exiting collection actions inside a modal provider workspace"
   },
   "availableTargets": [
     "windows-winit",
@@ -128,12 +128,13 @@
           "motion",
           "accessibility"
         ],
-        "remaining": "The reduced-motion native bars and circles stop while the pinned Chromium fixtures continue cycling. Side-label metrics and the stock Meter role also differ.",
-        "check": "Repeat the live cycle and reduced-motion transition in both orientations where supported. Compare formatted value text and roles in stock and opt-in accessibility modes, and record full-size Wayland geometry.",
+        "remaining": "Label metrics and stock Meter semantics differ. The captured clock phases leave actual system preference notifications, full-size Wayland layout and physical frame presentation open.",
+        "check": "Exercise the real host preference notification and repeat at full size on Wayland. Compare formatted value text, label baselines and physical presentation timing.",
         "issues": [
-          10,
-          259
-        ]
+          10
+        ],
+        "observed": "Pinned Chromium and three packaged native paths verified continuous indeterminate cycles across preference changes. The native fixture tested explicit stationary and host-bound modes, idle drivers and accessible range values through eight lifecycle stages.",
+        "source": "docs/indicators-verification.md#motion-lifecycle-from-the-crate-archive"
       }
     ],
     "text-fields": [
@@ -356,7 +357,8 @@
         "remaining": "The comparison asserts interior and backdrop samples. Typography, warning glyphs, arrow shadow, decorated projected Wayland and Linux assistive-technology interactions have separate limits.",
         "check": "Exercise opening, focus restoration and animated dismissal in client-decorated windows. Compare full geometry, typography and shadows at 1× and 2× and capture real OS focus, UIA and AT-SPI roles.",
         "issues": [
-          31
+          31,
+          272
         ],
         "observed": "On Windows UIA and both WSLg AT-SPI paths the optional runtime isolated nested Dialog and AlertDialog providers, rejected covered actions, kept sibling windows usable and restored provider focus after both closes. Stock exposed the covered controls.",
         "source": "docs/modal-provider-isolation.md#observed-results"

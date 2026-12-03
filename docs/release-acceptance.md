@@ -420,11 +420,13 @@ Run the example with `cargo run --locked --manifest-path examples/indicators/Car
 
 ### Live progress motion and value text
 
-The reduced-motion native bars and circles stop while the pinned Chromium fixtures continue cycling. Side-label metrics and the stock Meter role also differ.
+**Recorded evidence** Pinned Chromium and three packaged native paths verified continuous indeterminate cycles across preference changes. The native fixture tested explicit stationary and host-bound modes, idle drivers and accessible range values through eight lifecycle stages.
 
-**Reproduce** Repeat the live cycle and reduced-motion transition in both orientations where supported. Compare formatted value text and roles in stock and opt-in accessibility modes, and record full-size Wayland geometry.
+Label metrics and stock Meter semantics differ. The captured clock phases leave actual system preference notifications, full-size Wayland layout and physical frame presentation open.
 
-**Areas** visual, motion, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](indicators-verification.md#known-differences) · [#10](https://github.com/recelilious/chrovelleaf/issues/10) · [#259](https://github.com/recelilious/chrovelleaf/issues/259)
+**Reproduce** Exercise the real host preference notification and repeat at full size on Wayland. Compare formatted value text, label baselines and physical presentation timing.
+
+**Areas** visual, motion, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](indicators-verification.md#motion-lifecycle-from-the-crate-archive) · [#10](https://github.com/recelilious/chrovelleaf/issues/10)
 
 ## Menus and pickers
 
@@ -596,7 +598,7 @@ The comparison asserts interior and backdrop samples. Typography, warning glyphs
 
 **Reproduce** Exercise opening, focus restoration and animated dismissal in client-decorated windows. Compare full geometry, typography and shadows at 1× and 2× and capture real OS focus, UIA and AT-SPI roles.
 
-**Areas** visual, input, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](modal-provider-isolation.md#observed-results) · [#31](https://github.com/recelilious/chrovelleaf/issues/31)
+**Areas** visual, input, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](modal-provider-isolation.md#observed-results) · [#31](https://github.com/recelilious/chrovelleaf/issues/31) · [#272](https://github.com/recelilious/chrovelleaf/issues/272)
 
 ### Overlay exit timing and reversal
 
@@ -784,9 +786,9 @@ Remaining work covers desktop file-manager interoperability, projected WSLg Move
 - General Popover exit hit testing [#182](https://github.com/recelilious/chrovelleaf/issues/182)
 - Disclosure and Accordion interruption profiles [#201](https://github.com/recelilious/chrovelleaf/issues/201)
 - Interrupted Show all transitions [#236](https://github.com/recelilious/chrovelleaf/issues/236)
-- Match indeterminate progress cycles and preference changes [#259](https://github.com/recelilious/chrovelleaf/issues/259)
 - Windows IME placement for TextField and TextArea [#265](https://github.com/recelilious/chrovelleaf/issues/265)
 - Match the two-dimensional ColorArea gradient across channel pairs [#268](https://github.com/recelilious/chrovelleaf/issues/268)
+- Verify exiting collection actions inside a modal provider workspace [#272](https://github.com/recelilious/chrovelleaf/issues/272)
 
 Issue links reflect the 2026-12-03 acceptance review. The linked issue keeps its current status.
 
