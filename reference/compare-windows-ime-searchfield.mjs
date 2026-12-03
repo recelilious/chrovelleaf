@@ -269,6 +269,13 @@ function measure({probe, read}, type) {
   return {client, viewportOrigin, viewport, caret, first: first.bounds, insertion, panels, providers};
 }
 
+export function requireMatchingCandidateOffsets(browserPanels, nativePanels, origin) {
+  for (const [phase, name] of phases) {
+    assert.deepEqual(nativePanels[name].delta, browserPanels[name].delta,
+      `Candidate-to-caret offsets differ between Chromium and native SearchField at the ${origin} origin (${phase}).`);
+  }
+}
+
 function compare(browser, native, events) {
   assert.equal(browser.probe.layout, native.probe.layout);
   assert.equal(browser.probe.layout, '08040804');
@@ -276,6 +283,7 @@ function compare(browser, native, events) {
   assert.equal(native.probe.windowDpi, 96);
   const chromium = measure(browser, 'browser');
   const downstream = measure(native, 'native');
+  requireMatchingCandidateOffsets(chromium.panels, downstream.panels, browser.probe.moved ? 'moved' : 'base');
   const browserResult = browserActions(browser.probe.cases[0], chromium.viewportOrigin);
   const nativeResult = nativeActions(native.probe.cases[0], events);
   assert.deepEqual(nativeResult, {
