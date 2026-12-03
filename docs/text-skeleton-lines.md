@@ -44,7 +44,10 @@ The ordinary text widget still owns glyph layout and accessibility. The loading
 view briefly creates inert native layout probes. The caret position at the same
 byte offset under physical left and right alignment gives the unused width of
 the line. This uses Slint 1.19.1's own shaping, word breaks and alignment.
-The probes are discarded once the visible line boxes are known. Their paint
+Each measurement uses one snapshot of the text, typography and allocated
+size. A change to those inputs replaces any pending measurement, and only a
+result for the current inputs can update the line boxes. The probes are
+discarded once the visible line boxes are known. Their paint
 uses the shared `SkeletonSurface` radius, palette, shimmer phase and
 reduced-motion binding.
 
@@ -72,6 +75,7 @@ New-Item -ItemType Directory -Path $stage
 tar -xf "$receipts/package/chrovelleaf-0.1.0.crate" -C $stage
 node --input-type=module -e 'import {stageFixture} from "./tools/distribution/consumer.mjs"; stageFixture(process.cwd(), "content-consumer", process.argv[1], "chrovelleaf-0.1.0");' $stage
 cargo build --locked --manifest-path "$stage/fixture/Cargo.toml"
+cargo test --locked --manifest-path "$stage/fixture/Cargo.toml" text_skeleton_lines::races
 $fixture = Join-Path $env:CARGO_TARGET_DIR 'debug/chrovelleaf-content-consumer.exe'
 $env:SLINT_SCALE_FACTOR = '2'
 & E:/Dev/chrovelleaf/tools/with-desktop.ps1 -Program $fixture -ArgumentList @(
@@ -95,6 +99,13 @@ SLINT_SCALE_FACTOR=2 python3 -B tools/linux/smoke.py --require-exit \
 Compare both sets of Linux PNGs with the same Node command, using their respective
 output directories. On Windows, run `tools/check-content-uia.ps1 -Executable
 $fixture` under the desktop guard to check accessibility.
+
+The two Rust regressions use a controllable clock on the offscreen software
+renderer. They advance the measurement timer, change the inputs before drawing
+another frame, and check the painted rows. Resizing from 222 to 158 px at 28 px
+line height must show all three rows at y=3, 31 and 59. Increasing the line
+height from 28 to 34 px must show rows at y=6, 40 and 74. Before the fix the
+first sequence lost the final row and the second placed each row 3 px too high.
 
 ## Results
 

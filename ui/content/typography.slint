@@ -65,7 +65,7 @@ component TextAppearance inherits Rectangle {
             font-size: root.font-size,
             font-weight: root.font-weight,
             font-italic: root.font-italic,
-            line-height-factor: root.line-height-factor,
+            line-height-factor: root.line-height-factor >= 0 ? root.line-height-factor : 1,
             wrap: root.wrap,
             horizontal-alignment: root.horizontal-alignment,
             vertical-alignment: root.vertical-alignment,

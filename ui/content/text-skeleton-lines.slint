@@ -13,6 +13,12 @@ export struct TextSkeletonStyle {
     vertical-alignment: TextVerticalAlignment,
 }
 
+struct MeasurementInput {
+    width: length,
+    height: length,
+    style: TextSkeletonStyle,
+}
+
 struct SkeletonLine {
     x: length,
     y: length,
@@ -194,19 +200,27 @@ export component TextSkeletonLines inherits Rectangle {
     in property <bool> reduced-motion;
 
     private property <[SkeletonLine]> lines;
-    private property <bool> needs-measurement: true;
-    changed style => { needs-measurement = true; }
-    changed width => { needs-measurement = true; }
-    changed height => { needs-measurement = true; }
+    private property <MeasurementInput> current: {
+        width: self.width,
+        height: self.height,
+        style: self.style,
+    };
+    private property <MeasurementInput> measured-input;
+    private property <[MeasurementInput]> pending: current.width > 0px && current.height > 0px
+        && current != measured-input ? [current] : [];
     clip: true;
 
-    if needs-measurement && self.width > 0px && self.height > 0px: MeasureLines {
-        width: root.width;
-        height: root.height;
-        style: root.style;
+    // A replacement model discards the old probes even when both inputs need measurement.
+    // The timer and the line delegates use the same layout snapshot.
+    for input in pending: MeasureLines {
+        width: input.width;
+        height: input.height;
+        style: input.style;
         measured(lines) => {
-            root.lines = lines;
-            root.needs-measurement = false;
+            if (input == root.current) {
+                root.lines = lines;
+                root.measured-input = input;
+            }
         }
     }
 

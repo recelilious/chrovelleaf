@@ -8,6 +8,9 @@ use std::{
     time::{Duration, Instant},
 };
 
+#[cfg(test)]
+mod races;
+
 const SAMPLES: [&str; 12] = [
     "wrap",
     "resize",
@@ -68,7 +71,7 @@ fn frame(window: &TextSkeletonLinesWindow) -> SharedPixelBuffer<Rgba8Pixel> {
     window
         .window()
         .take_snapshot()
-        .expect("snapshot from winit software")
+        .expect("software window snapshot")
 }
 
 fn capture(
