@@ -285,3 +285,22 @@ The six release executables came from preview.7 source archive `d57d3dbb4520e15d
 | Fedora GNU x86_64 | Build dependency only | 214 | 92 | 192 |
 
 A package may contribute to both the runtime and the build. Each Windows PE import table contained 15 recorded names, including VCRUNTIME140 and Universal CRT API sets. Each Fedora ELF had five direct NEEDED entries for the dynamic loader, libc, Fontconfig, libgcc and libm. Independent native replays checked all six executables. Four entries in each full inventory retain their manual-review flags for legacy slash-separated manifest licenses: quick-error, rustc-hash, unicode-vo and version_check. The runtime fixture used the offscreen backend. macOS linking and the final distributor's choice of application features and binary license require separate evidence.
+
+### Review of the four legacy manifest declarations
+
+Both optimized menu inventories flagged the same four registry packages. Each published archive contains an explicit choice of MIT or Apache-2.0 and both license files. The table identifies the source of that choice. Cargo documents slash notation as deprecated. [Cargo manifest reference](https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields)
+
+| Package | Original declaration | Grant in the locked source |
+| --- | --- | --- |
+| quick-error 2.0.1 | `MIT/Apache-2.0` | [README.rst, lines 51–56](https://github.com/tailhook/quick-error/blob/25ab982bb0c43130ae48485151f4a232eeab7d0c/README.rst#L51-L56) |
+| rustc-hash 1.1.0 | `Apache-2.0/MIT` | [Library source header, lines 5–9](https://github.com/rust-lang-nursery/rustc-hash/blob/6fc9a706a9312ee801c7e77ca06c0782fa9eadef/src/lib.rs#L5-L9) |
+| unicode-vo 0.1.0 | `MIT/Apache-2.0` | [README.md, lines 18–25](https://github.com/RazrFalcon/unicode-vo/blob/f163f6cc40436cf793742607048273fbb8834fbd/README.md#L18-L25) |
+| version_check 0.9.5 | `MIT/Apache-2.0` | [README.md, lines 77–80](https://github.com/SergioBenitez/version_check/blob/d77ef9f27cc336719b2d839d09ee6635dd22f758/README.md#L77-L80) |
+
+The reviewed expression for those four archives is `MIT OR Apache-2.0`. The original inventory flags, manifest spelling and both notices are preserved. The review binds the archive, author-provided grant and notice digests to the two retained host inventories. [Machine-readable review](../research/release-licenses-menu-legacy-4afdc7c.json)
+
+Replay against either retained native proof directory and the directory containing the four published `.crate` files under Cargo's registry cache.
+
+```text
+node tools/release-licenses/legacy-menu-notices.mjs PROOF_DIRECTORY REGISTRY_CACHE_DIRECTORY
+```

@@ -193,6 +193,10 @@ const textFieldVerification = (status, observation, windowsOnly = []) => {
       'The separate X11 build ran on the WSLg server advertising XWAYLAND.']}
   };
 };
+const formReaderEvidence = [
+  'Isolated NVDA verified the localized Title error, restored help and the Notes error in pinned Chromium and both packaged Windows modes.',
+  'docs/form-validation-reader.md#observed-windows-endpoints',
+];
 const formValidationEvidence = (verification, observation) => Object.fromEntries(
   Object.entries(verification).map(([platform, result]) => {
     const section = platform === 'windows-winit' ? 'windows-uia' : 'fedora-wslg-at-spi';
@@ -808,7 +812,7 @@ add({
 add({
   Form: {
     verification: publicPartEvidence(formValidationEvidence(
-      textFieldVerification('behavior-tested', 'Compared first-invalid focus, both ordered submissions with duplicate names, and reset. The native fixture also exercises ARIA submission.'),
+      textFieldVerification('behavior-tested', 'Compared first-invalid focus, both ordered submissions with duplicate names, and reset. The native fixture also exercises ARIA submission.', formReaderEvidence),
       'Both packaged modes focused the first eligible editor, exposed the visible error and help, and passed correction, reset and ARIA submission.'), 'form', 'compared'),
     size: 'FormStyleProps.size', options: opts('FormStyleProps.isDisabled FormStyleProps.isEmphasized'),
     states: states('isDisabled isRequired isSkeleton'),
@@ -1350,7 +1354,7 @@ add({
   }),
   TextField: {
     verification: formValidationEvidence(
-      textFieldVerification('compared', 'Sampled idle, focus, invalid, disabled and size states. Directed caret, selection, clipboard and error/help checks passed.', ['Windows UI Automation exposed the label and placeholder. Held Enter submitted a valid form twice in the directed and browser fixtures.', 'The archived editor and visible pinned Chromium matched live Microsoft Pinyin candidate placement and IME-owned Return before and after a window move.', 'docs/windows-ime-editor-reference.md#observed-windows-endpoints']),
+      textFieldVerification('compared', 'Sampled idle, focus, invalid, disabled and size states. Directed caret, selection, clipboard and error/help checks passed.', ['Windows UI Automation exposed the label and placeholder. Held Enter submitted a valid form twice in the directed and browser fixtures.', 'The archived editor and visible pinned Chromium matched live Microsoft Pinyin candidate placement and IME-owned Return before and after a window move.', 'docs/windows-ime-editor-reference.md#observed-windows-endpoints', ...formReaderEvidence]),
       'The extended provider reported typed required and invalid states and switched the description target between help, missing value and server error.'),
     size: 'TextFieldProps.size', states: states('isDisabled isInvalid isRequired'),
     interaction: action('#prefix', 'Composes a single-line input with optional prefix, field label and validation messages.'),
@@ -1360,7 +1364,7 @@ add({
   },
   TextArea: {
     verification: formValidationEvidence(
-      textFieldVerification('compared', 'Sampled multiline height and field paint. Directed capped wheel and caret scrolling, line breaks and CJK editing were exercised.', ['The archived editor and visible pinned Chromium matched live Microsoft Pinyin placement and commit on an explicit later row, a soft wrap and a scrolled caret. The first Return committed preedit. The next inserted a line break.', 'docs/windows-ime-editor-reference.md#observed-windows-endpoints']),
+      textFieldVerification('compared', 'Sampled multiline height and field paint. Directed capped wheel and caret scrolling, line breaks and CJK editing were exercised.', ['The archived editor and visible pinned Chromium matched live Microsoft Pinyin placement and commit on an explicit later row, a soft wrap and a scrolled caret. The first Return committed preedit. The next inserted a line break.', 'docs/windows-ime-editor-reference.md#observed-windows-endpoints', ...formReaderEvidence]),
       'The extended provider reported the required multiline editor, switched its description target after failed submit and correction, and exposed it as the next eligible failure.'),
     size: 'TextFieldProps.size', states: states('isDisabled isInvalid isRequired'),
     interaction: action('#isFirefox', 'Composes the multiline editor with field semantics, label and validation and applies browser-specific textarea sizing treatment.'),
