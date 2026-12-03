@@ -8,7 +8,7 @@
     "31": "Popover, tooltip and dialogs",
     "33": "Menus and pickers",
     "39": "Drag, drop and file triggers",
-    "155": "Outgoing native X11 drag",
+    "155": "Remaining outgoing X11 drag verification",
     "165": "Table resize and keyboard gestures",
     "168": "Standard extended table and tree semantics setup"
   },
@@ -67,7 +67,7 @@
         "performance"
       ],
       "remaining": "WSLg and private Weston/Xvfb establish distinct virtual-display evidence. Native Linux desktop verification on Wayland and X11, physical timing, desktop IME and screen-reader delivery remain open.",
-      "check": "Build the candidate from the same archive and run the downstream consumer on real Wayland and X11 desktops. Record compositor and renderer, real focus and popup behavior, system IME and AT-SPI actions, and separate per-session time and latency receipts with named measurement endpoints.",
+      "check": "Build the candidate from the same archive and run the downstream consumer on real Wayland and X11 desktops. Record compositor and renderer, real focus and popup behavior, system IME and AT-SPI actions, and separate per-session time and latency receipts with named measurement endpoints. On physical X11, exercise the packaged outgoing drag with a desktop file manager and record the hardware input and presentation endpoints.",
       "targets": [
         "linux-native-wayland",
         "linux-native-x11"
@@ -296,8 +296,8 @@
           "visual",
           "accessibility"
         ],
-        "remaining": "The matched-font boundary differs by one pixel through native rounding. The sampled adapter trees do not establish what screen readers announce across replacement and recovery.",
-        "check": "Repeat matched-font width boundaries in both directions and run the screen reader through wide and compact forms while editing the active panel and moving the selection.",
+        "remaining": "The matched-font width boundary differs by one pixel through native rounding. Screen-reader announcements during the panel name change, focus recovery and selection still need direct checks.",
+        "check": "From a source checkout, run the stateful tabs-overflow profile. Repeat the matched-font boundaries in both directions and record screen-reader output as the single active panel changes its name and layout while the draft keeps focus.",
         "entries": [
           "Tabs",
           "Tab",
@@ -307,7 +307,8 @@
         "issues": [
           30
         ],
-        "source": "docs/disclosure-verification.md#responsive-horizontal-tabs"
+        "source": "docs/disclosure-verification.md#stateful-responsive-tabpanel",
+        "observed": "The 96c98c4 responsive example uses one public TabPanel per key. Windows and both Fedora WSLg protocols passed 71 pinned Chromium comparisons and five width boundaries. The draft abc, caret offset 2, three local edits and keyboard focus survived 320px to 110px to 320px. Windows UIA and WSLg AT-SPI confirmed the Draft field stayed under the same stock panel as its accessible name changed, and all 12 WSLg runs recorded software frames."
       },
       {
         "id": "disclosure-speech",
@@ -599,7 +600,7 @@
           "input",
           "accessibility"
         ],
-        "remaining": "Incoming adapters have scoped Win32, X11 and Wayland tests. Outgoing X11 is tracked separately. Incoming system text, non-file URIs, desktop drag announcements and projected Wayland drag breadth remain open.",
+        "remaining": "Incoming adapters have scoped Win32, X11 and Wayland tests. Incoming system text, non-file URIs, desktop drag announcements and projected Wayland drag breadth remain open. The outgoing X11 results and remaining checks are tracked below.",
         "check": "Run two clients with Unicode text and URI payloads. Check enter, re-entry, accept/reject, Escape, completion count, payload identity and OS action negotiation. Capture stock and feature-enabled receipts separately.",
         "entries": [
           "DragPreview",
@@ -624,12 +625,12 @@
       },
       {
         "id": "x11-drag-source",
-        "title": "Outgoing X11 drag to a native peer",
+        "title": "Outgoing X11 desktop interoperability and WSLg extensions",
         "areas": [
           "input"
         ],
-        "remaining": "The current X11 receipt verifies incoming files. Native outgoing text and file payload delivery to a separate X11 client remains tracked in #155.",
-        "check": "Exercise the selection offer between packaged sender and peer clients on XWayland and private X.Org. Record advertised targets, matching Unicode file paths, negotiated action, one completion, cancellation and cleanup.",
+        "remaining": "Remaining work covers desktop file-manager interoperability, projected WSLg Move, Link, proxy, destroyed-window and timeout cases, and native X11 desktop input and presentation latency.",
+        "check": "From a source checkout, build the archived transfer example with the x11-drag-source feature. Try Unicode text and file drops with a desktop file manager, then run the extended modes on projected WSLg and record negotiation and terminal cleanup. Record physical desktop timing under the separate native Linux runtime check.",
         "targets": [
           "linux-wslg-xwayland"
         ],
@@ -640,7 +641,8 @@
         "issues": [
           155
         ],
-        "source": "docs/transfer.md#local-platform-evidence"
+        "source": "docs/transfer.md#local-platform-evidence",
+        "observed": "From the audited de2518e archive, private Fedora X.Org Xvfb 21.1.26 passed all six XDND modes, including Move, Link through a proxy, peer destruction and both timeouts. Fedora WSLg XWayland 24.1.6 passed the basic six-outcome sequence with separate mapped source and recipient processes. The fd06807 foreground RAIL check passed twice, each with one Win32 Escape cancellation followed by a fresh Copy."
       }
     ],
     "tables": [

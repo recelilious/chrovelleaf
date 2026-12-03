@@ -45,6 +45,13 @@ test('generation is deterministic and every rendered evidence or gap link resolv
   const markdown = renderReleaseAcceptance(index);
   assert.equal(markdown, renderReleaseAcceptance(buildReleaseAcceptance(root)));
   assert.equal(markdown, read('docs/release-acceptance.md').replace(/\r\n/g, '\n'));
+  const familyChecks = index.families.reduce((total, family) => total + family.gaps.length, 0);
+  assert.ok(markdown.includes(index.count + ' pinned import names across ' + index.families.length + ' families'));
+  assert.ok(markdown.includes(familyChecks + ' family checks and ' +
+    (index.availableGaps.length + index.physicalGaps.length) + ' shared checks are reused'));
+  const transfer = index.families.find(family => family.id === 'transfer');
+  const x11 = transfer.gaps.find(gap => gap.id === 'x11-drag-source');
+  assert.ok(markdown.includes('**Recorded evidence** ' + x11.observed + '\n\n' + x11.remaining));
   const headings = new Set([...markdown.matchAll(/^#{1,6} (.+)$/gm)].map(([, title]) => headingId(title)));
   for (const [, anchor] of markdown.matchAll(/\]\(#([\w-]+)\)/g)) assert.ok(headings.has(anchor), anchor);
   const references = new Set([...markdown.matchAll(/^\[(evidence-\d+)\]: (.+)$/gm)].map(([, key, path]) => {

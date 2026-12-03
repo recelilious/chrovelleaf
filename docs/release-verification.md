@@ -16,7 +16,7 @@ Separately built Windows, Fedora WSLg Wayland and Fedora WSLg XWayland consumers
 
 ## Remaining acceptance work
 
-Use the [release acceptance index](release-acceptance.md) to find family contracts, evidence for each import, remaining checks on available hosts, and physical desktop work. Regenerate it after changes to scoped evidence or remaining checks.
+From a source checkout, open the [release acceptance index](release-acceptance.md) to find family contracts, scoped evidence for each import, remaining checks on available hosts, and physical desktop work. The import rows share family and cross-platform checks. Regenerate the index after changes to scoped evidence or remaining checks.
 
 ~~~sh
 node tools/release-acceptance.mjs
