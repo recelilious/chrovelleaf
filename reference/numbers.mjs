@@ -331,6 +331,34 @@ async function mixedFocus(theme) {
   return trace;
 }
 
+async function siblingModality() {
+  const page = await makePage('light', 1, '?focus');
+  const editor = page.getByRole('textbox', {name: 'Amount'});
+  const sibling = page.locator('#after-amount');
+  const bounds = await sibling.boundingBox();
+  const focus = target => target.evaluate(el => el.focus());
+  const sample = async () => {
+    const {active, outlines} = await focusSample(page);
+    return [active === 'editor', active === 'next', outlines[0]];
+  };
+  await focus(sibling);
+  await page.keyboard.press('Escape');
+  await focus(editor);
+  const keyboardEntry = await sample();
+  await page.mouse.move(bounds.x + 2, bounds.y + 2);
+  const pointerWhileFocused = await sample();
+  await focus(sibling);
+  await page.mouse.move(bounds.x + 4, bounds.y + 2);
+  await focus(editor);
+  const pointerEntry = await sample();
+  await focus(sibling);
+  await page.keyboard.press('Escape');
+  await focus(editor);
+  const keyboardReturn = await sample();
+  await page.context().close();
+  return {keyboardEntry, pointerWhileFocused, pointerEntry, keyboardReturn};
+}
+
 async function focusLifecycle(theme) {
   const page = await makePage(theme, 1, '?focus');
   const amount = page.getByRole('textbox', {name: 'Amount'});
@@ -719,7 +747,7 @@ async function checkRegressions() {
 try {
   if (process.argv.includes('--mixed-focus-only')) {
     const mixed = {reference: {version: s2.version, commit: s2.commit, chromium: browser.version()},
-      light: await mixedFocus('light'), dark: await mixedFocus('dark')};
+      light: await mixedFocus('light'), dark: await mixedFocus('dark'), sibling: await siblingModality()};
     await writeFile(join(output, 'browser-mixed-focus.json'), JSON.stringify(mixed, null, 2) + '\n');
   } else if (process.argv.includes('--stepper-repeat-only')) {
     const repeat = {reference: {version: s2.version, commit: s2.commit, chromium: browser.version()},

@@ -163,7 +163,7 @@ Update the property from the host's input path before invoking focus or forwardi
 
 #### Stepper-to-editor transfer and disable
 
-The mixed trace visits the editor directly, after a stepper, after an editor–stepper round trip, and after visiting an outside control. It also covers explicit blur and a draft of `6` over a committed `3`, with and without an earlier stepper focus. At DPR 1 the locked Chromium 141.0.7390.37, S2 1.8.2 and React Aria 3.53.1 produce 70 observations across light and dark. Each records focus ownership, the text, the committed value, callbacks, and the left edge of the outline and body border. The browser records trusted blur and focusout when disabling the editor. It discards the draft without a value callback.
+The mixed trace visits the editor directly, after a stepper, after an editor–stepper round trip, and after visiting an outside control. It also covers explicit blur and a draft of `6` over a committed `3`, with and without an earlier stepper focus. At DPR 1 the locked Chromium 141.0.7390.37, S2 1.8.2 and React Aria 3.53.1 produce 70 observations across light and dark. Each records focus ownership, the text, callbacks, and the left edge of the outline and body border. The browser records trusted blur and focusout when disabling the editor. It discards the draft without a value callback.
 
 React Aria's `dist/private/interactions/useFocusWithin.mjs` installs its synthetic-blur observer only on entry to the group. Its `dist/private/interactions/utils.mjs` observer watches the initial native target and disconnects when that target blurs. After a transfer within the group, disabling the input leaves stale group focus styling even though the document body owns focus. Browser screenshots confirm a 2 px blue outline at 2 px offset and, on re-enable, a focused body border. The native component discards the draft and clears the outline on disable. It has a neutral border on re-enable until focus returns. The comparator checks these deliberate rendering differences against both captures, along with the shared behavior. It separately records Slint 1.19.1's generated `focus()` forwarding to the next focusable item when the disabled editor rejects focus. The explicitly guarded `focus-editor()` preserves the existing focus owner.
 
@@ -182,6 +182,7 @@ cargo build --locked --features winit-repeat-probe --manifest-path examples/numb
 ```
 
 Use a fresh local output directory for the winit probe. Numeric `--isolated` and `--capture` emit `native-mixed-light.tsv` and `native-mixed-dark.tsv` in their output directory.
+Pass the probe's `winit-modality.log` as the optional third argument to the comparator to check the four plain-sibling observations against Chromium.
 
 ## Known differences
 
