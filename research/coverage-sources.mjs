@@ -225,6 +225,7 @@ const accordionPartsVerification = observation => Object.fromEntries(
 );
 
 const pickerPopupTimes = 'docs/picker-popup-time-verification.md#desktop-results';
+const pickerDateTimeBounds = 'docs/picker-date-time-bounds-verification.md#desktop-results';
 const dateVerification = (observation, ...evidence) => ({
   'windows-winit': {
     status: 'compared', evidence: ['docs/dates-verification.md#windows-results',
@@ -679,7 +680,7 @@ add({
     theme: spectrum('#isPunctuation', 'Uses field border and focus roles with separate label, segment and validation treatments.')
   },
   DatePicker: {
-    verification: dateVerification('Matched date commit, Escape return to the editable segment and the host-resolved DST boundary. Compared the light/dark field and open two-month popover.', pickerPopupTimes),
+    verification: dateVerification('Matched date commit, Escape return to the editable segment and the host-resolved DST boundary. Compared the light/dark field, open two-month popover and full date-time bounds.', pickerPopupTimes, pickerDateTimeBounds),
     size: 'DatePickerProps.size', options: opts('DatePickerProps.maxVisibleMonths'),
     states: states('isOpen isDisabled isInvalid isRequired isPressed'),
     interaction: action('#maxVisibleMonths', 'Connects segmented date input to a calendar overlay and constrains the visible month count.'),
@@ -688,7 +689,7 @@ add({
     theme: spectrum('#isInvalid', 'Uses field and trigger chrome with validation and keyboard focus, plus the popover surface.')
   },
   DateRangePicker: {
-    verification: dateVerification('Matched staggered endpoint commit and chronological ordering. Compared the light/dark field and open popover with a provisional range.', pickerPopupTimes),
+    verification: dateVerification('Matched staggered endpoint commit and chronological ordering. Compared the light/dark field, provisional range and complete bounds for both endpoints.', pickerPopupTimes, pickerDateTimeBounds),
     size: 'DateRangePickerProps.size', options: opts('DateRangePickerProps.maxVisibleMonths'),
     states: states('isOpen isDisabled isInvalid isRequired'),
     interaction: action('#RangeCalendar', 'Composes start/end date segments with a range calendar in a popover.'),

@@ -70,7 +70,7 @@ function PopupTimeApp() {
   const placeholder = parse(options.get('placeholder')) ?? (timed ? new CalendarDateTime(2024, 2, 28, 8, 20, 35) : today);
   const [value, setValue] = React.useState(options.has('blank') ? null : kind === 'range' ? {start, end} : start);
   const [bounds, setBounds] = React.useState({minValue: parse(options.get('min')), maxValue: parse(options.get('max'))});
-  const form = options.has('validation') ? {validationBehavior: options.get('validation')} : {};
+  const form = options.has('validation') ? {validationBehavior: options.get('validation')} : null;
   window.setPickerTimeHour = hour => setValue(kind === 'single' ? start.set({hour}) : {start: start.set({hour}), end});
   window.replaceBoundsFixture = ({min, max, start, end}) => {
     if (min !== undefined || max !== undefined) {
