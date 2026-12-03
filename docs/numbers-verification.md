@@ -175,6 +175,19 @@ Slint 1.19.1's `Cargo.toml` defines `unstable-winit-030` in terms of full `backe
 
 The WSLg `--capture` runs use fixture-directed events to compare the focus lifecycle and pixels. Verifying the window hook on either WSLg protocol additionally requires input sent through the projected window, a protocol witness, and pre-dispatch records for cursor motion and Escape while a plain sibling participates in the same focus sequence. The focus commands used by the test must avoid injecting another input event. Physical input hardware is outside this check.
 
+Check the protocol features before building. Use the pinned backend accessor compiled by `window-input` with the default `winit` profile or with one explicit protocol. Build independently from the audited archive with the archive staging recipe above. Run only the graphical checks through the shared desktop lock.
+
+```sh
+# Inside Fedora, once for each of wayland and x11.
+cargo tree --locked --no-default-features --features "$protocol,window-input" \
+    --manifest-path examples/numbers/Cargo.toml -e features -i i-slint-backend-winit
+cargo build --locked --no-default-features --features "$protocol,winit-repeat-probe" \
+    --manifest-path "$staged/fixture/Cargo.toml"
+python3 -B tools/linux/check-numberfield-wslg-input.py "$protocol" "$exe" "$new_input_dir"
+```
+
+The projected probe uses the existing RAIL input helper on a newly owned, title-matched window. It sends Windows cursor motion and Escape through WSLg and checks the winit events, including cursor coordinates over the plain sibling and Escape while that sibling owns focus. Wayland requires recorded `wl_pointer.motion` and `wl_keyboard.key` messages. XWayland requires a reported X11 window ID that belongs to the client on the projected X server. The probe emits `protocol-input.json`, `rail-actions.jsonl`, `native-wire.log` and `winit-modality.log`.
+
 ```powershell
 node reference/numbers.mjs --mixed-focus-only
 node reference/compare-numberfield-mixed-focus.mjs <native-output> <browser-output>

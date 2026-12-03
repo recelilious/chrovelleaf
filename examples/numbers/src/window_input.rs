@@ -1,9 +1,9 @@
 use crate::{NumbersExample, NumericFocusModality, NumericStepperRepeatState};
-use slint::winit_030::winit::{
+use i_slint_backend_winit::winit::{
     event::{ElementState, KeyEvent, WindowEvent},
     keyboard::{Key, KeyCode, ModifiersState, NamedKey, PhysicalKey},
 };
-use slint::winit_030::{EventResult, WinitWindowAccessor};
+use i_slint_backend_winit::{EventResult, WinitWindowAccessor};
 use slint::ComponentHandle;
 
 pub struct WindowInput {

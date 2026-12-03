@@ -1,6 +1,11 @@
 use crate::{window_input::WindowInput, NumericBehavior};
 use i_slint_backend_testing::ElementHandle;
-use slint::winit_030::{EventResult, WinitWindowAccessor};
+use i_slint_backend_winit::winit::{
+    event::WindowEvent,
+    keyboard::{Key, NamedKey},
+    raw_window_handle::{HasWindowHandle, RawWindowHandle},
+};
+use i_slint_backend_winit::{EventResult, WinitWindowAccessor};
 use slint::{ComponentHandle, Timer, TimerMode};
 use std::{
     fs,
@@ -17,7 +22,7 @@ fn append(path: &Path, message: impl std::fmt::Display) {
     .unwrap();
 }
 
-pub fn run(output: PathBuf) -> Result<(), Box<dyn std::error::Error>> {
+pub fn run(output: PathBuf, frameless: bool) -> Result<(), Box<dyn std::error::Error>> {
     fs::create_dir_all(&output)?;
     let log = output.join("winit-modality.log");
     let command = output.join("command.txt");
@@ -26,6 +31,7 @@ pub fn run(output: PathBuf) -> Result<(), Box<dyn std::error::Error>> {
     let app = NumericBehavior::new()?;
     app.invoke_configure();
     app.set_focus_fixture(true);
+    app.set_frameless(frameless);
     let mut state = WindowInput::default();
     app.set_window_modality(state.modality);
     app.set_window_stepper_repeat(state.repeat.clone());
@@ -33,6 +39,25 @@ pub fn run(output: PathBuf) -> Result<(), Box<dyn std::error::Error>> {
     let event_log = log.clone();
     app.window().on_winit_window_event(move |_, event| {
         if let Some(app) = weak.upgrade() {
+            let sibling = app.get_after_focused();
+            match event {
+                WindowEvent::CursorMoved { position, .. } => {
+                    let (x, y) = (position.x, position.y);
+                    append(&event_log, format_args!("cursor {x:.1} {y:.1} {sibling}"));
+                }
+                WindowEvent::KeyboardInput {
+                    event,
+                    is_synthetic,
+                    ..
+                } if event.logical_key == Key::Named(NamedKey::Escape) => {
+                    let state = event.state;
+                    append(
+                        &event_log,
+                        format_args!("escape {state:?} {is_synthetic} {sibling}"),
+                    );
+                }
+                _ => {}
+            }
             let previous = state.modality;
             if state.observe(event) {
                 app.set_window_modality(state.modality);
@@ -45,11 +70,33 @@ pub fn run(output: PathBuf) -> Result<(), Box<dyn std::error::Error>> {
         EventResult::Propagate
     });
     app.show()?;
+    let weak = app.as_weak();
+    let ready_log = log.clone();
+    slint::spawn_local(async move {
+        let app = weak.unwrap();
+        let window = app
+            .window()
+            .winit_window()
+            .await
+            .expect("winit fixture window");
+        let protocol = match window
+            .window_handle()
+            .expect("native fixture window")
+            .as_raw()
+        {
+            RawWindowHandle::Wayland(_) => "wayland".into(),
+            RawWindowHandle::Xlib(handle) => format!("x11 {:#x}", handle.window),
+            RawWindowHandle::Xcb(handle) => format!("x11 {:#x}", handle.window),
+            RawWindowHandle::Win32(_) => "win32".into(),
+            other => format!("{other:?}"),
+        };
+        append(&ready_log, format_args!("protocol {protocol}"));
+        append(&ready_log, "ready");
+    })?;
     let target = ElementHandle::find_by_accessible_label(&app, "Amount")
         .next()
         .expect("Amount editor");
     let y = (target.absolute_position().y + target.size().height / 2.).round() as usize;
-    append(&log, "ready");
 
     // A timer lets the external witness ask the host to move focus without
     // injecting another input event that would change the window modality.
