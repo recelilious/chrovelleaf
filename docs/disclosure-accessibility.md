@@ -10,7 +10,13 @@ The extended adapter uses the actual title button and its heading wrapper. Each 
 
 On Windows 11 build 26200.8655, the existing `Settings` fixture exposed a button and its name, the expanded state and the `Inside` child of the expanded panel. `Expand()` opened the panel. `Collapse()` returned `S_OK` and left it expanded. The archive consumer reproduced this with the standalone `Network` title. It also verified the absence of Heading, ControllerFor and LabeledBy in stock UIA. The stand-alone region retained its separate native group around the body.
 
-Extended UIA exposed the headings with levels 2, 3, 4 and 5 while preserving each actionable button and its author ID. Native Expand and Collapse changed state and committed once per action. `ControllerFor` returned the body’s own panel and `LabeledBy` returned the exact title button. The nested panel had its own pair. Two identically named Accordion titles controlled their own keyed panels. Opening the second retired the first panel and its relation. The disabled trigger stayed closed. The existing Divider, Heading, Meter and Checkbox UIA probes passed in both modes.
+Extended UIA exposed the headings with levels 2, 3, 4 and 5 while preserving each actionable button and its author ID. Native Expand and Collapse changed state and committed once per action. `ControllerFor` returned the body’s own panel and `LabeledBy` returned the exact title button. The nested panel had its own pair. Two identically named Accordion titles controlled their own keyed panels. Opening the second retired the first panel and its relation. The disabled trigger stayed closed. The existing Divider, Heading, Meter and Checkbox UIA probes passed in both modes. The archived extended menus consumer also passed its UIA regression.
+
+The dynamic UIA checks reordered the two identically named titles with Beta expanded. The Beta relationship still pointed to its own panel after reorder. Removing the open panel removed the relation and left the title expanded without a commit. A separate Disclosure with two titles and one visible panel exposed zero relationships for the ambiguous pair. Stock exposed the same state and content changes with empty native relationships throughout.
+
+## Fedora WSLg AT-SPI
+
+On Fedora 44 with AT-SPI 2.60.6, both modes opened and closed via the native default Action on Wayland and XWayland. Stock exposed the title button and content group. Extended exposed named headings, their levels, expanded state, the requested region and native ControllerFor and LabelledBy. Nested disclosures and the duplicate Accordion title names resolved to separate targets in the extended tree. Disabled activation left the panel closed.
 
 ## Reproduce from the archive
 
@@ -64,3 +70,13 @@ $helper = 'E:/Dev/chrovelleaf/tools/with-linux.ps1'
 ```
 
 Replay the upstream DOM checks with `node reference/capture-disclosure.mjs <output>` after installing the locked reference dependencies. Read `disclosureSemantics` in the resulting `browser.json`.
+
+## Verify overlay composition
+
+Run `node --test tools/native-semantics/composition.test.mjs` with the locked Cargo source archives in the local cache. The test creates a fresh Chrovelleaf archive, runs the standard extended table and tree preparer, and checks that the staged Slint and AccessKit sources contain the Disclosure, table and tree additions together. A failed exact patch anchor fails the preparation step.
+
+The Windows composition check used the external consumer prepared by `tools/table-accessibility/prepare.mjs`. The augmented test window exposed the Inventory table, Folders tree and a Disclosure in one UIA tree. UIA Expand and Collapse changed the Disclosure's state, with both relationships verified while open. The same window passed the existing table and tree checks for cell coordinates, levels, navigation, selection, sort and scrolling.
+
+## Scope of the probes
+
+The external native fixture uses a 420 × 610 logical-pixel frameless window, winit with software rendering, system fonts and reduced motion. The archive audit verified 160 member files. Screen-reader announcements, braille, desktop focus requests, focus transitions during animated exits, macOS and Linux outside WSLg remain unverified. AT-SPI uses its default Action for the trigger. The pinned bridge does not publish Slint author IDs, and the probe checks keyed ownership through native target objects, author descriptions, title order and distinct panel content.

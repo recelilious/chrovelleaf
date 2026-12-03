@@ -24,13 +24,25 @@ def named(nodes, name):
 
 
 def title(nodes, identifier):
-    matches = [node for node in nodes if node.get_attributes().get("id") == identifier]
-    require(len(matches) == 1, f"Expected one title with author ID {identifier}, found {len(matches)}")
+    name, description, count = {
+        "network-title": ("Network", None, 1),
+        "proxy-title": ("Proxy", None, 1),
+        "alpha-title": ("Advanced", "alpha", 2),
+        "beta-title": ("Advanced", "beta", 2),
+        "locked-title": ("Unavailable", "locked", 1),
+        "ambiguous-primary": ("Ambiguous primary", None, 1),
+        "ambiguous-secondary": ("Ambiguous secondary", None, 1),
+    }[identifier]
+    matches = [node for node in named(nodes, name) if node.get_role().value_nick == "button"]
+    require(len(matches) == count, f"Expected {count} buttons named {name}, found {len(matches)}")
+    if description is not None:
+        matches = [node for node in matches if node.get_description() == description]
+    require(len(matches) == 1, f"Expected one button for {identifier}")
     return matches[0]
 
 
 def targets(node, kind):
-    return [relation.get_target(index) for relation in node.get_relation_set()
+    return [relation.get_target(index) for relation in (node.get_relation_set() or [])
             if relation.get_relation_type().value_nick == kind
             for index in range(relation.get_n_targets())]
 
@@ -69,7 +81,7 @@ def inspect(process, initial, _expected, extended):
         parent = trigger.get_parent()
         require((parent.get_role().value_nick == "heading") == extended, "wrong heading role")
         if extended:
-            require(parent.get_name() == name and parent.get_attributes().get("level") == str(level),
+            require(parent.get_name() == name and (parent.get_attributes() or {}).get("level") == str(level),
                     "wrong heading name or level")
         return trigger
 
@@ -81,7 +93,7 @@ def inspect(process, initial, _expected, extended):
     def action(trigger):
         require(trigger.get_n_actions() == 1 and trigger.do_action(0), "native action failed")
 
-    def open_trigger(nodes, identifier, panel_name, content):
+    def open_trigger(nodes, identifier, panel_name, content, paired=True):
         trigger = title(nodes, identifier)
         expanded(trigger, False)
         relationships(trigger, None, extended)
@@ -93,7 +105,7 @@ def inspect(process, initial, _expected, extended):
         body, = named(nodes, content)
         panel = body.get_parent()
         require(panel.get_name() == panel_name, "wrong panel name")
-        relationships(trigger, panel, extended)
+        relationships(trigger, panel, extended and paired)
         return nodes, trigger, panel
 
     check_title(initial, "network-title", "Network", 4)
@@ -128,12 +140,31 @@ def inspect(process, initial, _expected, extended):
     require(len(named(beta, "Accordion commits 2")) == 1, "disabled attempt or expansion double-committed")
     expanded(title(beta, "alpha-title"), False)
     relationships(title(beta, "alpha-title"), None, extended)
+    reverse, = named(beta, "Reverse accordion rows")
+    action(reverse)
+    reordered = wait("reorder duplicate titles", lambda nodes:
+                     [node.get_description() for node in named(nodes, "Advanced")
+                      if node.get_role().value_nick == "button"] == ["beta", "alpha"])
+    beta_title = check_title(reordered, "beta-title", "Advanced", 5)
+    expanded(beta_title, True)
+    beta_body, = named(reordered, "beta contents")
+    relationships(beta_title, beta_body.get_parent(), extended)
+    relationships(title(reordered, "alpha-title"), None, extended)
+    remove, = named(reordered, "Remove Beta panel")
+    action(remove)
+    removed = wait("remove active panel", lambda nodes:
+                   not named(nodes, "beta contents") and bool(named(nodes, "Accordion commits 2")))
+    beta_title = title(removed, "beta-title")
+    expanded(beta_title, True)
+    relationships(beta_title, None, extended)
     action(beta_title)
     closed = wait("close keyed accordion", lambda nodes:
                   not named(nodes, "beta contents") and bool(named(nodes, "Accordion commits 3")))
     expanded(title(closed, "beta-title"), False)
     relationships(title(closed, "beta-title"), None, extended)
-    print("Duplicate titles, distinct keyed relationships, single expansion, disabled action and commit count verified.")
+    ambiguous, _, _ = open_trigger(closed, "ambiguous-primary", "Ambiguous panel", "Ambiguous contents", paired=False)
+    relationships(title(ambiguous, "ambiguous-secondary"), None, extended)
+    print("Duplicate titles, keyed reorder, panel removal, ambiguous pair, disabled action and commits verified.")
 
 
 if __name__ == "__main__":

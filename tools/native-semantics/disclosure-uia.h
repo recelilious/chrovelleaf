@@ -35,6 +35,13 @@ bool disclosure_expanded(IUIAutomationExpandCollapsePattern* pattern) {
     return state == ExpandCollapseState_Expanded;
 }
 
+void invoke_disclosure_button(IUIAutomationElement* button) {
+    ComPtr<IUIAutomationInvokePattern> invoke;
+    check(button->GetCurrentPatternAs(UIA_InvokePatternId, IID_PPV_ARGS(&invoke)), "get fixture Invoke pattern");
+    require(invoke.Get(), "missing fixture Invoke pattern");
+    check(invoke->Invoke(), "invoke fixture model action");
+}
+
 void disclosure_relationships(IUIAutomation* uia, IUIAutomationElement* button,
                               IUIAutomationElement* panel, bool extended) {
     ComPtr<IUIAutomationElementArray> controls;
@@ -86,7 +93,7 @@ void verify_disclosure(IUIAutomation* uia, DWORD pid, bool extended) {
         return button;
     };
     auto panel_after_expand = [&](IUIAutomationElement* trigger, const wchar_t* content_name,
-                                  const wchar_t* panel_name) {
+                                  const wchar_t* panel_name, bool paired = true) {
         auto pattern = disclosure_pattern(trigger);
         require(!disclosure_expanded(pattern.Get()), "trigger starts expanded");
         disclosure_relationships(uia, trigger, nullptr, extended);
@@ -99,7 +106,7 @@ void verify_disclosure(IUIAutomation* uia, DWORD pid, bool extended) {
         }, "Expand did not reveal panel content");
         auto panel = parent(content.Get());
         require(get_text(panel.Get(), UIA_NamePropertyId) == panel_name, "wrong panel name");
-        disclosure_relationships(uia, trigger, panel.Get(), extended);
+        disclosure_relationships(uia, trigger, panel.Get(), extended && paired);
         return pattern;
     };
     auto network = title(L"network-title", L"Network", HeadingLevel4);
@@ -136,11 +143,41 @@ void verify_disclosure(IUIAutomation* uia, DWORD pid, bool extended) {
     auto locked_pattern = disclosure_pattern(locked.Get());
     require(FAILED(locked_pattern->Expand()), "disabled Expand was accepted");
     auto alpha_pattern = panel_after_expand(alpha.Get(), L"alpha contents", L"Alpha panel");
-    auto beta_pattern = panel_after_expand(beta.Get(), L"beta contents", L"Beta panel");
+    panel_after_expand(beta.Get(), L"beta contents", L"Beta panel");
     require(!disclosure_expanded(alpha_pattern.Get()), "single accordion mode must close the previous key");
     named(uia, window.Get(), UIA_NamePropertyId, L"alpha contents", 0);
     named(uia, window.Get(), UIA_NamePropertyId, L"Locked panel", 0);
     disclosure_relationships(uia, alpha.Get(), nullptr, extended);
+    named(uia, window.Get(), UIA_NamePropertyId, L"Accordion commits 2");
+
+    invoke_disclosure_button(named(uia, window.Get(), UIA_NamePropertyId, L"Reverse accordion rows").Get());
+    VARIANT button_type{};
+    button_type.vt = VT_I4;
+    button_type.lVal = UIA_ButtonControlTypeId;
+    ComPtr<IUIAutomationCondition> button_condition, advanced_button;
+    const auto advanced_name = text_condition(uia, UIA_NamePropertyId, L"Advanced");
+    check(uia->CreatePropertyCondition(UIA_ControlTypePropertyId, button_type, &button_condition),
+          "query native button role");
+    check(uia->CreateAndCondition(advanced_name.Get(), button_condition.Get(), &advanced_button),
+          "query the duplicate accordion title buttons");
+    wait_for_disclosure([&] {
+        ComPtr<IUIAutomationElement> first;
+        check(window->FindFirst(TreeScope_Descendants, advanced_button.Get(), &first), "find reordered first title");
+        return first.Get() && get_text(first.Get(), UIA_AutomationIdPropertyId) == L"beta-title";
+    }, "accordion rows did not reorder");
+    beta = title(L"beta-title", L"Advanced", HeadingLevel5);
+    alpha = title(L"alpha-title", L"Advanced", HeadingLevel2);
+    auto beta_pattern = disclosure_pattern(beta.Get());
+    require(disclosure_expanded(beta_pattern.Get()), "reordering lost the expanded key");
+    auto beta_panel = parent(named(uia, window.Get(), UIA_NamePropertyId, L"beta contents").Get());
+    require(get_text(beta_panel.Get(), UIA_NamePropertyId) == L"Beta panel", "wrong panel after reordering");
+    disclosure_relationships(uia, beta.Get(), beta_panel.Get(), extended);
+    disclosure_relationships(uia, alpha.Get(), nullptr, extended);
+    invoke_disclosure_button(named(uia, window.Get(), UIA_NamePropertyId, L"Remove Beta panel").Get());
+    wait_for_disclosure([&] { return !find_disclosure_name(uia, window.Get(), L"beta contents"); },
+                        "removed panel still published in the native tree");
+    require(disclosure_expanded(beta_pattern.Get()), "removing the panel committed a title action");
+    disclosure_relationships(uia, beta.Get(), nullptr, extended);
     named(uia, window.Get(), UIA_NamePropertyId, L"Accordion commits 2");
     if (extended) {
         check(beta_pattern->Collapse(), "native keyed accordion Collapse");
@@ -149,5 +186,9 @@ void verify_disclosure(IUIAutomation* uia, DWORD pid, bool extended) {
         disclosure_relationships(uia, beta.Get(), nullptr, extended);
         named(uia, window.Get(), UIA_NamePropertyId, L"Accordion commits 3");
     }
-    std::puts("Accordion duplicate titles, keyed panel isolation, disabled action and exact commit count checked.");
+    auto primary = title(L"ambiguous-primary", L"Ambiguous primary", HeadingLevel3);
+    auto secondary = title(L"ambiguous-secondary", L"Ambiguous secondary", HeadingLevel3);
+    panel_after_expand(primary.Get(), L"Ambiguous contents", L"Ambiguous panel", false);
+    disclosure_relationships(uia, secondary.Get(), nullptr, extended);
+    std::puts("Duplicate titles, keyed reorder, panel removal, ambiguous pair, disabled action and commits checked.");
 }

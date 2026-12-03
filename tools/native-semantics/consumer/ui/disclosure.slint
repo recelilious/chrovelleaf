@@ -3,13 +3,25 @@
 import { Accordion, AccordionItem, AccordionItemTitle, AccordionItemPanel, Button,
     ChrovelleafTheme, Disclosure, DisclosureHeader, DisclosureTitle, DisclosurePanel } from "@chrovelleaf";
 
+struct DisclosureProbeRow {
+    key: string, id: string, level: int, title: string, panel: string, enabled: bool,
+}
+
 export component DisclosureSemantics inherits Window {
     title: "Chrovelleaf native semantics";
     no-frame: true;
     width: 420px;
-    height: 470px;
+    height: 610px;
     private property <int> disclosure-commits;
     private property <int> accordion-commits;
+    private property <bool> reversed;
+    private property <bool> beta-panel-present: true;
+    private property <DisclosureProbeRow> alpha:
+        { key: "alpha", id: "alpha-title", level: 2, title: "Advanced", panel: "Alpha panel", enabled: true };
+    private property <DisclosureProbeRow> beta:
+        { key: "beta", id: "beta-title", level: 5, title: "Advanced", panel: "Beta panel", enabled: true };
+    private property <DisclosureProbeRow> locked:
+        { key: "locked", id: "locked-title", level: 3, title: "Unavailable", panel: "Locked panel", enabled: false };
     init => { ChrovelleafTheme.reduced-motion = true; }
 
     VerticalLayout {
@@ -18,6 +30,11 @@ export component DisclosureSemantics inherits Window {
         Button { text: "Ordinary button"; }
         Text { text: "Disclosure commits " + root.disclosure-commits; }
         Text { text: "Accordion commits " + root.accordion-commits; }
+        HorizontalLayout {
+            spacing: 4px;
+            Button { text: "Reverse accordion rows"; activated => { root.reversed = !root.reversed; } }
+            Button { text: "Remove Beta panel"; activated => { root.beta-panel-present = false; } }
+        }
         network := Disclosure {
             expanded-changed(_) => { root.disclosure-commits += 1; }
             DisclosureHeader {
@@ -52,25 +69,42 @@ export component DisclosureSemantics inherits Window {
         }
         group := Accordion {
             expanded-keys-changed(_) => { root.accordion-commits += 1; }
-            for entry in [{ key: "alpha", id: "alpha-title", level: 2, title: "Advanced", panel: "Alpha panel", enabled: true },
-                          { key: "beta", id: "beta-title", level: 5, title: "Advanced", panel: "Beta panel", enabled: true },
-                          { key: "locked", id: "locked-title", level: 3, title: "Unavailable", panel: "Locked panel", enabled: false }]: item := AccordionItem {
+            for entry in (root.reversed ? [root.beta, root.alpha, root.locked]
+                : [root.alpha, root.beta, root.locked]): item := AccordionItem {
                 key: entry.key;
                 expanded: group.is-expanded(self.key);
                 enabled: entry.enabled;
                 AccordionItemTitle {
                     accessible-id: entry.id;
                     text: entry.title;
+                    accessible-description: entry.key;
                     level: entry.level;
                     enabled: item.enabled;
                     expanded: item.expanded;
                     activated => { group.toggle-key(item.key); }
                 }
-                AccordionItemPanel {
+                if entry.key != "beta" || root.beta-panel-present: AccordionItemPanel {
                     expanded: item.expanded;
                     accessible-name: entry.panel;
                     Text { text: entry.key + " contents"; }
                 }
+            }
+        }
+        ambiguous := Disclosure {
+            DisclosureTitle {
+                text: "Ambiguous primary"; accessible-id: "ambiguous-primary";
+                expanded: ambiguous.expanded;
+                activated => { ambiguous.toggle(); }
+            }
+            DisclosureTitle {
+                text: "Ambiguous secondary"; accessible-id: "ambiguous-secondary";
+                expanded: ambiguous.expanded;
+                activated => { ambiguous.toggle(); }
+            }
+            DisclosurePanel {
+                accessible-name: "Ambiguous panel";
+                expanded: ambiguous.expanded;
+                Text { text: "Ambiguous contents"; }
             }
         }
         Rectangle { vertical-stretch: 1; }
