@@ -389,7 +389,7 @@
       "status": "in-progress",
       "pr": 147,
       "acceptance": "Audit packaged sources and third-party material, validate a standalone consumer on all target platforms, record known differences and release readiness.",
-      "resume": "Preview.4 stages the verified 161-member 6f70c48 archive on five display paths. PR 147 records frozen candidate suites. Recheck the default menu dependency distribution after PR 173."
+      "resume": "Draft preview.4 retains the verified 161-member archive on five display paths. PR 194 completed the default ICU menu notice audit. Rebuild and verify a new integrated archive before advancing the draft."
     },
     {
       "id": "press",
@@ -1276,7 +1276,8 @@
       ],
       "status": "in-progress",
       "acceptance": "Compile an external vertical and horizontal layout with the public controls and verify popup placement, pointer and keyboard interactions, cancellation and focus on available clients. Retain the explicit viewport API.",
-      "resume": "An external VerticalLayout failed at the MenuTrigger y binding under Slint 1.19.1. Compare the viewport and ordinary layout contracts."
+      "resume": "The Windows external consumer and reference comparisons passed. Rebuild the Fedora package consumer and repeat both projected display comparisons.",
+      "pr": 196
     },
     {
       "id": "table-tree-frame-cost",
@@ -1305,7 +1306,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare required and invalid states, field descriptions and error relations, first-invalid focus and error clearing with the pinned form. Record native stock and extended results.",
-      "resume": "Capture the pinned form sequence and record the public API contract.",
+      "resume": "The Windows probes include the review corrections for reverted edits, Enter and retained errors. Complete the corrected package runs in all four Fedora accessibility configurations.",
       "pr": 186
     },
     {
@@ -1336,7 +1337,8 @@
       ],
       "status": "in-progress",
       "acceptance": "Start a real seat-driven drag from a packaged Wayland app, transfer UTF-8 text and local file URIs to a separate peer, verify completion and cancellation on Weston and WSLg Wayland, and record protocol and dependency limits.",
-      "resume": "Map the gesture, ownership and protocol to pinned sources. Preserve incoming, X11 and Windows behavior."
+      "resume": "A private Weston run exercised an outgoing text and file transfer. Verify the projected compositor receives an actual drag serial and a negotiated transfer.",
+      "pr": 195
     },
     {
       "id": "popover-general-hit-testing",
@@ -1349,7 +1351,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Verify pointer and wheel delivery underneath a closing Popover while arbitrary descendants remain available for keyboard and native accessibility. Reproduce reversal and dismissal on the packaged Windows and WSLg clients.",
-      "resume": "Reproduce the default behavior with a nested input and unmodified scrollable content. Compare the pinned reference and native hit-testing rules.",
+      "resume": "Review grab, hover and drop routing after closing with a stationary pointer. Repeat native input and accessibility checks on the corrected package.",
       "pr": 192
     },
     {
@@ -1362,9 +1364,10 @@
         "release-licenses",
         "menus"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Audit the packaged data and compiled dependency roles in a consumer that invokes localized search. Verify locked notice bytes and the opt-out dependency graph.",
-      "resume": "Use the audited 8add4da archive and the matching external menu fixture."
+      "resume": "The retained package and three external binaries verified the default data notice, compiled dependencies and build-only opt-out. Repeat the audit when the data or package graph changes.",
+      "pr": 194
     },
     {
       "id": "wslg-table-tree-benchmark",
@@ -1393,7 +1396,8 @@
       ],
       "status": "in-progress",
       "acceptance": "Verify focused header and body cells, logical coordinates and native lookup in a packaged app, including navigation across a virtualized viewport.",
-      "resume": "Read the pinned grid navigation and provider contracts before changing the adapters."
+      "resume": "Windows stock and extended consumers exercised native cell focus and Grid lookup. Complete the Fedora AT-SPI probes on both protocols.",
+      "pr": 199
     },
     {
       "id": "menu-async-loading",
@@ -1406,7 +1410,8 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare pending, completed and superseded requests with the reference ComboBox and Autocomplete, including focus, announcements and selection.",
-      "resume": "Determine the host and widget responsibilities from the pinned async loading example."
+      "resume": "Review the pinned loading sequence, superseded requests, visibility and announcements. Complete packaged client checks on both Fedora protocols.",
+      "pr": 198
     },
     {
       "id": "combined-overlay-semantics",
@@ -1420,7 +1425,8 @@
       ],
       "status": "in-progress",
       "acceptance": "Prepare one dependency tree and verify a native separator and live exiting Popover in the same external window with Windows UIA and projected AT-SPI.",
-      "resume": "Compose the reviewed pointer patch with the six pinned native semantics sources. Verify stock and combined modes from a retained source archive."
+      "resume": "Replay the combined package after parent PR 192 stabilizes. The existing Windows run exercised a native separator and pointer and wheel routing through an exiting Popover. Verify the same consumer over AT-SPI on each WSLg protocol.",
+      "pr": 197
     }
   ],
   "reviews": [
@@ -1436,7 +1442,9 @@
         36,
         29,
         30,
-        95
+        95,
+        172,
+        182
       ]
     },
     {
@@ -1470,7 +1478,9 @@
         40,
         88,
         11,
-        155
+        155,
+        180,
+        190
       ]
     }
   ]
