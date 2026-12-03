@@ -1,37 +1,41 @@
 use crate::{
     AreaGradientBench, AreaGradientCase, AreaGradientWindow, ColorChannel, ColorSpace, ColorValue,
 };
-use slint::{ComponentHandle, ModelRc, Rgba8Pixel, SharedPixelBuffer, VecModel};
+use slint::platform::{Key, PointerEventButton, WindowEvent};
+use slint::{ComponentHandle, LogicalPosition, ModelRc, Rgba8Pixel, SharedPixelBuffer, VecModel};
 use std::{
+    cell::RefCell,
     fs::File,
     path::Path,
     process::Command,
+    rc::Rc,
     time::{Duration, Instant},
 };
 
 const SPACES: [&str; 3] = ["rgb", "hsl", "hsb"];
 const PAIRS: [(usize, usize); 6] = [(0, 1), (1, 0), (0, 2), (2, 0), (1, 2), (2, 1)];
 
+fn maximum(channel: ColorChannel) -> f32 {
+    match channel {
+        ColorChannel::Red | ColorChannel::Green | ColorChannel::Blue => 255.,
+        ColorChannel::Hue => 360.,
+        _ => 100.,
+    }
+}
+
 fn cases(space: &str, second_pose: bool) -> Vec<AreaGradientCase> {
     use ColorChannel::*;
-    let (space, channels, held, maxima) = match space {
-        "rgb" => (
-            ColorSpace::Rgb,
-            [Red, Green, Blue],
-            [37., 101., 173.],
-            [255., 255., 255.],
-        ),
+    let (space, channels, held) = match space {
+        "rgb" => (ColorSpace::Rgb, [Red, Green, Blue], [37., 101., 173.]),
         "hsl" => (
             ColorSpace::Hsl,
             [Hue, Saturation, Lightness],
             [217., 63., 37.],
-            [360., 100., 100.],
         ),
         "hsb" => (
             ColorSpace::Hsb,
             [Hue, Saturation, Brightness],
             [217., 63., 71.],
-            [360., 100., 100.],
         ),
         _ => panic!("unknown color space {space}"),
     };
@@ -44,8 +48,8 @@ fn cases(space: &str, second_pose: bool) -> Vec<AreaGradientCase> {
         .iter()
         .map(|&(x, y)| {
             let mut values = held;
-            values[x] = (px * maxima[x] as f32).round();
-            values[y] = (py * maxima[y] as f32).round();
+            values[x] = (px * maximum(channels[x])).round();
+            values[y] = (py * maximum(channels[y])).round();
             AreaGradientCase {
                 x_channel: channels[x],
                 y_channel: channels[y],
@@ -130,10 +134,63 @@ pub fn run(
             );
             write_png(&output.join(format!("{name}-{pose}.png")), &pixels);
         }
-        println!("fixture: ColorArea {name} captured");
+        verify_axes(&window, &space, direction == "rtl", size == "compact");
+        println!("fixture: ColorArea {name} captured and input verified");
         slint::quit_event_loop().unwrap();
     });
     window.run()
+}
+
+fn verify_axes(window: &AreaGradientWindow, space: &str, rtl: bool, compact: bool) {
+    let trace = Rc::new(RefCell::new(Vec::new()));
+    let changes = trace.clone();
+    window.on_cell_changed(move |index, value| changes.borrow_mut().push((index, false, value)));
+    let endings = trace.clone();
+    window.on_cell_ended(move |index, value| endings.borrow_mut().push((index, true, value)));
+    let native = window.window();
+    native.dispatch_event(WindowEvent::WindowActiveChanged(true));
+    let (width, height) = if compact { (104., 84.) } else { (192., 176.) };
+    for (index, cell) in cases(space, true).into_iter().enumerate() {
+        let (x, y) = PAIRS[index];
+        let position = LogicalPosition::new(
+            16. + (index % 3) as f32 * (width + 16.) + width / 4.,
+            16. + (index / 3) as f32 * (height + 16.) + height * 3. / 8.,
+        );
+        let button = PointerEventButton::Left;
+        native.dispatch_event(WindowEvent::PointerMoved { position });
+        native.dispatch_event(WindowEvent::PointerPressed { position, button });
+        native.dispatch_event(WindowEvent::PointerReleased { position, button });
+        let mut channels = [cell.value.first, cell.value.second, cell.value.third];
+        channels[x] = (maximum(cell.x_channel) * if rtl { 0.75 } else { 0.25 }).round();
+        channels[y] = (maximum(cell.y_channel) * 0.625).round();
+        let check_trace = |channels: [f32; 3]| {
+            let value = ColorValue {
+                first: channels[0],
+                second: channels[1],
+                third: channels[2],
+                ..cell.value.clone()
+            };
+            assert_eq!(
+                *trace.borrow(),
+                [
+                    (index as i32, false, value.clone()),
+                    (index as i32, true, value)
+                ],
+                "{space} axis {index} in {}",
+                if rtl { "RTL" } else { "LTR" }
+            );
+            trace.borrow_mut().clear();
+        };
+        check_trace(channels);
+        native.dispatch_event(WindowEvent::KeyPressed {
+            text: Key::RightArrow.into(),
+        });
+        native.dispatch_event(WindowEvent::KeyReleased {
+            text: Key::RightArrow.into(),
+        });
+        channels[x] += if rtl { -1. } else { 1. };
+        check_trace(channels);
+    }
 }
 
 fn write_png(path: &Path, pixels: &SharedPixelBuffer<Rgba8Pixel>) {

@@ -21,6 +21,8 @@ export component AreaGradientWindow inherits Window {
     in property <bool> rtl;
     in property <bool> compact;
     in property <[AreaGradientCase]> cases;
+    callback cell-changed(int, ColorValue);
+    callback cell-ended(int, ColorValue);
     private property <length> area-width: root.compact ? 104px : 192px;
     private property <length> area-height: root.compact ? 84px : 176px;
     for cell[index] in root.cases: ColorArea {
@@ -33,6 +35,8 @@ export component AreaGradientWindow inherits Window {
         y-channel: cell.y-channel;
         value: cell.value;
         reduced-motion: true;
+        changed(value) => { root.cell-changed(index, value); }
+        change-ended(value) => { root.cell-ended(index, value); }
     }
 }
 
