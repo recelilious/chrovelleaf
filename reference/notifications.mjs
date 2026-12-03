@@ -3,6 +3,7 @@ import {mkdir, readFile, writeFile} from 'node:fs/promises';
 import {createRequire} from 'node:module';
 import {basename, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {traceToastStack} from './toast-stack-motion.mjs';
 
 const fixture = fileURLToPath(new URL('.', import.meta.url));
 const dependencies = resolve(process.env.NOTIFICATIONS_REFERENCE_DIR ?? fixture);
@@ -89,6 +90,9 @@ const browser = await chromium.launch({headless: true, args: ['--force-color-pro
 try {
   const observed = {reference: {version: s2.version, commit: s2.commit, chromium: browser.version(),
     viewport: [1320, 600], font: 'Arial', dpr: 1}, themes: {}, behavior: {}};
+  if (process.argv.includes('--stack-motion')) {
+    await traceToastStack(browser, openPage, add, output, observed.reference);
+  } else {
   for (const theme of ['light', 'dark']) {
     const {page, context, errors} = await openPage(browser, theme);
     const alerts = page.getByRole('alert');
@@ -223,6 +227,7 @@ try {
   await context.close();
   await writeFile(join(output, 'browser.json'), JSON.stringify(observed, null, 2) + '\n');
   console.log(JSON.stringify({reference: observed.reference, behavior}, null, 2));
+  }
 } finally {
   await browser.close();
 }
