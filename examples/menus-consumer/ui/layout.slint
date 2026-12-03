@@ -67,6 +67,7 @@ export component LayoutWindow inherits Window {
         spacing: 8px;
         alignment: start;
         HorizontalLayout {
+            z: picker.open || combo.open || action-menu.open ? 1 : 0;
             alignment: start;
             spacing: 16px;
             Rectangle { width: 8px; height: 32px; }

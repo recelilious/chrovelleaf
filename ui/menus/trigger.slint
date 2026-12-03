@@ -459,7 +459,7 @@ export component MenuTrigger inherits MenuStyle {
     TouchArea {
         x: root.viewport-x; y: root.viewport-y;
         width: root.viewport.width; height: root.viewport.height;
-        enabled: root.open && !root.inline;
+        enabled: root.open;
         pointer-event(event) => {
             if (event.kind == PointerEventKind.cancel) { root.outside-armed = false; }
             else if (root.context-mode && event.kind == PointerEventKind.down
@@ -615,6 +615,13 @@ export component MenuTrigger inherits MenuStyle {
         key-pressed(event) => {
             if (!root.enabled) { return reject; }
             if (root.alternate-mode) { return root.handle-trigger-shortcut(event); }
+            if (!event.repeat && (event.text == Key.DownArrow || event.text == Key.UpArrow)) {
+                let direction = root.option-trigger ? MenuMovement.keep
+                    : event.text == Key.DownArrow ? MenuMovement.first : MenuMovement.last;
+                root.open-with(direction, true);
+                if (root.editable) { editor.focus(); }
+                return accept;
+            }
             if (!root.open && root.option-trigger && !root.editable && root.selection-mode == MenuSelectionMode.single
                 && !event.modifiers.alt && !event.modifiers.meta && !event.modifiers.control) {
                 if (event.text == Key.LeftArrow || event.text == Key.RightArrow) {
@@ -629,13 +636,6 @@ export component MenuTrigger inherits MenuStyle {
                     picker-search-expiry.restart();
                     return accept;
                 }
-            }
-            if (!event.repeat && (event.text == Key.DownArrow || event.text == Key.UpArrow)) {
-                let direction = root.option-trigger ? MenuMovement.keep
-                    : event.text == Key.DownArrow ? MenuMovement.first : MenuMovement.last;
-                root.open-with(direction, true);
-                if (root.editable) { editor.focus(); }
-                return accept;
             }
             return reject;
         }

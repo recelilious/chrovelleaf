@@ -78,7 +78,7 @@ async fn exercise(ui: &LayoutWindow, legacy: bool, near_bottom: bool) -> Value {
     let window = ui.window();
 
     ui.invoke_focus_picker();
-    key(window, Key::Return);
+    key(window, Key::DownArrow);
     settle().await;
     assert!(
         ui.get_picker_open(),

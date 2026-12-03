@@ -35,7 +35,7 @@ export async function menuLayouts(browser, origin, output, waitForPaint) {
         const combo = page.getByRole('combobox', {name: 'Search materials'});
         const list = page.getByRole('listbox');
         const first = page.getByRole('option', {name: 'Birch'});
-        await picker.press('Enter');
+        await picker.press('ArrowDown');
         await active(page, first);
         const pickerGeometry = await geometry(picker, list, waitForPaint, page);
         await page.screenshot({path: join(output, `${position}-${mode}-picker.png`)});
