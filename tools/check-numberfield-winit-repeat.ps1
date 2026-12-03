@@ -77,6 +77,12 @@ function Activate-Fixture {
 }
 
 function Start-BlurredHold {
+    $lines = @(Get-Content -LiteralPath $Log)
+    $lastActivation = $lines | Where-Object { $_ -match '^(in)?active ' } | Select-Object -Last 1
+    if ($lastActivation -match '^inactive ') {
+        Activate-Fixture
+        $null = Wait-Log '^active \d+$' $lines.Count
+    }
     Key 0x74 0x3f $true
     Key 0x74 0x3f $false
     Key 0x20 0x39 $true
