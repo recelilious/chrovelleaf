@@ -129,12 +129,14 @@ Compare with `node reference/compare-disclosure.mjs <browser-directory> <trace.t
 
 The independent consumer imports `Tabs` and `TabPanel` from the named library and sets the container width through its public application bindings. The browser fixture records S2 1.8.2 at `064154814f6de5cd96968947b982431f8e6ff605`, Chromium 141.0.7390.37, 1×, light scheme and reduced motion. It requests Arial, while the `ar-AE` profile inherits S2's locale-specific font. The native runs use Arial with Slint 1.19.1 winit/software and the same logical dimensions. See `src/Tabs.tsx` `CollapsingTabs`, `TabsMenu` and `CollapsedTabPanel`, and `src/TabsPicker.tsx` `Picker` and `TabLine` in the pinned source.
 
+Run `cargo run --locked --manifest-path examples/disclosure/Cargo.toml -- --tabs-demo` to try the example. Edit the Overview draft and use the width toggle to see that the text remains in the same panel. The `--tabs-overflow stateful <directory>` profile resizes the host directly, so it can also test focus without focusing a button. It types `abc`, moves the caret to byte 2, and checks that its text, caret, three local edits and keyboard focus survive both width changes. It verifies the scoped Draft field and the stock tab-panel role under the applicable panel name at each width.
+
 ```powershell
 $responsive = Join-Path $evidence 'responsive-tabs'
 node reference/capture-tabs-overflow.mjs (Join-Path $responsive 'browser')
 cargo build --locked --manifest-path examples/disclosure/Cargo.toml
 $native = Join-Path $responsive 'windows'
-foreach ($profile in @('boundaries', 'automatic', 'manual', 'vertical', 'parity')) {
+foreach ($profile in @('boundaries', 'automatic', 'manual', 'vertical', 'parity', 'stateful')) {
   & (Join-Path $project 'tools/with-desktop.ps1') -Program $exe -ArgumentList @('--tabs-overflow', $profile, $native)
   if ($LASTEXITCODE) { throw "Tabs overflow fixture failed for $profile" }
 }
@@ -150,7 +152,7 @@ python3 -B tools/linux/smoke.py --logs "$run/receipt" --require-exit "$protocol"
   "$client" --tabs-overflow "$profile" "$run"
 ```
 
-Collect the five successful TSVs per protocol in a comparison directory and pass it to the same Node comparator. Retain each run's JSON receipt and raw connection and client logs with its original TSV so it can be matched to the comparison data. Run `/usr/bin/python3 -B tools/tabs-accessibility/atspi-probe.py "$protocol" "$client"` in a desktop session to verify the actual tree on a private AT-SPI bus. The native tree probes dispatch commands and keys only to their fixture window.
+Collect the five comparison TSVs and the separate stateful TSV per protocol in a comparison directory, then pass it to the same Node comparator. Retain each run's JSON receipt and raw connection and client logs with its original TSV so it can be matched to the comparison data. Run `/usr/bin/python3 -B tools/tabs-accessibility/atspi-probe.py "$protocol" "$client"` in a desktop session to verify the actual tree on a private AT-SPI bus. The native tree probes dispatch commands and keys to their fixture window. The Windows probe waits for the winit window belonging to the fixture process and verifies foreground ownership before checking keyboard focus. If activation needs a desktop click, the probe verifies that the hit point belongs to the fixture and restores the pointer position.
 
 The comparator requires 71 checkpoints and five independently measured width boundaries. At 110px the horizontal header is a named picker and the vertical header remains a tab list. Resizing at either edge preserves the active panel and selected key without emitting a commit. A wide arrow previews focus in manual mode and commits in automatic mode. In the picker, arrows skip disabled Details, its pointer press leaves selection unchanged, and Enter or an enabled pointer press commits and returns focus to the trigger. With the popup closed, Tab and Shift+Tab visit the trigger, active panel, and adjacent controls in the applicable order. Both keys hold focus in the list when the popup is open. Escape returns focus to the trigger without committing. Widening while the popup is open clears focus from the outgoing header. Tab then reaches the preceding control and subsequently the selected enabled tab. When a selected option is disabled in the wider strip, Tab from the preceding control reaches the active panel. The compact and regular pickers measure 32px and 48px high, respectively. Sampled regular picker widths differ by at most 2px. The two bottom pixels measure RGB (41, 41, 41), with white pixels directly above in both activation profiles.
 
@@ -164,13 +166,13 @@ The external fixture checks the named list's own options, their count and ordina
 | Longer first label | 405 | 406 |
 | One short label | 59 | 59 |
 
-Both stacks preserve the current presentation after a same-count label edit at fixed width. The next outer resize exposes the picker after growth or restores the strip after shrinkage. The active panel's name follows the new label immediately. An empty native model stays uncollapsed. The original responsive parity fixture uses static role variants of `TabPanel` to compare the active name and scoped body with Chromium's `tabpanel` and narrow `group` under the stock compiler. The stateful fixture below shows the single-panel API. The responsive comparison covers 1× light fine-input fixtures. Touch, screen-reader output, macOS and bare-metal Linux were not exercised.
+Both stacks preserve the current presentation after a same-count label edit at fixed width. The next outer resize exposes the picker after growth or restores the strip after shrinkage. The active panel's name follows the new label immediately. An empty native model stays uncollapsed. The example uses one `TabPanel` per key. The stock comparison requires `tabpanel` at both widths, compares its active name and scoped content with Chromium, and separately checks Chromium's compact `group` role. The optional overlay's compact group is checked by the packaged stateful probe below. The responsive comparison covers 1× light fine-input fixtures. Touch, screen-reader output, macOS and bare-metal Linux were not exercised.
 
 The 177px RTL browser boundary comes from S2's locale font. Chromium reported **Adobe Clean Arabic** for the `ar-AE` tabs. The three hidden and visible labels measured 45.47, 32.52 and 34.19px wide, with zero horizontal padding and two 32px gaps. The last hidden label's left edge was 0.83px inside at 177px and 0.17px outside at 176px. With Arial explicitly applied, the same RTL labels measured 58.36, 42.80 and 43.56px, matching Chromium's LTR label widths with mirrored offsets and identical gaps. With that matched font Chromium switched at 209px in both directions and native switched at 210px.
 
 The remaining 1px in the matched font follows reproducible layout rounding. Slint 1.19.1 `i-slint-core/items/text.rs` rounds each text item's preferred horizontal width up when it returns `LayoutInfo`. The measured native labels occupy 59, 43 and 44px. Adding two 32px gaps gives 210px. Chromium retains the fractional widths, adds the same gaps, and reaches 208.71875px, so the first whole fitting width is 209px. With the longer first label, its 254.4375px browser width becomes 255px in Slint, and the same arithmetic gives 405px and 406px respectively.
 
-| Runtime | Responsive comparison on 2026-12-03 |
+| Runtime | Original static-role responsive comparison on 2026-12-03 |
 | --- | --- |
 | Windows 11 winit/software | All five profiles passed the 71 checkpoints and five boundaries. UI Automation exposed the wide `Pane` and narrow `Group`, each with its own body label. It also verified the named list's option descendants, disabled precedence, delegated keyboard focus, and selected state after commit. The six-profile family regression and staged package consumer passed. |
 | Fedora Linux 44 WSLg Wayland | All five profiles passed the 71 checkpoints and five boundaries. Each client opened `wayland-0`, configured an `xdg_toplevel`, committed a software-rendered shared-memory buffer and exited successfully. AT-SPI passed the role, descendants, precedence, focus and selected state checks. |
@@ -179,6 +181,8 @@ The remaining 1px in the matched font follows reproducible layout rounding. Slin
 Each WSLg comparison uses the TSV produced by the same native invocation as its protocol receipt. The retained hashes cover the original and compared TSVs, client executable, receipt, raw connection and client logs, and Chromium trace.
 
 Both separate AT-SPI 2.60.6 sessions exposed the wide tab-panel role as `scroll-pane` and the narrow group role as `panel`. Their probes verified the panel's own body label and all three options under the named list, distinct focus and selection, Backtab containment, list focus when the focused key becomes disabled, and the selected content after Enter and widening. The probe repeats a snapshot when the bus invalidates an old node during replacement, while requiring the same application to remain running.
+
+After replacing the example's duplicated panels, Windows winit/software and Fedora 44 WSLg Wayland and XWayland each passed the updated 71-checkpoint comparison, five width boundaries and the separate draft-state profile. All twelve WSLg launches produced software-rendering receipts and exited cleanly. Windows UI Automation reported `Pane` at both widths. AT-SPI reported `scroll-pane` at both widths on each WSLg protocol. All three native tree probes verified the name change, scoped content and options, disabled precedence, delegated focus and selected content after commit. The table above records the earlier static-role runs and their protocol receipts.
 
 ## Stateful responsive TabPanel
 

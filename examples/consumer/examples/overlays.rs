@@ -71,6 +71,126 @@ fn window_pointer(
     window.dispatch_event(event);
 }
 
+async fn verify_modal_live_exit(ui: &ModalLiveExitFixture) {
+    use i_slint_backend_testing::ElementHandle;
+
+    ui.set_open(true);
+    wait(320).await;
+    assert!(ui.get_first_focused());
+    window_key(ui.window(), Key::Escape, false);
+    assert!(!ui.get_open() && ui.get_first_focused());
+    ui.set_changed(true);
+    wait(18).await;
+    assert!(ui.get_surface_opacity() > 0.0 && ui.get_surface_opacity() < 1.0);
+    assert_eq!(ui.get_dismissals(), 1);
+    ui.window().dispatch_event(WindowEvent::KeyPressed {
+        text: Key::Escape.into(),
+    });
+    assert_eq!(
+        ui.get_app_escape_presses(),
+        0,
+        "a new Escape inside the exiting dialog stays in its scope"
+    );
+    ui.window().dispatch_event(WindowEvent::KeyPressRepeated {
+        text: Key::Escape.into(),
+    });
+    ui.window().dispatch_event(WindowEvent::KeyReleased {
+        text: Key::Escape.into(),
+    });
+    assert_eq!(ui.get_app_escape_repeats(), 1);
+    assert_eq!(ui.get_dismissals(), 1);
+    assert!(!ui.get_open() && ui.get_first_focused());
+    assert_eq!(
+        ElementHandle::find_by_accessible_label(ui, "Updated child").count(),
+        1
+    );
+    window_key(ui.window(), Key::Tab, false);
+    assert!(ui.get_next_focused());
+    ui.invoke_focus_child();
+    assert!(ui.get_first_focused());
+    window_key(ui.window(), Key::Return, false);
+    assert_eq!(ui.get_activations(), 1);
+    for event in [Some(true), Some(false)] {
+        window_pointer(
+            ui.window(),
+            ui.get_first_x(),
+            ui.get_first_y(),
+            event,
+            PointerEventButton::Left,
+        );
+    }
+    assert_eq!(ui.get_activations(), 2);
+    ui.invoke_focus_child();
+    window_key(ui.window(), Key::Tab, false);
+    ui.set_open(true);
+    wait(20).await;
+    assert!(ui.get_next_focused());
+    wait(250).await;
+    ui.set_changed(false);
+    ui.set_open(false);
+    ui.set_changed(true);
+    wait(35).await;
+    let image = ui.window().take_snapshot().expect("live modal framebuffer");
+    let scale = ui.window().scale_factor();
+    let x = (ui.get_marker_x() * scale).round() as usize;
+    let y = (ui.get_marker_y() * scale).round() as usize;
+    let pixel = image.as_slice()[y * image.width() as usize + x];
+    assert!(pixel.b > pixel.r.saturating_add(25));
+    wait(240).await;
+    assert!(ui.get_origin_focused());
+    assert_eq!(
+        ElementHandle::find_by_accessible_label(ui, "Updated child").count(),
+        0
+    );
+    ui.set_reduced(true);
+    ui.set_open(true);
+    wait(30).await;
+    ui.set_open(false);
+    wait(20).await;
+    assert!(ui.get_origin_focused() && ui.get_surface_opacity() == 0.0);
+    #[cfg(feature = "overlay-exit-paint")]
+    {
+        ui.set_reduced(false);
+        ui.set_open(true);
+        wait(320).await;
+        window_key(ui.window(), Key::Escape, false);
+        wait(20).await;
+        assert!(!ui.get_open() && ui.get_surface_opacity() > 0.0);
+        ui.invoke_focus_outside();
+        assert!(ui.get_outside_focused());
+        ui.window().dispatch_event(WindowEvent::KeyPressed {
+            text: Key::Escape.into(),
+        });
+        ui.window().dispatch_event(WindowEvent::KeyPressRepeated {
+            text: Key::Escape.into(),
+        });
+        ui.window().dispatch_event(WindowEvent::KeyReleased {
+            text: Key::Escape.into(),
+        });
+        assert_eq!(ui.get_app_escape_presses(), 1);
+        assert_eq!(ui.get_app_escape_repeats(), 2);
+        assert_eq!(ui.get_dismissals(), 2);
+        wait(240).await;
+        assert!(ui.get_outside_focused() && !ui.get_origin_focused());
+    }
+    ui.set_reduced(false);
+    ui.set_keyboard_dismiss_disabled(true);
+    ui.set_open(true);
+    wait(320).await;
+    ui.set_open(false);
+    wait(18).await;
+    assert!(ui.get_surface_opacity() > 0.0 && ui.get_first_focused());
+    let presses = ui.get_app_escape_presses();
+    let dismissals = ui.get_dismissals();
+    window_key(ui.window(), Key::Escape, false);
+    assert_eq!(ui.get_app_escape_presses(), presses + 1);
+    assert_eq!(ui.get_dismissals(), dismissals);
+    wait(180).await;
+    println!(
+        "fixture: modal child paint, updated AX name, pointer, Tab, scoped Escape, reversal and return focus"
+    );
+}
+
 #[cfg(feature = "overlay-exit-paint")]
 fn exit_paint_pixels(ui: &OverlayExitFixture, stage: &str) -> usize {
     let image = ui
@@ -1007,6 +1127,23 @@ fn main() -> Result<(), Box<dyn Error>> {
             .backend_name("winit".into())
             .renderer_name("software".into())
             .select()?;
+    }
+    if mode.as_deref() == Some("--verify-modal-live-exit") {
+        let ui = ModalLiveExitFixture::new()?;
+        ui.set_frameless(frameless);
+        #[cfg(feature = "overlay-exit-paint")]
+        ui.global::<OverlayExitCapture>()
+            .on_has_visible_focus(chrovelleaf::overlays::exit_focus_guard(ui.as_weak()));
+        let weak = ui.as_weak();
+        slint::spawn_local(async move {
+            wait(160).await;
+            verify_modal_live_exit(&weak.unwrap()).await;
+            // Leave a frame-report interval before the display smoke runner observes exit.
+            wait(350).await;
+            slint::quit_event_loop().expect("quit live modal fixture");
+        })?;
+        ui.run()?;
+        return Ok(());
     }
     #[cfg(feature = "overlay-exit-paint")]
     if matches!(
