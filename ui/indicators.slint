@@ -122,10 +122,10 @@ component LinearIndicator inherits IndicatorRange {
     private property <length> end-width: !show-value ? 0px : !side
         ? min(value-label.preferred-width, max(0px, self.width - gap))
         : wrap-value
-        ? min(value-label.preferred-width, max(0px, available-label-width - main-label.preferred-width))
-        : min(value-label.preferred-width, max(available-label-width / 2, available-label-width - main-label.preferred-width));
+        ? min(value-label.preferred-width, max(0px, available-label-width - label-wrap-measure.preferred-width))
+        : min(value-label.preferred-width, max(available-label-width / 2, available-label-width - label-wrap-measure.preferred-width));
     private property <length> start-width: side
-        ? min(main-label.preferred-width, available-label-width - end-width)
+        ? min(label-wrap-measure.preferred-width, available-label-width - end-width)
         : max(0px, self.width - end-width - (show-value ? gap : 0px));
     private property <length> track-start: side ? start-width + gap : 0px;
     private property <length> track-width: side
@@ -149,10 +149,15 @@ component LinearIndicator inherits IndicatorRange {
     private property <length> line-height: round(label-font-size / 2px
         * (1.3 - (min(32, unrounded-font-size / 1px) - 10) / 22 * 0.15)) * 2px;
     private property <length> baseline: round((line-height / 2 + label-font-size * 0.35) / 1px) * 1px;
-    private property <length> top-track-y: (line-height + self.density * (field-height + IndicatorTokens.track-to-label)) / 2;
+    private property <float> line-spacing: line-height / max(1px, font-metrics.preferred-height);
+    private property <length> label-height: labeled && start-width > 0px
+        ? max(line-height, main-label.preferred-height) : line-height;
+    private property <length> top-track-y: label-height
+        + (self.density * (field-height + IndicatorTokens.track-to-label) - line-height) / 2;
     private property <length> value-height: wrap-value && end-width > 0px
         ? max(line-height, value-label.preferred-height) : line-height;
-    private property <length> natural-height: labeled ? (side ? value-height : top-track-y + track-height) : track-height;
+    private property <length> natural-height: labeled
+        ? (side ? max(label-height, value-height) : top-track-y + track-height) : track-height;
 
     horizontal-stretch: 1;
     vertical-stretch: 0;
@@ -162,29 +167,47 @@ component LinearIndicator inherits IndicatorRange {
     preferred-height: natural-height;
     min-height: natural-height;
 
+    font-metrics := IndicatorText {
+        visible: false;
+        font-size: root.label-font-size;
+        text: "M";
+    }
+
+    label-wrap-measure := IndicatorText {
+        visible: false;
+        font-size: root.label-font-size;
+        text: root.label;
+        overflow: clip;
+        wrap: word-wrap;
+    }
+
     main-label := IndicatorText {
         visible: root.labeled;
         x: root.rtl ? root.width - self.width : 0px;
         y: 0px;
         width: root.start-width;
-        height: root.line-height;
+        height: root.label-height;
         text: root.label;
         color: root.label-color;
         font-size: root.label-font-size;
+        line-height-factor: root.line-spacing;
+        wrap: root.start-width >= label-wrap-measure.min-width ? word-wrap : no-wrap;
         horizontal-alignment: root.rtl ? right : left;
     }
 
     value-label := IndicatorText {
         visible: root.show-value;
         x: root.rtl ? 0px : root.width - self.width;
-        y: !root.side && root.size == ControlSize.s && !root.coarse-input ? 2px : 0px;
+        y: 0px;
         width: root.end-width;
         height: root.value-height;
         text: root.formatted-value;
         color: root.label-color;
         font-size: root.label-font-size;
+        line-height-factor: root.line-spacing;
         wrap: root.wrap-value ? word-wrap : no-wrap;
-        horizontal-alignment: root.rtl ? left : right;
+        // Wrapped lines align to inline start inside the value column.
+        horizontal-alignment: root.wrap-value == root.rtl ? right : left;
     }
 
     track := Rectangle {

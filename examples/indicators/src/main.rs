@@ -160,13 +160,13 @@ fn samples() -> Vec<Sample> {
         },
         Sample {
             label: "Downloading archive files".into(),
-            width: 145.,
+            width: 156.,
             ..bar("bar-narrow-top", 35.)
         },
         Sample {
             label: "Downloading archive files".into(),
             value_text: "35%".into(),
-            width: 176.,
+            width: 206.,
             side: true,
             rtl: true,
             ..bar("bar-narrow-rtl", 35.)

@@ -66,10 +66,10 @@ createRoot(document.getElementById('app')).render(location.search ? <Lifecycle /
   <Case id="meter-wrap-rtl" width={176} rtl>
     <Meter label="Capacity" labelPosition="side" value={35} valueLabel="7 of 20 GB" />
   </Case>
-  <Case id="bar-narrow-top" width={145}>
+  <Case id="bar-narrow-top" width={156}>
     <ProgressBar label="Downloading archive files" value={35} />
   </Case>
-  <Case id="bar-narrow-rtl" width={176} rtl>
+  <Case id="bar-narrow-rtl" width={206} rtl>
     <ProgressBar label="Downloading archive files" labelPosition="side" value={35} valueLabel="35%" />
   </Case>
   <Case id="bar-long-token" width={120}>
