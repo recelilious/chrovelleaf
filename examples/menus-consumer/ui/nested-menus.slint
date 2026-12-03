@@ -1,0 +1,37 @@
+// SPDX-License-Identifier: Apache-2.0
+import { ChrovelleafTheme, MenuRow, MenuTrigger, OverlayAnchor } from "@chrovelleaf";
+
+export component NestedMenuWindow inherits Window {
+    in property <[MenuRow]> rows;
+    in property <bool> coarse;
+    in property <bool> rtl;
+    in property <bool> frameless;
+    out property <bool> open: menu.open;
+    out property <bool> trigger-focused: menu.trigger-focused;
+    out property <string> focused-key: menu.focused-key;
+    out property <OverlayAnchor> popup: menu.popup-bounds;
+    out property <OverlayAnchor> submenu: menu.submenu-bounds;
+    out property <string> last-action;
+    out property <int> action-count;
+
+    width: 640px;
+    height: 470px;
+    title: "Chrovelleaf nested menus";
+    background: white;
+    no-frame: root.frameless;
+    init => { ChrovelleafTheme.font-family = "Arial"; }
+    public function focus-trigger() { menu.focus-trigger(); }
+
+    menu := MenuTrigger {
+        trigger-x: root.rtl ? 512px : 24px;
+        trigger-y: 24px;
+        trigger-width: 104px;
+        menu-width: 104px;
+        trigger-text: "Nested";
+        rows: root.rows;
+        rtl: root.rtl;
+        coarse-input: root.coarse;
+        reduced-motion: true;
+        action(key) => { root.last-action = key; root.action-count += 1; }
+    }
+}

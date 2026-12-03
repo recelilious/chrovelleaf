@@ -10,6 +10,8 @@ import { MenuSurface } from "surface.slint";
 import { ActionMenuSize, ComboBoxOpenMode, MenuClosePolicy, MenuLabelPosition, MenuLogic, MenuMovement,
     MenuRow, MenuRowKind, MenuSelectionMode, MenuTriggerMode } from "model.slint";
 
+struct SubmenuSlot { key: string, anchor: OverlayAnchor }
+
 export component MenuTrigger inherits MenuStyle {
     in property <[MenuRow]> rows;
     in property <string> trigger-text;
@@ -37,9 +39,10 @@ export component MenuTrigger inherits MenuStyle {
     in-out property <[string]> selected-keys;
     in-out property <bool> open;
     out property <OverlayAnchor> popup-bounds: main.surface-bounds;
-    out property <OverlayAnchor> submenu-bounds: second.open ? second.surface-bounds : first.surface-bounds;
+    out property <OverlayAnchor> submenu-bounds: root.open && root.submenu-depth > 0 ? root.tip-bounds : {};
     out property <string> focused-key: self.inline ? suggestions.focused-key
-        : second.open ? second.focused-key : first.open ? first.focused-key : main.focused-key;
+        : root.submenu-depth == 0 ? main.focused-key
+            : root.focus-level == root.submenu-depth ? root.focus-key : root.tip-focus;
     out property <bool> trigger-focused: editor.has-focus || button.focus-visible;
     callback open-changed(bool);
     callback action(string);
@@ -66,11 +69,16 @@ export component MenuTrigger inherits MenuStyle {
     callback edited(string);
     callback accepted(string);
 
-    private property <string> first-key;
-    private property <string> second-key;
+    // Retain the visited slots so a panel can finish its exit before its slot is reused.
+    private property <[SubmenuSlot]> submenu-slots: [{ key: "" }];
+    private property <int> submenu-depth;
+    private property <OverlayAnchor> tip-bounds;
+    private property <string> tip-focus;
     private property <string> pending-branch;
+    private property <OverlayAnchor> pending-anchor;
     private property <int> hover-level;
     private property <int> focus-level;
+    private property <string> focus-key;
     private property <bool> focus-pending;
     private property <MenuMovement> opening-move: MenuMovement.keep;
     private property <bool> keyboard-open;
@@ -210,8 +218,7 @@ export component MenuTrigger inherits MenuStyle {
     }
 
     function reset-branches() {
-        root.first-key = "";
-        root.second-key = "";
+        root.submenu-depth = 0;
         root.pending-branch = "";
         root.focus-level = 0;
     }
@@ -258,44 +265,67 @@ export component MenuTrigger inherits MenuStyle {
             && (row.kind == MenuRowKind.submenu || row.kind == MenuRowKind.unavailable);
     }
 
-    function open-branch(level: int, key: string, keyboard: bool) {
-        root.pending-branch = "";
-        if (!root.open || !root.valid-branch(key, level == 0 ? "" : root.first-key)) { return; }
-        root.focus-level = keyboard ? level + 1 : 0;
-        if (level == 0) {
-            root.first-key = key;
-            root.second-key = "";
-        } else { root.second-key = key; }
-        if (keyboard) { submenu-focus.restart(); }
+    pure function submenu-key(level: int) -> string {
+        return level > 0 && level <= root.submenu-depth ? root.submenu-slots[level - 1].key : "";
     }
 
-    function hover-branch(level: int, key: string) {
+    function update-submenu-anchor(index: int, key: string, anchor: OverlayAnchor) {
+        if (key == "" || root.submenu-key(index + 1) != key) { return; }
+        let old = root.submenu-slots[index].anchor;
+        if (old.x != anchor.x || old.y != anchor.y || old.width != anchor.width || old.height != anchor.height) {
+            root.submenu-slots[index] = { key: key, anchor: anchor };
+        }
+    }
+
+    function request-submenu-focus(level: int, key: string, movement: MenuMovement) {
+        if (level == 0) {
+            main.take-focus(key, movement, true);
+            return;
+        }
+        let visible = MenuLogic.visible-rows(root.rows, root.submenu-key(level), "");
+        root.focus-key = MenuLogic.navigate(visible, key, movement, "", true);
+        root.focus-level = level;
+        cascade.focus();
+    }
+
+    function open-branch(level: int, key: string, anchor: OverlayAnchor, keyboard: bool) {
+        root.pending-branch = "";
+        if (!root.open || level > root.submenu-depth || !root.valid-branch(key, root.submenu-key(level))) { return; }
+        let slot = { key: key, anchor: anchor };
+        root.focus-level = 0;
+        if (level == root.submenu-slots.length) { root.submenu-slots.push(slot); }
+        else { root.submenu-slots[level] = slot; }
+        root.submenu-depth = level + 1;
+        if (keyboard) { root.request-submenu-focus(level + 1, "", MenuMovement.first); }
+    }
+
+    function hover-branch(level: int, key: string, anchor: OverlayAnchor) {
         root.pending-branch = "";
         if (key == "") {
-            if (level == 0) { root.reset-branches(); }
-            else {
-                root.second-key = "";
-                if (root.focus-level == 2) { root.focus-level = 0; }
+            if (level < root.submenu-depth) {
+                root.submenu-depth = level;
+                if (root.focus-level > level) { root.focus-level = 0; }
             }
-        } else if (key != (level == 0 ? root.first-key : root.second-key)) {
+        } else if (key != root.submenu-key(level + 1)) {
             root.hover-level = level;
             root.pending-branch = key;
+            root.pending-anchor = anchor;
             submenu-hover.restart();
         }
     }
 
     function close-branch(level: int) {
+        if (level <= 0 || level > root.submenu-depth) { return; }
+        let key = root.submenu-key(level);
         root.pending-branch = "";
         root.focus-level = 0;
-        if (level == 2) {
-            let key = root.second-key;
-            root.second-key = "";
-            first.take-focus(key, MenuMovement.keep, true);
-        } else {
-            let key = root.first-key;
-            root.reset-branches();
-            main.take-focus(key, MenuMovement.keep, true);
-        }
+        root.submenu-depth = level - 1;
+        root.request-submenu-focus(level - 1, key, MenuMovement.keep);
+    }
+
+    function close-innermost() {
+        if (root.submenu-depth > 0) { root.close-branch(root.submenu-depth); }
+        else { root.close-menu(true, true); }
     }
 
     function commit-custom() {
@@ -339,13 +369,8 @@ export component MenuTrigger inherits MenuStyle {
         }
     }
     changed rows => {
-        if (root.pending-branch != "" && !root.valid-branch(root.pending-branch, root.hover-level == 0 ? "" : root.first-key)) {
+        if (root.pending-branch != "" && !root.valid-branch(root.pending-branch, root.submenu-key(root.hover-level))) {
             root.pending-branch = "";
-        }
-        if (root.first-key != "" && !root.valid-branch(root.first-key, "")) {
-            root.close-branch(1);
-        } else if (root.second-key != "" && !root.valid-branch(root.second-key, root.first-key)) {
-            root.close-branch(2);
         }
     }
     changed committed-label => {
@@ -372,20 +397,10 @@ export component MenuTrigger inherits MenuStyle {
             else { main.take-focus(root.option-trigger ? root.selected-key : "", root.opening-move, root.keyboard-open); }
         }
     }
-    submenu-focus := Timer {
-        interval: 1ms;
-        running: root.focus-level != 0;
-        triggered => {
-            let level = root.focus-level;
-            root.focus-level = 0;
-            if (level == 1 && first.open) { first.take-focus("", MenuMovement.first, true); }
-            else if (level == 2 && second.open) { second.take-focus("", MenuMovement.first, true); }
-        }
-    }
     submenu-hover := Timer {
         interval: 200ms;
         running: root.open && root.pending-branch != "";
-        triggered => { root.open-branch(root.hover-level, root.pending-branch, false); }
+        triggered => { root.open-branch(root.hover-level, root.pending-branch, root.pending-anchor, false); }
     }
     loading-delay := Timer {
         interval: T.loading-delay;
@@ -740,114 +755,141 @@ export component MenuTrigger inherits MenuStyle {
         }
     }
 
-    main := MenuSurface {
-        open: root.open && !root.inline;
-        anchor: root.has-gesture-anchor ? root.gesture-anchor : root.anchor;
-        placement: root.placement;
-        alignment: root.alignment;
-        should-flip: root.should-flip;
-        gap-offset: root.gap;
-        cross-offset: root.option-trigger && root.quiet ? (root.rtl ? 12px : -12px) : 0px;
-        requested-width: root.option-trigger ? root.menu-width : min(T.maximum-menu-width, root.menu-width);
-        max-menu-height: root.max-menu-height;
-        rows: root.rows;
-        branch-key: root.first-key;
-        query: root.editable ? root.query : "";
-        accessible-name: root.field-name;
-        empty-label: root.empty-label;
-        loading-label: root.loading-label;
-        loading: root.show-loading;
-        dark: root.dark;
-        coarse-input: root.coarse-input;
-        reduced-motion: root.reduced-motion;
-        rtl: root.rtl;
-        menu-size: root.menu-size;
-        virtual-focus: root.editable;
-        command-menu: !root.option-trigger && !root.editable;
-        selected-key <=> root.selected-key;
-        selected-keys <=> root.selected-keys;
-        selection-mode: root.selection-mode;
-        action(key) => { root.action(key); }
-        committed(key, input) => { root.finalize(key, input); }
-        selection-changed => { root.selection-changed(); }
-        branch-requested(key, keyboard) => { root.open-branch(0, key, keyboard); }
-        branch-dismissed(key) => { if (root.first-key == key) { root.close-branch(1); } }
-        branch-hovered(key) => { root.hover-branch(0, key); }
-        cancel-hover(key) => { if (root.pending-branch == key) { root.pending-branch = ""; } }
-        close-requested => {
-            if (second.open) { root.close-branch(2); }
-            else if (first.open) { root.close-branch(1); }
-            else { root.close-menu(true, true); }
+    // Keep dismissal keys available while a repeated panel receives focus.
+    cascade := FocusScope {
+        x: 0px; y: 0px; width: root.width; height: root.height;
+        enabled: root.open;
+        focus-on-tab-navigation: false;
+        focus-on-click: false;
+        key-pressed(event) => {
+            if (root.focus-level == 0 || event.modifiers.control || event.modifiers.alt || event.modifiers.meta) {
+                return reject;
+            }
+            if (event.text == Key.Escape) {
+                if (!event.repeat) { root.close-innermost(); }
+                return accept;
+            }
+            if (event.text == (root.rtl ? Key.RightArrow : Key.LeftArrow)) {
+                if (!event.repeat) { root.close-branch(root.focus-level); }
+                return accept;
+            }
+            if ((event.text == Key.Tab || event.text == Key.Backtab) && !event.repeat) {
+                root.close-menu(true, true);
+            }
+            return reject;
         }
-        back-requested => { if (first.open) { root.close-branch(1); } }
-        tab-requested => { root.close-menu(true, true); }
-    }
 
-    first := MenuSurface {
-        open: root.open && root.first-key != "";
-        submenu: true;
-        anchor: main.item-anchor(root.first-key);
-        placement: OverlayPlacement.end;
-        alignment: OverlayAlignment.start;
-        should-flip: root.should-flip;
-        gap-offset: T.submenu-offset;
-        cross-offset: T.submenu-cross-offset;
-        requested-width: min(T.maximum-menu-width, root.menu-width);
-        max-menu-height: root.max-menu-height;
-        rows: root.rows;
-        parent-key: root.first-key;
-        branch-key: root.second-key;
-        accessible-name: root.lookup-label(root.first-key);
-        empty-label: root.empty-label;
-        dark: root.dark;
-        coarse-input: root.coarse-input;
-        reduced-motion: root.reduced-motion;
-        rtl: root.rtl;
-        menu-size: root.menu-size;
-        selected-key <=> root.selected-key;
-        selected-keys <=> root.selected-keys;
-        selection-mode: root.selection-mode;
-        action(key) => { root.action(key); }
-        committed(key, input) => { root.finalize(key, input); }
-        selection-changed => { root.selection-changed(); }
-        branch-requested(key, keyboard) => { root.open-branch(1, key, keyboard); }
-        branch-dismissed(key) => { if (root.second-key == key) { root.close-branch(2); } }
-        branch-hovered(key) => { root.hover-branch(1, key); }
-        cancel-hover(key) => { if (root.pending-branch == key) { root.pending-branch = ""; } }
-        close-requested => { root.close-branch(1); }
-        back-requested => { root.close-branch(1); }
-        tab-requested => { root.close-menu(true, true); }
-    }
+        main := MenuSurface {
+            open: root.open && !root.inline;
+            anchor: root.has-gesture-anchor ? root.gesture-anchor : root.anchor;
+            placement: root.placement;
+            alignment: root.alignment;
+            should-flip: root.should-flip;
+            gap-offset: root.gap;
+            cross-offset: root.option-trigger && root.quiet ? (root.rtl ? 12px : -12px) : 0px;
+            requested-width: root.option-trigger ? root.menu-width : min(T.maximum-menu-width, root.menu-width);
+            max-menu-height: root.max-menu-height;
+            rows: root.rows;
+            branch-key: root.submenu-key(1);
+            query: root.editable ? root.query : "";
+            accessible-name: root.field-name;
+            empty-label: root.empty-label;
+            loading-label: root.loading-label;
+            loading: root.show-loading;
+            dark: root.dark;
+            coarse-input: root.coarse-input;
+            reduced-motion: root.reduced-motion;
+            rtl: root.rtl;
+            menu-size: root.menu-size;
+            virtual-focus: root.editable;
+            command-menu: !root.option-trigger && !root.editable;
+            selected-key <=> root.selected-key;
+            selected-keys <=> root.selected-keys;
+            selection-mode: root.selection-mode;
+            action(key) => { root.action(key); }
+            committed(key, input) => { root.finalize(key, input); }
+            selection-changed => { root.selection-changed(); }
+            property <OverlayAnchor> child-anchor: self.branch-key == "" ? {} : self.item-anchor(self.branch-key);
+            changed child-anchor => { root.update-submenu-anchor(0, self.branch-key, self.child-anchor); }
+            branch-requested(key, keyboard) => { root.open-branch(0, key, self.item-anchor(key), keyboard); }
+            branch-dismissed(key) => { if (self.branch-key == key) { root.close-branch(1); } }
+            branch-hovered(key) => { root.hover-branch(0, key, self.item-anchor(key)); }
+            cancel-hover(key) => { if (root.pending-branch == key) { root.pending-branch = ""; } }
+            close-requested => { root.close-innermost(); }
+            back-requested => { root.close-branch(1); }
+            tab-requested => { root.close-menu(true, true); }
+        }
 
-    second := MenuSurface {
-        open: first.open && root.second-key != "";
-        submenu: true;
-        anchor: first.item-anchor(root.second-key);
-        placement: OverlayPlacement.end;
-        alignment: OverlayAlignment.start;
-        should-flip: root.should-flip;
-        gap-offset: T.submenu-offset;
-        cross-offset: T.submenu-cross-offset;
-        requested-width: min(T.maximum-menu-width, root.menu-width);
-        max-menu-height: root.max-menu-height;
-        rows: root.rows;
-        parent-key: root.second-key;
-        accessible-name: root.lookup-label(root.second-key);
-        empty-label: root.empty-label;
-        dark: root.dark;
-        coarse-input: root.coarse-input;
-        reduced-motion: root.reduced-motion;
-        rtl: root.rtl;
-        menu-size: root.menu-size;
-        selected-key <=> root.selected-key;
-        selected-keys <=> root.selected-keys;
-        selection-mode: root.selection-mode;
-        action(key) => { root.action(key); }
-        committed(key, input) => { root.finalize(key, input); }
-        selection-changed => { root.selection-changed(); }
-        close-requested => { root.close-branch(2); }
-        back-requested => { root.close-branch(2); }
-        tab-requested => { root.close-menu(true, true); }
+        for slot[index] in root.submenu-slots: pane := MenuSurface {
+            property <int> level: index + 1;
+            property <bool> tip: self.open && self.level == root.submenu-depth;
+            property <bool> announced;
+            property <bool> valid: !self.open || root.valid-branch(slot.key, root.submenu-key(index));
+            property <OverlayAnchor> child-anchor: self.branch-key == "" ? {} : self.item-anchor(self.branch-key);
+
+            open: root.open && self.level <= root.submenu-depth;
+            submenu: true;
+            anchor: slot.anchor;
+            placement: OverlayPlacement.end;
+            alignment: OverlayAlignment.start;
+            should-flip: root.should-flip;
+            gap-offset: T.submenu-offset;
+            cross-offset: T.submenu-cross-offset;
+            requested-width: min(T.maximum-menu-width, root.menu-width);
+            max-menu-height: root.max-menu-height;
+            rows: root.rows;
+            parent-key: slot.key;
+            branch-key: root.submenu-key(self.level + 1);
+            accessible-name: root.lookup-label(slot.key);
+            empty-label: root.empty-label;
+            dark: root.dark;
+            coarse-input: root.coarse-input;
+            reduced-motion: root.reduced-motion;
+            rtl: root.rtl;
+            menu-size: root.menu-size;
+            selected-key <=> root.selected-key;
+            selected-keys <=> root.selected-keys;
+            selection-mode: root.selection-mode;
+
+            changed valid => { if (!self.valid) { root.close-branch(self.level); } }
+            changed open => { if (!self.open) { self.announced = false; } }
+            changed child-anchor => { root.update-submenu-anchor(self.level, self.branch-key, self.child-anchor); }
+            changed tip => {
+                if (self.tip) {
+                    root.tip-focus = self.focused-key;
+                    root.tip-bounds = self.surface-bounds;
+                }
+            }
+            changed focused-key => { if (self.tip) { root.tip-focus = self.focused-key; } }
+            changed surface-bounds => { if (self.tip) { root.tip-bounds = self.surface-bounds; } }
+
+            Timer {
+                interval: 1ms;
+                running: pane.open && (!pane.announced || root.focus-level == pane.level);
+                triggered => {
+                    pane.announced = true;
+                    if (root.focus-level == pane.level) {
+                        pane.take-focus(root.focus-key, MenuMovement.keep, true);
+                        root.focus-level = 0;
+                    }
+                    if (pane.tip) {
+                        root.tip-focus = pane.focused-key;
+                        root.tip-bounds = pane.surface-bounds;
+                    }
+                }
+            }
+
+            action(key) => { root.action(key); }
+            committed(key, input) => { root.finalize(key, input); }
+            selection-changed => { root.selection-changed(); }
+            branch-requested(key, keyboard) => { root.open-branch(self.level, key, self.item-anchor(key), keyboard); }
+            branch-dismissed(key) => { if (self.branch-key == key) { root.close-branch(self.level + 1); } }
+            branch-hovered(key) => { root.hover-branch(self.level, key, self.item-anchor(key)); }
+            cancel-hover(key) => { if (root.pending-branch == key) { root.pending-branch = ""; } }
+            close-requested => { root.close-innermost(); }
+            back-requested => { root.close-branch(self.level); }
+            tab-requested => { root.close-menu(true, true); }
+        }
     }
 
     suggestions := Menu {

@@ -1,0 +1,345 @@
+// SPDX-License-Identifier: Apache-2.0
+use crate::{
+    install_menu_logic,
+    trigger_modes::{capture, key, pointer, pointer_move, wait},
+    MenuLogic, MenuRow, MenuRowKind, NestedMenuWindow, OverlayAnchor,
+};
+use serde_json::{json, Value};
+use slint::{
+    platform::{Key, PointerEventButton},
+    ComponentHandle, ModelRc, PlatformError, VecModel, Window,
+};
+use std::{
+    fs,
+    path::{Path, PathBuf},
+};
+
+#[derive(Clone, Copy, Eq, PartialEq)]
+enum ModelCase {
+    Basic,
+    Siblings,
+    Reorder,
+    Disable,
+    Remove,
+    Reparent,
+}
+
+fn row(key: &str, parent: &str, label: &str, kind: MenuRowKind, enabled: bool) -> MenuRow {
+    MenuRow {
+        key: key.into(),
+        parent_key: parent.into(),
+        label: label.into(),
+        kind,
+        enabled,
+        ..Default::default()
+    }
+}
+
+fn rows(depth: usize, case: ModelCase) -> ModelRc<MenuRow> {
+    let mut result = Vec::new();
+    for level in 0..=depth {
+        let parent = if level == 0 {
+            String::new()
+        } else {
+            format!("branch-{level}")
+        };
+        if level == 3 && matches!(case, ModelCase::Reorder | ModelCase::Disable) {
+            result.push(row(
+                "fallback",
+                &parent,
+                "Fallback",
+                MenuRowKind::Item,
+                true,
+            ));
+        }
+        result.push(row(
+            &format!("disabled-{level}"),
+            &parent,
+            "Off",
+            MenuRowKind::Item,
+            false,
+        ));
+        if level == depth {
+            result.push(row("deep-leaf", &parent, "Done", MenuRowKind::Item, true));
+        } else if level != 3 || case != ModelCase::Remove {
+            let number = level + 1;
+            let owner = if level == 3 && case == ModelCase::Reparent {
+                "branch-2"
+            } else {
+                &parent
+            };
+            result.push(row(
+                &format!("branch-{number}"),
+                owner,
+                &char::from(b'A' + level as u8).to_string(),
+                MenuRowKind::Submenu,
+                level != 3 || case != ModelCase::Disable,
+            ));
+        }
+        if level == 3 && case != ModelCase::Basic {
+            result.push(row(
+                "alternate",
+                &parent,
+                "Sibling",
+                MenuRowKind::Submenu,
+                true,
+            ));
+            result.push(row(
+                "alternate-leaf",
+                "alternate",
+                "Sibling leaf",
+                MenuRowKind::Item,
+                true,
+            ));
+            if !matches!(case, ModelCase::Reorder | ModelCase::Disable) {
+                result.push(row(
+                    "fallback",
+                    &parent,
+                    "Fallback",
+                    MenuRowKind::Item,
+                    true,
+                ));
+            }
+        }
+    }
+    ModelRc::new(VecModel::from(result))
+}
+
+fn bounds(rect: &OverlayAnchor) -> Value {
+    json!({"x":rect.x,"y":rect.y,"width":rect.width,"height":rect.height})
+}
+
+fn click(window: &Window, x: f32, y: f32) {
+    pointer_move(window, x, y);
+    pointer(window, true, PointerEventButton::Left, x, y);
+    pointer(window, false, PointerEventButton::Left, x, y);
+}
+
+async fn enter(ui: &NestedMenuWindow, depth: usize, steps: usize, rtl: bool) -> Vec<Value> {
+    let window = ui.window();
+    ui.invoke_focus_trigger();
+    key(window, Key::DownArrow, None);
+    let mut panels = Vec::new();
+    for level in 0..=steps {
+        wait(85).await;
+        let expected = if level == depth {
+            "deep-leaf".into()
+        } else {
+            format!("branch-{}", level + 1)
+        };
+        assert_eq!(
+            ui.get_focused_key().as_str(),
+            expected,
+            "forward focus at depth {level}"
+        );
+        let rect = if level == 0 {
+            ui.get_popup()
+        } else {
+            ui.get_submenu()
+        };
+        assert!(
+            rect.width > 0.0 && rect.height > 0.0,
+            "painted panel at depth {level}"
+        );
+        panels.push(json!({"bounds":bounds(&rect), "focus":expected}));
+        if level < steps {
+            key(
+                window,
+                if rtl { Key::LeftArrow } else { Key::RightArrow },
+                None,
+            );
+        }
+    }
+    panels
+}
+
+async fn trace(ui: &NestedMenuWindow, directory: &Path, rtl: bool, coarse: bool) -> Value {
+    let label = format!(
+        "{}-{}",
+        if rtl { "rtl" } else { "ltr" },
+        if coarse { "coarse" } else { "fine" }
+    );
+    let window = ui.window();
+    ui.set_rtl(rtl);
+    ui.set_coarse(coarse);
+    ui.set_rows(rows(5, ModelCase::Basic));
+    wait(60).await;
+    let panels = enter(ui, 5, 5, rtl).await;
+    capture(window, directory, &label, "keyboard");
+    let mut returned = Vec::new();
+    for level in (1..=5).rev() {
+        let back = if rtl { Key::RightArrow } else { Key::LeftArrow };
+        key(
+            window,
+            if level % 2 == 1 { Key::Escape } else { back },
+            None,
+        );
+        let expected = format!("branch-{level}");
+        assert_eq!(
+            ui.get_focused_key().as_str(),
+            expected,
+            "immediate return from depth {level}"
+        );
+        returned.push(expected);
+    }
+    key(window, Key::Escape, None);
+    assert!(!ui.get_open() && ui.get_trigger_focused());
+
+    let pointer_panels = open_by_pointer(ui, directory, &label, 5, rtl, coarse).await;
+    println!("{label}: five nested keyboard and pointer panels passed");
+    json!({"panels":panels,"returned":returned,"pointer":pointer_panels,"action":"deep-leaf"})
+}
+
+async fn open_by_pointer(
+    ui: &NestedMenuWindow,
+    directory: &Path,
+    label: &str,
+    depth: usize,
+    rtl: bool,
+    coarse: bool,
+) -> Vec<Value> {
+    let window = ui.window();
+    let acts = ui.get_action_count();
+    click(window, if rtl { 554.0 } else { 66.0 }, 42.0);
+    wait(85).await;
+    let mut pointer_panels = Vec::new();
+    let row_height = if coarse { 40.0 } else { 32.0 };
+    let first = ui.get_popup();
+    pointer_move(
+        window,
+        first.x + first.width / 2.0,
+        first.y + 8.0 + row_height / 2.0,
+    );
+    wait(250).await;
+    assert_eq!(
+        ui.get_submenu().width,
+        0.0,
+        "a disabled row cannot open a branch"
+    );
+    for level in 0..=depth {
+        let rect = if level == 0 {
+            ui.get_popup()
+        } else {
+            ui.get_submenu()
+        };
+        assert!(rect.width > 0.0, "pointer opened depth {level}");
+        pointer_panels.push(bounds(&rect));
+        let x = rect.x + rect.width / 2.0;
+        let y = rect.y + 8.0 + row_height * 1.5;
+        if level < depth {
+            pointer_move(window, x, y);
+            wait(285).await;
+        } else {
+            capture(window, directory, label, "pointer");
+            click(window, x, y);
+        }
+    }
+    assert_eq!(ui.get_last_action(), "deep-leaf");
+    assert_eq!(ui.get_action_count(), acts + 1, "dispatch one leaf action");
+    assert!(!ui.get_open() && ui.get_trigger_focused());
+    pointer_panels
+}
+
+async fn mutations(ui: &NestedMenuWindow, directory: &Path) -> Value {
+    let window = ui.window();
+    ui.set_rtl(false);
+    ui.set_coarse(false);
+    ui.set_rows(rows(6, ModelCase::Basic));
+    wait(60).await;
+    let fresh_pointer = open_by_pointer(ui, directory, "depth-six", 6, false, false).await;
+    assert_ne!(
+        fresh_pointer[6], fresh_pointer[5],
+        "publish the newly instantiated pointer panel"
+    );
+    ui.set_rows(rows(9, ModelCase::Basic));
+    wait(60).await;
+    enter(ui, 9, 9, false).await;
+    key(window, Key::Return, None);
+    assert!(!ui.get_open() && ui.get_trigger_focused());
+    assert_eq!(ui.get_last_action(), "deep-leaf");
+
+    ui.set_rows(rows(5, ModelCase::Siblings));
+    wait(60).await;
+    enter(ui, 5, 3, false).await;
+    key(window, Key::DownArrow, None);
+    key(window, Key::RightArrow, None);
+    wait(90).await;
+    assert_eq!(ui.get_focused_key(), "alternate-leaf");
+    key(window, Key::Escape, None);
+    assert_eq!(ui.get_focused_key(), "alternate");
+    for _ in 0..4 {
+        key(window, Key::Escape, None);
+    }
+    assert!(!ui.get_open());
+
+    for (case, expected) in [
+        (ModelCase::Disable, "fallback"),
+        (ModelCase::Remove, "alternate"),
+        (ModelCase::Reparent, "alternate"),
+    ] {
+        ui.set_rows(rows(5, ModelCase::Siblings));
+        wait(60).await;
+        enter(ui, 5, 5, false).await;
+        let previous = ui.get_submenu();
+        if case == ModelCase::Disable {
+            ui.set_rows(rows(5, ModelCase::Reorder));
+            wait(165).await;
+            assert_eq!(
+                ui.get_focused_key(),
+                "deep-leaf",
+                "the retained active row keeps its key"
+            );
+            assert_eq!(
+                ui.get_submenu().y,
+                previous.y + 32.0,
+                "the visible path follows its moved anchor"
+            );
+        }
+        let actions = ui.get_action_count();
+        ui.set_rows(rows(5, case));
+        wait(165).await;
+        assert_eq!(
+            ui.get_focused_key(),
+            expected,
+            "restore an eligible row after an invalid ancestor"
+        );
+        assert_eq!(ui.get_action_count(), actions, "model edits emit no action");
+        for level in (1..=3).rev() {
+            key(window, Key::Escape, None);
+            assert_eq!(ui.get_focused_key().as_str(), format!("branch-{level}"));
+        }
+        key(window, Key::Escape, None);
+        assert!(!ui.get_open() && ui.get_trigger_focused());
+    }
+    json!({"pointerGrew":true,"depthNine":true,"sibling":true,"reorder":true,"disable":true,"delete":true,"reparent":true})
+}
+
+pub fn run(directory: PathBuf, frameless: bool) -> Result<(), PlatformError> {
+    let ui = NestedMenuWindow::new()?;
+    ui.set_frameless(frameless);
+    install_menu_logic(ui.global::<MenuLogic>());
+    let weak = ui.as_weak();
+    slint::spawn_local(async move {
+        let ui = weak.upgrade().expect("fixture is alive");
+        fs::create_dir_all(&directory).unwrap();
+        let mut report =
+            json!({"backend":"winit/software","platform":std::env::consts::OS,"nested":{}});
+        for (rtl, coarse) in [(false, false), (false, true), (true, false), (true, true)] {
+            let name = format!(
+                "{}-{}",
+                if rtl { "rtl" } else { "ltr" },
+                if coarse { "coarse" } else { "fine" }
+            );
+            report["nested"][name] = trace(&ui, &directory, rtl, coarse).await;
+        }
+        report["mutations"] = mutations(&ui, &directory).await;
+        fs::write(
+            directory.join("observed.json"),
+            serde_json::to_vec_pretty(&report).unwrap(),
+        )
+        .unwrap();
+        slint::quit_event_loop().unwrap();
+    })
+    .expect("schedule the nested menu trace");
+    ui.run()
+}
