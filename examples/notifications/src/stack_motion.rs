@@ -371,7 +371,11 @@ fn advance(ui: slint::Weak<NotificationsWindow>, capture: Rc<RefCell<Capture>>) 
     let scheduled_origin = capture.borrow().scheduled_origin;
     let delay = {
         let capture = capture.borrow();
-        if matches!(step, Step::Frame { .. } | Step::Undo(_) | Step::Outside(_)) {
+        if capture.retention && matches!(step, Step::Frame { ms: 0, .. }) {
+            // Give the model tracker and paint transition one event-loop turn
+            // before capturing the first software frame of this publication.
+            Duration::from_millis(16)
+        } else if matches!(step, Step::Frame { .. } | Step::Undo(_) | Step::Outside(_)) {
             Duration::from_millis(when - scheduled_origin).saturating_sub(capture.origin.elapsed())
         } else {
             Duration::from_millis(when).saturating_sub(capture.clock.elapsed())
@@ -530,7 +534,12 @@ fn external_models_and_stack_motion_preserve_focus_and_pointer_lifetime() {
             ElementHandle::find_by_accessible_label(&ui, "Review").count(),
             1
         );
-        elapse(500);
+        elapse(190);
+        assert!(
+            !layers().find_all().is_empty(),
+            "the previous retirement deadline cannot clear a new publication"
+        );
+        elapse(250);
         assert!(
             layers().find_all().is_empty(),
             "retirement releases its paint"

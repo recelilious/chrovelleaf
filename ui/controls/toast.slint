@@ -585,8 +585,8 @@ export component ToastContainer inherits Rectangle {
     function block-stack-pointer(interval: duration) {
         root.pointer-delay = interval;
         root.stack-transition = true;
-        unblock-pointer.stop();
         unblock-pointer.start();
+        unblock-pointer.restart();
     }
 
     function note-focus(key: string, part: int, focused: bool, slot: int) {
@@ -726,10 +726,8 @@ export component ToastContainer inherits Rectangle {
             root.transition-pending = false;
             root.retaining = true;
             root.retention-starting = true;
-            begin-retire.stop();
             begin-retire.start();
-            end-retire.stop();
-            end-retire.start();
+            begin-retire.restart();
         }
     }
 
@@ -779,12 +777,10 @@ export component ToastContainer inherits Rectangle {
         running: false; interval: 1ms;
         triggered => { root.retention-starting = false; self.stop(); }
     }
-    end-retire := Timer {
-        running: false; interval: N.transition-duration + 2ms;
-        triggered => {
+    changed retention-progress => {
+        if (root.retaining && !root.retention-starting && root.retention-progress >= 1) {
             root.retaining = false;
             root.outgoing-paint = [];
-            self.stop();
         }
     }
 
@@ -1003,7 +999,7 @@ export component ToastContainer inherits Rectangle {
             }
         }
 
-        for outgoing in (root.retaining ? [true, false] : []): ToastPaintLayer {
+        for outgoing in (root.retaining ? [false, true] : []): ToastPaintLayer {
             width: 100%;
             height: 100%;
             cards: outgoing ? root.outgoing-paint : root.committed-paint;

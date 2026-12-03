@@ -50,6 +50,7 @@ for (const [name, frame] of frames) {
   const native = readNative(await readFile(join(nativeDir, name + '.rgba')));
   assert.deepEqual([native.width, native.height], reference.reference.viewport);
   const browser = browserPlan.has(name) ? PNG.sync.read(await readFile(join(browserDir, name + '.png'))) : null;
+  if (browser) assert.deepEqual([browser.width, browser.height], reference.reference.viewport);
   captures[name] = {...frame, native: scene(native), browser: browser && scene(browser)};
   await writeFile(join(pngDir, name + '.png'), PNG.sync.write(native));
 }
@@ -74,7 +75,7 @@ for (const mode of modes) {
         const color = colorFor(card.message);
         // The repeated replacement and the surviving middle row share green.
         // An aggregate color mask cannot assign those two shapes to keys.
-        if (color && episode !== 'repeat-replacement') {
+        if (color && !(episode === 'repeat-replacement' && color === 'middle')) {
           checkCard(box(at(520), color), [geometry(card)], [14, 4, 24, 7], prefix + ' settled ' + card.message);
         }
       }
@@ -83,8 +84,9 @@ for (const mode of modes) {
         const color = colorFor(card.message);
         assert(color, prefix + ' needs a distinctive outgoing color');
         const start = geometry(card);
-        const early = [0, 120].map(ms => box(at(ms), color)).filter(Boolean);
-        const browser = [0, 120].map(ms => box(at(ms, 'browser'), color)).filter(Boolean);
+        const times = [0, 120, 260];
+        const early = times.map(ms => box(at(ms), color)).filter(Boolean);
+        const browser = times.map(ms => box(at(ms, 'browser'), color)).filter(Boolean);
         assert(early.some(bounds => bounds[2] >= card.width / 2 && bounds[3] >= 12), prefix + ' outgoing paint missing');
         assert(browser.length, prefix + ' browser outgoing paint missing');
         const old = early.find(bounds => bounds[2] >= card.width / 2 && bounds[3] >= 12);
@@ -95,7 +97,8 @@ for (const mode of modes) {
           assert(early.some(bounds => bounds[1] > start[1] + 8), prefix + ' missing outward travel');
         }
         assert.equal(box(at(520), color), null, prefix + ' outgoing paint lingered');
-        result.removed = {message: card.message, buttons: card.buttons, source: start, early};
+        result.removed = {message: card.message, buttons: card.buttons, source: start,
+          early: times.map(ms => ({elapsedMs: captures[prefix + '-' + ms].elapsedMs, box: box(at(ms), color)}))};
       } else if (step.operation === 'arrival') {
         const before = step.before.boxes.find(card => card.message === 'Changes saved');
         const after = step.after.at(-1).boxes.find(card => card.message === 'Changes saved');

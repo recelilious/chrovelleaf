@@ -78,6 +78,14 @@ const cardNames = ['lead', 'middle', 'old'];
 const card = (frame, renderer, key) => frame[renderer].cards[key]?.box;
 const layoutBox = row => [row.x, row.y, row.width, row.height];
 
+function combinedBounds(first, second) {
+  const x = Math.min(first[0], second[0]);
+  const y = Math.min(first[1], second[1]);
+  return [x, y,
+    Math.max(first[0] + first[2], second[0] + second[2]) - x,
+    Math.max(first[1] + first[3], second[1] + second[3]) - y];
+}
+
 function bracket(elapsed) {
   return [...new Set([
     sampleOffsets.findLast(ms => ms <= elapsed) ?? 0,
@@ -170,13 +178,15 @@ export function checkStackGeometry(captures, reference) {
       }
     }
 
-    // A host arrival reflows native rows immediately. The browser animates the same rows
-    // into their new slots. Both can occupy the interval between that frame and the target.
+    // An interrupted arrival can still paint both static layouts in reduced motion.
+    // Its color mask can therefore cover the union of one card's two boxes.
     for (const ms of interruptionOffsets) {
       const frame = at(mode, 'arrival', ms);
       for (const key of cardNames) {
         const destination = card(arrival, 'browser', key);
-        checkCard(card(frame, 'native', key), [card(frame, 'browser', key), destination],
+        const shapes = [card(frame, 'browser', key), destination];
+        if (mode === 'reduced' && ms < 400) shapes.push(combinedBounds(expanded[key], destination));
+        checkCard(card(frame, 'native', key), shapes,
           ms >= 400 ? settled : motion, mode + ' arrival ' + key + ' at ' + ms);
       }
     }
@@ -187,7 +197,9 @@ export function checkStackGeometry(captures, reference) {
       const frame = at(mode, 'dismissal', ms);
       for (const key of ['middle', 'old']) {
         const destination = key === 'middle' ? promoted : card(dismissal, 'browser', key);
-        const shapes = ms >= 400 ? [destination] : [card(frame, 'browser', key), destination];
+        const shapes = ms >= 400 ? [destination] : [
+          card(frame, 'browser', key), card(closed, 'browser', key), destination,
+        ];
         // The native incoming slide can still be visible at the 200 ms sample.
         const slide = [motion[0], promoted[3] / 2, motion[2], motion[3]];
         checkCard(card(frame, 'native', key), shapes, ms >= 400 ? [10, 6, 16, 9] : slide,
