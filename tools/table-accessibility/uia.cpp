@@ -331,9 +331,11 @@ void verify_columns(Fixture& app, bool extended, bool foreground) {
     const std::wstring_view row_role = extended ? L"row" : L"";
     const auto name = [&] { return app.node(L"Name", header); };
     const auto command_type = extended ? UIA_MenuItemControlTypeId : UIA_ListItemControlTypeId;
-    const auto choose = [&](const wchar_t* command) {
+    const auto open = [&] {
         check(pattern<IUIAutomationExpandCollapsePattern>(name().Get(), UIA_ExpandCollapsePatternId)->Expand(),
               "open the Name menu through UIA");
+    };
+    const auto invoke = [&](const wchar_t* command) {
         wait_for("the Name menu exposes and invokes its command", [&] {
             const auto item = app.find(command, command_type);
             if (!item.Get()) return false;
@@ -341,6 +343,10 @@ void verify_columns(Fixture& app, bool extended, bool foreground) {
                   "invoke the column menu command");
             return true;
         });
+    };
+    const auto choose = [&](const wchar_t* command) {
+        open();
+        invoke(command);
     };
     for (const auto& [sort, help, command] : {
             std::tuple{L"sort=ascending", L"Ascending", L"Sort Ascending"},
@@ -352,7 +358,23 @@ void verify_columns(Fixture& app, bool extended, bool foreground) {
         });
     }
     require(!extended || aria(app.node(L"Hotel", row, row_role).Get(), L"rowindex=2"), "descending sort reindexes Hotel");
-    choose(L"Resize column");
+    open();
+    wait_for("the Name menu exposes all commands", [&] { return app.find(L"Sort Ascending", command_type).Get(); });
+    app.send("end");
+    const auto active_resize = [&] {
+        return app.find(L"Resize column", command_type).Get()
+            && (!foreground || app.focused(L"Resize column", command_type));
+    };
+    wait_for("Resize column is the active command", active_resize);
+    app.send("remove-sort-options");
+    wait_for("Resize column survives removal of the sort commands", [&] {
+        return !app.find(L"Sort Ascending", command_type).Get() && active_resize();
+    });
+    app.send("restore-sort-options");
+    wait_for("Resize column survives restoration of the sort commands", [&] {
+        return app.find(L"Sort Ascending", command_type).Get() && active_resize();
+    });
+    invoke(L"Resize column");
     wait_for("native provider exposes the resize range", [&] {
         return app.find(L"Resize column Name", UIA_SliderControlTypeId).Get()
             && (!foreground || app.focused(L"Resize column Name", UIA_SliderControlTypeId));
@@ -364,9 +386,23 @@ void verify_columns(Fixture& app, bool extended, bool foreground) {
     check(range->get_CurrentMaximum(&max), "get column maximum");
     check(range->get_CurrentValue(&width), "get column width");
     require(min == 96 && max == 220 && width == 144, "native range exposes the host bounds and starting width");
-    check(range->SetValue(200), "send UIA range adjustment");
-    wait_for("UIA adjusting the range grows the column by one step", [&] {
-        return SUCCEEDED(range->get_CurrentValue(&width)) && width == 154;
+    app.send("tighten-column-bounds");
+    wait_for("UIA range reflects tightened live bounds", [&] {
+        return SUCCEEDED(range->get_CurrentMinimum(&min)) && SUCCEEDED(range->get_CurrentMaximum(&max))
+            && SUCCEEDED(range->get_CurrentValue(&width)) && min == 146 && max == 150 && width == 146;
+    });
+    check(range->SetValue(149), "send UIA range adjustment");
+    wait_for("UIA range stops at the tightened maximum", [&] {
+        return SUCCEEDED(range->get_CurrentValue(&width)) && width == 150;
+    });
+    app.send("widen-column-bounds");
+    wait_for("UIA range reflects widened live bounds", [&] {
+        return SUCCEEDED(range->get_CurrentMinimum(&min)) && SUCCEEDED(range->get_CurrentMaximum(&max))
+            && min == 96 && max == 220;
+    });
+    check(range->SetValue(200), "send UIA range adjustment after widening");
+    wait_for("UIA range resumes its ten-pixel step", [&] {
+        return SUCCEEDED(range->get_CurrentValue(&width)) && width == 160;
     });
     app.send("escape");
     wait_for("Escape closes the native range", [&] { return !app.find(L"Resize column Name", UIA_SliderControlTypeId).Get(); });
@@ -374,7 +410,7 @@ void verify_columns(Fixture& app, bool extended, bool foreground) {
     wait_for("a new session exposes the committed width", [&] {
         auto node = app.find(L"Resize column Name", UIA_SliderControlTypeId);
         return node.Get() && SUCCEEDED(pattern<IUIAutomationRangeValuePattern>(node.Get(), UIA_RangeValuePatternId)
-            ->get_CurrentValue(&width)) && width == 154;
+            ->get_CurrentValue(&width)) && width == 160;
     });
     app.send("escape");
     app.send("table-tail");

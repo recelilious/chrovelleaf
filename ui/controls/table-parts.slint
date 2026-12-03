@@ -17,7 +17,8 @@ export enum TableAlignment { start, center, end }
 export enum TableSortDirection { none, ascending, descending }
 export enum TableDropPosition { before, on, after }
 export enum TableDragPhase { start, target, cancel, commit }
-export enum TableColumnCommand { ascending, descending, resize }
+export enum TableColumnCommand { none, ascending, descending, resize }
+struct TableColumnMenuItem { command: TableColumnCommand, label: string }
 
 export struct TableSort { key: string, direction: TableSortDirection }
 export struct TableColumnData {
@@ -279,15 +280,20 @@ export component TableColumnMenu inherits TablesSurface {
     callback command(TableColumnCommand);
     callback restore-trigger();
 
-    private property <[string]> commands: sortable
-        ? [@tr("Sort Ascending"), @tr("Sort Descending"), @tr("Resize column")] : [@tr("Resize column")];
-    private property <int> current: -1;
+    private property <TableColumnMenuItem> resize-item: { command: TableColumnCommand.resize, label: @tr("Resize column") };
+    private property <[TableColumnMenuItem]> commands: sortable ? [
+        { command: TableColumnCommand.ascending, label: @tr("Sort Ascending") },
+        { command: TableColumnCommand.descending, label: @tr("Sort Descending") },
+        resize-item
+    ] : [resize-item];
+    private property <TableColumnCommand> current;
+    private property <int> current-index: index-of(current);
     private property <length> row-height: MenuMetrics.control-height(ControlSize.m, self.coarse-input);
     private property <length> menu-inset: SpectrumMenuTokens.menu-padding;
 
     public function show(keyboard: bool) {
         if (!root.available || root.open) { return; }
-        root.current = keyboard ? 0 : -1;
+        root.current = keyboard ? root.commands[0].command : TableColumnCommand.none;
         popup.show();
     }
 
@@ -295,19 +301,25 @@ export component TableColumnMenu inherits TablesSurface {
         if (root.open) { popup.close(); }
     }
 
-    function choose(index: int) {
-        if (!root.available || !root.open || index < 0 || index >= root.commands.length) { return; }
+    pure function index-of(command: TableColumnCommand) -> int {
+        if (command == TableColumnCommand.resize) { return root.commands.length - 1; }
+        if (!root.sortable || command == TableColumnCommand.none) { return -1; }
+        return command == TableColumnCommand.ascending ? 0 : 1;
+    }
+
+    function choose(command: TableColumnCommand) {
+        if (!root.available || !root.open || root.index-of(command) < 0) { return; }
         popup.close();
-        root.command(!root.sortable || index == 2 ? TableColumnCommand.resize
-            : index == 0 ? TableColumnCommand.ascending : TableColumnCommand.descending);
+        root.command(command);
     }
 
     changed available => { if (!root.available) { root.dismiss(); } }
+    changed sortable => { if (root.current-index < 0) { root.current = TableColumnCommand.none; } }
 
     width-probe := VerticalLayout {
         visible: false;
-        for label in root.commands: Text {
-            text: label;
+        for item in root.commands: Text {
+            text: item.label;
             font-family: root.font-family;
             font-size: MenuMetrics.font-size(ControlSize.m, root.coarse-input);
         }
@@ -330,7 +342,7 @@ export component TableColumnMenu inherits TablesSurface {
             accessible-role: list;
             accessible-label: root.label;
             accessible-item-count: root.commands.length;
-            accessible-delegate-focus: root.current;
+            accessible-delegate-focus: root.current-index;
             init => { self.focus(); }
             key-pressed(event) => {
                 let key = event.text;
@@ -338,10 +350,11 @@ export component TableColumnMenu inherits TablesSurface {
                 if (key == Key.Tab || key == Key.Backtab) { root.dismiss(); return reject; }
                 if (event.modifiers.alt || event.modifiers.control || event.modifiers.meta) { return reject; }
                 if (key == Key.UpArrow || key == Key.DownArrow) {
-                    root.current = root.current < 0 ? (key == Key.UpArrow ? root.commands.length - 1 : 0)
-                        : mod(root.current + root.commands.length + (key == Key.UpArrow ? -1 : 1), root.commands.length);
+                    let index = root.current-index < 0 ? (key == Key.UpArrow ? root.commands.length - 1 : 0)
+                        : mod(root.current-index + root.commands.length + (key == Key.UpArrow ? -1 : 1), root.commands.length);
+                    root.current = root.commands[index].command;
                 } else if (key == Key.Home || key == Key.End) {
-                    root.current = key == Key.Home ? 0 : root.commands.length - 1;
+                    root.current = root.commands[key == Key.Home ? 0 : root.commands.length - 1].command;
                 } else if (key == Key.Return || key == Key.Space) {
                     if (!event.repeat) { root.choose(root.current); }
                 } else { return reject; }
@@ -356,17 +369,17 @@ export component TableColumnMenu inherits TablesSurface {
                 border-radius: SpectrumOverlayTokens.popover-radius;
                 VerticalLayout {
                     padding: root.menu-inset;
-                    for label[index] in root.commands: MenuItem {
+                    for item[index] in root.commands: MenuItem {
                         height: root.row-height;
                         dark: root.dark;
                         coarse-input: root.coarse-input;
                         rtl: root.right-to-left;
-                        row-data: { label: label, enabled: root.available };
+                        row-data: { label: item.label, enabled: root.available };
                         logical-index: index;
-                        active: root.current == index;
+                        active: root.current == item.command;
                         focus-visible: self.active && menu-focus.has-focus;
-                        hover-changed(hovered) => { if (hovered) { root.current = index; } }
-                        activated => { root.choose(index); }
+                        hover-changed(hovered) => { if (hovered) { root.current = item.command; } }
+                        activated => { root.choose(item.command); }
                     }
                 }
             }

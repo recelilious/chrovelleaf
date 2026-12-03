@@ -577,6 +577,126 @@ fn column_resize(window: &TablesDemo, shared: &Rc<RefCell<State>>) -> Value {
     json!({"directions": directions, "disabled": canceled, "interrupted": interrupted, "removed": removed})
 }
 
+fn dynamic_column_resize(window: &TablesDemo, shared: &Rc<RefCell<State>>) -> Value {
+    let mut results = serde_json::Map::new();
+    for rtl in [false, true] {
+        configure(window, shared);
+        window.set_rtl(rtl);
+        window.set_coarse(false);
+        window.set_drag_enabled(false);
+        window.set_sorting(TableSort::default());
+        window.invoke_table_jump(0, 0);
+        let name_x = if rtl { 355.0 } else { 115.0 };
+        let grow = if rtl { Key::LeftArrow } else { Key::RightArrow };
+        let shrink = if rtl { Key::RightArrow } else { Key::LeftArrow };
+        let events = || shared.borrow().events.clone();
+        let mutate = |update: fn(&mut TableColumnData)| {
+            let count = events().len();
+            update_first_column(window, shared, update);
+            slint::platform::update_timers_and_animations();
+            assert_eq!(events().len(), count, "model updates emit no user callback");
+        };
+
+        click(window, name_x, 36.0);
+        key(window, Key::Escape);
+        key(window, Key::F2);
+        mutate(|column| column.max_width = 150.0);
+        key(window, grow);
+        mutate(|column| column.max_width = 220.0);
+        key(window, grow);
+        mutate(|column| column.min_width = 164.0);
+        key(window, shrink);
+        mutate(|column| column.min_width = 96.0);
+        key(window, shrink);
+        mutate(|column| column.width = 144.0);
+        key(window, grow);
+        key(window, Key::Escape);
+        let bounds = events();
+        assert_eq!(
+            bounds,
+            [
+                json!(["resize-start", "c0", 144.0]),
+                json!(["resize-change", "c0", 150.0]),
+                json!(["resize-change", "c0", 160.0]),
+                json!(["resize-change", "c0", 164.0]),
+                json!(["resize-change", "c0", 154.0]),
+                json!(["resize-change", "c0", 154.0]),
+                json!(["resize-end", "c0", 154.0, false]),
+            ],
+            "live bounds and host width in RTL {rtl}"
+        );
+
+        let activate_resize = || {
+            let before = events().len();
+            key(window, Key::Return);
+            key(window, Key::Escape);
+            assert_eq!(
+                &events()[before..],
+                &[
+                    json!(["resize-start", "c0", 154.0]),
+                    json!(["resize-end", "c0", 154.0, false]),
+                ]
+            );
+        };
+        key(window, Key::Return);
+        key(window, Key::End);
+        mutate(|column| column.sortable = false);
+        activate_resize();
+        key(window, Key::Return);
+        mutate(|column| column.sortable = true);
+        activate_resize();
+
+        key(window, Key::Return);
+        key(window, Key::Home);
+        mutate(|column| column.sortable = false);
+        let before = events().len();
+        key(window, Key::Return);
+        assert_eq!(
+            events().len(),
+            before,
+            "removed sort command never activates Resize"
+        );
+        key(window, Key::DownArrow);
+        activate_resize();
+
+        mutate(|column| column.sortable = true);
+        key(window, Key::Return);
+        key(window, Key::End);
+        mutate(|column| column.resizable = false);
+        key(window, Key::Return);
+        assert_eq!(events().last(), Some(&json!(["sort", "c0", "Ascending"])));
+
+        mutate(|column| column.resizable = true);
+        let live = Rc::new(VecModel::from(shared.borrow().columns.clone()));
+        window.set_columns(ModelRc::from(live.clone()));
+        key(window, Key::Return);
+        key(window, Key::End);
+        let before = events().len();
+        let remaining = {
+            let mut state = shared.borrow_mut();
+            let removed_width = state.columns.remove(0).width;
+            for column in &mut state.columns {
+                column.offset -= removed_width;
+            }
+            state.columns.clone()
+        };
+        live.set_vec(remaining);
+        slint::platform::update_timers_and_animations();
+        assert_eq!(
+            events().len(),
+            before,
+            "removing the open column invokes no command"
+        );
+        key(window, Key::Return);
+        assert_eq!(&events()[before..], &[json!(["sort", "c1", "Ascending"])]);
+        results.insert(
+            if rtl { "rtl" } else { "ltr" }.into(),
+            json!({"bounds": bounds, "events": events()}),
+        );
+    }
+    json!(results)
+}
+
 fn header_selection(window: &TablesDemo, shared: &Rc<RefCell<State>>) -> Value {
     configure(window, shared);
     window.set_coarse(false);
@@ -815,6 +935,10 @@ fn work(
     }
     report.insert("interaction".into(), interaction(window, shared, output)?);
     report.insert("columnResize".into(), column_resize(window, shared));
+    report.insert(
+        "columnResizeModelUpdates".into(),
+        dynamic_column_resize(window, shared),
+    );
     report.insert("headerSelection".into(), header_selection(window, shared));
     report.insert("pointerDrag".into(), pointer_drag(window, shared));
     report.insert("wrap".into(), measured_rows(window, shared, output)?);

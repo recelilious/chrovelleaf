@@ -95,21 +95,45 @@ def exercise(process, command, extended, columns_only):
                  and (not extended or attrs("Name", header_role).get("sort") == sort))
         if extended:
             check(attrs("Hotel", row_role).get("rowindex") == "2", "descending sort reindexes Hotel")
-        choose("Resize column")
+        click("Name", header_role)
+        wait("Name exposes all commands", lambda: find("Sort Ascending", command_role))
+        send("end")
+
+        def active_resize():
+            return find("Resize column", command_role) and (
+                columns_only or state("Resize column", command_role, ("focused",))
+            )
+
+        wait("Resize column is the active command", active_resize)
+        send("remove-sort-options")
+        wait("Resize column survives removal of the sort commands", lambda:
+             not find("Sort Ascending", command_role) and active_resize())
+        send("restore-sort-options")
+        wait("Resize column survives restoration of the sort commands", lambda:
+             find("Sort Ascending", command_role) and active_resize())
+        click("Resize column", command_role)
         range_name = "Resize column Name"
         wait("native provider exposes the resize range", lambda:
              find(range_name, "slider") and (columns_only or state(range_name, "slider", ("focused",))))
         range_node = find(range_name, "slider")
         check(range_node.get_minimum_value() == 96 and range_node.get_maximum_value() == 220
               and range_node.get_current_value() == 144, "AT-SPI range exposes the current width and bounds")
-        check(range_node.set_current_value(200), "send AT-SPI range adjustment")
-        wait("AT-SPI adjusting the range grows the column by one step",
-             lambda: find(range_name, "slider").get_current_value() == 154)
+        send("tighten-column-bounds")
+        wait("AT-SPI range reflects tightened live bounds", lambda:
+             range_node.get_minimum_value() == 146 and range_node.get_maximum_value() == 150
+             and range_node.get_current_value() == 146)
+        check(range_node.set_current_value(149), "send AT-SPI range adjustment")
+        wait("AT-SPI range stops at the tightened maximum", lambda: range_node.get_current_value() == 150)
+        send("widen-column-bounds")
+        wait("AT-SPI range reflects widened live bounds", lambda:
+             range_node.get_minimum_value() == 96 and range_node.get_maximum_value() == 220)
+        check(range_node.set_current_value(200), "send AT-SPI range adjustment after widening")
+        wait("AT-SPI range resumes its ten-pixel step", lambda: range_node.get_current_value() == 160)
         send("escape")
         wait("Escape closes the native range", lambda: not find(range_name, "slider"))
         choose("Resize column")
         wait("a new session exposes the committed width", lambda:
-             find(range_name, "slider") and find(range_name, "slider").get_current_value() == 154)
+             find(range_name, "slider") and find(range_name, "slider").get_current_value() == 160)
         send("escape")
         send("table-tail")
         wait("scrolling exposes footer and drops the previous first row", lambda:

@@ -80,14 +80,21 @@ export component TableView inherits TablesInteraction {
         && (last-load-count != rows.length || last-load-generation != load-generation);
     private property <string> resized-key;
     private property <length> resized-start;
-    private property <length> resized-width;
+    private property <length> resize-requested-width;
+    private property <length> resize-request-baseline;
     private property <length> resize-origin;
-    private property <length> resize-min;
-    private property <length> resize-max;
     private property <bool> resize-pointer;
     private property <int> resize-hint: -1;
     private property <int> resize-column: resolve-column(resized-key, resize-hint);
-    private property <bool> resize-available: self.enabled && resize-column >= 0 && columns[resize-column].resizable;
+    private property <TableColumnData> resize-data: resize-column >= 0 ? columns[resize-column] : {};
+    private property <bool> resize-available: self.enabled && resize-column >= 0 && resize-data.resizable;
+    private property <length> resize-min: max(1px, resize-data.min-width);
+    private property <length> resize-max: resize-data.max-width <= 0px ? 0px : max(resize-min, resize-data.max-width);
+    private property <length> resize-published-width: width-of(resize-data);
+    // Preserve a request until the host publishes a width. A host update then replaces the baseline.
+    private property <length> resize-raw-width: resize-column >= 0 && resize-published-width != resize-request-baseline
+        ? resize-published-width : resize-requested-width;
+    private property <length> resize-current-width: clamp-resize-width(resize-raw-width);
     private property <string> menu-key;
     private property <int> menu-hint: -1;
     private property <int> menu-column: resolve-column(menu-key, menu-hint);
@@ -129,6 +136,12 @@ export component TableView inherits TablesInteraction {
     changed edit-available => { if (editor.editing && !edit-available) { editor.cancel(); } }
     changed enabled => { if (!self.enabled) { finish-resize(true, false); editor.cancel(); self.end-drag(false); } }
     changed resize-available => { if (!resize-available) { finish-resize(true, false); } }
+    changed resize-published-width => {
+        if (resize-available && resize-published-width != resize-request-baseline) {
+            resize-request-baseline = resize-published-width;
+            resize-requested-width = resize-published-width;
+        }
+    }
 
     function request-load() {
         last-load-count = rows.length;
@@ -267,22 +280,27 @@ export component TableView inherits TablesInteraction {
         focused-column = current;
         resize-hint = current;
         resized-start = width-of(column);
-        resized-width = resized-start;
+        resize-requested-width = resized-start;
+        resize-request-baseline = resized-start;
         resize-origin = origin;
         resize-pointer = pointer;
-        resize-min = max(1px, column.min-width);
-        resize-max = column.max-width <= 0px ? 0px : max(resize-min, column.max-width);
         resized-key = column.key;
-        resize-start(resized-key, resized-width);
+        resize-start(resized-key, resize-current-width);
         if (resize-available) { range.focus(); }
         else { finish-resize(true, false); }
     }
 
+    pure function clamp-resize-width(width: length) -> length {
+        let lower = max(resize-min, width);
+        return resize-max > 0px ? min(resize-max, lower) : lower;
+    }
+
     function move-resize(width: length) {
-        if (resized-key == "") { return; }
-        let limited = resize-max > 0px ? min(resize-max, max(resize-min, width)) : max(resize-min, width);
-        if (limited != resized-width) {
-            resized-width = limited;
+        if (!resize-available) { return; }
+        let limited = clamp-resize-width(width);
+        if (limited != resize-raw-width) {
+            resize-request-baseline = resize-published-width;
+            resize-requested-width = limited;
             resize-change(resized-key, limited);
         }
     }
@@ -292,8 +310,9 @@ export component TableView inherits TablesInteraction {
         let key = resized-key;
         let index = resize-column;
         let pointer = resize-pointer;
-        let width = canceled ? resized-start : resized-width;
-        let restore = index >= 0 && width != resized-width;
+        let raw = canceled ? resized-start : resize-raw-width;
+        let width = index >= 0 ? clamp-resize-width(raw) : raw;
+        let restore = index >= 0 && width != resize-raw-width;
         resized-key = "";
         if (restore) { resize-change(key, width); }
         resize-end(key, width, canceled);
@@ -671,7 +690,7 @@ export component TableView inherits TablesInteraction {
     }
 
     range := FocusScope {
-        in property <TableColumnData> column: root.resize-column >= 0 ? root.columns[root.resize-column] : {};
+        in property <TableColumnData> column: root.resize-data;
         width: 12px * root.scale;
         height: root.header-height;
         x: clamp(header.x + root.column-x(column) + (root.right-to-left ? 0px : root.width-of(column))
@@ -685,18 +704,18 @@ export component TableView inherits TablesInteraction {
         accessible-enabled: self.enabled;
         accessible-label: @tr("Resize column {0}", column.accessible-label == "" ? column.title : column.accessible-label);
         accessible-orientation: horizontal;
-        accessible-value: "\{floor(root.resized-width / 1px)}";
+        accessible-value: "\{floor(root.resize-current-width / 1px)}";
         accessible-value-minimum: floor(root.resize-min / 1px);
         accessible-value-maximum: root.resize-max <= 0px ? 2147483647 : floor(root.resize-max / 1px);
         accessible-value-step: 10;
-        accessible-action-increment => { if (self.enabled) { root.move-resize(root.resized-width + 10px); } }
-        accessible-action-decrement => { if (self.enabled) { root.move-resize(root.resized-width - 10px); } }
+        accessible-action-increment => { if (self.enabled) { root.move-resize(root.resize-current-width + 10px); } }
+        accessible-action-decrement => { if (self.enabled) { root.move-resize(root.resize-current-width - 10px); } }
         accessible-action-set-value(value) => {
             if (self.enabled && value.is-float()) {
-                let current = root.resized-width / 1px;
+                let current = root.resize-current-width / 1px;
                 let requested = value.to-float();
                 if (abs(requested) <= self.accessible-value-maximum && requested != current) {
-                    root.move-resize(root.resized-width + (requested > current ? 10px : -10px));
+                    root.move-resize(root.resize-current-width + (requested > current ? 10px : -10px));
                 }
             }
         }
@@ -709,7 +728,7 @@ export component TableView inherits TablesInteraction {
             }
             if (key == Key.LeftArrow || key == Key.RightArrow || key == Key.UpArrow || key == Key.DownArrow) {
                 let grow = key == Key.UpArrow || (key != Key.DownArrow && ((key == Key.RightArrow) != root.right-to-left));
-                root.move-resize(root.resized-width + (grow ? 10px : -10px));
+                root.move-resize(root.resize-current-width + (grow ? 10px : -10px));
                 return accept;
             }
             return reject;
