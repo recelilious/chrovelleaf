@@ -24,6 +24,12 @@ fn main() -> Result<(), slint::PlatformError> {
             .expect("supply an output directory");
         return accordion_parts::run(output);
     }
+    if mode == "--tabs-demo" {
+        let app = TabsOverflowExample::new()?;
+        app.set_demo(true);
+        app.set_selected_key("a".into());
+        return app.run();
+    }
     if mode == "--tabs-overflow" {
         let profile = args
             .next()
@@ -53,7 +59,7 @@ fn main() -> Result<(), slint::PlatformError> {
     } else {
         assert_eq!(
             mode, "--trace",
-            "use --headless, --trace, --trace-profile, --accordion-parts, --tabs-overflow, or --tabs-accessibility"
+            "use --headless, --trace, --trace-profile, --accordion-parts, --tabs-demo, --tabs-overflow, or --tabs-accessibility"
         );
         None
     };

@@ -45,9 +45,9 @@ def exercise(process, commands, wide):
 
     assert "A" in scoped_names(wide, "Overview", "scroll-pane", "label")
     send("narrow")
-    nodes = check("narrow named group replaces wide pane", rule("Sections Overview", "panel"),
+    nodes = check("the narrow stock pane has the picker and value name", rule("Sections Overview", "scroll-pane"),
                   rule("Overview", "scroll-pane", count=0), rule("Sections", "button", present=("enabled",)))
-    assert "A" in scoped_names(nodes, "Sections Overview", "panel", "label")
+    assert "A" in scoped_names(nodes, "Sections Overview", "scroll-pane", "label")
 
     send("open")
     nodes = check("picker selection and row/key precedence", rule("Sections", "list-box"),
@@ -72,14 +72,14 @@ def exercise(process, commands, wide):
     send("end")
     check("End moves to the restored option", focus, selection)
     send("commit")
-    nodes = check("entered option becomes the named group", rule("Sections History", "panel"),
-                  rule("Sections Overview", "panel", count=0),
+    nodes = check("entered option becomes the named narrow pane", rule("Sections History", "scroll-pane"),
+                  rule("Sections Overview", "scroll-pane", count=0),
                   rule("Sections", "list-box", count=0), rule("Sections", "button", present=("focused",)))
-    assert "C" in scoped_names(nodes, "Sections History", "panel", "label")
+    assert "C" in scoped_names(nodes, "Sections History", "scroll-pane", "label")
 
     send("wide")
     nodes = check("wide layout restores the pane and row disable flag", rule("History", "scroll-pane"),
-                  rule("Sections History", "panel", count=0),
+                  rule("Sections History", "scroll-pane", count=0),
                   rule("History", "page-tab", present=("selected",), absent=("enabled",)))
     assert "C" in scoped_names(nodes, "History", "scroll-pane", "label")
     send("quit")

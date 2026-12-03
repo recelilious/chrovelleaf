@@ -1,8 +1,26 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Paint retention for interactive Slint overlays on a winit software window.
 
+use slint::private_unstable_api::re_exports::WindowInner;
 use slint::{ComponentHandle, Image, Rgba8Pixel, SharedPixelBuffer, Weak};
 use std::{cell::RefCell, ops::Range};
+
+/// Supplies `OverlayExitCapture.has-visible-focus` for one window.
+///
+/// The pinned Slint runtime can retain the last focus item briefly after hiding
+/// a layer. Ignore a hidden item so the host can restore the origin, and leave
+/// an independently focused visible item alone.
+pub fn exit_focus_guard<C: ComponentHandle + 'static>(component: Weak<C>) -> impl Fn() -> bool {
+    move || {
+        component.upgrade().is_some_and(|ui| {
+            WindowInner::from_pub(ui.window())
+                .focus_item
+                .borrow()
+                .upgrade()
+                .is_some_and(|item| item.is_visible())
+        })
+    }
+}
 
 /// Supplies the `OverlayExitCapture.sample` callback for one Slint window.
 ///

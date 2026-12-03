@@ -1251,7 +1251,8 @@ add({
       additionalEvidence: ['docs/disclosure-verification.md#responsive-horizontal-tabs',
         'The independent public composition compared the wide tab panel and narrow named group with their own children and verified the corresponding native accessibility roles.',
         'docs/disclosure-verification.md#stateful-responsive-tabpanel',
-        'A single public TabPanel preserves the focused child across resize in stock and in the optional native semantics overlay. The overlay changes the same panel to a group.']
+        'A single public TabPanel preserves the focused child across resize in stock and in the optional native semantics overlay. The overlay changes the same panel to a group.',
+        'The runnable responsive example preserves its draft, caret, local edit count and focus at both widths, and its stock native panel keeps the role and scoped content.']
     }),
     size: intrinsicSize('#TabPanelProps', 'Panel follows available space, supplied content and optional height styles.'),
     states: states('isInert shouldForceMount'),

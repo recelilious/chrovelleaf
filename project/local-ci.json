@@ -7,6 +7,11 @@
     ]
   },
   {
+    "name": "Release acceptance index and scoped evidence",
+    "program": "node",
+    "args": ["--test", "tools/release-acceptance.test.mjs"]
+  },
+  {
     "name": "Local verification receipt and resume fixtures",
     "program": "node",
     "args": ["--test", "tools/local-ci.test.mjs"]
