@@ -59,7 +59,10 @@ pub(super) fn report(
     let empty = PopoverCapture::default();
     let capture = capture.unwrap_or(&empty);
     let images = &capture.images;
-    if capture.uncovered_or_inactive_updates != 0 || capture.unreadable_updates != 0 {
+    if capture.hidden_or_moved_updates != 0
+        || capture.inactive_updates != 0
+        || capture.unreadable_updates != 0
+    {
         errors.push("covered, inactive, moved, or unreadable desktop image");
     }
     if !images
@@ -134,13 +137,21 @@ pub(super) fn report(
         .iter()
         .map(|image| (image.phase, image.opacity_code))
         .collect();
+    let mut first_draw = BTreeMap::new();
+    for frame in &run.redraws {
+        first_draw
+            .entry((frame.phase, frame.opacity_code))
+            .or_insert(frame.qpc);
+    }
     let unmatched_app: Vec<_> = app_codes.difference(&desktop_codes).copied().collect();
     let unmatched_desktop: Vec<_> = desktop_codes.difference(&app_codes).copied().collect();
     let mut latencies = Vec::new();
     for action in &run.actions {
         if let Some(frame) = phases(action.phase).iter().find(|image| {
             image.qpc >= action.verified_qpc
-                && app_codes.contains(&(image.phase, image.opacity_code))
+                && first_draw
+                    .get(&(image.phase, image.opacity_code))
+                    .is_some_and(|&qpc| qpc <= image.qpc)
         }) {
             let state_ms = interval_ms(action.dispatch_qpc, action.verified_qpc, hz);
             let image_ms = interval_ms(action.dispatch_qpc, frame.qpc, hz);

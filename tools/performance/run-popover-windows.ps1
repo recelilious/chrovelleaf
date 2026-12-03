@@ -28,6 +28,34 @@ if ([Environment]::GetEnvironmentVariable('SLINT_SLOW_ANIMATIONS')) {
     throw 'Unset SLINT_SLOW_ANIMATIONS before running nominal-speed trials.'
 }
 . (Join-Path $project 'tools/fixture-window.ps1')
+Add-Type -Name PopoverWindow -Namespace Chrovelleaf -MemberDefinition @'
+[DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
+[DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr window);
+[DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
+[DllImport("user32.dll")] private static extern bool AllowSetForegroundWindow(uint process);
+[DllImport("user32.dll")] private static extern bool AttachThreadInput(uint current, uint foreground, bool attach);
+[DllImport("kernel32.dll")] private static extern uint GetCurrentThreadId();
+
+public static bool Activate(IntPtr window, uint expectedProcess) {
+    uint owner;
+    if (window == IntPtr.Zero || GetWindowThreadProcessId(window, out owner) == 0 || owner != expectedProcess)
+        return false;
+    IntPtr foreground = GetForegroundWindow();
+    if (foreground == window) return true;
+    uint previousProcess;
+    uint previous = GetWindowThreadProcessId(foreground, out previousProcess);
+    uint current = GetCurrentThreadId();
+    bool attached = previous != 0 && previous != current && AttachThreadInput(current, previous, true);
+    try {
+        AllowSetForegroundWindow(owner);
+        SetForegroundWindow(window);
+        System.Threading.Thread.Sleep(60);
+    } finally {
+        if (attached) AttachThreadInput(current, previous, false);
+    }
+    return GetForegroundWindow() == window;
+}
+'@
 New-Item -ItemType Directory -Path $output | Out-Null
 $original = [Chrovelleaf.FixtureWindow]::GetForegroundWindow()
 
@@ -65,14 +93,14 @@ function Invoke-PopoverTrial([string]$Runtime, [string]$Profile, [int]$Trial) {
         $stdout = $process.StandardOutput.ReadToEndAsync()
         $stderr = $process.StandardError.ReadToEndAsync()
         $foreground = $false
+        $foundWindow = $false
+        $window = [IntPtr]::Zero
         while (!$process.HasExited -and !$foreground -and $elapsed.ElapsedMilliseconds -lt 1800) {
             $process.Refresh()
             $window = $process.MainWindowHandle
             if ($window -ne [IntPtr]::Zero) {
-                if ([Chrovelleaf.FixtureWindow]::GetForegroundWindow() -ne $window) {
-                    [void][Chrovelleaf.FixtureWindow]::SetForegroundWindow($window)
-                }
-                $foreground = [Chrovelleaf.FixtureWindow]::GetForegroundWindow() -eq $window
+                $foundWindow = $true
+                $foreground = [Chrovelleaf.PopoverWindow]::Activate($window, $process.Id)
             }
             if (!$foreground) { Start-Sleep -Milliseconds 40 }
         }
@@ -97,12 +125,15 @@ function Invoke-PopoverTrial([string]$Runtime, [string]$Profile, [int]$Trial) {
             cpu_scope = 'Process CPU deltas for other processes visible in both boundary snapshots'
             competitor_cpu_seconds = ($competitors | Measure-Object cpu_seconds -Sum).Sum
             busiest = @($competitors | Sort-Object cpu_seconds -Descending | Select-Object -First 8)
+            found_fixture_window = $foundWindow
+            fixture_window = $window.ToInt64()
             foreground_during_startup = $foreground
             timed_out = $timeout
             exit_code = $process.ExitCode
         } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$base.host.json"
         if ($timeout -or $process.ExitCode -ne 0) { return $false }
-        $report = Get-Content -LiteralPath "$base.json" -Raw | ConvertFrom-Json
+        try { $report = Get-Content -LiteralPath "$base.json" -Raw | ConvertFrom-Json }
+        catch { return $false }
         return $report.runtime -eq $Runtime -and $report.reduced_motion -eq ($Profile -eq 'reduced') -and $report.verification.accepted
     } finally {
         $process.Dispose()

@@ -319,7 +319,8 @@ pub(crate) struct PopoverCapture {
     pointer_only_updates: u64,
     pub extra_accumulated_updates: u64,
     pub unreadable_updates: u64,
-    pub uncovered_or_inactive_updates: u64,
+    pub hidden_or_moved_updates: u64,
+    pub inactive_updates: u64,
     pub repeated_images: u64,
 }
 
@@ -365,13 +366,16 @@ pub(crate) fn popover_strip(
             }
             report.desktop_updates += 1;
             report.extra_accumulated_updates += u64::from(info.AccumulatedFrames.saturating_sub(1));
-            if unsafe { GetForegroundWindow() } != window
-                || !surface.visible()?
+            if unsafe { GetForegroundWindow() } != window {
+                report.inactive_updates += 1;
+                return Ok(());
+            }
+            if !surface.visible()?
                 || destinations
                     .iter()
                     .any(|&point| unsafe { WindowFromPoint(point) } != window)
             {
-                report.uncovered_or_inactive_updates += 1;
+                report.hidden_or_moved_updates += 1;
                 return Ok(());
             }
             let texture = resource

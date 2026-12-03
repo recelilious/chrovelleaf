@@ -17,7 +17,7 @@ use windows::Win32::Graphics::Gdi::{
 };
 use windows::Win32::System::Performance::QueryPerformanceFrequency;
 use windows::Win32::UI::HiDpi::GetDpiForWindow;
-use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
+use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId};
 
 use crate::input_probe::{duplication, qpc};
 use crate::native_winit::winit::event::WindowEvent as NativeEvent;
@@ -127,6 +127,7 @@ struct Action {
     opacity_before: u16,
     opacity_after: u16,
     foreground: bool,
+    foreground_pid: u32,
     open: bool,
     interactive: bool,
     pointer_interactive: bool,
@@ -208,7 +209,10 @@ fn step(window: Weak<PopoverProbeWindow>, run: Rc<RefCell<Run>>, hwnd: isize, in
         return;
     };
     let before = opacity(&ui);
-    let foreground = unsafe { GetForegroundWindow() } == HWND(hwnd as *mut _);
+    let foreground_window = unsafe { GetForegroundWindow() };
+    let foreground = foreground_window == HWND(hwnd as *mut _);
+    let mut foreground_pid = 0;
+    unsafe { GetWindowThreadProcessId(foreground_window, Some(&mut foreground_pid)) };
     let phase = (index + 1) as u16;
     let dispatch_qpc = tick();
     if foreground {
@@ -248,6 +252,7 @@ fn step(window: Weak<PopoverProbeWindow>, run: Rc<RefCell<Run>>, hwnd: isize, in
         opacity_before: before,
         opacity_after: opacity(&ui),
         foreground,
+        foreground_pid,
         open,
         interactive,
         pointer_interactive,
@@ -277,6 +282,7 @@ fn geometry(ui: &PopoverProbeWindow) -> Option<(isize, f64, Value)> {
         let size = native.inner_size();
         Some((handle.hwnd.get(), native.scale_factor(), json!({
             "protocol": "Win32", "client_px": [size.width, size.height], "scale": native.scale_factor(),
+            "hwnd": handle.hwnd.get(), "pid": std::process::id(),
             "dpi": unsafe { GetDpiForWindow(hwnd) },
             "win32_active_mode": [mode.dmPelsWidth, mode.dmPelsHeight, mode.dmDisplayFrequency],
             "winit_nominal_millihertz": native.current_monitor().and_then(|monitor| monitor.refresh_rate_millihertz()),
@@ -366,6 +372,10 @@ pub(crate) fn run(mut args: impl Iterator<Item = String>) -> Result<Value, Box<d
             state.redraws.clear();
             state.measuring = true;
             drop(state);
+            start_window
+                .unwrap()
+                .window()
+                .with_winit_window(|native| native.focus_window());
             *start_capture.borrow_mut() = Some(std::thread::spawn(move || {
                 duplication::popover_strip(
                     HWND(hwnd as *mut _),
