@@ -374,7 +374,8 @@
         "x11-drag-source",
         "table-column-resize",
         "release-acceptance-index",
-        "full-native-semantics"
+        "full-native-semantics",
+        "in-flow-menu-controls"
       ],
       "status": "in-progress",
       "pr": 147,
@@ -1250,7 +1251,21 @@
       ],
       "status": "in-progress",
       "acceptance": "Prepare all supported mappings through the standard entry point, preserve source pins and notices, and compile a separate application using the prepared sources.",
-      "resume": "Verify the standard, menu and table fixture entry points."
+      "resume": "PR 169 prepares all native semantics for the standard consumer. Verify the single external window and the package notices.",
+      "pr": 169
+    },
+    {
+      "id": "in-flow-menu-controls",
+      "issue": 172,
+      "title": "Place Picker and menu triggers in ordinary Slint layouts",
+      "owner": "navigation",
+      "branch": "codex/in-flow-menu-controls",
+      "needs": [
+        "menus"
+      ],
+      "status": "in-progress",
+      "acceptance": "Compile an external vertical and horizontal layout with the public controls and verify popup placement, pointer and keyboard interactions, cancellation and focus on available clients. Retain the explicit viewport API.",
+      "resume": "An external VerticalLayout failed at the MenuTrigger y binding under Slint 1.19.1. Compare the viewport and ordinary layout contracts."
     }
   ],
   "reviews": [
