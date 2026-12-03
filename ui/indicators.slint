@@ -57,7 +57,9 @@ component IndicatorClock {
     out property <float> phase: active ? mod(animation-tick() - epoch, 1s) / 1s : 0;
     private property <duration> epoch;
 
-    init => { epoch = animation-tick(); }
+    init => {
+        if (active) { epoch = animation-tick(); }
+    }
     changed active => {
         if (active) { epoch = animation-tick(); }
     }
@@ -88,6 +90,7 @@ component IndicatorText inherits Text {
     vertical-alignment: center;
     overflow: elide;
     accessible-role: none;
+    accessible-label: "";
 }
 
 component LinearIndicator inherits IndicatorRange {
@@ -212,7 +215,8 @@ component LinearIndicator inherits IndicatorRange {
 
 export component ProgressBar inherits LinearIndicator {
     in property <bool> indeterminate: false;
-    in property <bool> reduced-motion: ChrovelleafTheme.reduced-motion;
+    /// Set explicitly to display a stationary indeterminate pill.
+    in property <bool> reduced-motion: false;
 
     animated: indeterminate;
     motion-reduced: reduced-motion;
@@ -271,7 +275,8 @@ component IndicatorArc inherits Path {
 export component ProgressCircle inherits IndicatorRange {
     in property <ProgressCircleSize> size: ProgressCircleSize.m;
     in property <bool> indeterminate: false;
-    in property <bool> reduced-motion: ChrovelleafTheme.reduced-motion;
+    /// Set explicitly to display a stationary indeterminate arc.
+    in property <bool> reduced-motion: false;
 
     private property <length> diameter: self.density * (size == ProgressCircleSize.s ? IndicatorTokens.circle-size-s
         : size == ProgressCircleSize.l ? IndicatorTokens.circle-size-l : IndicatorTokens.circle-size-m);

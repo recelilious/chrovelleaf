@@ -1,5 +1,6 @@
 import React from 'react';
 import {createRoot} from 'react-dom/client';
+import {flushSync} from 'react-dom';
 import {I18nProvider} from 'react-aria/I18nProvider';
 import {Meter} from '@react-spectrum/s2/Meter';
 import {ProgressBar} from '@react-spectrum/s2/ProgressBar';
@@ -16,7 +17,17 @@ function Case({id, rtl, backdrop, width = 208, children}) {
   );
 }
 
-createRoot(document.getElementById('app')).render(<>
+function Lifecycle() {
+  const [indeterminate, setIndeterminate] = React.useState(true);
+  window.setProgressIndeterminate = value => flushSync(() => setIndeterminate(value));
+  return <>
+    <Case id="lifecycle-ltr"><ProgressBar label="Loading LTR" value={42} isIndeterminate={indeterminate} /></Case>
+    <Case id="lifecycle-rtl" rtl><ProgressBar label="Loading RTL" value={42} valueLabel="42%" isIndeterminate={indeterminate} /></Case>
+    <Case id="lifecycle-circle"><ProgressCircle aria-label="Loading circle" value={42} isIndeterminate={indeterminate} /></Case>
+  </>;
+}
+
+createRoot(document.getElementById('app')).render(location.search ? <Lifecycle /> : <>
   <button id="before">Before</button>
   <Case id="default"><ProgressBar aria-label="Default progress" /></Case>
   <Case id="bar-top"><ProgressBar label="Transfer" minValue={10} maxValue={30} value={15} /></Case>
