@@ -20,7 +20,7 @@ Check that `checkedAt` advances while Task Scheduler reports `Running`. A succes
 
 ## Dispatch and checkpoints
 
-The root and each registered project chat run `node $quota gate $projectRoot` before starting a phase and between bounded work steps. An exit status of `0` permits work. A paused or stale gate returns `75`. Treat any other nonzero status as closed as well. The on-disk `.project-local/quota/gate.json` exposes boolean `paused` and ISO UTC `checkedAt`. It also records the maximum percentage, the pause reason, and the pause or recovery timestamp when available.
+The root and each registered project chat run `node $quota gate $projectRoot` before starting a phase and between bounded work steps. An exit status of `0` permits work. A paused or stale gate returns `75`. Treat any other nonzero status as closed as well. The on-disk `.project-local/quota/gate.json` exposes boolean `paused` and ISO UTC `checkedAt`. It also records the maximum percentage, the pause reason, and the pause or recovery timestamp when available. `blockingReason` preserves a threshold or backend block across unreadable account snapshots until a fresh reading resolves it.
 
 At strictly above 60%, the supervisor queues one Windows warning for the highest window. At strictly above 80%, it writes the closed gate before sending the pause toast for that window. The thresholds have independent receipts. The toast includes usage, the window and the local reset time when supplied. Receipts use the account when identified, bucket, window slot and threshold. Readings within 30 seconds of the saved reset refer to that same window, including across clock-minute boundaries. The first known reset anchors a receipt that began without one. Legacy receipt keys are verified against their original stored resets and adopted when the matching window is observed. Pending alerts retry with their persisted Windows tags only when a fresh reading still selects that window and exceeds the alert's threshold. Rollover discards stale attempts. A still-current window that drops to or below a threshold can reuse its tag if it exceeds that threshold again. Windows controls banner presentation.
 
@@ -35,6 +35,8 @@ Resume at: ...
 ```
 
 The supervisor writes its gate transition separately in `.project-local/checkpoints/quota-supervisor.md`. It reopens only after a successful read at or below 80% when the backend has not explicitly blocked ordinary usage. Chat owners cooperate at gate checks, so doing extended work in bounded steps limits pause latency.
+
+Quota files are replaced by renaming a flushed temporary file in the same directory. On Windows, a sharing conflict triggers up to one second of retry for that replacement. A retained handle produces an error and leaves the previous record intact. If the gate is unreadable or its replacement is blocked, the supervisor writes `gate-write-block.json` alongside it. The gate command gives that record priority until a successful publication clears it, including when the previous snapshot said dispatch was open. The supervisor reports a poll that ends in a sharing conflict and keeps its normal polling cadence. A storage failure affecting both files is surfaced as an error. [Windows file sharing](https://learn.microsoft.com/windows/win32/api/fileapi/nf-fileapi-createfilew)
 
 ## Root recovery inbox
 
@@ -53,7 +55,9 @@ A failed inbox write is retried on a later successful poll while the event is cu
 ## Fixture validation
 
 ```powershell
-node --test tools/quota/quota.test.mjs
+node --test tools/quota/quota.test.mjs tools/quota/sharing.test.mjs tools/with-linux.test.mjs
 ```
 
 The fixtures use temporary directories, a fake app-server and an in-memory notification sink. They cover multiple account windows, the exact 60% and 80% boundaries, deduplication, delivery retries, unavailable readings, stale gates and cooperative recovery. The recovery test runs a real waiting CLI process against an isolated pause, blocks the first inbox write and checks that the retry releases the waiter exactly once. Live validation consists of observing advancing gate timestamps from the scheduled task and verifying a separate WinRT test notification in Windows Notification Center history. To test native delivery, use a unique test tag and a clearly labelled message. Keep simulated threshold values in the isolated fixtures.
+
+The Windows sharing fixtures hold actual file handles that permit reading and deny deletion. They exercise release after a denied rename, sustained locks, an exclusive gate reader lock, and an alert whose pending tag survives a failed receipt update. A monitor process fixture also holds the gate through one failed poll and verifies that the same process recovers after the handle is released. It uses a shorter interval by default. Set `QUOTA_SHARING_REAL_INTERVAL=1` when running the fixture to check the unmodified one-minute cadence. Set the process `TEMP` and `TMP` to an isolated directory on the drive being verified to reproduce its filesystem conditions.

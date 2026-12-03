@@ -377,12 +377,21 @@
         "full-native-semantics",
         "in-flow-menu-controls",
         "table-tree-frame-cost",
-        "form-validation-semantics"
+        "form-validation-semantics",
+        "default-menu-license-audit",
+        "wslg-table-tree-benchmark",
+        "native-table-cell-lookup",
+        "menu-async-loading",
+        "wayland-drag-source",
+        "popover-general-hit-testing",
+        "combined-overlay-semantics",
+        "disclosure-interruption-profiles",
+        "switch-live-reversal"
       ],
       "status": "in-progress",
       "pr": 147,
       "acceptance": "Audit packaged sources and third-party material, validate a standalone consumer on all target platforms, record known differences and release readiness.",
-      "resume": "Preview.3 contains the reproducible 9fcfcec archive. PR 147 validates later changes on Windows and Fedora. PR 163 repaired the packaged example link. Run the combined checks again on the next candidate."
+      "resume": "Draft preview.4 retains the verified 161-member archive on five display paths. PR 194 completed the default ICU menu notice audit. Rebuild and verify a new integrated archive before advancing the draft."
     },
     {
       "id": "press",
@@ -674,7 +683,7 @@
       "owner": "menus",
       "status": "implemented-with-gaps",
       "pr": 173,
-      "resume": "Review the default locale filter against search-tailoring, punctuation, supplementary characters and override-order cases."
+      "resume": "PR 173 verified locale filtering, packaged search data, custom matching and the optional dependency-free build helper. Issue 190 tracks asynchronous loading."
     },
     {
       "id": "navigation",
@@ -1222,9 +1231,9 @@
       "needs": [
         "tables"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Record pinned upstream constraints, direction, keyboard actions, cancellation and focus. Compare the external table consumer on Windows and both WSLg protocols.",
-      "resume": "Capture the pinned S2 behavior identified in the existing table verification guide.",
+      "resume": "PR 175 compared live width and bounds, stable menu command identity and range activation. Physical touch, pen and external capture still need verification.",
       "pr": 175
     },
     {
@@ -1269,7 +1278,8 @@
       ],
       "status": "in-progress",
       "acceptance": "Compile an external vertical and horizontal layout with the public controls and verify popup placement, pointer and keyboard interactions, cancellation and focus on available clients. Retain the explicit viewport API.",
-      "resume": "An external VerticalLayout failed at the MenuTrigger y binding under Slint 1.19.1. Compare the viewport and ordinary layout contracts."
+      "resume": "The Windows external consumer and reference comparisons passed. Rebuild the Fedora package consumer and repeat both projected display comparisons.",
+      "pr": 196
     },
     {
       "id": "table-tree-frame-cost",
@@ -1281,9 +1291,10 @@
         "tables",
         "listview-performance"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Measure frames, latency endpoints, model access and idle resources in release builds during verified resize, edit, expansion and lazy jumps. Record actual presentation coverage.",
-      "resume": "Define the workload and timestamp endpoints before the guarded native runs."
+      "resume": "PR 184 recorded the Windows release workload at 165 Hz, including unmatched images and idle resources. Issue 188 tracks the projected Fedora clients.",
+      "pr": 184
     },
     {
       "id": "form-validation-semantics",
@@ -1297,7 +1308,8 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare required and invalid states, field descriptions and error relations, first-invalid focus and error clearing with the pinned form. Record native stock and extended results.",
-      "resume": "Capture the pinned form sequence and record the public API contract."
+      "resume": "The Windows probes include the review corrections for reverted edits, Enter and retained errors. Complete the corrected package runs in all four Fedora accessibility configurations.",
+      "pr": 186
     },
     {
       "id": "queued-quota-recovery",
@@ -1309,9 +1321,9 @@
         "quota-window-dedup",
         "resumable-local-ci"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Wait without a model before running queued work through a temporary unavailable reading. Verify no dispatch while closed, bounded exit, revalidation, cancellation and threshold blocking.",
-      "resume": "Reproduce the pre-launch Fedora queue interruption and add deterministic recovery tests.",
+      "resume": "PR 181 passed 26 isolated Windows cases, including gate disappearance during desktop handoff. The installed supervisor and queue now retain the reason for a previous hard block.",
       "pr": 181
     },
     {
@@ -1327,7 +1339,8 @@
       ],
       "status": "in-progress",
       "acceptance": "Start a real seat-driven drag from a packaged Wayland app, transfer UTF-8 text and local file URIs to a separate peer, verify completion and cancellation on Weston and WSLg Wayland, and record protocol and dependency limits.",
-      "resume": "Map the gesture, ownership and protocol to pinned sources. Preserve incoming, X11 and Windows behavior."
+      "resume": "A private Weston run exercised an outgoing text and file transfer. Verify the projected compositor receives an actual drag serial and a negotiated transfer.",
+      "pr": 195
     },
     {
       "id": "popover-general-hit-testing",
@@ -1340,7 +1353,124 @@
       ],
       "status": "in-progress",
       "acceptance": "Verify pointer and wheel delivery underneath a closing Popover while arbitrary descendants remain available for keyboard and native accessibility. Reproduce reversal and dismissal on the packaged Windows and WSLg clients.",
-      "resume": "Reproduce the default behavior with a nested input and unmodified scrollable content. Compare the pinned reference and native hit-testing rules."
+      "resume": "Review grab, hover and drop routing after closing with a stationary pointer. Repeat native input and accessibility checks on the corrected package.",
+      "pr": 192
+    },
+    {
+      "id": "default-menu-license-audit",
+      "issue": 187,
+      "title": "Audit the default ICU menu search distribution and build-only opt-out",
+      "owner": "consumer",
+      "branch": "codex/default-menu-license-audit",
+      "needs": [
+        "release-licenses",
+        "menus"
+      ],
+      "status": "done",
+      "acceptance": "Audit the packaged data and compiled dependency roles in a consumer that invokes localized search. Verify locked notice bytes and the opt-out dependency graph.",
+      "resume": "The retained package and three external binaries verified the default data notice, compiled dependencies and build-only opt-out. Repeat the audit when the data or package graph changes.",
+      "pr": 194
+    },
+    {
+      "id": "wslg-table-tree-benchmark",
+      "issue": 188,
+      "title": "Measure table and tree workloads on both WSLg client paths",
+      "owner": "performance",
+      "branch": "codex/wslg-table-tree-benchmark",
+      "needs": [
+        "table-tree-frame-cost",
+        "linux-servers"
+      ],
+      "status": "in-progress",
+      "acceptance": "Repeat the archived editing, resize, expansion, jump and idle workloads on both WSLg protocols. Record native timing endpoints, range sizes, reads and memory.",
+      "resume": "Retain existing Fedora queue positions and compare the same packaged controls."
+    },
+    {
+      "id": "native-table-cell-lookup",
+      "issue": 189,
+      "title": "Expose logical table cell focus and lookup through native accessibility APIs",
+      "owner": "tables",
+      "branch": "codex/native-table-cell-lookup",
+      "needs": [
+        "tables",
+        "full-native-semantics",
+        "table-column-resize"
+      ],
+      "status": "in-progress",
+      "acceptance": "Verify focused header and body cells, logical coordinates and native lookup in a packaged app, including navigation across a virtualized viewport.",
+      "resume": "Windows stock and extended consumers exercised native cell focus and Grid lookup. Complete the Fedora AT-SPI probes on both protocols.",
+      "pr": 199
+    },
+    {
+      "id": "menu-async-loading",
+      "issue": 190,
+      "title": "Match asynchronous loading and stale result behavior in editable menus",
+      "owner": "menus",
+      "branch": "codex/menu-async-loading",
+      "needs": [
+        "menus"
+      ],
+      "status": "in-progress",
+      "acceptance": "Compare pending, completed and superseded requests with the reference ComboBox and Autocomplete, including focus, announcements and selection.",
+      "resume": "Review the pinned loading sequence, superseded requests, visibility and announcements. Complete packaged client checks on both Fedora protocols.",
+      "pr": 198
+    },
+    {
+      "id": "combined-overlay-semantics",
+      "issue": 193,
+      "title": "Combine general Popover hit testing with the standard native accessibility setup",
+      "owner": "root",
+      "branch": "codex/combined-overlay-semantics",
+      "needs": [
+        "full-native-semantics",
+        "popover-general-hit-testing"
+      ],
+      "status": "in-progress",
+      "acceptance": "Prepare one dependency tree and verify a native separator and live exiting Popover in the same external window with Windows UIA and projected AT-SPI.",
+      "resume": "Replay the combined package after parent PR 192 stabilizes. The existing Windows run exercised a native separator and pointer and wheel routing through an exiting Popover. Verify the same consumer over AT-SPI on each WSLg protocol.",
+      "pr": 197
+    },
+    {
+      "id": "disclosure-interruption-profiles",
+      "issue": 201,
+      "title": "Verify Disclosure and Accordion during interrupted collapse across input profiles",
+      "owner": "disclosure",
+      "branch": "codex/disclosure-interruption-profiles",
+      "needs": [
+        "disclosure"
+      ],
+      "status": "in-progress",
+      "acceptance": "Compare clipping, focus and pointer reachability during collapse and reversal for coarse input, dark RTL, disabled accessories and reduced motion in the public controls.",
+      "resume": "PR 207 verified the standalone Windows interruption matrix from the audited 08999fb crate. Run the projected Wayland and XWayland profiles from the same package and retain the three observed focus differences.",
+      "pr": 207
+    },
+    {
+      "id": "switch-live-reversal",
+      "issue": 202,
+      "title": "Measure and match Switch press reversal on a live display",
+      "owner": "selection",
+      "branch": "codex/switch-live-reversal",
+      "needs": [
+        "selection"
+      ],
+      "status": "in-progress",
+      "acceptance": "Reproduce both interrupted press directions and reduced motion with a packaged app and pinned reference. Record actual thumb geometry, frame intervals and measured endpoints.",
+      "resume": "The Windows package reproduced press reversal. Review the final desktop sampler and exact archive replay, then verify the two projected display paths.",
+      "pr": 206
+    },
+    {
+      "id": "quota-sharing-recovery",
+      "issue": 204,
+      "title": "Recover atomic quota state writes from transient Windows sharing violations",
+      "owner": "quota",
+      "branch": "codex/quota-sharing-recovery",
+      "needs": [
+        "queued-quota-recovery"
+      ],
+      "status": "done",
+      "acceptance": "Exercise a Windows handle that blocks replacement, observe bounded recovery or terminal failure, and retain complete quota and checkpoint files.",
+      "resume": "PR 208 passed real Windows sharing-handle tests. The same monitor continued normal polling after a sustained conflict, published the threshold and preserved notification deduplication.",
+      "pr": 208
     }
   ],
   "reviews": [
@@ -1356,7 +1486,12 @@
         36,
         29,
         30,
-        95
+        95,
+        172,
+        182,
+        176,
+        189,
+        201
       ]
     },
     {
@@ -1390,7 +1525,11 @@
         40,
         88,
         11,
-        155
+        155,
+        180,
+        190,
+        202,
+        204
       ]
     }
   ]

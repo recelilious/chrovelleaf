@@ -307,6 +307,16 @@ fn main() -> Result<(), Box<dyn Error>> {
         }
         #[cfg(not(windows))]
         return Err("the input probe requires Windows".into());
+    } else if mode.as_deref() == Some("switch-crops") {
+        #[cfg(windows)]
+        {
+            let directory = std::env::args_os()
+                .nth(2)
+                .ok_or("missing trace directory")?;
+            input_probe::duplication::switch_crops(std::path::Path::new(&directory), 18)?
+        }
+        #[cfg(not(windows))]
+        return Err("the Switch DXGI probe requires Windows".into());
     } else {
         run(Rc::new(Config::parse()?))?
     };

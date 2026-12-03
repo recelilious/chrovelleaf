@@ -29,6 +29,9 @@ const profiles = {
   'x11-drag-source': {
     fixture: 'transfer', kind: 'bin', name: 'chrovelleaf-transfer', feature: 'x11-drag-source', linuxBackend: 'x11',
   },
+  'menu-default': {fixture: 'menu-model-consumer', kind: 'bin', name: 'chrovelleaf-menu-model-consumer', menu: 'localized'},
+  'menu-rust-fallback': {fixture: 'menu-model-consumer', kind: 'bin', name: 'chrovelleaf-menu-model-consumer', menu: 'adapter'},
+  'menu-build-only': {fixture: 'menu-model-consumer', kind: 'bin', name: 'chrovelleaf-menu-model-consumer', menu: 'build-only'},
 };
 const profile = profiles[values.profile];
 assert(profile && values.archive && values.output && ['winit', 'wayland', 'x11'].includes(values.backend),
@@ -38,6 +41,7 @@ assert(!profile.windowsOnly || process.platform === 'win32', values.profile + ' 
 assert(!profile.linuxBackend || (process.platform === 'linux' && values.backend === profile.linuxBackend),
   `${values.profile} requires a Linux build host and --backend ${profile.linuxBackend}.`);
 assert(process.platform !== 'win32' || values.backend === 'winit', 'Select winit on Windows.');
+assert(!profile.menu || values.backend === 'winit', 'Menu audit profiles select the offscreen backend.');
 
 function run(file, args, cwd = root, env = process.env) {
   return execFileSync(file, args, {cwd, env, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024,
@@ -71,6 +75,23 @@ if (values.profile === 'overlay') {
   app = stageFixture(root, profile.fixture, stage, archiveRoot).consumer;
 }
 
+if (profile.menu) {
+  const manifest = join(app, 'Cargo.toml');
+  const original = readFileSync(manifest, 'utf8');
+  const dependency = /^chrovelleaf = \{ path = "[^"]+" \}\r?$/gm;
+  const declarations = [...original.matchAll(dependency)];
+  assert.equal(declarations.length, 2, 'Expected a runtime and a build helper in the menu model fixture.');
+  const disableDefaults = line => line.trimEnd().replace(/ \}$/, ', default-features = false }');
+  const runtime = profile.menu === 'localized' ? declarations[0][0]
+    : profile.menu === 'adapter' ? disableDefaults(declarations[0][0]) : '';
+  let index = 0;
+  const inputs = [runtime, disableDefaults(declarations[1][0])];
+  const defaults = profile.menu === 'build-only' ? [] : [profile.menu];
+  writeFileSync(manifest, original.replace(dependency, () => inputs[index++]) +
+    `\n[features]\ndefault = ${JSON.stringify(defaults)}\nadapter = []\nlocalized = ["adapter"]\n`);
+  copyFileSync(join(tooling, 'tools/release-licenses/menu-probe.rs'), join(app, 'src/main.rs'));
+}
+
 const cargoVersion = run('cargo', ['--version']).trim();
 const compiler = run('rustc', ['-vV']).trim();
 const target = compiler.match(/^host: (.+)$/m)?.[1].trim();
@@ -94,15 +115,15 @@ const targetDir = join(cache, 'target');
 const buildDir = join(cache, 'build');
 writeFileSync(join(out, 'cargo-output-roots.json'), JSON.stringify([buildDir, targetDir]) + '\n');
 const env = {...process.env, CARGO_BUILD_BUILD_DIR: buildDir};
-if (values.profile === 'overlay') {
-  // Admit the verified path overrides without allowing a new registry revision into this lock.
+if (values.profile === 'overlay' || profile.menu) {
+  // Resolve the staged dependency changes offline, then check that every registry pin was retained from the original lock.
   run('cargo', [...metadataArgs, '--offline'], app, env);
 }
 const effective = readFileSync(lockPath);
-if (values.profile === 'overlay') {
+if (values.profile === 'overlay' || profile.menu) {
   const originalPins = registryPins(original.toString('utf8'));
   for (const pin of registryPins(effective.toString('utf8'))) {
-    assert(originalPins.has(pin), 'Preparing the overlay changed a registry source pin.');
+    assert(originalPins.has(pin), 'Preparing the fixture changed a registry source pin.');
   }
 } else {
   assert(original.equals(effective), 'The fixture lockfile changed.');
@@ -131,7 +152,7 @@ const systemImports = [...new Set([...imports.matchAll(process.platform === 'win
 assert(systemImports.length, 'The binary inspection reported no dynamic import names.');
 
 const evidence = {
-  profile: values.profile, backend: values.backend, buildProfile: values.release ? 'release' : 'dev',
+  profile: values.profile, backend: profile.menu ? 'offscreen' : values.backend, buildProfile: values.release ? 'release' : 'dev',
   target, cargoVersion, compiler,
   archive: {sourceRevision: audit.sourceRevision, sha256: audit.sha256},
   lock: {original: sha256(original), effective: sha256(effective)},
@@ -139,4 +160,4 @@ const evidence = {
   dynamicImports: {tool, names: systemImports},
 };
 writeFileSync(join(out, 'build-evidence.json'), JSON.stringify(evidence, null, 2) + '\n');
-console.log('Recorded locked build and dynamic imports for ' + values.profile + ' on ' + target + ' (' + values.backend + ').');
+console.log('Recorded locked build and dynamic imports for ' + values.profile + ' on ' + target + ' (' + evidence.backend + ').');

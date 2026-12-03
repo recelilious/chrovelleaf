@@ -226,3 +226,39 @@ Both X11 registry sources declare `MIT OR Apache-2.0` at revision `1b73245acc5dc
 The same executable opened a window and rendered a software frame on Fedora's private X.Org Xvfb 21.1.26 server. Its process initialized 12 X11-related shared libraries. The loader recorded explicit runtime loads of `libX11.so.6`, `libX11-xcb.so.1`, `libXcursor.so.1`, `libXi.so.6` and `libxkbcommon-x11.so.0`. Direct ELF imports were the dynamic loader, libc, Fontconfig, libgcc and libm. The native receipt records each library's owning RPM, source RPM and declared license. Nine distinct notice files cover the 12 observed libraries. Fedora supplies the `libX11` and `libX11-xcb` notice through `libX11-common` and the `libxkbcommon-x11` notice through `libxkbcommon`. The receipt identifies the installed provider and digest for each file. [X11 drag native loader receipt](../research/release-licenses-x11-drag-native-d6772cb.json)
 
 The source preview consists of the `.crate`. The development executable, loader trace and RPM notice bytes stay in local audit storage. This loader probe covers startup on one Fedora Xvfb installation. The transfer verification covers the observed drag behavior on Xvfb and projected XWayland. [Outgoing X11 transfer verification](transfer.md#outgoing-x11-drag)
+
+## Default localized menu follow-up
+
+Use the 163-member archive retained for the merged head of #173, `8add4da4b1996483ddcd80c93030391458994726`. Its SHA-256 is `cd5989a73b0250c413d69a1740715b45cb53e0088dd23c2a7d031582ec642bb2`. The candidate checkout supplies the `menu-model-consumer` lockfile, build script and Slint UI. The audit replaces the staged entry point with an offscreen probe and gives each profile its own manifest and build output. The application exercises the public `MenuLogic` callbacks through a Slint window adapter. [Default menu integration](https://github.com/recelilious/chrovelleaf/pull/173)
+
+The default runtime profile installs Chrovelleaf's adapter with Cargo defaults. The Rust fallback installs the same adapter with defaults disabled. The build-only profile brings Chrovelleaf in through `build.rs` with defaults disabled and installs a host-supplied lowercase callback in Slint. The host build dependency opts out in all three profiles. Optional registry entries can be pruned during staging, and every retained registry pin comes from the candidate lockfile. All measured builds use the effective lock with `--locked --offline`.
+
+From a Windows development shell with `dumpbin` on `PATH`, set `$proof`, `$archive` and `$candidate` as above and run the following commands.
+
+```powershell
+$profiles = @('menu-default', 'menu-rust-fallback', 'menu-build-only')
+foreach ($profile in $profiles) {
+  node tools/release-licenses/build.mjs --archive $archive --checkout $candidate `
+    --output "$proof/$profile" --profile $profile
+  if ($LASTEXITCODE) { throw "Menu build failed for $profile" }
+}
+$builds = $profiles | ForEach-Object { "$proof/$_" }
+node tools/release-licenses/inventory.mjs --output "$proof/windows-inventory" @builds
+if ($LASTEXITCODE) { throw 'Menu license inventory failed' }
+node tools/release-licenses/menu-evidence.mjs $proof "$proof/windows-inventory" "$proof/menu-receipt.json"
+if ($LASTEXITCODE) { throw 'Menu evidence check failed' }
+```
+
+The Windows x64 MSVC development builds used Rust and Cargo 1.96.0. Cargo reported the following package counts. Runtime and build roles can overlap.
+
+| Profile | Compiled | Runtime | Build | Chrovelleaf target features |
+| --- | ---: | ---: | ---: | --- |
+| Default localized adapter | 226 | 105 | 198 | `default`, `menu-locale` |
+| Rust lowercase fallback | 219 | 96 | 198 | None |
+| Build-only with a host callback | 219 | 95 | 198 | Host artifact only |
+
+The default added seven compiled registry packages to this fixture. It also gave `serde` and `serde_core` a runtime role, while the opt-out profiles compiled both for the host. Slint continued to use its own ICU dependencies in all three profiles. The menu receipt records 32 scoped package sources and 55 verified notice files. The full inventory, including four legacy license expressions outside that scope, stays local. [Cargo and menu data receipt](../research/release-licenses-menu-default-8add4da.json)
+
+The default adapter passed 12 cases covering canonical normalization, accents, Turkish and Swedish distinctions, punctuation and UTF-16 windows with supplementary characters. Both lowercase configurations passed the corresponding fallback expectations. The full 975,852-byte menu collation blob occurred in the default executable. Both fallback executables were checked for the same blob and returned no match. The retained source archive includes the data and the combined Unicode-3.0 notice for ICU `release-79.1rc` and CLDR 49.0.0. Keep the archive notice with the source and with downstream distributions that embed these tables. [Menu matching contract](menus-contract.md)
+
+These receipts cover offscreen Windows execution and development builds. Linux, macOS, and release-profile linking require separate evidence for those targets.

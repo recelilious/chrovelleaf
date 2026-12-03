@@ -1,12 +1,16 @@
 import { randomUUID, createHash } from 'node:crypto';
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
 
 export const pollIntervalMs = 60_000;
 const maxGateAgeMs = 3 * pollIntervalMs;
 const thresholds = [80, 60];
 const resetJitterMs = 30_000;
+const sharingBudgetMs = 1_000;
+const sharingErrors = new Set(['EPERM', 'EACCES', 'EBUSY']);
 const digest = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
+const gateBlockFile = local => join(local, 'quota', 'gate-write-block.json');
 
 export function accountWindows(result) {
   const buckets = Object.entries(result.rateLimitsByLimitId ?? {});
@@ -51,7 +55,11 @@ function gateFor(previous, reading, winner, checkedAt) {
     ? { id: randomUUID(), pausedAt: checkedAt } : null) : null;
   const quotaRecovery = !reason && previous?.quotaPause
     ? { ...previous.quotaPause, recoveredAt: checkedAt } : previous?.quotaRecovery ?? null;
-  return { paused: reason !== null, checkedAt, reason, maxUsedPercent, pauseSince, recoveredAt, quotaPause, quotaRecovery };
+  // An unreadable account cannot clear an earlier threshold or backend decision.
+  const blockingReason = reason === 'unavailable'
+    ? previous?.blockingReason ?? (['threshold', 'backend'].includes(previous?.reason) ? previous.reason : null)
+    : reason;
+  return { paused: reason !== null, checkedAt, reason, maxUsedPercent, pauseSince, recoveredAt, quotaPause, quotaRecovery, blockingReason };
 }
 
 function withinResetWindow(observedReset, savedReset, now) {
@@ -154,22 +162,78 @@ export async function readJson(file) {
   }
 }
 
-async function atomicWrite(file, content) {
-  await mkdir(dirname(file), { recursive: true });
-  const temporary = `${file}.${randomUUID()}.tmp`;
-  try {
-    await writeFile(temporary, content, { flag: 'wx' });
-    await rename(temporary, file);
-  } finally {
-    await rm(temporary, { force: true });
+export function isSharingConflict(error) {
+  return process.platform === 'win32' && (sharingErrors.has(error?.code) ||
+    (error instanceof AggregateError && error.errors.length > 0 && error.errors.every(isSharingConflict)));
+}
+
+async function retrySharing(operation, onFirstConflict) {
+  let deadline;
+  let backoff = 25;
+  for (;;) {
+    try {
+      return await operation();
+    } catch (error) {
+      if (!isSharingConflict(error)) throw error;
+      if (deadline === undefined) {
+        deadline = performance.now() + sharingBudgetMs;
+        await onFirstConflict?.();
+      }
+      const remaining = deadline - performance.now();
+      if (remaining <= 0) throw error;
+      await delay(Math.min(backoff, remaining));
+      if (performance.now() >= deadline) throw error;
+      backoff = Math.min(200, backoff * 2);
+    }
   }
 }
 
-export function writeJson(file, value) {
-  return atomicWrite(file, `${JSON.stringify(value, null, 2)}\n`);
+async function atomicWrite(file, content, onFirstConflict) {
+  await mkdir(dirname(file), { recursive: true });
+  const temporary = `${file}.${randomUUID()}.tmp`;
+  try {
+    await writeFile(temporary, content, { flag: 'wx', flush: true });
+    await retrySharing(() => rename(temporary, file), onFirstConflict);
+  } catch (error) {
+    await retrySharing(() => rm(temporary, { force: true })).catch(() => {});
+    throw error;
+  }
+}
+
+export function writeJson(file, value, onFirstConflict) {
+  return atomicWrite(file, `${JSON.stringify(value, null, 2)}\n`, onFirstConflict);
+}
+
+async function blockGate(local, gate, error) {
+  try {
+    await writeJson(gateBlockFile(local), { ...gate, paused: true, reason: gate.reason ?? 'unavailable',
+      pauseSince: gate.pauseSince ?? gate.checkedAt });
+  } catch (blockError) {
+    if (!error) throw blockError;
+    throw new AggregateError([error, blockError], 'Could not publish or close the project quota gate');
+  }
+}
+
+async function writeGate(local, gate) {
+  const marker = gateBlockFile(local);
+  let blocked = false;
+  async function keepClosed() {
+    await blockGate(local, gate);
+    blocked = true;
+  }
+
+  try {
+    await writeJson(join(local, 'quota', 'gate.json'), gate, keepClosed);
+  } catch (error) {
+    if (!blocked) await blockGate(local, gate, error);
+    throw error;
+  }
+  await retrySharing(() => rm(marker, { force: true }));
 }
 
 export async function checkGate(local, now = new Date()) {
+  const block = await readJson(gateBlockFile(local));
+  if (block) return { ...block, paused: true };
   const gate = await readJson(join(local, 'quota', 'gate.json'));
   const age = now.getTime() - Date.parse(gate?.checkedAt);
   if (gate?.paused === true) return gate;
@@ -189,10 +253,16 @@ export async function observe(local, reading, notify, now = new Date()) {
   const gateFile = join(local, 'quota', 'gate.json');
   const alertsFile = join(local, 'quota', 'alerts.json');
   const checkedAt = now.toISOString();
-  const previous = await readJson(gateFile);
   const winner = reading ? highestWindow(reading.windows) : null;
+  let previous;
+  try {
+    previous = await readJson(gateBlockFile(local)) ?? await readJson(gateFile);
+  } catch (error) {
+    await blockGate(local, gateFor(null, reading, winner, checkedAt), error);
+    throw error;
+  }
   const gate = gateFor(previous, reading, winner, checkedAt);
-  await writeJson(gateFile, gate);
+  await writeGate(local, gate);
 
   if (gate.paused || gate.recoveredAt) {
     const state = gate.paused

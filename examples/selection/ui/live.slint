@@ -1,0 +1,31 @@
+import { Switch } from "@chrovelleaf";
+
+export component SelectionLive inherits Window {
+    title: "Chrovelleaf Switch live #202";
+    width: 320px;
+    height: 120px;
+    background: white;
+
+    in-out property <bool> checked <=> subject.checked;
+    in property <bool> right-to-left;
+    in property <bool> reduced-motion;
+    in property <color> marker;
+    out property <int> activations;
+
+    subject := Switch {
+        x: root.right-to-left ? 45px : 147px;
+        y: 39px;
+        width: 128px;
+        height: 18px;
+        font-family: "Arial";
+        label: "Sample";
+        right-to-left: root.right-to-left;
+        reduced-motion: root.reduced-motion;
+        toggled => { root.activations += 1; }
+    }
+
+    Rectangle {
+        x: 136px; y: 72px; width: 12px; height: 8px;
+        background: root.marker;
+    }
+}

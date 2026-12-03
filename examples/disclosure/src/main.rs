@@ -24,6 +24,21 @@ fn main() -> Result<(), slint::PlatformError> {
             .expect("supply an output directory");
         return accordion_parts::run(output);
     }
+    if mode == "--interruption-profile" {
+        let control = args
+            .next()
+            .and_then(|value| value.into_string().ok())
+            .expect("supply a control");
+        let profile = args
+            .next()
+            .and_then(|value| value.into_string().ok())
+            .expect("supply a profile");
+        let output = args
+            .next()
+            .map(PathBuf::from)
+            .expect("supply an output directory");
+        return accordion_parts::run_profile(&control, &profile, output);
+    }
     if mode == "--tabs-demo" {
         let app = TabsOverflowExample::new()?;
         app.set_demo(true);
@@ -59,7 +74,7 @@ fn main() -> Result<(), slint::PlatformError> {
     } else {
         assert_eq!(
             mode, "--trace",
-            "use --headless, --trace, --trace-profile, --accordion-parts, --tabs-demo, --tabs-overflow, or --tabs-accessibility"
+            "use --headless, --trace, --trace-profile, --accordion-parts, --interruption-profile, --tabs-demo, --tabs-overflow, or --tabs-accessibility"
         );
         None
     };
