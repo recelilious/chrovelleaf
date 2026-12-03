@@ -1714,9 +1714,9 @@
         "native-ime",
         "text-fields"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Verify actual Pinyin preedit, cancel, commit, candidate placement and Return handling for the archived TextField and TextArea, including wrapped text and a scrolled caret. Record available DPI and desktop conditions.",
-      "resume": "Trace the native editor contract and establish cursor and candidate geometry from the dedicated host window.",
+      "resume": "PR 276 verified the Microsoft Pinyin panel and independent insertion position across four archived editor cases and three Windows profiles. The reference used CDP. Issue 285 tracks real Pinyin in pinned Chromium.",
       "pr": 276
     },
     {
@@ -1758,9 +1758,9 @@
         "reproducible-extended-envelope",
         "modal-provider-isolation"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Verify the overlap between a retained ActionBar and an active modal using a real externally prepared workspace. Compare held actions, counters, visibility, sibling windows and focus across the pinned browser, Windows UIA and both WSLg AT-SPI paths.",
-      "resume": "Review the browser UIA and two-window native workspace receipts from the frozen 4afdc7c kit. Compare the stock counterexample and both modal close orders.",
+      "resume": "PR 282 verified both close orders in the combined workspace using Windows UIA and both WSLg AT-SPI paths. The stock Windows workspace exposed the covered actions.",
       "pr": 282
     },
     {
@@ -1801,6 +1801,19 @@
       "status": "in-progress",
       "acceptance": "Bound realized editable menu rows to the viewport while preserving distant selection, keyboard and pointer behavior, section layout, asynchronous replacement and provider access. Record large-model timings and packaged comparisons on each available client.",
       "resume": "Trace the pinned ComboBox Virtualizer and measure live row counts in the old external consumer at two large sizes before changing row realization."
+    },
+    {
+      "id": "windows-ime-editor-reference",
+      "title": "Compare actual Windows Pinyin input in pinned Chromium and the native editors",
+      "issue": 285,
+      "owner": "text-fields",
+      "branch": "codex/windows-ime-editor-reference",
+      "needs": [
+        "windows-ime-editor-placement"
+      ],
+      "status": "in-progress",
+      "acceptance": "Compare actual Microsoft Pinyin candidate ownership, caret-relative placement, commit, cancellation and subsequent ordinary Enter in pinned Chromium and archived native editors. Cover the four observed insertion positions and window movement with matched client inputs.",
+      "resume": "Set up the isolated headful upstream fixture and establish how real Pinyin consumes Enter during preedit."
     }
   ],
   "reviews": [
