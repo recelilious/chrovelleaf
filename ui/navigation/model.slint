@@ -28,6 +28,7 @@ export global NavigationModel {
     pure callback search-character(string) -> bool;
     pure callback next-breadcrumb([BreadcrumbData], int, int, int) -> int;
     pure callback side-layout([SideNavData], [string], string, bool, bool, int, bool) -> [SideNavPlacement];
+    pure callback side-rail-tops([SideNavPlacement], [SideNavPlacement]) -> [length];
     pure callback next-side([SideNavPlacement], int, int) -> int;
     pure callback find-side([SideNavPlacement], string, bool) -> int;
     pure callback search-side([SideNavPlacement], int, string) -> int;

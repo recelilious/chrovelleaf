@@ -9,7 +9,7 @@ The controls use the [shared button metrics](button-contract.md) for scaled font
 | `breadcrumb-gap-m` | `6px` | S2 Breadcrumbs.tsx wrapper |
 | `breadcrumb-gap-l` | `9px` | S2 Breadcrumbs.tsx wrapper |
 | `side-min-width` | `160px` | S2 SideNav.tsx |
-| `side-row-height` | `0px` | S2 SideNav.tsx |
+| `side-row-height` | `32px` | S2 SideNav.tsx |
 | `side-indent` | `16px` | S2 SideNav.tsx |
 | `side-marker-width` | `2px` | S2 SideNav.tsx |
 | `side-marker-height` | `18px` | S2 SideNav.tsx |
@@ -17,6 +17,10 @@ The controls use the [shared button metrics](button-contract.md) for scaled font
 | `side-heading-height` | `16px` | S2 SideNav.tsx |
 | `panel-rail` | `42px` | S2 SideNavPanel.tsx |
 | `panel-duration` | `200ms` | S2 SideNavPanel.tsx |
+| `panel-expand-fallback` | `250ms` | S2 SideNavPanel.tsx expand fallback |
+| `side-reveal-duration` | `200ms` | S2 SideNav.module.css view transition groups |
+| `side-heading-reveal-duration` | `100ms` | S2 SideNav.module.css expanding header |
+| `side-heading-reveal-delay` | `100ms` | S2 SideNav.module.css expanding header |
 | `tag-margin` | `4px` | S2 TagGroup.tsx |
 | `tag-radius` | `8px` | S2 TagGroup.css control radius |
 | `ink-light` | `#292929` | Tokens src/color-palette.json#gray-800[light] |

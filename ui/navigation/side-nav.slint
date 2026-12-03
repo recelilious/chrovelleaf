@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { ScrollView } from "std-widgets.slint";
 import { ContentDefaults, ContentSettings } from "../content/settings.slint";
+import { ButtonMotion } from "../internal/button-motion.slint";
 import { Pressable } from "../internal/pressable.slint";
 import { NavigationTokens } from "../generated/navigation-tokens.slint";
 import { NavigationAction, NavigationGlyph, NavigationStyle } from "base.slint";
@@ -48,17 +49,23 @@ export component SideNavItemContent inherits NavigationStyle {
     in property <bool> hovered;
     in property <bool> rail;
     in property <int> depth;
+    in property <float> rail-reveal: 1;
+    in property <bool> rail-current;
     private property <length> indent: depth * NavigationTokens.side-indent * root.density;
     private property <length> icon-width: item.icon.width > 0 ? root.metrics.line-height : 0px;
     private property <length> base-inset: indent + 12px * root.density;
     private property <length> label-inset: base-inset + icon-width + (icon-width > 0px ? root.metrics.gap : 0px);
 
-    if current || hovered: Rectangle {
+    private property <bool> fading-marker: rail-current && rail-reveal < 1;
+    private property <float> current-weight: current ? 1 : rail-current ? 1 - rail-reveal : 0;
+
+    if current || hovered || fading-marker: Rectangle {
         width: NavigationTokens.side-marker-width; height: NavigationTokens.side-marker-height * root.density;
         x: root.rtl ? root.width - root.indent - self.width - 4px : root.indent + 4px;
         y: (root.height - self.height) / 2;
         border-radius: self.width / 2;
-        background: root.disabled ? root.disabled-ink : root.current ? root.ink : root.disabled-ink;
+        background: root.disabled ? root.disabled-ink : root.current || root.fading-marker ? root.ink : root.disabled-ink;
+        opacity: root.current || root.hovered ? 1 : 1 - root.rail-reveal;
     }
     if item.icon.width > 0: Image {
         source: root.item.icon;
@@ -66,10 +73,11 @@ export component SideNavItemContent inherits NavigationStyle {
         width: root.icon-width; height: self.width;
         x: root.rtl ? root.width - root.base-inset - self.width : root.base-inset;
         y: (root.height - self.height) / 2;
-        colorize: root.disabled ? root.disabled-ink : root.current ? root.ink : root.subdued;
+        colorize: root.disabled ? root.disabled-ink : root.subdued.mix(root.ink, root.current-weight);
     }
     HorizontalLayout {
         visible: !root.rail;
+        opacity: root.rail-reveal;
         x: root.rtl ? 0px : root.label-inset;
         width: max(0px, root.width - root.label-inset);
         height: root.height;
@@ -117,6 +125,11 @@ export component SideNavItem inherits NavigationStyle {
     in property <bool> rail;
     in property <bool> collection-managed;
     in property <bool> keyboard-focused;
+    in property <bool> pointer-enabled: true;
+    in property <length> paint-offset;
+    in property <float> paint-opacity: 1;
+    in property <float> rail-reveal: 1;
+    in property <bool> rail-current;
     in property <bool> expandable: item.has-children;
     callback activated();
     callback toggled();
@@ -128,6 +141,7 @@ export component SideNavItem inherits NavigationStyle {
     action := Pressable {
         width: 100%; height: 100%;
         enabled: !root.item.disabled;
+        pointer-enabled: root.pointer-enabled;
         accepts-space: root.item.target == "";
         tab-stop: !root.collection-managed;
         focus-on-press: !root.collection-managed;
@@ -140,36 +154,46 @@ export component SideNavItem inherits NavigationStyle {
             else if (root.expandable && !root.rail) { root.toggled(); }
         }
     }
-    if !item.disabled && (keyboard-focused || action.focus-visible): Rectangle {
+    Rectangle {
         width: 100%; height: 100%;
-        border-radius: 4px;
-        border-width: 2px;
-        border-color: root.ring;
-    }
-    SideNavItemContent {
-        x: root.rtl ? root.chevron-width : 0px;
-        width: max(0px, root.width - root.chevron-width - (root.rail ? 0px : 4px));
-        height: 100%;
-        item: root.item; depth: root.depth; rail: root.rail;
-        disabled: root.item.disabled; current: root.highlighted; hovered: action.hovered;
-        settings: root.settings;
-        @children
+        y: root.paint-offset;
+        opacity: root.paint-opacity;
+        if !root.item.disabled && (root.keyboard-focused || action.focus-visible): Rectangle {
+            width: 100%; height: 100%;
+            border-radius: 4px;
+            border-width: 2px;
+            border-color: root.ring;
+        }
+        SideNavItemContent {
+            x: root.rtl ? root.chevron-width : 0px;
+            width: max(0px, root.width - root.chevron-width - (root.rail ? 0px : 4px));
+            height: 100%;
+            item: root.item; depth: root.depth; rail: root.rail;
+            disabled: root.item.disabled; current: root.highlighted; hovered: action.hovered;
+            settings: root.settings;
+            rail-reveal: root.rail-reveal;
+            rail-current: root.rail-current;
+            @children
+        }
+        if root.chevron-width > 0px: NavigationGlyph {
+            width: 10px * root.density; height: self.width;
+            x: root.rtl ? (root.chevron-width - self.width) / 2
+                : root.width - (root.chevron-width + self.width) / 2;
+            y: (root.height - self.height) / 2;
+            opacity: root.rail-reveal;
+            ink: root.item.disabled ? root.disabled-ink : root.subdued;
+            rtl: root.rtl; open: root.expanded; reduced-motion: root.settings.reduced-motion;
+        }
     }
     if chevron-width > 0px: Pressable {
         width: root.chevron-width; height: 100%;
         x: root.rtl ? 0px : root.width - self.width;
         enabled: !root.item.disabled;
+        pointer-enabled: root.pointer-enabled;
         accessible-name: root.expanded ? @tr("Collapse {}", root.item.label) : @tr("Expand {}", root.item.label);
         tab-stop: false;
         focus-on-press: false;
         activated => { root.toggled(); }
-
-        NavigationGlyph {
-            width: 10px * root.density; height: self.width;
-            x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2;
-            ink: root.item.disabled ? root.disabled-ink : root.subdued;
-            rtl: root.rtl; open: root.expanded; reduced-motion: root.settings.reduced-motion;
-        }
     }
 }
 
@@ -196,6 +220,21 @@ export component SideNav inherits NavigationStyle {
     private property <bool> keyboard-focus: true;
     private property <length> last-edge: placements.length == 0 ? 0px
         : placements[placements.length - 1].top + placements[placements.length - 1].height;
+    private property <bool> motion-enabled: root.in-panel && !root.settings.reduced-motion;
+    private property <duration> reveal-start;
+    private property <bool> revealing;
+    private property <duration> reveal-time: revealing
+        ? clamp(animation-tick() - reveal-start, 0ms, NavigationTokens.side-reveal-duration)
+        : NavigationTokens.side-reveal-duration;
+    private property <bool> row-motion-active: revealing && !rail && motion-enabled
+        && reveal-time < NavigationTokens.side-reveal-duration;
+    private property <[length]> rail-tops: row-motion-active ? NavigationModel.side-rail-tops(placements,
+        NavigationModel.side-layout(items, expanded-keys, selected-route, true,
+            root.settings.coarse-input, model-revision, NavigationModel.installed)) : [];
+    private property <float> row-amount: row-motion-active
+        ? ButtonMotion.transition(reveal-time / NavigationTokens.side-reveal-duration) : 1;
+    private property <float> heading-amount: row-motion-active ? ButtonMotion.transition(clamp(
+        (reveal-time - NavigationTokens.side-heading-reveal-delay) / NavigationTokens.side-heading-reveal-duration, 0, 1)) : 1;
 
     min-width: rail || in-panel ? 0px : NavigationTokens.side-min-width * root.density;
     preferred-height: last-edge;
@@ -236,6 +275,16 @@ export component SideNav inherits NavigationStyle {
     }
     changed selected-route => { sync-route(); }
     changed placements => { if (focus-index < 0) { sync-route(); } }
+    changed rail => {
+        if (!rail && motion-enabled) {
+            reveal-start = animation-tick();
+            revealing = true;
+        } else { revealing = false; }
+    }
+    changed reveal-time => {
+        if (reveal-time >= NavigationTokens.side-reveal-duration) { revealing = false; }
+    }
+    changed motion-enabled => { if (!motion-enabled) { revealing = false; } }
     Timer { interval: 500ms; running: root.search != ""; triggered => { root.search = ""; } }
 
     keys := FocusScope {
@@ -306,6 +355,8 @@ export component SideNav inherits NavigationStyle {
             content-width: self.visible-width;
             content-height: root.last-edge;
             for row[index] in root.placements: Rectangle {
+                property <length> rail-top: index < root.rail-tops.length ? root.rail-tops[index] : -1px;
+                property <bool> shared-row: rail-top >= 0px;
                 width: view.visible-width;
                 height: row.height;
                 y: row.top;
@@ -313,11 +364,17 @@ export component SideNav inherits NavigationStyle {
                     label: root.items[row.index].label; settings: root.settings;
                     y: row.later-section ? NavigationTokens.side-section-gap * root.density : 0px;
                     width: 100%; height: self.preferred-height;
+                    opacity: root.heading-amount;
                 }
                 if !row.header: SideNavItem {
                     width: 100%; height: 100%;
                     item: root.items[row.index]; depth: row.depth; rail: root.rail; settings: root.settings;
                     collection-managed: true;
+                    pointer-enabled: !root.row-motion-active;
+                    paint-offset: parent.shared-row ? (parent.rail-top - row.top) * (1 - root.row-amount) : 0px;
+                    paint-opacity: parent.shared-row ? 1 : root.row-amount;
+                    rail-reveal: parent.shared-row ? root.row-amount : 1;
+                    rail-current: parent.shared-row && row.current-ancestor;
                     current: row.current; current-ancestor: row.current-ancestor; expanded: row.expanded;
                     keyboard-focused: keys.has-focus && root.keyboard-focus && row.entry.key == root.focus-key;
                     activated => { root.pointer-focus(index); root.activate(index); }
@@ -334,22 +391,72 @@ export component SideNavPanel inherits NavigationStyle {
     in property <string> accessible-name;
     in property <string> collapse-label: @tr("Collapse side panel");
     in property <string> expand-label: @tr("Expand side panel");
-    out property <bool> content-collapsed: collapsed || pending-expand;
+    out property <bool> content-collapsed: collapsed || (pending-expand && !root.settings.reduced-motion);
     callback collapsed-changed(bool);
-    private property <bool> pending-expand: collapsed;
-    private property <length> panel-width: collapsed ? NavigationTokens.panel-rail : expanded-width;
+    private property <bool> pending-expand;
+    private property <bool> previous-collapsed: collapsed;
+    private property <bool> reduced-motion: self.settings.reduced-motion;
+    private property <length> target-width: collapsed ? NavigationTokens.panel-rail : expanded-width;
+    private property <length> from-width: target-width;
+    private property <length> to-width: target-width;
+    private property <length> reversing-start: target-width;
+    private property <float> shortening: 1;
+    private property <duration> width-started;
+    private property <duration> span;
+    private property <bool> moving;
+    private property <float> progress: moving && span > 0ms ? clamp((animation-tick() - width-started) / span, 0, 1) : 1;
+    private property <float> eased: ButtonMotion.transition(progress);
+    private property <length> panel-width: moving ? from-width + (to-width - from-width) * eased : to-width;
 
     preferred-width: panel-width;
     width: panel-width;
     clip: true;
     accessible-role: region;
     accessible-label: root.accessible-name;
-    animate panel-width { duration: root.settings.reduced-motion ? 0ms : NavigationTokens.panel-duration; easing: cubic-bezier(0.45, 0, 0.4, 1); }
-    changed collapsed => { pending-expand = collapsed || !root.settings.reduced-motion; }
-    changed panel-width => { if (!collapsed && panel-width == expanded-width) { pending-expand = false; } }
+    init => {
+        previous-collapsed = collapsed;
+        from-width = target-width;
+        to-width = target-width;
+        reversing-start = target-width;
+    }
+    changed collapsed => { retarget(); }
+    changed target-width => { retarget(); }
+    changed reduced-motion => { retarget(); }
+    changed progress => {
+        if (moving && progress >= 1) {
+            moving = false;
+            if (!collapsed) { pending-expand = false; }
+        }
+    }
+    function retarget() {
+        if (collapsed != previous-collapsed) {
+            pending-expand = !collapsed && !reduced-motion;
+            previous-collapsed = collapsed;
+        }
+        if (reduced-motion) {
+            moving = false;
+            to-width = target-width;
+            pending-expand = false;
+            return;
+        }
+        if (target-width == to-width) { return; }
+
+        let current = panel-width;
+        let reversing = moving && progress < 1 && target-width == reversing-start;
+        // Follow CSS's reversing-adjusted start and shortening factor. A change
+        // to a new width starts a full transition from the sampled width.
+        let next-shortening = reversing ? clamp(abs(eased * shortening + 1 - shortening), 0, 1) : 1;
+        reversing-start = reversing ? to-width : current;
+        from-width = current;
+        to-width = target-width;
+        shortening = next-shortening;
+        width-started = animation-tick();
+        span = NavigationTokens.panel-duration * shortening;
+        moving = from-width != to-width && span > 0ms;
+    }
     Timer {
-        interval: NavigationTokens.panel-duration;
-        running: !root.collapsed && root.pending-expand && !root.settings.reduced-motion;
+        interval: NavigationTokens.panel-expand-fallback;
+        running: !root.collapsed && root.pending-expand && !root.reduced-motion;
         triggered => { root.pending-expand = false; }
     }
 
