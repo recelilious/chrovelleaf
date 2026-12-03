@@ -154,7 +154,7 @@ node tools/generate-menu-collation.mjs --check "$inputs/datagen/bin/icu4x-datage
 
 The #172 external probe exercised five imports in both `VerticalLayout` and `HorizontalLayout`. Slint 1.19.1 failed on the inherited `y` and `x` bindings respectively before the change. The same probe compiled with the layout implementation. The independent layout example imports the library and runs with synthetic input directed to the Slint window.
 
-The Windows 11 winit/software and pinned S2 Chromium 141.0.7390.37 reports matched at scale 1 in a 640 × 390 viewport. Both examples measure the same 192 × 32 Picker and ComboBox frames at x=56 and x=264. At y=24 the 192 × 112 panels open at y=62. At y=324 they flip to y=206. Both sides retain a 6 px gap. Each report repeats the cases using a nested layout and a positioned viewport.
+The Windows 11, Fedora WSLg Wayland and Fedora WSLg XWayland winit/software reports matched pinned S2 Chromium 141.0.7390.37 at scale 1 in a 640 × 390 viewport. Each report measures the same 192 × 32 Picker and ComboBox frames at x=56 and x=264. At y=24 the 192 × 112 panels open at y=62. At y=324 they flip to y=206. Both sides retain a 6 px gap. Each report repeats the cases using a nested layout and a positioned viewport.
 
 The traces cover opening the Picker by keyboard, pointer selection on a popup row above a following control, outside dismissal and Escape restoration. They also cover ComboBox editing while the popup is open, virtual focus on a matching row and Enter commitment. The native-only assertions cover inline Autocomplete height and opening an overflow ActionMenu inside the layout. The fixtures compare geometry and input outcomes. They do not compare paint colors for the layout cases.
 
@@ -169,7 +169,9 @@ node tools/check-consumer-package.mjs --audit --save-archive "$out/archive"
 node tools/check-consumer-package.mjs --fixture menus-consumer --example layout --archive "$out/archive/chrovelleaf-0.1.0.crate"
 ```
 
-For WSLg, build the standalone layout example with the `wayland,x11` consumer features, then invoke `tools/linux/smoke.py --require-exit` on the resulting binary once per protocol. Give the example a distinct report directory on each run and use `--frameless` for the Wayland window. Pass both native `observed.json` paths to `tools/compare-menu-layouts.mjs` with the browser report. Use the serialized desktop wrapper for the native windows. [WSLg host setup](linux-wslg.md) · [Consumer layout setup](menus.md#row-models-and-layout)
+On Fedora 44, both window runs used the standalone fixture with its Rust and Slint build dependencies pointing at the audited archive of implementation revision `a6b3f8a5bb6a8797a08737cbdb9b3949af6f152b`. The Wayland client committed a shared-memory buffer to a configured `xdg_toplevel`. The XWayland client mapped its own viewable X11 window. Both clients completed the assertions and exited with code 0.
+
+For Wayland, build the layout example with `--no-default-features --features wayland`. The dual-feature build is suitable for XWayland. Slint 1.19.1 selects X11 on WSL when both features are enabled, as shown in `i-slint-backend-winit`'s `lib.rs` event-loop defaults. The first dual-feature Wayland attempt exited before opening a window because the harness had removed `DISPLAY`. Run `tools/linux/smoke.py --require-exit` on each binary with a distinct report directory, using `--frameless` for Wayland. Pass both native `observed.json` reports to `tools/compare-menu-layouts.mjs` with the browser report. Use the serialized desktop wrapper for the window runs. [WSLg host setup](linux-wslg.md) · [Consumer layout setup](menus.md#row-models-and-layout)
 
 ## Package and generated files
 
