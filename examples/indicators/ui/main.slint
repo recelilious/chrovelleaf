@@ -1,6 +1,6 @@
 import { Button } from "std-widgets.slint";
 import { ChrovelleafTheme, ControlSize, StaticColor, ProgressBar, ProgressCircle, Meter,
-    IndicatorDirection, IndicatorLabelPosition, MeterVariant, ProgressCircleSize } from "@chrovelleaf";
+    IndicatorDirection, IndicatorLabelPosition, MeterVariant, ProgressCircleSize, SystemMotionPreference } from "@chrovelleaf";
 export { ChrovelleafTheme }
 
 export enum IndicatorKind { bar, circle, meter }
@@ -27,10 +27,21 @@ export component IndicatorWindow inherits Window {
     in property <[Sample]> samples;
     in property <bool> stop-indeterminate;
     in property <bool> hide-indeterminate;
+    in property <bool> hide-ancestor;
+    in property <bool> stationary;
+    in property <bool> lifecycle;
     in property <bool> compact;
     in property <bool> row-matrix;
     out property <bool> after-focused: after.has-focus;
     public function focus-before() { before.focus(); }
+    public function set-system-reduced(reduce: bool) {
+        ChrovelleafTheme.system-preferences = { motion: reduce ? SystemMotionPreference.reduced : SystemMotionPreference.full };
+    }
+
+    private property <int> lifecycle-stage;
+    private property <bool> hidden: hide-indeterminate || lifecycle-stage == 4;
+    private property <bool> determinate: stop-indeterminate || lifecycle-stage == 6;
+    private property <bool> still: stationary || lifecycle-stage == 3;
 
     private property <int> columns: row-matrix ? 3 : 4;
     width: compact || row-matrix ? 656px : 872px;
@@ -60,7 +71,7 @@ export component IndicatorWindow inherits Window {
             width: parent.width;
             height: 80px;
             background: sample.backdrop;
-            visible: !sample.indeterminate || !root.hide-indeterminate;
+            visible: !sample.indeterminate || (!root.hidden && !root.hide-ancestor);
 
             if sample.kind == IndicatorKind.bar: ProgressBar {
                 x: 0px;
@@ -77,10 +88,11 @@ export component IndicatorWindow inherits Window {
                 size: sample.size;
                 label-position: sample.side ? IndicatorLabelPosition.side : IndicatorLabelPosition.top;
                 direction: sample.rtl ? IndicatorDirection.rtl : IndicatorDirection.ltr;
-                indeterminate: sample.indeterminate && !root.stop-indeterminate;
-                visible: !sample.indeterminate || !root.hide-indeterminate;
+                indeterminate: sample.indeterminate && !root.determinate;
+                visible: !sample.indeterminate || !root.hidden;
                 static-color: sample.static-color;
                 container-color: sample.backdrop;
+                states [ stationary when root.still: { reduced-motion: true; } ]
             }
 
             if sample.kind == IndicatorKind.circle: ProgressCircle {
@@ -94,10 +106,11 @@ export component IndicatorWindow inherits Window {
                 maximum: sample.maximum;
                 value: sample.value;
                 size: sample.circle-size;
-                indeterminate: sample.indeterminate && !root.stop-indeterminate;
-                visible: !sample.indeterminate || !root.hide-indeterminate;
+                indeterminate: sample.indeterminate && !root.determinate;
+                visible: !sample.indeterminate || !root.hidden;
                 static-color: sample.static-color;
                 container-color: sample.backdrop;
+                states [ stationary when root.still: { reduced-motion: true; } ]
             }
 
             if sample.kind == IndicatorKind.meter: Meter {
@@ -121,4 +134,24 @@ export component IndicatorWindow inherits Window {
         }
     }
     after := Button { x: 8px; y: root.height - 30px; height: 26px; text: "After"; }
+
+    if lifecycle: Button {
+        x: 90px;
+        y: root.height - 30px;
+        height: 26px;
+        text: "Advance progress lifecycle";
+        accessible-id: "advance-progress";
+        clicked => {
+            root.lifecycle-stage += 1;
+            root.set-system-reduced(root.lifecycle-stage == 1);
+        }
+    }
+    if lifecycle: Text {
+        x: 290px;
+        y: root.height - 30px;
+        text: "Progress stage \{root.lifecycle-stage}";
+        accessible-role: text;
+        accessible-label: self.text;
+        accessible-id: "progress-stage";
+    }
 }

@@ -144,7 +144,7 @@ fn create_window(
     let theme = window.global::<ChrovelleafTheme>();
     theme.set_dark(profile == "dark");
     theme.set_coarse_input(profile == "coarse");
-    theme.set_reduced_motion(profile == "reduced");
+    window.invoke_set_system_reduced(profile == "reduced");
     theme.set_font_family(font.into());
     window.set_row_matrix(row_matrix);
     window.set_samples(Rc::new(slint::VecModel::from(all.to_vec())).into());
@@ -199,23 +199,23 @@ fn capture_profile(
         previous = phase;
         let pixels = snapshot(window);
         for &index in &animated {
-            if phase == 300 && profile != "reduced" {
+            if phase == 300 {
                 assert!(
                     crop(&initial, index, columns) != crop(&pixels, index, columns),
                     "animation advances"
                 );
             }
-            if phase == 1000 || profile == "reduced" {
+            if phase == 1000 {
                 assert!(
                     crop(&initial, index, columns) == crop(&pixels, index, columns),
-                    "repeat or reduced motion"
+                    "one-second repeat"
                 );
             }
         }
         if phase == 300 {
             assert_eq!(
                 window.window().has_active_animations(),
-                profile != "reduced" && !animated.is_empty()
+                !animated.is_empty()
             );
         }
         frames.push(pixels);
@@ -285,6 +285,52 @@ fn capture_profile(
                 crop(&initial, index, columns) == crop(&shown, index, columns),
                 "showing restarts the cycle"
             );
+        }
+
+        if !animated.is_empty() {
+            let assert_phase = |frame: &Snapshot, reference: &Snapshot| {
+                for &index in &animated {
+                    assert!(
+                        crop(frame, index, columns) == crop(reference, index, columns),
+                        "unexpected progress phase"
+                    );
+                }
+            };
+            advance(300);
+            window.invoke_set_system_reduced(true);
+            assert_phase(&snapshot(window), &frames[2]);
+            advance(200);
+            assert_phase(&snapshot(window), &frames[3]);
+            assert!(window.window().has_active_animations());
+            window.invoke_set_system_reduced(false);
+            assert_phase(&snapshot(window), &frames[3]);
+            advance(250);
+            assert_phase(&snapshot(window), &frames[4]);
+
+            window.set_stationary(true);
+            advance(0);
+            let still = snapshot(window);
+            advance(350);
+            assert_phase(&snapshot(window), &still);
+            assert!(!window.window().has_active_animations());
+            window.set_stationary(false);
+            advance(0);
+            assert_phase(&snapshot(window), &initial);
+            advance(300);
+            assert_phase(&snapshot(window), &frames[2]);
+
+            window.set_hide_ancestor(true);
+            let hidden = snapshot(window);
+            advance(200);
+            assert_phase(&snapshot(window), &hidden);
+            assert!(
+                !window.window().has_active_animations(),
+                "a hidden ancestor sleeps"
+            );
+            window.set_hide_ancestor(false);
+            advance(0);
+            assert_phase(&snapshot(window), &frames[3]);
+            println!("Lifecycle: same phase across system changes, explicit stationary, direct hide restart, ancestor idle, and determinate idle");
         }
     }
     Ok(frames)

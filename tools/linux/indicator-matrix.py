@@ -43,6 +43,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("protocol", choices=("wayland", "x11"))
     parser.add_argument("output", type=Path, help="local directory for captures and logs")
+    parser.add_argument("--archive", type=Path, help="build a new external consumer from this crate and run AT-SPI")
     args = parser.parse_args()
     protocol = args.protocol
     root = Path(__file__).resolve().parents[2]
@@ -57,7 +58,7 @@ def main():
     ref.mkdir(parents=True, exist_ok=True)
     (cache / "research").mkdir(exist_ok=True)
     shutil.copy2(root / "research/upstreams.json", cache / "research")
-    for name in ("package.json", "package-lock.json", "indicators.jsx", "indicators.mjs", "compare-indicators.mjs"):
+    for name in ("package.json", "package-lock.json", "indicators.jsx", "indicators.mjs", "compare-indicators.mjs", "progress-lifecycle.mjs"):
         shutil.copy2(root / "reference" / name, ref)
     run("npm", "ci", "--no-audit", "--no-fund", cwd=ref)
     run("npx", "playwright", "install", "chromium", "--only-shell", cwd=ref)
@@ -70,7 +71,12 @@ def main():
     target = Path(env.get("CARGO_TARGET_DIR", str(Path.home() / ".cache/chrovelleaf/linux-smoke"))).resolve()
     env["CARGO_TARGET_DIR"] = str(target)
     env.pop("SLINT_DEBUG_PERFORMANCE", None)
-    run("cargo", "+1.96.0", "build", "--locked", "--manifest-path", "examples/indicators/Cargo.toml",
+    manifest = root / "examples/indicators/Cargo.toml"
+    if args.archive:
+        external = native / "external"
+        run("node", root / "tools/stage-indicator-example.mjs", args.archive.resolve(), external)
+        manifest = external / "consumer/Cargo.toml"
+    run("cargo", "+1.96.0", "build", "--locked", "--manifest-path", manifest,
         "--no-default-features", "--features", f"{protocol},comparison", cwd=root, env=env)
     executable = target / "debug/chrovelleaf-indicators-example"
 
@@ -86,7 +92,13 @@ def main():
             require(frame, f"Missing Wayland shared-memory toplevel frame for {profile}")
             print(frame)
         print(next(line for line in contents.splitlines() if marker in line))
+        if profile == "light":
+            lifecycle = next(line for line in contents.splitlines() if line.startswith("Lifecycle:"))
+            print(lifecycle)
     run("node", ref / "compare-indicators.mjs", native, browser)
+    if args.archive:
+        with (native / "progress-atspi.jsonl").open("w") as log:
+            run("python3", "-B", root / "tools/linux/progress-lifecycle-atspi.py", protocol, executable, stdout=log)
 
 
 if __name__ == "__main__":
