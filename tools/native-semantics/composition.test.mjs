@@ -34,9 +34,12 @@ test('standard and specialized fixtures use the same combined native semantics',
   assert.match(staged('chrovelleaf-0.1.0/ui/controls/disclosure.slint'), /accessible-disclosure-part: "title"/);
   assert.match(staged('chrovelleaf-0.1.0/ui/controls/table-view.slint'), /accessible-column-count: column-count/);
   assert.match(staged('chrovelleaf-0.1.0/ui/controls/tree-view.slint'), /accessible-tree-level: max\(1, item\.level\)/);
+  assert.match(staged('chrovelleaf-0.1.0/ui/overlays/popovers.slint'), /live-content-exit: true/);
+  assert.match(staged('vendor/i-slint-compiler-1.19.1/builtin_elements.rs'), /in property <bool> pointer-pass-through/);
   for (const [fixture, script, flags] of [
     ['tables', 'tools/table-accessibility/prepare.mjs', []],
     ['menus-consumer', 'tools/native-semantics/prepare.mjs', ['--menus']],
+    ['consumer', 'tools/native-semantics/prepare.mjs', ['--overlays']],
   ]) {
     const alternate = join(scratch, fixture);
     execFileSync(process.execPath, [script, 'extended', archive, alternate, ...flags], {cwd: project});
@@ -44,7 +47,9 @@ test('standard and specialized fixtures use the same combined native semantics',
     assert.match(manifest, /\[patch\.crates-io\]/);
     assert.doesNotMatch(manifest, /path = "\.\.\/\.\."/);
     for (const path of ['vendor/i-slint-backend-winit-1.19.1/accesskit.rs',
-      'vendor/i-slint-backend-winit-1.19.1/CHROVELLEAF-PATCH.md', 'chrovelleaf-0.1.0/ui/controls/table-view.slint']) {
+      'vendor/i-slint-backend-winit-1.19.1/CHROVELLEAF-PATCH.md', 'chrovelleaf-0.1.0/ui/controls/table-view.slint',
+      'vendor/i-slint-core-1.19.1/input.rs', 'vendor/i-slint-core-1.19.1/CHROVELLEAF-PATCH.md',
+      'chrovelleaf-0.1.0/ui/overlays/popovers.slint']) {
       assert.equal(readFileSync(join(alternate, path), 'utf8'), staged(path), path);
     }
   }

@@ -383,7 +383,8 @@
         "native-table-cell-lookup",
         "menu-async-loading",
         "wayland-drag-source",
-        "popover-general-hit-testing"
+        "popover-general-hit-testing",
+        "combined-overlay-semantics"
       ],
       "status": "in-progress",
       "pr": 147,
@@ -1348,7 +1349,8 @@
       ],
       "status": "in-progress",
       "acceptance": "Verify pointer and wheel delivery underneath a closing Popover while arbitrary descendants remain available for keyboard and native accessibility. Reproduce reversal and dismissal on the packaged Windows and WSLg clients.",
-      "resume": "Reproduce the default behavior with a nested input and unmodified scrollable content. Compare the pinned reference and native hit-testing rules."
+      "resume": "Reproduce the default behavior with a nested input and unmodified scrollable content. Compare the pinned reference and native hit-testing rules.",
+      "pr": 192
     },
     {
       "id": "default-menu-license-audit",
@@ -1405,6 +1407,20 @@
       "status": "in-progress",
       "acceptance": "Compare pending, completed and superseded requests with the reference ComboBox and Autocomplete, including focus, announcements and selection.",
       "resume": "Determine the host and widget responsibilities from the pinned async loading example."
+    },
+    {
+      "id": "combined-overlay-semantics",
+      "issue": 193,
+      "title": "Combine general Popover hit testing with the standard native accessibility setup",
+      "owner": "root",
+      "branch": "codex/combined-overlay-semantics",
+      "needs": [
+        "full-native-semantics",
+        "popover-general-hit-testing"
+      ],
+      "status": "in-progress",
+      "acceptance": "Prepare one dependency tree and verify a native separator and live exiting Popover in the same external window with Windows UIA and projected AT-SPI.",
+      "resume": "Compose the reviewed pointer patch with the six pinned native semantics sources. Verify stock and combined modes from a retained source archive."
     }
   ],
   "reviews": [

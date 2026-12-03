@@ -52,12 +52,16 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("protocol", choices=("wayland", "x11"))
     parser.add_argument("executable", type=Path)
+    parser.add_argument("--expect-separator", action="store_true")
     args = parser.parse_args()
     os.environ["SLINT_SLOW_ANIMATIONS"] = "24"
     with tempfile.TemporaryDirectory(prefix="popover-atspi-") as temp:
         runtime = Path(temp)
         args.expected = runtime / "expected.json"
-        args.expected.write_text(json.dumps([{"name": "Independent child", "count": 1}]), encoding="utf-8")
+        expected = [{"name": "Independent child", "count": 1}]
+        if args.expect_separator:
+            expected.append({"name": "Combined probe divider", "role": "separator", "count": 1})
+        args.expected.write_text(json.dumps(expected), encoding="utf-8")
         args.activate = None
         args.client = [str(args.executable.resolve()), "--frameless", "--probe-general-popover-ax"]
         atspi.verify(args, runtime, inspect=check_exit)

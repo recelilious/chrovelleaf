@@ -60,6 +60,21 @@ The native semantics consumer accepts `--disclosure` for a separate Disclosure a
 
 ## Probe the existing native tree
 
+### Exercise a Popover in the same prepared application
+
+The extended setup applies the Popover pointer-routing changes to the same compiler and core sources used by the accessibility adapters. Archives containing the `OverlayLayer.pointer-interactive` property receive the live Popover behavior. Older archives retain their existing exit behavior. The staged source directories include a modification notice listing the affected files. Stock mode uses the archive as supplied.
+
+To run the combined fixture, select the consumer's overlays example when preparing a fresh destination. The fixture includes an ordinary Divider and an interactive child inside a closing Popover. The UI Automation probe can require the native separator role in the same window before invoking the child and exercising the underlying pointer targets.
+
+```powershell
+node tools/native-semantics/prepare.mjs extended $archive $destination --overlays
+cargo build --offline --manifest-path "$destination/consumer/Cargo.toml" --example overlays
+$exe = "$destination/consumer/target/debug/examples/overlays.exe"
+./tools/with-desktop.ps1 -Program pwsh -ArgumentList @('-NoProfile', '-File', 'tools/overlay-pointer-gate/check-uia.ps1', '-Executable', $exe, '-ExpectSeparator')
+```
+
+For a Wayland-only or X11-only build, add `--no-default-features --features wayland` or `--no-default-features --features x11`. Use the Fedora desktop wrapper to invoke `python3 -B tools/overlay-pointer-gate/check-atspi.py <wayland|x11> <executable> --expect-separator`. [Popover routing contract and probe scope](popover-general-hit-testing.md)
+
 On Windows, use a Visual Studio x64 Developer PowerShell. This sequence prepares and builds both consumers, saves the two executables before reusing Cargo's output path, and runs each fixture under the project's desktop mutex. Choose a fresh output directory if the consumer directories already exist.
 
 ```powershell
