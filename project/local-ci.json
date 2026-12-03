@@ -20,7 +20,7 @@
     "name": "Windows Fedora launcher queue and quota fixtures",
     "platform": "win32",
     "program": "node",
-    "args": ["--test", "tools/with-linux.test.mjs"]
+    "args": ["--test", "tools/with-linux.test.mjs", "tools/quota/sharing.test.mjs"]
   },
   {
     "name": "Resolved native license graph and notice files",
