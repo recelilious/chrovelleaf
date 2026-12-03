@@ -142,6 +142,15 @@ python3 -B tools/linux/check-x11-outgoing.py --mode file-manager "$server" \
   "$binary" "$X11_DRAG_OUTPUT/$server-file-manager"
 ```
 
+To verify Move and Link, use `--file-manager-action Move` and `--file-manager-action Link` with separate output directories. These trials put the generated source files and destination on the same filesystem under the disposable directory selected by `--file-manager-destination-root`. Each trial holds Shift for Move or Control plus Shift for Link, performs an Escape cancellation before releasing the button, and uses a fresh gesture to drop. The archived application's preferred action matches the trial. Confirm the source's terminal action and compare the filesystem separately. The receipt includes X11 modifier masks, source and destination identities, result hashes and any symbolic link targets. The verifier retains only byte snapshots under `destination-bytes/` and deletes the disposable fixture tree.
+
+```sh
+for action in Move Link; do
+  python3 -B tools/linux/check-x11-outgoing.py --mode file-manager \
+    --file-manager-action "$action" "$server" "$binary" "$X11_DRAG_OUTPUT/$server-thunar-$action"
+done
+```
+
 Replay the retained evidence on Windows or Linux without opening a display. Use the directory with the audited `.crate`, `source-audit.json`, `fedora-build/`, and the live capture directories. Use `xvfb-<mode>` and `wslg-<mode>` for all seven mode names, including `standard` and `file-manager`. For retries, use `--runs` with a JSON object keyed by `xvfb` and `wslg` whose mode keys supply different capture directories beneath the same root. Use the selected runs' source and peer logs, receipts, original fixtures and retained copies. The replay checks the two server types and independent receiver identities, the recorded terminal cleanup, the peer payloads and the actual files Thunar copied. `--self-test` checks that incomplete and interchanged capture sets are rejected. The replay uses recorded cleanup observations from the live input driver.
 
 ```sh
