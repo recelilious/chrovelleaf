@@ -81,6 +81,7 @@ test('applies strict thresholds, checkpoints cooperatively, and reopens on recov
 
   const outage = new Date(time.getTime() + 60_000);
   assert.equal((await observe(local, undefined, notify, outage)).reason, 'unavailable');
+  assert.equal((await checkGate(local, outage)).blockingReason, 'threshold');
   assert.equal((await checkGate(local, outage)).pauseSince, time.toISOString());
   await saveCheckpoint(local, 'quota', 'Resume from the isolated fixture.', outage);
   assert.match(await readFile(join(local, 'checkpoints', 'quota.md'), 'utf8'), /isolated fixture/);
@@ -89,8 +90,11 @@ test('applies strict thresholds, checkpoints cooperatively, and reopens on recov
 
   const recovered = new Date(time.getTime() + 120_000);
   assert.equal((await observe(local, reading(22, reset, false), notify, recovered)).reason, 'backend');
+  assert.equal((await observe(local, undefined, notify, recovered)).blockingReason, 'backend');
+  assert.equal((await observe(local, undefined, notify, recovered)).blockingReason, 'backend');
   assert.equal((await observe(local, reading(80, reset, true), notify, recovered)).recoveredAt, recovered.toISOString());
   assert.equal((await checkGate(local, recovered)).paused, false);
+  assert.equal((await checkGate(local, recovered)).blockingReason, null);
   assert.match(await readFile(join(local, 'checkpoints', 'quota-supervisor.md'), 'utf8'), /Dispatch reopened/);
   assert.match(await readFile(join(local, 'checkpoints', 'quota.md'), 'utf8'), /isolated fixture/);
   assert.equal((await checkGate(local, new Date(recovered.getTime() + 180_001))).paused, true);

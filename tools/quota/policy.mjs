@@ -51,7 +51,11 @@ function gateFor(previous, reading, winner, checkedAt) {
     ? { id: randomUUID(), pausedAt: checkedAt } : null) : null;
   const quotaRecovery = !reason && previous?.quotaPause
     ? { ...previous.quotaPause, recoveredAt: checkedAt } : previous?.quotaRecovery ?? null;
-  return { paused: reason !== null, checkedAt, reason, maxUsedPercent, pauseSince, recoveredAt, quotaPause, quotaRecovery };
+  // An unreadable account cannot clear an earlier threshold or backend decision.
+  const blockingReason = reason === 'unavailable'
+    ? previous?.blockingReason ?? (['threshold', 'backend'].includes(previous?.reason) ? previous.reason : null)
+    : reason;
+  return { paused: reason !== null, checkedAt, reason, maxUsedPercent, pauseSince, recoveredAt, quotaPause, quotaRecovery, blockingReason };
 }
 
 function withinResetWindow(observedReset, savedReset, now) {
