@@ -35,10 +35,9 @@ export function validateBrowserTrace(reference) {
   }
 }
 
-export function indexFrames(text) {
+export function indexFrames(text, expected = capturePlan()) {
   const [header, ...rows] = text.trimEnd().split(/\r?\n/);
   assert.equal(header, indexHeader);
-  const expected = capturePlan();
   const frames = new Map();
   for (const row of rows) {
     const fields = row.split('\t');

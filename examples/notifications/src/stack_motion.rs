@@ -20,6 +20,9 @@ fn publish(ui: &NotificationsWindow, keys: &[&str]) {
                 "middle" => (ToastVariant::Positive, "Second message", ""),
                 "old" => (ToastVariant::Negative, "Older message", ""),
                 "new" => (ToastVariant::Neutral, "New message", ""),
+                "arrival" => (ToastVariant::Neutral, "Incoming message", "Archive"),
+                "replacement" => (ToastVariant::Neutral, "Replacement message", "Review"),
+                "repeat-replacement" => (ToastVariant::Positive, "Replacement message", "Review"),
                 _ => unreachable!(),
             };
             ToastEntry {
@@ -79,8 +82,7 @@ enum Step {
     Reset(bool),
     Expand,
     Escape,
-    Arrival,
-    RemoveLead,
+    Publish(&'static [&'static str]),
     Undo(bool),
     Outside(bool),
     End {
@@ -117,13 +119,13 @@ fn plan() -> VecDeque<(u64, Step)> {
                     (collapse, false, "", 3)
                 }
                 "arrival" => {
-                    steps.push((expand + 120, Arrival));
+                    steps.push((expand + 120, Publish(&["new", "lead", "middle", "old"])));
                     (expand + 120, true, "lead", 4)
                 }
                 "dismissal" => {
                     let collapse = expand + 650;
                     steps.push((collapse, Escape));
-                    steps.push((collapse + 120, RemoveLead));
+                    steps.push((collapse + 120, Publish(&["middle", "old"])));
                     (collapse + 120, false, "", 2)
                 }
                 "reversal" => {
@@ -166,6 +168,94 @@ fn plan() -> VecDeque<(u64, Step)> {
     steps.into()
 }
 
+fn retention_plan() -> VecDeque<(u64, Step)> {
+    const ARRIVAL: &[&str] = &["arrival", "lead", "middle", "old"];
+    const REMOVE: &[&str] = &["middle", "old"];
+    const REMOVE_MIDDLE: &[&str] = &["lead", "old"];
+    const REPLACE: &[&str] = &["replacement", "lead", "old"];
+    const REPEAT_REMOVE: &[&str] = &["arrival", "middle", "old"];
+    const REPEAT_REPLACE: &[&str] = &["repeat-replacement", "arrival", "middle", "old"];
+    const SCENARIOS: &[(&str, &str, &[&[&str]], &str)] = &[
+        ("remove-remove", "remove-remove-before", &[REMOVE], ""),
+        (
+            "replace-remove",
+            "replace-remove-before",
+            &[REMOVE_MIDDLE],
+            "lead",
+        ),
+        (
+            "replace-replacement",
+            "replace-replacement-before",
+            &[REMOVE_MIDDLE, REPLACE],
+            "lead",
+        ),
+        (
+            "arrival-arrival",
+            "arrival-arrival-before",
+            &[ARRIVAL],
+            "lead",
+        ),
+        (
+            "repeat-arrival",
+            "repeat-arrival-before",
+            &[ARRIVAL],
+            "lead",
+        ),
+        (
+            "repeat-remove",
+            "repeat-remove-before",
+            &[ARRIVAL, REPEAT_REMOVE],
+            "arrival",
+        ),
+        (
+            "repeat-replacement",
+            "repeat-replacement-before",
+            &[ARRIVAL, REPEAT_REMOVE, REPEAT_REPLACE],
+            "arrival",
+        ),
+    ];
+    let mut steps = VecDeque::new();
+    let mut start = 0;
+    for reduced in [false, true] {
+        for &(name, before, queue, key) in SCENARIOS {
+            let expanded = name != "remove-remove";
+            steps.push_back((start, Step::Reset(reduced)));
+            start += 650;
+            steps.push_back((start, Step::Expand));
+            if !expanded {
+                start += 650;
+                steps.push_back((start, Step::Escape));
+            }
+            for (position, &entries) in queue.iter().enumerate() {
+                start += 120;
+                if position + 1 == queue.len() {
+                    steps.push_back((
+                        start,
+                        Step::Frame {
+                            name: before,
+                            ms: 120,
+                        },
+                    ));
+                }
+                steps.push_back((start, Step::Publish(entries)));
+            }
+            for ms in [0, 120, 260, 400, 520] {
+                steps.push_back((start + ms, Step::Frame { name, ms }));
+            }
+            steps.push_back((
+                start + 570,
+                Step::End {
+                    expanded,
+                    key,
+                    rows: queue.last().unwrap().len(),
+                },
+            ));
+            start += 660;
+        }
+    }
+    steps
+}
+
 struct Capture {
     clock: Instant,
     origin: Instant,
@@ -175,6 +265,7 @@ struct Capture {
     steps: VecDeque<(u64, Step)>,
     events: Rc<Events>,
     passed: Rc<Cell<bool>>,
+    retention: bool,
 }
 
 impl Capture {
@@ -197,14 +288,10 @@ impl Capture {
                 key(ui, Key::Escape);
                 focus(ui, false, "");
             }
-            Step::Arrival | Step::RemoveLead => {
+            Step::Publish(entries) => {
                 self.origin = Instant::now();
                 self.scheduled_origin = scheduled_time;
-                if matches!(step, Step::Arrival) {
-                    publish(ui, &["new", "lead", "middle", "old"]);
-                } else {
-                    publish(ui, &["middle", "old"]);
-                }
+                publish(ui, entries);
             }
             Step::Undo(allowed) => {
                 let before = self.events.actions.get();
@@ -226,6 +313,9 @@ impl Capture {
                 focus(ui, expanded, key);
                 assert_eq!(ui.get_toasts().row_count(), rows);
                 assert_eq!(self.events.dismissals.get(), 0);
+                if self.retention {
+                    assert_eq!(self.events.actions.get(), 0);
+                }
             }
             Step::Frame { name, ms } => {
                 let mode = if ui.get_reduced() {
@@ -265,8 +355,13 @@ impl Capture {
 
 fn advance(ui: slint::Weak<NotificationsWindow>, capture: Rc<RefCell<Capture>>) {
     let Some((when, step)) = capture.borrow_mut().steps.pop_front() else {
-        capture.borrow().passed.set(true);
-        println!("fixture: Show all endpoints, interruption, focus and pointer shield in both motion modes");
+        let capture = capture.borrow();
+        capture.passed.set(true);
+        if capture.retention {
+            println!("fixture: retained paint after removal, replacement, arrival and repeated interruptions");
+        } else {
+            println!("fixture: Show all endpoints, interruption, focus and pointer shield in both motion modes");
+        }
         slint::quit_event_loop().unwrap();
         return;
     };
@@ -291,7 +386,11 @@ fn advance(ui: slint::Weak<NotificationsWindow>, capture: Rc<RefCell<Capture>>) 
     });
 }
 
-pub(super) fn run(ui: &NotificationsWindow, output: PathBuf) -> io::Result<Rc<Cell<bool>>> {
+pub(super) fn run(
+    ui: &NotificationsWindow,
+    output: PathBuf,
+    retention: bool,
+) -> io::Result<Rc<Cell<bool>>> {
     fs::create_dir_all(&output)?;
     let mut index = File::create(output.join("frames.tsv"))?;
     writeln!(
@@ -307,9 +406,10 @@ pub(super) fn run(ui: &NotificationsWindow, output: PathBuf) -> io::Result<Rc<Ce
         scheduled_origin: 0,
         output,
         index,
-        steps: plan(),
+        steps: if retention { retention_plan() } else { plan() },
         events: Events::observe(ui),
         passed: passed.clone(),
+        retention,
     };
     advance(ui.as_weak(), Rc::new(RefCell::new(capture)));
     Ok(passed)
@@ -372,5 +472,67 @@ fn external_models_and_stack_motion_preserve_focus_and_pointer_lifetime() {
         focus(&ui, false, "");
         elapse(650);
         assert_eq!(events.dismissals.get(), 0);
+
+        // Remove an actionable card in place, then interrupt the exit with an
+        // insertion while its passive copy is still painted.
+        use i_slint_backend_testing::{AccessibleRole, ElementHandle, ElementQuery};
+        let host = Rc::new(VecModel::from(ui.get_toasts().iter().collect::<Vec<_>>()));
+        ui.set_toasts(host.clone().into());
+        show_all(&ui);
+        elapse(120);
+        assert_eq!(
+            ElementHandle::find_by_accessible_label(&ui, "Undo").count(),
+            1
+        );
+        host.remove(0);
+        elapse(2);
+        elapse(2);
+        elapse(120);
+        assert!(ElementHandle::find_by_accessible_label(&ui, "Undo")
+            .next()
+            .is_none());
+        let layers = || {
+            ElementQuery::from_root(&ui)
+                .match_descendants()
+                .match_inherits("ToastPaintLayer")
+        };
+        assert!(
+            !layers().find_all().is_empty(),
+            "passive exit layers remain painted"
+        );
+        assert!(layers()
+            .match_descendants()
+            .match_accessible_role(AccessibleRole::Button)
+            .find_all()
+            .is_empty());
+        let actions = events.actions.get();
+        undo(&ui);
+        assert_eq!(events.actions.get(), actions);
+        host.insert(
+            0,
+            ToastEntry {
+                key: "replacement".into(),
+                message: "Replacement message".into(),
+                action_label: "Review".into(),
+                ..Default::default()
+            },
+        );
+        elapse(2);
+        elapse(2);
+        elapse(120);
+        assert!(ElementHandle::find_by_accessible_label(&ui, "Undo")
+            .next()
+            .is_none());
+        assert_eq!(
+            ElementHandle::find_by_accessible_label(&ui, "Review").count(),
+            1
+        );
+        elapse(500);
+        assert!(
+            layers().find_all().is_empty(),
+            "retirement releases its paint"
+        );
+        assert_eq!(events.dismissals.get(), 0);
+        assert_eq!(events.actions.get(), actions);
     }
 }
