@@ -150,6 +150,27 @@ cargo install --locked --version 2.4.0 --no-default-features --features provider
 node tools/generate-menu-collation.mjs --check "$inputs/datagen/bin/icu4x-datagen.exe" $inputs
 ```
 
+## In-flow menu controls
+
+The #172 external probe exercised five imports in both `VerticalLayout` and `HorizontalLayout`. Slint 1.19.1 failed on the inherited `y` and `x` bindings respectively before the change. The same probe compiled with the layout implementation. The independent layout example imports the library and runs with synthetic input directed to the Slint window.
+
+The Windows 11 winit/software and pinned S2 Chromium 141.0.7390.37 reports matched at scale 1 in a 640 × 390 viewport. Both examples measure the same 192 × 32 Picker and ComboBox frames at x=56 and x=264. At y=24 the 192 × 112 panels open at y=62. At y=324 they flip to y=206. Both sides retain a 6 px gap. Each report repeats the cases using a nested layout and a positioned viewport.
+
+The traces cover opening the Picker by keyboard, pointer selection on a popup row above a following control, outside dismissal and Escape restoration. They also cover ComboBox editing while the popup is open, virtual focus on a matching row and Enter commitment. The native-only assertions cover inline Autocomplete height and opening an overflow ActionMenu inside the layout. The fixtures compare geometry and input outcomes. They do not compare paint colors for the layout cases.
+
+```powershell
+$out = 'E:/Dev/chrovelleaf/.project-local/menu-layouts'
+$env:CARGO_TARGET_DIR = 'E:/Dev/chrovelleaf/.project-local/cargo-target'
+node reference/menus.mjs E:/Dev/chrovelleaf/reference "$out/browser" --layout
+cargo build --locked --manifest-path examples/menus-consumer/Cargo.toml --example layout
+& E:/Dev/chrovelleaf/tools/with-desktop.ps1 -Program "$env:CARGO_TARGET_DIR/debug/examples/layout.exe" -ArgumentList @("$out/windows")
+node tools/compare-menu-layouts.mjs "$out/browser/observed.json" "$out/windows/observed.json"
+node tools/check-consumer-package.mjs --audit --save-archive "$out/archive"
+node tools/check-consumer-package.mjs --fixture menus-consumer --example layout --archive "$out/archive/chrovelleaf-0.1.0.crate"
+```
+
+For WSLg, build the standalone layout example with the `wayland,x11` consumer features, then invoke `tools/linux/smoke.py --require-exit` on the resulting binary once per protocol. Give the example a distinct report directory on each run and use `--frameless` for the Wayland window. Pass both native `observed.json` paths to `tools/compare-menu-layouts.mjs` with the browser report. Use the serialized desktop wrapper for the native windows. [WSLg host setup](linux-wslg.md) · [Consumer layout setup](menus.md#row-models-and-layout)
+
 ## Package and generated files
 
 All 27 Rust library tests and six coverage tests passed. The menu token generator reproduced the committed Slint and Markdown files from the two pinned archives. The unified package runner audited the archive and built an isolated external consumer against the extracted crate. The archive retained the Slint imports and Spectrum license. The JavaScript browser fixture remains in the checkout.
