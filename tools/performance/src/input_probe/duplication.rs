@@ -302,6 +302,111 @@ fn screen_point(window: HWND, mut point: POINT) -> Result<POINT, Error> {
     Ok(point)
 }
 
+#[derive(Serialize)]
+pub(crate) struct PopoverImage {
+    pub phase: u16,
+    pub opacity_code: u16,
+    pub swatch: [u8; 3],
+    pub qpc: i64,
+    accumulated_frames: u32,
+}
+
+#[derive(Default, Serialize)]
+pub(crate) struct PopoverCapture {
+    pub images: Vec<PopoverImage>,
+    pub mode: [u32; 4],
+    desktop_updates: u64,
+    pointer_only_updates: u64,
+    pub extra_accumulated_updates: u64,
+    pub unreadable_updates: u64,
+    pub uncovered_or_inactive_updates: u64,
+    pub repeated_images: u64,
+}
+
+pub(crate) fn popover_strip(
+    window: HWND,
+    [phase_x, progress_x, swatch_x]: [i32; 3],
+    y: i32,
+    ready: &std::sync::atomic::AtomicBool,
+    stop: &std::sync::atomic::AtomicBool,
+    deadline: Instant,
+) -> Result<PopoverCapture, Error> {
+    use std::sync::atomic::Ordering;
+    use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
+
+    let surface = Surface::open(
+        window,
+        POINT { x: phase_x, y },
+        (swatch_x - phase_x + 1) as u32,
+        1,
+    )?;
+    let destinations = [phase_x, progress_x, swatch_x]
+        .map(|x| screen_point(window, POINT { x, y }))
+        .into_iter()
+        .collect::<Result<Vec<_>, _>>()?;
+    let refresh = surface.mode.RefreshRate;
+    let mut report = PopoverCapture {
+        mode: [
+            surface.mode.Width,
+            surface.mode.Height,
+            refresh.Numerator,
+            refresh.Denominator,
+        ],
+        ..Default::default()
+    };
+    ready.store(true, Ordering::Release);
+    surface.collect(
+        deadline,
+        || stop.load(Ordering::Acquire),
+        |info, resource| {
+            if info.LastPresentTime == 0 {
+                report.pointer_only_updates += 1;
+                return Ok(());
+            }
+            report.desktop_updates += 1;
+            report.extra_accumulated_updates += u64::from(info.AccumulatedFrames.saturating_sub(1));
+            if unsafe { GetForegroundWindow() } != window
+                || !surface.visible()?
+                || destinations
+                    .iter()
+                    .any(|&point| unsafe { WindowFromPoint(point) } != window)
+            {
+                report.uncovered_or_inactive_updates += 1;
+                return Ok(());
+            }
+            let texture = resource
+                .ok_or("DXGI did not include the desktop image")?
+                .cast()?;
+            let [phase, opacity, swatch] = surface.read_texture(&texture, |pixels, _| {
+                [phase_x, progress_x, swatch_x].map(|x| {
+                    // Each x lies within the one-row staging region.
+                    let pixel = unsafe { pixels.add((x - phase_x) as usize * 4) };
+                    unsafe { [*pixel.add(2), *pixel.add(1), *pixel] }
+                })
+            })?;
+            let Some((phase, opacity_code)) = decode_frame(phase).zip(decode_frame(opacity)) else {
+                report.unreadable_updates += 1;
+                return Ok(());
+            };
+            if report.images.last().is_some_and(|last| {
+                (last.phase, last.opacity_code, last.swatch) == (phase, opacity_code, swatch)
+            }) {
+                report.repeated_images += 1;
+            } else {
+                report.images.push(PopoverImage {
+                    phase,
+                    opacity_code,
+                    swatch,
+                    qpc: info.LastPresentTime,
+                    accumulated_frames: info.AccumulatedFrames,
+                });
+            }
+            Ok(())
+        },
+    )?;
+    Ok(report)
+}
+
 pub(crate) fn switch_crops(
     directory: &std::path::Path,
     seconds: u64,

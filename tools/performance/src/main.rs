@@ -19,6 +19,8 @@ mod input_probe;
 mod linux_process;
 mod listview;
 mod metrics;
+#[cfg(windows)]
+mod popover;
 mod table_tree;
 #[cfg(windows)]
 mod windows;
@@ -298,6 +300,13 @@ fn main() -> Result<(), Box<dyn Error>> {
     let mode = std::env::args().nth(1);
     let report = if mode.as_deref() == Some("table-tree") {
         table_tree::run(std::env::args().skip(2))?
+    } else if mode.as_deref() == Some("popover") {
+        #[cfg(windows)]
+        {
+            popover::run(std::env::args().skip(2))?
+        }
+        #[cfg(not(windows))]
+        return Err("the Popover presentation probe requires Windows".into());
     } else if mode.as_deref() == Some("listview") {
         listview::run(std::env::args().skip(2))?
     } else if mode.as_deref() == Some("input") {

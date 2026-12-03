@@ -698,6 +698,7 @@ dependencies = [
  "icu_provider",
  "icu_provider_adapters",
  "icu_provider_blob",
+ "slint",
 ]
 
 [[package]]
