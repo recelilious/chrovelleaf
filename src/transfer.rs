@@ -16,6 +16,9 @@ pub mod windows_drop;
 #[cfg(all(target_os = "linux", feature = "wayland-file-drop"))]
 pub mod wayland_drop;
 
+#[cfg(all(target_os = "linux", feature = "x11-drag-source"))]
+pub mod x11_drag;
+
 /// A drop operation supported by a source or destination.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Operation {
