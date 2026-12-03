@@ -45,6 +45,26 @@
       "licenseFiles": [
         "ui/generated/licenses/unicode-cldr.LICENSE"
       ]
+    },
+    "unicode-cldr-menu-search": {
+      "repository": "https://github.com/unicode-org/cldr-json",
+      "version": "49.0.0",
+      "archive": {
+        "url": "https://github.com/unicode-org/cldr-json/releases/download/49.0.0/cldr-49.0.0-json-full.zip",
+        "sha256": "3b1f5d684d29c541d3acf91fe834b3fe36ae0f34775e3ee50e93558bf14ca174"
+      },
+      "license": "Unicode-3.0",
+      "licenseFiles": ["data/menu-search-collation.LICENSE"]
+    },
+    "unicode-icu-menu-search": {
+      "repository": "https://github.com/unicode-org/icu",
+      "version": "release-79.1rc",
+      "archive": {
+        "url": "https://github.com/unicode-org/icu/releases/download/release-79.1rc/icu4x-icuexportdata-79.1rc.zip",
+        "sha256": "ba95a2b748772a4984bcead9bc556f834448ef46e375c4163f27929d8c2d98c9"
+      },
+      "license": "Unicode-3.0",
+      "licenseFiles": ["data/menu-search-collation.LICENSE"]
     }
   },
   "files": {
@@ -915,6 +935,16 @@
         "chrovelleaf"
       ]
     },
+    "data/menu-search-collation.postcard": {
+      "kind": "binary-data",
+      "origins": ["unicode-cldr-menu-search", "unicode-icu-menu-search"],
+      "binarySha256": "9db18e09817d6e5ef96672e4e7631977616c29928204de5c8ceae9e58c1d6c94"
+    },
+    "data/menu-search-collation.LICENSE": {
+      "kind": "license",
+      "origins": ["unicode-cldr-menu-search", "unicode-icu-menu-search"],
+      "textSha256": "edf831e7f5809a1ea3c90e548283e265d7ed61d4080673523d4949fe40130175"
+    },
     "ui/generated/menus-tokens.slint": {
       "kind": "derived-design-data",
       "origins": [
@@ -1682,7 +1712,17 @@
       ]
     }
   },
+  "defaultRuntimeFeatures": ["menu-locale"],
   "runtimeFeatures": {
+    "menu-locale": [
+      {"name": "icu_collator", "version": "2.4.0", "target": null, "license": "Unicode-3.0"},
+      {"name": "icu_locale_core", "version": "2.4.0", "target": null, "license": "Unicode-3.0"},
+      {"name": "icu_locale_fallback", "version": "2.4.0", "target": null, "license": "Unicode-3.0"},
+      {"name": "icu_normalizer", "version": "2.4.0", "target": null, "license": "Unicode-3.0"},
+      {"name": "icu_provider", "version": "2.4.0", "target": null, "license": "Unicode-3.0"},
+      {"name": "icu_provider_adapters", "version": "2.4.0", "target": null, "license": "Unicode-3.0"},
+      {"name": "icu_provider_blob", "version": "2.4.0", "target": null, "license": "Unicode-3.0"}
+    ],
     "x11-drag-source": [
       {"name": "x11rb", "version": "0.13.2", "target": "cfg(target_os = \"linux\")", "license": "MIT OR Apache-2.0"}
     ],

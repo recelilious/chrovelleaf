@@ -59,6 +59,19 @@ test('date locale data must retain its pinned revision and CLDR origin', () => {
   assert.throws(() => checkProvenance(detached, root), /Missing CLDR origin/);
 });
 
+test('menu search data requires the pinned releases, binary digest and archive member', () => {
+  const path = 'data/menu-search-collation.postcard';
+  const revised = inventory();
+  revised.origins['unicode-icu-menu-search'].archive.sha256 = '0'.repeat(64);
+  assert.throws(() => checkProvenance(revised, root), /Missing reviewed menu search data or source/);
+  const unhashed = inventory();
+  delete unhashed.files[path].binarySha256;
+  assert.throws(() => checkProvenance(unhashed, root), /Missing or invalid reviewed binary digest/);
+  const optional = inventory();
+  optional.files[path].optional = true;
+  assert.throws(() => checkProvenance(optional, root), /Missing reviewed menu search data or source/);
+});
+
 test('component artwork cannot silently follow a different source revision', () => {
   for (const reference of ['spectrum-2-list-view', 'notification-spectrum-2-styles', 'notification-spectrum-design-data']) {
     for (const field of ['commit', 'version', 'repository']) {

@@ -23,6 +23,7 @@ export struct MenuRow {
 
 /// Install the native defaults once on the external Window. Each host callback can override its default independently.
 export global MenuLogic {
+    in property <string> locale: "en-US";
     pure callback visible-rows([MenuRow], string, string) -> [MenuRow];
     pure callback index-of([MenuRow], string) -> int;
     pure callback navigate([MenuRow], string, MenuMovement, string, bool) -> string;
@@ -31,12 +32,14 @@ export global MenuLogic {
 
     // The Rust installer binds these fallback callbacks, leaving host overrides intact.
     pure callback default-visible-rows([MenuRow], string, string) -> [MenuRow];
+    pure callback default-visible-rows-in-locale([MenuRow], string, string, string) -> [MenuRow];
     pure callback default-index-of([MenuRow], string) -> int;
     pure callback default-navigate([MenuRow], string, MenuMovement, string, bool) -> string;
     pure callback default-contains-key([string], string) -> bool;
     pure callback default-toggle-key([string], string) -> [string];
 
-    visible-rows(rows, parent, query) => { root.default-visible-rows(rows, parent, query) }
+    visible-rows(rows, parent, query) => { root.default-visible-rows-in-locale(rows, parent, query, root.locale) }
+    default-visible-rows-in-locale(rows, parent, query, locale) => { root.default-visible-rows(rows, parent, query) }
     index-of(rows, key) => { root.default-index-of(rows, key) }
     navigate(rows, key, movement, query, wrap) => { root.default-navigate(rows, key, movement, query, wrap) }
     contains-key(keys, key) => { root.default-contains-key(keys, key) }
