@@ -7,6 +7,7 @@ publish = false
 [features]
 default = ["winit"]
 fixture = ["dep:i-slint-core", "dep:i-slint-backend-testing", "dep:png"]
+ime-editor-trace = ["dep:serde_json", "slint/unstable-winit-030"]
 winit = ["slint/backend-winit"]
 wayland = ["slint/backend-winit-wayland"]
 x11 = ["slint/backend-winit-x11"]
@@ -16,6 +17,7 @@ chrovelleaf = { path = "../.." }
 i-slint-core = { version = "=1.19.1", optional = true }
 i-slint-backend-testing = { version = "=1.19.1", optional = true, features = ["renderer-software"] }
 png = { version = "=0.18.1", optional = true }
+serde_json = { version = "=1.0.154", optional = true }
 slint = { version = "=1.19.1", default-features = false, features = [
     "accessibility",
     "compat-1-2",

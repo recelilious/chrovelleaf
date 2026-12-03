@@ -5,8 +5,21 @@ slint::include_modules!();
 
 #[cfg(feature = "fixture")]
 mod fixture;
+#[cfg(all(feature = "ime-editor-trace", target_os = "windows"))]
+mod ime_editors;
 
 fn main() -> Result<(), slint::PlatformError> {
+    #[cfg(all(feature = "ime-editor-trace", target_os = "windows"))]
+    {
+        let mut args = std::env::args_os().skip(1);
+        if args
+            .next()
+            .as_deref()
+            .is_some_and(|arg| arg == "--ime-editors")
+        {
+            return ime_editors::run(args.next().expect("IME state file").into());
+        }
+    }
     #[cfg(feature = "fixture")]
     let mut args = std::env::args_os().skip(1);
     #[cfg(feature = "fixture")]
