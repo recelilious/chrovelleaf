@@ -21,6 +21,10 @@ export component DatesExample inherits Window {
     in property <DateRange> range-picker-placeholder;
     in property <bool> keep-picker-open;
     in property <bool> picker-hide-zone;
+    in property <DateValue> picker-min-value;
+    in property <DateValue> picker-max-value;
+    in property <CalendarDate> picker-min-date;
+    in property <CalendarDate> picker-max-date;
     in property <string> standalone-time-label: "Time";
     in property <DateGranularity> date-field-granularity;
     in property <bool> non-contiguous;
@@ -42,6 +46,11 @@ export component DatesExample inherits Window {
     out property <bool> time-focused: time-field.segment-focused;
     out property <bool> picker-field-focused: picker.segment-focused;
     out property <bool> range-picker-field-focused: range-picker.segment-focused;
+    out property <bool> picker-invalid: picker.showing-invalid;
+    out property <bool> range-picker-invalid: range-picker.showing-invalid;
+    out property <bool> picker-time-invalid: picker-panel.time-invalid;
+    out property <bool> range-start-time-invalid: range-panel.start-time-invalid;
+    out property <bool> range-end-time-invalid: range-panel.end-time-invalid;
     in-out property <bool> picker-open <=> picker.open;
     in-out property <bool> range-picker-open <=> range-picker.open;
     out property <float> picker-opacity: picker-panel.surface-opacity;
@@ -119,6 +128,8 @@ export component DatesExample inherits Window {
                 today: root.fixed-today; locale: root.locale; unavailable-dates: root.unavailable;
                 size: root.field-size; enabled: !root.disabled; read-only: root.read-only; invalid: root.invalid;
                 granularity: root.picker-granularity;
+                min-value: root.picker-min-value; max-value: root.picker-max-value;
+                min-date: root.picker-min-date; max-date: root.picker-max-date;
                 placeholder-value: root.picker-placeholder;
                 should-close-on-select: !root.keep-picker-open;
                 hide-time-zone: root.picker-hide-zone;
@@ -133,6 +144,8 @@ export component DatesExample inherits Window {
                 today: root.fixed-today; locale: root.locale; unavailable-dates: root.unavailable;
                 size: root.field-size; enabled: !root.disabled; read-only: root.read-only; invalid: root.invalid;
                 granularity: root.range-picker-granularity;
+                min-value: root.picker-min-value; max-value: root.picker-max-value;
+                min-date: root.picker-min-date; max-date: root.picker-max-date;
                 placeholder-value: root.range-picker-placeholder;
                 should-close-on-select: !root.keep-picker-open;
                 hide-time-zone: root.picker-hide-zone;
@@ -149,6 +162,7 @@ export component DatesExample inherits Window {
         settings: picker.calendar-settings;
         value: picker.value;
         time-settings: picker.time-settings;
+        value-bounds: picker.value-bounds;
         time-value: picker.popup-time-value;
         placeholder-value: picker.placeholder-value;
         date-selected(value) => { picker.accept-calendar(value); }
@@ -162,6 +176,7 @@ export component DatesExample inherits Window {
         settings: range-picker.calendar-settings;
         value: range-picker.value;
         time-settings: range-picker.time-settings;
+        value-bounds: range-picker.value-bounds;
         time-value: range-picker.popup-time-value;
         placeholder-value: range-picker.placeholder-value;
         range-selected(value) => { range-picker.accept-calendar(value); }

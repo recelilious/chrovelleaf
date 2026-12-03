@@ -36,7 +36,7 @@ fn timed((day, hour, minute, second): (i32, i32, i32, i32)) -> DateValue {
     }
 }
 
-fn timestamp(value: &DateValue) -> String {
+pub(super) fn timestamp(value: &DateValue) -> String {
     let date = &value.date;
     let time = &value.time;
     format!(
@@ -59,11 +59,15 @@ fn popup_node(app: &DatesExample, surface: &OverlayAnchor, name: &str) -> Option
         .find(|element| times_in(surface, &geometry(element)))
 }
 
-fn popup_piece(app: &DatesExample, surface: &OverlayAnchor, name: &str) -> ElementHandle {
+pub(super) fn popup_piece(
+    app: &DatesExample,
+    surface: &OverlayAnchor,
+    name: &str,
+) -> ElementHandle {
     popup_node(app, surface, name).unwrap_or_else(|| panic!("missing popup segment {name}"))
 }
 
-fn pick(app: &DatesExample, element: &ElementHandle) {
+pub(super) fn pick(app: &DatesExample, element: &ElementHandle) {
     let at = center(geometry(element));
     pointer(app.window(), at, true);
     pointer(app.window(), at, false);
@@ -84,7 +88,7 @@ fn read_inline_hour(app: &DatesExample, field: &str) -> String {
         .to_string()
 }
 
-fn open(app: &DatesExample, range: bool) -> OverlayAnchor {
+pub(super) fn open(app: &DatesExample, range: bool) -> OverlayAnchor {
     if range {
         app.invoke_focus_range_picker_button();
     } else {

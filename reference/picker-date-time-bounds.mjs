@@ -169,5 +169,12 @@ export async function capturePickerBounds(open, output) {
     await step(page, dialog, 'hour', 'ArrowUp');
     return {before, resolved: await snapshot(page)};
   });
+  await run('zoned-cross-day', {min: '2024-03-10T00:30:00+00:00[UTC]',
+    start: '2024-03-09T19:30:00-05:00[America/New_York]'}, async page => {
+    await show(page);
+    const equal = await snapshot(page);
+    await step(page, dialog, 'minute', 'ArrowDown');
+    return {equal, earlier: await snapshot(page)};
+  });
   return traces;
 }
