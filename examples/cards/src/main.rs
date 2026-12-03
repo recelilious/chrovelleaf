@@ -6,6 +6,7 @@ use slint::{ComponentHandle, Image, ModelRc, Rgba8Pixel, SharedPixelBuffer, VecM
 use std::{cell::RefCell, error::Error, rc::Rc, time::Instant};
 
 slint::include_modules!();
+mod reflow;
 mod trace;
 
 const LABELS: [(&str, &str); 8] = [
@@ -56,6 +57,7 @@ struct State {
     style: Style,
     mode: Mode,
     layout: Option<Layout>,
+    measurements: reflow::Measurements,
     waterfall_heights: Option<[f32; 4]>,
     viewport: Option<CardViewport>,
     events: Vec<serde_json::Value>,
@@ -157,7 +159,7 @@ fn placements(state: &State, layout: &Layout, scroll: f32, height: f32) -> Vec<C
         .collect()
 }
 
-fn make_layout(state: &State, viewport: &CardViewport) -> Layout {
+fn make_layout(state: &State, viewport: &CardViewport, measured: bool) -> Layout {
     let count = state.rows.len();
     if state.scene == Scene::Options {
         let horizontal = viewport.orientation == SelectBoxOrientation::Horizontal;
@@ -188,6 +190,9 @@ fn make_layout(state: &State, viewport: &CardViewport) -> Layout {
             CardDensity::Spacious => cards::Density::Spacious,
         },
     };
+    if measured {
+        return state.measurements.layout(state, geometry, viewport);
+    }
     if viewport.layout == CardLayout::Waterfall {
         Layout::waterfall(geometry, |index, width, _| {
             state
@@ -211,7 +216,8 @@ fn configure(window: &CardsExample, state: &RefCell<State>, view: CardViewport) 
             CollectionSelectionMode::Single => Mode::Single,
             CollectionSelectionMode::Multiple => Mode::Multiple,
         };
-        let style = if scene == Scene::Cards
+        let measured = scene == Scene::MeasuredCards && window.get_measure_cards();
+        let style = if matches!(scene, Scene::Cards | Scene::MeasuredCards)
             && window.get_selection_style() == CollectionSelectionStyle::Highlight
         {
             Style::Highlight
@@ -219,11 +225,16 @@ fn configure(window: &CardsExample, state: &RefCell<State>, view: CardViewport) 
             Style::Checkbox
         };
         if state.scene != scene {
-            state.rows = rows(&state.source, scene);
+            state.rows = if scene == Scene::MeasuredCards {
+                reflow::rows()
+            } else {
+                rows(&state.source, scene)
+            };
             state.scene = scene;
             state.controller = Collection::default();
             state.layout = None;
             state.viewport = None;
+            state.measurements = reflow::Measurements::default();
         }
         if state.mode != mode || state.style != style {
             let State {
@@ -240,7 +251,17 @@ fn configure(window: &CardsExample, state: &RefCell<State>, view: CardViewport) 
             state.mode = mode;
             state.style = style;
         }
+        if measured
+            && state.viewport.as_ref().is_some_and(|previous| {
+                previous.layout != view.layout
+                    || previous.density != view.density
+                    || previous.coarse_input != view.coarse_input
+            })
+        {
+            state.measurements.samples.clear();
+        }
         let rebuilt = state.layout.is_none()
+            || state.measurements.dirty
             || state.viewport.as_ref().is_none_or(|previous| {
                 previous.width != view.width
                     || previous.layout != view.layout
@@ -250,7 +271,17 @@ fn configure(window: &CardsExample, state: &RefCell<State>, view: CardViewport) 
                     || previous.coarse_input != view.coarse_input
             });
         if rebuilt {
-            state.layout = Some(make_layout(&state, &view));
+            state.layout = Some(make_layout(&state, &view, measured));
+            state.measurements.dirty = false;
+            if measured {
+                state.measurements.previous_indices = state
+                    .rows
+                    .0
+                    .iter()
+                    .enumerate()
+                    .map(|(index, row)| (row.key.clone(), index))
+                    .collect();
+            }
         }
         state.viewport = Some(view.clone());
         let layout = state.layout.as_ref().unwrap();
@@ -395,6 +426,7 @@ fn setup(window: &CardsExample) -> Rc<RefCell<State>> {
         style: Style::Checkbox,
         mode: Mode::None,
         layout: None,
+        measurements: reflow::Measurements::default(),
         waterfall_heights: None,
         viewport: None,
         events: Vec::new(),
@@ -405,6 +437,17 @@ fn setup(window: &CardsExample) -> Rc<RefCell<State>> {
     window.on_viewport(move |view| {
         if let Some(window) = weak.upgrade() {
             configure(&window, &shared, view);
+        }
+    });
+    let weak = window.as_weak();
+    let shared = state.clone();
+    window.on_measured(move |sample| reflow::queue_sample(&weak, &shared, sample));
+    let weak = window.as_weak();
+    let shared = state.clone();
+    window.on_load_image(move || {
+        if let Some(window) = weak.upgrade() {
+            reflow::load_first_image(&shared);
+            window.invoke_refresh();
         }
     });
     let weak = window.as_weak();
@@ -439,9 +482,17 @@ fn main() -> Result<(), Box<dyn Error>> {
     if frameless {
         args.remove(0);
     }
-    if args.first().is_some_and(|arg| arg == "--headless-trace") {
+    if args.first().is_some_and(|arg| arg == "--reflow-layout") {
+        let browser = args.get(1).ok_or("missing browser capture path")?;
+        let output = args.get(2).ok_or("missing layout capture path")?;
+        return reflow::compare_layout(browser.as_ref(), output.as_ref());
+    }
+    if args
+        .first()
+        .is_some_and(|arg| arg == "--headless-trace" || arg == "--headless-reflow")
+    {
         let output = args.get(1).ok_or("missing trace output directory")?;
-        return trace::run_headless(output.into());
+        return trace::run_headless(output.into(), args[0] == "--headless-reflow");
     }
     slint::BackendSelector::new()
         .backend_name("winit".into())
@@ -450,9 +501,12 @@ fn main() -> Result<(), Box<dyn Error>> {
     let window = CardsExample::new()?;
     window.set_frameless(frameless);
     let state = setup(&window);
-    if args.first().is_some_and(|arg| arg == "--trace") {
+    if args
+        .first()
+        .is_some_and(|arg| arg == "--trace" || arg == "--reflow-trace")
+    {
         let output = args.get(1).ok_or("missing trace output directory")?;
-        return trace::run(window, state, output.into());
+        return trace::run(window, state, output.into(), args[0] == "--reflow-trace");
     }
     if args.first().is_some_and(|arg| arg == "--uia") {
         let scene = if args.get(1).is_some_and(|name| name == "boxes") {

@@ -24,8 +24,10 @@ const trace = id => ({
 
 function Fixture() {
   const [area, setArea] = useState('rgba(40, 80, 100, 0.4)');
+  const [wheel, setWheel] = useState('hsba(30, 55%, 90%, 0.7)');
   const updateArea = value => { record('change', 'area', value); setArea(value); };
   window.updateArea = setArea;
+  window.updateWheel = setWheel;
   return <Provider locale={rtl ? 'ar' : 'en-US'} background="base">
     <div className="board">
       <div id="area" className="fixture">
@@ -33,7 +35,8 @@ function Fixture() {
           onChangeEnd={v => record('end', 'area', v)} isDisabled={disabled} aria-label="Color area" />
       </div>
       <div id="wheel" className="fixture">
-        <ColorWheel defaultValue="hsba(30, 55%, 90%, 0.7)" {...trace('wheel')} isDisabled={disabled} aria-label="Color wheel" />
+        <ColorWheel value={wheel} onChange={value => { record('change', 'wheel', value); setWheel(value); }}
+          onChangeEnd={value => record('end', 'wheel', value)} isDisabled={disabled} aria-label="Color wheel" />
       </div>
       <div id="slider" className="fixture">
         <ColorSlider defaultValue="rgba(200, 30, 60, 0.5)" channel="alpha" label="Alpha" {...trace('slider')} isDisabled={disabled} />
