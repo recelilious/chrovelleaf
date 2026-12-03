@@ -1,6 +1,52 @@
 import { Button, ChrovelleafTheme, DragPreview, DragPreviewItem, DragPreviewOverflow, DropZone, DropZoneSize, DropOperation, FileTrigger, TransferItem, TransferKind } from "@chrovelleaf";
 import { CheckBox } from "std-widgets.slint";
 
+export component TransferWindowsTarget inherits Window {
+    title: "Chrovelleaf Windows File Drop";
+    width: 340px;
+    height: 155px;
+    in property <bool> right-enabled: true;
+    callback received(int, [TransferItem]);
+    callback exited(int);
+    public function hit(x: length, y: length) -> int {
+        if (y < left.y || y >= left.y + left.height) { return -1; }
+        if (x >= left.x && x < left.x + left.width) { return 0; }
+        if (right.enabled && x >= right.x && x < right.x + right.width) { return 1; }
+        return -1;
+    }
+    public function origin-x(zone: int) -> length { return zone == 0 ? left.x : right.x; }
+    public function origin-y(zone: int) -> length { return zone == 0 ? left.y : right.y; }
+    public function enter(zone: int, x: length, y: length) {
+        if (zone == 0) { left.enter-drop(DropOperation.copy, x, y); }
+        else { right.enter-drop(DropOperation.copy, x, y); }
+    }
+    public function motion(zone: int, x: length, y: length) {
+        if (zone == 0) { left.move-drop(x, y); }
+        else { right.move-drop(x, y); }
+    }
+    public function leave(zone: int) {
+        if (zone == 0) { left.leave-drop(); }
+        else { right.leave-drop(); }
+    }
+    public function commit(zone: int, paths: [TransferItem]) {
+        if (zone == 0) { left.commit-drop(paths); }
+        else { right.commit-drop(paths); }
+    }
+    left := DropZone {
+        x: 20px; y: 25px; width: 145px; height: 90px;
+        dropped(paths, _) => { root.received(0, paths); }
+        drop-exited => { root.exited(0); }
+        Text { text: "Left"; horizontal-alignment: center; }
+    }
+    right := DropZone {
+        x: 165px; y: 25px; width: 145px; height: 90px;
+        enabled: root.right-enabled;
+        dropped(paths, _) => { root.received(1, paths); }
+        drop-exited => { root.exited(1); }
+        Text { text: root.right-enabled ? "Right" : "Right disabled"; horizontal-alignment: center; }
+    }
+}
+
 export { ChrovelleafTheme, DragPreviewItem, DragPreviewOverflow, DropZoneSize, DropOperation, TransferItem, TransferKind }
 
 export component TransferSource inherits Window {

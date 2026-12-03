@@ -280,6 +280,10 @@
       "kind": "rust",
       "origins": ["chrovelleaf"]
     },
+    "src/transfer/windows_drop.rs": {
+      "kind": "rust",
+      "origins": ["chrovelleaf"]
+    },
     "src/transfer/wayland_drop.rs": {
       "kind": "rust",
       "origins": ["chrovelleaf"]
@@ -1675,6 +1679,10 @@
     }
   },
   "runtimeFeatures": {
+    "windows-drop-target": [
+      {"name": "windows", "version": "0.62.2", "target": "cfg(target_os = \"windows\")", "license": "MIT OR Apache-2.0"},
+      {"name": "windows-core", "version": "0.62.2", "target": "cfg(target_os = \"windows\")", "license": "MIT OR Apache-2.0"}
+    ],
     "wayland-file-drop": [
       {
         "name": "wayland-client",
