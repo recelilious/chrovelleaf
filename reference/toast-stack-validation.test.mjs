@@ -61,6 +61,9 @@ test('retention replay rejects forged times and compressed samples', () => {
   const times = [['before-120', 135], ['0', 38], ['120', 147], ['260', 278], ['400', 410], ['520', 524]];
   const frames = new Map(times.map(([name, elapsedMs]) => [prefix + '-' + name, {elapsedMs}]));
   checkRetentionTimes(frames, prefix);
+  frames.get(prefix + '-before-120').elapsedMs = 400;
+  assert.throws(() => checkRetentionTimes(frames, prefix), /outside the 120–350 ms window/);
+  frames.get(prefix + '-before-120').elapsedMs = 135;
   frames.get(prefix + '-260').elapsedMs = 50;
   assert.throws(() => checkRetentionTimes(frames, prefix), /outside the 255–370 ms window/);
   frames.get(prefix + '-260').elapsedMs = 278;
@@ -84,4 +87,12 @@ test('an unpainted predecessor cannot stand in for a repeated publication', () =
     for (let x = 520; x < 600; x++) image.data.set([66, 83, 170, 255], 4 * (y * image.width + x));
   }
   assert.equal(checkPredecessor(image, 'repeat-remove-before'), 400);
+  for (let y = 480; y < 485; y++) {
+    for (let x = 520; x < 600; x++) image.data.set([5, 131, 78, 255], 4 * (y * image.width + x));
+  }
+  assert.throws(() => checkPredecessor(image, 'replace-replacement-before'), /no painted predecessor/);
+  for (let y = 480; y < 485; y++) {
+    for (let x = 520; x < 600; x++) image.data.set([45, 114, 68, 255], 4 * (y * image.width + x));
+  }
+  assert.equal(checkPredecessor(image, 'replace-replacement-before'), 400);
 });

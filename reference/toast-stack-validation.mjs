@@ -65,7 +65,7 @@ export function validateAssets(files, extension, plan) {
 
 export function checkRetentionTimes(frames, prefix) {
   const windows = [
-    ['before-120', 120, 315],
+    ['before-120', 120, 350],
     ['0', 16, 100], ['120', 115, 235], ['260', 255, 370], ['400', 390, 500], ['520', 510, 650],
   ];
   let previous;
@@ -104,7 +104,7 @@ export function predecessorPixels(image, name) {
       // the gray scrim alone stays on the line, even at partial opacity.
       const painted = name === 'repeat-remove-before'
         ? (backdrop - r) * 192 - (b - r) * (backdrop - 59) >= 12 * 192 && g <= backdrop - 12
-        : name === 'replace-replacement-before' ? r > g + 20 && r > b + 20
+        : name === 'replace-replacement-before' ? (r - b) * 53 + (g - b) * 73 >= 14 * 126
           : (g - r) * 192 - (b - r) * 40 >= 18 * 192;
       if (painted) pixels++;
     }

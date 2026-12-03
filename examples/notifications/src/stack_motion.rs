@@ -45,7 +45,9 @@ fn predecessor_pixels(
                     (backdrop - r) * 192 - (b - r) * (backdrop - 59) >= 12 * 192
                         && g <= backdrop - 12
                 }
-                "replace-replacement-before" => r > g + 20 && r > b + 20,
+                // The old green #05834e and the neutral backdrop have zero
+                // projection here. Red contributes even through a crossfade.
+                "replace-replacement-before" => (r - b) * 53 + (g - b) * 73 >= 14 * 126,
                 // Blue #3b63fb contributes 40 green units per 192 blue
                 // units above red. A green row adds green beyond that ratio.
                 _ => (g - r) * 192 - (b - r) * 40 >= 18 * 192,
