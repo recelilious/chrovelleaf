@@ -991,8 +991,9 @@ fn main() -> Result<(), Box<dyn Error>> {
                         .as_micros()
                 };
                 println!("dismiss {}", stamp());
-                ui.invoke_dismiss();
+                window_key(ui.window(), Key::Escape, false);
                 println!("returned {}", stamp());
+                assert!(!ui.get_open(), "Escape should dismiss the timed overlay");
                 wait(750).await;
             } else {
                 verify_exit_paint(&ui).await;

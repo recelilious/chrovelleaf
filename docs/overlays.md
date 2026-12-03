@@ -183,6 +183,8 @@ Slint 1.19.1 exposes Group and Text as the closest accessible roles here. The re
 
 ## Retained exit paint
 
+The pinned S2 `src/Popover.tsx` fades and translates the same mounted content over 200 ms with the exit ease and `pointer-events: none`. The native adapter must sample the content that exists when the close input arrives, including changes since the previous frame. The first and intermediate exit frames must retain the current content and its alpha over the current backdrop, with the overlay clipped and the live descendants excluded from focus, pointer input and the accessible tree. The final frame removes the content. Reopening restores the live child tree at the current animation progress. Reduced motion skips sampling and hides the child tree immediately. [Pinned S2 Popover](https://github.com/adobe/react-spectrum/blob/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2/src/Popover.tsx)
+
 Enable the crate's `overlay-exit-paint` feature and import and re-export `OverlayExitCapture` in the host Slint file. Register the sampler once on each winit/software window:
 
 ```rust
