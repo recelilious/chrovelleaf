@@ -55,3 +55,14 @@ Fedora 44 on WSL2 built the two-member workspace for WSLg Wayland with winit and
 The 164-member source archive at `875d44746a7b7f4f624865e17d7a88467808cae5` has SHA-256 `c40869202c79eea0e00ba1dc77ab5c219da7d98c2e4402876c77811bd3154b64`. Two assemblies produced the same 25-member bundle, SHA-256 `9db8b254bab6e8dead0811a8785ccabc080ddd7aa562133fe3eecae6d3d8420d`. The bundle includes `action-bar-patches.mjs` in its exact inventory. The real-bundle regression prepares both workspace layouts and rejects a missing ActionBar patch module. The `893dc71` and `408980c` receipts continue to identify their own separately built candidates.
 
 The extracted kit prepared the same source tree on Windows and Fedora. For the native ActionBar check, each host built the actions example as a member of an independent two-member workspace with a fresh root lock. Point both Chrovelleaf dependency paths at the prepared source and pass the kit's `cargo-overlay.toml` to Cargo. The kit verifier checked the selected member's compiler and runtime edge roles. The Windows, Wayland and XWayland executables passed the directed lifecycle test and the guarded late provider action test. [ActionBar candidate receipt](../research/extended-workspace-875d447.json)
+
+## Portable release envelopes
+
+Windows 11 and Fedora 44 on WSL2 independently assembled the same bundles with Cargo 1.96.0 and Node 24.19.0. For each candidate the complete compressed bytes matched across hosts. Each host extracted its own output and passed the independent single-package and multi-member Cargo workspace regression, including the changed-input rejection cases.
+
+| Frozen source | Members | Bytes | Bundle SHA-256 |
+| --- | ---: | ---: | --- |
+| `408980c` | 24 | 820,105 | `9f9789deed4d7f10e596e8bb2407a44ae99cb6e9d17af8547f25500c64a3303c` |
+| `875d447` | 25 | 823,998 | `646317311471d59d015acfb53ba73f169a178a04134a6f97bab6a7ba151b6206` |
+
+The 25-member kit includes the ActionBar adapter. Both new containers retain every prepared source byte from their respective provider-tested kits. In each case the new assembly instructions changed the bundled README and its digest in the manifest. The release helper sets the archive metadata independently of the filesystem. Its fixture checks member modes, owner and group, timestamps, order, gzip metadata and refusal to overwrite an existing output. [Frozen revisions, payload and prepared-source digests](../research/extended-bundle-reproduction.json)

@@ -3,7 +3,8 @@ param(
     [Parameter(Mandatory)][string]$Title,
     [Parameter(Mandatory)][string]$Name,
     [switch]$Invoke,
-    [switch]$ExpectAbsent
+    [switch]$ExpectAbsent,
+    [switch]$ButtonOnly
 )
 
 $ErrorActionPreference = 'Stop'
@@ -11,6 +12,11 @@ Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 $automation = [Windows.Automation.AutomationElement]
 $scope = [Windows.Automation.TreeScope]::Descendants
 $condition = [Windows.Automation.PropertyCondition]::new($automation::NameProperty, $Name)
+if ($ButtonOnly) {
+    $buttonType = [Windows.Automation.PropertyCondition]::new($automation::ControlTypeProperty,
+        [Windows.Automation.ControlType]::Button)
+    $condition = [Windows.Automation.AndCondition]::new($condition, $buttonType)
+}
 $deadline = [DateTime]::UtcNow.AddSeconds(5)
 do {
     $process = Get-Process -Name chrome -ErrorAction SilentlyContinue |

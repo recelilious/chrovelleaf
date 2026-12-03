@@ -1,5 +1,26 @@
 # Release verification
 
+## Source preview 6 at 408980c
+
+This source preview targets commit `408980c7c04c7c1eb3e50bc456a2868040f92bb4`. An external Slint 1.19.1 application can import the library through `@chrovelleaf`. Use the source crate for the standard runtime or the optional preparation bundle for the extended accessibility and Popover exit behavior. Both use native windows.
+
+Windows and Fedora independently produced identical crate and bundle bytes. Both hosts verified Cargo registry dry runs for the source crate. The external archive consumer mounted 136 controls across 20 pages and exercised the Collection data type on Windows 11, Fedora through WSLg Wayland and XWayland, a private Weston compositor and a private Xvfb server. A Windows external application also built and ran from the public Git revision. The signed 84-entry plan passed 78 checks on Windows and 68 on Fedora, with six and sixteen platform-specific skips respectively.
+
+The optional bundle contains 24 members. The Windows and Fedora workspace checks verified its extracted payload and dependency selection. A separate packaging of the identical prepared sources exercised native separator semantics and accessible Popover children during exit on Windows UIA and both WSLg AT-SPI paths.
+
+Intel and ARM macOS coverage consists of Cargo checks. Native macOS execution, physical Linux presentation and remaining component-level differences are open. The preview is staged as GitHub draft `v0.1.0-preview.6`. All four attachments were independently downloaded and verified against their local sizes and SHA-256 digests. The Cargo package has not been published to crates.io.
+
+[Build and import the library](https://github.com/recelilious/chrovelleaf/blob/6f760b17a7702681fcf037cea558bdbc194ef106/docs/build.md) · [Prepare an extended workspace](https://github.com/recelilious/chrovelleaf/blob/6173d4cfecc1c6d467c99e9ea0edd249f7ccddb5/docs/extended-workspace.md) · [Cross-host bundle reproduction](https://github.com/recelilious/chrovelleaf/blob/6341865617bfc83180039231081a3d2389868d22/research/extended-bundle-reproduction.json)
+
+| Download | Bytes | SHA-256 |
+| --- | ---: | --- |
+| chrovelleaf-0.1.0.crate | 755471 | `33d536883bf8347b0561b77a00337a9368f677e21227199bf854992c1db1a030` |
+| chrovelleaf-extended-0.1.0-v1.tar.gz | 820105 | `9f9789deed4d7f10e596e8bb2407a44ae99cb6e9d17af8547f25500c64a3303c` |
+| SHA256SUMS | 277 | `b86682188ef3f4d6ee5b2c5fd96b8bed016abdfd5aff46c82ddfc66579440082` |
+| source-audit.json | 68801 | `2803ce643e3b5e9d16a4644ab0776fe9cafc435390c9d4684b321c1b0f8dad41` |
+
+The prepared source tree SHA-256 was `a95fa8f67c59c725e94ffba03afcd3a1c644b44a686c4c74ab973032de6ee0d7` in both extended packagings. The canonical packaging changed the README and its manifest digest. The first-window guide verified the Save action through Windows UIA and through AT-SPI on the protocol-specific WSLg Wayland and XWayland builds. All three used the public Git dependency with default library features disabled. [Extended workspace verification](extended-workspace-verification.md) · [Component acceptance](release-acceptance.md)
+
 ## Downstream source verification at e04f0bd
 
 Windows and Fedora 44 independently packaged revision `e04f0bde1faa2527bbede2913230eb6f376ec630`. Each source archive contained 163 members and 729,568 bytes, with SHA-256 `b396b126181d376476e5ffa2d5964610eb8224a2d5eda29f6d153327d64f3099`. The two source audits matched every member. Each host also generated the same bytes in a Cargo registry dry run. [Source revision](https://github.com/recelilious/chrovelleaf/tree/e04f0bde1faa2527bbede2913230eb6f376ec630) · [Archive verification commands](distribution.md)

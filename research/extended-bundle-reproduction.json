@@ -1,0 +1,46 @@
+{
+  "checkedOn": "2026-12-03",
+  "format": "chrovelleaf-extended-source-v1",
+  "producers": [
+    "Windows 11 x64 MSVC",
+    "Fedora Linux 44 x86_64 on WSL2"
+  ],
+  "cargo": "1.96.0",
+  "node": "24.19.0",
+  "candidates": [
+    {
+      "sourceRevision": "408980c7c04c7c1eb3e50bc456a2868040f92bb4",
+      "producerRevision": "6173d4cfecc1c6d467c99e9ea0edd249f7ccddb5",
+      "sourceArchiveSha256": "33d536883bf8347b0561b77a00337a9368f677e21227199bf854992c1db1a030",
+      "members": 24,
+      "bytes": 820105,
+      "sha256": "9f9789deed4d7f10e596e8bb2407a44ae99cb6e9d17af8547f25500c64a3303c",
+      "preparedTreeSha256": "a95fa8f67c59c725e94ffba03afcd3a1c644b44a686c4c74ab973032de6ee0d7",
+      "priorBundleSha256": "9df5834eb5aa1501429ddd51a24e3e3db1cd3c492a538e986a6255cacd12ef04",
+      "changedPayloadMembers": [
+        "README.md"
+      ],
+      "independentWorkspaceRegression": {
+        "windows": "passed",
+        "fedora": "passed"
+      }
+    },
+    {
+      "sourceRevision": "875d44746a7b7f4f624865e17d7a88467808cae5",
+      "producerRevision": "b4fb346729db61ddd19ba0e4da9bb7ef57f01db3",
+      "sourceArchiveSha256": "c40869202c79eea0e00ba1dc77ab5c219da7d98c2e4402876c77811bd3154b64",
+      "members": 25,
+      "bytes": 823998,
+      "sha256": "646317311471d59d015acfb53ba73f169a178a04134a6f97bab6a7ba151b6206",
+      "preparedTreeSha256": "8224d11d36cd792f6c670129be8b8b052b06e3827e14c649243c22833b03ec70",
+      "priorBundleSha256": "9db8b254bab6e8dead0811a8785ccabc080ddd7aa562133fe3eecae6d3d8420d",
+      "changedPayloadMembers": [
+        "README.md"
+      ],
+      "independentWorkspaceRegression": {
+        "windows": "passed",
+        "fedora": "passed"
+      }
+    }
+  ]
+}

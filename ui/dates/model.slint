@@ -243,6 +243,23 @@ export global DateMath {
         return time.valid ? time.hour * 3600 + time.minute * 60 + time.second : -1;
     }
 
+    public pure function compare-values(first: DateValue, second: DateValue) -> int {
+        let day = self.serial(first.date) - self.serial(second.date);
+        if (!first.time.valid || !second.time.valid) { return day; }
+        let first-time = self.time-seconds(first.time);
+        let second-time = self.time-seconds(second.time);
+        if (first.kind != DateValueKind.zoned || second.kind != DateValueKind.zoned) {
+            return day == 0 ? first-time - second-time : day;
+        }
+        // Resolve the UTC day separately to keep the differences within the Slint integer range.
+        let first-utc = first-time - first.offset-minutes * 60;
+        let second-utc = second-time - second.offset-minutes * 60;
+        let first-shift = floor(first-utc / 86400);
+        let second-shift = floor(second-utc / 86400);
+        let utc-day = day + first-shift - second-shift;
+        return utc-day == 0 ? (first-utc - first-shift * 86400) - (second-utc - second-shift * 86400) : utc-day;
+    }
+
     public pure function value-equals(a: DateValue, b: DateValue) -> bool {
         return a.date.year == b.date.year && a.date.month == b.date.month && a.date.day == b.date.day
             && self.time-seconds(a.time) == self.time-seconds(b.time) && a.kind == b.kind

@@ -31,6 +31,7 @@ const navigationVerification = (standalone = false, details = []) => Object.from
   status: standalone ? 'behavior-tested' : 'compared',
   evidence: [`docs/navigation-verification.md#${anchor}`, 'docs/navigation-verification.md#known-differences', ...details]
 }]));
+const sideNavMotionEvidence = ['docs/navigation-verification.md#sidenavpanel-motion'];
 const tablesVerification = (status, observation) => Object.fromEntries([
   ['windows-winit', 'windows-evidence'],
   ['linux-wslg-wayland', 'wslg-wayland-evidence'],
@@ -225,6 +226,7 @@ const accordionPartsVerification = observation => Object.fromEntries(
 );
 
 const pickerPopupTimes = 'docs/picker-popup-time-verification.md#desktop-results';
+const pickerDateTimeBounds = 'docs/picker-date-time-bounds-verification.md#desktop-results';
 const dateVerification = (observation, ...evidence) => ({
   'windows-winit': {
     status: 'compared', evidence: ['docs/dates-verification.md#windows-results',
@@ -322,7 +324,7 @@ add({
     theme: context('<ActionButton', 'ActionButton supplies trigger treatment and Menu supplies the overlay palette.')
   },
   AlertDialog: {
-    verification: overlayVerification('compared'),
+    verification: overlayVerification('compared', ['docs/modal-provider-isolation.md#observed-results']),
     size: 'AlertDialogProps.size', options: opts('AlertDialogProps.variant AlertDialogProps.autoFocusButton'),
     states: states('isPrimaryActionDisabled isSecondaryActionDisabled'),
     interaction: action('#autoFocusButton', 'Configures which of the displayed actions receives autofocus and wires cancel, primary and optional secondary callbacks.'),
@@ -638,7 +640,14 @@ add({
     theme: context('#KeyboardContext', 'Inherits shortcut typography and layout from the slot owner.')
   }),
   Text: helper({
-    verification: contentVerification('compared', 'compared', 'Wrap and elision heights were compared. The shared native shimmer is verified in docs/identity-verification.md.', 'The skeleton and hidden text were excluded by Windows UI Automation.'),
+    verification: {
+      'windows-winit': {status: 'compared', evidence: ['docs/text-skeleton-lines.md#windows-winit',
+        'Compared each loading line box. Windows UI Automation verified the loading and settled states.']},
+      'linux-wslg-wayland': {status: 'compared', evidence: ['docs/text-skeleton-lines.md#wslg-wayland',
+        'Compared live line geometry and normal and reduced motion using the packaged Wayland consumer.']},
+      'linux-wslg-xwayland': {status: 'compared', evidence: ['docs/text-skeleton-lines.md#wslg-xwayland',
+        'Compared live line geometry and normal and reduced motion using the packaged XWayland consumer.']},
+    },
     states: states('isHidden isSkeleton'),
     interaction: passive('Displays a text slot and makes its contents inert in a skeleton.'),
     uses: ['Skeleton'],
@@ -679,7 +688,7 @@ add({
     theme: spectrum('#isPunctuation', 'Uses field border and focus roles with separate label, segment and validation treatments.')
   },
   DatePicker: {
-    verification: dateVerification('Matched date commit, Escape return to the editable segment and the host-resolved DST boundary. Compared the light/dark field and open two-month popover.', pickerPopupTimes),
+    verification: dateVerification('Matched date commit, Escape return to the editable segment and the host-resolved DST boundary. Compared the light/dark field, open two-month popover and full date-time bounds.', pickerPopupTimes, pickerDateTimeBounds),
     size: 'DatePickerProps.size', options: opts('DatePickerProps.maxVisibleMonths'),
     states: states('isOpen isDisabled isInvalid isRequired isPressed'),
     interaction: action('#maxVisibleMonths', 'Connects segmented date input to a calendar overlay and constrains the visible month count.'),
@@ -688,7 +697,7 @@ add({
     theme: spectrum('#isInvalid', 'Uses field and trigger chrome with validation and keyboard focus, plus the popover surface.')
   },
   DateRangePicker: {
-    verification: dateVerification('Matched staggered endpoint commit and chronological ordering. Compared the light/dark field and open popover with a provisional range.', pickerPopupTimes),
+    verification: dateVerification('Matched staggered endpoint commit and chronological ordering. Compared the light/dark field, provisional range and complete bounds for both endpoints.', pickerPopupTimes, pickerDateTimeBounds),
     size: 'DateRangePickerProps.size', options: opts('DateRangePickerProps.maxVisibleMonths'),
     states: states('isOpen isDisabled isInvalid isRequired'),
     interaction: action('#RangeCalendar', 'Composes start/end date segments with a range calendar in a popover.'),
@@ -697,7 +706,7 @@ add({
     theme: spectrum('#isInvalid', 'Uses dual field treatments with validation, focus and an overlay surface.')
   },
   Dialog: {
-    verification: overlayVerification('compared'),
+    verification: overlayVerification('compared', ['docs/modal-provider-isolation.md#observed-results']),
     size: 'DialogProps.size', options: opts('DialogProps.isDismissible DialogProps.isKeyboardDismissDisabled'),
     states: states('isDismissible isKeyboardDismissDisabled'),
     interaction: action('<Modal', 'Wraps dialog content in a modal and hands dismissal settings to the modal owner. Provides heading, content and action slots.'),
@@ -1092,7 +1101,7 @@ add({
     theme: spectrum('#isSelected', 'Uses selected border and elevation with separate hover, disabled and focus treatments.')
   }),
   SideNav: {
-    verification: navigationVerification(),
+    verification: navigationVerification(false, sideNavMotionEvidence),
     states: states('isInSideNavPanel isCollapsed isSelected'),
     interaction: action('#NavigationTree', 'Builds a navigation tree of sections and items and adapts its presentation when housed inside a collapsed panel.'),
     uses: ['SideNavItem', 'SideNavSection', 'SideNavHeader', 'SideNavPanel'],
@@ -1121,19 +1130,19 @@ add({
     theme: context('#SideNavItemLinkProps', 'Inherits link treatment from the owning nav item.')
   }),
   SideNavSection: part('SideNav', {
-    verification: publicPartEvidence(navigationVerification(true), 'side-navigation-table-and-tree-parts', 'compared'),
+    verification: publicPartEvidence(navigationVerification(true, sideNavMotionEvidence), 'side-navigation-table-and-tree-parts', 'compared'),
     interaction: passive('Registers a named navigation group with the shared tree.'),
     uses: ['SideNav', 'SideNavHeader'],
     theme: context('#SideNavSectionProps', 'Uses nav section spacing and section labels.')
   }),
   SideNavHeader: part('SideNavSection', {
-    verification: navigationVerification(),
+    verification: navigationVerification(false, sideNavMotionEvidence),
     states: states('isCollapsed'), interaction: passive('Labels a navigation section and adapts to collapsed presentation.'),
     uses: ['SideNavSection'],
     theme: spectrum('#SideNavHeaderProps', 'Uses section heading typography and collapsed layout styles.')
   }),
   SideNavPanel: {
-    verification: navigationVerification(),
+    verification: navigationVerification(false, sideNavMotionEvidence),
     size: intrinsicSize('--collapsedWidth', 'Panel width follows the collapsed setting and measured expanded width.'),
     states: states('isCollapsed isHovered'),
     interaction: action('#onCollapsedChange', 'Supports controlled and default collapsed state, toggles from an action button and coordinates content visibility with width transitions.'),

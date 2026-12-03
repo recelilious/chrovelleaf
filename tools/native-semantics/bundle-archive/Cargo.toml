@@ -1,0 +1,10 @@
+[package]
+name = "chrovelleaf-bundle-archive"
+version = "0.1.0"
+edition = "2021"
+publish = false
+license = "Apache-2.0"
+
+[dependencies]
+flate2 = { version = "=1.1.11", default-features = false, features = ["rust_backend"] }
+tar = { version = "=0.4.46", default-features = false }

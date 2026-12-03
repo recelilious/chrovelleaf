@@ -12,6 +12,7 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::time::Duration;
 
+pub mod picker_bounds;
 pub mod popup_times;
 
 type Results = Map<String, Value>;

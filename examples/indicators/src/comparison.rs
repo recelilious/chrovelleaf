@@ -84,18 +84,22 @@ pub fn capture_winit(folder: &Path, profile: &str, font: &str) -> Result<()> {
     let profile = profile.to_owned();
     let result = Arc::new(Mutex::new(None));
     let capture_result = result.clone();
-    slint::Timer::single_shot(Duration::from_millis(350), move || {
-        slint::invoke_from_event_loop(move || {
-            let window = weak.unwrap();
-            let outcome = capture_rows(&window, &folder, &profile).and_then(|()| {
-                window.hide()?;
-                Ok(())
-            });
-            *capture_result.lock().unwrap() = Some(outcome.map_err(|error| error.to_string()));
-            slint::quit_event_loop().expect("finish winit indicator comparison");
-        })
-        .expect("schedule winit indicator comparison");
-    });
+    // Start warming up inside the event loop. A cold launch can consume a
+    // pre-loop delay before the Wayland client creates its native toplevel.
+    slint::invoke_from_event_loop(move || {
+        slint::Timer::single_shot(Duration::from_secs(1), move || {
+            slint::invoke_from_event_loop(move || {
+                let window = weak.unwrap();
+                let outcome = capture_rows(&window, &folder, &profile).and_then(|()| {
+                    window.hide()?;
+                    Ok(())
+                });
+                *capture_result.lock().unwrap() = Some(outcome.map_err(|error| error.to_string()));
+                slint::quit_event_loop().expect("finish winit indicator comparison");
+            })
+            .expect("schedule winit indicator comparison");
+        });
+    })?;
     slint::run_event_loop()?;
     result
         .lock()
@@ -144,7 +148,7 @@ fn create_window(
     let theme = window.global::<ChrovelleafTheme>();
     theme.set_dark(profile == "dark");
     theme.set_coarse_input(profile == "coarse");
-    theme.set_reduced_motion(profile == "reduced");
+    window.invoke_set_system_reduced(profile == "reduced");
     theme.set_font_family(font.into());
     window.set_row_matrix(row_matrix);
     window.set_samples(Rc::new(slint::VecModel::from(all.to_vec())).into());
@@ -199,23 +203,23 @@ fn capture_profile(
         previous = phase;
         let pixels = snapshot(window);
         for &index in &animated {
-            if phase == 300 && profile != "reduced" {
+            if phase == 300 {
                 assert!(
                     crop(&initial, index, columns) != crop(&pixels, index, columns),
                     "animation advances"
                 );
             }
-            if phase == 1000 || profile == "reduced" {
+            if phase == 1000 {
                 assert!(
                     crop(&initial, index, columns) == crop(&pixels, index, columns),
-                    "repeat or reduced motion"
+                    "one-second repeat"
                 );
             }
         }
         if phase == 300 {
             assert_eq!(
                 window.window().has_active_animations(),
-                profile != "reduced" && !animated.is_empty()
+                !animated.is_empty()
             );
         }
         frames.push(pixels);
@@ -273,6 +277,12 @@ fn capture_profile(
         );
         for &index in &animated {
             assert!(
+                crop(&hidden, index, columns)
+                    .iter()
+                    .all(|pixel| (pixel.r, pixel.g, pixel.b) == (255, 255, 255)),
+                "hidden cells are clear"
+            );
+            assert!(
                 crop(&hidden, index, columns) == crop(&still_hidden, index, columns),
                 "hidden pixels do not change"
             );
@@ -285,6 +295,81 @@ fn capture_profile(
                 crop(&initial, index, columns) == crop(&shown, index, columns),
                 "showing restarts the cycle"
             );
+        }
+
+        if !animated.is_empty() {
+            let assert_phase = |frame: &Snapshot, reference: &Snapshot| {
+                for &index in &animated {
+                    assert!(
+                        crop(frame, index, columns) == crop(reference, index, columns),
+                        "unexpected progress phase"
+                    );
+                }
+            };
+            advance(300);
+            window.invoke_set_system_reduced(true);
+            assert_phase(&snapshot(window), &frames[2]);
+            advance(200);
+            assert_phase(&snapshot(window), &frames[3]);
+            assert!(window.window().has_active_animations());
+            window.invoke_set_system_reduced(false);
+            assert_phase(&snapshot(window), &frames[3]);
+            advance(250);
+            assert_phase(&snapshot(window), &frames[4]);
+
+            window.set_stationary(true);
+            advance(0);
+            let still = snapshot(window);
+            for &index in &animated {
+                let cell = crop(&still, index, columns);
+                if samples[index].kind == IndicatorKind::Circle {
+                    assert!(
+                        cell == crop(&initial, index, columns),
+                        "stationary circle starts at twelve o'clock with a quarter arc"
+                    );
+                } else if !samples[index].side {
+                    let track = &cell[30 * 208..31 * 208];
+                    let blue = |p: &Rgba8Pixel| (p.r, p.g, p.b) == (59, 99, 251);
+                    let left = track.iter().position(blue).expect("stationary fill");
+                    let right = track.iter().rposition(blue).expect("stationary fill");
+                    assert!(
+                        (143..=147).contains(&(right - left + 1))
+                            && (206..=208).contains(&(left + right)),
+                        "stationary pill is centered at 70% width"
+                    );
+                }
+            }
+            advance(350);
+            assert_phase(&snapshot(window), &still);
+            assert!(!window.window().has_active_animations());
+            window.set_stationary(false);
+            advance(0);
+            assert_phase(&snapshot(window), &initial);
+            advance(300);
+            assert_phase(&snapshot(window), &frames[2]);
+
+            window.set_hide_ancestor(true);
+            let hidden = snapshot(window);
+            advance(200);
+            assert_phase(&snapshot(window), &hidden);
+            assert!(
+                !window.window().has_active_animations(),
+                "a hidden ancestor sleeps"
+            );
+            window.set_hide_ancestor(false);
+            advance(0);
+            assert_phase(&snapshot(window), &frames[3]);
+
+            window.set_follow_host_motion(true);
+            window.invoke_set_system_reduced(true);
+            advance(0);
+            assert_phase(&snapshot(window), &still);
+            assert!(!window.window().has_active_animations());
+            window.invoke_set_system_reduced(false);
+            advance(0);
+            assert_phase(&snapshot(window), &initial);
+            window.set_follow_host_motion(false);
+            println!("Lifecycle: phase 300 → 500 → 750 across system changes, explicit and host-bound stationary, direct hide restart, ancestor idle, and determinate idle");
         }
     }
     Ok(frames)

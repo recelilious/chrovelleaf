@@ -58,6 +58,16 @@
     "args": ["tools/check-consumer-package.mjs", "--fixture", "dates-consumer", "--features", "fixture", "--run", "--", "--isolated"]
   },
   {
+    "name": "Packaged picker date-time bounds and popup editing",
+    "program": "node",
+    "args": ["tools/check-consumer-package.mjs", "--fixture", "dates-consumer", "--features", "fixture", "--run", "--", "--picker-bounds-isolated"]
+  },
+  {
+    "name": "Picker date-time bounds trace completeness and controlled values",
+    "program": "node",
+    "args": ["--test", "reference/compare-picker-date-time-bounds.test.mjs"]
+  },
+  {
     "name": "Distribution runner and archive audit fixtures",
     "program": "node",
     "args": [
@@ -268,7 +278,7 @@
   {
     "name": "Disclosure and table accessibility overlay composition",
     "program": "node",
-    "args": ["--test", "tools/native-semantics/composition.test.mjs"]
+    "args": ["--test", "tools/native-semantics/composition.test.mjs", "tools/native-semantics/bundle-archive.test.mjs"]
   },
   {
     "name": "Packaged menus consumer",

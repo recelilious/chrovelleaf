@@ -82,7 +82,32 @@ function ExitLifecycleFixture() {
   </Provider>;
 }
 
+function ModalProviderFixture() {
+  const action = name => () => trace.push([name]);
+  return <Provider locale="en-US" colorScheme="light" background="base">
+    <Button id="provider-background" onPress={action('background')}>Provider background</Button>
+    <DialogTrigger>
+      <Button id="provider-origin">Open provider outer</Button>
+      <Dialog>{({close}) => <>
+        <Heading slot="title">Provider outer</Heading>
+        <Content>
+          <Button onPress={action('outer')}>Provider outer action</Button>
+          <DialogTrigger>
+            <Button id="provider-inner-origin">Open provider inner</Button>
+            <AlertDialog title="Provider inner" primaryActionLabel="Confirm provider inner"
+              cancelLabel="Cancel provider inner" autoFocusButton="primary" onPrimaryAction={action('inner')}>
+              Provider alert description
+            </AlertDialog>
+          </DialogTrigger>
+          <Button onPress={close}>Close provider outer</Button>
+        </Content>
+      </>}</Dialog>
+    </DialogTrigger>
+  </Provider>;
+}
+
 function Fixture() {
+  if (scenario === 'modal-provider') return <ModalProviderFixture />;
   const [open, setOpen] = React.useState(false);
   const [nested, setNested] = React.useState(false);
   const [origin, setOrigin] = React.useState('present');

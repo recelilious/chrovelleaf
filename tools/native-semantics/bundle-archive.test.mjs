@@ -1,0 +1,57 @@
+// SPDX-License-Identifier: Apache-2.0
+import assert from 'node:assert/strict';
+import {execFileSync, spawnSync} from 'node:child_process';
+import {chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {test} from 'node:test';
+import {fileURLToPath} from 'node:url';
+import {gunzipSync} from 'node:zlib';
+
+test('the release envelope has portable file metadata and preserves exact member bytes', t => {
+  const scratch = mkdtempSync(join(tmpdir(), 'chrovelleaf-ustar-'));
+  t.after(() => rmSync(scratch, {recursive: true, force: true}));
+  const manifest = fileURLToPath(new URL('./bundle-archive/Cargo.toml', import.meta.url));
+  const cargoArgs = ['run', '--locked', '--manifest-path', manifest, '--target-dir', join(scratch, 'target'), '--'];
+  const files = {'README.md': Buffer.from('example\r\n'), 'nested/sample.bin': Buffer.from([0, 255, 1])};
+  const names = Object.keys(files);
+  const archives = [];
+  for (const [index, order] of [names, [...names].reverse()].entries()) {
+    const root = join(scratch, 'input-' + index);
+    mkdirSync(join(root, 'nested'), {recursive: true});
+    for (const name of order) {
+      const file = join(root, name);
+      writeFileSync(file, files[name]);
+      chmodSync(file, index ? 0o755 : 0o644);
+      utimesSync(file, 1000 + index, 2000 + index);
+    }
+    const output = join(scratch, index + '.tar.gz');
+    const args = [...cargoArgs, root, output, ...order];
+    execFileSync('cargo', args, {stdio: 'pipe'});
+    const bytes = readFileSync(output);
+    archives.push(bytes);
+    assert.deepEqual(bytes.subarray(0, 10), Buffer.from([31, 139, 8, 0, 0, 0, 0, 0, 2, 255]));
+    assert.notEqual(spawnSync('cargo', args).status, 0);
+    assert.deepEqual(readFileSync(output), bytes);
+  }
+  assert.deepEqual(...archives);
+  const tar = gunzipSync(archives[0]);
+  let at = 0;
+  for (const name of names) {
+    const header = tar.subarray(at, at + 512);
+    const string = (start, length) => header.toString('ascii', start, start + length).replace(/\0.*$/, '').trim();
+    assert.equal(string(0, 100), name);
+    assert.equal(parseInt(string(100, 8), 8), 0o644);
+    for (const [offset, length] of [[108, 8], [116, 8], [136, 12]]) assert.equal(parseInt(string(offset, length), 8), 0);
+    assert.equal(string(156, 1), '0');
+    assert.equal(string(257, 6), 'ustar');
+    assert.equal(string(265, 32), '');
+    assert.equal(string(297, 32), '');
+    const size = parseInt(string(124, 12), 8);
+    assert.equal(size, files[name].length);
+    at += 512;
+    assert.deepEqual(tar.subarray(at, at + size), files[name]);
+    at += Math.ceil(size / 512) * 512;
+  }
+  assert(tar.length >= at + 1024 && tar.subarray(at).every(byte => byte === 0));
+});
