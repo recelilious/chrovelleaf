@@ -152,6 +152,8 @@ async fn trace(
     );
     let panel_count = ui.get_panel_activations();
     let route_count = ui.get_route_activations();
+    // Let the event loop refresh its animation clock after the baseline readback.
+    wait(1).await;
     let start = Instant::now();
     key(ui, Key::Return);
     let reversal = Rc::new(Cell::new(None));
