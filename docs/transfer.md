@@ -118,7 +118,7 @@ cargo build --locked --manifest-path "$X11_DRAG_OUTPUT/staged/fixture/Cargo.toml
   --no-default-features --features x11-drag-source
 ```
 
-Run these checks with `binary` set to the archive-built executable. Use the project desktop launcher for the projected WSLg run. For Xvfb the input stays in the private X.Org server. That check requires bubblewrap, Xvfb, Xauth and xdpyinfo. Both checks use Python Xlib with XTEST to deliver real X11 pointer, button and key events and start the native recipient in a separate process.
+Run these checks with `binary` set to the archive-built executable. Use the project desktop launcher for the projected WSLg run. For Xvfb the input stays in the private X.Org server. That check requires bubblewrap, Xvfb, Xauth, xdpyinfo and Python Xlib with XTEST. The checks start the native recipient in a separate process and require input to reach the actual X11 windows.
 
 ```sh
 python3 -B tools/linux/check-x11-outgoing.py xvfb "$binary" "$X11_DRAG_OUTPUT/xvfb"
@@ -145,6 +145,12 @@ For a repeatable local check, build the feature-enabled example and run `python3
 Run `python3 -B tools/linux/check-transfer-chooser.py <wayland|x11> <output> <binary> --mode <cancel|file|directory>` using the foreground Linux desktop wrapper. The test starts a private D-Bus session, enables accessibility there and acts only on the named GTK picker. It checks one `restore-focus` callback before the native outcome, then waits up to three seconds for the parent to regain winit focus and for AT-SPI to report the trigger as focused.
 
 ## Local platform evidence
+
+For outgoing X11, the transfer example built independently from the audited `de2518e` source archive with SHA-256 `1f6a1eb8dc859868adc8297fed302f3f06ed97df17cf9e1bc2699bb625c34128`. The private Fedora 44 X.Org Xvfb 21.1.26 server used its own authorized `:93` socket and XTEST pointer and keyboard input. Six successive drags reported Copy, rejected, Copy after a delayed status across A → B → A, left, Escape cancellation, then Copy. The peer verified the four MIME atoms, UTF-8 text, two escaped local URIs, `TARGETS`, `TIMESTAMP` and `MULTIPLE`. Each terminal gesture released selection ownership. The clipboard and primary selection owners retained their initial values.
+
+Separate private Xvfb runs confirmed Move and Link on the wire and in the source result. During Move an extra requestor window was destroyed and the main target still received the payload. The consumer renamed its two disposable files after confirmation. The Link peer used a validated proxy while replies identified the actual target. Destroying the hovered target ended with `Left`. An unanswered status ended after 1.03 s. An unanswered finish ended after 5.04 s, after the peer had received the data.
+
+The projected Fedora WSLg XWayland 24.1.6 `:0` run opened the winit/software source and independent native peer. Pure XTEST motion left the pointer at its prior root position. With `XWarpPointer` and XTEST buttons, the archive-built consumer delivered the Unicode text and escaped paths, rejected an offer, delivered again after A → B → A with a delayed status, and reported leaving the target. The first projected Escape attempt did not reach the source.
 
 The managed trace dispatches scoped Slint keyboard events to real winit windows. Its assertions cover copy negotiation when the source also allows move, delivery of both text and a Unicode path, destination focus after commit, type rejection, wrapping to the source, Escape and focus reuse. The pointer trace dispatches scoped Slint pointer events and verifies rejected and accepted offers, the bitmap preview input, one committed batch and exit, and the final source action. The chooser trace uses scoped Enter and Space, a stale completion, repeated activation while pending, two selections of the same name, and cancellation. On all three backends, scoped tests verify that disabled controls reject activation and delivery. Disabling an active zone produces exactly one exit. Dismissing a request after disabling its trigger produces exactly one cancellation and leaves focus with the host.
 
