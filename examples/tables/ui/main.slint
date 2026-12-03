@@ -33,6 +33,7 @@ export component TablesDemo inherits Window {
     in property <bool> sample-footer;
     in property <string> footer-text: "Summary";
     in property <bool> drag-enabled: true;
+    in property <bool> table-enabled: true;
     in property <TableDensity> density;
 
     out property <int> realized-table-rows: table.realized-rows;
@@ -101,6 +102,7 @@ export component TablesDemo inherits Window {
         height: 260px;
         settings: root.ui-settings;
         accessible-name: "Inventory";
+        enabled: root.table-enabled;
         empty-text: "No records";
         columns: root.columns;
         rows: root.rows;

@@ -24,6 +24,7 @@ def exercise(process, command, extended):
     tree_role = "tree-item" if extended else "list-item"
     row_role = "table-row" if extended else "list-item"
     header_role = "column-header" if extended else "button"
+    command_role = "menu-item" if extended else "list-item"
 
     def tree():
         apps = [desktop.get_child_at_index(i) for i in range(desktop.get_child_count())]
@@ -163,13 +164,33 @@ def exercise(process, command, extended):
     send("down")
     wait("table keyboard skips disabled Bravo without transferring selection", lambda:
          state("Charlie", row_role, ("focused",), ("selected",)) and state("Alpha", row_role, ("selected",)))
-    for sort in ("ascending", "descending"):
+    def choose(command):
         click("Name", header_role)
+        wait(f"Name exposes the {command} command", lambda: find(command, command_role))
+        click(command, command_role)
+
+    for sort in ("ascending", "descending"):
+        choose("Sort " + sort.capitalize())
         wait(f"native sort {sort} updates committed metadata", lambda:
              find("Name", header_role).get_description() == sort.capitalize()
              and (not extended or attrs("Name", header_role).get("sort") == sort))
     if extended:
         check(attrs("Hotel", row_role).get("rowindex") == "2", "descending sort reindexes Hotel")
+    choose("Resize column")
+    range_name = "Resize column Name"
+    wait("resize range owns native focus", lambda: state(range_name, "slider", ("focused",)))
+    range_node = find(range_name, "slider")
+    check(range_node.get_minimum_value() == 96 and range_node.get_maximum_value() == 220
+          and range_node.get_current_value() == 144, "AT-SPI range exposes the current width and bounds")
+    check(range_node.set_current_value(200), "send AT-SPI range adjustment")
+    wait("AT-SPI adjusting the range grows the column by one step",
+         lambda: find(range_name, "slider").get_current_value() == 154)
+    send("escape")
+    wait("Escape closes the native range", lambda: not find(range_name, "slider"))
+    choose("Resize column")
+    wait("a new session exposes the committed width", lambda:
+         find(range_name, "slider") and find(range_name, "slider").get_current_value() == 154)
+    send("escape")
     send("table-tail")
     wait("scrolling exposes footer and drops the previous first row", lambda:
          find("Summary", row_role) and not find("Hotel", row_role))

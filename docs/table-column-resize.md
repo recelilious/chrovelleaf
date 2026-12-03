@@ -9,3 +9,29 @@ Enter, Space, Tab, Escape and losing the resize scope finish with the last width
 The existing `resize-start(key, width)`, `resize-change(key, width)` and `resize-end(key, width, canceled)` callbacks retain their signatures. Publish new column widths and offsets in response to changes. The component emits one start and one end for a session. Change notifications carry distinct clamped widths. A nonpositive configured maximum is unbounded. Updating the model for an active key preserves the session. Removing that key or making it ineligible cancels it. The existing standalone `Column` callbacks remain available. Declarative custom menu items, fractional and intrinsic browser column sizing, touch and pen-specific gestures, and assistive technology speech are outside this contract.
 
 Use the locked S2 1.8.2 and React Aria 3.53.1 browser fixture at scale 1 to record menu commands, widths, commit points and focus. Run the same supported transitions through the normal packed Slint consumer on Windows and WSLg Wayland and XWayland. Track model invalidation and native pointer cancellation in the native fixture separately.
+
+## Reproduce
+
+From the worktree, install the locked reference dependencies with `npm ci --prefix reference` and provision the pinned Playwright Chromium with `npx --prefix reference playwright install chromium`. Use the normal table consumer and the serialized Windows desktop runner.
+
+```powershell
+$root = 'E:/Dev/chrovelleaf'
+$out = "$root/.project-local/table-column-resize"
+node "$root/tools/quota/quota.mjs" gate $root
+if ($LASTEXITCODE) { throw 'Project quota gate is closed' }
+node reference/tables-capture.mjs "$out/reference" --resize-only
+$env:CARGO_TARGET_DIR = "$root/.project-local/cargo-target"
+$env:SLINT_BACKEND = 'winit-software'
+$env:SLINT_SCALE_FACTOR = '1'
+cargo build --locked --manifest-path examples/tables/Cargo.toml
+& ./tools/with-desktop.ps1 -Program "$env:CARGO_TARGET_DIR/debug/chrovelleaf-tables-consumer.exe" -ArgumentList @('--verify', "$out/windows")
+node reference/tables-resize-compare.mjs "$out/reference/browser-resize.json" "$out/windows/native.json"
+```
+
+Use the existing [WSLg table runner](tables-verification.md#reproduce-on-the-development-host) and the same comparator for each protocol's `native.json`. Run the [native accessibility probes](tables-accessibility.md) to open the column header menu and read the resizer through the platform provider. The directed fixtures keep keyboard and pointer events inside the test window.
+
+## Pinned browser trace
+
+Chromium 141.0.7390.37 used the synthetic inventory at scale 1 with reduced motion, a fine pointer and the `en-US` and `ar-AE` locales. The sortable Name column had a starting width of 144 px and a 96–220 px range. Right changed the width to 154 px in LTR and 134 px in RTL. Up grew the width in both locales. Keyboard Escape after a change to 154 px retained 154 px. Enter, Space and Tab kept their respective changes. After reaching 220 px, a single step back produced 210 px. At 96 px, the first step in the opposite direction produced 106 px. A 36 px drag towards the inline end grew 106 px to 142 px in both directions. Release outside the header reported 142 px once.
+
+The browser pressed Enter on the restored menu button, selected Resize column with End and Enter, and observed focus on the range. After closing resize, the focused DOM element varied by how the interaction opened. The native consumer restores the logical header on keyboard completion and keeps the next focus target on blur. Its width callback suppresses repeated equal values at a bound. This is why the comparator checks visible width steps and ordered start and end notifications.

@@ -3,7 +3,8 @@
 param(
     [Parameter(Mandatory)][string] $Client,
     [Parameter(Mandatory)][string] $Probe,
-    [Parameter(Mandatory)][ValidateSet('stock','extended')][string] $Mode
+    [Parameter(Mandatory)][ValidateSet('stock','extended')][string] $Mode,
+    [switch] $ColumnsOnly
 )
 
 $ErrorActionPreference = 'Stop'
@@ -16,7 +17,9 @@ $start.ArgumentList.Add('--accessibility')
 $start.ArgumentList.Add($commandFile)
 $fixture = [Diagnostics.Process]::Start($start)
 try {
-    & (Resolve-Path -LiteralPath $Probe).Path $fixture.Id $Mode $commandFile
+    $probeArgs = @($fixture.Id, $Mode, $commandFile)
+    if ($ColumnsOnly) { $probeArgs += '--columns-only' }
+    & (Resolve-Path -LiteralPath $Probe).Path @probeArgs
     exit $LASTEXITCODE
 } finally {
     if (!$fixture.HasExited) {

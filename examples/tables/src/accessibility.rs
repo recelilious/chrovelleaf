@@ -55,6 +55,7 @@ fn send_input(app: &TablesDemo, command: &str) {
         "focus-tree" => app.invoke_focus_tree(),
         "down" => key(Key::DownArrow.into()),
         "left" => key(Key::LeftArrow.into()),
+        "escape" => key(Key::Escape.into()),
         "space" => key(Key::Space.into()),
         "table-tail" => app.invoke_table_jump(8, 3),
         other => panic!("unknown fixture input {other}"),

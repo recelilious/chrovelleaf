@@ -9,15 +9,19 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <tuple>
 #include <utility>
 
 using Microsoft::WRL::ComPtr;
+
+struct ReplacedElement {};
 
 void require(bool ok, const char* what) {
     if (!ok) throw std::runtime_error(what);
 }
 
 void check(HRESULT status, const char* what) {
+    if (status == UIA_E_ELEMENTNOTAVAILABLE) throw ReplacedElement{};
     if (FAILED(status)) {
         std::fprintf(stderr, "%s: 0x%08lx\n", what, static_cast<unsigned long>(status));
         throw std::runtime_error(what);
@@ -28,9 +32,13 @@ template<class F>
 void wait_for(const char* label, F predicate) {
     const auto deadline = GetTickCount64() + 8000;
     do {
-        if (predicate()) {
-            std::puts(label);
-            return;
+        try {
+            if (predicate()) {
+                std::puts(label);
+                return;
+            }
+        } catch (const ReplacedElement&) {
+            // The popup or a virtual row changed between two provider queries.
         }
         Sleep(60);
     } while (GetTickCount64() < deadline);
@@ -170,14 +178,27 @@ bool aria(IUIAutomationElement* node, const wchar_t* property) {
     return properties.find(L";" + std::wstring(property) + L";") != std::wstring::npos;
 }
 
-void verify(Fixture& app, DWORD pid, bool extended) {
+void verify_columns(Fixture& app, bool extended, bool foreground);
+
+void verify(Fixture& app, DWORD pid, bool extended, bool columns_only) {
+    HWND fixture_window = nullptr;
     wait_for("attached to the native Inventory table", [&] {
         WindowSearch search{pid};
         EnumWindows(pick_window, reinterpret_cast<LPARAM>(&search));
         app.window.Reset();
-        return search.handle && SUCCEEDED(app.automation->ElementFromHandle(search.handle, &app.window))
-            && app.window.Get() && app.find(L"Inventory", UIA_TableControlTypeId).Get();
+        if (!search.handle || FAILED(app.automation->ElementFromHandle(search.handle, &app.window))
+            || !app.window.Get() || !app.find(L"Inventory", UIA_TableControlTypeId).Get()) {
+            return false;
+        }
+        fixture_window = search.handle;
+        return true;
     });
+    if (columns_only) {
+        verify_columns(app, extended, false);
+        return;
+    }
+    if (GetForegroundWindow() != fixture_window) SetForegroundWindow(fixture_window);
+    wait_for("the fixture window has foreground focus", [&] { return GetForegroundWindow() == fixture_window; });
     app.node(L"Folders", UIA_TreeControlTypeId);
     const int tree_item = extended ? UIA_TreeItemControlTypeId : UIA_ListItemControlTypeId;
     const int row = extended ? UIA_DataItemControlTypeId : UIA_ListItemControlTypeId;
@@ -302,16 +323,61 @@ void verify(Fixture& app, DWORD pid, bool extended) {
             return !selected(charlie().Get()) && selected(alpha().Get());
         });
     }
-    for (const auto& [sort, help] : {std::pair{L"sort=ascending", L"Ascending"},
-                                    std::pair{L"sort=descending", L"Descending"}}) {
-        check(pattern<IUIAutomationInvokePattern>(app.node(L"Name", header).Get(),
-              UIA_InvokePatternId)->Invoke(), "activate Name sort through UIA");
+    verify_columns(app, extended, true);
+}
+
+void verify_columns(Fixture& app, bool extended, bool foreground) {
+    const int header = extended ? UIA_DataItemControlTypeId : UIA_ButtonControlTypeId;
+    const int row = extended ? UIA_DataItemControlTypeId : UIA_ListItemControlTypeId;
+    const std::wstring_view row_role = extended ? L"row" : L"";
+    const auto name = [&] { return app.node(L"Name", header); };
+    const auto command_type = extended ? UIA_MenuItemControlTypeId : UIA_ListItemControlTypeId;
+    const auto choose = [&](const wchar_t* command) {
+        check(pattern<IUIAutomationExpandCollapsePattern>(name().Get(), UIA_ExpandCollapsePatternId)->Expand(),
+              "open the Name menu through UIA");
+        wait_for("the Name menu exposes and invokes its command", [&] {
+            const auto item = app.find(command, command_type);
+            if (!item.Get()) return false;
+            check(pattern<IUIAutomationInvokePattern>(item.Get(), UIA_InvokePatternId)->Invoke(),
+                  "invoke the column menu command");
+            return true;
+        });
+    };
+    for (const auto& [sort, help, command] : {
+            std::tuple{L"sort=ascending", L"Ascending", L"Sort Ascending"},
+            std::tuple{L"sort=descending", L"Descending", L"Sort Descending"}}) {
+        choose(command);
         wait_for("committed sort updated header metadata", [&] {
-            const auto name = app.node(L"Name", header);
-            return text(name.Get(), UIA_FullDescriptionPropertyId) == help && (!extended || aria(name.Get(), sort));
+            const auto current = name();
+            return text(current.Get(), UIA_FullDescriptionPropertyId) == help && (!extended || aria(current.Get(), sort));
         });
     }
     require(!extended || aria(app.node(L"Hotel", row, row_role).Get(), L"rowindex=2"), "descending sort reindexes Hotel");
+    choose(L"Resize column");
+    wait_for("native provider exposes the resize range", [&] {
+        return app.find(L"Resize column Name", UIA_SliderControlTypeId).Get()
+            && (!foreground || app.focused(L"Resize column Name", UIA_SliderControlTypeId));
+    });
+    const auto resize = app.node(L"Resize column Name", UIA_SliderControlTypeId);
+    auto range = pattern<IUIAutomationRangeValuePattern>(resize.Get(), UIA_RangeValuePatternId);
+    double min = 0, max = 0, width = 0;
+    check(range->get_CurrentMinimum(&min), "get column minimum");
+    check(range->get_CurrentMaximum(&max), "get column maximum");
+    check(range->get_CurrentValue(&width), "get column width");
+    require(min == 96 && max == 220 && width == 144, "native range exposes the host bounds and starting width");
+    check(range->SetValue(200), "send UIA range adjustment");
+    wait_for("UIA adjusting the range grows the column by one step", [&] {
+        return SUCCEEDED(range->get_CurrentValue(&width)) && width == 154;
+    });
+    app.send("escape");
+    wait_for("Escape closes the native range", [&] { return !app.find(L"Resize column Name", UIA_SliderControlTypeId).Get(); });
+    choose(L"Resize column");
+    wait_for("a new session exposes the committed width", [&] {
+        auto node = app.find(L"Resize column Name", UIA_SliderControlTypeId);
+        return node.Get() && SUCCEEDED(pattern<IUIAutomationRangeValuePattern>(node.Get(), UIA_RangeValuePatternId)
+            ->get_CurrentValue(&width)) && width == 154;
+    });
+    app.send("escape");
     app.send("table-tail");
     wait_for("scrolling exposes footer and drops the previous first row", [&] {
         return app.find(L"Summary", row, row_role).Get() && !app.find(L"Hotel", row, row_role).Get();
@@ -320,8 +386,9 @@ void verify(Fixture& app, DWORD pid, bool extended) {
 }
 
 int wmain(int argc, wchar_t** argv) {
-    if (argc != 4 || (std::wstring_view(argv[2]) != L"stock" && std::wstring_view(argv[2]) != L"extended")) {
-        std::fputs("usage: uia.exe <pid> <stock|extended> <fixture command file>\n", stderr);
+    const bool columns_only = argc == 5 && std::wstring_view(argv[4]) == L"--columns-only";
+    if ((argc != 4 && !columns_only) || (std::wstring_view(argv[2]) != L"stock" && std::wstring_view(argv[2]) != L"extended")) {
+        std::fputs("usage: uia.exe <pid> <stock|extended> <fixture command file> [--columns-only]\n", stderr);
         return 2;
     }
     if (FAILED(CoInitializeEx(nullptr, COINIT_MULTITHREADED))) return 2;
@@ -331,9 +398,12 @@ int wmain(int argc, wchar_t** argv) {
         check(CoCreateInstance(CLSID_CUIAutomation, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&uia)),
               "start UI Automation");
         Fixture app{uia.Get(), argv[3], {}};
-        verify(app, std::stoul(argv[1]), std::wstring_view(argv[2]) == L"extended");
+        verify(app, std::stoul(argv[1]), std::wstring_view(argv[2]) == L"extended", columns_only);
     } catch (const std::exception& error) {
         std::fprintf(stderr, "UIA table and tree probe: %s\n", error.what());
+        status = 1;
+    } catch (const ReplacedElement&) {
+        std::fputs("UIA element disappeared outside a bounded provider wait\n", stderr);
         status = 1;
     }
     CoUninitialize();
