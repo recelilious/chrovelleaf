@@ -17,9 +17,9 @@ export async function resizeTrace(open) {
         await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
         steps.push({step, width: await header.evaluate(element => element.getBoundingClientRect().width), focus: await active()});
       };
-      const begin = async (keyboard = false) => {
+      const begin = async (keyboard = '') => {
         await trigger.click();
-        if (keyboard) {
+        if (keyboard === 'Enter') {
           await items.last().waitFor();
           await page.keyboard.press('Escape');
           await items.last().waitFor({state: 'hidden'});
@@ -30,22 +30,35 @@ export async function resizeTrace(open) {
         const labels = await items.allTextContents();
         assert.equal(labels.length, 3);
         if (keyboard) {
-          await page.keyboard.press('End');
-          await page.keyboard.press('Enter');
+          if (keyboard === 'Enter') await page.keyboard.press('End');
+          else await items.last().focus();
+          const eventCount = await page.evaluate(() => window.fixtureEvents.length);
+          await page.keyboard.down(keyboard);
+          assert.equal(await page.evaluate(() => window.fixtureEvents.length), eventCount + 1);
+          await page.keyboard.up(keyboard);
+          assert.equal(await page.evaluate(() => window.fixtureEvents.length), eventCount + 1);
+          assert.equal(await page.evaluate(() => window.fixtureEvents.at(-1)[0]), 'resize-start');
         } else {
           await items.last().click();
         }
         await page.waitForFunction(() => document.activeElement?.getAttribute('type') === 'range');
         return labels;
       };
-      const labels = await begin(true);
+      const labels = await begin('Enter');
       await record('start');
-      for (const key of ['ArrowRight', 'ArrowLeft', 'ArrowUp', 'ArrowDown', 'ArrowUp', 'Escape']) {
+      await page.keyboard.down('ArrowRight');
+      await record('ArrowRight');
+      await page.keyboard.up('ArrowRight');
+      for (const key of ['ArrowLeft', 'ArrowUp', 'ArrowDown', 'ArrowUp']) {
         await page.keyboard.press(key);
         await record(key);
       }
+      await page.keyboard.down('Escape');
+      await record('Escape');
+      assert.deepEqual(await page.evaluate(() => window.fixtureEvents.at(-1)), ['resize-end', 'c0', 154]);
+      await page.keyboard.up('Escape');
       for (const key of ['Enter', 'Space', 'Tab']) {
-        await begin();
+        await begin(key === 'Space' ? 'Space' : '');
         await page.keyboard.press('ArrowUp');
         await page.keyboard.press(key);
         await record(key);

@@ -282,14 +282,12 @@ export component TableColumnMenu inherits TablesSurface {
     private property <[string]> commands: sortable
         ? [@tr("Sort Ascending"), @tr("Sort Descending"), @tr("Resize column")] : [@tr("Resize column")];
     private property <int> current: -1;
-    private property <int> armed: -1;
     private property <length> row-height: MenuMetrics.control-height(ControlSize.m, self.coarse-input);
     private property <length> menu-inset: SpectrumMenuTokens.menu-padding;
 
     public function show(keyboard: bool) {
         if (!root.available || root.open) { return; }
         root.current = keyboard ? 0 : -1;
-        root.armed = -1;
         popup.show();
     }
 
@@ -305,7 +303,6 @@ export component TableColumnMenu inherits TablesSurface {
     }
 
     changed available => { if (!root.available) { root.dismiss(); } }
-    changed open => { if (!root.open) { root.armed = -1; } }
 
     width-probe := VerticalLayout {
         visible: false;
@@ -341,22 +338,13 @@ export component TableColumnMenu inherits TablesSurface {
                 if (key == Key.Tab || key == Key.Backtab) { root.dismiss(); return reject; }
                 if (event.modifiers.alt || event.modifiers.control || event.modifiers.meta) { return reject; }
                 if (key == Key.UpArrow || key == Key.DownArrow) {
-                    root.armed = -1;
                     root.current = root.current < 0 ? (key == Key.UpArrow ? root.commands.length - 1 : 0)
                         : mod(root.current + root.commands.length + (key == Key.UpArrow ? -1 : 1), root.commands.length);
                 } else if (key == Key.Home || key == Key.End) {
-                    root.armed = -1;
                     root.current = key == Key.Home ? 0 : root.commands.length - 1;
                 } else if (key == Key.Return || key == Key.Space) {
-                    if (!event.repeat) { root.armed = root.current; }
+                    if (!event.repeat) { root.choose(root.current); }
                 } else { return reject; }
-                return accept;
-            }
-            key-released(event) => {
-                if (event.text != Key.Return && event.text != Key.Space) { return reject; }
-                let index = root.armed;
-                root.armed = -1;
-                if (index == root.current) { root.choose(index); }
                 return accept;
             }
             Rectangle {

@@ -19,7 +19,7 @@ def check(ok, message):
         raise RuntimeError(message)
 
 
-def exercise(process, command, extended):
+def exercise(process, command, extended, columns_only):
     desktop = atspi.Atspi.get_desktop(0)
     tree_role = "tree-item" if extended else "list-item"
     row_role = "table-row" if extended else "list-item"
@@ -82,6 +82,41 @@ def exercise(process, command, extended):
             description == ("Expanded" if value else "Collapsed")
         )
 
+    def verify_column_actions():
+        def choose(label):
+            click("Name", header_role)
+            wait(f"Name exposes the {label} command", lambda: find(label, command_role))
+            click(label, command_role)
+
+        for sort in ("ascending", "descending"):
+            choose("Sort " + sort.capitalize())
+            wait(f"native sort {sort} updates committed metadata", lambda:
+                 find("Name", header_role).get_description() == sort.capitalize()
+                 and (not extended or attrs("Name", header_role).get("sort") == sort))
+        if extended:
+            check(attrs("Hotel", row_role).get("rowindex") == "2", "descending sort reindexes Hotel")
+        choose("Resize column")
+        range_name = "Resize column Name"
+        wait("native provider exposes the resize range", lambda:
+             find(range_name, "slider") and (columns_only or state(range_name, "slider", ("focused",))))
+        range_node = find(range_name, "slider")
+        check(range_node.get_minimum_value() == 96 and range_node.get_maximum_value() == 220
+              and range_node.get_current_value() == 144, "AT-SPI range exposes the current width and bounds")
+        check(range_node.set_current_value(200), "send AT-SPI range adjustment")
+        wait("AT-SPI adjusting the range grows the column by one step",
+             lambda: find(range_name, "slider").get_current_value() == 154)
+        send("escape")
+        wait("Escape closes the native range", lambda: not find(range_name, "slider"))
+        choose("Resize column")
+        wait("a new session exposes the committed width", lambda:
+             find(range_name, "slider") and find(range_name, "slider").get_current_value() == 154)
+        send("escape")
+        send("table-tail")
+        wait("scrolling exposes footer and drops the previous first row", lambda:
+             find("Summary", row_role) and not find("Hotel", row_role))
+        if extended:
+            check(attrs("Summary", row_role).get("rowindex") == "10", "footer logical row")
+
     folders = find("Folders", "tree")
     inventory = find("Inventory", "table")
     check(folders and inventory, "expected the public tree and table containers")
@@ -103,6 +138,10 @@ def exercise(process, command, extended):
         check(cell.get_attributes()["rowindex"] == "2"
               and cell.get_attributes()["colindex"] == "2", "data coordinates")
         check(find("Alpha", "row-header"), "row label cell role")
+
+    if columns_only:
+        verify_column_actions()
+        return
 
     send("focus-tree")
     wait("tree delegates focus to Documents", lambda: state("Documents", tree_role, ("focused",)))
@@ -164,38 +203,7 @@ def exercise(process, command, extended):
     send("down")
     wait("table keyboard skips disabled Bravo without transferring selection", lambda:
          state("Charlie", row_role, ("focused",), ("selected",)) and state("Alpha", row_role, ("selected",)))
-    def choose(command):
-        click("Name", header_role)
-        wait(f"Name exposes the {command} command", lambda: find(command, command_role))
-        click(command, command_role)
-
-    for sort in ("ascending", "descending"):
-        choose("Sort " + sort.capitalize())
-        wait(f"native sort {sort} updates committed metadata", lambda:
-             find("Name", header_role).get_description() == sort.capitalize()
-             and (not extended or attrs("Name", header_role).get("sort") == sort))
-    if extended:
-        check(attrs("Hotel", row_role).get("rowindex") == "2", "descending sort reindexes Hotel")
-    choose("Resize column")
-    range_name = "Resize column Name"
-    wait("resize range owns native focus", lambda: state(range_name, "slider", ("focused",)))
-    range_node = find(range_name, "slider")
-    check(range_node.get_minimum_value() == 96 and range_node.get_maximum_value() == 220
-          and range_node.get_current_value() == 144, "AT-SPI range exposes the current width and bounds")
-    check(range_node.set_current_value(200), "send AT-SPI range adjustment")
-    wait("AT-SPI adjusting the range grows the column by one step",
-         lambda: find(range_name, "slider").get_current_value() == 154)
-    send("escape")
-    wait("Escape closes the native range", lambda: not find(range_name, "slider"))
-    choose("Resize column")
-    wait("a new session exposes the committed width", lambda:
-         find(range_name, "slider") and find(range_name, "slider").get_current_value() == 154)
-    send("escape")
-    send("table-tail")
-    wait("scrolling exposes footer and drops the previous first row", lambda:
-         find("Summary", row_role) and not find("Hotel", row_role))
-    if extended:
-        check(attrs("Summary", row_role).get("rowindex") == "10", "footer logical row")
+    verify_column_actions()
 
 
 if __name__ == "__main__":
@@ -203,6 +211,7 @@ if __name__ == "__main__":
     parser.add_argument("mode", choices=("stock", "extended"))
     parser.add_argument("protocol", choices=("wayland", "x11"))
     parser.add_argument("client")
+    parser.add_argument("--columns-only", action="store_true")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="chrovelleaf-table-atspi-") as directory:
         runtime = Path(directory)
@@ -215,4 +224,4 @@ if __name__ == "__main__":
             {"name": "Folders", "role": "tree", "count": 1},
         ]), encoding="utf-8")
         atspi.verify(args, runtime, lambda process, _nodes, _expected:
-                     exercise(process, command, args.mode == "extended"))
+                     exercise(process, command, args.mode == "extended", args.columns_only))

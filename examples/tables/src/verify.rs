@@ -33,12 +33,17 @@ impl<T: Clone + 'static> SlintModel for Lazy<T> {
 
 fn key(window: &TablesDemo, text: impl Into<SharedString>) {
     let text = text.into();
-    window
-        .window()
-        .dispatch_event(WindowEvent::KeyPressed { text: text.clone() });
-    window
-        .window()
-        .dispatch_event(WindowEvent::KeyReleased { text });
+    key_event(window, true, text.clone());
+    key_event(window, false, text);
+}
+
+fn key_event(window: &TablesDemo, down: bool, text: impl Into<SharedString>) {
+    let text = text.into();
+    window.window().dispatch_event(if down {
+        WindowEvent::KeyPressed { text }
+    } else {
+        WindowEvent::KeyReleased { text }
+    });
 }
 
 fn move_to(window: &TablesDemo, x: f32, y: f32) {
@@ -355,10 +360,14 @@ fn column_resize(window: &TablesDemo, shared: &Rc<RefCell<State>>) -> Value {
             assert_eq!(width(), expected, "{label} (RTL {rtl})");
             steps.push(json!([label, expected]));
         };
-        let choose_resize = |opener| {
-            key(window, opener);
-            key(window, Key::End);
+        let choose_resize = |activation: SharedString| {
             key(window, Key::Return);
+            key(window, Key::End);
+            let count = shared.borrow().events.len();
+            key_event(window, true, activation.clone());
+            assert_eq!(shared.borrow().events.len(), count + 1);
+            key_event(window, false, activation);
+            assert_eq!(shared.borrow().events.len(), count + 1);
         };
 
         click(window, name_x, 36.0);
@@ -367,10 +376,22 @@ fn column_resize(window: &TablesDemo, shared: &Rc<RefCell<State>>) -> Value {
             shared.borrow().events.is_empty(),
             "closing the menu has no action"
         );
-        choose_resize(Key::Space);
+        key(window, Key::Space);
+        key(window, Key::End);
+        key_event(window, true, Key::Return);
+        assert_eq!(
+            shared.borrow().events,
+            [json!(["resize-start", "c0", 144.0])]
+        );
+        key_event(window, false, Key::Return);
+        assert_eq!(
+            shared.borrow().events,
+            [json!(["resize-start", "c0", 144.0])]
+        );
         record("start", 144.0);
-        key(window, Key::RightArrow);
+        key_event(window, true, Key::RightArrow);
         record("ArrowRight", if rtl { 134.0 } else { 154.0 });
+        key_event(window, false, Key::RightArrow);
         key(window, Key::LeftArrow);
         record("ArrowLeft", 144.0);
         key(window, Key::UpArrow);
@@ -379,8 +400,13 @@ fn column_resize(window: &TablesDemo, shared: &Rc<RefCell<State>>) -> Value {
         record("ArrowDown", 144.0);
         key(window, Key::UpArrow);
         record("ArrowUp", 154.0);
-        key(window, Key::Escape);
+        key_event(window, true, Key::Escape);
         record("Escape", 154.0);
+        assert_eq!(
+            shared.borrow().events.last(),
+            Some(&json!(["resize-end", "c0", 154.0, false]))
+        );
+        key_event(window, false, Key::Escape);
 
         for (finish, label, expected) in [
             (Key::Return, "Enter", 164.0),
@@ -388,12 +414,16 @@ fn column_resize(window: &TablesDemo, shared: &Rc<RefCell<State>>) -> Value {
             (Key::Tab, "Tab", 184.0),
         ] {
             // The next opening proves completion returned focus to the same header.
-            choose_resize(Key::Return);
+            choose_resize(if finish == Key::Space {
+                Key::Space.into()
+            } else {
+                Key::Return.into()
+            });
             key(window, Key::UpArrow);
             key(window, finish);
             record(label, expected);
         }
-        choose_resize(Key::Return);
+        choose_resize(Key::Return.into());
         for _ in 0..20 {
             key(window, Key::UpArrow);
         }
