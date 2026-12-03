@@ -3,7 +3,7 @@ import {mkdir, readdir, readFile, writeFile} from 'node:fs/promises';
 import {createRequire} from 'node:module';
 import {join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {capturePlan, checkStackGeometry, indexFrames, sampleOffsets, validateAssets} from './toast-stack-validation.mjs';
+import {capturePlan, checkStackGeometry, indexFrames, validateAssets, validateBrowserTrace} from './toast-stack-validation.mjs';
 
 const fixture = fileURLToPath(new URL('.', import.meta.url));
 const references = resolve(process.env.NOTIFICATIONS_REFERENCE_DIR ?? fixture);
@@ -12,7 +12,7 @@ const [browserDir, nativeDir] = process.argv.slice(2);
 assert(browserDir && nativeDir && process.argv.length === 4,
   'Usage: node reference/compare-toast-stack-motion.mjs BROWSER_CAPTURE_DIRECTORY NATIVE_CAPTURE_DIRECTORY');
 const reference = JSON.parse(await readFile(join(browserDir, 'stack-motion.json'), 'utf8'));
-assert.deepEqual(reference.offsets, sampleOffsets);
+validateBrowserTrace(reference);
 const frames = indexFrames(await readFile(join(nativeDir, 'frames.tsv'), 'utf8'));
 const browserPlan = capturePlan(true);
 validateAssets(await readdir(browserDir), '.png', browserPlan);

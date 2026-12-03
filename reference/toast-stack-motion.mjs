@@ -93,7 +93,8 @@ async function sample(page, ordinal, time, output, label) {
     for (const animation of transition.animations) animation.currentTime = time;
     const boxes = [...document.querySelectorAll('[role=alertdialog]')].map(card => {
       const {x, y, width, height} = card.getBoundingClientRect();
-      return {message: card.querySelector('[role=alert]')?.textContent, x, y, width, height};
+      return {message: card.querySelector('[role=alert]')?.textContent,
+        transitionName: card.style.viewTransitionName, x, y, width, height};
     });
     const button = label => [...document.querySelectorAll('button')].find(b => b.textContent.trim() === label);
     const target = button('Undo');

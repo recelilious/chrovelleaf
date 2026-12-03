@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 const modes = ['normal', 'reduced'];
 const steady = ['expand', 'collapse'];
 const interruptions = ['arrival', 'dismissal', 'reversal'];
+const interruptionOffsets = [0, 200, 400, 600];
 export const sampleOffsets = [0, 100, 200, 300, 400, 600];
 export const indexHeader = 'frame\trequested_ms\telapsed_ms\texpanded\tfocus_within\tfocused_key\trows\tactions';
 
@@ -11,11 +12,27 @@ export function capturePlan(browser = false) {
   for (const mode of modes) {
     for (const phase of [...steady, ...interruptions]) {
       if (interruptions.includes(phase)) plan.set(mode + '-' + phase + '-before-120', 120);
-      const offsets = browser && interruptions.includes(phase) ? [0, 200, 400, 600] : sampleOffsets;
+      const offsets = browser && interruptions.includes(phase) ? interruptionOffsets : sampleOffsets;
       for (const ms of offsets) plan.set(mode + '-' + phase + '-' + ms, ms);
     }
   }
   return plan;
+}
+
+export function validateBrowserTrace(reference) {
+  assert.deepEqual(reference.offsets, sampleOffsets, 'Browser sample offsets');
+  assert.deepEqual(Object.keys(reference.scenarios).sort(), modes, 'Browser motion modes');
+  for (const mode of modes) {
+    const trace = reference.scenarios[mode];
+    assert.deepEqual(Object.keys(trace).sort(), [...interruptions, 'steady'].sort(), mode + ' browser scenarios');
+    for (const phase of steady) {
+      assert.deepEqual(trace.steady[phase].map(sample => sample.time), sampleOffsets, mode + ' ' + phase + ' samples');
+    }
+    for (const phase of interruptions) {
+      assert.equal(trace[phase].before.time, 120, mode + ' ' + phase + ' before sample');
+      assert.deepEqual(trace[phase].after.map(sample => sample.time), interruptionOffsets, mode + ' ' + phase + ' after samples');
+    }
+  }
 }
 
 export function indexFrames(text) {
@@ -61,6 +78,22 @@ export function checkCard(box, references, tolerance, label) {
 const cardNames = ['lead', 'middle', 'old'];
 const card = (frame, renderer, key) => frame[renderer].cards[key]?.box;
 const layoutBox = row => [row.x, row.y, row.width, row.height];
+
+function bracket(elapsed) {
+  return [...new Set([
+    sampleOffsets.findLast(ms => ms <= elapsed) ?? 0,
+    sampleOffsets.find(ms => ms >= elapsed) ?? sampleOffsets.at(-1),
+  ])];
+}
+
+function browserLeadWidth(sample) {
+  const lead = sample.boxes[0];
+  const group = sample.animations.find(animation =>
+    animation.pseudo === '::view-transition-group(' + lead.transitionName + ')');
+  const width = Number.parseFloat(group?.presented?.width);
+  assert(Number.isFinite(width), 'Browser lead transition group required at ' + sample.time + ' ms');
+  return width;
+}
 
 export function checkWidthTrajectory(frames, from, to, phase, label) {
   for (const key of cardNames) {
@@ -110,7 +143,18 @@ export function checkStackGeometry(captures, reference) {
     if (mode === 'normal') {
       for (const phase of steady) {
         const [from, to] = phase === 'expand' ? [closed, open] : [open, closed];
-        checkWidthTrajectory(sampleOffsets.map(ms => at(mode, phase, ms)), from, to, phase, 'normal ' + phase);
+        const frames = sampleOffsets.map(ms => at(mode, phase, ms));
+        checkWidthTrajectory(frames, from, to, phase, 'normal ' + phase);
+        for (const frame of frames) {
+          for (const key of cardNames) {
+            const widths = bracket(frame.elapsedMs).map(ms => key === 'lead'
+              ? browserLeadWidth(trace.steady[phase].find(sample => sample.time === ms))
+              : card(at(mode, phase, ms), 'browser', key)[2]);
+            const width = card(frame, 'native', key)[2];
+            assert(width >= Math.min(...widths) - 11 && width <= Math.max(...widths) + 11,
+              'normal ' + phase + ' ' + key + ' width ' + width + ' at ' + frame.elapsedMs + ' ms differs from ' + widths);
+          }
+        }
       }
     }
 
@@ -119,13 +163,17 @@ export function checkStackGeometry(captures, reference) {
       for (const key of ['middle', 'old']) {
         const shapes = [card(before, 'browser', key)];
         if (mode === 'reduced') shapes.push(card(open, 'browser', key), card(closed, 'browser', key));
+        else {
+          const prior = phase === 'dismissal' ? 'collapse' : 'expand';
+          shapes.push(...bracket(before.elapsedMs).map(ms => card(at(mode, prior, ms), 'browser', key)));
+        }
         checkCard(card(before, 'native', key), shapes, motion, mode + ' ' + phase + ' before ' + key);
       }
     }
 
     // A host arrival reflows native rows immediately. The browser animates the same rows
     // into their new slots. Both can occupy the interval between that frame and the target.
-    for (const ms of [0, 200, 400, 600]) {
+    for (const ms of interruptionOffsets) {
       const frame = at(mode, 'arrival', ms);
       for (const key of cardNames) {
         const destination = card(arrival, 'browser', key);
@@ -135,19 +183,21 @@ export function checkStackGeometry(captures, reference) {
     }
     // The outgoing lead uses a different snapshot lifetime after host dismissal. Compare
     // the surviving rows from 200 ms, once their new appearance is observable on both.
+    const promoted = layoutBox(trace.dismissal.after.at(-1).boxes[0]);
     for (const ms of [200, 400, 600]) {
       const frame = at(mode, 'dismissal', ms);
       for (const key of ['middle', 'old']) {
-        const destination = key === 'middle' ? layoutBox(trace.dismissal.after.at(-1).boxes[0])
-          : card(dismissal, 'browser', key);
+        const destination = key === 'middle' ? promoted : card(dismissal, 'browser', key);
         const shapes = ms >= 400 ? [destination] : [card(frame, 'browser', key), destination];
-        checkCard(card(frame, 'native', key), shapes, ms >= 400 ? [10, 6, 16, 9] : motion,
+        // The native incoming slide can still be visible at the 200 ms sample.
+        const slide = [motion[0], promoted[3] / 2, motion[2], motion[3]];
+        checkCard(card(frame, 'native', key), shapes, ms >= 400 ? [10, 6, 16, 9] : slide,
           mode + ' dismissal ' + key + ' at ' + ms);
       }
     }
     // Chromium restarts its snapshot transition on reversal. Slint reverses from the
     // current geometry, so the shared collapsed endpoint matters once both have settled.
-    for (const ms of [0, 200, 400, 600]) {
+    for (const ms of interruptionOffsets) {
       const frame = at(mode, 'reversal', ms);
       for (const key of cardNames) {
         const destination = key === 'lead' ? closedLead : card(closed, 'browser', key);

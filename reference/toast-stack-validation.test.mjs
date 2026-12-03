@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {capturePlan, checkCard, checkWidthTrajectory, indexFrames, indexHeader, validateAssets} from './toast-stack-validation.mjs';
+import {
+  capturePlan, checkCard, checkWidthTrajectory, indexFrames, indexHeader, sampleOffsets, validateAssets, validateBrowserTrace,
+} from './toast-stack-validation.mjs';
 
 test('the replay requires the full native and browser frame manifests', () => {
   const plan = capturePlan();
@@ -16,6 +18,19 @@ test('the replay requires the full native and browser frame manifests', () => {
   validateAssets(files, '.png', browser);
   assert.throws(() => validateAssets(files.slice(1), '.png', browser), /Missing capture normal-expand-0/);
   assert.throws(() => validateAssets([...files, 'unexpected.png'], '.png', browser), /Unexpected captures/);
+});
+
+test('the browser trace requires each timed sample once', () => {
+  const frames = times => times.map(time => ({time}));
+  const interrupted = () => ({before: {time: 120}, after: frames([0, 200, 400, 600])});
+  const scenarios = () => ({
+    steady: {expand: frames(sampleOffsets), collapse: frames(sampleOffsets)},
+    arrival: interrupted(), dismissal: interrupted(), reversal: interrupted(),
+  });
+  const trace = {offsets: sampleOffsets, scenarios: {normal: scenarios(), reduced: scenarios()}};
+  validateBrowserTrace(trace);
+  trace.scenarios.normal.steady.expand[1].time = 0;
+  assert.throws(() => validateBrowserTrace(trace), /normal expand samples/);
 });
 
 function widths(elapsedMs, lead, middle, old) {
