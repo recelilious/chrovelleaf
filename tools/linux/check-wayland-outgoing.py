@@ -161,9 +161,12 @@ class ProjectedInput:
         self.record("registered", role=name, hwnd=window, title=title)
 
     def prepare(self):
-        self.send("place", hwnd=self.windows["source"], x=110, y=150)
-        self.send("place", hwnd=self.windows["peer"], x=460, y=150)
-        time.sleep(.3)
+        source = json.loads(self.send("describe", hwnd=self.windows["source"]))
+        peer = json.loads(self.send("describe", hwnd=self.windows["peer"]))
+        sx1, sy1, sx2, sy2 = source["bounds"]
+        px1, py1, px2, py2 = peer["bounds"]
+        if max(sx1, px1) < min(sx2, px2) and max(sy1, py1) < min(sy2, py2):
+            raise RuntimeError("The two compositor-positioned projected test windows overlap")
 
     def move(self, role, dx=0):
         source = role == "source"
@@ -268,7 +271,12 @@ def exercise(args, environment, stack, input_driver, endpoint, server):
             note_wire("after-drag-threshold")
         offset = len(peer_events())
         input_driver.move(zone)
-        hover = peer_event(offset, "hover", zone)
+        try:
+            hover = peer_event(offset, "hover", zone)
+        except RuntimeError:
+            if isinstance(input_driver, ProjectedInput):
+                input_driver.record("peer-hover-unavailable", zone=zone, outcomes=result_lines())
+            raise
         assert {TEXT, "text/plain", URI_LIST}.issubset(hover["media"])
         assert hover["action"] == {"copy": 2, "move": 4, "reject": 0}[zone], hover
         return offset

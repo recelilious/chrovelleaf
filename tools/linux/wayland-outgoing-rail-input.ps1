@@ -14,6 +14,16 @@ public static class TransferRailInput {
     private delegate bool Enumerate(IntPtr hwnd, IntPtr data);
     [StructLayout(LayoutKind.Sequential)] private struct Point { public int X, Y; }
     [StructLayout(LayoutKind.Sequential)] private struct Rect { public int Left, Top, Right, Bottom; }
+    [StructLayout(LayoutKind.Sequential)] private struct MonitorInfo {
+        public uint Size;
+        public Rect Monitor, Work;
+        public uint Flags;
+    }
+    [StructLayout(LayoutKind.Sequential)] private struct GuiThread {
+        public uint Size, Flags;
+        public IntPtr Active, Focus, Capture, MenuOwner, MoveSize, Caret;
+        public Rect CaretBounds;
+    }
     [StructLayout(LayoutKind.Sequential)] private struct Mouse {
         public int X, Y;
         public uint Data, Flags, Time;
@@ -25,9 +35,12 @@ public static class TransferRailInput {
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassName(IntPtr hwnd, StringBuilder text, int capacity);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowText(IntPtr hwnd, StringBuilder text, int capacity);
     [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint process);
-    [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int width, int height, uint flags);
     [DllImport("user32.dll")] private static extern bool ClientToScreen(IntPtr hwnd, ref Point point);
     [DllImport("user32.dll")] private static extern bool GetClientRect(IntPtr hwnd, out Rect area);
+    [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr hwnd, out Rect area);
+    [DllImport("user32.dll")] private static extern IntPtr MonitorFromWindow(IntPtr hwnd, uint flags);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern bool GetMonitorInfo(IntPtr monitor, ref MonitorInfo info);
+    [DllImport("user32.dll")] private static extern bool GetGUIThreadInfo(uint id, ref GuiThread info);
     [DllImport("user32.dll")] private static extern IntPtr WindowFromPoint(Point point);
     [DllImport("user32.dll")] private static extern IntPtr GetAncestor(IntPtr hwnd, uint flag);
     [DllImport("user32.dll")] private static extern bool GetCursorPos(out Point point);
@@ -72,10 +85,17 @@ public static class TransferRailInput {
         return hwnd;
     }
 
-    public static void Place(long handle, int x, int y) {
-        if (!SetWindowPos(Window(handle), new IntPtr(-1), x, y, 0, 0, 0x11))
-            throw new InvalidOperationException("Could not position the projected window");
+    public static object Describe(long handle) {
+        var hwnd = Window(handle);
+        Rect bounds;
+        var monitor = new MonitorInfo { Size = (uint)Marshal.SizeOf(typeof(MonitorInfo)) };
+        if (!GetWindowRect(hwnd, out bounds) || !GetMonitorInfo(MonitorFromWindow(hwnd, 2), ref monitor))
+            throw new InvalidOperationException("Could not measure the projected fixture and its monitor");
+        return new { hwnd = handle, bounds = Coordinates(bounds), work = Coordinates(monitor.Work),
+            primary = (monitor.Flags & 1) != 0 };
     }
+
+    private static int[] Coordinates(Rect rect) { return new[] { rect.Left, rect.Top, rect.Right, rect.Bottom }; }
 
     public static long Focus(long handle) {
         IntPtr hwnd = Window(handle);
@@ -133,7 +153,13 @@ public static class TransferRailInput {
         if (down && (hit != Window(source) || foreground != hit))
             throw new InvalidOperationException("A press requires the visible source to own the hit and foreground");
         MouseInput(down ? 2u : 4u);
-        return new { down, foreground = foreground.ToInt64(), hit = hit.ToInt64(), point = new[] { point.X, point.Y } };
+        Thread.Sleep(40);
+        uint pid;
+        var gui = new GuiThread { Size = (uint)Marshal.SizeOf(typeof(GuiThread)) };
+        uint thread = GetWindowThreadProcessId(foreground, out pid);
+        bool guiAvailable = thread != 0 && GetGUIThreadInfo(thread, ref gui);
+        return new { down, foreground = foreground.ToInt64(), hit = hit.ToInt64(), point = new[] { point.X, point.Y },
+            guiAvailable, focus = gui.Focus.ToInt64(), capture = gui.Capture.ToInt64() };
     }
 
     public static void Escape(long source, long peer) {
@@ -156,7 +182,7 @@ try {
             $reply = 'ok'
             switch ($message.op) {
                 'list' { $reply = ConvertTo-Json -InputObject @([TransferRailInput]::Windows()) -Compress }
-                'place' { [TransferRailInput]::Place($message.hwnd, $message.x, $message.y) }
+                'describe' { $reply = ConvertTo-Json -InputObject ([TransferRailInput]::Describe($message.hwnd)) -Compress }
                 'focus' { $reply = [TransferRailInput]::Focus($message.hwnd) }
                 'move' { $reply = ConvertTo-Json -InputObject ([TransferRailInput]::Move($message.hwnd, $message.x, $message.y, $message.width, $message.height)) -Compress }
                 'button' {
