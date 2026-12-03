@@ -8,7 +8,7 @@ use std::fs::{self, File};
 use std::io::Write;
 use std::path::PathBuf;
 use std::rc::Rc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 const VIEWPORT_BOTTOM: u32 = 282;
 const REST_TOP: u32 = 218;
@@ -21,13 +21,14 @@ const STEPS: &[(u64, Step)] = &[
     (155, Probe::open),
     (78, Probe::exit),
     (150, Probe::reopen),
-    (167, Probe::clipped),
-    (90, Probe::dismissed),
+    (133, Probe::late_exit),
+    (124, Probe::dismissed),
     (235, Probe::move_focus_outside),
     (167, Probe::click_below_viewport),
     (90, Probe::outside),
     (235, Probe::remove_origin),
     (240, Probe::fallback),
+    (0, Probe::standalone),
 ];
 
 struct Frame {
@@ -59,6 +60,7 @@ struct Probe {
     captured: Vec<(&'static str, SharedPixelBuffer<Rgba8Pixel>, f32)>,
     all_label_ink: Vec<bool>,
     scroll_without_bar: f32,
+    dismissal_started: Option<Instant>,
 }
 
 impl Probe {
@@ -144,6 +146,10 @@ impl Probe {
 
     fn start(&mut self) -> Result<(), Box<dyn Error>> {
         self.empty();
+        assert!(
+            self.ui.get_provider_reduced_motion(),
+            "the provider received reduced motion"
+        );
         self.ui.invoke_scroll_last();
         self.scroll_without_bar = self.ui.get_scroll_offset();
         assert!(self.scroll_without_bar > 0.);
@@ -231,19 +237,24 @@ impl Probe {
         expect(&self.events, &["copy"]);
         self.ui.invoke_scroll_last();
         assert_eq!(self.ui.get_scroll_offset(), self.scroll_without_bar + 72.);
+        self.dismissal_started = Some(Instant::now());
         self.key(Key::Escape);
-        expect(&self.events, &["clear"]);
-        self.key(Key::Tab);
-        self.key(Key::Return);
         expect(&self.events, &["clear"]);
         self.displayed("1 selected");
         Ok(())
     }
 
-    fn clipped(&mut self) -> Result<(), Box<dyn Error>> {
+    fn late_exit(&mut self) -> Result<(), Box<dyn Error>> {
         self.displayed("1 selected");
-        self.frame("exit-tail")?;
-        expect(&self.events, &[]);
+        let elapsed = self.dismissal_started.unwrap().elapsed().as_millis();
+        assert!(
+            (110..200).contains(&elapsed),
+            "nominal exit sample at {elapsed} ms"
+        );
+        self.key(Key::Return);
+        expect(&self.events, &["copy"]);
+        assert!(self.frame("exit-tail")?.top.unwrap() >= VIEWPORT_BOTTOM - 28);
+        println!("Copy retained keyboard focus and activated at {elapsed} ms into the exit");
         Ok(())
     }
 
@@ -271,8 +282,10 @@ impl Probe {
     fn move_focus_outside(&mut self) -> Result<(), Box<dyn Error>> {
         self.focus_copy();
         self.key(Key::Escape);
+        self.key(Key::Tab);
+        self.key(Key::Return);
         self.ui.invoke_focus_after();
-        expect(&self.events, &["clear"]);
+        expect(&self.events, &["clear", "clear"]);
         self.frame("exit-outside")?;
         Ok(())
     }
@@ -300,22 +313,67 @@ impl Probe {
         expect(&self.events, &["restore:collection"]);
         self.ui.set_remove_origin(false);
         self.ui.set_reduced_motion(true);
+        assert!(self.ui.get_provider_reduced_motion());
         self.ui.invoke_focus_origin();
         self.key(Key::Space);
         self.displayed("1 selected");
-        assert_eq!(self.frame("reduced-open")?.top, Some(REST_TOP));
+        assert_eq!(self.frame("opt-out-open")?.top, Some(REST_TOP));
         self.focus_copy();
         self.key(Key::Escape);
         self.empty();
         assert!(self.ui.get_origin_focused());
         expect(&self.events, &["clear", "restore:origin"]);
-        assert_eq!(self.frame("reduced-closed")?.top, None);
+        assert_eq!(self.frame("opt-out-closed")?.top, None);
+        Ok(())
+    }
+
+    fn standalone(&mut self) -> Result<(), Box<dyn Error>> {
+        self.ui.set_reduced_motion(false);
+        self.ui.set_standalone(true);
+        self.ui.invoke_focus_origin();
+        self.key(Key::Space);
+        assert!(self.ui.get_presented());
+        assert!(self.ui.get_origin_focused());
+        assert_eq!(self.ui.get_inset(), 0.);
+        let frame = self.frame("standalone")?;
+        assert_eq!(frame.top, Some(REST_TOP));
+        assert_eq!(frame.pixel(20, 246).r, 41);
+        assert_eq!(frame.pixel(403, 246).r, 41);
+        assert_eq!(frame.pixel(200, VIEWPORT_BOTTOM - 9).r, 41);
+        assert_ne!(frame.pixel(200, VIEWPORT_BOTTOM - 8).r, 41);
+        self.key(Key::Tab);
+        self.key(Key::Return);
+        expect(&self.events, &["copy"]);
+        self.key(Key::Escape);
+        self.empty();
+        expect(&self.events, &["clear", "restore:origin"]);
+        assert!(self.ui.get_origin_focused());
+        println!("standalone ActionBar painted an immediate 384 × 56 bar with an 8 px bottom gap");
         Ok(())
     }
 }
 
 pub fn run(offscreen: bool, directory: Option<PathBuf>) -> Result<(), Box<dyn Error>> {
     let ui = CollectionActionBarWindow::new()?;
+    let read_system = std::env::var_os("ACTIONBAR_SYSTEM_MOTION").is_some();
+    #[cfg(not(feature = "native-preferences"))]
+    if read_system {
+        return Err("build the actions fixture with --features native-preferences".into());
+    }
+    if !read_system {
+        println!("Provider test input: reduced motion snapshot");
+        ui.set_system_reduced_motion(true);
+    }
+    #[cfg(feature = "native-preferences")]
+    let _subscription = read_system.then(|| {
+        let window = ui.as_weak();
+        chrovelleaf::preferences::watch(move |snapshot| {
+            println!("System reduced motion: {:?}", snapshot.reduced_motion);
+            if let Some(window) = window.upgrade() {
+                window.set_system_reduced_motion(snapshot.reduced_motion == Some(true));
+            }
+        })
+    });
     ui.set_rows(
         Rc::new(VecModel::from(
             (0..16)
@@ -339,6 +397,7 @@ pub fn run(offscreen: bool, directory: Option<PathBuf>) -> Result<(), Box<dyn Er
         captured: Vec::new(),
         all_label_ink: Vec::new(),
         scroll_without_bar: 0.,
+        dismissal_started: None,
     };
     probe.ui.show()?;
     if offscreen {

@@ -1,5 +1,6 @@
 import {
-    ActionBar, ActionButton, CollectionIntent, CollectionSelectionMode, ListView, ListViewRow
+    ActionBar, ActionButton, ChrovelleafTheme, CollectionIntent, CollectionSelectionMode, ListView, ListViewRow,
+    Provider, SystemMotionPreference
 } from "@chrovelleaf";
 
 export component CollectionActionBarWindow inherits Window {
@@ -13,6 +14,8 @@ export component CollectionActionBarWindow inherits Window {
     in property <[ListViewRow]> rows;
     in property <bool> remove-origin;
     in property <bool> reduced-motion;
+    in property <bool> system-reduced-motion;
+    in property <bool> standalone;
     in-out property <int> selected-count;
     in-out property <bool> select-all;
     out property <bool> shown: bar.shown;
@@ -23,8 +26,14 @@ export component CollectionActionBarWindow inherits Window {
     out property <bool> origin-focused: origin.focused;
     out property <bool> collection-focused: list.focused;
     out property <bool> after-focused: after.focused;
+    out property <bool> provider-reduced-motion: viewport.settings.reduced-motion;
     private property <int> focused-index: -1;
     callback record(string);
+    changed system-reduced-motion => {
+        ChrovelleafTheme.system-preferences = {
+            motion: system-reduced-motion ? SystemMotionPreference.reduced : SystemMotionPreference.full,
+        };
+    }
 
     public function focus-origin() { origin.focus(); }
     public function focus-after() { after.focus(); }
@@ -39,58 +48,65 @@ export component CollectionActionBarWindow inherits Window {
         enabled: self.visible;
         activated => { root.selected-count = 1; }
     }
-    viewport := Rectangle {
+    viewport := Provider {
         x: 20px;
         y: 62px;
         width: 384px;
         height: 220px;
-        clip: true;
-
-        list := ListView {
+        Rectangle {
             width: viewport.width;
             height: viewport.height;
-            accessible-name: "Items";
-            collection: { rows: root.rows };
-            content-bottom-inset: bar.collection-bottom-inset;
-            selection-mode: CollectionSelectionMode.multiple;
-            focused-index: root.focused-index;
-            selection-revision: root.select-all ? -1 : root.selected-count;
-            is-selected(key, revision) => {
-                return revision == -1 || (revision >= 1 && key == "0") || (revision >= 2 && key == "1");
-            }
-            item-event(event) => {
-                if (event.intent == CollectionIntent.enter-view && root.focused-index < 0) {
-                    root.focused-index = 0;
+            clip: true;
+
+            list := ListView {
+                width: viewport.width;
+                height: viewport.height;
+                visible: !root.standalone;
+                enabled: self.visible;
+                settings: viewport.settings;
+                accessible-name: "Items";
+                collection: { rows: root.rows };
+                content-bottom-inset: bar.collection-bottom-inset;
+                selection-mode: CollectionSelectionMode.multiple;
+                focused-index: root.focused-index;
+                selection-revision: root.select-all ? -1 : root.selected-count;
+                is-selected(key, revision) => {
+                    return revision == -1 || (revision >= 1 && key == "0") || (revision >= 2 && key == "1");
                 }
-                if (event.intent == CollectionIntent.checkbox) { root.selected-count = 1; }
-                if (event.intent == CollectionIntent.pointer-up) { root.record("row-hit"); }
-                return true;
+                item-event(event) => {
+                    if (event.intent == CollectionIntent.enter-view && root.focused-index < 0) {
+                        root.focused-index = 0;
+                    }
+                    if (event.intent == CollectionIntent.checkbox) { root.selected-count = 1; }
+                    if (event.intent == CollectionIntent.pointer-up) { root.record("row-hit"); }
+                    return true;
+                }
             }
-        }
-        bar := ActionBar {
-            collection-hosted: true;
-            x: (viewport.width - self.width) / 2;
-            y: viewport.height - self.height;
-            width: min(960px, viewport.width - 16px);
-            height: self.preferred-height;
-            emphasized: true;
-            items: [{ key: "copy", text: "Copy" }];
-            selected-count: root.selected-count;
-            all-selected: root.select-all;
-            reduced-motion: root.reduced-motion;
-            activated(key) => { root.record(key); }
-            clear-selection => {
-                root.record("clear");
-                root.selected-count = 0;
-                root.select-all = false;
-            }
-            restore-focus => {
-                if (root.remove-origin) {
-                    list.grab-focus();
-                    root.record("restore:collection");
-                } else {
-                    origin.focus();
-                    root.record("restore:origin");
+            bar := ActionBar {
+                collection-hosted: !root.standalone;
+                x: (viewport.width - self.width) / 2;
+                y: viewport.height - self.height;
+                width: min(960px, viewport.width - (root.standalone ? 0px : 16px));
+                height: self.preferred-height;
+                emphasized: true;
+                items: [{ key: "copy", text: "Copy" }];
+                selected-count: root.selected-count;
+                all-selected: root.select-all;
+                reduced-motion: root.reduced-motion;
+                activated(key) => { root.record(key); }
+                clear-selection => {
+                    root.record("clear");
+                    root.selected-count = 0;
+                    root.select-all = false;
+                }
+                restore-focus => {
+                    if (root.remove-origin) {
+                        list.grab-focus();
+                        root.record("restore:collection");
+                    } else {
+                        origin.focus();
+                        root.record("restore:origin");
+                    }
                 }
             }
         }
