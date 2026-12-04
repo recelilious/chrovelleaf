@@ -2,15 +2,27 @@
 
 Chrovelleaf brings Adobe Spectrum 2 controls to native Slint applications. It exports 136 visual components and one collection data type from `@chrovelleaf`. Applications compile the UI with Rust and use winit at runtime.
 
-Build a first window with a button and a divider using the pinned Git dependency or an unpacked Cargo archive. The guide includes the Cargo configuration, Slint window and Rust entry point. [Build a native application](docs/build.md)
+## Get started
+
+Use the pinned Git dependency or download the Cargo source archive from **v0.1.0-preview.7**. The quick start builds a native window with a divider and a Save button. The component index lists each public import, its runnable example and known differences. [Quick start](docs/build.md) · [Component index](docs/components.md) · [GitHub prerelease and checksums](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-preview.7)
+
+## Platform support for preview 7
+
+| Platform | Status | Verification |
+| --- | --- | --- |
+| Windows | **Supported** | The external consumer ran on Windows 11 x64 with winit and the software renderer. |
+| Linux | **Beta** | Fedora 44 ran Wayland and X11 clients through WSLg (Wayland and XWayland), and on private Weston and Xvfb displays. Physical Linux desktop testing is pending. |
+| macOS | **Unsupported** | Intel and Apple Silicon targets received Cargo compile checks only. |
+
+The platform guide describes the tested environments and their limits. [Platform support and observations](https://github.com/recelilious/chrovelleaf/blob/main/docs/platform-gaps.md#platform-support-for-preview-7)
+
+## Optional features
 
 The optional source bundle prepares a Cargo workspace with extended native accessibility and overlay behavior. It keeps the same Slint imports. For example, a modal can block assistive actions on an exiting toolbar while a second window stays interactive. [Prepare an extended workspace](https://github.com/recelilious/chrovelleaf/blob/main/docs/extended-workspace.md) · [Modal and toolbar comparison](https://github.com/recelilious/chrovelleaf/blob/main/docs/modal-collection-action.md)
 
-Find each public import, its runnable example, the comparisons performed and known differences in the component index. The project exercises Windows and Linux clients locally. Apple target checks and physical desktop coverage are recorded separately. [Component index](docs/components.md) · [Platform observations](https://github.com/recelilious/chrovelleaf/blob/main/docs/platform-gaps.md)
-
 The optional `date-locale` feature supplies locale profiles and IANA time-zone resolution for date controls. [Date locale guide](docs/date-locale.md)
 
-The library is in development. Its source is available from GitHub. Registry publication is pending. [Project charter](https://github.com/recelilious/chrovelleaf/blob/main/docs/charter.md) · [Implementation schedule](https://github.com/recelilious/chrovelleaf/blob/main/project/schedule.json)
+Development continues on GitHub. [Project charter](https://github.com/recelilious/chrovelleaf/blob/main/docs/charter.md) · [Implementation schedule](https://github.com/recelilious/chrovelleaf/blob/main/project/schedule.json)
 
 ## License and attribution
 

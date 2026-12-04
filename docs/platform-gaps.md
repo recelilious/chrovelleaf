@@ -1,5 +1,17 @@
 # Platform observations
 
+## Platform support for preview 7
+
+| Platform | Release status | Evidence at `4afdc7c` |
+| --- | --- | --- |
+| Windows | **Supported** | The packaged external application ran on Windows 11 x64 using winit and the software renderer. It mounted all 136 visual components across 20 pages and verified the Collection data binding. |
+| Linux | **Beta** | The packaged external application completed the same 20 pages on Fedora 44 under WSL2. The projected displays used WSLg Wayland and WSLg XWayland. Private Weston (Wayland) and Xvfb (X11) provided two additional virtual display paths. Physical Linux desktop rendering, input latency and compositor differences still need hardware tests. |
+| macOS | **Unsupported** | Cargo checked the public examples and library features for Intel and Apple Silicon targets from Fedora. Linking, launching and native input, rendering and accessibility on a Mac remain unverified. |
+
+These support levels apply to the preview 7 source archive and its optional extended bundle. The component index records the scope of each comparison and links to known differences. [Component index](components.md) · [Preview 7 verification](release-verification.md#source-preview-7-at-4afdc7c)
+
+## Platform-specific observations
+
 | Area | Reproduction or evidence | Consequence for verification |
 | --- | --- | --- |
 | Windows display | Winit reported 165 Hz at 2560×1440 on Windows 11 build 26200. The software-rendered ListView benchmark matched painted row markers to DXGI desktop images. | With one million rows, adjacent matched images during wheel scrolling had p50/p95 intervals of 6.07/6.54 ms. The report also gives gaps between nonconsecutive markers, input-to-desktop timing, delegate counts and idle measurements. [ListView benchmark and sampling limits](performance-listview.md) |

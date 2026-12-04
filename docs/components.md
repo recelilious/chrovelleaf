@@ -5,6 +5,8 @@ Import the names below from `@chrovelleaf`. The named Slint entry point covers 1
 
 Run the example commands from a source checkout. The linked example sources and repository guides point to reviewed revisions. The Cargo archive ships the library and selected guides.
 
+**Preview 7 platform support** — Windows is supported. Linux is Beta, with Fedora WSLg Wayland and XWayland runs and private Weston and Xvfb display tests. macOS is unsupported and has Intel and Apple Silicon compile checks only. [Quick start and platform support](build.md)
+
 Each platform cell gives the strongest evidence recorded for that import. **Compiled** means the example built for that target. **Launched** adds a native window. **Behavior tested** records targeted checks. **Compared** records a comparison against the pinned S2 reference. **Untested** means the coverage matrix has no result for that import on that target. [Platform observations](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/docs/platform-gaps.md)
 
 Known differences are linked separately for each family. The verification guides give conditions and comparison scope.
