@@ -2038,9 +2038,10 @@
       "owner": "root",
       "branch": "codex/reader-docs",
       "needs": ["consumer"],
-      "status": "in-progress",
+      "status": "done",
+      "pr": 335,
       "acceptance": "Build the documented snippets in an external application, regenerate the family directory, audit packaged guide links, and verify original preview 7 media and redistribution credits.",
-      "resume": "The consumer snippets compiled on Windows. Native software rendering produced the PNG and GIF. Review the guide links and final archive before merging."
+      "resume": "PR 335 rebuilt both snippets on Windows, verified all 137 directory entries and audited the source package. The native showcase exercised four pointer interactions and one export callback."
     }
   ],
   "reviews": [
