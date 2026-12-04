@@ -1,14 +1,24 @@
-# Build a Chrovelleaf consumer
+# Quick start
 
-This quick start builds a native window with a Save button using Rust, Slint 1.19.1 and winit. Use the Git revision shown below for preview 7, or unpack `chrovelleaf-0.1.0.crate` from the release assets. The archive extracts into `chrovelleaf-0.1.0/`. [Preview 7 downloads and checksums](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-preview.7) · [Component index](components.md)
+Build a native window with a **Save** button. You need Git, Rust 1.95 or newer and the build tools for your target. On Windows use the MSVC toolchain with the Visual Studio C++ build tools and Windows SDK. Cargo fetches the pinned preview and Slint 1.19.1 on the first build.
+
+[Build the first window](#build-the-first-window) · [Use the release archive](#use-the-release-archive) · [Browse components](components.md)
 
 ## Platform support
 
-**Windows is supported** for preview 7. The first window was tested on Windows 11 x64. **Linux is Beta**. Fedora WSLg ran the first window on Wayland and XWayland, and the full public API example also ran on private Weston and Xvfb displays. **macOS is unsupported**. Intel and Apple Silicon targets received compile checks only. [Platform support and observations](https://github.com/recelilious/chrovelleaf/blob/main/docs/platform-gaps.md#platform-support-for-preview-7)
+Windows 11 x64 is supported for preview 7. Linux is **Beta**, with runs on Fedora WSLg (Wayland and XWayland) and private Weston and Xvfb displays. macOS is **unsupported**, with Intel and Apple Silicon compile checks only. [Platform details](https://github.com/recelilious/chrovelleaf/blob/main/docs/platform-gaps.md#platform-support-for-preview-7) · [Fedora build dependencies](https://github.com/recelilious/chrovelleaf/blob/main/docs/linux-wslg.md)
 
 ## Build the first window
 
-Start a Rust binary project with `cargo new --bin spectrum-example`. In that directory, create a `ui` folder beside `src`. Replace the empty `[dependencies]` table in `Cargo.toml` with the tables below. The path shown assumes a sibling checkout named `chrovelleaf`. For the unpacked archive, use `../chrovelleaf-0.1.0`. For Git, use the pinned dependency in the following step.
+### 1. Create the application
+
+```sh
+cargo new --bin spectrum-example
+cd spectrum-example
+mkdir ui
+```
+
+In `Cargo.toml`, keep the generated `[package]` section and replace the empty `[dependencies]` table with these two tables. The pinned revision is the source used for preview 7.
 
 ```toml
 [dependencies]
@@ -23,17 +33,11 @@ slint = { version = "=1.19.1", default-features = false, features = [
 ] }
 
 [build-dependencies]
-chrovelleaf = { path = "../chrovelleaf", default-features = false }
+chrovelleaf = { git = "https://github.com/recelilious/chrovelleaf", rev = "4afdc7c9214517cb6abaaea8842981c584c1fdcb", default-features = false }
 slint-build = "=1.19.1"
 ```
 
-The build-only declaration uses the zero-dependency helper. Applications that install `MenuLogic` add Chrovelleaf to `[dependencies]` with the default features for native localized matching.
-
-To build directly from GitHub, replace the local Chrovelleaf dependency in the same `[build-dependencies]` table with this pinned revision. On Windows, the example below resolved this Git revision and ran with winit and the software renderer. Pressing Space on the focused Save button changed its accessible name to Saved. A separate Git-dependent application compiled the same revision with Cargo locked and offline, rendered all 20 public example pages and verified the Collection data binding. Keep the application's `Cargo.lock` for subsequent `cargo build --locked` runs.
-
-```toml
-chrovelleaf = { git = "https://github.com/recelilious/chrovelleaf", rev = "4afdc7c9214517cb6abaaea8842981c584c1fdcb", default-features = false }
-```
+### 2. Register the Slint library
 
 Create `build.rs` beside `Cargo.toml` to register the packaged Slint entry file.
 
@@ -45,7 +49,9 @@ fn main() {
 }
 ```
 
-Create `ui/main.slint`. Activating the button changes its label.
+### 3. Add the controls
+
+Create `ui/main.slint`. The window stores the saved state and passes its value to the button.
 
 ```slint
 import { Button, Divider } from "@chrovelleaf";
@@ -67,6 +73,8 @@ export component AppWindow inherits Window {
 }
 ```
 
+### 4. Run the window
+
 Use this entry point in `src/main.rs` to run the window with winit and the software renderer.
 
 ```rust
@@ -81,7 +89,23 @@ fn main() -> Result<(), slint::PlatformError> {
 }
 ```
 
-Run `cargo run` in the application directory. Activate **Save** with a click or with Tab and Space. The label changes to **Saved**. The application owns the window, event loop and state. [Example consumer](https://github.com/recelilious/chrovelleaf/tree/main/examples/consumer) · [Divider API and verification](divider.md)
+From the application directory, run the following command.
+
+```sh
+cargo run
+```
+
+Click **Save**, or focus the button with Tab and press Space. Its label changes to **Saved**. Keep the generated `Cargo.lock` to build the same dependency versions again with `cargo build --locked`. [Runnable consumer example](https://github.com/recelilious/chrovelleaf/tree/main/examples/consumer) · [Find your next control](components.md)
+
+## Use the release archive
+
+Download `chrovelleaf-0.1.0.crate` and the checksum list from the prerelease. Verify the archive against its listed SHA-256, then unpack it with `tar -xf chrovelleaf-0.1.0.crate` beside the application directory. In `[build-dependencies]`, replace the Git dependency with this line. [Preview 7 release assets](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-preview.7)
+
+```toml
+chrovelleaf = { path = "../chrovelleaf-0.1.0", default-features = false }
+```
+
+## Choose a Linux window protocol
 
 On Fedora under WSLg, Slint 1.19.1 selects X11 when both winit protocols are compiled. The dual-protocol binary requires an accessible X server on that host. To select Wayland explicitly, replace `backend-winit` with `backend-winit-wayland` in the application manifest. Use `backend-winit-x11` for an X11-only build. Both profiles keep the same Slint source and Rust entry point.
 
@@ -97,17 +121,16 @@ printf '%s\n' '[{"role":"button","name":"Saved","count":1},{"name":"Save","count
 python3 tools/linux/atspi.py --activate Save --after after.json wayland before.json -- /absolute/path/to/spectrum-example
 ```
 
-The content family uses the same registration for its text widgets and nested theme settings. [Content and provider API](content-contract.md)
+## Add features to your application
 
-`ProgressBar`, `ProgressCircle` and `Meter` use the same named import. Enable Slint's `software-renderer-path` feature to render `ProgressCircle` with software. [Indicator API](indicators-contract.md) · [Example and verification](indicators-verification.md)
-
-Check which [Slint license](https://slint.dev/pricing) applies to your application before distributing the binary. Chrovelleaf's own source uses Apache-2.0.
-
-Applications using `Menu`, `Picker` or `ComboBox` can install the default row filtering and keyboard navigation callbacks with `chrovelleaf::install_menu_logic!` after creating each window. Add Chrovelleaf at the same revision to both Cargo dependency tables when using that Rust helper. [Menu setup and runnable example](menus.md)
-
-For a winit software window that animates interactive overlay content during dismissal, enable the `overlay-exit-paint` runtime feature and register the window's sampler. The guide shows the registration call and the focus and input bindings for host-controlled content. [Retained overlay paint](overlays.md#retained-exit-paint)
-
-Hosts can enable native appearance and accessibility settings in a runtime dependency. Keep the existing build dependency for library registration. [Native host preferences](preferences.md)
+| When you need… | What to do |
+| --- | --- |
+| Typography and nested themes | Import the content controls through the same library entry point. [Content and provider API](content-contract.md) |
+| Progress indicators | Keep `software-renderer-path` enabled for `ProgressCircle` with the software renderer. [Indicator API](indicators-contract.md) · [Example and verification](indicators-verification.md) |
+| Localized menu filtering and keyboard navigation | Add Chrovelleaf at the same revision to `[dependencies]` with its default features. Install `chrovelleaf::install_menu_logic!` after creating each window. [Menu setup](menus.md) |
+| Animated overlay dismissal | Enable the `overlay-exit-paint` runtime feature and register the window sampler. [Retained overlay paint](overlays.md#retained-exit-paint) |
+| Native appearance and accessibility preferences | Enable the host preference feature in a runtime dependency. [Native host preferences](preferences.md) |
+| To distribute the binary | Check the Slint license for your application and the notices for its dependencies. [Distribution guide](distribution.md#application-binaries) |
 
 ## Divider accessibility modes
 
@@ -117,7 +140,11 @@ Applications that need the separator role can opt in to the pinned native semant
 
 ## Verify the package archive
 
-Run from a checkout with Rust 1.95 or newer, Node 24, and `tar` on `PATH`:
+Maintainers can reproduce the package checks from a checkout with Rust 1.95 or newer, Node 24 and `tar` on `PATH`.
+
+<details>
+<summary>Package verifier commands, fixture options and desktop probes</summary>
+
 
 ```sh
 node tools/check-consumer-package.mjs
@@ -146,3 +173,5 @@ The `--preferences` shortcut launches the `native-preferences` Cargo example wit
 Use `--linux-servers ARTIFACTS --divider-reference REFERENCE` to build the consumer and Divider matrix for isolated Weston and Xvfb servers. [Isolated Fedora display-server setup](https://github.com/recelilious/chrovelleaf/blob/main/docs/linux-servers.md)
 
 The archive, compilation intermediates and executable are private to each invocation. Set `CARGO_TARGET_DIR` to choose where the temporary build directories are created. Cargo still uses its registry cache and any configured compiler wrapper. Use a clean checkout and pass `--save-archive DIRECTORY` to retain a verified archive and print its SHA-256. Pass `--archive FILE` to use an already-created archive from the matching source revision. The verifier requires the same package version and distribution inventory. [Package and binary license audit](distribution.md)
+
+</details>

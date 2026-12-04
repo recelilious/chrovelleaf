@@ -1,4 +1,4 @@
-# Platform observations
+# Platform support and test results
 
 ## Platform support for preview 7
 
@@ -9,6 +9,13 @@
 | macOS | **Unsupported** | Cargo checked the public examples and library features for Intel and Apple Silicon targets from Fedora. Linking, launching and native input, rendering and accessibility on a Mac remain unverified. |
 
 These support levels apply to the preview 7 source archive and its optional extended bundle. The component index records the scope of each comparison and links to known differences. [Component index](components.md) · [Preview 7 verification](release-verification.md#source-preview-7-at-4afdc7c)
+
+### Find the evidence you need
+
+- **Choosing a control** — Open its family and expand the platform evidence for that import. [Component index](components.md)
+- **Running a Linux application** — Choose the Wayland or X11 backend and reproduce the first-window test. [Linux quick start](build.md#choose-a-linux-window-protocol)
+- **Evaluating a Mac target** — Review the target triples, features and limits of the cross-compilation checks. [Apple targets](#apple-targets)
+- **Comparing timing or accessibility** — The observations below give the display, renderer and test conditions for each result.
 
 ## Platform-specific observations
 

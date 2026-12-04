@@ -2030,6 +2030,17 @@
       "status": "in-progress",
       "acceptance": "Use an external archived source and independent file manager on both X servers. Record actual input and negotiated action, destination bytes or link identity, original files and terminal cleanup.",
       "resume": "Start from the working independent Thunar Copy and protocol-peer Move/Link fixtures in PR 315. Use exclusively generated disposable paths."
+    },
+    {
+      "id": "reader-docs",
+      "issue": 334,
+      "title": "Guide readers from the native control showcase to a working application",
+      "owner": "root",
+      "branch": "codex/reader-docs",
+      "needs": ["consumer"],
+      "status": "in-progress",
+      "acceptance": "Build the documented snippets in an external application, regenerate the family directory, audit packaged guide links, and verify original preview 7 media and redistribution credits.",
+      "resume": "The consumer snippets compiled on Windows. Native software rendering produced the PNG and GIF. Review the guide links and final archive before merging."
     }
   ],
   "reviews": [

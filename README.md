@@ -1,33 +1,56 @@
 # Chrovelleaf
 
-Chrovelleaf brings Adobe Spectrum 2 controls to native Slint applications. It exports 136 visual components and one collection data type from `@chrovelleaf`. Applications compile the UI with Rust and use winit at runtime.
+Native Spectrum 2 controls for **Rust and Slint**. Import buttons, menus, tables and date pickers into your own Slint UI. Your application owns the window and state, and runs on winit without a browser or JavaScript runtime.
 
-## Get started
+**[Build your first window](docs/build.md#build-the-first-window)** · [Browse the components](docs/components.md) · [Download preview 7](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-preview.7)
 
-Use the pinned Git dependency or download the Cargo source archive from **v0.1.0-preview.7**. The quick start builds a native window with a divider and a Save button. The component index lists each public import, its runnable example and known differences. [Quick start](docs/build.md) · [Component index](docs/components.md) · [GitHub prerelease and checksums](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-preview.7)
+<img src="https://raw.githubusercontent.com/recelilious/chrovelleaf/main/docs/media/preview.png" width="800" alt="Export settings in a native Slint app. PDF is selected, project metadata is checked and the progress bar shows the preview is complete.">
+
+[Watch the 7.5-second interaction (GIF)](https://raw.githubusercontent.com/recelilious/chrovelleaf/main/docs/media/interaction.gif) to see the radio buttons, checkbox, switch and export button in use. Both images use the preview 7 controls and Slint's software renderer on Windows. The example simulates export progress.
+
+## Use a control
+
+Register the library once in your Rust build script. Each Slint file can then import the controls it uses. Here the application changes the button label when the user activates it.
+
+```slint
+import { Button } from "@chrovelleaf";
+
+export component SaveButton inherits Button {
+    property <bool> saved;
+    text: root.saved ? "Saved" : "Save";
+    activated => { root.saved = true; }
+}
+```
+
+For preview 7, use the pinned Git dependency or unpack the Cargo source archive beside your application. The quick start shows both options. [Git setup](docs/build.md#build-the-first-window) · [Archive setup](docs/build.md#use-the-release-archive)
 
 ## Platform support for preview 7
 
-| Platform | Status | Verification |
+| Platform | Status | Tested environment |
 | --- | --- | --- |
-| Windows | **Supported** | The external consumer ran on Windows 11 x64 with winit and the software renderer. |
-| Linux | **Beta** | Fedora 44 ran Wayland and X11 clients through WSLg (Wayland and XWayland), and on private Weston and Xvfb displays. Physical Linux desktop testing is pending. |
-| macOS | **Unsupported** | Intel and Apple Silicon targets received Cargo compile checks only. |
+| Windows | **Supported** | Windows 11 x64, winit and the software renderer. |
+| Linux | **Beta** | Fedora 44 under WSLg (Wayland and XWayland), plus private Weston and Xvfb displays. Physical desktop testing is pending. |
+| macOS | **Unsupported** | Intel and Apple Silicon compile checks only. |
 
-The platform guide describes the tested environments and their limits. [Platform support and observations](https://github.com/recelilious/chrovelleaf/blob/main/docs/platform-gaps.md#platform-support-for-preview-7)
+[See the platform test conditions and known gaps](https://github.com/recelilious/chrovelleaf/blob/main/docs/platform-gaps.md#platform-support-for-preview-7)
 
-## Optional features
+## Explore the library
 
-The optional source bundle prepares a Cargo workspace with extended native accessibility and overlay behavior. It keeps the same Slint imports. For example, a modal can block assistive actions on an exiting toolbar while a second window stays interactive. [Prepare an extended workspace](https://github.com/recelilious/chrovelleaf/blob/main/docs/extended-workspace.md) · [Modal and toolbar comparison](https://github.com/recelilious/chrovelleaf/blob/main/docs/modal-collection-action.md)
-
-The optional `date-locale` feature supplies locale profiles and IANA time-zone resolution for date controls. [Date locale guide](docs/date-locale.md)
-
-Development continues on GitHub. [Project charter](https://github.com/recelilious/chrovelleaf/blob/main/docs/charter.md) · [Implementation schedule](https://github.com/recelilious/chrovelleaf/blob/main/project/schedule.json)
+| I want to… | Start here |
+| --- | --- |
+| Find a control or try its example | [136 visual controls and the Collection data model](docs/components.md) |
+| Follow the OS theme or accessibility preferences | [Native host preferences](docs/preferences.md) |
+| Localize dates and resolve time zones | [Date locale guide](docs/date-locale.md) |
+| Enable extended accessibility and overlay behavior | [Prepare an extended workspace](https://github.com/recelilious/chrovelleaf/blob/main/docs/extended-workspace.md) |
+| Ship an application | [License texts, attributions and binary distribution](docs/distribution.md) |
+| Contribute a fix or comparison | [Contribution guide](https://github.com/recelilious/chrovelleaf/blob/main/CONTRIBUTING.md) · [Project charter](https://github.com/recelilious/chrovelleaf/blob/main/docs/charter.md) |
 
 ## License and attribution
 
-Original Chrovelleaf material is licensed under [Apache-2.0](LICENSE). The generated theme includes values derived from Spectrum design data and React Spectrum S2. The package carries their licenses and attribution in [ui/generated/licenses](https://github.com/recelilious/chrovelleaf/tree/main/ui/generated/licenses). Adobe Spectrum is a design system by Adobe. Chrovelleaf is developed independently of Adobe and Slint. [Distribution audit and binary licensing](docs/distribution.md)
+The respective authors hold copyright in original Chrovelleaf code and documentation. The Apache License 2.0 permits use, modification and redistribution subject to its terms. [Project license](LICENSE)
+
+Chrovelleaf independently implements Adobe's Spectrum 2 design system. Adobe design data, derived styles and included icon geometry carry upstream copyright and attribution. Unicode locale data has its own notices. System fonts come from the host. Applications also need a Slint license appropriate to their use. [Third-party credits and redistribution guide](docs/distribution.md) · [Slint license options for binaries](docs/distribution.md#application-binaries)
 
 ## AI participation
 
-Codex assists with research, implementation, testing and review. The project records the responsible chat, acceptance conditions and verification evidence for each development task.
+Codex assists with research, implementation, testing and review. The project records task ownership, acceptance criteria and verification evidence in its [development schedule](https://github.com/recelilious/chrovelleaf/blob/main/project/schedule.json).
