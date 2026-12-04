@@ -1,8 +1,14 @@
 # Build a Chrovelleaf consumer
 
-Find import names, family APIs, runnable examples and platform verification in the [component index](components.md).
+This quick start builds a native window with a Save button using Rust, Slint 1.19.1 and winit. Use the Git revision shown below for preview 7, or unpack `chrovelleaf-0.1.0.crate` from the release assets. The archive extracts into `chrovelleaf-0.1.0/`. [Preview 7 downloads and checksums](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-preview.7) · [Component index](components.md)
 
-Start a Rust binary project with `cargo new --bin spectrum-example`. In that directory, create a `ui` folder beside `src`. Replace the empty `[dependencies]` table in `Cargo.toml` with the tables below. Set the Chrovelleaf path to a checkout or an unpacked `.crate`, or use the Git dependency in the following step.
+## Platform support
+
+**Windows is supported** for preview 7. The first window was tested on Windows 11 x64. **Linux is Beta**. Fedora WSLg ran the first window on Wayland and XWayland, and the full public API example also ran on private Weston and Xvfb displays. **macOS is unsupported**. Intel and Apple Silicon targets received compile checks only. [Platform support and observations](https://github.com/recelilious/chrovelleaf/blob/main/docs/platform-gaps.md#platform-support-for-preview-7)
+
+## Build the first window
+
+Start a Rust binary project with `cargo new --bin spectrum-example`. In that directory, create a `ui` folder beside `src`. Replace the empty `[dependencies]` table in `Cargo.toml` with the tables below. The path shown assumes a sibling checkout named `chrovelleaf`. For the unpacked archive, use `../chrovelleaf-0.1.0`. For Git, use the pinned dependency in the following step.
 
 ```toml
 [dependencies]

@@ -163,6 +163,10 @@ export function generateComponentIndex(root) {
     'Run the example commands from a source checkout. The linked example sources and repository guides point to reviewed revisions. ' +
       'The Cargo archive ships the library and selected guides.',
     '',
+    '**Preview 7 platform support** — Windows is supported. Linux is Beta, with Fedora WSLg Wayland and XWayland runs ' +
+      'and private Weston and Xvfb display tests. macOS is unsupported and has Intel and Apple Silicon compile checks only. ' +
+      link('docs/build.md', 'Quick start and platform support'),
+    '',
     'Each platform cell gives the strongest evidence recorded for that import. **Compiled** means the example built for that target. ' +
       '**Launched** adds a native window. **Behavior tested** records targeted checks. **Compared** records a comparison against the pinned S2 reference. ' +
       '**Untested** means the coverage matrix has no result for that import on that target. ' + link('docs/platform-gaps.md', 'Platform observations'),
