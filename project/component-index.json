@@ -1,5 +1,12 @@
 {
   "sourceRevision": "709aaee631e8752616f363e21e89ded01ea2ee62",
+  "directory": {
+    "Trigger an action": ["button", "actions", "transfer"],
+    "Enter or select a value": ["text-fields", "selection", "menus", "numbers", "dates", "colors"],
+    "Organize and navigate": ["collections", "tables", "cards", "navigation", "disclosure"],
+    "Present content": ["content", "artwork", "identity", "divider"],
+    "Show feedback or a dialog": ["indicators", "notifications", "overlays"]
+  },
   "additionalModules": {
     "ui/internal/glyph.slint": "artwork",
     "ui/overlays/focus-host.slint": "overlays"

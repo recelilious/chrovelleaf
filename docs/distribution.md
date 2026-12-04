@@ -1,4 +1,13 @@
-# Audit the Chrovelleaf distribution
+# Licensing and distribution
+
+The respective authors hold copyright in original Chrovelleaf code and documentation. The project licenses that work under Apache-2.0. This guide identifies what accompanies the library's source and what to review when shipping an application. [Project license](../LICENSE) · [Credits by source](#cargo-source-package) · [Application binaries](#application-binaries)
+
+## What to keep when redistributing
+
+- **The license.** Include a copy of the Apache License 2.0 when redistributing covered work or a derivative in source or object form. Include prominent notices in files you have modified.
+- **Original credits.** In distributed derivative source, retain pertinent copyright, patent, trademark and attribution notices. Where the work includes a NOTICE file, reproduce its applicable attribution notices in one of the forms allowed by section 4(d). [Apache License, section 4](https://www.apache.org/licenses/LICENSE-2.0#redistribution) · [Package inventory](../distribution-inventory.json)
+- **Third-party material.** Spectrum token data carries Adobe's 2024 copyright notice. The table below identifies the license and attribution files for derived styles, included icon paths and Unicode data. Adobe Spectrum is Adobe's design system. Chrovelleaf is an independent project. Section 6 of the Apache license describes the limited use of names and marks for attribution. [Adobe copyright notice](../ui/generated/licenses/spectrum-tokens.COPYRIGHT) · [Project license](../LICENSE)
+- **The application.** Choose the applicable Slint license and review the dependencies linked into your binary. Any fonts or images you bundle have their own terms. Chrovelleaf uses host fonts and does not ship Adobe Clean. [Slint options and binary review](#application-binaries)
 
 ## Cargo source package
 
@@ -11,8 +20,11 @@ The crate contains the Rust build helper, Slint sources, package guides and the 
 | React Spectrum S2 1.8.2 | Derived styles and the Add, Asterisk, Checkmark, Chevron, Cross and Dash geometries | [License](../ui/generated/licenses/react-spectrum-s2.LICENSE), [artwork notice](../ui/generated/licenses/spectrum-artwork.NOTICE), [number artwork notice](../ui/generated/licenses/spectrum-number-artwork.NOTICE) and [Chevron attribution](disclosure-contract.md) |
 | Adobe Spectrum CSS Workflow Icons | Search, AlertTriangle, InfoCircle, CheckmarkCircle, AlertDiamond and ChevronDown geometry | [License](../ui/generated/licenses/spectrum-workflow-icons.LICENSE), [artwork notice](../ui/generated/licenses/spectrum-artwork.NOTICE) and [notification provenance](notifications.md#geometry-and-artwork-provenance) |
 | Unicode ICU release 79.1rc and CLDR 49.0.0 | Localized menu search data generated with ICU4X datagen 2.4.0 | [ICU and CLDR notices](../data/menu-search-collation.LICENSE) |
+| Unicode CLDR (`date-locale` feature) | Locale profiles used by date and time controls | [Unicode license](../ui/generated/licenses/unicode-cldr.LICENSE) and [feature guide](date-locale.md) |
 
 The [distribution inventory](../distribution-inventory.json) assigns provenance to every archive member. It records upstream revisions, original SVG paths and Git blobs, corresponding license files, and reviewed content digests for generated Slint and Rust. The native preference palette mappings record their Chromium reference revision and source paths. The archived Slint paths carry the icon data. Source SVGs, downloadable fonts, binaries, examples, Chromium fixtures and local evidence stay in development or downstream applications.
+
+The README screenshot and animation show an original example layout with the packaged controls. They were rendered on Windows with the installed Segoe UI font. The images contain rendered pixels. The showcase does not distribute the font file.
 
 ### Reproduce the source audit
 
@@ -60,6 +72,14 @@ If both Git clients must read the same linked worktree, recent Git versions supp
 
 ## Application binaries
 
+The binary distributor chooses the Slint license for the linked application. Slint 1.19.1 identifies three options in its Cargo metadata.
+
+- **GPL-3.0-only.** Apply the GPLv3 distribution terms to the covered combined work and supply the license, notices and Corresponding Source by an applicable GPLv3 method. [Pinned GPLv3 text](https://github.com/slint-ui/slint/blob/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/LICENSES/GPL-3.0-only.txt)
+- **Slint Royalty-free Desktop, Mobile, and Web Applications License 2.0.** For a covered desktop application, follow the specified AboutSlint widget or easily discoverable public attribution-badge route. Review the restrictions on embedded systems, exposing Slint APIs and separate distribution of Slint. [Pinned royalty-free license](https://github.com/slint-ui/slint/blob/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/LICENSES/LicenseRef-Slint-Royalty-free-2.0.md)
+- **Slint Software License 3.0.** Apply the purchased plan and agreement that cover the version and use case, including applicable seat and embedded-device terms. [Pinned software license](https://github.com/slint-ui/slint/blob/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/LICENSES/LicenseRef-Slint-Software-3.0.md)
+
+### Runtime dependencies by feature
+
 The optional `native-preferences` feature resolves Slint 1.19.1 and a platform adapter. It uses mundy 0.2.3 (Apache-2.0) on Linux and macOS, and windows-sys 0.61.2 (MIT OR Apache-2.0) on Windows. The inventory records these reviewed direct dependency declarations. Include the adapter and its resolved dependencies in the binary review for the chosen platform. [Mundy package](https://docs.rs/crate/mundy/0.2.3) · [Windows bindings package](https://docs.rs/crate/windows-sys/0.61.2)
 
 The optional `file-dialog` feature uses RFD for platform pickers, raw-window-handle to associate the picker with a host window, and mime_guess for extension hints. The inventory lists the reviewed versions and licenses. [Transfer guide](transfer.md)
@@ -76,11 +96,7 @@ The optional `x11-drag-source` feature uses `x11rb` 0.13.2 and its Rust protocol
 
 The optional `date-locale` feature compiles a 6,754-byte CLDR Rust source subset with its Unicode-3.0 notice in the crate. Jiff 1.1.0 and Jiff TZDB 1.0.0 use `Unlicense OR MIT`. In the reviewed runtime graph Jiff also resolves Jiff Core 1.1.0 under the same license. The Jiff TZDB package embeds 207,040 bytes of IANA 2026f TZif data before linking. Retain the Unicode notice in the binary distribution and review the selected dependency license terms against the application's actual graph. [CLDR license](../ui/generated/licenses/unicode-cldr.LICENSE) · [Date locale contract](date-locale-contract.md)
 
-The binary distributor chooses the Slint license for the linked application. Slint 1.19.1 identifies three options in its Cargo metadata.
-
-- **GPL-3.0-only.** Apply the GPLv3 distribution terms to the covered combined work and supply the license, notices and Corresponding Source by an applicable GPLv3 method. [Pinned GPLv3 text](https://github.com/slint-ui/slint/blob/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/LICENSES/GPL-3.0-only.txt)
-- **Slint Royalty-free Desktop, Mobile, and Web Applications License 2.0.** For a covered desktop application, follow the specified AboutSlint widget or easily discoverable public attribution-badge route. Review the restrictions on embedded systems, exposing Slint APIs and separate distribution of Slint. [Pinned royalty-free license](https://github.com/slint-ui/slint/blob/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/LICENSES/LicenseRef-Slint-Royalty-free-2.0.md)
-- **Slint Software License 3.0.** Apply the purchased plan and agreement that cover the version and use case, including applicable seat and embedded-device terms. [Pinned software license](https://github.com/slint-ui/slint/blob/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/LICENSES/LicenseRef-Slint-Software-3.0.md)
+### Review the final application
 
 Use the application's final lockfile, target and feature set to review its graph. The commands below use the default Windows example features. Pass the same feature flags as the release build when they differ, such as `--no-default-features --features wayland` for a Wayland-only example.
 

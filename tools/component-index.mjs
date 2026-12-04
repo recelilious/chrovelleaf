@@ -106,6 +106,7 @@ function renderFamily(root, link, id, family, targets) {
   const lines = [
     '## ' + title,
     '',
+    ...(controls.length ? [controls.map(control => quoted(control.name)).join(', '), ''] : []),
     docs(api, 'Family API') + ' · ' + docs(verification, 'Verification guide') + ' · ' +
       docs(differences, 'Known differences') + ' · ' + link(exampleSource, 'Example source'),
     '',
@@ -118,7 +119,8 @@ function renderFamily(root, link, id, family, targets) {
     throw new Error('Missing runnable Cargo example for family ' + id + ': ' + manifest);
   }
   if (controls.length) {
-    lines.push('| Import | Slint API | ' + targets.map(target => targetNames[target]).join(' | ') + ' |',
+    lines.push('<details>', '<summary>Platform evidence for ' + title + '</summary>', '',
+      '| Import | Slint API | ' + targets.map(target => targetNames[target]).join(' | ') + ' |',
       '| --- | --- |' + ' --- |'.repeat(targets.length));
     for (const {name, kind, verification: checks} of controls) {
       const cells = targets.map(target => {
@@ -128,7 +130,7 @@ function renderFamily(root, link, id, family, targets) {
       });
       lines.push('| ' + [quoted(name), kind === 'component' ? 'Component' : 'Model (struct)', ...cells].join(' | ') + ' |');
     }
-    lines.push('');
+    lines.push('', '</details>', '');
   }
   if (additional.length) {
     const label = additional.length === 1 ? 'Additional native support component' : 'Additional native support components';
@@ -150,6 +152,19 @@ export function generateComponentIndex(root) {
     if (!Object.hasOwn(targetNames, target)) throw new Error('Unknown component index target: ' + target);
   }
   const families = collectFamilies(root, config, exported, controls);
+  const titles = new Map(families.map(([id, family]) => [id, family.title]));
+  const directory = [];
+  for (const [task, ids] of Object.entries(config.directory)) {
+    const links = [];
+    for (const id of ids) {
+      if (!titles.has(id)) continue;
+      const title = titles.get(id);
+      links.push('[' + title + '](#' + headingId(title) + ')');
+      titles.delete(id);
+    }
+    if (links.length) directory.push('| ' + task + ' | ' + links.join(' · ') + ' |');
+  }
+  if (titles.size) throw new Error('Missing component directory entries for ' + [...titles.keys()].join(', '));
   const components = families.flatMap(([, family]) => family.controls).filter(control => control.kind === 'component').length;
   const models = publicCount - components;
   const counts = components + ' components' + (models ? ' and ' + models + (models === 1 ? ' model struct' : ' model structs') : '');
@@ -160,20 +175,23 @@ export function generateComponentIndex(root) {
     'Import the names below from ' + quoted('@chrovelleaf') + '. The named Slint entry point covers ' +
       publicCount + ' of ' + total + ' pinned upstream entries through ' + counts + '. ' + link('docs/build.md', 'Build a consumer'),
     '',
-    'Run the example commands from a source checkout. The linked example sources and repository guides point to reviewed revisions. ' +
-      'The Cargo archive ships the library and selected guides.',
+    'Choose a family for its import names, runnable example and API guide. Run the commands from a source checkout.',
     '',
-    '**Preview 7 platform support** — Windows is supported. Linux is Beta, with Fedora WSLg Wayland and XWayland runs ' +
-      'and private Weston and Xvfb display tests. macOS is unsupported and has Intel and Apple Silicon compile checks only. ' +
+    '| I want to… | Component families |', '| --- | --- |', ...directory,
+    '',
+    '**Preview 7 platform support.** Windows is supported. Linux is Beta (WSLg Wayland and XWayland, private Weston and Xvfb). ' +
+      'macOS is unsupported (Intel and Apple Silicon compile checks only). ' +
       link('docs/build.md', 'Quick start and platform support'),
     '',
-    'Each platform cell gives the strongest evidence recorded for that import. **Compiled** means the example built for that target. ' +
-      '**Launched** adds a native window. **Behavior tested** records targeted checks. **Compared** records a comparison against the pinned S2 reference. ' +
-      '**Untested** means the coverage matrix has no result for that import on that target. ' + link('docs/platform-gaps.md', 'Platform observations'),
-    '',
-    'Known differences are linked separately for each family. The verification guides give conditions and comparison scope.',
-    '',
-    ...families.map(([, {title}]) => '- [' + title + '](#' + headingId(title) + ')'),
+    '<details>', '<summary>How to read the platform evidence in each family</summary>', '',
+    'Each cell gives the strongest evidence recorded for that import. The verification guide identifies the conditions and scope.', '',
+    '| Evidence | What was checked |', '| --- | --- |',
+    '| Compared | Compared with the pinned S2 reference under the recorded conditions. |',
+    '| Behavior tested | Targeted behavior checks passed. |',
+    '| Launched | A native window opened. |',
+    '| Compiled | The example compiled for the target. |',
+    '| Untested | The coverage matrix has no result for this import on that target. |', '',
+    link('docs/platform-gaps.md', 'Platform observations'), '', '</details>',
     '',
   ];
   for (const [id, family] of families) lines.push(...renderFamily(root, link, id, family, targets));

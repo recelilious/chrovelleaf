@@ -3,43 +3,47 @@
 
 Import the names below from `@chrovelleaf`. The named Slint entry point covers 137 of 137 pinned upstream entries through 136 components and 1 model struct. [Build a consumer](build.md)
 
-Run the example commands from a source checkout. The linked example sources and repository guides point to reviewed revisions. The Cargo archive ships the library and selected guides.
+Choose a family for its import names, runnable example and API guide. Run the commands from a source checkout.
 
-**Preview 7 platform support** — Windows is supported. Linux is Beta, with Fedora WSLg Wayland and XWayland runs and private Weston and Xvfb display tests. macOS is unsupported and has Intel and Apple Silicon compile checks only. [Quick start and platform support](build.md)
+| I want to… | Component families |
+| --- | --- |
+| Trigger an action | [Button](#button) · [Actions and toggle buttons](#actions-and-toggle-buttons) · [Drag, drop and file triggers](#drag-drop-and-file-triggers) |
+| Enter or select a value | [Text fields and forms](#text-fields-and-forms) · [Checkboxes, switches and radios](#checkboxes-switches-and-radios) · [Menus and pickers](#menus-and-pickers) · [Numeric fields and sliders](#numeric-fields-and-sliders) · [Calendars and date or time fields](#calendars-and-date-or-time-fields) · [Color fields and swatches](#color-fields-and-swatches) |
+| Organize and navigate | [Collections and list views](#collections-and-list-views) · [Table and tree views](#table-and-tree-views) · [Cards and select boxes](#cards-and-select-boxes) · [Navigation and tags](#navigation-and-tags) · [Disclosure, accordion and tabs](#disclosure-accordion-and-tabs) |
+| Present content | [Content, typography and provider](#content-typography-and-provider) · [Spectrum artwork](#spectrum-artwork) · [Avatars, badges and loading](#avatars-badges-and-loading) · [Divider](#divider) |
+| Show feedback or a dialog | [Progress indicators and meters](#progress-indicators-and-meters) · [Alerts and toasts](#alerts-and-toasts) · [Overlays, tooltips and dialogs](#overlays-tooltips-and-dialogs) |
 
-Each platform cell gives the strongest evidence recorded for that import. **Compiled** means the example built for that target. **Launched** adds a native window. **Behavior tested** records targeted checks. **Compared** records a comparison against the pinned S2 reference. **Untested** means the coverage matrix has no result for that import on that target. [Platform observations](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/docs/platform-gaps.md)
+**Preview 7 platform support.** Windows is supported. Linux is Beta (WSLg Wayland and XWayland, private Weston and Xvfb). macOS is unsupported (Intel and Apple Silicon compile checks only). [Quick start and platform support](build.md)
 
-Known differences are linked separately for each family. The verification guides give conditions and comparison scope.
+<details>
+<summary>How to read the platform evidence in each family</summary>
 
-- [Actions and toggle buttons](#actions-and-toggle-buttons)
-- [Spectrum artwork](#spectrum-artwork)
-- [Button](#button)
-- [Cards and select boxes](#cards-and-select-boxes)
-- [Collections and list views](#collections-and-list-views)
-- [Color fields and swatches](#color-fields-and-swatches)
-- [Content, typography and provider](#content-typography-and-provider)
-- [Calendars and date or time fields](#calendars-and-date-or-time-fields)
-- [Disclosure, accordion and tabs](#disclosure-accordion-and-tabs)
-- [Divider](#divider)
-- [Avatars, badges and loading](#avatars-badges-and-loading)
-- [Progress indicators and meters](#progress-indicators-and-meters)
-- [Menus and pickers](#menus-and-pickers)
-- [Navigation and tags](#navigation-and-tags)
-- [Alerts and toasts](#alerts-and-toasts)
-- [Numeric fields and sliders](#numeric-fields-and-sliders)
-- [Overlays, tooltips and dialogs](#overlays-tooltips-and-dialogs)
-- [Checkboxes, switches and radios](#checkboxes-switches-and-radios)
-- [Table and tree views](#table-and-tree-views)
-- [Text fields and forms](#text-fields-and-forms)
-- [Drag, drop and file triggers](#drag-drop-and-file-triggers)
+Each cell gives the strongest evidence recorded for that import. The verification guide identifies the conditions and scope.
+
+| Evidence | What was checked |
+| --- | --- |
+| Compared | Compared with the pinned S2 reference under the recorded conditions. |
+| Behavior tested | Targeted behavior checks passed. |
+| Launched | A native window opened. |
+| Compiled | The example compiled for the target. |
+| Untested | The coverage matrix has no result for this import on that target. |
+
+[Platform observations](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/docs/platform-gaps.md)
+
+</details>
 
 ## Actions and toggle buttons
+
+`ActionBar`, `ActionButton`, `ActionButtonGroup`, `ButtonGroup`, `CloseButton`, `Link`, `LinkButton`, `SegmentedControl`, `SegmentedControlItem`, `ToggleButton`, `ToggleButtonGroup`
 
 [Family API](actions.md#public-controls) · [Verification guide](actions.md#external-example-and-verification) · [Known differences](actions.md#known-differences) · [Example source](https://github.com/recelilious/chrovelleaf/tree/709aaee631e8752616f363e21e89ded01ea2ee62/examples/actions)
 
 ```sh
 cargo run --locked --manifest-path examples/actions/Cargo.toml
 ```
+
+<details>
+<summary>Platform evidence for Actions and toggle buttons</summary>
 
 | Import | Slint API | Windows | macOS | WSLg Wayland | WSLg XWayland | Native Linux Wayland | Native Linux X11 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -55,6 +59,8 @@ cargo run --locked --manifest-path examples/actions/Cargo.toml
 | `ToggleButton` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `ToggleButtonGroup` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 
+</details>
+
 ## Spectrum artwork
 
 [Family API](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/docs/artwork-contract.md) · [Verification guide](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/docs/artwork-contract.md#observed-platform-results) · [Known differences](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/docs/artwork-contract.md#other-artwork-and-the-font-audit) · [Example source](https://github.com/recelilious/chrovelleaf/tree/709aaee631e8752616f363e21e89ded01ea2ee62/examples/artwork)
@@ -67,23 +73,35 @@ cargo run --locked --manifest-path examples/artwork/Cargo.toml
 
 ## Button
 
+`Button`
+
 [Family API](button-contract.md) · [Verification guide](button.md#reproduction) · [Known differences](button.md#known-differences) · [Example source](https://github.com/recelilious/chrovelleaf/tree/709aaee631e8752616f363e21e89ded01ea2ee62/examples/consumer)
 
 ```sh
 cargo run --locked --manifest-path examples/consumer/Cargo.toml -- --button
 ```
 
+<details>
+<summary>Platform evidence for Button</summary>
+
 | Import | Slint API | Windows | macOS | WSLg Wayland | WSLg XWayland | Native Linux Wayland | Native Linux X11 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `Button` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 
+</details>
+
 ## Cards and select boxes
+
+`AssetCard`, `Card`, `CardPreview`, `CardView`, `CollectionCardPreview`, `ProductCard`, `SelectBox`, `SelectBoxGroup`, `UserCard`
 
 [Family API](cards-contract.md) · [Verification guide](cards.md#platform-results) · [Known differences](cards.md#known-differences) · [Example source](https://github.com/recelilious/chrovelleaf/tree/709aaee631e8752616f363e21e89ded01ea2ee62/examples/cards)
 
 ```sh
 cargo run --locked --manifest-path examples/cards/Cargo.toml
 ```
+
+<details>
+<summary>Platform evidence for Cards and select boxes</summary>
 
 | Import | Slint API | Windows | macOS | WSLg Wayland | WSLg XWayland | Native Linux Wayland | Native Linux X11 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -97,7 +115,11 @@ cargo run --locked --manifest-path examples/cards/Cargo.toml
 | `SelectBoxGroup` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `UserCard` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 
+</details>
+
 ## Collections and list views
+
+`Collection`, `ListView`, `ListViewItem`
 
 [Family API](collections.md#native-api) · [Verification guide](collections.md#comparison) · [Known differences](collections.md#known-differences) · [Example source](https://github.com/recelilious/chrovelleaf/tree/709aaee631e8752616f363e21e89ded01ea2ee62/examples/collections)
 
@@ -105,19 +127,29 @@ cargo run --locked --manifest-path examples/cards/Cargo.toml
 cargo run --locked --manifest-path examples/collections/Cargo.toml
 ```
 
+<details>
+<summary>Platform evidence for Collections and list views</summary>
+
 | Import | Slint API | Windows | macOS | WSLg Wayland | WSLg XWayland | Native Linux Wayland | Native Linux X11 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `Collection` | Model (struct) | Compared | Untested | Compared | Compared | Untested | Untested |
 | `ListView` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `ListViewItem` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 
+</details>
+
 ## Color fields and swatches
+
+`ColorArea`, `ColorField`, `ColorSlider`, `ColorSwatch`, `ColorSwatchPicker`, `ColorWheel`
 
 [Family API](colors-contract.md) · [Verification guide](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/docs/colors-verification.md) · [Known differences](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/docs/colors-verification.md#known-differences) · [Example source](https://github.com/recelilious/chrovelleaf/tree/709aaee631e8752616f363e21e89ded01ea2ee62/examples/colors-consumer)
 
 ```sh
 cargo run --locked --manifest-path examples/colors-consumer/Cargo.toml
 ```
+
+<details>
+<summary>Platform evidence for Color fields and swatches</summary>
 
 | Import | Slint API | Windows | macOS | WSLg Wayland | WSLg XWayland | Native Linux Wayland | Native Linux X11 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -128,13 +160,20 @@ cargo run --locked --manifest-path examples/colors-consumer/Cargo.toml
 | `ColorSwatchPicker` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `ColorWheel` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 
+</details>
+
 ## Content, typography and provider
+
+`CenterBaseline`, `Content`, `Footer`, `Header`, `Heading`, `Keyboard`, `LabeledValue`, `Provider`, `Text`
 
 [Family API](content-contract.md) · [Verification guide](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/docs/content-verification.md) · [Known differences](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/docs/content-verification.md#differences-and-platform-evidence) · [Example source](https://github.com/recelilious/chrovelleaf/tree/709aaee631e8752616f363e21e89ded01ea2ee62/examples/content-consumer)
 
 ```sh
 cargo run --locked --manifest-path examples/content-consumer/Cargo.toml
 ```
+
+<details>
+<summary>Platform evidence for Content, typography and provider</summary>
 
 | Import | Slint API | Windows | macOS | WSLg Wayland | WSLg XWayland | Native Linux Wayland | Native Linux X11 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -148,15 +187,22 @@ cargo run --locked --manifest-path examples/content-consumer/Cargo.toml
 | `Provider` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `Text` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 
+</details>
+
 **Additional native support components** `InlineContent`, `InlineText`.
 
 ## Calendars and date or time fields
+
+`Calendar`, `DateField`, `DatePicker`, `DateRangePicker`, `RangeCalendar`, `TimeField`
 
 [Family API](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/docs/dates-contract.md) · [Verification guide](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/docs/dates-verification.md#reproduction) · [Known differences](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/docs/dates-verification.md#known-differences) · [Example source](https://github.com/recelilious/chrovelleaf/tree/709aaee631e8752616f363e21e89ded01ea2ee62/examples/dates-consumer)
 
 ```sh
 cargo run --locked --manifest-path examples/dates-consumer/Cargo.toml
 ```
+
+<details>
+<summary>Platform evidence for Calendars and date or time fields</summary>
 
 | Import | Slint API | Windows | macOS | WSLg Wayland | WSLg XWayland | Native Linux Wayland | Native Linux X11 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -167,15 +213,22 @@ cargo run --locked --manifest-path examples/dates-consumer/Cargo.toml
 | `RangeCalendar` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `TimeField` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 
+</details>
+
 **Additional native support components** `DatePickerPopover`, `DateRangePickerPopover`.
 
 ## Disclosure, accordion and tabs
+
+`Accordion`, `AccordionItem`, `AccordionItemHeader`, `AccordionItemPanel`, `AccordionItemTitle`, `Disclosure`, `DisclosureHeader`, `DisclosurePanel`, `DisclosureTitle`, `Tab`, `TabList`, `TabPanel`, `Tabs`
 
 [Family API](disclosure-contract.md) · [Verification guide](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/docs/disclosure-verification.md) · [Known differences](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/docs/disclosure-verification.md#known-differences) · [Example source](https://github.com/recelilious/chrovelleaf/tree/709aaee631e8752616f363e21e89ded01ea2ee62/examples/disclosure)
 
 ```sh
 cargo run --locked --manifest-path examples/disclosure/Cargo.toml
 ```
+
+<details>
+<summary>Platform evidence for Disclosure, accordion and tabs</summary>
 
 | Import | Slint API | Windows | macOS | WSLg Wayland | WSLg XWayland | Native Linux Wayland | Native Linux X11 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -193,7 +246,11 @@ cargo run --locked --manifest-path examples/disclosure/Cargo.toml
 | `TabPanel` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `Tabs` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 
+</details>
+
 ## Divider
+
+`Divider`
 
 [Family API](divider.md#public-api) · [Verification guide](divider.md#local-platform-evidence) · [Known differences](divider.md#release-gaps) · [Example source](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/examples/consumer/examples/divider-matrix.rs)
 
@@ -201,17 +258,27 @@ cargo run --locked --manifest-path examples/disclosure/Cargo.toml
 cargo run --locked --manifest-path examples/consumer/Cargo.toml --example divider-matrix
 ```
 
+<details>
+<summary>Platform evidence for Divider</summary>
+
 | Import | Slint API | Windows | macOS | WSLg Wayland | WSLg XWayland | Native Linux Wayland | Native Linux X11 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `Divider` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 
+</details>
+
 ## Avatars, badges and loading
+
+`Avatar`, `AvatarGroup`, `Badge`, `IllustratedMessage`, `Image`, `ImageCoordinator`, `NotificationBadge`, `Skeleton`, `SkeletonCollection`, `StatusLight`
 
 [Family API](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/docs/identity.md) · [Verification guide](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/docs/identity-verification.md) · [Known differences](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/docs/identity-verification.md#observations-and-limits) · [Example source](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/examples/consumer/examples/identity-matrix.rs)
 
 ```sh
 cargo run --locked --manifest-path examples/consumer/Cargo.toml --example identity-matrix
 ```
+
+<details>
+<summary>Platform evidence for Avatars, badges and loading</summary>
 
 | Import | Slint API | Windows | macOS | WSLg Wayland | WSLg XWayland | Native Linux Wayland | Native Linux X11 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -226,7 +293,11 @@ cargo run --locked --manifest-path examples/consumer/Cargo.toml --example identi
 | `SkeletonCollection` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `StatusLight` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 
+</details>
+
 ## Progress indicators and meters
+
+`Meter`, `ProgressBar`, `ProgressCircle`
 
 [Family API](indicators-contract.md) · [Verification guide](indicators-verification.md) · [Known differences](indicators-verification.md#known-differences) · [Example source](https://github.com/recelilious/chrovelleaf/tree/709aaee631e8752616f363e21e89ded01ea2ee62/examples/indicators)
 
@@ -234,19 +305,29 @@ cargo run --locked --manifest-path examples/consumer/Cargo.toml --example identi
 cargo run --locked --manifest-path examples/indicators/Cargo.toml
 ```
 
+<details>
+<summary>Platform evidence for Progress indicators and meters</summary>
+
 | Import | Slint API | Windows | macOS | WSLg Wayland | WSLg XWayland | Native Linux Wayland | Native Linux X11 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `Meter` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `ProgressBar` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `ProgressCircle` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 
+</details>
+
 ## Menus and pickers
+
+`ActionMenu`, `Autocomplete`, `ComboBox`, `ComboBoxItem`, `ComboBoxSection`, `Menu`, `MenuItem`, `MenuSection`, `MenuTrigger`, `Picker`, `PickerItem`, `PickerSection`, `SubmenuTrigger`, `UnavailableMenuItemTrigger`
 
 [Family API](menus-contract.md) · [Verification guide](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/docs/menus-verification.md#reproduce) · [Known differences](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/docs/menus-verification.md#known-differences) · [Example source](https://github.com/recelilious/chrovelleaf/tree/709aaee631e8752616f363e21e89ded01ea2ee62/examples/menus-consumer)
 
 ```sh
 cargo run --locked --manifest-path examples/menus-consumer/Cargo.toml
 ```
+
+<details>
+<summary>Platform evidence for Menus and pickers</summary>
 
 | Import | Slint API | Windows | macOS | WSLg Wayland | WSLg XWayland | Native Linux Wayland | Native Linux X11 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -265,15 +346,22 @@ cargo run --locked --manifest-path examples/menus-consumer/Cargo.toml
 | `SubmenuTrigger` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `UnavailableMenuItemTrigger` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 
+</details>
+
 **Additional native support component** `MenuViewport`.
 
 ## Navigation and tags
+
+`Breadcrumb`, `Breadcrumbs`, `SideNav`, `SideNavHeader`, `SideNavItem`, `SideNavItemContent`, `SideNavItemLink`, `SideNavPanel`, `SideNavSection`, `Tag`, `TagGroup`
 
 [Family API](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/docs/navigation-contract.md) · [Verification guide](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/docs/navigation-verification.md) · [Known differences](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/docs/navigation-verification.md#known-differences) · [Example source](https://github.com/recelilious/chrovelleaf/tree/709aaee631e8752616f363e21e89ded01ea2ee62/examples/navigation)
 
 ```sh
 cargo run --locked --manifest-path examples/navigation/Cargo.toml
 ```
+
+<details>
+<summary>Platform evidence for Navigation and tags</summary>
 
 | Import | Slint API | Windows | macOS | WSLg Wayland | WSLg XWayland | Native Linux Wayland | Native Linux X11 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -289,7 +377,11 @@ cargo run --locked --manifest-path examples/navigation/Cargo.toml
 | `Tag` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `TagGroup` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 
+</details>
+
 ## Alerts and toasts
+
+`InlineAlert`, `ToastContainer`
 
 [Family API](notifications-contract.md) · [Verification guide](notifications.md#comparison-commands) · [Known differences](notifications.md#known-differences) · [Example source](https://github.com/recelilious/chrovelleaf/tree/709aaee631e8752616f363e21e89ded01ea2ee62/examples/notifications)
 
@@ -297,12 +389,19 @@ cargo run --locked --manifest-path examples/navigation/Cargo.toml
 cargo run --locked --manifest-path examples/notifications/Cargo.toml
 ```
 
+<details>
+<summary>Platform evidence for Alerts and toasts</summary>
+
 | Import | Slint API | Windows | macOS | WSLg Wayland | WSLg XWayland | Native Linux Wayland | Native Linux X11 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `InlineAlert` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `ToastContainer` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 
+</details>
+
 ## Numeric fields and sliders
+
+`NumberField`, `RangeSlider`, `Slider`
 
 [Family API](numbers-contract.md) · [Verification guide](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/docs/numbers-verification.md) · [Known differences](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/docs/numbers-verification.md#known-differences) · [Example source](https://github.com/recelilious/chrovelleaf/tree/709aaee631e8752616f363e21e89ded01ea2ee62/examples/numbers)
 
@@ -310,19 +409,29 @@ cargo run --locked --manifest-path examples/notifications/Cargo.toml
 cargo run --locked --manifest-path examples/numbers/Cargo.toml
 ```
 
+<details>
+<summary>Platform evidence for Numeric fields and sliders</summary>
+
 | Import | Slint API | Windows | macOS | WSLg Wayland | WSLg XWayland | Native Linux Wayland | Native Linux X11 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `NumberField` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `RangeSlider` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `Slider` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 
+</details>
+
 ## Overlays, tooltips and dialogs
+
+`AlertDialog`, `ContextualHelp`, `ContextualHelpPopover`, `CustomDialog`, `Dialog`, `DialogContainer`, `DialogTrigger`, `FullscreenDialog`, `Popover`, `Tooltip`, `TooltipTrigger`
 
 [Family API](overlays-contract.md) · [Verification guide](overlays.md#local-platform-evidence) · [Known differences](overlays.md#comparison-scope-and-known-differences) · [Example source](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/examples/consumer/examples/overlays.rs)
 
 ```sh
 cargo run --locked --manifest-path examples/consumer/Cargo.toml --example overlays -- --demo dialog
 ```
+
+<details>
+<summary>Platform evidence for Overlays, tooltips and dialogs</summary>
 
 | Import | Slint API | Windows | macOS | WSLg Wayland | WSLg XWayland | Native Linux Wayland | Native Linux X11 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -338,15 +447,22 @@ cargo run --locked --manifest-path examples/consumer/Cargo.toml --example overla
 | `Tooltip` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `TooltipTrigger` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 
+</details>
+
 **Additional native support components** `TooltipTimingScope`, `OverlayFocusBackground`, `OverlayFocusHost`.
 
 ## Checkboxes, switches and radios
+
+`Checkbox`, `CheckboxGroup`, `Radio`, `RadioGroup`, `Switch`
 
 [Family API](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/docs/selection-contract.md) · [Verification guide](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/docs/selection-verification.md) · [Known differences](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/docs/selection-verification.md#indicator-regression-check) · [Example source](https://github.com/recelilious/chrovelleaf/tree/709aaee631e8752616f363e21e89ded01ea2ee62/examples/selection)
 
 ```sh
 cargo run --locked --manifest-path examples/selection/Cargo.toml
 ```
+
+<details>
+<summary>Platform evidence for Checkboxes, switches and radios</summary>
 
 | Import | Slint API | Windows | macOS | WSLg Wayland | WSLg XWayland | Native Linux Wayland | Native Linux X11 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -356,13 +472,20 @@ cargo run --locked --manifest-path examples/selection/Cargo.toml
 | `RadioGroup` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `Switch` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 
+</details>
+
 ## Table and tree views
+
+`Cell`, `Column`, `EditableCell`, `Row`, `TableBody`, `TableFooter`, `TableHeader`, `TableView`, `TreeView`, `TreeViewItem`, `TreeViewItemContent`, `TreeViewLoadMoreItem`
 
 [Family API](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/docs/tables-contract.md) · [Verification guide](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/docs/tables-verification.md) · [Known differences](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/docs/tables-verification.md#known-differences) · [Example source](https://github.com/recelilious/chrovelleaf/tree/709aaee631e8752616f363e21e89ded01ea2ee62/examples/tables)
 
 ```sh
 cargo run --locked --manifest-path examples/tables/Cargo.toml
 ```
+
+<details>
+<summary>Platform evidence for Table and tree views</summary>
 
 | Import | Slint API | Windows | macOS | WSLg Wayland | WSLg XWayland | Native Linux Wayland | Native Linux X11 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -379,13 +502,20 @@ cargo run --locked --manifest-path examples/tables/Cargo.toml
 | `TreeViewItemContent` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `TreeViewLoadMoreItem` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 
+</details>
+
 ## Text fields and forms
+
+`Form`, `SearchField`, `TextArea`, `TextField`
 
 [Family API](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/docs/text-fields-contract.md) · [Verification guide](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/docs/text-fields-verification.md) · [Known differences](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/docs/text-fields-verification.md#results) · [Example source](https://github.com/recelilious/chrovelleaf/tree/709aaee631e8752616f363e21e89ded01ea2ee62/examples/text-fields)
 
 ```sh
 cargo run --locked --manifest-path examples/text-fields/Cargo.toml
 ```
+
+<details>
+<summary>Platform evidence for Text fields and forms</summary>
 
 | Import | Slint API | Windows | macOS | WSLg Wayland | WSLg XWayland | Native Linux Wayland | Native Linux X11 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -394,7 +524,11 @@ cargo run --locked --manifest-path examples/text-fields/Cargo.toml
 | `TextArea` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `TextField` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 
+</details>
+
 ## Drag, drop and file triggers
+
+`DragPreview`, `DropZone`, `FileTrigger`
 
 [Family API](transfer-contract.md) · [Verification guide](transfer.md#local-platform-evidence) · [Known differences](transfer.md#known-differences) · [Example source](https://github.com/recelilious/chrovelleaf/tree/709aaee631e8752616f363e21e89ded01ea2ee62/examples/transfer)
 
@@ -402,8 +536,13 @@ cargo run --locked --manifest-path examples/text-fields/Cargo.toml
 cargo run --locked --manifest-path examples/transfer/Cargo.toml --features chooser
 ```
 
+<details>
+<summary>Platform evidence for Drag, drop and file triggers</summary>
+
 | Import | Slint API | Windows | macOS | WSLg Wayland | WSLg XWayland | Native Linux Wayland | Native Linux X11 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `DragPreview` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `DropZone` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 | `FileTrigger` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
+
+</details>
