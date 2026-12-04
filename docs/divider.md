@@ -187,12 +187,13 @@ workspace. [Opt-in setup, licensing and evidence](https://github.com/recelilious
 Live fractional display scaling, physical display presentation, physical
 Linux desktop and macOS rendering, and assistive technology behavior outside
 the tested UI Automation and AT-SPI trees remain unverified. The offscreen
-cap comparison below covers synthetic fractional scale changes.
+tests below cover synthetic fractional scale changes.
 
 ## Rounded-cap rasterization
 
-The shipped Divider uses Slint's rounded Rectangle. The experiment compared
-that primitive with a filled Path using four quarter arcs and a round-capped
+The shipped Divider uses Slint's rounded Rectangle. The original experiment
+used the unsnapped geometry from before the [placement correction](#straight-body-placement)
+and compared the rounded Rectangle with a filled Path using four quarter arcs and a round-capped
 Path stroke. All three use the same logical capsule bounds and one paint
 operation. The renderer is Slint 1.19.1 software, hosted in a
 `MinimalSoftwareWindow` on Windows 11 x64 build 26200.8655. The reference is
@@ -226,10 +227,10 @@ orientation and paint mode.
 | S size, all scales and positions, mean | 13.30 | 11.43 | 11.46 |
 
 At aligned 2× the solid regions agree within one channel value, and the
-round ends account for the 24 and 23 maxima. With a shifted origin, the
-straight region can reach a 216-channel difference as well. The 2× light
-L cross-section in the report shows Chromium painting eight rows one device
-pixel below all three Slint methods. The higher shifted maxima therefore
+round ends account for the 24 and 23 maxima. Before the placement correction,
+a shifted origin could produce a 216-channel difference in the straight region.
+The original 2× light L cross-section shows Chromium painting eight rows one
+device pixel below all three unsnapped Slint methods. The higher shifted maxima therefore
 include pixel placement as well as edge coverage. The paths improve some
 aligned and S-size cap samples, while their higher shifted errors and
 higher aligned 2× cap errors favor retaining the rounded Rectangle across
@@ -244,4 +245,72 @@ $out = Join-Path (Resolve-Path .project-local) divider-cap
 node reference/capture.mjs --verify --divider-caps "$out/browser"
 cargo run --locked --manifest-path examples/consumer/Cargo.toml --features divider-caps --example divider-caps -- "$out/native"
 node tools/compare-divider-caps.mjs "$out/browser" "$out/native" "$out/report.json"
+```
+
+## Straight-body placement
+
+S2 assigns fixed 1, 2 and 4 CSS px cross-axis sizes and a full CSS border
+radius. The pinned Blink rounded-background path takes the accumulated
+layout rectangle and snaps its two edges on each axis before rasterizing at
+device scale. The Slint software renderer scales the logical rectangle first
+and rounds the clipped physical rectangle. At logical origin 8.5 and scale 2,
+these orders put the two straight bands at 18 and 17 device pixels,
+respectively. [S2 Divider](https://github.com/adobe/react-spectrum/blob/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2/src/Divider.tsx) · [Blink rounded background](https://github.com/chromium/chromium/blob/141.0.7390.37/third_party/blink/renderer/core/paint/box_painter_base.cc#L1070-L1083) · [Blink edge rounding](https://github.com/chromium/chromium/blob/141.0.7390.37/third_party/blink/renderer/core/layout/geometry/physical_rect.h#L158-L166) · [Slint software renderer](https://github.com/slint-ui/slint/blob/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/internal/renderers/software/lib.rs)
+
+Divider rounds the window-relative logical edges of its painted child. The
+renderer then applies the active window scale. The outer item retains its
+requested position, stretch and thickness. The child keeps its original
+geometry if its major span is shorter than 4 logical px, the largest Divider
+thickness, where rounding a very short length can materially change the
+cap geometry.
+
+The Windows offscreen software sweep compares both themes, both orientations,
+all three sizes and the six regular and static color contexts at five scales.
+Each profile uses the same retained Slint component for a scale round trip.
+In addition to the aligned control and the short 2.75 px case, the reference
+captures independent 0.5 px X and Y shifts and nested layout offsets totaling
+0.375 px X and 0.625 px Y. The nested profile adds 0.375 px to the major span
+to exercise far-edge rounding. The browser recorder saves measured CSS bounds
+alongside the PNGs. The straight-body probe converts cross-section coverage
+to physical edges and checks native placement against the nearest device
+edges of measured Chromium coverage. It also checks the half-coverage cap
+footprint at integer scales, and rejects a one-device-pixel translation of
+the native 2× straight section in both orientations.
+
+| Scale | Long swatches with a wrong straight device edge, before → after (out of 288) | Worst straight-body sRGB channel difference, before → after |
+| --- | ---: | ---: |
+| 1 | 0 → 0 | 1 → 1 |
+| 1.25 | 84 → 0 | 55 → 55 |
+| 1.5 | 144 → 0 | 217 → 109 |
+| 2 | 144 → 0 | 217 → 1 |
+| 3 | 144 → 0 | 217 → 1 |
+
+The five-scale sweep verified 1,440 long swatches and preserved 20 full
+aligned and short snapshots byte for byte. The cap antialiasing differences
+reported for the original aligned 2× matrix still apply. At 1.25× and 1.5×,
+Chromium blends partial edge pixels and the Slint software straight band is
+device-pixel quantized. In these samples the largest remaining inferred
+edge difference was 0.5152 device px, including 8-bit coverage estimation.
+This comparison covers axis-aligned layout. Transformed or composited
+ancestors, physical per-monitor scale changes, other renderers and platforms
+outside Windows were untested in the placement sweep.
+
+Reproduce using the pinned browser dependencies and Windows developer
+PowerShell. Set the Cargo target cache to a suitable local path.
+
+```powershell
+$projectRoot = Split-Path -Parent (git rev-parse --path-format=absolute --git-common-dir)
+$out = Join-Path $projectRoot '.project-local/divider-placement'
+node reference/capture.mjs --verify --divider-placement "$out/browser"
+cargo run --locked --manifest-path examples/consumer/Cargo.toml --features divider-caps --example divider-caps -- --placement "$out/native"
+node tools/compare-divider-placement.mjs "$out/browser" "$out/native" "$out/report.json"
+pwsh -NoProfile -File tools/check-divider-windows.ps1 -VerifyPlacement
+```
+
+The archive verifier can exercise the same placement fixture against the
+public Divider copied from the extracted Cargo archive.
+
+```powershell
+node tools/check-consumer-package.mjs --fixture consumer --features divider-caps --example divider-caps --run -- --placement "$out/archived"
+node tools/compare-divider-placement.mjs "$out/browser" "$out/archived" "$out/archived-report.json"
 ```

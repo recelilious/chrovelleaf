@@ -38,11 +38,31 @@ export component Divider inherits Rectangle {
     // Slint 1.19.1 cannot expose a separator or its orientation (docs/divider.md).
     accessible-role: none;
 
+    private property <length> paint-width: vertical ? thickness : self.width;
+    private property <length> paint-height: vertical ? self.height : thickness;
+    private property <length> paint-x: (self.width - paint-width) / 2;
+    private property <length> paint-y: (self.height - paint-height) / 2;
+    private property <length> window-x: self.absolute-position.x + paint-x;
+    private property <length> window-y: self.absolute-position.y + paint-y;
+
+    // Match Blink's logical box edges before the renderer applies the display scale.
+    // Short separators can be mostly cap, so keep their requested paint geometry.
+    private property <bool> snap-edges: (vertical ? self.height : self.width) >= SpectrumTokens.divider-thickness-l;
+
+    pure function snap-edge(edge: length) -> length {
+        return Math.floor(edge / 1px + 0.5) * 1px;
+    }
+
+    private property <length> snapped-x: snap-edge(window-x);
+    private property <length> snapped-y: snap-edge(window-y);
+
     Rectangle {
-        width: root.vertical ? root.thickness : parent.width;
-        height: root.vertical ? parent.height : root.thickness;
-        x: (parent.width - self.width) / 2;
-        y: (parent.height - self.height) / 2;
+        x: root.paint-x + (root.snap-edges ? root.snapped-x - root.window-x : 0px);
+        y: root.paint-y + (root.snap-edges ? root.snapped-y - root.window-y : 0px);
+        width: root.snap-edges ? root.snap-edge(root.window-x + root.paint-width) - root.snapped-x
+            : root.paint-width;
+        height: root.snap-edges ? root.snap-edge(root.window-y + root.paint-height) - root.snapped-y
+            : root.paint-height;
         background: ChrovelleafTheme.forced-colors ? ChrovelleafTheme.button-border
             : root.static-color == StaticColor.none ? root.regular-color : root.overlay-color;
         border-radius: min(self.width, self.height) * SpectrumTokens.corner-radius-full;
