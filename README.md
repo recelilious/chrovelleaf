@@ -1,6 +1,6 @@
 # Chrovelleaf
 
-Native Spectrum 2 controls for **Rust and Slint**. Import buttons, menus, tables and date pickers into your own Slint UI. Your application owns the window and state, and runs on winit without a browser or JavaScript runtime.
+Native controls based on [Adobe's Spectrum 2](#adobe-spectrum-2-sources) for **Rust and Slint**. Import buttons, menus, tables and date pickers into your own Slint UI. Your application owns the window and state, and runs on winit without a browser or JavaScript runtime.
 
 **[Build your first window](docs/build.md#build-the-first-window)** · [Browse the components](docs/components.md) · [Download preview 7](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-preview.7)
 
@@ -45,11 +45,20 @@ For preview 7, use the pinned Git dependency or unpack the Cargo source archive 
 | Ship an application | [License texts, attributions and binary distribution](docs/distribution.md) |
 | Contribute a fix or comparison | [Contribution guide](https://github.com/recelilious/chrovelleaf/blob/main/CONTRIBUTING.md) · [Project charter](https://github.com/recelilious/chrovelleaf/blob/main/docs/charter.md) |
 
+## Adobe Spectrum 2 sources
+
+Chrovelleaf is an independent implementation of Adobe's Spectrum 2 design system. Preview 7 uses the following official Adobe sources.
+
+| Official repository | How Chrovelleaf uses it | Pinned source |
+| --- | --- | --- |
+| [adobe/react-spectrum](https://github.com/adobe/react-spectrum) | We compare native controls against the S2 components for appearance, keyboard interaction, focus and motion. | [`@react-spectrum/s2` 1.8.2](https://github.com/adobe/react-spectrum/tree/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2) |
+| [adobe/spectrum-design-data](https://github.com/adobe/spectrum-design-data) | We generate native theme values from Adobe's tokens for color, spacing, typography and corner radii. | [`@adobe/spectrum-tokens` 15.9.1](https://github.com/adobe/spectrum-design-data/tree/a7c33c00c13b543ab75f71e0bd0360a1fed394a3/packages/tokens) |
+
 ## License and attribution
 
 The respective authors hold copyright in original Chrovelleaf code and documentation. The Apache License 2.0 permits use, modification and redistribution subject to its terms. [Project license](LICENSE)
 
-Chrovelleaf independently implements Adobe's Spectrum 2 design system. Adobe design data, derived styles and included icon geometry carry upstream copyright and attribution. Unicode locale data has its own notices. System fonts come from the host. Applications also need a Slint license appropriate to their use. [Third-party credits and redistribution guide](docs/distribution.md) · [Slint license options for binaries](docs/distribution.md#application-binaries)
+Adobe design data, derived styles and included icon geometry carry upstream copyright and attribution. Unicode locale data has its own notices. System fonts come from the host. Applications also need a Slint license appropriate to their use. [Third-party credits and redistribution guide](docs/distribution.md) · [Slint license options for binaries](docs/distribution.md#application-binaries)
 
 ## AI participation
 
