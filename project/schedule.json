@@ -2056,9 +2056,10 @@
         "selection",
         "native-semantics"
       ],
-      "status": "in-progress",
+      "status": "done",
+      "pr": 339,
       "acceptance": "Ship general Windows consumer scheduling through the pinned overlay, preserve native input and accessibility, and verify normal-motion performance against spectrum-rune with independent workloads.",
-      "resume": "Validate the staged external consumer on Windows with real UI Automation, native input, ordinary activity and sustained bulk updates."
+      "resume": "Passed native UI Automation, input and packaged consumer checks on Windows. Presentation latency improved across all measured workloads, with higher CPU use and fewer distinct updates during sustained bulk activity."
     }
   ],
   "reviews": [
