@@ -2037,11 +2037,29 @@
       "title": "Guide readers from the native control showcase to a working application",
       "owner": "root",
       "branch": "codex/reader-docs",
-      "needs": ["consumer"],
+      "needs": [
+        "consumer"
+      ],
       "status": "done",
       "pr": 335,
       "acceptance": "Build the documented snippets in an external application, regenerate the family directory, audit packaged guide links, and verify original preview 7 media and redistribution credits.",
       "resume": "PR 335 rebuilt both snippets on Windows, verified all 137 directory entries and audited the source package. The native showcase exercised four pointer interactions and one export callback."
+    },
+    {
+      "id": "windows-desktop-performance",
+      "issue": 338,
+      "title": "Keep Windows desktop consumers responsive under native accessibility traffic",
+      "owner": "root",
+      "branch": "codex/windows-desktop-performance",
+      "needs": [
+        "performance",
+        "selection",
+        "native-semantics"
+      ],
+      "status": "done",
+      "pr": 339,
+      "acceptance": "Ship general Windows consumer scheduling through the pinned overlay, preserve native input and accessibility, and verify normal-motion performance against spectrum-rune with independent workloads.",
+      "resume": "Passed native UI Automation, input and packaged consumer checks on Windows. Presentation latency improved across all measured workloads, with higher CPU use and fewer distinct updates during sustained bulk activity."
     }
   ],
   "reviews": [
