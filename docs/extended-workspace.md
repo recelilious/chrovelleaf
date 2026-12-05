@@ -27,6 +27,10 @@ cargo build --offline --locked --config /path/to/extended/cargo-overlay.toml --p
 
 Use the application's member `Cargo.toml` to select it directly, or pass the workspace root manifest and `--package` with the application package name. A virtual root requires `--package`. The verifier requires Slint, winit and accessibility in the selected target's normal dependency tree. It also checks that the selected app's `slint-build` build dependency reaches the prepared compiler. Run verification with the native target and the feature flags used by that package. Resolve version conflicts, conflicting Cargo overrides or an out-of-date workspace lock before building the extended application. The standard crate can still be used with stock Slint through the normal Cargo and Slint import configuration. [Cargo package selection](https://doc.rust-lang.org/cargo/commands/cargo-tree.html#package-selection)
 
+## Windows runtime behavior
+
+On Windows, the prepared Winit backend gives pending redraws a chance to run between application callbacks and budgets bulk UI Automation toggle delivery on the window thread. The native paint path continues to handle native damage, and the application continues to choose its renderer. Prepared builds using Skia reuse common solid-color shaders on Windows. The normal widget import, host-selected motion settings and native provider queries remain in use. [Native semantics and scheduling](native-semantics.md#windows-event-scheduling)
+
 ## Redistribution records
 
 Keep the exact release bundle and its digest, the workspace lock and build configuration, the input archive identities, the prepared source and modification notices, and the license texts applicable to the resulting application. Select the upstream Slint license that covers the distribution and supply any corresponding source and attribution it requires. The bundle's reviewed deltas and pinned inputs reconstruct the modified dependencies. Retain the application's own source and build instructions with any corresponding-source distribution. [Cargo patch behavior](https://doc.rust-lang.org/cargo/reference/overriding-dependencies.html#the-patch-section)

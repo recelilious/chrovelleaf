@@ -41,7 +41,7 @@ function extract(archive, dir) {
 
 function writeNotice(path, revision, changes) {
   writeFileSync(join(path, 'CHROVELLEAF-PATCH.md'),
-    'Chrovelleaf modified this source for the optional native semantics overlay on 2026-12-02.\n'
+    'Chrovelleaf modified this source for the optional native semantics overlay, updated on 2026-12-06.\n'
     + 'Original Git revision: ' + revision + '\n'
     + 'Modified files: ' + [...new Set(changes.map(([file]) => file))].join(', ') + '\n');
 }
