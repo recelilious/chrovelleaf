@@ -4,7 +4,7 @@ import {copyFileSync, mkdtempSync, readFileSync, realpathSync, rmSync} from 'nod
 import {tmpdir} from 'node:os';
 import {basename, join} from 'node:path';
 import {isMain} from '../is-main.mjs';
-import {sha256} from './inventory.mjs';
+import {sha256, verifySourceEndings} from './inventory.mjs';
 
 export function verifyRebuild(revision, retained, rebuilt, retainedAudit, rebuiltAudit) {
   assert.equal(retainedAudit.sourceRevision, revision, 'The archive identifies another checkout revision');
@@ -21,20 +21,6 @@ export function verifyDryRun(retained, dryRun, output) {
   const yanked = output.match(/^warning: package .+ is yanked in registry .+$/gm);
   if (yanked) throw Error('Cargo reported yanked dependencies:\n' + yanked.join('\n'));
   assert(dryRun.equals(retained), 'The registry dry-run archive differs from the retained bytes');
-}
-
-export function verifySourceEndings(files, listing) {
-  // Cargo packages the tracked manifest as Cargo.toml.orig alongside its normalized manifest.
-  const sources = new Set(files.map(({path}) => path === 'Cargo.toml.orig' ? 'Cargo.toml' : path));
-  const stale = [];
-  for (const record of listing.split('\0')) {
-    const tab = record.indexOf('\t');
-    const path = record.slice(tab + 1);
-    if (sources.has(path) && /\bw\/(?:crlf|mixed)\s+attr\/.*\beol=lf\s*$/.test(record.slice(0, tab))) {
-      stale.push(path);
-    }
-  }
-  if (stale.length) throw Error('Use a fresh checkout. Expected LF in packaged sources:\n' + stale.join('\n'));
 }
 
 export function auditEnvironment(env) {

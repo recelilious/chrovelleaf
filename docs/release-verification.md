@@ -4,6 +4,8 @@
 
 The [development snapshot](https://github.com/recelilious/chrovelleaf/tree/c287df81fa5d2493015cc54375a151784f2f3526) produced a 173-file Cargo archive on Windows 11. It measured 817,125 bytes with SHA-256 `1409e37e28b0058d290f64017a381abcb73b9c98c561fb3ff4be42615fda42c2`. For preview 7, use the checksums on the [release page](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-preview.7).
 
+This quick-start archive came from a clean Git working tree that still had CRLF endings in 68 packaged files. Another Windows checkout of the same commit produced SHA-256 `565431c53de9538218fd67406858f198c70513703d72560fa8ce994b4e337bb2`. Comparing all 173 payloads confirmed that only these line endings differed. The second copy of each affected file matched the Git blob byte for byte. Use the [source reproduction procedure](distribution.md#reproduce-the-same-source-archive-on-windows-and-fedora) for release candidates.
+
 A fresh external application used the code blocks from the packaged quick start and the documented path dependency. Cargo metadata confirmed that the build dependency resolved to the extracted crate. The locked offline build used Slint 1.19.1, winit and the software renderer.
 
 The [Windows probe](build.md#verify-the-first-window-on-windows) verified keyboard focus and a stable UI Automation identity as **Save** changed to **Saved**. A separate run confirmed the application was in the foreground before sending a simulated Space through the Windows input queue. Both runs used UI Automation to focus the button. They did not test physical keyboard input or traversal with Tab.

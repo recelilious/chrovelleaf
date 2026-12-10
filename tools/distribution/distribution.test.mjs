@@ -1,15 +1,32 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { cargoExecutable, checkPublicPages, parseConsumerOptions, selectExecutable } from './consumer.mjs';
+import { cargoExecutable, checkPublicPages, parseConsumerOptions, selectExecutable, verifyConsumer } from './consumer.mjs';
 import { checkMembers, checkPackagedGuides, checkProvenance } from './inventory.mjs';
 import { relocateManifest } from './manifest.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const inventory = () => JSON.parse(readFileSync(join(root, 'distribution-inventory.json'), 'utf8'));
+
+test('saving an archive rejects stale LF sources before invoking Cargo even with a clean index', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'chrovelleaf-source-endings-'));
+  t.after(() => rmSync(dir, {recursive: true, force: true}));
+  const git = (...args) => execFileSync('git', args, {cwd: dir, encoding: 'utf8'});
+  git('init', '-q');
+  git('config', 'core.safecrlf', 'false');
+  writeFileSync(join(dir, '.gitattributes'), '*.rs text eol=lf\n');
+  writeFileSync(join(dir, 'distribution-inventory.json'), '{"files":{"tracked.rs":{}}}\n');
+  writeFileSync(join(dir, 'tracked.rs'), 'fn main() {}\n');
+  git('add', '.');
+  writeFileSync(join(dir, 'tracked.rs'), 'fn main() {}\r\n');
+  assert.equal(git('diff', '--name-only'), '');
+  const options = parseConsumerOptions(['--audit', '--save-archive', join(dir, 'out')]);
+  assert.throws(() => verifyConsumer(dir, options), /Expected LF in packaged sources:\ntracked\.rs/);
+});
 
 test('shipping guides cannot depend on files available only in the checkout', t => {
   const dir = mkdtempSync(join(tmpdir(), 'chrovelleaf-guide-links-'));
