@@ -33,10 +33,16 @@
     "runtime": "Slint 1.19.1, winit/software, crates.io sources",
     "slintRevision": "5d235f5fbf237c74d18c1c6af4dd1821fe46acd0",
     "fixture": "examples/actions --collection-accessibility",
-    "archive": {
+    "windowsArchive": {
       "sourceRevision": "aa55b17f7ec40e7a59e13a9e66d233112522a113",
       "sha256": "ff0331c62680002deeab94a7f6dccfbc04312dec131a0d9422f943650d6ccd55",
       "members": 165
+    },
+    "wslgArchive": {
+      "sourceRevision": "b7f04c1416197474d35669a9cfc57e4abd5d13ff",
+      "sha256": "7c3f725ed3d528161a7b8a81f6994dc9ab5717427ce4dec1f4a62ca698fc8ff4",
+      "members": 164,
+      "provenance": "Replayed the frozen PR 233 executables. The ActionBar, action group, action buttons, Pressable and collection fixture source files are identical to the Windows archive revision."
     },
     "animationSlowdown": 24,
     "platforms": {
@@ -55,6 +61,36 @@
         "staleAction": "System.Windows.Automation.ElementNotEnabledException",
         "staleCallbackDelivered": false,
         "directedSelfTestPassed": true
+      },
+      "linux-wslg-wayland": {
+        "status": "reproduced",
+        "provider": "AT-SPI on an isolated bus",
+        "executableSha256": "15a2dcceca740582965cf9be5d47418d17f7f459d995879abef3f35f382111e9",
+        "earlyCallbackDelivered": true,
+        "lateSampleWallMs": 3639,
+        "lateCopyPresent": false,
+        "lateClearPresent": false,
+        "lateCountPresent": true,
+        "lateHeldAction": "atspi_error: The application no longer exists (0)",
+        "lateHeldInvokeDelivered": false,
+        "nodesRemoved": true,
+        "staleAction": "atspi_error: The application no longer exists (0)",
+        "staleCallbackDelivered": false
+      },
+      "linux-wslg-xwayland": {
+        "status": "reproduced",
+        "provider": "AT-SPI on an isolated bus",
+        "executableSha256": "af7b1649ab01f4b41d4feb7da0e5b47c530a0425a88ceb28694729d29823bcf8",
+        "earlyCallbackDelivered": true,
+        "lateSampleWallMs": 3660,
+        "lateCopyPresent": false,
+        "lateClearPresent": false,
+        "lateCountPresent": true,
+        "lateHeldAction": "atspi_error: The application no longer exists (0)",
+        "lateHeldInvokeDelivered": false,
+        "nodesRemoved": true,
+        "staleAction": "atspi_error: The application no longer exists (0)",
+        "staleCallbackDelivered": false
       }
     }
   },
@@ -72,8 +108,19 @@
     "optInAdapter": "research/extended-workspace-875d447.json",
     "modalOverlap": "research/modal-collection-action-4afdc7c.json"
   },
+  "browserModalRecheck": {
+    "fixture": "reference/modal-collection-action.mjs --uia",
+    "pausedAtMs": 90,
+    "visibleToolbarHeightCssPx": 31.16,
+    "freshCopyWhileCovered": false,
+    "heldInvokeWhileCovered": "ElementNotAvailableException for both handles and both close orders",
+    "cachedCallbacksWhileCovered": 0,
+    "siblingCallbackDeliveredInBothOrders": true,
+    "captureSha256": "5b8e1220c97bdfffcbf641dc47440ba6f8b0eaa6c63986970afbb1ce867f1081"
+  },
   "limits": [
     "Chromium operating-system accessibility was tested on Windows only. The browser reduced-motion values were selected through Playwright.",
+    "The current stock archive was built on Windows. The stock WSLg provider replay reused the pinned PR 233 executables.",
     "The optional adapter reports IsOffscreen false on UIA and showing and visible on AT-SPI for the retained clipped action.",
     "Physical Linux, macOS, screen-reader speech and presentation latency remain untested here."
   ]

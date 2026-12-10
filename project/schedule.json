@@ -1516,7 +1516,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare standalone and collection embedding, last visible count, reselect during exit, focus, input and motion in a packaged consumer.",
-      "resume": "PR 354 verifies Chromium's real Windows UI Automation tree at 150 ms and isolates the stock Slint clipping limitation with a standard Button. Stock fresh provider discovery remains open. PR 247 retains the original actions with the optional adapter, with a remaining offscreen-state difference. PR 282 separately covers modal isolation.",
+      "resume": "PR 354 verifies Chromium UI Automation at 150 ms and isolates the stock Slint boundary with a standard Button. Fresh discovery fails on all three stock providers. During full clipping, a held action still invokes on Windows UIA and fails on both WSLg AT-SPI paths. PR 247 retains discovery and invocation with the optional adapter, with an offscreen-state difference. PR 282 separately covers modal isolation.",
       "pr": 354
     },
     {
