@@ -47,8 +47,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("protocol", choices=["wayland", "x11"])
     parser.add_argument("binary", type=Path)
+    parser.add_argument("--system-palette", action="store_true")
     args = parser.parse_args()
     args.client = [str(args.binary), "--row-provider"]
+    if args.system_palette:
+        args.client.append("--system-palette")
     args.expected = Path(__file__).with_name("atspi") / "selection-rows.json"
     args.activate = None
     with tempfile.TemporaryDirectory(prefix="chrovelleaf-selection-rows-atspi-") as temp:

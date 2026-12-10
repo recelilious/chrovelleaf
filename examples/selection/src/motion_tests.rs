@@ -3,7 +3,7 @@ use slint::platform::{PointerEventButton, WindowEvent};
 use slint::{ComponentHandle, LogicalPosition};
 use std::time::Duration;
 
-use crate::SelectionSample;
+use crate::{palette, ChrovelleafTheme, SelectionSample};
 
 const REFERENCE: &str = include_str!("../../../reference/selection-motion.tsv");
 
@@ -59,12 +59,18 @@ fn switch_reverses_from_the_displayed_frame_on_the_shortened_timeline() {
         tick(0);
         tick(interrupt);
         check("interrupted", frames[1], 0.10);
+        view.global::<ChrovelleafTheme>()
+            .set_system_preferences(palette::preferences(true, None));
+        check("palette activation during travel", frames[1], 0.10);
         view.set_live_checked(initial);
         tick(0);
         check("handoff", frames[2], 0.10);
         let half = (reverse / 2.0).round() as u64;
         tick(half);
         check("midpoint", frames[3], 0.15);
+        view.global::<ChrovelleafTheme>()
+            .set_system_preferences(palette::preferences(false, None));
+        check("palette deactivation during reversal", frames[3], 0.15);
         let before_end = (reverse * 0.75).floor() as u64;
         tick(before_end - half);
         assert!(

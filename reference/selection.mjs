@@ -8,6 +8,7 @@ import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 import {chromium} from 'playwright';
 import {PNG} from 'pngjs';
+import {captureSelectionSystemPalette} from './selection-system-browser.mjs';
 
 const fixtureDir = fileURLToPath(new URL('.', import.meta.url));
 const output = resolve(process.argv.find(arg => arg.startsWith('--output='))?.slice(9)
@@ -42,6 +43,8 @@ body { margin: 0; }
 * { font-family: Arial, sans-serif !important; }
 .matrix { display: grid; grid-template-columns: repeat(13, 112px); gap: 8px; padding: 24px; }
 .cell { min-height: 60px; display: flex; align-items: center; padding-inline: 8px; }
+.palette-matrix { display:grid; grid-template-columns:repeat(8,156px); gap:4px; padding:8px; }
+.palette-cell { min-height:128px; padding:4px; }
 </style><div id="app"></div><script src="/selection-fixture.js"></script>`;
 const server = createServer((request, response) => {
   const path = new URL(request.url, 'http://localhost').pathname;
@@ -323,6 +326,17 @@ async function matrix(page, theme, direction) {
 try {
   const browserArgs = ['--force-color-profile=srgb', '--disable-gpu'];
   browser = await chromium.launch({headless: true, args: browserArgs});
+  if (process.argv.includes('--system-palette')) {
+    await captureSelectionSystemPalette(browser, origin, output, lock);
+  } else {
+    await captureOrdinary(browserArgs);
+  }
+} finally {
+  await browser?.close();
+  server.close();
+}
+
+async function captureOrdinary(browserArgs) {
   const context = await browser.newContext({
     viewport: {width: 1600, height: 1040}, deviceScaleFactor: 1, locale: 'en-US',
     forcedColors: 'none', reducedMotion: 'no-preference'
@@ -368,7 +382,4 @@ try {
     runtime: {node: process.versions.node, os: platform(), arch: arch(), release: release(),
       chromium: browser.version(), playwright: npmLock['node_modules/playwright'].version,
       browserArgs, dpr: 1, viewport: page.viewportSize(), font: 'Arial'}}, null, 2) + '\n');
-} finally {
-  await browser?.close();
-  server.close();
 }

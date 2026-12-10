@@ -18,6 +18,12 @@ export struct SelectionOption {
 
 enum SelectionKind { checkbox, switch, radio }
 
+global SelectionPaletteColors {
+    public pure function resolve(role: color, ordinary: color) -> color {
+        return ChrovelleafTheme.forced-colors && role.alpha > 0 ? role : ordinary;
+    }
+}
+
 component SelectionCaption inherits Rectangle {
     in property <string> text;
     in property <string> font-family;
@@ -127,8 +133,9 @@ component SelectionSettings inherits Rectangle {
     out property <color> disabled-color: dark ? SelectionTokens.disabled-dark : SelectionTokens.disabled-light;
     out property <color> invalid-color: dark ? SelectionTokens.invalid-dark : SelectionTokens.invalid-light;
     out property <color> neutral-color: dark ? SelectionTokens.neutral-dark : SelectionTokens.neutral-light;
-    out property <color> help-color: !enabled ? disabled-color : show-error ? invalid-color
-        : dark ? SelectionTokens.help-dark : SelectionTokens.help-light;
+    out property <color> help-color: SelectionPaletteColors.resolve(
+        !enabled ? ChrovelleafTheme.gray-text : show-error ? ChrovelleafTheme.mark : ChrovelleafTheme.canvas-text,
+        !enabled ? disabled-color : show-error ? invalid-color : dark ? SelectionTokens.help-dark : SelectionTokens.help-light);
     out property <length> error-icon-extent: show-error ? density * (size == ControlSize.s
         ? SelectionTokens.error-icon-s : size == ControlSize.l ? SelectionTokens.error-icon-l
         : size == ControlSize.xl ? SelectionTokens.error-icon-xl : SelectionTokens.error-icon-m) : 0px;
@@ -187,6 +194,19 @@ component SelectionControl inherits SelectionSettings {
         : root.invalid && kind == SelectionKind.checkbox ? negative : root.emphasized ? accent : ink;
     private property <color> switch-off-ink: ink;
     private property <color> switch-on-ink: selected-ink;
+    private property <color> state-role: !root.enabled ? ChrovelleafTheme.gray-text
+        : root.invalid && kind != SelectionKind.switch ? ChrovelleafTheme.mark
+        : selected-mark ? ChrovelleafTheme.highlight : ChrovelleafTheme.button-border;
+    // Pair the box color with its edge or glyph so partial palettes keep visible contrast.
+    private property <color> check-contrast: selected-mark ? ChrovelleafTheme.highlight-text : ChrovelleafTheme.canvas;
+    private property <bool> use-checkbox-palette: ChrovelleafTheme.forced-colors
+        && state-role.alpha > 0 && check-contrast.alpha > 0;
+    private property <color> switch-edge: SelectionPaletteColors.resolve(
+        root.enabled ? ChrovelleafTheme.button-border : ChrovelleafTheme.gray-text, switch-off-ink);
+    private property <color> switch-fill: SelectionPaletteColors.resolve(
+        root.enabled ? ChrovelleafTheme.highlight : ChrovelleafTheme.gray-text, switch-on-ink);
+    private property <color> switch-thumb-off: root.enabled ? switch-off-ink
+        : SelectionPaletteColors.resolve(ChrovelleafTheme.gray-text, switch-off-ink);
     private property <length> mark-size: root.density * (root.size == ControlSize.s ? SelectionTokens.mark-s
         : root.size == ControlSize.l ? SelectionTokens.mark-l
         : root.size == ControlSize.xl ? SelectionTokens.mark-xl : SelectionTokens.mark-m);
@@ -319,7 +339,8 @@ component SelectionControl inherits SelectionSettings {
                         y: (parent.height - self.height) / 2;
                         border-radius: indicator.radius + root.ring-inset;
                         border-width: SelectionTokens.ring-width;
-                        border-color: root.dark ? SelectionTokens.focus-dark : SelectionTokens.focus-light;
+                        border-color: SelectionPaletteColors.resolve(ChrovelleafTheme.highlight,
+                            root.dark ? SelectionTokens.focus-dark : SelectionTokens.focus-light);
                     }
 
                     face := Rectangle {
@@ -332,20 +353,26 @@ component SelectionControl inherits SelectionSettings {
                             ? (root.mark-size - SelectionTokens.radio-center) / 2
                             : root.kind == SelectionKind.switch ? SelectionTokens.switch-border
                             : SelectionTokens.border) * indicator.body-scale;
-                        border-color: root.kind == SelectionKind.switch
-                            ? root.switch-off-ink.transparentize(switch-motion.amount)
-                            : root.kind != SelectionKind.radio && root.selected-mark ? transparent
+                        private property <color> ordinary-border: root.kind == SelectionKind.checkbox && root.selected-mark
+                            ? transparent
                             : !root.enabled ? root.disabled-color
-                            : root.kind != SelectionKind.switch && root.invalid ? root.negative
+                            : root.invalid ? root.negative
                             : root.kind == SelectionKind.radio && root.checked ? root.selected-ink : root.ink;
-                        background: root.kind == SelectionKind.switch
-                            ? root.switch-on-ink.mix(root.surface, switch-motion.amount)
-                            : root.kind == SelectionKind.radio || !root.selected-mark
+                        private property <color> ordinary-background: root.kind == SelectionKind.radio || !root.selected-mark
                             ? root.surface : root.selected-ink;
-                        animate border-color, background {
-                            duration: root.kind == SelectionKind.switch ? 0ms : root.transition-time;
+                        animate ordinary-border, ordinary-background {
+                            duration: root.transition-time;
                             easing: SelectionTokens.transition-curve;
                         }
+                        border-color: root.kind == SelectionKind.switch
+                            ? root.switch-edge.transparentize(switch-motion.amount)
+                            : root.kind == SelectionKind.radio ? SelectionPaletteColors.resolve(root.state-role, ordinary-border)
+                            : root.use-checkbox-palette ? (root.selected-mark ? transparent : root.state-role)
+                            : ordinary-border;
+                        background: root.kind == SelectionKind.switch
+                            ? root.switch-fill.mix(root.surface, switch-motion.amount)
+                            : root.kind == SelectionKind.checkbox && root.use-checkbox-palette
+                            ? (root.selected-mark ? root.state-role : root.check-contrast) : ordinary-background;
 
                         if root.kind == SelectionKind.checkbox && root.selected-mark : SpectrumGlyph {
                             kind: root.mixed-state ? SpectrumGlyphKind.dash : SpectrumGlyphKind.checkmark;
@@ -354,7 +381,7 @@ component SelectionControl inherits SelectionSettings {
                                 SpectrumGlyphMetrics.control-tier(self.kind, root.size)) * indicator.body-scale;
                             x: (parent.width - self.width) / 2;
                             y: (parent.height - self.height) / 2;
-                            foreground: root.surface;
+                            foreground: root.use-checkbox-palette ? root.check-contrast : root.surface;
                         }
                         if root.kind == SelectionKind.switch : switch-thumb := Rectangle {
                             thumb-motion := SwitchMotion {
@@ -391,7 +418,7 @@ component SelectionControl inherits SelectionSettings {
                             width: inner-diameter / projection;
                             height: self.width;
                             border-radius: self.width / 2;
-                            background: root.surface.mix(root.switch-off-ink, switch-motion.amount);
+                            background: root.surface.mix(root.switch-thumb-off, switch-motion.amount);
                         }
                     }
                 }
@@ -427,8 +454,10 @@ component SelectionControl inherits SelectionSettings {
                     height: parent.height;
                     font-family: root.font-family;
                     font-size: root.font-size;
-                    color: root.ink;
-                    animate color { duration: root.transition-time; easing: SelectionTokens.transition-curve; }
+                    private property <color> ordinary-ink: root.ink;
+                    animate ordinary-ink { duration: root.transition-time; easing: SelectionTokens.transition-curve; }
+                    color: SelectionPaletteColors.resolve(root.enabled ? ChrovelleafTheme.canvas-text : ChrovelleafTheme.gray-text,
+                        ordinary-ink);
                 }
                 touch := TouchArea {
                     enabled: root.enabled;
@@ -507,7 +536,7 @@ component SelectionGroup inherits SelectionSettings {
             font-family: root.font-family;
             font-size: root.font-size;
             line-height: root.line-height;
-            ink: root.enabled ? root.neutral-color : root.disabled-color;
+            ink: SelectionPaletteColors.resolve(ChrovelleafTheme.canvas-text, root.enabled ? root.neutral-color : root.disabled-color);
             required-marker: root.required;
             size: root.size;
         }

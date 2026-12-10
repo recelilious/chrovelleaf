@@ -1,0 +1,146 @@
+import { Checkbox, CheckboxGroup, Radio, RadioGroup, Switch, ControlSize, ChrovelleafTheme } from "@chrovelleaf";
+
+export component SelectionPalette inherits Window {
+    title: "Chrovelleaf selection system palette";
+    width: 240px;
+    height: 360px;
+    background: root.dark ? #202020 : #f1f1f1;
+    no-frame: root.frameless;
+
+    in property <bool> frameless;
+    in property <bool> dark;
+    in property <bool> coarse;
+    in property <bool> rtl;
+    in property <string> kind;
+    in property <ControlSize> size;
+    in-out property <bool> checked;
+    in property <bool> mixed;
+    in property <bool> invalid;
+    in property <bool> disabled;
+    in property <bool> emphasized;
+    in property <bool> read-only;
+    in property <bool> reduced: true;
+    in-out property <int> changes;
+    out property <length> content-height: field.preferred-height;
+    private property <string> help: "Uses these preferences on every device.";
+    private property <string> error: "Choose a valid setting to continue.";
+    private property <string> option: "Keep these account preferences";
+    private property <string> caption: "Notification delivery preferences";
+
+    public function reset-focus() {
+        before.focus();
+    }
+
+    before := FocusScope {
+        width: 1px;
+        height: 1px;
+    }
+
+    field := VerticalLayout {
+        x: 12px;
+        y: 12px;
+        width: 184px;
+        height: 336px;
+        alignment: start;
+        if root.kind == "checkbox" : Checkbox {
+            width: 184px;
+            vertical-stretch: 0;
+            label: root.option;
+            description: root.help;
+            error-message: root.error;
+            enabled: !root.disabled;
+            invalid: root.invalid;
+            emphasized: root.emphasized;
+            read-only: root.read-only;
+            right-to-left: root.rtl;
+            size: root.size;
+            font-family: "Arial";
+            dark: root.dark;
+            coarse-input: root.coarse;
+            reduced-motion: root.reduced;
+            checked: root.checked;
+            mixed: root.mixed;
+            toggled(value) => { root.checked = value; root.changes += 1; }
+        }
+        if root.kind == "switch" : Switch {
+            width: 184px;
+            vertical-stretch: 0;
+            label: root.option;
+            description: root.help;
+            error-message: root.error;
+            enabled: !root.disabled;
+            invalid: root.invalid;
+            emphasized: root.emphasized;
+            read-only: root.read-only;
+            right-to-left: root.rtl;
+            size: root.size;
+            font-family: "Arial";
+            dark: root.dark;
+            coarse-input: root.coarse;
+            reduced-motion: root.reduced;
+            checked: root.checked;
+            toggled(value) => { root.checked = value; root.changes += 1; }
+        }
+        if root.kind == "radio" : Radio {
+            width: 184px;
+            vertical-stretch: 0;
+            label: root.option;
+            description: root.help;
+            error-message: root.error;
+            enabled: !root.disabled;
+            invalid: root.invalid;
+            emphasized: root.emphasized;
+            read-only: root.read-only;
+            right-to-left: root.rtl;
+            size: root.size;
+            font-family: "Arial";
+            dark: root.dark;
+            coarse-input: root.coarse;
+            reduced-motion: root.reduced;
+            checked: root.checked;
+            toggled(value) => { root.checked = value; root.changes += 1; }
+        }
+        if root.kind == "checkbox-group" : CheckboxGroup {
+            width: 184px;
+            vertical-stretch: 0;
+            label: root.caption;
+            description: root.help;
+            error-message: root.error;
+            enabled: !root.disabled;
+            invalid: root.invalid;
+            emphasized: root.emphasized;
+            read-only: root.read-only;
+            right-to-left: root.rtl;
+            size: root.size;
+            font-family: "Arial";
+            dark: root.dark;
+            coarse-input: root.coarse;
+            reduced-motion: root.reduced;
+            required: true;
+            options: [{ key: "option", label: root.option, mixed: root.mixed }];
+            checked-values: root.checked ? ["option"] : [];
+            changed(values) => { root.checked = values.length > 0; root.changes += 1; }
+        }
+        if root.kind == "radio-group" : RadioGroup {
+            width: 184px;
+            vertical-stretch: 0;
+            label: root.caption;
+            description: root.help;
+            error-message: root.error;
+            enabled: !root.disabled;
+            invalid: root.invalid;
+            emphasized: root.emphasized;
+            read-only: root.read-only;
+            right-to-left: root.rtl;
+            size: root.size;
+            font-family: "Arial";
+            dark: root.dark;
+            coarse-input: root.coarse;
+            reduced-motion: root.reduced;
+            required: true;
+            options: [{ key: "option", label: root.option }];
+            selected-value: root.checked ? "option" : "";
+            changed(value) => { root.checked = value == "option"; root.changes += 1; }
+        }
+    }
+}

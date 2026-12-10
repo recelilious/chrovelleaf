@@ -2,12 +2,16 @@ use slint::platform::{update_timers_and_animations, WindowEvent};
 use slint::{ComponentHandle, LogicalSize};
 use std::{fs, path::Path};
 
-use crate::SelectionRows;
+use crate::{palette, ChrovelleafTheme, SelectionRows};
 
-pub fn provider() -> Result<(), slint::PlatformError> {
+pub fn provider(forced: bool) -> Result<(), slint::PlatformError> {
     let view = SelectionRows::new()?;
     view.set_frameless(cfg!(target_os = "linux"));
     view.set_profile("provider".into());
+    if forced {
+        view.global::<ChrovelleafTheme>()
+            .set_system_preferences(palette::preferences(true, None));
+    }
     view.run()
 }
 
