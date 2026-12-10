@@ -1525,14 +1525,14 @@
       "issue": 221,
       "title": "Match NumberField focus indication across editor and stepper input",
       "owner": "numbers",
-      "branch": "codex/numberfield-disabled-stepper",
-      "pr": 390,
+      "branch": "codex/numberfield-stepper-providers",
+      "pr": null,
       "needs": [
         "numbers"
       ],
       "status": "in-progress",
       "acceptance": "Compare editor and stepper focus rings, modality changes, repeated pointer stepping and traversal in Chromium and the archived native consumer.",
-      "resume": "PR 390 resolved all eight stepper ownership differences across stock and extended Win32 and WSLg clients. Verify focus and disabled state through the platform accessibility providers. Stock outside-focus paint still requires a host signal."
+      "resume": "PR 390 resolved the eight internal stepper ownership differences. Compare focused and enabled states, action effects and focus departure through Windows UI Automation and WSLg AT-SPI in both profiles. Keep stock outside-focus paint limitations separate."
     },
     {
       "id": "extended-workspace-distribution",
