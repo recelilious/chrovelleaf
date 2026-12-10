@@ -33,7 +33,7 @@ On Windows, the prepared Winit backend gives pending redraws a chance to run bet
 
 ## NumberField outside focus
 
-The prepared NumberField observes an accepted focus move elsewhere in its native window. A plain sibling can receive programmatic focus and clear the NumberField's retained outline and border with no input event or sibling callback. The observer only changes painting. Stock consumers keep the same import and can use the existing `clear-retained-focus-paint()` call when the host knows focus has moved. [NumberField focus states and reproduction](numbers-verification.md#stepper-to-editor-transfer-and-disable)
+The prepared NumberField observes an accepted focus move elsewhere in its native window. A plain sibling can receive programmatic focus and clear the NumberField's retained outline and border without input. For a sibling `FocusScope`, the observer runs before any synchronous focus callback redirects or clears that focus. The observer only changes painting. Stock consumers keep the same import and can use the existing `clear-retained-focus-paint()` call when the host knows focus has moved. [NumberField focus states and reproduction](numbers-verification.md#stepper-to-editor-transfer-and-disable)
 
 ## Redistribution records
 

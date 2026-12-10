@@ -23,6 +23,7 @@ export component NumericBehavior inherits Window {
     in-out property <NumericValue> second-count: { has-value: true, value: 0 };
     in property <bool> focus-number-on-host-key;
     in property <bool> focus-number-on-host-click;
+    in property <string> reentrant-outside-action;
     in-out property <bool> read-only;
     in-out property <bool> wheel-disabled;
     in-out property <string> ungrouped-locale: "en-US";
@@ -45,6 +46,7 @@ export component NumericBehavior inherits Window {
     out property <NumericValue> negative-value: negative.value;
 
     callback number-event(NumericValue);
+    callback reentrant-sibling-focused(bool);
     callback first-count-event(NumericValue);
     callback second-count-event(NumericValue);
     callback price-event(NumericValue);
@@ -115,6 +117,13 @@ export component NumericBehavior inherits Window {
     after-amount := FocusScope {
         x: 420px; y: 105px; width: 80px; height: 100px;
         enabled: root.focus-fixture;
+        focus-gained => {
+            if root.reentrant-outside-action != "" {
+                root.reentrant-sibling-focused(self.has-focus);
+                if root.reentrant-outside-action == "redirect" { amount.focus-editor(); }
+                else { self.clear-focus(); }
+            }
+        }
     }
 
     NumberField {

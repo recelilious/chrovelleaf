@@ -56,6 +56,8 @@ test('standard and specialized fixtures use the same combined native semantics',
   assert.match(staged('chrovelleaf-0.1.0/ui/overlays/layer.slint'), /accessible-modal: root\.modal && root\.open && root\.active-layer/);
   assert.match(staged('vendor/i-slint-compiler-1.19.1/builtin_elements.rs'), /in property <bool> pointer-pass-through/);
   assert.match(staged('vendor/i-slint-core-1.19.1/window.rs'), /self\.notify_outside_focus_observers\(item\)/);
+  const focusItems = staged('vendor/i-slint-core-1.19.1/items/input_items.rs');
+  assert.match(focusItems, /if \*reason != FocusReason::WindowActivation \{\n\s*WindowInner::from_pub\(window_adapter\.window\(\)\)\n\s*\.notify_outside_focus_observers\(self_rc\);\n\s*}\n\s*Self::FIELD_OFFSETS.focus_changed_event/);
   assert.match(staged('chrovelleaf-0.1.0/ui/controls/number-field.slint'), /outside-focus-observer := FocusOutsideObserver/);
   assert.doesNotMatch(staged('vendor/i-slint-core-1.19.1/input.rs'), /\r\n/,
     'Prepared pointer sources should have the same bytes with Windows checkout settings');

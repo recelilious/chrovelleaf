@@ -422,6 +422,61 @@ async function siblingModality() {
   return {keyboardEntry, pointerWhileFocused, pointerEntry, keyboardReturn};
 }
 
+async function reentrantOutsideFocus(theme) {
+  const {PNG} = require('pngjs');
+  const trace = {};
+  for (const action of ['redirect', 'clear']) {
+    const page = await makePage(theme, 1, '?focus');
+    const amount = page.getByRole('textbox', {name: 'Amount'});
+    const group = page.locator('[role=group]').filter({has: amount});
+    const sample = async () => {
+      await page.waitForTimeout(175);
+      const {active, outlines} = await focusSample(page);
+      const {x, y, height} = await group.boundingBox();
+      const image = PNG.sync.read(await page.screenshot({clip: {
+        x: Math.round(x) - 5, y: Math.round(y + height / 2), width: 6, height: 1
+      }}));
+      const pixels = Array.from({length: image.width}, (_, column) =>
+        Array.from(image.data.subarray(column * 4, column * 4 + 3)));
+      return {active, outline: outlines[0], pixels};
+    };
+    await page.getByRole('button', {name: 'Increase Amount'}).evaluate(el => el.focus());
+    await sample();
+    await amount.evaluate(el => el.focus());
+    await sample();
+    await page.evaluate(() => window.setNumericDisabled(true));
+    await sample();
+    await page.evaluate(() => window.setNumericDisabled(false));
+    const retained = await sample();
+    const events = await amount.evaluate((editor, action) => {
+      const sibling = document.querySelector('#after-amount');
+      const events = [];
+      const capture = event => events.push({
+        target: event.target === sibling ? 'sibling' : event.target === editor ? 'editor' : 'other',
+        trusted: event.isTrusted,
+        activeIsTarget: document.activeElement === event.target
+      });
+      document.addEventListener('focus', capture, true);
+      sibling.addEventListener('focus', () => {
+        events.push({target: 'sibling-callback', activeIsTarget: document.activeElement === sibling});
+        if (action === 'redirect') editor.focus();
+        else sibling.blur();
+      }, {once: true});
+      sibling.focus();
+      document.removeEventListener('focus', capture, true);
+      return events;
+    }, action);
+    const afterSibling = await sample();
+    await page.evaluate(() => window.setNumericDisabled(true));
+    const disabled = await sample();
+    await page.evaluate(() => window.setNumericDisabled(false));
+    const enabled = await sample();
+    trace[action] = {retained, events, afterSibling, disabled, enabled};
+    await page.context().close();
+  }
+  return trace;
+}
+
 async function focusLifecycle(theme) {
   const page = await makePage(theme, 1, '?focus');
   const amount = page.getByRole('textbox', {name: 'Amount'});
@@ -808,7 +863,11 @@ async function checkRegressions() {
 }
 
 try {
-  if (process.argv.includes('--mixed-focus-only')) {
+  if (process.argv.includes('--reentrant-outside-focus-only')) {
+    const reentrant = {reference: {version: s2.version, commit: s2.commit, chromium: browser.version()},
+      light: await reentrantOutsideFocus('light'), dark: await reentrantOutsideFocus('dark')};
+    await writeFile(join(output, 'browser-reentrant-outside-focus.json'), JSON.stringify(reentrant, null, 2) + '\n');
+  } else if (process.argv.includes('--mixed-focus-only')) {
     const mixed = {reference: {version: s2.version, commit: s2.commit, chromium: browser.version()},
       light: await mixedFocus('light'), dark: await mixedFocus('dark'), sibling: await siblingModality(),
       paintLifecycle: {light: await mixedPaintLifecycle('light'), dark: await mixedPaintLifecycle('dark')}};

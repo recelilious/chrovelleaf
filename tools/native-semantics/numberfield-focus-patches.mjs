@@ -23,18 +23,38 @@ export const numberFieldFocusExtensions = {
       `            focus_item_visibility_tracker: Default::default(),
             outside_focus_observers: Default::default(),`],
     ['window.rs', '                    self.track_focus_item(item);',
-      `                    // A focus handler can synchronously forward focus to another item.
-                    // Publish only an accepted item which still owns the window focus.
-                    if self.focus_item.borrow().upgrade().as_ref() == Some(item) {
+      `                    // FocusScope reports acceptance before calling its focus handlers.
+                    if item.downcast::<crate::items::FocusScope>().is_none()
+                        && self.focus_item.borrow().upgrade().as_ref() == Some(item)
+                    {
                         self.notify_outside_focus_observers(item);
                     }
                     self.track_focus_item(item);`],
+    ['items/input_items.rs', `        _window_adapter: &Rc<dyn WindowAdapter>,
+        _self_rc: &ItemRc,
+    ) -> FocusEventResult {
+        match event {
+            FocusEvent::FocusIn(_) if !self.enabled() => return FocusEventResult::FocusIgnored,`,
+      `        window_adapter: &Rc<dyn WindowAdapter>,
+        self_rc: &ItemRc,
+    ) -> FocusEventResult {
+        match event {
+            FocusEvent::FocusIn(_) if !self.enabled() => return FocusEventResult::FocusIgnored,`],
+    ['items/input_items.rs', `                self.has_focus.set(true);
+                Self::FIELD_OFFSETS.focus_changed_event().apply_pin(self).call(&(*reason,));`,
+      `                self.has_focus.set(true);
+                // Notify after the rejection checks and before host code can redirect or clear focus.
+                if *reason != FocusReason::WindowActivation {
+                    WindowInner::from_pub(window_adapter.window())
+                        .notify_outside_focus_observers(self_rc);
+                }
+                Self::FIELD_OFFSETS.focus_changed_event().apply_pin(self).call(&(*reason,));`],
     ['window.rs', '    fn track_focus_item(&self, item: &ItemRc) {',
       `    pub(crate) fn observe_focus_outside(&self, observer: ItemWeak) {
         self.outside_focus_observers.borrow_mut().push(observer);
     }
 
-    fn notify_outside_focus_observers(&self, focused: &ItemRc) {
+    pub(crate) fn notify_outside_focus_observers(&self, focused: &ItemRc) {
         let mut observers = self.outside_focus_observers.borrow_mut();
         if observers.is_empty() {
             return;

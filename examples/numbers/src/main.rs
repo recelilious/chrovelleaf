@@ -16,7 +16,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     #[cfg(feature = "fixture")]
     let mode = args.next();
     #[cfg(feature = "fixture")]
-    if mode.as_deref().is_some_and(|arg| arg == "--isolated") {
+    if mode
+        .as_deref()
+        .is_some_and(|arg| arg == "--isolated" || arg == "--reentrant-outside-focus-isolated")
+    {
         let destination = args.next().expect("fixture output directory");
         let mut options = i_slint_backend_testing::TestingBackendOptions::default();
         options.mock_time = true;
@@ -24,7 +27,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         slint::platform::set_platform(Box::new(i_slint_backend_testing::TestingBackend::new(
             options,
         )))?;
-        return fixture::isolated(destination.into());
+        return if mode.as_deref().is_some_and(|arg| arg == "--isolated") {
+            fixture::isolated(destination.into())
+        } else {
+            fixture::reentrant_outside_focus(destination.into(), frameless, true)
+        };
     }
     slint::BackendSelector::new()
         .backend_name("winit".into())
@@ -50,6 +57,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     if mode.as_deref().is_some_and(|arg| arg == "--capture") {
         let destination = args.next().expect("fixture output directory");
         return fixture::windowed(destination.into(), frameless);
+    }
+    #[cfg(feature = "fixture")]
+    if mode
+        .as_deref()
+        .is_some_and(|arg| arg == "--reentrant-outside-focus")
+    {
+        let destination = args.next().expect("fixture output directory");
+        return fixture::reentrant_outside_focus(destination.into(), frameless, false);
     }
     use slint::ComponentHandle;
     let app = NumbersExample::new()?;
