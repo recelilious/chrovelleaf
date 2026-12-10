@@ -175,7 +175,8 @@ use Slint window dispatch to clear pointer hover.
 | Dark / reduced | Regular Divider `#323232`. |
 | Forced light / full | The four Divider samples and the outlined Button border use `ButtonBorder` `#000000`. The Button face uses `#ffffff`. |
 | Forced dark / reduced | The four Divider samples and the outlined Button border use `ButtonBorder` `#ffffff`. The Button face uses `#000000`. |
-| Global host overrides | Explicit light, full motion, mode, custom `#12ef90` border and custom Button face survive snapshot changes. |
+| Partial host palette | Clearing the snapshot removes ButtonText. With Canvas held at white, the outlined Button matches its ordinary border and face. Divider keeps the host's `#12ef90` border. |
+| Restored host palette | Restoring the native snapshot supplies ButtonText and restores the custom border and `#ffecda` face. Explicit `#202020` ButtonText keeps those colors in use after the next snapshot clear. |
 | Temporary Button overrides | The local palette and opt-out affect Button while Divider follows the current snapshot. Clearing each override rejoins the shared palette. Clearing the snapshot restores both controls' regular light appearance. The original standalone Button palette is also checked. |
 
 The Windows motion probe starts a 500 ms transition from 0 to 100 logical

@@ -343,17 +343,37 @@ fn compare(window: &PreferencesWindow, cases: &[String]) -> Result<(), PlatformE
     theme.set_button_border(color(custom_border));
     theme.set_button_face(color(custom_face));
     theme.set_system_preferences(Default::default());
-    theme.set_system_preferences(forced_dark_snapshot);
+    theme.set_system_preferences(forced_dark_snapshot.clone());
     assert!(!theme.get_dark());
     assert!(!theme.get_reduced_motion());
     assert!(!theme.get_forced_colors());
     assert_eq!(theme.get_button_border(), color(custom_border));
     check_pixels(window, parse_rgb(light), false)?;
+    let ordinary = button_pixels(window)?;
+    // Hold the backing surface constant when the native palette disappears.
+    theme.set_canvas(color(parse_rgb("ffffff")));
     theme.set_forced_colors(true);
+    check_button(window, custom_border, custom_face)?;
     theme.set_system_preferences(Default::default());
     assert!(theme.get_forced_colors());
+    assert!(window.get_button_forced_colors());
+    assert_eq!(theme.get_button_text().alpha(), 0);
+    assert_eq!(
+        button_pixels(window)?,
+        ordinary,
+        "missing ButtonText must restore the ordinary outline and face together"
+    );
     check_pixels(window, custom_border, true)?;
+    // Recover first from the OS snapshot, then from an explicit host role.
+    theme.set_system_preferences(forced_dark_snapshot);
     check_button(window, custom_border, custom_face)?;
+    let custom_text = color(parse_rgb("202020"));
+    theme.set_button_text(custom_text);
+    theme.set_system_preferences(Default::default());
+    assert_eq!(theme.get_button_text(), custom_text);
+    check_button(window, custom_border, custom_face)?;
+    check_pixels(window, custom_border, true)?;
+    println!("partial palette: Button fell back and recovered with system and host ButtonText");
     println!("host overrides: preserved across native snapshot changes");
     Ok(())
 }
