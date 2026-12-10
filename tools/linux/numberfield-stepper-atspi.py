@@ -16,6 +16,7 @@ import smoke
 
 
 SIBLING = "After provider amount"
+MODAL_BUTTON = "Close provider modal"
 
 
 def projected_focus():
@@ -57,8 +58,10 @@ def collect(args, report, process, initial, activate_window, display):
         time.sleep(0.06)
     application = next(node for node in initial if node.get_role() == atspi.Atspi.Role.APPLICATION)
 
-    def node(name):
+    def node(name, optional=False):
         matches = [node for node in atspi.descendants(application) if node.get_name() == name]
+        if optional and not matches:
+            return None
         if len(matches) != 1:
             raise RuntimeError(f"Expected exactly one AT-SPI node for {name!r}, found {len(matches)}")
         return matches[0]
@@ -86,10 +89,21 @@ def collect(args, report, process, initial, activate_window, display):
             selected = node(stepper_name)
             other = node(SIBLING)
             samples.append({"stepper": describe(selected), "sibling": describe(other),
-                            "focusedElements": [item.get_name() for item in atspi.descendants(application)
-                                                if item.get_state_set().contains(atspi.Atspi.StateType.FOCUSED)]})
+                            "focusedElements": focused_owners()})
         report["rows"].append({"slot": slot, "path": path, "phase": phase, "internal": internal,
                                "providerSamples": samples, "attempt": action})
+
+    def focused_owners():
+        return [item.get_name() for item in atspi.descendants(application)
+                if item.get_state_set().contains(atspi.Atspi.StateType.FOCUSED)]
+
+    def observe_modal(name):
+        internal = request("sample")
+        target = node(name, optional=True)
+        return {"internal": internal, "focusedOwners": focused_owners(),
+                "closeExposed": node(MODAL_BUTTON, optional=True) is not None,
+                "backgroundEnabled": target.get_state_set().contains(atspi.Atspi.StateType.ENABLED)
+                if target is not None else None}
 
     if args.protocol == "x11":
         window = smoke.mapped_x11_window(display, process.pid)
@@ -120,6 +134,20 @@ def collect(args, report, process, initial, activate_window, display):
             if path == "retain":
                 current = node(stepper_name)
                 observe("activated", attempt(lambda: current.do_action(0)))
+
+    request("reset")
+    node(SIBLING).grab_focus()
+    stepper_name = "Increase Provider amount"
+    held = node(stepper_name)
+    request("open-modal")
+    close = node(MODAL_BUTTON)
+    report["modal"] = modal = {"opened": observe_modal(stepper_name)}
+    modal["focusAttempt"] = attempt(held.grab_focus)
+    modal["afterFocus"] = observe_modal(stepper_name)
+    modal["actionAttempt"] = attempt(lambda: held.do_action(0))
+    modal["afterAction"] = observe_modal(stepper_name)
+    modal["closeAttempt"] = attempt(lambda: close.do_action(0))
+    modal["closed"] = observe_modal(stepper_name)
     request("quit")
     report["exit"] = process.wait(timeout=5)
     if report["exit"] != 0:
@@ -154,6 +182,8 @@ def main():
                    "-o", str(trace), "--", "/bin/sh", "-c", 'log=$1; shift; exec "$@" >"$log" 2>&1',
                    "stepper-probe", str(wire), str(args.fixture.resolve(strict=True)),
                    "--stepper-provider", str(args.output), "--frameless"]
+    if args.profile == "stock":
+        args.client.append("--guard-modal-background")
     try:
         with tempfile.TemporaryDirectory(prefix="numberfield-stepper-atspi-") as temp:
             runtime = Path(temp)

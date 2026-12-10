@@ -670,6 +670,19 @@ fn verify_focus(app: &NumericBehavior, output: &Path, dark: bool, isolated: bool
             }
         });
     }
+    assert!(
+        WindowInner::from_pub(w)
+            .focus_item
+            .borrow()
+            .upgrade()
+            .is_none(),
+        "secondary stepper press leaves the native focus owner unchanged"
+    );
+    assert_eq!(
+        app.get_draft(),
+        "7",
+        "secondary stepper press leaves the value unchanged"
+    );
     focus_stepper();
     mark("programmatic-stepper-after-pointer", "increase", false, "7");
     app.invoke_focus_number();
