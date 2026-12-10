@@ -286,7 +286,10 @@ def run_check(args, env, socket, projected=None, server_pid=None):
     peer_log = output / "peer.jsonl"
     children = []
     manager = None
+    manager_sandbox = None
     manager_destination = None
+    manager_action = args.file_manager_action
+    modifiers = []
     pressed = False
     rail_handle = None
     if projected:
@@ -361,9 +364,14 @@ def run_check(args, env, socket, projected=None, server_pid=None):
         receipt["escape_attempts"] = 1
 
     try:
+        if args.mode == "file-manager" and manager_action != "Copy":
+            manager_sandbox = tempfile.TemporaryDirectory(prefix="chrovelleaf-thunar-327-",
+                                                         dir=args.file_manager_destination_root)
+            env["TRANSFER_FIXTURE_DIR"] = manager_sandbox.name
         with source_log.open("w") as log:
             source_flags = {"move": ["--move-fixtures"], "link-proxy": ["--prefer-link"],
-                            "file-manager": ["--prefer-copy"]}.get(args.mode, [])
+                            "file-manager": {"Copy": ["--prefer-copy"], "Move": [],
+                                             "Link": ["--prefer-link"]}[manager_action]}.get(args.mode, [])
             source = subprocess.Popen([str(args.executable.resolve()), "--x11-drag-source", *source_flags],
                                       env=env, stdout=log, stderr=log)
             children.append(source)
@@ -379,14 +387,17 @@ def run_check(args, env, socket, projected=None, server_pid=None):
             rail_handle = wait_for("unique source RAIL projection", unique_projection)
             receipt["source_rail_hwnd"] = rail_handle
         fixtures = Path(source_line("xdnd-fixtures:"))
+        if manager_sandbox is not None:
+            assert fixtures.resolve().is_relative_to(manager_sandbox.name), fixtures
         source_window = connection.create_resource_object("window", int(source_xid.removeprefix("xid=")))
         wait_for("mapped winit window", lambda: True if source_window.get_attributes().map_state == X.IsViewable else None)
         window_pid = source_window.get_full_property(connection.intern_atom("_NET_WM_PID"), Xatom.CARDINAL)
         assert window_pid is not None and list(window_pid.value) == [source.pid]
         if args.mode == "file-manager":
             executable = Path(shutil.which(args.file_manager) or args.file_manager).resolve(strict=True)
-            manager_destination = tempfile.TemporaryDirectory(prefix="chrovelleaf-copy-309-",
-                                                              dir=args.file_manager_destination_root)
+            manager_destination = tempfile.TemporaryDirectory(
+                prefix="chrovelleaf-thunar-target-",
+                dir=manager_sandbox.name if manager_sandbox else args.file_manager_destination_root)
             destination = Path(manager_destination.name)
             manager_env = dict(env, GDK_BACKEND="x11", GIO_USE_VFS="local", NO_AT_BRIDGE="1")
             if args.file_manager_root is not None:
@@ -404,7 +415,7 @@ def run_check(args, env, socket, projected=None, server_pid=None):
                                            env=manager_env, stdout=log, stderr=log, start_new_session=True)
             window, owner = wait_for("the independent X11 file manager window", lambda:
                                      file_manager_window(connection, root, manager, destination, executable),
-                                     seconds=15)
+                                     seconds=25)
             peer_ready = {"pid": owner, "windows": {"accept": window.id}, "proxy": None}
             receipt["file_manager"] = {"executable": executable.name, "wm_class": window.get_wm_class(),
                                        "source_device": fixtures.stat().st_dev,
@@ -448,6 +459,12 @@ def run_check(args, env, socket, projected=None, server_pid=None):
             if rail_handle is not None:
                 rail("focus", "-Window", rail_handle)
                 source_window.set_input_focus(X.RevertToParent, X.CurrentTime)
+                if args.file_manager_rail_pointer:
+                    area = source_window.get_geometry()
+                    point = rail("point", "-Window", rail_handle, "-X", "45", "-Y", "34",
+                                 "-Width", str(area.width), "-Height", str(area.height))
+                    receipt.setdefault("source_pointer", []).extend(point)
+                    emit("source-pointer", observation=point)
             move("source", 45, 34)
             button(X.ButtonPress)
             wait_for("pressed primary button at the source", lambda:
@@ -510,38 +527,103 @@ def run_check(args, env, socket, projected=None, server_pid=None):
         if args.mode == "file-manager":
             expected = {name: (fixtures / name).read_bytes() for name in NAMES}
 
-            def copied():
+            def file_identity(path):
+                info = path.lstat()
+                return {"device": info.st_dev, "inode": info.st_ino, "uid": info.st_uid}
+
+            def originals():
+                return {name: file_identity(fixtures / name) for name in NAMES}
+
+            def arrived():
                 try:
-                    return True if all((destination / name).read_bytes() == data
-                                       for name, data in expected.items()) else None
+                    if all((destination / name).read_bytes() == data for name, data in expected.items()):
+                        return True
                 except FileNotFoundError:
                     return None
 
             target = wins["accept"]
             geometry = target.get_geometry()
             aware = target.get_full_property(connection.intern_atom("XdndAware"), Xatom.ATOM)
-            begin()
             x, y = geometry.width * 3 // 4, geometry.height * 2 // 3
-            # Thunar requests the URI list on the first motion. Another position
-            # lets it accept the data after that asynchronous request completes.
-            points = [move("accept", x - 18, y)]
-            time.sleep(.25)
-            points.append(move("accept", x, y))
-            time.sleep(.2)
-            finish("Dropped(Copy)")
-            wait_for("exact bytes in both copied files", copied, seconds=12)
+            key_names = {"Copy": (), "Move": ("Shift_L",), "Link": ("Control_L", "Shift_L")}[manager_action]
+            mask_bits = X.ShiftMask | X.ControlMask
+            action_mask = {"Copy": 0, "Move": X.ShiftMask, "Link": mask_bits}[manager_action]
+            first_sources = originals()
+            records = []
+            if manager_action != "Copy":
+                assert (fixtures.stat().st_dev == destination.stat().st_dev and
+                        all(row["device"] == destination.stat().st_dev for row in first_sources.values()))
+
+            def gesture(cancel):
+                begin()
+                for name in key_names:
+                    key = connection.keysym_to_keycode(XK.string_to_keysym(name))
+                    assert key
+                    modifiers.append(key)
+                    xtest.fake_input(connection, X.KeyPress, detail=key)
+                connection.sync()
+                # The first motion requests the URI list. A second position lets Thunar accept it.
+                points = [move("accept", x - 18, y)]
+                time.sleep(.25)
+                points.append(move("accept", x, y))
+                time.sleep(.2)
+                mask = root.query_pointer().mask
+                if manager_action != "Copy":
+                    emit("manager-position", action=manager_action, cancel=cancel, points=points, state=mask)
+                assert (mask & (X.Button1Mask | mask_bits)) == (X.Button1Mask | action_mask), mask
+                if cancel:
+                    escape()
+                    wait_for("Escape cancellation with button still held", lambda:
+                             True if "xdnd-result:Cancelled" in source_lines() else None)
+                    assert root.query_pointer().mask & X.Button1Mask
+                finish("Cancelled" if cancel else f"Dropped({manager_action})")
+                while modifiers:
+                    xtest.fake_input(connection, X.KeyRelease, detail=modifiers.pop())
+                connection.sync()
+                final_mask = root.query_pointer().mask
+                assert final_mask & mask_bits == 0, final_mask
+                records.append({"cancel": cancel, "points": points, "before_mask": mask,
+                                "after_mask": final_mask})
+                return points
+
+            if manager_action != "Copy":
+                gesture(cancel=True)
+                assert not list(destination.iterdir()) and originals() == first_sources
+                assert all((fixtures / name).read_bytes() == data for name, data in expected.items())
+            points = gesture(cancel=False)
+            wait_for("exact bytes at the destination", arrived, seconds=12)
             assert set(item.name for item in destination.iterdir()) == set(NAMES)
-            assert all((destination / name).read_bytes() == (fixtures / name).read_bytes() == data
-                       for name, data in expected.items())
-            retained = output / "copied-files"
+            final_destinations = {name: file_identity(destination / name) for name in NAMES}
+            links = {}
+            if manager_action == "Move":
+                assert all(not (fixtures / name).exists() and not (fixtures / name).is_symlink() for name in NAMES)
+            else:
+                assert originals() == first_sources
+                assert all((fixtures / name).read_bytes() == data for name, data in expected.items())
+            for name in NAMES:
+                item = destination / name
+                assert item.is_symlink() == (manager_action == "Link")
+                if manager_action == "Link":
+                    assert item.resolve(strict=True) == (fixtures / name).resolve(strict=True)
+                    links[name] = os.readlink(item)
+            retained = output / ("copied-files" if manager_action == "Copy" else "destination-bytes")
             retained.mkdir()
             for name in NAMES:
                 shutil.copyfile(destination / name, retained / name)
             receipt["file_manager"].update(points=points, xdnd_version=int(aware.value[0]) if aware else None,
-                                           requested="Copy", copied_sha256={name: hashlib.sha256(data).hexdigest()
-                                                                           for name, data in expected.items()})
+                                           requested=manager_action)
+            hashes = {name: hashlib.sha256((retained / name).read_bytes()).hexdigest() for name in NAMES}
+            if manager_action == "Copy":
+                receipt["file_manager"]["copied_sha256"] = hashes
+            else:
+                receipt["file_manager"].update(gestures=records, modifiers=key_names, destination_sha256=hashes,
+                                               source_sha256={name: hashlib.sha256(data).hexdigest()
+                                                              for name, data in expected.items()},
+                                               source_before=first_sources, destination_after=final_destinations,
+                                               source_after=None if manager_action == "Move" else originals(),
+                                               link_targets=links, cancelled_files_unchanged=True)
             save_receipt()
-            print(f"Native XDND {args.server}: the file manager copied both files byte for byte.")
+            print(f"Native XDND {args.server}: Thunar confirmed {manager_action} for both files.")
             return
 
         if args.mode == "rail-cancel":
@@ -650,6 +732,9 @@ def run_check(args, env, socket, projected=None, server_pid=None):
         try:
             if pressed:
                 button(X.ButtonRelease)
+            while modifiers:
+                xtest.fake_input(connection, X.KeyRelease, detail=modifiers.pop())
+            connection.sync()
         finally:
             connection.close()
             if manager is not None:
@@ -663,6 +748,8 @@ def run_check(args, env, socket, projected=None, server_pid=None):
                 except subprocess.TimeoutExpired:
                     child.kill()
                     child.wait(timeout=4)
+            if manager_sandbox is not None:
+                manager_sandbox.cleanup()
 
 
 def main():
@@ -673,13 +760,21 @@ def main():
     parser.add_argument("--parent-mount", help=argparse.SUPPRESS)
     parser.add_argument("--mode", choices=MODES, default="standard")
     parser.add_argument("--file-manager", default="thunar", help="X11 file manager executable for file-manager mode")
+    parser.add_argument("--file-manager-action", choices=("Copy", "Move", "Link"), default="Copy",
+                        help="operation to verify in file-manager mode")
+    parser.add_argument("--file-manager-rail-pointer", action="store_true",
+                        help="place the Win32 cursor on the measured WSLg projection before the XTEST press")
     parser.add_argument("--file-manager-root", type=Path, help="optional private directory containing the manager's RPMs after extraction")
     parser.add_argument("--file-manager-destination-root", type=Path, default=Path("/tmp"),
-                        help="parent for a disposable destination directory on a different file system")
+                        help="parent for the disposable destination (and source for Move or Link)")
     parser.add_argument("server", choices=("xvfb", "wslg"))
     parser.add_argument("executable", type=Path)
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
+    if args.file_manager_action != "Copy" and args.mode != "file-manager":
+        parser.error("--file-manager-action requires file-manager mode")
+    if args.file_manager_rail_pointer and (args.mode != "file-manager" or args.server != "wslg"):
+        parser.error("--file-manager-rail-pointer requires WSLg file-manager mode and the desktop guard")
     if args.server == "xvfb" and args.mode == "rail-cancel":
         parser.error("rail-cancel requires projected WSLg and the desktop guard")
     args.output = args.output.resolve()
