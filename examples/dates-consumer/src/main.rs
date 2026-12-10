@@ -15,6 +15,9 @@ fn main() -> Result<(), slint::PlatformError> {
                 "--picker-bounds" | "--picker-bounds-isolated" => {
                     Some(fixture::picker_bounds::verify)
                 }
+                "--picker-validation-timing" | "--picker-validation-timing-isolated" => {
+                    Some(fixture::picker_validation_timing::verify)
+                }
                 _ => None,
             };
             if let Some(verify) = verify {

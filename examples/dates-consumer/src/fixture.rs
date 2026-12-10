@@ -13,6 +13,7 @@ use std::rc::Rc;
 use std::time::Duration;
 
 pub mod picker_bounds;
+pub mod picker_validation_timing;
 pub mod popup_times;
 
 type Results = Map<String, Value>;

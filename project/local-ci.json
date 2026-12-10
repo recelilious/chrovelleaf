@@ -73,6 +73,11 @@
     "args": ["--test", "reference/compare-picker-date-time-bounds.test.mjs"]
   },
   {
+    "name": "Packaged picker validation timing and stale error regressions",
+    "program": "node",
+    "args": ["tools/check-consumer-package.mjs", "--fixture", "dates-consumer", "--features", "fixture", "--run", "--", "--picker-validation-timing-isolated"]
+  },
+  {
     "name": "Distribution runner and archive audit fixtures",
     "program": "node",
     "args": [

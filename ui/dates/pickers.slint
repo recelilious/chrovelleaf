@@ -23,6 +23,7 @@ export struct DatePickerTimeSettings {
 }
 
 export struct DatePickerBounds { min-value: DateValue, max-value: DateValue }
+export enum DatePickerValidationMode { deferred, aria }
 
 global DatePickerValidation {
     public pure function has-date(value: DateValue) -> bool { return DateMath.serial(value.date) > 0; }
@@ -57,6 +58,7 @@ component DatePickerFrame inherits DateFieldFrame {
     in property <CalendarDate> max-date;
     in property <DateValue> min-value;
     in property <DateValue> max-value;
+    in property <DatePickerValidationMode> validation-mode;
     in property <CalendarDate> today;
     in property <int> first-weekday: -1;
     in property <int> max-visible-months: 1;
@@ -67,6 +69,7 @@ component DatePickerFrame inherits DateFieldFrame {
     in property <bool> allows-non-contiguous-ranges;
     in property <RangeCommitBehavior> commit-behavior;
     out property <DatePickerBounds> value-bounds: { min-value: root.min-value, max-value: root.max-value };
+    out property <bool> value-invalid: root.invalid || root.current-value-invalid;
     out property <DatePickerTimeSettings> time-settings: {
         granularity: root.granularity, hide-time-zone: root.hide-time-zone,
         disabled: !root.enabled, read-only: root.read-only,
@@ -84,6 +87,9 @@ component DatePickerFrame inherits DateFieldFrame {
     callback resolve-zoned-value(DateValue) -> DateValue;
 
     private property <bool> opened-from-segment;
+    private property <bool> committed-invalid;
+    in property <bool> current-value-invalid;
+    out property <string> picker-help: root.showing-invalid && root.error-message == "" ? @tr("Invalid selection") : root.field-help;
     private property <CalendarDate> calendar-min: DatePickerValidation.bound-date(root.min-value, root.min-date);
     private property <CalendarDate> calendar-max: DatePickerValidation.bound-date(root.max-value, root.max-date);
     private property <DatePickerBounds> anchor-bounds: {
@@ -91,10 +97,15 @@ component DatePickerFrame inherits DateFieldFrame {
         max-value: DatePickerValidation.anchor-bound(root.max-value, root.max-date),
     };
     end-padding: (root.size == ControlSize.s ? 2px : root.size == ControlSize.m ? 4px : 6px) * root.scale;
+    model-invalid: root.validation-mode == DatePickerValidationMode.aria ? root.current-value-invalid : root.committed-invalid;
+    accessible-description: root.picker-help;
     resolve-zoned-value(value) => { return value; }
 
     changed enabled => { if (!root.enabled) { root.open = false; } }
     changed read-only => { if (root.read-only) { root.open = false; } }
+
+    public function commit-validation() { root.committed-invalid = root.current-value-invalid; }
+    public function reset-validation() { root.committed-invalid = false; }
 
     public function restore-calendar-focus() {
         if (!root.enabled) { root.restore-fallback(); }
@@ -198,7 +209,7 @@ export component DatePicker inherits DatePickerFrame {
     private property <ClockTime> pending-time;
 
     segment-focused: editor.has-segment-focus;
-    model-invalid: root.invalid-value(root.value);
+    current-value-invalid: root.invalid-value(root.value);
     focus-field => { root.focus-segments(); }
     restore-segment => { editor.focus-previous-segment(); }
     public function focus-segments() { editor.focus-first(); }
@@ -216,6 +227,7 @@ export component DatePicker inherits DatePickerFrame {
             root.value = next;
             root.value-changed(next);
         }
+        root.commit-validation();
     }
 
     public function accept-time(value: DateValue) {
@@ -240,7 +252,7 @@ export component DatePicker inherits DatePickerFrame {
                     let seed = root.picker-seed(root.value, root.placeholder-value);
                     root.commit-popup-value(root.compose-value(seed, value.date, time.valid ? time : seed.time));
                 }
-            }
+            } else if (day > 0) { root.commit-validation(); }
             root.close-after-selection();
         }
     }
@@ -248,11 +260,12 @@ export component DatePicker inherits DatePickerFrame {
     editor := SegmentedDateInput {
         placeholder-value: root.placeholder-value;
         locale: root.locale; granularity: root.granularity; hide-time-zone: root.hide-time-zone;
-        label: root.field-name; help: root.field-help;
+        label: root.field-name; help: root.picker-help;
         font-size: root.font-size; enabled: root.enabled; read-only: root.read-only; dark: root.dark;
         has-trigger: true;
         picker-shortcut => { root.request-open(true); }
         value-changed(value) => { root.value-changed(value); }
+        changed-edit-blurred => { root.commit-validation(); }
         resolve-zoned-value(value) => { return root.resolve-zoned-value(value); }
     }
     Rectangle { horizontal-stretch: 1; }
@@ -273,7 +286,7 @@ export component DateRangePicker inherits DatePickerFrame {
     private property <bool> last-was-start: true;
     private property <DateRange> pending;
     segment-focused: start.has-segment-focus || end.has-segment-focus;
-    model-invalid: root.invalid-value(root.value.start) || root.invalid-value(root.value.end)
+    current-value-invalid: root.invalid-value(root.value.start) || root.invalid-value(root.value.end)
         || (DatePickerValidation.has-date(root.value.end) && DatePickerValidation.has-date(root.value.start)
             && DateMath.compare-values(root.value.end, root.value.start) < 0);
     init => { root.sync-range(); }
@@ -303,6 +316,7 @@ export component DateRangePicker inherits DatePickerFrame {
             root.value = next;
             root.value-changed(next);
         }
+        root.commit-validation();
     }
 
     public function accept-time(value: DateValue, is-start: bool) {
@@ -359,12 +373,13 @@ export component DateRangePicker inherits DatePickerFrame {
         placeholder-value: root.placeholder-value.start;
         locale: root.locale; granularity: root.granularity; hide-time-zone: root.hide-time-zone;
         label: root.field-name == "" ? root.start-label : root.field-name + ", " + root.start-label;
-        help: root.field-help;
+        help: root.picker-help;
         font-size: root.font-size; enabled: root.enabled; read-only: root.read-only; dark: root.dark;
         has-trigger: true;
         picker-shortcut => { root.last-was-start = true; root.request-open(true); }
         crossed-edge(direction) => { if (direction > 0) { end.focus-first(); } }
         value-changed(_) => { root.commit-edits(); }
+        changed-edit-blurred => { root.commit-validation(); }
         resolve-zoned-value(value) => { return root.resolve-zoned-value(value); }
     }
     Text {
@@ -375,12 +390,13 @@ export component DateRangePicker inherits DatePickerFrame {
         placeholder-value: root.placeholder-value.end;
         locale: root.locale; granularity: root.granularity; hide-time-zone: root.hide-time-zone;
         label: root.field-name == "" ? root.end-label : root.field-name + ", " + root.end-label;
-        help: root.field-help;
+        help: root.picker-help;
         font-size: root.font-size; enabled: root.enabled; read-only: root.read-only; dark: root.dark;
         has-trigger: true;
         picker-shortcut => { root.last-was-start = false; root.request-open(true); }
         crossed-edge(direction) => { if (direction < 0) { start.focus-last(); } }
         value-changed(_) => { root.commit-edits(); }
+        changed-edit-blurred => { root.commit-validation(); }
         resolve-zoned-value(value) => { return root.resolve-zoned-value(value); }
     }
     Rectangle { horizontal-stretch: 1; }
@@ -393,6 +409,7 @@ component PopupTimeField inherits DateFieldFrame {
     in property <CalendarDate> today;
     in property <DatePickerBounds> clock-bounds;
     in property <DatePickerTimeSettings> time-settings;
+    in property <DatePickerValidationMode> validation-mode;
     callback time-edited(DateValue);
     callback focus-entered();
 
@@ -400,8 +417,10 @@ component PopupTimeField inherits DateFieldFrame {
         DatePickerValidation.bound-date(root.placeholder-value, DateMath.serial(root.today) > 0
             ? root.today : { year: 1970, month: 1, day: 1 }));
     private property <string> validation-help: root.showing-invalid ? @tr("Time is outside the allowed range") : "";
-    model-invalid: editor.value.time.valid
+    private property <bool> committed-invalid;
+    out property <bool> value-invalid: editor.value.time.valid
         && DatePickerValidation.outside(DateMath.with-date(editor.value, root.clock-date), root.clock-bounds);
+    model-invalid: root.validation-mode == DatePickerValidationMode.aria ? root.value-invalid : root.committed-invalid;
     accessible-description: root.validation-help;
     segment-focused: editor.has-segment-focus;
     focus-field => { editor.focus-first(); }
@@ -410,6 +429,7 @@ component PopupTimeField inherits DateFieldFrame {
         let next = DateMath.with-date(root.value, {});
         if (!DateMath.value-equals(editor.value, next)) { editor.value = next; }
     }
+    public function reset-validation() { root.committed-invalid = false; }
     init => { root.sync-value(); }
     changed value => { root.sync-value(); }
     changed segment-focused => { if (root.segment-focused) { root.focus-entered(); } }
@@ -422,6 +442,7 @@ component PopupTimeField inherits DateFieldFrame {
         label: root.field-name; help: root.validation-help; font-size: root.font-size;
         enabled: root.enabled; read-only: root.read-only; dark: root.dark;
         value-changed(value) => { root.time-edited(value); }
+        changed-edit-blurred => { if (root.enabled) { root.committed-invalid = root.value-invalid; } }
     }
     Rectangle { horizontal-stretch: 1; }
     DateInvalidMark { shown: root.showing-invalid && root.enabled; size: root.size; dark: root.dark; }
@@ -431,6 +452,7 @@ component DatePopover inherits Popover {
     in property <DatePickerSettings> settings: { should-flip: true, first-weekday: -1, max-visible-months: 1 };
     in property <DatePickerTimeSettings> time-settings;
     in property <DatePickerBounds> value-bounds;
+    in property <DatePickerValidationMode> validation-mode;
     in property <string> validation-message;
     out property <DatePickerBounds> clock-bounds: DatePickerValidation.clock-bounds(root.value-bounds);
     out property <bool> invalid-with-bounds: root.settings.invalid && (DatePickerValidation.has-date(root.value-bounds.min-value)
@@ -462,12 +484,17 @@ export component DatePickerPopover inherits DatePopover {
     in property <DateValue> time-value: root.value;
     in property <DateValue> placeholder-value;
     out property <bool> time-invalid: root.open && root.has-time && time.showing-invalid;
+    out property <bool> time-value-invalid: root.open && root.has-time && time.value-invalid;
+    out property <bool> calendar-invalid: root.open && calendar.invalid;
     callback date-selected(DateValue);
     callback time-edited(DateValue);
 
     init => { calendar.value = root.value; }
     changed value => { calendar.value = root.value; }
-    changed open => { if (root.open) { calendar.reset-grid-focus(); time.sync-value(); } }
+    changed open => {
+        time.reset-validation();
+        if (root.open) { calendar.reset-grid-focus(); time.sync-value(); }
+    }
     initial-focus => { calendar.focus-grid(); }
     first-focus => { calendar.focus-first(); }
     last-focus => { if (root.time-enabled) { time.focus-last(); } else { calendar.focus-last(); } }
@@ -493,6 +520,7 @@ export component DatePickerPopover inherits DatePopover {
             label: @tr("Time");
             value: root.time-value; placeholder-value: root.placeholder-value;
             today: root.settings.today; clock-bounds: root.clock-bounds;
+            validation-mode: root.validation-mode;
             time-settings: root.time-settings; locale: root.settings.locale; enabled: root.time-enabled;
             read-only: root.time-settings.read-only; dark: root.dark; reduced-motion: root.reduced-motion;
             time-edited(value) => { root.time-edited(value); }
@@ -506,12 +534,25 @@ export component DateRangePickerPopover inherits DatePopover {
     in property <DateRange> placeholder-value;
     out property <bool> start-time-invalid: root.open && root.has-time && start-time.showing-invalid;
     out property <bool> end-time-invalid: root.open && root.has-time && end-time.showing-invalid;
+    out property <bool> start-time-value-invalid: root.open && root.has-time && start-time.value-invalid;
+    out property <bool> end-time-value-invalid: root.open && root.has-time && end-time.value-invalid;
+    out property <bool> calendar-invalid: root.open && calendar.invalid;
     callback range-selected(DateRange);
     callback time-edited(DateValue, bool);
+
+    private property <DatePickerBounds> selection-bounds: {
+        min-value: DatePickerValidation.anchor-bound(root.value-bounds.min-value, root.settings.min-date),
+        max-value: DatePickerValidation.anchor-bound(root.value-bounds.max-value, root.settings.max-date),
+    };
+    private property <bool> range-outside: DateMath.serial(calendar.anchor-date) == 0
+        && DatePickerValidation.has-date(root.value.start) && DatePickerValidation.has-date(root.value.end)
+        && (DatePickerValidation.outside(root.value.start, root.selection-bounds)
+            || DatePickerValidation.outside(root.value.end, root.selection-bounds));
 
     init => { calendar.value = root.value; }
     changed value => { calendar.value = root.value; }
     changed open => {
+        start-time.reset-validation(); end-time.reset-validation();
         if (root.open) { calendar.reset-grid-focus(); start-time.sync-value(); end-time.sync-value(); }
     }
     initial-focus => { calendar.focus-grid(); }
@@ -535,7 +576,7 @@ export component DateRangePickerPopover inherits DatePopover {
         allows-non-contiguous-ranges: root.settings.allows-non-contiguous-ranges;
         enabled: root.interactive && !root.time-settings.disabled;
         read-only: root.time-settings.read-only;
-        invalid: root.invalid-with-bounds; error-message: root.validation-message;
+        invalid: root.invalid-with-bounds || root.range-outside; error-message: root.validation-message;
         dark: root.dark; reduced-motion: root.reduced-motion;
         range-activated(value) => { root.range-selected(value); }
     }
@@ -550,6 +591,7 @@ export component DateRangePickerPopover inherits DatePopover {
             label: @tr("Start time");
             value: root.time-value.start; placeholder-value: root.placeholder-value.start;
             today: root.settings.today; clock-bounds: root.clock-bounds;
+            validation-mode: root.validation-mode;
             time-settings: root.time-settings; locale: root.settings.locale; enabled: root.time-enabled;
             read-only: root.time-settings.read-only; dark: root.dark; reduced-motion: root.reduced-motion;
             focus-entered => { root.enter-time-row(); }
@@ -562,6 +604,7 @@ export component DateRangePickerPopover inherits DatePopover {
             label: @tr("End time");
             value: root.time-value.end; placeholder-value: root.placeholder-value.end;
             today: root.settings.today; clock-bounds: root.clock-bounds;
+            validation-mode: root.validation-mode;
             time-settings: root.time-settings; locale: root.settings.locale; enabled: root.time-enabled;
             read-only: root.time-settings.read-only; dark: root.dark; reduced-motion: root.reduced-motion;
             focus-entered => { root.enter-time-row(); }

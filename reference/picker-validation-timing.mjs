@@ -42,15 +42,16 @@ async function save(page) {
         .map(id => document.getElementById(id)?.textContent).filter(text => /validation error|Value must/.test(text ?? ''))});
     const errorText = element => [...(element?.querySelectorAll('[slot="errorMessage"]') ?? [])]
       .filter(node => node.getClientRects().length > 0).map(node => node.textContent.trim());
+    const nativeInvalid = element => [...element.querySelectorAll('input[type="text"][hidden]')].some(input => !input.validity.valid);
     return {
       value: window.pickerFixtureValue,
       open: field.querySelector('button').getAttribute('aria-expanded') === 'true',
       anchor: {...read([...field.querySelectorAll('[data-type][contenteditable]')]),
         marked: !!field.querySelector('[data-invalid]'), errors: errorText(field)},
       clocks: clockGroups.map(group => ({...read([...group.querySelectorAll('[data-type][contenteditable]')]),
-        marked: !!group.closest('[data-invalid]'), errors: errorText(group.parentElement.parentElement)})),
+        marked: !!group.closest('[data-invalid]'), nativeInvalid: nativeInvalid(group.parentElement)})),
       calendarErrors: errorText(popup).filter(text => text === 'Appointment validation error'),
-      nativeInvalid: [...field.querySelectorAll('input[type="text"][hidden]')].some(input => !input.validity.valid),
+      nativeInvalid: nativeInvalid(field),
       focus: active.dataset.type ?? active.getAttribute('aria-label') ?? active.id,
       events: window.dateEvents,
     };
@@ -99,10 +100,10 @@ export async function capturePickerValidationTiming(open, output) {
         await capture('hostRepairAfterError');
         await page.locator('#fixture-submit').click();
         await capture('validSubmitAfterError');
-        await page.locator('#fixture-reset').click();
-        await capture('resetAfterRepair');
         await replace(page, {invalid: true});
         await capture('forcedInvalid');
+        await replace(page, {invalid: null});
+        await capture('releasedValid');
         await replace(page, {start: tooEarly, end: tooLate, invalid: false});
         await capture('forcedValid');
         await replace(page, {invalid: null});

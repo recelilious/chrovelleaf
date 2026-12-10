@@ -1,6 +1,6 @@
 import { Calendar, RangeCalendar, DateField, TimeField, DatePicker, DatePickerPopover, DateRangePicker,
     DateRangePickerPopover, DateGranularity, DateHourCycle, DateLocale, DateRange, DateValue, CalendarDate,
-    ClockTime, ChrovelleafTheme, ControlSize, OverlayAnchor } from "@chrovelleaf";
+    ClockTime, ChrovelleafTheme, ControlSize, OverlayAnchor, DatePickerValidationMode } from "@chrovelleaf";
 
 export component DatesExample inherits Window {
     width: 720px;
@@ -23,6 +23,8 @@ export component DatesExample inherits Window {
     in property <bool> picker-hide-zone;
     in property <DateValue> picker-min-value;
     in property <DateValue> picker-max-value;
+    in property <DatePickerValidationMode> picker-validation-mode;
+    in property <string> picker-validation-message;
     in property <CalendarDate> picker-min-date;
     in property <CalendarDate> picker-max-date;
     in property <string> standalone-time-label: "Time";
@@ -48,9 +50,16 @@ export component DatesExample inherits Window {
     out property <bool> range-picker-field-focused: range-picker.segment-focused;
     out property <bool> picker-invalid: picker.showing-invalid;
     out property <bool> range-picker-invalid: range-picker.showing-invalid;
+    out property <bool> picker-value-invalid: picker.value-invalid;
+    out property <bool> range-picker-value-invalid: range-picker.value-invalid;
     out property <bool> picker-time-invalid: picker-panel.time-invalid;
     out property <bool> range-start-time-invalid: range-panel.start-time-invalid;
     out property <bool> range-end-time-invalid: range-panel.end-time-invalid;
+    out property <bool> picker-time-value-invalid: picker-panel.time-value-invalid;
+    out property <bool> range-start-time-value-invalid: range-panel.start-time-value-invalid;
+    out property <bool> range-end-time-value-invalid: range-panel.end-time-value-invalid;
+    out property <bool> picker-calendar-invalid: picker-panel.calendar-invalid;
+    out property <bool> range-picker-calendar-invalid: range-panel.calendar-invalid;
     in-out property <bool> picker-open <=> picker.open;
     in-out property <bool> range-picker-open <=> range-picker.open;
     out property <float> picker-opacity: picker-panel.surface-opacity;
@@ -68,6 +77,15 @@ export component DatesExample inherits Window {
     public function focus-range-picker-field() { range-picker.focus-segments(); }
     public function focus-picker-button() { picker.focus-calendar-button(); }
     public function focus-range-picker-button() { range-picker.focus-calendar-button(); }
+    public function focus-picker-grid(range: bool) {
+        if (range) { range-panel.initial-focus(); } else { picker-panel.initial-focus(); }
+    }
+    public function commit-picker-validation(range: bool) {
+        if (range) { range-picker.commit-validation(); } else { picker.commit-validation(); }
+    }
+    public function reset-picker-validation(range: bool) {
+        if (range) { range-picker.reset-validation(); } else { picker.reset-validation(); }
+    }
 
     init => {
         ChrovelleafTheme.dark = root.dark;
@@ -128,6 +146,7 @@ export component DatesExample inherits Window {
                 today: root.fixed-today; locale: root.locale; unavailable-dates: root.unavailable;
                 size: root.field-size; enabled: !root.disabled; read-only: root.read-only; invalid: root.invalid;
                 granularity: root.picker-granularity;
+                validation-mode: root.picker-validation-mode; error-message: root.picker-validation-message;
                 min-value: root.picker-min-value; max-value: root.picker-max-value;
                 min-date: root.picker-min-date; max-date: root.picker-max-date;
                 placeholder-value: root.picker-placeholder;
@@ -144,6 +163,7 @@ export component DatesExample inherits Window {
                 today: root.fixed-today; locale: root.locale; unavailable-dates: root.unavailable;
                 size: root.field-size; enabled: !root.disabled; read-only: root.read-only; invalid: root.invalid;
                 granularity: root.range-picker-granularity;
+                validation-mode: root.picker-validation-mode; error-message: root.picker-validation-message;
                 min-value: root.picker-min-value; max-value: root.picker-max-value;
                 min-date: root.picker-min-date; max-date: root.picker-max-date;
                 placeholder-value: root.range-picker-placeholder;
@@ -163,6 +183,7 @@ export component DatesExample inherits Window {
         value: picker.value;
         time-settings: picker.time-settings;
         value-bounds: picker.value-bounds;
+        validation-mode: picker.validation-mode; validation-message: root.picker-validation-message;
         time-value: picker.popup-time-value;
         placeholder-value: picker.placeholder-value;
         date-selected(value) => { picker.accept-calendar(value); }
@@ -177,6 +198,7 @@ export component DatesExample inherits Window {
         value: range-picker.value;
         time-settings: range-picker.time-settings;
         value-bounds: range-picker.value-bounds;
+        validation-mode: range-picker.validation-mode; validation-message: root.picker-validation-message;
         time-value: range-picker.popup-time-value;
         placeholder-value: range-picker.placeholder-value;
         range-selected(value) => { range-picker.accept-calendar(value); }
