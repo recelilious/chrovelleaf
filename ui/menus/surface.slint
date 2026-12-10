@@ -24,12 +24,14 @@ export component MenuSurface inherits Popover {
     in property <bool> submenu;
     in property <bool> virtual-focus;
     in property <bool> command-menu: true;
+    in property <bool> hold-focus;
     in property <ControlSize> menu-size;
     in property <MenuSelectionMode> selection-mode;
     in property <length> max-menu-height: 320px;
     in-out property <string> selected-key;
     in-out property <[string]> selected-keys;
     out property <string> focused-key: view.focused-key;
+    out property <bool> owns-focus: view.has-focus;
     out property <length> desired-height: view.rows-height;
     callback action(string);
     callback committed(string, string);
@@ -40,6 +42,7 @@ export component MenuSurface inherits Popover {
     callback cancel-hover(string);
     callback keyboard-used();
     callback keyboard-navigated(string);
+    callback held-focus-lost();
     callback close-requested();
     callback back-requested();
     callback tab-requested();
@@ -47,6 +50,7 @@ export component MenuSurface inherits Popover {
 
     // Shared paint, clamping and motion. A separate root shield keeps siblings reachable.
     passive: true;
+    animate-mounted-open: self.submenu;
     hide-arrow: true;
     padded: false;
     requested-height: min(self.max-menu-height, self.desired-height);
@@ -168,6 +172,7 @@ export component MenuSurface inherits Popover {
             coarse-input: root.coarse-input;
             rtl: root.rtl;
             interactive: root.open;
+            hold-focus: root.hold-focus;
             virtual-focus: root.virtual-focus;
             command-menu: root.command-menu;
             cascade-pointer: root.command-menu;
@@ -186,6 +191,7 @@ export component MenuSurface inherits Popover {
             mouse-moved(x, y) => { root.track-mouse(x, y); }
             keyboard-used => { root.keyboard-used(); }
             keyboard-navigated(key) => { root.keyboard-navigated(key); }
+            held-focus-lost => { root.held-focus-lost(); }
             close-requested => { root.close-requested(); }
             back-requested => { root.back-requested(); }
             tab-requested => { root.tab-requested(); }

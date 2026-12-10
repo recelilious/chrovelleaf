@@ -15,6 +15,7 @@ export component Menu inherits MenuStyle {
     in property <string> branch-key;
     in property <string> accessible-name;
     in property <bool> interactive: true;
+    in property <bool> hold-focus;
     in property <bool> command-menu: true;
     in property <bool> cascade-pointer;
     in property <bool> pointer-protected;
@@ -46,6 +47,7 @@ export component Menu inherits MenuStyle {
     callback mouse-moved(length, length);
     callback keyboard-used();
     callback keyboard-navigated(string);
+    callback held-focus-lost();
     callback close-requested();
     callback back-requested();
     callback tab-requested();
@@ -90,7 +92,7 @@ export component Menu inherits MenuStyle {
     accessible-role: AccessibleRole.list;
     accessible-label: root.accessible-name;
     accessible-enabled: root.interactive;
-    accessible-delegate-focus: root.interactive && scope.has-focus ? root.active-index : -1;
+    accessible-delegate-focus: (root.interactive || root.hold-focus) && scope.has-focus ? root.active-index : -1;
     preferred-height: self.rows-height;
     preferred-width: 192px;
     forward-focus: scope;
@@ -247,16 +249,18 @@ export component Menu inherits MenuStyle {
     }
 
     scope := FocusScope {
-        enabled: root.interactive && !root.virtual-focus;
+        enabled: (root.interactive || root.hold-focus) && !root.virtual-focus;
+        focus-on-tab-navigation: root.interactive;
         focus-on-click: false;
         focus-lost(_) => {
             root.armed-key = "";
             root.armed-row = "";
             root.search-active = false;
+            if (root.hold-focus && !root.interactive) { root.held-focus-lost(); }
         }
 
         key-pressed(event) => {
-            if (event.modifiers.alt || event.modifiers.control || event.modifiers.meta) { return reject; }
+            if (!root.interactive || event.modifiers.alt || event.modifiers.control || event.modifiers.meta) { return reject; }
             root.keyboard-used();
             if (event.text == Key.DownArrow || event.text == Key.UpArrow) {
                 root.move-focus(event.text == Key.DownArrow ? MenuMovement.next : MenuMovement.previous);
@@ -289,7 +293,7 @@ export component Menu inherits MenuStyle {
         }
 
         key-released(event) => {
-            if (event.text == root.armed-key) {
+            if (root.interactive && event.text == root.armed-key) {
                 let key = root.armed-row;
                 root.armed-key = "";
                 root.armed-row = "";

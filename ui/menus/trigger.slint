@@ -108,6 +108,7 @@ export component MenuTrigger inherits MenuStyle {
     private property <string> focus-key;
     private property <bool> focus-pending;
     private property <MenuMovement> opening-move: MenuMovement.keep;
+    private property <bool> restore-after-action;
     private property <bool> keyboard-open;
     private property <bool> outside-armed;
     private property <bool> context-mode: !self.option-trigger && !self.editable && !self.inline
@@ -282,7 +283,18 @@ export component MenuTrigger inherits MenuStyle {
         root.open-changed(false);
     }
 
-    function finalize(key: string, input: string) {
+    function finish-action-focus() {
+        if (root.restore-after-action && !root.open && main.surface-opacity == 0) {
+            root.restore-after-action = false;
+            root.focus-trigger();
+        }
+    }
+
+    function exit-focus-lost() {
+        if (main.surface-opacity > 0) { root.restore-after-action = false; }
+    }
+
+    function finalize(key: string, input: string, owns-focus: bool) {
         if (root.editable) {
             if (!root.inline) {
                 let label = root.selected-key == key ? root.committed-label : root.lookup-label(key);
@@ -297,7 +309,10 @@ export component MenuTrigger inherits MenuStyle {
             || (root.close-on-select == MenuClosePolicy.automatic
                 && (input == Key.Return || root.selection-mode == MenuSelectionMode.none
                     || (input == "" && root.selection-mode != MenuSelectionMode.multiple)))) {
-            root.close-menu(true, false);
+            let animated-command = !root.option-trigger && !root.editable && !root.alternate-mode
+                && !root.reduced-motion && main.surface-opacity > 0;
+            root.restore-after-action = animated-command && owns-focus;
+            root.close-menu(!animated-command, false);
         }
     }
 
@@ -421,6 +436,7 @@ export component MenuTrigger inherits MenuStyle {
 
     changed open => {
         if (root.open) {
+            root.restore-after-action = false;
             if (!root.focus-pending) { root.has-gesture-anchor = false; }
             root.focus-pending = true;
         } else {
@@ -915,11 +931,14 @@ export component MenuTrigger inherits MenuStyle {
             menu-size: root.menu-size;
             virtual-focus: root.editable;
             command-menu: !root.option-trigger && !root.editable;
+            hold-focus: root.restore-after-action;
             selected-key <=> root.selected-key;
             selected-keys <=> root.selected-keys;
             selection-mode: root.selection-mode;
             action(key) => { root.action(key); }
-            committed(key, input) => { root.finalize(key, input); }
+            committed(key, input) => { root.finalize(key, input, self.owns-focus); }
+            changed surface-opacity => { root.finish-action-focus(); }
+            held-focus-lost => { root.exit-focus-lost(); }
             selection-changed => { root.selection-changed(); }
             load-more => { root.load-more(); }
             property <OverlayAnchor> child-anchor: self.branch-key == "" ? {} : self.item-anchor(self.branch-key);
@@ -939,6 +958,8 @@ export component MenuTrigger inherits MenuStyle {
             property <int> level: index + 1;
             property <bool> tip: self.open && self.level == root.submenu-depth;
             property <bool> announced;
+            property <bool> continuing;
+            property <string> closing-key;
             property <bool> valid: !self.open || root.valid-branch(slot.key, root.submenu-key(index));
             property <OverlayAnchor> child-anchor: self.branch-key == "" ? {} : self.item-anchor(self.branch-key);
 
@@ -962,6 +983,7 @@ export component MenuTrigger inherits MenuStyle {
             dark: root.dark;
             coarse-input: root.coarse-input;
             reduced-motion: root.reduced-motion;
+            hold-focus: root.restore-after-action;
             rtl: root.rtl;
             menu-size: root.menu-size;
             selected-key <=> root.selected-key;
@@ -969,7 +991,14 @@ export component MenuTrigger inherits MenuStyle {
             selection-mode: root.selection-mode;
 
             changed valid => { if (!self.valid) { root.close-branch(self.level); } }
-            changed open => { if (!self.open) { self.announced = false; } }
+            changed open => {
+                if (self.open) {
+                    self.continuing = !self.reduced-motion && self.surface-opacity > 0 && self.closing-key == self.parent-key;
+                } else {
+                    self.closing-key = self.parent-key;
+                    self.announced = false;
+                }
+            }
             changed parent-key => { root.update-submenu-bounds(index, slot.key, self.surface-bounds); }
             changed child-anchor => { root.update-submenu-anchor(self.level, self.branch-key, self.child-anchor); }
             changed tip => {
@@ -991,9 +1020,11 @@ export component MenuTrigger inherits MenuStyle {
                     pane.announced = true;
                     root.update-submenu-bounds(index, slot.key, pane.surface-bounds);
                     if (root.focus-level == pane.level) {
-                        pane.take-focus(root.focus-key, MenuMovement.keep, true);
+                        let key = pane.continuing && pane.focused-key != "" ? pane.focused-key : root.focus-key;
+                        pane.take-focus(key, MenuMovement.keep, true);
                         root.focus-level = 0;
                     }
+                    pane.continuing = false;
                     if (pane.tip) {
                         root.tip-focus = pane.focused-key;
                         root.tip-bounds = pane.surface-bounds;
@@ -1002,7 +1033,8 @@ export component MenuTrigger inherits MenuStyle {
             }
 
             action(key) => { root.action(key); }
-            committed(key, input) => { root.finalize(key, input); }
+            committed(key, input) => { root.finalize(key, input, self.owns-focus); }
+            held-focus-lost => { root.exit-focus-lost(); }
             selection-changed => { root.selection-changed(); }
             branch-requested(key, keyboard) => { root.open-branch(self.level, key, self.item-anchor(key), keyboard); }
             branch-dismissed(key) => { if (self.branch-key == key) { root.close-branch(self.level + 1); } }
@@ -1042,7 +1074,7 @@ export component MenuTrigger inherits MenuStyle {
         load-generation: root.load-generation;
         reduced-motion: root.reduced-motion;
         action(key) => { root.action(key); }
-        committed(key, input) => { root.finalize(key, input); }
+        committed(key, input) => { root.finalize(key, input, false); }
         load-more => { root.load-more(); }
     }
 }

@@ -419,12 +419,42 @@ python3 tools/linux/smoke.py --require-exit --logs "$out/receipt-$protocol" \
   "$protocol" "$client" "$out/$protocol" --pointer-trajectory "${frame_args[@]}"
 ```
 
-Pass both WSLg reports and the Windows report to the same comparator. The fixture uses directed pointer and key events in actual windows. Physical touch, pen input and trajectory behavior with animation enabled were untested.
+Pass both WSLg reports and the Windows report to the same comparator. The fixture uses directed pointer and key events in actual windows with reduced motion.
+
+## Animated submenu routing comparison
+
+The [animated input contract](menus-contract.md#animated-entry-exit-and-input) uses S2 and React Aria under the same dependency lock as the reduced-motion comparison. The 640 × 470 windows use scale 1 and enabled motion. Four placements cover both physical sides and both collision flips. A fresh native window for each placement tests the first submenu mount without reusing a panel from a previous placement. Each profile crosses to the target during entry, leaves and re-enters during entry, takes over with the keyboard, reopens the child during its exit, clicks at the position of an exiting child, and reopens the root after an action interrupts its exit.
+
+Chromium records frame-time DOM bounds, computed opacity, the hit at the pointer, dispatched input targets and actual active element identity. The native consumer records the positioned surface bounds, cumulative opacity of the visible item-tree layer, enabled row hover, action timestamps and the window's actual focus owner and delegate. Screenshots from one representative re-entry and the corresponding stable frame are written after all input for that path. The input sequence waits for observed presentation and observes trajectory sampling over the hook's 50 ms interval. A separate 100 ms observation verifies that the settled focus holds after restoration or an interrupted close.
+
+The archived Windows baseline has the runtime of `74803fd`, packaged at contract commit `e2df1cc` (SHA-256 `233b81f46611e0f217f2e8b74fdd2eed7c95e683a90b659208310dc69e245fa4`). It opened each newly mounted submenu at full opacity, returned focus to the trigger during the first action sample while exit paint was still visible, and reopened a closing child at its first row. The browser showed partial entry opacity, kept the original focused child row at an interrupted close, and returned to the original trigger after the panels left the DOM. The exiting child remained painted while rejecting clicks. The browser had focus on the document body after a pointer reopened the root during exit. The native control retains its normal initial menu focus in that case so that keyboard navigation still reaches the opened menu.
+
+The updated archived consumer uses `5c8dfb8` (SHA-256 `899b8369907817f45b51adaef2b69de40c2391f5e7c64967843fceb327a2b5a5`). The trajectory uses the ordinary press trigger. Windows also passed the separate trigger-mode suite. Animated focus timing for context and long-press triggers remains unmeasured. Sample offsets use each client's monotonic clock, from its action callback to its first sample of a fully closed menu with trigger focus. The software windows were driven with directed input. Physical latency and per-frame timing equivalence remain unmeasured.
+
+| Client | Animated cases | Reduced-motion cases | Action to fully closed trigger sample |
+| --- | ---: | ---: | ---: |
+| Chromium 141.0.7390.37 | 24 reference traces | 32 reference traces | 222–254 ms |
+| Windows winit/software | 24 passed | 32 passed | 200–211 ms |
+| WSLg Wayland winit/software | 24 passed | 32 passed | 206–214 ms |
+| WSLg XWayland winit/software | 24 passed | 32 passed | 206–215 ms |
+
+Both Wayland runs committed shared-memory buffers in configured windows. Both XWayland runs reported viewable windows. All four WSLg runs exited with code 0. The Windows archive additionally passed stock input and five-descendant menus. The comparator rejected ten modified reports, including missing paths, full opacity on mount, moved panel geometry, a hit on an exiting child, a duplicate action and premature or stale trigger focus.
+
+Run the browser fixture and the same archived downstream consumer with `--motion-routing`, using fresh report directories. Stage `menus-consumer` from the audited Cargo package as described in the [trajectory comparison](#submenu-pointer-trajectory-comparison).
+
+```powershell
+node reference/menus.mjs "$project/reference" "$out/chromium-motion" --motion-routing
+& "$project/tools/with-desktop.ps1" -Program $client -ArgumentList @("$out/windows-motion", '--motion-routing')
+node tools/compare-menu-motion-routing.mjs "$out/chromium-motion" "$out/windows-baseline" "$out/windows-motion" "$out/wayland-motion" "$out/x11-motion"
+node --test tools/compare-menu-motion-routing.test.mjs
+```
+
+For Wayland or XWayland, build the staged consumer with the corresponding Cargo feature as in the reduced-motion fixture. Run it through the guarded Linux desktop launcher using `tools/linux/smoke.py --require-exit` and the `--motion-routing` fixture argument. Add `--frameless` on Wayland. Keep both display receipts. Run `--pointer-trajectory` separately to verify the original reduced-motion paths.
 
 ## Known differences
 
 - The in-window menu's outside-pointer shield consumes the outside click. A native touch tray still needs implementation.
 - The geometry fixture uses directed input. Separate UI Automation and AT-SPI fixtures cover native roles and actions. [Native menu accessibility](menus-accessibility.md)
 - The full filtered model is materialized even though editable result delegates are bounded by their viewport. Command-menu and Picker pagination and spinner pixel and phase parity remain open. The public localized matching comparison covers `en-US`, `tr-TR`, `sv-SE`, `de-DE`, `ar`, `cs`, `lt` and `th-TH`. Broader locale tailoring across ICU data versions remains unmeasured.
-- Menu and option rows use a fixed height per size. Rich slots, long labels, quiet layouts and press-scale motion have limited coverage. The popup geometry comparison covers M controls at scale 1 with synthetic labels. Touch input, interrupted animations, other control sizes and additional scale factors were untested.
+- Menu and option rows use a fixed height per size. Rich slots, long labels, quiet layouts and press-scale motion have limited coverage. The popup geometry comparison covers M controls at scale 1 with synthetic labels. Physical touch, pen input, interruptions outside the animated submenu fixture, other control sizes and additional scale factors were untested.
 - macOS and native Linux compositor sessions were untested. The WSLg desktop tests use the winit software backend without physical timing or latency measurement.
