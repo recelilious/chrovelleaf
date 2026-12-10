@@ -7,6 +7,7 @@ import {
 
 const trace = globalThis.actionEvents = [];
 const log = (name, value) => trace.push([name, value ?? null]);
+const paletteProbe = new URL(location.href).searchParams.has('palette');
 
 function Fixture() {
   const [count, setCount] = React.useState(2);
@@ -67,6 +68,24 @@ function Fixture() {
       onClearSelection={() => {log('clear'); setCount(0);}}>
       <ActionButton id="copy" onPress={() => log('copy')}>Copy</ActionButton>
     </ActionBar>
+    {paletteProbe && <>
+      <ToggleButtonGroup id="palette-multiple" aria-label="Palette multiple" selectionMode="multiple"
+        defaultSelectedKeys={['palette-m-selected', 'palette-m-disabled']}>
+        <ToggleButton id="palette-m-selected">Selected</ToggleButton>
+        <ToggleButton id="palette-m-disabled" isDisabled>Unavailable</ToggleButton>
+        <ToggleButton id="palette-m-idle">Idle</ToggleButton>
+      </ToggleButtonGroup>
+      <ToggleButtonGroup id="palette-single" aria-label="Palette single" selectionMode="single"
+        defaultSelectedKeys={['palette-s-selected']}>
+        <ToggleButton id="palette-s-selected">Single selected</ToggleButton>
+        <ToggleButton id="palette-s-idle">Single idle</ToggleButton>
+      </ToggleButtonGroup>
+      <div id="palette-close"><CloseButton aria-label="Palette close" />
+        <CloseButton aria-label="Palette close disabled" isDisabled /></div>
+      <ActionBar id="palette-bar" isEmphasized selectedItemCount={3}>
+        <ActionButton id="palette-copy">Copy</ActionButton>
+      </ActionBar>
+    </>}
   </Provider>;
 }
 

@@ -1,6 +1,7 @@
 param(
     [Parameter(Mandatory)][string]$Fixture,
-    [Parameter(Mandatory)][string]$OutputDirectory
+    [Parameter(Mandatory)][string]$OutputDirectory,
+    [ValidateSet('light', 'dark')][string]$SystemPalette
 )
 
 $ErrorActionPreference = 'Stop'
@@ -15,6 +16,9 @@ $launch = @{
     RedirectStandardOutput = $stdout
     RedirectStandardError = $stderr
     PassThru = $true
+}
+if ($SystemPalette) {
+    $launch.ArgumentList = @('--palette-accessibility', $SystemPalette)
 }
 $process = Start-Process @launch
 $automation = [System.Windows.Automation.AutomationElement]
@@ -38,7 +42,7 @@ try {
     }
     if (!$window) { throw 'The actions window did not reach UI Automation.' }
 
-    $rows = foreach ($name in @('Tools', 'View', 'Few', 'Route', 'Dismiss', 'Pin')) {
+    $rows = foreach ($name in @('Tools', 'View', 'Few', 'Off', 'Route', 'Dismiss', 'Pin')) {
         foreach ($element in @(Find-ByName $window $name)) {
             $invoke = $null
             $toggle = $null
@@ -61,6 +65,7 @@ try {
     }
     if (@($rows | Where-Object { $_.Name -eq 'Pin' -and $_.Toggle }).Count -ne 2 -or
         @($rows | Where-Object { $_.Name -eq 'Few' -and $_.Role -eq 'ControlType.RadioButton' }).Count -ne 1 -or
+        @($rows | Where-Object { $_.Name -eq 'Off' -and $_.Role -eq 'ControlType.RadioButton' -and !$_.Enabled }).Count -ne 1 -or
         @($rows | Where-Object { $_.Name -eq 'Route' -and !$_.Enabled }).Count -ne 1) {
         throw 'Unexpected toggle, radio, or disabled link state.'
     }

@@ -1,0 +1,138 @@
+// SPDX-License-Identifier: Apache-2.0
+import { ActionBar, ActionButton, ActionButtonGroup, ActionDensity, ActionSelectionMode,
+    ChrovelleafSystemPreferences, ChrovelleafTheme, CloseButton, Link, LinkButton,
+    SegmentedControl, SegmentedControlItem, StaticColor, ToggleButton, ToggleButtonGroup } from "@chrovelleaf";
+
+export struct ActionPaletteBounds { x: length, y: length, w: length, h: length }
+
+export component ActionPaletteWindow inherits Window {
+    title: "Chrovelleaf action palette";
+    preferred-width: 740px;
+    preferred-height: 394px;
+    no-frame: frameless;
+    default-font-family: "Arial";
+    background: ChrovelleafTheme.dark ? #161616 : #fafafa;
+    in property <bool> frameless;
+    in property <bool> coarse;
+    in property <bool> rtl;
+    in property <bool> reduced: true;
+    in property <bool> pending;
+    in-out property <string> segment-key: "off";
+    in property <int> bar-count: 2;
+    out property <bool> action-focused: action.focus-visible;
+    out property <bool> action-pressed: action.pressed;
+    out property <string> toolbar-focus: toolbar.focused-key;
+    out property <length> bar-inset: bar.collection-bottom-inset;
+    out property <string> bar-label: bar.displayed-count-text;
+    out property <int> activations;
+    out property <string> last-event;
+    out property <[ActionPaletteBounds]> samples: [
+        bounds(action.x, action.y, action.width, action.height), bounds(quiet.x, quiet.y, quiet.width, quiet.height),
+        bounds(overlay.x, overlay.y, overlay.width, overlay.height), bounds(off.x, off.y, off.width, off.height),
+        bounds(selected.x, selected.y, selected.width, selected.height), bounds(emphasized.x, emphasized.y, emphasized.width, emphasized.height),
+        bounds(close.x, close.y, close.width, close.height), bounds(disabled-close.x, disabled-close.y, disabled-close.width, disabled-close.height),
+        bounds(toolbar.x, toolbar.y, toolbar.width, toolbar.height), bounds(multiple.x, multiple.y, multiple.width, multiple.height),
+        bounds(single.x, single.y, single.width, single.height), bounds(segments.x, segments.y, segments.width, segments.height),
+        bounds(standalone.x, standalone.y, standalone.width, standalone.height),
+        bounds(20px + bar.x, 316px + bar.y - 8px, bar.width, bar.height), bounds(link.x, link.y, link.width, link.height),
+        bounds(link-button.x, link-button.y, link-button.width, link-button.height),
+    ];
+
+    pure function bounds(x: length, y: length, w: length, h: length) -> ActionPaletteBounds {
+        return { x: x, y: y, w: w, h: h };
+    }
+    public function set-theme(preferences: ChrovelleafSystemPreferences) { ChrovelleafTheme.system-preferences = preferences; }
+    public function focus-action() { action.take-focus(); }
+    public function focus-origin() { origin.take-focus(); }
+    public function focus-link() { link.take-focus(); }
+    function activate(event: string) { root.activations += 1; root.last-event = event; }
+
+    action := ActionButton {
+        x: 20px; y: 26px; width: 106px; height: self.preferred-height;
+        text: "Action"; pending: root.pending; coarse-input: root.coarse; reduced-motion: root.reduced;
+        activated => { root.activate("action"); }
+    }
+    quiet := ActionButton {
+        x: 150px; y: 26px; width: 106px; height: self.preferred-height;
+        text: "Quiet"; quiet: true; coarse-input: root.coarse; reduced-motion: root.reduced;
+    }
+    Rectangle { x: 271px; y: 17px; width: 124px; height: 58px; background: #303030; }
+    overlay := ActionButton {
+        x: 280px; y: 26px; width: 106px; height: self.preferred-height;
+        text: "Static"; static-color: StaticColor.white; coarse-input: root.coarse; reduced-motion: root.reduced;
+    }
+    off := ToggleButton {
+        x: 20px; y: 91px; width: 106px; height: self.preferred-height;
+        text: "Disabled"; selected: true; enabled: false; coarse-input: root.coarse; reduced-motion: root.reduced;
+    }
+    selected := ToggleButton {
+        x: 150px; y: 91px; width: 106px; height: self.preferred-height;
+        text: "Selected"; selected: true; coarse-input: root.coarse; reduced-motion: root.reduced;
+    }
+    emphasized := ToggleButton {
+        x: 280px; y: 91px; width: 106px; height: self.preferred-height;
+        text: "Emphasized"; selected: true; emphasized: true; coarse-input: root.coarse; reduced-motion: root.reduced;
+    }
+    close := CloseButton {
+        x: 418px; y: 26px; width: self.preferred-width; height: self.preferred-height;
+        coarse-input: root.coarse; reduced-motion: root.reduced;
+    }
+    disabled-close := CloseButton {
+        x: 472px; y: 26px; width: self.preferred-width; height: self.preferred-height;
+        enabled: false; coarse-input: root.coarse; reduced-motion: root.reduced;
+    }
+    link := Link {
+        x: 558px; y: 26px; width: 140px; height: self.preferred-height;
+        text: "Link control"; href: "/link"; coarse-input: root.coarse; reduced-motion: root.reduced;
+    }
+    link-button := LinkButton {
+        x: 558px; y: 91px; width: 140px; height: self.preferred-height;
+        text: "LinkButton control"; href: "/link-button"; coarse-input: root.coarse; reduced-motion: root.reduced;
+    }
+    origin := ActionButton {
+        x: 20px; y: 151px; width: 90px; height: self.preferred-height;
+        text: "Before"; coarse-input: root.coarse; reduced-motion: root.reduced;
+    }
+    toolbar := ActionButtonGroup {
+        x: 124px; y: 151px; width: 268px; height: self.preferred-height;
+        accessible-name: "Palette toolbar"; density: ActionDensity.compact; coarse-input: root.coarse;
+        right-to-left: root.rtl; reduced-motion: root.reduced;
+        items: [{key: "first", text: "First"}, {key: "skip", text: "Skip", disabled: true}, {key: "last", text: "Last"}];
+        activated(key) => { root.activate("tool:" + key); }
+    }
+    multiple := ToggleButtonGroup {
+        x: 20px; y: 205px; width: 300px; height: self.preferred-height;
+        accessible-name: "Palette multiple"; selection-mode: ActionSelectionMode.multiple;
+        coarse-input: root.coarse; right-to-left: root.rtl; reduced-motion: root.reduced;
+        selected-keys: ["picked", "blocked"];
+        items: [{key: "picked", text: "Picked"}, {key: "blocked", text: "Blocked", disabled: true}, {key: "idle", text: "Idle"}];
+    }
+    single := ToggleButtonGroup {
+        x: 342px; y: 205px; width: 252px; height: self.preferred-height;
+        accessible-name: "Palette single"; selected-key: "pick";
+        coarse-input: root.coarse; right-to-left: root.rtl; reduced-motion: root.reduced;
+        items: [{key: "pick", text: "Pick"}, {key: "none", text: "Other"}];
+    }
+    segments := SegmentedControl {
+        x: 20px; y: 264px; width: 300px; height: self.preferred-height; justified: true;
+        accessible-name: "Palette segments"; selected-key <=> root.segment-key;
+        coarse-input: root.coarse; right-to-left: root.rtl; reduced-motion: root.reduced;
+        items: [{key: "off", text: "Off", disabled: true}, {key: "few", text: "Few"}, {key: "many", text: "More"}];
+        selection-changed(key) => { root.activate("segment:" + key); }
+    }
+    standalone := SegmentedControlItem {
+        x: 342px; y: 264px; width: 148px; height: self.preferred-height;
+        text: "Standalone"; selected: true; enabled: false; coarse-input: root.coarse; reduced-motion: root.reduced;
+    }
+    Rectangle {
+        x: 20px; y: 316px;
+        width: 468px; height: 76px; clip: true;
+        bar := ActionBar {
+            y: 76px - self.height; width: 468px; height: self.preferred-height;
+            emphasized: true; collection-hosted: true; selected-count: root.bar-count;
+            coarse-input: root.coarse; right-to-left: root.rtl; reduced-motion: root.reduced;
+            items: [{key: "copy", text: "Copy"}];
+            activated(key) => { root.activate("bar:" + key); }
+        }
+    }
+}
