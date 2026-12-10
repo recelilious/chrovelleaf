@@ -40,7 +40,14 @@ def invoke(node):
     return state
 
 
-def check_exit(process, require_late_action):
+def invoke_held(node):
+    try:
+        return {"returned": node.do_action(0)}
+    except atspi.GLib.Error as error:
+        return {"error": str(error)}
+
+
+def check_exit(process, require_late_action, expect_stock_clip):
     wait_for(process, "Copy", absent=True)
     wait_for(process, "Copy callbacks: 0")
     invoke(wait_for(process, "Select one"))
@@ -65,19 +72,24 @@ def check_exit(process, require_late_action):
     late_names = {name for name, _ in late}
     expected_callbacks = 1
     late_copy = None
+    held_action = None
     if require_late_action:
         assert len(late) == 3 and late_names == {"Copy", "Clear selection", "1 selected"}, late
         late_copy = invoke(copy)
         wait_for(process, "Exiting Copy callbacks: 2")
         wait_for(process, "Collection bar exiting")
         expected_callbacks = 2
+    if expect_stock_clip:
+        assert late_names == {"1 selected"}, late_names
+        held_action = invoke_held(copy)
+        time.sleep(0.18)
+        wait_for(process, "Collection bar exiting")
+        if matching_nodes(process, {"Exiting Copy callbacks: 2"}):
+            expected_callbacks = 2
     wait_for(process, "Collection bar closed")
     for name in ("Copy", "Clear selection", "1 selected", "Actions"):
         wait_for(process, name, absent=True)
-    try:
-        stale = {"returned": copy.do_action(0)}
-    except atspi.GLib.Error as error:
-        stale = {"error": str(error)}
+    stale = invoke_held(copy)
     time.sleep(0.18)
     wait_for(process, f"Copy callbacks: {expected_callbacks}")
     wait_for(process, f"Exiting Copy callbacks: {expected_callbacks}")
@@ -87,9 +99,9 @@ def check_exit(process, require_late_action):
         "exiting": {**exiting, "label": label, "sampledAfterMs": sample},
         "lateExit": {"sampledAfterMs": late_time, "copyPresent": "Copy" in late_names,
                      "clearPresent": "Clear selection" in late_names, "labelPresent": "1 selected" in late_names,
-                     "copy": late_copy},
+                     "copy": late_copy, "heldAction": held_action},
         "callbackDeliveredDuringExit": True,
-        "lateCallbackDelivered": require_late_action,
+        "lateCallbackDelivered": expected_callbacks == 2,
         "nodesRemoved": True,
         "staleAction": stale,
         "staleActionDelivered": False,
@@ -101,7 +113,9 @@ if __name__ == "__main__":
     parser.add_argument("protocol", choices=("wayland", "x11"))
     parser.add_argument("fixture", type=Path)
     parser.add_argument("output", type=Path)
-    parser.add_argument("--require-late-action", action="store_true")
+    profile = parser.add_mutually_exclusive_group()
+    profile.add_argument("--require-late-action", action="store_true")
+    profile.add_argument("--expect-stock-clip", action="store_true")
     args = parser.parse_args()
     _, endpoint, _ = session(args.protocol)
     args.output.mkdir(parents=True, exist_ok=True)
@@ -114,7 +128,7 @@ if __name__ == "__main__":
         args.client = [str(args.fixture.resolve()), "--collection-accessibility"]
 
         def report(process, _nodes, _expected):
-            result = check_exit(process, args.require_late_action)
+            result = check_exit(process, args.require_late_action, args.expect_stock_clip)
             result.update(protocol=args.protocol, endpoint=str(endpoint))
             payload = json.dumps(result, indent=2) + "\n"
             (args.output / "atspi.json").write_text(payload, encoding="utf-8")

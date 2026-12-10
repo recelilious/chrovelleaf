@@ -67,7 +67,7 @@ function Invoke-Request($Request) {
     if ($Request.op -ne 'lookup') { throw "Unknown UIA operation '$($Request.op)'." }
     $windowPattern = $null
     $modal = $node.TryGetCurrentPattern([Windows.Automation.WindowPattern]::Pattern, [ref]$windowPattern) -and $windowPattern.Current.IsModal
-    @{
+    $result = @{
         role = $node.Current.ControlType.ProgrammaticName
         enabled = $node.Current.IsEnabled
         focused = $node.Current.HasKeyboardFocus
@@ -75,6 +75,15 @@ function Invoke-Request($Request) {
         invoke = $available
         modal = $modal
     }
+    if ($Request.details) {
+        $bounds = $node.Current.BoundingRectangle
+        $result.runtimeId = $node.GetRuntimeId()
+        $result.focusable = $node.Current.IsKeyboardFocusable
+        $result.bounds = if (!$bounds.IsEmpty) {
+            @{ x = $bounds.X; y = $bounds.Y; width = $bounds.Width; height = $bounds.Height }
+        }
+    }
+    return $result
 }
 
 try {

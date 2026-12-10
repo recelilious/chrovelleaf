@@ -1,18 +1,25 @@
 import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
 import {mkdir, readFile, writeFile} from 'node:fs/promises';
 import {createRequire} from 'node:module';
 import {basename, join, resolve} from 'node:path';
+import {createInterface} from 'node:readline';
 import {fileURLToPath} from 'node:url';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const deps = resolve(process.env.ACTIONBAR_REFERENCE_DIR ?? here);
-const out = resolve(process.argv[2] ?? join(here, 'artifacts/action-bar-lifecycle'));
+const [directory, flag, ...rest] = process.argv.slice(2);
+assert((!flag || flag === '--uia') && !rest.length, 'Usage: node reference/action-bar-lifecycle.mjs [OUTPUT_DIRECTORY [--uia]]');
+const native = flag === '--uia';
+assert(!native || process.platform === 'win32', '--uia requires Windows and the desktop guard');
+const out = resolve(directory ?? join(here, 'artifacts/action-bar-lifecycle'));
 const require = createRequire(join(deps, 'package.json'));
 const {build} = require('esbuild');
 const {chromium} = require('playwright');
 const json = async file => JSON.parse(await readFile(file, 'utf8'));
 const {s2} = await json(join(here, '../research/upstreams.json'));
 const lock = (await json(join(deps, 'package-lock.json'))).packages;
+assert.equal(require('playwright/package.json').version, lock['node_modules/playwright'].version);
 assert.deepEqual([lock['node_modules/' + s2.name].version, lock['node_modules/' + s2.name].integrity], [s2.version, s2.integrity]);
 for (const [name, revision] of [[s2.name, s2.commit], ['react-aria', '740c6c5c4a717ca8c82fc4d15d199f6166cd42dc'],
   ['react-aria-components', '740c6c5c4a717ca8c82fc4d15d199f6166cd42dc']]) {
@@ -34,9 +41,34 @@ const html = `<!doctype html><html lang="en"><meta charset="utf-8"><title>Collec
 .standalone-host{height:220px;display:flex;flex-direction:column;justify-content:end;overflow:hidden}</style>
 <div id="app"></div><script type="module" src="/fixture.js"></script></html>`;
 await mkdir(out, {recursive: true});
-const browser = await chromium.launch({args: ['--disable-gpu', '--force-color-profile=srgb']});
+const launchOptions = {headless: !native, args: ['--disable-gpu', '--force-color-profile=srgb']};
+if (native) launchOptions.args.push('--force-renderer-accessibility', '--disable-renderer-backgrounding');
+const server = native ? await chromium.launchServer(launchOptions) : null;
+const browser = server ? await chromium.connect(server.wsEndpoint()) : await chromium.launch(launchOptions);
+const bridgePath = fileURLToPath(new URL('../tools/modal-collection-action/uia.ps1', import.meta.url));
+const bridge = native ? spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-File', bridgePath,
+  '-ClientPid', String(server.process().pid), '-Browser'], {stdio: ['pipe', 'pipe', 'inherit'], windowsHide: true}) : null;
+const responses = bridge && createInterface({input: bridge.stdout})[Symbol.asyncIterator]();
 const viewport = {width: 700, height: 540};
 const evidence = {browser: browser.version(), s2: s2.commit, viewport, dpr: 1, profiles: {}};
+
+async function uia(op, fields) {
+  bridge.stdin.write(JSON.stringify({op, ...fields}) + '\n');
+  const reply = await responses.next();
+  assert(!reply.done, 'Chromium UI Automation bridge exited');
+  const result = JSON.parse(reply.value);
+  return result.error ?? result.value;
+}
+
+async function waitForProvider(test) {
+  const deadline = Date.now() + 5000;
+  do {
+    const value = await test();
+    if (value) return value;
+    await new Promise(resolve => setTimeout(resolve, 40));
+  } while (Date.now() < deadline);
+  throw new Error('Timed out observing the Chromium UI Automation tree');
+}
 
 async function readFullAX(page) {
   const client = await page.context().newCDPSession(page);
@@ -64,6 +96,11 @@ async function run(mode, reducedMotion, focus = 'inside') {
     return route.abort();
   });
   await page.goto(url + '?mode=' + mode);
+  const title = `Chrovelleaf ActionBar ${reducedMotion} ${process.pid}`;
+  if (native) {
+    await page.evaluate(value => { document.title = value; }, title);
+    await page.bringToFront();
+  }
   const mediaReduced = await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
   const origin = page.locator('#origin');
   await origin.focus();
@@ -131,6 +168,60 @@ async function run(mode, reducedMotion, focus = 'inside') {
   await finish();
   await page.evaluate(() => window.frames());
   const open = await read();
+  if (native) {
+    const names = ['Copy', 'Clear selection', '1 selected'];
+    const lookup = (name, slot) => uia('lookup', {window: title, name, slot, details: true});
+    async function snapshot() {
+      return [await lookup(names[0]), await lookup(names[1]), await lookup(names[2])];
+    }
+    await page.locator('#copy').focus();
+    const openNodes = await waitForProvider(async () => {
+      const nodes = await snapshot();
+      return nodes[0]?.focused && nodes.every(node => node?.runtimeId?.length) && nodes;
+    });
+    const original = await lookup('Copy', 'open');
+    assert.deepEqual(original.runtimeId, openNodes[0].runtimeId);
+    await page.keyboard.press('Escape');
+    const frame = {...await step(150, true), timeMs: await page.evaluate(() => window.animations()[0].currentTime)};
+    assert.equal(frame.timeMs, 150);
+    assert.equal(frame.active, 'copy');
+    assert(frame.retained && frame.copyTopFromHostBottom > 0 && frame.hit === null, JSON.stringify(frame));
+    const fullAX = await readFullAX(page);
+    const lateNodes = await waitForProvider(async () => {
+      const nodes = await snapshot();
+      return nodes.every(node => node?.offscreen && node?.bounds) && nodes;
+    });
+    assert.deepEqual(lateNodes.map(node => node.runtimeId), openNodes.map(node => node.runtimeId));
+    assert.deepEqual(lateNodes.map(node => node.role), ['ControlType.Button', 'ControlType.Button', 'ControlType.Text']);
+    for (const node of lateNodes.slice(0, 2)) {
+      assert(node.enabled && node.focusable && node.invoke && node.bounds.height > 0, JSON.stringify(node));
+    }
+    assert.equal(lateNodes[0].focused, true);
+    const heldAction = await uia('request', {slot: 'open', method: 'invoke'});
+    assert.equal(heldAction, true);
+    await page.waitForFunction(() => window.trace.some(event => event[0] === 'copy'));
+    const afterInvoke = await read();
+    assert.deepEqual(afterInvoke.events, [...frame.events, ['copy']]);
+    const copy = await page.locator('#copy').boundingBox();
+    await page.mouse.click(copy.x + copy.width / 2, copy.y + copy.height / 2);
+    const afterPointer = await read();
+    assert.deepEqual(afterPointer.events, afterInvoke.events);
+    await finish();
+    await page.locator('#bar').waitFor({state: 'detached'});
+    await page.evaluate(() => window.frames());
+    const removed = await waitForProvider(async () => {
+      const nodes = await snapshot();
+      return nodes.every(node => node === null) && nodes;
+    });
+    const staleAction = await uia('request', {slot: 'open', method: 'invoke'});
+    assert.equal(staleAction, 'ElementNotAvailableException');
+    const closed = await read();
+    assert.equal(closed.active, 'origin');
+    assert.deepEqual(closed.events, afterInvoke.events);
+    await page.close();
+    return {mediaReduced, open, frame, fullAX, names, openNodes, original, lateNodes,
+      heldAction, afterInvoke, afterPointer, removed, staleAction, closed};
+  }
   await set(['0', '1']);
   const two = await read();
   await set('all');
@@ -187,7 +278,7 @@ async function run(mode, reducedMotion, focus = 'inside') {
   return {mediaReduced, absent, entered, entryMid, open, two, all, exit, exitMid, exitTail, reopened, secondExit, closed};
 }
 
-try {
+async function runLifecycle() {
   for (const [name, mode, motion, focus] of [
     ['standalone', 'standalone', 'no-preference', 'inside'], ['collection', 'collection', 'no-preference', 'inside'],
     ['reduced', 'collection', 'reduce', 'inside'], ['outside', 'collection', 'no-preference', 'outside'],
@@ -249,6 +340,18 @@ try {
   assert.equal(outside.closed.active, 'after');
   assert.equal(removed.closed.active, 'BODY');
   await writeFile(join(out, 'browser.json'), JSON.stringify(evidence, null, 2) + '\n');
+}
+
+try {
+  if (native) {
+    evidence.provider = 'Chromium Windows UI Automation';
+    for (const motion of ['no-preference', 'reduce']) evidence.profiles[motion] = await run('collection', motion);
+    await writeFile(join(out, 'browser-uia.json'), JSON.stringify(evidence, null, 2) + '\n');
+  } else {
+    await runLifecycle();
+  }
 } finally {
+  bridge?.stdin.end();
   await browser.close();
+  await server?.close();
 }
