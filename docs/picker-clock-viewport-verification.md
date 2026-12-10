@@ -29,4 +29,12 @@ The unchanged validation and bounds regressions use `--picker-validation-timing`
 
 The audited 173-member crate from `9d918a188a3f8f442cbca0b4645a4e0149905031` measured 825,421 bytes. SHA-256 was `1c2061ce7b54415bf8dce404a3806720eda099b2590e08755ba941040c699ef5`. The downstream viewport fixture at `b4d1f828b69e9695027b18d7759704d7a18e304d` opens a native window at each profile's requested height and waits for the platform dimensions before capturing. The isolated path supplies only a synthetic resize and serves as the pre-fix regression and development check. Evidence stays in the main checkout's ignored `.project-local/picker-clock-viewport` directory.
 
+| Client | Platform evidence | Viewport profiles | Validation timing | Immediate bounds |
+| --- | --- | ---: | ---: | ---: |
+| Windows winit | Software-rendered window captures at scale 1 | 6 | 120 | 39 |
+| Fedora 44 WSLg Wayland | Projected socket and shared-memory buffers at 720 × 650, 720 × 360 and 720 × 375 | 6 | 120 | 39 |
+| Fedora 44 WSLg XWayland | Projected X11 socket, `XWAYLAND` extension and verified native capture dimensions | 6 | 120 | 39 |
+
+The separate ordinary Popover consumer built from the same archive passed the headless overlay suite, the stock Popover check and the composed live-exit check on Windows. These exercise placement, nesting, input routing, scroll, focus restoration and exit behavior.
+
 At the fitting anchors, native or browser content height can differ by a pixel from the opposite client. In the constrained profiles, the compared surface heights were the same. The clock positions within the viewport can differ because the native reveal keeps the labeled field visible while the browser adjusts its own scroll container. At the end of a manual wheel scroll in the 68 px viewport, both clients can scroll the labels out of view while leaving the editors readable and hittable. The tests use scale 1 and controlled input. External assistive technology, physical or cross-window input, touch, mixed DPI, macOS and Linux outside WSLg are untested for this follow-up.
