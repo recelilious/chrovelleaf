@@ -96,6 +96,27 @@ export component Breadcrumb inherits NavigationStyle {
     @children
 }
 
+component BreadcrumbMeasurement inherits NavigationStyle {
+    in property <string> label;
+    in property <bool> current;
+    out property <length> row-width: (round((caption.preferred-width / scale + separator) / 1px) + 1) * 1px;
+
+    // Text preferred widths round up to a whole logical pixel. Keep that
+    // rounding below the resolution of the row's final offsetWidth calculation.
+    private property <float> scale: 32;
+    private property <length> separator: current ? 0px : root.density * NavigationTokens.breadcrumb-chevron-m
+        + (root.settings.coarse-input ? NavigationTokens.breadcrumb-chevron-gap-coarse : NavigationTokens.breadcrumb-chevron-gap);
+    visible: false;
+    accessible-role: none;
+
+    caption := Text {
+        text: root.label;
+        font-family: root.settings.font-family;
+        font-size: root.metrics.font * root.scale;
+        font-weight: root.current ? 700 : 400;
+    }
+}
+
 export component Breadcrumbs inherits NavigationStyle {
     in property <[BreadcrumbData]> items;
     in property <bool> enabled: true;
@@ -109,15 +130,14 @@ export component Breadcrumbs inherits NavigationStyle {
     private property <int> count: items.length;
     private property <length> gap: root.density * (root.size == ControlSize.l ? NavigationTokens.breadcrumb-gap-l : NavigationTokens.breadcrumb-gap-m);
     private property <length> measurement-width: round(root.width / 1px) * 1px;
-    private property <length> measured-total: (count > 0 ? measure(first.preferred-width) : 0px)
-        + (count > 1 ? measure(last.preferred-width) : 0px)
-        + (count > 2 ? measure(previous.preferred-width) : 0px)
-        + (count > 3 ? measure(middle.preferred-width) : 0px);
+    private property <length> measured-total: (count > 0 ? first-measure.row-width : 0px)
+        + (count > 1 ? last-measure.row-width : 0px)
+        + (count > 2 ? previous-measure.row-width : 0px)
+        + (count > 3 ? middle-measure.row-width : 0px);
     private property <bool> collapsed: count > 2 && (count > 4 || measured-total + count * gap > measurement-width);
-    private property <length> trailing-room: measurement-width - measure(first.preferred-width)
+    private property <length> trailing-room: measurement-width - first-measure.row-width
         - round(toggle.preferred-width / 1px) * 1px - gap;
-    private property <int> trailing: trailing-room > measure(last.preferred-width) + gap
-        + measure(previous.preferred-width) ? 2 : 1;
+    private property <int> trailing: trailing-room > last-measure.row-width + gap + previous-measure.row-width ? 2 : 1;
     private property <int> menu-index: -1;
     private property <int> armed: -1;
     private property <length> folder-chevron: root.density * (root.size == ControlSize.l
@@ -133,7 +153,23 @@ export component Breadcrumbs inherits NavigationStyle {
     accessible-label: root.accessible-name;
 
     pure function logical-x(x: length, extent: length) -> length { return root.rtl ? root.width - x - extent : x; }
-    pure function measure(natural: length) -> length { return round(natural / 1px) * 1px + 1px; }
+
+    first-measure := BreadcrumbMeasurement {
+        label: root.items[0].label; current: root.count == 1;
+        settings: root.settings; size: root.size;
+    }
+    middle-measure := BreadcrumbMeasurement {
+        label: root.items[1].label;
+        settings: root.settings; size: root.size;
+    }
+    previous-measure := BreadcrumbMeasurement {
+        label: root.items[max(0, root.count - 2)].label;
+        settings: root.settings; size: root.size;
+    }
+    last-measure := BreadcrumbMeasurement {
+        label: root.items[max(0, root.count - 1)].label; current: true;
+        settings: root.settings; size: root.size;
+    }
 
     function step-menu(delta: int) {
         let boundary = delta < 0 ? overflow-count + 1 : -1;

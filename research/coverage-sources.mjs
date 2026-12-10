@@ -369,7 +369,7 @@ add({
   Breadcrumbs: {
     verification: navigationVerification(false, ['docs/navigation-verification.md#breadcrumbs-intrinsic-overflow',
       'Compared the arrow openers, disabled group, Escape focus and Enter after the folder disappears. Measured cold and resized folder keys independently.',
-      'The archived consumer matched both open-folder arrow boundaries, disabled endpoints, held keys and Tab focus in 40 cases.']),
+      'The archived consumer matched 88 same-font RTL width samples and 40 keyboard cases. The mount probe compared font registration and height-only resize separately.']),
     size: 'BreadcrumbsStyleProps.size', options: opts('BreadcrumbsStyleProps.isDisabled'),
     states: states('isDisabled isMenu'),
     interaction: action('#useResizeObserver', 'Measures space and collapses ancestor breadcrumbs into an overflow menu while keeping the current item visible.'),

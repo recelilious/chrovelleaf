@@ -7,13 +7,14 @@ import {basename, dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 const reference = fileURLToPath(new URL('.', import.meta.url));
-const [dependencyDir, outputDir, mode, fontFile] = process.argv.slice(2);
+const [dependencyDir, outputDir, mode, fontFile, ...options] = process.argv.slice(2);
 assert(dependencyDir && outputDir, 'Provide the reference dependencies and an evidence directory');
 const [dependencies, output] = [resolve(dependencyDir), resolve(outputDir)];
-const traceRenderer = mode === '--trace-renderer';
+const traceRenderer = mode === '--trace-renderer' || options.includes('--trace-renderer');
 const probeMount = mode === '--mount';
 const probeFolder = mode === '--folder-keys';
 const probeBoundaries = mode === '--folder-boundaries';
+const probeRtlFonts = mode === '--rtl-fonts';
 assert(!probeMount || fontFile, 'The mount probe requires a local font file');
 const mountFont = probeMount ? await readFile(resolve(fontFile)) : null;
 const load = createRequire(join(dependencies, 'package.json'));
@@ -33,7 +34,12 @@ const plugins = traceRenderer ? [{name: 'breadcrumb-renderer-observer', setup(bu
     const anchor = 'let sliceIndex = collection.size - visibleItems;';
     const takeWidth = 'setVisibleItems(Math.max(';
     const hook = 'let [visibleItems, setVisibleItems]';
-    assert(source.includes(anchor) && source.includes(takeWidth) && source.includes(hook));
+    const update = 'let updateOverflow = (0, $a1dfd$useCallback)(()=>{';
+    const onResize = 'onResize: updateOverflow';
+    const onCollection = 'queueMicrotask(updateOverflow)';
+    const onFontReady = 'document.fonts?.ready.then(()=>updateOverflow())';
+    assert([anchor, takeWidth, hook, update, onResize, onCollection, onFontReady]
+      .every(search => source.includes(search)));
     const contents = source.replace(hook, `
       const traceWidth = (cause, value) => {
         (globalThis.breadcrumbWrites ??= []).push({cause, value, collectionSize: collection.size});
@@ -42,9 +48,13 @@ const plugins = traceRenderer ? [{name: 'breadcrumb-renderer-observer', setup(bu
       ` + hook).replace(anchor, anchor + `
       globalThis.breadcrumbRender = {size: collection.size, visibleItems, sliceIndex,
         keys: children.map(node => node.key), trailing: children.slice(sliceIndex).map(node => node.key)};`)
-      .replaceAll('setVisibleItems(collection.size)', 'setVisibleItems(traceWidth("collection", collection.size))')
+      .replace(update, update.replace('()=>{', '(trigger)=>{'))
+      .replace(onResize, 'onResize: () => updateOverflow("resize")')
+      .replace(onCollection, 'queueMicrotask(() => updateOverflow("collection-layout"))')
+      .replace(onFontReady, 'document.fonts?.ready.then(() => updateOverflow("font-ready"))')
+      .replaceAll('setVisibleItems(collection.size)', 'setVisibleItems(traceWidth(trigger, collection.size))')
       .replace(takeWidth, 'globalThis.breadcrumbWidth = {containerWidth, containerGap, folderGap, newVisibleItems, maxVisibleItems};\n' + takeWidth)
-      .replace(/setVisibleItems\((Math\.max\([^;]+)\);/, 'setVisibleItems(traceWidth("measured", $1));');
+      .replace(/setVisibleItems\((Math\.max\([^;]+)\);/, 'setVisibleItems(traceWidth(trigger, $1));');
     return {contents, loader: 'js', resolveDir: dirname(path)};
   });
 }}] : [];
@@ -91,6 +101,7 @@ async function snapshot(page) {
     const key = node => node?.querySelector('[data-probe-key]')?.dataset.probeKey ?? null;
     return {
       trail: rect(trail), gap: Number.parseInt(getComputedStyle(trail).gap, 10),
+      direction: getComputedStyle(trail).direction,
       fontStatus: document.fonts.status,
       ...(window.breadcrumbRender ? {renderer: window.breadcrumbRender, measurement: window.breadcrumbWidth,
         writes: window.breadcrumbWrites} : {}),
@@ -157,6 +168,53 @@ async function accessible(session) {
 async function resize(page, width) {
   await page.locator('#app').evaluate((host, value) => { host.style.width = value + 'px'; }, width);
   await settle(page);
+}
+
+async function captureRtlFonts(context, chromiumVersion) {
+  const page = await context.newPage();
+  const session = await context.newCDPSession(page);
+  const profiles = {};
+  try {
+    await session.send('DOM.enable');
+    await session.send('CSS.enable');
+    for (const [size, count, lower, upper] of [['M', 4, 214, 230], ['L', 6, 244, 270]]) {
+      for (const locale of ['ar', 'en-US']) {
+        await page.goto(`${origin}/?size=${size}&rtl&locale=${locale}&count=${count}`);
+        await page.locator('ol[aria-label="Location"] > li').first().waitFor();
+        await settle(page);
+        await resize(page, lower);
+        const current = await snapshot(page);
+        const {root} = await session.send('DOM.getDocument');
+        const {nodeIds} = await session.send('DOM.querySelectorAll', {
+          nodeId: root.nodeId, selector: 'ol[aria-label="Location"] > [inert] [data-probe-key]',
+        });
+        assert.equal(nodeIds.length, count, 'one font observation per hidden breadcrumb');
+        const fonts = [];
+        for (const nodeId of nodeIds) {
+          const {fonts: used} = await session.send('CSS.getPlatformFontsForNode', {nodeId});
+          fonts.push(used);
+        }
+        const frames = [];
+        for (let width = lower; width <= upper; width++) {
+          await resize(page, width);
+          const {inline} = await snapshot(page);
+          frames.push({width, keys: inline.map(row => row.kind === 'folder' ? 'folder' : row.key)});
+        }
+        const base = `ol[aria-label="Location"] > [inert] [data-hidden-breadcrumb]`;
+        const captions = await page.locator(base).evaluateAll(nodes => nodes.map(node => {
+          const caption = node.querySelector('[data-probe-key]');
+          const text = document.createRange();
+          text.selectNodeContents(caption);
+          return {font: getComputedStyle(caption).font, width: text.getBoundingClientRect().width};
+        }));
+        profiles[`${size}-${locale}`] = {direction: current.direction, gap: current.gap, rows: current.hidden.rows,
+          folder: current.hidden.folder, captions, fonts, frames};
+      }
+    }
+  } finally {
+    await page.close();
+  }
+  return {upstream: s2, chromium: chromiumVersion, profiles};
 }
 
 async function dismiss(page, menu) {
@@ -397,6 +455,11 @@ async function captureMounts(context, chromiumVersion) {
             }
             await dismiss(page, menu);
           }
+          await page.locator('ol[aria-label="Location"]').evaluate(node => {
+            node.style.minHeight = node.getBoundingClientRect().height + 8 + 'px';
+          });
+          await settle(page);
+          phases.afterHeightResize = await snapshot(page);
           await resize(page, width - 1);
           await resize(page, width);
           phases.afterResize = await snapshot(page);
@@ -541,6 +604,10 @@ try {
     const boundaries = await captureFolderBoundaries(context, browser.version());
     await writeFile(join(output, 'folder-boundaries.json'), JSON.stringify(boundaries, null, 2) + '\n');
     console.log(`Captured Breadcrumbs folder boundaries in ${Object.keys(boundaries.profiles).length} profiles.`);
+  } else if (probeRtlFonts) {
+    const rtl = await captureRtlFonts(context, browser.version());
+    await writeFile(join(output, 'rtl-fonts.json'), JSON.stringify(rtl, null, 2) + '\n');
+    console.log(`Captured Breadcrumbs RTL font metrics in ${Object.keys(rtl.profiles).length} profiles.`);
   } else {
     await captureWidths(context, browser.version());
   }
