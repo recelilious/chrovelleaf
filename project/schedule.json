@@ -689,8 +689,8 @@
       "owner": "menus",
       "branch": "codex/menu-reopen-focus",
       "status": "implemented-with-gaps",
-      "pr": null,
-      "resume": "Investigate the pointer reopening focus difference in PR 408. Compare post-reopen input, dismissal and focus after command, context and long-press activation with pinned Chromium."
+      "pr": 414,
+      "resume": "Review PR 414 for keyboard-ready root reopening and host-owned focus across press, context and long-press commands. Physical touch and pen coverage remains open."
     },
     {
       "id": "navigation",
