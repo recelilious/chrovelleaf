@@ -316,6 +316,7 @@
       "issue": 10,
       "title": "Deliver remaining native control families and performance evidence",
       "owner": "root",
+      "branch": "codex/menu-overlay-schedule",
       "needs": [
         "coverage",
         "divider",
@@ -344,7 +345,7 @@
       "status": "in-progress",
       "pr": 91,
       "acceptance": "Split the remaining surface into dependency-ordered family PRs, match public behavior, provide examples and local verification per control; collect frame, latency, scrolling and idle evidence.",
-      "resume": "All 137 entries have scoped comparisons on the three local runtime paths. Preview 6 verifies the public consumer and independent distribution. Continue the component-specific interaction, visual and performance checks in the acceptance index."
+      "resume": "All 137 entries have scoped comparisons on the three local runtime paths. Preview 7 is public. Follow issues 358 and 359 for large ComboBox selection and Popover arrow shadows, and continue the family-specific checks in the acceptance index."
     },
     {
       "id": "release",
@@ -636,7 +637,7 @@
       "owner": "overlays",
       "status": "implemented-with-gaps",
       "pr": 177,
-      "resume": "PR 177 verified live exit for cooperating Popover descendants. Issue 182 tracks arbitrary children, native hit testing and assistive technology."
+      "resume": "PR 192 covered arbitrary descendants during exit with the optional runtime. Issue 359 tracks the remaining shadow difference at the rounded arrow tip."
     },
     {
       "id": "collections",
@@ -686,7 +687,7 @@
       "owner": "menus",
       "status": "implemented-with-gaps",
       "pr": 173,
-      "resume": "The archived asynchronous result comparisons passed in PR 198. Issue 283 tracks large-model row realization and the focused option across editable result changes."
+      "resume": "PRs 293 and 305 covered editable result virtualization and model invalidation. Issue 358 tracks the remaining source scan on ComboBox selection."
     },
     {
       "id": "navigation",
@@ -2125,6 +2126,28 @@
       "pr": 356,
       "acceptance": "Match the three Adobe repository links and source pins to preview 7 and verify the six workflow icon origins and packaged guides.",
       "resume": "Verified all three pins against preview 7, matched all six SVG blob IDs to Adobe's Git tree and audited the 165-member Cargo archive on Windows."
+    },
+    {
+      "id": "combo-commit-lookup",
+      "issue": 358,
+      "title": "Avoid repeated source scans when committing a distant ComboBox option",
+      "owner": "menus",
+      "branch": "codex/combo-commit-lookup",
+      "needs": ["editable-menu-model-work"],
+      "status": "in-progress",
+      "acceptance": "Compare release-mode source reads and dispatch with the same 16,384-option fixture. Preserve selection, text, host matcher and live row updates on Windows and both WSLg clients.",
+      "resume": "Start from PR 305. Distant ComboBox selection reads 33,281 rows for 16,640 logical rows. Separate key lookup from the ensuing filter and preserve source-label authority."
+    },
+    {
+      "id": "popover-shadow",
+      "issue": 359,
+      "title": "Match the soft shadow around the rounded Popover arrow",
+      "owner": "overlays",
+      "branch": "codex/popover-shadow",
+      "needs": ["popover-general-hit-testing"],
+      "status": "in-progress",
+      "acceptance": "Compare aligned arrow and hidden controls at both scales, all four placements and both themes. Improve tip shadow falloff while preserving fill, outlines, geometry, motion and input.",
+      "resume": "Start at the Popover arrow comparison in docs/overlays.md. Chromium darkens the center near the tip by 2.02 RGB units versus 0.31 in the native capture."
     }
   ],
   "reviews": [
