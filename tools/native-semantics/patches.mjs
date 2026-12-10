@@ -20,6 +20,10 @@ const slintCommit = '5d235f5fbf237c74d18c1c6af4dd1821fe46acd0';
 const accessKitCommit = 'f3026222559c7f5f46d8f25cb7404de68eb149f0';
 const slint = (sha256, changes) => ({version: '1.19.1', commit: slintCommit, sha256, changes});
 
+export function isAccessKitPackage(name) {
+  return name === 'accesskit' || name.startsWith('accesskit_');
+}
+
 export function accessKitLicenses() {
   const pins = {
     'LICENSE-APACHE': '62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a',

@@ -121,6 +121,7 @@ class LinuxProvider:
             return None
         if slot:
             self.retained[slot] = node
+        node.clear_cache()
         result = self.atspi.describe(node)
         result.update(focused="focused" in result["states"], modal="modal" in result["states"],
                       invoke=node.get_n_actions() == 1)
@@ -231,9 +232,6 @@ def exercise(process, directory, provider, profile, require_offscreen):
         for name in (COPY, CLEAR):
             assert all(clipped[name][field] for field in ("enabled", "focusable", "invoke")), clipped
         assert ordinary == provider.lookup(OPEN, details=True), ordinary
-        before_copy = snapshot()["copies"]
-        assert provider.request("before-clipping", "invoke") is True
-        app("held offscreen Copy callback", lambda data: data["copies"] == before_copy + 1)
         set_selection(True)
         app("reversal accepted", lambda data: data["shown"] and data["presented"])
 
@@ -245,6 +243,11 @@ def exercise(process, directory, provider, profile, require_offscreen):
 
         reversed_nodes = wait("retained toolbar re-entered", reentered)
         focus(COPY)
+        def at_original_bounds():
+            current = reentered()
+            return current and all(item["bounds"] == visible[name]["bounds"] for name, item in current.items())
+
+        wait("reversal settled at the original bounds", at_original_bounds, timeout=35)
         clipping = {"before": visible, "at": clipped, "exitMs": sample["exitMs"],
                     "ordinaryButton": ordinary, "afterReversal": reversed_nodes}
     profiles = {}
@@ -295,7 +298,8 @@ def exercise(process, directory, provider, profile, require_offscreen):
         late = None
         if extended:
             late = app("late exit under modal", lambda data:
-                       data["modalOpen"] and data["presented"] and data["exitMs"] >= 145 * SLOWDOWN)
+                       data["modalOpen"] and data["presented"]
+                       and data["exitMs"] >= (150 if require_offscreen else 145) * SLOWDOWN)
         if after_removal:
             app("toolbar removed under modal", lambda data: data["modalOpen"] and not data["presented"])
             absent(COPY)
@@ -312,7 +316,10 @@ def exercise(process, directory, provider, profile, require_offscreen):
             if require_offscreen:
                 assert all(item["offscreen"] for item in current.values()), current
             before_uncovered = snapshot()["copies"]
-            invoke(COPY)
+            if require_offscreen:
+                assert provider.request("exiting", "invoke") is True
+            else:
+                invoke(COPY)
             app("restored late Copy callback", lambda data: data["copies"] == before_uncovered + 1
                 and data["exitingCopies"] >= 1)
         if not after_removal:

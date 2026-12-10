@@ -8,6 +8,7 @@ import {join, resolve} from 'node:path';
 import {test} from 'node:test';
 import {fileURLToPath} from 'node:url';
 import {bundledFiles} from './workspace.mjs';
+import {verifyPreparedAccessKitNotices} from './sources.mjs';
 
 const bundle = process.env.CHROVELLEAF_TEST_EXTENDED_BUNDLE;
 const inputs = process.env.CHROVELLEAF_TEST_EXTENDED_INPUTS;
@@ -50,12 +51,23 @@ test('the shipped bundle prepares and verifies independently owned Cargo workspa
   assert.match(readFileSync(join(prepared, 'chrovelleaf-0.1.0/ui/controls/action-bar.slint'), 'utf8'),
     /keep-clipped-accessibility: root\.retain-clipped-actions;/);
   assert.match(readFileSync(join(prepared, 'vendor/i-slint-backend-winit-1.19.1/accesskit.rs'), 'utf8'),
-    /if !item\.is_visible_to_accessibility\(\)/);
+    /if item\.retain_accessibility_when_clipped\(\) \{\s*node\.set_offscreen\(\);/);
+  const notices = verifyPreparedAccessKitNotices(prepared);
+  assert.deepEqual(notices.map(pkg => pkg.name),
+    ['accesskit', 'accesskit_consumer', 'accesskit_atspi_common', 'accesskit_windows']);
+  for (const pkg of notices) {
+    assert.deepEqual(pkg.files.map(file => file.path), ['LICENSE-APACHE', 'LICENSE-MIT', 'LICENSE.chromium']);
+  }
   const metadata = statSync(config);
   run(['prepare', prepared, resolve(inputs)]);
   assert.equal(statSync(config).mtimeMs, metadata.mtimeMs, 'Retry should reuse the prepared tree');
 
   const audit = JSON.parse(readFileSync(join(release, 'bundle.json'), 'utf8'));
+  const upstreamNotice = join(prepared, 'vendor', 'accesskit-0.25.2', 'LICENSE.chromium');
+  const originalNotice = readFileSync(upstreamNotice);
+  appendFileSync(upstreamNotice, 'changed AccessKit notice');
+  assert.throws(() => verifyPreparedAccessKitNotices(prepared), /accesskit\/LICENSE.chromium/);
+  writeFileSync(upstreamNotice, originalNotice);
   const modified = join(scratch, 'modified-archives');
   cpSync(resolve(inputs), modified, {recursive: true});
   appendFileSync(join(modified, audit.sources[0].file), 'changed input');

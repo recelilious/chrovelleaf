@@ -63,7 +63,13 @@ try {
     $null = Wait-Element 'Collection bar closed'
     $null = Wait-Element 'Copy' -Absent
     $null = Wait-Element 'Copy callbacks: 0'
-    (Get-Invoke (Wait-Element 'Select one')).Invoke()
+    $select = Wait-Element 'Select one'
+    $rawOffscreen = $select.GetCurrentPropertyValue($automation::IsOffscreenProperty, $true)
+    $ordinary = @{
+        offscreen = $select.Current.IsOffscreen
+        offscreenExplicit = if ($rawOffscreen -ne $automation::NotSupported) { [bool]$rawOffscreen }
+    }
+    (Get-Invoke $select).Invoke()
     $null = Wait-Element 'Collection bar open'
     $null = Wait-Element 'Copy'
     $null = Wait-Element '1 selected'
@@ -127,6 +133,7 @@ try {
     $report = @{
         provider = 'UI Automation'
         animationSlowdown = $slowdown
+        ordinaryButton = $ordinary
         exiting = $exiting
         lateExit = $late
         callbackDeliveredDuringExit = $true
