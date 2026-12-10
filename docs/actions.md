@@ -22,6 +22,10 @@ The model-based groups let the Slint library own keyboard focus, disabled skips,
 
 ## Action system palette contract
 
+[Palette rules and verified profiles](https://github.com/recelilious/chrovelleaf/blob/main/docs/action-system-palette.md) cover forced colors, missing roles, pending indicators and moving segment markers. Hosts can provide a shared palette through `ChrovelleafTheme`. The groups supply their own `segment-in-group` and `system-segment-tray` bindings. Leave both at their defaults for standalone items.
+
+By default `CloseButton.system-canvas-present` follows the availability of the theme's Canvas color. If a custom container falls back to an ordinary surface while forced colors are active, bind this input to false so the resting cross also uses ordinary paint. The built-in ActionBar sets it automatically.
+
 The [action palette task](https://github.com/recelilious/chrovelleaf/issues/384) compares each layer with [S2 1.8.2](https://github.com/adobe/react-spectrum/tree/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2/src). Use the effective `ChrovelleafTheme` colors. Keep the existing public inputs, geometry and callback order.
 
 | Source and state | Expected forced-color paint |
