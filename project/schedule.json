@@ -316,7 +316,7 @@
       "issue": 10,
       "title": "Deliver remaining native control families and performance evidence",
       "owner": "root",
-      "branch": "codex/progress-palette-contract",
+      "branch": "codex/palette-acceptance",
       "needs": [
         "coverage",
         "divider",
@@ -343,9 +343,9 @@
         "menu-installer"
       ],
       "status": "in-progress",
-      "pr": 91,
+      "pr": 371,
       "acceptance": "Split the remaining surface into dependency-ordered family PRs, match public behavior, provide examples and local verification per control; collect frame, latency, scrolling and idle evidence.",
-      "resume": "All 137 entries have scoped comparisons on the three local runtime paths. Preview 7 is public. Follow the pending arc comparison in issue 362 and the remaining family-specific checks in the acceptance index."
+      "resume": "All 137 entries have scoped comparisons on three local runtime paths. Verify missing and partial system palettes for pending buttons in issue 362, selection controls in 369 and Link in 370. See the acceptance index for other family-specific checks."
     },
     {
       "id": "release",
@@ -2173,6 +2173,34 @@
       "status": "in-progress",
       "acceptance": "Measure the pending arc through reveal, running, cancellation and restart against S2. Verify active palette changes, reduced motion, geometry, focus and activation in packaged consumers on Windows and both WSLg protocols.",
       "resume": "Check the dynamic radius and fixed CSS stroke separately. The current small pending arc uses a 2.5 px stroke at coarse density and a 48-segment renderer shared with ActionButton and table loading."
+    },
+    {
+      "id": "selection-system-palette",
+      "issue": 369,
+      "title": "Match the forced-color paint of Checkbox, Switch and Radio families",
+      "owner": "selection",
+      "branch": "codex/selection-system-palette",
+      "needs": [
+        "wrapped-selection-labels",
+        "preferences"
+      ],
+      "status": "in-progress",
+      "acceptance": "Check painted pixels, resolved browser roles, live fallback and restoration, geometry, activation and accessibility on Windows, WSLg Wayland and XWayland. Keep existing public imports, focus and animation behavior.",
+      "resume": "Use the system palette section in docs/selection-contract.md. Capture the current missing role behavior before changing ui/selection.slint."
+    },
+    {
+      "id": "link-system-palette",
+      "issue": 370,
+      "title": "Use the system palette for inline and standalone Link",
+      "owner": "actions",
+      "branch": "codex/link-system-palette",
+      "needs": [
+        "actions",
+        "preferences"
+      ],
+      "status": "in-progress",
+      "acceptance": "Verify LinkText, Highlight, underline and ordinary fallback with full and partial palettes using Chromium and packaged Windows, WSLg Wayland and XWayland consumers. Test navigation, keyboard focus and no changes to LinkButton.",
+      "resume": "Read docs/actions.md and the pinned Link.tsx. Compare the present token-only Link paint against forced-color browser samples."
     }
   ],
   "reviews": [
