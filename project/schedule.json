@@ -635,9 +635,10 @@
       "acceptance": "Anchors, collision flips, outside/Escape dismissal, nested focus scopes, initial focus, restoration and reduced motion.",
       "issue": 31,
       "owner": "overlays",
+      "branch": "codex/overlay-reduced-motion",
       "status": "implemented-with-gaps",
-      "pr": 177,
-      "resume": "PR 192 covered arbitrary descendants during exit with the optional runtime. Issue 359 tracks the remaining shadow difference at the rounded arrow tip."
+      "pr": 400,
+      "resume": "PR 400 checked the local override and theme snapshot during entry and exit on all three available clients. A platform setting alone does not settle a running animation. Physical timing and OS preference changes remain unverified."
     },
     {
       "id": "collections",

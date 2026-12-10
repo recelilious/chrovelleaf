@@ -1,0 +1,59 @@
+// SPDX-License-Identifier: Apache-2.0
+import { ChrovelleafTheme, ChrovelleafSystemPreferences, Dialog, OverlayAnchor, OverlayExitCapture,
+    Popover, SystemMotionPreference, Tooltip } from "@chrovelleaf";
+export { ChrovelleafTheme, ChrovelleafSystemPreferences, OverlayExitCapture, SystemMotionPreference }
+
+export component MotionFixture inherits Window {
+    title: "Chrovelleaf overlay motion preference";
+    width: 440px;
+    height: 320px;
+    background: #808080;
+    in property <bool> frameless;
+    no-frame: root.frameless;
+    in property <int> kind;
+    in property <bool> opened;
+    in property <bool> local-reduced;
+    in property <bool> live-popover;
+    out property <float> opacity-sample: root.kind == 0 ? dialog.surface-opacity
+        : root.kind == 1 ? popover.surface-opacity : tooltip.surface-opacity;
+    out property <OverlayAnchor> bounds: root.kind == 0 ? dialog.surface-bounds
+        : root.kind == 1 ? popover.surface-bounds : tooltip.surface-bounds;
+    out property <bool> origin-focused: origin.has-focus;
+    out property <bool> child-focused: dialog-child.has-focus || popover-child.has-focus;
+    out property <bool> outside-focused: outside.has-focus;
+    out property <int> restored;
+    private property <OverlayAnchor> anchor: { x: 190px, y: 96px, width: 60px, height: 28px };
+
+    public function focus-origin() { origin.focus(); }
+    public function focus-outside() { outside.focus(); }
+
+    origin := FocusScope { x: 190px; y: 96px; width: 60px; height: 28px; }
+    outside := FocusScope { x: 10px; y: 10px; width: 30px; height: 30px; }
+
+    dialog := Dialog {
+        open: root.kind == 0 && root.opened;
+        heading: "Motion dialog";
+        panel-color: #ff0000;
+        reduced-motion: root.local-reduced || ChrovelleafTheme.reduced-motion;
+        initial-focus => { dialog-child.focus(); }
+        restore-focus => { root.restored += 1; origin.focus(); }
+        dialog-child := FocusScope { min-width: 110px; min-height: 30px; }
+    }
+    popover := Popover {
+        open: root.kind == 1 && root.opened;
+        anchor: root.anchor;
+        live-content-exit: root.live-popover;
+        panel-color: #ff0000;
+        reduced-motion: root.local-reduced || ChrovelleafTheme.reduced-motion;
+        initial-focus => { popover-child.focus(); }
+        restore-focus => { root.restored += 1; origin.focus(); }
+        popover-child := FocusScope { min-width: 110px; min-height: 42px; }
+    }
+    tooltip := Tooltip {
+        open: root.kind == 2 && root.opened;
+        text: "Motion tooltip";
+        anchor: root.anchor;
+        panel-color: #ff0000;
+        reduced-motion: root.local-reduced || ChrovelleafTheme.reduced-motion;
+    }
+}

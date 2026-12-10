@@ -9,6 +9,7 @@ import {chromium} from 'playwright';
 import pngjs from 'pngjs';
 import {measureExitActions, measureExitLifecycle, measureGeneralExitHitTesting} from './overlay-exit-lifecycle.mjs';
 import {measureModalProvider} from './modal-provider.mjs';
+import {measureMotionPreference} from './overlay-motion-preference.mjs';
 
 const dir = fileURLToPath(new URL('.', import.meta.url));
 const output = process.argv[2] ?? join(dir, 'artifacts', 'overlays');
@@ -59,7 +60,8 @@ const exitLatencyOnly = process.argv.includes('--exit-latency-only');
 const generalExitOnly = process.argv.includes('--general-exit-hit-testing-only');
 const modalProviderUia = process.argv.includes('--modal-provider-uia');
 const modalProviderOnly = modalProviderUia || process.argv.includes('--modal-provider-only');
-const exitOnly = exitPaintOnly || exitLifecycleOnly || exitUiaOnly || exitLatencyOnly || generalExitOnly || modalProviderOnly || arrowShadows;
+const motionPreferenceOnly = process.argv.includes('--motion-preference-only');
+const exitOnly = exitPaintOnly || exitLifecycleOnly || exitUiaOnly || exitLatencyOnly || generalExitOnly || modalProviderOnly || arrowShadows || motionPreferenceOnly;
 let browser;
 const getSurface = page => page.locator('#surface, [role="dialog"], [role="alertdialog"], [role="tooltip"]').last();
 
@@ -383,6 +385,7 @@ try {
   if (exitUiaOnly || modalProviderUia) args.push('--force-renderer-accessibility', '--enable-features=UiaProvider');
   browser = await chromium.launch({headless: !exitUiaOnly && !modalProviderUia, args});
   const result = {browser: browser.version(), viewport, locale: 'en-US', cases: {}, traces: {}};
+  if (motionPreferenceOnly) result.traces.motionPreference = await measureMotionPreference(browser, base, viewport);
   if (arrowShadows) await captureArrowShadows(browser, result.cases);
   if (handoverOnly) result.traces.tooltipHandover = await tooltipHandover(browser);
   if (exitPaintOnly) result.traces.exitPaint = await captureExitPaint(browser);
