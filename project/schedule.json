@@ -1530,8 +1530,8 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare editor and stepper focus rings, modality changes, repeated pointer stepping and traversal in Chromium and the archived native consumer.",
-      "resume": "PRs 279 and 289 verified the opt-in input observer and corrected eighteen measured focus outlines. A host that moves focus outside without a local event must explicitly clear the retained outline.",
-      "pr": 289
+      "resume": "PR 353 observes programmatic outside focus in the prepared Slint runtime. Direct consumers retain the explicit paint reset. Verify both profiles against the pinned browser and all local desktop protocols.",
+      "pr": 353
     },
     {
       "id": "extended-workspace-distribution",
