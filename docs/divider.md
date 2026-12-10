@@ -330,3 +330,32 @@ scale environment to verify partial damage against a fresh full render and
 capture both motion phases. Use `tools/compare-divider-placement-motion.mjs`
 to check the expected straight-body translation and unaffected rounded and
 clipped sibling crops between the two builds.
+
+### External client results
+
+Windows and the Fedora Wayland-only and X11-only software builds produced
+byte-identical five-scale placement reports. Reused-buffer frames matched full
+redraws at 128 and 8,192 instances. In matched live software windows, the
+moving straight band began at device row 49 under stock and 50 under prepared.
+The unmarked rounded and clipped siblings matched in both phases. Windows
+UI Automation and Fedora WSLg AT-SPI exposed the two composed separators with
+their respective horizontal and vertical orientations. Windows winit/FemtoVG
+reported actual OpenGL draws and identical stock and prepared frame bytes.
+
+The live population comparison used a 2,000 × 1,280 pixel buffer, forced 2×
+Slint scale, a common parent alternating between integral and half-logical-pixel
+origins on both axes, and a requested update every 6 ms. Each stock and prepared
+build ran twice per count. Windows used eight-second samples. Fedora used
+four-second samples. The prepared measurements include extended accessibility.
+
+| Window path | 128 redraws/s, stock → prepared | 8,192 redraws/s, stock → prepared | 8,192 p95 interval, stock → prepared |
+| --- | ---: | ---: | ---: |
+| Windows winit/software | 160.12 → 160.99 | 56.75 → 49.27 | 27.39 → 28.84 ms |
+| Fedora Wayland, private Weston | 60.00 → 60.00 | 60.00 → 60.00 | 16.97 → 16.91 ms |
+| Fedora WSLg XWayland | 62.25 → 62.25 | 47.66 → 43.61 | 35.10 → 39.02 ms |
+
+Wayland used a fixed 60 Hz Weston 15.0.1 headless output with Pixman after
+the stock app repeatedly lost its connection to the WSLg Wayland compositor.
+The sampled redraw rate there reached the compositor's pacing limit. These
+measurements count winit redraw events. Physical presentation, macOS, and
+other GPU renderers remain untested.
