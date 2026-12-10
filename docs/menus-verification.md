@@ -351,7 +351,7 @@ The default filter records source key positions during its existing source read.
 
 The paired behavior trace covers a disabled focused result, a model replacement followed by a notification from the superseded model, and a locale change. Separate selection cases check silent controlled key and text writes, a late selected label after removing the projection, retention of a focused key across a same-length reorder, and dismissal after removal. A host matcher reverses and relabels its visible result rows. The action callback reorders the source and renames the activated option again before acceptance. ComboBox emits selection, action, edit and acceptance in order with the latest source label. Autocomplete emits action and acceptance with its typed query. A Windows build with the lookup index and without its disposal notification retained the empty label for the previously missing selection. The final build picked up the source's `Ordered late` label.
 
-The Windows release pair observed these source row reads at 16,384 options (16,640 logical rows). Publication and an ordinary query use one pass each for both widgets and matchers. The comparison rejects the old archive on the default ComboBox commit lookup bound.
+The Windows, WSLg Wayland and WSLg XWayland release pairs observed these source row reads at 16,384 options (16,640 logical rows). Publication and an ordinary query use one pass each for both widgets and matchers. The comparison rejects the old archive on the default ComboBox commit lookup bound.
 
 | Control and matcher | Commit lookup reads, old → new | Commit filter reads, old → new | Direct label reads, old → new | Total commit reads, old → new |
 | --- | ---: | ---: | ---: | ---: |
@@ -359,7 +359,15 @@ The Windows release pair observed these source row reads at 16,384 options (16,6
 | ComboBox, independent host matcher | 16,640 → 16,640 | 16,640 → 16,640 | 1 → 1 | 33,281 → 33,281 |
 | Autocomplete, either matcher | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 |
 
-For the default ComboBox on Windows, publication took 14.65 → 14.81 ms, typing took 25.35 → 25.75 ms and synchronous Return dispatch took 5.91 → 4.82 ms. The software snapshot endpoint for publication and typing includes the same 12 ms settle in both archives. These single runs describe the tested workload. Compositor presentation and physical input use separate endpoints.
+These single release runs measure the default ComboBox at 16,384 options. The software snapshot endpoint for publication and typing includes the same 12 ms settle in both archives. Return uses synchronous dispatch through the action callback.
+
+| Client | Publication, old → new (ms) | Query, old → new (ms) | Return dispatch, old → new (ms) |
+| --- | ---: | ---: | ---: |
+| Windows | 14.65 → 14.81 | 25.35 → 25.75 | 5.91 → 4.82 |
+| WSLg Wayland | 16.67 → 14.62 | 23.61 → 23.64 | 4.14 → 3.12 |
+| WSLg XWayland | 14.54 → 14.37 | 23.89 → 22.84 | 3.88 → 2.53 |
+
+The hardened comparator accepted all three exact archive pairs. Both WSLg protocol receipts recorded status 0, a committed software buffer on Wayland and a viewable window on XWayland. All three candidate clients repeated the bounded viewport and pinned Chromium locale and async traces. The Windows archive also repeated the nested menu profiles. Physical input latency, compositor presentation timing, macOS and Linux outside WSLg remain unmeasured.
 
 ```powershell
 # Use the same menus-consumer fixture with each extracted Cargo archive.
@@ -367,7 +375,10 @@ cargo build --release --locked --offline --manifest-path "$stage/fixture/Cargo.t
 & "$project/tools/with-desktop.ps1" -Program $before -ArgumentList @("$out/before", '--model-work')
 & "$project/tools/with-desktop.ps1" -Program $after -ArgumentList @("$out/after", '--model-work')
 node tools/compare-menu-commit-lookup.mjs "$out/before" "$out/after"
+node --test tools/compare-menu-commit-lookup.test.mjs
 ```
+
+The comparison checks both reports against the fixed control, matcher and size matrix. Every phase and finite timing sample is required, along with the exact callback sequence and removed key for each selection scenario.
 
 For WSLg, use the protocol-specific release builds and guarded smoke command from [editable model work](#editable-model-work-comparison). Run both archives with `--model-work` in fresh output directories. Compare each pair using the same script.
 
