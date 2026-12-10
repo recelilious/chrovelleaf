@@ -67,6 +67,9 @@ export function parseConsumerOptions(args, platform = process.platform) {
   if ((values.bin && values.example) || ((selectedButtons.length || buttonOutput || preferences) && (values.bin || values.example))) {
     throw new Error('Select one Cargo executable target.');
   }
+  if (values.example === 'public-api' && fixtureArgs?.includes('--offscreen') && (values.wslg || linuxServers)) {
+    throw new Error('The offscreen public consumer cannot verify a display protocol.');
+  }
   const acceptsFixtureArgs = values.run || values.wslg || (linuxServers && !dividerReference);
   if ((values.audit && (fixtures.length || values.bin || values.example || values.features || values['no-default-features'])) ||
       (fixtureArgs !== undefined && (!acceptsFixtureArgs || selectedButtons.length || buttonOutput))) {
@@ -319,6 +322,8 @@ export function runFixture(root, consumer, options, protocol, selection, executa
   const smoke = selection.kind === 'bin' ? defaultArgs.get(selection.name) : undefined;
   const args = options.fixtureArgs ?? smoke?.(protocol) ?? [];
   const publicApi = options.fixture === 'consumer' && selection.kind === 'example' && selection.name === 'public-api';
+  // A full WSLg run also needs the client output when no retained logs were requested.
+  const wslgLogs = options.wslgLogs ?? (publicApi && options.requireExit && join(consumer, 'public-api-logs'));
   let directLog;
   if (options.buttonOutput) {
     command('python3', ['-B', join(root, 'tools/linux/capture-button.py'),
@@ -327,7 +332,7 @@ export function runFixture(root, consumer, options, protocol, selection, executa
     runIsolatedFixture(root, protocol, resolve(options.linuxServers, protocol), executable, args, '1');
   } else if (protocol) {
     const completion = options.requireExit ? ['--require-exit'] : [];
-    const logs = options.wslgLogs ? ['--logs', resolve(options.wslgLogs, protocol)] : [];
+    const logs = wslgLogs ? ['--logs', resolve(wslgLogs, protocol)] : [];
     command('python3', ['-B', join(root, 'tools/linux/smoke.py'), ...completion, ...logs, protocol, '--', executable, ...args], consumer);
   } else if (options.launch) {
     directLog = command(executable, args, consumer, {
@@ -336,7 +341,7 @@ export function runFixture(root, consumer, options, protocol, selection, executa
     if (publicApi) process.stdout.write(directLog);
   }
   // A first-frame probe can stop before the example visits the remaining pages.
-  const logs = options.linuxServers || (options.requireExit && options.wslgLogs);
+  const logs = options.linuxServers || (options.requireExit && wslgLogs);
   if (publicApi && (logs || directLog != null)) {
     const {tasks} = JSON.parse(readFileSync(join(root, 'project/schedule.json'), 'utf8'));
     checkPublicPages(tasks, directLog ?? readFileSync(resolve(logs, protocol, protocol + '.log'), 'utf8'));

@@ -6,6 +6,22 @@ Run `node tools/local-ci.mjs` from the repository root with Node 24 and tar inst
 
 For a reviewed, pushed commit run `node tools/local-ci.mjs --report`. Windows publishes the `local/verification` commit status and Linux publishes `local/verification/linux`. The runner checks that the reviewed commit remains clean at case boundaries and publishes success after the entire suite is complete. A closed project quota gate stops execution at the next boundary. Windows checks its packaged native drag source and drop target. Fedora checks the receive-only Wayland profile, then builds the packaged consumer with both Wayland transfer directions enabled. Separate X11 library and packaged-consumer checks cover the outgoing X11 source.
 
+## Run the public consumer without a desktop
+
+Run the same check on Windows or Fedora with the following command.
+
+```sh
+node tools/check-consumer-package.mjs --example public-api --features public-api --run -- --offscreen
+```
+
+The runner packages the library, builds the example outside the checkout
+and renders 20 pages with Slint's software renderer. It checks each page
+marker, 136 control initializations, the ListView row key and the order of
+the output. A missing control fails even if its name remains on the page
+inventory. This check uses an in-memory window. Use the [winit
+procedure](release-verification.md#downstream-public-api-smoke) for native
+window and display evidence.
+
 ## Resume an interrupted run
 
 Save the `Local CI run` ID printed when a run starts. The primary checkout stores its receipt in `.project-local/ci/<commit>/<run-id>.json`, including when running from a linked worktree. Each case boundary atomically records the ordered completed prefix. An `active` entry identifies an unfinished or failed case. Replace `RUN_ID` with the saved value.

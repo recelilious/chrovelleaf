@@ -3,11 +3,32 @@ use std::{cell::RefCell, collections::BTreeSet, rc::Rc, time::Duration};
 
 include!(concat!(env!("OUT_DIR"), "/public-api.rs"));
 
+struct Offscreen;
+
+impl slint::platform::Platform for Offscreen {
+    fn create_window_adapter(
+        &self,
+    ) -> Result<Rc<dyn slint::platform::WindowAdapter>, slint::PlatformError> {
+        use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
+        Ok(MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer))
+    }
+}
+
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    slint::BackendSelector::new()
-        .backend_name("winit".into())
-        .renderer_name("software".into())
-        .select()?;
+    let mut args = std::env::args().skip(1);
+    let offscreen = match (args.next().as_deref(), args.next()) {
+        (None, None) => false,
+        (Some("--offscreen"), None) => true,
+        _ => return Err("Usage: public-api [--offscreen]".into()),
+    };
+    if offscreen {
+        slint::platform::set_platform(Box::new(Offscreen))?;
+    } else {
+        slint::BackendSelector::new()
+            .backend_name("winit".into())
+            .renderer_name("software".into())
+            .select()?;
+    }
 
     let window = PublicApiWindow::new()?;
     let pages = window.get_pages();
@@ -19,15 +40,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     });
     window.set_active_page(0);
     let visited = Rc::new(RefCell::new(BTreeSet::new()));
-    let timer = Rc::new(Timer::default());
-    let weak_window = window.as_weak();
-    let weak_timer = Rc::downgrade(&timer);
     let names = Rc::clone(&visited);
     let observed = Rc::clone(&mounted);
-
-    window.show()?;
-    timer.start(TimerMode::Repeated, Duration::from_millis(75), move || {
-        let window = weak_window.upgrade().expect("the window remains open");
+    let check_page = move |window: &PublicApiWindow| {
         let index = window.get_active_page() as usize;
         let page = pages.row_data(index).expect("the current consumer page");
         let image = window
@@ -73,16 +88,32 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         );
 
         let next = index + 1;
-        if next < pages.row_count() {
-            window.set_active_page(next as i32);
-        } else {
-            weak_timer.upgrade().expect("active test timer").stop();
-            // Keep a drawable top-level for the protocol smoke harness and Slint's frame report.
-            Timer::single_shot(Duration::from_secs(2), || slint::quit_event_loop().unwrap());
+        if next == pages.row_count() {
+            return false;
         }
-    });
+        window.set_active_page(next as i32);
+        true
+    };
 
-    slint::run_event_loop()?;
+    window.show()?;
+    if offscreen {
+        window.window().set_size(slint::PhysicalSize::new(810, 490));
+        while check_page(&window) {}
+        window.hide()?;
+    } else {
+        let timer = Rc::new(Timer::default());
+        let weak_window = window.as_weak();
+        let weak_timer = Rc::downgrade(&timer);
+        timer.start(TimerMode::Repeated, Duration::from_millis(75), move || {
+            let window = weak_window.upgrade().expect("the window remains open");
+            if !check_page(&window) {
+                weak_timer.upgrade().expect("active test timer").stop();
+                // Leave a drawable top-level for the protocol probe and Slint's frame report.
+                Timer::single_shot(Duration::from_secs(2), || slint::quit_event_loop().unwrap());
+            }
+        });
+        slint::run_event_loop()?;
+    }
     assert!(
         mounted.borrow().is_empty(),
         "unexpected late initialization"
