@@ -109,6 +109,8 @@ export component MenuTrigger inherits MenuStyle {
     private property <bool> focus-pending;
     private property <MenuMovement> opening-move: MenuMovement.keep;
     private property <bool> pointer-panel-on-open;
+    private property <bool> interrupted-pointer-open;
+    private property <string> interrupted-row;
     private property <bool> restore-after-action;
     private property <bool> keyboard-open;
     private property <bool> outside-armed;
@@ -206,6 +208,8 @@ export component MenuTrigger inherits MenuStyle {
         if (!root.open && !root.inline) {
             root.opening-move = move;
             root.pointer-panel-on-open = !keyboard && !root.hold-mode && !root.option-trigger && !root.editable;
+            root.interrupted-pointer-open = root.pointer-panel-on-open && main.surface-opacity > 0;
+            root.interrupted-row = root.interrupted-pointer-open ? main.focused-key : "";
             root.keyboard-open = keyboard;
             root.open = true;
             root.focus-pending = true;
@@ -445,6 +449,7 @@ export component MenuTrigger inherits MenuStyle {
             if (!root.focus-pending) {
                 root.has-gesture-anchor = false;
                 root.pointer-panel-on-open = false;
+                root.interrupted-pointer-open = false;
             }
             root.focus-pending = true;
         } else {
@@ -489,7 +494,8 @@ export component MenuTrigger inherits MenuStyle {
         running: root.focus-pending && root.open;
         triggered => {
             root.focus-pending = false;
-            if (root.context-mode || root.pointer-panel-on-open) { main.focus-panel(root.keyboard-open); }
+            if (root.interrupted-pointer-open) { main.focus-interrupted-panel(root.interrupted-row); }
+            else if (root.context-mode || root.pointer-panel-on-open) { main.focus-panel(root.keyboard-open); }
             else if (root.editable && !root.keyboard-open) { main.clear-highlight(); }
             else { main.take-focus(root.option-trigger ? root.selected-key : "", root.opening-move, root.keyboard-open); }
         }
