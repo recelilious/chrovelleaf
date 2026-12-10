@@ -6,16 +6,23 @@ import {basename, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 import {chromium} from 'playwright';
+import {captureFocus} from './disclosure-focus.mjs';
 import {captureInterruption, validateProfile} from './disclosure-interruption.mjs';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const output = resolve(process.argv[2] ?? join(root, 'artifacts/accordion-parts'));
-const [control, profile] = process.argv.slice(3);
+const [control, profile, mode] = process.argv.slice(3);
+const focus = mode === "--focus";
+assert.ok(mode === undefined || (focus && profile === "disabled-accessory"));
+
 const profiled = control !== undefined || profile !== undefined;
 if (profiled) validateProfile(control, profile);
 const readJson = async name => JSON.parse(await readFile(join(root, name), 'utf8'));
 const {s2} = await readJson('../research/upstreams.json');
 const {packages} = await readJson('package-lock.json');
+const aria = await readJson("node_modules/react-aria/package.json");
+assert.equal(aria.version, packages["node_modules/react-aria"].version);
+assert.equal(aria.gitHead, "740c6c5c4a717ca8c82fc4d15d199f6166cd42dc");
 const locked = packages['node_modules/' + s2.name];
 assert.deepEqual([locked.version, locked.resolved, locked.integrity], [s2.version, s2.tarball, s2.integrity]);
 assert.equal((await readJson('node_modules/' + s2.name + '/package.json')).gitHead, s2.commit);
@@ -34,6 +41,7 @@ const html = `<!doctype html><html lang="en-US"><meta charset="utf-8">
     #subject { position: absolute; left: 24px; top: 32px; width: 320px; }
     .sentinel { position: absolute; left: 24px; }
     #before { top: 5px; } #after { top: 195px; }
+    #neighbor { position: absolute; width: 40px; height: 20px; }
     .marker { display: block; border: 0; padding: 0; font-size: 0; outline-offset: 1px; }
     #accessory { width: 40px; height: 20px; background: #a62080; }
     #body { width: 56px; background: #166e43; }
@@ -59,6 +67,7 @@ async function capture() {
   });
   const url = new URL('http://127.0.0.1:' + server.address().port);
   if (profiled) url.search = new URLSearchParams({control, profile});
+  if (focus) url.searchParams.set("focus", "");
   await page.goto(url.href);
   const title = page.getByRole('button', {name: 'Details'});
   const key = name => page.keyboard.press(name);
@@ -116,6 +125,14 @@ async function capture() {
   }
 
   await title.waitFor();
+  if (focus) {
+    const cases = await captureFocus({page, freezeAt, unfreeze, settle, tabFromBefore});
+    await writeFile(join(output, 'focus.json'), JSON.stringify({
+      control, chromium: browser.version(), s2: s2.version, commit: s2.commit,
+      reactAria: aria.version, reactAriaCommit: aria.gitHead, cases
+    }, null, 2) + '\n');
+    return;
+  }
   if (profiled) {
     await captureInterruption({page, steps, record, freezeAt, unfreeze, settle, tabFromBefore, profile});
     await writeFile(join(output, 'profile.json'), JSON.stringify({

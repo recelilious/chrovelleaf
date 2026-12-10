@@ -59,6 +59,8 @@ test('standard and specialized fixtures use the same combined native semantics',
   assert.match(staged('chrovelleaf-0.1.0/ui/overlays/layer.slint'), /accessible-modal: root\.modal && root\.open && root\.active-layer/);
   assert.match(staged('vendor/i-slint-compiler-1.19.1/builtin_elements.rs'), /in property <bool> pointer-pass-through/);
   assert.match(staged('vendor/i-slint-core-1.19.1/window.rs'), /self\.notify_outside_focus_observers\(item\)/);
+  assert.match(staged('vendor/i-slint-core-1.19.1/api.rs'), /pub fn set_clear_focus_on_unhandled_primary_press/);
+  assert.match(staged('vendor/i-slint-core-1.19.1/window.rs'), /clear_focus_on_unhandled_primary_press: Cell::new\(false\)/);
   const focusItems = staged('vendor/i-slint-core-1.19.1/items/input_items.rs');
   assert.match(focusItems, /if \*reason != FocusReason::WindowActivation \{\n\s*WindowInner::from_pub\(window_adapter\.window\(\)\)\n\s*\.notify_outside_focus_observers\(self_rc\);\n\s*}\n\s*Self::FIELD_OFFSETS.focus_changed_event/);
   assert.match(staged('chrovelleaf-0.1.0/ui/controls/number-field.slint'), /outside-focus-observer := FocusOutsideObserver/);
@@ -84,18 +86,26 @@ test('standard and specialized fixtures use the same combined native semantics',
     ['menus-consumer', 'tools/native-semantics/prepare.mjs', ['--menus']],
     ['consumer', 'tools/native-semantics/prepare.mjs', ['--overlays']],
     ['actions', 'tools/native-semantics/prepare.mjs', ['--actions']],
+    ['disclosure', 'tools/native-semantics/prepare.mjs', ['--disclosure-focus']],
   ]) {
     const alternate = join(scratch, fixture);
     execFileSync(process.execPath, [script, 'extended', archive, alternate, ...flags], {cwd: project});
     const manifest = readFileSync(join(alternate, 'consumer/Cargo.toml'), 'utf8');
     assert.match(manifest, /\[patch\.crates-io\]/);
     assert.doesNotMatch(manifest, /path = "\.\.\/\.\."/);
+    if (fixture === 'disclosure') {
+      for (const file of ['main.slint', 'accordion-parts.slint', 'tabs-overflow.slint', 'src/disclosure_focus.rs']) {
+        assert.equal(readFileSync(join(alternate, 'consumer', file), 'utf8'),
+          readFileSync(join(project, 'examples/disclosure', file), 'utf8'));
+      }
+    }
     for (const path of ['vendor/i-slint-backend-winit-1.19.1/accesskit.rs',
       'vendor/i-slint-backend-winit-1.19.1/event_loop.rs', 'vendor/accesskit_windows-0.35.2/src/adapter.rs',
       'vendor/i-slint-renderer-skia-1.19.1/lib.rs',
       'vendor/i-slint-backend-winit-1.19.1/CHROVELLEAF-PATCH.md', 'chrovelleaf-0.1.0/ui/controls/table-view.slint',
       'chrovelleaf-0.1.0/ui/controls/text-fields.slint', 'chrovelleaf-0.1.0/ui/controls/table-parts.slint',
       'vendor/i-slint-core-1.19.1/input.rs', 'vendor/i-slint-core-1.19.1/CHROVELLEAF-PATCH.md',
+      'vendor/i-slint-core-1.19.1/api.rs', 'vendor/i-slint-core-1.19.1/window.rs',
       'vendor/i-slint-core-1.19.1/item_tree.rs', 'chrovelleaf-0.1.0/ui/controls/action-bar.slint',
       'chrovelleaf-0.1.0/ui/overlays/popovers.slint']) {
       assert.equal(readFileSync(join(alternate, path), 'utf8'), staged(path), path);

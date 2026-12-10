@@ -35,6 +35,24 @@ On Windows, the prepared Winit backend gives pending redraws a chance to run bet
 
 The prepared NumberField observes an accepted focus move elsewhere in its native window. A plain sibling can receive programmatic focus and clear the NumberField's retained outline and border without input. For a sibling `FocusScope`, the observer runs before any synchronous focus callback redirects or clears that focus. The observer only changes painting. Stock consumers keep the same import and can use the existing `clear-retained-focus-paint()` call when the host knows focus has moved. [NumberField focus states and reproduction](numbers-verification.md#stepper-to-editor-transfer-and-disable)
 
+## Focus after an unhandled mouse press
+
+An application built with this extended runtime can opt into clearing focus
+when no target accepts a primary mouse press. Call this once on each window
+that should follow this policy.
+
+```rust
+use slint::ComponentHandle;
+app.window().set_clear_focus_on_unhandled_primary_press(true);
+```
+
+The setting starts disabled and applies to the entire window. For example,
+clicking blank space beyond a closing Disclosure can clear the body's focus.
+If a neighboring editor accepts the press, it keeps focus and receives the
+next keystroke. Touch input, popup routing, grabs and delayed presses keep
+their existing behavior. Pass `false` to restore the default. Omit this call
+when building against stock Slint 1.19.1.
+
 ## Redistribution records
 
 The offscreen ActionBar adapter uses nine pinned registry inputs, or ten when Divider software placement is also selected. These include the core `accesskit` archive and its three patched companion crates. Preparation retains the Apache, MIT and Chromium-derived notices in all four prepared AccessKit directories. The real-bundle workspace test checks each notice against its pinned bytes. See the [offscreen ActionBar fixture](action-bar-offscreen.md).

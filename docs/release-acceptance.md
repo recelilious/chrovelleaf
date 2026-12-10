@@ -337,9 +337,9 @@ Run the example with `cargo run --locked --manifest-path examples/disclosure/Car
 
 ### Disclosure coarse, dark and RTL profiles
 
-**Recorded evidence** A standalone Windows application built from the audited 08999fb archive passed 108 checkpoints across eight Accordion and Disclosure profiles. Pinned Chromium and winit/software covered clipped and exposed input, reversal, coarse touch simulation, dark RTL and reduced motion at scale 1. The 24-checkpoint Accordion parts comparison used the existing worktree fixture. Each WSLg protocol passed the same 108 checkpoints against 124 hash-verified browser files, with eight verified native window receipts per protocol.
+**Recorded evidence** A standalone Windows application built from the audited 08999fb archive passed 108 checkpoints across eight Accordion and Disclosure profiles. Pinned Chromium and winit/software covered clipped and exposed input, reversal, coarse touch simulation, dark RTL and reduced motion at scale 1. The 24-checkpoint Accordion parts comparison used the existing worktree fixture. Each WSLg protocol passed the same 108 checkpoints against 124 hash-verified browser files, with eight verified native window receipts per protocol. A separate 32-checkpoint trace per control and mode on Windows and both WSLg paths matched Chromium with the host policy enabled. Exposed and neighboring targets still accepted input. In reduced motion the clip reached zero immediately, focus cleared by the stable sample and Tab skipped the hidden body.
 
-Windows and both WSLg protocols reproduced focus differences for a click beyond the clip, a disabled accessory click and the first reduced-motion close sample. Physical touch, forced colors, additional sizes and elapsed-time measurements against the reference remain open.
+Stock Slint retains focus after a rejected mouse press. The optional host policy applies to unhandled primary mouse presses across the window. Physical touch, forced colors, additional sizes and elapsed-time comparisons remain open.
 
 **Reproduce** Replay the packaged example and pinned reference for each input profile. Check clipped and exposed children, per-step focus and reversal. Record the input path, geometry and frame endpoints separately on each platform.
 

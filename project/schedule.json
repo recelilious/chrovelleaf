@@ -609,8 +609,9 @@
       "issue": 30,
       "owner": "disclosure",
       "status": "implemented-with-gaps",
-      "pr": 170,
-      "resume": "PR 170 verified the public single-panel example, stateful resizing, stock accessibility roles and retained focus on the three available clients."
+      "pr": 405,
+      "resume": "PR 405 verified the opt-in window policy across 32 focus checkpoints per control and mode on Windows and both WSLg clients. Stock Slint retains focus on rejected presses. Keep physical touch, forced colors, transition timing and assistive technology delivery open.",
+      "branch": "codex/disclosure-focus-interruption"
     },
     {
       "id": "overlays",
