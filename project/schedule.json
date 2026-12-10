@@ -317,7 +317,7 @@
       "title": "Deliver remaining native control families and performance evidence",
       "owner": "root",
       "branch": "codex/schedule-picker-validation",
-      "pr": null,
+      "pr": 407,
       "needs": [
         "coverage",
         "divider",
@@ -345,7 +345,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Split the remaining surface into dependency-ordered family PRs, match public behavior, provide examples and local verification per control; collect frame, latency, scrolling and idle evidence.",
-      "resume": "Track default date picker validation independently of the existing immediate-mode bounds checks. Preserve the other release acceptance records."
+      "resume": "PR 407 separates the default validation gap in #406 from immediate bounds and calendar layout results. The acceptance index covers all 137 imports. Update it after reviewing the dates owner’s paired traces."
     },
     {
       "id": "release",
