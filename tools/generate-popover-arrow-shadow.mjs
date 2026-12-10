@@ -39,8 +39,12 @@ const passes = [...filter.matchAll(/drop-shadow\(0 (\d+)(?:px)? (\d+)px light-da
 assert.equal(passes.length, 3, 'Missing pinned elevated filter');
 
 const density = 2;
-const halfWidth = 32 * density;
-const reach = 40 * density;
+const halfWidth = 20 * density;
+const reach = 24 * density;
+// An 8-bit alpha sample has at most half a code of rounding error. Slint's
+// source-over adds up to a full channel code of truncation. Reserve the next
+// whole code above that combined bound so faint tails do not paint a halo.
+const blendAllowance = Math.ceil(0.5 + 1);
 const padding = passes.reduce((sum, pass) => sum + Math.ceil(3 * pass.sigma * density) + pass.y * density, 0) + 2;
 const width = 2 * (halfWidth + padding);
 const height = reach + 2 * padding;
@@ -175,7 +179,11 @@ for (const [theme, name] of ['light', 'dark'].entries()) {
         // Only add the shadow created by the arrow. Compositing this over the
         // panel-only shadow recovers the modeled combined transmittance.
         const contribution = Math.max(0, (whole[i] - base[i]) / (1 - base[i]));
-        image.data[(y * image.width + x) * 4 + 3] = Math.round(255 * contribution);
+        const coverage = Math.max(0, Math.round(255 * contribution) - blendAllowance);
+        if (cross === padding || cross === padding + 2 * halfWidth - 1 || depth === depthOrigin + reach - 1) {
+          assert.equal(coverage, 0, `${side}-${name} nonzero at the mask's outside edge`);
+        }
+        image.data[(y * image.width + x) * 4 + 3] = coverage;
       }
     }
     const file = join(destination, `${side}-${name}.png`);

@@ -477,7 +477,7 @@
         "chrovelleaf",
         "react-spectrum-s2"
       ],
-      "binarySha256": "78a0a1b9be8274456cdaf8b9b6e1a2b6ace121bedfa5bdfb6d799a46b570ec63"
+      "binarySha256": "f5c1c204ee368629c23978cee0c279e323e3f180b2fd0b4b3584c7b4dd6c189e"
     },
     "ui/generated/popover-arrow-shadow/bottom-light.png": {
       "kind": "binary-data",
@@ -485,7 +485,7 @@
         "chrovelleaf",
         "react-spectrum-s2"
       ],
-      "binarySha256": "0eea11f864b0fc3481e3b2bf8cb566934523ee6227e7fb52d0fcc65c9f6b32ae"
+      "binarySha256": "532253833f8d5d2cc45358fb8dee35eeef8f4d0c1e5ac48f2232d762a30556e9"
     },
     "ui/generated/popover-arrow-shadow/left-dark.png": {
       "kind": "binary-data",
@@ -493,7 +493,7 @@
         "chrovelleaf",
         "react-spectrum-s2"
       ],
-      "binarySha256": "06e609f1c2696edd43338095ba25092c0a8c40d7e005ddd7f1d64d8bd21630ff"
+      "binarySha256": "a1107e64e46d5265fa9f647ca3e49a0dbd2e1c411a89707fe4aefc3ffe3e45e7"
     },
     "ui/generated/popover-arrow-shadow/left-light.png": {
       "kind": "binary-data",
@@ -501,7 +501,7 @@
         "chrovelleaf",
         "react-spectrum-s2"
       ],
-      "binarySha256": "069b8b9812c8c9433ba446cecf0240c98aebcde6b66384900c86a37188af6364"
+      "binarySha256": "203e5ca583e2e9bf297b664f270df0eb32535d8f68881fc2931ad3afee71805a"
     },
     "ui/generated/popover-arrow-shadow/right-dark.png": {
       "kind": "binary-data",
@@ -509,7 +509,7 @@
         "chrovelleaf",
         "react-spectrum-s2"
       ],
-      "binarySha256": "4afc4907f1551dbd17d2937697fac0ed97b19e9bb3b994422832d02f251415dd"
+      "binarySha256": "b18a1288a8936c485cf7f9e626eb787a8453a730d927be9f80fd90499b979ba5"
     },
     "ui/generated/popover-arrow-shadow/right-light.png": {
       "kind": "binary-data",
@@ -517,7 +517,7 @@
         "chrovelleaf",
         "react-spectrum-s2"
       ],
-      "binarySha256": "c5db0bb01115aff11da2823686e7359fc30a3095f53f1c52513d161c7d963580"
+      "binarySha256": "db7d265d271faca0762895d631f1e39b3bdc271e60b44c13e9b3094e56a90eda"
     },
     "ui/generated/popover-arrow-shadow/top-dark.png": {
       "kind": "binary-data",
@@ -525,7 +525,7 @@
         "chrovelleaf",
         "react-spectrum-s2"
       ],
-      "binarySha256": "c812cc7920086d64edf411a563febae5068503090bfc2b778e562afbafaa0f57"
+      "binarySha256": "ab4f2a98c8a59d4d93d8ebe06e1f61156782c84590317c4f9736cdf96ebdb0a4"
     },
     "ui/generated/popover-arrow-shadow/top-light.png": {
       "kind": "binary-data",
@@ -533,7 +533,7 @@
         "chrovelleaf",
         "react-spectrum-s2"
       ],
-      "binarySha256": "d3edd1f882d430ff80d35e8c156b2ea45f0c2c6f1fb1d08761db97895e9bb778"
+      "binarySha256": "db97538d077c26f6c2e3232df7149bce19c75a9cb88a0de3860161fb51744fbc"
     },
     "ui/generated/preference-colors.slint": {
       "kind": "derived-design-data",
