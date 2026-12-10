@@ -150,6 +150,7 @@
   },
   "collectionAccessibility": {
     "issue": 220,
+    "stockClippingFollowup": "research/action-bar-stock-clipping-aa55b17.json",
     "checkedOn": "2026-12-03",
     "fixture": "examples/actions --collection-accessibility",
     "nativeProbeRevision": "e2b9a4a277ff1f749474dd9c2327faa5b25b708c",

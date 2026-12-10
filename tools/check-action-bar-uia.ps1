@@ -2,7 +2,8 @@
 param(
     [Parameter(Mandatory)][string]$Fixture,
     [Parameter(Mandatory)][string]$OutputDirectory,
-    [switch]$RequireLateAction
+    [switch]$RequireLateAction,
+    [switch]$ExpectStockClip
 )
 
 $ErrorActionPreference = 'Stop'
@@ -10,6 +11,7 @@ Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 $automation = [Windows.Automation.AutomationElement]
 $descendants = [Windows.Automation.TreeScope]::Descendants
 $slowdown = 24
+if ($RequireLateAction -and $ExpectStockClip) { throw 'Select the extended or stock expectation.' }
 $null = New-Item -ItemType Directory -Path $OutputDirectory -Force
 $start = @{
     FilePath = (Resolve-Path -LiteralPath $Fixture).Path
@@ -46,6 +48,15 @@ function Get-Invoke($Node) {
         throw "Expected an enabled UI Automation button for $($Node.Current.Name)."
     }
     return $Node.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern)
+}
+
+function Invoke-Held($Pattern) {
+    try {
+        $Pattern.Invoke()
+        return 'returned without a provider error'
+    } catch {
+        return $_.Exception.GetBaseException().GetType().FullName
+    }
 }
 
 try {
@@ -96,16 +107,20 @@ try {
         $null = Wait-Element 'Collection bar exiting'
         $expectedCallbacks = 2
     }
+    if ($ExpectStockClip) {
+        if ($late.copyPresent -or $late.clearPresent -or !$late.labelPresent) {
+            throw 'Expected the stock provider to omit both fully clipped buttons and retain the count.'
+        }
+        $late.heldAction = Invoke-Held $invoke
+        Start-Sleep -Milliseconds 180
+        $null = Wait-Element 'Collection bar exiting'
+        if (Find-Element 'Exiting Copy callbacks: 2') { $expectedCallbacks = 2 }
+    }
     $null = Wait-Element 'Collection bar closed'
     foreach ($name in @('Copy', 'Clear selection', '1 selected', 'Actions')) {
         $null = Wait-Element $name -Absent
     }
-    $stale = 'returned without a provider error'
-    try {
-        $invoke.Invoke()
-    } catch {
-        $stale = $_.Exception.GetBaseException().GetType().FullName
-    }
+    $stale = Invoke-Held $invoke
     Start-Sleep -Milliseconds 180
     $null = Wait-Element "Copy callbacks: $expectedCallbacks"
     $null = Wait-Element "Exiting Copy callbacks: $expectedCallbacks"
@@ -115,7 +130,7 @@ try {
         exiting = $exiting
         lateExit = $late
         callbackDeliveredDuringExit = $true
-        lateCallbackDelivered = $RequireLateAction.IsPresent
+        lateCallbackDelivered = $expectedCallbacks -eq 2
         nodesRemoved = $true
         staleAction = $stale
         staleActionDelivered = $false

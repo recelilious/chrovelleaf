@@ -1516,8 +1516,8 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare standalone and collection embedding, last visible count, reselect during exit, focus, input and motion in a packaged consumer.",
-      "resume": "PR 247 merged. The independent optional adapter retained both clipped actions for UIA and both AT-SPI clients through late exit, including activation and final removal. Stock Slint still hides fully clipped buttons.",
-      "pr": 247
+      "resume": "PR 354 verifies Chromium UI Automation at 150 ms and isolates the stock Slint boundary with a standard Button. Fresh discovery fails on all three stock providers. During full clipping, a held action still invokes on Windows UIA and fails on both WSLg AT-SPI paths. PR 247 retains discovery and invocation with the optional adapter, with an offscreen-state difference. PR 282 separately covers modal isolation.",
+      "pr": 354
     },
     {
       "id": "numberfield-focus-modality",

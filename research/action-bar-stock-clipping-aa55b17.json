@@ -1,0 +1,127 @@
+{
+  "issue": 220,
+  "status": "stock-provider-gap-open",
+  "checkedOn": "2026-12-11",
+  "notes": "docs/action-bar-stock-clipping.md",
+  "probeRevision": "07a24582f9a7ae0351cedefdc4ba6f806bebfee3",
+  "browser": {
+    "fixture": "reference/action-bar-lifecycle.mjs --uia",
+    "engine": "Chromium 141.0.7390.37",
+    "playwright": "1.56.1",
+    "spectrumRevision": "064154814f6de5cd96968947b982431f8e6ff605",
+    "reactAriaRevision": "740c6c5c4a717ca8c82fc4d15d199f6166cd42dc",
+    "platform": "Windows 11",
+    "provider": "UI Automation",
+    "viewportCssPx": [700, 540],
+    "devicePixelRatio": 1,
+    "animationDurationMs": 200,
+    "pausedAtMs": 150,
+    "motionPreferences": ["no-preference", "reduce"],
+    "copyTopBelowClipCssPx": 7.31,
+    "retainedNames": ["Copy", "Clear selection", "1 selected"],
+    "sameRuntimeIds": true,
+    "nonemptyProviderBounds": true,
+    "isOffscreen": true,
+    "bothButtonsFocusable": true,
+    "copyFocused": true,
+    "copyCallbacksFromHeldInvoke": 1,
+    "copyCallbacksFromTrustedPointerClick": 0,
+    "afterDismissal": "Fresh lookup found none of the three nodes. Stale Invoke raised ElementNotAvailableException and focus returned to Select one.",
+    "captureSha256": "507d5484f19c69cb2e6f22a7348eae170a2e7c8ca261e10c49f39b63fae0a932"
+  },
+  "stock": {
+    "runtime": "Slint 1.19.1, winit/software, crates.io sources",
+    "slintRevision": "5d235f5fbf237c74d18c1c6af4dd1821fe46acd0",
+    "fixture": "examples/actions --collection-accessibility",
+    "windowsArchive": {
+      "sourceRevision": "aa55b17f7ec40e7a59e13a9e66d233112522a113",
+      "sha256": "ff0331c62680002deeab94a7f6dccfbc04312dec131a0d9422f943650d6ccd55",
+      "members": 165
+    },
+    "wslgArchive": {
+      "sourceRevision": "b7f04c1416197474d35669a9cfc57e4abd5d13ff",
+      "sha256": "7c3f725ed3d528161a7b8a81f6994dc9ab5717427ce4dec1f4a62ca698fc8ff4",
+      "members": 164,
+      "provenance": "Replayed the frozen PR 233 executables. The ActionBar, action group, action buttons, Pressable and collection fixture source files are identical to the Windows archive revision."
+    },
+    "animationSlowdown": 24,
+    "platforms": {
+      "windows-winit": {
+        "status": "reproduced",
+        "provider": "UI Automation",
+        "externalLockSha256": "6786d6d273c6215b5b05562156eb84c7575b215ce0fdf62bc119c6b750c23b38",
+        "executableSha256": "53ed693289492b0169f97228b93c275156603b8c2e80e79e4c49eb70f84320b6",
+        "earlyCallbackDelivered": true,
+        "lateSampleWallMs": 3653,
+        "lateCopyPresent": false,
+        "lateClearPresent": false,
+        "lateCountPresent": true,
+        "lateHeldInvokeDelivered": true,
+        "nodesRemoved": true,
+        "staleAction": "System.Windows.Automation.ElementNotEnabledException",
+        "staleCallbackDelivered": false,
+        "directedSelfTestPassed": true
+      },
+      "linux-wslg-wayland": {
+        "status": "reproduced",
+        "provider": "AT-SPI on an isolated bus",
+        "executableSha256": "15a2dcceca740582965cf9be5d47418d17f7f459d995879abef3f35f382111e9",
+        "earlyCallbackDelivered": true,
+        "lateSampleWallMs": 3639,
+        "lateCopyPresent": false,
+        "lateClearPresent": false,
+        "lateCountPresent": true,
+        "lateHeldAction": "atspi_error: The application no longer exists (0)",
+        "lateHeldInvokeDelivered": false,
+        "nodesRemoved": true,
+        "staleAction": "atspi_error: The application no longer exists (0)",
+        "staleCallbackDelivered": false
+      },
+      "linux-wslg-xwayland": {
+        "status": "reproduced",
+        "provider": "AT-SPI on an isolated bus",
+        "executableSha256": "af7b1649ab01f4b41d4feb7da0e5b47c530a0425a88ceb28694729d29823bcf8",
+        "earlyCallbackDelivered": true,
+        "lateSampleWallMs": 3660,
+        "lateCopyPresent": false,
+        "lateClearPresent": false,
+        "lateCountPresent": true,
+        "lateHeldAction": "atspi_error: The application no longer exists (0)",
+        "lateHeldInvokeDelivered": false,
+        "nodesRemoved": true,
+        "staleAction": "atspi_error: The application no longer exists (0)",
+        "staleCallbackDelivered": false
+      }
+    }
+  },
+  "windowsMinimal": {
+    "fixture": "examples/actions/examples/stock-clipping.rs",
+    "executableSha256": "05718bd3ef1a4e9270f30835df86b40b277151631f44e8bc8236deba95024340",
+    "freshLookupWhileClipped": false,
+    "heldInvokeWhileClippedDelivered": true,
+    "sameRuntimeIdAfterMovingBack": true,
+    "sameBoundsAfterMovingBack": true,
+    "buttonSizePx": [104, 32]
+  },
+  "earlierEvidence": {
+    "stockDiscovery": "research/actions-platforms.json",
+    "optInAdapter": "research/extended-workspace-875d447.json",
+    "modalOverlap": "research/modal-collection-action-4afdc7c.json"
+  },
+  "browserModalRecheck": {
+    "fixture": "reference/modal-collection-action.mjs --uia",
+    "pausedAtMs": 90,
+    "visibleToolbarHeightCssPx": 31.16,
+    "freshCopyWhileCovered": false,
+    "heldInvokeWhileCovered": "ElementNotAvailableException for both handles and both close orders",
+    "cachedCallbacksWhileCovered": 0,
+    "siblingCallbackDeliveredInBothOrders": true,
+    "captureSha256": "5b8e1220c97bdfffcbf641dc47440ba6f8b0eaa6c63986970afbb1ce867f1081"
+  },
+  "limits": [
+    "Chromium operating-system accessibility was tested on Windows only. The browser reduced-motion values were selected through Playwright.",
+    "The current stock archive was built on Windows. The stock WSLg provider replay reused the pinned PR 233 executables.",
+    "The optional adapter reports IsOffscreen false on UIA and showing and visible on AT-SPI for the retained clipped action.",
+    "Physical Linux, macOS, screen-reader speech and presentation latency remain untested here."
+  ]
+}
