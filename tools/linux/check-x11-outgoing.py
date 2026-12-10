@@ -415,7 +415,7 @@ def run_check(args, env, socket, projected=None, server_pid=None):
                                            env=manager_env, stdout=log, stderr=log, start_new_session=True)
             window, owner = wait_for("the independent X11 file manager window", lambda:
                                      file_manager_window(connection, root, manager, destination, executable),
-                                     seconds=15)
+                                     seconds=25)
             peer_ready = {"pid": owner, "windows": {"accept": window.id}, "proxy": None}
             receipt["file_manager"] = {"executable": executable.name, "wm_class": window.get_wm_class(),
                                        "source_device": fixtures.stat().st_dev,
@@ -459,6 +459,12 @@ def run_check(args, env, socket, projected=None, server_pid=None):
             if rail_handle is not None:
                 rail("focus", "-Window", rail_handle)
                 source_window.set_input_focus(X.RevertToParent, X.CurrentTime)
+                if args.file_manager_rail_pointer:
+                    area = source_window.get_geometry()
+                    point = rail("point", "-Window", rail_handle, "-X", "45", "-Y", "34",
+                                 "-Width", str(area.width), "-Height", str(area.height))
+                    receipt.setdefault("source_pointer", []).extend(point)
+                    emit("source-pointer", observation=point)
             move("source", 45, 34)
             button(X.ButtonPress)
             wait_for("pressed primary button at the source", lambda:
@@ -756,6 +762,8 @@ def main():
     parser.add_argument("--file-manager", default="thunar", help="X11 file manager executable for file-manager mode")
     parser.add_argument("--file-manager-action", choices=("Copy", "Move", "Link"), default="Copy",
                         help="operation to verify in file-manager mode")
+    parser.add_argument("--file-manager-rail-pointer", action="store_true",
+                        help="place the Win32 cursor on the measured WSLg projection before the XTEST press")
     parser.add_argument("--file-manager-root", type=Path, help="optional private directory containing the manager's RPMs after extraction")
     parser.add_argument("--file-manager-destination-root", type=Path, default=Path("/tmp"),
                         help="parent for the disposable destination (and source for Move or Link)")
@@ -765,6 +773,8 @@ def main():
     args = parser.parse_args()
     if args.file_manager_action != "Copy" and args.mode != "file-manager":
         parser.error("--file-manager-action requires file-manager mode")
+    if args.file_manager_rail_pointer and (args.mode != "file-manager" or args.server != "wslg"):
+        parser.error("--file-manager-rail-pointer requires WSLg file-manager mode and the desktop guard")
     if args.server == "xvfb" and args.mode == "rail-cancel":
         parser.error("rail-cancel requires projected WSLg and the desktop guard")
     args.output = args.output.resolve()
