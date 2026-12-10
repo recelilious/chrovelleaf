@@ -17,6 +17,19 @@ corresponding shared palette roles. Its `forced-colors` and
 `forced-color-palette` inputs also accept explicit per-control overrides.
 A temporary Slint state restores the default binding when the state ends.
 
+### Incomplete host palettes
+
+An application can set `forced-colors` before it supplies all system colors. A role with zero alpha represents unavailable data. The [fallback acceptance task](https://github.com/recelilious/chrovelleaf/issues/372) checks the following cases against the locked S2 1.8.2 sources and the native host contract.
+
+| State | Required paint |
+| --- | --- |
+| Divider | `src/Divider.tsx` uses ButtonBorder. If it is unavailable, retain the regular or static separator on either axis. |
+| Filled Button | `src/Button.tsx` uses ButtonText behind ButtonFace text. Hover uses Highlight for the surface. Disabled paint uses GrayText behind HighlightText. |
+| Outlined Button | ButtonFace backs ButtonText. The border follows ButtonBorder, Highlight on hover and GrayText when disabled. Disabled text uses GrayText. |
+| Keyboard focus and pending | Check the Highlight focus ring separately. Preserve readable text before the delayed indicator appears and after cancellation. Follow the [pending arc contract](button-contract.md) during reveal and motion. |
+
+Resolve the effective per-control palette before deciding whether a role is available. Keep ordinary or static paint visible if a required role is missing. Removing an unrelated role must preserve the usable system colors. An explicitly enabled standalone Button still has its own default palette. Test changes against a fixed, opaque host surface so that an unavailable Canvas cannot hide the result. Check both schemes, restore each role while focused and verify that no activation, focus change or timer restart occurs.
+
 Slint 1.19.1 can independently suppress native property animations. Chrovelleaf's `reduced-motion` binding also informs components that implement their own motion. Setting the binding to false does not re-enable animations the Slint backend suppresses. See `internal/backends/winit/windows_settings.rs` and `internal/compiler/llr/lower_expression.rs` in the [Slint 1.19.1 source](https://github.com/slint-ui/slint/tree/v1.19.1).
 
 ## Source contract

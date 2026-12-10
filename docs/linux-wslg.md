@@ -42,6 +42,30 @@ The harness unsets the other protocol's display variables for each launch. It re
 
 The harness closes the client after collecting evidence or reaching the timeout. It prints a private local directory for the connection trace and client output. Check these logs for missing-library or display errors. The smoke run sends no mouse or keyboard input.
 
+### Missing Wayland runtime directory
+
+If WSLg exposes its socket but the user's runtime directory is missing, use a private directory for the client. Set `binary` to a Wayland-only executable and `private` to the main checkout's ignored `.project-local` directory. The loop above leaves the X11 build at the shared executable path, so rebuild with `--features wayland` if reusing that fixture.
+
+```bash
+python3 - "$binary" "$private" <<'PY'
+import os, subprocess, sys, tempfile
+from pathlib import Path
+
+socket = Path("/mnt/wslg/runtime-dir/wayland-0")
+if not socket.is_socket():
+    raise SystemExit("WSLg has no projected Wayland socket")
+capture = Path(tempfile.mkdtemp(dir=sys.argv[2], prefix="wayland-"))
+with tempfile.TemporaryDirectory() as runtime:
+    (Path(runtime) / socket.name).symlink_to(socket)
+    env = dict(os.environ, XDG_RUNTIME_DIR=runtime, WAYLAND_DISPLAY=socket.name)
+    subprocess.run([sys.executable, "-B", "tools/linux/smoke.py", "--logs",
+                    str(capture / "logs"), "--timeout", "45", "wayland", "--",
+                    sys.argv[1]], env=env, check=True)
+PY
+```
+
+Check that the recorded connection resolves to `/mnt/wslg/runtime-dir/wayland-0`. The runtime directory is removed after the probe. The logs and receipt remain in the capture directory. This procedure does not start a user bus or supply portal services. Verify those separately for settings and accessibility tests.
+
 ## Run an external consumer
 
 Pass a built Linux executable directly, followed by any arguments. The app should leave a top-level window open long enough for Slint's frame report and use Slint 1.19.1's winit/software configuration. For a consumer pinned to Slint 1.19.1, build the Wayland variant with Slint default features disabled and only the Wayland winit feature enabled. Cargo feature unification can re-enable X11 through another dependency. Use `both` with a client that can honor each isolated environment from the same executable.

@@ -352,7 +352,7 @@
       "issue": 11,
       "title": "Audit licenses, platform coverage and clean downstream distribution",
       "owner": "root",
-      "branch": "codex/archive-consumer-evidence",
+      "branch": "codex/integration-palette-checks",
       "needs": [
         "families",
         "linux",
@@ -393,9 +393,9 @@
         "colorwheel-continuous-ramp"
       ],
       "status": "in-progress",
-      "pr": 368,
+      "pr": 373,
       "acceptance": "Audit packaged sources and third-party material, validate a standalone consumer on all target platforms, record known differences and release readiness.",
-      "resume": "Preview 7 is public. At 490af7a the archives match, both signed 94-entry plans passed and the external application verified all pages on Win32 and four Fedora display paths. Repeat the archive and platform checks on a fresh integrated revision before another release."
+      "resume": "Preview 7 is public. At d91eba7 the 173-member source and two extended profiles match across hosts. Win32 and four Fedora paths passed the public application. Check the frozen 99-entry plans separately and repeat on a new candidate before release."
     },
     {
       "id": "press",
@@ -2203,15 +2203,27 @@
       "resume": "Read docs/actions.md and the pinned Link.tsx. Compare the present token-only Link paint against forced-color browser samples."
     },
     {
+      "id": "incomplete-system-palette",
+      "issue": 372,
+      "title": "Keep Button and Divider visible when system color roles are unavailable",
+      "owner": "preferences",
+      "branch": "codex/incomplete-system-palette",
+      "needs": ["preferences", "button-pending-arc"],
+      "status": "in-progress",
+      "acceptance": "Check the exact roles used by each paint state, forced and ordinary appearance, live partial palette changes, explicit overrides, focus, activation and pending boundaries on Win32 and both WSLg clients.",
+      "resume": "Reproduce the unpopulated shared palette on a fixed host surface. Follow docs/preferences.md. Coordinate with issue 362 before changing the Button implementation."
+    },
+    {
       "id": "actionbar-fixture-clock",
       "issue": 375,
       "title": "Drive the offscreen ActionBar lifecycle from the Slint clock",
       "owner": "root",
       "branch": "codex/actionbar-fixture-clock",
       "needs": ["collection-actionbar-lifecycle"],
-      "status": "in-progress",
+      "status": "done",
+      "pr": 377,
       "acceptance": "Preserve exact lifecycle assertions under an injected host delay on Windows and Fedora. Retain wall time for real windows.",
-      "resume": "Reproduce the d91eba7 Fedora entry midpoint failure and compare controlled offscreen samples."
+      "resume": "Windows and Fedora each matched all 16 frames with and without a 250 ms delay against the d91eba7 archive. The native Win32 run activated Copy at 135 ms. Keep the original Fedora CI failure in the release record."
     }
   ],
   "reviews": [
