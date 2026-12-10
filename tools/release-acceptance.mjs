@@ -1,3 +1,4 @@
+import {execFileSync} from 'node:child_process';
 import {readFileSync, statSync, writeFileSync} from 'node:fs';
 import {resolve, posix} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -140,6 +141,10 @@ export function buildReleaseAcceptance(root, plan = JSON.parse(read(root, 'resea
     });
     return {id, title, issue: members[0].issue, guides, exampleCommand, records, gaps};
   });
+  const referenced = new Set([...shared, ...families.flatMap(family => family.gaps)].flatMap(gap => gap.issues));
+  for (const number of Object.keys(plan.openIssues)) {
+    if (!referenced.has(Number(number))) throw new Error('No acceptance check references issue #' + number);
+  }
   return {reviewedOn: plan.reviewedOn, count: names.length, availableTargets: plan.availableTargets, physicalTargets: physical, openIssues: plan.openIssues,
     totals: delivery.totals, families, availableGaps: shared.filter(gap => hostClass(gap) === 'available'),
     physicalGaps: shared.filter(gap => hostClass(gap) === 'physical')};
@@ -209,14 +214,30 @@ export function renderReleaseAcceptance(index) {
   }
   lines.push('## Related issues', '',
     ...Object.entries(index.openIssues).map(([number, title]) => '- ' + title + ' ' + formatIssue(number)),
-    '', 'Issue links reflect the ' + index.reviewedOn + ' acceptance review. The linked issue keeps its current status.', '');
+    '', 'Issue links reflect the ' + index.reviewedOn + ' acceptance review. ' +
+      'Run `node tools/release-acceptance.mjs --check --github` with an authenticated GitHub CLI to check for changes to scheduled issues.', '');
   for (const [reference, number] of cite) lines.push('[evidence-' + number + ']: ' + relativeLink(reference));
   return lines.join('\n') + '\n';
 }
 
+export function checkOpenIssues(index, tasks, githubItems) {
+  const listed = new Set(Object.keys(index.openIssues).map(Number));
+  const scheduled = new Set(tasks.map(task => task.issue));
+  // The repository issues endpoint also returns pull requests.
+  const open = new Set(githubItems.filter(item => !item.pull_request && item.state === 'open')
+    .map(item => item.number));
+  const stale = [...listed].filter(number => !open.has(number));
+  const missing = [...open].filter(number => scheduled.has(number) && !listed.has(number));
+  if (stale.length || missing.length) {
+    throw new Error('Review acceptance issues. No longer open: ' + (stale.join(', ') || 'none') +
+      '. Missing scheduled issues: ' + (missing.join(', ') || 'none'));
+  }
+}
+
 function main() {
-  const {values} = parseArgs({options: {check: {type: 'boolean'}, json: {type: 'boolean'}}});
+  const {values} = parseArgs({options: {check: {type: 'boolean'}, json: {type: 'boolean'}, github: {type: 'boolean'}}});
   if (values.check && values.json) throw new Error('Choose --check or --json');
+  if (values.github && !values.check) throw new Error('Use --github with --check');
   const index = buildReleaseAcceptance(checkout);
   if (values.json) {
     console.log(JSON.stringify(index, null, 2));
@@ -226,6 +247,12 @@ function main() {
   if (values.check) {
     if (read(checkout, outputPath).replace(/\r\n/g, '\n') !== output) {
       throw new Error(outputPath + ' is stale. Run node tools/release-acceptance.mjs.');
+    }
+    if (values.github) {
+      const pages = JSON.parse(execFileSync('gh', ['api', '--paginate', '--slurp',
+        'repos' + new URL(repository).pathname + '/issues?state=open&per_page=100'], {encoding: 'utf8', maxBuffer: 32 * 1024 * 1024}));
+      checkOpenIssues(index, JSON.parse(read(checkout, 'project/schedule.json')).tasks, pages.flat());
+      console.log('Verified ' + Object.keys(index.openIssues).length + ' open issues on GitHub.');
     }
   } else {
     writeFileSync(resolve(checkout, outputPath), output);
