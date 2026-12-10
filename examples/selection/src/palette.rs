@@ -126,9 +126,17 @@ fn verify_input(view: &SelectionPalette) -> Result<(), slint::PlatformError> {
         send(WindowEvent::KeyReleased { text });
     };
     send(WindowEvent::WindowActiveChanged(true));
-    for kind in KINDS {
-        view.set_kind(kind.into());
+    let reset_selection = |kind: &str| -> Result<(), slint::PlatformError> {
+        // Recreate the control so each input begins with an unselected value.
+        // A committed Slint in-out property owns its value until the host writes it.
+        view.set_kind("".into());
+        snapshot(view)?;
         view.set_checked(false);
+        view.set_kind(kind.into());
+        Ok(())
+    };
+    for kind in KINDS {
+        reset_selection(kind)?;
         view.set_read_only(false);
         view.set_changes(0);
         view.invoke_reset_focus();
@@ -156,7 +164,7 @@ fn verify_input(view: &SelectionPalette) -> Result<(), slint::PlatformError> {
             (true, 1),
             "{kind}: keyboard activation"
         );
-        view.set_checked(false);
+        reset_selection(kind)?;
         let position = LogicalPosition::new(32.0, (mark.y0 + 6) as f32);
         let click = || {
             send(WindowEvent::PointerMoved { position });
@@ -175,7 +183,7 @@ fn verify_input(view: &SelectionPalette) -> Result<(), slint::PlatformError> {
             (true, 2),
             "{kind}: pointer activation"
         );
-        view.set_checked(false);
+        reset_selection(kind)?;
         view.set_read_only(true);
         click();
         key(" ".into());
