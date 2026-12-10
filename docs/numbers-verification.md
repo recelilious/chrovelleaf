@@ -178,6 +178,8 @@ public function focus-sibling() {
 }
 ```
 
+The extended source profile can observe accepted focus acquisitions in the pinned Slint 1.19.1 `i-slint-core/window.rs`. The observation belongs to the native window and records acquisitions outside the NumberField subtree. Clearing focus to no item leaves the retained appearance in place. An accepted outside focus clears it even if the host removes that focus again before a frame. Focus within the field preserves the session. The observation neither routes input nor accepts focus, and it runs on focus changes. A direct consumer can keep using the explicit paint reset when it owns the focus transfer.
+
 The external numbers example enables the winit pre-dispatch hook with the `window-input` Cargo feature. It passes window cursor motion, mouse/touch activity and accepted keyboard events to both NumberFields through the explicit binding. The same window hook supplies release and deactivation for stepper repeat. A sibling needs no callback or special focus scope for reporting input. A host already using the per-window hook can use the same observer in its existing callback and continue to propagate the event to Slint. The standalone control continues to use the input it receives when the host supplies no modality. The winit-specific API is unstable and window-scoped. This example does not transfer modality between separate native windows.
 
 The Windows probe directs cursor and Escape messages to the owned winit window. A timer moves focus between the editor and an ordinary sibling without sending a second input event. It checks the focus owners and the actual 2 px outline before and after pointer movement, after script focus with pointer modality, and again with keyboard modality.
