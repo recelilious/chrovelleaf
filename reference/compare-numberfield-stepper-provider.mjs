@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 
-const [, , browserFile, nativeFile, ...extra] = process.argv;
-assert(browserFile && nativeFile && !extra.length,
-  'Usage: node reference/compare-numberfield-stepper-provider.mjs <browser JSON> <provider JSON>');
+import {checkProviderRoute} from './numberfield-provider-check.mjs';
+
+const [, , browserFile, nativeFile, mode, ...extra] = process.argv;
+assert(browserFile && nativeFile && (mode === undefined || mode === '--check') && !extra.length,
+  'Usage: node reference/compare-numberfield-stepper-provider.mjs <browser JSON> <provider JSON> [--check]');
 const read = path => JSON.parse(readFileSync(path, 'utf8').replace(/^\uFEFF/, ''));
 const browser = read(browserFile);
 const native = read(nativeFile);
@@ -69,5 +71,6 @@ for (const [index, capture] of native.rows.entries()) {
   rows.push({key, chromiumDOM: ref.dom, chromiumAX: ref.ax, internal, provider, attempt: capture.attempt});
 }
 
+if (mode === '--check') checkProviderRoute({provider: native.provider, differences, rows});
 console.log(JSON.stringify({reference: browser.reference, provider: native.provider,
   profile: native.profile, protocol: native.protocol ?? 'Win32', differences, rows}, null, 2));
