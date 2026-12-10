@@ -343,7 +343,7 @@
         "menu-installer"
       ],
       "status": "in-progress",
-      "pr": 91,
+      "pr": 371,
       "acceptance": "Split the remaining surface into dependency-ordered family PRs, match public behavior, provide examples and local verification per control; collect frame, latency, scrolling and idle evidence.",
       "resume": "All 137 entries have scoped comparisons on three local runtime paths. Verify missing and partial system palettes for pending buttons in issue 362, selection controls in 369 and Link in 370. See the acceptance index for other family-specific checks."
     },
