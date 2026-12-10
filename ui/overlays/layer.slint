@@ -77,6 +77,7 @@ export component OverlayLayer inherits Rectangle {
     in property <bool> dark: ChrovelleafTheme.dark;
     in property <bool> reduced-motion: ChrovelleafTheme.reduced-motion;
     in property <bool> snap-transition;
+    in property <bool> animate-mounted-open;
     in property <string> accessible-name;
     in property <string> description;
     callback open-changed(bool);
@@ -303,6 +304,11 @@ export component OverlayLayer inherits Rectangle {
         root.update-open();
         root.content-width = root.measured-width;
         root.content-height = root.measured-height;
+        if (root.animate-mounted-open && root.open && !root.instant-motion) {
+            root.animated-travel-x = root.slide-x;
+            root.animated-travel-y = root.slide-y;
+            root.motion-ready = true;
+        }
         root.retarget-opacity();
         root.retarget-travel();
         root.motion-ready = true;
