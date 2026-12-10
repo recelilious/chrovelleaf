@@ -39,7 +39,7 @@ function ppm(name) {
   const height = Number(header[2]);
   assert.equal(bytes.length, header[0].length + width * height * 3, 'Complete PPM viewport');
   for (const [x, y] of origins.values()) {
-    assert(x >= 0 && y >= 0 && x + 208 <= width && y + 80 <= height, 'Case is inside the captured viewport');
+    assert(x >= 0 && y >= 0 && x + 208 <= width && y + 92 <= height, 'Case is inside the captured viewport');
   }
   return pixels(bytes.subarray(header[0].length), width, 3);
 }
@@ -215,16 +215,27 @@ for (const [profile, {cases}] of Object.entries(reference.profiles)) {
         if (phase === 0) {
           for (const [i, text] of example.labels.entries()) {
             const meterValue = i === 1 && ['meter-narrow', 'meter-wrap-rtl'].includes(name);
-            const narrowBarLabel = i === 0 && ['bar-narrow-rtl', 'bar-narrow-top'].includes(name);
+            const wrappedTop = ['bar-narrow-top', 'bar-wrap2-rtl', 'bar-wrap3-top', 'bar-wrap3-rtl'].includes(name);
+            const narrowBarLabel = i === 0 && (wrappedTop || name === 'bar-narrow-rtl');
             const clippedLabel = i === 0 && name === 'bar-long-token';
             const wrapProbe = meterValue || narrowBarLabel;
             const browserBottom = wrapProbe ? Math.ceil(text.rect[1] + text.rect[3]) : undefined;
             const a = labelInk(browser, example.origin, text, backdrop, browserBottom);
-            const nativeBottom = wrapProbe ? 79 : clippedLabel ? Math.floor(example.track[1]) - 1 : undefined;
+            const nativeBottom = wrapProbe ? 91 : clippedLabel ? Math.floor(example.track[1]) - 1 : undefined;
             const b = labelInk(native, position, text, backdrop, nativeBottom);
             assert(a.ink >= 3 && b.ink >= 3, `${label} missing label ink for ${text.text}: ${a.ink}/${b.ink}`);
             if (wrapProbe) {
               assert.equal(b.lines, text.lines, `${label} narrow text lines for ${text.text}`);
+            }
+            if (narrowBarLabel && wrappedTop) {
+              const browserLines = a.runs.filter(run => run[3] - run[1] >= 3);
+              const nativeLines = b.runs.filter(run => run[3] - run[1] >= 3);
+              assert.equal(browserLines.length, text.lines, `${label} Chromium text rows`);
+              assert.equal(nativeLines.length, text.lines, `${label} native text rows`);
+              for (const [line, run] of nativeLines.entries()) {
+                assert(Math.abs(run[1] - browserLines[line][1]) <= 3,
+                  `${label} label row ${line + 1} offset: ${run[1]} vs ${browserLines[line][1]}`);
+              }
             }
             if (clippedLabel) {
               const columnEnd = text.rect[0] + text.rect[2];
@@ -236,8 +247,8 @@ for (const [profile, {cases}] of Object.entries(reference.profiles)) {
               assert.equal(labelInk(native, position, gap, backdrop, nativeBottom).ink, 0,
                 `${label} keeps native text out of the column gap`);
             }
-            const baselineCase = ['bar-S', 'bar-M', 'bar-L', 'bar-XL', 'bar-side', 'bar-side-rtl',
-              'meter-narrow', 'meter-wrap-rtl', 'bar-narrow-top', 'bar-narrow-rtl'].includes(name);
+            const baselineCase = wrappedTop || ['bar-S', 'bar-M', 'bar-L', 'bar-XL', 'bar-side',
+              'bar-side-rtl', 'meter-narrow', 'meter-wrap-rtl', 'bar-narrow-rtl', 'bar-single-rtl'].includes(name);
             const firstInkOffset = b.runs[0]?.[1] - a.runs[0]?.[1];
             if (baselineCase) {
               assert(Math.abs(firstInkOffset) <= 5, `${label} first text row offset for ${text.text}: ${firstInkOffset}`);
@@ -290,9 +301,8 @@ for (const [profile, {cases}] of Object.entries(reference.profiles)) {
           const side = a.track < example.size[0] - 8;
           const tolerance = side ? 14 : 3;
           const startDelta = a.fill && b.fill ? Math.abs(a.fillStart - b.fillStart) : 0;
-          // The browser's inherited field-label strut can add one extra gap
-          // when the top label wraps. Its text lines are checked separately.
-          const verticalTolerance = name === 'bar-narrow-top' ? 7 : 5;
+          const wrappedTop = example.labels[0]?.lines > 1 && !side;
+          const verticalTolerance = wrappedTop ? 3 : 5;
           assert(a.track > 0 && b.track > 0 && trackDelta <= tolerance &&
             fillDelta <= tolerance && strokeDelta <= 2 && startDelta <= tolerance && verticalOffset <= verticalTolerance,
           `${label} linear pixel geometry: ${JSON.stringify(a)} vs ${JSON.stringify(b)}`);

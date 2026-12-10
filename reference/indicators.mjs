@@ -43,7 +43,7 @@ const profiles = {
   coarse: {colorScheme: 'light', hasTouch: true}, reduced: {reducedMotion: 'reduce'}
 };
 const phases = [0, 150, 300, 500, 750, 999, 1000, 1300];
-const viewport = {width: 500, height: 2304};
+const viewport = {width: 500, height: 2680};
 let browser;
 try {
   browser = await chromium.launch({args: ['--force-color-profile=srgb', '--disable-gpu']});
@@ -56,9 +56,39 @@ try {
     await page.goto(origin);
     await page.addStyleTag({content: `:root { --s2-font-family-sans: ${JSON.stringify(font)}; }`});
     await page.getByRole('meter').first().waitFor();
+    await page.evaluate(() => {
+      const probe = document.createElement('div');
+      probe.id = 'indicator-ambient-font';
+      probe.style.cssText = 'position:fixed;left:0;top:0;white-space:nowrap;width:max-content';
+      probe.textContent = 'M';
+      document.body.append(probe);
+    });
+    await page.evaluate(() => document.fonts.ready.then(() => document.getElementById('indicator-ambient-font').offsetHeight));
+    const inspector = await context.newCDPSession(page);
+    await inspector.send('DOM.enable');
+    await inspector.send('CSS.enable');
+    const {root: documentNode} = await inspector.send('DOM.getDocument');
+    const {nodeId} = await inspector.send('DOM.querySelector', {nodeId: documentNode.nodeId, selector: '#indicator-ambient-font'});
+    const {fonts: ambientFonts} = await inspector.send('CSS.getPlatformFontsForNode', {nodeId});
+    await inspector.detach();
     const report = await page.evaluate(phases => {
       const cases = {};
       const glyphs = document.createElement('canvas').getContext('2d');
+      const fontBox = element => {
+        const style = getComputedStyle(element);
+        glyphs.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+        const metrics = glyphs.measureText('M');
+        return {font: style.font, fontSize: Number.parseFloat(style.fontSize), lineHeight: style.lineHeight,
+          ascent: metrics.fontBoundingBoxAscent, descent: metrics.fontBoundingBoxDescent};
+      };
+      const ambientProbe = document.getElementById('indicator-ambient-font');
+      const marker = document.createElement('span');
+      marker.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline';
+      ambientProbe.append(marker);
+      const ambientRect = ambientProbe.getBoundingClientRect();
+      const ambient = {...fontBox(ambientProbe), height: ambientRect.height,
+        baseline: marker.getBoundingClientRect().top - ambientRect.top};
+      ambientProbe.remove();
       for (const element of document.querySelectorAll('#app > div > [role]')) {
         const wrapper = element.parentElement;
         const bounds = element.getBoundingClientRect();
@@ -128,16 +158,33 @@ try {
           labels: labels.map(label => ({text: label.textContent, rect: rect(label),
             ...textGeometry(label),
             font: getComputedStyle(label.firstElementChild ?? label).font,
+            fontBox: fontBox(label.firstElementChild ?? label),
+            containerFont: fontBox(label), paddingBottom: getComputedStyle(label).paddingBottom,
             color: getComputedStyle(label.firstElementChild ?? label).color})),
           duration: animations.map(animation => animation.effect.getTiming().duration), frames
         });
       }
-      return {pointerFine: matchMedia('(pointer: fine)').matches,
+      return {ambient, pointerFine: matchMedia('(pointer: fine)').matches,
         reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
         deviceScaleFactor: devicePixelRatio, cases};
     }, phases);
+    report.ambient.platformFonts = ambientFonts;
     const {cases} = report;
     const first = name => cases[name][0];
+    for (const [id, name, lines] of [
+      ['bar-single-rtl', 'Ready', 1],
+      ['bar-narrow-top', 'Downloading archive files', 2],
+      ['bar-wrap2-rtl', 'Downloading archive files', 2],
+      ['bar-wrap3-top', 'Archive backup Archive backup Archive backup', 3],
+      ['bar-wrap3-rtl', 'Archive backup Archive backup Archive backup', 3],
+      ['bar-long-token', 'SynchronizingArchiveFiles', 1],
+    ]) {
+      assert.equal(first(id).labels[0].lines, lines, `${id} reference label lines`);
+      const element = page.locator(`#${id}`).getByRole('progressbar', {name, exact: true});
+      assert.equal(await element.count(), 1, `${id} complete accessible name`);
+      assert.equal(await element.getAttribute('aria-valuenow'), '35');
+      assert.equal(await element.getAttribute('aria-valuetext'), '35%');
+    }
     assert.equal(first('default').valueText, '0%');
     assert.equal(first('bar-top').value, '15');
     assert.equal(first('bar-top').valueText, '25%');

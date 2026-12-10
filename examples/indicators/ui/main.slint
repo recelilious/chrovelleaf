@@ -34,6 +34,14 @@ export component IndicatorWindow inherits Window {
     in property <bool> compact;
     in property <bool> row-matrix;
     in property <bool> frameless;
+    in property <string> ambient-font-family;
+    in property <length> ambient-font-size;
+    out property <length> ambient-line-height: ambient-measure.preferred-height;
+    out property <length> ambient-ascent: ambient-measure.font-metrics.ascent;
+    out property <length> ambient-descent: -ambient-measure.font-metrics.descent;
+    out property <length> medium-label-line-height: medium-label-measure.preferred-height;
+    out property <length> medium-label-ascent: medium-label-measure.font-metrics.ascent;
+    out property <length> medium-label-descent: -medium-label-measure.font-metrics.descent;
     out property <bool> after-focused: after.has-focus;
     public function focus-before() { before.focus(); }
     public function set-system-reduced(reduce: bool) {
@@ -45,19 +53,30 @@ export component IndicatorWindow inherits Window {
     private property <bool> determinate: stop-indeterminate || lifecycle-stage == 6;
     private property <bool> still: stationary || lifecycle-stage == 3;
 
-    private property <int> columns: row-matrix ? 3 : 4;
-    width: compact || row-matrix ? 656px : 872px;
-    height: compact || row-matrix ? 162px : 1264px;
+    private property <int> columns: row-matrix ? 3 : 5;
+    width: compact || row-matrix ? 656px : 1088px;
+    height: compact || row-matrix ? 176px : 1264px;
     no-frame: row-matrix || frameless;
     title: "Chrovelleaf indicator examples";
     background: ChrovelleafTheme.dark ? #111 : #fff;
+    default-font-family: ambient-font-family;
+    default-font-size: ambient-font-size;
+
+    ambient-measure := Text { visible: false; text: "M"; accessible-role: none; }
+    medium-label-measure := Text {
+        visible: false;
+        text: "M";
+        accessible-role: none;
+        font-family: ChrovelleafTheme.font-family;
+        font-size: ChrovelleafTheme.coarse-input ? 17px : 14px;
+    }
 
     before := Button { x: 8px; y: 4px; height: 26px; text: "Before"; }
     for sample[index] in root.samples: Rectangle {
         x: 8px + mod(index, root.columns) * 216px;
-        y: 36px + floor(index / root.columns) * 98px;
+        y: 36px + floor(index / root.columns) * 108px;
         width: sample.width > 0 ? sample.width * 1px : 208px;
-        height: 98px;
+        height: 108px;
 
         Text {
             y: 0px;
@@ -71,7 +90,7 @@ export component IndicatorWindow inherits Window {
             x: 0px;
             y: 16px;
             width: parent.width;
-            height: 80px;
+            height: 92px;
             background: sample.backdrop;
             visible: !sample.indeterminate || (!root.hidden && !root.hide-ancestor);
 

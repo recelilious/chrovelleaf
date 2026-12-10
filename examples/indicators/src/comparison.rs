@@ -9,10 +9,11 @@ use std::sync::{Arc, Mutex};
 
 const PHASES: [u64; 8] = [0, 150, 300, 500, 750, 999, 1000, 1300];
 const PROFILES: [&str; 4] = ["light", "dark", "coarse", "reduced"];
-const MATRIX_COLUMNS: usize = 4;
-const MATRIX_WIDTH: u32 = 872;
+const MATRIX_COLUMNS: usize = 5;
+const MATRIX_WIDTH: u32 = 1088;
 const MATRIX_HEIGHT: u32 = 1264;
 const ROW_SIZE: usize = 3;
+const CELL_HEIGHT: usize = 92;
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 type Snapshot = SharedPixelBuffer<Rgba8Pixel>;
@@ -38,13 +39,13 @@ fn write_ppm(path: &Path, pixels: &SharedPixelBuffer<Rgba8Pixel>) -> std::io::Re
 }
 
 fn origin(index: usize, columns: usize) -> (usize, usize) {
-    (8 + index % columns * 216, 52 + index / columns * 98)
+    (8 + index % columns * 216, 52 + index / columns * 108)
 }
 
 fn crop(pixels: &SharedPixelBuffer<Rgba8Pixel>, index: usize, columns: usize) -> Vec<Rgba8Pixel> {
     let (x, y) = origin(index, columns);
     let stride = pixels.width() as usize;
-    (y..y + 80)
+    (y..y + CELL_HEIGHT)
         .flat_map(|row| &pixels.as_slice()[row * stride + x..row * stride + x + 208])
         .copied()
         .collect()
@@ -59,7 +60,15 @@ pub fn capture(folder: &Path) -> Result<()> {
     let all = samples();
     write_origins(folder, &all, MATRIX_COLUMNS)?;
     for profile in PROFILES {
-        let window = create_window(profile, "Segoe UI", &all, false, false)?;
+        let window = create_window(
+            profile,
+            "Segoe UI",
+            Some(("Times New Roman", 16.)),
+            &all,
+            false,
+            false,
+        )?;
+        print_font_metrics(&window);
         let frames = capture_profile(&window, profile, &all, MATRIX_COLUMNS)?;
         write_frames(folder, profile, &frames)?;
         window.hide()?;
@@ -68,7 +77,13 @@ pub fn capture(folder: &Path) -> Result<()> {
     Ok(())
 }
 
-pub fn capture_winit(folder: &Path, profile: &str, font: &str, full: bool) -> Result<()> {
+pub fn capture_winit(
+    folder: &Path,
+    profile: &str,
+    font: &str,
+    ambient: Option<(&str, f32)>,
+    full: bool,
+) -> Result<()> {
     if !PROFILES.contains(&profile) {
         return Err(format!("Unknown indicator comparison profile: {profile}").into());
     }
@@ -81,10 +96,10 @@ pub fn capture_winit(folder: &Path, profile: &str, font: &str, full: bool) -> Re
     let initial = if full { &all } else { &all[..ROW_SIZE] };
     println!(
         "Requesting {} frameless winit logical pixels for PID {}",
-        if full { "872×1264" } else { "656×162" },
+        if full { "1088×1264" } else { "656×176" },
         std::process::id()
     );
-    let window = create_window(profile, font, initial, !full, true)?;
+    let window = create_window(profile, font, ambient, initial, !full, true)?;
     let weak = window.as_weak();
     let folder = folder.to_owned();
     let profile = profile.to_owned();
@@ -96,6 +111,7 @@ pub fn capture_winit(folder: &Path, profile: &str, font: &str, full: bool) -> Re
         slint::Timer::single_shot(Duration::from_secs(1), move || {
             slint::invoke_from_event_loop(move || {
                 let window = weak.unwrap();
+                print_font_metrics(&window);
                 let capture = if full {
                     capture_full(&window, &folder, &profile, &all)
                 } else {
@@ -118,6 +134,18 @@ pub fn capture_winit(folder: &Path, profile: &str, font: &str, full: bool) -> Re
         .take()
         .ok_or("winit comparison did not finish")??;
     Ok(())
+}
+
+fn print_font_metrics(window: &IndicatorWindow) {
+    println!(
+        "Ambient line height {}, ascent {}, descent {}. Medium label line height {}, ascent {}, descent {}",
+        window.get_ambient_line_height(),
+        window.get_ambient_ascent(),
+        window.get_ambient_descent(),
+        window.get_medium_label_line_height(),
+        window.get_medium_label_ascent(),
+        window.get_medium_label_descent()
+    );
 }
 
 fn capture_full(
@@ -145,7 +173,7 @@ fn capture_full(
     }
     assert!((0..all.len()).all(|index| {
         let (x, y) = origin(index, MATRIX_COLUMNS);
-        x + 208 <= content.width as usize && y + 80 <= content.height as usize
+        x + 208 <= content.width as usize && y + CELL_HEIGHT <= content.height as usize
     }));
     write_frames(folder, profile, &frames)?;
     println!(
@@ -178,7 +206,7 @@ fn capture_rows(window: &IndicatorWindow, folder: &Path, profile: &str) -> Resul
     }
     write_frames(folder, profile, &matrix)?;
     println!(
-        "Verified native {profile} profile with {} states from a 656×162 winit window",
+        "Verified native {profile} profile with {} states from a 656×176 winit window",
         all.len()
     );
     Ok(())
@@ -187,6 +215,7 @@ fn capture_rows(window: &IndicatorWindow, folder: &Path, profile: &str) -> Resul
 fn create_window(
     profile: &str,
     font: &str,
+    ambient: Option<(&str, f32)>,
     all: &[Sample],
     row_matrix: bool,
     frameless: bool,
@@ -197,6 +226,10 @@ fn create_window(
     theme.set_coarse_input(profile == "coarse");
     window.invoke_set_system_reduced(profile == "reduced");
     theme.set_font_family(font.into());
+    if let Some((family, size)) = ambient {
+        window.set_ambient_font_family(family.into());
+        window.set_ambient_font_size(size);
+    }
     window.set_row_matrix(row_matrix);
     window.set_frameless(frameless);
     window.set_samples(Rc::new(slint::VecModel::from(all.to_vec())).into());
