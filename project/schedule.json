@@ -2119,9 +2119,10 @@
       "owner": "root",
       "branch": "codex/adobe-credits",
       "needs": ["reader-docs", "artwork"],
-      "status": "in-progress",
+      "status": "done",
+      "pr": 356,
       "acceptance": "Match the three Adobe repository links and source pins to preview 7 and verify the six workflow icon origins and packaged guides.",
-      "resume": "Check the public README and distribution table against the release inventory."
+      "resume": "Verified all three pins against preview 7, matched all six SVG blob IDs to Adobe's Git tree and audited the 165-member Cargo archive on Windows."
     }
   ],
   "reviews": [
