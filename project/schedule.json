@@ -2212,6 +2212,18 @@
       "status": "in-progress",
       "acceptance": "Check the exact roles used by each paint state, forced and ordinary appearance, live partial palette changes, explicit overrides, focus, activation and pending boundaries on Win32 and both WSLg clients.",
       "resume": "Reproduce the unpopulated shared palette on a fixed host surface. Follow docs/preferences.md. Coordinate with issue 362 before changing the Button implementation."
+    },
+    {
+      "id": "actionbar-fixture-clock",
+      "issue": 375,
+      "title": "Drive the offscreen ActionBar lifecycle from the Slint clock",
+      "owner": "root",
+      "branch": "codex/actionbar-fixture-clock",
+      "needs": ["collection-actionbar-lifecycle"],
+      "status": "done",
+      "pr": 377,
+      "acceptance": "Preserve exact lifecycle assertions under an injected host delay on Windows and Fedora. Retain wall time for real windows.",
+      "resume": "Windows and Fedora each matched all 16 frames with and without a 250 ms delay against the d91eba7 archive. The native Win32 run activated Copy at 135 ms. Keep the original Fedora CI failure in the release record."
     }
   ],
   "reviews": [

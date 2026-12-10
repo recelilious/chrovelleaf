@@ -1,4 +1,4 @@
-use super::{expect, CollectionActionBarWindow, Events, ListViewRow};
+use super::{expect, CollectionActionBarWindow, Events, FixtureClock, ListViewRow};
 use slint::platform::{update_timers_and_animations, Key, PointerEventButton, WindowEvent};
 use slint::{
     ComponentHandle, LogicalPosition, LogicalSize, Rgba8Pixel, SharedPixelBuffer, VecModel,
@@ -8,7 +8,7 @@ use std::fs::{self, File};
 use std::io::Write;
 use std::path::PathBuf;
 use std::rc::Rc;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 const VIEWPORT_BOTTOM: u32 = 282;
 const REST_TOP: u32 = 218;
@@ -60,7 +60,8 @@ struct Probe {
     captured: Vec<(&'static str, SharedPixelBuffer<Rgba8Pixel>, f32)>,
     all_label_ink: Vec<bool>,
     scroll_without_bar: f32,
-    dismissal_started: Option<Instant>,
+    clock: FixtureClock,
+    dismissal_started: Option<Duration>,
 }
 
 impl Probe {
@@ -237,7 +238,7 @@ impl Probe {
         expect(&self.events, &["copy"]);
         self.ui.invoke_scroll_last();
         assert_eq!(self.ui.get_scroll_offset(), self.scroll_without_bar + 72.);
-        self.dismissal_started = Some(Instant::now());
+        self.dismissal_started = Some(self.clock.now());
         self.key(Key::Escape);
         expect(&self.events, &["clear"]);
         self.displayed("1 selected");
@@ -246,7 +247,10 @@ impl Probe {
 
     fn late_exit(&mut self) -> Result<(), Box<dyn Error>> {
         self.displayed("1 selected");
-        let elapsed = self.dismissal_started.unwrap().elapsed().as_millis();
+        let elapsed = (self.clock.now() - self.dismissal_started.unwrap()).as_millis();
+        if self.clock.sample.get().is_some() {
+            assert_eq!(elapsed, 133);
+        }
         assert!(
             (110..200).contains(&elapsed),
             "nominal exit sample at {elapsed} ms"
@@ -377,7 +381,15 @@ pub fn run_accessibility() -> Result<(), Box<dyn Error>> {
     Ok(window.run()?)
 }
 
-pub fn run(offscreen: bool, directory: Option<PathBuf>) -> Result<(), Box<dyn Error>> {
+pub fn run(
+    clock: FixtureClock,
+    offscreen: bool,
+    directory: Option<PathBuf>,
+) -> Result<(), Box<dyn Error>> {
+    // Freeze at the current tick so earlier action probes never observe a clock rewind.
+    if offscreen {
+        clock.sample.set(Some(clock.now()));
+    }
     let ui = collection_window()?;
     let read_system = std::env::var_os("ACTIONBAR_SYSTEM_MOTION").is_some();
     #[cfg(not(feature = "native-preferences"))]
@@ -408,6 +420,7 @@ pub fn run(offscreen: bool, directory: Option<PathBuf>) -> Result<(), Box<dyn Er
         captured: Vec::new(),
         all_label_ink: Vec::new(),
         scroll_without_bar: 0.,
+        clock,
         dismissal_started: None,
     };
     probe.ui.show()?;
@@ -417,7 +430,8 @@ pub fn run(offscreen: bool, directory: Option<PathBuf>) -> Result<(), Box<dyn Er
             .window()
             .dispatch_event(WindowEvent::WindowActiveChanged(true));
         for &(delay, step) in STEPS {
-            std::thread::sleep(Duration::from_millis(delay));
+            let next = probe.clock.now() + Duration::from_millis(delay);
+            probe.clock.sample.set(Some(next));
             update_timers_and_animations();
             step(&mut probe)?;
         }
