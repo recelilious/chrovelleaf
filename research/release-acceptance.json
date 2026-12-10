@@ -10,7 +10,6 @@
     "39": "Drag, drop and file triggers",
     "280": "Match Divider straight-body placement at fractional origins",
     "299": "Match Breadcrumbs inline and overflow items across resize",
-    "324": "Match keyboard wrapping in the Breadcrumbs overflow folder",
     "325": "Match indicator label layout in a full-size native window",
     "327": "Verify outgoing X11 file moves and links with an independent file manager"
   },
@@ -537,13 +536,12 @@
           "input",
           "accessibility"
         ],
-        "observed": "Packaged Breadcrumbs compared 252 inline width samples per client, mirrored separators, closed-folder arrow keys, disabled options and group behavior, Escape focus and routing after live resize on Windows and both WSLg protocols. Windows also matched the pinned browser's open-folder boundaries, including held arrows and Tab. Chromium and archived native probes isolated four held-font startup differences at 600 px on all three clients.",
+        "observed": "Packaged Breadcrumbs compared 252 inline width samples per client, mirrored separators, arrow openers, disabled options and group behavior, Escape focus and routing after live resize. Windows and both WSLg protocols also matched 40 open-folder boundary scenarios per client, including held arrows and Tab. Chromium and archived native probes isolated four held-font startup differences at 600 px on all three clients.",
         "remaining": "The browser can move the current crumb into the folder when an unrelated document font finishes loading. The native public contract exposes layout and font settings without the browser's font-ready event. The native tree uses available roles and a host navigation policy.",
-        "check": "Keep the held-font mount cases open in #299 and rerun them if a corresponding native readiness event becomes available. Replay the open-folder boundary comparison on WSLg. Record current, selected, collapsed and removal semantics during desktop assistive-technology navigation.",
+        "check": "Keep the held-font mount cases open in #299 and rerun them if a corresponding native readiness event becomes available. Record current, selected, collapsed and removal semantics during desktop assistive-technology navigation.",
         "issues": [
           10,
-          299,
-          324
+          299
         ]
       },
       {

@@ -181,7 +181,9 @@ The focused overflow row wraps in both directions at the first and last enabled 
 
 The browser fixture sampled the live DOM focus and action/router logs in Chromium 141.0.7390.37 using pinned S2 1.8.2. The public native consumer sampled its software-rendered row highlight and verified each activation key and target. Both probes covered ten sequences in each M/L and LTR/RTL profile. [Keyboard contract and pinned source](navigation-contract.md#breadcrumbs)
 
-On 2026-12-04 the Windows 11 build 26200 consumer built from audited archive `2c62740` and matched the four keyboard profiles. The same archive passed the existing keyboard matrix and matched 250 of 252 intrinsic width samples, with the two measured RTL residuals above. This boundary run did not cover macOS, standalone Linux or desktop assistive technology.
+The Windows 11 build 26200 consumer matched all 40 scenarios on 2026-12-04. The same consumer passed the existing keyboard matrix and matched 250 of 252 intrinsic width samples, with the two measured RTL residuals above. Fedora 44 WSLg Wayland and XWayland each matched all 40 keyboard scenarios on 2026-12-11. All three used audited archive `2c62740` with SHA-256 `6e05ab0d78c3b80c93b7767e3ef20e1e5a0cb22ac50f1564a936a017117ca124`.
+
+Wayland configured an `xdg_toplevel` and committed a `wl_shm` buffer. XWayland mapped the process-owned window with `IsViewable`. Both reported software-rendered frames and exit code 0. The guarded receipts are `wayland-boundary-protocol/wayland.receipt.json` and `x11-boundary-protocol/x11.receipt.json` under the private boundary evidence directory. macOS, standalone Linux and desktop assistive technology remain unverified for the boundary scenarios.
 
 ```powershell
 $shared = 'E:/Dev/chrovelleaf'
@@ -194,7 +196,7 @@ node reference/breadcrumb-intrinsic.mjs "$shared/reference" "$out/browser" --fol
 node tools/compare-breadcrumb-folder-boundaries.mjs "$out/browser/folder-boundaries.json" "$out/windows/folder-boundaries-native.json"
 ```
 
-For either WSLg protocol, use the guarded native command above with `--folder-boundaries` after the report directory. Use the resulting `folder-boundaries-native.json` as an additional comparator argument.
+Use the protected Fedora build and desktop steps from the [intrinsic width check](#folder-keyboard-and-resize). Pass `--folder-boundaries` after the native report directory, and pass `--frameless` for Wayland. Supply each resulting `folder-boundaries-native.json` as an additional comparator argument.
 
 ### Mount and font-ready boundary
 
