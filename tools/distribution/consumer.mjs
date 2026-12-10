@@ -237,6 +237,20 @@ function hasReviewedDependencies(pkg, policy, defaults = []) {
     dep.source === 'registry+https://github.com/rust-lang/crates.io-index'));
 }
 
+// Both temporary smoke runs and retained public examples inspect the same archive
+// inventory and the Cargo manifest produced by packaging.
+export function unpackConsumerArchive(root, archive, scratch, pkg = packageMetadata(root)) {
+  const archiveRoot = `${pkg.name}-${pkg.version}`;
+  const report = inspectArchive(archive, archiveRoot, root, scratch, command);
+  const packaged = packageMetadata(join(scratch, archiveRoot));
+  if (packaged.name !== pkg.name || packaged.version !== pkg.version ||
+      packaged.license !== report.origins.chrovelleaf.license ||
+      !hasReviewedDependencies(packaged, report.runtimeFeatures, report.defaultRuntimeFeatures)) {
+    throw new Error('The packaged build helper differs from the reviewed version, license or runtime features.');
+  }
+  return {report, archiveRoot};
+}
+
 export function verifyConsumer(root, options) {
   // Cargo reads working-tree bytes even when Git considers a CRLF file clean.
   if (options.saveArchive && !options.archive && existsSync(join(root, '.git'))) {
@@ -261,13 +275,7 @@ export function verifyConsumer(root, options) {
       });
     }
 
-    const report = inspectArchive(archive, archiveRoot, root, scratch, command);
-    const packaged = packageMetadata(join(scratch, archiveRoot));
-    if (packaged.name !== pkg.name || packaged.version !== pkg.version ||
-        packaged.license !== report.origins.chrovelleaf.license ||
-        !hasReviewedDependencies(packaged, report.runtimeFeatures, report.defaultRuntimeFeatures)) {
-      throw new Error('The packaged build helper differs from the reviewed version, license or runtime features.');
-    }
+    const {report} = unpackConsumerArchive(root, archive, scratch, pkg);
     if (options.audit) {
       console.log(JSON.stringify(report, null, 2));
     } else {
