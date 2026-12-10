@@ -17,6 +17,7 @@ export component Menu inherits MenuStyle {
     in property <bool> interactive: true;
     in property <bool> hold-focus;
     in property <bool> command-menu: true;
+    in property <bool> contain-tab;
     in property <bool> cascade-pointer;
     in property <bool> pointer-protected;
     in property <bool> virtual-focus;
@@ -281,18 +282,21 @@ export component Menu inherits MenuStyle {
 
         key-pressed(event) => {
             if (!root.interactive) { return reject; }
-            if (root.reopen-tab-down && event.text == Key.Tab) { return accept; }
+            let tab = event.text == Key.Tab || event.text == Key.Backtab;
+            let shortcut = event.modifiers.alt || event.modifiers.control || event.modifiers.meta;
+            if (root.reopen-tab-down && tab) { return accept; }
             if (root.awaiting-reopen-input) {
                 // Keep key dispatch in the popup while the interrupted focus path waits for Tab or a row hit.
-                if (event.text == Key.Tab && !event.repeat && !event.modifiers.alt
-                    && !event.modifiers.control && !event.modifiers.meta && !event.modifiers.shift) {
+                if (tab && !event.repeat && !shortcut) {
                     root.reopen-tab-down = true;
                     if (root.reopen-row == "") { root.focus-panel(true); }
                     else { root.take-focus(root.reopen-row, MenuMovement.keep, true); }
                 }
                 return accept;
             }
-            if (event.modifiers.alt || event.modifiers.control || event.modifiers.meta) { return reject; }
+            if (shortcut) { return reject; }
+            // The focused command popup is a single tab stop.
+            if (tab && root.contain-tab) { return accept; }
             root.keyboard-used();
             if (event.text == Key.DownArrow || event.text == Key.UpArrow) {
                 root.move-focus(event.text == Key.DownArrow ? MenuMovement.next : MenuMovement.previous);
@@ -314,7 +318,7 @@ export component Menu inherits MenuStyle {
                 if (!event.repeat) { root.back-requested(); }
             } else if (event.text == Key.Escape) {
                 if (!event.repeat) { root.close-requested(); }
-            } else if (event.text == Key.Tab || event.text == Key.Backtab) {
+            } else if (tab) {
                 if (!event.repeat) { root.tab-requested(); }
                 return reject;
             } else if (event.text.character-count == 1 && event.text >= " ") {
@@ -325,11 +329,16 @@ export component Menu inherits MenuStyle {
         }
 
         key-released(event) => {
-            if (root.reopen-tab-down && event.text == Key.Tab) {
+            let tab = event.text == Key.Tab || event.text == Key.Backtab;
+            if (root.reopen-tab-down && tab) {
                 root.reopen-tab-down = false;
                 return accept;
             }
             if (root.awaiting-reopen-input) { return accept; }
+            if (root.interactive && root.contain-tab && tab
+                && !event.modifiers.alt && !event.modifiers.control && !event.modifiers.meta) {
+                return accept;
+            }
             if (root.interactive && event.text == root.armed-key) {
                 let key = root.armed-row;
                 root.armed-key = "";
