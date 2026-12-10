@@ -339,6 +339,49 @@ node tools/compare-menu-model-work.mjs "$out/before" "$out/after"
 
 For WSLg, build each extracted fixture with the same release options, `--no-default-features` and `--features wayland` or `--features x11`. Use the guarded desktop queue and `tools/linux/smoke.py --require-exit` for each client and the same `--model-work` argument. Use `--frameless` on Wayland. Run the comparison on each pair of fresh report directories.
 
+## Distant option commit lookup
+
+The standalone `--model-work` probe measures source publication, typing and commit separately. It uses the public ComboBox and Autocomplete with 2,048 and 16,384 options, one section heading per 64 options, and the same fixture on both extracted archives. A forwarding probe attributes `row_data` reads to the source key lookup and to filtering. The remaining direct read fetches the current source label. Use the [editable model selection contract](menus-contract.md#editable-model-invalidation) for the pinned S2 and React Stately source.
+
+The base archive is `0eade53` (SHA-256 `b405b8c4471ad945cf775633f54c5445208534fab9697ce892d1da908d64caef`). The candidate archive is `8dec69d` (SHA-256 `7381a4617e12294458d8a395020e215b7da72f4153dc69d16d36f5df4121681b`).
+
+An extracted Windows consumer also compiled the public installer with Rust edition 2018 and Cargo resolver 2, keeping the same Slint 1.19.1 features.
+
+The default filter records source key positions during its existing source read. Each live default projection keeps its index available for lookup. A source notification invalidates the index, and a lookup that precedes the next filter rebuild reads the observed source directly. If the last projection is discarded, the label binding can resume observing the source directly. The index carries positions, while the commit reads the selected row's current source label. An independent custom matcher continues to receive the original live source model and keeps the existing lookup fallback if no default projection indexed it.
+
+The paired behavior trace covers a disabled focused result, a model replacement followed by a notification from the superseded model, and a locale change. Separate selection cases check silent controlled key and text writes, a late selected label after removing the projection, retention of a focused key across a same-length reorder, and dismissal after removal. A host matcher reverses and relabels its visible result rows. The action callback reorders the source and renames the activated option again before acceptance. ComboBox emits selection, action, edit and acceptance in order with the latest source label. Autocomplete emits action and acceptance with its typed query. A Windows build with the lookup index and without its disposal notification retained the empty label for the previously missing selection. The final build picked up the source's `Ordered late` label.
+
+The Windows, WSLg Wayland and WSLg XWayland release pairs observed these source row reads at 16,384 options (16,640 logical rows). Publication and an ordinary query use one pass each for both widgets and matchers. The comparison rejects the old archive on the default ComboBox commit lookup bound.
+
+| Control and matcher | Commit lookup reads, old → new | Commit filter reads, old → new | Direct label reads, old → new | Total commit reads, old → new |
+| --- | ---: | ---: | ---: | ---: |
+| ComboBox, default | 16,640 → 0 | 16,640 → 16,640 | 1 → 1 | 33,281 → 16,641 |
+| ComboBox, independent host matcher | 16,640 → 16,640 | 16,640 → 16,640 | 1 → 1 | 33,281 → 33,281 |
+| Autocomplete, either matcher | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 |
+
+These single release runs measure the default ComboBox at 16,384 options. The software snapshot endpoint for publication and typing includes the same 12 ms settle in both archives. Return uses synchronous dispatch through the action callback.
+
+| Client | Publication, old → new (ms) | Query, old → new (ms) | Return dispatch, old → new (ms) |
+| --- | ---: | ---: | ---: |
+| Windows | 14.65 → 14.81 | 25.35 → 25.75 | 5.91 → 4.82 |
+| WSLg Wayland | 16.67 → 14.62 | 23.61 → 23.64 | 4.14 → 3.12 |
+| WSLg XWayland | 14.54 → 14.37 | 23.89 → 22.84 | 3.88 → 2.53 |
+
+The hardened comparator accepted all three exact archive pairs. Both WSLg protocol receipts recorded status 0, a committed software buffer on Wayland and a viewable window on XWayland. All three candidate clients repeated the bounded viewport and pinned Chromium locale and async traces. The Windows archive also repeated the nested menu profiles. Physical input latency, compositor presentation timing, macOS and Linux outside WSLg remain unmeasured.
+
+```powershell
+# Use the same menus-consumer fixture with each extracted Cargo archive.
+cargo build --release --locked --offline --manifest-path "$stage/fixture/Cargo.toml"
+& "$project/tools/with-desktop.ps1" -Program $before -ArgumentList @("$out/before", '--model-work')
+& "$project/tools/with-desktop.ps1" -Program $after -ArgumentList @("$out/after", '--model-work')
+node tools/compare-menu-commit-lookup.mjs "$out/before" "$out/after"
+node --test tools/compare-menu-commit-lookup.test.mjs
+```
+
+The comparison checks both reports against the fixed control, matcher and size matrix. Every phase and finite timing sample is required, along with the exact callback sequence and removed key for each selection scenario.
+
+For WSLg, use the protocol-specific release builds and guarded smoke command from [editable model work](#editable-model-work-comparison). Run both archives with `--model-work` in fresh output directories. Compare each pair using the same script.
+
 ## Known differences
 
 - The in-window menu's outside-pointer shield consumes that click. Pointer-trajectory protection and a native touch tray still need implementation.
