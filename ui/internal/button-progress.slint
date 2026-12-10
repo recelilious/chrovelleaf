@@ -4,31 +4,46 @@ import { ButtonMotion } from "button-motion.slint";
 export component ButtonProgress inherits Rectangle {
     in property <string> label;
     in property <length> stroke;
+    in property <length> track-stroke: stroke;
     in property <color> track;
+    in property <color> outline;
     in property <color> indicator;
     in property <bool> reduced-motion;
+    in property <duration> cycle-start: local-start;
 
     accessible-role: progress-indicator;
     accessible-label: label;
     accessible-live-region: off;
     border-radius: self.width / 2;
     border-width: stroke;
-    border-color: track;
+    border-color: outline;
 
-    private property <duration> start;
-    private property <float> phase: reduced-motion ? 0 : mod(animation-tick() - start, 1s) / 1s;
+    private property <duration> local-start;
+    private property <float> phase: reduced-motion ? 0 : mod(max(0ms, animation-tick() - cycle-start), 1s) / 1s;
     private property <float> sweep: 0.25 + 0.55 * (phase <= 0.3
         ? ButtonMotion.ease(phase / 0.3, 0.25, 0.1, 0.25, 1.3)
         : 1 - ButtonMotion.ease((phase - 0.3) / 0.7, 0.25, 0.1, 0.25, 1.3));
     private property <angle> arc-start: 360deg * ButtonMotion.ease(phase, 0.6, 0.1, 0.3, 0.9) - 90deg;
     private property <length> radius: (self.width - stroke) / 2;
+    private property <length> track-inset: (stroke - track-stroke) / 2;
+    private property <int> divisions: max(1, ceil(6.283185 * radius / 0.7px));
 
-    init => { start = animation-tick(); }
+    init => { local-start = animation-tick(); }
+
+    track-layer := Rectangle {
+        x: root.track-inset;
+        y: root.track-inset;
+        width: root.width - 2 * root.track-inset;
+        height: self.width;
+        border-radius: self.width / 2;
+        border-width: root.track-stroke;
+        border-color: root.track;
+    }
 
     // Closely spaced round segments keep the arc available in the default software renderer.
-    for segment in 48: Rectangle {
-        private property <angle> angle: root.arc-start + 360deg * min(segment / 47, root.sweep);
-        visible: segment == 0 || (segment - 1) / 47 < root.sweep;
+    for segment in root.divisions + 1: arc-sample := Rectangle {
+        private property <angle> angle: root.arc-start + 360deg * min(segment / root.divisions, root.sweep);
+        visible: segment == 0 || (segment - 1) / root.divisions < root.sweep;
         width: root.stroke;
         height: self.width;
         x: root.radius * (1 + Math.cos(angle));

@@ -5,6 +5,90 @@ use i_slint_backend_testing::{
 use super::*;
 
 #[test]
+fn pending_arcs_keep_the_small_stroke_and_wait_a_full_interval_on_restart() {
+    use crate::{ActionSize, ControlSize, PendingArcSample, PendingArcWindow};
+    use i_slint_backend_testing::ElementQuery;
+    use slint::{ModelRc, VecModel};
+
+    init_no_event_loop();
+    let fixture = PendingArcWindow::new().unwrap();
+    fixture.set_coarse(true);
+    fixture.set_stationary(true);
+    fixture.set_samples(ModelRc::new(VecModel::from(vec![
+        PendingArcSample {
+            name: "button".into(),
+            button_size: ControlSize::S,
+            ..Default::default()
+        },
+        PendingArcSample {
+            name: "action".into(),
+            action: true,
+            action_size: ActionSize::Xs,
+            ..Default::default()
+        },
+    ])));
+    fixture.show().unwrap();
+    let tick = |ms| mock_elapsed_time(Duration::from_millis(ms));
+    let progress = |name: &str| {
+        ElementQuery::from_root(&fixture)
+            .match_accessible_role(AccessibleRole::ProgressIndicator)
+            .match_accessible_label(name.to_owned())
+            .find_first()
+    };
+    let stroke = |node: &ElementHandle| {
+        node.query_descendants()
+            .match_id("ButtonProgress::arc-sample")
+            .find_first()
+            .unwrap()
+            .size()
+            .width
+    };
+
+    fixture.set_pending(true);
+    tick(0);
+    tick(400);
+    fixture.set_pending(false);
+    tick(0);
+    fixture.set_pending(true);
+    tick(0);
+    tick(999);
+    assert!(progress("button-pending").is_none());
+    assert!(progress("action-pending").is_none());
+    tick(1);
+    for (name, diameter, expected_stroke) in [
+        ("button-pending", 17.5, 2.0),
+        ("action-pending", 16.0, 2.0),
+        ("table-pending", 40.0, 3.75),
+    ] {
+        let node = progress(name).unwrap();
+        assert_eq!(node.size().width, diameter);
+        assert_eq!(stroke(&node), expected_stroke);
+        assert_eq!(node.accessible_live_region(), Some(AccessibleLiveness::Off));
+    }
+
+    let leading_sample = || {
+        progress("action-pending")
+            .unwrap()
+            .query_descendants()
+            .match_id("ButtonProgress::arc-sample")
+            .find_first()
+            .unwrap()
+            .absolute_position()
+    };
+    fixture.set_stationary(false);
+    tick(0);
+    let first = leading_sample();
+    tick(300);
+    assert_ne!(leading_sample(), first);
+    tick(699);
+    let before_cycle = leading_sample();
+    assert!((before_cycle.x - first.x).abs() < 0.15);
+    assert!((before_cycle.y - first.y).abs() < 0.15);
+    tick(1);
+    assert_eq!(leading_sample(), first);
+}
+
+#[test]
 fn button_motion_and_pending_semantics() {
     init_no_event_loop();
     let window = ButtonProbe::new().unwrap();
