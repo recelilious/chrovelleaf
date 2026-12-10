@@ -86,7 +86,10 @@ export async function capturePickerValidationTiming(open, output) {
         await capture('unchangedBlur');
         await show(page);
         await capture('opened');
-        if (mode === 'default') await page.locator(dialog).screenshot({path: join(output, `browser-${kind}-default-open.png`)});
+        if (mode === 'default') {
+          const surface = page.locator('[data-placement]').filter({has: page.locator(dialog)}).last();
+          await surface.screenshot({path: join(output, `browser-${kind}-default-open.png`), animations: 'disabled'});
+        }
         await dismiss(page);
         await capture('cancelled');
         await replace(page, {start, end});
