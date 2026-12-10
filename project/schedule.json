@@ -638,7 +638,7 @@
       "branch": "codex/overlay-reduced-motion",
       "status": "in-progress",
       "pr": 400,
-      "resume": "Draft PR 400 compares pinned browser media preferences, native host interruption and Slint platform suppression. The Windows archived candidate settles running overlay motion and keeps the correct focus. Finish projected validation and hand off for root review."
+      "resume": "Draft PR 400 verifies interrupted overlay motion and focus against pinned Chromium and audited consumers on Windows and projected WSLg Wayland and XWayland. Awaiting root review. Issue 31 remains open."
     },
     {
       "id": "collections",
