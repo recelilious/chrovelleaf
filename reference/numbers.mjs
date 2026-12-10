@@ -863,7 +863,13 @@ async function checkRegressions() {
 }
 
 try {
-  if (process.argv.includes('--reentrant-outside-focus-only')) {
+  if (process.argv.includes('--disabled-stepper-only')) {
+    const {captureDisabledStepper} = await import('./numberfield-disabled-stepper.mjs');
+    const trace = {reference: {version: s2.version, commit: s2.commit, chromium: browser.version()},
+      cases: await captureDisabledStepper(makePage)};
+    await writeFile(join(output, 'browser-disabled-stepper.json'), JSON.stringify(trace, null, 2) + '\n');
+    console.log(`Verified ${trace.cases.length} disabled stepper paths in Chromium ${browser.version()}`);
+  } else if (process.argv.includes('--reentrant-outside-focus-only')) {
     const reentrant = {reference: {version: s2.version, commit: s2.commit, chromium: browser.version()},
       light: await reentrantOutsideFocus('light'), dark: await reentrantOutsideFocus('dark')};
     await writeFile(join(output, 'browser-reentrant-outside-focus.json'), JSON.stringify(reentrant, null, 2) + '\n');
