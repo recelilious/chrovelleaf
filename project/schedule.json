@@ -317,7 +317,7 @@
       "title": "Deliver remaining native control families and performance evidence",
       "owner": "root",
       "branch": "codex/schedule-picker-viewport",
-      "pr": null,
+      "pr": 412,
       "needs": [
         "coverage",
         "divider",
@@ -345,7 +345,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Split the remaining surface into dependency-ordered family PRs, match public behavior, provide examples and local verification per control; collect frame, latency, scrolling and idle evidence.",
-      "resume": "Track the matched-anchor and constrained viewport comparisons in #411 separately from the completed validation timing work in #406."
+      "resume": "PR 412 assigns #411 to the dates owner after the independent default-validation checks in #410. Verify both anchor placement and overflow, then rerun timing and bounds comparisons before integrating a fix."
     },
     {
       "id": "release",
