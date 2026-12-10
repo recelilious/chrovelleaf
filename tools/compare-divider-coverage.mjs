@@ -44,8 +44,8 @@ for (const theme of themes) {
         const [left, top, right, bottom] = [x, y, x + width, y + height].map(v => Math.round(v) * scale);
         const horizontal = orientation === 'horizontal';
         const [start, end, low, high] = horizontal ? [left, right, top, bottom] : [top, bottom, left, right];
-        // Exclude both caps and one guard pixel. Include a clear row on either side of the body.
-        const inset = (high - low) / 2 + 1;
+        // Start at the first whole pixel beyond each cap; include a clear row on either side.
+        const inset = (high - low) / 2;
         const backdrop = Buffer.from(sample.backdrop.slice(1), 'hex');
         const ink = inks.get(id);
         let pixels = 0, partial = 0, maxModelError = 0, maxNativeError = 0, failures = 0, worst;

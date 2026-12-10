@@ -343,8 +343,9 @@ Integer scales, short Dividers and unmarked items keep their previous paths.
 
 The [coverage comparison](https://github.com/recelilious/chrovelleaf/blob/main/tools/compare-divider-coverage.mjs)
 checks pixel color along the straight section, including one clear pixel on
-either side. It omits the two rounded ends, one guard pixel beside each end
-and the 2.75 px short controls.
+either side in the cross axis. It starts at the first whole device pixel
+beyond each cap and includes the full straight span between them. The
+rounded ends and 2.75 px short controls are outside this pixel comparison.
 
 Use the browser and prepared native frames from the placement procedure. The first command reproduces the known defect in the [PR 287](https://github.com/recelilious/chrovelleaf/pull/287) build. The second checks a candidate and fails if **any** sampled channel differs from Chromium by more than two levels out of 255.
 
@@ -361,8 +362,8 @@ Chromium 141.0.7390.37 regenerated all 101 reference files byte for byte. The re
 | Scale | Partial pixels | Largest model error | Largest native error, PR 287 → coverage fix |
 | --- | ---: | ---: | ---: |
 | 1×, 2× and 3× | 0 | 0 | 1 → 1 |
-| 1.25× | 12,396 | 2 | 55 → 2 |
-| 1.5× | 11,040 | 1 | 109 → 2 |
+| 1.25× | 13,068 | 2 | 55 → 2 |
+| 1.5× | 11,520 | 1 | 109 → 2 |
 
 For example, a light horizontal L line starting at 8.5 logical px begins at 13.5 device px at 1.5×. Chromium painted its first straight row with RGB (147, 147, 147). The verifier rejected an erased edge, a solid edge and a one-row translation in separate negative controls. These are offscreen measurements.
 
@@ -372,6 +373,9 @@ Use `divider-placement-snapshot OUTPUT 128 1.5 --clip-probe` to exercise
 translucent Dividers under rectangular and rounded clips. Append `--lines`
 to exercise the software renderer's scanline path. Both modes compare
 reused-buffer frames with a full render after phase changes.
+Pass the resulting folders to
+`node tools/compare-divider-coverage-clips.mjs 1.5 BUFFER SCANLINES`
+to check both axes against the expected clipped and composited colors.
 
 ### External client results
 
