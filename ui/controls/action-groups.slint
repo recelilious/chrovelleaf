@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { ActionFace, ActionSize, ActionDensity, ActionOrientation } from "action-buttons.slint";
+import { ActionFace, ActionSize, ActionDensity, ActionOrientation, ActionSystemPaint } from "action-buttons.slint";
 import { ChrovelleafTheme } from "../theme.slint";
 import { StaticColor } from "../types.slint";
 import { SpectrumTokens } from "../generated/tokens.slint";
@@ -33,6 +33,7 @@ struct ActionCellStyle {
     container-color: color,
     font-family: string,
     kind: ActionGroupKind,
+    system-segment-tray: bool,
 }
 
 component GroupedAction inherits ActionFace {
@@ -55,6 +56,8 @@ component GroupedAction inherits ActionFace {
     container-color: styling.container-color;
     font-family: styling.font-family;
     segment: styling.kind == ActionGroupKind.segments;
+    segment-in-group: self.segment;
+    system-segment-tray: styling.system-segment-tray;
     accessible-checkable: styling.kind == ActionGroupKind.multiple;
     accessible-checked: self.selected-appearance;
 }
@@ -216,6 +219,10 @@ component ActionGroup inherits FocusScope {
     private property <length> marker-width;
     private property <string> marker-key;
     private property <bool> marker-enabled;
+    private property <color> system-marker: ActionSystemPaint.segment-marker(marker-enabled);
+    private property <bool> system-segment-tray: segments && ChrovelleafTheme.forced-colors
+        && ChrovelleafTheme.canvas.alpha > 0 && ChrovelleafTheme.button-text.alpha > 0
+        && (disabled-unselected.preferred-width == 0px || ChrovelleafTheme.gray-text.alpha > 0);
     private property <bool> marker-shown: marker-key != "" && marker-key == current-selection
         && marker-index.result >= 0 && marker-width > 0px;
     private property <length> spacing: segments ? SpectrumActionStyles.segment-gap
@@ -226,12 +233,18 @@ component ActionGroup inherits FocusScope {
         size: size, orientation: orientation, compact: density == ActionDensity.compact, justified: justified,
         quiet: quiet, emphasized: emphasize-selection, dark: dark, coarse: coarse-input, rtl: right-to-left,
         reduced-motion: reduced-motion, static-color: static-color, container-color: container-color,
-        font-family: font-family, kind: kind
+        font-family: font-family, kind: kind, system-segment-tray: system-segment-tray
     };
     private property <int> tab-index: remembered-present ? remembered-index : first-eligible.result;
 
     remembered := ActionIndex { items: root.items; key: root.last-key; }
     marker-index := ActionIndex { items: root.items; key: root.marker-key; }
+    disabled-unselected := VerticalLayout {
+        visible: false;
+        for item in root.segments ? root.items : []: Rectangle {
+            preferred-width: item.key != root.current-selection && (item.disabled || !root.enabled) ? 1px : 0px;
+        }
+    }
     first-eligible := ActionDirection { items: root.items; }
     arrow-target := ActionDirection {
         items: root.items;
@@ -324,7 +337,7 @@ component ActionGroup inherits FocusScope {
     }
 
     if root.segments: Rectangle {
-        background: SpectrumActionStyles.palettes[root.dark ? 1 : 0].surface;
+        background: root.system-segment-tray ? ChrovelleafTheme.canvas : SpectrumActionStyles.palettes[root.dark ? 1 : 0].surface;
         border-radius: SpectrumActionStyles.metrics[root.coarse-input ? 7 : 2].radius;
         width: root.width;
         height: root.height;
@@ -335,8 +348,10 @@ component ActionGroup inherits FocusScope {
             height: parent.height;
             border-width: 2px;
             border-radius: root.coarse-input ? 12.5px : 10px;
-            background: SpectrumActionStyles.palettes[root.dark ? 1 : 0].selected-text;
-            border-color: root.marker-enabled ? SpectrumActionStyles.palettes[root.dark ? 1 : 0].segment-line
+            background: root.system-marker.alpha > 0 ? root.system-marker
+                : SpectrumActionStyles.palettes[root.dark ? 1 : 0].selected-text;
+            border-color: root.system-marker.alpha > 0 ? root.system-marker
+                : root.marker-enabled ? SpectrumActionStyles.palettes[root.dark ? 1 : 0].segment-line
                 : SpectrumActionStyles.palettes[root.dark ? 1 : 0].disabled;
             animate x, width {
                 duration: root.reduced-motion ? 0ms : SpectrumActionStyles.indicator-duration;

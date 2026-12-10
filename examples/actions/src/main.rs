@@ -507,8 +507,16 @@ fn main() -> Result<(), Box<dyn Error>> {
             .expect("action fixture failed");
             slint::quit_event_loop().expect("quit the action fixture");
         });
-    } else if args.is_empty() || args == ["--accessibility"] {
+    } else if args.is_empty()
+        || args == ["--accessibility"]
+        || matches!(args.as_slice(), [flag, scheme] if flag == "--palette-accessibility" && matches!(scheme.as_str(), "light" | "dark"))
+    {
         ui.set_probe(!args.is_empty());
+        if let [_, scheme] = args.as_slice() {
+            let dark = scheme == "dark";
+            ui.set_dark(dark);
+            ui.invoke_apply_probe_palette(dark);
+        }
         let timer = slint::Timer::default();
         timer.start(
             slint::TimerMode::Repeated,
@@ -522,7 +530,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         return Ok(ui.run()?);
     } else {
         return Err(
-            "usage: chrovelleaf-actions [--accessibility | --self-test | --verify/--offscreen light|dark directory | --collection-lifecycle/--collection-offscreen directory]".into(),
+            "usage: chrovelleaf-actions [--accessibility | --palette-accessibility light|dark | --self-test | --verify/--offscreen light|dark directory | --collection-lifecycle/--collection-offscreen directory]".into(),
         );
     }
     Ok(ui.run()?)

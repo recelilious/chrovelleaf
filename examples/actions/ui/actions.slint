@@ -1,10 +1,12 @@
 import {
     ActionBar, ActionButton, ActionButtonGroup, ActionDensity, ActionItem, ActionOrientation,
-    ActionSelectionMode, ActionSize, ButtonGroup, ButtonGroupAlign, CloseButton, ControlSize,
-    Link, LinkButton, SegmentedControl, SegmentedControlItem, StaticColor, ToggleButton, ToggleButtonGroup
+    ActionSelectionMode, ActionSize, ButtonGroup, ButtonGroupAlign, ChrovelleafTheme, CloseButton, ControlSize,
+    Link, LinkButton, SegmentedControl, SegmentedControlItem, StaticColor, SystemColorScheme,
+    SystemForcedColorMode, SystemMotionPreference, ToggleButton, ToggleButtonGroup
 } from "@chrovelleaf";
 export { CollectionActionBarWindow } from "collection-lifecycle.slint";
 export { LinkPaletteWindow } from "link-palette.slint";
+export { ActionPaletteWindow } from "action-palette.slint";
 
 export component ActionsWindow inherits Window {
     title: "Chrovelleaf actions";
@@ -41,6 +43,18 @@ export component ActionsWindow inherits Window {
 
     callback record(string);
     callback route(string, string, KeyboardModifiers);
+    public function apply-probe-palette(dark: bool) {
+        ChrovelleafTheme.system-preferences = {
+            color-scheme: dark ? SystemColorScheme.dark : SystemColorScheme.light,
+            forced-color-mode: SystemForcedColorMode.active,
+            motion: SystemMotionPreference.full,
+            colors: {
+                button-face: #1d4050, button-text: #facf73, gray-text: #c7a4fc,
+                highlight: #1c7855, highlight-text: #ffedc4, canvas: #34304e,
+                canvas-text: #f5f5b4, button-border: #46aae1, link-text: #faa8c8
+            }
+        };
+    }
     public function focus-action() { action.focus(); }
     public function focus-toggle() { toggle.focus(); }
     public function focus-link() { link.focus(); }

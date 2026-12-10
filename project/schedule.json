@@ -2258,10 +2258,11 @@
       "title": "Match system colors for action buttons, groups, segments and the ActionBar",
       "owner": "actions",
       "branch": "codex/action-system-palette",
+      "pr": 388,
       "needs": ["button-pending-arc", "link-presentation-parity"],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Verify active and partial palettes, selected-disabled precedence, ordinary paint, pending and marker continuity, focus, group actions and accessibility in packaged Windows and both WSLg clients.",
-      "resume": "Follow the action palette contract in docs/actions.md. Reproduce missing roles against the pinned actions fixture before changing ActionFace or grouped controls."
+      "resume": "The corrected 589a991 archive passed four profiles per client on Win32 and both WSLg protocols. See docs/action-system-palette.md. Keep the matched pre-385 LinkButton control separate from integrated package results."
     }
   ],
   "reviews": [
