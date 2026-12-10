@@ -100,7 +100,7 @@ done
 Each successful run writes `native.json` alongside the local logs after the
 client reports a positive frame rate, renders all 20 pages in order, checks
 the Collection row and exits successfully. Keep raw logs local. For the
-standard package use the [standalone consumer checks](release-verification.md#downstream-public-api-smoke).
+standard package use the [retained stock build](release-verification.md#run-a-retained-stock-build).
 
 ### Integrated check at 364b59b
 

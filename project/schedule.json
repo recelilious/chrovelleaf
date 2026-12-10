@@ -352,8 +352,8 @@
       "issue": 11,
       "title": "Audit licenses, platform coverage and clean downstream distribution",
       "owner": "root",
-      "branch": "codex/bundle-guide-links",
-      "pr": 409,
+      "branch": "codex/stock-public-imports",
+      "pr": 413,
       "needs": [
         "families",
         "linux",
@@ -395,7 +395,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Audit packaged sources and third-party material, validate a standalone consumer on all target platforms, record known differences and release readiness.",
-      "resume": "PR 409 verified Adobe credits and pinned guide links in both bundles, byte-identical across Windows and Fedora using 5bff9c5 tools and 74803fd sources. Rebuild for the next candidate. Finish signed host runs and keep macOS and physical Linux desktop checks open."
+      "resume": "PR 413 verified a retained stock archive and four native launches of three binaries from ebcbcd4, plus both extended profiles on Windows. Complete the independent signed 101-case plans and repeat distribution checks after runtime changes. Physical Linux and macOS desktop validation remains open."
     },
     {
       "id": "press",
