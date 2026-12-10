@@ -186,6 +186,43 @@ test('packaged WSLg runs can retain protocol records independently of client exi
   assert.throws(() => parseConsumerOptions(['--linux-servers='], 'linux'), /new directory/);
 });
 
+test('the local CI plan exercises the archive offscreen without claiming a display protocol', () => {
+  const plan = JSON.parse(readFileSync(join(root, 'project/local-ci.json'), 'utf8'));
+  const cases = plan.filter(step => step.args.includes('public-api') && step.args.includes('--offscreen'));
+  assert.equal(cases.length, 1);
+  const [step] = cases;
+  assert.equal(step.program, 'node');
+  assert.equal(step.platform, undefined);
+  assert.equal(step.args[0], 'tools/check-consumer-package.mjs');
+  const options = parseConsumerOptions(step.args.slice(1));
+  assert.deepEqual(options.target, {kind: 'example', name: 'public-api'});
+  assert.equal(options.fixture, 'consumer');
+  assert.equal(options.features, 'public-api');
+  assert.equal(options.launch, true);
+  assert.deepEqual(options.fixtureArgs, ['--offscreen']);
+  for (const flags of [['--wslg'], ['--linux-servers', 'logs']]) {
+    assert.throws(() => parseConsumerOptions(
+      ['--example', 'public-api', ...flags, '--', '--offscreen'], 'linux'), /cannot verify a display protocol/);
+  }
+});
+
+test('a full WSLg public-api run checks every page even without retained logs',
+  {skip: process.platform !== 'linux'}, t => {
+    const dir = mkdtempSync(join(tmpdir(), 'public-api-wslg-'));
+    t.after(() => rmSync(dir, {recursive: true, force: true}));
+    mkdirSync(join(dir, 'tools/linux'), {recursive: true});
+    mkdirSync(join(dir, 'project'));
+    writeFileSync(join(dir, 'project/schedule.json'), JSON.stringify({tasks: [{id: 'one', controls: ['A']}]}));
+    writeFileSync(join(dir, 'tools/linux/smoke.py'), [
+      'import pathlib, sys',
+      'dest = pathlib.Path(sys.argv[sys.argv.index("--logs") + 1])',
+      'dest.mkdir(parents=True)',
+      '(dest / (dest.name + ".log")).write_text("fixture: all 1 component instances mounted and Collection data verified")',
+    ].join('\n'));
+    const options = parseConsumerOptions(['--example', 'public-api', '--wslg', '--require-exit']);
+    assert.throws(() => runFixture(dir, dir, options, 'wayland', options.target, 'unused'), /ordered public-api/);
+  });
+
 test('a direct public-api run cannot exit successfully without completing the family sequence', () => {
   for (const code of ['', 'console.log("fixture: all 136 component instances mounted and Collection data verified")']) {
     const options = parseConsumerOptions(['--run', '--example', 'public-api', '--features', 'public-api', '--', '-e', code]);

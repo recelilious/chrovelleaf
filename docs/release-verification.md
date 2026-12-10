@@ -1,5 +1,31 @@
 # Release verification
 
+## Integrated archive at 055c014
+
+This [development snapshot](https://github.com/recelilious/chrovelleaf/tree/055c014b0218e7dfb3de0cd3773324880f0abb6e) includes the ActionBar palette changes and the optional fractional Divider renderer. For preview 7, use the [published checksums](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-preview.7).
+
+Windows 11 and Fedora 44 on WSL2 independently built the same three files from clean checkouts with Rust and Cargo 1.96.0. The two source audit reports also matched byte for byte.
+
+| Artifact | SHA-256 |
+| --- | --- |
+| Source crate, 173 files, 818,000 bytes | `ed7d126185e1f509d09e3b016382ab170ce84324f61536de46582e9393264234` |
+| Extended bundle | `c92b443ce65c540d23006ca3c60f3cbebf2fb8f9caf7a266cf36f5859a30dece` |
+| Extended bundle with Divider placement | `2d07a1f48d5f455fb6b9fb55d1c4e5100fda8926af399cbed26d13c8f157d0f2` |
+
+The Windows [registry dry run](distribution.md#reproduce-a-retained-release-archive) produced the same crate without uploading it. Both bundles passed the standalone application and two-member Cargo workspace checks.
+
+The external [public consumer](#downstream-public-api-smoke) completed all 20 pages on each path below. Slint 1.19.1 reported 136 distinct initializations and the ListView received its expected Collection row key.
+
+| Host | Profiles and window evidence |
+| --- | --- |
+| Windows 11 | Stock, extended and extended with Divider placement. Each used the extracted crate and the expected Slint compiler. |
+| Fedora 44 via WSLg | Stock winit/software on Wayland and XWayland. The projected sockets, Wayland buffer commit or visible X11 window, software frames and successful exit were verified. |
+| Fedora 44 with private displays | The same two stock executables ran on headless Weston 15.0.1 with Pixman and X.Org Xvfb 21.1.26. Weston acknowledged a frame and Xvfb mapped the client window. |
+
+Fedora also ran locked, offline `cargo check` for Apple Silicon and Intel macOS targets against the extracted crate. The public API example, native preferences example and library with all features passed on both targets. No macOS executable was linked or run. macOS remains unsupported.
+
+These runs check construction and page rendering. They do not establish per-control visual parity, assistive technology behavior or physical display timing.
+
 ## Windows quick start at c287df8
 
 The [development snapshot](https://github.com/recelilious/chrovelleaf/tree/c287df81fa5d2493015cc54375a151784f2f3526) produced a 173-file Cargo archive on Windows 11. It measured 817,125 bytes with SHA-256 `1409e37e28b0058d290f64017a381abcb73b9c98c561fb3ff4be42615fda42c2`. For preview 7, use the checksums on the [release page](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-preview.7).
@@ -264,8 +290,11 @@ sequence. Each imported control reports its own name and page from its Slint
 `collection`. After a software snapshot, the host checks the page marker and
 compares the observed names with the expected set. A missing, duplicate,
 late or misplaced initialization fails the run. The archive verifier checks
-the page order and final model assertion on direct runs and retained full
-Linux runs.
+the page order and final model assertion on direct runs and full Linux
+runs. With `--wslg --require-exit` the verifier reads the client log before
+cleanup. Add `--wslg-logs DIRECTORY` to keep the evidence. The
+[offscreen CI check](local-ci.md#run-the-public-consumer-without-a-desktop)
+runs the same page assertions without opening a native window.
 
 These checks cover public import, construction and page rendering. The marker
 does not establish that every child is visible. Family-specific interaction,
@@ -297,12 +326,12 @@ On a graphical Windows desktop, run the consumer through all pages.
 
 Queue the two Fedora WSLg runs from Windows. `--require-exit` keeps the WSLg
 probe running until the client completes after the probe has observed its
-native window. The borderless example sends no system input and its snapshots
-work without focus. Keep packaging and builds outside the desktop mutex. Use
-`-Desktop` for a launch step that needs system input or foreground focus.
+native window. The combined command holds the desktop lock during both
+compilation and display checks. Use the [offscreen check](local-ci.md#run-the-public-consumer-without-a-desktop)
+when the desktop is in use.
 
 ```powershell
-& ./tools/with-linux.ps1 -Worktree $PWD -Command 'node tools/check-consumer-package.mjs --example public-api --features public-api --wslg --require-exit'
+& ./tools/with-linux.ps1 -Worktree $PWD -Desktop -Command 'node tools/check-consumer-package.mjs --example public-api --features public-api --wslg --require-exit'
 ```
 
 Regenerate the fixture with `node tools/generate-public-consumer.mjs` when the

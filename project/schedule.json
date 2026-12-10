@@ -352,8 +352,8 @@
       "issue": 11,
       "title": "Audit licenses, platform coverage and clean downstream distribution",
       "owner": "root",
-      "branch": "codex/public-instance-proof",
-      "pr": 395,
+      "branch": "codex/public-api-ci",
+      "pr": 396,
       "needs": [
         "families",
         "linux",
@@ -395,7 +395,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Audit packaged sources and third-party material, validate a standalone consumer on all target platforms, record known differences and release readiness.",
-      "resume": "PR 395 checked individual initialization on three Windows and four Fedora paths against 1bf899d. Repeat both host plans and the external consumer on the integrated archive after the palette and optional renderer changes."
+      "resume": "PR 396 adds the offscreen consumer to both host plans. Record the full signed runs on the merged revision. See the 055c014 archive results for cross-host reproduction and seven winit runs. Native macOS remains unverified."
     },
     {
       "id": "press",
