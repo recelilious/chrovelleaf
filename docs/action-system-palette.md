@@ -8,7 +8,7 @@ An ordinary action or unselected toggle pairs ButtonText with ButtonFace. Disabl
 
 An unselected segment uses ButtonText or GrayText on the Canvas tray. The tray and its unselected labels fall back together when a required role is missing. The selected marker has a separate pair. Its foreground remains HighlightText when selected and disabled, and its fill and border use GrayText in that state. An enabled selected marker uses Highlight for fill and border. Marker position and size continue along their existing transition while the colors change.
 
-The CloseButton cross uses the complete ButtonText or GrayText pair. It is transparent at rest over Canvas and can draw ButtonFace when active. A visible keyboard outline takes Highlight independently. The ActionBar pairs CanvasText with Canvas, and its 1 px outline takes ButtonBorder independently. Its selection, count retention, motion, focus and child actions retain their existing state.
+The CloseButton cross uses the complete ButtonText or GrayText pair. It is transparent at rest over Canvas and can draw ButtonFace when active. A visible keyboard outline takes Highlight independently. The ActionBar pairs CanvasText with Canvas, and its 1 px outline takes ButtonBorder independently. When the bar falls back to ordinary paint, its resting close affordance inherits that backing and falls back with it. Its active face can still use a complete ButtonText and ButtonFace pair. The bar keeps its selection, count retention, motion, focus and child actions.
 
 Pairs are complete when their relevant roles are present and forced colors are active. Otherwise the entire affected pair uses its ordinary or static colors. The pending ActionButton arc retains the [ButtonText and Canvas pair and ordinary arc fallback](button-pending-arc.md#incomplete-forced-color-palettes). A palette update never retargets the marker, restarts the pending delay or emits an action.
 
@@ -34,10 +34,13 @@ Use `tools/check-actions-uia.ps1 -Fixture <client.exe> -OutputDirectory <receipt
 | Artifact | Source revision | SHA-256 |
 | --- | --- | --- |
 | Pre-#385 stock baseline | `c287df81fa5d2493015cc54375a151784f2f3526` | `565431c53de9538218fd67406858f198c70513703d72560fa8ce994b4e337bb2` |
-| Matched stock candidate | `46e603fe652aa5c6a15e0d5d1b315fc2c6eef355` | `152d2498e1f284810b449656d37a8e43aa85596fa7ed5a3ee3742f86547e9d6c` |
+| First matched stock candidate | `46e603fe652aa5c6a15e0d5d1b315fc2c6eef355` | `152d2498e1f284810b449656d37a8e43aa85596fa7ed5a3ee3742f86547e9d6c` |
+| Corrected stock candidate | `589a991bc3b4f2c6f4b78454648f9c755d813891` | `1e9925cb45e83ba624fb96247606fa0bd5f8476e1fb013cf86d19a2880b6618b` |
 | Locked Chromium 141.0.7390.37 role and pixel report | Spectrum 2 revision above, DPR 2, light and dark | `af4e6086ca3a990581b5b50ef6c420b55f84ae5b76305d8c159c288f33a3ab0a` |
 
-Both crate archives audited 173 members. The directed example is built separately against each extract and compares the same steady scenes. The pre-#385 LinkButton behavior in this pair is a control for #384. [#385](https://github.com/recelilious/chrovelleaf/pull/385) independently changed how Button and LinkButton handle an incomplete palette on main.
+Each crate archive audited 173 members. The directed example is built separately against each extract and compares the same steady scenes. The pre-#385 LinkButton behavior in these archives is a control for #384. [#385](https://github.com/recelilious/chrovelleaf/pull/385) independently changed how Button and LinkButton handle an incomplete palette on main.
+
+The first candidate exposed a contrast mismatch when CanvasText was absent from an emphasized dark ActionBar. Its close-glyph core still used the injected `#facf73` ButtonText over the ordinary `#dbdbdb` backing. The corrected candidate compares a dedicated close rectangle with the ordinary frame when CanvasText is removed and requires ButtonText pixels when the Canvas pair is complete.
 
 The selected marker takes 200 ms in both Chromium schemes. Sampling its translate animation directly gives x positions of 20.00, 55.56 and 66.42 CSS px at 0, 100 and 200 ms. Chromium draws the disabled selected marker in GrayText and its label in HighlightText. Once the enabled Few segment is selected, the old label changes to GrayText while the marker changes to Highlight.
 
