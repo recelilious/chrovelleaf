@@ -183,6 +183,17 @@ The archived runtime at `fa7e84372279585c08fc7710a9036f7793467c4a` and external 
 
 The removal fixture samples focus after rendering the conditional field out of the item tree. The WSLg receipts identify the exact built executable, the projected display socket, software frame evidence and exit status for every client. Wayland used the [private runtime-directory procedure](linux-wslg.md#missing-wayland-runtime-directory) to reach the projected socket. The fixture injects events directly into its own window. Physical input, cross-window focus, the disabled stepper's focus state through UI Automation, native Linux and macOS remain outside these runs.
 
+#### Disabled stepper platform accessibility
+
+Run `node reference/numbers.mjs --stepper-provider-reference-only` with the pinned reference dependencies. It records the DOM's focus owner, disabled state, tab index, value and callbacks. The DevTools Accessibility domain separately records the Chromium AX tree's focus, focusability, role and disabled state. The browser tests use a DOM click while disabled and Enter after re-enable.
+
+Build the archive-backed numbers fixture as stock and extended with `--features fixture`. On WSLg build each profile with `--no-default-features --features <wayland|x11>,fixture`. For each platform and profile, use a fresh private output directory and run the external client under the project's desktop guard.
+
+- Win32 uses `powershell.exe -NoProfile -File tools/check-numberfield-stepper-uia.ps1 -Executable <exe> -Output <directory> -Profile <stock|extended>`. The client records the UI Automation button role, enabled state, keyboard focusability, keyboard focus, focused element and Invoke pattern.
+- WSLg uses `python3 -B tools/linux/numberfield-stepper-atspi.py <wayland|x11> <stock|extended> <exe> <directory>` through `tools/with-linux.ps1 -Desktop`. The client uses a private accessibility bus and records the external role, state set, actions and focused objects. The fixture executable identity, projected display connection and software frame are recorded with the provider result.
+
+Each route writes `provider.json`. Pass the browser JSON and each provider result to `node reference/compare-numberfield-stepper-provider.mjs`. The native fixture records its actual Slint focus item, disabled flag, value and callback count separately from two external samples per checkpoint. The test invokes the provider action held from the enabled state, and tries the current action separately when the provider still exposes it. The report preserves action outcomes and differences across these layers.
+
 #### Stepper-to-editor transfer and disable
 
 The mixed trace visits the editor directly, after a stepper, after an editor–stepper round trip, and after visiting an outside control. It also covers explicit blur and a draft of `6` over a committed `3`, with and without an earlier stepper focus. At DPR 1 the locked Chromium 141.0.7390.37, S2 1.8.2 and React Aria 3.53.1 produce 70 observations across light and dark. Each records focus ownership, the text, callbacks, and the left edge of the outline and body border. The browser records trusted blur and focusout when disabling the editor. It discards the draft without a value callback.

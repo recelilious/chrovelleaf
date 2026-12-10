@@ -863,7 +863,13 @@ async function checkRegressions() {
 }
 
 try {
-  if (process.argv.includes('--disabled-stepper-only')) {
+  if (process.argv.includes('--stepper-provider-reference-only')) {
+    const {captureStepperProviderReference} = await import('./numberfield-stepper-provider.mjs');
+    const reference = {version: s2.version, commit: s2.commit, chromium: browser.version()};
+    const rows = await captureStepperProviderReference(makePage);
+    await writeFile(join(output, 'browser-stepper-provider.json'), JSON.stringify({reference, rows}, null, 2) + '\n');
+    console.log(`Captured ${rows.length} Chromium DOM and DevTools AX checkpoints`);
+  } else if (process.argv.includes('--disabled-stepper-only')) {
     const {captureDisabledStepper, captureDisabledStepperDepartures} = await import('./numberfield-disabled-stepper.mjs');
     const trace = {reference: {version: s2.version, commit: s2.commit, chromium: browser.version()},
       cases: await captureDisabledStepper(makePage)};
