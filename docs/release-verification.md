@@ -1,5 +1,16 @@
 # Release verification
 
+## Serde refresh at fe836cf
+
+The Fedora registry dry run for `06e3b93` compiled the package and stopped before upload. The release check rejected warnings for three yanked Serde packages. After updating those entries, the online dry runs for `fe836cf` completed on Windows and Fedora without yanked-package warnings. The 23 affected manifests also resolved offline with locked versions on Windows. [Registry sources and license comparison](release-licenses.md#serde-registry-refresh)
+
+Windows and Fedora independently generated identical source audit reports and archives at this revision. The Windows workspace test exercised the extracted bundle. A separate Windows date-locale consumer built from the archived crate and passed nine isolated interaction cases across eight locales and six zones. [Source snapshot](https://github.com/recelilious/chrovelleaf/tree/fe836cfc454ddcfee5cac49f0cb69781bd5b2e86)
+
+| Archive | SHA-256 on both hosts |
+| --- | --- |
+| Cargo source | `854424c0bfd1572c597511ab54c3fdb2c13c9fce8a237b12b20d71e098726ff5` |
+| Extended workspace | `9c1b5d94455d5f5cdea7886989c89741d23a34ec652746dde0e9b6d8ca6c4456` |
+
 ## Combined Windows focus verification at df24179
 
 The merged source tree at `df24179` matches the complete tree used to assemble the joint test bundle at local commit `8363f9c812391e94343c39920d0388acc7d0ea88`. The tree object is `3853fb21b9de8a769aa26914b2c888300e3abadc`. The bundle SHA-256 was `5e2afc2c44c23211b99e3bf1e277188cc828f4bd372f81bc7a35b078e9751e69`. Separate external menu and Form workspaces selected the same prepared sources. [Merged source](https://github.com/recelilious/chrovelleaf/tree/df24179)
