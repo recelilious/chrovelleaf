@@ -1,4 +1,23 @@
-# Platform observations
+# Platform support and test results
+
+## Platform support for preview 7
+
+| Platform | Release status | Evidence at `4afdc7c` |
+| --- | --- | --- |
+| Windows | **Supported** | The packaged external application ran on Windows 11 x64 using winit and the software renderer. It mounted all 136 visual components across 20 pages and verified the Collection data binding. |
+| Linux | **Beta** | The packaged external application completed the same 20 pages on Fedora 44 under WSL2. The projected displays used WSLg Wayland and WSLg XWayland. Private Weston (Wayland) and Xvfb (X11) provided two additional virtual display paths. Physical Linux desktop rendering, input latency and compositor differences still need hardware tests. |
+| macOS | **Unsupported** | Cargo checked the public examples and library features for Intel and Apple Silicon targets from Fedora. Linking, launching and native input, rendering and accessibility on a Mac remain unverified. |
+
+These support levels apply to the preview 7 source archive and its optional extended bundle. The component index records the scope of each comparison and links to known differences. [Component index](components.md) · [Preview 7 verification](release-verification.md#source-preview-7-at-4afdc7c)
+
+### Find the evidence you need
+
+- **Choosing a control** — Open its family and expand the platform evidence for that import. [Component index](components.md)
+- **Running a Linux application** — Choose the Wayland or X11 backend and reproduce the first-window test. [Linux quick start](build.md#choose-a-linux-window-protocol)
+- **Evaluating a Mac target** — Review the target triples, features and limits of the cross-compilation checks. [Apple targets](#apple-targets)
+- **Comparing timing or accessibility** — The observations below give the display, renderer and test conditions for each result.
+
+## Platform-specific observations
 
 | Area | Reproduction or evidence | Consequence for verification |
 | --- | --- | --- |

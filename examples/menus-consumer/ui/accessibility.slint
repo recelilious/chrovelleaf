@@ -10,8 +10,11 @@ export component AccessibleMenuWindow inherits Window {
     out property <length> picker-x: picker.popup-bounds.x;
     out property <length> picker-y: picker.popup-bounds.y;
     out property <length> picker-height: picker.popup-bounds.height;
-    private property <string> last-action: "None";
-    private property <int> action-count;
+    out property <bool> commands-open: commands.open;
+    out property <bool> submenu-open: commands.submenu-bounds.width > 0px;
+    out property <string> command-focus: commands.focused-key;
+    out property <string> last-action: "None";
+    out property <int> action-count;
     private property <[MenuRow]> options: [
         { key: "granite", label: "Granite", enabled: true },
         { key: "marble", label: "Marble" },
@@ -27,7 +30,7 @@ export component AccessibleMenuWindow inherits Window {
         text: "Command " + root.action-count + ": " + root.last-action;
     }
 
-    MenuTrigger {
+    commands := MenuTrigger {
         trigger-x: 14px; trigger-y: 40px; trigger-width: 155px;
         trigger-text: "Document actions";
         rows: [
@@ -36,6 +39,8 @@ export component AccessibleMenuWindow inherits Window {
             { key: "archive", label: "Archive document" },
             { key: "move", label: "Move document", enabled: true, kind: MenuRowKind.submenu },
             { key: "folder", parent-key: "move", label: "Move to folder", enabled: true },
+            { key: "copy", label: "Copy document", enabled: true, kind: MenuRowKind.submenu },
+            { key: "clipboard", parent-key: "copy", label: "Copy to clipboard", enabled: true },
         ];
         action(key) => { root.action-count += 1; root.last-action = key; }
     }

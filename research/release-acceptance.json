@@ -10,10 +10,9 @@
     "39": "Drag, drop and file triggers",
     "280": "Match Divider straight-body placement at fractional origins",
     "299": "Match Breadcrumbs inline and overflow items across resize",
-    "309": "Verify outgoing X11 drag negotiation and cleanup on WSLg XWayland",
-    "313": "Verify native indicator motion through Fedora's installed settings portal",
-    "318": "Verify the extended Windows UIA submenu endpoint in an external application",
-    "321": "Match first-invalid Form status at the Windows focus event"
+    "324": "Match keyboard wrapping in the Breadcrumbs overflow folder",
+    "325": "Match indicator label layout in a full-size native window",
+    "327": "Verify outgoing X11 file moves and links with an independent file manager"
   },
   "availableTargets": [
     "windows-winit",
@@ -146,14 +145,14 @@
           "motion",
           "accessibility"
         ],
-        "remaining": "Label metrics and stock Meter semantics differ. The captured clock phases leave actual system preference notifications, full-size Wayland layout and physical frame presentation open.",
-        "check": "Exercise the real host preference notification and repeat at full size on Wayland. Compare formatted value text, label baselines and physical presentation timing.",
+        "remaining": "Label metrics and stock Meter semantics differ. Full-size Wayland layout and physical frame presentation remain open.",
+        "check": "Compare formatted value text and label baselines at matched widths, including a full-size Wayland window. Measure physical presentation separately.",
         "issues": [
           10,
-          313
+          325
         ],
-        "observed": "Pinned Chromium and three packaged native paths verified continuous indeterminate cycles across preference changes. The native fixture tested explicit stationary and host-bound modes, idle drivers and accessible range values through eight lifecycle stages.",
-        "source": "docs/indicators-verification.md#motion-lifecycle-from-the-crate-archive"
+        "observed": "Pinned Chromium and three packaged native paths verified continuous indeterminate cycles across preference changes. The native fixture tested explicit stationary and host-bound modes, idle drivers and accessible range values through eight lifecycle stages. On both WSLg paths, notifications from the installed Fedora portal reached the UI thread and rendered indicators stopped and restarted according to their configured policy.",
+        "source": "docs/linux-indicator-portal.md#observed-on-2026-12-04"
       }
     ],
     "text-fields": [
@@ -227,11 +226,11 @@
         "areas": ["input", "accessibility"],
         "targets": ["windows-winit"],
         "entries": ["Form", "TextField", "TextArea"],
-        "observed": "NVDA submitted the host-supplied Spanish Title error, restored English help and the Notes error in pinned Chromium and both packaged native modes. Both final extended runs omitted the separate invalid-entry phrase on the first Title failure while settled UIA reported invalid.",
+        "observed": "NVDA submitted the host-supplied Spanish Title error, restored English help and the Notes error in pinned Chromium and both packaged native modes. The updated prepared Windows adapter exposes current validity and description in the real first-invalid focus event across three cold runs.",
         "remaining": "Audible pronunciation, braille, other readers and locales, and non-Windows reader delivery remain unmeasured.",
-        "check": "Replay the isolated NVDA phases for explicit submit, focused repeat, correction, next-invalid focus and reset. Check the message, reader runtime ID and time boundary.",
-        "source": "docs/form-validation-reader.md#observed-windows-endpoints",
-        "issues": [321]
+        "check": "Replay the isolated NVDA phases for explicit submit, focused repeat, correction, next-invalid focus and reset. Compare cached focus properties, live reads, editor identity and action timing.",
+        "source": "docs/form-first-invalid-status.md#observed-focus-and-validity",
+        "issues": [10]
       }
     ],
     "selection": [
@@ -514,7 +513,7 @@
           "input",
           "accessibility"
         ],
-        "remaining": "Six native provider traces cover editable menu recycling in stock and extended modes. The generic extended Windows UIA submenu probe missed Move document on both the baseline and candidate. Deep screen-reader traversal and native Linux desktop IME candidate rendering remain open.",
+        "remaining": "Six native provider traces cover editable menu recycling in stock and extended modes. The corrected extended Windows provider opened and invoked the named submenu child. An initial Collapse probe timeout remains recorded. Deep screen-reader traversal and native Linux desktop IME candidate rendering remain open.",
         "check": "Use the native tree probes with spoken interaction in deeply nested menus. Recheck candidate-window placement, composition cancellation and committed selection in the editable fixtures with a desktop IME.",
         "entries": [
           "Menu",
@@ -524,8 +523,7 @@
           "Autocomplete"
         ],
         "issues": [
-          33,
-          318
+          33
         ],
         "source": "docs/native-ime-verification.md#fedora-wslg-x11-protocol"
       }
@@ -539,11 +537,13 @@
           "input",
           "accessibility"
         ],
-        "remaining": "The browser breadcrumb width profile and native current-item rule give different results. The native tree uses available roles and a host navigation policy.",
-        "check": "Repeat the overflow trace at 200 and 600 px with matched fonts, routing modifiers and current-item changes. Record current, selected, collapsed and removal semantics during desktop assistive-technology navigation.",
+        "observed": "Packaged Breadcrumbs compared 252 inline width samples per client, mirrored separators, closed-folder arrow keys, disabled options and group behavior, Escape focus and routing after live resize on Windows and both WSLg protocols. Chromium and archived native probes measured folder keys before and after resize and isolated four held-font startup differences at 600 px on all three clients.",
+        "remaining": "The browser can move the current crumb into the folder when an unrelated document font finishes loading. The native public contract exposes layout and font settings without the browser's font-ready event. The native tree uses available roles and a host navigation policy.",
+        "check": "Keep the held-font mount cases open in #299 and rerun them if a corresponding native readiness event becomes available. Compare arrow keys at both ends of the open folder, then record current, selected, collapsed and removal semantics during desktop assistive-technology navigation.",
         "issues": [
           10,
-          299
+          299,
+          324
         ]
       },
       {
@@ -719,8 +719,8 @@
         "areas": [
           "input"
         ],
-        "remaining": "Remaining work covers desktop file-manager interoperability, projected WSLg Move, Link, proxy, destroyed-window and timeout cases, and native X11 desktop input and presentation latency.",
-        "check": "From a source checkout, build the archived transfer example with the x11-drag-source feature. Try Unicode text and file drops with a desktop file manager, then run the extended modes on projected WSLg and record negotiation and terminal cleanup. Record physical desktop timing under the separate native Linux runtime check.",
+        "remaining": "Independent file-manager Move and Link and physical native X11 input and presentation latency remain open.",
+        "check": "Exercise the public source against a separate file manager on disposable inputs. Verify destination content, symbolic links, the fate of each original and terminal cleanup. Repeat physical timing on a native desktop.",
         "targets": [
           "linux-wslg-xwayland"
         ],
@@ -730,10 +730,10 @@
         ],
         "issues": [
           39,
-          309
+          327
         ],
         "source": "docs/transfer.md#local-platform-evidence",
-        "observed": "From the audited de2518e archive, private Fedora X.Org Xvfb 21.1.26 passed all six XDND modes, including Move, Link through a proxy, peer destruction and both timeouts. Fedora WSLg XWayland 24.1.6 passed the basic six-outcome sequence with separate mapped source and recipient processes. The fd06807 foreground RAIL check passed twice, each with one Win32 Escape cancellation followed by a fresh Copy. The final d6772cb binary repeated the six standard outcomes on Xvfb and the projected Escape followed by Copy on WSLg XWayland."
+        "observed": "The same archived external source ran seven modes on WSLg XWayland and private Xvfb. The independent protocol peer exercised Copy, Move, Link, proxy routing, destination loss and timeout. A separate Thunar process copied both generated files with verified bytes on each server."
       }
     ],
     "tables": [

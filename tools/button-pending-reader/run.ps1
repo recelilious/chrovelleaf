@@ -6,6 +6,7 @@ param(
     [ValidateSet('both','browser','native')][string]$Mode = 'both',
     [switch]$ObserveUia,
     [switch]$FormValidation,
+    [switch]$FormEvents,
     [ValidateSet('stock','extended')][string]$FormMode = 'stock',
     [string]$UiaProbe,
     [string]$ReferenceDependencies
@@ -158,7 +159,9 @@ function Start-Fixture([string]$name) {
             }
             if ($ready.processId -ne $owner) { throw 'A different process owns the Chromium fixture title.' }
         }
+        if ($FormEvents) { Start-FormEventProbe $window }
         Invoke-FormReaderSequence $name $window $owner
+        if ($FormEvents) { Stop-Observer }
         if ($name -eq 'browser') {
             [IO.File]::WriteAllText((Join-Path $SessionDir 'form-stop'), '')
         } else {

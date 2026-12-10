@@ -47,6 +47,20 @@ function extract(source, pattern) {
 for (const [name, regex] of [['m', /M: size\((\d+)\), \/\/ breadcrumbs/], ['l', /L: size\((\d+)\) \/\/ breadcrumbs/]]) {
   length('breadcrumb-gap-' + name, extract(breadcrumb, regex), 'S2 Breadcrumbs.tsx wrapper');
 }
+const chevron = s2('dist/private/Chevron.mjs');
+const chevronCss = s2('dist/private/Chevron.css');
+for (const size of ['M', 'L']) {
+  const selector = chevron.match(new RegExp(`props.size === "${size}"\\) rules \\+= ' (\\w+)'`))?.[1];
+  assert(selector, size);
+  const rem = extract(chevronCss, new RegExp(`\\.${selector} \\{\\s+width: calc\\(([.\\d]+)rem`));
+  length('breadcrumb-chevron-' + size.toLowerCase(), 16 * rem, 'S2 Chevron.mjs and Chevron.css');
+}
+const theme = s2('style/spectrum-theme.ts');
+const textToVisual = theme.match(/'text-to-visual': \{([^}]+)\}/)?.[1];
+const fineTextGap = extract(textToVisual, /default: fontRelative\((\d+)\)/);
+const [touchTextGap, touchBase] = textToVisual.match(/touch: fontRelative\((\d+), (\d+)\)/).slice(1).map(Number);
+length('breadcrumb-chevron-gap', Number((16 * fineTextGap / 14).toFixed(4)), 'S2 spectrum-theme.ts text-to-visual');
+length('breadcrumb-chevron-gap-coarse', Number((16 * touchTextGap / touchBase).toFixed(4)), 'S2 spectrum-theme.ts touch text-to-visual');
 for (const [name, pattern] of [
   ['side-min-width', /default: (\d+),\n\s+isInSideNavPanel/],
   ['side-row-height', /const treeRow = style\(\{[^}]+minHeight: (\d+),/],

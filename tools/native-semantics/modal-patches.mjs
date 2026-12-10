@@ -145,6 +145,45 @@ impl NodeCollection {
         if is_modal_scope(item) {
             node.set_modal();
         }`],
+    ['accesskit.rs', `        self.inner.update_if_active(|| TreeUpdate {
+            nodes: Vec::new(),
+            tree: None,
+            tree_id: TreeId::ROOT,
+            focus: self.nodes.focus_node(&self.window_adapter_weak),
+        })`, `        self.inner.update_if_active(|| {
+            // Focus can enter a newly materialized submenu before a structural
+            // reload is queued. Publish its nodes in the same update as focus.
+            let Some(focus) = self.nodes.focus_node(&self.window_adapter_weak) else {
+                return self.nodes.build_new_tree(&self.window_adapter_weak, self.global_property_tracker.as_ref());
+            };
+            TreeUpdate { nodes: Vec::new(), tree: None, tree_id: TreeId::ROOT, focus }
+        })`],
+    ['accesskit.rs', `        self.inner.update_if_active(|| {
+            self.global_property_tracker.as_ref().evaluate_as_dependency_root(|| {`, `        self.inner.update_if_active(|| {
+            let Some(focus) = self.nodes.focus_node(&self.window_adapter_weak) else {
+                return self.nodes.build_new_tree(&self.window_adapter_weak, self.global_property_tracker.as_ref());
+            };
+            self.global_property_tracker.as_ref().evaluate_as_dependency_root(|| {`],
+    ['accesskit.rs', '                    focus: self.nodes.focus_node(&self.window_adapter_weak),',
+      '                    focus,'],
+    ['accesskit.rs', `    fn focus_node(&mut self, window_adapter_weak: &Weak<WinitWindowAdapter>) -> NodeId {
+        window_adapter_weak`, `    fn focus_node(&self, window_adapter_weak: &Weak<WinitWindowAdapter>) -> Option<NodeId> {
+        let target = window_adapter_weak`],
+    ['accesskit.rs', `                    .map(|focus_item| self.find_node_id_by_item_rc(focus_item))
+            })
+            .unwrap_or(self.root_node_id)`, `            });
+        let Some(target) = target else { return Some(self.root_node_id) };
+        self.registered_item_node_id(&nearest_accessible_item(target))
+            .filter(|id| self.all_nodes.iter().any(|node| node.id == *id))`],
+    ['accesskit.rs', `    fn find_node_id_by_item_rc(&mut self, mut item: ItemRc) -> NodeId {
+        item = nearest_accessible_item(item);
+
+        self.encode_item_node_id(&item)
+    }
+
+`, ''],
+    ['accesskit.rs', '            focus: self.focus_node(window_adapter_weak),',
+      '            focus: self.focus_node(window_adapter_weak).unwrap_or(root_id),'],
   ],
 };
 

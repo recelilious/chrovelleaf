@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
 param(
     [Parameter(Mandatory)][string] $Client,
-    [Parameter(Mandatory)][ValidateSet('stock', 'extended')][string] $Mode
+    [Parameter(Mandatory)][ValidateSet('stock', 'extended')][string] $Mode,
+    [string] $Output
 )
 
 $ErrorActionPreference = 'Stop'
@@ -67,6 +68,10 @@ function Wait-For([string] $Name, [scriptblock] $Test) {
     $end = [DateTime]::UtcNow.AddSeconds(8)
     $last = $null
     do {
+        if ($app.HasExited) {
+            $diagnostic = Get-Content -LiteralPath $stderr -Raw
+            throw "$Name stopped because the fixture exited $($app.ExitCode). $diagnostic"
+        }
         try {
             if (& $Test) { Write-Output $Name; return }
         } catch { $last = $_ }
@@ -102,9 +107,75 @@ function Send-FixtureInput([string] $Command) {
     }
 }
 
+function Fixture-State {
+    Send-FixtureInput 'observe'
+    Get-Content -LiteralPath "$inputFile.state.json" -Raw | ConvertFrom-Json -AsHashtable
+}
+
+function Submenu-Path([string] $Branch, [string] $Child) {
+    $walker = [System.Windows.Automation.TreeWalker]::RawViewWalker
+    $branchNode = Node $Branch $commandRole
+    $branchParent = $walker.GetParent($branchNode).Current
+    $childNodes = @(Find-Node $Child $commandRole)
+    $panels = @(Find-Node $Branch $menuRole)
+    $childParent = if ($childNodes.Count -eq 1) { $walker.GetParent($childNodes[0]).Current }
+    @{
+        branch = $branchNode.Current.Name
+        branchRole = $branchNode.Current.ControlType.ProgrammaticName
+        branchParent = $branchParent.Name
+        branchParentRole = $branchParent.ControlType.ProgrammaticName
+        expansion = (Pattern $branchNode 'Expand').Current.ExpandCollapseState.ToString()
+        panels = $panels.Count
+        child = if ($childNodes.Count -eq 1) { $childNodes[0].Current.Name }
+        childRole = if ($childNodes.Count -eq 1) { $childNodes[0].Current.ControlType.ProgrammaticName }
+        childParent = if ($childParent) { $childParent.Name }
+        childParentRole = if ($childParent) { $childParent.ControlType.ProgrammaticName }
+    }
+}
+
+function Record-Submenu([string] $Step, $State, $Target, $Sibling, [string] $ExpectedFocus, [string] $ExpectedRole) {
+    $focus = $uia::FocusedElement.Current
+    $owned = $focus.ProcessId -eq $app.Id
+    $actualName = if ($owned) { $focus.Name }
+    $actualRole = if ($owned) { $focus.ControlType.ProgrammaticName }
+    if ($actualName -cne $ExpectedFocus -or $actualRole -ne $ExpectedRole) { return $false }
+    if ($Output) {
+        @{step=$Step; application=$State; target=$Target; sibling=$Sibling; focus=$actualName; role=$actualRole} |
+            ConvertTo-Json -Depth 6 -Compress | Add-Content -LiteralPath (Join-Path $Output 'submenu-uia.jsonl')
+    }
+    $true
+}
+
+function Submenu-Open([string] $Step, [string] $Branch, [string] $Child, [string] $Key, [string] $Sibling, [string] $OtherChild) {
+    $state = Fixture-State
+    if (!$state.menuOpen -or !$state.submenuOpen -or $state.focusedKey -cne $Key -or $state.count -ne 0) { return $false }
+    $target = Submenu-Path $Branch $Child
+    $other = Submenu-Path $Sibling $OtherChild
+    $expectedMenu = $types[$menuRole].ProgrammaticName
+    if ($target.expansion -ne 'Expanded' -or $target.panels -ne 1 -or $target.child -cne $Child -or
+        $target.branchParent -cne 'Document actions' -or $target.branchParentRole -ne $expectedMenu -or
+        $target.childParent -cne $Branch -or $target.childParentRole -ne $expectedMenu -or
+        $other.expansion -ne 'Collapsed' -or $other.panels -ne 0 -or $other.child -or
+        $other.branchParent -cne $target.branchParent -or $other.branchParentRole -ne $expectedMenu) { return $false }
+    Record-Submenu $Step $state $target $other $Child $types[$commandRole].ProgrammaticName
+}
+
+function Submenu-Closed([string] $Step, [string] $Branch, [string] $Child, [string] $Key) {
+    $state = Fixture-State
+    if (!$state.menuOpen -or $state.submenuOpen -or $state.focusedKey -cne $Key -or $state.count -ne 0) { return $false }
+    $target = Submenu-Path $Branch $Child
+    if ($target.expansion -ne 'Collapsed' -or $target.panels -ne 0 -or $target.child) { return $false }
+    Record-Submenu $Step $state $target $null $Branch $types[$commandRole].ProgrammaticName
+}
+
 $inputFile = Join-Path ([IO.Path]::GetTempPath()) ("chrovelleaf-menu-" + [Guid]::NewGuid() + '.txt')
+$stderr = "$inputFile.stderr"
+if ($Output) {
+    $Output = (New-Item -ItemType Directory -Path $Output).FullName
+    $stderr = Join-Path $Output 'client.stderr'
+}
 $inputArgs = @('--accessibility', ('"' + $inputFile + '"'))
-$app = Start-Process -FilePath (Resolve-Path -LiteralPath $Client).Path -ArgumentList $inputArgs -PassThru
+$app = Start-Process -FilePath (Resolve-Path -LiteralPath $Client).Path -ArgumentList $inputArgs -PassThru -RedirectStandardError $stderr
 try {
     Write-Output "UIA mode $Mode"
     $root = $null
@@ -138,20 +209,51 @@ try {
     }
     Denied (Node 'Archive document' $commandRole) 'Invoke'
     Wait-For 'disabled command leaves action counter unchanged' { @(Find-Node 'Command 0: None').Count -eq 1 }
+    Send-FixtureInput 'down'
+    Wait-For 'keyboard skips the disabled command and focuses the branch' { Focus 'Move document' }
+    Send-FixtureInput 'right'
+    Wait-For 'keyboard opens the requested submenu' {
+        Submenu-Open 'keyboard-move' 'Move document' 'Move to folder' 'folder' 'Copy document' 'Copy to clipboard'
+    }
+    Send-FixtureInput 'escape'
+    Wait-For 'keyboard closes the child and restores its branch' {
+        Submenu-Closed 'keyboard-close' 'Move document' 'Move to folder' 'move'
+    }
+    (Pattern (Node 'Copy document' $commandRole) 'Expand').Expand()
+    Wait-For 'native expansion of the sibling keeps the requested child absent' {
+        Submenu-Open 'native-copy-negative' 'Copy document' 'Copy to clipboard' 'clipboard' 'Move document' 'Move to folder'
+    }
+    if ($extended) { (Pattern (Node 'Copy document' $commandRole) 'Expand').Collapse() }
+    else { Send-FixtureInput 'escape' }
+    Wait-For 'closing the sibling restores its own branch' {
+        Submenu-Closed 'native-copy-close' 'Copy document' 'Copy to clipboard' 'copy'
+    }
     (Pattern (Node 'Move document' $commandRole) 'Expand').Expand()
     Wait-For 'native expansion enters submenu' {
-        (Expansion 'Move document' $commandRole 'Expanded') -and (Focus 'Move to folder')
+        Submenu-Open 'native-move' 'Move document' 'Move to folder' 'folder' 'Copy document' 'Copy to clipboard'
     }
     if ($extended) { (Pattern (Node 'Move document' $commandRole) 'Expand').Collapse() }
     else { Send-FixtureInput 'escape' }
     Wait-For 'submenu closes and restores branch' {
-        (Expansion 'Move document' $commandRole 'Collapsed') -and (Focus 'Move document') -and
-        @(Find-Node 'Move to folder' $commandRole).Count -eq 0
+        Submenu-Closed 'native-move-close' 'Move document' 'Move to folder' 'move'
     }
+    (Pattern (Node 'Move document' $commandRole) 'Expand').Expand()
+    Wait-For 'native submenu reopens with its original child focused' {
+        Submenu-Open 'native-move-reopen' 'Move document' 'Move to folder' 'folder' 'Copy document' 'Copy to clipboard'
+    }
+    (Pattern (Node 'Move to folder' $commandRole) 'Invoke').Invoke()
+    Wait-For 'native child activation commits once and restores the root trigger' {
+        $state = Fixture-State
+        !$state.menuOpen -and !$state.submenuOpen -and $state.action -ceq 'folder' -and $state.count -eq 1 -and
+            @(Find-Node 'Move to folder' $commandRole).Count -eq 0 -and
+            (Record-Submenu 'native-child-commit' $state $null $null 'Document actions' $types.Button.ProgrammaticName)
+    }
+    (Pattern (Node 'Document actions' 'Button') 'Expand').Expand()
+    Wait-For 'native root reopens after child activation' { Expansion 'Document actions' 'Button' 'Expanded' }
     (Pattern (Node 'Edit document' $commandRole) 'Invoke').Invoke()
     Wait-For 'native command commits and restores trigger focus' {
         (Expansion 'Document actions' 'Button' 'Collapsed') -and (Focus 'Document actions') -and
-        @(Find-Node 'Command 1: edit').Count -eq 1 -and @(Find-Node 'Edit document' $commandRole).Count -eq 0
+        @(Find-Node 'Command 2: edit').Count -eq 1 -and @(Find-Node 'Edit document' $commandRole).Count -eq 0
     }
     $menuTrigger = Node 'Document actions' 'Button'
     (Pattern $menuTrigger 'Expand').Expand()
@@ -160,7 +262,7 @@ try {
     else { Send-FixtureInput 'escape' }
     Wait-For 'menu closes without committing' {
         (Expansion 'Document actions' 'Button' 'Collapsed') -and (Focus 'Document actions') -and
-        @(Find-Node 'Command 1: edit').Count -eq 1 -and @(Find-Node 'Edit document' $commandRole).Count -eq 0
+        @(Find-Node 'Command 2: edit').Count -eq 1 -and @(Find-Node 'Edit document' $commandRole).Count -eq 0
     }
 
     (Pattern (Node 'Material' 'Button') 'Expand').Expand()
@@ -240,4 +342,6 @@ try {
     $app.Dispose()
     [IO.File]::Delete($inputFile)
     [IO.File]::Delete("$inputFile.new")
+    [IO.File]::Delete("$inputFile.state.json")
+    if (!$Output) { [IO.File]::Delete($stderr) }
 }

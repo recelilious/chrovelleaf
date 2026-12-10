@@ -1856,9 +1856,9 @@
       "needs": [
         "navigation"
       ],
-      "status": "in-progress",
+      "status": "implemented-with-gaps",
       "acceptance": "Compare actual inline and folder keys across stable layouts and resizes with the pinned reference and packaged native consumers. Verify activation, current item, open-folder focus, sizes, item counts and direction.",
-      "resume": "Inspect the pinned hidden measurement list and the original 200 px and 600 px captures. Reproduce visible items independently of hidden DOM measurements.",
+      "resume": "PR 307 compared the audited consumer on Windows and both WSLg protocols. The remaining issue is the four 600 px held-font mount cases, where Chromium moves Summary and Details into the folder until resize. Resume from the native readiness boundary and cold folder key evidence.",
       "pr": 307
     },
     {
@@ -1913,9 +1913,9 @@
       "needs": [
         "x11-drag-source"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Compare actual actions, UTF-8 and file payloads, proxy routing, destination loss, timeout and cleanup from a packaged X11 source on projected XWayland and private Xvfb. Exercise an independent file manager with disposable files.",
-      "resume": "Use the pinned transfer contract and the retained private server matrix. Extend the projected case and identify each synthetic and real desktop endpoint.",
+      "resume": "PR 315 verified seven modes on both projected XWayland and private Xvfb, including an independent Thunar Copy. The reusable comparator and eight independent altered-input cases passed review.",
       "pr": 315
     },
     {
@@ -1943,9 +1943,9 @@
         "preferences",
         "progress-cycle-preferences"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Deliver real desktop-portal setting reversals through the archived public preference watcher into a running native indicator. Observe the GTK backend, UI-thread callback, visual or clock state and explicit override on the available Linux display paths.",
-      "resume": "The installed Fedora 44 desktop portal and GTK backend reproduced light/dark/light and animations on/off/on in a disposable dconf profile on a private bus. Continue with the public native subscriber and indicator.",
+      "resume": "PR 320 verified the installed Fedora settings portal, public Rust subscription and rendered indicators on projected WSLg Wayland and XWayland. Each path passed eight setting changes, nine callbacks, 33 capture pairs and three negative controls.",
       "pr": 320
     },
     {
@@ -1971,9 +1971,10 @@
       "needs": [
         "virtual-menu-provider-focus"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Use an archived external consumer and pinned S2 to locate the exact submenu, expanded child and committed action. Compare stock and extended UIA and reject wrong siblings.",
-      "resume": "The previous generic Move document probe failed on the before and after archives. Distinguish provider behavior, input focus and fixture assumptions."
+      "resume": "PR 323 corrected the retained Expand crash. The two old executables exited 101. Eight submenu stages and seventeen virtual-list stages passed through the combined prepared Windows client. The initial Collapse timeout remains recorded.",
+      "pr": 323
     },
     {
       "issue": 321,
@@ -1984,9 +1985,81 @@
       "needs": [
         "form-validation-reader"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Observe validity, target identity and localized messages at the real first-invalid focus event. Compare repeated pinned S2 and packaged native runs and preserve focused repeat, correction and reset behavior.",
-      "resume": "Two extended runs omitted the separate invalid-entry status for Title although the localized error arrived. An earlier run included it. Capture the real event and settled states separately."
+      "resume": "PR 328 published dirty node properties with focus. Three clean single-change runs and the combined prepared client delivered current cached validity and descriptions on first Title focus. Physical speech and generic large-tree cost remain unmeasured.",
+      "pr": 328
+    },
+    {
+      "issue": 324,
+      "id": "breadcrumb-folder-boundaries",
+      "title": "Match keyboard wrapping in the Breadcrumbs overflow folder",
+      "owner": "navigation",
+      "branch": "codex/breadcrumb-folder-boundaries",
+      "needs": [
+        "navigation"
+      ],
+      "status": "in-progress",
+      "acceptance": "Verify pinned S2 first/last, disabled and one-enabled boundary behavior with real folder input. Correct the packaged public consumer and preserve Escape, removed-trigger focus and route callbacks.",
+      "resume": "Continue from the merged PR 307 folder keyboard and removal matrix. The held-font and RTL geometry residuals remain in #299.",
+      "pr": 330
+    },
+    {
+      "issue": 325,
+      "id": "indicator-label-geometry",
+      "title": "Match indicator label layout in a full-size native window",
+      "owner": "indicators",
+      "branch": "codex/indicator-label-geometry",
+      "needs": [
+        "indicators",
+        "fedora-indicator-portal"
+      ],
+      "status": "in-progress",
+      "acceptance": "Compare actual label, value and bar bounds across directions and widths with pinned S2. Verify a full-size projected Wayland window or reproduce its compositor limit, keeping renderer and viewport bounds explicit.",
+      "resume": "Reuse the pinned 45-state indicator profiles and retained compact Wayland comparison. Record actual configured size and scale alongside label measurements."
+    },
+    {
+      "issue": 327,
+      "id": "x11-file-manager-move-link",
+      "title": "Verify outgoing X11 file moves and links with an independent file manager",
+      "owner": "transfer",
+      "branch": "codex/x11-file-manager-move-link",
+      "needs": [
+        "projected-x11-drag-negotiation"
+      ],
+      "status": "in-progress",
+      "acceptance": "Use an external archived source and independent file manager on both X servers. Record actual input and negotiated action, destination bytes or link identity, original files and terminal cleanup.",
+      "resume": "Start from the working independent Thunar Copy and protocol-peer Move/Link fixtures in PR 315. Use exclusively generated disposable paths."
+    },
+    {
+      "id": "reader-docs",
+      "issue": 334,
+      "title": "Guide readers from the native control showcase to a working application",
+      "owner": "root",
+      "branch": "codex/reader-docs",
+      "needs": [
+        "consumer"
+      ],
+      "status": "done",
+      "pr": 335,
+      "acceptance": "Build the documented snippets in an external application, regenerate the family directory, audit packaged guide links, and verify original preview 7 media and redistribution credits.",
+      "resume": "PR 335 rebuilt both snippets on Windows, verified all 137 directory entries and audited the source package. The native showcase exercised four pointer interactions and one export callback."
+    },
+    {
+      "id": "windows-desktop-performance",
+      "issue": 338,
+      "title": "Keep Windows desktop consumers responsive under native accessibility traffic",
+      "owner": "root",
+      "branch": "codex/windows-desktop-performance",
+      "needs": [
+        "performance",
+        "selection",
+        "native-semantics"
+      ],
+      "status": "done",
+      "pr": 339,
+      "acceptance": "Ship general Windows consumer scheduling through the pinned overlay, preserve native input and accessibility, and verify normal-motion performance against spectrum-rune with independent workloads.",
+      "resume": "Passed native UI Automation, input and packaged consumer checks on Windows. Presentation latency improved across all measured workloads, with higher CPU use and fewer distinct updates during sustained bulk activity."
     }
   ],
   "reviews": [

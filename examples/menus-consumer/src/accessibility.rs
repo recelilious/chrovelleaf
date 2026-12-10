@@ -21,7 +21,20 @@ pub fn run(command_file: PathBuf) -> Result<(), slint::PlatformError> {
             return;
         };
         if let Some(app) = weak.upgrade() {
-            send_input(&app, command.trim());
+            if command.trim() == "observe" {
+                let mut path = command_file.as_os_str().to_os_string();
+                path.push(".state.json");
+                let state = serde_json::json!({
+                    "menuOpen": app.get_commands_open(),
+                    "submenuOpen": app.get_submenu_open(),
+                    "focusedKey": app.get_command_focus().as_str(),
+                    "count": app.get_action_count(),
+                    "action": app.get_last_action().as_str(),
+                });
+                fs::write(path, state.to_string()).expect("publish menu state");
+            } else {
+                send_input(&app, command.trim());
+            }
         }
         fs::remove_file(&command_file).expect("acknowledge dispatched fixture input");
     });
@@ -43,6 +56,7 @@ fn send_input(app: &AccessibleMenuWindow, command: &str) {
     };
     match command {
         "down" => key(Key::DownArrow.into()),
+        "right" => key(Key::RightArrow.into()),
         "escape" => key(Key::Escape.into()),
         "type-m" => key("m".into()),
         "picker-down" => click(280.0, 53.0),

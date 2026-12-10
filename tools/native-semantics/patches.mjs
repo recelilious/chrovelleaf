@@ -10,6 +10,9 @@ import {formValidationExtensions, formValidationWidgets} from './form-validation
 import {menuExtensions, menuWidgets} from './menu-patches.mjs';
 import {modalExtensions, modalWidgets} from './modal-patches.mjs';
 import {tabsPanelExtensions, tabsPanelWidgets} from './tabs-panel-patches.mjs';
+import {windowsSkiaPerformance} from './windows-skia-performance.mjs';
+import {windowsUiaPerformance} from './windows-uia-performance.mjs';
+import {windowsWinitPerformance} from './windows-winit-performance.mjs';
 import {adapters as tableExtensions, controls as tableWidgets} from '../table-accessibility/patches.mjs';
 
 const slintCommit = '5d235f5fbf237c74d18c1c6af4dd1821fe46acd0';
@@ -74,6 +77,8 @@ export const upstream = {
 
         if let Some(live) = item`]
   ]),
+  'i-slint-renderer-skia': slint('8cfe63a57dc99c4a502b5cd805458380a98bcd30c80b21260d40597026fea11b',
+    windowsSkiaPerformance),
   accesskit_consumer: {
     version: '0.39.2',
     commit: accessKitCommit,
@@ -123,6 +128,9 @@ for (const [name, changes] of Object.entries(tableExtensions)) upstream[name].ch
 for (const [name, changes] of Object.entries(formValidationExtensions)) upstream[name].changes.push(...changes);
 for (const [name, changes] of Object.entries(actionBarExtensions)) upstream[name].changes.push(...changes);
 for (const [name, changes] of Object.entries(modalExtensions)) upstream[name].changes.push(...changes);
+
+upstream['i-slint-backend-winit'].changes.push(...windowsWinitPerformance);
+upstream.accesskit_windows.changes.push(...windowsUiaPerformance);
 
 export function applyChanges(root, changes) {
   for (const [file, original, replacement] of changes) {

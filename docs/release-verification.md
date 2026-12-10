@@ -1,8 +1,20 @@
 # Release verification
 
+## Combined Windows focus verification at df24179
+
+The merged source tree at `df24179` matches the complete tree used to assemble the joint test bundle at local commit `8363f9c812391e94343c39920d0388acc7d0ea88`. The tree object is `3853fb21b9de8a769aa26914b2c888300e3abadc`. The bundle SHA-256 was `5e2afc2c44c23211b99e3bf1e277188cc828f4bd372f81bc7a35b078e9751e69`. Separate external menu and Form workspaces selected the same prepared sources. [Merged source](https://github.com/recelilious/chrovelleaf/tree/df24179)
+
+The menu consumer passed the submenu sequence and 17 editable virtual-list stages. Initial probes found a window from the correct process with an empty provider tree. The same symptom occurred on the standalone menu fix. Enumerating the windows distinguished the titled 640 × 470 application window from the untitled 16 × 16 winit helper, and the correct window exposed the named editor. [Menu provider verification](menus-accessibility.md)
+
+The cold Form run passed eight phases. At 47 ms after the first invalid submit, cached and live UIA focus properties both identified the invalid Title and its Spanish error. At 63 ms NVDA submitted the localized error and separate invalid state to the synthesizer. This run measured software events on Windows. [Form focus verification](form-first-invalid-status.md)
+
 ## Integration snapshot at 06e3b93
 
 Windows and Fedora independently packaged revision `06e3b93cdae53415a30f0d1f3c0aefb3c2675972`. Fedora fetched this public commit into a fresh ext4 checkout. The 165-member Cargo archives matched byte for byte (781,256 bytes, SHA-256 `7d829bc574cc6d0b0e15f0357b4498254c2f9297f6475f1a8b83a934b16ccd7c`). A Windows downstream resolved the extracted manifest, built with Cargo locked and offline in release mode, and passed grouped menu filtering, keyboard selection and host-provided callbacks. A separate application resolved the exact public Git revision, opened a Windows winit software window and rendered all 20 pages, 136 components and the Collection binding. [Public consumer source](https://github.com/recelilious/chrovelleaf/tree/06e3b93cdae53415a30f0d1f3c0aefb3c2675972/examples/consumer)
+
+A separate Windows application extracted that Cargo archive into a fresh directory and resolved it for both the build and normal Rust dependency roles. It enabled the public API and native preferences features, built locked and offline, and exited successfully after rendering 20 distinct families. Their page counts summed to 136 controls and the Collection data check passed. The executable SHA-256 is c7d53991c61a827284c03f8aedecf22e665162f54428a2960d20190b7ba47df6.
+
+An online Windows Cargo publication dry run verified the locked package, compiled the archive and stopped before upload. Its 165-member source archive matched the SHA-256 above. [Cargo publishing guide](https://doc.rust-lang.org/cargo/reference/publishing.html)
 
 Both hosts produced the same 26-member extended bundle (848,441 bytes, SHA-256 `fe2ee3f50abbd88d586da94535e225e2ea4a21894313a19e04597b1351548ffe`). Its embedded crate matched the standalone archive on each host. The extracted workspace test passed on Windows and Fedora, including standalone and workspace-member selection, repeat preparation, modified inputs and compiler/backend dependency role checks. [Extended workspace guide](extended-workspace.md)
 

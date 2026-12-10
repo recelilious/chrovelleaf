@@ -6,6 +6,7 @@ param(
     [ValidateSet('both','browser','native')][string]$Mode = 'both',
     [switch]$ObserveUia,
     [switch]$FormValidation,
+    [switch]$FormEvents,
     [ValidateSet('stock','extended')][string]$FormMode = 'stock',
     [string]$UiaProbe,
     [string]$ReferenceDependencies
@@ -106,6 +107,7 @@ if ($FormValidation) {
     if ($Mode -eq 'both' -or $ObserveUia) { throw 'Select one Form fixture per reader session.' }
     $probe = (Resolve-Path -LiteralPath $UiaProbe).Path
     $command += ' -FormValidation -FormMode {0} -UiaProbe "{1}"' -f $FormMode, $probe
+    if ($FormEvents) { $command += ' -FormEvents' }
     if ($Mode -eq 'browser') {
         $dependencies = (Resolve-Path -LiteralPath $ReferenceDependencies).Path
         $command += ' -ReferenceDependencies "{0}"' -f $dependencies

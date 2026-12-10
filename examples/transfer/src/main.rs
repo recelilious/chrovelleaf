@@ -48,7 +48,10 @@ fn main() -> Result<(), Box<dyn Error>> {
         }
     }
 
-    if args.first().is_some_and(|arg| arg == "--wayland-drag-source") {
+    if args
+        .first()
+        .is_some_and(|arg| arg == "--wayland-drag-source")
+    {
         #[cfg(all(target_os = "linux", feature = "wayland-drag-source"))]
         return wayland_drag::run(&FixtureFiles::new()?);
         #[cfg(not(all(target_os = "linux", feature = "wayland-drag-source")))]
@@ -64,7 +67,13 @@ fn main() -> Result<(), Box<dyn Error>> {
         #[cfg(all(target_os = "linux", feature = "x11-drag-source"))]
         return x11_drag::run(
             &FixtureFiles::new()?,
-            args.iter().any(|arg| arg == "--prefer-link"),
+            if args.iter().any(|arg| arg == "--prefer-copy") {
+                chrovelleaf::transfer::Operation::Copy
+            } else if args.iter().any(|arg| arg == "--prefer-link") {
+                chrovelleaf::transfer::Operation::Link
+            } else {
+                chrovelleaf::transfer::Operation::Move
+            },
             args.iter().any(|arg| arg == "--move-fixtures"),
         );
         #[cfg(not(all(target_os = "linux", feature = "x11-drag-source")))]

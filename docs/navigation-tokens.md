@@ -8,6 +8,10 @@ The controls use the [shared button metrics](button-contract.md) for scaled font
 | --- | --- | --- |
 | `breadcrumb-gap-m` | `6px` | S2 Breadcrumbs.tsx wrapper |
 | `breadcrumb-gap-l` | `9px` | S2 Breadcrumbs.tsx wrapper |
+| `breadcrumb-chevron-m` | `10px` | S2 Chevron.mjs and Chevron.css |
+| `breadcrumb-chevron-l` | `12px` | S2 Chevron.mjs and Chevron.css |
+| `breadcrumb-chevron-gap` | `6.8571px` | S2 spectrum-theme.ts text-to-visual |
+| `breadcrumb-chevron-gap-coarse` | `7.5294px` | S2 spectrum-theme.ts touch text-to-visual |
 | `side-min-width` | `160px` | S2 SideNav.tsx |
 | `side-row-height` | `32px` | S2 SideNav.tsx |
 | `side-indent` | `16px` | S2 SideNav.tsx |

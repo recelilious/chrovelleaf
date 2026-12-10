@@ -196,6 +196,8 @@ const textFieldVerification = (status, observation, windowsOnly = []) => {
 const formReaderEvidence = [
   'Isolated NVDA verified the localized Title error, restored help and the Notes error in pinned Chromium and both packaged Windows modes.',
   'docs/form-validation-reader.md#observed-windows-endpoints',
+  'The prepared Windows adapter publishes validity and the live description in the real editor focus event and preserves repeat, correction and reset behavior.',
+  'docs/form-first-invalid-status.md#observed-focus-and-validity',
 ];
 const formValidationEvidence = (verification, observation) => Object.fromEntries(
   Object.entries(verification).map(([platform, result]) => {
@@ -365,7 +367,8 @@ add({
     theme: spectrum('backgroundColor:', 'Semantic and named-color variants use bold, subtle or outline palettes.')
   },
   Breadcrumbs: {
-    verification: navigationVerification(),
+    verification: navigationVerification(false, ['docs/navigation-verification.md#breadcrumbs-intrinsic-overflow',
+      'Compared the arrow openers, disabled group, Escape focus and Enter after the folder disappears. Measured cold and resized folder keys independently.']),
     size: 'BreadcrumbsStyleProps.size', options: opts('BreadcrumbsStyleProps.isDisabled'),
     states: states('isDisabled isMenu'),
     interaction: action('#useResizeObserver', 'Measures space and collapses ancestor breadcrumbs into an overflow menu while keeping the current item visible.'),
@@ -374,7 +377,8 @@ add({
     theme: spectrum('#isMenu', 'Separators and overflow use the navigation text and action-button treatment.')
   },
   Breadcrumb: part('Breadcrumbs', {
-    verification: navigationVerification(),
+    verification: navigationVerification(false, ['docs/navigation-verification.md#breadcrumbs-intrinsic-overflow',
+      'Compared disabled rows, skipped middle rows in both directions and retained selection across resize.']),
     size: contextualSize('#BreadcrumbsStyleProps', 'Item and separator styling follow the Breadcrumbs size.'),
     states: states('isCurrent isDisabled isHovered isFocusVisible isPressed'),
     interaction: action('#isCurrent', 'Renders the current destination differently from navigable ancestors and participates in overflow rendering.'),

@@ -87,3 +87,50 @@ export async function nestedMenus(browser, origin, output, waitForPaint) {
   }
   return result;
 }
+
+export async function submenuEndpoint(browser, origin) {
+  const page = await browser.newPage({viewport: {width: 640, height: 470}, locale: 'en-US', reducedMotion: 'reduce'});
+  const trigger = page.getByRole('button', {name: 'Document actions'});
+  const move = page.getByRole('menuitem', {name: 'Move document'});
+  const copy = page.getByRole('menuitem', {name: 'Copy document'});
+  const folder = page.getByRole('menuitem', {name: 'Move to folder'});
+  const observations = [];
+  async function step(key, focus, branch = null) {
+    await page.keyboard.press(key);
+    await page.waitForFunction(expected => document.activeElement?.textContent.trim() === expected, focus);
+    observations.push(await page.evaluate(({key, focus}) => {
+      const item = document.activeElement;
+      const menu = item.closest('[role=menu]');
+      const owner = menu && document.getElementById(menu.getAttribute('aria-labelledby'));
+      return {key, focus, role: item.getAttribute('role') ?? item.tagName.toLowerCase(),
+        parentMenu: owner?.textContent.trim() ?? null, actions: window.menuTrace.slice()};
+    }, {key, focus}));
+    if (branch) {
+      assert.equal(await move.getAttribute('aria-expanded'), branch === 'move' ? 'true' : 'false');
+      assert.equal(await copy.getAttribute('aria-expanded'), branch === 'copy' ? 'true' : 'false');
+      assert.equal(observations.at(-1).parentMenu, branch === 'move' ? 'Move document' : 'Copy document');
+    }
+  }
+  try {
+    await page.goto(`${origin}/?submenu-endpoint`);
+    const clipboard = page.getByRole('menuitem', {name: 'Copy to clipboard'});
+    await trigger.focus();
+    await step('ArrowDown', 'Edit document');
+    await step('ArrowDown', 'Move document');
+    await step('ArrowRight', 'Move to folder', 'move');
+    assert.equal(await clipboard.count(), 0);
+    await step('ArrowLeft', 'Move document');
+    await step('ArrowDown', 'Copy document');
+    await step('ArrowRight', 'Copy to clipboard', 'copy');
+    assert.equal(await folder.count(), 0);
+    await step('Escape', 'Copy document');
+    await step('ArrowUp', 'Move document');
+    await step('ArrowRight', 'Move to folder', 'move');
+    await step('Enter', 'Document actions');
+    assert.deepEqual(observations.at(-1).actions, [['action', 'folder']]);
+    assert.equal(await page.getByRole('menu').count(), 0);
+    return observations;
+  } finally {
+    await page.context().close();
+  }
+}
