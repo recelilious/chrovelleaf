@@ -333,6 +333,37 @@ export component NumericStepperRemoval inherits Window {
     }
 }
 
+export component NumericStepperProvider inherits Window {
+    title: "Chrovelleaf number stepper provider";
+    width: 760px;
+    height: 580px;
+    in property <bool> frameless;
+    no-frame: root.frameless;
+    in property <bool> disabled;
+    in-out property <NumericValue> number;
+    out property <bool> editor-focused: amount.has-focus;
+    callback number-event(NumericValue);
+
+    amount := NumberField {
+        x: 16px; y: 40px; width: 240px;
+        label: "Provider amount";
+        enabled: !root.disabled;
+        minimum: 1; maximum: 15; step: 2;
+        value <=> root.number;
+        changed(value) => { root.number-event(value); }
+    }
+
+    FocusScope {
+        x: 16px; y: 120px; width: 240px; height: 32px;
+        accessible-role: button;
+        accessible-label: "After provider amount";
+        Rectangle {
+            background: #d3d3d3;
+            Text { text: "After provider amount"; horizontal-alignment: center; accessible-role: none; }
+        }
+    }
+}
+
 export component NumericMatrix inherits Window {
     width: 760px;
     height: 580px;

@@ -2,6 +2,8 @@ slint::include_modules!();
 
 #[cfg(feature = "fixture")]
 mod fixture;
+#[cfg(feature = "fixture")]
+mod stepper_provider;
 #[cfg(feature = "winit-repeat-probe")]
 mod mixed_winit;
 #[cfg(feature = "winit-repeat-probe")]
@@ -37,6 +39,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .backend_name("winit".into())
         .renderer_name("software".into())
         .select()?;
+    #[cfg(feature = "fixture")]
+    if mode.as_deref().is_some_and(|arg| arg == "--stepper-provider") {
+        let destination = args.next().expect("stepper provider exchange directory");
+        return stepper_provider::run(destination.into(), frameless);
+    }
     #[cfg(feature = "winit-repeat-probe")]
     if mode
         .as_deref()
