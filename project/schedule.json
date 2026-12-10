@@ -2107,9 +2107,10 @@
       "owner": "root",
       "branch": "codex/linked-workspace-cli",
       "needs": ["distribution", "component-index"],
-      "status": "in-progress",
+      "status": "done",
+      "pr": 349,
       "acceptance": "Exercise a real directory junction, reject invalid workspace arguments and verify actual prepared files, delivery status and generated indexes.",
-      "resume": "Reproduce the zero-output success through a Windows directory junction, then check both source bundle profiles."
+      "resume": "Reproduced the silent success through a directory junction. The fixed status and index commands and both extracted workspace profiles passed through linked Windows paths."
     }
   ],
   "reviews": [

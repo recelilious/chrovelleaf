@@ -10,6 +10,8 @@ node --test tools/native-semantics/workspace.test.mjs
 
 The test checks the original bundle, deterministic retry, rejection of changed registry, bundle and prepared files, rejection of an incompatible Cargo version, and the application's build and runtime edges. It creates a standalone app and a two-member workspace with a root lock. It verifies selection by manifest and by package name. It rejects missing member edges, backend features supplied only by a sibling or by the build graph, and a compiler reached only through a runtime proc macro. The test compares each application manifest before and after preparation.
 
+The test runs the extracted command through a directory link. On Windows it uses a junction. It first requires an incomplete preparation command to fail with usage information, then checks the actual prepared sources and Cargo configuration. On Windows with Node 24.19.0, both the standard and fractional Divider bundles passed this sequence using the library archive from `490af7a` and preparation tools from `9c79290`. [Directory link regression](https://github.com/recelilious/chrovelleaf/pull/349)
+
 To build the native test app, extract the bundle in a separate directory and use `stage-external-app.mjs` to create the app or workspace. Set `$outside` to a directory outside the development checkout.
 
 ```powershell
