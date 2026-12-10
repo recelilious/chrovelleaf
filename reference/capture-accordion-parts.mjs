@@ -6,6 +6,7 @@ import {basename, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 import {chromium} from 'playwright';
+import {captureTransition} from './disclosure-transition.mjs';
 import {captureFocus} from './disclosure-focus.mjs';
 import {captureInterruption, validateProfile} from './disclosure-interruption.mjs';
 
@@ -13,7 +14,9 @@ const root = fileURLToPath(new URL('.', import.meta.url));
 const output = resolve(process.argv[2] ?? join(root, 'artifacts/accordion-parts'));
 const [control, profile, mode] = process.argv.slice(3);
 const focus = mode === "--focus";
-assert.ok(mode === undefined || (focus && profile === "disabled-accessory"));
+const initialReduced = mode === "--transition-reduced";
+const transition = mode === "--transition" || initialReduced;
+assert.ok(mode === undefined || (focus && profile === "disabled-accessory") || (transition && profile === "dark-rtl") || (transition && profile === "disabled-accessory"));
 
 const profiled = control !== undefined || profile !== undefined;
 if (profiled) validateProfile(control, profile);
@@ -63,11 +66,12 @@ async function capture() {
   const page = await browser.newPage({
     viewport: {width: 400, height: 230}, deviceScaleFactor: 1, hasTouch: profile === 'coarse',
     colorScheme: profile === 'dark-rtl' ? 'dark' : 'light',
-    reducedMotion: profile === 'reduced-motion' ? 'reduce' : 'no-preference'
+    reducedMotion: profile === 'reduced-motion' || initialReduced ? 'reduce' : 'no-preference'
   });
   const url = new URL('http://127.0.0.1:' + server.address().port);
   if (profiled) url.search = new URLSearchParams({control, profile});
   if (focus) url.searchParams.set("focus", "");
+  if (transition) url.searchParams.set("transition", "");
   await page.goto(url.href);
   const title = page.getByRole('button', {name: 'Details'});
   const key = name => page.keyboard.press(name);
@@ -125,6 +129,14 @@ async function capture() {
   }
 
   await title.waitFor();
+  if (transition) {
+    const samples = await captureTransition(page, initialReduced);
+    await writeFile(join(output, 'transition.json'), JSON.stringify({
+      control, profile, initialReduced, chromium: browser.version(), s2: s2.version, commit: s2.commit,
+      reactAria: aria.version, reactAriaCommit: aria.gitHead, samples
+    }, null, 2) + '\n');
+    return;
+  }
   if (focus) {
     const cases = await captureFocus({page, freezeAt, unfreeze, settle, tabFromBefore});
     await writeFile(join(output, 'focus.json'), JSON.stringify({
