@@ -637,8 +637,8 @@
       "owner": "overlays",
       "branch": "codex/overlay-reduced-motion",
       "status": "in-progress",
-      "pr": null,
-      "resume": "Recheck pinned motion preferences across overlay entry, interruption and exit. Separate browser media preference, host override and platform suppression. The earlier arrow shadow work landed under issue 359."
+      "pr": 400,
+      "resume": "Draft PR 400 compares pinned browser media preferences, native host interruption and Slint platform suppression. The Windows archived candidate settles running overlay motion and keeps the correct focus. Finish projected validation and hand off for root review."
     },
     {
       "id": "collections",

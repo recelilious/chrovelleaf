@@ -201,6 +201,15 @@ cargo build --locked --offline --manifest-path "$evidence/native/app/Cargo.toml"
 
 For Fedora, build separately with `--no-default-features --features wayland` and `--no-default-features --features x11`. Run through the projected-client smoke checker with `--require-exit` and the project desktop mutex. Pass `--frameless` to the Wayland fixture. The native receipt samples Slint state and a software framebuffer. It tracks application behavior at each probe. Physical display presentation requires separate measurement.
 
+The Windows archived consumer recorded the following panel opacity after switching preferences during motion. The opening probe for Dialog switched during the delay. The closing probe switched from a partial fade and used a theme snapshot. In the candidate, the corresponding opening frame contains the panel, and the closing frame has neither panel paint nor backdrop. Both endpoints held when the preference cleared. The baseline strict check rejected the unchanged modal during the delay.
+
+| Application preference update | Dialog before → after | Popover before → after | Tooltip before → after |
+| --- | ---: | ---: | ---: |
+| During entry | 0.00 → 1.00 | 0.12 → 1.00 | 0.11 → 1.00 |
+| During exit | 0.83 → 0.00 | 0.92 → 0.00 | 0.95 → 0.00 |
+
+The separately archived Windows overlays consumer also passed its general and headless suites, Tooltip handover, retained exit paint, and the live Dialog and live Popover regressions. Those runs exercise opening, Escape, focus restoration, pointer routing, reversal, and the zero-sampler-call reduced-motion case.
+
 ## Dialog live exit
 
 `Dialog` keeps its children live during the fade, including their accessibility names, keyboard actions and pointer input. Dismissal releases Tab containment immediately. While focus is still inside, a fresh Escape press is consumed without another close notification when the shortcut is enabled. Auto-repeat and Escape from outside the dialog reach the application. The `restore-focus` callback can run when the children leave the window. Explicit host reduced motion still closes immediately. Keep `Dialog` mounted and bind its `open` property when composing it through a trigger. Alert, custom and fullscreen dialogs keep their existing lifecycle.
