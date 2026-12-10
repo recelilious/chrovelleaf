@@ -2099,6 +2099,17 @@
       "status": "in-progress",
       "acceptance": "Compare inherited line boxes in both directions on Windows and Fedora. Reduce the observed wrapped-label track displacement without regressing single-line metrics or accessibility.",
       "resume": "Start with the four full-size profiles from PR 343 and the seven-pixel offset below the fine top label on Fedora."
+    },
+    {
+      "id": "linked-workspace-cli",
+      "issue": 348,
+      "title": "Run preparation and verification commands through linked directories",
+      "owner": "root",
+      "branch": "codex/linked-workspace-cli",
+      "needs": ["distribution", "component-index"],
+      "status": "in-progress",
+      "acceptance": "Exercise a real directory junction, reject invalid workspace arguments and verify actual prepared files, delivery status and generated indexes.",
+      "resume": "Reproduce the zero-output success through a Windows directory junction, then check both source bundle profiles."
     }
   ],
   "reviews": [

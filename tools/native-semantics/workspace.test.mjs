@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {execFileSync, spawnSync} from 'node:child_process';
 import {appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync,
-  writeFileSync} from 'node:fs';
+  symlinkSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join, resolve} from 'node:path';
 import {test} from 'node:test';
@@ -25,7 +25,9 @@ test('the shipped bundle prepares and verifies independently owned Cargo workspa
   const listing = execFileSync('tar', ['-tf', resolve(bundle)], options).trim().split(/\r?\n/);
   assert.deepEqual(listing.sort(), [...bundledFiles, 'bundle.json'].sort());
   execFileSync('tar', ['-xf', resolve(bundle), '-C', release], options);
-  const cli = join(release, 'tools', 'native-semantics', 'workspace.mjs');
+  const linkedRelease = join(scratch, 'linked release');
+  symlinkSync(release, linkedRelease, 'junction');
+  const cli = join(linkedRelease, 'tools', 'native-semantics', 'workspace.mjs');
   const config = join(prepared, 'cargo-overlay.toml');
   const run = args => execFileSync(process.execPath, [cli, ...args], options);
   function fail(args, message) {
@@ -43,6 +45,7 @@ test('the shipped bundle prepares and verifies independently owned Cargo workspa
     for (const file of entries) manifests.set(join(directory, file), readFileSync(join(directory, file)));
   }
 
+  fail(['prepare'], /Usage: node workspace\.mjs/);
   run(['prepare', prepared, resolve(inputs)]);
   assert.match(readFileSync(join(prepared, 'chrovelleaf-0.1.0/ui/controls/action-bar.slint'), 'utf8'),
     /keep-clipped-accessibility: root\.presented && !root\.shown;/);

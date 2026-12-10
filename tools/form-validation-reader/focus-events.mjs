@@ -2,8 +2,8 @@
 
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {join, resolve} from 'node:path';
-import {pathToFileURL} from 'node:url';
+import {join} from 'node:path';
+import {isMain} from '../is-main.mjs';
 import {reportFormReader} from './report.mjs';
 
 const fields = [
@@ -88,7 +88,7 @@ export function reportFocusEvents(directory, requireAtomic = false) {
   return {client, events: observed};
 }
 
-if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
+if (isMain(import.meta)) {
   const args = process.argv.slice(2);
   const requireAtomic = args[0] === '--require-atomic';
   const directories = requireAtomic ? args.slice(1) : args;

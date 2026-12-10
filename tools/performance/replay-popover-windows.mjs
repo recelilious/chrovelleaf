@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { join } from 'node:path';
+import {isMain} from '../is-main.mjs';
 
 const full = 4095;
 const profiles = ['stock-nominal', 'stock-reduced', 'extended-nominal', 'extended-reduced'];
@@ -243,7 +243,7 @@ export function replayPopoverTrials(fileNames, readFile) {
     }])) };
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+if (isMain(import.meta)) {
   try {
     const [directory, ...extra] = process.argv.slice(2);
     if (!directory || extra.length) throw new Error('Usage: node replay-popover-windows.mjs TRIAL_DIRECTORY');

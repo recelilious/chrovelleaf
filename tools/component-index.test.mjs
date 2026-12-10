@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import {mkdirSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync} from 'node:fs';
+import {execFileSync} from 'node:child_process';
+import {mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, unlinkSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {dirname, join, resolve} from 'node:path';
 import {test} from 'node:test';
@@ -10,6 +11,19 @@ import {readDeliveryStatus, readPublicExports} from './delivery-status.mjs';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = path => readFileSync(join(root, path), 'utf8');
 const json = path => JSON.parse(read(path));
+
+test('linked checkouts run the delivery and index commands', t => {
+  const temp = mkdtempSync(join(tmpdir(), 'chrovelleaf-linked-'));
+  t.after(() => rmSync(temp, {recursive: true, force: true}));
+  const linked = join(temp, 'linked checkout');
+  symlinkSync(root, linked, 'junction');
+  const run = (name, flag) => execFileSync(process.execPath, [join(linked, 'tools', name), flag], {encoding: 'utf8'});
+  const result = JSON.parse(run('delivery-status.mjs', '--json'));
+  assert.equal(result.publicCount, readDeliveryStatus(root, readPublicExports(root)).status.publicCount);
+  assert.match(run('component-index.mjs', '--check'), /Validated docs\/components\.md/);
+  assert.match(run('release-acceptance.mjs', '--check'), /Validated \d+ release acceptance records/);
+});
+
 const rows = markdown => [...markdown.matchAll(/^\| `([\w-]+)` \|/gm)].map(match => match[1]);
 
 test('the checked-in guide reproduces every current upstream control and exact alias', () => {
