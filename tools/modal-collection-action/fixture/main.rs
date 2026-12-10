@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-use slint::platform::{Key, WindowEvent};
+use slint::platform::{Key, PointerEventButton, WindowEvent};
 use slint::{ComponentHandle, ModelRc, Timer, TimerMode, VecModel};
 use std::{
     error::Error,
@@ -61,12 +61,23 @@ fn main() -> Result<(), Box<dyn Error>> {
                 "select" => main.invoke_set_fixture_selection(true),
                 "clear" => main.invoke_set_fixture_selection(false),
                 "focus-copy" => {
-                    main.invoke_focus_selection_origin();
-                    let tab = slint::SharedString::from(char::from(Key::Tab));
-                    for _ in 0..3 {
-                        main.window().dispatch_event(WindowEvent::KeyPressed { text: tab.clone() });
-                        main.window().dispatch_event(WindowEvent::KeyReleased { text: tab.clone() });
-                    }
+                    // Press within Copy and release outside to focus it without invoking.
+                    let button = PointerEventButton::Left;
+                    main.window().dispatch_event(WindowEvent::PointerPressed {
+                        position: slint::LogicalPosition::new(350., 246.),
+                        button,
+                    });
+                    let outside = slint::LogicalPosition::new(1., 1.);
+                    main.window().dispatch_event(WindowEvent::PointerMoved { position: outside });
+                    main.window().dispatch_event(WindowEvent::PointerReleased {
+                        position: outside,
+                        button,
+                    });
+                }
+                "activate-focused" => {
+                    let enter = slint::SharedString::from(char::from(Key::Return));
+                    main.window().dispatch_event(WindowEvent::KeyPressed { text: enter.clone() });
+                    main.window().dispatch_event(WindowEvent::KeyReleased { text: enter });
                 }
                 _ => panic!("unknown fixture request"),
             }

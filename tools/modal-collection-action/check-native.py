@@ -200,6 +200,11 @@ def exercise(process, directory, provider, profile, require_offscreen):
         pending.write_text(operation, encoding="ascii")
         pending.replace(directory / "fixture-request")
 
+    def verify_copy_keyboard(label):
+        before = snapshot()["copies"]
+        request_fixture("activate-focused")
+        app(label, lambda data: data["copies"] == before + 1)
+
     wait("host window", lambda: provider.window(HOST))
     wait("sibling window", lambda: provider.window(SIBLING))
     wait("host foreground", provider.activate)
@@ -217,9 +222,16 @@ def exercise(process, directory, provider, profile, require_offscreen):
                      timeout=1)
             except RuntimeError:
                 assert process.poll() is None
+                before_focus = snapshot()["copies"]
                 request_fixture("focus-copy")
-                focus_source = "directed Tab"
-        focus(COPY)
+                wait("directed focus request consumed", lambda: not (directory / "fixture-request").exists())
+                assert snapshot()["copies"] == before_focus
+                focus_source = "directed pointer"
+        keyboard_only = focus_source == "directed pointer" and not provider.lookup(COPY)["focused"]
+        if keyboard_only:
+            verify_copy_keyboard("keyboard activation before clipping")
+        else:
+            focus(COPY)
         visible = toolbar(details=True)
         assert set(visible) == {COPY, CLEAR, COUNT} and not any(
             item["offscreen"] for item in visible.values()), visible
@@ -241,7 +253,10 @@ def exercise(process, directory, provider, profile, require_offscreen):
                 assert "visible" in item["states"], (name, item)
             else:
                 assert item["offscreenExplicit"] is True, (name, item)
-        assert clipped[COPY]["focused"], clipped
+        if keyboard_only:
+            verify_copy_keyboard("keyboard activation while fully clipped")
+        else:
+            assert clipped[COPY]["focused"], clipped
         for name in (COPY, CLEAR):
             assert all(clipped[name][field] for field in ("enabled", "focusable", "invoke")), clipped
         assert ordinary == provider.lookup(OPEN, details=True), ordinary
@@ -255,7 +270,11 @@ def exercise(process, directory, provider, profile, require_offscreen):
             return current if all(not item["offscreen"] for item in current.values()) else None
 
         reversed_nodes = wait("retained toolbar re-entered", reentered)
-        focus(COPY)
+        if keyboard_only:
+            verify_copy_keyboard("keyboard activation after re-entry")
+        else:
+            focus(COPY)
+
         def at_original_bounds():
             current = reentered()
             return current and all(item["bounds"] == visible[name]["bounds"] for name, item in current.items())
@@ -276,6 +295,7 @@ def exercise(process, directory, provider, profile, require_offscreen):
         removed_response = provider.request("before-clipping", "invoke")
         assert_counter("held Copy was stale after the second dismissal", before_held + 1)
         clipping = {"before": visible, "at": clipped, "exitMs": sample["exitMs"], "focusSource": focus_source,
+                    "providerFocusConfirmed": not keyboard_only,
                     "ordinaryButton": ordinary, "afterReversal": reversed_nodes,
                     "heldInvoke": {"exitMs": held_sample["exitMs"], "response": held_response,
                                    "copiesBefore": before_held, "copiesAfter": before_held + 1,

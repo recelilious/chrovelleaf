@@ -22,8 +22,6 @@ export component MainWindow inherits Window {
     private property <int> selected-count;
     private property <bool> instant-entry: true;
 
-    public function focus-selection-origin() { origin.focus(); }
-
     public function set-fixture-selection(selected: bool) {
         if (selected) {
             if (!root.presented) { root.instant-entry = true; }
