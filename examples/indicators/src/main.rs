@@ -243,6 +243,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .global::<ChrovelleafTheme>()
         .set_coarse_input(args.iter().any(|arg| arg == "--coarse"));
     window.set_stationary(args.iter().any(|arg| arg == "--reduced-motion"));
+    if args.iter().any(|arg| arg == "--wrapped-label-semantics") {
+        window.set_frameless(true);
+    }
     let mut samples = samples();
     if args.iter().any(|arg| arg == "--smoke") {
         window.set_compact(true);

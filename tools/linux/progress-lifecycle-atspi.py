@@ -67,6 +67,7 @@ def main():
         runtime = Path(directory)
         args.expected = runtime / "expected.json"
         if args.wrapped_labels:
+            args.client.append("--wrapped-label-semantics")
             rules = [{"name": name, "count": count} for name, count in WRAPPED_LABEL_COUNTS.items()]
             rules += [{**rule, "role": "progress-bar", "requiredStates": ["visible", "showing"]} for rule in rules]
             callback = inspect_wrapped
