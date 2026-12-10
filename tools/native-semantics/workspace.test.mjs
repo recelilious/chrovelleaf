@@ -64,10 +64,10 @@ test('the shipped bundle prepares and verifies independently owned Cargo workspa
 
   const audit = JSON.parse(readFileSync(join(release, 'bundle.json'), 'utf8'));
   const upstreamNotice = join(prepared, 'vendor', 'accesskit-0.25.2', 'LICENSE.chromium');
-  const originalNotice = readFileSync(upstreamNotice);
+  const originalUpstreamNotice = readFileSync(upstreamNotice);
   appendFileSync(upstreamNotice, 'changed AccessKit notice');
   assert.throws(() => verifyPreparedAccessKitNotices(prepared), /accesskit\/LICENSE.chromium/);
-  writeFileSync(upstreamNotice, originalNotice);
+  writeFileSync(upstreamNotice, originalUpstreamNotice);
   const modified = join(scratch, 'modified-archives');
   cpSync(resolve(inputs), modified, {recursive: true});
   appendFileSync(join(modified, audit.sources[0].file), 'changed input');
