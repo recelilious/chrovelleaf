@@ -51,7 +51,9 @@ Use a clean checkout at the archive's exact source revision. With the release to
 node tools/distribution/reproduce.mjs /path/to/frozen-checkout /path/to/chrovelleaf-0.1.0.crate
 ```
 
-The verifier uses the frozen checkout's inventory audit on both the retained archive and a fresh package. It compares every byte, including Cargo-generated metadata, checks the complete per-file reports and reads the archive produced by `cargo publish --locked --dry-run --registry crates-io` from an isolated target. Successful stdout is a JSON receipt with the revision, digest, byte and member counts, Cargo version and host platform. A mismatch or incomplete dry run exits unsuccessfully. Downstream rendering and platform CI results have separate verification records.
+The verifier audits the retained archive and a fresh package using the frozen checkout. It compares every byte, including Cargo-generated metadata, checks the complete per-file reports and reads the archive produced by `cargo publish --locked --dry-run --registry crates-io` from an isolated target. A successful run prints a JSON receipt with the revision, digest, byte and member counts, Cargo version and host platform.
+
+If a packaged source contains CRLF or mixed endings where Git specifies LF, use a fresh checkout at the same revision. Git can report a clean working tree after normalizing line endings while Cargo still packages the on-disk bytes. The online check also fails if Cargo reports a yanked dependency, even when compilation succeeds. For a historical package, use the [source audit](#reproduce-the-source-audit) to check its original inventory independently of current registry warnings.
 
 
 The verifier uses separate temporary directories for the source audit and registry dry run. An inherited Cargo target root can contain a long workspace path on Windows. The package auditor allocates its own isolated targets in the host temporary directory, including when it checks an older candidate. At `4afdc7c`, the independent rebuild and Cargo dry run reproduced all 770,608 bytes of the 165-member crate under the same Windows temporary root where a nested 272-character linker path had failed.

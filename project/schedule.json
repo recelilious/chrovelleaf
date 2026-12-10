@@ -351,7 +351,7 @@
       "issue": 11,
       "title": "Audit licenses, platform coverage and clean downstream distribution",
       "owner": "root",
-      "branch": "codex/combined-archive-checks",
+      "branch": "codex/release-replay",
       "needs": [
         "families",
         "linux",
@@ -392,9 +392,9 @@
         "colorwheel-continuous-ramp"
       ],
       "status": "in-progress",
-      "pr": 295,
+      "pr": 357,
       "acceptance": "Audit packaged sources and third-party material, validate a standalone consumer on all target platforms, record known differences and release readiness.",
-      "resume": "Preview 7 is public. Both signed 93-entry plans for 06e3b93 completed. Four Linux client routes and two Apple compile targets passed. PR 344 replaced the yanked dependencies. Rebuild the post-merge candidate including the optional Divider renderer and review all new platform gaps."
+      "resume": "Preview 7 is public. The source and both workspace profiles match across hosts at 490af7a. Its Windows consumer mounted 136 controls across 20 pages and verified Collection. Check both signed 94-entry plans and the Fedora consumer. Reject stale text checkouts and withdrawn packages during online release verification."
     },
     {
       "id": "press",
@@ -2072,8 +2072,9 @@
       "branch": "codex/switch-desktop-tail",
       "needs": ["windows-desktop-performance"],
       "status": "in-progress",
+      "pr": 347,
       "acceptance": "Attribute long callback gaps with scheduler and rendering-stage evidence. Measure normal mixed interaction and 576 controls at 8 ms intervals. Compare CPU, distinct desktop updates and tail gaps while preserving motion, pointer behavior and UI Automation.",
-      "resume": "Reproduce the archived stress trial with the same DXGI marker observer. Trace thread activity from posting to presentation before evaluating redundant redraws or rendering reuse."
+      "resume": "PR 347 replayed the 156.959 ms gap and 36 comparison runs. The experiment lost 29 desktop updates and stayed private. The historical delay remains unattributed. Collect scheduler evidence if it recurs."
     },
     {
       "id": "release-serde-refresh",
@@ -2096,9 +2097,10 @@
       "needs": [
         "indicator-label-geometry"
       ],
-      "status": "in-progress",
+      "status": "done",
+      "pr": 355,
       "acceptance": "Compare inherited line boxes in both directions on Windows and Fedora. Reduce the observed wrapped-label track displacement without regressing single-line metrics or accessibility.",
-      "resume": "Start with the four full-size profiles from PR 343 and the seven-pixel offset below the fine top label on Fedora."
+      "resume": "Replayed 320 raster samples and 276 label placements per client. Maximum wrapped track offset was one pixel on Windows and three on both WSLg clients. See the indicator verification guide for font metrics and the frameless Wayland accessibility replay."
     },
     {
       "id": "linked-workspace-cli",
@@ -2143,7 +2145,8 @@
         182,
         176,
         189,
-        201
+        201,
+        221
       ]
     },
     {
@@ -2162,7 +2165,8 @@
         93,
         151,
         11,
-        155
+        155,
+        340
       ]
     },
     {
@@ -2181,7 +2185,8 @@
         180,
         190,
         202,
-        204
+        204,
+        220
       ]
     }
   ]
