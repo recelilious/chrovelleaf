@@ -316,8 +316,8 @@
       "issue": 10,
       "title": "Deliver remaining native control families and performance evidence",
       "owner": "root",
-      "branch": "codex/schedule-picker-validation",
-      "pr": 407,
+      "branch": "codex/schedule-picker-viewport",
+      "pr": null,
       "needs": [
         "coverage",
         "divider",
@@ -345,7 +345,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Split the remaining surface into dependency-ordered family PRs, match public behavior, provide examples and local verification per control; collect frame, latency, scrolling and idle evidence.",
-      "resume": "PR 407 separates the default validation gap in #406 from immediate bounds and calendar layout results. The acceptance index covers all 137 imports. Update it after reviewing the dates owner’s paired traces."
+      "resume": "Track the matched-anchor and constrained viewport comparisons in #411 separately from the completed validation timing work in #406."
     },
     {
       "id": "release",
@@ -2280,7 +2280,21 @@
       ],
       "status": "done",
       "acceptance": "Compare default and immediate validation across single and range picker anchors and popup clocks. Verify error visibility, accessible state, commit, cancellation and recovery against pinned Chromium on Windows and both WSLg protocols.",
-      "resume": "PR 410 verified 120 validation and 39 bounds states per client on Windows and both WSLg paths. Track constrained range popup layout and spoken clock errors under #10."
+      "resume": "PR 410 verified 120 validation and 39 bounds states per client on Windows and both WSLg paths. Track constrained range popup layout in #411 and spoken clock errors under #10."
+    },
+    {
+      "id": "picker-clock-viewport",
+      "issue": 411,
+      "title": "Keep range picker clocks reachable in a height-constrained popover",
+      "owner": "dates",
+      "branch": "codex/picker-clock-viewport",
+      "pr": null,
+      "needs": [
+        "picker-validation-timing"
+      ],
+      "status": "in-progress",
+      "acceptance": "Compare equal anchor positions and constrained heights with pinned Chromium. Verify visible and reachable range clocks through focus, pointer input, scrolling and error transitions on the packaged Windows and WSLg clients.",
+      "resume": "Reproduce the 720 by 650 capture from PR 410. Separate fixture placement from viewport handling, test both flipping directions and rerun timing and bounds checks."
     }
   ],
   "reviews": [
