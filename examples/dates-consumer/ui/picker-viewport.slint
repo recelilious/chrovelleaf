@@ -4,13 +4,14 @@ import { ChrovelleafTheme, DateGranularity, DateHourCycle, DateLocale, DateOrder
 
 export component PickerViewportExample inherits Window {
     preferred-width: 720px;
-    preferred-height: 650px;
+    preferred-height: root.viewport-height;
     min-width: 0px;
     min-height: 0px;
     title: "Picker clock viewport";
     background: white;
 
     in property <bool> range: true;
+    in property <length> viewport-height: 650px;
     in property <length> anchor-top: 48px;
     in property <bool> flip: true;
     in property <bool> invalid;

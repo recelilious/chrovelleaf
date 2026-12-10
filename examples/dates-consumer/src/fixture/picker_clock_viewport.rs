@@ -9,8 +9,12 @@ use serde_json::json;
 use slint::platform::WindowEvent;
 use slint::{ComponentHandle, LogicalPosition, LogicalSize};
 use std::{
+    cell::Cell,
     fs,
+    future::poll_fn,
     path::{Path, PathBuf},
+    rc::Rc,
+    task::Poll,
     time::Duration,
 };
 
@@ -122,94 +126,138 @@ fn set_values(app: &PickerViewportExample, valid: bool) {
     settle();
 }
 
-fn verify(app: &PickerViewportExample, output: &Path, isolated: bool) {
-    ISOLATED.set(isolated);
+fn verify_case(app: &PickerViewportExample, output: &Path, name: &str, range: bool) -> Value {
     let window = app.window();
+    set_values(app, true);
+    show(app);
+    let mut trace = Results::new();
+    trace.insert("opened".into(), snap(app));
+    set_values(app, false);
+    trace.insert("error".into(), snap(app));
+    capture(window, output, &format!("{name}-error"), app.get_surface());
+    set_values(app, true);
+    trace.insert("repair".into(), snap(app));
+    trace.insert("firstTab".into(), json!(traverse(app, 0, false)));
+    if range {
+        trace.insert("secondTab".into(), json!(traverse(app, 1, false)));
+        trace.insert("firstBacktab".into(), json!(traverse(app, 0, true)));
+    }
+    app.set_invalid(true);
+    settle();
+    trace.insert("focusedError".into(), snap(app));
+    app.set_invalid(false);
+    settle();
+    trace.insert("focusedRepair".into(), snap(app));
+    key(window, Key::Escape);
+    trace.insert("closed".into(), snap(app));
+    key(window, Key::Return);
+    let reopened = snap(app);
+    assert!(app.get_open(), "Escape restores the trigger");
+    trace.insert("reopened".into(), reopened);
+    let surface = app.get_surface();
+    window.dispatch_event(WindowEvent::PointerScrolled {
+        position: LogicalPosition::new(
+            surface.x + surface.width - 24.0,
+            surface.y + 60.0_f32.min(surface.height / 2.0),
+        ),
+        delta_x: 0.0,
+        delta_y: -800.0,
+    });
+    settle();
+    trace.insert("wheel".into(), snap(app));
+    capture(window, output, &format!("{name}-wheel"), app.get_surface());
+    let mut hits = Vec::new();
+    for (index, label) in names(app).iter().enumerate() {
+        let Some(target) =
+            element(app, &format!("{label}, Hour")).filter(|rect| within(rect, &app.get_surface()))
+        else {
+            hits.push(Value::Null);
+            continue;
+        };
+        let at = center(target);
+        pointer(window, at, true);
+        pointer(window, at, false);
+        key(
+            window,
+            if index == 0 {
+                Key::UpArrow
+            } else {
+                Key::DownArrow
+            },
+        );
+        hits.push(snap(app));
+    }
+    trace.insert("pointer".into(), json!(hits));
+    window.dispatch_event(WindowEvent::PointerScrolled {
+        position: LogicalPosition::new(
+            surface.x + surface.width - 24.0,
+            surface.y + 60.0_f32.min(surface.height / 2.0),
+        ),
+        delta_x: 0.0,
+        delta_y: 800.0,
+    });
+    settle();
+    trace.insert("wheelUp".into(), snap(app));
+    key(window, Key::Escape);
+    json!(trace)
+}
+
+fn write_results(output: &Path, traces: Results, isolated: bool, scale: f32) {
+    fs::write(output.join("picker-clock-viewport.json"), serde_json::to_vec_pretty(&json!({"platform": std::env::consts::OS,
+        "backend": if isolated { "testing-software" } else { "winit-software" }, "scale": scale, "traces": traces})).unwrap()).unwrap();
+}
+
+fn make_case(
+    range: bool,
+    height: f32,
+    anchor: f32,
+    flip: bool,
+) -> Result<PickerViewportExample, slint::PlatformError> {
+    let app = PickerViewportExample::new()?;
+    app.set_viewport_height(height);
+    app.set_range(range);
+    app.set_anchor_top(anchor);
+    app.set_flip(flip);
     app.set_lower(time(2, 28, 9, 30, 0));
     app.set_upper(time(2, 29, 17, 45, 0));
-    let mut traces = Results::new();
-    for (name, range, height, anchor, flip) in CASES {
-        let logical = LogicalSize::new(720.0, height);
-        window.set_size(logical);
-        window.dispatch_event(WindowEvent::Resized { size: logical });
-        app.set_range(range);
-        app.set_anchor_top(anchor);
-        app.set_flip(flip);
-        set_values(app, true);
-        show(app);
-        let mut trace = Results::new();
-        trace.insert("opened".into(), snap(app));
-        set_values(app, false);
-        trace.insert("error".into(), snap(app));
-        capture(window, output, &format!("{name}-error"), app.get_surface());
-        set_values(app, true);
-        trace.insert("repair".into(), snap(app));
-        trace.insert("firstTab".into(), json!(traverse(app, 0, false)));
-        if range {
-            trace.insert("secondTab".into(), json!(traverse(app, 1, false)));
-            trace.insert("firstBacktab".into(), json!(traverse(app, 0, true)));
+    app.show()?;
+    Ok(app)
+}
+
+async fn wait_for_window(app: &PickerViewportExample, logical: LogicalSize) {
+    // Wait for the compositor to apply the actual window size before testing
+    // that viewport. A synthetic resize only changes Slint's layout.
+    app.window().set_size(logical);
+    for attempt in 0..50 {
+        let ready = Rc::new(Cell::new(false));
+        let mut started = false;
+        poll_fn(|context| {
+            if ready.get() {
+                return Poll::Ready(());
+            }
+            if !started {
+                started = true;
+                let ready = ready.clone();
+                let wake = context.waker().clone();
+                slint::Timer::single_shot(
+                    Duration::from_millis(if attempt == 0 { 120 } else { 20 }),
+                    move || {
+                        ready.set(true);
+                        wake.wake();
+                    },
+                );
+            }
+            Poll::Pending
+        })
+        .await;
+        if app.window().size().to_logical(app.window().scale_factor()) == logical {
+            return;
         }
-        app.set_invalid(true);
-        settle();
-        trace.insert("focusedError".into(), snap(app));
-        app.set_invalid(false);
-        settle();
-        trace.insert("focusedRepair".into(), snap(app));
-        key(window, Key::Escape);
-        trace.insert("closed".into(), snap(app));
-        key(window, Key::Return);
-        let reopened = snap(app);
-        assert!(app.get_open(), "Escape restores the trigger");
-        trace.insert("reopened".into(), reopened);
-        let surface = app.get_surface();
-        window.dispatch_event(WindowEvent::PointerScrolled {
-            position: LogicalPosition::new(
-                surface.x + surface.width - 24.0,
-                surface.y + 60.0_f32.min(surface.height / 2.0),
-            ),
-            delta_x: 0.0,
-            delta_y: -800.0,
-        });
-        settle();
-        trace.insert("wheel".into(), snap(app));
-        capture(window, output, &format!("{name}-wheel"), app.get_surface());
-        let mut hits = Vec::new();
-        for (index, label) in names(app).iter().enumerate() {
-            let Some(target) = element(app, &format!("{label}, Hour"))
-                .filter(|rect| within(rect, &app.get_surface()))
-            else {
-                hits.push(Value::Null);
-                continue;
-            };
-            let at = center(target);
-            pointer(window, at, true);
-            pointer(window, at, false);
-            key(
-                window,
-                if index == 0 {
-                    Key::UpArrow
-                } else {
-                    Key::DownArrow
-                },
-            );
-            hits.push(snap(app));
-        }
-        trace.insert("pointer".into(), json!(hits));
-        window.dispatch_event(WindowEvent::PointerScrolled {
-            position: LogicalPosition::new(
-                surface.x + surface.width - 24.0,
-                surface.y + 60.0_f32.min(surface.height / 2.0),
-            ),
-            delta_x: 0.0,
-            delta_y: 800.0,
-        });
-        settle();
-        trace.insert("wheelUp".into(), snap(app));
-        key(window, Key::Escape);
-        traces.insert(name.into(), json!(trace));
     }
-    fs::write(output.join("picker-clock-viewport.json"), serde_json::to_vec_pretty(&json!({"platform": std::env::consts::OS,
-        "backend": if isolated { "testing-software" } else { "winit-software" }, "scale": window.scale_factor(), "traces": traces})).unwrap()).unwrap();
+    panic!(
+        "window did not resize to {logical:?}, actual size {:?}",
+        app.window().size()
+    );
 }
 
 pub fn run(output: PathBuf, isolated: bool) -> Result<(), slint::PlatformError> {
@@ -224,19 +272,32 @@ pub fn run(output: PathBuf, isolated: bool) -> Result<(), slint::PlatformError> 
         )))
         .unwrap();
     }
-    let app = PickerViewportExample::new()?;
-    app.show()?;
     if isolated {
-        verify(&app, &output, true);
+        ISOLATED.set(true);
+        let mut traces = Results::new();
+        for (name, range, height, anchor, flip) in CASES {
+            let app = make_case(range, height, anchor, flip)?;
+            app.window().dispatch_event(WindowEvent::Resized {
+                size: LogicalSize::new(720.0, height),
+            });
+            traces.insert(name.into(), verify_case(&app, &output, name, range));
+            app.hide()?;
+        }
+        write_results(&output, traces, true, 1.0);
         return Ok(());
     }
-    let weak = app.as_weak();
-    slint::Timer::single_shot(Duration::from_millis(120), move || {
-        slint::invoke_from_event_loop(move || {
-            verify(&weak.unwrap(), &output, false);
-            slint::quit_event_loop().unwrap();
-        })
-        .unwrap();
-    });
-    slint::run_event_loop()
+    slint::spawn_local(async move {
+        let mut traces = Results::new();
+        for (name, range, height, anchor, flip) in CASES {
+            let app = make_case(range, height, anchor, flip).unwrap();
+            wait_for_window(&app, LogicalSize::new(720.0, height)).await;
+            assert_eq!(app.window().scale_factor(), 1.0);
+            traces.insert(name.into(), verify_case(&app, &output, name, range));
+            app.hide().unwrap();
+        }
+        write_results(&output, traces, false, 1.0);
+        slint::quit_event_loop().unwrap();
+    })
+    .map_err(|error| error.to_string())?;
+    slint::run_event_loop_until_quit()
 }
