@@ -42,4 +42,4 @@ Both WSLg clients exposed clipped nodes as visible without showing. The Wayland 
 
 Chromium UIA raised `ElementNotAvailableException` for the stale Copy Invoke after dismissal. Stock and extended Slint UIA raised `ElementNotEnabledException`. The AT-SPI probes reported “The application no longer exists” for the stale action while the fixture was still running. Those failed calls delivered no callbacks.
 
-These observations cover software-rendered development builds on Win32 and the two WSLg protocols. Physical Linux desktops, macOS and screen-reader speech were outside this comparison.
+These observations cover software-rendered development builds on Win32 and the two WSLg protocols. Physical Linux desktops, macOS and screen-reader speech were outside this comparison. [Archive and per-provider receipt](../research/action-bar-offscreen-16e6009.json)

@@ -1,0 +1,95 @@
+{
+  "issue": 220,
+  "stockWindows": {
+    "sourceRevision": "055c014b0218e7dfb3de0cd3773324880f0abb6e",
+    "archiveSha256": "ed7d126185e1f509d09e3b016382ab170ce84324f61536de46582e9393264234",
+    "receiptSha256": "31b74014cba9508bf061825530986ca3c191be6f5eb22352c2a3c166ed6e1027",
+    "fullyClippedButtonsPresent": false,
+    "heldInvokeDelivered": true,
+    "staleInvoke": "System.Windows.Automation.ElementNotEnabledException"
+  },
+  "runtimeArchive": {
+    "sourceRevision": "16e6009e3b031d35467673f3e2fb763a42fb4760",
+    "sha256": "4e779905e0e356fedc948c49194c1b487d3a8bf94b01fffd20a5f1b705ec9742",
+    "members": 173
+  },
+  "extendedBundle": {
+    "sha256": "e8d6ec2fff3224c062fb924995129cf860366dd927957c8ce7fe44de1793dec8",
+    "preparedSha256": "e30548f403c79dad327c01781f8dc447c0dae46f025b86129ad793c816484f5f",
+    "members": 31,
+    "registryInputs": 9
+  },
+  "noticeVerification": {
+    "sha256": "9b939de0cf7f650b8d5fd7239db50fc14d95aa97cee3b9aa12a71b08ad024054",
+    "identicalReplica": true,
+    "accessKitPackages": 4,
+    "noticesPerPackage": 3,
+    "mutatedNoticeRejected": true
+  },
+  "chromium": {
+    "version": "141.0.7390.37",
+    "animationSampleMs": 150,
+    "staleInvoke": "ElementNotAvailableException",
+    "receiptSha256": "75d49b2f0c265edef230ea611c83dd1a36f96034f056566cc0f898e6ac1af84c"
+  },
+  "renderedComparison": {
+    "frames": 16,
+    "logicalSize": [
+      424,
+      344
+    ],
+    "scale": 1,
+    "byteIdentical": true
+  },
+  "provider": [
+    {
+      "protocol": "windows",
+      "provider": "UI Automation",
+      "receiptSha256": "21ef98e5bfc0b6ffa69c03462ab08b464fc3a1d504505c34d49f7ca8bddb8e42",
+      "sampleWallMs": 19202,
+      "animationSlowdown": 128,
+      "copyTopBeyondClipLogicalPx": 7.0,
+      "copyReportsInitialAndRetainedFocus": true,
+      "restAndReversalExposeSameNodes": true,
+      "heldInvokeDelivered": true,
+      "staleInvoke": "ElementNotEnabledException",
+      "modalCloseOrdersVerified": 2
+    },
+    {
+      "protocol": "wayland",
+      "provider": "AT-SPI",
+      "receiptSha256": "820ba8dee06424dc6eb9e49f37beabb0b4e89743370be33757a596ae676ef4a4",
+      "sampleWallMs": 19244,
+      "animationSlowdown": 128,
+      "copyTopBeyondClipLogicalPx": 7,
+      "copyReportsInitialAndRetainedFocus": true,
+      "restAndReversalExposeSameNodes": true,
+      "heldInvokeDelivered": true,
+      "staleInvoke": "The application no longer exists",
+      "modalCloseOrdersVerified": 2
+    },
+    {
+      "protocol": "x11",
+      "provider": "AT-SPI",
+      "receiptSha256": "fae589c806e6959d7f81f8347e34301d335cb153d497a3d63874b87014e5bd93",
+      "sampleWallMs": 19211,
+      "animationSlowdown": 128,
+      "copyTopBeyondClipLogicalPx": 7,
+      "copyReportsInitialAndRetainedFocus": true,
+      "restAndReversalExposeSameNodes": true,
+      "heldInvokeDelivered": true,
+      "staleInvoke": "The application no longer exists",
+      "modalCloseOrdersVerified": 2
+    }
+  ],
+  "xwaylandEarlierFailure": {
+    "observation": "Copy focus was not observed after GrabFocus returned success",
+    "strictPass": false
+  },
+  "xwaylandDiagnostics": {
+    "directedInputReceiptSha256": "c5d33bf975193e46c45909534110ad2f78ca0e188c94f136fa8b835c78eca9b8",
+    "explicitDiagnosticReceiptSha256": "1772ddf11b9c2a1dda7c008ee3764c68be87a7c6384c01ab0f2b0e0f2c0fc015",
+    "countedAsProviderFocus": false
+  },
+  "ordinaryWindowsExplicitOffscreen": null
+}
