@@ -47,4 +47,6 @@ Win32 passed all four profiles at scale 2. The ordinary and empty-palette frames
 
 The existing `button-pending-arc` consumer and Chromium comparator also passed on the matched Win32 candidate in both densities. The fine and coarse sampling runs still showed the caption at 966 ms and captured the arc at 1126 and 1146 ms respectively. Each density checked 297 moving arcs, 216 forced paint samples and the missing-role transition back to a running arc.
 
+WSLg Wayland passed all four profiles and the steady comparisons at scale 2. The probe connected through a private runtime alias to the WSLg Wayland socket, and each native receipt recorded a configured toplevel committing a software buffer. The candidate arc was still absent at 794–815 ms and present at 1362–1385 ms. It passed the same partial-palette fallback and running restoration checks.
+
 The locked browser supplies complete system palettes. Missing-role cases are native-only host inputs. The native standalone SegmentedControlItem is exercised in the external example. Platform checks cover Win32 and WSLg with software rendering. Live system contrast themes, macOS, physical Linux desktops and screen reader speech were outside this comparison.
