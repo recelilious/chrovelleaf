@@ -20,6 +20,23 @@ The action family is imported from `@chrovelleaf`. It uses the S2 1.8.2 and Spec
 
 The model-based groups let the Slint library own keyboard focus, disabled skips, accessible children and layout when rows change. Bulk selection owners also provide localized count text and choose the ActionBar's placement in their scroll container. Form submission, rich React slots, browser context menus and browser tab/window management belong to their respective host. The native routing callback supplies modifier flags and leaves all destination policy to the embedding application.
 
+## Action system palette contract
+
+The [action palette task](https://github.com/recelilious/chrovelleaf/issues/384) compares each layer with [S2 1.8.2](https://github.com/adobe/react-spectrum/tree/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2/src). Use the effective `ChrovelleafTheme` colors. Keep the existing public inputs, geometry and callback order.
+
+| Source and state | Expected forced-color paint |
+| --- | --- |
+| `ActionButton.tsx` and `ToggleButton.tsx`, unselected | ButtonText over ButtonFace, including quiet and static colors. The icon follows the text. Check the Highlight keyboard outline separately. |
+| Selected toggle | HighlightText over Highlight. Emphasis keeps this pair. A disabled toggle uses GrayText over ButtonFace even when selected. |
+| `ActionButtonGroup.tsx` and `ToggleButtonGroup.tsx` | Apply the same rules to each child. Check compact shared edges, disabled skips, roving focus and single and multiple selection. |
+| `SegmentedControl.tsx` | Unselected items use ButtonText or disabled GrayText. A selected item uses HighlightText on a Highlight marker. A **disabled selected** item keeps HighlightText and uses GrayText for both the marker fill and border. |
+| `CloseButton.tsx` | Check the Cross against ButtonText or GrayText, the focus outline against Highlight and the hover background independently. |
+| `ActionBar.tsx` | The 1 px outline uses ButtonBorder even on an emphasized bar. Check the surface, count, close affordance and grouped actions during entrance and exit. |
+
+The disabled distinction was observed in Chromium 141 at DPR 2 with the locked `reference/actions-fixture.jsx` in both schemes. Initially the disabled first segment is selected. Selecting **Few** moves the marker and changes the disabled label to GrayText. In the same window the selected disabled toggle keeps GrayText throughout. Check rendered pixels alongside computed styles. Chromium aliases some roles, so supply distinct colors in the native tests.
+
+Test removal of each required color while focused, pressed and pending. Preserve readable ordinary or static paint when the foreground and its backing cannot form a complete pair. Keep the [pending arc fallback](https://github.com/recelilious/chrovelleaf/blob/main/docs/button-pending-arc.md#incomplete-forced-color-palettes) visible. Restoring a palette must preserve the delay, rotation, selection, focus and marker position without firing an action. Include light and dark, both input densities, RTL, reduced motion and a mid-slide reversal. Compare Link and LinkButton as unchanged controls.
+
 ## Link system palette contract
 
 The pinned `src/Link.tsx` specifies LinkText for the foreground and Highlight for the focus outline in forced colors. Compare both the computed styles and painted text, underline and outline with Chromium. Check inline and standalone links, both variants, static colors and both color schemes. Inline links keep their underline. A quiet standalone link reveals it on hover or visible keyboard focus.
