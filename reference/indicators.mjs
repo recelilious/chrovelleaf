@@ -11,6 +11,7 @@ import {captureProgressLifecycle} from './progress-lifecycle.mjs';
 const root = fileURLToPath(new URL('.', import.meta.url));
 const output = resolve(process.argv[2] ?? join(root, 'artifacts', 'indicators'));
 const font = process.argv[3] ?? 'Segoe UI';
+const forced = process.argv[4] === '--forced';
 await mkdir(output, {recursive: true});
 const load = async file => JSON.parse(await readFile(join(root, file), 'utf8'));
 const {s2} = await load('../research/upstreams.json');
@@ -38,7 +39,10 @@ const server = createServer((request, response) => {
 server.listen(0, '127.0.0.1');
 await once(server, 'listening');
 const origin = `http://127.0.0.1:${server.address().port}`;
-const profiles = {
+const profiles = forced ? {
+  forced: {colorScheme: 'light', forcedColors: 'active'},
+  'forced-coarse': {colorScheme: 'light', forcedColors: 'active', hasTouch: true}
+} : {
   light: {colorScheme: 'light'}, dark: {colorScheme: 'dark'},
   coarse: {colorScheme: 'light', hasTouch: true}, reduced: {reducedMotion: 'reduce'}
 };
@@ -55,6 +59,9 @@ try {
     const page = await context.newPage();
     await page.goto(origin);
     await page.addStyleTag({content: `:root { --s2-font-family-sans: ${JSON.stringify(font)}; }`});
+    if (forced) {
+      await page.addStyleTag({content: '#app > div { margin-block: 4px; }'});
+    }
     await page.getByRole('meter').first().waitFor();
     await page.evaluate(() => {
       const probe = document.createElement('div');
@@ -73,6 +80,18 @@ try {
     await inspector.detach();
     const report = await page.evaluate(phases => {
       const cases = {};
+      const forced = matchMedia('(forced-colors: active)').matches;
+      const palette = {};
+      if (forced) {
+        const probe = document.createElement('span');
+        probe.style.forcedColorAdjust = 'none';
+        document.body.append(probe);
+        for (const role of ['Canvas', 'CanvasText', 'ButtonFace', 'ButtonText', 'ButtonBorder', 'Background', 'Highlight', 'GrayText']) {
+          probe.style.color = role;
+          palette[role] = getComputedStyle(probe).color;
+        }
+        probe.remove();
+      }
       const glyphs = document.createElement('canvas').getContext('2d');
       const fontBox = element => {
         const style = getComputedStyle(element);
@@ -153,6 +172,12 @@ try {
           value: element.getAttribute('aria-valuenow'), valueText: element.getAttribute('aria-valuetext'),
           origin: [bounds.x, bounds.y], size: rect(element).slice(2),
           track: rect(track), trackColor: color(track), fillColor: color(fill),
+          ...(forced && {backdrop: getComputedStyle(wrapper).backgroundColor,
+            outline: svg
+              ? {color: color(svg.firstElementChild), width: getComputedStyle(svg.firstElementChild).strokeWidth,
+                trackStroke: getComputedStyle(track).strokeWidth}
+              : {color: getComputedStyle(track).outlineColor, width: getComputedStyle(track).outlineWidth,
+                style: getComputedStyle(track).outlineStyle, offset: getComputedStyle(track).outlineOffset}}),
           radius: svg ? getComputedStyle(track).r : null,
           stroke: svg ? getComputedStyle(fill).strokeWidth : null,
           labels: labels.map(label => ({text: label.textContent, rect: rect(label),
@@ -164,12 +189,40 @@ try {
           duration: animations.map(animation => animation.effect.getTiming().duration), frames
         });
       }
-      return {ambient, pointerFine: matchMedia('(pointer: fine)').matches,
+      return {ambient, ...(forced && {palette}), pointerFine: matchMedia('(pointer: fine)').matches,
         reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
         deviceScaleFactor: devicePixelRatio, cases};
     }, phases);
     report.ambient.platformFonts = ambientFonts;
     const {cases} = report;
+    if (forced) {
+      const {palette} = report;
+      report.paletteArgument = ['Canvas', 'CanvasText', 'ButtonFace', 'ButtonText'].map(role => {
+        const rgb = /^rgb\((\d+), (\d+), (\d+)\)$/.exec(palette[role]);
+        assert(rgb, `Expected an sRGB system color for ${role}`);
+        return rgb.slice(1).map(channel => Number(channel).toString(16).padStart(2, '0')).join('');
+      }).join(',');
+      assert.equal(palette.Background, palette.Canvas);
+      for (const [id, controls] of Object.entries(cases)) {
+        for (const control of controls) {
+          const circle = Boolean(control.stroke);
+          assert.equal(control.trackColor, circle ? palette.Background : palette.ButtonFace, `${id} track`);
+          assert.equal(control.fillColor, palette.ButtonText, `${id} fill`);
+          assert.equal(control.outline.color, palette.ButtonText, `${id} outline`);
+          if (circle) {
+            assert.equal(control.outline.width, control.stroke, `${id} backing stroke`);
+            assert.equal(parseFloat(control.outline.trackStroke) + 1, parseFloat(control.stroke), `${id} inset stroke`);
+          } else {
+            assert.equal(control.outline.width, '1px', `${id} outline width`);
+            assert.equal(control.outline.offset, '0px', `${id} outline offset`);
+            assert.equal(control.outline.style, 'solid', `${id} outline style`);
+          }
+          for (const label of control.labels) {
+            assert.equal(label.color, palette.CanvasText, `${id} text: ${label.text}`);
+          }
+        }
+      }
+    }
     const first = name => cases[name][0];
     for (const [id, name, lines] of [
       ['bar-single-rtl', 'Ready', 1],
@@ -215,7 +268,7 @@ try {
     }
     assert.equal(await page.locator('#circle-M-50').getByRole('progressbar', {name: 'Indexing'}).count(), 1);
     assert.equal(await page.locator('#meter-narrow').getByRole('meter', {name: 'Capacity'}).count(), 1);
-    if (profile !== 'coarse') {
+    if (report.pointerFine) {
       await page.locator('#before').focus();
       await page.keyboard.press('Tab');
       assert.equal(await page.evaluate(() => document.activeElement.id), 'after');
@@ -229,12 +282,14 @@ try {
     evidence.profiles[profile] = report;
     await context.close();
   }
-  for (const name of ['bar-moving', 'bar-moving-side', 'bar-moving-rtl', 'circle-moving']) {
-    assert.deepEqual(evidence.profiles.light.cases[name][0].frames, evidence.profiles.reduced.cases[name][0].frames,
-      `${name} phase geometry under reduced motion`);
+  if (!forced) {
+    for (const name of ['bar-moving', 'bar-moving-side', 'bar-moving-rtl', 'circle-moving']) {
+      assert.deepEqual(evidence.profiles.light.cases[name][0].frames, evidence.profiles.reduced.cases[name][0].frames,
+        `${name} phase geometry under reduced motion`);
+    }
+    const lifecycle = await captureProgressLifecycle(browser, origin);
+    await writeFile(join(output, 'reference-progress-lifecycle.json'), JSON.stringify({s2, chromium: browser.version(), ...lifecycle}, null, 2) + '\n');
   }
-  const lifecycle = await captureProgressLifecycle(browser, origin);
-  await writeFile(join(output, 'reference-progress-lifecycle.json'), JSON.stringify({s2, chromium: browser.version(), ...lifecycle}, null, 2) + '\n');
   await writeFile(join(output, 'reference-indicators.json'), JSON.stringify(evidence, null, 2) + '\n');
   console.log(`Verified ${Object.keys(profiles).length} Chromium profiles`);
 } finally {

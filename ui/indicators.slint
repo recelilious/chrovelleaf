@@ -115,6 +115,10 @@ component LinearIndicator inherits IndicatorRange {
     private property <bool> side: labeled && label-position == IndicatorLabelPosition.side;
     private property <bool> wrap-value: side && wrap-side-value && show-value;
     private property <bool> rtl: direction == IndicatorDirection.rtl;
+    private property <bool> use-forced-colors: ChrovelleafTheme.forced-colors
+        && ChrovelleafTheme.button-face.alpha > 0 && ChrovelleafTheme.button-text.alpha > 0
+        && (!labeled || ChrovelleafTheme.canvas-text.alpha > 0);
+    private property <color> text-ink: use-forced-colors ? ChrovelleafTheme.canvas-text : self.label-color;
     private property <length> minimum-track-width: field-height * self.density;
     private property <length> gap: IndicatorTokens.column-gap;
     private property <length> side-gaps: gap * (show-value ? 2 : 1);
@@ -220,7 +224,7 @@ component LinearIndicator inherits IndicatorRange {
         width: root.start-width;
         height: root.label-height;
         text: root.label;
-        color: root.label-color;
+        color: root.text-ink;
         font-size: root.label-font-size;
         line-height-factor: root.wrapped-top-label ? root.wrapped-line-height / root.font-line-height : root.line-spacing;
         wrap: root.label-can-wrap ? word-wrap : no-wrap;
@@ -234,7 +238,7 @@ component LinearIndicator inherits IndicatorRange {
         width: root.end-width;
         height: root.value-height;
         text: root.formatted-value;
-        color: root.label-color;
+        color: root.text-ink;
         font-size: root.label-font-size;
         line-height-factor: root.line-spacing;
         wrap: root.wrap-value ? word-wrap : no-wrap;
@@ -242,12 +246,24 @@ component LinearIndicator inherits IndicatorRange {
         horizontal-alignment: root.wrap-value == root.rtl ? right : left;
     }
 
+    // CSS outlines paint outside the track and leave the clipping box intact.
+    if root.use-forced-colors: Rectangle {
+        x: track.x - 1px;
+        y: track.y - 1px;
+        width: track.width + 2px;
+        height: track.height + 2px;
+        border-width: 1px;
+        border-color: ChrovelleafTheme.button-text;
+        border-radius: self.height / 2;
+        visible: track.width > 0px;
+    }
+
     track := Rectangle {
         x: root.rtl ? root.width - root.track-start - self.width : root.track-start;
         y: !root.labeled ? 0px : root.side ? max(0px, root.baseline - self.height) : root.top-track-y;
         width: root.track-width;
         height: root.track-height;
-        background: root.track-color;
+        background: root.use-forced-colors ? ChrovelleafTheme.button-face : root.track-color;
         border-radius: self.height / 2;
         clip: true;
 
@@ -260,7 +276,8 @@ component LinearIndicator inherits IndicatorRange {
                 : root.motion-reduced ? (parent.width - self.width) / 2
                 : root.rtl ? parent.width - self.width - displacement : displacement;
             y: 0px;
-            background: root.static-color == StaticColor.none ? root.normal-fill : root.overlay-fill;
+            background: root.use-forced-colors ? ChrovelleafTheme.button-text
+                : root.static-color == StaticColor.none ? root.normal-fill : root.overlay-fill;
             border-radius: self.height / 2;
         }
     }
@@ -293,11 +310,12 @@ export component Meter inherits LinearIndicator {
 
 component IndicatorArc inherits Path {
     in property <length> thickness;
+    in property <length> centerline-thickness: thickness;
     in property <float> start;
     in property <float> portion;
 
     private property <float> center: self.width / 2px;
-    private property <float> radius: max(0, center - thickness / 2px);
+    private property <float> radius: max(0, center - centerline-thickness / 2px);
     private property <angle> start-angle: start * 360deg;
     private property <angle> mid-angle: (start + portion / 2) * 360deg;
     private property <angle> end-angle: (start + portion) * 360deg;
@@ -338,6 +356,8 @@ export component ProgressCircle inherits IndicatorRange {
     private property <length> thickness: size == ProgressCircleSize.s ? IndicatorTokens.circle-stroke-s
         : size == ProgressCircleSize.l ? IndicatorTokens.circle-stroke-l : IndicatorTokens.circle-stroke-m;
     private property <length> render-size: min(self.width, self.height);
+    private property <bool> use-forced-colors: ChrovelleafTheme.forced-colors
+        && ChrovelleafTheme.canvas.alpha > 0 && ChrovelleafTheme.button-text.alpha > 0;
 
     preferred-width: diameter;
     preferred-height: diameter;
@@ -346,13 +366,24 @@ export component ProgressCircle inherits IndicatorRange {
     accessible-value: indeterminate ? "" : "\{self.bounded-value}";
     accessible-description: indeterminate ? "" : self.percent-text;
 
-    IndicatorArc {
+    if root.use-forced-colors: IndicatorArc {
         width: root.render-size;
         height: self.width;
         x: (root.width - self.width) / 2;
         y: (root.height - self.height) / 2;
         thickness: root.thickness;
-        stroke: root.track-color;
+        stroke: ChrovelleafTheme.button-text;
+        portion: 1;
+    }
+
+    IndicatorArc {
+        width: root.render-size;
+        height: self.width;
+        x: (root.width - self.width) / 2;
+        y: (root.height - self.height) / 2;
+        thickness: root.use-forced-colors ? root.thickness - 1px : root.thickness;
+        centerline-thickness: root.thickness;
+        stroke: root.use-forced-colors ? ChrovelleafTheme.canvas : root.track-color;
         portion: 1;
     }
 
@@ -367,7 +398,8 @@ export component ProgressCircle inherits IndicatorRange {
         x: (root.width - self.width) / 2;
         y: (root.height - self.height) / 2;
         thickness: root.thickness;
-        stroke: root.static-color != StaticColor.none ? root.overlay-fill
+        stroke: root.use-forced-colors ? ChrovelleafTheme.button-text
+            : root.static-color != StaticColor.none ? root.overlay-fill
             : root.dark ? IndicatorTokens.circle-fill-dark : IndicatorTokens.circle-fill-light;
         start: root.indeterminate && !root.reduced-motion ? clock.ease(phase, 0.6, 0.1, 0.3, 0.9) : 0;
         portion: !root.indeterminate ? root.fraction : 0.25 + 0.55 * dash-progress;

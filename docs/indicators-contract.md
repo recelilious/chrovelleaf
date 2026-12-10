@@ -39,10 +39,10 @@ Use the effective `ChrovelleafTheme` settings when the host supplies an active s
 
 | Surface | Pinned S2 paint rule |
 | --- | --- |
-| ProgressBar and Meter | `src/bar-utils.ts` uses a ButtonFace track and a solid 1 px ButtonText outline. `src/ProgressBar.tsx` and `src/Meter.tsx` use ButtonText for the fill. Check clipping at both ends of the track. |
-| ProgressCircle | `src/ProgressCircle.tsx` layers a full ButtonText ring, a narrower Background track and a ButtonText arc on the same centerline. At a 16 px root size the outer and foreground strokes are 2/3/4 px for S/M/L. The inset track is 1/2/3 px. |
+| ProgressBar and Meter | `src/bar-utils.ts` uses a ButtonFace track and a solid 1 px ButtonText outline outside the clipping box. `src/ProgressBar.tsx` and `src/Meter.tsx` use ButtonText for the fill. The pinned browser computes CanvasText for both visible label slots. |
+| ProgressCircle | `src/ProgressCircle.tsx` layers a full ButtonText ring, a narrower Background track and a ButtonText arc on the same centerline. Chromium resolves Background to Canvas. At a 16 px root font size the outer and foreground strokes are 2/3/4 px for S/M/L. The inset track is 1/2/3 px. |
 
-Check the label and value independently of the track. Switch palettes while a value is visible, then restore the ordinary theme. Preserve bounds, label wrapping, numeric semantics and the current animation phase through these changes. Cover regular and static colors, both directions, both densities, missing system data, and the empty and full endpoints. Track the results in [issue 361](https://github.com/recelilious/chrovelleaf/issues/361).
+The indicators follow `ChrovelleafTheme.forced-colors` and the effective shared palette properties. Forced colors take precedence over static overlays and Meter severity when the roles needed by the control are available. A transparent role denotes missing data. A linear indicator needs ButtonFace and ButtonText, plus CanvasText if it has a visible label. A circle needs Canvas and ButtonText. Inactive mode and a missing required role use ordinary or static token colors. Palette changes preserve bounds, wrapping, accessibility and the running phase. The indicator's host owns the backdrop. [Verification](indicators-verification.md#forced-color-palette) · [Issue 361](https://github.com/recelilious/chrovelleaf/issues/361)
 
 ## Motion
 

@@ -14,10 +14,11 @@ void require(bool condition, const char* message) {
 }
 
 struct Example {
-    explicit Example(const wchar_t* executable, bool lifecycle) {
+    explicit Example(const wchar_t* executable, std::wstring_view arguments) {
         STARTUPINFOW startup{sizeof(startup)};
-        wchar_t command[] = L"indicators --lifecycle-semantics";
-        require(CreateProcessW(executable, lifecycle ? command : nullptr, nullptr, nullptr, FALSE, CREATE_NO_WINDOW,
+        std::wstring command = L"indicators ";
+        command.append(arguments);
+        require(CreateProcessW(executable, command.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW,
                                nullptr, nullptr, &startup, &process), "open the indicator example");
     }
 
@@ -117,8 +118,8 @@ void verify_lifecycle(IUIAutomation* automation, IUIAutomationElement* root) {
     }
 }
 
-int verify(const wchar_t* executable, bool lifecycle) {
-    Example child(executable, lifecycle);
+int verify(const wchar_t* executable, bool lifecycle, bool forced) {
+    Example child(executable, lifecycle ? L"--lifecycle-semantics" : forced ? L"--forced-palette-semantics" : L"");
     ComPtr<IUIAutomation> automation;
     require(SUCCEEDED(CoCreateInstance(CLSID_CUIAutomation, nullptr, CLSCTX_INPROC_SERVER,
                                       IID_PPV_ARGS(&automation))), "create UI Automation client");
@@ -194,14 +195,15 @@ int verify(const wchar_t* executable, bool lifecycle) {
 
 int wmain(int argc, wchar_t** argv) {
     const bool lifecycle = argc == 3 && std::wstring_view(argv[2]) == L"--lifecycle";
-    if (argc != 2 && !lifecycle) {
-        std::cerr << "Pass the absolute path to chrovelleaf-indicators-example.exe and optionally --lifecycle.\n";
+    const bool forced = argc == 3 && std::wstring_view(argv[2]) == L"--forced-palette";
+    if (argc != 2 && !lifecycle && !forced) {
+        std::cerr << "Pass the absolute path to chrovelleaf-indicators-example.exe and optionally --lifecycle or --forced-palette.\n";
         return 1;
     }
     if (FAILED(CoInitializeEx(nullptr, COINIT_MULTITHREADED))) return 1;
     int status = 1;
     try {
-        status = verify(argv[1], lifecycle);
+        status = verify(argv[1], lifecycle, forced);
     } catch (const std::exception& error) {
         std::cerr << "UI Automation check failed: " << error.what() << '\n';
     }

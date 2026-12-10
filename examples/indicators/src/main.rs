@@ -6,6 +6,32 @@ mod comparison;
 
 slint::include_modules!();
 
+fn set_palette(
+    window: &IndicatorWindow,
+    mode: SystemForcedColorMode,
+    colors: ChrovelleafSystemColors,
+) {
+    let theme = window.global::<ChrovelleafTheme>();
+    let mut snapshot = theme.get_system_preferences();
+    snapshot.forced_color_mode = mode;
+    snapshot.colors = colors;
+    theme.set_system_preferences(snapshot);
+}
+
+fn synthetic_palette() -> ChrovelleafSystemColors {
+    let rgb = slint::Color::from_rgb_u8;
+    ChrovelleafSystemColors {
+        canvas: rgb(235, 246, 220),
+        canvas_text: rgb(45, 18, 91),
+        button_face: rgb(246, 213, 172),
+        button_text: rgb(9, 85, 112),
+        button_border: rgb(160, 29, 61),
+        highlight: rgb(27, 135, 67),
+        gray_text: rgb(111, 105, 100),
+        ..ChrovelleafSystemColors::default()
+    }
+}
+
 fn bar(name: &str, value: f32) -> Sample {
     Sample {
         name: name.into(),
@@ -217,10 +243,18 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     #[cfg(feature = "comparison")]
     if let [command, folder, profile, font, ambient @ ..] = args.as_slice() {
         if matches!(command.as_str(), "--compare-winit" | "--compare-winit-full") {
-            let ambient = match ambient {
-                [] => None,
-                [family, size] => Some((family.as_str(), size.parse()?)),
-                _ => return Err("expected an optional ambient font family and logical size".into()),
+            let (ambient, palette) = match ambient {
+                [] => (None, None),
+                [family, size] => (Some((family.as_str(), size.parse()?)), None),
+                [family, size, palette] => (
+                    Some((family.as_str(), size.parse()?)),
+                    Some(comparison::parse_palette(palette)?),
+                ),
+                _ => {
+                    return Err(
+                        "expected ambient font family, logical size and optional palette".into(),
+                    )
+                }
             };
             return comparison::capture_winit(
                 folder.as_ref(),
@@ -228,6 +262,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 font,
                 ambient,
                 command == "--compare-winit-full",
+                palette,
             );
         }
     }
@@ -246,6 +281,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     if args.iter().any(|arg| arg == "--wrapped-label-semantics") {
         window.set_frameless(true);
     }
+    if args.iter().any(|arg| arg == "--forced-palette-semantics") {
+        window.set_frameless(true);
+        set_palette(&window, SystemForcedColorMode::Active, synthetic_palette());
+    }
     let mut samples = samples();
     if args.iter().any(|arg| arg == "--smoke") {
         window.set_compact(true);
@@ -262,6 +301,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     if args.iter().any(|arg| arg == "--lifecycle-semantics") {
         window.set_row_matrix(true);
         window.set_lifecycle(true);
+        let weak = window.as_weak();
+        window.on_palette_lifecycle(move |stage| {
+            let window = weak.unwrap();
+            if matches!(stage, 1 | 6) {
+                set_palette(&window, SystemForcedColorMode::Active, synthetic_palette());
+            } else {
+                set_palette(
+                    &window,
+                    SystemForcedColorMode::Inactive,
+                    ChrovelleafSystemColors::default(),
+                );
+            }
+        });
         samples.retain(|sample| {
             matches!(
                 sample.name.as_str(),
