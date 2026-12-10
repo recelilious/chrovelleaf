@@ -5,6 +5,7 @@ import {createHash} from 'node:crypto';
 import {readFileSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {actionBarExtensions} from './action-bar-patches.mjs';
+import {disclosureFocusExtensions} from './disclosure-focus-patches.mjs';
 import {disclosureExtensions, disclosureWidgets} from './disclosure-patches.mjs';
 import {formValidationExtensions, formValidationWidgets} from './form-validation-patches.mjs';
 import {menuExtensions, menuWidgets} from './menu-patches.mjs';
@@ -134,6 +135,7 @@ export const upstream = {
 
 for (const [name, changes] of Object.entries(menuExtensions)) upstream[name].changes.push(...changes);
 for (const [name, changes] of Object.entries(disclosureExtensions)) upstream[name].changes.push(...changes);
+for (const [name, changes] of Object.entries(disclosureFocusExtensions)) upstream[name].changes.push(...changes);
 for (const [name, changes] of Object.entries(tabsPanelExtensions)) upstream[name].changes.push(...changes);
 for (const [name, changes] of Object.entries(tableExtensions)) upstream[name].changes.push(...changes);
 for (const [name, changes] of Object.entries(formValidationExtensions)) upstream[name].changes.push(...changes);

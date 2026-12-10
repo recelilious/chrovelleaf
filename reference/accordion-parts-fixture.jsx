@@ -46,6 +46,7 @@ function Fixture() {
           <AccordionItem id="one" isDisabled={disabled}>{parts}</AccordionItem>
         </Accordion>}
     </section>
+    {params.has("focus") && <input id="neighbor" aria-label="Neighbor" hidden />}
     <button id="after" className="sentinel">After</button>
   </Provider>;
 }

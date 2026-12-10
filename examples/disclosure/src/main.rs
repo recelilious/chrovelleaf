@@ -4,6 +4,7 @@ use std::time::Duration;
 
 slint::include_modules!();
 mod accordion_parts;
+mod disclosure_focus;
 mod tabs_overflow;
 mod trace;
 
@@ -38,6 +39,21 @@ fn main() -> Result<(), slint::PlatformError> {
             .map(PathBuf::from)
             .expect("supply an output directory");
         return accordion_parts::run_profile(&control, &profile, output);
+    }
+    if mode == "--focus-interruption" {
+        let control = args
+            .next()
+            .and_then(|value| value.into_string().ok())
+            .expect("supply a control");
+        let policy = args
+            .next()
+            .and_then(|value| value.into_string().ok())
+            .expect("supply stock or policy");
+        let output = args
+            .next()
+            .map(PathBuf::from)
+            .expect("supply an output directory");
+        return disclosure_focus::run(&control, &policy, output);
     }
     if mode == "--tabs-demo" {
         let app = TabsOverflowExample::new()?;

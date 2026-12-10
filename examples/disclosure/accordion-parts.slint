@@ -44,6 +44,10 @@ export component AccordionPartsExample inherits Window {
     in property <length> subject-width: 320px;
     in property <length> header-padding;
     in property <string> title-text: "Details";
+    in property <bool> neighbor-visible;
+    in property <length> neighbor-x;
+    in property <length> neighbor-y;
+    out property <string> neighbor-text: neighbor.text;
     in property <bool> growing;
     in property <bool> reduced-motion;
     out property <bool> expanded: standalone ? disclosure.expanded : item.expanded;
@@ -52,7 +56,7 @@ export component AccordionPartsExample inherits Window {
         (standalone ? single-trigger.has-focus : trigger.has-focus) ? "title" :
         (standalone ? single-accessory.has-focus : accessory.has-focus) ? "accessory" :
         (standalone ? single-body.has-focus : body.has-focus) ? "body" :
-        after.has-focus ? "after" : "none";
+        neighbor.has-focus ? "neighbor" : after.has-focus ? "after" : "none";
     out property <int> accessory-activations;
     out property <int> body-activations;
     out property <Point> header-position: standalone ? single-header.absolute-position : header.absolute-position;
@@ -178,6 +182,14 @@ export component AccordionPartsExample inherits Window {
                 }
             }
         }
+    }
+    neighbor := TextInput {
+        x: root.neighbor-x;
+        y: root.neighbor-y;
+        width: 40px;
+        height: 20px;
+        visible: root.neighbor-visible;
+        accessible-label: "Neighbor";
     }
     after := FocusScope { x: 24px; y: 195px; width: 48px; height: 16px; }
 }
