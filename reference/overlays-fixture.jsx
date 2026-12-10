@@ -18,6 +18,26 @@ const horizontal = params.has('horizontal');
 if (horizontal) document.documentElement.style.overflow = 'clip';
 window.overlayTrace = trace;
 
+function MotionPreferenceFixture() {
+  const kind = params.get('kind');
+  const [open, setOpen] = React.useState(false);
+  window.motionOpen = open;
+  window.motionSetOpen = value => flushSync(() => setOpen(value));
+  const origin = <Button id="motion-origin">Open overlay</Button>;
+  const child = <button id="motion-child">Inside overlay</button>;
+  return <Provider locale="en-US" colorScheme="light" background="base">
+    <div style={{padding: 140}}>
+      {kind === 'tooltip' ? <TooltipTrigger isOpen={open} onOpenChange={setOpen}>
+        {origin}<Tooltip id="motion-surface">Motion tooltip</Tooltip>
+      </TooltipTrigger> : <DialogTrigger isOpen={open} onOpenChange={setOpen}>
+        {origin}
+        {kind === 'dialog' ? <Dialog><Heading slot="title">Motion dialog</Heading><Content>{child}</Content></Dialog>
+          : <Popover id="motion-surface">{child}</Popover>}
+      </DialogTrigger>}
+    </div>
+  </Provider>;
+}
+
 function ExitLifecycleFixture() {
   const [open, setOpen] = React.useState(false);
   const [changed, setChanged] = React.useState(false);
@@ -192,4 +212,5 @@ function Fixture() {
   </Provider>;
 }
 
-createRoot(document.getElementById('app')).render(scenario === 'exit-lifecycle' ? <ExitLifecycleFixture /> : <Fixture />);
+createRoot(document.getElementById('app')).render(scenario === 'exit-lifecycle' ? <ExitLifecycleFixture />
+  : scenario === 'motion-preference' ? <MotionPreferenceFixture /> : <Fixture />);
