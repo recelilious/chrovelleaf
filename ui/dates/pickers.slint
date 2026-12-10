@@ -4,7 +4,7 @@ import { ControlSize } from "../types.slint";
 import { DateTokens } from "../generated/date-tokens.slint";
 import { Pressable } from "../internal/pressable.slint";
 import { Popover } from "../overlays/popovers.slint";
-import { OverlayAlignment, OverlayDismissReason } from "../overlays/layer.slint";
+import { OverlayAlignment, OverlayAnchor, OverlayDismissReason } from "../overlays/layer.slint";
 import { Calendar, RangeCalendar } from "calendar.slint";
 import { DateFieldFrame, DateInvalidMark } from "fields.slint";
 import { SegmentedDateInput } from "segments.slint";
@@ -412,6 +412,7 @@ component PopupTimeField inherits DateFieldFrame {
     in property <DatePickerValidationMode> validation-mode;
     callback time-edited(DateValue);
     callback focus-entered();
+    callback reveal-requested(OverlayAnchor, OverlayAnchor);
 
     private property <CalendarDate> clock-date: DatePickerValidation.bound-date(root.value,
         DatePickerValidation.bound-date(root.placeholder-value, DateMath.serial(root.today) > 0
@@ -425,6 +426,11 @@ component PopupTimeField inherits DateFieldFrame {
     segment-focused: editor.has-segment-focus;
     focus-field => { editor.focus-first(); }
     public function focus-last() { editor.focus-last(); }
+    public function reveal-if-focused() {
+        if (root.segment-focused) {
+            root.reveal-requested({ y: root.absolute-position.y, height: root.height }, root.anchor);
+        }
+    }
     public function sync-value() {
         let next = DateMath.with-date(root.value, {});
         if (!DateMath.value-equals(editor.value, next)) { editor.value = next; }
@@ -443,6 +449,7 @@ component PopupTimeField inherits DateFieldFrame {
         enabled: root.enabled; read-only: root.read-only; dark: root.dark;
         value-changed(value) => { root.time-edited(value); }
         changed-edit-blurred => { if (root.enabled) { root.committed-invalid = root.value-invalid; } }
+        segment-focus-entered => { root.reveal-if-focused(); }
     }
     Rectangle { horizontal-stretch: 1; }
     DateInvalidMark { shown: root.showing-invalid && root.enabled; size: root.size; dark: root.dark; }
@@ -454,6 +461,7 @@ component DatePopover inherits Popover {
     in property <DatePickerBounds> value-bounds;
     in property <DatePickerValidationMode> validation-mode;
     in property <string> validation-message;
+    callback reveal-focused-clock();
     out property <DatePickerBounds> clock-bounds: DatePickerValidation.clock-bounds(root.value-bounds);
     out property <bool> invalid-with-bounds: root.settings.invalid && (DatePickerValidation.has-date(root.value-bounds.min-value)
         || DatePickerValidation.has-date(root.value-bounds.max-value));
@@ -474,9 +482,17 @@ component DatePopover inherits Popover {
     accessible-name: root.settings.label == "" ? @tr("Calendar") : root.settings.label;
     alignment: OverlayAlignment.start;
     hide-arrow: true;
+    reset-scroll-on-open: true;
     panel-padding: DateTokens.popup-inline-padding * root.scale;
     panel-block-padding: DateTokens.popup-block-padding * root.scale;
     requested-width: root.months * root.month-width + (root.months - 1) * root.month-gap + 2 * root.panel-padding;
+
+    changed content-height => { root.reveal-focused-clock(); }
+    changed panel-height => { root.reveal-focused-clock(); }
+
+    public function reveal-clock(field: OverlayAnchor, input: OverlayAnchor) {
+        root.reveal-scroll-region(field.height <= root.panel-height ? field : input);
+    }
 }
 
 export component DatePickerPopover inherits DatePopover {
@@ -498,6 +514,7 @@ export component DatePickerPopover inherits DatePopover {
     initial-focus => { calendar.focus-grid(); }
     first-focus => { calendar.focus-first(); }
     last-focus => { if (root.time-enabled) { time.focus-last(); } else { calendar.focus-last(); } }
+    reveal-focused-clock => { time.reveal-if-focused(); }
 
     calendar := Calendar {
         label: root.accessible-name;
@@ -523,6 +540,7 @@ export component DatePickerPopover inherits DatePopover {
             validation-mode: root.validation-mode;
             time-settings: root.time-settings; locale: root.settings.locale; enabled: root.time-enabled;
             read-only: root.time-settings.read-only; dark: root.dark; reduced-motion: root.reduced-motion;
+            reveal-requested(field, input) => { root.reveal-clock(field, input); }
             time-edited(value) => { root.time-edited(value); }
         }
     }
@@ -558,6 +576,7 @@ export component DateRangePickerPopover inherits DatePopover {
     initial-focus => { calendar.focus-grid(); }
     first-focus => { calendar.focus-first(); }
     last-focus => { if (root.time-enabled) { end-time.focus-last(); } else { calendar.focus-last(); } }
+    reveal-focused-clock => { start-time.reveal-if-focused(); end-time.reveal-if-focused(); }
     function enter-time-row() {
         if (root.open && root.time-enabled && !root.time-settings.read-only) { calendar.finish-selection(); }
     }
@@ -594,6 +613,7 @@ export component DateRangePickerPopover inherits DatePopover {
             validation-mode: root.validation-mode;
             time-settings: root.time-settings; locale: root.settings.locale; enabled: root.time-enabled;
             read-only: root.time-settings.read-only; dark: root.dark; reduced-motion: root.reduced-motion;
+            reveal-requested(field, input) => { root.reveal-clock(field, input); }
             focus-entered => { root.enter-time-row(); }
             time-edited(value) => { root.time-edited(value, true); }
         }
@@ -607,6 +627,7 @@ export component DateRangePickerPopover inherits DatePopover {
             validation-mode: root.validation-mode;
             time-settings: root.time-settings; locale: root.settings.locale; enabled: root.time-enabled;
             read-only: root.time-settings.read-only; dark: root.dark; reduced-motion: root.reduced-motion;
+            reveal-requested(field, input) => { root.reveal-clock(field, input); }
             focus-entered => { root.enter-time-row(); }
             time-edited(value) => { root.time-edited(value, false); }
         }

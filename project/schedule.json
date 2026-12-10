@@ -2288,13 +2288,13 @@
       "title": "Keep range picker clocks reachable in a height-constrained popover",
       "owner": "dates",
       "branch": "codex/picker-clock-viewport",
-      "pr": null,
+      "pr": 415,
       "needs": [
         "picker-validation-timing"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Compare equal anchor positions and constrained heights with pinned Chromium. Verify visible and reachable range clocks through focus, pointer input, scrolling and error transitions on the packaged Windows and WSLg clients.",
-      "resume": "Reproduce the 720 by 650 capture from PR 410. Separate fixture placement from viewport handling, test both flipping directions and rerun timing and bounds checks."
+      "resume": "PR 415 matched six anchor and viewport profiles, 120 validation states and 39 bounds states per Windows and WSLg client. The native fitting error height differs by one pixel. Track assistive feedback and further scales under #10."
     }
   ],
   "reviews": [

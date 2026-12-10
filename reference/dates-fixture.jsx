@@ -87,6 +87,7 @@ function PopupTimeApp() {
   const picker = <div id="popup-time-picker">
     <FormContext.Provider value={form}>
       <Picker label="Appointment" value={value} granularity={granularity} isOpen={open} {...bounds}
+        {...(options.has('no-flip') ? {shouldFlip: options.get('no-flip') !== '1'} : {})}
         {...(timing ? {isInvalid: invalid, errorMessage: 'Appointment validation error',
           ...(kind === 'range' ? {startName: 'start', endName: 'end'} : {name: 'appointment'})} : {})}
         isDisabled={disabled} isReadOnly={readOnly} shouldCloseOnSelect={!options.has('keep-open')}
