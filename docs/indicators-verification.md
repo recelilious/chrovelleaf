@@ -71,13 +71,52 @@ Fedora 44, WSLg 1.0.73, Rust 1.96.0, Slint 1.19.1 and Liberation Sans for the co
 
 The separate `x11` build used the same Fedora and software rasterizer setup. Each profile connected to `/tmp/.X11-unix/X0` on the WSLg server that advertised `XWAYLAND`. All 52 cases were captured in one 1088×1264 winit window at scale 1. The runner matched each `IsViewable` window to the client PID and recorded its dimensions and absolute placement inside the 4480×1440 X root window. The check waits through the off-screen coordinates that XWayland can report immediately after mapping.
 
-Both WSLg backends built the external consumer from the same archive as Win32. Slint snapshots came from the real window's software renderer after startup. The 208×92 sample cells fit within the viewport from `(8, 52)` to `(1080, 1224)`, using exclusive right and bottom edges. The fixture advances Slint's testing clock inside the winit event loop and dispatches Tab directly. Both AT-SPI backends verified seven visible indicators with their full names, range `[0, 35, 100]` in minimum/current/maximum order and description `35%`. Physical display capture, live presentation timing, global input, forced colors, other renderers and screen reader announcements are untested. macOS, native Linux Wayland and native Linux X11 are untested.
+Both WSLg backends built the external consumer from the same archive as Win32. Slint snapshots came from the real window's software renderer after startup. The 208×92 sample cells fit within the viewport from `(8, 52)` to `(1080, 1224)`, using exclusive right and bottom edges. The fixture advances Slint's testing clock inside the winit event loop and dispatches Tab directly. Both AT-SPI backends verified seven visible indicators with their full names, range `[0, 35, 100]` in minimum/current/maximum order and description `35%`. Physical display capture, live presentation timing, global input, other renderers and screen reader announcements are untested. macOS, native Linux Wayland and native Linux X11 are untested.
 
 Run both WSLg matrices from the provisioned Fedora checkout through `tools/with-linux.ps1 -Desktop`. Pass a local output directory under the main checkout's ignored `.project-local`. The runner builds each protocol separately and records socket traces, native behavior checks and per-state pixel metrics alongside the reference. Supply the archive to reproduce both the external build and AT-SPI checks. [WSLg setup and separate smoke harness](https://github.com/recelilious/chrovelleaf/blob/main/docs/linux-wslg.md).
 
 ```bash
 python3 -B tools/linux/indicator-matrix.py wayland OUT --full-size --archive ARCHIVE
 python3 -B tools/linux/indicator-matrix.py x11 OUT --full-size --archive ARCHIVE
+```
+
+## Forced-color palette
+
+Pinned Chromium 141.0.7390.37 ran the same public controls under `forced-colors: active` in fine and coarse profiles. Its emulated ButtonFace, Background and Canvas resolved to white. ButtonText and CanvasText resolved to black. The fixture records all computed roles, the linear outline width and offset, and all three circle strokes. It spaces the browser cases so adjacent examples cannot cover the 1 px exterior outline. The raster probe verifies the linear outline and clipping at both ends, ring coverage and phase, and visible label and value ink independently of the track. The circle comparison divides the difference in raster ink coverage by the centerline circumference to report an equivalent stroke-width delta.
+
+Each platform used the same crate archive in an external consumer. Both profiles ran all 52 cases from a continuous 1088×1264 winit/software window at scale 1. The raster probe uses the exterior outline to locate the track and reports the inner track geometry. The circle column reports the largest equivalent stroke-width delta and the number of mismatched angular locations out of 72.
+
+| Platform | Linear / circle samples | Label placements | Track / fill / thickness / vertical | Equivalent circle stroke / angular delta |
+| --- | ---: | ---: | ---: | ---: |
+| Win32 | 116 / 44 | 138 | 1 / 1 / 1 / 4 px | 0.21 px / 2 locations |
+| WSLg Wayland | 116 / 44 | 138 | 2 / 1 / 1 / 3 px | 0.21 px / 2 locations |
+| WSLg XWayland | 116 / 44 | 138 | 2 / 1 / 1 / 3 px | 0.21 px / 2 locations |
+
+The host also supplied a synthetic snapshot with distinct Canvas, CanvasText, ButtonFace, ButtonText, ButtonBorder, Highlight and GrayText values. The expected text contrast ratio was 21:1 for the Chromium palette and 13.90:1 for the synthetic palette. The comparison verified 112 additional synthetic raster samples per platform. Swapping the two active palettes preserved the measured 300 and 500 ms phases. Unknown mode, inactive mode with supplied colors, and active mode with missing colors all matched the ordinary snapshot byte for byte. Removing the active palette restored the original determinate captures. Across the four ordinary Win32 profiles, all 32 full-size frames matched the prior build byte for byte.
+
+Windows UIA verified 15 numeric nodes and four indeterminate nodes with an active synthetic palette. Both AT-SPI clients checked the wrapped bar names, numeric Meter and circle values and four indeterminate nodes under the same synthetic palette. All three adapters also checked eight lifecycle stages, including active and restored colors and the determinate stage under the active palette. This fixture injects preferences into the consumer. OS high-contrast settings, other renderers, macOS, Linux outside WSLg and physical presentation are untested.
+
+Use the external archive staging commands below. Set `$exe` to the built Windows consumer and `$out` to the local results directory. Build the UIA probe with the Windows command above.
+
+```powershell
+node reference/indicators.mjs "$out/browser-forced" 'Segoe UI' --forced
+$reference = Get-Content "$out/browser-forced/reference-indicators.json" -Raw | ConvertFrom-Json
+foreach ($entry in $reference.profiles.PSObject.Properties) {
+    $case = $entry.Value
+    & tools/with-desktop.ps1 -Program $exe -ArgumentList @(
+        '--compare-winit-full', "$out/windows-forced", $entry.Name, 'Segoe UI',
+        $case.ambient.platformFonts[0].familyName, "$($case.ambient.fontSize)", $case.paletteArgument)
+}
+node reference/compare-indicators.mjs "$out/windows-forced" "$out/browser-forced"
+& tools/with-desktop.ps1 -Program "$out/check-indicator-uia.exe" -ArgumentList @($exe, '--forced-palette')
+& tools/with-desktop.ps1 -Program "$out/check-indicator-uia.exe" -ArgumentList @($exe, '--lifecycle')
+```
+
+Run both Linux commands through `tools/with-linux.ps1 -Desktop` with separate output directories. The runner records the WSLg drawable and the two profiles' simulated palette values.
+
+```bash
+python3 -B tools/linux/indicator-matrix.py wayland WAYLAND_OUT --full-size --forced --archive ARCHIVE
+python3 -B tools/linux/indicator-matrix.py x11 X11_OUT --full-size --forced --archive ARCHIVE
 ```
 
 ## Motion lifecycle from the crate archive

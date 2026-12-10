@@ -59,6 +59,18 @@ function rendered(css, base) {
 
 const distance = (a, b) => Math.max(...a.map((channel, i) => Math.abs(channel - b[i])));
 const near = (pixel, color, tolerance) => distance(pixel, color) <= tolerance;
+const syntheticPalette = {
+  // Match the named roles of the independent host snapshot in the example.
+  canvas: [235, 246, 220], text: [45, 18, 91], face: [246, 213, 172], ink: [9, 85, 112]
+};
+
+function contrast(foreground, background) {
+  const luminance = color => color.map(channel => channel / 255)
+    .map(channel => channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4)
+    .reduce((sum, channel, i) => sum + channel * [0.2126, 0.7152, 0.0722][i], 0);
+  const values = [luminance(foreground), luminance(background)];
+  return (Math.max(...values) + 0.05) / (Math.min(...values) + 0.05);
+}
 
 function labelInk(read, [ox, oy], label, backdrop, inspectHeight) {
   const [x, y, width, height] = label.rect;
@@ -229,16 +241,14 @@ function scanOutlinedCircle(read, [ox, oy], empty, [ex, ey], example, ink, backd
     }));
   }
   let outline = 0;
-  let paint = 0;
   for (let y = 0; y < diameter; y++) {
     for (let x = 0; x < diameter; x++) {
       const depth = distance(read(ox + x, oy + y), backdrop) / contrast;
-      if (depth > 0.9) paint++;
       const radial = Math.hypot(x + 0.5 - center, y + 0.5 - center);
       if (Math.abs(radial - radius) <= parseFloat(example.stroke) / 2 + 1) outline += depth;
     }
   }
-  return {filled, outline, paint};
+  return {filled, outline};
 }
 
 function omitOutline(read, [ox, oy], band, backdrop) {
@@ -288,9 +298,18 @@ for (const [profile, {cases, palette}] of Object.entries(reference.profiles)) {
   if (profileFilter && profile !== profileFilter) continue;
   const summary = {linearSamples: 0, circleSamples: 0, labelsCompared: 0, maxLinearTrackWidthDelta: 0,
     maxLinearFillWidthDelta: 0, maxLinearStrokeDelta: 0, maxLinearVerticalOffset: 0,
-    maxCircleStrokeDelta: 0, maxCircleAngularSampleDelta: 0};
+    maxCircleAngularSampleDelta: 0};
   const emptyBrowser = palette && png(`reference-${profile}-0.png`);
   const emptyNative = palette && ppm(`native-${profile}-0.ppm`);
+  const synthetic = palette && new Map([300, 500].map(phase => [phase, ppm(`native-${profile}-synthetic-${phase}.ppm`)]));
+  if (palette) {
+    summary.labelContrast = +contrast(rendered(palette.CanvasText), rendered(palette.Canvas)).toFixed(2);
+    summary.syntheticLabelContrast = +contrast(syntheticPalette.text, syntheticPalette.canvas).toFixed(2);
+    assert(summary.labelContrast >= 4.5 && summary.syntheticLabelContrast >= 4.5, `${profile} label and value contrast`);
+    summary.syntheticSamples = 0;
+  } else {
+    summary.maxCircleStrokeDelta = 0;
+  }
   for (const phase of [0, 150, 300, 500, 750, 999, 1000, 1300]) {
     const native = ppm(`native-${profile}-${phase}.ppm`);
     const browser = png(`reference-${profile}-${phase}.png`);
@@ -306,10 +325,24 @@ for (const [profile, {cases, palette}] of Object.entries(reference.profiles)) {
         const track = rendered(example.trackColor, backdrop);
         const fill = rendered(example.fillColor, track);
         const label = `${profile}/${id}/${phase}ms`;
+        const syntheticFrame = synthetic && (example.duration.length ? synthetic.get(phase) : synthetic.get(300));
+        if (syntheticFrame) {
+          assert.deepEqual(syntheticFrame(position[0] + 207, position[1] + 91), syntheticPalette.canvas, `${label} synthetic Canvas`);
+          summary.syntheticSamples++;
+        }
         const browserBand = palette && !example.stroke
           ? scanOutlinedBar(browser, example.origin, example, track, fill, backdrop, `${label}/Chromium`) : null;
         const nativeBand = palette && !example.stroke
           ? scanOutlinedBar(native, position, example, track, fill, backdrop, `${label}/native`) : null;
+        const syntheticBand = syntheticFrame && !example.stroke
+          ? scanOutlinedBar(syntheticFrame, position, example, syntheticPalette.face, syntheticPalette.ink,
+            syntheticPalette.canvas, `${label}/synthetic`) : null;
+        if (syntheticBand) {
+          assert(Math.abs(syntheticBand.track - nativeBand.track) <= 2 && Math.abs(syntheticBand.fill - nativeBand.fill) <= 2
+            && syntheticBand.top === nativeBand.top && syntheticBand.thickness === nativeBand.thickness,
+          `${label} synthetic outline and fill geometry: ${JSON.stringify(syntheticBand)} vs ${JSON.stringify(nativeBand)}`);
+          if (nativeBand.fill < nativeBand.track - 6) assert(syntheticBand.face > 0, `${label} missing synthetic ButtonFace`);
+        }
         if (phase === 0) {
           const browserText = omitOutline(browser, example.origin, browserBand, backdrop);
           const nativeText = omitOutline(native, position, nativeBand, backdrop);
@@ -324,6 +357,11 @@ for (const [profile, {cases, palette}] of Object.entries(reference.profiles)) {
             const nativeBottom = wrapProbe ? 91 : clippedLabel ? Math.floor(example.track[1]) - 1 : undefined;
             const b = labelInk(nativeText, position, text, backdrop, nativeBottom);
             assert(a.ink >= 3 && b.ink >= 3, `${label} missing label ink for ${text.text}: ${a.ink}/${b.ink}`);
+            if (syntheticBand) {
+              const syntheticInk = labelInk(omitOutline(syntheticFrame, position, syntheticBand, syntheticPalette.canvas),
+                position, {...text, color: `rgb(${syntheticPalette.text.join(', ')})`}, syntheticPalette.canvas, nativeBottom);
+              assert(syntheticInk.ink >= 3, `${label} missing synthetic CanvasText for ${text.text}`);
+            }
             if (wrapProbe) {
               assert.equal(b.lines, text.lines, `${label} narrow text lines for ${text.text}`);
             }
@@ -379,19 +417,25 @@ for (const [profile, {cases, palette}] of Object.entries(reference.profiles)) {
           assert(zero, `${label} missing empty circle of the same size`);
           const a = scanOutlinedCircle(browser, example.origin, emptyBrowser, cases[zero][0].origin, example, fill, backdrop);
           const b = scanOutlinedCircle(native, position, emptyNative, origins.get(zero), example, fill, backdrop);
+          const circumference = Math.PI * (example.size[0] - parseFloat(example.stroke));
           const mismatch = a.filled.filter((hit, i) => hit !== b.filled[i]).length;
-          const outline = Math.abs(a.outline - b.outline) / (Math.PI * (example.size[0] - parseFloat(example.stroke)));
+          const outline = Math.abs(a.outline - b.outline) / circumference;
           assert(a.outline > example.size[0] && b.outline > example.size[0], `${label} missing painted circle outline`);
           assert(outline <= 0.25 && mismatch <= 7,
             `${label} outlined circle coverage and angular delta: ${outline.toFixed(2)}/${mismatch}`);
-          if (example.value === '0' || example.value === '100') {
-            const expected = example.value === '0' ? 0 : 70;
-            assert(a.filled.filter(Boolean).length >= expected && b.filled.filter(Boolean).length >= expected,
+          if (example.value === '100') {
+            assert(a.filled.filter(Boolean).length >= 70 && b.filled.filter(Boolean).length >= 70,
               `${label} endpoint coverage`);
+          }
+          if (syntheticFrame) {
+            const c = scanOutlinedCircle(syntheticFrame, position, synthetic.get(300), origins.get(zero), example,
+              syntheticPalette.ink, syntheticPalette.canvas);
+            assert(Math.abs(c.outline - b.outline) / circumference <= 0.18
+              && c.filled.filter((hit, i) => hit !== b.filled[i]).length <= 3, `${label} synthetic circle colors and coverage`);
           }
           summary.circleSamples++;
           summary.maxCircleAngularSampleDelta = Math.max(summary.maxCircleAngularSampleDelta, mismatch);
-          summary.maxCircleOutlineInkDelta = Math.max(summary.maxCircleOutlineInkDelta ?? 0, +outline.toFixed(2));
+          summary.maxCircleEquivalentStrokeDelta = Math.max(summary.maxCircleEquivalentStrokeDelta ?? 0, +outline.toFixed(2));
           states.push({profile, id, phase, angularMismatch: mismatch, chromiumOutlineInk: a.outline, nativeOutlineInk: b.outline});
         } else if (example.stroke) {
           const a = scanCircle(browser, example.origin, example, track, fill, backdrop);
