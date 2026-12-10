@@ -323,7 +323,7 @@ The initial range popup partly clipped its clocks at 720 by 650. Native clocks e
 
 **Entries** `DatePicker`, `DateRangePicker`.
 
-**Areas** input, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](picker-validation-timing-verification.md#differences-and-scope) · [#10](https://github.com/recelilious/chrovelleaf/issues/10)
+**Areas** input, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](picker-validation-timing-verification.md#differences-and-scope) · [#10](https://github.com/recelilious/chrovelleaf/issues/10) · [#411](https://github.com/recelilious/chrovelleaf/issues/411)
 
 ## Disclosure, accordion and tabs
 
@@ -883,6 +883,7 @@ Some projected trials missed the initial press or timed out before transfer. Oth
 - NumberField focus and input modality [#221](https://github.com/recelilious/chrovelleaf/issues/221)
 - Match Breadcrumbs inline and overflow items across resize [#299](https://github.com/recelilious/chrovelleaf/issues/299)
 - Windows Switch redraw latency [#340](https://github.com/recelilious/chrovelleaf/issues/340)
+- Range picker clock visibility and access [#411](https://github.com/recelilious/chrovelleaf/issues/411)
 
 Issue links reflect the 2026-12-11 acceptance review. Run `node tools/release-acceptance.mjs --check --github` with an authenticated GitHub CLI to check for changes to scheduled issues.
 
