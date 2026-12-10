@@ -31,6 +31,10 @@ Use the application's member `Cargo.toml` to select it directly, or pass the wor
 
 On Windows, the prepared Winit backend gives pending redraws a chance to run between application callbacks and budgets bulk UI Automation toggle delivery on the window thread. The native paint path continues to handle native damage, and the application continues to choose its renderer. Prepared builds using Skia reuse common solid-color shaders on Windows. The normal widget import, host-selected motion settings and native provider queries remain in use. [Native semantics and scheduling](native-semantics.md#windows-event-scheduling)
 
+## NumberField outside focus
+
+The prepared NumberField observes an accepted focus move elsewhere in its native window. A plain sibling can receive programmatic focus and clear the NumberField's retained outline and border with no input event or sibling callback. The observer only changes painting. Stock consumers keep the same import and can use the existing `clear-retained-focus-paint()` call when the host knows focus has moved. [NumberField focus states and reproduction](numbers-verification.md#stepper-to-editor-transfer-and-disable)
+
 ## Redistribution records
 
 Keep the exact release bundle and its digest, the workspace lock and build configuration, the input archive identities, the prepared source and modification notices, and the license texts applicable to the resulting application. Select the upstream Slint license that covers the distribution and supply any corresponding source and attribution it requires. The bundle's reviewed deltas and pinned inputs reconstruct the modified dependencies. Retain the application's own source and build instructions with any corresponding-source distribution. [Cargo patch behavior](https://doc.rust-lang.org/cargo/reference/overriding-dependencies.html#the-patch-section)

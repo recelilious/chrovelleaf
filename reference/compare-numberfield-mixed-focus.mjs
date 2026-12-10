@@ -2,8 +2,11 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {join} from 'node:path';
 
-const [nativeDirectory, browserDirectory, winitLog] = process.argv.slice(2);
-assert(nativeDirectory && browserDirectory, 'Usage: node reference/compare-numberfield-mixed-focus.mjs <native> <browser> [winit-log]');
+const args = process.argv.slice(2);
+const automaticOutsideFocus = args.includes('--automatic-outside-focus');
+const [nativeDirectory, browserDirectory, winitLog] = args.filter(arg => arg !== '--automatic-outside-focus');
+assert(nativeDirectory && browserDirectory,
+  'Usage: node reference/compare-numberfield-mixed-focus.mjs <native> <browser> [winit-log] [--automatic-outside-focus]');
 const browser = JSON.parse(await readFile(join(browserDirectory, 'browser-mixed-focus.json'), 'utf8'));
 let matched = 0;
 let lifecycleStates = 0;
@@ -68,7 +71,7 @@ for (const [theme, outline] of [['light', '75,117,255'], ['dark', '64,105,253']]
       } else {
         assert.equal(active, owners[expected.active], `${label} focus owner`);
       }
-      if (action === 'outside-unreported') {
+      if (!automaticOutsideFocus && ['outside-unreported', 'outside-and-clear'].includes(action)) {
         assert.equal(expectedPaint[0], 0, `${label} Chromium clears on outside focus`);
         assert.equal(nativePaint[0], 2, `${label} standalone paint remains`);
         assert.deepEqual(nativePaint, previousPaint, `${label} no local focus signal on an unrelated sibling`);

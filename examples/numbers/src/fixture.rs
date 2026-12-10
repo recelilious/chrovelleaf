@@ -1032,6 +1032,17 @@ fn verify_mixed_paint_lifecycle(
                 "notify",
             ],
         ),
+        (
+            "outside-and-clear",
+            &[
+                "increase",
+                "editor",
+                "disable",
+                "enable",
+                "outside-and-clear",
+                "notify",
+            ],
+        ),
     ];
     for (scenario, path) in paths {
         app.set_disabled(false);
@@ -1064,6 +1075,7 @@ fn verify_mixed_paint_lifecycle(
                     app.invoke_clear_number_focus_paint();
                 }
                 "outside-unreported" => app.invoke_focus_after(),
+                "outside-and-clear" => app.invoke_focus_after_then_clear(),
                 "notify" => app.invoke_clear_number_focus_paint(),
                 _ => unreachable!(),
             }

@@ -341,7 +341,8 @@ async function mixedPaintLifecycle(theme) {
     'pointer-transfer': ['pointer', 'increase', 'editor', 'disable', 'enable', 'outside'],
     'stepper-only': ['increase', 'disable', 'enable'],
     'disable-after-editor-stepper': ['editor', 'increase', 'disable', 'enable'],
-    'outside-signal': ['increase', 'editor', 'disable', 'enable', 'outside-unreported', 'notify']
+    'outside-signal': ['increase', 'editor', 'disable', 'enable', 'outside-unreported', 'notify'],
+    'outside-and-clear': ['increase', 'editor', 'disable', 'enable', 'outside-and-clear', 'notify']
   };
   const trace = {};
   for (const [name, path] of Object.entries(paths)) {
@@ -374,6 +375,10 @@ async function mixedPaintLifecycle(theme) {
     for (const action of path) {
       if (action === 'pointer') await before.click();
       else if (action === 'blur') await amount.evaluate(el => el.blur());
+      else if (action === 'outside-and-clear') await targets['outside-unreported'].evaluate(el => {
+        el.focus();
+        el.blur();
+      });
       else if (action.endsWith('-peer')) {
         await page.evaluate(disabled => window.setNumericPeerDisabled(disabled), action === 'disable-peer');
       } else if (action === 'disable' || action === 'enable') {

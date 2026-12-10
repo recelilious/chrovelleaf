@@ -70,6 +70,10 @@ export component NumericBehavior inherits Window {
     public function edit-validation() { validation.focus-editor(); validation.select-all(); }
     public function focus-before() { before.focus(); }
     public function focus-after() { after-amount.focus(); }
+    public function focus-after-then-clear() {
+        after-amount.focus();
+        after-amount.clear-focus();
+    }
     public function focus-slider() { level.focus(); }
     public function focus-rtl() { rtl.focus(); }
     public function focus-vertical() { vertical.focus(); }
