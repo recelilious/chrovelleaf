@@ -42,6 +42,11 @@ async function probePath(page, slot, path) {
   await sibling.focus();
   await observe('enabled');
   await stepper.focus();
+  await observe('focus-request', 'DOM focus');
+  await page.keyboard.press('Enter');
+  await observe('focused-by-action', 'Enter');
+  await page.evaluate(() => window.setNumericNumber(7));
+  await page.waitForFunction(() => document.querySelector('.number input').value === '7');
   await observe('focused');
   await disable(true);
   await observe('disabled');

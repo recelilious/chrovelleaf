@@ -15,7 +15,7 @@ assert.equal(native.exit, 0, 'Fixture must exit successfully');
 
 const order = ['increment', 'decrement'].flatMap(slot =>
   ['retain', 'depart'].flatMap(path => [
-    'enabled', 'focused', 'disabled', 'disabled-action',
+    'enabled', 'focus-request', 'focused-by-action', 'focused', 'disabled', 'disabled-action',
     ...(path === 'depart' ? ['departed', 'reenabled'] : ['reenabled', 'activated'])
   ].map(phase => [slot, path, phase])));
 const keys = rows => rows.map(({slot, path, phase}) => [slot, path, phase]);
@@ -44,7 +44,7 @@ for (const [index, capture] of native.rows.entries()) {
   const key = [capture.slot, capture.path, capture.phase].join('/');
   assert(!ref.ax.stepper.ignored, `${key} Chromium AX node must be exposed`);
   assert.equal(capture.providerSamples.length, 2, `${key} expected two live provider samples`);
-  if (capture.phase === 'enabled') cumulativeChanges = 0;
+  if (capture.phase === 'enabled' || capture.phase === 'focused') cumulativeChanges = 0;
   cumulativeChanges += ref.dom.changes.length;
   const expectedInternal = {owner: ref.dom.owner, disabled: ref.dom.disabled,
     value: ref.dom.value, changes: cumulativeChanges, editorFocused: ref.dom.owner === 'editor'};

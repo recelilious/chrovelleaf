@@ -38,9 +38,9 @@ $report = [ordered]@{ provider = 'UI Automation'; profile = $Profile; pid = $cli
 function Until([string]$Label, [scriptblock]$Check) {
     $deadline = [DateTime]::UtcNow.AddSeconds(10)
     do {
-        if ($client.HasExited) { throw "Fixture exited while observing $Label." }
         try { $item = & $Check; if ($null -ne $item -and $item -ne $false) { return $item } }
         catch [Windows.Automation.ElementNotAvailableException] {}
+        if ($client.HasExited -and $Label -ne 'quit') { throw "Fixture exited while observing $Label." }
         Start-Sleep -Milliseconds 30
     } while ([DateTime]::UtcNow -lt $deadline)
     throw "Timed out while observing $Label."
@@ -137,7 +137,10 @@ try {
             $sibling = Find-Node $siblingName
             Observe 'enabled' (Invoke-Observed { $sibling.SetFocus() })
             $stepper = Find-Node $stepperName
-            Observe 'focused' (Invoke-Observed { $stepper.SetFocus() })
+            Observe 'focus-request' (Invoke-Observed { $stepper.SetFocus() })
+            Observe 'focused-by-action' (Invoke-Observed { $stepper.GetCurrentPattern($invokePattern).Invoke() })
+            $null = Send-Request reset
+            Observe 'focused'
             $held = $null
             $null = $stepper.TryGetCurrentPattern($invokePattern, [ref]$held)
             $null = Send-Request disable
