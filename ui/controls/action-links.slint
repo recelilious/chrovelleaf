@@ -2,6 +2,7 @@
 import { Button } from "../button.slint";
 import { ActionSurface, ActionFocusRing } from "action-buttons.slint";
 import { SpectrumActionStyles } from "../generated/action-styles.slint";
+import { ChrovelleafTheme } from "../theme.slint";
 
 export enum LinkVariant { primary, secondary }
 
@@ -17,11 +18,16 @@ export component Link inherits ActionSurface {
 
     private property <length> standalone-font: SpectrumActionStyles.metrics[self.coarse-input ? 7 : 2].font;
     private property <length> standalone-height: SpectrumActionStyles.metrics[self.coarse-input ? 7 : 2].line;
-    private property <color> ink: !self.enabled
+    private property <color> ordinary-ink: !self.enabled
         ? (self.has-static-color ? self.overlay-ink.with-alpha(SpectrumActionStyles.static-disabled) : self.palette.disabled)
         : self.has-static-color ? self.overlay-ink
         : variant == LinkVariant.primary ? (self.active ? self.palette.link-active : self.palette.link)
         : self.active ? self.palette.neutral-active : self.palette.neutral;
+    private property <color> system-ink: self.enabled ? ChrovelleafTheme.link-text : ChrovelleafTheme.gray-text;
+    private property <color> ink: ChrovelleafTheme.forced-colors && self.system-ink.alpha > 0
+        ? self.system-ink : self.ordinary-ink;
+    private property <color> focus-ink: ChrovelleafTheme.forced-colors && ChrovelleafTheme.highlight.alpha > 0
+        ? ChrovelleafTheme.highlight : self.ring-color;
     private property <bool> show-underline: !standalone || !quiet || self.hovered || self.focus-visible;
 
     accepts-space: false;
@@ -31,7 +37,7 @@ export component Link inherits ActionSurface {
     preferred-height: standalone ? standalone-height : label.preferred-height;
     horizontal-stretch: 0;
     vertical-stretch: 0;
-    animate ink { duration: root.transition-duration; easing: cubic-bezier(0.45, 0, 0.4, 1); }
+    animate ordinary-ink { duration: root.transition-duration; easing: cubic-bezier(0.45, 0, 0.4, 1); }
 
     committing(modifiers) => {
         if (root.href != "") {
@@ -59,7 +65,7 @@ export component Link inherits ActionSurface {
         background: root.ink;
     }
     if root.focus-visible: ActionFocusRing {
-        ink: root.ring-color;
+        ink: root.focus-ink;
         corner: 4px;
         face-width: root.width;
         face-height: root.height;
