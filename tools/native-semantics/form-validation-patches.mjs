@@ -9,6 +9,17 @@ export const formValidationExtensions = {
     ['accessibility.rs', '    ValueMinimum,', '    FormPart,\n    FormRequired,\n    FormInvalid,\n    ValueMinimum,'],
   ],
   'i-slint-backend-winit': [
+    ['accesskit.rs', `        self.inner.update_if_active(|| TreeUpdate {
+            nodes: Vec::new(),`,
+      `        // Windows UIA snapshots the destination node when it raises the focus event.
+        // Publish any dirty properties and the new focus in the same tree update.
+        #[cfg(target_os = "windows")]
+        if self.global_property_tracker.is_dirty() {
+            self.rebuild_tree_of_dirty_nodes();
+            return;
+        }
+        self.inner.update_if_active(|| TreeUpdate {
+            nodes: Vec::new(),`],
     ['accesskit.rs', 'struct NodeCollection {',
       `fn form_part(item: &ItemRc) -> Option<i_slint_core::SharedString> {
     item.accessible_string_property(AccessibleStringProperty::FormPart)

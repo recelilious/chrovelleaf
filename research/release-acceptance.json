@@ -10,8 +10,6 @@
     "39": "Drag, drop and file triggers",
     "280": "Match Divider straight-body placement at fractional origins",
     "299": "Match Breadcrumbs inline and overflow items across resize",
-    "318": "Verify the extended Windows UIA submenu endpoint in an external application",
-    "321": "Match first-invalid Form status at the Windows focus event",
     "324": "Match keyboard wrapping in the Breadcrumbs overflow folder",
     "325": "Match indicator label layout in a full-size native window",
     "327": "Verify outgoing X11 file moves and links with an independent file manager"
@@ -228,11 +226,11 @@
         "areas": ["input", "accessibility"],
         "targets": ["windows-winit"],
         "entries": ["Form", "TextField", "TextArea"],
-        "observed": "NVDA submitted the host-supplied Spanish Title error, restored English help and the Notes error in pinned Chromium and both packaged native modes. Both final extended runs omitted the separate invalid-entry phrase on the first Title failure while settled UIA reported invalid.",
+        "observed": "NVDA submitted the host-supplied Spanish Title error, restored English help and the Notes error in pinned Chromium and both packaged native modes. The updated prepared Windows adapter exposes current validity and description in the real first-invalid focus event across three cold runs.",
         "remaining": "Audible pronunciation, braille, other readers and locales, and non-Windows reader delivery remain unmeasured.",
-        "check": "Replay the isolated NVDA phases for explicit submit, focused repeat, correction, next-invalid focus and reset. Check the message, reader runtime ID and time boundary.",
-        "source": "docs/form-validation-reader.md#observed-windows-endpoints",
-        "issues": [321]
+        "check": "Replay the isolated NVDA phases for explicit submit, focused repeat, correction, next-invalid focus and reset. Compare cached focus properties, live reads, editor identity and action timing.",
+        "source": "docs/form-first-invalid-status.md#observed-focus-and-validity",
+        "issues": [10]
       }
     ],
     "selection": [
@@ -515,7 +513,7 @@
           "input",
           "accessibility"
         ],
-        "remaining": "Six native provider traces cover editable menu recycling in stock and extended modes. The generic extended Windows UIA submenu probe missed Move document on both the baseline and candidate. Deep screen-reader traversal and native Linux desktop IME candidate rendering remain open.",
+        "remaining": "Six native provider traces cover editable menu recycling in stock and extended modes. The corrected extended Windows provider opened and invoked the named submenu child. An initial Collapse probe timeout remains recorded. Deep screen-reader traversal and native Linux desktop IME candidate rendering remain open.",
         "check": "Use the native tree probes with spoken interaction in deeply nested menus. Recheck candidate-window placement, composition cancellation and committed selection in the editable fixtures with a desktop IME.",
         "entries": [
           "Menu",
@@ -525,8 +523,7 @@
           "Autocomplete"
         ],
         "issues": [
-          33,
-          318
+          33
         ],
         "source": "docs/native-ime-verification.md#fedora-wslg-x11-protocol"
       }

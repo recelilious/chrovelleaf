@@ -34,8 +34,12 @@ test('standard and specialized fixtures use the same combined native semantics',
   const bridge = staged('vendor/i-slint-backend-winit-1.19.1/accesskit.rs');
   assert.match(bridge, /node\.set_labelled_by\(vec!\[title_id\]\)/);
   assert.match(bridge, /node\.set_described_by\(vec!\[id\]\)/);
+  assert.match(bridge, /#\[cfg\(target_os = "windows"\)\]\n        if self\.global_property_tracker\.is_dirty\(\) \{\n            self\.rebuild_tree_of_dirty_nodes\(\);\n            return;/);
   assert.match(staged('vendor/accesskit_consumer-0.39.2/src/node.rs'), /pub fn described_by\(/);
   assert.match(staged('vendor/accesskit_windows-0.35.2/src/node.rs'), /UIA_DescribedByPropertyId =>/);
+  assert.match(staged('vendor/accesskit_windows-0.35.2/src/adapter.rs'), /fn drain_toggle_slice\(/);
+  assert.match(staged('vendor/i-slint-backend-winit-1.19.1/event_loop.rs'), /fn queue_windows_redraw\(/);
+  assert.match(staged('vendor/i-slint-renderer-skia-1.19.1/lib.rs'), /static CACHE: RefCell\</);
   assert.match(staged('vendor/accesskit_atspi_common-0.21.1/src/node.rs'), /RelationType::DescribedBy/);
   assert.match(bridge, /node\.set_column_count\(count\)/);
   assert.match(bridge, /node\.set_level\(level\)/);
@@ -65,6 +69,8 @@ test('standard and specialized fixtures use the same combined native semantics',
     assert.match(manifest, /\[patch\.crates-io\]/);
     assert.doesNotMatch(manifest, /path = "\.\.\/\.\."/);
     for (const path of ['vendor/i-slint-backend-winit-1.19.1/accesskit.rs',
+      'vendor/i-slint-backend-winit-1.19.1/event_loop.rs', 'vendor/accesskit_windows-0.35.2/src/adapter.rs',
+      'vendor/i-slint-renderer-skia-1.19.1/lib.rs',
       'vendor/i-slint-backend-winit-1.19.1/CHROVELLEAF-PATCH.md', 'chrovelleaf-0.1.0/ui/controls/table-view.slint',
       'chrovelleaf-0.1.0/ui/controls/text-fields.slint', 'chrovelleaf-0.1.0/ui/controls/table-parts.slint',
       'vendor/i-slint-core-1.19.1/input.rs', 'vendor/i-slint-core-1.19.1/CHROVELLEAF-PATCH.md',

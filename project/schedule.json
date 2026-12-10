@@ -1971,9 +1971,9 @@
       "needs": [
         "virtual-menu-provider-focus"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Use an archived external consumer and pinned S2 to locate the exact submenu, expanded child and committed action. Compare stock and extended UIA and reject wrong siblings.",
-      "resume": "The previous generic Move document probe failed on the before and after archives. Distinguish provider behavior, input focus and fixture assumptions.",
+      "resume": "PR 323 corrected the retained Expand crash. The two old executables exited 101. Eight submenu stages and seventeen virtual-list stages passed through the combined prepared Windows client. The initial Collapse timeout remains recorded.",
       "pr": 323
     },
     {
@@ -1985,9 +1985,10 @@
       "needs": [
         "form-validation-reader"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Observe validity, target identity and localized messages at the real first-invalid focus event. Compare repeated pinned S2 and packaged native runs and preserve focused repeat, correction and reset behavior.",
-      "resume": "Two extended runs omitted the separate invalid-entry status for Title although the localized error arrived. An earlier run included it. Capture the real event and settled states separately."
+      "resume": "PR 328 published dirty node properties with focus. Three clean single-change runs and the combined prepared client delivered current cached validity and descriptions on first Title focus. Physical speech and generic large-tree cost remain unmeasured.",
+      "pr": 328
     },
     {
       "issue": 324,
@@ -2029,6 +2030,36 @@
       "status": "in-progress",
       "acceptance": "Use an external archived source and independent file manager on both X servers. Record actual input and negotiated action, destination bytes or link identity, original files and terminal cleanup.",
       "resume": "Start from the working independent Thunar Copy and protocol-peer Move/Link fixtures in PR 315. Use exclusively generated disposable paths."
+    },
+    {
+      "id": "reader-docs",
+      "issue": 334,
+      "title": "Guide readers from the native control showcase to a working application",
+      "owner": "root",
+      "branch": "codex/reader-docs",
+      "needs": [
+        "consumer"
+      ],
+      "status": "done",
+      "pr": 335,
+      "acceptance": "Build the documented snippets in an external application, regenerate the family directory, audit packaged guide links, and verify original preview 7 media and redistribution credits.",
+      "resume": "PR 335 rebuilt both snippets on Windows, verified all 137 directory entries and audited the source package. The native showcase exercised four pointer interactions and one export callback."
+    },
+    {
+      "id": "windows-desktop-performance",
+      "issue": 338,
+      "title": "Keep Windows desktop consumers responsive under native accessibility traffic",
+      "owner": "root",
+      "branch": "codex/windows-desktop-performance",
+      "needs": [
+        "performance",
+        "selection",
+        "native-semantics"
+      ],
+      "status": "done",
+      "pr": 339,
+      "acceptance": "Ship general Windows consumer scheduling through the pinned overlay, preserve native input and accessibility, and verify normal-motion performance against spectrum-rune with independent workloads.",
+      "resume": "Passed native UI Automation, input and packaged consumer checks on Windows. Presentation latency improved across all measured workloads, with higher CPU use and fewer distinct updates during sustained bulk activity."
     }
   ],
   "reviews": [

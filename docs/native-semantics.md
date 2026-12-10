@@ -30,9 +30,15 @@ The integrated downstream fixture also checks the exiting toolbar while a modal 
 
 S2 1.8.2 delegates these semantics to React Aria. The relevant S2 sources are `src/Divider.tsx`, `src/Content.tsx` for Heading, `src/Meter.tsx` and `src/Checkbox.tsx`. [Pinned S2 sources](https://github.com/adobe/react-spectrum/tree/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2/src)
 
+## Windows event scheduling
+
+The prepared Windows backend batches dirty accessibility tree updates and gives large batches of UI Automation toggle notifications time to drain between regular window events. A native call already running can finish before control returns to the window loop. Live provider values remain available. Small toggle batches normally send on the original path, and focus, structure and other property notifications keep their original dispatch.
+
+When an application callback requests redraw, an eligible window without a pending Windows damage region can paint through the existing redraw handler at the current monitor cadence. Windows damage regions and ineligible windows retain the native paint path. On Windows, the prepared Skia renderer can also reuse immutable solid-color shaders by their full color value. These changes apply to prepared Windows workspaces and use the host renderer and motion settings. [Existing workspace setup](extended-workspace.md)
+
 ## Prepare a fresh consumer
 
-Use Node.js, Cargo and `tar` from the project checkout. Fetch the locked Windows and Linux dependencies once to make the seven patch inputs available in Cargo's registry archive cache. The installer works offline using those archives. It checks each archive's SHA-256 and recorded Git revision, and every change must match exactly one source location. It creates a new directory and leaves the Cargo cache and input Chrovelleaf archive intact.
+Use Node.js, Cargo and `tar` from the project checkout. Fetch the locked Windows and Linux dependencies once to make the pinned patch inputs available in Cargo's registry archive cache. The installer works offline using those archives. It checks each archive's SHA-256 and recorded Git revision, and every change must match exactly one source location. It creates a new directory and leaves the Cargo cache and input Chrovelleaf archive intact.
 
 ```sh
 cargo fetch --locked --manifest-path examples/consumer/Cargo.toml --target x86_64-pc-windows-msvc

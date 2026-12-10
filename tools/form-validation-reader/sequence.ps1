@@ -30,6 +30,24 @@ function Focus-FormControl([IntPtr]$Window, [string]$Name) {
     if ($LASTEXITCODE -ne 0) { throw "Could not focus $Name in the Form fixture. $($diagnostic -join ' ')" }
 }
 
+function Start-FormEventProbe([IntPtr]$Window) {
+    $events = Join-Path $SessionDir 'form-uia-events.jsonl'
+    $stop = Join-Path $SessionDir 'native-uia-stop'
+    $start = @{
+        FilePath = $UiaProbe
+        ArgumentList = @('--form-reader-events', $Window.ToInt64(), ('"' + $stop + '"'))
+        WindowStyle = 'Hidden'
+        PassThru = $true
+        RedirectStandardOutput = $events
+        RedirectStandardError = Join-Path $SessionDir 'form-uia-events.stderr.log'
+    }
+    $script:observer = Start-Process @start
+    $null = Wait-For 'the Form UIA event subscriptions' {
+        if ($script:observer.HasExited) { throw 'The Form UIA event probe exited before readiness.' }
+        Fixture-Records $events | Where-Object event -eq 'ready' | Select-Object -First 1
+    }
+}
+
 function Set-ReaderStep([string]$Name, [IntPtr]$Window, [int]$Owner, [string]$Step) {
     $target = @{phase = $Name; window = $Window.ToInt64(); process = $Owner; step = $Step} | ConvertTo-Json -Compress
     [IO.File]::WriteAllText("$targetFile.next", $target)

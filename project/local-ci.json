@@ -257,7 +257,7 @@
   {
     "name": "Form validation screen-reader receipt",
     "program": "node",
-    "args": ["--test", "tools/form-validation-reader/report.test.mjs"]
+    "args": ["--test", "tools/form-validation-reader/report.test.mjs", "tools/form-validation-reader/focus-events.test.mjs"]
   },
   {
     "name": "Generated content token provenance",
