@@ -27,18 +27,25 @@ export function parseConsumerOptions(args, platform = process.platform) {
     archive: {type: 'string'}, 'save-archive': {type: 'string'}, artwork: {type: 'boolean'},
     indicators: {type: 'boolean'}, content: {type: 'boolean'}, preferences: {type: 'boolean'}, button: {type: 'boolean'},
     'button-trace': {type: 'boolean'}, 'button-matrix': {type: 'boolean'},
-    'button-wslg-output': {type: 'string'},
+    'button-wslg-output': {type: 'string'}, 'wslg-logs': {type: 'string'},
     'linux-servers': {type: 'string'}, 'divider-reference': {type: 'string'},
   } });
   const { preferences } = values;
   const selectedButtons = buttonModes.filter(mode => values[mode]);
   const buttonOutput = values['button-wslg-output'];
+  const wslgLogs = values['wslg-logs'];
   const linuxServers = values['linux-servers'];
+  if (linuxServers !== undefined && !linuxServers.trim()) {
+    throw new Error('--linux-servers requires a new directory.');
+  }
   const dividerReference = values['divider-reference'];
   if ([values.run, values.wslg, values.audit, linuxServers, preferences, ...selectedButtons].filter(Boolean).length > 1) {
     throw new Error('Select one verification mode.');
   }
   if (buttonOutput && !values.wslg) throw new Error('--button-wslg-output requires --wslg.');
+  if (wslgLogs !== undefined && (!values.wslg || buttonOutput || !wslgLogs.trim())) {
+    throw new Error('--wslg-logs requires the ordinary --wslg probe and a new directory.');
+  }
   if (values['require-exit'] && (!values.wslg || buttonOutput)) {
     throw new Error('--require-exit requires the ordinary --wslg probe.');
   }
@@ -73,6 +80,7 @@ export function parseConsumerOptions(args, platform = process.platform) {
     noDefaultFeatures: values['no-default-features'],
     launch: Boolean(values.run || selectedButtons.length || preferences),
     wslg: values.wslg,
+    wslgLogs,
     requireExit: values['require-exit'],
     audit: values.audit,
     fixtureArgs: preferences ? ['--smoke'] : selectedButtons.length ? ['--' + selectedButtons[0]] : fixtureArgs,
@@ -256,7 +264,12 @@ export function verifyConsumer(root, options) {
     if (options.audit) {
       console.log(JSON.stringify(report, null, 2));
     } else {
+      const logs = options.linuxServers || options.wslgLogs;
+      if (logs) mkdirSync(logs, {mode: 0o700});
       buildFixture(root, options, scratch, archiveRoot);
+      if (logs) {
+        writeFileSync(join(logs, 'source-audit.json'), JSON.stringify(report, null, 2) + '\n', {flag: 'wx'});
+      }
     }
 
     if (options.saveArchive) {
@@ -276,12 +289,10 @@ function buildFixture(root, options, scratch, archiveRoot) {
   ] : [options.target];
   const selections = requested.map(target => selectExecutable(pkg, target));
   const targets = selections.flatMap(({kind, name}) => ['--' + kind, name]);
-  const artifacts = options.linuxServers && resolve(options.linuxServers);
-  if (artifacts) mkdirSync(artifacts);
 
   // Cargo can reuse the wrong local crate when unrelated staged projects share a build directory.
   const env = {...process.env, CARGO_BUILD_BUILD_DIR: join(scratch, 'client-build')};
-  for (const protocol of options.wslg || artifacts ? ['wayland', 'x11'] : [null]) {
+  for (const protocol of options.wslg || options.linuxServers ? ['wayland', 'x11'] : [null]) {
     const target = join(scratch, 'client-target', protocol ?? 'default');
     const features = protocol || options.noDefaultFeatures ? ['--no-default-features'] : [];
     const enabled = [protocol, options.features].filter(Boolean);
@@ -293,7 +304,7 @@ function buildFixture(root, options, scratch, archiveRoot) {
     consumer, {env, capture: true});
     const executables = selections.map(selection => cargoExecutable(output, pkg, selection, target));
     if (options.dividerReference) {
-      runLinuxServerChecks(root, protocol, join(artifacts, protocol), executables, options.dividerReference);
+      runLinuxServerChecks(root, protocol, resolve(options.linuxServers, protocol), executables, options.dividerReference);
     } else {
       runFixture(root, consumer, options, protocol, selections[0], executables[0]);
     }
@@ -310,15 +321,37 @@ function runFixture(root, consumer, options, protocol, selection, executable) {
     runIsolatedFixture(root, protocol, resolve(options.linuxServers, protocol), executable, args, '1');
   } else if (protocol) {
     const completion = options.requireExit ? ['--require-exit'] : [];
-    command('python3', [join(root, 'tools/linux/smoke.py'), ...completion, protocol, '--', executable, ...args], consumer);
+    const logs = options.wslgLogs ? ['--logs', resolve(options.wslgLogs, protocol)] : [];
+    command('python3', ['-B', join(root, 'tools/linux/smoke.py'), ...completion, ...logs, protocol, '--', executable, ...args], consumer);
   } else if (options.launch) {
     command(executable, args, consumer, {env: {...process.env, SLINT_BACKEND: 'winit-software'}});
+  }
+  // A first-frame probe can stop before the example visits the remaining pages.
+  const logs = options.linuxServers || (options.requireExit && options.wslgLogs);
+  if (logs && options.fixture === 'consumer' && selection.kind === 'example' && selection.name === 'public-api') {
+    const {tasks} = JSON.parse(readFileSync(join(root, 'project/schedule.json'), 'utf8'));
+    checkPublicPages(tasks, readFileSync(resolve(logs, protocol, protocol + '.log'), 'utf8'));
+  }
+}
+
+export function checkPublicPages(tasks, log) {
+  const pages = tasks.filter(task => task.controls?.length);
+  let total = 0;
+  const expected = pages.map(({id, controls}) => {
+    const count = controls.filter(name => name !== 'Collection').length;
+    total += count;
+    return `fixture: ${id} page rendered with ${count} component instances`;
+  });
+  expected.push(`fixture: all ${total} component instances mounted and Collection data verified`);
+  const observed = log.split(/\r?\n/).filter(line => line.startsWith('fixture: '));
+  if (!pages.length || !isDeepStrictEqual(observed, expected)) {
+    throw new Error('Expected one ordered public-api render per family and the final Collection assertion.');
   }
 }
 
 function runIsolatedFixture(root, protocol, output, executable, args, scale) {
   const isolated = join(root, 'tools/linux/isolated.py');
-  command('python3', ['-B', isolated, '--logs', output, '--require-exit',
+  command('python3', ['-B', isolated, '--logs', output, '--record-receipt', '--require-exit',
     protocol, '--', executable, ...args], root, {env: {...process.env, SLINT_SCALE_FACTOR: scale}});
 }
 

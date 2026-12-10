@@ -23,9 +23,14 @@
     "args": ["--test", "tools/with-linux.test.mjs", "tools/quota/sharing.test.mjs"]
   },
   {
-    "name": "Resolved native license graph and notice files",
+    "name": "Native license build profiles, dependency graph and notice files",
     "program": "node",
-    "args": ["--test","tools/release-licenses/graph.test.mjs","tools/release-licenses/inventory.test.mjs"]
+    "args": [
+      "--test",
+      "tools/release-licenses/build.test.mjs",
+      "tools/release-licenses/graph.test.mjs",
+      "tools/release-licenses/inventory.test.mjs"
+    ]
   },
   {
     "name": "Generated native CLDR profiles and Unicode license",
@@ -274,6 +279,11 @@
       "tools/check-consumer-package.mjs",
       "--content"
     ]
+  },
+  {
+    "name": "ComboBox commit reads and selection evidence",
+    "program": "node",
+    "args": ["--test", "tools/compare-menu-commit-lookup.test.mjs"]
   },
   {
     "name": "Generated menu token provenance",
@@ -551,6 +561,16 @@
     "args": ["--test", "reference/selection-live-comparison.test.mjs"]
   },
   {
+    "name": "Breadcrumbs projection, resize and menu evidence integrity",
+    "program": "node",
+    "args": ["--test", "tools/compare-breadcrumb-evidence.test.mjs"]
+  },
+  {
+    "name": "Popover desktop trial replay and timing validation",
+    "program": "node",
+    "args": ["--test", "tools/performance/replay-popover-windows.test.mjs"]
+  },
+  {
     "name": "Navigation token provenance",
     "program": "node",
     "args": ["tools/generate-navigation-tokens.mjs", "--check"]
@@ -564,6 +584,12 @@
     "name": "Packaged navigation example",
     "program": "node",
     "args": ["tools/check-consumer-package.mjs", "--fixture", "navigation"]
+  },
+  {
+    "name": "Generated Popover arrow masks from the pinned S2 archive",
+    "platform": "win32",
+    "program": "node",
+    "args": ["tools/generate-popover-arrow-shadow.mjs", "--check"]
   },
   {
     "name": "Generated overlay tokens and provenance",
@@ -596,6 +622,11 @@
       "--",
       "--verify-headless"
     ]
+  },
+  {
+    "name": "NumberField mixed focus and paint lifecycle evidence",
+    "program": "node",
+    "args": ["--test", "reference/compare-numberfield-mixed-focus.test.mjs"]
   },
   {
     "name": "Generated numeric token provenance",
