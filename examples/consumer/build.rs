@@ -1,4 +1,12 @@
 fn main() {
+    #[cfg(feature = "incomplete-system-palette")]
+    {
+        let config = slint_build::CompilerConfiguration::new()
+            .with_library_paths(chrovelleaf::library_paths())
+            .with_debug_info(true);
+        slint_build::compile_with_config("ui/incomplete-system-palette.slint", config)
+            .expect("compile the incomplete system palette fixture");
+    }
     #[cfg(feature = "divider-caps")]
     {
         let mut paths = chrovelleaf::library_paths();

@@ -30,6 +30,10 @@ An application can set `forced-colors` before it supplies all system colors. A r
 
 Resolve the effective per-control palette before deciding whether a role is available. Keep ordinary or static paint visible if a required role is missing. Removing an unrelated role must preserve the usable system colors. An explicitly enabled standalone Button still has its own default palette. Test changes against a fixed, opaque host surface so that an unavailable Canvas cannot hide the result. Check both schemes, restore each role while focused and verify that no activation, focus change or timer restart occurs.
 
+Divider treats any nonzero alpha as an available border color. With zero alpha
+it uses its regular or static paint for the current orientation and size. The
+regression fixture covers regular, white, black and auto Dividers on both axes.
+
 Slint 1.19.1 can independently suppress native property animations. Chrovelleaf's `reduced-motion` binding also informs components that implement their own motion. Setting the binding to false does not re-enable animations the Slint backend suppresses. See `internal/backends/winit/windows_settings.rs` and `internal/compiler/llr/lower_expression.rs` in the [Slint 1.19.1 source](https://github.com/slint-ui/slint/tree/v1.19.1).
 
 ## Source contract
@@ -62,6 +66,58 @@ with the packaged crate. The default `cargo tree --locked --no-default-features
 -e normal,build` contains only Chrovelleaf.
 
 ## Local verification
+
+### Incomplete palette regression
+
+The external consumer fixture imports Button, LinkButton and Divider through
+`@chrovelleaf`. It paints a fixed opaque `#617398` window at 336×144 pixels and
+scale 1. On Windows it uses the software renderer and Arial. The offscreen run
+dispatches pointer events to its own Slint window and advances a synthetic
+clock. It checks filled and outlined surfaces, label and icon paint, keyboard
+focus, disabled and hover paint, local overrides, and the pending timer at 500,
+999 and 1,000 ms. It samples both directions of a live palette transition at
+0, 37, 75 and 150 ms with ordinary motion enabled. The ink roles are from pinned S2 `src/Button.tsx` and
+`src/Divider.tsx`. LinkButton uses the same upstream button style.
+
+The frozen Windows archive came from revision
+`680eb875db2aee4eb510d11b07f4786b83efc356` with SHA-256
+`a320259d4da820ac5a4a702559283b0946b95251f88226cb78cd0ba637104fd9`.
+The offscreen baseline reported 160 failures across 324 assertions, and a
+separately launched winit/software window reproduced the empty-palette defect
+in light and dark. These samples show fully covered pixels.
+
+| Sample | Ordinary | Forced with every role unavailable |
+| --- | --- | --- |
+| Light Button surface | `#292929` | `#617398` |
+| Dark outlined Button border | `#dbdbdb` | `#617398` |
+| Dark LinkButton surface | `#dbdbdb` | `#617398` |
+| Light horizontal Divider | `#e1e1e1` | `#617398` |
+| Dark vertical Divider | `#323232` | `#617398` |
+
+Use the frozen crate with the baseline mode. It requires representative
+defects to reproduce and checks the full-palette and input controls. The
+capture directory receives raw RGBA frames.
+
+```powershell
+node tools/check-consumer-package.mjs --archive $frozenArchive --example incomplete-system-palette --features incomplete-system-palette --no-default-features --run -- --baseline $captureDirectory
+```
+
+To capture the native window baseline, run the same packaged fixture with the
+default winit feature, `SLINT_SCALE_FACTOR=1` and `--window-baseline` in place
+of `--baseline`. Run visible Windows windows through `tools/with-desktop.ps1`.
+
+Run the targeted regression against the current checkout.
+
+```powershell
+cargo run --locked --manifest-path examples/consumer/Cargo.toml --no-default-features --features incomplete-system-palette --example incomplete-system-palette -- --verify-divider
+```
+
+The Divider fallback passed all 16 targeted assertions on Windows. The full
+`--verify` mode is the regression gate for the deferred Button and LinkButton
+implementation. The first stage exercised Windows. Both WSLg protocols and
+macOS remain untested for this fixture.
+
+### System preferences and the complete palette
 
 The mapping manifest is `research/preferences-system-colors.json`.
 Run `node tools/generate-preference-colors.mjs` to regenerate the Rust and

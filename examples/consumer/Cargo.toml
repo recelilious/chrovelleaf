@@ -7,6 +7,7 @@ publish = false
 [features]
 public-api = []
 divider-caps = ["slint/software-renderer-path"]
+incomplete-system-palette = ["slint/software-renderer-path"]
 default = ["winit"]
 winit = ["slint/backend-winit"]
 wayland = ["slint/backend-winit-wayland"]
@@ -18,6 +19,10 @@ overlay-exit-paint = ["dep:chrovelleaf", "chrovelleaf/overlay-exit-paint"]
 [[example]]
 name = "divider-caps"
 required-features = ["divider-caps"]
+
+[[example]]
+name = "incomplete-system-palette"
+required-features = ["incomplete-system-palette"]
 
 [[example]]
 name = "public-api"
