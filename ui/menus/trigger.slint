@@ -1007,7 +1007,7 @@ export component MenuTrigger inherits MenuStyle {
             coarse-input: root.coarse-input;
             reduced-motion: root.reduced-motion;
             hold-focus: root.restore-after-action;
-            command-menu: !root.option-trigger && !root.editable;
+            contain-tab: !root.option-trigger && !root.editable;
             rtl: root.rtl;
             menu-size: root.menu-size;
             selected-key <=> root.selected-key;
