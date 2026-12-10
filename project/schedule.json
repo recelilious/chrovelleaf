@@ -316,8 +316,8 @@
       "issue": 10,
       "title": "Deliver remaining native control families and performance evidence",
       "owner": "root",
-      "branch": "codex/acceptance-host-evidence",
-      "pr": 399,
+      "branch": "codex/schedule-picker-validation",
+      "pr": 407,
       "needs": [
         "coverage",
         "divider",
@@ -345,7 +345,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Split the remaining surface into dependency-ordered family PRs, match public behavior, provide examples and local verification per control; collect frame, latency, scrolling and idle evidence.",
-      "resume": "The acceptance index maps 137 imports to 46 family checks and 3 shared checks. Run node tools/release-acceptance.mjs --check --github after issue changes. Collect further platform and behavior evidence before closing the remaining gaps."
+      "resume": "PR 407 separates the default validation gap in #406 from immediate bounds and calendar layout results. The acceptance index covers all 137 imports. Update it after reviewing the dates owner’s paired traces."
     },
     {
       "id": "release",
@@ -2267,6 +2267,20 @@
       "status": "done",
       "acceptance": "Verify active and partial palettes, selected-disabled precedence, ordinary paint, pending and marker continuity, focus, group actions and accessibility in packaged Windows and both WSLg clients.",
       "resume": "The corrected 589a991 archive passed four profiles per client on Win32 and both WSLg protocols. See docs/action-system-palette.md. Keep the matched pre-385 LinkButton control separate from integrated package results."
+    },
+    {
+      "id": "picker-validation-timing",
+      "issue": 406,
+      "title": "Match default validation timing in DatePicker and DateRangePicker",
+      "owner": "dates",
+      "branch": "codex/picker-validation-timing",
+      "pr": null,
+      "needs": [
+        "picker-date-time-bounds"
+      ],
+      "status": "in-progress",
+      "acceptance": "Compare default and immediate validation across single and range picker anchors and popup clocks. Verify error visibility, accessible state, commit, cancellation and recovery against pinned Chromium on Windows and both WSLg protocols.",
+      "resume": "Reproduce default validation separately from the immediate ARIA bounds profile in PR 257. Preserve read-only guards and explicit invalid state."
     }
   ],
   "reviews": [
