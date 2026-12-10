@@ -377,7 +377,39 @@ Pass the resulting folders to
 `node tools/compare-divider-coverage-clips.mjs 1.5 BUFFER SCANLINES`
 to check both axes against the expected clipped and composited colors.
 
+Windows and both Fedora software builds returned identical full-span coverage
+reports. All 24,588 partial pixels passed the two-level channel limit. The pixel
+scope check preserved 84 of 100 retained PR 287 frames byte for byte and found
+changes only in the long straight partial-edge spans of the other 16. Both
+buffer and scanline probes passed with rectangular and rounded clips at 1.25×
+and 1.5×.
+
+For the coverage cost comparison, both external apps use the same package
+archive and extended sources. The baseline uses the PR 287 software renderer.
+The candidate adds fractional paint. The workload alternates a common parent's
+X and Y offsets between 0 and 0.5 logical px, alternates dark and light ink, and
+requests an update every 6 ms. Each profile ran twice in baseline, candidate,
+candidate, baseline order. Live samples are four seconds. Offscreen numbers
+average the per-run median reused-buffer render times over 46 measured updates.
+
+| Window path, 8,192 instances | Scale | Reused-buffer render, baseline → candidate | Winit redraws/s, baseline → candidate |
+| --- | ---: | ---: | ---: |
+| Windows winit/software | 1.25× | 10.37 → 12.57 ms | 79.65 → 66.29 |
+| Windows winit/software | 1.5× | 11.01 → 12.12 ms | 80.08 → 72.33 |
+| Fedora Wayland, private Weston | 1.25× | 7.53 → 9.13 ms | 60.00 → 60.00 |
+| Fedora Wayland, private Weston | 1.5× | 7.56 → 8.64 ms | 60.00 → 60.00 |
+| Fedora WSLg XWayland | 1.25× | 7.26 → 9.01 ms | 43.60 → 40.02 |
+| Fedora WSLg XWayland | 1.5× | 7.04 → 8.78 ms | 42.28 → 40.48 |
+
+At 128 instances, median render time increased by 0.025–0.032 ms and redraw
+rates stayed within 1%. The fixed 60 Hz private Weston output reached its
+compositor pacing limit. These timings cover software redraws. Physical
+presentation, GPU rendering, macOS and physical per-monitor scale changes
+were outside the coverage experiment.
+
 ### External client results
+
+These are the placement-only opt-in measurements from PR 287.
 
 Windows and the Fedora Wayland-only and X11-only software builds produced
 byte-identical five-scale placement reports. Reused-buffer frames matched full

@@ -37,7 +37,7 @@ for (const phase of [false, true]) {
     const full = pixel(center, inside);
     const nominal = backdrop.map(c => c + 0.14 * opacity * (overlay - c));
     assert(full.slice(0, 3).every((channel, i) => Math.abs(channel - nominal[i]) <= 2),
-      label + ' must composite the full-opacity static overlay once');
+      label + ' must composite the full-coverage static overlay once');
     assert.deepEqual(pixel(Math.floor(clipStart * scale) - 2, inside), windowBackground,
       label + ' must clip the body before its ancestor');
     const edges = [];
