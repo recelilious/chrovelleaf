@@ -27,32 +27,34 @@ def x11_size(info):
     return tuple(map(int, dimensions.groups())) if dimensions else None
 
 
-def x11_in_viewport(info, viewport):
+def x11_in_viewport(info, viewport, expected_size):
     origin = re.search(r"Absolute upper-left X:\s+(-?\d+)\s+Absolute upper-left Y:\s+(-?\d+)", info)
-    if not origin or x11_size(info) != (872, 1264) or "Map State: IsViewable" not in info:
+    if not origin or x11_size(info) != expected_size or "Map State: IsViewable" not in info:
         return False
     x, y = map(int, origin.groups())
-    return 0 <= x <= viewport[0] - 872 and 0 <= y <= viewport[1] - 1264
+    width, height = expected_size
+    return 0 <= x <= viewport[0] - width and 0 <= y <= viewport[1] - height
 
 
-def capture(executable, protocol, native, profile, font, env, full_size, x11_viewport):
+def capture(executable, protocol, native, profile, fonts, env, full_size, x11_viewport):
     for attempt in range(1, 4):
         suffix = "" if attempt == 1 else f".retry-{attempt}"
         trace = native / f"{profile}{suffix}.connect"
         log = native / f"{profile}{suffix}.log"
         mode = "--compare-winit-full" if full_size else "--compare-winit"
         command = ["strace", "-D", "-qq", "-s", "256", "-e", "trace=connect", "-o", trace,
-                   executable, mode, native, profile, font]
+                   executable, mode, native, profile, *fonts]
         drawable = None
         x11_bounds = None
         with log.open("wb") as stream:
             with subprocess.Popen(command, env=env, stdout=stream, stderr=stream) as process:
                 deadline = time.monotonic() + 4
                 while x11_viewport and process.poll() is None and time.monotonic() < deadline:
-                    started = re.search(r"for PID (\d+)", log.read_text(errors="replace"))
-                    if started and (mapped := mapped_x11_window(env, int(started[1]))):
+                    started = re.search(r"Requesting (\d+)×(\d+) .* for PID (\d+)", log.read_text(errors="replace"))
+                    if started and (mapped := mapped_x11_window(env, int(started[3]))):
                         x11_bounds = query(env, "xwininfo", "-id", mapped.split()[0])
-                        if x11_in_viewport(x11_bounds, x11_viewport):
+                        expected_size = tuple(map(int, started.groups()[:2]))
+                        if x11_in_viewport(x11_bounds, x11_viewport, expected_size):
                             drawable = mapped
                             break
                     time.sleep(0.1)
@@ -66,7 +68,7 @@ def capture(executable, protocol, native, profile, font, env, full_size, x11_vie
         if protocol == "wayland":
             drawable = wayland_toplevel_frame(contents)
         geometry = [line for line in contents.splitlines() if any(marker in line for marker in (
-            "Requesting ", "Winit content ", "xdg_toplevel#", "xdg_surface#", "wl_shm_pool#", ".preferred_scale(",
+            "Requesting ", "Winit content ", "Ambient line height ", "xdg_toplevel#", "xdg_surface#", "wl_shm_pool#", ".preferred_scale(",
             ".set_buffer_scale(", ".enter(", ".scale(", "wp_viewport#"))
             or re.search(r"wl_output#\d+\.(name|geometry|mode)\(", line)]
         (native / f"{profile}{suffix}.run.json").write_text(json.dumps({
@@ -89,7 +91,7 @@ def main():
     parser.add_argument("protocol", choices=("wayland", "x11"))
     parser.add_argument("output", type=Path, help="local directory for captures and logs")
     parser.add_argument("--archive", type=Path, help="build a new external consumer from this crate and run AT-SPI")
-    parser.add_argument("--full-size", action="store_true", help="request a continuous 872×1264 winit surface")
+    parser.add_argument("--full-size", action="store_true", help="request one continuous winit surface for every case")
     args = parser.parse_args()
     protocol = args.protocol
     root = Path(__file__).resolve().parents[2]
@@ -110,6 +112,9 @@ def main():
     run("npx", "playwright", "install", "chromium", "--only-shell", cwd=ref)
     font = "Liberation Sans"
     run("node", ref / "indicators.mjs", browser, font)
+    ambient = json.loads((browser / "reference-indicators.json").read_text())["profiles"]["light"]["ambient"]
+    require(len(ambient["platformFonts"]) == 1, "Expected a single platform font for the Chromium ambient probe")
+    fonts = font, ambient["platformFonts"][0]["familyName"], str(ambient["fontSize"])
 
     env, endpoint, projected = session(protocol)
     x11_viewport = None
@@ -135,7 +140,7 @@ def main():
     executable = target / "debug/chrovelleaf-indicators-example"
 
     for profile in ("light", "dark", "coarse", "reduced"):
-        trace, contents = capture(executable, protocol, native, profile, font, env, args.full_size, x11_viewport)
+        trace, contents = capture(executable, protocol, native, profile, fonts, env, args.full_size, x11_viewport)
         socket = next((line for line in trace.read_text().splitlines()
                        if line.endswith("= 0") and (str(endpoint) in line or str(projected) in line)), None)
         require(socket, f"Missing successful WSLg socket connection for {profile}")
@@ -153,6 +158,9 @@ def main():
     if args.archive:
         with (native / "progress-atspi.jsonl").open("w") as log:
             run("python3", "-B", root / "tools/linux/progress-lifecycle-atspi.py", protocol, executable, stdout=log)
+        with (native / "indicator-label-atspi.jsonl").open("w") as log:
+            run("python3", "-B", root / "tools/linux/progress-lifecycle-atspi.py", protocol, executable,
+                "--wrapped-labels", stdout=log)
 
 
 if __name__ == "__main__":

@@ -176,6 +176,32 @@ fn samples() -> Vec<Sample> {
             width: 120.,
             ..bar("bar-long-token", 35.)
         },
+        Sample {
+            label: "Ready".into(),
+            value_text: "35%".into(),
+            width: 156.,
+            rtl: true,
+            ..bar("bar-single-rtl", 35.)
+        },
+        Sample {
+            label: "Downloading archive files".into(),
+            value_text: "35%".into(),
+            width: 156.,
+            rtl: true,
+            ..bar("bar-wrap2-rtl", 35.)
+        },
+        Sample {
+            label: "Archive backup export status saved locally".into(),
+            width: 176.,
+            ..bar("bar-wrap3-top", 35.)
+        },
+        Sample {
+            label: "Archive backup export status saved locally".into(),
+            value_text: "35%".into(),
+            width: 176.,
+            rtl: true,
+            ..bar("bar-wrap3-rtl", 35.)
+        },
     ]);
     samples
 }
@@ -189,12 +215,18 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
     }
     #[cfg(feature = "comparison")]
-    if let [command, folder, profile, font] = args.as_slice() {
+    if let [command, folder, profile, font, ambient @ ..] = args.as_slice() {
         if matches!(command.as_str(), "--compare-winit" | "--compare-winit-full") {
+            let ambient = match ambient {
+                [] => None,
+                [family, size] => Some((family.as_str(), size.parse()?)),
+                _ => return Err("expected an optional ambient font family and logical size".into()),
+            };
             return comparison::capture_winit(
                 folder.as_ref(),
                 profile,
                 font,
+                ambient,
                 command == "--compare-winit-full",
             );
         }
