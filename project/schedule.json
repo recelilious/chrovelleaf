@@ -353,7 +353,7 @@
       "title": "Audit licenses, platform coverage and clean downstream distribution",
       "owner": "root",
       "branch": "codex/preference-palette-contract",
-      "pr": null,
+      "pr": 403,
       "needs": [
         "families",
         "linux",
@@ -395,7 +395,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Audit packaged sources and third-party material, validate a standalone consumer on all target platforms, record known differences and release readiness.",
-      "resume": "Reconcile the native preference comparison with the complete Button color contract. Test both partial and restored host roles after the Windows CI failure at 73c50d8."
+      "resume": "PR 403 checks both missing and restored ButtonText after the prior Windows run stopped at case 73. Direct and packaged Chromium comparisons passed. Repeat signed host checks from the corrected integration commit, preserving earlier evidence."
     },
     {
       "id": "press",
