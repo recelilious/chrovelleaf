@@ -331,6 +331,29 @@ capture both motion phases. Use `tools/compare-divider-placement-motion.mjs`
 to check the expected straight-body translation and unaffected rounded and
 clipped sibling crops between the two builds.
 
+### Fractional edge coverage
+
+[Issue 389](https://github.com/recelilious/chrovelleaf/issues/389) tracks the remaining straight-edge error in the optional software renderer. The placement test checks the nearest device edge. The [coverage comparison](https://github.com/recelilious/chrovelleaf/blob/main/tools/compare-divider-coverage.mjs) checks the color of each pixel along the straight section, including one clear pixel on either side. It omits the two rounded ends, one guard pixel beside each end and the 2.75 px short controls. Keep the cap and placement checks above.
+
+Use the browser and prepared native frames from the placement procedure. The first command reproduces the known defect in the [PR 287](https://github.com/recelilious/chrovelleaf/pull/287) build. The second checks a candidate and fails if **any** sampled channel differs from Chromium by more than two levels out of 255.
+
+```powershell
+node tools/compare-divider-coverage.mjs "$out/browser" "$out/archived" "$out/baseline.json" --baseline
+node tools/compare-divider-coverage.mjs "$out/browser" "$out/candidate" "$out/coverage.json"
+```
+
+The test rounds both logical edges of the measured S2 box before scaling. For a device pixel spanning `[i, i + 1]` and a band spanning `[a, b]`, the covered fraction is `max(0, min(i + 1, b) - max(i, a))`. The model interpolates between the backdrop and an aligned 2× solid sample in sRGB. The sample already includes the opacity of a static overlay. Applying that opacity a second time would make the line too faint. The native check compares directly with Chromium pixels.
+
+Chromium 141.0.7390.37 regenerated all 101 reference files byte for byte. The retained Windows and Fedora Wayland and X11 software buffers from PR 287 produced identical reports across 1,440 long swatches. Every partially covered pixel failed the two-level limit in that build. Every other sampled pixel passed.
+
+| Scale | Partial pixels | Largest model error | Largest native error |
+| --- | ---: | ---: | ---: |
+| 1×, 2× and 3× | 0 | 0 | 1 |
+| 1.25× | 12,396 | 2 | 55 |
+| 1.5× | 11,040 | 1 | 109 |
+
+For example, a light horizontal L line starting at 8.5 logical px begins at 13.5 device px at 1.5×. Chromium painted its first straight row with RGB (147, 147, 147). The verifier rejected an erased edge, a solid edge and a one-row translation in separate negative controls. These are offscreen measurements.
+
 ### External client results
 
 Windows and the Fedora Wayland-only and X11-only software builds produced

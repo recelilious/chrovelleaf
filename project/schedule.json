@@ -316,8 +316,8 @@
       "issue": 10,
       "title": "Deliver remaining native control families and performance evidence",
       "owner": "root",
-      "branch": "codex/action-palette-contract",
-      "pr": 386,
+      "branch": "codex/divider-coverage-contract",
+      "pr": 391,
       "needs": [
         "coverage",
         "divider",
@@ -345,7 +345,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Split the remaining surface into dependency-ordered family PRs, match public behavior, provide examples and local verification per control; collect frame, latency, scrolling and idle evidence.",
-      "resume": "Continue disabled NumberField focus in issue 221, incomplete Button palettes in 372 and shared action paint in 384. Verify a fresh integrated package before release."
+      "resume": "Continue disabled NumberField focus in issue 221 and shared action paint in 384. Review the fractional Divider regression in 389 against the pinned coverage contract before adopting a renderer change."
     },
     {
       "id": "release",
@@ -1791,6 +1791,17 @@
       "acceptance": "Measure pinned and native straight edges independently of their caps across both axes and five scales. Compare aligned, shifted and nested positions, keep public layout stable and reject a one-device-pixel translation.",
       "resume": "PR 287 verified 1,440 long placements, 20 aligned or short controls and two translation negatives using the optional software renderer. Preserve the dense redraw cost and direct WSLg Wayland limitation in #9.",
       "pr": 287
+    },
+    {
+      "id": "divider-edge-coverage",
+      "title": "Blend fractional Divider edges in the opt-in software renderer",
+      "issue": 389,
+      "owner": "divider",
+      "branch": "codex/divider-edge-coverage",
+      "needs": ["divider-fractional-placement"],
+      "status": "in-progress",
+      "acceptance": "Match fractional straight-body coverage on both axes and all colors with no extra paint on translucent pixels. Preserve stock behavior, integer scale output, short controls, rounded caps and damage. Check Windows and Fedora software rendering and measure cost.",
+      "resume": "Use the pinned Chromium comparison in docs/divider.md. Reproduce the two fractional failures on the prepared build before changing the opt-in renderer."
     },
     {
       "id": "editable-menu-virtualization",
