@@ -5,6 +5,7 @@ mod capture;
 mod live;
 #[cfg(test)]
 mod motion_tests;
+mod palette;
 mod rows;
 
 slint::include_modules!();
@@ -33,7 +34,16 @@ fn main() -> Result<(), slint::PlatformError> {
             let directory = arguments.next().expect("row capture directory");
             rows::capture(std::path::Path::new(&directory))
         }
-        Some("--row-provider") => rows::provider(),
+        Some("--row-provider") => rows::provider(
+            arguments.next().as_deref() == Some(std::ffi::OsStr::new("--system-palette")),
+        ),
+        Some("--capture-system-palette") => {
+            let directory = arguments.next().expect("system-palette capture directory");
+            palette::capture(
+                std::path::Path::new(&directory),
+                arguments.next().as_deref() == Some(std::ffi::OsStr::new("--baseline")),
+            )
+        }
         _ => SelectionExample::new()?.run(),
     }
 }

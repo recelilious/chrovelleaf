@@ -9,6 +9,40 @@ import {Provider} from '@react-spectrum/s2/Provider';
 import '@react-spectrum/s2/page.css';
 import {SelectionRows} from './selection-rows-fixture.jsx';
 
+const paletteStates = ['off', 'on', 'invalid', 'on-invalid', 'disabled', 'on-disabled',
+  'invalid-disabled', 'on-invalid-disabled', 'emphasized', 'on-read-only',
+  'mixed', 'mixed-on', 'mixed-invalid', 'mixed-disabled', 'mixed-invalid-disabled'];
+
+function Palette() {
+  return <main className="palette-matrix">
+    {['checkbox', 'switch', 'radio', 'checkbox-group', 'radio-group'].flatMap(kind =>
+      ['S', 'M', 'L', 'XL'].flatMap(size => paletteStates.filter(state =>
+        kind.startsWith('checkbox') || !state.startsWith('mixed')).map(state => {
+        const checked = state.startsWith('on') || state === 'emphasized' || state === 'mixed-on';
+        const mixed = state.startsWith('mixed');
+        const invalid = state.includes('invalid');
+        const shared = {size, isInvalid: invalid, isDisabled: state.includes('disabled'),
+          isReadOnly: state.includes('read-only'), isEmphasized: state === 'emphasized'};
+        const text = <span data-palette-label>Keep these account notification preferences</span>;
+        const help = {description: <span data-palette-help>Use these preferences on every device.</span>,
+          errorMessage: <span data-palette-help>Choose a valid setting to continue setup.</span>};
+        return <div className="palette-cell" data-kind={kind} data-size={size} data-state={state}
+          key={kind + size + state}>
+          {kind === 'checkbox' ? <Checkbox {...shared} {...help} isSelected={checked}
+            isIndeterminate={mixed}>{text}</Checkbox>
+          : kind === 'switch' ? <Switch {...shared} {...help} isSelected={checked}>{text}</Switch>
+          : kind === 'checkbox-group' ? <CheckboxGroup {...shared} {...help} isRequired
+                label={<span data-palette-caption>Notification delivery preferences for this account</span>} defaultValue={checked ? ['sample'] : []}>
+              <Checkbox isIndeterminate={mixed} value="sample">{text}</Checkbox>
+            </CheckboxGroup>
+          : <RadioGroup {...shared} {...help} label={kind === 'radio' ? undefined
+                : <span data-palette-caption>Notification delivery preferences for this account</span>} aria-label={kind === 'radio' ? 'Sample group' : undefined}
+              defaultValue={checked ? 'sample' : undefined}><Radio value="sample">{text}</Radio></RadioGroup>}
+        </div>;
+      })))}
+  </main>;
+}
+
 const query = new URLSearchParams(location.search);
 const direction = query.get('dir') || 'ltr';
 const theme = query.get('theme') || 'light';
@@ -101,7 +135,7 @@ function Live() {
 document.documentElement.dir = direction;
 createRoot(document.getElementById('app')).render(
   <Provider colorScheme={theme} locale={direction === 'rtl' ? 'ar-AE' : 'en-US'}>
-    {query.has('rows') ? <SelectionRows width={Number(query.get('width'))} theme={theme} />
+    {query.has('system-palette') ? <Palette /> : query.has('rows') ? <SelectionRows width={Number(query.get('width'))} theme={theme} />
       : query.has('live') ? <Live /> : query.has('matrix') ? <Matrix /> : query.has('motion') ? <Motion /> : <Behavior />}
   </Provider>
 );

@@ -3,7 +3,10 @@ import { SelectionBehavior } from "behavior.slint";
 import { SelectionSample } from "sample.slint";
 import { SelectionLive } from "live.slint";
 import { SelectionRows } from "rows.slint";
-export { SelectionBehavior, SelectionSample, SelectionLive, SelectionRows, ControlSize }
+import { SelectionPalette } from "palette.slint";
+import { ChrovelleafSystemColors, ChrovelleafSystemPreferences, SystemForcedColorMode } from "@chrovelleaf";
+export { SelectionBehavior, SelectionSample, SelectionLive, SelectionRows, SelectionPalette, ControlSize,
+    ChrovelleafTheme, ChrovelleafSystemColors, ChrovelleafSystemPreferences, SystemForcedColorMode }
 
 export component SelectionExample inherits Window {
     width: 480px;
