@@ -95,6 +95,7 @@ export component SegmentedDateInput inherits HorizontalLayout {
     out property <bool> incomplete: root.presence != 0 && !root.complete();
     callback value-changed(DateValue);
     callback changed-edit-blurred();
+    callback segment-focus-entered();
     callback picker-shortcut();
     callback crossed-edge(int);
     callback resolve-zoned-value(DateValue) -> DateValue;
@@ -399,6 +400,7 @@ export component SegmentedDateInput inherits HorizontalLayout {
             if (focused) {
                 if (root.active-slot < 0 && !root.pending-blur) { root.value-on-focus = root.value; }
                 root.active-slot = self.slot; root.remembered-slot = self.slot; root.pending-blur = false;
+                root.segment-focus-entered();
             }
             else if (root.active-slot == self.slot) { root.active-slot = -1; root.pending-blur = true; }
         }

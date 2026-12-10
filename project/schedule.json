@@ -352,8 +352,8 @@
       "issue": 11,
       "title": "Audit licenses, platform coverage and clean downstream distribution",
       "owner": "root",
-      "branch": "codex/bundle-guide-links",
-      "pr": 409,
+      "branch": "codex/stock-archive-metadata",
+      "pr": 416,
       "needs": [
         "families",
         "linux",
@@ -395,7 +395,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Audit packaged sources and third-party material, validate a standalone consumer on all target platforms, record known differences and release readiness.",
-      "resume": "PR 409 verified Adobe credits and pinned guide links in both bundles, byte-identical across Windows and Fedora using 5bff9c5 tools and 74803fd sources. Rebuild for the next candidate. Finish signed host runs and keep macOS and physical Linux desktop checks open."
+      "resume": "PR 416 checked dirty and absent Git revisions on both hosts. All three ebcbcd4 profiles ran on Windows, both WSLg clients and isolated Weston and Xvfb. Complete the signed plans and refresh distribution checks for later runtime changes. Physical Linux and macOS desktop validation remains open."
     },
     {
       "id": "press",
@@ -2288,13 +2288,13 @@
       "title": "Keep range picker clocks reachable in a height-constrained popover",
       "owner": "dates",
       "branch": "codex/picker-clock-viewport",
-      "pr": null,
+      "pr": 415,
       "needs": [
         "picker-validation-timing"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Compare equal anchor positions and constrained heights with pinned Chromium. Verify visible and reachable range clocks through focus, pointer input, scrolling and error transitions on the packaged Windows and WSLg clients.",
-      "resume": "Reproduce the 720 by 650 capture from PR 410. Separate fixture placement from viewport handling, test both flipping directions and rerun timing and bounds checks."
+      "resume": "PR 415 matched six anchor and viewport profiles, 120 validation states and 39 bounds states per Windows and WSLg client. The native fitting error height differs by one pixel. Track assistive feedback and further scales under #10."
     }
   ],
   "reviews": [

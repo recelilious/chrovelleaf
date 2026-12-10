@@ -31,10 +31,30 @@ test('audit rejects broken packaged links and altered generated content in real 
     await run('tar', ['-xf', original, '-C', unpacked]);
     const packageDir = join(unpacked, crate.slice(0, -'.crate'.length));
     const rebuilt = join(scratch, 'rebuilt.crate');
-    const repack = () => run('tar', ['-czf', rebuilt, '-C', unpacked, ...members]);
+    const repack = (files = members) => run('tar', ['-czf', rebuilt, '-C', unpacked, ...files]);
     const audit = path => run(process.execPath, [cli, '--audit', '--archive', path], {cwd: root, env});
 
     const originalReport = JSON.parse((await audit(original)).stdout);
+    if (process.platform === 'win32' || process.platform === 'linux') {
+      const check = join(root, 'tools/native-semantics/check-public-api.mjs');
+      const backend = process.platform === 'linux' ? ['wayland'] : [];
+      // Cargo can omit Git metadata in an exported or cross-mounted worktree.
+      // Construct both archive variants regardless of which one the host produced.
+      const vcs = crate.slice(0, -'.crate'.length) + '/.cargo_vcs_info.json';
+      const without = members.filter(name => name !== vcs);
+      const rejectStock = async (name, reason) => {
+        const destination = join(scratch, name);
+        await assert.rejects(run(process.execPath, [check, '--stock', rebuilt, destination, ...backend], {cwd: root, env}), reason);
+        assert.ok(!(await readdir(destination)).includes('fixture'), 'Reject the archive before staging an application');
+      };
+      await repack(without);
+      await rejectStock('missing revision', /Expected a recorded Git revision/);
+      const previous = members.includes(vcs) ? await readFile(join(unpacked, vcs)) : undefined;
+      await writeFile(join(unpacked, vcs), JSON.stringify({git: {sha1: 'a'.repeat(40), dirty: true}, path_in_vcs: ''}));
+      await repack([...without, vcs]);
+      await rejectStock('dirty revision', /Expected an archive from a clean revision/);
+      if (previous) await writeFile(join(unpacked, vcs), previous);
+    }
     const transferGuide = join(packageDir, 'docs/transfer.md');
     const guideText = await readFile(transferGuide, 'utf8');
     await writeFile(transferGuide, guideText + '\n[Unpackaged example](../examples/transfer)\n');
