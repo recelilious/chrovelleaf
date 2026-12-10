@@ -352,8 +352,8 @@
       "issue": 11,
       "title": "Audit licenses, platform coverage and clean downstream distribution",
       "owner": "root",
-      "branch": "codex/extended-public-api",
-      "pr": 401,
+      "branch": "codex/preference-palette-contract",
+      "pr": 403,
       "needs": [
         "families",
         "linux",
@@ -395,7 +395,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Audit packaged sources and third-party material, validate a standalone consumer on all target platforms, record known differences and release readiness.",
-      "resume": "PR 401 adds a prepared bundle test for all public imports, build and runtime edges, and ordered pages. Keep the native protocol checks separate. Finish signed host verification and repeat package and license checks on the next release candidate."
+      "resume": "PR 403 checks both missing and restored ButtonText after the prior Windows run stopped at case 73. Direct and packaged Chromium comparisons passed. Repeat signed host checks from the corrected integration commit, preserving earlier evidence."
     },
     {
       "id": "press",
