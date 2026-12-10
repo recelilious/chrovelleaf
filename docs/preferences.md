@@ -17,6 +17,19 @@ corresponding shared palette roles. Its `forced-colors` and
 `forced-color-palette` inputs also accept explicit per-control overrides.
 A temporary Slint state restores the default binding when the state ends.
 
+### How controls use system colors
+
+When supplying colors yourself, check which roles a control needs for the current state. In the development branch, the following fallbacks keep content visible while a palette is incomplete.
+
+| Control | If a role is missing |
+| --- | --- |
+| [Button and ActionButton progress](button-pending-arc.md#incomplete-forced-color-palettes) | The indicator uses regular or static paint until both Canvas and ButtonText are available. Restoring the colors keeps the animation in progress. |
+| [Checkbox and CheckboxGroup](selection-system-palette.md) | The face and its edge or checkmark fall back together so they remain distinguishable. |
+| [Radio, RadioGroup and Switch](selection-system-palette.md) | The affected ring or track color falls back individually. Changing colors preserves the Switch position. |
+| [Link](link-system-palette.md) | LinkText controls the enabled text and underline, GrayText the disabled text and Highlight the focus ring. Each falls back independently. |
+
+The native comparisons used application-supplied colors on Windows and on both WSLg clients. They did not change the desktop contrast setting. See [paired Link cases](actions.md#paired-link-cases) for remaining differences from Chromium.
+
 ### Incomplete host palettes
 
 An application can set `forced-colors` before it supplies all system colors. A role with zero alpha represents unavailable data. The [fallback acceptance task](https://github.com/recelilious/chrovelleaf/issues/372) checks the following cases against the locked S2 1.8.2 sources and the native host contract.

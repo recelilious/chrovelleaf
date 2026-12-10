@@ -58,6 +58,8 @@ For each state, apply a complete system palette ahead of the regular styles. A r
 
 The [comparison task](https://github.com/recelilious/chrovelleaf/issues/369) covers fine and coarse input, all sizes, both directions, emphasis, invalid and disabled combinations, read-only controls, pointer and keyboard input, reduced motion and an ordinary-mode regression. Report emulated and injected colors separately from operating-system observations.
 
+See [system palette verification](selection-system-palette.md) for the browser and native fixtures and missing-role behavior.
+
 ## Accessibility
 
 Each input owns one accessible Checkbox, Switch or RadioButton. A group owns a named Groupbox or RadioGroup, with named inputs as children. The visual labels and shapes do not create additional interactive nodes. The semantic node conveys enabled, checked and read-only states and a description when supplied. Slint 1.19.1 exposes Boolean checked state only. A mixed checkbox publishes its Boolean value with “Mixed” added to its accessible description. Required and invalid information is represented in accessible description text because the Slint component API cannot set dedicated native states for them. The accessibility default action uses the same commit guard as keyboard and pointer.
