@@ -345,7 +345,7 @@
       "status": "in-progress",
       "pr": 91,
       "acceptance": "Split the remaining surface into dependency-ordered family PRs, match public behavior, provide examples and local verification per control; collect frame, latency, scrolling and idle evidence.",
-      "resume": "All 137 entries have scoped comparisons on the three local runtime paths. Preview 7 is public. Follow issues 358 and 359 for large ComboBox selection and Popover arrow shadows, and continue the family-specific checks in the acceptance index."
+      "resume": "All 137 entries have scoped comparisons on the three local runtime paths. Preview 7 is public. Follow the pending arc comparison in issue 362 and the remaining family-specific checks in the acceptance index."
     },
     {
       "id": "release",
@@ -393,7 +393,7 @@
         "colorwheel-continuous-ramp"
       ],
       "status": "in-progress",
-      "pr": 357,
+      "pr": 368,
       "acceptance": "Audit packaged sources and third-party material, validate a standalone consumer on all target platforms, record known differences and release readiness.",
       "resume": "Preview 7 is public. At 490af7a the archives match, both signed 94-entry plans passed and the external application verified all pages on Win32 and four Fedora display paths. Repeat the archive and platform checks on a fresh integrated revision before another release."
     },
