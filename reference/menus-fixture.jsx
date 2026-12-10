@@ -10,7 +10,10 @@ import {AsyncMenuFixture} from './menu-async-fixture.jsx';
 import '@react-spectrum/s2/page.css';
 
 const trace = window.menuTrace = [];
-const action = key => trace.push(['action', key]);
+const action = key => {
+  trace.push(['action', key]);
+  window.menuMotionAction?.(key);
+};
 
 function Commands({children}) {
   return <Menu onAction={action} UNSAFE_style={{width: 180}}>{children}</Menu>;

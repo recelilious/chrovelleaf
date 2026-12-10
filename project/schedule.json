@@ -687,10 +687,10 @@
       "acceptance": "Open/close, disabled item skipping, nested keyboard navigation, popover layout, filtering, IME and focus restoration.",
       "issue": 33,
       "owner": "menus",
-      "branch": "codex/menu-pointer-trajectory",
+      "branch": "codex/menu-motion-routing",
       "status": "implemented-with-gaps",
-      "pr": 402,
-      "resume": "PR 402 verified diagonal pointer routing, collision flips and settled trigger focus on Windows and both WSLg clients. The native trigger regained focus earlier than Chromium. Animated trajectories, physical touch and pen input remain open."
+      "pr": 408,
+      "resume": "PR 408 verified 24 animated and 32 reduced-motion paths on each of Windows and both WSLg clients. Investigate pointer reopening focus, restoration timing, context and long-press animation, physical touch and pen input."
     },
     {
       "id": "navigation",

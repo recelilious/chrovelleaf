@@ -9,6 +9,7 @@ export component NestedMenuWindow inherits Window {
     in property <bool> rtl;
     in property <bool> frameless;
     in property <length> trajectory-x: -1px;
+    in property <bool> animate-trajectory;
     out property <bool> open: menu.open;
     out property <bool> trigger-focused: menu.trigger-focused;
     out property <string> focused-key: menu.focused-key;
@@ -27,6 +28,7 @@ export component NestedMenuWindow inherits Window {
     out property <bool> next-focused: next.has-focus;
     out property <int> option-selections;
     out property <int> combo-accepts;
+    callback observed-action(string);
 
     width: 640px;
     height: 470px;
@@ -55,11 +57,12 @@ export component NestedMenuWindow inherits Window {
         trigger-width: 104px;
         menu-width: root.trajectory-x >= 0px ? 180px : 104px;
         trigger-text: root.trajectory-x >= 0px ? "Trajectory" : "Nested";
+        accessible-name: root.trajectory-x >= 0px ? "Trajectory" : "";
         rows: root.rows;
         rtl: root.rtl;
         coarse-input: root.coarse;
-        reduced-motion: true;
-        action(key) => { root.last-action = key; root.action-count += 1; }
+        reduced-motion: !root.animate-trajectory;
+        action(key) => { root.last-action = key; root.action-count += 1; root.observed-action(key); }
     }
 
     picker := Picker {
