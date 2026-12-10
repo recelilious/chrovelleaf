@@ -80,7 +80,7 @@ pub fn capture_winit(folder: &Path, profile: &str, font: &str, full: bool) -> Re
     write_origins(folder, &all, MATRIX_COLUMNS)?;
     let initial = if full { &all } else { &all[..ROW_SIZE] };
     println!(
-        "Requesting {} frameless winit content pixels for PID {}",
+        "Requesting {} frameless winit logical pixels for PID {}",
         if full { "872×1264" } else { "656×162" },
         std::process::id()
     );
@@ -143,8 +143,10 @@ fn capture_full(
             (MATRIX_WIDTH, MATRIX_HEIGHT)
         );
     }
-    let (last_x, last_y) = origin(all.len() - 1, MATRIX_COLUMNS);
-    assert!(last_x + 208 <= content.width as usize && last_y + 80 <= content.height as usize);
+    assert!((0..all.len()).all(|index| {
+        let (x, y) = origin(index, MATRIX_COLUMNS);
+        x + 208 <= content.width as usize && y + 80 <= content.height as usize
+    }));
     write_frames(folder, profile, &frames)?;
     println!(
         "Verified native {profile} profile at {MATRIX_WIDTH}×{MATRIX_HEIGHT} with {} states",

@@ -131,7 +131,7 @@ function scanBar(read, origin, example, trackColor, fillColor, native = false) {
   }
   // Subpixel glyph edges can coincide with the track gray. Search for the
   // longest horizontal run near the expected track and measure its offset.
-  const firstRow = Math.max(0, Math.floor(y) - (native ? 6 : 1));
+  const firstRow = Math.max(0, Math.floor(y) - (native ? 10 : 1));
   const endRow = Math.min(Math.ceil(heightWithLabels) + (native ? 4 : 0),
     Math.ceil(y + height) + (native ? 6 : 0));
   const expectedCenter = y + height / 2;
@@ -216,13 +216,25 @@ for (const [profile, {cases}] of Object.entries(reference.profiles)) {
           for (const [i, text] of example.labels.entries()) {
             const meterValue = i === 1 && ['meter-narrow', 'meter-wrap-rtl'].includes(name);
             const narrowBarLabel = i === 0 && ['bar-narrow-rtl', 'bar-narrow-top'].includes(name);
+            const clippedLabel = i === 0 && name === 'bar-long-token';
             const wrapProbe = meterValue || narrowBarLabel;
             const browserBottom = wrapProbe ? Math.ceil(text.rect[1] + text.rect[3]) : undefined;
             const a = labelInk(browser, example.origin, text, backdrop, browserBottom);
-            const b = labelInk(native, position, text, backdrop, wrapProbe ? 79 : undefined);
+            const nativeBottom = wrapProbe ? 79 : clippedLabel ? Math.floor(example.track[1]) - 1 : undefined;
+            const b = labelInk(native, position, text, backdrop, nativeBottom);
             assert(a.ink >= 3 && b.ink >= 3, `${label} missing label ink for ${text.text}: ${a.ink}/${b.ink}`);
             if (wrapProbe) {
               assert.equal(b.lines, text.lines, `${label} narrow text lines for ${text.text}`);
+            }
+            if (clippedLabel) {
+              const columnEnd = text.rect[0] + text.rect[2];
+              const [textStart, , textWidth] = text.boxes[0];
+              assert(textStart + textWidth > columnEnd, `${label} expected Chromium overflow`);
+              assert.equal(b.lines, 1, `${label} keeps the native label on one line`);
+              const gapWidth = example.labels[1].rect[0] - columnEnd;
+              const gap = {...text, rect: [columnEnd + 8, 0, gapWidth - 10, text.rect[3]]};
+              assert.equal(labelInk(native, position, gap, backdrop, nativeBottom).ink, 0,
+                `${label} keeps native text out of the column gap`);
             }
             const baselineCase = ['bar-S', 'bar-M', 'bar-L', 'bar-XL', 'bar-side', 'bar-side-rtl',
               'meter-narrow', 'meter-wrap-rtl', 'bar-narrow-top', 'bar-narrow-rtl'].includes(name);
@@ -278,8 +290,11 @@ for (const [profile, {cases}] of Object.entries(reference.profiles)) {
           const side = a.track < example.size[0] - 8;
           const tolerance = side ? 14 : 3;
           const startDelta = a.fill && b.fill ? Math.abs(a.fillStart - b.fillStart) : 0;
+          // The browser's inherited field-label strut can add one extra gap
+          // when the top label wraps. Its text lines are checked separately.
+          const verticalTolerance = name === 'bar-narrow-top' ? 7 : 5;
           assert(a.track > 0 && b.track > 0 && trackDelta <= tolerance &&
-            fillDelta <= tolerance && strokeDelta <= 2 && startDelta <= tolerance && verticalOffset <= 5,
+            fillDelta <= tolerance && strokeDelta <= 2 && startDelta <= tolerance && verticalOffset <= verticalTolerance,
           `${label} linear pixel geometry: ${JSON.stringify(a)} vs ${JSON.stringify(b)}`);
         }
       }

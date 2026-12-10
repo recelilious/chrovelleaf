@@ -43,7 +43,7 @@ const profiles = {
   coarse: {colorScheme: 'light', hasTouch: true}, reduced: {reducedMotion: 'reduce'}
 };
 const phases = [0, 150, 300, 500, 750, 999, 1000, 1300];
-const viewport = {width: 500, height: 2048};
+const viewport = {width: 500, height: 2304};
 let browser;
 try {
   browser = await chromium.launch({args: ['--force-color-profile=srgb', '--disable-gpu']});
@@ -62,6 +62,9 @@ try {
       for (const element of document.querySelectorAll('#app > div > [role]')) {
         const wrapper = element.parentElement;
         const bounds = element.getBoundingClientRect();
+        if (bounds.top < 0 || bounds.bottom > innerHeight || bounds.left < 0 || bounds.right > innerWidth) {
+          throw new Error(`Case ${wrapper.id} is outside the Chromium viewport`);
+        }
         const rect = child => {
           const {x, y, width, height} = child.getBoundingClientRect();
           return [x - bounds.x, y - bounds.y, width, height].map(value => +value.toFixed(3));

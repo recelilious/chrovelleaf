@@ -52,7 +52,8 @@ def capture(executable, protocol, native, profile, font, env, full_size):
             drawable = wayland_toplevel_frame(contents)
         geometry = [line for line in contents.splitlines() if any(marker in line for marker in (
             "Requesting ", "Winit content ", "xdg_toplevel#", "xdg_surface#", "wl_shm_pool#", ".preferred_scale(",
-            ".set_buffer_scale(", ".enter(", ".scale("))]
+            ".set_buffer_scale(", ".enter(", ".scale(", "wp_viewport#"))
+            or re.search(r"wl_output#\d+\.(name|geometry|mode)\(", line)]
         (native / f"{profile}{suffix}.run.json").write_text(json.dumps({
             "command": list(map(str, command)), "exitCode": returncode, "drawable": drawable,
             "geometry": geometry, "x11Bounds": x11_bounds, "trace": trace.name, "log": log.name,
