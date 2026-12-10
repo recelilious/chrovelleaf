@@ -1,5 +1,7 @@
 # Release verification
 
+[Rebuild a source archive](distribution.md#reproduce-a-retained-release-archive) · [Test all public imports](#downstream-public-api-smoke) · [Run a retained stock build](#run-a-retained-stock-build) · [Test an extended build](extended-workspace-verification.md#render-all-public-imports-from-an-extended-bundle)
+
 ## Integrated archive at 055c014
 
 This [development snapshot](https://github.com/recelilious/chrovelleaf/tree/055c014b0218e7dfb3de0cd3773324880f0abb6e) includes the ActionBar palette changes and the optional fractional Divider renderer. For preview 7, use the [published checksums](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-preview.7).
@@ -338,6 +340,60 @@ when the desktop is in use.
 
 Regenerate the fixture with `node tools/generate-public-consumer.mjs` when the
 upstream inventory or family assignments change.
+
+### Run a retained stock build
+
+Use this check when you want to build from a specific `.crate` once and
+open the **same executable** again. Start with a trusted source archive
+and verify its published SHA-256. Use the corresponding inventory and
+consumer example from the development checkout. Fetch dependencies once
+on each build host with `cargo fetch --locked --manifest-path examples/consumer/Cargo.toml`.
+The build and launch steps below work offline.
+
+On Windows, set `$archive` to the full path of the crate. Choose a parent
+directory outside the checkout with room for a fresh Cargo target.
+
+```powershell
+$outside = Join-Path $env:TEMP ("chrovelleaf-" + [guid]::NewGuid())
+New-Item -ItemType Directory -Path $outside | Out-Null
+node tools/native-semantics/check-public-api.mjs --stock $archive "$outside/build"
+if ($LASTEXITCODE) { throw 'Stock build failed' }
+& ./tools/with-desktop.ps1 -Program node -ArgumentList @(
+    'tools/native-semantics/launch-public-api.mjs', '--stock',
+    $archive, "$outside/build", "$outside/live"
+)
+```
+
+For Fedora under WSLg, set `archive` to the Linux path of the same crate
+and `outside` to a fresh directory on the Linux filesystem. Build each
+protocol separately. Run the second loop inside a
+[serialized desktop session](desktop-tests.md).
+
+```sh
+mkdir -p "$outside"
+for backend in wayland x11; do
+  node tools/native-semantics/check-public-api.mjs --stock "$archive" \
+    "$outside/build-$backend" "$backend" || exit 1
+done
+
+for backend in wayland x11; do
+  node tools/native-semantics/launch-public-api.mjs --stock "$archive" \
+    "$outside/build-$backend" "$outside/live-$backend" "$backend" || exit 1
+done
+```
+
+The build audits a private copy of the archive and checks the staged
+application's build and runtime dependencies. Both must resolve to the
+extracted library. Cargo must report registry Slint 1.19.1 and emit the
+compiler, runtime and winit artifacts. The build saves `source-audit.json`,
+`pages.log` and `receipt.json` after the offscreen checks.
+
+The launcher checks both archive copies, the audit, lockfile, page log and
+executable. It writes `native.json` only after observing a window, software
+frames, all 20 pages and a successful exit. To repeat the desktop check,
+keep the build directory and choose a new log directory. Launch only
+programs you built locally. These hashes detect changes to a local build
+and cannot authenticate a downloaded program.
 
 ### Individual initialization check at 1bf899d
 

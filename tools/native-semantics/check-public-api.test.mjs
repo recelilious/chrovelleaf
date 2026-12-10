@@ -5,7 +5,7 @@ import {mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {test} from 'node:test';
-import {publicFeatures, stagePaths, verifyPublicGraph} from './check-public-api.mjs';
+import {checkStockArtifacts, publicFeatures, stagePaths, stockGraph, verifyPublicGraph} from './check-public-api.mjs';
 import {verifyBuild, verifyLaunch} from './launch-public-api.mjs';
 
 const tasks = [{id: 'items', controls: ['ListView', 'Collection']}];
@@ -13,6 +13,37 @@ const pages = 'fixture: items page rendered with 1 component instances\n' +
   'fixture: all 1 component instances mounted and Collection data verified\n';
 const renderer = 'Slint: Build config: debug; Backend: software';
 const frame = 'average frames per second: 30';
+
+test('stock imports use the extracted library twice and compile unpatched registry Slint', () => {
+  const pkg = {name: 'chrovelleaf-consumer', id: 'app'};
+  const library = {name: 'chrovelleaf', id: 'crate', source: null, manifest_path: import.meta.filename};
+  const deps = [{pkg: library.id, dep_kinds: [{kind: null}, {kind: 'build'}]}];
+  const slint = ['slint', 'slint-build', 'i-slint-compiler', 'i-slint-core', 'i-slint-backend-winit'].map(name =>
+    ({id: 'registry+' + name, name, version: '1.19.1', source: 'registry+https://github.com/rust-lang/crates.io-index'}));
+  const metadata = {packages: [pkg, library, ...slint], resolve: {root: pkg.id, nodes: [{id: pkg.id, deps}]}};
+  const check = (data = metadata, manifest = import.meta.filename) => stockGraph(data, pkg, manifest, 'target');
+  const {required} = check();
+  assert.deepEqual(new Set(required), new Set([library.id, ...slint.map(s => s.id)]));
+  const messages = required.map(package_id => JSON.stringify({reason: 'compiler-artifact', package_id}));
+  checkStockArtifacts(messages.join('\n'), required);
+  for (const missing of messages) {
+    const log = messages.map(line => line === missing ? line.replace('compiler-artifact', 'compiler-message') : line);
+    assert.throws(() => checkStockArtifacts(log.join('\n'), required), /Missing compiled package/);
+  }
+  assert.throws(() => check(metadata, import.meta.dirname), /Wrong Chrovelleaf/);
+  for (const change of [
+    m => { m.resolve.root = 'sibling'; },
+    m => { m.resolve.nodes[0].deps[0].dep_kinds[0].kind = 'dev'; },
+    m => { m.resolve.nodes[0].deps[0].dep_kinds.pop(); },
+    m => { m.packages[4].source = null; },
+    m => { m.packages[2].version = '1.19.0'; },
+    m => { m.packages.push({...library, id: 'other'}); },
+  ]) {
+    const data = structuredClone(metadata);
+    change(data);
+    assert.throws(() => check(data));
+  }
+});
 
 test('launch checks the exact locally built binary, manifest, lock and page log before execution', t => {
   const dir = mkdtempSync(join(tmpdir(), 'launch-public-'));
@@ -43,6 +74,27 @@ test('launch checks the exact locally built binary, manifest, lock and page log 
     writeFileSync(path, contents + ' altered');
     assert.throws(() => check(), /Changed|Different/);
     writeFileSync(path, contents);
+  }
+
+  const archive = join(dir, 'candidate.crate');
+  const staged = join(dir, 'source.crate');
+  const audit = join(dir, 'source-audit.json');
+  const sha = text => createHash('sha256').update(text).digest('hex');
+  const revision = '1'.repeat(40);
+  const body = JSON.stringify({sourceRevision: revision, sha256: sha('archive')});
+  delete receipt.bundleManifestSha256;
+  receipt.auditSha256 = sha(body);
+  receipt.archiveSha256 = sha('archive');
+  writeFileSync(join(dir, 'receipt.json'), JSON.stringify(receipt));
+  const stock = () => verifyBuild(archive, dir, 'linux', target, 'wayland', tasks, true);
+  const sources = [[archive, 'archive'], [staged, 'archive'], [audit, body]];
+  for (const [path, text] of sources) writeFileSync(path, text);
+  assert.equal(stock().revision, revision);
+  assert.throws(() => check(), /Different bundle/);
+  for (const [path, text] of sources) {
+    writeFileSync(path, text + ' altered');
+    assert.throws(stock, /Different|Changed/);
+    writeFileSync(path, text);
   }
 });
 

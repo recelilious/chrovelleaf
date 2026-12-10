@@ -14,7 +14,7 @@ const json = path => JSON.parse(readFileSync(path, 'utf8'));
 const hash = path => createHash('sha256').update(readFileSync(path)).digest('hex');
 
 // Accept locally built examples only. A receipt identifies files, it does not authenticate a download.
-export function verifyBuild(bundle, output, platform, target, backend, tasks) {
+export function verifyBuild(source, output, platform, target, backend, tasks, stock = false) {
   const flags = publicFeatures(platform, backend);
   const receipt = json(join(output, 'receipt.json'));
   assert.equal(receipt.mode, 'offscreen');
@@ -24,13 +24,26 @@ export function verifyBuild(bundle, output, platform, target, backend, tasks) {
   const name = platform === 'win32' ? 'public-api.exe' : 'public-api';
   const binary = join(output, 'target', target, 'debug', 'examples', name);
   const pages = join(output, 'pages.log');
-  const manifest = join(bundle, 'bundle.json');
-  assert.equal(hash(manifest), receipt.bundleManifestSha256, 'Different bundle manifest');
+  let revision;
+  if (stock) {
+    const audit = join(output, 'source-audit.json');
+    assert.equal(hash(audit), receipt.auditSha256, 'Changed archive audit');
+    const report = json(audit);
+    assert.equal(hash(source), receipt.archiveSha256, 'Different source archive');
+    assert.equal(report.sha256, receipt.archiveSha256, 'Archive and audit differ');
+    assert.equal(hash(join(output, 'source.crate')), receipt.archiveSha256, 'Changed staged archive');
+    revision = report.sourceRevision;
+    assert.match(revision, /^[0-9a-f]{40}$/);
+  } else {
+    const manifest = join(source, 'bundle.json');
+    assert.equal(hash(manifest), receipt.bundleManifestSha256, 'Different bundle manifest');
+    revision = json(manifest).sourceRevision;
+  }
   assert.equal(hash(join(output, 'fixture', 'Cargo.lock')), receipt.lockSha256, 'Changed external lockfile');
   assert.equal(hash(pages), receipt.pagesSha256, 'Changed offscreen results');
   checkPublicPages(tasks, readFileSync(pages, 'utf8'));
   assert.equal(hash(binary), receipt.binarySha256, 'Changed public example');
-  return {binary, receipt, revision: json(manifest).sourceRevision};
+  return {binary, receipt, revision};
 }
 
 export function verifyLaunch(tasks, backend, binarySha256, observation, log) {
@@ -54,11 +67,13 @@ export function verifyLaunch(tasks, backend, binarySha256, observation, log) {
   }
 }
 
-function main([bundle, output, logs, backend, ...extra]) {
-  assert(logs && !extra.length, 'Usage: node launch-public-api.mjs BUNDLE_DIRECTORY BUILD_OUTPUT NEW_LOGS [wayland|x11]');
+function main(args) {
+  const stock = args[0] === '--stock';
+  const [source, output, logs, backend, ...extra] = stock ? args.slice(1) : args;
+  assert(logs && !extra.length, 'Usage: node launch-public-api.mjs (BUNDLE_DIRECTORY | --stock ARCHIVE) BUILD_OUTPUT NEW_LOGS [wayland|x11]');
   const target = execFileSync('rustc', ['-vV'], {encoding: 'utf8'}).match(/^host: (.+)$/m)[1].trim();
   const {tasks} = json(join(root, 'project/schedule.json'));
-  const {binary, receipt, revision} = verifyBuild(bundle, realpathSync(output), process.platform, target, backend, tasks);
+  const {binary, receipt, revision} = verifyBuild(source, realpathSync(output), process.platform, target, backend, tasks, stock);
   const destination = resolve(logs);
   let observation, log;
   if (backend) {
