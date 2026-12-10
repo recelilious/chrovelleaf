@@ -169,7 +169,7 @@ impl Probe {
         });
     }
 
-    fn frame(&self, name: &str) -> Frame {
+    fn capture(&self, name: &str) -> Frame {
         update_timers_and_animations();
         assert_eq!(
             Self::bounds(&self.ui),
@@ -177,7 +177,11 @@ impl Probe {
             "geometry changed in {name}"
         );
         let window = self.ui.window();
-        let frame = Frame(window.take_snapshot().unwrap(), window.scale_factor());
+        Frame(window.take_snapshot().unwrap(), window.scale_factor())
+    }
+
+    fn frame(&self, name: &str) -> Frame {
+        let frame = self.capture(name);
         frame.save(self.output.join(format!("{name}.rgba")));
         frame
     }
@@ -383,56 +387,64 @@ impl Probe {
 
     fn motion(self) {
         self.ui.set_reduced(false);
-        let start = if self.baseline {
-            0.
-        } else {
-            self.frame("marker-start")
-                .marker(self.samples[SEGMENTS], GRAY)
-        };
         let actions = self.ui.get_activations();
         let inset = self.ui.get_bar_inset();
-        self.ui.set_segment_key("many".into());
         self.ui.set_bar_count(0);
         slint::Timer::single_shot(Duration::from_millis(55), move || {
             assert_eq!(self.ui.get_bar_label(), "2 selected");
             assert_eq!(self.ui.get_bar_inset(), inset);
-            if !self.baseline {
-                let before = self
-                    .frame("marker-before-palette")
-                    .marker(self.samples[SEGMENTS], HIGHLIGHT);
-                assert!(
-                    (8. ..190.).contains(&(before - start).abs()),
-                    "marker did not sample mid-slide: {start} -> {before}"
-                );
-                self.palette(
-                    true,
-                    ChrovelleafSystemColors {
-                        highlight_text: Color::default(),
-                        ..colors()
-                    },
-                );
-                self.frame("marker-without-foreground");
-                self.palette(true, colors());
-                let after = self
-                    .frame("marker-restored")
-                    .marker(self.samples[SEGMENTS], HIGHLIGHT);
-                assert!(
-                    (after - start).abs() >= (before - start).abs() - 1.,
-                    "palette restoration reset the marker position"
-                );
-            }
-            assert_eq!(self.ui.get_activations(), actions);
-            self.ui.set_segment_key("off".into());
             self.ui.set_bar_count(1);
             slint::Timer::single_shot(Duration::from_millis(240), move || {
                 assert_eq!(self.ui.get_bar_label(), "1 selected");
                 assert_eq!(self.ui.get_bar_inset(), inset);
-                if !self.baseline {
-                    let after = self
-                        .frame("marker-reversed")
-                        .marker(self.samples[SEGMENTS], GRAY);
-                    assert!((after - start).abs() <= 1.);
+                assert_eq!(self.ui.get_activations(), actions);
+                if self.baseline {
+                    self.pending();
+                } else {
+                    self.marker_motion(actions);
                 }
+            });
+        });
+    }
+
+    fn marker_motion(self, actions: i32) {
+        let bounds = self.samples[SEGMENTS];
+        let start = self.frame("marker-start").marker(bounds, GRAY);
+        self.ui.set_segment_key("many".into());
+        slint::Timer::single_shot(Duration::from_millis(55), move || {
+            let before = self.capture("marker-before-palette");
+            let middle = before.marker(bounds, HIGHLIGHT);
+            assert!(
+                (8. ..190.).contains(&(middle - start).abs()),
+                "marker did not sample mid-slide: {start} -> {middle}"
+            );
+            self.palette(
+                true,
+                ChrovelleafSystemColors {
+                    highlight_text: Color::default(),
+                    ..colors()
+                },
+            );
+            let partial = self.capture("marker-without-foreground");
+            assert_eq!(partial.hits(bounds, HIGHLIGHT), 0);
+            self.palette(true, colors());
+            let restored = self.capture("marker-restored");
+            let resumed = restored.marker(bounds, HIGHLIGHT);
+            assert!(
+                (resumed - start).abs() >= (middle - start).abs() - 1.,
+                "palette restoration reset the marker position"
+            );
+            self.ui.set_segment_key("off".into());
+            for (name, frame) in [
+                ("marker-before-palette", before),
+                ("marker-without-foreground", partial),
+                ("marker-restored", restored),
+            ] {
+                frame.save(self.output.join(format!("{name}.rgba")));
+            }
+            slint::Timer::single_shot(Duration::from_millis(240), move || {
+                let reversed = self.frame("marker-reversed").marker(bounds, GRAY);
+                assert!((reversed - start).abs() <= 1.);
                 assert_eq!(self.ui.get_activations(), actions);
                 self.pending();
             });
