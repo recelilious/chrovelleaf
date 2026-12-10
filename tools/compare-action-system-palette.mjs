@@ -31,14 +31,20 @@ const report = {};
 for (const scene of ['ordinary', 'forced', 'empty', 'restored']) {
   const [before, after] = await Promise.all([frame(baseline, scene), frame(candidate, scene)]);
   assert.deepEqual(before.metrics, after.metrics, scene);
-  const links = region(after, 545, 16, 165, 130);
-  assert(links.equals(region(before, 545, 16, 165, 130)), `Link or LinkButton changed in ${scene}`);
+  const links = {};
+  for (const [control, y, height] of [['Link', 16, 58], ['LinkButton', 80, 66]]) {
+    const bytes = region(after, 545, y, 165, height);
+    assert(bytes.equals(region(before, 545, y, 165, height)), `${control} changed in ${scene}`);
+    links[control] = hash(bytes);
+  }
   if (scene === 'ordinary' || scene === 'empty') {
     assert(before.pixels.equals(after.pixels), `${scene} pixels changed`);
   } else {
     assert(!before.pixels.equals(after.pixels), `${scene} did not paint the action family differently`);
   }
-  report[scene] = {metrics: after.metrics, before: hash(before.pixels), after: hash(after.pixels), links: hash(links)};
+  report[scene] = {metrics: after.metrics, before: hash(before.pixels), after: hash(after.pixels), links};
 }
-assert.notEqual(report.ordinary.links, report.forced.links, 'Both link controls should continue to exercise palette paint');
+for (const control of Object.keys(report.ordinary.links)) {
+  assert.notEqual(report.ordinary.links[control], report.forced.links[control], `${control} did not exercise palette paint`);
+}
 console.log(JSON.stringify(report, null, 2));

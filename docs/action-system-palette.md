@@ -16,7 +16,7 @@ Pairs are complete when their relevant roles are present and forced colors are a
 
 Run `node reference/action-system-palette.mjs <output-directory>` with the locked reference packages or a local `ACTIONS_REFERENCE_DIR` pointing to that installation. Chromium emulates forced colors with its light and dark palettes. The reference captures the exact color of glyphs, fill and outline in a DPR 2 screenshot alongside computed style. Chromium aliases some system colors. The native probe uses distinct injected role colors.
 
-Extract the audited Cargo archives and stage `examples/actions` with `stageFixture` in `tools/distribution/consumer.mjs`. Build `--example action-palette` against the extracted manifest. Use a default winit build on Win32 and separate `--no-default-features --features wayland` and `--no-default-features --features x11` builds on Fedora. Compile outside the desktop lock. Run the example with `SLINT_BACKEND=winit-software` through the project desktop guard.
+Run `node tools/check-consumer-package.mjs --audit --archive <archive>` for each artifact. Extract each audited Cargo archive and stage `examples/actions` with `stageFixture` in `tools/distribution/consumer.mjs`. From each extracted manifest, build `--example action-palette --bin chrovelleaf-actions`. Use a default winit build on Win32 and separate `--no-default-features --features wayland` and `--no-default-features --features x11` builds on Fedora. Compile outside the desktop lock. Run the example with `SLINT_BACKEND=winit-software` and `SLINT_SCALE_FACTOR=2` through the project desktop guard.
 
 ```text
 action-palette --baseline <prior-output-directory> <profile>
@@ -24,3 +24,7 @@ action-palette --verify <candidate-output-directory> <profile>
 ```
 
 The profiles are `light-ltr-fine`, `light-rtl-coarse`, `dark-ltr-fine` and `dark-rtl-coarse`. The directed windows cover disabled selection precedence, partial and absent roles, compact navigation and press state, live marker and ActionBar motion, and the pending delay and arc restoration. Native role tests use host-injected preferences. They leave the operating-system accessibility settings alone.
+
+Compare each profile with `node tools/compare-action-system-palette.mjs <baseline-profile> <candidate-profile>`. The ordinary and empty-palette frames must be identical across archives. A complete palette must change the action family, while both link controls must remain pixel-identical across archives in every common scene. Freeze both archives on the same Button implementation. The pre-#385 Button fallback can make an empty active palette look different from an inactive palette in the LinkButton.
+
+Use `tools/check-actions-uia.ps1 -Fixture <client.exe> -OutputDirectory <receipt> -SystemPalette light` in the desktop guard. Repeat with dark. On WSLg, run `python3 tools/linux/atspi.py <protocol> tools/linux/atspi/actions.json -- <client> --palette-accessibility <scheme>` with the project Linux desktop guard. The default stock Slint roles and states are tested. An actual Wayland software-buffer commit and a PID-owned mapped XWayland window are verified separately by `tools/linux/smoke.py`.

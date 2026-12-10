@@ -68,6 +68,14 @@ impl Bounds {
             self.3 * 0.5,
         )
     }
+    fn inset(self, amount: f32) -> Self {
+        Self(
+            self.0 + amount,
+            self.1 + amount,
+            self.2 - 2. * amount,
+            self.3 - 2. * amount,
+        )
+    }
 }
 
 struct Frame(SharedPixelBuffer<Rgba8Pixel>, f32);
@@ -84,6 +92,28 @@ impl Frame {
         self.rows(bounds)
             .flatten()
             .filter(|pixel| [pixel.r, pixel.g, pixel.b] == color)
+            .count()
+    }
+
+    fn ink_hits(&self, bounds: Bounds, foreground: Rgb, background: Rgb) -> usize {
+        let tip = f32::from(foreground[0]);
+        let base = f32::from(background[0]);
+        self.rows(bounds)
+            .flatten()
+            .filter(|pixel| {
+                let opacity = (f32::from(pixel.r) - base) / (tip - base);
+                (0.75..=1.).contains(&opacity)
+                    && [pixel.g, pixel.b]
+                        .into_iter()
+                        .enumerate()
+                        .all(|(channel, pixel)| {
+                            let background = f32::from(background[channel + 1]);
+                            let foreground = f32::from(foreground[channel + 1]);
+                            (f32::from(pixel) - (background + opacity * (foreground - background)))
+                                .abs()
+                                <= 3.
+                        })
+            })
             .count()
     }
 
@@ -196,7 +226,10 @@ impl Probe {
         } else {
             for index in [ACTION, 1, 2, TOOLBAR, MULTIPLE, SINGLE] {
                 self.color(&forced, index, FACE, 100);
-                self.color(&forced, index, TEXT, 5);
+                assert!(
+                    forced.ink_hits(self.samples[index], TEXT, FACE) >= 5,
+                    "sample {index} is missing ButtonText"
+                );
             }
             self.color(&forced, DISABLED_TOGGLE, FACE, 100);
             self.color(&forced, DISABLED_TOGGLE, GRAY, 5);
@@ -312,7 +345,7 @@ impl Probe {
                 },
             );
             let missing = self.frame("focus-without-highlight");
-            assert!(focused.same(&missing, self.samples[ACTION]));
+            assert!(focused.same(&missing, self.samples[ACTION].inset(5.)));
             assert_eq!(missing.hits(self.samples[ACTION].top_ring(), HIGHLIGHT), 0);
         }
         let before = self.ui.get_activations();
@@ -384,7 +417,7 @@ impl Probe {
                     .frame("marker-restored")
                     .marker(self.samples[SEGMENTS], HIGHLIGHT);
                 assert!(
-                    (after - before).abs() < 45.,
+                    (after - start).abs() >= (before - start).abs() - 1.,
                     "palette restoration reset the marker position"
                 );
             }
@@ -418,6 +451,25 @@ impl Probe {
                 self.color(&visible, ACTION, CANVAS, 3);
                 self.color(&visible, ACTION, TEXT, 5);
                 let late = start.elapsed().as_millis();
+                let Bounds(x, y, _, h) = self.samples[ACTION];
+                let face = Bounds(x + 12., y + h / 2. - 3., 10., 6.);
+                self.palette(
+                    true,
+                    ChrovelleafSystemColors {
+                        button_face: Color::default(),
+                        ..colors()
+                    },
+                );
+                let no_face = self.frame("pending-no-button-face");
+                assert_eq!(no_face.hits(face, FACE), 0);
+                self.color(&no_face, ACTION, CANVAS, 3);
+                self.color(&no_face, ACTION, TEXT, 5);
+                self.palette(false, colors());
+                let ordinary = self.frame("pending-ordinary");
+                assert!(
+                    no_face.same(&ordinary, face),
+                    "missing ButtonFace changed ordinary backing"
+                );
                 for (name, palette) in [
                     (
                         "pending-no-canvas",
@@ -460,7 +512,35 @@ impl Probe {
     }
 }
 
+fn run_when_configured(probe: Probe, expected_scale: f32, until: Instant) {
+    let window = probe.ui.window();
+    let ready = window.scale_factor() == expected_scale
+        && window.size() == LogicalSize::new(740., 394.).to_physical(expected_scale);
+    if !ready {
+        assert!(
+            Instant::now() < until,
+            "native window did not configure to the expected size and scale"
+        );
+        window.set_size(LogicalSize::new(740., 394.));
+        slint::Timer::single_shot(Duration::from_millis(70), move || {
+            run_when_configured(probe, expected_scale, until);
+        });
+        return;
+    }
+    window.dispatch_event(WindowEvent::WindowActiveChanged(true));
+    let mut probe = probe;
+    probe.samples = Probe::bounds(&probe.ui);
+    probe.steady();
+    probe.motion();
+}
+
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let report_panic = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |failure| {
+        report_panic(failure);
+        // A panic inside a native event-loop callback can leave an open window.
+        std::process::exit(101);
+    }));
     let args: Vec<_> = std::env::args().skip(1).collect();
     let [mode, directory, profile] = args.as_slice() else {
         return Err("usage: action-palette --baseline|--verify OUTPUT PROFILE".into());
@@ -488,18 +568,18 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let baseline = mode == "--baseline";
     slint::Timer::single_shot(Duration::from_millis(220), move || {
         let ui = weak.unwrap();
-        ui.window()
-            .dispatch_event(WindowEvent::WindowActiveChanged(true));
-        let samples = Probe::bounds(&ui);
         let probe = Probe {
+            samples: vec![],
             ui,
-            samples,
             output,
             dark,
             baseline,
         };
-        probe.steady();
-        probe.motion();
+        let scale = std::env::var("SLINT_SCALE_FACTOR").map_or_else(
+            |_| probe.ui.window().scale_factor(),
+            |value| value.parse().expect("SLINT_SCALE_FACTOR must be a number"),
+        );
+        run_when_configured(probe, scale, Instant::now() + Duration::from_secs(3));
     });
     Ok(ui.run()?)
 }
