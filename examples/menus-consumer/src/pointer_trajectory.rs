@@ -21,7 +21,7 @@ use std::{fs, path::PathBuf};
 
 type Point = (f32, f32);
 
-fn rows() -> ModelRc<MenuRow> {
+pub(crate) fn rows() -> ModelRc<MenuRow> {
     let mut rows = Vec::new();
     let mut add = |key: &str, label: &str, parent: &str, kind, enabled| {
         rows.push(MenuRow {

@@ -5,6 +5,7 @@ mod async_loading;
 #[cfg(feature = "ime-probe")]
 mod ime_probe;
 mod menu_locale_filter;
+mod menu_motion_routing;
 mod model_work;
 mod nested_menus;
 mod pointer_trajectory;
@@ -75,6 +76,12 @@ fn main() -> Result<(), slint::PlatformError> {
         .any(|argument| argument == "--pointer-trajectory")
     {
         return pointer_trajectory::run(
+            directory.expect("artifact directory").into(),
+            flags.iter().any(|argument| argument == "--frameless"),
+        );
+    }
+    if flags.iter().any(|argument| argument == "--motion-routing") {
+        return menu_motion_routing::run(
             directory.expect("artifact directory").into(),
             flags.iter().any(|argument| argument == "--frameless"),
         );

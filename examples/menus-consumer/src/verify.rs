@@ -57,10 +57,15 @@ fn capture_frame(
     directory: &Path,
     name: &str,
 ) -> SharedPixelBuffer<Rgba8Pixel> {
-    let snapshot = window
-        .window()
-        .take_snapshot()
-        .expect("winit software screenshot");
+    capture_window_frame(window.window(), directory, name)
+}
+
+pub(crate) fn capture_window_frame(
+    window: &slint::Window,
+    directory: &Path,
+    name: &str,
+) -> SharedPixelBuffer<Rgba8Pixel> {
+    let snapshot = window.take_snapshot().expect("winit software screenshot");
     let file = fs::File::create(directory.join(format!("{name}.png"))).unwrap();
     let mut png = png::Encoder::new(file, snapshot.width(), snapshot.height());
     png.set_color(png::ColorType::Rgba);
