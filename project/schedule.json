@@ -353,7 +353,7 @@
       "title": "Audit licenses, platform coverage and clean downstream distribution",
       "owner": "root",
       "branch": "codex/extended-public-api",
-      "pr": null,
+      "pr": 401,
       "needs": [
         "families",
         "linux",
@@ -395,7 +395,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Audit packaged sources and third-party material, validate a standalone consumer on all target platforms, record known differences and release readiness.",
-      "resume": "Verify the full external public API consumer against the prepared extended source bundle and preserve the package graph and ordered software-rendered pages."
+      "resume": "PR 401 adds a prepared bundle test for all public imports, build and runtime edges, and ordered pages. Keep the native protocol checks separate. Finish signed host verification and repeat package and license checks on the next release candidate."
     },
     {
       "id": "press",
