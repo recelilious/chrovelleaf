@@ -8,6 +8,7 @@ export component NestedMenuWindow inherits Window {
     in property <bool> coarse;
     in property <bool> rtl;
     in property <bool> frameless;
+    in property <length> trajectory-x: -1px;
     out property <bool> open: menu.open;
     out property <bool> trigger-focused: menu.trigger-focused;
     out property <string> focused-key: menu.focused-key;
@@ -34,6 +35,7 @@ export component NestedMenuWindow inherits Window {
     no-frame: root.frameless;
     init => { ChrovelleafTheme.font-family = "Arial"; }
     public function focus-trigger() { menu.focus-trigger(); }
+    public function dismiss-menu() { menu.dismiss(); }
     public function focus-peer() { peer.take-focus(peer.focused-key, MenuMovement.keep, true); }
     public function show-picker() { picker.show(); }
     public function focus-combo() { combo.focus-trigger(); }
@@ -48,11 +50,11 @@ export component NestedMenuWindow inherits Window {
     }
 
     menu := MenuTrigger {
-        trigger-x: root.rtl ? 512px : 24px;
-        trigger-y: 24px;
+        trigger-x: root.trajectory-x >= 0px ? root.trajectory-x : root.rtl ? 512px : 24px;
+        trigger-y: root.trajectory-x >= 0px ? 44px : 24px;
         trigger-width: 104px;
-        menu-width: 104px;
-        trigger-text: "Nested";
+        menu-width: root.trajectory-x >= 0px ? 180px : 104px;
+        trigger-text: root.trajectory-x >= 0px ? "Trajectory" : "Nested";
         rows: root.rows;
         rtl: root.rtl;
         coarse-input: root.coarse;

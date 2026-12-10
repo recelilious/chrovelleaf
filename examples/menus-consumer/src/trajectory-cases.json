@@ -1,0 +1,18 @@
+{
+  "profiles": [
+    {"name":"ltr-right","rtl":false,"x":48,"side":"right"},
+    {"name":"rtl-left","rtl":true,"x":490,"side":"left"},
+    {"name":"ltr-flipped","rtl":false,"x":490,"side":"left"},
+    {"name":"rtl-flipped","rtl":true,"x":48,"side":"right"}
+  ],
+  "scenarios": {
+    "cross-and-activate":["seed","aim","cross","enter","activate"],
+    "direct-sibling":["direct","sibling"],
+    "enter-then-switch":["seed","aim","cross","enter","sibling","alternate-leaf"],
+    "reverse":["seed","aim","cross","reverse","continue-reverse"],
+    "leave-and-return":["seed","aim","cross","leave","return"],
+    "expiry":["seed","aim","cross","before-expiry","after-expiry"],
+    "disabled":["disabled"],
+    "keyboard":["seed","aim","cross","keyboard","activate-adjacent"]
+  }
+}
