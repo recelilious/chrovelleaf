@@ -52,6 +52,8 @@ The standalone browser replay uses a 384 × 220 CSS px clipping host with bottom
 
 Each native platform needs its own evidence before a comparison claim. See [the platform record](https://github.com/recelilious/chrovelleaf/blob/main/research/actions-platforms.json).
 
+The pending ActionButton arc uses its line height for the diameter and retains a 2 px stroke across densities. It uses the host ButtonText and Canvas roles for its forced-color outline, foreground and track. [Pending arc comparison](https://github.com/recelilious/chrovelleaf/blob/main/docs/button-pending-arc.md)
+
 ## External example and verification
 
 `cargo run --locked --manifest-path examples/actions/Cargo.toml` opens the action example. The program prints keyed activations, selection events and route requests. The distribution runner audits the file inventory and compiles the example against the extracted crate. Pass `--self-test` to the example through the runner to exercise both schemes offscreen. The crate carries the generated styles and the existing Spectrum license files. The browser and native verification fixtures stay in the repository.

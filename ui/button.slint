@@ -59,6 +59,7 @@ export component Button inherits Pressable {
     private property <bool> has-text: text != "";
     private property <bool> has-icon: icon.width > 0;
     private property <bool> show-progress;
+    private property <duration> pending-start;
     private property <AccessibleLiveness> announcement-mode;
     private property <string> announcement-name;
     private property <bool> visually-disabled: !self.enabled || show-progress;
@@ -103,8 +104,11 @@ export component Button inherits Pressable {
                 foreground: visually-disabled ? p.highlight-text : p.button-face, stroke: border };
     }
 
+    init => { pending-start = animation-tick(); }
+
     changed pending => {
-        if (!self.pending) { show-progress = false; }
+        if (self.pending) { pending-start = animation-tick(); }
+        else { show-progress = false; }
         if (self.enabled && self.has-focus) {
             // AccessKit sends a live update when the named Button's liveness changes.
             announcement-name = self.accessible-label;
@@ -250,8 +254,11 @@ export component Button inherits Pressable {
             height: self.width;
             x: (face.width - self.width) / 2;
             y: (face.height - self.height) / 2;
-            stroke: (root.coarse-input ? 2.5px : 2px) * motion.scale;
+            cycle-start: root.pending-start;
+            stroke: 2px * motion.scale;
+            track-stroke: (root.forced-colors ? 1px : 2px) * motion.scale;
             label: root.pending-label;
+            outline: root.forced-colors ? root.forced-color-palette.button-text : transparent;
             track: root.forced-colors ? root.forced-color-palette.background
                 : root.context == 0 ? (root.dark ? SpectrumButtonStyles.progress-track-dark : SpectrumButtonStyles.progress-track-light)
                 : root.static-white ? SpectrumButtonStyles.progress-track-white : SpectrumButtonStyles.progress-track-black;

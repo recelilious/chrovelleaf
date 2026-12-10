@@ -86,6 +86,7 @@ export component ActionFace inherits ActionSurface {
     private property <bool> visually-disabled: !self.enabled || progress-visible;
     private property <bool> highlighted: self.active || overlay-open;
     private property <bool> progress-visible;
+    private property <duration> pending-start;
     private property <int> weight: segment ? 400 : 500;
 
     min-width: metrics.extent;
@@ -97,7 +98,12 @@ export component ActionFace inherits ActionSurface {
     vertical-stretch: 0;
     accessible-label: self.accessible-name == "" ? text : self.accessible-name;
 
-    changed pending => { if (!self.pending) { progress-visible = false; } }
+    init => { pending-start = animation-tick(); }
+
+    changed pending => {
+        if (self.pending) { pending-start = animation-tick(); }
+        else { progress-visible = false; }
+    }
     Timer {
         interval: SpectrumActionStyles.pending-delay;
         running: root.pending && !root.progress-visible;
@@ -181,11 +187,16 @@ export component ActionFace inherits ActionSurface {
         height: self.width;
         x: (root.width - self.width) / 2;
         y: (root.height - self.height) / 2;
-        stroke: root.coarse-input ? 2.5px : 2px;
+        cycle-start: root.pending-start;
+        stroke: 2px;
+        track-stroke: ChrovelleafTheme.forced-colors ? 1px : 2px;
         label: root.pending-label;
-        track: !root.has-static-color ? (root.dark ? SpectrumButtonStyles.progress-track-dark : SpectrumButtonStyles.progress-track-light)
+        outline: ChrovelleafTheme.forced-colors ? ChrovelleafTheme.button-text : transparent;
+        track: ChrovelleafTheme.forced-colors ? ChrovelleafTheme.canvas
+            : !root.has-static-color ? (root.dark ? SpectrumButtonStyles.progress-track-dark : SpectrumButtonStyles.progress-track-light)
             : root.overlay-ink == white ? SpectrumButtonStyles.progress-track-white : SpectrumButtonStyles.progress-track-black;
-        indicator: !root.has-static-color ? (root.dark ? SpectrumButtonStyles.progress-indicator-dark : SpectrumButtonStyles.progress-indicator-light)
+        indicator: ChrovelleafTheme.forced-colors ? ChrovelleafTheme.button-text
+            : !root.has-static-color ? (root.dark ? SpectrumButtonStyles.progress-indicator-dark : SpectrumButtonStyles.progress-indicator-light)
             : root.overlay-ink == white ? SpectrumButtonStyles.progress-indicator-white : SpectrumButtonStyles.progress-indicator-black;
         reduced-motion: root.reduced-motion;
     }

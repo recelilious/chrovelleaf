@@ -1,0 +1,89 @@
+// SPDX-License-Identifier: Apache-2.0
+import { ActionButton, ActionSize, Button, ChrovelleafSystemColors, ChrovelleafSystemPreferences,
+    ControlSize, StaticColor, SystemForcedColorMode, TableView } from "@chrovelleaf";
+export { ActionSize, ChrovelleafSystemColors, ChrovelleafSystemPreferences, ControlSize, StaticColor, SystemForcedColorMode }
+
+export struct PendingArcSample {
+    name: string,
+    action: bool,
+    button-size: ControlSize,
+    action-size: ActionSize,
+    static-color: StaticColor,
+    surface: color,
+}
+
+export component PendingArcWindow inherits Window {
+    title: "Chrovelleaf pending arc fixture";
+    width: 720px;
+    height: 328px;
+    background: face;
+    default-font-family: "Arial";
+    in property <[PendingArcSample]> samples;
+    in property <bool> pending;
+    in property <bool> dark;
+    in property <bool> coarse;
+    in property <bool> stationary;
+    in property <color> face: #ffffff;
+    out property <string> focused-control;
+    out property <int> activations;
+    out property <duration> animation-elapsed: max(0ms, animation-tick() - pending-start);
+    private property <duration> pending-start;
+
+    changed pending => { if (self.pending) { pending-start = animation-tick(); } }
+
+    for entry[index] in samples: Rectangle {
+        x: mod(index, 9) * 80px;
+        y: floor(index / 9) * 76px;
+        width: 80px;
+        height: 76px;
+        background: entry.static-color == StaticColor.none ? root.face : entry.surface;
+
+        if !entry.action: Button {
+            text: "A";
+            accessible-label: entry.name;
+            pending-label: entry.name + "-pending";
+            pending: root.pending;
+            size: entry.button-size;
+            static-color: entry.static-color;
+            container-color: entry.surface;
+            coarse-input: root.coarse;
+            dark: root.dark;
+            reduced-motion: root.stationary;
+            changed has-focus => {
+                if (self.has-focus) { root.focused-control = entry.name; }
+                else if (root.focused-control == entry.name) { root.focused-control = ""; }
+            }
+            activated => { root.activations += 1; }
+        }
+        if entry.action: ActionButton {
+            text: "A";
+            accessible-name: entry.name;
+            pending-label: entry.name + "-pending";
+            pending: root.pending;
+            size: entry.action-size;
+            static-color: entry.static-color;
+            container-color: entry.surface;
+            coarse-input: root.coarse;
+            dark: root.dark;
+            reduced-motion: root.stationary;
+            changed has-focus => {
+                if (self.has-focus) { root.focused-control = entry.name; }
+                else if (root.focused-control == entry.name) { root.focused-control = ""; }
+            }
+            activated => { root.activations += 1; }
+        }
+    }
+
+    TableView {
+        x: 290px;
+        y: 231px;
+        width: 140px;
+        height: 95px;
+        columns: [{ key: "name", title: "Name", width: 140px }];
+        accessible-name: "Pending arc table";
+        loading: true;
+        loading-label: "table-pending";
+        settings: { dark: root.dark, coarse-input: root.coarse, reduced-motion: true,
+            font-family: "Arial", backdrop: root.face };
+    }
+}
