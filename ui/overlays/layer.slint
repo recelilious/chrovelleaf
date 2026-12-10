@@ -117,6 +117,7 @@ export component OverlayLayer inherits Rectangle {
     in property <length> panel-block-padding: self.panel-padding;
     out property <length> content-width;
     out property <length> content-height;
+    in property <bool> reset-scroll-on-open;
 
     // The preferred height may depend on the width allocated to child text.
     // Measure after layout so a collision-driven resize can reflow the content.
@@ -124,6 +125,12 @@ export component OverlayLayer inherits Rectangle {
     private property <length> measured-height: max(body.preferred-height, body.min-height);
     changed measured-width => { root.content-width = root.measured-width; }
     changed measured-height => { root.content-height = root.measured-height; }
+    private property <length> scroll-limit: max(0px, scroll.content-height - scroll.height);
+    changed scroll-limit => {
+        if (root.reset-scroll-on-open && root.open) {
+            scroll.content-y = clamp(scroll.content-y, -root.scroll-limit, 0px);
+        }
+    }
     out property <bool> dialog-focused: scope.has-focus;
     out property <float> surface-opacity: progress;
     out property <bool> interactive: (root.open || root.live-exiting) && root.active-layer && !root.passive;
@@ -217,6 +224,16 @@ export component OverlayLayer inherits Rectangle {
         if (root.interactive) { scope.focus(); }
     }
 
+    public function reveal-scroll-region(bounds: OverlayAnchor) {
+        if (!root.open || !root.interactive || root.scroll-limit <= 0px) { return; }
+        let top = bounds.y - scroll.absolute-position.y;
+        let bottom = top + min(bounds.height, scroll.height);
+        let adjustment = top < 0px ? -top : min(0px, scroll.height - bottom);
+        if (adjustment != 0px) {
+            scroll.content-y = clamp(scroll.content-y + adjustment, -root.scroll-limit, 0px);
+        }
+    }
+
     public function handle-focus-request(request: OverlayFocusRequest) {
         if (!root.open || !root.interactive) { return; }
         if (request == OverlayFocusRequest.escape) {
@@ -278,6 +295,7 @@ export component OverlayLayer inherits Rectangle {
         root.outside-armed = false;
         if (root.open) {
             let continued = root.live-content-exit && root.has-presented;
+            if (root.reset-scroll-on-open && !continued) { scroll.content-y = 0px; }
             root.exit-clock-pending = false;
             root.retained-exit-paint = root.empty-exit-paint;
             root.has-presented = !root.passive;
