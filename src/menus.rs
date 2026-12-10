@@ -224,8 +224,12 @@ macro_rules! install_menu_logic {
         $crate::install_menu_logic!($global, MenuRow, MenuRowKind, MenuMovement)
     };
     ($global:expr, $menu_row:ty, $row_kind:ty, $menu_movement:ty $(,)?) => {{
+        use ::slint::private_unstable_api::re_exports::PropertyTracker;
         use ::slint::{Model, ModelExt, ModelRc, ModelTracker, SharedString, VecModel};
+        use ::std::cell::RefCell;
         use ::std::collections::HashMap;
+        use ::std::pin::Pin;
+        use ::std::rc::{Rc, Weak};
         use $crate::collection;
         use $crate::menus::{self, Kind, Movement, Row};
 
@@ -251,11 +255,58 @@ macro_rules! install_menu_logic {
             }
         }
 
-        // Index only the immutable projection produced by the default filter. The source
-        // remains observable, and a new projection is produced when it changes.
+        type SourceModel = dyn Model<Data = $menu_row>;
+
+        // Keep positions only. Label reads still go to the current source row.
+        struct SourceIndex {
+            source: Weak<SourceModel>,
+            tracker: Pin<Box<PropertyTracker>>,
+            keys: RefCell<HashMap<SharedString, usize>>,
+        }
+
+        #[derive(Default)]
+        struct SourceIndexes(RefCell<Vec<Weak<SourceIndex>>>);
+
+        impl SourceIndexes {
+            fn find(&self, source: &Weak<SourceModel>) -> Option<Rc<SourceIndex>> {
+                let mut result = None;
+                self.0.borrow_mut().retain(|weak| {
+                    let Some(index) = weak.upgrade() else {
+                        return false;
+                    };
+                    if index.source.ptr_eq(source) {
+                        result = Some(index);
+                    }
+                    true
+                });
+                result
+            }
+
+            fn find_or_create(&self, source: Weak<SourceModel>) -> Rc<SourceIndex> {
+                if let Some(index) = self.find(&source) {
+                    return index;
+                }
+                let index = Rc::new(SourceIndex {
+                    source,
+                    tracker: Box::pin(PropertyTracker::default()),
+                    keys: RefCell::default(),
+                });
+                self.0.borrow_mut().push(Rc::downgrade(&index));
+                index
+            }
+        }
+
+        fn source_identity(model: &ModelRc<$menu_row>) -> Option<Weak<SourceModel>> {
+            let source: Rc<SourceModel> = model.clone().try_into().ok()?;
+            Some(Rc::downgrade(&source))
+        }
+
+        // Each live projection owns its source index. The registry can find it by
+        // identity without retaining either a discarded projection or the host model.
         struct VisibleRows {
             rows: Vec<$menu_row>,
             indices: HashMap<SharedString, usize>,
+            _source_index: Option<Rc<SourceIndex>>,
         }
 
         impl Model for VisibleRows {
@@ -304,12 +355,31 @@ macro_rules! install_menu_logic {
         }
 
         fn filter_rows(
+            indexes: &SourceIndexes,
             model: ModelRc<$menu_row>,
             parent: SharedString,
             query: SharedString,
             locale: &str,
         ) -> ModelRc<$menu_row> {
-            let rows: Vec<_> = tracked_rows(&model).collect();
+            let source_index = source_identity(&model).map(|source| indexes.find_or_create(source));
+            let rows: Vec<_> = if let Some(source) = source_index
+                .as_ref()
+                .filter(|index| index.tracker.is_dirty())
+            {
+                // Each source row already has to be read for this filter. Register all
+                // notifications and collect the key positions during that same read.
+                source.tracker.as_ref().evaluate(|| {
+                    let rows = tracked_rows(&model).collect::<Vec<_>>();
+                    let mut keys = HashMap::with_capacity(rows.len());
+                    for (index, row) in rows.iter().enumerate() {
+                        keys.entry(row.key.clone()).or_insert(index);
+                    }
+                    *source.keys.borrow_mut() = keys;
+                    rows
+                })
+            } else {
+                tracked_rows(&model).collect()
+            };
             let model: Vec<_> = rows.iter().map(model_row).collect();
             let visible =
                 menus::visible_rows_in_locale(&model, parent.as_str(), query.as_str(), locale);
@@ -323,17 +393,40 @@ macro_rules! install_menu_logic {
                     row
                 })
                 .collect();
-            ModelRc::new(VisibleRows { rows, indices })
+            ModelRc::new(VisibleRows {
+                rows,
+                indices,
+                _source_index: source_index,
+            })
         }
 
         let logic = $global;
-        logic.on_default_visible_rows(|model, parent, query| {
-            filter_rows(model, parent, query, "en-US")
+        let source_indexes = Rc::new(SourceIndexes::default());
+        logic.on_default_visible_rows({
+            let source_indexes = source_indexes.clone();
+            move |model, parent, query| filter_rows(&source_indexes, model, parent, query, "en-US")
         });
-        logic.on_default_visible_rows_in_locale(|model, parent, query, locale| {
-            filter_rows(model, parent, query, locale.as_str())
+        logic.on_default_visible_rows_in_locale({
+            let source_indexes = source_indexes.clone();
+            move |model, parent, query, locale| {
+                filter_rows(&source_indexes, model, parent, query, locale.as_str())
+            }
         });
-        logic.on_default_index_of(|rows, key| {
+        logic.on_default_index_of(move |rows, key| {
+            if let Some(index) = source_identity(&rows)
+                .and_then(|source| source_indexes.find(&source))
+                .filter(|index| !index.tracker.is_dirty())
+            {
+                index
+                    .tracker
+                    .as_ref()
+                    .register_as_dependency_to_current_binding();
+                return index
+                    .keys
+                    .borrow()
+                    .get(key.as_str())
+                    .map_or(-1, |&index| index as i32);
+            }
             model_index(&rows, key.as_str()).map_or(-1, |index| index as i32)
         });
         logic.on_default_section_gaps(|rows| {
