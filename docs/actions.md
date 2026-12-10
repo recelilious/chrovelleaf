@@ -52,7 +52,7 @@ The standalone browser replay uses a 384 × 220 CSS px clipping host with bottom
 
 Each native platform needs its own evidence before a comparison claim. See [the platform record](https://github.com/recelilious/chrovelleaf/blob/main/research/actions-platforms.json).
 
-The pending ActionButton arc uses its line height for the diameter and retains a 2 px stroke across densities. It uses the host ButtonText and Canvas roles for its forced-color outline, foreground and track. [Pending arc comparison](https://github.com/recelilious/chrovelleaf/blob/main/docs/button-pending-arc.md)
+The pending ActionButton arc uses its line height for the diameter and retains a 2 px stroke across densities. A complete host ButtonText and Canvas pair supplies its forced-color outline, foreground and track. If either role is unavailable, the progress arc uses the ordinary light, dark or static palette. [Pending arc comparison](https://github.com/recelilious/chrovelleaf/blob/main/docs/button-pending-arc.md)
 
 ## External example and verification
 

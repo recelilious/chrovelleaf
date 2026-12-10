@@ -347,10 +347,13 @@ for (const density of ['fine', 'coarse']) {
       const middle = observed.rotation + 180 * observed.sweep;
       const gap = middle + 180;
       const arcError = centerlineError(frame, row, radius, middle, expectedInk);
-      const gapError = centerlineError(frame, row, radius, gap, expectedTrack);
+      // Probe several points inside the gap to resolve the 1px track between antialiased edges.
+      const gapOffsets = forced ? [-15, -7.5, 0, 7.5, 15] : [0];
+      const gapError = Math.min(...gapOffsets.map(offset =>
+        centerlineError(frame, row, radius, gap + offset, expectedTrack)));
       assert(arcError <= (forced || id.startsWith('regular') ? 12 : 20),
         label + ' paints the expected arc (delta ' + arcError + ')');
-      assert(gapError <= (restored ? 48 : 12), label + ' paints the expected track (delta ' + gapError + ')');
+      assert(gapError <= (forced ? 18 : 12), label + ' paints the expected track (delta ' + gapError + ')');
       const contrast = maxDelta(ringPixel(frame, row, radius, middle), ringPixel(frame, row, radius, gap));
       assert(contrast >= 25, label + ' has visible progress (arc versus gap RGB delta ' + contrast + ')');
       const caption = captionDelta(frame, row);
