@@ -9,6 +9,7 @@ import {chromium} from 'playwright';
 import {capturePopupTimes} from './picker-popup-time-fields.mjs';
 import {capturePickerBounds} from './picker-date-time-bounds.mjs';
 import {capturePickerValidationTiming} from './picker-validation-timing.mjs';
+import {capturePickerClockViewport} from './picker-clock-viewport.mjs';
 
 assert(process.argv[2], 'Usage: node reference/capture-dates.mjs <output-directory>');
 const output = process.argv[2];
@@ -46,8 +47,8 @@ await mkdir(output, {recursive: true});
 let browser;
 
 async function open({theme = 'light', locale = 'en-US', dpr = 1, coarse = false, zoned = false,
-  segmentRegression = false, popupTime, browserLocale} = {}) {
-  const context = await browser.newContext({viewport, timezoneId, colorScheme: theme, deviceScaleFactor: dpr,
+  segmentRegression = false, popupTime, browserLocale, dimensions = viewport} = {}) {
+  const context = await browser.newContext({viewport: dimensions, timezoneId, colorScheme: theme, deviceScaleFactor: dpr,
     reducedMotion: 'reduce', hasTouch: coarse, isMobile: coarse, locale: browserLocale});
   const page = await context.newPage();
   page.setDefaultTimeout(10000);
@@ -144,7 +145,14 @@ async function verifySegmentRegression() {
 
 try {
   browser = await chromium.launch({headless: true, args: ['--force-color-profile=srgb', '--disable-gpu']});
-  if (process.argv.includes('--picker-validation-timing')) {
+  if (process.argv.includes('--picker-clock-viewport')) {
+    const traces = await capturePickerClockViewport(open, output);
+    assert.deepEqual(diagnostics, []);
+    await writeFile(join(output, 'picker-clock-viewport.json'), JSON.stringify({
+      browser: browser.version(), upstream: s2, fixedTime, timezoneId, traces,
+    }, null, 2) + '\n');
+    console.log(`Captured ${Object.keys(traces).length} picker viewport profiles.`);
+  } else if (process.argv.includes('--picker-validation-timing')) {
     const traces = await capturePickerValidationTiming(open, output);
     assert.deepEqual(diagnostics, []);
     await writeFile(join(output, 'picker-validation-timing.json'), JSON.stringify({

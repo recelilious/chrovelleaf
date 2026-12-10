@@ -315,15 +315,15 @@ Popup error layout differs. Native read-only guards block the Alt+Down edit allo
 
 ### Date picker error presentation and accessible feedback
 
-**Recorded evidence** Windows and both WSLg clients each matched 120 Chromium states across deferred and immediate validation and 39 immediate bounds states. Anchor and clock errors commit independently. The timing checks reject premature errors, stale errors and missing blur observations.
+**Recorded evidence** Windows and both WSLg clients each matched 120 validation states and 39 bounds states. Six matched-anchor profiles verified keyboard reveal, error reflow, reopening, scrolling and pointer edits. The constrained views measured 68, 163 and 190 pixels in both clients.
 
-The initial range popup partly clipped its clocks at 720 by 650. Native clocks expose a generic translated error through an accessible description. The browser presents a localized message and a segment-level invalid state.
+With room for the complete range popup, the native error layout was one pixel shorter than Chromium. The clocks can settle at different scroll positions. Native clocks expose a generic translated error through an accessible description. The browser presents a localized message and a segment-level invalid state.
 
-**Reproduce** Compare range popup layout with independently invalid calendars at constrained heights. Check the clock error text and segment announcements with UI Automation and AT-SPI, including correction and reopening.
+**Reproduce** Check the clock error text and segment announcements with UI Automation and AT-SPI, including correction and reopening. Repeat the matched-anchor profiles across scale factors and locales.
 
 **Entries** `DatePicker`, `DateRangePicker`.
 
-**Areas** input, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](picker-validation-timing-verification.md#differences-and-scope) · [#10](https://github.com/recelilious/chrovelleaf/issues/10) · [#411](https://github.com/recelilious/chrovelleaf/issues/411)
+**Areas** input, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](picker-clock-viewport-verification.md#comparable-scenarios) · [#10](https://github.com/recelilious/chrovelleaf/issues/10)
 
 ## Disclosure, accordion and tabs
 
@@ -883,7 +883,6 @@ Some projected trials missed the initial press or timed out before transfer. Oth
 - NumberField focus and input modality [#221](https://github.com/recelilious/chrovelleaf/issues/221)
 - Match Breadcrumbs inline and overflow items across resize [#299](https://github.com/recelilious/chrovelleaf/issues/299)
 - Windows Switch redraw latency [#340](https://github.com/recelilious/chrovelleaf/issues/340)
-- Range picker clock visibility and access [#411](https://github.com/recelilious/chrovelleaf/issues/411)
 
 Issue links reflect the 2026-12-11 acceptance review. Run `node tools/release-acceptance.mjs --check --github` with an authenticated GitHub CLI to check for changes to scheduled issues.
 
