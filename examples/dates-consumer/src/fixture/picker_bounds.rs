@@ -13,7 +13,7 @@ use std::{
     rc::Rc,
 };
 
-fn time(month: i32, day: i32, hour: i32, minute: i32, second: i32) -> DateValue {
+pub(super) fn time(month: i32, day: i32, hour: i32, minute: i32, second: i32) -> DateValue {
     DateValue {
         date: date(2024, month, day),
         time: ClockTime {
@@ -400,6 +400,7 @@ impl Fixture<'_> {
 
 pub fn verify(app: &DatesExample, output: Option<&Path>, isolated: bool) {
     ISOLATED.set(isolated);
+    app.set_picker_validation_mode(crate::DatePickerValidationMode::Aria);
     if let Some(output) = output {
         fs::create_dir_all(output).unwrap();
     }

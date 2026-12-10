@@ -8,6 +8,7 @@ import {build} from 'esbuild';
 import {chromium} from 'playwright';
 import {capturePopupTimes} from './picker-popup-time-fields.mjs';
 import {capturePickerBounds} from './picker-date-time-bounds.mjs';
+import {capturePickerValidationTiming} from './picker-validation-timing.mjs';
 
 assert(process.argv[2], 'Usage: node reference/capture-dates.mjs <output-directory>');
 const output = process.argv[2];
@@ -61,7 +62,12 @@ async function open({theme = 'light', locale = 'en-US', dpr = 1, coarse = false,
     for (const [key, value] of Object.entries(popupTime)) query.set(key, value);
   }
   await page.goto(`${base}/?${query}`);
-  await page.locator(popupTime ? '#popup-time-picker button' : '#range-calendar [role="grid"]').first().waitFor();
+  try {
+    await page.locator(popupTime ? '#popup-time-picker button' : '#range-calendar [role="grid"]').first().waitFor();
+  } catch (error) {
+    await context.close();
+    throw new Error(`Dates fixture failed to load: ${diagnostics.join(', ')}`, {cause: error});
+  }
   return {page, context};
 }
 
@@ -138,7 +144,14 @@ async function verifySegmentRegression() {
 
 try {
   browser = await chromium.launch({headless: true, args: ['--force-color-profile=srgb', '--disable-gpu']});
-  if (process.argv.includes('--popup-time-fields') || process.argv.includes('--picker-bounds')) {
+  if (process.argv.includes('--picker-validation-timing')) {
+    const traces = await capturePickerValidationTiming(open, output);
+    assert.deepEqual(diagnostics, []);
+    await writeFile(join(output, 'picker-validation-timing.json'), JSON.stringify({
+      browser: browser.version(), upstream: s2, viewport, fixedTime, timezoneId, traces,
+    }, null, 2) + '\n');
+    console.log(`Captured ${Object.keys(traces).length} picker validation traces.`);
+  } else if (process.argv.includes('--popup-time-fields') || process.argv.includes('--picker-bounds')) {
     const bounds = process.argv.includes('--picker-bounds');
     const traces = await (bounds ? capturePickerBounds(open, output) : capturePopupTimes(open, output));
     assert.deepEqual(diagnostics, []);
