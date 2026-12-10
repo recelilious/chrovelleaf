@@ -351,7 +351,7 @@
       "issue": 11,
       "title": "Audit licenses, platform coverage and clean downstream distribution",
       "owner": "root",
-      "branch": "codex/verification-dec11",
+      "branch": "codex/combined-archive-checks",
       "needs": [
         "families",
         "linux",
@@ -1509,7 +1509,7 @@
       "issue": 220,
       "title": "Match the collection ActionBar entrance, retained count and interrupted exit",
       "owner": "actions",
-      "branch": "codex/collection-actionbar-lifecycle",
+      "branch": "codex/actionbar-stock-clipping",
       "needs": [
         "actions",
         "collections"
@@ -1524,11 +1524,11 @@
       "issue": 221,
       "title": "Match NumberField focus indication across editor and stepper input",
       "owner": "numbers",
-      "branch": "codex/numberfield-mixed-focus",
+      "branch": "codex/numberfield-outside-focus",
       "needs": [
         "numbers"
       ],
-      "status": "implemented-with-gaps",
+      "status": "in-progress",
       "acceptance": "Compare editor and stepper focus rings, modality changes, repeated pointer stepping and traversal in Chromium and the archived native consumer.",
       "resume": "PRs 279 and 289 verified the opt-in input observer and corrected eighteen measured focus outlines. A host that moves focus outside without a local event must explicitly clear the retained outline.",
       "pr": 289
@@ -2099,6 +2099,18 @@
       "status": "in-progress",
       "acceptance": "Compare inherited line boxes in both directions on Windows and Fedora. Reduce the observed wrapped-label track displacement without regressing single-line metrics or accessibility.",
       "resume": "Start with the four full-size profiles from PR 343 and the seven-pixel offset below the fine top label on Fedora."
+    },
+    {
+      "id": "linked-workspace-cli",
+      "issue": 348,
+      "title": "Run preparation and verification commands through linked directories",
+      "owner": "root",
+      "branch": "codex/linked-workspace-cli",
+      "needs": ["distribution", "component-index"],
+      "status": "done",
+      "pr": 349,
+      "acceptance": "Exercise a real directory junction, reject invalid workspace arguments and verify actual prepared files, delivery status and generated indexes.",
+      "resume": "Reproduced the silent success through a directory junction. The fixed status and index commands and both extracted workspace profiles passed through linked Windows paths."
     }
   ],
   "reviews": [

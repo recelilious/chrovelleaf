@@ -1,5 +1,17 @@
 # Release verification
 
+## Combined archive check at 490af7a
+
+Fresh Windows and Fedora 44 checkouts produced byte-identical Cargo archives, source audit reports and both extended bundle variants. The source includes the revised indicator labels and Breadcrumbs keyboard behavior. The extended bundles include the Windows presentation changes. Only the placement variant selects the optional Divider renderer. [Source snapshot](https://github.com/recelilious/chrovelleaf/tree/490af7a273f88d2fbaf035c2f7a6359e6184c58a) · [Bundle preparation](extended-workspace.md)
+
+| File | SHA-256 on both hosts |
+| --- | --- |
+| Cargo source | `a9fa0199ade9a96d02795acc5196b8f263bb0e732d12cc6bf2fd61d8e5ba72bf` |
+| Extended workspace | `f872dffa2a0a513854785d5d4985559cb224174af2ff795e134b5170b81d1d27` |
+| Extended workspace with Divider placement | `f09dd96e1be7cab102eaf0b9770a24d499f0bf31b14161d934f9b5f2c6ff3a24` |
+
+The first Windows packaging attempt used an older checkout with CRLF in several Rust files despite a clean Git status. Its crate digest differed from Fedora's. The fresh checkout applied the repository's LF rules and reproduced the Fedora archive. For a release rebuild, check the working-tree line endings with `git ls-files --eol` and use a fresh checkout when they differ from the attributes. [Reproduction instructions](distribution.md#reproduce-the-same-source-archive-on-windows-and-fedora)
+
 ## Serde refresh at fe836cf
 
 The Fedora registry dry run for `06e3b93` compiled the package and stopped before upload. The release check rejected warnings for three yanked Serde packages. After updating those entries, the online dry runs for `fe836cf` completed on Windows and Fedora without yanked-package warnings. The 23 affected manifests also resolved offline with locked versions on Windows. [Registry sources and license comparison](release-licenses.md#serde-registry-refresh)

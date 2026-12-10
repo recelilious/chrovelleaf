@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {join, resolve} from 'node:path';
-import {pathToFileURL} from 'node:url';
+import {join} from 'node:path';
+import {isMain} from '../is-main.mjs';
 
 const messages = {
   title: {help: 'Shown in your library.', error: 'Escribe un título.'},
@@ -174,7 +174,7 @@ export function reportFormReader(directory) {
   return {client: run.client, phases: result};
 }
 
-if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
+if (isMain(import.meta)) {
   const directories = process.argv.slice(2);
   assert(directories.length === 3, 'Supply browser, stock and extended reader sessions.');
   const reports = directories.map(reportFormReader);

@@ -5,7 +5,7 @@ import {createHash} from 'node:crypto';
 import {existsSync, linkSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync,
   realpathSync, renameSync, rmSync, writeFileSync} from 'node:fs';
 import {dirname, isAbsolute, join, relative, resolve} from 'node:path';
-import {fileURLToPath, pathToFileURL} from 'node:url';
+import {fileURLToPath} from 'node:url';
 import {parseArgs} from 'node:util';
 
 export const format = 'chrovelleaf-extended-source-v1';
@@ -296,7 +296,9 @@ async function main() {
   if (mode === 'verify') verifyWorkspace(resolve(path), resolve(second), manifest, values);
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+// This CLI also runs standalone in extracted source bundles on older Node versions.
+const entry = process.argv[1];
+if (import.meta.main ?? (entry && existsSync(entry) && realpathSync(entry) === fileURLToPath(import.meta.url))) {
   try {
     await main();
   } catch (error) {

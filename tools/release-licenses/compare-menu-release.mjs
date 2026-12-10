@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {menuRuntimeNoticeKeys} from './graph.mjs';
 import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
-import {pathToFileURL} from 'node:url';
+import {isMain} from '../is-main.mjs';
 import {sha256} from '../distribution/inventory.mjs';
 
 const json = file => JSON.parse(readFileSync(file, 'utf8'));
@@ -91,7 +91,7 @@ export function compareMenuRelease(archiveDigest, inputs) {
   return {source, probeSha256: reference.probeSha256, targets: results};
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isMain(import.meta)) {
   const [archive, windows, linux, ...extra] = process.argv.slice(2);
   assert(archive && windows && linux && !extra.length, 'Usage: node compare-menu-release.mjs ARCHIVE WINDOWS_PROOF FEDORA_PROOF');
   const proofs = [windows, linux].map(dir => {
