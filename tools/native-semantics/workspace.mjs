@@ -21,7 +21,7 @@ export const bundledFiles = [
   'tools/native-semantics/divider-placement-1.19.1.patch',
   'tools/native-semantics/disclosure-patches.mjs',
   'tools/native-semantics/form-validation-patches.mjs', 'tools/native-semantics/menu-patches.mjs',
-  'tools/native-semantics/modal-patches.mjs',
+  'tools/native-semantics/modal-patches.mjs', 'tools/native-semantics/numberfield-focus-patches.mjs',
   'tools/native-semantics/tabs-panel-patches.mjs', 'tools/native-semantics/windows-skia-performance.mjs',
   'tools/native-semantics/windows-uia-performance.mjs', 'tools/native-semantics/windows-winit-performance.mjs',
   'tools/native-semantics/licenses/LICENSE-APACHE',

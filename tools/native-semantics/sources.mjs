@@ -7,6 +7,7 @@ import {homedir} from 'node:os';
 import {dirname, join} from 'node:path';
 import {applyPointerGate} from '../overlay-pointer-gate/apply.mjs';
 import {actionBarWidgets} from './action-bar-patches.mjs';
+import {numberFieldFocusWidgets} from './numberfield-focus-patches.mjs';
 import {accessKitLicenses, applyChanges, upstream, widgets} from './patches.mjs';
 
 export const chrovelleafDirectory = 'chrovelleaf-0.1.0';
@@ -85,7 +86,14 @@ export function prepareSources({archive, destination, registry, requirePointer =
   const supportsActionBarExit = actionBar.includes('out property <bool> presented:')
     && actionBar.includes('            actions := ActionButtonGroup {');
   assert(supportsActionBarExit || !requireActionBar, 'The actions archive must include collection exit clipping.');
-  const controlChanges = supportsActionBarExit ? [...widgets, ...actionBarWidgets] : widgets;
+  const numberField = join(chrovelleaf, 'ui/controls/number-field.slint');
+  const supportsRetainedPaint = existsSync(numberField)
+    && readFileSync(numberField, 'utf8').includes('public function clear-retained-focus-paint()');
+  const controlChanges = [
+    ...widgets,
+    ...(supportsActionBarExit ? actionBarWidgets : []),
+    ...(supportsRetainedPaint ? numberFieldFocusWidgets : []),
+  ];
   applyChanges(chrovelleaf, controlChanges);
   const vcs = join(chrovelleaf, '.cargo_vcs_info.json');
   const revision = existsSync(vcs) ? JSON.parse(readFileSync(vcs, 'utf8')).git.sha1 : 'Unavailable';

@@ -9,6 +9,7 @@ import {disclosureExtensions, disclosureWidgets} from './disclosure-patches.mjs'
 import {formValidationExtensions, formValidationWidgets} from './form-validation-patches.mjs';
 import {menuExtensions, menuWidgets} from './menu-patches.mjs';
 import {modalExtensions, modalWidgets} from './modal-patches.mjs';
+import {numberFieldFocusExtensions} from './numberfield-focus-patches.mjs';
 import {tabsPanelExtensions, tabsPanelWidgets} from './tabs-panel-patches.mjs';
 import {windowsSkiaPerformance} from './windows-skia-performance.mjs';
 import {windowsUiaPerformance} from './windows-uia-performance.mjs';
@@ -128,6 +129,7 @@ for (const [name, changes] of Object.entries(tableExtensions)) upstream[name].ch
 for (const [name, changes] of Object.entries(formValidationExtensions)) upstream[name].changes.push(...changes);
 for (const [name, changes] of Object.entries(actionBarExtensions)) upstream[name].changes.push(...changes);
 for (const [name, changes] of Object.entries(modalExtensions)) upstream[name].changes.push(...changes);
+for (const [name, changes] of Object.entries(numberFieldFocusExtensions)) upstream[name].changes.push(...changes);
 
 upstream['i-slint-backend-winit'].changes.push(...windowsWinitPerformance);
 upstream.accesskit_windows.changes.push(...windowsUiaPerformance);

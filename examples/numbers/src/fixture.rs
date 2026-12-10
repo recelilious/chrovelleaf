@@ -966,6 +966,95 @@ fn mixed_paint_sample(
     )
 }
 
+pub fn reentrant_outside_focus(output: PathBuf, frameless: bool, isolated: bool) -> Result {
+    fs::create_dir_all(&output)?;
+    let app = NumericBehavior::new()?;
+    app.invoke_configure();
+    app.set_frameless(frameless);
+    app.show()?;
+    if isolated {
+        setup(app.window(), Some(1.));
+        return capture_reentrant_outside_focus(&app, &output, true);
+    }
+    let handle = app.as_weak();
+    slint::Timer::single_shot(Duration::from_millis(250), move || {
+        let app = handle.unwrap();
+        setup(app.window(), None);
+        capture_reentrant_outside_focus(&app, &output, false).unwrap();
+        slint::quit_event_loop().unwrap();
+    });
+    slint::run_event_loop()?;
+    Ok(())
+}
+
+fn capture_reentrant_outside_focus(app: &NumericBehavior, output: &Path, isolated: bool) -> Result {
+    app.set_focus_fixture(true);
+    app.set_window_modality(NumericFocusModality::Keyboard);
+    let window = app.window();
+    let inner = WindowInner::from_pub(window);
+    let amount = focus_fixture_item(window, "Amount");
+    let increase = focus_fixture_item(window, "Increase Amount");
+    let y = center(&node(app, "Amount")).y.round() as usize;
+    let callbacks = Rc::new(Cell::new(0));
+    let count = callbacks.clone();
+    app.on_reentrant_sibling_focused(move |has_focus| {
+        assert!(has_focus, "sibling was focused when its handler ran");
+        count.set(count.get() + 1);
+    });
+    let mut trace = String::new();
+    for (theme, dark) in [("light", false), ("dark", true)] {
+        app.set_dark(dark);
+        for action in ["redirect", "clear"] {
+            app.invoke_focus_before();
+            app.invoke_clear_number_focus_paint();
+            update_timers_and_animations();
+            inner.set_focus_item(&increase, true, FocusReason::Programmatic);
+            update_timers_and_animations();
+            app.invoke_focus_number();
+            update_timers_and_animations();
+            app.set_disabled(true);
+            update_timers_and_animations();
+            app.set_disabled(false);
+            callbacks.set(0);
+            for phase in ["retained", "afterSibling", "disabled", "enabled"] {
+                match phase {
+                    "afterSibling" => {
+                        app.set_reentrant_outside_action(action.into());
+                        app.invoke_focus_after();
+                        app.set_reentrant_outside_action("".into());
+                        assert_eq!(
+                            callbacks.get(),
+                            1,
+                            "sibling handler ran before focus returned"
+                        );
+                    }
+                    "disabled" => app.set_disabled(true),
+                    "enabled" => app.set_disabled(false),
+                    _ => (),
+                }
+                update_timers_and_animations();
+                let frame = settled_mixed_frame(window, isolated)?;
+                let (ring, border) = mixed_paint_sample(&frame, y, dark);
+                let focused = inner.focus_item.borrow().upgrade();
+                let active = if focused.as_ref() == Some(&amount) {
+                    "editor"
+                } else {
+                    assert!(
+                        focused.is_none(),
+                        "{theme}/{action}/{phase} unexpected focus"
+                    );
+                    "body"
+                };
+                trace.push_str(&format!(
+                    "{theme}\t{action}\t{phase}\t{active}\t{ring}\t{border}\n"
+                ));
+            }
+        }
+    }
+    fs::write(output.join("native-reentrant-outside-focus.tsv"), trace)?;
+    Ok(())
+}
+
 fn verify_mixed_paint_lifecycle(
     app: &NumericBehavior,
     output: &Path,
@@ -1032,6 +1121,17 @@ fn verify_mixed_paint_lifecycle(
                 "notify",
             ],
         ),
+        (
+            "outside-and-clear",
+            &[
+                "increase",
+                "editor",
+                "disable",
+                "enable",
+                "outside-and-clear",
+                "notify",
+            ],
+        ),
     ];
     for (scenario, path) in paths {
         app.set_disabled(false);
@@ -1064,6 +1164,7 @@ fn verify_mixed_paint_lifecycle(
                     app.invoke_clear_number_focus_paint();
                 }
                 "outside-unreported" => app.invoke_focus_after(),
+                "outside-and-clear" => app.invoke_focus_after_then_clear(),
                 "notify" => app.invoke_clear_number_focus_paint(),
                 _ => unreachable!(),
             }
