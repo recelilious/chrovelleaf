@@ -11,8 +11,7 @@
     "220": "Collection ActionBar clipping, focus and accessibility",
     "221": "NumberField focus and input modality",
     "299": "Match Breadcrumbs inline and overflow items across resize",
-    "340": "Windows Switch redraw latency",
-    "411": "Range picker clock visibility and access"
+    "340": "Windows Switch redraw latency"
   },
   "availableTargets": [
     "windows-winit",
@@ -711,18 +710,17 @@
           "input",
           "accessibility"
         ],
-        "remaining": "The initial range popup partly clipped its clocks at 720 by 650. Native clocks expose a generic translated error through an accessible description. The browser presents a localized message and a segment-level invalid state.",
-        "check": "Compare range popup layout with independently invalid calendars at constrained heights. Check the clock error text and segment announcements with UI Automation and AT-SPI, including correction and reopening.",
+        "remaining": "With room for the complete range popup, the native error layout was one pixel shorter than Chromium. The clocks can settle at different scroll positions. Native clocks expose a generic translated error through an accessible description. The browser presents a localized message and a segment-level invalid state.",
+        "check": "Check the clock error text and segment announcements with UI Automation and AT-SPI, including correction and reopening. Repeat the matched-anchor profiles across scale factors and locales.",
         "entries": [
           "DatePicker",
           "DateRangePicker"
         ],
         "issues": [
-            10,
-            411
+          10
         ],
-        "observed": "Windows and both WSLg clients each matched 120 Chromium states across deferred and immediate validation and 39 immediate bounds states. Anchor and clock errors commit independently. The timing checks reject premature errors, stale errors and missing blur observations.",
-        "source": "docs/picker-validation-timing-verification.md#differences-and-scope"
+        "observed": "Windows and both WSLg clients each matched 120 validation states and 39 bounds states. Six matched-anchor profiles verified keyboard reveal, error reflow, reopening, scrolling and pointer edits. The constrained views measured 68, 163 and 190 pixels in both clients.",
+        "source": "docs/picker-clock-viewport-verification.md#comparable-scenarios"
       }
     ],
     "cards": [

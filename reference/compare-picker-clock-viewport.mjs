@@ -33,6 +33,9 @@ function compareGeometry(reference, tested, label, placement) {
   assert.deepEqual(tested.value, reference.value, `${label} controlled value`);
   assert.equal(tested.calendarError, reference.calendarError, `${label} calendar error`);
   if (!reference.open) return;
+  for (const field of tested.clocks) {
+    assert.equal(field.visible, Boolean(contained(field.rect, tested.panel)), `${label} ${field.name} visible bounds`);
+  }
   assert.equal(reference.placement, placement, `${label} Chromium placement`);
   assert.equal(tested.placement, placement, `${label} native placement`);
   for (const [i, observed] of coordinates(tested.panel).entries()) {
