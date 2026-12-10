@@ -21,7 +21,8 @@ public static class StepperProbeWindow {
 $null = New-Item -ItemType Directory -Path $Output -ErrorAction Stop
 $folder = (Resolve-Path -LiteralPath $Output).Path
 $image = (Resolve-Path -LiteralPath $Executable).Path
-$start = [Diagnostics.ProcessStartInfo]::new($image, "--stepper-provider `"$folder`" --frameless")
+$flags = if ($Profile -eq 'stock') { ' --guard-modal-background' } else { '' }
+$start = [Diagnostics.ProcessStartInfo]::new($image, "--stepper-provider `"$folder`" --frameless$flags")
 $start.UseShellExecute = $false
 $start.CreateNoWindow = $true
 $client = [Diagnostics.Process]::Start($start)
@@ -29,6 +30,7 @@ $uia = [Windows.Automation.AutomationElement]
 $tree = [Windows.Automation.TreeScope]::Descendants
 $invokePattern = [Windows.Automation.InvokePattern]::Pattern
 $siblingName = 'After provider amount'
+$modalButton = 'Close provider modal'
 $script:sequence = 0
 $report = [ordered]@{ provider = 'UI Automation'; profile = $Profile; pid = $client.Id
     executableSHA256 = (Get-FileHash -LiteralPath $image).Hash.ToLowerInvariant()
@@ -46,13 +48,15 @@ function Until([string]$Label, [scriptblock]$Check) {
     throw "Timed out while observing $Label."
 }
 
+function Get-Node([string]$Name) {
+    $predicate = [Windows.Automation.PropertyCondition]::new($uia::NameProperty, $Name)
+    $matches = $window.FindAll($tree, $predicate)
+    if ($matches.Count -gt 1) { throw "Duplicate UI Automation node '$Name'." }
+    if ($matches.Count -eq 1) { $matches[0] }
+}
+
 function Find-Node([string]$Name) {
-    Until $Name {
-        $predicate = [Windows.Automation.PropertyCondition]::new($uia::NameProperty, $Name)
-        $matches = $window.FindAll($tree, $predicate)
-        if ($matches.Count -gt 1) { throw "Duplicate UI Automation node '$Name'." }
-        if ($matches.Count -eq 1) { $matches[0] }
-    }
+    Until $Name { Get-Node $Name }
 }
 
 function Send-Request([string]$Command) {
@@ -88,17 +92,29 @@ function Read-Node($Node) {
     }
 }
 
+function Focused-Owner {
+    $focused = $uia::FocusedElement
+    if ($focused -and $focused.Current.ProcessId -eq $client.Id) { $focused.Current.Name }
+    elseif ($focused) { '<outside fixture>' }
+    else { '<none>' }
+}
+
+function Observe-Modal([string]$Name) {
+    $internal = Send-Request sample
+    $target = Get-Node $Name
+    [ordered]@{ internal = $internal; focusedOwners = @((Focused-Owner))
+        closeExposed = $null -ne (Get-Node $modalButton)
+        backgroundEnabled = if ($target) { $target.Current.IsEnabled } else { $null }
+    }
+}
+
 function Observe([string]$Phase, $Attempt = $null) {
     # Read the external provider independently after the app's own state is stable.
     $internal = Send-Request sample
     $samples = @(foreach ($offset in 100, 150) {
         Start-Sleep -Milliseconds $offset
-        $focused = $uia::FocusedElement
-        $owner = if ($focused -and $focused.Current.ProcessId -eq $client.Id) {
-            $focused.Current.Name
-        } elseif ($focused) { '<outside fixture>' } else { '<none>' }
         [ordered]@{ stepper = Read-Node (Find-Node $stepperName)
-            sibling = Read-Node (Find-Node $siblingName); focusedElement = $owner
+            sibling = Read-Node (Find-Node $siblingName); focusedElement = Focused-Owner
             windowForeground = [Chrovelleaf.FixtureWindow]::GetForegroundWindow() -eq $handle
         }
     })
@@ -165,6 +181,23 @@ try {
             }
         }
     }
+    $null = Send-Request reset
+    (Find-Node $siblingName).SetFocus()
+    $stepperName = 'Increase Provider amount'
+    $stepper = Find-Node $stepperName
+    $held = $stepper.GetCurrentPattern($invokePattern)
+    $null = Send-Request open-modal
+    $close = Find-Node $modalButton
+    $report.modal = [ordered]@{ opened = Observe-Modal $stepperName }
+    $report.modal.focusAttempt = Invoke-Observed { $stepper.SetFocus() }
+    $report.modal.afterFocus = Observe-Modal $stepperName
+    $report.modal.actionAttempt = Invoke-Observed { $held.Invoke() }
+    $report.modal.afterAction = Observe-Modal $stepperName
+    $report.modal.closeAttempt = Invoke-Observed { $close.GetCurrentPattern($invokePattern).Invoke() }
+    $null = Until 'closed modal and restored sibling' {
+        !(Get-Node $modalButton) -and (Focused-Owner) -eq $siblingName
+    }
+    $report.modal.closed = Observe-Modal $stepperName
     $null = Send-Request quit
     if (!$client.WaitForExit(5000)) { throw 'Fixture did not exit.' }
     $report.exit = $client.ExitCode

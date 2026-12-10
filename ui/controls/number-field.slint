@@ -39,7 +39,9 @@ component NumberStepper inherits FocusScope {
     callback focus-stepper(bool, bool) -> bool;
     callback key-used(KeyEvent);
 
-    focus-on-click: false;
+    // Slint also uses PointerClick for provider focus requests. The full-size
+    // TouchArea below consumes real presses and owns the pointer focus policy.
+    focus-on-click: root.can-step;
     focus-on-tab-navigation: false;
     // S2 keeps an already-focused stepper's focus when it becomes disabled.
     // Keep the scope available to traversal while it owns focus and is visible.
@@ -160,6 +162,10 @@ component NumberStepper inherits FocusScope {
     }
 
     hit := TouchArea {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.height;
         enabled: root.visible && root.field-enabled;
         changed has-hover => { if !self.has-hover && root.pressed-key.is-empty { root.stop-repeat(); } }
         pointer-event(event) => {

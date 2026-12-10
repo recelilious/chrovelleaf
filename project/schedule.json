@@ -1525,14 +1525,14 @@
       "issue": 221,
       "title": "Match NumberField focus indication across editor and stepper input",
       "owner": "numbers",
-      "branch": "codex/numberfield-stepper-providers",
-      "pr": 394,
+      "branch": "codex/numberfield-provider-focus",
+      "pr": 398,
       "needs": [
         "numbers"
       ],
       "status": "in-progress",
       "acceptance": "Compare editor and stepper focus rings, modality changes, repeated pointer stepping and traversal in Chromium and the archived native consumer.",
-      "resume": "PR 394 measured all six provider routes. Address the initial accessibility focus request that leaves the sibling focused. Keep pointer focus, disabled retention and departure intact. Recheck both profiles with --check and track stock outside-focus paint separately."
+      "resume": "PR 398 matched 192 provider checkpoints and verified 24 modal observations on stock and extended Windows and WSLg clients. Keep the stock host background guard. Four stock outside-focus paint differences still require a host signal. Verify actual system input and assistive technology delivery separately."
     },
     {
       "id": "extended-workspace-distribution",
