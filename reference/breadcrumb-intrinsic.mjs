@@ -13,6 +13,7 @@ const [dependencies, output] = [resolve(dependencyDir), resolve(outputDir)];
 const traceRenderer = mode === '--trace-renderer';
 const probeMount = mode === '--mount';
 const probeFolder = mode === '--folder-keys';
+const probeBoundaries = mode === '--folder-boundaries';
 assert(!probeMount || fontFile, 'The mount probe requires a local font file');
 const mountFont = probeMount ? await readFile(resolve(fontFile)) : null;
 const load = createRequire(join(dependencies, 'package.json'));
@@ -166,6 +167,75 @@ async function dismiss(page, menu) {
     await page.mouse.click(674, 430);
     await menu.waitFor({state: 'hidden', timeout: 3000});
   }
+}
+
+async function captureFolderBoundaries(context, chromiumVersion) {
+  const profiles = {};
+  for (const size of ['M', 'L']) {
+    for (const direction of ['ltr', 'rtl']) {
+      const page = await context.newPage();
+      const query = `size=${size}&${direction}&width=120&folder-keys`;
+      const folder = page.locator('ol[aria-label="Location"] > li button');
+      const menu = page.getByRole('menu');
+      const state = async () => {
+        await settle(page);
+        const {menu, focus, events} = await snapshot(page);
+        return {open: menu.length > 0, focus, events};
+      };
+      const press = async key => {
+        await page.keyboard.press(key);
+        return state();
+      };
+      const begin = async (key, options = '') => {
+        await page.goto(`${origin}/?${query}${options}`);
+        await folder.waitFor();
+        await page.evaluate(() => document.fonts.ready.then(() => {}));
+        await resize(page, 119);
+        await resize(page, 120);
+        await folder.focus();
+        await page.keyboard.press(key);
+        await menu.waitFor({timeout: 2000});
+        return state();
+      };
+      const hold = async key => {
+        try {
+          const states = [];
+          for (let step = 0; step < 3; step++) {
+            await page.keyboard.down(key);
+            states.push(await state());
+          }
+          return states;
+        } finally {
+          await page.keyboard.up(key);
+        }
+      };
+      try {
+        const down = [await begin('ArrowDown'), await press('ArrowUp'), await press('ArrowDown')];
+        const up = [await begin('ArrowUp'), await press('ArrowDown'), await press('ArrowUp')];
+        const heldDown = [await begin('ArrowUp'), ...await hold('ArrowDown')];
+        const heldUp = [await begin('ArrowDown'), ...await hold('ArrowUp')];
+        const endpoints = [await begin('ArrowDown', '&disabled-keys=k1,k4'), await press('ArrowUp'),
+          await press('ArrowDown'), await press('ArrowDown'), await press('Enter')];
+        const single = [await begin('ArrowUp', '&disabled-keys=k1,k3,k4'), await press('ArrowDown'),
+          await press('ArrowUp'), ...await hold('Enter'), await state()];
+        single.push(await press('ArrowDown'));
+        const backTab = [await begin('ArrowDown'), await press('Shift+Tab'), await press('Enter')];
+        const forwardTab = [await begin('ArrowUp'), await press('Tab'), await press('Enter')];
+        const escaped = [await begin('ArrowDown'), await press('ArrowUp')];
+        await page.keyboard.press('Escape');
+        await folder.and(page.locator(':focus')).waitFor({timeout: 2500});
+        escaped.push(await state(), await press('ArrowUp'));
+        const removed = [await begin('ArrowDown', '&count=4')];
+        await resize(page, 600);
+        removed.push(await state(), await press('Enter'));
+        profiles[`${size}-${direction}`] = {down, up, heldDown, heldUp, endpoints, single, backTab,
+          forwardTab, escaped, removed};
+      } finally {
+        await page.close();
+      }
+    }
+  }
+  return {upstream: s2, chromium: chromiumVersion, profiles};
 }
 
 async function captureFolderKeys(context, chromiumVersion) {
@@ -467,6 +537,10 @@ try {
     const keys = await captureFolderKeys(context, browser.version());
     await writeFile(join(output, 'folder-keys.json'), JSON.stringify(keys, null, 2) + '\n');
     console.log(`Captured Breadcrumbs folder keys in ${Object.keys(keys.profiles).length} profiles.`);
+  } else if (probeBoundaries) {
+    const boundaries = await captureFolderBoundaries(context, browser.version());
+    await writeFile(join(output, 'folder-boundaries.json'), JSON.stringify(boundaries, null, 2) + '\n');
+    console.log(`Captured Breadcrumbs folder boundaries in ${Object.keys(boundaries.profiles).length} profiles.`);
   } else {
     await captureWidths(context, browser.version());
   }

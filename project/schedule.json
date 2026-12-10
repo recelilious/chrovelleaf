@@ -2002,7 +2002,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Verify pinned S2 first/last, disabled and one-enabled boundary behavior with real folder input. Correct the packaged public consumer and preserve Escape, removed-trigger focus and route callbacks.",
-      "resume": "Continue from the merged PR 307 folder keyboard and removal matrix. The held-font and RTL geometry residuals remain in #299.",
+      "resume": "PR 330 verified 40 open-folder boundary scenarios per archived consumer on Windows, WSLg Wayland and WSLg XWayland. Both WSLg clients produced verified software frames and exited 0. Ready for root review. The held-font and RTL geometry residuals remain in #299.",
       "pr": 330
     },
     {

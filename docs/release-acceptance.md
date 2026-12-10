@@ -515,13 +515,13 @@ Run the example with `cargo run --locked --manifest-path examples/navigation/Car
 
 ### Navigation width, routing and semantic roles
 
-**Recorded evidence** Packaged Breadcrumbs compared 252 inline width samples per client, mirrored separators, closed-folder arrow keys, disabled options and group behavior, Escape focus and routing after live resize on Windows and both WSLg protocols. Chromium and archived native probes measured folder keys before and after resize and isolated four held-font startup differences at 600 px on all three clients.
+**Recorded evidence** Packaged Breadcrumbs compared 252 inline width samples per client, mirrored separators, arrow openers, disabled options and group behavior, Escape focus and routing after live resize. Windows and both WSLg protocols also matched 40 open-folder boundary scenarios per client, including held arrows and Tab. Chromium and archived native probes isolated four held-font startup differences at 600 px on all three clients.
 
 The browser can move the current crumb into the folder when an unrelated document font finishes loading. The native public contract exposes layout and font settings without the browser's font-ready event. The native tree uses available roles and a host navigation policy.
 
-**Reproduce** Keep the held-font mount cases open in #299 and rerun them if a corresponding native readiness event becomes available. Compare arrow keys at both ends of the open folder, then record current, selected, collapsed and removal semantics during desktop assistive-technology navigation.
+**Reproduce** Keep the held-font mount cases open in #299 and rerun them if a corresponding native readiness event becomes available. Record current, selected, collapsed and removal semantics during desktop assistive-technology navigation.
 
-**Areas** visual, input, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](navigation-verification.md#known-differences) · [#10](https://github.com/recelilious/chrovelleaf/issues/10) · [#299](https://github.com/recelilious/chrovelleaf/issues/299) · [#324](https://github.com/recelilious/chrovelleaf/issues/324)
+**Areas** visual, input, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](navigation-verification.md#known-differences) · [#10](https://github.com/recelilious/chrovelleaf/issues/10) · [#299](https://github.com/recelilious/chrovelleaf/issues/299)
 
 ### SideNav panel intermediate frame timing
 
@@ -827,7 +827,6 @@ Independent file-manager Move and Link and physical native X11 input and present
 - Drag, drop and file triggers [#39](https://github.com/recelilious/chrovelleaf/issues/39)
 - Match Divider straight-body placement at fractional origins [#280](https://github.com/recelilious/chrovelleaf/issues/280)
 - Match Breadcrumbs inline and overflow items across resize [#299](https://github.com/recelilious/chrovelleaf/issues/299)
-- Match keyboard wrapping in the Breadcrumbs overflow folder [#324](https://github.com/recelilious/chrovelleaf/issues/324)
 - Match indicator label layout in a full-size native window [#325](https://github.com/recelilious/chrovelleaf/issues/325)
 - Verify outgoing X11 file moves and links with an independent file manager [#327](https://github.com/recelilious/chrovelleaf/issues/327)
 
