@@ -636,10 +636,10 @@
       "acceptance": "Anchors, collision flips, outside/Escape dismissal, nested focus scopes, initial focus, restoration and reduced motion.",
       "issue": 31,
       "owner": "overlays",
-      "branch": "codex/overlay-reduced-motion",
+      "branch": "codex/overlay-portal-motion",
       "status": "implemented-with-gaps",
-      "pr": 400,
-      "resume": "PR 400 checked the local override and theme snapshot during entry and exit on all three available clients. A platform setting alone does not settle a running animation. Physical timing and OS preference changes remain unverified."
+      "pr": null,
+      "resume": "Trace live reduced-motion changes through the Linux settings portal and the native preference subscription into Dialog, Popover and Tooltip on both WSLg protocols. Keep asynchronous delivery and actual OS changes distinct."
     },
     {
       "id": "collections",
