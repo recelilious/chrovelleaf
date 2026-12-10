@@ -1,5 +1,25 @@
 # Release verification
 
+## Integrated archive at d91eba7
+
+The [source revision](https://github.com/recelilious/chrovelleaf/tree/d91eba7a39fd5804c53cf066157b5a0534c69f88) includes the Popover arrow masks, ComboBox lookup changes and progress palette support. It also includes the NumberField focus patch in the optional workspace. Windows 11 and Fedora 44 produced byte-identical files and identical source audit reports. The crate contains 173 files, including eight generated arrow masks attributed to Chrovelleaf and React Spectrum 2.
+
+| Artifact | Bytes | SHA-256 on both hosts |
+| --- | ---: | --- |
+| Cargo source | 809,332 | `dbb71b877dfc37884c18cab6f5364d3025a4a35742ed870a9f2435b05a049381` |
+| Extended workspace | 891,129 | `8848f7e07baecbce9940b6ec634b14f7a0e9de26c841b9eb369532b0a46960e2` |
+| Extended workspace with Divider placement | 891,196 | `8c0ee37633145645de9df40406ee1902d5e8b3e91eaf1bb35118ca82a887c284` |
+
+The Windows registry dry run reproduced the source bytes and stopped before upload. Both extended bundles passed the independent Cargo workspace tests. The external application resolved the extracted library as a build and runtime dependency on Windows. It rendered 20 family pages, mounted 136 distinct instances and checked the Collection model on Win32, WSLg Wayland, WSLg XWayland, headless Weston 15.0.1 with Pixman and X.Org Xvfb 21.1.26. The four Linux records match the staged executables, display connections, software frames and successful exits.
+
+The first Wayland attempt lacked the session's runtime directory. A [process-local socket link](linux-wslg.md#missing-wayland-runtime-directory) reached the original WSLg compositor. The first private X11 server timed out before the client started. A fresh Xvfb instance passed the same readiness and client checks. These observations cover software rendering in the specified environments. Physical Linux displays and compositor timing remain unverified.
+
+Fedora also ran locked Cargo checks against the extracted package for `aarch64-apple-darwin` and `x86_64-apple-darwin`. Both targets passed the public API and preferences examples and the library's all-feature check. These checks did not link or launch a macOS application. macOS remains unsupported.
+
+The separate Fedora CI run stopped in the offscreen ActionBar test. The sample scheduled for 80 ms into entry showed the resting position at 218 px. A 250 ms host delay reproduced the failure on Windows. [Issue #375](https://github.com/recelilious/chrovelleaf/issues/375) tracks the fixture timing and its regression checks.
+
+[Reproduce the packages](distribution.md#reproduce-the-same-source-archive-on-windows-and-fedora) · [Run the external application](linux-public-consumer.md#keep-the-archive-and-display-records-together) · [Prepare the extended workspace](extended-workspace.md)
+
 ## Combined archive check at 490af7a
 
 Fresh Windows and Fedora 44 checkouts produced byte-identical Cargo archives, source audit reports and both extended bundle variants. The source includes the revised indicator labels and Breadcrumbs keyboard behavior. The extended bundles include the Windows presentation changes. Only the placement variant selects the optional Divider renderer. [Source snapshot](https://github.com/recelilious/chrovelleaf/tree/490af7a273f88d2fbaf035c2f7a6359e6184c58a) · [Bundle preparation](extended-workspace.md)
