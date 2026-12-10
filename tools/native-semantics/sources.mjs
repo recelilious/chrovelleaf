@@ -2,30 +2,36 @@
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
-import {existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync} from 'node:fs';
+import {appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync} from 'node:fs';
 import {homedir} from 'node:os';
-import {join} from 'node:path';
+import {dirname, join} from 'node:path';
 import {applyPointerGate} from '../overlay-pointer-gate/apply.mjs';
 import {actionBarWidgets} from './action-bar-patches.mjs';
 import {accessKitLicenses, applyChanges, upstream, widgets} from './patches.mjs';
 
 export const chrovelleafDirectory = 'chrovelleaf-0.1.0';
 export const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
-export const sources = Object.entries(upstream).map(([name, {version, commit, sha256}]) => {
+function registryPin(name, {version, commit, sha256}) {
   const stem = `${name}-${version}`;
   return {name, version, commit, sha256, stem, file: `${stem}.crate`,
     url: `https://static.crates.io/crates/${name}/${stem}.crate`};
+}
+const sources = Object.entries(upstream).map(([name, pin]) => registryPin(name, pin));
+const software = registryPin('i-slint-renderer-software', {
+  version: '1.19.1', commit: upstream['i-slint-core'].commit,
+  sha256: '5ec483856c0dc16a6ad3d9048162231db2e018a389625967ce975ad8025d9b33',
 });
+export const registrySources = dividerPlacement => dividerPlacement ? [...sources, software] : sources;
 
 export function verifyRegistryArchive(input) {
   assert.equal(sha256(readFileSync(input.archive)), input.sha256, `Archive checksum mismatch for ${input.stem}`);
 }
 
-export function cachedRegistryArchives(lockfile) {
+export function cachedRegistryArchives(lockfile, dividerPlacement = false) {
   const cache = join(process.env.CARGO_HOME || join(homedir(), '.cargo'), 'registry', 'cache');
   const registries = readdirSync(cache, {withFileTypes: true}).filter(entry => entry.isDirectory());
   const locked = readFileSync(lockfile, 'utf8').replaceAll('\r\n', '\n').split('[[package]]\n');
-  return sources.map(input => {
+  return registrySources(dividerPlacement).map(input => {
     assert(locked.some(entry => entry.startsWith(`name = "${input.name}"\nversion = "${input.version}"\n`)
       && entry.includes(`checksum = "${input.sha256}"\n`)), 'Consumer lock no longer matches ' + input.stem);
     const archive = registries.map(entry => join(cache, entry.name, input.file)).find(existsSync);
@@ -46,7 +52,10 @@ function writeNotice(path, revision, changes) {
     + 'Modified files: ' + [...new Set(changes.map(([file]) => file))].join(', ') + '\n');
 }
 
-export function prepareSources({archive, destination, registry, requirePointer = false, requireActionBar = false}) {
+export function prepareSources({archive, destination, registry, requirePointer = false, requireActionBar = false,
+  dividerPlacement = false}) {
+  assert(!dividerPlacement || registry?.some(input => input.name === software.name),
+    'Divider placement needs the extended sources and the pinned software renderer');
   for (const input of registry ?? []) verifyRegistryArchive(input);
   extract(archive, destination);
   const chrovelleaf = join(destination, chrovelleafDirectory);
@@ -60,6 +69,10 @@ export function prepareSources({archive, destination, registry, requirePointer =
     const directory = join(vendor, input.stem);
     const vcs = JSON.parse(readFileSync(join(directory, '.cargo_vcs_info.json'), 'utf8'));
     assert.equal(vcs.git.sha1, input.commit, 'Source revision mismatch for ' + input.stem);
+    if (input.name === software.name) {
+      assert.equal(vcs.path_in_vcs, 'internal/renderers/software');
+      continue;
+    }
     const {changes} = upstream[input.name];
     applyChanges(directory, changes);
     writeNotice(directory, input.commit, changes);
@@ -86,5 +99,35 @@ export function prepareSources({archive, destination, registry, requirePointer =
       compiler: `vendor/i-slint-compiler-${upstream['i-slint-compiler'].version}`,
       chrovelleaf: chrovelleafDirectory,
     });
+  }
+  if (dividerPlacement) {
+    applyDividerPlacement(destination, revision);
+  }
+}
+
+function applyDividerPlacement(destination, revision) {
+  const patch = readFileSync(new URL('./divider-placement-1.19.1.patch', import.meta.url), 'utf8')
+    .replaceAll('\r\n', '\n');
+  const options = {cwd: destination, input: patch, stdio: ['pipe', 'inherit', 'inherit'],
+    env: {...process.env, GIT_CEILING_DIRECTORIES: dirname(destination)}};
+  execFileSync('git', ['-c', 'core.autocrlf=false', 'apply', '--check', '-'], options);
+  const widget = [
+    'ui/controls/divider.slint',
+    '    Rectangle {\n        width: root.vertical ? root.thickness : parent.width;',
+    '    LogicalSnapRectangle {\n'
+    + '        snap-logical-edges: (root.vertical ? self.height : self.width) >= SpectrumTokens.divider-thickness-l;\n'
+    + '        width: root.vertical ? root.thickness : parent.width;',
+  ];
+  applyChanges(join(destination, chrovelleafDirectory), [widget]);
+  execFileSync('git', ['-c', 'core.autocrlf=false', 'apply', '-'], options);
+  for (const [directory, commit, files] of [
+    [chrovelleafDirectory, revision, widget[0]],
+    ['vendor/i-slint-compiler-1.19.1', software.commit, 'builtin_elements.rs'],
+    ['vendor/i-slint-core-1.19.1', software.commit, 'item_rendering.rs, items.rs'],
+    [`vendor/${software.stem}`, software.commit, 'lib.rs'],
+  ]) {
+    appendFileSync(join(destination, directory, 'CHROVELLEAF-PATCH.md'),
+      '\nChrovelleaf modified this source for opt-in Divider software placement.\n'
+      + `Original Git revision: ${commit}\nModified files: ${files}\n`);
   }
 }

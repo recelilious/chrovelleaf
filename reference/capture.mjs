@@ -9,6 +9,7 @@ import {build} from 'esbuild';
 import {chromium} from 'playwright';
 import {captureButton} from './button.mjs';
 import {captureDividerCaps} from './divider-caps.mjs';
+import {placementProfiles} from './divider-placement.mjs';
 import {captureDividers} from './dividers.mjs';
 import {capturePressScenarios} from './press.mjs';
 import {browserOptions, themes, viewport} from './profiles.mjs';
@@ -157,11 +158,12 @@ try {
     assert.deepEqual(data, await readJson('expected.json'));
     console.log('Verified Divider pixels and geometry and Button behavior against expected.json.');
   }
-  const capArgument = process.argv.indexOf('--divider-caps');
-  if (capArgument >= 0) {
-    const destination = process.argv[capArgument + 1];
-    assert(destination && !destination.startsWith('--'), 'Pass an output directory after --divider-caps');
-    await captureDividerCaps(browser, origin, destination, s2);
+  for (const [option, profiles] of [['--divider-caps', undefined], ['--divider-placement', placementProfiles]]) {
+    const index = process.argv.indexOf(option);
+    if (index < 0) continue;
+    const destination = process.argv[index + 1];
+    assert(destination && !destination.startsWith('--'), 'Pass an output directory after ' + option);
+    await captureDividerCaps(browser, origin, destination, s2, profiles);
   }
   console.log('Reference captures written to reference/artifacts/.');
 } finally {

@@ -1,10 +1,18 @@
 fn main() {
     #[cfg(feature = "divider-caps")]
     {
-        let config = slint_build::CompilerConfiguration::new()
-            .with_library_paths(chrovelleaf::library_paths());
-        slint_build::compile_with_config("ui/divider-caps.slint", config)
-            .expect("compile the divider cap fixture");
+        let mut paths = chrovelleaf::library_paths();
+        let tokens = paths["chrovelleaf"].with_file_name("generated/tokens.slint");
+        paths.insert("chrovelleaf-tokens".into(), tokens);
+        // Slint also reads this variable at compile time, which would freeze the sweep.
+        let fixed_scale = std::env::var_os("SLINT_SCALE_FACTOR");
+        std::env::remove_var("SLINT_SCALE_FACTOR");
+        let config = slint_build::CompilerConfiguration::new().with_library_paths(paths);
+        let compiled = slint_build::compile_with_config("ui/divider-caps.slint", config);
+        if let Some(fixed_scale) = fixed_scale {
+            std::env::set_var("SLINT_SCALE_FACTOR", fixed_scale);
+        }
+        compiled.expect("compile the divider cap fixture");
     }
     #[cfg(feature = "public-api")]
     {

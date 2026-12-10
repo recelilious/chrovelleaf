@@ -8,27 +8,30 @@ import {parseArgs} from 'node:util';
 import {relocateManifest} from '../distribution/manifest.mjs';
 import {cachedRegistryArchives, prepareSources} from './sources.mjs';
 
-const {values: {menus, tables, overlays, actions, selection}, positionals: [mode, input, output, checkout, ...extra]} = parseArgs({
+const {values: {menus, tables, overlays, actions, selection, performance, 'divider-placement': dividerPlacement},
+  positionals: [mode, input, output, checkout, ...extra]} = parseArgs({
   allowPositionals: true,
-  options: {menus: {type: 'boolean'}, tables: {type: 'boolean'}, overlays: {type: 'boolean'}, actions: {type: 'boolean'}, selection: {type: 'boolean'}},
+  options: {menus: {type: 'boolean'}, tables: {type: 'boolean'}, overlays: {type: 'boolean'}, actions: {type: 'boolean'},
+    selection: {type: 'boolean'}, performance: {type: 'boolean'}, 'divider-placement': {type: 'boolean'}},
 });
 assert(['stock', 'extended'].includes(mode) && input && output && extra.length === 0
-  && [menus, tables, overlays, actions, selection].filter(Boolean).length <= 1,
-  'Usage: node tools/native-semantics/prepare.mjs <stock|extended> <chrovelleaf-0.1.0.crate> <new directory> [candidate checkout] [--menus | --tables | --overlays | --actions | --selection]');
+  && [menus, tables, overlays, actions, selection, performance].filter(Boolean).length <= 1
+  && (!dividerPlacement || mode === 'extended'),
+  'Usage: node tools/native-semantics/prepare.mjs <stock|extended> <chrovelleaf-0.1.0.crate> <new directory> [candidate checkout] [--menus | --tables | --overlays | --actions | --selection | --performance] [--divider-placement]');
 const source = resolve(input);
 const destination = resolve(output);
 const project = resolve(checkout ?? fileURLToPath(new URL('../../', import.meta.url)));
 const example = menus ? 'menus-consumer' : tables ? 'tables' : overlays ? 'consumer'
   : actions ? 'actions' : selection ? 'selection' : null;
-const fixture = example ? join(project, 'examples', example)
+const fixture = performance ? join(project, 'tools', 'performance') : example ? join(project, 'examples', example)
   : join(project, 'tools', 'native-semantics', 'consumer');
 const lockfile = join(project, 'examples', 'consumer', 'Cargo.lock');
 
-const archives = mode === 'extended' ? cachedRegistryArchives(lockfile) : undefined;
+const archives = mode === 'extended' ? cachedRegistryArchives(lockfile, dividerPlacement) : undefined;
 mkdirSync(destination);
-prepareSources({archive: source, destination, registry: archives, requireActionBar: actions});
+prepareSources({archive: source, destination, registry: archives, requireActionBar: actions, dividerPlacement});
 const consumer = join(destination, 'consumer');
-if (!example) {
+if (!example && !performance) {
   cpSync(fixture, consumer, {recursive: true});
 } else {
   mkdirSync(consumer);
@@ -44,7 +47,7 @@ if (!example) {
   assert.notEqual(relocated, sourceManifest, 'Expected a Chrovelleaf path dependency in ' + fixture);
   writeFileSync(manifest, relocated);
 }
-cpSync(example ? join(fixture, 'Cargo.lock') : lockfile, join(consumer, 'Cargo.lock'));
+cpSync(example || performance ? join(fixture, 'Cargo.lock') : lockfile, join(consumer, 'Cargo.lock'));
 if (archives) {
   const overrides = archives.map(({name, stem}) => name + ' = { path = "../vendor/' + stem + '" }');
   appendFileSync(join(consumer, 'Cargo.toml'), '\n[patch.crates-io]\n' + overrides.join('\n') + '\n');

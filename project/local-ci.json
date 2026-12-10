@@ -350,13 +350,14 @@
     ]
   },
   {
-    "name": "Windows Divider pixels, keyboard traversal and UI Automation tree",
+    "name": "Windows Divider placement, pixels, keyboard traversal and UI Automation tree",
     "platform": "win32",
     "program": "pwsh",
     "args": [
       "-NoProfile",
       "-File",
-      "tools/check-divider-windows.ps1"
+      "tools/check-divider-windows.ps1",
+      "-VerifyPlacement"
     ]
   },
   {
