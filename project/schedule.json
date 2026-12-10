@@ -316,7 +316,7 @@
       "issue": 10,
       "title": "Deliver remaining native control families and performance evidence",
       "owner": "root",
-      "branch": "codex/link-presentation-review",
+      "branch": "codex/palette-review-results",
       "pr": 379,
       "needs": [
         "coverage",
@@ -345,7 +345,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Split the remaining surface into dependency-ordered family PRs, match public behavior, provide examples and local verification per control; collect frame, latency, scrolling and idle evidence.",
-      "resume": "Review packaged palette evidence in PRs 367, 376 and 374. Start the remaining Button checks in issue 372 after 362 and Link presentation in issue 378 after 370."
+      "resume": "The button arc, selection and Link palette changes are merged. Continue partial Button palettes in issue 372 and paired Link behavior in issue 378. Verify a fresh integrated package before release."
     },
     {
       "id": "release",
@@ -2171,9 +2171,9 @@
       "branch": "codex/button-pending-arc",
       "pr": 367,
       "needs": ["button-pending-reader", "preferences"],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Measure the pending arc through reveal, running, cancellation and restart against S2. Verify active palette changes, reduced motion, geometry, focus and activation in packaged consumers on Windows and both WSLg protocols.",
-      "resume": "Check the dynamic radius and fixed CSS stroke separately. The current small pending arc uses a 2.5 px stroke at coarse density and a 48-segment renderer shared with ActionButton and table loading."
+      "resume": "Reviewed the 91f3b88 archive on Windows and both WSLg clients. Each backend passed 378 palette samples. See docs/button-pending-arc.md for remaining rasterization differences."
     },
     {
       "id": "selection-system-palette",
@@ -2186,9 +2186,9 @@
         "wrapped-selection-labels",
         "preferences"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Check painted pixels, resolved browser roles, live fallback and restoration, geometry, activation and accessibility on Windows, WSLg Wayland and XWayland. Keep existing public imports, focus and animation behavior.",
-      "resume": "Use the system palette section in docs/selection-contract.md. Capture the current missing role behavior before changing ui/selection.slint."
+      "resume": "Verified the db06b17 package across three client paths, including 1,920 states, 4,416 missing-role assertions per client and UIA and AT-SPI checks. See docs/selection-system-palette.md."
     },
     {
       "id": "link-system-palette",
@@ -2201,9 +2201,9 @@
         "actions",
         "preferences"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Verify LinkText, Highlight, underline and ordinary fallback with full and partial palettes using Chromium and packaged Windows, WSLg Wayland and XWayland consumers. Test navigation, keyboard focus and no changes to LinkButton.",
-      "resume": "Read docs/actions.md and the pinned Link.tsx. Compare the present token-only Link paint against forced-color browser samples."
+      "resume": "The 810e1ab package passed four profiles on Win32 and both WSLg clients. See docs/link-system-palette.md. Issue 378 covers the remaining underline and transition differences."
     },
     {
       "id": "incomplete-system-palette",
@@ -2214,7 +2214,7 @@
       "needs": ["preferences", "button-pending-arc"],
       "status": "in-progress",
       "acceptance": "Check the exact roles used by each paint state, forced and ordinary appearance, live partial palette changes, explicit overrides, focus, activation and pending boundaries on Win32 and both WSLg clients.",
-      "resume": "Reproduce the unpopulated shared palette on a fixed host surface. Follow docs/preferences.md. Coordinate with issue 362 before changing the Button implementation."
+      "resume": "Issue 362 merged. Integrate its pending arc behavior, retain the two-axis Divider tests and close the remaining Button and LinkButton missing-role failures."
     },
     {
       "id": "actionbar-fixture-clock",
@@ -2235,9 +2235,9 @@
       "owner": "actions",
       "branch": "codex/link-presentation-parity",
       "needs": ["link-system-palette"],
-      "status": "blocked",
+      "status": "in-progress",
       "acceptance": "Compare action-only spans with anchors across presentations and input states, verify live and interrupted color changes, and preserve keyboard focus, navigation, activation and LinkButton on Windows and both WSLg clients.",
-      "resume": "Wait for issue 370 to merge. Read the paired Link cases in docs/actions.md. Reuse the locked Chromium fixture and compare ordinary and forced paint against packaged consumers."
+      "resume": "Issue 370 merged. Start with the paired Link cases in docs/actions.md at 6064ca6. Compare the locked Chromium fixture with ordinary and forced paint in packaged consumers."
     }
   ],
   "reviews": [

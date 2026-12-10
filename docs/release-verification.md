@@ -16,7 +16,9 @@ The first Wayland attempt lacked the session's runtime directory. A [process-loc
 
 Fedora also ran locked Cargo checks against the extracted package for `aarch64-apple-darwin` and `x86_64-apple-darwin`. Both targets passed the public API and preferences examples and the library's all-feature check. These checks did not link or launch a macOS application. macOS remains unsupported.
 
-The separate Fedora CI run stopped in the offscreen ActionBar test. The sample scheduled for 80 ms into entry showed the resting position at 218 px. A 250 ms host delay reproduced the failure on Windows. [Issue #375](https://github.com/recelilious/chrovelleaf/issues/375) tracks the fixture timing and its regression checks.
+The signed Windows CI record for this revision contains 92 passing checks and seven skips across the 99-entry plan. The first Fedora run stopped in the offscreen ActionBar test. The sample scheduled for 80 ms into entry showed the resting position at 218 px. A 250 ms host delay reproduced the failure on Windows.
+
+The [subsequent fixture fix](https://github.com/recelilious/chrovelleaf/pull/377) controls the clock during offscreen collection checks. Against this archive, all 16 frames matched with and without the injected delay on each host. The native Windows run retained wall-clock timing and accepted keyboard activation 135 ms into dismissal. These regression checks used the updated fixture outside the original CI run.
 
 [Reproduce the packages](distribution.md#reproduce-the-same-source-archive-on-windows-and-fedora) · [Run the external application](linux-public-consumer.md#keep-the-archive-and-display-records-together) · [Prepare the extended workspace](extended-workspace.md)
 
