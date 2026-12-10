@@ -23,10 +23,10 @@ When supplying colors yourself, check which roles a control needs for the curren
 
 | Control | If a role is missing |
 | --- | --- |
-| [Button and ActionButton progress](button-pending-arc.md#incomplete-forced-color-palettes) | The indicator uses regular or static paint until both Canvas and ButtonText are available. Restoring the colors keeps the animation in progress. |
-| [Checkbox and CheckboxGroup](selection-system-palette.md) | The face and its edge or checkmark fall back together so they remain distinguishable. |
-| [Radio, RadioGroup and Switch](selection-system-palette.md) | The affected ring or track color falls back individually. Changing colors preserves the Switch position. |
-| [Link](link-system-palette.md) | LinkText controls the enabled text and underline, GrayText the disabled text and Highlight the focus ring. Each falls back independently. |
+| [Button and ActionButton progress](https://github.com/recelilious/chrovelleaf/blob/main/docs/button-pending-arc.md#incomplete-forced-color-palettes) | The indicator uses regular or static paint until both Canvas and ButtonText are available. Restoring the colors keeps the animation in progress. |
+| [Checkbox and CheckboxGroup](https://github.com/recelilious/chrovelleaf/blob/main/docs/selection-system-palette.md) | The face and its edge or checkmark fall back together so they remain distinguishable. |
+| [Radio, RadioGroup and Switch](https://github.com/recelilious/chrovelleaf/blob/main/docs/selection-system-palette.md) | The affected ring or track color falls back individually. Changing colors preserves the Switch position. |
+| [Link](https://github.com/recelilious/chrovelleaf/blob/main/docs/link-system-palette.md) | LinkText controls the enabled text and underline, GrayText the disabled text and Highlight the focus ring. Each falls back independently. |
 
 The native comparisons used application-supplied colors on Windows and on both WSLg clients. They did not change the desktop contrast setting. See [paired Link cases](actions.md#paired-link-cases) for remaining differences from Chromium.
 
