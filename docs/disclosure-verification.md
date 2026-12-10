@@ -245,6 +245,18 @@ On Windows 11 x64, the packaged winit/software fixture passed all 32 checkpoints
 
 The live build used the audited stock archive at revision `035cdfbf146c2011630cafd8fc581a1904298b58` (SHA-256 `0857a7e8558f9852790fbd44653a04b9d01e7ae214c2e40b3a8d50862b0b2a55`). The staged host adapter and fixture sources are from this change. The Windows adapter executable had SHA-256 `717436d1f6dca058931b6b929022ef8df2a898612a8f4fbf8db68e47d2d4f83b`. The four-launch receipt digest was `b4d34040c20457dfd32241065592d2f95b5ef9a14b3b083839bd0fd8ebd6e88b`. The primary checkout retains the raw focus and launch data under its ignored `.project-local/disclosure/focus-interruption/` directory.
 
+The separate Windows consumer built with unmodified Slint and the same archive passed all 64 policy-off checks. Its executable SHA-256 was `e2697b059caa7086bbe70fa78cb11c36b43733a211a5b2ecd4b41d30fbdc8815`. Its launch receipt digest was `349c2731f517f0bd287ba6ca41e179139fd1a70a574737859adc73e3e1affd0d`.
+
+On Fedora 44 under WSL2 kernel `6.6.114.1-microsoft-standard-WSL2`, both packaged adapter clients repeated all 32 checkpoints per control and mode with Arial. Wayland verified a configured toplevel and attached shared-memory frame on `wayland-0`. XWayland verified an `IsViewable` window owned by the traced PID on `:0`. Each backend issued four software-renderer receipts with exit code 0, and both rejected the same three corrupted trace cases. Every run reported the former focus in the same-task zero-height sample, cleared it at the stable checkpoint and skipped the collapsed body on Tab.
+
+| Retained evidence | SHA-256 |
+| --- | --- |
+| Wayland client | `e509521e8bb1af1424625f953033621cec92e503b7f977f8ac6c6915d984693a` |
+| XWayland client | `3b2d6f15540f8c53fe2a11393bf8909eb8f27da5e00cfb0a47b3b15f4e38813e` |
+| `receipts.json` | `2cad8067b81823241e6e5ca7c503daffa35017a4bbc9ec3037b66fbeba90f335` |
+
+The focus trace dispatches window-local pointer and keyboard events through Slint. It checks the native item's accessible visibility as the panel closes. Physical input hardware, screen-reader announcements and other platforms were outside these comparisons.
+
 ## Named disclosure and tab parts
 
 The part trace extends the runnable family consumer with 61 matched checkpoints over light and dark M/regular, horizontal automatic and manual activation, horizontal RTL, vertical navigation, and multiple expansion. It uses pinned S2 1.8.2 and the same 1× Chromium reference and winit/software fixture as above. The comparator reads named Slint elements and their scoped descendants through `ElementHandle`. It reads reference roles, relationships and exposed descendants through Chromium's DOM and ARIA state. The trace uses targeted input. These are accessibility metadata observations in the fixtures. External screen-reader behavior and OS accessibility bridges have separate results.

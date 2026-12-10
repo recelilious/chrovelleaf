@@ -125,7 +125,7 @@ for (const control of ['accordion', 'disclosure']) {
     const {before, immediate, stable, tab} = trace.reduced;
     assert.equal(before.focus, 'body');
     assert.equal(before.panel[3], 84);
-    assert.ok(['body', 'none'].includes(immediate.focus), 'same-task reduced-motion focus');
+    assert.equal(immediate.focus, 'body', 'same-task reduced-motion focus');
     assert.equal(stable.focus, 'none', 'stable reduced-motion focus');
     assert.equal(tab.focus, 'after', 'Tab skips the zero-height body');
     for (const row of [immediate, stable, tab]) {
