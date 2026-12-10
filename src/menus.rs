@@ -260,8 +260,16 @@ macro_rules! install_menu_logic {
         // Keep positions only. Label reads still go to the current source row.
         struct SourceIndex {
             source: Weak<SourceModel>,
-            tracker: Pin<Box<PropertyTracker>>,
+            tracker: Pin<Box<PropertyTracker<true>>>,
             keys: RefCell<HashMap<SharedString, usize>>,
+        }
+
+        impl Drop for SourceIndex {
+            fn drop(&mut self) {
+                // A label binding may have observed this index before the last
+                // projection was replaced. Let it track the source directly again.
+                self.tracker.set_dirty();
+            }
         }
 
         #[derive(Default)]

@@ -322,6 +322,18 @@ async fn selection_contract(ui: &AsyncLoadingWindow, inline: bool, custom: bool)
             "Ordered host rename"
         }
     );
+    if !inline {
+        ui.invoke_set_controlled_key("late".into());
+        wait(20).await;
+        assert!(ui.get_query().is_empty());
+        ui.set_matcher_enabled(false);
+        wait(20).await;
+        rows.set_row_data(1, item("late", "Ordered late", true));
+        wait(20).await;
+        assert_eq!(ui.get_query(), "Ordered late");
+        rows.set_row_data(1, renamed.clone());
+        ui.set_matcher_enabled(true);
+    }
     assert!(events.borrow().is_empty(), "host writes must be silent");
     ui.invoke_reset_editable_state();
     wait(20).await;
@@ -435,6 +447,9 @@ pub fn run(directory: PathBuf, frameless: bool) -> Result<(), PlatformError> {
                 |access| &access.filter,
                 || {
                     let ui = weak.upgrade().unwrap();
+                    if !ui.get_matcher_enabled() {
+                        return ModelRc::default();
+                    }
                     let logic = ui.global::<MenuLogic>();
                     logic.invoke_default_visible_rows_in_locale(
                         rows.clone(),
