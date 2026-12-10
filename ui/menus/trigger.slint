@@ -11,7 +11,7 @@ import { MenuSurface } from "surface.slint";
 import { ActionMenuSize, ComboBoxOpenMode, MenuClosePolicy, MenuLabelPosition, MenuLogic, MenuMovement,
     MenuLoadingState, MenuRow, MenuRowKind, MenuSelectionMode, MenuTriggerMode } from "model.slint";
 
-struct SubmenuSlot { key: string, anchor: OverlayAnchor }
+struct SubmenuSlot { key: string, anchor: OverlayAnchor, bounds: OverlayAnchor }
 
 global MenuViewportState {
     in-out property <OverlayAnchor> bounds;
@@ -98,6 +98,7 @@ export component MenuTrigger inherits MenuStyle {
     // Retain the visited slots so a panel can finish its exit before its slot is reused.
     private property <[SubmenuSlot]> submenu-slots: [];
     private property <int> submenu-depth;
+    private property <int> pointer-epoch;
     private property <OverlayAnchor> tip-bounds;
     private property <string> tip-focus;
     private property <string> pending-branch;
@@ -312,11 +313,25 @@ export component MenuTrigger inherits MenuStyle {
         return level > 0 && level <= root.submenu-depth ? root.submenu-slots[level - 1].key : "";
     }
 
+    pure function child-bounds(level: int) -> OverlayAnchor {
+        return level < root.submenu-depth ? root.submenu-slots[level].bounds : {};
+    }
+
     function update-submenu-anchor(index: int, key: string, anchor: OverlayAnchor) {
         if (key == "" || root.submenu-key(index + 1) != key) { return; }
-        let old = root.submenu-slots[index].anchor;
-        if (old.x != anchor.x || old.y != anchor.y || old.width != anchor.width || old.height != anchor.height) {
-            root.submenu-slots[index] = { key: key, anchor: anchor };
+        let old = root.submenu-slots[index];
+        if (old.anchor.x != anchor.x || old.anchor.y != anchor.y
+            || old.anchor.width != anchor.width || old.anchor.height != anchor.height) {
+            root.submenu-slots[index] = { key: key, anchor: anchor, bounds: old.bounds };
+        }
+    }
+
+    function update-submenu-bounds(index: int, key: string, bounds: OverlayAnchor) {
+        if (key == "" || root.submenu-key(index + 1) != key) { return; }
+        let old = root.submenu-slots[index];
+        if (old.bounds.x != bounds.x || old.bounds.y != bounds.y
+            || old.bounds.width != bounds.width || old.bounds.height != bounds.height) {
+            root.submenu-slots[index] = { key: key, anchor: old.anchor, bounds: bounds };
         }
     }
 
@@ -334,7 +349,8 @@ export component MenuTrigger inherits MenuStyle {
     function open-branch(level: int, key: string, anchor: OverlayAnchor, keyboard: bool) {
         root.pending-branch = "";
         if (!root.open || level > root.submenu-depth || !root.valid-branch(key, root.submenu-key(level))) { return; }
-        let slot = { key: key, anchor: anchor };
+        let old = level < root.submenu-slots.length ? root.submenu-slots[level] : {};
+        let slot = { key: key, anchor: anchor, bounds: old.key == key ? old.bounds : {} };
         root.focus-level = 0;
         if (level == root.submenu-slots.length) { root.submenu-slots.push(slot); }
         else { root.submenu-slots[level] = slot; }
@@ -342,19 +358,31 @@ export component MenuTrigger inherits MenuStyle {
         if (keyboard) { root.request-submenu-focus(level + 1, "", MenuMovement.first); }
     }
 
+    function discard-descendants(level: int) {
+        if (level < root.submenu-depth) { root.submenu-depth = level; }
+        if (root.focus-level > level) { root.focus-level = 0; }
+    }
+
     function hover-branch(level: int, key: string, anchor: OverlayAnchor) {
+        if (key == root.pending-branch && key != "" && level == root.hover-level) { return; }
         root.pending-branch = "";
-        if (key == "") {
-            if (level < root.submenu-depth) {
-                root.submenu-depth = level;
-                if (root.focus-level > level) { root.focus-level = 0; }
-            }
-        } else if (key != root.submenu-key(level + 1)) {
+        if (key == root.submenu-key(level + 1)) { return; }
+        root.discard-descendants(level);
+        if (key != "") {
             root.hover-level = level;
             root.pending-branch = key;
             root.pending-anchor = anchor;
             submenu-hover.restart();
         }
+    }
+
+    function cancel-pointer-navigation() {
+        root.pending-branch = "";
+        root.pointer-epoch += 1;
+    }
+
+    function keyboard-navigated(level: int, key: string) {
+        if (key != root.submenu-key(level + 1)) { root.discard-descendants(level); }
     }
 
     function close-branch(level: int) {
@@ -869,6 +897,8 @@ export component MenuTrigger inherits MenuStyle {
             max-menu-height: root.max-menu-height;
             rows: root.inline ? [] : root.rows;
             branch-key: root.submenu-key(1);
+            child-bounds: root.child-bounds(0);
+            pointer-epoch: root.pointer-epoch;
             query: root.editable && !root.inline ? root.query : "";
             accessible-name: root.field-name;
             empty-label: root.empty-label;
@@ -898,6 +928,8 @@ export component MenuTrigger inherits MenuStyle {
             branch-dismissed(key) => { if (self.branch-key == key) { root.close-branch(1); } }
             branch-hovered(key) => { root.hover-branch(0, key, self.item-anchor(key)); }
             cancel-hover(key) => { if (root.pending-branch == key) { root.pending-branch = ""; } }
+            keyboard-used => { root.cancel-pointer-navigation(); }
+            keyboard-navigated(key) => { root.keyboard-navigated(0, key); }
             close-requested => { root.close-innermost(); }
             back-requested => { root.close-branch(1); }
             tab-requested => { root.close-menu(true, true); }
@@ -923,6 +955,8 @@ export component MenuTrigger inherits MenuStyle {
             rows: root.rows;
             parent-key: slot.key;
             branch-key: root.submenu-key(self.level + 1);
+            child-bounds: root.child-bounds(self.level);
+            pointer-epoch: root.pointer-epoch;
             accessible-name: root.lookup-label(slot.key);
             empty-label: root.empty-label;
             dark: root.dark;
@@ -936,6 +970,7 @@ export component MenuTrigger inherits MenuStyle {
 
             changed valid => { if (!self.valid) { root.close-branch(self.level); } }
             changed open => { if (!self.open) { self.announced = false; } }
+            changed parent-key => { root.update-submenu-bounds(index, slot.key, self.surface-bounds); }
             changed child-anchor => { root.update-submenu-anchor(self.level, self.branch-key, self.child-anchor); }
             changed tip => {
                 if (self.tip) {
@@ -944,13 +979,17 @@ export component MenuTrigger inherits MenuStyle {
                 }
             }
             changed focused-key => { if (self.tip) { root.tip-focus = self.focused-key; } }
-            changed surface-bounds => { if (self.tip) { root.tip-bounds = self.surface-bounds; } }
+            changed surface-bounds => {
+                root.update-submenu-bounds(index, slot.key, self.surface-bounds);
+                if (self.tip) { root.tip-bounds = self.surface-bounds; }
+            }
 
             Timer {
                 interval: 1ms;
                 running: pane.open && (!pane.announced || root.focus-level == pane.level);
                 triggered => {
                     pane.announced = true;
+                    root.update-submenu-bounds(index, slot.key, pane.surface-bounds);
                     if (root.focus-level == pane.level) {
                         pane.take-focus(root.focus-key, MenuMovement.keep, true);
                         root.focus-level = 0;
@@ -969,6 +1008,8 @@ export component MenuTrigger inherits MenuStyle {
             branch-dismissed(key) => { if (self.branch-key == key) { root.close-branch(self.level + 1); } }
             branch-hovered(key) => { root.hover-branch(self.level, key, self.item-anchor(key)); }
             cancel-hover(key) => { if (root.pending-branch == key) { root.pending-branch = ""; } }
+            keyboard-used => { root.cancel-pointer-navigation(); }
+            keyboard-navigated(key) => { root.keyboard-navigated(self.level, key); }
             close-requested => { root.close-innermost(); }
             back-requested => { root.close-branch(self.level); }
             tab-requested => { root.close-menu(true, true); }

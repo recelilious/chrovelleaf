@@ -56,6 +56,31 @@ function SubmenuEndpoint() {
   </MenuTrigger>;
 }
 
+function TrajectoryMenu() {
+  return <MenuTrigger>
+    <ActionButton id="trajectory-trigger">Trajectory</ActionButton>
+    <Commands>
+      <SubmenuTrigger>
+        <MenuItem id="travel">Travel</MenuItem>
+        <Commands>
+          {['Entry', 'Second', 'Third', 'Target', 'Last'].map(label =>
+            <MenuItem key={label} id={label.toLowerCase()}>{label}</MenuItem>)}
+        </Commands>
+      </SubmenuTrigger>
+      <MenuItem id="adjacent">Adjacent</MenuItem>
+      <SubmenuTrigger>
+        <MenuItem id="alternate">Alternate</MenuItem>
+        <Commands><MenuItem id="alternate-leaf">Alternate leaf</MenuItem></Commands>
+      </SubmenuTrigger>
+      <SubmenuTrigger>
+        <MenuItem id="off" isDisabled>Disabled branch</MenuItem>
+        <Commands><MenuItem id="off-leaf">Disabled leaf</MenuItem></Commands>
+      </SubmenuTrigger>
+      <MenuItem id="after">After</MenuItem>
+    </Commands>
+  </MenuTrigger>;
+}
+
 function Materials({Section, Item, prefix}) {
   return [
     ...(prefix ? [<Item key="first" id="first">First</Item>] : []),
@@ -242,7 +267,8 @@ function LayoutExamples() {
 createRoot(document.getElementById('app')).render(
   <Provider locale={params.get('option-locale') ?? (params.has('rtl') ? 'ar' : 'en-US')} background="base"
     UNSAFE_style={{width: 640, height: params.has('layout') ? 390 : 470, fontFamily: 'Arial'}}>
-    {params.has('submenu-endpoint') ? <Anchor x={14} y={40}><SubmenuEndpoint /></Anchor> :
+    {params.has('trajectory') ? <Anchor x={Number(params.get('trajectory'))} y={44}><TrajectoryMenu /></Anchor> :
+      params.has('submenu-endpoint') ? <Anchor x={14} y={40}><SubmenuEndpoint /></Anchor> :
       params.has('virtual-rows') ? <Anchor x={24} y={24}><LargeOptions /></Anchor> :
       params.has('async-kind') ? <Anchor x={24} y={24}>
       <div id="async-parent"><div id="async-control">

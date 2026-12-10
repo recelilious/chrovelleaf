@@ -23,6 +23,7 @@ export component MenuItem inherits MenuStyle {
     callback activate-accessibly();
     callback dismiss-branch();
     callback hover-changed(bool);
+    callback mouse-moved(length, length);
 
     min-height: root.control-height;
     border-radius: 4px;
@@ -130,6 +131,8 @@ export component MenuItem inherits MenuStyle {
                 root.pointer-armed = true;
             } else if (event.kind == PointerEventKind.cancel) {
                 root.pointer-armed = false;
+            } else if (event.kind == PointerEventKind.move && event.touch-finger-id == 0) {
+                root.mouse-moved(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
             }
         }
         clicked => {

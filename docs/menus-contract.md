@@ -86,6 +86,12 @@ Compare default and custom matching through the standalone public controls with 
 
 ## Submenu paths
 
+### Pointer travel between panels
+
+Pinned S2 `src/Menu.tsx:1043–1058` supplies the child popover placement. React Aria 3.53.1 `dist/private/menu/useSubmenuTrigger.mjs` opens an enabled branch after a 200 ms hover and closes it when a different row in the parent receives focus. Its `useSafelyMouseToSubmenu.mjs` tracks the mouse while the branch is open in pointer modality. From the preceding sampled point, the near edge of the child defines an angular range with 15 degrees of padding on each side. Use the displayed child edge after placement and collision handling, with a 50 ms sample throttle. The movement score starts at two, gains or loses one within the range zero to two, and protects the parent at two.
+
+While protected, crossing an adjacent row preserves the branch and prevents that row from committing by pointer. Entering the child or leaving the parent ends protection without a deferred parent hover. Reversing releases suppression, and the next pointer move can focus a sibling. An idle trajectory expires after 1,000 ms and checks the row under the pointer 100 ms later. Keyboard input cancels protection and pending pointer hover. A disabled branch cannot acquire focus or open from the pointer, and a disabled row at the replay point causes no activation. Touch follows the existing touch rules. Observe ordinary entry and switching, action delivery, focus, physical side, reversal, exit and idle expiry through the same normalized mouse steps on the pinned Chromium and native clients.
+
 Each submenu row identifies a popup by its stable key. Its children have that key as their `parent-key`. The menu renders the open path to any depth supported by the finite row model. A sibling branch replaces the open path below the shared parent. Logical back restores the owning branch. Escape starts with the deepest open panel and ultimately restores the root trigger. When an open branch is disabled, removed, or moved to another parent, close that branch and its descendants. Restore the branch if it remains eligible, or focus the first enabled row in the surviving parent. A retained branch follows its row anchor when the visible layout changes.
 
 An observable row model can be updated in place. The visible rows, subsequent navigation and activation reflect the notification without requiring the host to replace the model. Keys identify the rows even when labels repeat, and separate menu instances retain their own focus.

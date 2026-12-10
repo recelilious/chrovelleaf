@@ -7,6 +7,7 @@ mod ime_probe;
 mod menu_locale_filter;
 mod model_work;
 mod nested_menus;
+mod pointer_trajectory;
 mod trigger_modes;
 mod verify;
 mod virtual_rows;
@@ -65,6 +66,15 @@ fn main() -> Result<(), slint::PlatformError> {
     }
     if flags.iter().any(|argument| argument == "--nested") {
         return nested_menus::run(
+            directory.expect("artifact directory").into(),
+            flags.iter().any(|argument| argument == "--frameless"),
+        );
+    }
+    if flags
+        .iter()
+        .any(|argument| argument == "--pointer-trajectory")
+    {
+        return pointer_trajectory::run(
             directory.expect("artifact directory").into(),
             flags.iter().any(|argument| argument == "--frameless"),
         );
