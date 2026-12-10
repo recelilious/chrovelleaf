@@ -175,8 +175,8 @@ try {
       ['bar-single-rtl', 'Ready', 1],
       ['bar-narrow-top', 'Downloading archive files', 2],
       ['bar-wrap2-rtl', 'Downloading archive files', 2],
-      ['bar-wrap3-top', 'Archive backup export status saved locally', 3],
-      ['bar-wrap3-rtl', 'Archive backup export status saved locally', 3],
+      ['bar-wrap3-top', 'Archive backup Archive backup Archive backup', 3],
+      ['bar-wrap3-rtl', 'Archive backup Archive backup Archive backup', 3],
       ['bar-long-token', 'SynchronizingArchiveFiles', 1],
     ]) {
       assert.equal(first(id).labels[0].lines, lines, `${id} reference label lines`);

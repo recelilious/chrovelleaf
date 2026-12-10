@@ -68,6 +68,7 @@ pub fn capture(folder: &Path) -> Result<()> {
             false,
             false,
         )?;
+        print_font_metrics(&window);
         let frames = capture_profile(&window, profile, &all, MATRIX_COLUMNS)?;
         write_frames(folder, profile, &frames)?;
         window.hide()?;
@@ -110,11 +111,7 @@ pub fn capture_winit(
         slint::Timer::single_shot(Duration::from_secs(1), move || {
             slint::invoke_from_event_loop(move || {
                 let window = weak.unwrap();
-                println!(
-                    "Ambient line height {}, ascent {}",
-                    window.get_ambient_line_height(),
-                    window.get_ambient_ascent()
-                );
+                print_font_metrics(&window);
                 let capture = if full {
                     capture_full(&window, &folder, &profile, &all)
                 } else {
@@ -137,6 +134,18 @@ pub fn capture_winit(
         .take()
         .ok_or("winit comparison did not finish")??;
     Ok(())
+}
+
+fn print_font_metrics(window: &IndicatorWindow) {
+    println!(
+        "Ambient line height {}, ascent {}, descent {}. Medium label line height {}, ascent {}, descent {}",
+        window.get_ambient_line_height(),
+        window.get_ambient_ascent(),
+        window.get_ambient_descent(),
+        window.get_medium_label_line_height(),
+        window.get_medium_label_ascent(),
+        window.get_medium_label_descent()
+    );
 }
 
 fn capture_full(

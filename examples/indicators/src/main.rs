@@ -191,14 +191,14 @@ fn samples() -> Vec<Sample> {
             ..bar("bar-wrap2-rtl", 35.)
         },
         Sample {
-            label: "Archive backup export status saved locally".into(),
-            width: 176.,
+            label: "Archive backup Archive backup Archive backup".into(),
+            width: 172.,
             ..bar("bar-wrap3-top", 35.)
         },
         Sample {
-            label: "Archive backup export status saved locally".into(),
+            label: "Archive backup Archive backup Archive backup".into(),
             value_text: "35%".into(),
-            width: 176.,
+            width: 172.,
             rtl: true,
             ..bar("bar-wrap3-rtl", 35.)
         },

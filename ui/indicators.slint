@@ -149,11 +149,31 @@ component LinearIndicator inherits IndicatorRange {
     private property <length> line-height: round(label-font-size / 2px
         * (1.3 - (min(32, unrounded-font-size / 1px) - 10) / 22 * 0.15)) * 2px;
     private property <length> baseline: round((line-height / 2 + label-font-size * 0.35) / 1px) * 1px;
-    private property <float> line-spacing: line-height / max(1px, font-metrics.preferred-height);
+    private property <length> font-line-height: max(1px, font-metrics.preferred-height);
+    private property <float> line-spacing: line-height / font-line-height;
+    private property <bool> label-can-wrap: start-width > 0px && start-width >= label-wrap-measure.min-width;
+    private property <bool> wrapped-top-label: labeled && !side && label-can-wrap
+        && label-wrap-measure.preferred-height > line-height;
+
+    // The host and the inline label share a baseline in each wrapped line box.
+    // The normal host line uses its font bounds instead of Slint's preferred-height ceiling.
+    private property <length> host-line-height: round((host-font-metrics.font-metrics.ascent
+        - host-font-metrics.font-metrics.descent) / 1px) * 1px;
+    private property <length> host-ascent: round(host-font-metrics.font-metrics.ascent / 1px) * 1px;
+    private property <length> label-ascent: floor((line-height / 1px
+        + round(font-metrics.font-metrics.ascent / 1px)
+        + round(font-metrics.font-metrics.descent / 1px)) / 2) * 1px;
+    private property <length> rendered-label-ascent: font-metrics.font-metrics.ascent + (line-height - font-line-height) / 2;
+    private property <length> wrapped-ascent: max(host-ascent, label-ascent);
+    private property <length> wrapped-line-height: wrapped-ascent
+        + max(host-line-height - host-ascent, line-height - label-ascent);
+    private property <length> wrapped-baseline-offset: wrapped-ascent - rendered-label-ascent;
+
     private property <length> label-height: labeled && start-width > 0px
         ? max(line-height, main-label.preferred-height) : line-height;
-    private property <length> top-track-y: label-height
-        + (self.density * (field-height + IndicatorTokens.track-to-label) - line-height) / 2;
+    private property <length> top-track-y: label-height + max(0px,
+        (self.density * (field-height + IndicatorTokens.track-to-label)
+            - (wrapped-top-label ? host-line-height : line-height)) / 2);
     private property <length> value-height: wrap-value && end-width > 0px
         ? max(line-height, value-label.preferred-height) : line-height;
     private property <length> natural-height: labeled
@@ -173,9 +193,18 @@ component LinearIndicator inherits IndicatorRange {
         text: "M";
     }
 
+    host-font-metrics := Text {
+        visible: false;
+        text: "M";
+        accessible-role: none;
+        accessible-label: "";
+    }
+
     label-wrap-measure := IndicatorText {
         visible: false;
+        width: root.start-width;
         font-size: root.label-font-size;
+        line-height-factor: root.line-spacing;
         text: root.label;
         overflow: clip;
         wrap: word-wrap;
@@ -184,21 +213,24 @@ component LinearIndicator inherits IndicatorRange {
     main-label := IndicatorText {
         visible: root.labeled;
         x: root.rtl ? root.width - self.width : 0px;
-        y: 0px;
+        // The renderer distributes the added leading on both sides of the glyph box.
+        y: root.wrapped-top-label
+            ? root.wrapped-baseline-offset - (root.wrapped-line-height - root.line-height) / 2
+            : 0px;
         width: root.start-width;
         height: root.label-height;
         text: root.label;
         color: root.label-color;
         font-size: root.label-font-size;
-        line-height-factor: root.line-spacing;
-        wrap: root.start-width >= label-wrap-measure.min-width ? word-wrap : no-wrap;
+        line-height-factor: root.wrapped-top-label ? root.wrapped-line-height / root.font-line-height : root.line-spacing;
+        wrap: root.label-can-wrap ? word-wrap : no-wrap;
         horizontal-alignment: root.rtl ? right : left;
     }
 
     value-label := IndicatorText {
         visible: root.show-value;
         x: root.rtl ? 0px : root.width - self.width;
-        y: 0px;
+        y: root.wrapped-top-label ? root.wrapped-baseline-offset : 0px;
         width: root.end-width;
         height: root.value-height;
         text: root.formatted-value;

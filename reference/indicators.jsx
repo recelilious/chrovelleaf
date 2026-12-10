@@ -81,11 +81,11 @@ createRoot(document.getElementById('app')).render(location.search ? <Lifecycle /
   <Case id="bar-wrap2-rtl" width={156} rtl>
     <ProgressBar label="Downloading archive files" value={35} valueLabel="35%" />
   </Case>
-  <Case id="bar-wrap3-top" width={176}>
-    <ProgressBar label="Archive backup export status saved locally" value={35} />
+  <Case id="bar-wrap3-top" width={172}>
+    <ProgressBar label="Archive backup Archive backup Archive backup" value={35} />
   </Case>
-  <Case id="bar-wrap3-rtl" width={176} rtl>
-    <ProgressBar label="Archive backup export status saved locally" value={35} valueLabel="35%" />
+  <Case id="bar-wrap3-rtl" width={172} rtl>
+    <ProgressBar label="Archive backup Archive backup Archive backup" value={35} valueLabel="35%" />
   </Case>
   <button id="after">After</button>
 </>);

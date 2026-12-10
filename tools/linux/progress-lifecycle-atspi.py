@@ -13,7 +13,7 @@ BUTTON = "Advance progress lifecycle"
 WRAPPED_LABEL_COUNTS = {
     "Ready": 1,
     "Downloading archive files": 3,
-    "Archive backup export status saved locally": 2,
+    "Archive backup Archive backup Archive backup": 2,
     "SynchronizingArchiveFiles": 1,
 }
 
