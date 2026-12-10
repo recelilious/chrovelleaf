@@ -308,6 +308,31 @@ component NumericRow inherits Rectangle {
     }
 }
 
+export component NumericStepperRemoval inherits Window {
+    title: "Numeric stepper removal fixture";
+    width: 320px;
+    height: 120px;
+    in property <bool> frameless;
+    no-frame: root.frameless;
+    in property <bool> show-field: true;
+    in property <bool> hide-stepper;
+    in property <bool> disabled;
+    in property <bool> dark;
+    in-out property <NumericValue> number;
+    callback number-event(NumericValue);
+
+    if root.show-field: NumberField {
+        x: 16px; y: 20px; width: 240px;
+        label: "Amount";
+        dark: root.dark;
+        enabled: !root.disabled;
+        hide-stepper: root.hide-stepper;
+        minimum: 1; maximum: 15; step: 2;
+        value <=> root.number;
+        changed(value) => { root.number-event(value); }
+    }
+}
+
 export component NumericMatrix inherits Window {
     width: 760px;
     height: 580px;
