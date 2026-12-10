@@ -1,0 +1,113 @@
+{
+  "issue": 378,
+  "checkedOn": "2026-12-11",
+  "guide": "docs/link-presentation-parity.md",
+  "fixtureRevision": "0729fb94c7f53f4e6ff775c9f305a7c91e62a3d0",
+  "archives": {
+    "baseline": {
+      "sourceRevision": "6064ca64e2a673568f1e699d77773de93bac1ee1",
+      "sha256": "1fae9a6aaf2e19828ced319d29e49ce2450e8a16669743a7749e770778b31033",
+      "members": 173
+    },
+    "candidate": {
+      "sourceRevision": "e23074fbb3b7662a39eff47da6b3c5d3126e5b8d",
+      "sha256": "0fc9da9c7e05a730a2749b2453940211c1a53da2f11ffb4b4903248bd68149fd",
+      "members": 173,
+      "changedPayloads": [".cargo_vcs_info.json", "ui/controls/action-links.slint"]
+    }
+  },
+  "browser": {
+    "fixture": "reference/link-palette.mjs",
+    "engine": "Chromium 141.0.7390.37",
+    "spectrumRevision": "064154814f6de5cd96968947b982431f8e6ff605",
+    "reactAriaRevision": "740c6c5c4a717ca8c82fc4d15d199f6166cd42dc",
+    "sourcePaths": ["src/Link.tsx", "dist/private/Link.css"],
+    "viewportCssPx": [420, 318],
+    "dpr": 2,
+    "schemes": ["light", "dark"],
+    "inputProfiles": ["ltr-fine", "rtl-coarse"],
+    "motionPreferences": ["reduce", "no-preference"],
+    "pairCountPerProfile": 6,
+    "modes": ["ordinary", "forced-color emulation"],
+    "decoration": {
+      "inline": "Both forms were underlined at rest, on fine-pointer hover, during a held mouse or touch press, and on visible keyboard focus.",
+      "plainStandalone": "Only the href anchor was underlined across the same input states.",
+      "quietStandalone": "Both forms underlined on fine-pointer hover, a held mouse press and visible keyboard focus. Both stayed plain at rest and during a held touch without visible keyboard focus."
+    },
+    "transition": {
+      "durationMs": 150,
+      "149ms": {"href": "LinkText", "actionOnly": "CanvasText"},
+      "150ms": {"href": "LinkText", "actionOnly": "LinkText"},
+      "reentryDurationMs": 92.053,
+      "reentryObservationMs": 46.027,
+      "reentryActionOnlyPaint": "CanvasText until completion, then LinkText",
+      "reentryFocusPreserved": true,
+      "reentryPresses": 0
+    },
+    "captureSha256": "07baf34a85f4f215c00c1c036f622deb48b4a565a36ba0fa89fa19a6d22b83fd"
+  },
+  "native": {
+    "fixture": "examples/actions --example link-palette",
+    "slint": "1.19.1",
+    "renderer": "winit/software",
+    "input": "Directed Slint window events and native provider actions",
+    "paletteSource": "Application injection with no operating-system setting writes",
+    "externalLockSha256": "6786d6d273c6215b5b05562156eb84c7575b215ce0fdf62bc119c6b750c23b38",
+    "profiles": ["light-ltr-fine", "light-rtl-coarse", "dark-ltr-fine", "dark-rtl-coarse"],
+    "dpr": 1,
+    "comparisonsPerProfile": 13,
+    "onlyChangedRegion": "One removed underline row on the plain standalone action-only sample, with byte-identical LinkButton and all other pixels in the compared frames.",
+    "ordinaryRestUnderlinesRemoved": {"fine": {"pixels": 72, "row": 102}, "coarse": {"pixels": 87, "row": 105}},
+    "paletteInterruption": "The first forced snapshot after each host update painted LinkText and no CanvasText in both native motion preferences. An interrupted update kept the held activation and visible keyboard focus. The existing Control+Enter route retained its modifier and target.",
+    "wslgHost": "Fedora 44, WSL2 kernel 6.6.114.1, WSLg 1.0.73",
+    "wslgComparisonReportsSha256": {
+      "light-ltr-fine": "e9949d51ad9aa6157d4fe8f66d9f851577c16c5f8f7841d775d25d9af301450d",
+      "light-rtl-coarse": "9f8286aac626554579fc3f2fba558b87429ca281f9e067ded9f32f35dbb8d610",
+      "dark-ltr-fine": "177cf2ffa7d02d6279e9481956df69866cbab4897efb943135d09c6568d0dff2",
+      "dark-rtl-coarse": "c51107573ab7cd6a35a2812cf2be4d83ef8c6a0d6485d0450ba2a29e973f92a6"
+    }
+  },
+  "platforms": {
+    "windows-winit": {
+      "status": "compared",
+      "host": "Windows 11 build 26200",
+      "baselineExecutableSha256": "53b7dee7654812553cdcd781233e2ef55fbbb5079ddee114d10b080b6129fed0",
+      "candidateExecutableSha256": "7bd24375146ab1f252cfee0969f8f11ede55b466c3e04b9a6f4f8395ef1c30b8",
+      "comparisonsSha256": {
+        "light-ltr-fine": "5b5be4b520588358672b8f8a2d24cf03fe5e857f7af0f8782ec466895962f701",
+        "light-rtl-coarse": "cf38ec6ebeb40155149a7b6e5256108ee83cbb4b9a0d62ba029475efeda0ba3c",
+        "dark-ltr-fine": "e719e70353f7ec36cdb0514b036e2bed33a327913e09d87b825e67acadacefbc",
+        "dark-rtl-coarse": "1d44f650c7ec2f08783ad10547accf90a96d61ecbae100c5e536bc4338dd5b71"
+      },
+      "provider": "Windows UI Automation",
+      "providerCaptureSha256": "f927c64b64a82c8fdb8646abfb876c470d4cbfd0aab3b8f2553c4a0b29d86a68",
+      "stableRuntimeId": true,
+      "externalActionsSelfTestPassed": true,
+      "liveHighContrastBeforeAndAfter": false
+    },
+    "linux-wslg-wayland": {
+      "status": "compared",
+      "baselineExecutableSha256": "89f85b1511c5fd1c73a8facd5299e8cd4e715d81bbdbd6bbba7b7b4e27679f04",
+      "candidateExecutableSha256": "53a54df78587dad71ebbe8aa7664cee064b3551db3b47d1ba41f70c9bf504f65",
+      "provider": "AT-SPI on a private bus",
+      "providerCaptureSha256": "1a75e3915ae66f331e0d30955c8842f79b94afad98f84fb092010784136030d3",
+      "projection": "Configured xdg_toplevel and committed wl_shm buffer on /mnt/wslg/runtime-dir/wayland-0.",
+      "firstAttempt": "A 108-byte private socket alias failed to connect. A short /tmp alias to the same socket rendered and passed the replay.",
+      "firstAttemptLogSha256": "65160616a64d4bd378b1ae9de5a5f1939c88444ffce8f4931b7548512d7e9799"
+    },
+    "linux-wslg-xwayland": {
+      "status": "compared",
+      "baselineExecutableSha256": "0b35dc972709702bec7157364d579335b2e940591c4bcea547e51ad8ba2313cc",
+      "candidateExecutableSha256": "3b4c7452b733803b1580228478b58447e3ccef8b316687addadde0b5af7a4938",
+      "provider": "AT-SPI on a private bus",
+      "providerCaptureSha256": "bd83bfb784f572b462f0ac54a29ccae4d16e1c170c0c299451422bfbc512befb",
+      "projection": "Viewable window on /mnt/wslg/.X11-unix/X0 with _NET_WM_PID matching the packaged client."
+    }
+  },
+  "nativeProviderCountsOnEachHost": {"routes": 2, "actionOnlyInvokes": 1, "activationFromPaletteChange": 0},
+  "limits": [
+    "Native paint applies the stable role immediately. Chromium's transient CanvasText phase remains a browser-specific paint difference.",
+    "Native coarse-input profiles used directed pointer dispatch. The held touch evidence is from Chromium.",
+    "Physical Linux, macOS, screen-reader speech and live OS forced-color changes were outside the run."
+  ]
+}
