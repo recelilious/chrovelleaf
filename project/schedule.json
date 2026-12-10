@@ -690,7 +690,7 @@
       "branch": "codex/menu-motion-routing",
       "status": "implemented-with-gaps",
       "pr": 408,
-      "resume": "Review PR 408 for animated submenu traversal, interrupted exits and trigger focus restoration. PR 402 covered reduced-motion mouse routing. Device-level touch and pen work remains open."
+      "resume": "PR 408 verified 24 animated and 32 reduced-motion paths on each of Windows and both WSLg clients. Investigate pointer reopening focus, restoration timing, context and long-press animation, physical touch and pen input."
     },
     {
       "id": "navigation",

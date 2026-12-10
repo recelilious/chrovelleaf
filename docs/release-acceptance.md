@@ -493,13 +493,13 @@ Run the example with `cargo run --locked --manifest-path examples/menus-consumer
 
 ### Menu layout, motion and physical touch
 
-**Recorded evidence** At M and scale 1, nested Slint layouts and positioned menu hosts matched the locked Picker and ComboBox geometry. On Windows and both WSLg protocols, four submenu placements each passed eight directed movement and keyboard scenarios. In all 12 activations Chromium returned focus to the original trigger after the menus closed.
+**Recorded evidence** At M and scale 1, nested Slint layouts and positioned menu hosts matched the locked Picker and ComboBox geometry. Windows and both WSLg clients each passed six animated and eight reduced-motion paths at four submenu placements. Entering rows accepted input, exiting rows rejected it and a reversed exit preserved the focused child. After an animated command, focus returned to the trigger once the menu disappeared.
 
-Native focus returned earlier than Chromium in the first post-action sample. The trajectories used reduced motion. Animation-enabled movement, physical touch and pen input, the native touch tray and outside-click routing remain open.
+When a pointer reopened the root during exit, native focus moved to the first item and Chromium focused the document body. The first sample of restored trigger focus arrived earlier on native clients. Physical touch and pen input, the native touch tray, context and long-press animation, and outside-click routing remain open.
 
 **Reproduce** Exercise physical touch hold and cancellation, outside presses, deep pointer traversal and interrupted transitions across sizes, scales, rich slots and long labels.
 
-**Areas** visual, input, motion. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](menus-verification.md#submenu-pointer-trajectory-comparison) · [#33](https://github.com/recelilious/chrovelleaf/issues/33)
+**Areas** visual, input, motion. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](menus-verification.md#animated-submenu-routing-comparison) · [#33](https://github.com/recelilious/chrovelleaf/issues/33)
 
 ### Editable menu loading and long result lists
 
