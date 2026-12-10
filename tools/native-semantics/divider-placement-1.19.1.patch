@@ -177,10 +177,105 @@ index aaa5738..d9f972a 100644
  #[derive(FieldOffsets, Default, SlintElement)]
  #[pin]
 diff --git a/vendor/i-slint-renderer-software-1.19.1/lib.rs b/vendor/i-slint-renderer-software-1.19.1/lib.rs
-index b5f3ef1..55fb461 100644
+index b5f3ef1..ee19793 100644
 --- a/vendor/i-slint-renderer-software-1.19.1/lib.rs
 +++ b/vendor/i-slint-renderer-software-1.19.1/lib.rs
-@@ -2486,10 +2486,18 @@ impl<'a, T: ProcessScene> SceneBuilder<'a, T> {
+@@ -1659,6 +1659,94 @@ fn hook_can_draw(rounded_clips: &[RoundedClip], geometry: impl FnOnce() -> Physi
+     rounded_clips.is_empty() || shape_clips(rounded_clips, &geometry()).next().is_none()
+ }
+ 
++// Keep the existing cap raster. Split only the straight body into disjoint spans
++// so a translucent brush is composited once per pixel, including with rounded clips.
++fn process_fractional_divider(
++    processor: &mut impl ProcessScene,
++    args: &target_pixel_buffer::DrawRectangleArgs,
++    clip: PhysicalRect,
++    rounded_clips: &[RoundedClip],
++) -> bool {
++    let Brush::SolidColor(color) = args.background else {
++        return false;
++    };
++    let radius = args.top_left_radius;
++    if args.border_width != 0.0
++        || radius <= 0.0
++        || args.top_right_radius != radius
++        || args.bottom_left_radius != radius
++        || args.bottom_right_radius != radius
++    {
++        return false;
++    }
++    let geom = args.geometry();
++    let horizontal = geom.size.width >= geom.size.height;
++    let (start, end, low, high) = if horizontal {
++        (geom.min_x(), geom.max_x(), geom.min_y(), geom.max_y())
++    } else {
++        (geom.min_y(), geom.max_y(), geom.min_x(), geom.max_x())
++    };
++    if low.fract() == 0.0 && high.fract() == 0.0 {
++        return false;
++    }
++
++    // Boundaries lie just beyond the arc, on whole pixels. Use the existing
++    // rounded rectangle for either end, with a clip disjoint from the body.
++    let body_start = (start + radius).ceil() as i16;
++    let body_end = (end - radius).floor() as i16;
++    if body_start >= body_end {
++        return false;
++    }
++    let rect = |major_start, major_end, minor_start, minor_end| {
++        let point = |major, minor| {
++            if horizontal {
++                PhysicalPoint::new(major, minor)
++            } else {
++                PhysicalPoint::new(minor, major)
++            }
++        };
++        euclid::Box2D::new(point(major_start, minor_start), point(major_end, minor_end))
++            .intersection(&clip.to_box2d())
++            .map(|bounds| bounds.to_rect())
++    };
++    for (major_start, major_end) in [(i16::MIN, body_start), (body_end, i16::MAX)] {
++        if let Some(cap) = rect(major_start, major_end, i16::MIN, i16::MAX) {
++            processor.process_rectangle(args, cap, rounded_clips);
++        }
++    }
++
++    let ink = PremultipliedRgbaColor::from(alpha_color(color, args.alpha));
++    let mut band = |first, last, coverage: f32| {
++        if let Some(bounds) = rect(body_start, body_end, first, last) {
++            let channel = |value: u8| (value as f32 * coverage).round() as u8;
++            processor.process_simple_rectangle(
++                bounds,
++                PremultipliedRgbaColor {
++                    red: channel(ink.red),
++                    green: channel(ink.green),
++                    blue: channel(ink.blue),
++                    alpha: channel(ink.alpha),
++                },
++                rounded_clips,
++            );
++        }
++    };
++    let first = low.floor();
++    let last = high.ceil() - 1.0;
++    if first == last {
++        band(first as i16, (first + 1.0) as i16, high - low);
++    } else {
++        if low != first {
++            band(first as i16, (first + 1.0) as i16, first + 1.0 - low);
++        }
++        band(low.ceil() as i16, high.floor() as i16, 1.0);
++        if high != last + 1.0 {
++            band(last as i16, (last + 1.0) as i16, high - last);
++        }
++    }
++    true
++}
++
+ fn process_rectangle_impl(
+     processor: &mut dyn ProcessScene,
+     args: &target_pixel_buffer::DrawRectangleArgs,
+@@ -2486,10 +2574,18 @@ impl<'a, T: ProcessScene> SceneBuilder<'a, T> {
          size: LogicalSize,
          radius: LogicalBorderRadius,
      ) -> (euclid::Rect<f32, PhysicalPx>, BorderRadius<f32, PhysicalPx>) {
@@ -203,7 +298,7 @@ index b5f3ef1..55fb461 100644
          let radius = scale_overlapping_radii(
              (radius.cast() * self.scale_factor).transformed(self.rotation),
              geom.size,
-@@ -3042,8 +3050,23 @@ impl<T: ProcessScene> i_slint_core::item_rendering::ItemRenderer for SceneBuilde
+@@ -3042,8 +3138,23 @@ impl<T: ProcessScene> i_slint_core::item_rendering::ItemRenderer for SceneBuilde
          size: LogicalSize,
          _: &CachedRenderingData,
      ) {
@@ -229,7 +324,7 @@ index b5f3ef1..55fb461 100644
              && let Some(clipped) = self.physical_clip()
          {
              let border = rect.border_width().cast() * self.scale_factor;
-@@ -3054,7 +3077,7 @@ impl<T: ProcessScene> i_slint_core::item_rendering::ItemRenderer for SceneBuilde
+@@ -3054,7 +3165,7 @@ impl<T: ProcessScene> i_slint_core::item_rendering::ItemRenderer for SceneBuilde
                  return;
              }
  
@@ -238,3 +333,21 @@ index b5f3ef1..55fb461 100644
              let args = target_pixel_buffer::DrawRectangleArgs {
                  x: geom.origin.x,
                  y: geom.origin.y,
+@@ -3071,6 +3182,17 @@ impl<T: ProcessScene> i_slint_core::item_rendering::ItemRenderer for SceneBuilde
+                 rotation: self.rotation.orientation,
+             };
+ 
++            if snap
++                && self.scale_factor.get().fract() != 0.0
++                && process_fractional_divider(
++                    &mut self.processor,
++                    &args,
++                    clipped,
++                    &self.rounded_clips,
++                )
++            {
++                return;
++            }
+             self.processor.process_rectangle(&args, clipped, &self.rounded_clips);
+         }
+     }
