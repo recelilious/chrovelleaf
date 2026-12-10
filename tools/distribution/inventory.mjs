@@ -5,6 +5,24 @@ import { isDeepStrictEqual } from 'node:util';
 
 const inventoryFile = 'distribution-inventory.json';
 const readJson = path => JSON.parse(readFileSync(path, 'utf8'));
+export function inventoryPaths(root) {
+  return Object.keys(readJson(join(root, inventoryFile)).files).map(path => ({path}));
+}
+
+export function verifySourceEndings(files, listing) {
+  // Cargo packages the tracked manifest as Cargo.toml.orig alongside its normalized manifest.
+  const sources = new Set(files.map(({path}) => path === 'Cargo.toml.orig' ? 'Cargo.toml' : path));
+  const stale = [];
+  for (const record of listing.split('\0')) {
+    const tab = record.indexOf('\t');
+    const path = record.slice(tab + 1);
+    if (sources.has(path) && /\bw\/(?:crlf|mixed)\s+attr\/.*\beol=lf\s*$/.test(record.slice(0, tab))) {
+      stale.push(path);
+    }
+  }
+  if (stale.length) throw Error('Use a fresh checkout. Expected LF in packaged sources:\n' + stale.join('\n'));
+}
+
 export const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 
 // Latin-1 maps each byte directly. The digest ignores CRLF and LF differences only.
