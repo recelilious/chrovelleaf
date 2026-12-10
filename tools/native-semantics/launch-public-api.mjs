@@ -61,6 +61,8 @@ export function verifyLaunch(tasks, backend, binarySha256, observation, log) {
     assert.match(observation.evidence.window, backend === 'wayland'
       ? /committed wl_shm buffer .*; compositor frame callback .* done/ : /Map State: IsViewable/);
   } else {
+    assert(Number.isSafeInteger(observation.processId) && observation.processId > 0, 'Missing Windows process ID');
+    assert(Number.isFinite(Date.parse(observation.startedUtc)), 'Missing Windows process start time');
     assert.equal(observation.title, 'Chrovelleaf public consumer');
     assert.equal(observation.visible, true);
     assert.equal(observation.exitCode, 0);

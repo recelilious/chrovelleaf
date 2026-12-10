@@ -15,6 +15,7 @@ public static class PublicWindow {
 $client = Start-Process -FilePath $Binary -PassThru -NoNewWindow `
     -RedirectStandardOutput (Join-Path $Logs 'stdout.log') -RedirectStandardError (Join-Path $Logs 'stderr.log')
 try {
+    $started = $client.StartTime.ToUniversalTime().ToString('o')
     $clock = [Diagnostics.Stopwatch]::StartNew()
     $title = $null
     while (!$client.HasExited) {
@@ -27,7 +28,8 @@ try {
         Start-Sleep -Milliseconds 40
     }
     $client.WaitForExit()
-    @{title = $title; visible = [bool]$title; exitCode = $client.ExitCode} | ConvertTo-Json -Compress
+    @{title = $title; visible = [bool]$title; exitCode = $client.ExitCode
+      processId = $client.Id; startedUtc = $started} | ConvertTo-Json -Compress
 } finally {
     if (!$client.HasExited) { $client.Kill(); $client.WaitForExit() }
     $client.Dispose()

@@ -99,11 +99,14 @@ test('launch checks the exact locally built binary, manifest, lock and page log 
 });
 
 test('native runs need all pages, a visible window, positive software frames and exit zero', () => {
-  const win = {title: 'Chrovelleaf public consumer', visible: true, exitCode: 0};
+  const win = {title: 'Chrovelleaf public consumer', visible: true, exitCode: 0,
+    processId: 2357, startedUtc: '2026-12-01T10:11:12.1234567Z'};
   const log = pages + renderer + '\n' + frame;
   const check = (change, text = log) => verifyLaunch(tasks, undefined, 'abc', {...win, ...change}, text);
   check({});
-  for (const change of [{visible: false}, {exitCode: 1}, {title: 'Other'}]) assert.throws(() => check(change));
+  for (const change of [{visible: false}, {exitCode: 1}, {title: 'Other'}, {processId: 0}, {startedUtc: 'unknown'}]) {
+    assert.throws(() => check(change));
+  }
   for (const text of [log.slice(pages.length), log.replace('software', 'skia'), log.replace('30', '0')]) {
     assert.throws(() => check({}, text));
   }

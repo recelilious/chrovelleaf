@@ -2,6 +2,20 @@
 
 [Rebuild a source archive](distribution.md#reproduce-a-retained-release-archive) · [Test all public imports](#downstream-public-api-smoke) · [Run a retained stock build](#run-a-retained-stock-build) · [Test an extended build](extended-workspace-verification.md#render-all-public-imports-from-an-extended-bundle)
 
+## Retained application at ebcbcd4
+
+The [development revision](https://github.com/recelilious/chrovelleaf/tree/ebcbcd40679d24d4ae1a351251a9524743c9cf45) includes the menu and date picker timing changes. Windows 11 and Fedora 44 on WSL2 produced byte-identical source archives, audit reports and extended bundles using Cargo 1.96.0. A Windows registry dry run reproduced the crate without an upload. For the published preview, use the [Preview 7 checksums](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-preview.7).
+
+| Development artifact | SHA-256 |
+| --- | --- |
+| Source crate, 173 files, 824,995 bytes | `589730d637157a94be9256b141908994a43fbfa6fee78ef47001ed7adfbfc707` |
+| Extended bundle | `71bd8f7aad14baf3cd69d6401380cf0957ed30e78ca4f990e910bb68dbe5eaa0` |
+| Extended bundle with Divider placement | `547e6ec95b9b481c234248427eba786b08436ec59f44a2785090ad8c6422a7d5` |
+
+The [retained stock check](#run-a-retained-stock-build) used a separate Cargo application with registry Slint 1.19.1. Windows, WSLg Wayland and WSLg XWayland produced the same lockfile and ordered page log. Each native application mounted 136 components, checked the Collection row and exited after rendering all 20 pages. Two Windows processes ran the same executable. Substituting the valid crate from `74803fd` failed before launch. Wayland acknowledged a committed frame and XWayland reported a viewable window.
+
+Both extended profiles passed the Windows workspace tests. These results cover the recorded clients and leave physical Linux and macOS desktop validation open.
+
 ## Integrated archive at 055c014
 
 This [development snapshot](https://github.com/recelilious/chrovelleaf/tree/055c014b0218e7dfb3de0cd3773324880f0abb6e) includes the ActionBar palette changes and the optional fractional Divider renderer. For preview 7, use the [published checksums](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-preview.7).
@@ -391,7 +405,8 @@ compiler, runtime and winit artifacts. The build saves `source-audit.json`,
 The launcher checks both archive copies, the audit, lockfile, page log and
 executable. It writes `native.json` only after observing a window, software
 frames, all 20 pages and a successful exit. To repeat the desktop check,
-keep the build directory and choose a new log directory. Launch only
+keep the build directory and choose a new log directory. The Windows record
+includes the process ID and start time so repeated runs remain distinct. Launch only
 programs you built locally. These hashes detect changes to a local build
 and cannot authenticate a downloaded program.
 
