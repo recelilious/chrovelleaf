@@ -316,8 +316,7 @@
       "issue": 10,
       "title": "Deliver remaining native control families and performance evidence",
       "owner": "root",
-      "branch": "codex/stepper-focus-contract",
-      "pr": 382,
+      "branch": "codex/action-palette-contract",
       "needs": [
         "coverage",
         "divider",
@@ -345,7 +344,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Split the remaining surface into dependency-ordered family PRs, match public behavior, provide examples and local verification per control; collect frame, latency, scrolling and idle evidence.",
-      "resume": "Check disabled stepper ownership against the 32 Chromium paths in issue 221. Continue partial Button palettes in issue 372 and paired Link behavior in issue 378. Verify a fresh integrated package before release."
+      "resume": "Continue disabled NumberField focus in issue 221, incomplete Button palettes in 372 and shared action paint in 384. Verify a fresh integrated package before release."
     },
     {
       "id": "release",
@@ -2210,6 +2209,7 @@
       "title": "Keep Button and Divider visible when system color roles are unavailable",
       "owner": "preferences",
       "branch": "codex/incomplete-system-palette",
+      "pr": 385,
       "needs": ["preferences", "button-pending-arc"],
       "status": "in-progress",
       "acceptance": "Check the exact roles used by each paint state, forced and ordinary appearance, live partial palette changes, explicit overrides, focus, activation and pending boundaries on Win32 and both WSLg clients.",
@@ -2235,9 +2235,20 @@
       "branch": "codex/link-presentation-parity",
       "pr": 381,
       "needs": ["link-system-palette"],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Compare action-only spans with anchors across presentations and input states, verify live and interrupted color changes, and preserve keyboard focus, navigation, activation and LinkButton on Windows and both WSLg clients.",
-      "resume": "Issue 370 merged. Start with the paired Link cases in docs/actions.md at 6064ca6. Compare the locked Chromium fixture with ordinary and forced paint in packaged consumers."
+      "resume": "The e23074f package removed only the action-only underline row on three client paths. See docs/link-presentation-parity.md for the remaining transient Chromium CanvasText difference."
+    },
+    {
+      "id": "action-system-palette",
+      "issue": 384,
+      "title": "Match system colors for action buttons, groups, segments and the ActionBar",
+      "owner": "actions",
+      "branch": "codex/action-system-palette",
+      "needs": ["button-pending-arc", "link-presentation-parity"],
+      "status": "in-progress",
+      "acceptance": "Verify active and partial palettes, selected-disabled precedence, ordinary paint, pending and marker continuity, focus, group actions and accessibility in packaged Windows and both WSLg clients.",
+      "resume": "Follow the action palette contract in docs/actions.md. Reproduce missing roles against the pinned actions fixture before changing ActionFace or grouped controls."
     }
   ],
   "reviews": [
