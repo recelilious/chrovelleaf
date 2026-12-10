@@ -28,3 +28,17 @@ The profiles are `light-ltr-fine`, `light-rtl-coarse`, `dark-ltr-fine` and `dark
 Compare each profile with `node tools/compare-action-system-palette.mjs <baseline-profile> <candidate-profile>`. The ordinary and empty-palette frames must be identical across archives. A complete palette must change the action family, while both link controls must remain pixel-identical across archives in every common scene. Freeze both archives on the same Button implementation. The pre-#385 Button fallback can make an empty active palette look different from an inactive palette in the LinkButton.
 
 Use `tools/check-actions-uia.ps1 -Fixture <client.exe> -OutputDirectory <receipt> -SystemPalette light` in the desktop guard. Repeat with dark. On WSLg, run `python3 tools/linux/atspi.py <protocol> tools/linux/atspi/actions.json -- <client> --palette-accessibility <scheme>` with the project Linux desktop guard. The default stock Slint roles and states are tested. An actual Wayland software-buffer commit and a PID-owned mapped XWayland window are verified separately by `tools/linux/smoke.py`.
+
+## Review artifacts
+
+| Artifact | Source revision | SHA-256 |
+| --- | --- | --- |
+| Pre-#385 stock baseline | `c287df81fa5d2493015cc54375a151784f2f3526` | `565431c53de9538218fd67406858f198c70513703d72560fa8ce994b4e337bb2` |
+| Matched stock candidate | `46e603fe652aa5c6a15e0d5d1b315fc2c6eef355` | `152d2498e1f284810b449656d37a8e43aa85596fa7ed5a3ee3742f86547e9d6c` |
+| Locked Chromium 141.0.7390.37 role and pixel report | Spectrum 2 revision above, DPR 2, light and dark | `af4e6086ca3a990581b5b50ef6c420b55f84ae5b76305d8c159c288f33a3ab0a` |
+
+Both crate archives audited 173 members. The directed action example is staged alongside each archive and uses the same fixture source for matching runs. The pre-#385 LinkButton behavior in this pair is a control for #384. [#385](https://github.com/recelilious/chrovelleaf/pull/385) independently changed how Button and LinkButton handle an incomplete palette on main.
+
+The selected marker takes 200 ms in both Chromium schemes. Sampling its translate animation directly gives x positions of 20.00, 55.56 and 66.42 CSS px at 0, 100 and 200 ms. Chromium draws the disabled selected marker in GrayText and its label in HighlightText. Once the enabled Few segment is selected, the old label changes to GrayText while the marker changes to Highlight.
+
+UI Automation in both schemes reported the grouped Tools and View nodes, enabled Few and disabled Off radio buttons, and two Pin buttons with TogglePattern. It invoked the existing link fallback and observed the route callback. AT-SPI on Wayland and XWayland reported Off as checked and disabled, Few as enabled, and the selected Pin with the pressed state in both schemes.

@@ -155,6 +155,26 @@ async function compare(scheme) {
     assert.equal(segments.initialOff.style.checked, 'true');
     assert.equal(buttons['toggle-disabled'].style.pressed, 'true');
     await few.click();
+    segments.motion = await few.locator(':scope > div').first().evaluate(async marker => {
+      let slide;
+      for (let frame = 0; frame < 6 && !slide; frame++) {
+        await new Promise(requestAnimationFrame);
+        slide = marker.getAnimations().find(animation => animation.transitionProperty === 'translate');
+      }
+      if (!slide) return null;
+      slide.pause();
+      const duration = slide.effect.getTiming().duration;
+      const position = time => {
+        slide.currentTime = time;
+        return marker.getBoundingClientRect().x;
+      };
+      const samples = [0, duration / 2, duration].map(position);
+      slide.finish();
+      return {duration, samples};
+    });
+    assert.equal(segments.motion?.duration, 200);
+    const [start, during, end] = segments.motion.samples;
+    assert(start < during && during < end, JSON.stringify(segments.motion));
     await settle();
     await page.waitForTimeout(230);
     const moved = await screenshot('selected-few');
