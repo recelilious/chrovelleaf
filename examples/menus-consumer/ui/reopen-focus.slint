@@ -1,15 +1,18 @@
 // SPDX-License-Identifier: Apache-2.0
-import { ActionButton, ChrovelleafTheme, MenuTrigger, MenuTriggerMode, OverlayAnchor } from "@chrovelleaf";
+import { ActionButton, ChrovelleafTheme, MenuTrigger, MenuTriggerMode, MenuRowKind, OverlayAnchor } from "@chrovelleaf";
 
 export component ReopenFocusWindow inherits Window {
     in property <bool> frameless;
     in property <MenuTriggerMode> mode;
     in property <bool> focus-on-action;
+    in property <string> shape;
     out property <bool> open: commands.open;
     out property <string> active-key: commands.focused-key;
     out property <OverlayAnchor> popup: commands.popup-bounds;
+    out property <bool> child-open: commands.submenu-bounds.width > 0px;
     callback observed-action(string);
     callback host-key(string, string);
+    callback host-tab(string, bool, bool);
 
     width: 640px;
     height: 420px;
@@ -29,10 +32,16 @@ export component ReopenFocusWindow inherits Window {
         focus-on-tab-navigation: false;
         key-pressed(event) => {
             root.host-key("host-keydown", event.text);
+            if (event.text == Key.Tab || event.text == Key.Backtab) {
+                root.host-tab("keydown", event.modifiers.shift || event.text == Key.Backtab, event.repeat);
+            }
             return reject;
         }
         key-released(event) => {
             root.host-key("host-keyup", event.text);
+            if (event.text == Key.Tab || event.text == Key.Backtab) {
+                root.host-tab("keyup", event.modifiers.shift || event.text == Key.Backtab, event.repeat);
+            }
             return reject;
         }
 
@@ -48,11 +57,14 @@ export component ReopenFocusWindow inherits Window {
             menu-width: 180px;
             reduced-motion: false;
             coarse-input: false;
-            rows: [
-                { key: "alpha", label: "Alpha", enabled: true },
+            rows: root.shape == "empty" ? [] : [
+                { key: "alpha", label: "Alpha", enabled: root.shape != "disabled" },
                 { key: "blocked", label: "Blocked" },
-                { key: "bravo", label: "Bravo", enabled: true },
-                { key: "charlie", label: "Charlie", enabled: true },
+                { key: root.shape == "nested" ? "branch" : "bravo", label: root.shape == "nested" ? "Branch" : "Bravo",
+                    kind: root.shape == "nested" ? MenuRowKind.submenu : MenuRowKind.item, enabled: root.shape != "disabled" },
+                { key: "charlie", label: "Charlie", enabled: root.shape != "disabled" },
+                { key: "child-first", label: "Child first", parent-key: "branch", enabled: true },
+                { key: "child-last", label: "Child last", parent-key: "branch", enabled: true },
             ];
             action(key) => {
                 root.observed-action(key);

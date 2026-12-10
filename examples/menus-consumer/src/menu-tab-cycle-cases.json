@@ -1,0 +1,6 @@
+{
+  "modes": ["press", "context", "long-press", "keyboard"],
+  "paths": ["fresh", "row", "nested", "disabled", "empty", "host"],
+  "interruptedModes": ["press", "context"],
+  "interruptedPaths": ["forward", "reverse"]
+}
