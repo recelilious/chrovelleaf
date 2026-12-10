@@ -136,9 +136,20 @@ async function compareHrefPairs(page, url, profile, roles) {
   await page.goto(url + '&pairs');
   await page.locator('#primary-inline-href').waitFor();
   const pairIds = pairKeys.flatMap(key => ['href', 'action'].map(kind => `${key}-${kind}`));
+  const ordinary = await snapshot('pairs-ordinary');
+  const ordinaryStandalone = {};
   for (const variant of ['primary', 'secondary']) {
-    assert.equal((await read(`${variant}-standalone-href`)).decoration, 'underline');
-    assert.equal((await read(`${variant}-standalone-action`)).decoration, 'none');
+    ordinaryStandalone[variant] = {};
+    for (const kind of ['href', 'action']) {
+      const id = `${variant}-standalone-${kind}`;
+      const sample = await read(id);
+      const expected = kind === 'href';
+      const paint = rows(ordinary, sample.bounds, sample.color);
+      assert.equal(sample.decoration, expected ? 'underline' : 'none', id);
+      assert.ok(paint.filter(count => count > 0).length >= 3, id);
+      assert.equal(Math.max(...paint) >= sample.bounds[2] * dpr * 0.45, expected, id);
+      ordinaryStandalone[variant][kind] = {decoration: sample.decoration, paintedUnderline: expected};
+    }
   }
   await page.emulateMedia({forcedColors: 'active'});
   const transition = await freezePairTransitions(page, pairIds);
@@ -177,7 +188,8 @@ async function compareHrefPairs(page, url, profile, roles) {
   assert(restored.focused && middle.focused);
   assert.equal(restored.color, roles.LinkText);
   assert.deepEqual(await page.evaluate(() => window.linkPresses), []);
-  return {forcedMount: records, liveSwitch, interruption: {selected, reverse, interrupted, middle, restored}};
+  return {forcedMount: records, ordinaryStandalone, liveSwitch,
+    interruption: {selected, reverse, interrupted, middle, restored}};
 }
 
 async function compare(scheme, coarse) {

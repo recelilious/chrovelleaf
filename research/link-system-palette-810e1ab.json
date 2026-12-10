@@ -12,7 +12,8 @@
     "candidate": {
       "sourceRevision": "810e1ab02925bb85eb1c60735b8b75de0006bdf7",
       "sha256": "bda772af550f45089c10db741ec9c862a72c0d82b0d29db98814a74c8f9743ae",
-      "members": 173
+      "members": 173,
+      "changedPayloads": [".cargo_vcs_info.json", "ui/controls/action-links.slint"]
     }
   },
   "profiles": ["light-ltr-fine", "light-rtl-coarse", "dark-ltr-fine", "dark-rtl-coarse"],
@@ -21,6 +22,7 @@
     "engine": "Chromium 141.0.7390.37",
     "viewportCssPx": [420, 318],
     "dpr": 2,
+    "motionPreference": "reduce",
     "spectrumRevision": "064154814f6de5cd96968947b982431f8e6ff605",
     "reactAriaRevision": "740c6c5c4a717ca8c82fc4d15d199f6166cd42dc",
     "sourcePaths": ["src/Link.tsx", "dist/private/Link.css"],
@@ -44,11 +46,12 @@
       "focusPreserved": true,
       "pressesFromPaletteChange": 0
     },
-    "plainStandaloneUnderline": {"href": true, "actionOnly": false, "checkedInOrdinaryAndForcedColors": true, "sameWhenKeyboardFocused": true},
+    "plainStandaloneUnderline": {"href": true, "actionOnly": false, "ordinaryAndForcedRestPaintChecked": true, "forcedKeyboardFocusPaintChecked": true},
     "decorationColorCaveat": "Early computed text-decoration-color kept an ordinary accent or neutral color for the sampled inline links. Screenshot pixels used the forced role.",
     "earlyUnsequencedCaptureSha256": "cb7961b6abe09d22742a5fb069863b1b0c095a749d02232144a4ecbcdc969e10",
     "forcedMountPairCaptureSha256": "58880a1a91de8db1e08fd9cc0158db71f3380f688d2dd7253c90b1b866d066d5",
-    "controlledPhaseCaptureSha256": "af0a805778e26b622846f47f5979c58835725ee57b99adf6f043f58292237d6f"
+    "controlledPhaseCaptureSha256": "af0a805778e26b622846f47f5979c58835725ee57b99adf6f043f58292237d6f",
+    "pairedCaptureWithOrdinaryUnderlineSha256": "deea1727fceb794e40fca0ca34b0ed019e93e00a5da908ebca740fa418b44be4"
   },
   "native": {
     "fixture": "examples/actions --example link-palette",
