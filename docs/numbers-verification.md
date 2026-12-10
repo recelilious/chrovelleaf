@@ -161,6 +161,14 @@ export component NumericWindow inherits Window {
 
 Update the property from the host's input path before invoking focus or forwarding an event that can invoke focus. The archived fixture exercises focus during and after unrelated sibling keyboard and pointer input, and checks pointer motion with an already focused editor. It also retains the standalone cases to show the dependency on the host binding.
 
+#### Disabled stepper reference
+
+Run `node reference/numbers.mjs --disabled-stepper-only` with the locked reference dependencies and set `NUMBERS_REFERENCE_OUTPUT` to a private output directory. The resulting `browser-disabled-stepper.json` records the active element, disabled state, tab index, editor value and new callbacks at each checkpoint. The test checks the identity of the focused button, even when the current value and focus outline stay unchanged.
+
+In Chromium 141.0.7390.37 on Windows, both light and dark runs used S2 1.8.2, React Aria 3.53.1, a 760 × 580 CSS px window at DPR 1 and a field starting at 7 with step 2. Each direction has eight paths. The held-key case disables the field 25 ms after Space goes down and advances the browser clock another 560 ms before release. The full 32 paths yielded 152 checkpoints. Two independent runs produced the same SHA-256, `f12a55a98c3fb83fad6ccbf4b3b8b22ce1c90ebe354b381f8c97e1e45f0856ca`.
+
+These are [reference expectations](numbers-contract.md#disabling-an-already-focused-stepper). The earlier native lifecycle comparison below records the eight differences that motivated this test.
+
 #### Stepper-to-editor transfer and disable
 
 The mixed trace visits the editor directly, after a stepper, after an editor–stepper round trip, and after visiting an outside control. It also covers explicit blur and a draft of `6` over a committed `3`, with and without an earlier stepper focus. At DPR 1 the locked Chromium 141.0.7390.37, S2 1.8.2 and React Aria 3.53.1 produce 70 observations across light and dark. Each records focus ownership, the text, callbacks, and the left edge of the outline and body border. The browser records trusted blur and focusout when disabling the editor. It discards the draft without a value callback.

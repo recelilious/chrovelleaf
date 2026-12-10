@@ -42,6 +42,20 @@ The source chain is S2 1.8.2 `src/NumberField.tsx` (`StepButton` and button cont
 - The reference chain is S2 1.8.2 `src/Field.tsx` and `src/NumberField.tsx`, RAC 1.22.1 `dist/private/Group.mjs`, and React Aria 3.53.1 `dist/private/focus/useFocusRing.mjs` and `dist/private/interactions/{useFocusWithin,utils}.mjs`. The observer is installed only for a native target on entry and disconnects when that target blurs. S2 steppers are ARIA buttons rendered as `div` elements and can retain actual browser focus on disable. Slint clears native stepper focus on disable and applies the same paint independently of keyboard focus, accessibility focus, and editor commit.
 - Real focus entering another NumberField in the same Slint component instance clears any retained paint in the previous field. For focus moving to a different control after NumberField has already lost actual focus, the host can call `clear-retained-focus-paint()` after moving focus. This only clears retained drawing. An unrelated Slint sibling's focus transition has no public notification inside the already unfocused field. A later local focus and ordinary blur still reset the paint.
 
+### Disabling an already focused stepper
+
+The [pinned StepButton](https://github.com/adobe/react-spectrum/blob/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2/src/NumberField.tsx#L328-L360) passes `elementType: 'div'` to React Aria. An existing focus owner can remain on that button while its accessible state is disabled. This differs from disabling the editor. The [browser trace](numbers-verification.md#disabled-stepper-reference) defines the following targets for [issue 221](https://github.com/recelilious/chrovelleaf/issues/221).
+
+| Action | Expected focus and value |
+| --- | --- |
+| Disable after direct stepper focus or an editor-to-stepper transfer | Keep the same stepper focused. Its tab index stays at −1. No value callback fires. |
+| Send Space or Enter while disabled | Ignore activation. If Space was already held when disabled, keep the single initial step and cancel the repeat. |
+| Re-enable without moving focus, then press Enter | Keep focus on that stepper and emit exactly one change in its direction. |
+| Tab or Shift+Tab while disabled | Move to the following or preceding sibling respectively. Re-enabling leaves that sibling focused. |
+| Tab or Shift+Tab after re-enabling with focus retained | Move forward to the following sibling or backward to the field's editor. |
+
+Check the actual focused item separately from the group border, outline and editor's `has-focus`. Do not add a stepper to ordinary Tab traversal or reacquire focus after the user leaves. Keep disabled accessibility actions inert. Hiding the steppers and removing a field require separate checks because the focused item may disappear.
+
 ## Slider and RangeSlider
 
 - `Slider.value` is an in-out float defaulting to `minimum`. `RangeSlider.value: NumericRange` is an in-out pair `{ start: float, end: float }` defaulting to the bounds. Inputs `minimum`, `maximum` and `step` default to 0, 100 and 1. A nonpositive step falls back to 1. A collapsed or reversed configuration is treated as a fixed range at `minimum`. Host values are rendered in range without emitting user events. The native range renders an ordered host interval and emits ordered user values. Thumb identities never swap.
