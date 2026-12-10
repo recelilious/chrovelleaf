@@ -30,6 +30,18 @@ Use the effective `ChrovelleafTheme` roles. Distinguish LinkText and Highlight w
 
 The [Link comparison task](https://github.com/recelilious/chrovelleaf/issues/370) includes both directions, fine and coarse input, href and action-only links and an ordinary-mode regression. Use LinkButton as a separate Button-style control. Report host-injected colors separately from browser emulation and live system preferences.
 
+### Paired Link cases
+
+The pinned [Link source](https://github.com/adobe/react-spectrum/blob/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2/src/Link.tsx) declares an underline by default. Chromium 141 renders the following pairs differently when the standalone element changes. These observations define the [follow-up comparison](https://github.com/recelilious/chrovelleaf/issues/378). The current native control still underlines both non-quiet standalone forms.
+
+| Presentation | Anchor with an href | Action-only span |
+| --- | --- | --- |
+| Inline | Underlined | Underlined |
+| Standalone, non-quiet | Underlined at rest and on forced-color keyboard focus | No underline at rest or on forced-color keyboard focus |
+| Standalone, quiet | Underline on hover or keyboard focus | Underline on hover or keyboard focus |
+
+Keep the label, callback, scheme, variant and static color identical within each pair. Compare the decoration pixels separately from the text and focus ring in ordinary and forced colors. Include hover, press and keyboard focus. Reverse the color transition at its midpoint and measure the new duration before sampling again. Check that changing the palette alone emits no action and preserves focus. Releasing a held activation must deliver the original modifiers exactly once.
+
 ## Input and platform contract
 
 - A primary pointer or touch release inside the armed control commits. Release outside, cancellation, loss of focus and disabled transitions disarm. Enter and Space arm buttons once and commit on release. Links accept Enter only and route once per committed press. A modified Enter still fires the reference link press, but does not change the original browser location in the Control case. The native callback carries the modifiers so the host can choose a disposition. Accessibility default actions use the same commit route.

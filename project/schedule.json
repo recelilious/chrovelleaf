@@ -316,7 +316,7 @@
       "issue": 10,
       "title": "Deliver remaining native control families and performance evidence",
       "owner": "root",
-      "branch": "codex/palette-acceptance",
+      "branch": "codex/link-presentation-review",
       "needs": [
         "coverage",
         "divider",
@@ -343,9 +343,8 @@
         "menu-installer"
       ],
       "status": "in-progress",
-      "pr": 371,
       "acceptance": "Split the remaining surface into dependency-ordered family PRs, match public behavior, provide examples and local verification per control; collect frame, latency, scrolling and idle evidence.",
-      "resume": "All 137 entries have scoped comparisons on three local runtime paths. Verify missing and partial system palettes for pending buttons in issue 362, selection controls in 369 and Link in 370. See the acceptance index for other family-specific checks."
+      "resume": "Review packaged palette evidence in PRs 367, 376 and 374. Start the remaining Button checks in issue 372 after 362 and Link presentation in issue 378 after 370."
     },
     {
       "id": "release",
@@ -2169,6 +2168,7 @@
       "title": "Match the pending Button arc at fine and coarse densities",
       "owner": "button",
       "branch": "codex/button-pending-arc",
+      "pr": 367,
       "needs": ["button-pending-reader", "preferences"],
       "status": "in-progress",
       "acceptance": "Measure the pending arc through reveal, running, cancellation and restart against S2. Verify active palette changes, reduced motion, geometry, focus and activation in packaged consumers on Windows and both WSLg protocols.",
@@ -2180,6 +2180,7 @@
       "title": "Match the forced-color paint of Checkbox, Switch and Radio families",
       "owner": "selection",
       "branch": "codex/selection-system-palette",
+      "pr": 376,
       "needs": [
         "wrapped-selection-labels",
         "preferences"
@@ -2194,6 +2195,7 @@
       "title": "Use the system palette for inline and standalone Link",
       "owner": "actions",
       "branch": "codex/link-system-palette",
+      "pr": 374,
       "needs": [
         "actions",
         "preferences"
@@ -2224,6 +2226,17 @@
       "pr": 377,
       "acceptance": "Preserve exact lifecycle assertions under an injected host delay on Windows and Fedora. Retain wall time for real windows.",
       "resume": "Windows and Fedora each matched all 16 frames with and without a 250 ms delay against the d91eba7 archive. The native Win32 run activated Copy at 135 ms. Keep the original Fedora CI failure in the release record."
+    },
+    {
+      "id": "link-presentation-parity",
+      "issue": 378,
+      "title": "Compare standalone Link underlines and interrupted palette transitions",
+      "owner": "actions",
+      "branch": "codex/link-presentation-parity",
+      "needs": ["link-system-palette"],
+      "status": "blocked",
+      "acceptance": "Compare action-only spans with anchors across presentations and input states, verify live and interrupted color changes, and preserve keyboard focus, navigation, activation and LinkButton on Windows and both WSLg clients.",
+      "resume": "Wait for issue 370 to merge. Read the paired Link cases in docs/actions.md. Reuse the locked Chromium fixture and compare ordinary and forced paint against packaged consumers."
     }
   ],
   "reviews": [
