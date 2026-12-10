@@ -351,7 +351,7 @@
       "issue": 11,
       "title": "Audit licenses, platform coverage and clean downstream distribution",
       "owner": "root",
-      "branch": "codex/resume-release-verification",
+      "branch": "codex/verification-dec11",
       "needs": [
         "families",
         "linux",
@@ -394,7 +394,7 @@
       "status": "in-progress",
       "pr": 295,
       "acceptance": "Audit packaged sources and third-party material, validate a standalone consumer on all target platforms, record known differences and release readiness.",
-      "resume": "Preview 7 is public at 4afdc7c. Windows and Fedora passed their 88-entry plans. Five runtime paths, two Apple target checks and four public downloads were verified. Resume the separate 06e3b93 integration suite from signed Windows and Fedora receipts."
+      "resume": "Preview 7 is public. Both signed 93-entry plans for 06e3b93 completed. Four Linux client routes and two Apple compile targets passed. PR 344 replaced the yanked dependencies. Rebuild the post-merge candidate including the optional Divider renderer and review all new platform gaps."
     },
     {
       "id": "press",
@@ -1787,9 +1787,9 @@
       "needs": [
         "divider"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Measure pinned and native straight edges independently of their caps across both axes and five scales. Compare aligned, shifted and nested positions, keep public layout stable and reject a one-device-pixel translation.",
-      "resume": "PR 287 remains on hold. A later local candidate matched all 1,440 placement cases but its forced 2x moving-parent run retained about 64% of baseline redraw throughput. The owner is profiling ancestor-position invalidation versus paint.",
+      "resume": "PR 287 verified 1,440 long placements, 20 aligned or short controls and two translation negatives using the optional software renderer. Preserve the dense redraw cost and direct WSLg Wayland limitation in #9.",
       "pr": 287
     },
     {
@@ -1853,11 +1853,11 @@
       "title": "Match Breadcrumbs inline and overflow items across resize",
       "issue": 299,
       "owner": "navigation",
-      "branch": "codex/breadcrumb-intrinsic-overflow",
+      "branch": "codex/breadcrumb-font-readiness",
       "needs": [
         "navigation"
       ],
-      "status": "implemented-with-gaps",
+      "status": "in-progress",
       "acceptance": "Compare actual inline and folder keys across stable layouts and resizes with the pinned reference and packaged native consumers. Verify activation, current item, open-folder focus, sizes, item counts and direction.",
       "resume": "PR 307 compared the audited consumer on Windows and both WSLg protocols. The remaining issue is the four 600 px held-font mount cases, where Chromium moves Summary and Details into the folder until resize. Resume from the native readiness boundary and cold folder key evidence.",
       "pr": 307
@@ -2000,9 +2000,9 @@
       "needs": [
         "navigation"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Verify pinned S2 first/last, disabled and one-enabled boundary behavior with real folder input. Correct the packaged public consumer and preserve Escape, removed-trigger focus and route callbacks.",
-      "resume": "PR 330 verified 40 open-folder boundary scenarios per archived consumer on Windows, WSLg Wayland and WSLg XWayland. Both WSLg clients produced verified software frames and exited 0. Ready for root review. The held-font and RTL geometry residuals remain in #299.",
+      "resume": "PR 330 verified 40 boundary sequences per client on Windows and both WSLg protocols. Independent replay rejected ten negative cases. Track cold-font and RTL geometry in #299.",
       "pr": 330
     },
     {
@@ -2015,9 +2015,10 @@
         "indicators",
         "fedora-indicator-portal"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Compare actual label, value and bar bounds across directions and widths with pinned S2. Verify a full-size projected Wayland window or reproduce its compositor limit, keeping renderer and viewport bounds explicit.",
-      "resume": "Reuse the pinned 45-state indicator profiles and retained compact Wayland comparison. Record actual configured size and scale alongside label measurements."
+      "resume": "PR 343 passed 216 linear, 88 circular and 244 label measurements on each of three clients. Full-size Wayland and XWayland windows ran at scale 1. Follow the wrapped-label offset in #345.",
+      "pr": 343
     },
     {
       "issue": 327,
@@ -2028,9 +2029,10 @@
       "needs": [
         "projected-x11-drag-negotiation"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Use an external archived source and independent file manager on both X servers. Record actual input and negotiated action, destination bytes or link identity, original files and terminal cleanup.",
-      "resume": "Start from the working independent Thunar Copy and protocol-peer Move/Link fixtures in PR 315. Use exclusively generated disposable paths."
+      "resume": "PR 331 independently verified six Thunar Move, Link and Copy receipts across projected XWayland and private Xvfb. Later cleanup probes were separate from the successful transfer sequence.",
+      "pr": 331
     },
     {
       "id": "reader-docs",
@@ -2084,6 +2086,19 @@
       "pr": 344,
       "acceptance": "Verify registry digests and grants, limit changes to affected dependency entries and the fixture pin, and exercise an external consumer and an online publication dry run.",
       "resume": "Verified all 23 affected lockfiles, six registry archives and both license texts. Windows and Fedora produced identical standard and extended archives at fe836cf. Both registry dry runs and the packaged Windows locale fixture passed."
+    },
+    {
+      "id": "indicator-wrapped-linebox",
+      "issue": 345,
+      "title": "Match the track position below wrapped ProgressBar labels",
+      "owner": "indicators",
+      "branch": "codex/indicator-wrapped-linebox",
+      "needs": [
+        "indicator-label-geometry"
+      ],
+      "status": "in-progress",
+      "acceptance": "Compare inherited line boxes in both directions on Windows and Fedora. Reduce the observed wrapped-label track displacement without regressing single-line metrics or accessibility.",
+      "resume": "Start with the four full-size profiles from PR 343 and the seven-pixel offset below the fine top label on Fedora."
     }
   ],
   "reviews": [
