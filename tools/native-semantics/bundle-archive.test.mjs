@@ -7,6 +7,38 @@ import {join} from 'node:path';
 import {test} from 'node:test';
 import {fileURLToPath} from 'node:url';
 import {gunzipSync} from 'node:zlib';
+import {bundleGuide} from './bundle-guide.mjs';
+
+test('the extracted README points to the documentation used to assemble the bundle', () => {
+  const revision = 'a'.repeat(40);
+  const url = 'https://github.com/recelilious/chrovelleaf/blob/' + revision + '/docs/';
+  const root = fileURLToPath(new URL('../../', import.meta.url));
+  const read = path => readFileSync(join(root, path), 'utf8');
+  const result = bundleGuide(revision, read);
+  for (const path of ['native-semantics.md#windows-event-scheduling',
+    'numbers-verification.md#stepper-to-editor-transfer-and-disable', 'action-bar-offscreen.md',
+    'divider.md#straight-body-placement', 'distribution.md#cargo-source-package']) {
+    assert(result.includes('](' + url + path + ')'), path);
+  }
+  for (const repo of ['react-spectrum', 'spectrum-design-data', 'spectrum-css-workflow-icons']) {
+    assert(result.includes('](https://github.com/adobe/' + repo + ')'), repo);
+  }
+  assert(result.includes('](https://doc.rust-lang.org/cargo/commands/cargo-tree.html#package-selection)'));
+  assert.doesNotMatch(result, /\]\((?!https?:\/\/|#)/);
+});
+
+test('a missing destination or heading stops assembly and local fragments stay local', () => {
+  const render = link => bundleGuide('b'.repeat(40), file => {
+    if (file === 'docs/extended-workspace.md') return '# Setup\n[Read](' + link + ')';
+    if (file === 'docs/host.md') return '## Host settings';
+    throw Error('Missing guide file: ' + file);
+  });
+  assert.equal(render('#setup'), '# Setup\n[Read](#setup)');
+  assert.throws(() => render('missing.md'), /Missing guide file/);
+  assert.throws(() => render('host.md#stale'), /Missing guide heading/);
+  assert.throws(() => render('#typo'), /Missing guide heading/);
+  assert.throws(() => render('../private.md'), /Unsupported guide link/);
+});
 
 test('the release envelope has portable file metadata and preserves exact member bytes', t => {
   const scratch = mkdtempSync(join(tmpdir(), 'chrovelleaf-ustar-'));

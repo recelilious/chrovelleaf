@@ -4,6 +4,13 @@ The extended runtime uses the normal `@chrovelleaf` import and the host's `build
 
 ## Release bundle contract
 
+In a newly assembled bundle, `bundle.json` records the Cargo archive's commit
+in `sourceRevision` and the preparation tools' commit in `toolRevision`.
+The guide links in the extracted README open the corresponding documentation
+on GitHub at the tools' commit. You can prepare and verify a workspace offline
+once you have the bundle, the pinned input archives and the application's
+Cargo dependencies.
+
 The version 1 source preparation bundle contains the exact audited Chrovelleaf `.crate`, a manifest identifying the source revision and file digests, the preparation commands, the reviewed overlay changes and the applicable notices. The copies under `licenses/slint/` come from the checksum-verified Slint compiler package. Keep the archive SHA-256 from the release alongside the downloaded archive and check it before extraction or execution. The bundle contains source preparation code. The application needs its ordinary Rust and Slint dependencies at runtime.
 
 Use Node.js, Git, `tar`, and the application's Cargo toolchain. The `fetch` command populates a directory with the checksum-pinned Slint and AccessKit registry archives. The application fetches its own dependencies with Cargo. `prepare` and `verify` work offline. Preparation leaves the release archive, input cache, application source and manifests untouched. It creates a source directory and `cargo-overlay.toml`. An identical prepared directory can be verified and reused. A changed input or edited prepared directory is an error. Use a new destination to prepare a different bundle.
@@ -54,6 +61,13 @@ their existing behavior. Pass `false` to restore the default. Omit this call
 when building against stock Slint 1.19.1.
 
 ## Redistribution records
+
+Chrovelleaf is an independent implementation of Adobe Spectrum 2. We compare
+control behavior with [React Spectrum](https://github.com/adobe/react-spectrum),
+generate theme values from [Spectrum Design Data](https://github.com/adobe/spectrum-design-data)
+and use six icons from [Spectrum CSS Workflow Icons](https://github.com/adobe/spectrum-css-workflow-icons).
+See the [source credits and license inventory](distribution.md#cargo-source-package)
+for the files and notices that accompany the library.
 
 The offscreen ActionBar adapter uses nine pinned registry inputs, or ten when Divider software placement is also selected. These include the core `accesskit` archive and its three patched companion crates. Preparation retains the Apache, MIT and Chromium-derived notices in all four prepared AccessKit directories. The real-bundle workspace test checks each notice against its pinned bytes. See the [offscreen ActionBar fixture](action-bar-offscreen.md).
 
