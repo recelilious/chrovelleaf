@@ -384,12 +384,18 @@ On Windows the resolved side and panel rectangle were identical for all 104 nati
 
 The application dark result retains a larger absolute distal error on the near-black backdrop. The center-vs-flank profile is now visible there. Remaining paint differences include the software renderer's integer blend and the approximation of the full panel filter with rounded box shadows and a local mask. The adjacent-edge error on the two neutral themes combined was 1.19 before and 1.17 after, and on the two application backgrounds it was 0.40 before and 0.42 after.
 
-| Windows software snapshot | Shown p50 / p95 before → after (ms) | Hidden p50 / p95 before → after (ms) |
+| Software snapshot | Shown p50 / p95 before → after (ms) | Hidden p50 / p95 before → after (ms) |
 | --- | ---: | ---: |
-| Scale 1 | 2.23 / 2.93 → 2.49 / 3.16 | 2.06 / 2.15 → 2.49 / 3.16 |
-| Scale 2 | 8.85 / 10.13 → 9.38 / 10.63 | 8.72 / 9.75 → 9.67 / 11.32 |
+| Windows 1× | 2.23 / 2.93 → 2.49 / 3.16 | 2.06 / 2.15 → 2.49 / 3.16 |
+| Windows 2× | 8.85 / 10.13 → 9.38 / 10.63 | 8.72 / 9.75 → 9.67 / 11.32 |
+| WSLg Wayland 1× | 1.99 / 2.39 → 2.06 / 2.88 | 1.84 / 2.12 → 1.99 / 2.80 |
+| WSLg Wayland 2× | 7.60 / 8.34 → 6.53 / 7.14 | 8.03 / 9.83 → 6.35 / 6.96 |
+| WSLg XWayland 1× | 1.99 / 3.33 → 1.63 / 1.80 | 2.07 / 2.48 → 1.53 / 1.67 |
+| WSLg XWayland 2× | 7.70 / 8.09 → 6.52 / 6.85 | 7.49 / 9.02 → 6.20 / 6.60 |
 
-The hidden control moved more than the shown case in these Windows runs. The sample does not isolate a mask-specific timing change. The shown maxima were 3.31 → 3.36 ms at scale 1 and 12.14 → 11.77 ms at scale 2. The eight compressed masks total 8,889 bytes.
+The hidden control's median shifted more than the shown median at each scale on all three paths. A mask-specific timing estimate would require lower-variance trials. The shown maxima were 3.31 → 3.36 and 12.14 → 11.77 ms on Windows, 2.64 → 3.47 and 9.36 → 8.72 ms on Wayland, and 3.56 → 1.87 and 8.51 → 7.08 ms on XWayland, in scale order. The eight compressed masks total 8,889 bytes.
+
+The Windows 11 and Fedora 44 WSLg runs built the same Rust 1.96.0 `--release --offline --locked` consumer from the baseline archive at `0eade53` and candidate archive at `dd1c262`. The baseline and candidate both presented real software-rendered frames and exited with code 0 on projected Wayland and XWayland. Wayland used a frameless host and a committed `wl_shm` buffer. XWayland used a decorated window that became `IsViewable`. The per-case visual metrics matched Windows on both projections, and each projection returned 56 byte-identical native controls. The directed tests passed on all three paths. Decorated Wayland, physical Linux desktops, macOS and scales above 2× were outside this comparison.
 
 ## Tooltip handover comparison
 
