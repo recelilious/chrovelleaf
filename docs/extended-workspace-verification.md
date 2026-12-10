@@ -32,6 +32,41 @@ Use `single` in place of `workspace` to stage a standalone package. The fixture 
 
 After building, run the Windows UI Automation checker under the desktop guard with `-ExpectSeparator` and the actual external executable. Run `tools/overlay-pointer-gate/check-atspi.py wayland <external-executable> --expect-separator` through a guarded Fedora desktop session, passing `x11` for the XWayland build. The Windows checker verifies the native separator, keeps an accessible child live during Popover exit, and checks that the underlying controls receive the pointer click and wheel. The Fedora checker verifies the native separator and invokes the exiting child through the private AT-SPI bus.
 
+## Render all public imports from an extended bundle
+
+Use this check after changing an adapter or a bundled Slint patch. It builds the
+[public API example](release-verification.md#downstream-public-api-smoke) as
+an independent application. The example imports all 137 names, mounts 136
+component instances across 20 pages and checks the Collection data separately.
+
+Start with a [verified, extracted bundle and prepared sources](extended-workspace.md#release-bundle-contract).
+Run the command from the development checkout with Node 24 and a populated
+Cargo cache. Use the same prepared path you passed to the preparation command.
+Choose a new output directory outside the checkout on the same drive as the
+prepared sources. Its parent must already exist.
+
+On Windows, use the default winit backend.
+
+```powershell
+node tools/native-semantics/check-public-api.mjs "$outside/release" "$prepared" "$outside/public-win"
+```
+
+On Linux, build each winit client separately.
+
+```sh
+node tools/native-semantics/check-public-api.mjs "$outside/release" "$prepared" "$outside/public-wayland" wayland
+node tools/native-semantics/check-public-api.mjs "$outside/release" "$prepared" "$outside/public-x11" x11
+```
+
+The check enables `native-preferences` to exercise both the build and runtime
+dependencies on Chrovelleaf. The bundle verifier checks the prepared tree,
+compiler and runtime graph before Cargo builds the locked example offline.
+The example draws into a software buffer. The runner checks the ordered page
+log and final data assertion before writing `receipt.json`. Keep that receipt
+with `pages.log`, the staged lockfile and the executable. The receipt names
+the compiled backend. Use the [native launch checks](release-verification.md#downstream-public-api-smoke)
+to test a real display connection, window and presentation path.
+
 ## Merged release candidate
 
 The merged runtime at `893dc71ecd85dd6b1b2dbce9585105b135efcc4c` supplied the 164-member source archive with SHA-256 `1dc0ba4fb33fa9902c172f66bb37f9fabefef9001909caaffd7f7e2214d876e2`. The revised 24-member version 1 bundle had SHA-256 `79177a87657926d36b88f7ff16e50525c8fb9b457c4b7a6dc9b21ec6eab6afe7` in two independent assemblies. The role-specific revision changed the bundled guide and verifier. The prepared tree, workspace locks and provider-tested executable digests matched the original evidence. All 22 distribution, composition, independent workspace and license inventory tests passed with the revised bundle.
