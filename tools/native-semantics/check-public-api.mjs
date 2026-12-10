@@ -89,8 +89,8 @@ function stockPaths(archive, output) {
   const copy = join(destination, 'source.crate');
   copyFileSync(archive, copy);
   const {report, archiveRoot} = unpackConsumerArchive(root, copy, destination);
+  assert.match(report.sourceRevision ?? '', /^[0-9a-f]{40}$/, 'Expected a recorded Git revision in the source archive');
   const vcs = JSON.parse(readFileSync(join(destination, archiveRoot, '.cargo_vcs_info.json'), 'utf8'));
-  assert.match(report.sourceRevision, /^[0-9a-f]{40}$/);
   assert(!vcs.git.dirty, 'Expected an archive from a clean revision');
   assert.equal(report.sha256, hash(archive), 'Archive changed during extraction');
   writeFileSync(join(destination, 'source-audit.json'), JSON.stringify(report, null, 2) + '\n');
