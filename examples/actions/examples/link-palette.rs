@@ -10,13 +10,19 @@ slint::include_modules!();
 
 type Rgb = [u8; 3];
 const LINK: Rgb = [24, 175, 220];
+const CANVAS_TEXT: Rgb = [33, 30, 35];
 const HIGHLIGHT: Rgb = [230, 106, 36];
 const GRAY: Rgb = [197, 75, 231];
 const QUIET: usize = 2;
+const PRESENTATION: usize = 3;
 const DISABLED: usize = 5;
 
 fn color([r, g, b]: Rgb) -> Color {
     Color::from_rgb_u8(r, g, b)
+}
+
+fn rgb(color: Color) -> Rgb {
+    [color.red(), color.green(), color.blue()]
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -108,7 +114,7 @@ fn roles() -> ChrovelleafSystemColors {
         button_border: color([89, 78, 145]),
         highlight_text: color([23, 61, 54]),
         canvas: color([247, 243, 231]),
-        canvas_text: color([33, 30, 35]),
+        canvas_text: color(CANVAS_TEXT),
         ..Default::default()
     }
 }
@@ -140,6 +146,7 @@ struct Probe<'a> {
     dir: &'a Path,
     dark: bool,
     legacy: bool,
+    presentation_baseline: bool,
 }
 
 impl Probe<'_> {
@@ -155,18 +162,22 @@ impl Probe<'_> {
             .invoke_apply_preferences(preferences(self.dark, active, colors));
     }
 
-    fn capture(&self, name: &str) -> Result<Frame, Box<dyn Error>> {
+    fn frame(&self, state: &str) -> Result<Frame, Box<dyn Error>> {
         update_timers_and_animations();
         assert_eq!(
             Self::bounds(self.ui),
             self.bounds,
-            "geometry changed in {name}"
+            "geometry changed in {state}"
         );
         let window = self.ui.window();
-        let result = Frame {
+        Ok(Frame {
             pixels: window.take_snapshot()?,
             scale: window.scale_factor(),
-        };
+        })
+    }
+
+    fn capture(&self, name: &str) -> Result<Frame, Box<dyn Error>> {
+        let result = self.frame(name)?;
         result.save(self.dir, name)?;
         Ok(result)
     }
@@ -231,6 +242,152 @@ impl Probe<'_> {
         });
     }
 
+    fn cancel_pointer(&self) {
+        let position = LogicalPosition::new(410., 13.);
+        self.dispatch(WindowEvent::PointerMoved { position });
+        self.dispatch(WindowEvent::PointerReleased {
+            position,
+            button: PointerEventButton::Left,
+        });
+        self.dispatch(WindowEvent::PointerExited);
+    }
+
+    fn focus_presentation(&self) {
+        self.ui.invoke_focus_quiet();
+        self.key(Key::Tab, true);
+        self.key(Key::Tab, false);
+        assert!(self.ui.get_sample_focus_visible());
+    }
+
+    fn presentation_case(
+        &mut self,
+        name: &str,
+        href: bool,
+        forced: bool,
+    ) -> Result<(), Box<dyn Error>> {
+        self.ui.invoke_focus_primary();
+        self.dispatch(WindowEvent::PointerExited);
+        self.ui
+            .set_sample_href(if href { "/paired" } else { "" }.into());
+        self.palette(forced, roles());
+        self.bounds = Self::bounds(self.ui);
+        let fixed_box = self.bounds[PRESENTATION];
+        let idle_line = self.ui.get_sample_inline()
+            || (!self.ui.get_sample_quiet() && (href || self.presentation_baseline));
+        let active_line = idle_line || self.ui.get_sample_quiet();
+        let idle = if forced {
+            LINK
+        } else {
+            rgb(self.ui.get_sample_idle_ink())
+        };
+        let active = if forced {
+            LINK
+        } else {
+            rgb(self.ui.get_sample_active_ink())
+        };
+
+        let label = |state| format!("{name} href={href} forced={forced} {state}");
+        self.assert_color(&self.frame(&label("rest"))?, PRESENTATION, idle, idle_line);
+        self.pointer(PRESENTATION, None);
+        self.assert_color(
+            &self.frame(&label("hover"))?,
+            PRESENTATION,
+            active,
+            active_line,
+        );
+        self.pointer(PRESENTATION, Some(true));
+        assert!(self.ui.get_sample_pressed());
+        self.assert_color(
+            &self.frame(&label("pointer press"))?,
+            PRESENTATION,
+            active,
+            active_line,
+        );
+        self.cancel_pointer();
+        assert!(!self.ui.get_sample_pressed());
+        self.focus_presentation();
+        let focus = self.frame(&label("keyboard focus"))?;
+        self.assert_color(&focus, PRESENTATION, active, active_line);
+        if forced {
+            assert!(
+                focus.hits(
+                    Bounds(fixed_box.0, fixed_box.1 - 4., fixed_box.2, 2.),
+                    HIGHLIGHT
+                ) > 20
+            );
+        }
+        Ok(())
+    }
+
+    fn verify_presentations(&mut self) -> Result<(), Box<dyn Error>> {
+        let routes = self.ui.get_routes();
+        for secondary in [false, true] {
+            self.ui.set_sample_secondary(secondary);
+            for (name, inline, quiet, regular) in [
+                ("inline", true, true, true),
+                ("standalone", false, false, true),
+                ("static standalone", false, false, false),
+                ("quiet static standalone", false, true, false),
+            ] {
+                self.ui.set_sample_inline(inline);
+                self.ui.set_sample_quiet(quiet);
+                self.ui.set_sample_regular(regular);
+                for href in [false, true] {
+                    for forced in [false, true] {
+                        self.presentation_case(name, href, forced)?;
+                    }
+                }
+            }
+        }
+        assert_eq!(self.ui.get_routes(), routes);
+        assert_eq!(self.ui.get_sample_activations(), 0);
+
+        self.ui.set_sample_quiet(false);
+        self.ui.set_sample_regular(true);
+        self.bounds = Self::bounds(self.ui);
+        self.focus_presentation();
+        self.palette(true, roles());
+        self.ui.set_sample_href("/paired".into());
+        self.assert_color(&self.frame("focused href set")?, PRESENTATION, LINK, true);
+        self.ui.set_sample_href("".into());
+        self.assert_color(
+            &self.frame("focused href cleared")?,
+            PRESENTATION,
+            LINK,
+            self.presentation_baseline,
+        );
+        assert_eq!(self.ui.get_routes(), routes);
+
+        for full_motion in [false, true] {
+            self.key(Key::Control, true);
+            self.key(Key::Return, true);
+            assert!(self.ui.get_sample_pressed() && self.ui.get_sample_focus_visible());
+            let motion = if full_motion {
+                SystemMotionPreference::Full
+            } else {
+                SystemMotionPreference::Reduced
+            };
+            for forced in [false, true, false, true] {
+                let mut preferences = preferences(self.dark, forced, roles());
+                preferences.motion = motion;
+                self.ui.invoke_apply_preferences(preferences);
+                let frame = self.frame("interrupted palette input while held")?;
+                if forced {
+                    assert_eq!(frame.hits(self.bounds[PRESENTATION], CANVAS_TEXT), 0);
+                    self.assert_color(&frame, PRESENTATION, LINK, self.presentation_baseline);
+                }
+                assert!(self.ui.get_sample_pressed() && self.ui.get_sample_focus_visible());
+                assert_eq!(self.ui.get_routes(), routes);
+                assert_eq!(self.ui.get_sample_activations(), i32::from(full_motion));
+            }
+            self.key(Key::Return, false);
+            self.key(Key::Control, false);
+        }
+        assert_eq!(self.ui.get_routes(), routes);
+        assert_eq!(self.ui.get_sample_activations(), 2);
+        Ok(())
+    }
+
     fn verify(&self) -> Result<(), Box<dyn Error>> {
         // The role data is present in the inactive control frame. It must be ignored.
         self.palette(false, roles());
@@ -240,7 +397,8 @@ impl Probe<'_> {
         for index in 0..self.bounds.len() {
             let rgb = if index == DISABLED { GRAY } else { LINK };
             assert_eq!(ordinary.hits(self.bounds[index], rgb), 0);
-            self.compare_role(&full, &ordinary, index, rgb, index != QUIET);
+            let underline = index != QUIET && (index != PRESENTATION || self.presentation_baseline);
+            self.compare_role(&full, &ordinary, index, rgb, underline);
         }
 
         self.palette(false, roles());
@@ -383,10 +541,10 @@ fn main() -> Result<(), Box<dyn Error>> {
     }
     let [mode, directory, profile] = args.as_slice() else {
         return Err(
-            "usage: link-palette --accessibility | --baseline|--verify OUTPUT PROFILE".into(),
+            "usage: link-palette --accessibility | --baseline|--presentation-baseline|--verify OUTPUT PROFILE".into(),
         );
     };
-    assert!(mode == "--baseline" || mode == "--verify");
+    assert!(mode == "--baseline" || mode == "--presentation-baseline" || mode == "--verify");
     let (dark, coarse) = match profile.as_str() {
         "light-ltr-fine" => (false, false),
         "light-rtl-coarse" => (false, true),
@@ -402,22 +560,30 @@ fn main() -> Result<(), Box<dyn Error>> {
     let weak = ui.as_weak();
     let dir = dir.to_owned();
     let legacy = mode == "--baseline";
+    let presentation_baseline = mode == "--presentation-baseline";
     slint::Timer::single_shot(Duration::from_millis(200), move || {
         let ui = weak.unwrap();
         ui.window()
             .dispatch_event(WindowEvent::WindowActiveChanged(true));
-        Probe {
+        let mut probe = Probe {
             ui: &ui,
             bounds: Probe::bounds(&ui),
             dir: &dir,
             dark,
             legacy,
+            presentation_baseline,
+        };
+        probe.verify().expect("Link palette probe");
+        if !legacy {
+            probe
+                .verify_presentations()
+                .expect("Link presentation probe");
         }
-        .verify()
-        .expect("Link palette probe");
         println!(
             "{}: {} DPR {}, text, underline, ring, fallback, focus, geometry and routing checked",
-            if legacy {
+            if presentation_baseline {
+                "stock standalone underline gap"
+            } else if legacy {
                 "stock baseline gap"
             } else {
                 "palette"

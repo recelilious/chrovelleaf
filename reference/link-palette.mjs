@@ -69,29 +69,126 @@ function finishTransitions(page) {
   });
 }
 
-function freezePairTransitions(page, ids) {
-  return page.evaluate(ids => Object.fromEntries(ids.map(id => {
+function freezePairTransitions(page, ids, time) {
+  return page.evaluate(({ids, time}) => Object.fromEntries(ids.map(id => {
     const el = document.getElementById(id);
     getComputedStyle(el).color;
     const animations = el.getAnimations().map(animation => {
       const {duration} = animation.effect.getTiming();
       animation.pause();
-      animation.currentTime = duration / 2;
+      animation.currentTime = time ?? duration / 2;
       return {property: animation.transitionProperty, durationMs: duration, frozenAtMs: animation.currentTime};
     });
     return [id, animations];
-  })), ids);
+  })), {ids, time});
 }
 
-async function compareHrefPairs(page, url, profile, roles) {
+function checkPairPaint(image, sample, ink, underlined, id) {
+  const paint = rows(image, sample.bounds, ink);
+  assert.ok(paint.filter(count => count > 0).length >= 3, `${id}: ${JSON.stringify({sample, paint})}`);
+  assert.equal(Math.max(...paint) >= sample.bounds[2] * dpr * 0.45, underlined,
+    `${id}: ${JSON.stringify({sample, paint})}`);
+}
+
+function hasUnderline(key, kind, reveal = false) {
+  if (key.includes('quiet')) return reveal;
+  return !key.endsWith('-standalone') || kind === 'href';
+}
+
+async function exercisePairInput(page, url, read, snapshot, roles, coarse) {
+  const results = {};
+  const cdp = coarse ? await page.context().newCDPSession(page) : null;
+  for (const forced of ['none', 'active']) {
+    await page.emulateMedia({forcedColors: forced});
+    await page.goto(url + '&pairs');
+    await page.locator('#primary-inline-href').waitFor();
+    const states = {};
+    for (const key of pairKeys) {
+      for (const kind of ['href', 'action']) {
+        const id = `${key}-${kind}`;
+        const idle = await read(id);
+        const [x, y, w, h] = idle.bounds;
+        const center = {x: x + w / 2, y: y + h / 2};
+        let hover = null;
+        if (!coarse) {
+          await page.mouse.move(center.x, center.y);
+          await finishTransitions(page);
+          hover = await read(id);
+          assert(hover.hovered && !hover.focusVisible, id);
+          const underline = hasUnderline(key, kind, true);
+          assert.equal(hover.decoration, underline ? 'underline' : 'none', id);
+          checkPairPaint(await snapshot(`${forced}-${id}-hover`), hover, hover.paintColor, underline, id);
+          await page.mouse.down();
+        } else {
+          await cdp.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [center]});
+        }
+        await finishTransitions(page);
+        const pressed = await read(id);
+        assert(pressed.pressed && !pressed.focusVisible, id);
+        assert.deepEqual(pressed.bounds, idle.bounds, id);
+        if (forced === 'active') assert.equal(pressed.color, roles.LinkText, id);
+        const underline = hasUnderline(key, kind, !coarse);
+        assert.equal(pressed.decoration, underline ? 'underline' : 'none', id);
+        checkPairPaint(await snapshot(`${forced}-${id}-pressed`), pressed, pressed.paintColor, underline, id);
+        if (coarse) {
+          await cdp.send('Input.dispatchTouchEvent', {type: 'touchCancel', touchPoints: []});
+        } else {
+          await page.mouse.move(viewport.width - 4, viewport.height - 4);
+          await page.mouse.up();
+        }
+        assert.equal((await read(id)).pressed, false, id);
+        states[id] = {hover, pressed};
+      }
+    }
+    assert.deepEqual(await page.evaluate(() => window.linkPresses), []);
+    await page.goto(url + '&pairs');
+    await page.locator('#primary-inline-href').waitFor();
+    for (const key of pairKeys) {
+      for (const kind of ['href', 'action']) {
+        const id = `${key}-${kind}`;
+        await page.keyboard.press('Tab');
+        await finishTransitions(page);
+        const focus = await read(id);
+        assert(focus.focused && focus.focusVisible, id);
+        const underline = hasUnderline(key, kind, true);
+        assert.equal(focus.decoration, underline ? 'underline' : 'none', id);
+        assert.equal(focus.outlineStyle, 'solid', id);
+        if (forced === 'active') assert.equal(focus.outline, roles.Highlight, id);
+        const focusPaint = await snapshot(`${forced}-${id}-focus`);
+        checkPairPaint(focusPaint, focus, focus.paintColor, underline, id);
+        const [x, y, width] = focus.bounds;
+        assert(Math.max(...rows(focusPaint, [x, y - 6, width, 6], focus.paintOutline)) > 20, id);
+        states[id].focus = focus;
+      }
+    }
+    results[forced] = states;
+  }
+  await cdp?.detach();
+  return results;
+}
+
+async function compareHrefPairs(page, url, profile, roles, coarse) {
   await page.goto(url + '&pairs');
   await page.locator('#primary-inline-href').waitFor();
   const read = id => page.locator('#' + id).evaluate(el => {
     const style = getComputedStyle(el);
     const {x, y, width, height} = el.getBoundingClientRect();
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1;
+    const context = canvas.getContext('2d', {willReadFrequently: true});
+    const toSrgb = color => {
+      context.clearRect(0, 0, 1, 1);
+      context.fillStyle = color;
+      context.fillRect(0, 0, 1, 1);
+      const [r, g, b] = context.getImageData(0, 0, 1, 1).data;
+      return `rgb(${r}, ${g}, ${b})`;
+    };
     return {tag: el.tagName, text: el.textContent, color: style.color, decoration: style.textDecorationLine,
       computedDecorationColor: style.textDecorationColor, outline: style.outlineColor,
-      outlineStyle: style.outlineStyle, focused: el === document.activeElement, bounds: [x, y, width, height]};
+      outlineStyle: style.outlineStyle, focused: el === document.activeElement, bounds: [x, y, width, height],
+      paintColor: toSrgb(style.color), paintOutline: toSrgb(style.outlineColor),
+      focusVisible: el.hasAttribute('data-focus-visible'), hovered: el.hasAttribute('data-hovered'),
+      pressed: el.hasAttribute('data-pressed')};
   });
   const snapshot = async file => PNG.sync.read(await page.screenshot({path: join(out, `${profile}-${file}.png`)}));
   const idle = await snapshot('pairs-idle');
@@ -163,6 +260,21 @@ async function compareHrefPairs(page, url, profile, roles) {
     assert.ok(paint.filter(count => count > 0).length >= 3, id);
     liveSwitch[id] = {animations: transition[id], computedForeground: sample.color, paintedForeground: sample.color};
   }
+  const boundary = {};
+  for (const time of [149, 150]) {
+    const phase = await freezePairTransitions(page, pairIds, time);
+    const pixels = await snapshot(`pairs-switch-${time}`);
+    boundary[time] = {};
+    for (const id of pairIds) {
+      const sample = await read(id);
+      const expected = time === 149 && id.endsWith('-action') ? roles.CanvasText : roles.LinkText;
+      const clock = phase[id].find(a => a.property === 'color');
+      assert.deepEqual(clock, {property: 'color', durationMs: 150, frozenAtMs: time}, id);
+      assert.equal(sample.color, expected, id);
+      assert.ok(rows(pixels, sample.bounds, expected).filter(count => count > 0).length >= 3, id);
+      boundary[time][id] = {clock, foreground: sample.color, decoration: sample.computedDecorationColor};
+    }
+  }
   await finishTransitions(page);
   const settled = await snapshot('pairs-switch-settled');
   for (const id of Object.keys(liveSwitch)) {
@@ -183,19 +295,22 @@ async function compareHrefPairs(page, url, profile, roles) {
   await page.emulateMedia({forcedColors: 'active'});
   const interrupted = (await freezePairTransitions(page, [selected]))[selected];
   const middle = await read(selected);
+  checkPairPaint(await snapshot('pairs-interrupted-half'), middle, roles.CanvasText, true, selected);
   await finishTransitions(page);
   const restored = await read(selected);
   assert(restored.focused && middle.focused);
   assert.equal(restored.color, roles.LinkText);
+  checkPairPaint(await snapshot('pairs-interrupted-settled'), restored, roles.LinkText, true, selected);
   assert.deepEqual(await page.evaluate(() => window.linkPresses), []);
-  return {forcedMount: records, ordinaryStandalone, liveSwitch,
+  const input = await exercisePairInput(page, url, read, snapshot, roles, coarse);
+  return {forcedMount: records, ordinaryStandalone, liveSwitch, boundary, input,
     interruption: {selected, reverse, interrupted, middle, restored}};
 }
 
-async function compare(scheme, coarse) {
-  const profile = `${scheme}-${coarse ? 'rtl-coarse' : 'ltr-fine'}`;
+async function compare(scheme, coarse, motion) {
+  const profile = `${scheme}-${coarse ? 'rtl-coarse' : 'ltr-fine'}-${motion}`;
   const context = await browser.newContext({viewport, deviceScaleFactor: dpr, colorScheme: scheme,
-    reducedMotion: 'reduce', hasTouch: coarse});
+    reducedMotion: motion, hasTouch: coarse});
   try {
     await context.route('**/*', route => {
       const url = new URL(route.request().url());
@@ -295,8 +410,8 @@ async function compare(scheme, coarse) {
     await page.waitForURL(url => url.hash === '#inline');
     const actions = await page.evaluate(() => window.linkPresses);
     assert.deepEqual(actions, [{key: 'quiet', control: true}, {key: 'secondary', control: false}, {key: 'primary', control: false}]);
-    const hrefPairs = await compareHrefPairs(page, url, profile, roles);
-    return {profile, scheme, coarse, roles, ordinary, forced, painted, hover, focused, pressed, ordinaryFocus,
+    const hrefPairs = await compareHrefPairs(page, url, profile, roles, coarse);
+    return {profile, scheme, coarse, motion, roles, ordinary, forced, painted, hover, focused, pressed, ordinaryFocus,
       afterModified, actions, hrefPairs};
   } finally {
     await context.close();
@@ -306,7 +421,9 @@ async function compare(scheme, coarse) {
 try {
   const profiles = [];
   for (const scheme of ['light', 'dark']) {
-    for (const coarse of [false, true]) profiles.push(await compare(scheme, coarse));
+    for (const coarse of [false, true]) {
+      for (const motion of ['reduce', 'no-preference']) profiles.push(await compare(scheme, coarse, motion));
+    }
   }
   await writeFile(join(out, 'browser.json'), JSON.stringify({engine: browser.version(), pins, viewport, dpr,
     forcedColorsSource: 'Playwright media emulation', profiles}, null, 2) + '\n');

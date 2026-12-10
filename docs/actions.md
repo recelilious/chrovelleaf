@@ -32,15 +32,15 @@ The [Link comparison task](https://github.com/recelilious/chrovelleaf/issues/370
 
 ### Paired Link cases
 
-The pinned [Link source](https://github.com/adobe/react-spectrum/blob/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2/src/Link.tsx) declares an underline by default. Chromium 141 renders the following pairs differently when the standalone element changes. These observations define the [follow-up comparison](https://github.com/recelilious/chrovelleaf/issues/378). The current native control still underlines both non-quiet standalone forms.
+The pinned [Link source](https://github.com/adobe/react-spectrum/blob/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2/src/Link.tsx) declares an underline by default. The [paired Chromium 141 replay](https://github.com/recelilious/chrovelleaf/issues/378) distinguishes the two standalone elements. The native Link follows the same decoration rules based on its presentation, href, hover and visible keyboard focus.
 
 | Presentation | Anchor with an href | Action-only span |
 | --- | --- | --- |
 | Inline | Underlined | Underlined |
-| Standalone, non-quiet | Underlined at rest and on forced-color keyboard focus | No underline at rest or on forced-color keyboard focus |
-| Standalone, quiet | Underline on hover or keyboard focus | Underline on hover or keyboard focus |
+| Standalone, non-quiet | Underlined at rest, on hover, while pressed and on keyboard focus | Plain at rest, on hover, while pressed and on keyboard focus |
+| Standalone, quiet | Underline on hover or visible keyboard focus | Underline on hover or visible keyboard focus |
 
-Keep the label, callback, scheme, variant and static color identical within each pair. Compare the decoration pixels separately from the text and focus ring in ordinary and forced colors. Include hover, press and keyboard focus. Reverse the color transition at its midpoint and measure the new duration before sampling again. Check that changing the palette alone emits no action and preserves focus. Releasing a held activation must deliver the original modifiers exactly once.
+In Chromium, a held mouse press carries the quiet standalone hover treatment. A held touch without visible keyboard focus keeps the quiet standalone text plain. Keep the label, callback, scheme, variant and static color identical within each pair. Compare decoration pixels separately from text and focus ring in ordinary and forced colors. Reverse the color transition at its midpoint and measure the new duration before sampling again. A palette update preserves focus and emits no action. Releasing a held activation delivers the original modifiers exactly once.
 
 ## Input and platform contract
 

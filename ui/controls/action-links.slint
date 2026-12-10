@@ -28,7 +28,8 @@ export component Link inherits ActionSurface {
         ? self.system-ink : self.ordinary-ink;
     private property <color> focus-ink: ChrovelleafTheme.forced-colors && ChrovelleafTheme.highlight.alpha > 0
         ? ChrovelleafTheme.highlight : self.ring-color;
-    private property <bool> show-underline: !standalone || !quiet || self.hovered || self.focus-visible;
+    private property <bool> show-underline: !self.standalone
+        || (self.quiet ? self.hovered || self.focus-visible : self.href != "");
 
     accepts-space: false;
     accessible-label: self.accessible-name == "" ? text : self.accessible-name;
