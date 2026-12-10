@@ -413,7 +413,7 @@ impl Probe {
         let travel = 2. * (bounds.2 + 4.) / 3.;
         let start = self.frame("marker-start").marker(bounds, GRAY);
         self.ui.set_segment_key("many".into());
-        slint::Timer::single_shot(Duration::from_millis(55), move || {
+        slint::Timer::single_shot(Duration::from_millis(32), move || {
             let before = self.capture("marker-before-palette");
             let middle = before.marker(bounds, HIGHLIGHT);
             assert!(
@@ -542,6 +542,7 @@ fn run_when_configured(probe: Probe, expected_scale: f32, until: Instant) {
         return;
     }
     window.dispatch_event(WindowEvent::WindowActiveChanged(true));
+    window.dispatch_event(WindowEvent::PointerExited);
     let mut probe = probe;
     probe.samples = Probe::bounds(&probe.ui);
     probe.steady();
