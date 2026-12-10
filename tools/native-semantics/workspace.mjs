@@ -265,7 +265,7 @@ function verifyWorkspace(destination, workspace, manifest, flags) {
   }
 
   const adapter = target.includes('-windows-') ? 'accesskit_windows' : 'accesskit_atspi_common';
-  for (const name of ['slint', 'i-slint-common', 'i-slint-core', 'i-slint-backend-winit', 'accesskit_consumer', adapter]) {
+  for (const name of ['slint', 'i-slint-common', 'i-slint-core', 'i-slint-backend-winit', 'accesskit', 'accesskit_consumer', adapter]) {
     assert(runtimeNames.has(name), `Missing ${name} in the runtime graph for package ${selected.name}. Check its winit accessibility features.`);
   }
   const helpers = new Set(direct.map(dep => packages.get(dep.pkg)).filter(pkg => pkg.name === 'slint-build')

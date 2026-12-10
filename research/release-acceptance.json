@@ -351,9 +351,9 @@
         "areas": ["accessibility", "motion", "input"],
         "entries": ["ActionBar"],
         "issues": [220],
-        "source": "docs/action-bar-stock-clipping.md#backend-boundary-and-remaining-differences",
-        "observed": "At 150 ms of the 200 ms exit, Chromium kept the clipped buttons discoverable and invokable through Windows UI Automation. Stock Slint omitted them from fresh queries. The optional adapter in PR #247 retained their identity and actions on Windows and both WSLg clients.",
-        "remaining": "That adapter reported the clipped nodes as onscreen. Stock discovery, offscreen state and provider actions under a covering modal need separate checks.",
+        "source": "docs/action-bar-offscreen.md#provider-observations",
+        "observed": "At 150 ms of the 200 ms exit, the extended runtime kept Copy, Clear selection and the count discoverable as offscreen nodes on Windows UI Automation and both WSLg AT-SPI paths. Copy retained focus and its original identity through reversal. A held action worked while clipped and stopped after removal. Both modal close orders passed.",
+        "remaining": "Stock Slint omits the clipped buttons from fresh queries. Earlier XWayland attempts did not confirm provider focus. After removal the Windows provider reports a different error from Chromium. Screen-reader speech and physical Linux desktops remain untested.",
         "check": "Compare fresh and held providers before clipping, during exit, after reversal and after removal. Verify offscreen state, focus restoration, pointer rejection and modal isolation."
       }
     ],
@@ -448,11 +448,12 @@
       {
         "id": "overlay-exit-timing",
         "title": "Overlay exit timing and reversal",
+        "observed": "On Win32 and both WSLg protocols, Dialog, Popover and Tooltip reached the requested endpoint in the first sampled frame after an application motion override. Clearing it kept the endpoint stable. The pinned browser continued animating under reduced motion.",
         "areas": [
           "motion",
           "performance"
         ],
-        "remaining": "Retained exit paint and normal-motion samples cover selected widths and scales. Fedora release latency, 2×, decorated Wayland and physical presentation remain open.",
+        "remaining": "A Slint platform preference alone suppresses new transitions but does not end an active one. Physical system changes, Fedora release latency, 2×, decorated Wayland and physical presentation remain open.",
         "check": "Replay the retained exit marker and reversal probes on both projected protocols at 2× with a release build. Record the style, client frame and display endpoints separately.",
         "entries": [
           "Dialog",
@@ -466,7 +467,7 @@
         "issues": [
           31
         ],
-        "source": "docs/overlays.md#retained-exit-paint"
+        "source": "docs/overlays.md#overlay-motion-preferences"
       }
     ],
     "collections": [

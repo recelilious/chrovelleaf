@@ -20,6 +20,10 @@ const slintCommit = '5d235f5fbf237c74d18c1c6af4dd1821fe46acd0';
 const accessKitCommit = 'f3026222559c7f5f46d8f25cb7404de68eb149f0';
 const slint = (sha256, changes) => ({version: '1.19.1', commit: slintCommit, sha256, changes});
 
+export function isAccessKitPackage(name) {
+  return name === 'accesskit' || name.startsWith('accesskit_');
+}
+
 export function accessKitLicenses() {
   const pins = {
     'LICENSE-APACHE': '62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a',
@@ -80,6 +84,12 @@ export const upstream = {
   ]),
   'i-slint-renderer-skia': slint('8cfe63a57dc99c4a502b5cd805458380a98bcd30c80b21260d40597026fea11b',
     windowsSkiaPerformance),
+  accesskit: {
+    version: '0.25.2',
+    commit: accessKitCommit,
+    sha256: '4e883d1d28c5fd5568c79ed2d2bd48d9f2fd3945c8974ed0f53690ceddb051be',
+    changes: [],
+  },
   accesskit_consumer: {
     version: '0.39.2',
     commit: accessKitCommit,

@@ -115,15 +115,15 @@ ActionBar delegates an announcement and restoration policy to the host. Toggle g
 
 ### ActionBar accessibility during exit
 
-**Recorded evidence** At 150 ms of the 200 ms exit, Chromium kept the clipped buttons discoverable and invokable through Windows UI Automation. Stock Slint omitted them from fresh queries. The optional adapter in PR #247 retained their identity and actions on Windows and both WSLg clients.
+**Recorded evidence** At 150 ms of the 200 ms exit, the extended runtime kept Copy, Clear selection and the count discoverable as offscreen nodes on Windows UI Automation and both WSLg AT-SPI paths. Copy retained focus and its original identity through reversal. A held action worked while clipped and stopped after removal. Both modal close orders passed.
 
-That adapter reported the clipped nodes as onscreen. Stock discovery, offscreen state and provider actions under a covering modal need separate checks.
+Stock Slint omits the clipped buttons from fresh queries. Earlier XWayland attempts did not confirm provider focus. After removal the Windows provider reports a different error from Chromium. Screen-reader speech and physical Linux desktops remain untested.
 
 **Reproduce** Compare fresh and held providers before clipping, during exit, after reversal and after removal. Verify offscreen state, focus restoration, pointer rejection and modal isolation.
 
 **Entries** `ActionBar`.
 
-**Areas** accessibility, motion, input. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](action-bar-stock-clipping.md#backend-boundary-and-remaining-differences) · [#220](https://github.com/recelilious/chrovelleaf/issues/220)
+**Areas** accessibility, motion, input. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](action-bar-offscreen.md#provider-observations) · [#220](https://github.com/recelilious/chrovelleaf/issues/220)
 
 ## Button
 
@@ -646,13 +646,15 @@ The comparison asserts interior and backdrop samples. Typography, warning glyphs
 
 ### Overlay exit timing and reversal
 
-Retained exit paint and normal-motion samples cover selected widths and scales. Fedora release latency, 2×, decorated Wayland and physical presentation remain open.
+**Recorded evidence** On Win32 and both WSLg protocols, Dialog, Popover and Tooltip reached the requested endpoint in the first sampled frame after an application motion override. Clearing it kept the endpoint stable. The pinned browser continued animating under reduced motion.
+
+A Slint platform preference alone suppresses new transitions but does not end an active one. Physical system changes, Fedora release latency, 2×, decorated Wayland and physical presentation remain open.
 
 **Reproduce** Replay the retained exit marker and reversal probes on both projected protocols at 2× with a release build. Record the style, client frame and display endpoints separately.
 
 **Entries** `Dialog`, `DialogContainer`, `DialogTrigger`, `Popover`, `AlertDialog`, `CustomDialog`, `FullscreenDialog`.
 
-**Areas** motion, performance. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](overlays.md#retained-exit-paint) · [#31](https://github.com/recelilious/chrovelleaf/issues/31)
+**Areas** motion, performance. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](overlays.md#overlay-motion-preferences) · [#31](https://github.com/recelilious/chrovelleaf/issues/31)
 
 ## Checkboxes, switches and radios
 
