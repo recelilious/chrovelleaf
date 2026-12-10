@@ -148,6 +148,16 @@ export function checkProvenance(inventory, root) {
   }
 }
 
+// Check the working copy against the shipping inventory before Cargo runs.
+// The archive audit still checks the actual files extracted from the crate.
+export function checkPackagedGuides(root) {
+  const inventory = readJson(join(root, inventoryFile));
+  const files = new Set(Object.keys(inventory.files).filter(path => !inventory.files[path].optional));
+  for (const path of files) {
+    if (path.endsWith('.md')) checkReferences(path, readFileSync(join(root, path), 'utf8'), files);
+  }
+}
+
 function checkReferences(path, contents, files) {
   if (path.endsWith('.md')) {
     for (const [, link] of contents.matchAll(/\]\(([^\s)]+)\)/g)) {

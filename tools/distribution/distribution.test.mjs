@@ -5,11 +5,29 @@ import { join, resolve } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { cargoExecutable, checkPublicPages, parseConsumerOptions, selectExecutable } from './consumer.mjs';
-import { checkMembers, checkProvenance } from './inventory.mjs';
+import { checkMembers, checkPackagedGuides, checkProvenance } from './inventory.mjs';
 import { relocateManifest } from './manifest.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const inventory = () => JSON.parse(readFileSync(join(root, 'distribution-inventory.json'), 'utf8'));
+
+test('shipping guides cannot depend on files available only in the checkout', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'chrovelleaf-guide-links-'));
+  t.after(() => rmSync(dir, {recursive: true, force: true}));
+  mkdirSync(join(dir, 'docs'));
+  const guide = join(dir, 'docs/guide.md');
+  const files = {'README.md': {}, 'docs/guide.md': {}, 'extra.md': {optional: true}};
+  writeFileSync(join(dir, 'distribution-inventory.json'), JSON.stringify({files}));
+  writeFileSync(join(dir, 'README.md'), '[Guide](docs/guide.md#usage)');
+  writeFileSync(join(dir, 'extra.md'), 'Optional material');
+  writeFileSync(join(dir, 'docs/verification.md'), 'Development material');
+  for (const target of ['verification.md#results', '../extra.md']) {
+    writeFileSync(guide, `[Results](${target})`);
+    assert.throws(() => checkPackagedGuides(dir), /Missing packaged link from docs\/guide\.md/);
+  }
+  writeFileSync(guide, '[Home](../README.md) [Usage](#usage) [Reference](https://example.org/ref)');
+  assert.doesNotThrow(() => checkPackagedGuides(dir));
+});
 
 test('every embedded artwork module is bound to reviewed source records and its file origins', () => {
   assert.doesNotThrow(() => checkProvenance(inventory(), root));

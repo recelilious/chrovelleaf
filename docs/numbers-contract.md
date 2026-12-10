@@ -44,7 +44,7 @@ The source chain is S2 1.8.2 `src/NumberField.tsx` (`StepButton` and button cont
 
 ### Disabling an already focused stepper
 
-The [pinned StepButton](https://github.com/adobe/react-spectrum/blob/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2/src/NumberField.tsx#L328-L360) passes `elementType: 'div'` to React Aria. An existing focus owner can remain on that button while its accessible state is disabled. This differs from disabling the editor. The [browser trace](numbers-verification.md#disabled-stepper-reference) defines the following targets for [issue 221](https://github.com/recelilious/chrovelleaf/issues/221).
+The [pinned StepButton](https://github.com/adobe/react-spectrum/blob/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2/src/NumberField.tsx#L328-L360) passes `elementType: 'div'` to React Aria. An existing focus owner can remain on that button while its accessible state is disabled. This differs from disabling the editor. The [browser trace](https://github.com/recelilious/chrovelleaf/blob/main/docs/numbers-verification.md#disabled-stepper-reference) defines the following targets for [issue 221](https://github.com/recelilious/chrovelleaf/issues/221).
 
 | Action | Expected focus and value |
 | --- | --- |

@@ -3,7 +3,9 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
+import { checkPackagedGuides } from './distribution/inventory.mjs';
 
+checkPackagedGuides(process.cwd());
 const file = 'research/exports.json';
 execFileSync(process.execPath, ['tools/fetch-upstreams.mjs', '--archives-only'], {stdio: 'inherit'});
 const dir = mkdtempSync(join(tmpdir(), 'chrovelleaf-exports-'));
