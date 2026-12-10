@@ -73,7 +73,7 @@ fn partial(ui: &MotionFixture) -> bool {
     0.0 < opacity && opacity < 0.98
 }
 
-fn receipt(ui: &MotionFixture, check: &str, start: Instant) {
+fn receipt(ui: &MotionFixture, check: &str, start: Instant) -> (bool, u8) {
     let frame = ui.window().take_snapshot().expect("software framebuffer");
     let red = frame
         .as_bytes()
@@ -83,6 +83,7 @@ fn receipt(ui: &MotionFixture, check: &str, start: Instant) {
     println!("{{\"kind\":{},\"check\":\"{check}\",\"elapsedMs\":{},\"opacity\":{},\"y\":{},\"red\":{red},\"cornerRed\":{backdrop},\"childFocus\":{},\"originFocus\":{},\"outsideFocus\":{},\"restored\":{}}}",
         ui.get_kind(), start.elapsed().as_millis(), ui.get_opacity_sample(), ui.get_bounds().y,
         ui.get_child_focused(), ui.get_origin_focused(), ui.get_outside_focused(), ui.get_restored());
+    (red, backdrop)
 }
 
 async fn settled(ui: &MotionFixture, open: bool) {
@@ -103,7 +104,7 @@ async fn settled(ui: &MotionFixture, open: bool) {
 async fn verify(ui: &MotionFixture, strict: bool) {
     for kind in 0..=2 {
         ui.set_kind(kind);
-        ui.focus_origin();
+        ui.invoke_focus_origin();
         let start = Instant::now();
         ui.set_opened(true);
         if kind == 0 {
@@ -140,12 +141,12 @@ async fn verify(ui: &MotionFixture, strict: bool) {
         wait(20).await;
         assert_eq!(ui.get_opacity_sample(), 1.0);
         assert_eq!(ui.get_bounds().y, open_y);
-        receipt(ui, "platform-entry", start);
+        assert!(receipt(ui, "platform-entry", start).0);
         ui.set_opened(false);
         wait(20).await;
         assert_eq!(ui.get_opacity_sample(), 0.0);
         settled(ui, false).await;
-        receipt(ui, "platform-exit", start);
+        assert_eq!(receipt(ui, "platform-exit", start), (false, 128));
 
         // Updating only the platform context leaves an already started property animation in flight.
         platform(false);
@@ -184,10 +185,14 @@ async fn verify(ui: &MotionFixture, strict: bool) {
         let start = Instant::now();
         ui.set_local_reduced(true);
         wait(15).await;
-        receipt(ui, "local-mid-entry", start);
+        let (paint, corner) = receipt(ui, "local-mid-entry", start);
         if strict {
             assert_eq!(ui.get_opacity_sample(), 1.0);
             assert_eq!(ui.get_bounds().y, open_y);
+            assert!(paint, "the first reduced open framebuffer shows the panel");
+            if kind == 0 {
+                assert!(corner < 128, "the modal backdrop reaches its endpoint");
+            }
         }
         ui.set_local_reduced(false);
         wait(15).await;
@@ -207,9 +212,10 @@ async fn verify(ui: &MotionFixture, strict: bool) {
         let start = Instant::now();
         snapshot_preference(ui, true);
         wait(15).await;
-        receipt(ui, "snapshot-mid-exit", start);
+        let paint = receipt(ui, "snapshot-mid-exit", start);
         if strict {
             assert_eq!(ui.get_opacity_sample(), 0.0);
+            assert_eq!(paint, (false, 128), "exit paint and backdrop are both gone");
             assert!(ui.get_origin_focused());
             assert_eq!(ui.get_restored(), restored + i32::from(kind == 0));
         }
@@ -248,7 +254,7 @@ async fn verify(ui: &MotionFixture, strict: bool) {
         settled(ui, true).await;
         ui.set_opened(false);
         until("composed live exit", || partial(ui)).await;
-        ui.focus_outside();
+        ui.invoke_focus_outside();
         let restored = ui.get_restored();
         let start = Instant::now();
         ui.set_local_reduced(true);
