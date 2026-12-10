@@ -191,6 +191,7 @@ export component ActionBar inherits FocusScope {
             }
             clear := CloseButton {
                 enabled: root.presented;
+                system-canvas-present: root.use-system-surface;
                 width: self.preferred-width;
                 height: self.preferred-height;
                 x: root.right-to-left ? root.width - root.padding-x - self.width : root.padding-x;

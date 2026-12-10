@@ -310,6 +310,23 @@ impl Probe {
             assert_eq!(no_count.hits(self.samples[BAR], CANVAS_TEXT), 0);
             assert_eq!(no_count.hits(self.samples[BAR], CANVAS), 0);
             self.color(&no_count, BAR, BORDER, 30);
+            let Bounds(bar_x, bar_y, bar_width, bar_height) = self.samples[BAR];
+            let width = self.samples[CLOSE].2;
+            let close_x = if self.ui.get_rtl() {
+                bar_x + bar_width - 8. - width
+            } else {
+                bar_x + 8.
+            };
+            let bar_close =
+                Bounds(close_x, bar_y + (bar_height - width) / 2., width, width).center();
+            assert!(
+                forced.hits(bar_close, TEXT) > 5,
+                "missing forced ActionBar cross"
+            );
+            assert!(
+                ordinary.same(&no_count, bar_close),
+                "CloseButton did not follow the ActionBar's ordinary backing"
+            );
             self.palette(
                 true,
                 ChrovelleafSystemColors {

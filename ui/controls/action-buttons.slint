@@ -289,6 +289,7 @@ export component SegmentedControlItem inherits ActionFace {
 
 export component CloseButton inherits ActionSurface {
     in property <ControlSize> size: ControlSize.m;
+    in property <bool> system-canvas-present: ChrovelleafTheme.canvas.alpha > 0;
     accessible-name: @tr("Dismiss");
     private property <int> size-index: size == ControlSize.s ? 1 : size == ControlSize.m ? 2 : size == ControlSize.l ? 3 : 4;
     private property <length> extent: SpectrumActionStyles.metrics[(self.coarse-input ? 5 : 0) + size-index].extent;
@@ -299,9 +300,9 @@ export component CloseButton inherits ActionSurface {
         ? (self.enabled ? self.overlay-ink : self.overlay-ink.with-alpha(SpectrumActionStyles.static-disabled))
         : !self.enabled ? self.palette.disabled : self.active ? self.palette.neutral-active : self.palette.neutral;
     private property <color> system-ink: self.enabled ? ChrovelleafTheme.button-text : ChrovelleafTheme.gray-text;
-    private property <color> system-backing: self.active-face ? ChrovelleafTheme.button-face : ChrovelleafTheme.canvas;
     private property <bool> use-system-palette: ChrovelleafTheme.forced-colors
-        && self.system-ink.alpha > 0 && self.system-backing.alpha > 0;
+        && self.system-ink.alpha > 0
+        && (self.active-face ? ChrovelleafTheme.button-face.alpha > 0 : self.system-canvas-present);
     animate ordinary-fill { duration: root.transition-duration; easing: cubic-bezier(0.45, 0, 0.4, 1); }
     min-width: self.extent;
     min-height: self.extent;
@@ -316,7 +317,8 @@ export component CloseButton inherits ActionSurface {
         x: (root.width - self.width) / 2;
         y: (root.height - self.height) / 2;
         border-radius: self.width / 2;
-        background: !root.use-system-palette ? root.ordinary-fill : root.active-face ? root.system-backing : transparent;
+        background: !root.use-system-palette ? root.ordinary-fill
+            : root.active-face ? ChrovelleafTheme.button-face : transparent;
 
         SpectrumGlyph {
             kind: SpectrumGlyphKind.cross;
