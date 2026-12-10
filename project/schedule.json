@@ -685,9 +685,10 @@
       "acceptance": "Open/close, disabled item skipping, nested keyboard navigation, popover layout, filtering, IME and focus restoration.",
       "issue": 33,
       "owner": "menus",
-      "status": "implemented-with-gaps",
-      "pr": 173,
-      "resume": "PRs 293 and 305 covered editable result virtualization and model invalidation. Issue 358 tracks the remaining source scan on ComboBox selection."
+      "branch": "codex/menu-pointer-trajectory",
+      "status": "in-progress",
+      "pr": null,
+      "resume": "Compare safe pointer travel across submenu rows with pinned React Aria in both directions. Check reversal, expiry, focus and action delivery. PR 364 covered the ComboBox selection scan."
     },
     {
       "id": "navigation",
