@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import {execFileSync, spawnSync} from 'node:child_process';
 import {copyFileSync, mkdtempSync, readFileSync, realpathSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
-import {basename, join, resolve} from 'node:path';
-import {pathToFileURL} from 'node:url';
+import {basename, join} from 'node:path';
+import {isMain} from '../is-main.mjs';
 import {sha256} from './inventory.mjs';
 
 export function verifyRebuild(revision, retained, rebuilt, retainedAudit, rebuiltAudit) {
@@ -71,7 +71,7 @@ function reproduce(checkout, archive) {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+if (isMain(import.meta)) {
   const args = process.argv.slice(2);
   assert.equal(args.length, 2, 'Usage: node tools/distribution/reproduce.mjs CANDIDATE_CHECKOUT RETAINED_CRATE');
   console.log(JSON.stringify(reproduce(realpathSync(args[0]), realpathSync(args[1])), null, 2));

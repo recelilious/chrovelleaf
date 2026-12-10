@@ -1,6 +1,7 @@
 import {readFileSync, writeFileSync} from 'node:fs';
 import {join, resolve} from 'node:path';
-import {fileURLToPath, pathToFileURL} from 'node:url';
+import {fileURLToPath} from 'node:url';
+import {isMain} from './is-main.mjs';
 import {parseArgs} from 'node:util';
 import {entries} from '../research/coverage-sources.mjs';
 
@@ -267,4 +268,4 @@ function main() {
   console.log((values.check ? 'Validated ' : 'Recorded ') + matrix.inventory.count + ' public components and parts.');
 }
 
-if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) main();
+if (isMain(import.meta)) main();

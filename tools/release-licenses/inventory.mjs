@@ -4,7 +4,7 @@ import {
   copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync,
 } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import {isMain} from '../is-main.mjs';
 import { parseArgs } from 'node:util';
 import { compiledPackages } from './graph.mjs';
 import { sha256 } from '../distribution/inventory.mjs';
@@ -265,7 +265,7 @@ export function collect(out, dirs) {
   return report;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+if (isMain(import.meta)) {
   const {values, positionals} = parseArgs({allowPositionals: true, options: {output: {type: 'string'}}});
   assert(values.output && positionals.length, 'Usage: node tools/release-licenses/inventory.mjs --output NEW_DIRECTORY BUILD_EVIDENCE...');
   collect(resolve(values.output), positionals.map(path => resolve(path)));

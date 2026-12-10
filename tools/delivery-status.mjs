@@ -1,6 +1,7 @@
 import {readFileSync, existsSync} from 'node:fs';
 import {parseArgs} from 'node:util';
-import {fileURLToPath, pathToFileURL} from 'node:url';
+import {fileURLToPath} from 'node:url';
+import {isMain} from './is-main.mjs';
 import {posix, resolve} from 'node:path';
 
 const checkout = fileURLToPath(new URL('../', import.meta.url));
@@ -77,4 +78,4 @@ function main() {
   if (values['require-all-exports'] && publicCount !== total) process.exitCode = 1;
 }
 
-if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) main();
+if (isMain(import.meta)) main();
