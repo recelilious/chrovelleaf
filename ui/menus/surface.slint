@@ -11,6 +11,8 @@ export component MenuSurface inherits Popover {
     in property <string> parent-key;
     in property <string> query;
     in property <string> branch-key;
+    in property <OverlayAnchor> child-bounds;
+    in property <int> pointer-epoch;
     in property <string> empty-label;
     in property <string> loading-label;
     in property <bool> loading;
@@ -36,6 +38,8 @@ export component MenuSurface inherits Popover {
     callback branch-dismissed(string);
     callback branch-hovered(string);
     callback cancel-hover(string);
+    callback keyboard-used();
+    callback keyboard-navigated(string);
     callback close-requested();
     callback back-requested();
     callback tab-requested();
@@ -51,6 +55,80 @@ export component MenuSurface inherits Popover {
     slide-y: self.submenu ? 0px : (self.resolved-placement == OverlayPlacement.top ? 4px
         : self.resolved-placement == OverlayPlacement.bottom ? -4px : 0px);
 
+    private property <bool> sampled;
+    private property <duration> sampled-at: -50ms;
+    private property <length> pointer-x;
+    private property <length> pointer-y;
+    private property <int> toward-score: 2;
+    private property <bool> pointer-protected;
+    private property <bool> trajectory-pending;
+    private property <bool> replay-pending;
+
+    function reset-trajectory() {
+        root.sampled = false;
+        root.toward-score = 2;
+        root.pointer-protected = false;
+        root.trajectory-pending = false;
+        root.replay-pending = false;
+    }
+
+    function track-mouse(x: length, y: length) {
+        if (!root.open || root.child-bounds.width <= 0px) { return; }
+        let tick = animation-tick();
+        if (tick - root.sampled-at < 50ms) { return; }
+        if (root.sampled && x == root.pointer-x && y == root.pointer-y) { return; }
+        root.trajectory-pending = false;
+        root.replay-pending = false;
+        if (!root.sampled) {
+            root.sampled = true;
+            root.pointer-x = x;
+            root.pointer-y = y;
+            return;
+        }
+        let child = root.child-bounds;
+        let right = child.x > root.surface-bounds.x;
+        let edge = right ? child.x - root.pointer-x : root.pointer-x - child.x - child.width;
+        let dx = right ? x - root.pointer-x : root.pointer-x - x;
+        let top = atan2((root.pointer-y - child.y) / 1px, edge / 1px) + 15deg;
+        let bottom = atan2((root.pointer-y - child.y - child.height) / 1px, edge / 1px) - 15deg;
+        let direction = atan2((root.pointer-y - y) / 1px, dx / 1px);
+        let toward = direction < top && direction > bottom;
+        root.toward-score = clamp(root.toward-score + (toward ? 1 : -1), 0, 2);
+        root.pointer-protected = root.toward-score == 2;
+        root.sampled-at = tick;
+        root.pointer-x = x;
+        root.pointer-y = y;
+        if (toward) {
+            root.trajectory-pending = true;
+            expiry.restart();
+        }
+    }
+
+    changed branch-key => { root.reset-trajectory(); }
+    changed pointer-epoch => { root.reset-trajectory(); }
+    changed open => { if (!root.open) { root.reset-trajectory(); } }
+
+    expiry := Timer {
+        interval: 1000ms;
+        running: root.trajectory-pending;
+        triggered => {
+            root.reset-trajectory();
+            root.replay-pending = true;
+            replay.restart();
+        }
+    }
+
+    replay := Timer {
+        interval: 100ms;
+        running: root.replay-pending;
+        triggered => {
+            root.replay-pending = false;
+            if (root.open && observer.has-hover && root.child-bounds.width > 0px) {
+                view.replay-hover(root.pointer-x, root.pointer-y);
+            }
+        }
+    }
+
     public pure function item-anchor(key: string) -> OverlayAnchor {
         let bounds = view.item-bounds(key);
         return { x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height };
@@ -61,9 +139,16 @@ export component MenuSurface inherits Popover {
     public function clear-highlight() { view.clear-highlight(); }
     public function commit-focus(keyboard-key: string) { view.commit-focus(keyboard-key); }
 
-    Rectangle {
+    observer := TouchArea {
         min-height: 0px;
         preferred-height: root.panel-height;
+        enabled: root.open && root.command-menu;
+        changed has-hover => { if (!self.has-hover) { root.reset-trajectory(); } }
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.move && event.touch-finger-id == 0) {
+                root.track-mouse(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+            }
+        }
         view := Menu {
             rows: root.rows;
             parent-key: root.parent-key;
@@ -85,6 +170,8 @@ export component MenuSurface inherits Popover {
             interactive: root.open;
             virtual-focus: root.virtual-focus;
             command-menu: root.command-menu;
+            cascade-pointer: root.command-menu;
+            pointer-protected: root.pointer-protected;
             padded: true;
             selected-key <=> root.selected-key;
             selected-keys <=> root.selected-keys;
@@ -96,10 +183,25 @@ export component MenuSurface inherits Popover {
             branch-dismissed(key) => { root.branch-dismissed(key); }
             branch-hovered(key) => { root.branch-hovered(key); }
             cancel-hover(key) => { root.cancel-hover(key); }
+            mouse-moved(x, y) => { root.track-mouse(x, y); }
+            keyboard-used => { root.keyboard-used(); }
+            keyboard-navigated(key) => { root.keyboard-navigated(key); }
             close-requested => { root.close-requested(); }
             back-requested => { root.back-requested(); }
             tab-requested => { root.tab-requested(); }
             load-more => { root.load-more(); }
+        }
+        // Cover only the parent panel. Its child and the outside shield stay independent.
+        if root.pointer-protected: TouchArea {
+            enabled: root.pointer-protected;
+            width: 100%; height: 100%;
+            pointer-event(event) => {
+                if (event.touch-finger-id != 0) {
+                    root.reset-trajectory();
+                } else if (event.kind == PointerEventKind.move) {
+                    root.track-mouse(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+                }
+            }
         }
     }
 }

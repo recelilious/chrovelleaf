@@ -16,6 +16,8 @@ export component Menu inherits MenuStyle {
     in property <string> accessible-name;
     in property <bool> interactive: true;
     in property <bool> command-menu: true;
+    in property <bool> cascade-pointer;
+    in property <bool> pointer-protected;
     in property <bool> virtual-focus;
     in property <bool> padded;
     in property <bool> loading;
@@ -41,6 +43,9 @@ export component Menu inherits MenuStyle {
     callback branch-dismissed(string);
     callback branch-hovered(string);
     callback cancel-hover(string);
+    callback mouse-moved(length, length);
+    callback keyboard-used();
+    callback keyboard-navigated(string);
     callback close-requested();
     callback back-requested();
     callback tab-requested();
@@ -173,6 +178,26 @@ export component Menu inherits MenuStyle {
         root.committed(key, keyboard-key);
     }
 
+    function hover-row(index: int) {
+        let row = root.displayed[index];
+        if (!root.interactive || root.pointer-protected || !row.enabled || row.kind == MenuRowKind.section) { return; }
+        root.keyboard-focus = false;
+        root.focused-key = row.key;
+        if (root.cascade-pointer) { scope.focus(); }
+        root.branch-hovered(row.kind == MenuRowKind.submenu || row.kind == MenuRowKind.unavailable ? row.key : "");
+    }
+
+    public function replay-hover(x: length, y: length) {
+        let local-x = x - root.absolute-position.x;
+        let local-y = y - root.absolute-position.y;
+        if (local-x < root.inset || local-x >= root.width - root.inset
+            || local-y < 0px || local-y >= list.height || root.displayed.length == 0) { return; }
+        let content-y = local-y - list.content-y;
+        let index = root.row-at(content-y);
+        let top = root.row-top(index);
+        if (content-y >= top && content-y < top + root.row-height) { root.hover-row(index); }
+    }
+
     function typeahead(text: string) {
         root.search-prefix = root.search-active ? root.search-prefix + text : text;
         let key = MenuLogic.navigate(root.displayed, root.focused-key, MenuMovement.search, root.search-prefix, true);
@@ -232,10 +257,13 @@ export component Menu inherits MenuStyle {
 
         key-pressed(event) => {
             if (event.modifiers.alt || event.modifiers.control || event.modifiers.meta) { return reject; }
+            root.keyboard-used();
             if (event.text == Key.DownArrow || event.text == Key.UpArrow) {
                 root.move-focus(event.text == Key.DownArrow ? MenuMovement.next : MenuMovement.previous);
+                root.keyboard-navigated(root.focused-key);
             } else if (event.text == Key.Home || event.text == Key.End) {
                 root.move-focus(event.text == Key.Home ? MenuMovement.first : MenuMovement.last);
+                root.keyboard-navigated(root.focused-key);
             } else if (event.text == Key.Space && root.search-active) {
                 if (!event.repeat) { root.typeahead(" "); }
             } else if (event.text == Key.Return || event.text == Key.Space) {
@@ -255,6 +283,7 @@ export component Menu inherits MenuStyle {
                 return reject;
             } else if (event.text.character-count == 1 && event.text >= " ") {
                 root.typeahead(event.text);
+                root.keyboard-navigated(root.focused-key);
             } else { return reject; }
             return accept;
         }
@@ -345,11 +374,10 @@ export component Menu inherits MenuStyle {
                         } else { root.activate-key(row-frame.option.key, ""); }
                     }
                     dismiss-branch => { root.branch-dismissed(row-frame.option.key); }
+                    mouse-moved(x, y) => { if (root.cascade-pointer) { root.mouse-moved(x, y); } }
                     hover-changed(value) => {
                         if (value && root.interactive && !root.scrolling-under-pointer) {
-                            root.keyboard-focus = false;
-                            root.focused-key = row-frame.option.key;
-                            root.branch-hovered(self.branch ? row-frame.option.key : "");
+                            root.hover-row(row-frame.index);
                         }
                         if (!value && self.branch) { root.cancel-hover(row-frame.option.key); }
                     }
