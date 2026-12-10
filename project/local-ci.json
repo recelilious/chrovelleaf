@@ -89,6 +89,11 @@
     "args": ["tools/generate-public-consumer.mjs", "--check"]
   },
   {
+    "name": "Archived public controls initialize on all 20 software-rendered pages",
+    "program": "node",
+    "args": ["tools/check-consumer-package.mjs", "--example", "public-api", "--features", "public-api", "--run", "--", "--offscreen"]
+  },
+  {
     "name": "Consumer component index and links",
     "program": "node",
     "args": ["--test", "tools/component-index.test.mjs"]
@@ -624,9 +629,9 @@
     ]
   },
   {
-    "name": "NumberField mixed focus and paint lifecycle evidence",
+    "name": "NumberField focus, provider actions and paint lifecycle evidence",
     "program": "node",
-    "args": ["--test", "reference/compare-numberfield-mixed-focus.test.mjs"]
+    "args": ["--test", "reference/compare-numberfield-mixed-focus.test.mjs", "reference/numberfield-provider-check.test.mjs"]
   },
   {
     "name": "Generated numeric token provenance",

@@ -34,7 +34,11 @@ fn respond(
     fs::rename(temporary, directory.join(format!("{sequence}.state")))
 }
 
-pub fn run(directory: PathBuf, frameless: bool) -> Result<(), Box<dyn std::error::Error>> {
+pub fn run(
+    directory: PathBuf,
+    frameless: bool,
+    guard_modal_background: bool,
+) -> Result<(), Box<dyn std::error::Error>> {
     fs::create_dir_all(&directory)?;
     let app = NumericStepperProvider::new()?;
     app.set_number(NumericValue {
@@ -42,6 +46,7 @@ pub fn run(directory: PathBuf, frameless: bool) -> Result<(), Box<dyn std::error
         value: 7.,
     });
     app.set_frameless(frameless);
+    app.set_guard_modal_background(guard_modal_background);
     let changes = Rc::new(Cell::new(0));
     let changed = changes.clone();
     app.on_number_event(move |_| changed.set(changed.get() + 1));
@@ -75,6 +80,7 @@ pub fn run(directory: PathBuf, frameless: bool) -> Result<(), Box<dyn std::error
             }
             "disable" => app.set_disabled(true),
             "enable" => app.set_disabled(false),
+            "open-modal" => app.set_modal_open(true),
             "sample" | "quit" => (),
             _ => {
                 *callback_failure.borrow_mut() =

@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {test} from 'node:test';
 import {headingId} from './component-index.mjs';
-import {buildReleaseAcceptance, renderReleaseAcceptance, verifyReference} from './release-acceptance.mjs';
+import {buildReleaseAcceptance, checkOpenIssues, renderReleaseAcceptance, verifyReference} from './release-acceptance.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
@@ -11,6 +11,27 @@ const json = path => JSON.parse(read(path));
 const plan = json('research/release-acceptance.json');
 const index = buildReleaseAcceptance(root);
 const records = index.families.flatMap(family => family.records);
+
+test('the optional GitHub audit distinguishes closed issues, missing work and open PRs', () => {
+  const sample = {openIssues: {9: 'Divider'}};
+  const tasks = [{issue: 9}, {issue: 10}];
+  const divider = {number: 9, state: 'open'};
+  const other = {number: 10, state: 'open'};
+  checkOpenIssues(sample, tasks, [divider, {...other, pull_request: {}}, {number: 12, state: 'open'}]);
+  assert.throws(() => checkOpenIssues(sample, tasks, [{...divider, state: 'closed'}, other]),
+    /No longer open: 9.*Missing scheduled issues: 10/);
+  assert.throws(() => checkOpenIssues(sample, tasks, [{...divider, pull_request: {}}]), /No longer open: 9/);
+  const orphan = structuredClone(plan);
+  orphan.openIssues[99999] = 'Unreferenced task';
+  assert.throws(() => buildReleaseAcceptance(root, orphan), /No acceptance check references issue #99999/);
+});
+
+test('control-specific issues only apply to the control that reproduced them', () => {
+  const checks = index.families.flatMap(family => family.gaps);
+  for (const [issue, name] of [[220, 'ActionBar'], [221, 'NumberField'], [340, 'Switch']]) {
+    assert.deepEqual(checks.filter(check => check.issues.includes(issue)).flatMap(check => check.entries), [name]);
+  }
+});
 
 test('every scoped Slint import keeps the original verification and inherited research', () => {
   const matrix = new Map(json('research/coverage.json').records.map(record => [record.name, record]));

@@ -1,5 +1,6 @@
-import { ChrovelleafTheme, ControlSize, NumberField, NumericCommitBehavior, NumericFocusModality, NumericFormatStyle,
-    NumericRange, NumericStepperRepeatState, NumericValue, RangeSlider, Slider, SliderThumbStyle, SliderTrackStyle } from "@chrovelleaf";
+import { ChrovelleafTheme, ControlSize, Dialog, NumberField, NumericCommitBehavior, NumericFocusModality,
+    NumericFormatStyle, NumericRange, NumericStepperRepeatState, NumericValue, OverlayFocusBackground, OverlayFocusHost,
+    RangeSlider, Slider, SliderThumbStyle, SliderTrackStyle } from "@chrovelleaf";
 
 export component NumericBehavior inherits Window {
     width: 760px;
@@ -340,26 +341,56 @@ export component NumericStepperProvider inherits Window {
     in property <bool> frameless;
     no-frame: root.frameless;
     in property <bool> disabled;
+    in property <bool> guard-modal-background;
+    in-out property <bool> modal-open;
+    private property <bool> background-enabled: !root.guard-modal-background || host.background-enabled;
     in-out property <NumericValue> number;
     out property <bool> editor-focused: amount.has-focus;
     callback number-event(NumericValue);
 
-    amount := NumberField {
-        x: 16px; y: 40px; width: 240px;
-        label: "Provider amount";
-        enabled: !root.disabled;
-        minimum: 1; maximum: 15; step: 2;
-        value <=> root.number;
-        changed(value) => { root.number-event(value); }
-    }
+    host := OverlayFocusHost {
+        modal-active: root.modal-open;
+        focus-request(request) => { modal.handle-focus-request(request); }
 
-    FocusScope {
-        x: 16px; y: 120px; width: 240px; height: 32px;
-        accessible-role: button;
-        accessible-label: "After provider amount";
-        Rectangle {
-            background: #d3d3d3;
-            Text { text: "After provider amount"; horizontal-alignment: center; accessible-role: none; }
+        OverlayFocusBackground {
+            blocking: root.modal-open;
+            focus-request(request) => { modal.handle-focus-request(request); }
+
+            amount := NumberField {
+                x: 16px; y: 40px; width: 240px;
+                label: "Provider amount";
+                enabled: !root.disabled && root.background-enabled;
+                minimum: 1; maximum: 15; step: 2;
+                value <=> root.number;
+                changed(value) => { root.number-event(value); }
+            }
+
+            after := FocusScope {
+                x: 16px; y: 120px; width: 240px; height: 32px;
+                enabled: root.background-enabled;
+                accessible-role: button;
+                accessible-label: "After provider amount";
+                Rectangle {
+                    background: #d3d3d3;
+                    Text { text: "After provider amount"; horizontal-alignment: center; accessible-role: none; }
+                }
+            }
+        }
+
+        modal := Dialog {
+            open <=> root.modal-open;
+            heading: "Provider modal";
+            initial-focus => { close.focus(); }
+            restore-focus => { after.focus(); }
+            focus-content-first => { close.focus(); }
+            focus-content-last => { close.focus(); }
+            close := FocusScope {
+                width: 180px; height: 32px;
+                accessible-role: button;
+                accessible-label: "Close provider modal";
+                accessible-action-default => { modal.dismiss(); }
+                Text { text: "Close provider modal"; horizontal-alignment: center; accessible-role: none; }
+            }
         }
     }
 }
