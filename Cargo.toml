@@ -31,6 +31,7 @@ include = [
     "/src/transfer/wayland_drag.rs",
     "/src/transfer/x11_drag.rs",
     "/ui/**/*.slint",
+    "/ui/generated/popover-arrow-shadow/*.png",
     "/ui/generated/licenses/react-spectrum-s2.LICENSE",
     "/ui/generated/licenses/spectrum-artwork.NOTICE",
     "/ui/generated/licenses/spectrum-number-artwork.NOTICE",

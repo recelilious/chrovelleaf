@@ -50,6 +50,7 @@ await once(server, 'listening');
 const base = 'http://127.0.0.1:' + server.address().port;
 const viewport = {width: 640, height: 440};
 const arrowsOnly = process.argv.includes('--arrows-only');
+const arrowShadows = process.argv.includes('--arrow-shadows');
 const handoverOnly = process.argv.includes('--tooltip-handover-only');
 const exitPaintOnly = process.argv.includes('--exit-paint-only');
 const exitLifecycleOnly = process.argv.includes('--exit-lifecycle-only');
@@ -58,7 +59,7 @@ const exitLatencyOnly = process.argv.includes('--exit-latency-only');
 const generalExitOnly = process.argv.includes('--general-exit-hit-testing-only');
 const modalProviderUia = process.argv.includes('--modal-provider-uia');
 const modalProviderOnly = modalProviderUia || process.argv.includes('--modal-provider-only');
-const exitOnly = exitPaintOnly || exitLifecycleOnly || exitUiaOnly || exitLatencyOnly || generalExitOnly || modalProviderOnly;
+const exitOnly = exitPaintOnly || exitLifecycleOnly || exitUiaOnly || exitLatencyOnly || generalExitOnly || modalProviderOnly || arrowShadows;
 let browser;
 const getSurface = page => page.locator('#surface, [role="dialog"], [role="alertdialog"], [role="tooltip"]').last();
 
@@ -138,6 +139,32 @@ async function openCase(context, options, keyboard = false) {
   }
   await shown(page);
   return page;
+}
+
+async function captureArrowShadows(browser, cases) {
+  for (const dpr of [1, 2]) {
+    for (const theme of ['light', 'dark']) {
+      const context = await browser.newContext({viewport, deviceScaleFactor: dpr, colorScheme: theme});
+      for (const backdrop of ['neutral', 'application']) {
+        for (const [name, placement, x, y] of [
+          ['top', 'top', 282, 196], ['bottom', 'bottom', 282, 196],
+          ['left', 'left', 490, 196], ['right', 'right', 80, 196],
+          ['corner', 'bottom', 0, 196], ['flip', 'top', 282, 12], ['tooltip', 'top', 282, 196]
+        ]) {
+          for (const arrow of name === 'tooltip' ? ['control'] : ['shown', 'hidden']) {
+            const page = await openCase(context, {scenario: name === 'tooltip' ? 'tooltip' : 'popover',
+              theme, placement, x, y, alignShadow: '1',
+              ...(backdrop === 'neutral' && {arrowCompare: '1'}), ...(arrow === 'hidden' && {noArrow: '1'})});
+            const id = [theme, dpr, backdrop, name, arrow].join('-');
+            cases[id] = await inspect(page);
+            await page.screenshot({path: join(output, id + '.png'), animations: 'disabled'});
+            await page.close();
+          }
+        }
+      }
+      await context.close();
+    }
+  }
 }
 
 async function captureHorizontal(browser) {
@@ -356,6 +383,7 @@ try {
   if (exitUiaOnly || modalProviderUia) args.push('--force-renderer-accessibility', '--enable-features=UiaProvider');
   browser = await chromium.launch({headless: !exitUiaOnly && !modalProviderUia, args});
   const result = {browser: browser.version(), viewport, locale: 'en-US', cases: {}, traces: {}};
+  if (arrowShadows) await captureArrowShadows(browser, result.cases);
   if (handoverOnly) result.traces.tooltipHandover = await tooltipHandover(browser);
   if (exitPaintOnly) result.traces.exitPaint = await captureExitPaint(browser);
   if (exitLifecycleOnly) result.traces.exitLifecycle = await measureExitLifecycle(browser, base, viewport, output);

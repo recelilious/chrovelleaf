@@ -153,7 +153,9 @@ function Fixture() {
     const surface = scenario === 'exit-paint'
       ? <Popover id="surface" size="S" placement="bottom"><div id="exit-marker" style={{width: 120, height: 36, background: '#ff0000'}} /></Popover>
       : scenario === 'popover'
-      ? <Popover id="surface" size="S" placement={placement} hideArrow={params.has('noArrow')} shouldFlip={!params.has('noFlip')}><div style={{width: 120, height: horizontal ? 52 : 36}} /></Popover>
+      ? <Popover id="surface" size="S" placement={placement} hideArrow={params.has('noArrow')}
+          offset={params.has('alignShadow') && params.has('noArrow') ? 16 : undefined}
+          shouldFlip={!params.has('noFlip')}><div style={{width: 120, height: horizontal ? 52 : 36}} /></Popover>
       : scenario === 'help-popover'
       ? <ContextualHelpPopover id="surface" placement={placement ?? 'bottom start'}>{title}{body}</ContextualHelpPopover>
       : scenario === 'custom'
@@ -177,8 +179,11 @@ function Fixture() {
   }
   const left = Number(params.get('x') ?? 282);
   const top = Number(params.get('y') ?? 196);
-  return <Provider locale={params.has('rtl') ? 'ar' : 'en-US'} colorScheme={params.get('theme') ?? 'light'} background="base">
-    <div style={{width: '100vw', height: '100vh', position: 'relative', ...(params.has('arrowCompare') && {background: '#808080'})}}>
+  const theme = params.get('theme') ?? 'light';
+  const background = params.has('arrowCompare') ? '#808080' : params.has('alignShadow')
+    ? theme === 'dark' ? '#111111' : '#ffffff' : undefined;
+  return <Provider locale={params.has('rtl') ? 'ar' : 'en-US'} colorScheme={theme} background="base">
+    <div style={{width: '100vw', height: '100vh', position: 'relative', background}}>
       <button id="before" style={{position: 'absolute', left: 12, top: 12}} onClick={() => trace.push(['background'])}>Before</button>
       <div id="anchor" style={{position: 'absolute', left, top, direction: params.has('rtl') ? 'rtl' : 'ltr'}}>
         {subject}
