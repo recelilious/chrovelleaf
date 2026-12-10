@@ -353,7 +353,7 @@
       "title": "Audit licenses, platform coverage and clean downstream distribution",
       "owner": "root",
       "branch": "codex/stock-archive-metadata",
-      "pr": null,
+      "pr": 416,
       "needs": [
         "families",
         "linux",
@@ -395,7 +395,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Audit packaged sources and third-party material, validate a standalone consumer on all target platforms, record known differences and release readiness.",
-      "resume": "Make the archive provenance regression independent of Cargo emitting Git metadata for a mounted Windows worktree. Test both missing and dirty source revisions."
+      "resume": "PR 416 checked dirty and absent Git revisions on both hosts. All three ebcbcd4 profiles ran on Windows, both WSLg clients and isolated Weston and Xvfb. Complete the signed plans and refresh distribution checks for later runtime changes. Physical Linux and macOS desktop validation remains open."
     },
     {
       "id": "press",
