@@ -21,6 +21,7 @@ const caseName = ({control, matcher, options}) => [control, matcher, options].jo
 assert.equal(before.cases.length, 8);
 assert.deepEqual(after.cases.map(caseName), before.cases.map(caseName));
 assert.equal(new Set(after.cases.map(caseName)).size, 8);
+assert.deepEqual([...new Set(after.cases.map(result => result.options))], [2048, 16384]);
 assert.equal(before.selectionContracts.length, 4);
 assert.deepEqual(after.selectionContracts, before.selectionContracts);
 
@@ -35,6 +36,7 @@ const cases = after.cases.map((current, index) => {
     assert.equal(current.phases[phase].sourceReads, logical, label);
     assert.equal(current.phases[phase].sourceFilterReads, logical, label);
     assert.equal(current.phases[phase].sourceLookupReads, 0, label);
+    assert.equal(current.phases[phase].hostMatcherCalls, current.matcher === 'host' ? 1 : 0, label);
   }
   assert.equal(current.phases['old-model-notification'].sourceReads, 0, label);
   const old = baseline.phases.select;
