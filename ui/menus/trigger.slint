@@ -108,6 +108,7 @@ export component MenuTrigger inherits MenuStyle {
     private property <string> focus-key;
     private property <bool> focus-pending;
     private property <MenuMovement> opening-move: MenuMovement.keep;
+    private property <bool> pointer-panel-on-open;
     private property <bool> restore-after-action;
     private property <bool> keyboard-open;
     private property <bool> outside-armed;
@@ -204,6 +205,7 @@ export component MenuTrigger inherits MenuStyle {
     function begin-open(move: MenuMovement, keyboard: bool) {
         if (!root.open && !root.inline) {
             root.opening-move = move;
+            root.pointer-panel-on-open = !keyboard && !root.hold-mode && !root.option-trigger && !root.editable;
             root.keyboard-open = keyboard;
             root.open = true;
             root.focus-pending = true;
@@ -270,23 +272,26 @@ export component MenuTrigger inherits MenuStyle {
         if (root.editable && !root.inline && !root.allows-custom-value) { root.query = root.committed-label; }
     }
 
+    function restore-menu-focus() {
+        if (root.hold-mode && root.has-gesture-anchor && root.disabled-mouse-hold) { return; }
+        if (root.context-mode && root.has-gesture-anchor && !root.restore-context-trigger) {
+            root.restore-fallback();
+        } else { root.focus-trigger(); }
+    }
+
     function close-menu(restore: bool, revert: bool) {
         if (!root.open) { return; }
         if (revert) { root.revert-query(); }
         root.open = false;
         root.reset-branches();
-        if (restore && !(root.hold-mode && root.has-gesture-anchor && root.disabled-mouse-hold)) {
-            if (root.context-mode && root.has-gesture-anchor && !root.restore-context-trigger) {
-                root.restore-fallback();
-            } else { root.focus-trigger(); }
-        }
+        if (restore) { root.restore-menu-focus(); }
         root.open-changed(false);
     }
 
     function finish-action-focus() {
         if (root.restore-after-action && !root.open && main.surface-opacity == 0) {
             root.restore-after-action = false;
-            root.focus-trigger();
+            root.restore-menu-focus();
         }
     }
 
@@ -309,10 +314,10 @@ export component MenuTrigger inherits MenuStyle {
             || (root.close-on-select == MenuClosePolicy.automatic
                 && (input == Key.Return || root.selection-mode == MenuSelectionMode.none
                     || (input == "" && root.selection-mode != MenuSelectionMode.multiple)))) {
-            let animated-command = !root.option-trigger && !root.editable && !root.alternate-mode
-                && !root.reduced-motion && main.surface-opacity > 0;
-            root.restore-after-action = animated-command && owns-focus;
-            root.close-menu(!animated-command, false);
+            let command-menu = !root.option-trigger && !root.editable;
+            let restore = !command-menu || owns-focus;
+            root.restore-after-action = command-menu && restore && !root.reduced-motion && main.surface-opacity > 0;
+            root.close-menu(restore && !root.restore-after-action, false);
         }
     }
 
@@ -437,7 +442,10 @@ export component MenuTrigger inherits MenuStyle {
     changed open => {
         if (root.open) {
             root.restore-after-action = false;
-            if (!root.focus-pending) { root.has-gesture-anchor = false; }
+            if (!root.focus-pending) {
+                root.has-gesture-anchor = false;
+                root.pointer-panel-on-open = false;
+            }
             root.focus-pending = true;
         } else {
             root.focus-pending = false;
@@ -481,7 +489,7 @@ export component MenuTrigger inherits MenuStyle {
         running: root.focus-pending && root.open;
         triggered => {
             root.focus-pending = false;
-            if (root.context-mode) { main.focus-panel(root.keyboard-open); }
+            if (root.context-mode || root.pointer-panel-on-open) { main.focus-panel(root.keyboard-open); }
             else if (root.editable && !root.keyboard-open) { main.clear-highlight(); }
             else { main.take-focus(root.option-trigger ? root.selected-key : "", root.opening-move, root.keyboard-open); }
         }
