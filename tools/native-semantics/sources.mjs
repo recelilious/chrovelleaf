@@ -77,7 +77,7 @@ export function prepareSources({archive, destination, registry, requirePointer =
     const {changes} = upstream[input.name];
     applyChanges(directory, changes);
     writeNotice(directory, input.commit, changes);
-    if (input.name.startsWith('accesskit_')) {
+    if (input.name === 'accesskit' || input.name.startsWith('accesskit_')) {
       for (const {file, bytes} of accessKitLicenses()) writeFileSync(join(directory, file), bytes);
     }
   }

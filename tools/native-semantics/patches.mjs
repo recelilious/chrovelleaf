@@ -80,6 +80,12 @@ export const upstream = {
   ]),
   'i-slint-renderer-skia': slint('8cfe63a57dc99c4a502b5cd805458380a98bcd30c80b21260d40597026fea11b',
     windowsSkiaPerformance),
+  accesskit: {
+    version: '0.25.2',
+    commit: accessKitCommit,
+    sha256: '4e883d1d28c5fd5568c79ed2d2bd48d9f2fd3945c8974ed0f53690ceddb051be',
+    changes: [],
+  },
   accesskit_consumer: {
     version: '0.39.2',
     commit: accessKitCommit,

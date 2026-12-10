@@ -48,7 +48,7 @@ test('the shipped bundle prepares and verifies independently owned Cargo workspa
   fail(['prepare'], /Usage: node workspace\.mjs/);
   run(['prepare', prepared, resolve(inputs)]);
   assert.match(readFileSync(join(prepared, 'chrovelleaf-0.1.0/ui/controls/action-bar.slint'), 'utf8'),
-    /keep-clipped-accessibility: root\.presented && !root\.shown;/);
+    /keep-clipped-accessibility: root\.retain-clipped-actions;/);
   assert.match(readFileSync(join(prepared, 'vendor/i-slint-backend-winit-1.19.1/accesskit.rs'), 'utf8'),
     /if !item\.is_visible_to_accessibility\(\)/);
   const metadata = statSync(config);
