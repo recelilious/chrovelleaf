@@ -2212,9 +2212,9 @@
       "branch": "codex/incomplete-system-palette",
       "pr": 385,
       "needs": ["preferences", "button-pending-arc"],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Check the exact roles used by each paint state, forced and ordinary appearance, live partial palette changes, explicit overrides, focus, activation and pending boundaries on Win32 and both WSLg clients.",
-      "resume": "Issue 362 merged. Integrate its pending arc behavior, retain the two-axis Divider tests and close the remaining Button and LinkButton missing-role failures."
+      "resume": "The b4bbf6b archive passed 348 offscreen and 81 window assertions per client on Win32 and both WSLg protocols. See docs/preferences.md for the simulated palette conditions. Operating-system contrast changes remain unverified."
     },
     {
       "id": "actionbar-fixture-clock",

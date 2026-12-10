@@ -1,0 +1,95 @@
+import {
+    Button, ButtonFillStyle, ButtonForcedColors, ChrovelleafSystemColors,
+    ChrovelleafSystemPreferences, ChrovelleafTheme, Divider, DividerOrientation, LinkButton,
+    StaticColor, SystemColorScheme, SystemForcedColorMode,
+} from "@chrovelleaf";
+
+export {
+    ButtonForcedColors, ChrovelleafSystemColors, ChrovelleafSystemPreferences, ChrovelleafTheme,
+    StaticColor, SystemColorScheme, SystemForcedColorMode,
+}
+
+export component PaletteProbe inherits Window {
+    width: 336px;
+    height: 144px;
+    no-frame: true;
+    background: #617398;
+
+    in property <bool> link;
+    in property <bool> outline;
+    in property <StaticColor> static-color;
+    in property <bool> enabled: true;
+    in property <bool> pending;
+    in property <string> caption;
+    in property <image> glyph;
+    in property <bool> use-local-palette;
+    in property <bool> standalone;
+    in property <ButtonForcedColors> local-palette;
+    out property <int> activations;
+    out property <int> navigations;
+    out property <bool> focus-visible: root.link ? link.focus-visible : button.focus-visible;
+    out property <bool> hovered: root.link ? link.hovered : button.hovered;
+
+    public function focus-subject() {
+        if (root.link) { link.take-focus(); } else { button.take-focus(); }
+    }
+
+    button := Button {
+        x: 32px; y: 24px; width: 144px; height: 32px;
+        visible: !root.link;
+        enabled: root.enabled && !root.link;
+        pending: root.pending && !root.link;
+        text: root.caption;
+        icon: root.glyph;
+        accessible-label: "Palette subject";
+        fill-style: root.outline ? ButtonFillStyle.outline : ButtonFillStyle.fill;
+        static-color: root.static-color;
+        container-color: #617398;
+        activated => { root.activations += 1; }
+        states [
+            local-palette when root.use-local-palette: { forced-color-palette: root.local-palette; }
+            standalone when root.standalone: { forced-colors: true; }
+        ]
+    }
+
+    link := LinkButton {
+        x: 32px; y: 24px; width: 144px; height: 32px;
+        visible: root.link;
+        enabled: root.enabled && root.link;
+        pending: root.pending && root.link;
+        text: root.caption;
+        icon: root.glyph;
+        accessible-name: "Palette subject";
+        href: "https://example.invalid/";
+        fill-style: root.outline ? ButtonFillStyle.outline : ButtonFillStyle.fill;
+        static-color: root.static-color;
+        container-color: #617398;
+        activated => { root.activations += 1; }
+        navigate(_, _, _) => { root.navigations += 1; }
+        states [
+            local-palette when root.use-local-palette: { forced-color-palette: root.local-palette; }
+            standalone when root.standalone: { forced-colors: true; }
+        ]
+    }
+
+    for index in 4: Divider {
+        x: 208px;
+        y: (24 + index * 16) * 1px;
+        width: 96px;
+        height: 2px;
+        static-color: index == 0 ? StaticColor.none : index == 1 ? StaticColor.white
+            : index == 2 ? StaticColor.black : StaticColor.auto;
+        container-color: #617398;
+    }
+
+    for index in 4: Divider {
+        x: (224 + index * 16) * 1px;
+        y: 88px;
+        width: 2px;
+        height: 40px;
+        orientation: DividerOrientation.vertical;
+        static-color: index == 0 ? StaticColor.none : index == 1 ? StaticColor.white
+            : index == 2 ? StaticColor.black : StaticColor.auto;
+        container-color: #617398;
+    }
+}
