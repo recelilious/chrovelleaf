@@ -46,10 +46,16 @@ The selected marker takes 200 ms in both Chromium schemes. Sampling its translat
 
 UI Automation in both schemes reported the grouped Tools and View nodes, enabled Few and disabled Off radio buttons, and two Pin buttons with TogglePattern. It invoked the existing link fallback and observed the route callback. AT-SPI on Wayland and XWayland reported Off as checked and disabled, Few as enabled, and the selected Pin with the pressed state in both schemes.
 
-Win32 passed all four profiles at scale 2. The ordinary and empty-palette frames match byte for byte across archives. Each link control matches separately in the ordinary, forced, empty and restored scenes. The pending arc was still absent at 801–814 ms and present at 1377–1389 ms on the candidate. Missing Canvas or ButtonText produced the ordinary arc. Missing only ButtonFace kept the ButtonText/Canvas arc and matched the ordinary surrounding face. Restoring the complete palette kept the running arc intact.
+The corrected candidate passed all four profiles at scale 2 on each host. The ordinary and empty-palette frames match byte for byte across archives. Each link control matches separately in the ordinary, forced, empty and restored scenes. The marked ranges bracket the appearance of the pending arc during native sampling.
 
-The existing `button-pending-arc` consumer and Chromium comparator also passed on the matched Win32 candidate in both densities. The fine and coarse sampling runs still showed the caption at 966 ms and captured the arc at 1126 and 1146 ms respectively. Each density checked 297 moving arcs, 216 forced paint samples and the missing-role transition back to a running arc.
+| Native target | Latest samples with the arc absent | First captured arc | Window evidence |
+| --- | --- | --- | --- |
+| Win32 | 775–777 ms | 1323–1326 ms | Software window snapshots and UI Automation |
+| WSLg Wayland | 803–809 ms | 1375–1382 ms | Connected to the projected Wayland socket and committed a software buffer on a configured toplevel |
+| WSLg XWayland | 801–810 ms | 1376–1380 ms | Connected to the XWayland socket and found a viewable window owned by the fixture PID |
 
-WSLg Wayland passed all four profiles and the steady comparisons at scale 2. The probe connected through a private runtime alias to the WSLg Wayland socket, and each native receipt recorded a configured toplevel committing a software buffer. The candidate arc was still absent at 794–815 ms and present at 1362–1385 ms. It passed the same partial-palette fallback and running restoration checks.
+Missing Canvas or ButtonText produced the ordinary arc. Missing only ButtonFace kept the ButtonText/Canvas arc and matched the ordinary surrounding face. Restoring the complete palette kept the running arc intact.
+
+The existing `button-pending-arc` consumer and Chromium comparator also passed on the first matched Win32 candidate in both densities. The fine and coarse sampling runs still showed the caption at 966 ms and captured the arc at 1126 and 1146 ms respectively. Each density checked 297 moving arcs, 216 forced paint samples and the missing-role transition back to a running arc. The corrected candidate only changes the resting ActionBar close paint and still passes the direct action pending tests.
 
 The locked browser supplies complete system palettes. Missing-role cases are native-only host inputs. The native standalone SegmentedControlItem is exercised in the external example. Platform checks cover Win32 and WSLg with software rendering. Live system contrast themes, macOS, physical Linux desktops and screen reader speech were outside this comparison.
