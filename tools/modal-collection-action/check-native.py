@@ -241,7 +241,8 @@ def exercise(process, directory, provider, profile, require_offscreen, diagnose_
     if require_offscreen:
         invoke(SELECT)
         app("selected toolbar before clipping", lambda data: data["shown"])
-        node(COPY, "before-clipping")
+        initially_unfocused = node(COPY, "before-clipping")
+        assert not initially_unfocused["focused"], initially_unfocused
         focus_source = "provider"
         provider_focus_confirmed = True
         if provider.name == "AT-SPI":
@@ -251,6 +252,7 @@ def exercise(process, directory, provider, profile, require_offscreen, diagnose_
                 provider.x11("windowactivate", "--sync", x11["hostWindow"])
                 wait("host foreground before provider focus", provider.activate)
             before_request = provider.focus_observation()
+            assert before_request["copy"] and not before_request["copy"]["focused"], before_request
             response = provider.request("before-clipping", "focus")
             try:
                 assert response is True, response
