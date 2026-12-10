@@ -14,12 +14,12 @@ export enum ActionOrientation { horizontal, vertical }
 export enum ActionDensity { regular, compact }
 
 export global ActionSystemPaint {
-    pure function segment-marker(enabled: bool) -> color {
+    public pure function segment-marker(enabled: bool) -> color {
         let fill = enabled ? ChrovelleafTheme.highlight : ChrovelleafTheme.gray-text;
         return ChrovelleafTheme.forced-colors && ChrovelleafTheme.highlight-text.alpha > 0 ? fill : transparent;
     }
 
-    pure function focus-ring(ordinary: color) -> color {
+    public pure function focus-ring(ordinary: color) -> color {
         return ChrovelleafTheme.forced-colors && ChrovelleafTheme.highlight.alpha > 0
             ? ChrovelleafTheme.highlight : ordinary;
     }

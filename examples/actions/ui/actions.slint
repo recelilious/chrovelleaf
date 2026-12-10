@@ -44,7 +44,6 @@ export component ActionsWindow inherits Window {
     callback record(string);
     callback route(string, string, KeyboardModifiers);
     public function apply-probe-palette(dark: bool) {
-        self.dark = dark;
         ChrovelleafTheme.system-preferences = {
             color-scheme: dark ? SystemColorScheme.dark : SystemColorScheme.light,
             forced-color-mode: SystemForcedColorMode.active,

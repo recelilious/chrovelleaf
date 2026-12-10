@@ -513,7 +513,9 @@ fn main() -> Result<(), Box<dyn Error>> {
     {
         ui.set_probe(!args.is_empty());
         if let [_, scheme] = args.as_slice() {
-            ui.invoke_apply_probe_palette(scheme == "dark");
+            let dark = scheme == "dark";
+            ui.set_dark(dark);
+            ui.invoke_apply_probe_palette(dark);
         }
         let timer = slint::Timer::default();
         timer.start(
