@@ -323,7 +323,6 @@ export component OverlaysFixture inherits Window {
             should-flip: root.flip;
             hide-arrow: root.no-arrow;
             gap-offset: root.align-shadow-control && root.no-arrow ? 16px : 8px;
-            dismiss-on-outside: !root.probe-shadow-input;
             open-changed(value) => { root.trace += value ? "open " : "close "; }
             closed(_) => { root.trace += "closed "; }
             restore-focus => { root.restore-origin(); }

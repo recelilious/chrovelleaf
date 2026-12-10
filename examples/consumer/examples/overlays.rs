@@ -1271,11 +1271,11 @@ async fn verify(ui: &OverlaysFixture) {
     let past_tip = ui.get_top_edge() - 11.0;
     pointer(ui, 317.0, past_tip, Some(true), Left);
     pointer(ui, 317.0, past_tip, Some(false), Left);
-    assert_eq!(ui.get_background_activations(), before + 1);
-    assert!(ui.get_popover_open());
-    ui.set_popover_open(false);
-    ui.set_probe_shadow_input(false);
-    println!("popover: pointer crosses the shadow beyond the arrow tip");
+    assert!(
+        !ui.get_popover_open(),
+        "the shadow is outside the open Popover"
+    );
+    assert_eq!(ui.get_background_activations(), before);
     wait(25).await;
     ui.global::<ChrovelleafTheme>().set_reduced_motion(false);
     wait(20).await;
@@ -1294,6 +1294,12 @@ async fn verify(ui: &OverlaysFixture) {
     wait(55).await;
     let exit = ui.get_popover_opacity();
     assert!(0.0 < exit && exit < 1.0, "animated exit {exit}");
+    pointer(ui, 317.0, past_tip, Some(true), Left);
+    pointer(ui, 317.0, past_tip, Some(false), Left);
+    assert_eq!(ui.get_background_activations(), before + 1);
+    assert!(!ui.get_popover_open());
+    ui.set_probe_shadow_input(false);
+    println!("popover: the shadow is outside while open and passes pointer input on exit");
     ui.set_popover_open(true);
     wait(240).await;
     assert_eq!(ui.get_popover_opacity(), 1.0);
