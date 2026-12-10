@@ -609,8 +609,9 @@
       "issue": 30,
       "owner": "disclosure",
       "status": "implemented-with-gaps",
-      "pr": 170,
-      "resume": "PR 170 verified the public single-panel example, stateful resizing, stock accessibility roles and retained focus on the three available clients."
+      "pr": null,
+      "resume": "Reproduce and resolve focus after a press beyond the closing clip, disabled accessory activation and reduced-motion collapse. Keep the exposed child and reversal checks from PR 215 and the responsive tabs coverage from PR 170.",
+      "branch": "codex/disclosure-focus-interruption"
     },
     {
       "id": "overlays",
