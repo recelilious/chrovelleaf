@@ -82,7 +82,7 @@ for (const [name, {space, placement}] of Object.entries(profiles)) {
     if (space) clocksVisible(view, `${name}.${phase}`, true);
     else {
       assert(view.contentHeight > view.panel.height, `${name}.${phase} genuinely overflowed`);
-      assert(view.clocks.every(clock => !clock.visible), `${name}.${phase} entered at the top of the viewport`);
+      assert(view.clocks.every(clock => clock.rect === null), `${name}.${phase} clocks stayed below the viewport`);
       assert.equal(ref[phase].scroll.offset, 0, `${name}.${phase} Chromium top scroll`);
     }
   }
