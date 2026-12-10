@@ -305,7 +305,7 @@ macro_rules! install_menu_logic {
         }
 
         fn source_identity(model: &ModelRc<$menu_row>) -> Option<Weak<SourceModel>> {
-            let source: Rc<SourceModel> = model.clone().try_into().ok()?;
+            let source: Rc<SourceModel> = ::std::convert::TryInto::try_into(model.clone()).ok()?;
             Some(Rc::downgrade(&source))
         }
 
