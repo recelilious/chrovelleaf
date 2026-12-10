@@ -131,7 +131,7 @@ export component OverlayLayer inherits Rectangle {
     private property <bool> outside-armed;
     private property <bool> has-presented;
     private property <bool> live-exiting: root.live-content-exit && root.has-presented && !root.open
-        && !root.reduced-motion && !root.snap-transition && root.progress > 0;
+        && !root.instant-motion && root.progress > 0;
     private property <int> pending-focus;
     private property <image> retained-exit-paint;
     private property <image> empty-exit-paint;
@@ -139,52 +139,72 @@ export component OverlayLayer inherits Rectangle {
     private property <bool> white-sample;
     private property <OverlayAnchor> sample-bounds;
     private property <bool> exit-clock-pending;
-    private property <bool> holding-exit: !root.open && root.exit-clock-pending
-        && !root.reduced-motion && !root.snap-transition;
+    private property <bool> holding-exit: !root.open && root.exit-clock-pending && !root.instant-motion;
     private property <float> held-progress;
     private property <float> held-backdrop-progress;
     private property <length> held-travel-x;
     private property <length> held-travel-y;
 
-    // Reversible transitions retain their current opacity when the host changes open mid-flight.
-    private property <float> backdrop-progress: root.exit-clock-pending ? 1 : root.open ? 1 : 0;
-    animate backdrop-progress {
-        duration: root.reduced-motion ? 0ms : root.open ? SpectrumOverlayTokens.modal-enter : SpectrumOverlayTokens.modal-exit;
+    private property <bool> instant-motion: root.reduced-motion || root.snap-transition;
+    private property <bool> motion-ready;
+    private property <bool> motion-open: root.open || root.exit-clock-pending;
+    private property <length> target-travel-x: root.motion-open ? 0px : root.slide-x;
+    private property <length> target-travel-y: root.motion-open ? 0px : root.slide-y;
+
+    private property <float> backdrop-progress: root.instant-motion ? (root.open ? 1 : 0) : root.animated-backdrop;
+    private property <float> animated-backdrop;
+    animate animated-backdrop {
+        enabled: root.motion-ready && !root.instant-motion;
+        duration: root.open ? SpectrumOverlayTokens.modal-enter : SpectrumOverlayTokens.modal-exit;
         easing: ease;
     }
-    // Keep the animation current while showing the final state of an instant handover.
-    private property <float> progress: {
-        if (root.holding-exit) { return root.held-progress; }
-        let motion = root.animated-progress;
-        return root.snap-transition ? (root.open ? 1 : 0) : motion;
-    }
-    private property <float> animated-progress: root.exit-clock-pending ? 1 : root.open ? 1 : 0;
+    private property <float> progress: root.instant-motion ? (root.open ? 1 : 0)
+        : root.holding-exit ? root.held-progress : root.animated-progress;
+    private property <float> animated-progress;
     animate animated-progress {
-        duration: root.reduced-motion || root.snap-transition ? 0ms : root.modal
-            ? (root.open ? SpectrumOverlayTokens.modal-enter : SpectrumOverlayTokens.modal-exit)
+        enabled: root.motion-ready && !root.instant-motion;
+        duration: root.modal ? (root.open ? SpectrumOverlayTokens.modal-enter : SpectrumOverlayTokens.modal-exit)
             : SpectrumOverlayTokens.anchor-duration;
-        delay: root.modal && root.open && !root.reduced-motion ? SpectrumOverlayTokens.modal-delay : 0ms;
+        delay: root.modal && root.open ? SpectrumOverlayTokens.modal-delay : 0ms;
         easing: root.modal ? SpectrumOverlayTokens.ease-modal
             : root.open ? ease : SpectrumOverlayTokens.ease-exit;
     }
-    private property <length> travel-x: {
-        if (root.holding-exit) { return root.held-travel-x; }
-        let motion = root.animated-travel-x;
-        return root.snap-transition ? (root.open ? 0px : root.slide-x) : motion;
-    }
-    private property <length> travel-y: {
-        if (root.holding-exit) { return root.held-travel-y; }
-        let motion = root.animated-travel-y;
-        return root.snap-transition ? (root.open ? 0px : root.slide-y) : motion;
-    }
-    private property <length> animated-travel-x: root.exit-clock-pending ? 0px : root.open ? 0px : root.slide-x;
-    private property <length> animated-travel-y: root.exit-clock-pending ? 0px : root.open ? 0px : root.slide-y;
+    private property <length> travel-x: root.instant-motion ? (root.open ? 0px : root.slide-x)
+        : root.holding-exit ? root.held-travel-x : root.animated-travel-x;
+    private property <length> travel-y: root.instant-motion ? (root.open ? 0px : root.slide-y)
+        : root.holding-exit ? root.held-travel-y : root.animated-travel-y;
+    private property <length> animated-travel-x;
+    private property <length> animated-travel-y;
     animate animated-travel-x, animated-travel-y {
-        duration: root.reduced-motion || root.snap-transition ? 0ms : root.modal ? SpectrumOverlayTokens.modal-enter
-            : SpectrumOverlayTokens.anchor-duration;
-        delay: root.modal && root.open && !root.reduced-motion ? SpectrumOverlayTokens.modal-delay : 0ms;
+        enabled: root.motion-ready && !root.instant-motion;
+        duration: root.modal ? SpectrumOverlayTokens.modal-enter : SpectrumOverlayTokens.anchor-duration;
+        delay: root.modal && root.open ? SpectrumOverlayTokens.modal-delay : 0ms;
         easing: root.modal ? SpectrumOverlayTokens.ease-modal
             : root.open ? ease : SpectrumOverlayTokens.ease-exit;
+    }
+
+    function retarget-opacity() {
+        root.animated-progress = root.motion-open ? 1 : 0;
+        root.animated-backdrop = root.motion-open ? 1 : 0;
+    }
+
+    function retarget-travel() {
+        root.animated-travel-x = root.target-travel-x;
+        root.animated-travel-y = root.target-travel-y;
+    }
+
+    changed motion-open => { root.retarget-opacity(); }
+    changed target-travel-x => { root.animated-travel-x = root.target-travel-x; }
+    changed target-travel-y => { root.animated-travel-y = root.target-travel-y; }
+    changed instant-motion => {
+        if (root.instant-motion) {
+            root.exit-clock-pending = false;
+            root.retained-exit-paint = root.empty-exit-paint;
+            // Slint samples animation options on retarget. Reset each channel
+            // with animations disabled so clearing the flag cannot resume it.
+            root.retarget-opacity();
+            root.retarget-travel();
+        }
     }
 
     x: 0px;
@@ -217,8 +237,8 @@ export component OverlayLayer inherits Rectangle {
     public function dismiss() { root.close-overlay(OverlayDismissReason.programmatic); }
 
     public function retain-exit-paint() {
-        if (root.open && root.interactive && !root.live-content-exit && !root.sampling-exit-paint && !root.reduced-motion
-            && !root.snap-transition && root.progress > 0) {
+        if (root.open && root.interactive && !root.live-content-exit && !root.sampling-exit-paint
+            && !root.instant-motion && root.progress > 0) {
             root.sample-bounds = root.surface-bounds;
             let bounds = root.sample-bounds;
             root.white-sample = false;
@@ -262,7 +282,7 @@ export component OverlayLayer inherits Rectangle {
             root.has-presented = !root.passive;
             if (root.interactive && !continued) { root.pending-focus = 1; }
         } else {
-            if (root.reduced-motion || root.snap-transition || root.progress <= 0) {
+            if (root.instant-motion || root.progress <= 0) {
                 root.retained-exit-paint = root.empty-exit-paint;
             }
             root.pending-focus = 0;
@@ -283,6 +303,9 @@ export component OverlayLayer inherits Rectangle {
         root.update-open();
         root.content-width = root.measured-width;
         root.content-height = root.measured-height;
+        root.retarget-opacity();
+        root.retarget-travel();
+        root.motion-ready = true;
     }
     changed open => { root.update-open(); }
     changed live-exiting => {
@@ -460,7 +483,7 @@ export component OverlayLayer inherits Rectangle {
             stroke: root.outline-color;
         }
 
-        if !root.open && !root.passive && !root.reduced-motion && !root.snap-transition
+        if !root.open && !root.passive && !root.instant-motion
             && root.progress > 0 && root.retained-exit-paint.width > 0: Rectangle {
             width: 100%;
             height: 100%;
