@@ -20,6 +20,14 @@ The action family is imported from `@chrovelleaf`. It uses the S2 1.8.2 and Spec
 
 The model-based groups let the Slint library own keyboard focus, disabled skips, accessible children and layout when rows change. Bulk selection owners also provide localized count text and choose the ActionBar's placement in their scroll container. Form submission, rich React slots, browser context menus and browser tab/window management belong to their respective host. The native routing callback supplies modifier flags and leaves all destination policy to the embedding application.
 
+## Link system palette contract
+
+The pinned `src/Link.tsx` specifies LinkText for the foreground and Highlight for the focus outline in forced colors. Compare both the computed styles and painted text, underline and outline with Chromium. Check inline and standalone links, both variants, static colors and both color schemes. Inline links keep their underline. A quiet standalone link reveals it on hover or visible keyboard focus.
+
+Use the effective `ChrovelleafTheme` roles. Distinguish LinkText and Highlight with an injected palette. Check the native disabled extension separately from the public S2 states. When forced colors are inactive or a required role is transparent, preserve readable ordinary or static paint. Verify missing roles separately and restore the palette with the link focused and while pressed. Keep the focus owner, geometry, modifier keys, accessible name and navigation count unchanged. A palette update must never invoke navigation.
+
+The [Link comparison task](https://github.com/recelilious/chrovelleaf/issues/370) includes both directions, fine and coarse input, href and action-only links and an ordinary-mode regression. Use LinkButton as a separate Button-style control. Report host-injected colors separately from browser emulation and live system preferences.
+
 ## Input and platform contract
 
 - A primary pointer or touch release inside the armed control commits. Release outside, cancellation, loss of focus and disabled transitions disarm. Enter and Space arm buttons once and commit on release. Links accept Enter only and route once per committed press. A modified Enter still fires the reference link press, but does not change the original browser location in the Control case. The native callback carries the modifiers so the host can choose a disposition. Accessibility default actions use the same commit route.

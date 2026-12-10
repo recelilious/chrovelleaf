@@ -43,6 +43,21 @@ The thumb also scales during a press. Dragging out of the activating row while t
 
 Checkbox checks and dashes, required group markers and alert triangles use the shared artwork paths. Their original source pins, modifications and Apache-2.0 redistribution notices are recorded in the artwork contract. [Artwork contract](artwork-contract.md) · [Sources](../research/artwork-sources.json) · [Notices](../ui/generated/licenses/spectrum-artwork.NOTICE)
 
+## System palette
+
+Follow the effective `ChrovelleafTheme` roles described in [host preferences](preferences.md). Check the pinned S2 source files below against Chromium's computed styles **and pixels**. Several shape layers use `forced-color-adjust: none`, while text and outlines can inherit browser adjustments. Two roles with identical RGB in the browser still need separate tests with distinct injected colors.
+
+| Layer | Pinned source and expected paint |
+| --- | --- |
+| Checkbox and CheckboxGroup | `src/Checkbox.tsx` and `src/CheckboxGroup.tsx`. An empty box has a Background fill (Canvas in the host palette) and ButtonBorder edge. Checked and mixed boxes share a selected fill and a transparent border. Use Highlight for selection, Mark for invalid paint and GrayText for disabled paint in the affected layer. Check the tick and mixed dash against HighlightText. |
+| Radio and RadioGroup | `src/RadioGroup.tsx`. Compare the unselected ButtonBorder and selected Highlight ring, including Mark for invalid and GrayText for disabled. The source retains a gray-25 center. Preserve the selected border width. |
+| Switch | `src/Switch.tsx`. Check the off-state border against ButtonBorder and the on-state fill against Highlight. Verify disabled GrayText separately. Sample the gray-25 track or thumb and the off-state handle independently. Keep the measured press scale and travel. |
+| Labels, focus and help | Inspect each row with `src/Field.tsx` and the shared focus styles. Check group captions, visible labels, disabled text, validation messages, focus outlines and wrapped lines on both schemes. |
+
+For each state, apply a complete system palette ahead of the regular styles. A required role with zero alpha is unavailable. Keep a visible ordinary control when data is missing. Exercise no palette, single missing roles, restoration and deactivation during a transition. Keep selection, focus, bounds, motion phase, accessible descriptions and callback counts stable through palette changes.
+
+The [comparison task](https://github.com/recelilious/chrovelleaf/issues/369) covers fine and coarse input, all sizes, both directions, emphasis, invalid and disabled combinations, read-only controls, pointer and keyboard input, reduced motion and an ordinary-mode regression. Report emulated and injected colors separately from operating-system observations.
+
 ## Accessibility
 
 Each input owns one accessible Checkbox, Switch or RadioButton. A group owns a named Groupbox or RadioGroup, with named inputs as children. The visual labels and shapes do not create additional interactive nodes. The semantic node conveys enabled, checked and read-only states and a description when supplied. Slint 1.19.1 exposes Boolean checked state only. A mixed checkbox publishes its Boolean value with “Mixed” added to its accessible description. Required and invalid information is represented in accessible description text because the Slint component API cannot set dedicated native states for them. The accessibility default action uses the same commit guard as keyboard and pointer.
