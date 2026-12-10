@@ -194,6 +194,11 @@ def exercise(process, directory, provider, profile, require_offscreen):
         assert actual and actual["copies"] == baseline, (label, baseline, actual)
         return actual
 
+    def set_selection(selected):
+        pending = directory / "selection-request.tmp"
+        pending.write_text("select" if selected else "clear", encoding="ascii")
+        pending.replace(directory / "selection-request")
+
     wait("host window", lambda: provider.window(HOST))
     wait("sibling window", lambda: provider.window(SIBLING))
     wait("host foreground", provider.activate)
@@ -210,7 +215,7 @@ def exercise(process, directory, provider, profile, require_offscreen):
             item["offscreen"] for item in visible.values()), visible
         ordinary = provider.lookup(OPEN, details=True)
         assert ordinary and not ordinary["offscreen"], ordinary
-        invoke(CLEAR)
+        set_selection(False)
         sample = app("clipped toolbar", lambda data: data["presented"] and not data["shown"]
                      and data["exitMs"] >= 150 * SLOWDOWN)
         clipped = toolbar(details=True)
@@ -229,7 +234,7 @@ def exercise(process, directory, provider, profile, require_offscreen):
         before_copy = snapshot()["copies"]
         assert provider.request("before-clipping", "invoke") is True
         app("held offscreen Copy callback", lambda data: data["copies"] == before_copy + 1)
-        invoke(SELECT)
+        set_selection(True)
         app("reversal accepted", lambda data: data["shown"] and data["presented"])
 
         def reentered():

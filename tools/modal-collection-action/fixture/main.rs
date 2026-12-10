@@ -42,6 +42,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     });
     let receipt = directory.join("state.json");
     let command = directory.join("quit");
+    let selection_request = directory.join("selection-request");
     let mut exit_started: Option<Instant> = None;
     let timer = Timer::default();
     Timer::single_shot(Duration::from_secs(150), || {
@@ -52,6 +53,10 @@ fn main() -> Result<(), Box<dyn Error>> {
         if command.is_file() {
             slint::quit_event_loop().expect("requested fixture shutdown");
             return;
+        }
+        if let Ok(selection) = fs::read_to_string(&selection_request) {
+            fs::remove_file(&selection_request).expect("consume selection request");
+            main.invoke_set_fixture_selection(selection == "select");
         }
         let shown = main.get_shown();
         let presented = main.get_presented();
