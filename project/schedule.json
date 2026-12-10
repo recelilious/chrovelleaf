@@ -352,7 +352,7 @@
       "issue": 11,
       "title": "Audit licenses, platform coverage and clean downstream distribution",
       "owner": "root",
-      "branch": "codex/archive-consumer-evidence",
+      "branch": "codex/integration-palette-checks",
       "needs": [
         "families",
         "linux",
@@ -395,7 +395,7 @@
       "status": "in-progress",
       "pr": 368,
       "acceptance": "Audit packaged sources and third-party material, validate a standalone consumer on all target platforms, record known differences and release readiness.",
-      "resume": "Preview 7 is public. At 490af7a the archives match, both signed 94-entry plans passed and the external application verified all pages on Win32 and four Fedora display paths. Repeat the archive and platform checks on a fresh integrated revision before another release."
+      "resume": "Preview 7 is public. At d91eba7 the 173-member source and two extended profiles match across hosts. Win32 and four Fedora paths passed the public application. Check the frozen 99-entry plans separately and repeat on a new candidate before release."
     },
     {
       "id": "press",
@@ -2201,6 +2201,17 @@
       "status": "in-progress",
       "acceptance": "Verify LinkText, Highlight, underline and ordinary fallback with full and partial palettes using Chromium and packaged Windows, WSLg Wayland and XWayland consumers. Test navigation, keyboard focus and no changes to LinkButton.",
       "resume": "Read docs/actions.md and the pinned Link.tsx. Compare the present token-only Link paint against forced-color browser samples."
+    },
+    {
+      "id": "incomplete-system-palette",
+      "issue": 372,
+      "title": "Keep Button and Divider visible when system color roles are unavailable",
+      "owner": "preferences",
+      "branch": "codex/incomplete-system-palette",
+      "needs": ["preferences", "button-pending-arc"],
+      "status": "in-progress",
+      "acceptance": "Check the exact roles used by each paint state, forced and ordinary appearance, live partial palette changes, explicit overrides, focus, activation and pending boundaries on Win32 and both WSLg clients.",
+      "resume": "Reproduce the unpopulated shared palette on a fixed host surface. Follow docs/preferences.md. Coordinate with issue 362 before changing the Button implementation."
     }
   ],
   "reviews": [
