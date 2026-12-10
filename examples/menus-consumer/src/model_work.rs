@@ -10,6 +10,7 @@ use slint::{
     platform::Key, ComponentHandle, Model, ModelExt, ModelRc, ModelTracker, PlatformError, VecModel,
 };
 use std::{
+    any::Any,
     cell::{Cell, RefCell},
     fs,
     path::PathBuf,
@@ -21,6 +22,8 @@ use std::{
 struct Access {
     data: Cell<usize>,
     length: Cell<usize>,
+    lookup: Cell<usize>,
+    filter: Cell<usize>,
 }
 
 struct ProbeRows {
@@ -44,6 +47,28 @@ impl Model for ProbeRows {
     fn model_tracker(&self) -> &dyn ModelTracker {
         self.rows.model_tracker()
     }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+}
+
+fn count_reads<R>(
+    rows: &ModelRc<MenuRow>,
+    count: fn(&Access) -> &Cell<usize>,
+    operation: impl FnOnce() -> R,
+) -> R {
+    let access = rows
+        .as_any()
+        .downcast_ref::<ProbeRows>()
+        .map(|probe| &probe.access);
+    let before = access.map_or(0, |access| access.data.get());
+    let result = operation();
+    if let Some(access) = access {
+        let tally = count(access);
+        tally.set(tally.get() + access.data.get() - before);
+    }
+    result
 }
 
 fn dataset(size: usize, access: &Rc<Access>) -> Rc<ProbeRows> {
@@ -66,6 +91,8 @@ impl Trace<'_> {
     fn reset_counts(&self) -> Instant {
         self.access.data.set(0);
         self.access.length.set(0);
+        self.access.lookup.set(0);
+        self.access.filter.set(0);
         self.calls.set(0);
         Instant::now()
     }
@@ -75,6 +102,8 @@ impl Trace<'_> {
         wait(12).await;
         let mut observed = sample(self.ui.window(), start);
         observed["sourceReads"] = json!(self.access.data.get());
+        observed["sourceLookupReads"] = json!(self.access.lookup.get());
+        observed["sourceFilterReads"] = json!(self.access.filter.get());
         observed["rowCountCalls"] = json!(self.access.length.get());
         observed["hostMatcherCalls"] = json!(self.calls.get());
         self.phases[name] = observed;
@@ -232,17 +261,198 @@ async fn exercise(
         "committedKey": "replacement", "phases": trace.phases})
 }
 
+async fn selection_contract(ui: &AsyncLoadingWindow, inline: bool, custom: bool) -> Value {
+    ui.set_inline_mode(inline);
+    ui.invoke_reset_editable_state();
+    ui.set_matcher_enabled(true);
+    let item = |key: &str, label: &str, enabled| MenuRow {
+        key: key.into(),
+        label: label.into(),
+        enabled,
+        ..Default::default()
+    };
+    let first = item("first", "Ordered first", true);
+    let second = item("second", "Ordered second", true);
+    let disabled = item("disabled", "Ordered disabled", false);
+    let rows = Rc::new(VecModel::from(vec![
+        first.clone(),
+        second,
+        disabled.clone(),
+    ]));
+    ui.set_rows(ModelRc::from(rows.clone()));
+    let events = Rc::new(RefCell::new(Vec::new()));
+    ui.on_edited({
+        let events = events.clone();
+        move |text| events.borrow_mut().push(format!("edit:{text}"))
+    });
+    ui.on_selected({
+        let events = events.clone();
+        let weak = ui.as_weak();
+        move || {
+            events.borrow_mut().push(format!(
+                "selection:{}",
+                weak.upgrade().unwrap().get_selection()
+            ))
+        }
+    });
+    ui.on_accepted({
+        let events = events.clone();
+        move |text| events.borrow_mut().push(format!("accept:{text}"))
+    });
+    ui.on_action({
+        let events = events.clone();
+        move |key| events.borrow_mut().push(format!("action:{key}"))
+    });
+    if !inline {
+        ui.invoke_set_controlled_key("second".into());
+        wait(20).await;
+        assert_eq!(ui.get_query(), "Ordered second");
+    }
+    ui.invoke_set_control_query("host text".into());
+    wait(20).await;
+    assert_eq!(ui.get_query(), "host text");
+    let renamed = item("second", "Ordered host rename", true);
+    rows.set_row_data(1, renamed.clone());
+    wait(20).await;
+    assert_eq!(
+        ui.get_query(),
+        if inline {
+            "host text"
+        } else {
+            "Ordered host rename"
+        }
+    );
+    assert!(events.borrow().is_empty(), "host writes must be silent");
+    ui.invoke_reset_editable_state();
+    wait(20).await;
+    ui.invoke_focus_input();
+    key(ui.window(), "ordered", None);
+    wait(16).await;
+    key(ui.window(), Key::DownArrow, None);
+    let chosen = if custom { "second" } else { "first" };
+    assert_eq!(
+        ui.get_focused_key(),
+        chosen,
+        "host ordering must control navigation"
+    );
+
+    rows.set_vec(vec![renamed, disabled.clone(), first]);
+    wait(20).await;
+    assert_eq!(
+        ui.get_focused_key(),
+        chosen,
+        "same-length reorder retains the active key"
+    );
+    events.borrow_mut().clear();
+    ui.on_action({
+        let rows = rows.clone();
+        let events = events.clone();
+        move |key| {
+            events.borrow_mut().push(format!("action:{key}"));
+            let mut values = rows.iter().collect::<Vec<_>>();
+            let index = values.iter().position(|row| row.key == key).unwrap();
+            let mut committed = values.remove(index);
+            committed.label = "Ordered during action".into();
+            values.insert(if index == 0 { values.len() } else { 0 }, committed);
+            rows.set_vec(values);
+        }
+    });
+    key(ui.window(), Key::Return, None);
+    wait(20).await;
+    let expected = if inline {
+        vec![format!("action:{chosen}"), "accept:ordered".to_string()]
+    } else {
+        assert_eq!(ui.get_selection(), chosen);
+        vec![
+            format!("selection:{chosen}"),
+            format!("action:{chosen}"),
+            "edit:Ordered during action".to_string(),
+            "accept:Ordered during action".to_string(),
+        ]
+    };
+    assert_eq!(*events.borrow(), expected);
+    assert_eq!(
+        ui.get_query(),
+        if inline {
+            "ordered"
+        } else {
+            "Ordered during action"
+        }
+    );
+
+    ui.invoke_reset_editable_state();
+    wait(20).await;
+    ui.invoke_focus_input();
+    key(ui.window(), "ordered", None);
+    wait(16).await;
+    key(ui.window(), Key::DownArrow, None);
+    let key_to_remove = ui.get_focused_key();
+    assert!(!key_to_remove.is_empty() && key_to_remove != "disabled");
+    rows.remove(
+        rows.iter()
+            .position(|row| row.key == key_to_remove)
+            .unwrap(),
+    );
+    wait(20).await;
+    assert!(ui.get_focused_key().is_empty());
+    events.borrow_mut().clear();
+    key(ui.window(), Key::Return, None);
+    assert!(events
+        .borrow()
+        .iter()
+        .all(|event| !event.starts_with("action:")));
+
+    json!({"control": if inline { "autocomplete" } else { "combo" },
+        "matcher": if custom { "host" } else { "default" }, "events": expected,
+        "removedKey": key_to_remove.as_str()})
+}
+
 pub fn run(directory: PathBuf, frameless: bool) -> Result<(), PlatformError> {
     let ui = AsyncLoadingWindow::new()?;
     ui.set_isolate_model(true);
     ui.set_frameless(frameless);
     install_menu_logic(ui.global::<MenuLogic>());
+    ui.global::<MenuLogic>().on_index_of({
+        let weak = ui.as_weak();
+        move |rows, key| {
+            count_reads(
+                &rows,
+                |access| &access.lookup,
+                || {
+                    weak.upgrade()
+                        .unwrap()
+                        .global::<MenuLogic>()
+                        .invoke_default_index_of(rows.clone(), key)
+                },
+            )
+        }
+    });
+    ui.global::<MenuLogic>().on_visible_rows({
+        let weak = ui.as_weak();
+        move |rows, parent, query| {
+            count_reads(
+                &rows,
+                |access| &access.filter,
+                || {
+                    let ui = weak.upgrade().unwrap();
+                    let logic = ui.global::<MenuLogic>();
+                    logic.invoke_default_visible_rows_in_locale(
+                        rows.clone(),
+                        parent,
+                        query,
+                        logic.get_locale(),
+                    )
+                },
+            )
+        }
+    });
     let weak = ui.as_weak();
     slint::spawn_local(async move {
         fs::create_dir_all(&directory).unwrap();
         let ui = weak.upgrade().unwrap();
         let calls = Rc::new(Cell::new(0));
         let mut cases = Vec::new();
+        let mut contracts = Vec::new();
         wait(70).await;
         for custom in [false, true] {
             if custom {
@@ -252,14 +462,33 @@ pub fn run(directory: PathBuf, frameless: bool) -> Result<(), PlatformError> {
                     move |rows, parent, query| {
                         rows.model_tracker().track_row_count_changes();
                         let count = rows.row_count();
-                        if count == 0 { return rows; }
+                        if count == 0 {
+                            return rows;
+                        }
                         calls.set(calls.get() + 1);
-                        if !weak.upgrade().unwrap().get_matcher_enabled() { return ModelRc::default(); }
+                        if !weak.upgrade().unwrap().get_matcher_enabled() {
+                            return ModelRc::default();
+                        }
                         let query = query.to_ascii_lowercase();
-                        let matched = (0..count)
-                            .filter_map(|index| rows.row_data_tracked(index))
-                            .filter(|row| row.parent_key == parent && row.label.to_ascii_lowercase().starts_with(&query))
-                            .collect::<Vec<_>>();
+                        let mut matched = count_reads(
+                            &rows,
+                            |access| &access.filter,
+                            || {
+                                (0..count)
+                                    .filter_map(|index| rows.row_data_tracked(index))
+                                    .filter(|row| {
+                                        row.parent_key == parent
+                                            && row.label.to_ascii_lowercase().starts_with(&query)
+                                    })
+                                    .collect::<Vec<_>>()
+                            },
+                        );
+                        if query == "ordered" {
+                            matched.reverse();
+                            for row in &mut matched {
+                                row.label = format!("Display {}", row.key).into();
+                            }
+                        }
                         ModelRc::new(VecModel::from(matched))
                     }
                 });
@@ -267,14 +496,23 @@ pub fn run(directory: PathBuf, frameless: bool) -> Result<(), PlatformError> {
             for inline in [false, true] {
                 for size in [2048, 16384] {
                     let observed = exercise(&ui, &calls, size, inline, custom).await;
-                    println!("{} {} {size}: model steps passed", observed["control"], observed["matcher"]);
+                    println!(
+                        "{} {} {size}: model steps passed",
+                        observed["control"], observed["matcher"]
+                    );
                     cases.push(observed);
-                    let report = json!({"backend":"winit/software","platform":std::env::consts::OS,
-                        "profile":if cfg!(debug_assertions) {"debug"} else {"release"}, "cases":cases});
-                    fs::write(directory.join("observed.json"), serde_json::to_vec_pretty(&report).unwrap()).unwrap();
                 }
+                contracts.push(selection_contract(&ui, inline, custom).await);
             }
         }
+        let report = json!({"backend":"winit/software","platform":std::env::consts::OS,
+            "profile":if cfg!(debug_assertions) {"debug"} else {"release"}, "cases":cases,
+            "selectionContracts":contracts});
+        fs::write(
+            directory.join("observed.json"),
+            serde_json::to_vec_pretty(&report).unwrap(),
+        )
+        .unwrap();
         slint::quit_event_loop().unwrap();
     })
     .unwrap();
