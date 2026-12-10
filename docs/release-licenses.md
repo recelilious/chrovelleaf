@@ -176,6 +176,18 @@ On Fedora 44, the archived example's recipient ran on the private Weston/Pixman 
 
 The source preview consists of the `.crate`. The development executable, loader traces and installed RPM notice bytes remain local evidence. The loader check covers this Fedora installation and the private compositor. The projected WSLg display and other desktop compositors require separate evidence. [Wayland file drop verification](transfer.md#incoming-wayland-files)
 
+## Serde registry refresh
+
+The online package check for the integration snapshot at `06e3b93` flagged three yanked releases. The 23 affected Cargo lockfiles now select 1.0.230 for all three packages. The date-locale test consumer also pins that version for its fixture. Historical license inventories describe the executables built at their recorded revisions.
+
+| Package | SHA-256 of the verified 1.0.230 registry archive |
+| --- | --- |
+| [serde](https://crates.io/crates/serde/1.0.230) | `8437a8b4601ee770ce0c773480d21c760ee62f8fd64acfa662c4ab70a984f7a9` |
+| [serde_core](https://crates.io/crates/serde_core/1.0.230) | `10d1b8f4d9b0d838d1d99669695e4f1624eee663c864b8082bf19e9ee97d9d28` |
+| [serde_derive](https://crates.io/crates/serde_derive/1.0.230) | `b0ae7ca74a3d1f19b1f0505dd53c9be96d8f4b54175516764124da7422cfb85e` |
+
+For each package, the 1.0.229 and 1.0.230 archives matched the registry checksums. All six manifests declare `MIT OR Apache-2.0`, matching the registry records. All six copies of each license file were byte-identical. The three replacement archives identify the same source revision. [Source at 0233d41](https://github.com/serde-rs/serde/tree/0233d417233589e5429d6235cacdb93d738d543a)
+
 ## Release lock refresh and optional profile review
 
 The crates.io registry lists `pin-project-lite` 0.2.18 as yanked and 0.2.19 as available. The root lock and each independent example and development-tool lock resolve 0.2.19. The replacement registry archive has SHA-256 `f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe` and records upstream revision `84b4841c36fc562b54b8c4be8f31d741cf20dc83`. The registry and package both declare `Apache-2.0 OR MIT`. Both verified archives contained byte-identical `LICENSE-APACHE` and `LICENSE-MIT` files. Their SHA-256 values are `0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594` and `23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3`, respectively. The earlier binary receipts retain the versions observed for their respective source revisions. [Crates.io version record](https://crates.io/crates/pin-project-lite/0.2.19) · [Pinned source](https://github.com/taiki-e/pin-project-lite/tree/84b4841c36fc562b54b8c4be8f31d741cf20dc83)

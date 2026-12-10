@@ -18,7 +18,7 @@ slint = { version = "=1.19.1", default-features = false, features = [
     "software-renderer-path", "std",
 ] }
 i-slint-backend-testing = { version = "=1.19.1", optional = true, features = ["renderer-software"] }
-serde = { version = "=1.0.229", optional = true, features = ["derive"] }
+serde = { version = "=1.0.230", optional = true, features = ["derive"] }
 serde_json = { version = "=1.0.154", optional = true }
 
 [build-dependencies]

@@ -2072,6 +2072,17 @@
       "status": "in-progress",
       "acceptance": "Attribute long callback gaps with scheduler and rendering-stage evidence. Measure normal mixed interaction and 576 controls at 8 ms intervals. Compare CPU, distinct desktop updates and tail gaps while preserving motion, pointer behavior and UI Automation.",
       "resume": "Reproduce the archived stress trial with the same DXGI marker observer. Trace thread activity from posting to presentation before evaluating redundant redraws or rendering reuse."
+    },
+    {
+      "id": "release-serde-refresh",
+      "issue": 342,
+      "title": "Refresh withdrawn Serde locks and verify replacement archives",
+      "owner": "root",
+      "branch": "codex/release-serde-refresh",
+      "needs": ["distribution", "release-licenses"],
+      "status": "in-progress",
+      "acceptance": "Verify registry digests and grants, limit changes to affected dependency entries and the fixture pin, and exercise an external consumer and an online publication dry run.",
+      "resume": "Check the replacement archives and use locked dependency resolution for every affected manifest."
     }
   ],
   "reviews": [
