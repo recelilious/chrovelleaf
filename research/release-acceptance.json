@@ -506,10 +506,10 @@
           "input",
           "motion"
         ],
-        "observed": "At M and scale 1, nested Slint layouts and positioned menu hosts matched locked S2 Picker and ComboBox geometry and directed interactions on Windows and both WSLg protocols. A combined Windows archive also passed the async reference and a hide, reflow, reopen, first-page and selection trace.",
-        "remaining": "The geometry comparisons emphasize M at scale 1 and directed events. The touch tray, pointer trajectory and click-through behavior still differ.",
+        "observed": "At M and scale 1, nested Slint layouts and positioned menu hosts matched the locked Picker and ComboBox geometry. On Windows and both WSLg protocols, four submenu placements each passed eight directed movement and keyboard scenarios. In all 12 activations Chromium returned focus to the original trigger after the menus closed.",
+        "remaining": "Native focus returned earlier than Chromium in the first post-action sample. The trajectories used reduced motion. Animation-enabled movement, physical touch and pen input, the native touch tray and outside-click routing remain open.",
         "check": "Exercise physical touch hold and cancellation, outside presses, deep pointer traversal and interrupted transitions across sizes, scales, rich slots and long labels.",
-        "source": "docs/menus-verification.md#in-flow-menu-controls",
+        "source": "docs/menus-verification.md#submenu-pointer-trajectory-comparison",
         "issues": [
           33
         ]

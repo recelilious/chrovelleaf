@@ -687,9 +687,9 @@
       "issue": 33,
       "owner": "menus",
       "branch": "codex/menu-pointer-trajectory",
-      "status": "in-progress",
+      "status": "implemented-with-gaps",
       "pr": 402,
-      "resume": "Review PR 402 for mouse travel across submenu rows, including both physical directions, collision flips, reversal, idle expiry, focus and action delivery. PR 364 covered the ComboBox selection scan."
+      "resume": "PR 402 verified diagonal pointer routing, collision flips and settled trigger focus on Windows and both WSLg clients. The native trigger regained focus earlier than Chromium. Animated trajectories, physical touch and pen input remain open."
     },
     {
       "id": "navigation",
