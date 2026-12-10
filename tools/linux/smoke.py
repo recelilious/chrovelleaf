@@ -263,6 +263,8 @@ def main():
     parser.add_argument("--logs", type=Path, help="new local directory for raw logs and protocol receipts")
     parser.add_argument("--require-exit", action="store_true",
                         help="wait for successful client completion after verifying the window")
+    parser.add_argument("--require-live-frame", action="store_true",
+                        help="require a positive frame rate and a Wayland top-level frame callback")
     parser.add_argument("protocol", choices=("both", "wayland", "x11"))
     parser.add_argument("client", metavar="CLIENT", nargs=argparse.REMAINDER)
     args = parser.parse_args()
@@ -296,7 +298,8 @@ def main():
                 raise RuntimeError("the X server did not advertise XWAYLAND")
             server = "WSLg XWayland" if protocol == "x11" else "WSLg"
             smoke(protocol, args.client, args.timeout, logs, env, endpoint, server,
-                  require_exit=args.require_exit, record_receipt=args.logs is not None)
+                  require_exit=args.require_exit, require_live_frame=args.require_live_frame,
+                  record_receipt=args.logs is not None)
         except (KeyError, OSError, ValueError, RuntimeError, subprocess.TimeoutExpired) as error:
             print(f"FAIL {protocol}: {error}")
             failed = True

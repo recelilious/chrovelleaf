@@ -118,6 +118,18 @@ class PrivateServerReadinessTests(unittest.TestCase):
 
 
 class SmokeReceiptTests(unittest.TestCase):
+    def test_live_frame_and_exit_are_independent_cli_options(self):
+        for flags in ([], ["--require-live-frame"], ["--require-exit"], ["--require-live-frame", "--require-exit"]):
+            with self.subTest(flags=flags), TemporaryDirectory() as directory:
+                logs = str(Path(directory) / "logs")
+                argv = ["smoke.py", *flags, "--logs", logs, "wayland", "--", "client"]
+                with patch("sys.argv", argv), patch("smoke.shutil.which", return_value="/usr/bin/strace"), \
+                        patch("smoke.session", return_value=({}, Path("/test"), None)), patch("smoke.smoke") as probe:
+                    self.assertEqual(main(), 0)
+                probe.assert_called_once()
+                self.assertEqual(probe.call_args.kwargs["require_live_frame"], "--require-live-frame" in flags)
+                self.assertEqual(probe.call_args.kwargs["require_exit"], "--require-exit" in flags)
+
     def probe(self, logs, status, *, require_exit, record_receipt=True):
         endpoint = logs / "wayland-0"
         env = {"WAYLAND_DISPLAY": "wayland-0"}
