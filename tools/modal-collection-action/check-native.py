@@ -261,8 +261,25 @@ def exercise(process, directory, provider, profile, require_offscreen):
             return current and all(item["bounds"] == visible[name]["bounds"] for name, item in current.items())
 
         wait("reversal settled at the original bounds", at_original_bounds, timeout=35)
+
+        request_fixture("clear")
+        held_sample = app("second clipped exit", lambda data: data["presented"] and not data["shown"]
+                          and data["exitMs"] >= 150 * SLOWDOWN)
+        held_copy = provider.lookup(COPY, details=True)
+        assert held_copy and held_copy["offscreen"] and held_copy["runtimeId"] == visible[COPY]["runtimeId"], held_copy
+        before_held = snapshot()["copies"]
+        held_response = provider.request("before-clipping", "invoke")
+        assert held_response is True, held_response
+        app("held offscreen Copy callback", lambda data: data["copies"] == before_held + 1 and data["presented"])
+        app("second dismissal", lambda data: not data["presented"])
+        absent(COPY)
+        removed_response = provider.request("before-clipping", "invoke")
+        assert_counter("held Copy was stale after the second dismissal", before_held + 1)
         clipping = {"before": visible, "at": clipped, "exitMs": sample["exitMs"], "focusSource": focus_source,
-                    "ordinaryButton": ordinary, "afterReversal": reversed_nodes}
+                    "ordinaryButton": ordinary, "afterReversal": reversed_nodes,
+                    "heldInvoke": {"exitMs": held_sample["exitMs"], "response": held_response,
+                                   "copiesBefore": before_held, "copiesAfter": before_held + 1,
+                                   "afterRemoval": removed_response}}
     profiles = {}
     for after_removal in (False, True):
         phase = "after-removal" if after_removal else "before-removal"
@@ -329,10 +346,7 @@ def exercise(process, directory, provider, profile, require_offscreen):
             if require_offscreen:
                 assert all(item["offscreen"] for item in current.values()), current
             before_uncovered = snapshot()["copies"]
-            if require_offscreen:
-                assert provider.request("exiting", "invoke") is True
-            else:
-                invoke(COPY)
+            invoke(COPY)
             app("restored late Copy callback", lambda data: data["copies"] == before_uncovered + 1
                 and data["exitingCopies"] >= 1)
         if not after_removal:

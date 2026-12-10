@@ -46,7 +46,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let fixture_request = directory.join("fixture-request");
     let mut exit_started: Option<Instant> = None;
     let timer = Timer::default();
-    Timer::single_shot(Duration::from_secs(150), || {
+    Timer::single_shot(Duration::from_secs(180), || {
         slint::quit_event_loop().expect("timed fixture shutdown");
     });
     timer.start(TimerMode::Repeated, Duration::from_millis(23), move || {
