@@ -35,6 +35,19 @@ test('audit rejects broken packaged links and altered generated content in real 
     const audit = path => run(process.execPath, [cli, '--audit', '--archive', path], {cwd: root, env});
 
     const originalReport = JSON.parse((await audit(original)).stdout);
+    if (process.platform === 'win32' || process.platform === 'linux') {
+      const check = join(root, 'tools/native-semantics/check-public-api.mjs');
+      const backend = process.platform === 'linux' ? ['wayland'] : [];
+      const vcsFile = join(packageDir, '.cargo_vcs_info.json');
+      const vcs = await readFile(vcsFile, 'utf8');
+      await writeFile(vcsFile, JSON.stringify({git: {sha1: 'a'.repeat(40), dirty: true}, path_in_vcs: ''}));
+      await repack();
+      const destination = join(scratch, 'stock run');
+      await assert.rejects(run(process.execPath, [check, '--stock', rebuilt, destination, ...backend], {cwd: root, env}),
+        /Expected an archive from a clean revision/);
+      assert.ok(!(await readdir(destination)).includes('fixture'), 'Reject a dirty source before staging an application');
+      await writeFile(vcsFile, vcs);
+    }
     const transferGuide = join(packageDir, 'docs/transfer.md');
     const guideText = await readFile(transferGuide, 'utf8');
     await writeFile(transferGuide, guideText + '\n[Unpackaged example](../examples/transfer)\n');
