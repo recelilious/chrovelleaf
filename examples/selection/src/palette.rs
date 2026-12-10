@@ -1,6 +1,6 @@
 use slint::platform::{update_timers_and_animations, WindowEvent};
 use slint::{ComponentHandle, LogicalSize, Rgba8Pixel, SharedPixelBuffer};
-use std::{fs, path::Path};
+use std::{fs, path::Path, sync::mpsc, time::Duration};
 
 use crate::{
     ChrovelleafSystemColors, ChrovelleafSystemPreferences, ChrovelleafTheme, ControlSize,
@@ -71,7 +71,34 @@ pub fn capture(directory: &Path, baseline: bool) -> Result<(), slint::PlatformEr
     fs::create_dir_all(directory).expect("create system-palette evidence directory");
     let view = SelectionPalette::new()?;
     view.set_frameless(cfg!(target_os = "linux"));
-    view.show()?;
+    view.set_kind("checkbox".into());
+    view.set_checked(true);
+    set_palette(&view, !baseline, None);
+    let weak = view.as_weak();
+    let directory = directory.to_owned();
+    let (sender, receiver) = mpsc::channel();
+    // Let winit configure and paint the initial window before reading software snapshots.
+    slint::Timer::single_shot(Duration::from_millis(400), move || {
+        let view = weak.unwrap();
+        sender
+            .send(capture_frames(&view, &directory, baseline))
+            .expect("send palette verification result");
+        // The protocol probe also waits for Slint's periodic renderer report.
+        slint::Timer::single_shot(Duration::from_secs(2), || {
+            slint::quit_event_loop().expect("close palette fixture");
+        });
+    });
+    view.run()?;
+    receiver
+        .try_recv()
+        .expect("the palette capture finished before the window closed")
+}
+
+fn capture_frames(
+    view: &SelectionPalette,
+    directory: &Path,
+    baseline: bool,
+) -> Result<(), slint::PlatformError> {
     view.window()
         .dispatch_event(WindowEvent::ScaleFactorChanged { scale_factor: 1.0 });
     view.window().dispatch_event(WindowEvent::Resized {
@@ -82,10 +109,10 @@ pub fn capture(directory: &Path, baseline: bool) -> Result<(), slint::PlatformEr
             view.set_kind(kind.into());
             view.set_checked(true);
             view.set_invalid(true);
-            set_palette(&view, false, None);
-            let ordinary = snapshot(&view)?;
-            set_palette(&view, true, None);
-            let forced = snapshot(&view)?;
+            set_palette(view, false, None);
+            let ordinary = snapshot(view)?;
+            set_palette(view, true, None);
+            let forced = snapshot(view)?;
             assert!(
                 ordinary.as_bytes() == forced.as_bytes(),
                 "{kind}: baseline already uses system paint"
@@ -102,10 +129,10 @@ pub fn capture(directory: &Path, baseline: bool) -> Result<(), slint::PlatformEr
             "Five invalid checked controls ignored the injected palette in the baseline archive."
         );
     } else {
-        verify_input(&view)?;
-        verify_matrix(&view, directory)?;
+        verify_input(view)?;
+        verify_matrix(view, directory)?;
     }
-    view.hide()
+    Ok(())
 }
 
 fn verify_input(view: &SelectionPalette) -> Result<(), slint::PlatformError> {
