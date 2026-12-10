@@ -114,7 +114,7 @@ The browser holds the height transition at 55ms into collapse, 33ms into the rev
 
 - **Click past the panel clip.** Chromium clears DOM focus. Slint keeps the body child focused, and neither run activates it. Slint 1.19.1's `Clip::input_event_filter_before_children` in `i-slint-core/items.rs` blocks delivery to the body. This checkpoint clicks beyond the current panel and outer control. The stock panel has no event at that coordinate from which to clear a host child's focus.
 - **Click the disabled accessory.** Chromium clears DOM focus. Slint keeps focus on the title while open or on the body during exit. The accessory belongs to the host, and the disabled `TouchArea` in `i-slint-core/items/input_items.rs` ignores the input. Intercepting these clicks would require a window-level focus policy that also accounts for unrelated controls. The fixtures preserve native pointer routing and assert the different focus results.
-- **Reduced-motion host close.** Slint clears focus immediately when the body becomes invisible. `WindowInner::track_focus_item` in `i-slint-core/window.rs` clears focus on the visibility update. React Aria sets the height to zero before its promise applies `hidden="until-found"`. Chromium may still report the previous focused child in the first zero-height sample. Both clear focus by the following frame checkpoint without pointer input, reject a hit at the old body position and skip the body on the next traversal. Delaying removal of the native subtree would change the immediate exclusion the fixture verifies.
+- **Reduced-motion host close.** Slint had cleared focus in the earlier trace's first event-loop sample. The same-task probe below can still observe the former active child while the subtree is already excluded. `WindowInner::track_focus_item` in `i-slint-core/window.rs` clears focus on the visibility update. React Aria sets the height to zero before its promise applies `hidden="until-found"`. Chromium may still report the previous focused child in the first zero-height sample. Both clear focus by the following frame checkpoint without pointer input, reject a hit at the old body position and skip the body on the next traversal. Delaying removal of the native subtree would change the immediate exclusion the fixture verifies.
 
 In animated profiles both retain the focused child during the padding-only clip and remove it after closing. The browser's DOM accessibility attributes are captured separately from Slint's focus state. This comparison covers window behavior and pixels. Windows assistive-technology bridges, physical touch hardware, WSLg Wayland, WSLg XWayland and other platforms were outside this run.
 
@@ -223,6 +223,27 @@ Set `protocol` to `wayland` or `x11`, `client` to the corresponding Linux execut
 | `x11.comparison.json` | `d884e6363ce93fef8ce51a536b69ac2daa837dafb1707a8a9526c7e8fa928ff5` |
 
 The ignored `.project-local/disclosure/interruption-profiles/package-wslg/` directory retains the first-run logs and captures, the final protocol receipts and raw logs, and the Cargo dependency and build records. Under `selected/replay/`, each receipt row links the tested executable to the same invocation's trace digest. This replay exercised projected display-server windows and synthetic input. Physical touch hardware, screen readers and a bare-metal Linux compositor were outside this replay.
+
+### Primary press focus policy
+
+The focus trace launches the public Disclosure and Accordion parts with the same disabled accessory and a neighboring text input. It samples before the press, after pointer-down, after release and after typing. The mouse targets are the exposed body, empty space inside the panel clip, empty space outside the clip, the enabled neighboring input placed at that same position and the disabled accessory. It also samples an interrupted reversal, open-content growth and the immediate and settled reduced-motion close. The pinned browser capture records the hit target and bounds in each case.
+
+The optional native-semantics host exposes `Window::set_clear_focus_on_unhandled_primary_press(true)` to Rust applications. Stock Slint does not expose a window-wide clear-focus method and a clipped panel receives no event for a point outside it. The policy uses the accepted or rejected result from Slint's existing dispatch. It leaves the target, event propagation and result intact. The policy is off by default, skips touch, active popups, drags, delayed input and pointer grabs, and clears only the item focused before the press if it still owns focus. It does not try to emulate Chromium focus defaults for application targets that handle a press without taking focus.
+
+For the packaged fixture, retain an audited archive and stage the public consumer with the optional adapter. Build its `focus-policy` feature. Run `--focus-interruption <accordion|disclosure> <stock|policy> <output-directory>` against the real window. The `stock` run leaves the policy off in the same adapter build. On WSLg build separately with `--no-default-features --features wayland,focus-policy` and `--no-default-features --features x11,focus-policy`. Use the desktop queue and retain the socket, window and exit receipts with each capture.
+
+```powershell
+node tools/native-semantics/prepare.mjs extended $archive $stage --disclosure-focus
+cargo build --offline -j2 --manifest-path "$stage/consumer/Cargo.toml" --features focus-policy
+node reference/capture-accordion-parts.mjs "$browser/accordion" accordion disabled-accessory --focus
+node reference/capture-accordion-parts.mjs "$browser/disclosure" disclosure disabled-accessory --focus
+node reference/compare-disclosure-focus.mjs $browser $native stock
+node reference/compare-disclosure-focus.mjs $browser $adapted policy
+```
+
+On Windows 11 x64, the packaged winit/software fixture passed all 32 checkpoints per control with the policy off and on. The disabled accessory was tested with the title focused in the settled panel and with the body focused during exit. The enabled neighboring input received the press and the typed edit in both modes. In the same-task reduced-motion sample both Chromium and Slint reported the previous focus with zero panel height. The native accessible child was already absent. Both reports reached cleared focus in the stable sample, and Tab reached the following control. The verifier rejected a policy-off trace relabeled as policy-on, a missing neighbor sample and a changed dispatch verdict.
+
+The live build used the audited stock archive at revision `035cdfbf146c2011630cafd8fc581a1904298b58` (SHA-256 `0857a7e8558f9852790fbd44653a04b9d01e7ae214c2e40b3a8d50862b0b2a55`). The staged host adapter and fixture sources are from this change. The Windows adapter executable had SHA-256 `717436d1f6dca058931b6b929022ef8df2a898612a8f4fbf8db68e47d2d4f83b`. The four-launch receipt digest was `b4d34040c20457dfd32241065592d2f95b5ef9a14b3b083839bd0fd8ebd6e88b`. The primary checkout retains the raw focus and launch data under its ignored `.project-local/disclosure/focus-interruption/` directory.
 
 ## Named disclosure and tab parts
 

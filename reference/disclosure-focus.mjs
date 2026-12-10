@@ -27,11 +27,12 @@ export async function captureFocus({page, freezeAt, unfreeze, settle, tabFromBef
     ['padding', 'panel', 80, 11],
     ['outside', 'body', 5, 38],
     ['neighbor', 'body', 5, 38],
-    ['disabled', 'accessory', 5, 5]
+    ['disabled', 'accessory', 5, 5],
+    ['disabled-open', 'accessory', 5, 5]
   ]) {
     await open(true);
     await settle();
-    await tabToBody();
+    await tabFromBefore(name === 'disabled-open' ? 1 : 2);
     const bounds = await page.locator('#' + target).boundingBox();
     const x = bounds.x + dx;
     const y = bounds.y + dy;
@@ -42,8 +43,10 @@ export async function captureFocus({page, freezeAt, unfreeze, settle, tabFromBef
         node.style.top = state.y - 2 + 'px';
       }
     }, {show: name === 'neighbor', x, y});
-    await open(false);
-    await freezeAt(55);
+    if (name !== 'disabled-open') {
+      await open(false);
+      await freezeAt(55);
+    }
     const before = await read();
     const hit = await page.evaluate(([x, y]) => {
       const target = document.elementFromPoint(x, y);
@@ -57,7 +60,7 @@ export async function captureFocus({page, freezeAt, unfreeze, settle, tabFromBef
     if (name === 'neighbor') await page.keyboard.type('x');
     events[name] = {hit, point: [x, y], before, down, up, afterKey: await read()};
     await page.locator('#neighbor').evaluate(node => node.hidden = true);
-    await unfreeze();
+    if (name !== 'disabled-open') await unfreeze();
     await settle();
   }
 

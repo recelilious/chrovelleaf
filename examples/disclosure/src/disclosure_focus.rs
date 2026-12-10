@@ -12,7 +12,14 @@ struct Fixture {
     trace: BufWriter<File>,
 }
 
-const POINTER_CASES: &[&str] = &["exposed", "padding", "outside", "neighbor", "disabled"];
+const POINTER_CASES: &[&str] = &[
+    "exposed",
+    "padding",
+    "outside",
+    "neighbor",
+    "disabled",
+    "disabled-open",
+];
 
 impl Fixture {
     fn key(&self, key: impl Into<slint::SharedString>) {
@@ -74,14 +81,21 @@ fn next_pointer_case(mut fixture: Fixture, index: usize) {
     };
     fixture.app.invoke_set_open(true);
     after(215, move || {
-        fixture.tab_from_before_to_body();
+        if name == "disabled-open" {
+            fixture.app.invoke_focus_before();
+            fixture.key(Key::Tab);
+        } else {
+            fixture.tab_from_before_to_body();
+        }
         let body = fixture.app.get_body_position();
         let panel = fixture.app.get_panel_position();
         let accessory = fixture.app.get_accessory_position();
         let point = match name {
             "exposed" => LogicalPosition::new(body.x + 5., body.y + 5.),
             "padding" => LogicalPosition::new(panel.x + 80., panel.y + 11.),
-            "disabled" => LogicalPosition::new(accessory.x + 5., accessory.y + 5.),
+            "disabled" | "disabled-open" => {
+                LogicalPosition::new(accessory.x + 5., accessory.y + 5.)
+            }
             _ => LogicalPosition::new(body.x + 5., body.y + 38.),
         };
         if name == "neighbor" {
@@ -89,7 +103,9 @@ fn next_pointer_case(mut fixture: Fixture, index: usize) {
             fixture.app.set_neighbor_y(point.y - 2.);
             fixture.app.set_neighbor_visible(true);
         }
-        fixture.app.invoke_set_open(false);
+        if name != "disabled-open" {
+            fixture.app.invoke_set_open(false);
+        }
         after(52, move || {
             fixture.record(name, "before", "-", Some(point));
             fixture.pointer(WindowEvent::PointerMoved { position: point });

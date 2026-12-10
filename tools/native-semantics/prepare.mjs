@@ -35,10 +35,9 @@ if (!example && !performance) {
   cpSync(fixture, consumer, {recursive: true});
 } else {
   mkdirSync(consumer);
-  for (const entry of ['Cargo.toml', 'build.rs', 'src', 'ui']) {
-    const source = join(fixture, entry);
-    if (entry === 'ui' && disclosureFocus && !existsSync(source)) continue;
-    cpSync(source, join(consumer, entry), {recursive: true});
+  const ui = disclosureFocus ? ['main.slint', 'accordion-parts.slint', 'tabs-overflow.slint'] : ['ui'];
+  for (const entry of ['Cargo.toml', 'build.rs', 'src', ...ui]) {
+    cpSync(join(fixture, entry), join(consumer, entry), {recursive: true});
   }
   const examples = join(fixture, 'examples');
   if (existsSync(examples)) cpSync(examples, join(consumer, 'examples'), {recursive: true});

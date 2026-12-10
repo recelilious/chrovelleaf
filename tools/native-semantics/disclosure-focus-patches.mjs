@@ -44,14 +44,15 @@ export const disclosureFocusExtensions = {
             None
         };`],
     ['window.rs', '        let drag_action = mouse_input_state.drop_target_action();',
-      `        let delayed_for_focus = mouse_input_state.has_delayed_event();
+      `        let delayed_for_focus = focus_to_clear.is_some() && mouse_input_state.has_delayed_event();
         let drag_action = mouse_input_state.drop_target_action();`],
     ['window.rs', '        Some(MouseDispatchResult { drag_action, accepted })',
-      `        if !accepted && !delayed_for_focus && active_popups.borrow().is_empty()
-            && let Some(item) = focus_to_clear
-        {
-            // set_focus_item(false) only clears the original item if it is still focused.
-            self.set_focus_item(&item, false, FocusReason::PointerClick);
+      `        if let Some(item) = focus_to_clear && !accepted && !delayed_for_focus {
+            let has_popup = !active_popups.borrow().is_empty();
+            if !has_popup {
+                // set_focus_item(false) clears the original item only if it is still focused.
+                self.set_focus_item(&item, false, FocusReason::PointerClick);
+            }
         }
         Some(MouseDispatchResult { drag_action, accepted })`],
   ],
