@@ -2201,6 +2201,17 @@
       "status": "in-progress",
       "acceptance": "Verify LinkText, Highlight, underline and ordinary fallback with full and partial palettes using Chromium and packaged Windows, WSLg Wayland and XWayland consumers. Test navigation, keyboard focus and no changes to LinkButton.",
       "resume": "Read docs/actions.md and the pinned Link.tsx. Compare the present token-only Link paint against forced-color browser samples."
+    },
+    {
+      "id": "actionbar-fixture-clock",
+      "issue": 375,
+      "title": "Drive the offscreen ActionBar lifecycle from the Slint clock",
+      "owner": "root",
+      "branch": "codex/actionbar-fixture-clock",
+      "needs": ["collection-actionbar-lifecycle"],
+      "status": "in-progress",
+      "acceptance": "Preserve exact lifecycle assertions under an injected host delay on Windows and Fedora. Retain wall time for real windows.",
+      "resume": "Reproduce the d91eba7 Fedora entry midpoint failure and compare controlled offscreen samples."
     }
   ],
   "reviews": [
