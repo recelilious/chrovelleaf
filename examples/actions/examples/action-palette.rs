@@ -409,14 +409,16 @@ impl Probe {
 
     fn marker_motion(self, actions: i32) {
         let bounds = self.samples[SEGMENTS];
+        // Three justified items share the tray with two 4 px gaps.
+        let travel = 2. * (bounds.2 + 4.) / 3.;
         let start = self.frame("marker-start").marker(bounds, GRAY);
         self.ui.set_segment_key("many".into());
         slint::Timer::single_shot(Duration::from_millis(55), move || {
             let before = self.capture("marker-before-palette");
             let middle = before.marker(bounds, HIGHLIGHT);
             assert!(
-                (8. ..190.).contains(&(middle - start).abs()),
-                "marker did not sample mid-slide: {start} -> {middle}"
+                (8. ..travel - 1.).contains(&(middle - start).abs()),
+                "marker did not sample mid-slide: {start} -> {middle}, travel {travel}"
             );
             self.palette(
                 true,
