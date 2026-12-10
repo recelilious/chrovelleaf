@@ -352,7 +352,7 @@
       "issue": 11,
       "title": "Audit licenses, platform coverage and clean downstream distribution",
       "owner": "root",
-      "branch": "codex/release-replay",
+      "branch": "codex/archive-consumer-evidence",
       "needs": [
         "families",
         "linux",
@@ -395,7 +395,7 @@
       "status": "in-progress",
       "pr": 357,
       "acceptance": "Audit packaged sources and third-party material, validate a standalone consumer on all target platforms, record known differences and release readiness.",
-      "resume": "Preview 7 is public. The source and both workspace profiles match across hosts at 490af7a. Its Windows consumer mounted 136 controls across 20 pages and verified Collection. Check both signed 94-entry plans and the Fedora consumer. Reject stale text checkouts and withdrawn packages during online release verification."
+      "resume": "Preview 7 is public. At 490af7a the archives match, both signed 94-entry plans passed and the external application verified all pages on Win32 and four Fedora display paths. Repeat the archive and platform checks on a fresh integrated revision before another release."
     },
     {
       "id": "press",
@@ -2156,9 +2156,10 @@
       "owner": "indicators",
       "branch": "codex/indicator-forced-colors",
       "needs": ["indicator-wrapped-linebox", "preferences"],
-      "status": "in-progress",
+      "status": "done",
+      "pr": 366,
       "acceptance": "Compare forced-color roles, outlines, track geometry, circle strokes and value text against pinned Chromium. Exercise palette changes and restoration in real packaged Windows and WSLg consumers.",
-      "resume": "Check bar-utils.ts, ProgressBar.tsx, Meter.tsx and ProgressCircle.tsx with forced colors active. The native indicators currently use only regular and static overlay colors."
+      "resume": "Injected palettes passed on Win32 and both WSLg paths. See docs/indicators-verification.md for measured residuals. Operating-system high-contrast delivery and physical display presentation remain unverified."
     },
     {
       "id": "button-pending-arc",

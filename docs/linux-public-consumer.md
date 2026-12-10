@@ -1,8 +1,28 @@
-# Archived public API on isolated Fedora displays
+# Verify a packaged application on Fedora
 
-This check builds the `public-api` example from one retained Chrovelleaf Cargo archive and runs it once on each of the private display servers from [issue #55](https://github.com/recelilious/chrovelleaf/issues/55). Use the [Fedora server prerequisites](linux-servers.md#provision-and-run) and the project's Linux queue. The fixture comes from [issue #90](https://github.com/recelilious/chrovelleaf/issues/90).
+Build the `public-api` example from a retained Cargo archive. It opens a winit window, visits all 20 control families and checks a rendered marker on each page. The verifier builds one Wayland executable and one X11 executable. Each run uses either the two WSLg displays or a private Weston and Xvfb pair. [Fedora setup](linux-wslg.md#provision-fedora) · [Private display prerequisites](linux-servers.md#provision-and-run)
 
-## Reproduce
+## Keep the archive and display records together
+
+Run the current verifier from the repository root in the Fedora session. Set `archive` to the verified crate and `private` to the main checkout's ignored `.project-local` directory. The archive must match the checkout's distribution inventory and generated assets. Use the [source audit](distribution.md#reproduce-the-source-audit) to check a retained file. Keep the build and log directories outside `/tmp` because the private servers mount their own temporary filesystem.
+
+```bash
+export CARGO_TARGET_DIR="$HOME/.cache/chrovelleaf/linux-public-consumer"
+run=$(mktemp -d "$private/public-api.XXXXXX")
+node tools/check-consumer-package.mjs --archive "$archive" \
+  --example public-api --features public-api \
+  --wslg --require-exit --wslg-logs "$run/projected"
+node tools/check-consumer-package.mjs --archive "$archive" \
+  --example public-api --features public-api --linux-servers "$run/private"
+```
+
+Use the [desktop guard](desktop-tests.md) for the projected run. Each command needs a new output directory. For both commands above, the verifier checks that each client exited successfully, logged every family once in order and reached the final Collection assertion. It writes `source-audit.json` after both protocols pass.
+
+1. Compare the SHA-256 in each `source-audit.json` with the original crate.
+2. Inspect `wayland/wayland.receipt.json` and `x11/x11.receipt.json` alongside the client logs. Each receipt records the executable digest, server, connected socket, window, software frame and completion mode.
+3. Look for `require-exit` and exit code 0. A WSLg run without `--require-exit` can stop after its first frame. That mode skips the page checks.
+
+## Reproduce the original private display run
 
 From PowerShell, set `$mainCheckout` to the main project checkout. Set `private` inside the command to the Fedora path of that checkout's ignored `.project-local` directory. Run the command from the worktree for this check. `CARGO_TARGET_DIR` keeps the staged executable outside the private `/tmp` mount. Run without `-Desktop` to leave the desktop input lock available.
 

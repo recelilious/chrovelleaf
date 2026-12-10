@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { cargoExecutable, parseConsumerOptions, selectExecutable } from './consumer.mjs';
+import { cargoExecutable, checkPublicPages, parseConsumerOptions, selectExecutable } from './consumer.mjs';
 import { checkMembers, checkProvenance } from './inventory.mjs';
 import { relocateManifest } from './manifest.mjs';
 
@@ -134,6 +134,33 @@ test('the WSLg probe can require both a rendered window and successful exit', ()
   assert.throws(() => parseConsumerOptions(['--require-exit'], 'linux'), /requires the ordinary --wslg probe/);
   assert.throws(() => parseConsumerOptions(['--wslg', '--require-exit', '--button-wslg-output', 'logs'], 'linux'),
     /requires the ordinary --wslg probe/);
+});
+
+test('packaged WSLg runs can retain protocol records independently of client exit policy', () => {
+  for (const flags of [[], ['--require-exit']]) {
+    const options = parseConsumerOptions(['--wslg', '--wslg-logs', 'run logs', ...flags,
+      '--example', 'public-api', '--features', 'public-api', '--', '--trace'], 'linux');
+    assert.equal(options.wslgLogs, 'run logs');
+    assert.equal(Boolean(options.requireExit), flags.length > 0);
+    assert.deepEqual(options.fixtureArgs, ['--trace']);
+  }
+  for (const args of [[], ['--wslg', '--button-wslg-output', 'buttons'], ['--audit']]) {
+    assert.throws(() => parseConsumerOptions([...args, '--wslg-logs', 'run'], 'linux'), /ordinary --wslg/);
+  }
+  assert.throws(() => parseConsumerOptions(['--wslg', '--wslg-logs='], 'linux'), /new directory/);
+  assert.throws(() => parseConsumerOptions(['--linux-servers='], 'linux'), /new directory/);
+});
+
+test('a completed public-api log covers each family once in order and checks the data model', () => {
+  const tasks = [{id: 'build'}, {id: 'one', controls: ['A']}, {id: 'two', controls: ['B', 'Collection', 'C']}];
+  const first = 'fixture: one page rendered with 1 component instances';
+  const second = 'fixture: two page rendered with 2 component instances';
+  const end = 'fixture: all 3 component instances mounted and Collection data verified';
+  checkPublicPages(tasks, [first, 'frame diagnostics', second, end].join('\r\n'));
+  for (const lines of [[], [first, end], [second, first, end], [first, first, second, end],
+    [first, second], [first, second.replace('2', '3'), end], [first, second, end.replace('3', '4')]]) {
+    assert.throws(() => checkPublicPages(tasks, lines.join('\n')), /ordered public-api/);
+  }
 });
 
 test('isolated servers accept a selected archive example and preserve its arguments', () => {

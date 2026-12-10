@@ -10,6 +10,18 @@ Fresh Windows and Fedora 44 checkouts produced byte-identical Cargo archives, so
 | Extended workspace | `f872dffa2a0a513854785d5d4985559cb224174af2ff795e134b5170b81d1d27` |
 | Extended workspace with Divider placement | `f09dd96e1be7cab102eaf0b9770a24d499f0bf31b14161d934f9b5f2c6ff3a24` |
 
+The [local CI records for this commit](https://github.com/recelilious/chrovelleaf/commit/490af7a273f88d2fbaf035c2f7a6359e6184c58a) cover the 94 checks defined at that revision. The signed Windows result contains 87 passes and seven platform skips. Fedora 44 recorded 76 passes and 18 platform skips. Both plans finished without failures.
+
+An external application built from the Cargo archive rendered all 20 family pages, mounted 136 distinct component instances and checked the Collection model on each path below. Every run exited successfully. The protocol checks also matched each running Linux process to its staged executable by SHA-256.
+
+| Host | Window path | What the run established |
+| --- | --- | --- |
+| Windows 11 | Win32 | The packaged library loaded and the software renderer drew every page marker. |
+| Fedora 44 in WSL2 | WSLg Wayland and XWayland | Both clients connected to the projected displays and produced a drawable window and software frames. |
+| Fedora 44 in WSL2 | Weston 15.0.1 headless with Pixman and X.Org Xvfb 21.1.26 | Each private server ran the same executable as the corresponding WSLg client. |
+
+These checks establish that an application can import the archive and draw each page. Use the [component index](components.md) for visual and interaction comparisons. [Reproduce the Fedora runs](linux-public-consumer.md#keep-the-archive-and-display-records-together)
+
 The first Windows packaging attempt used an older checkout with CRLF in several Rust files despite a clean Git status. Its crate digest differed from Fedora's. The fresh checkout applied the repository's LF rules and reproduced the Fedora archive. For a release rebuild, check the working-tree line endings with `git ls-files --eol` and use a fresh checkout when they differ from the attributes. [Reproduction instructions](distribution.md#reproduce-the-same-source-archive-on-windows-and-fedora)
 
 ## Serde refresh at fe836cf
