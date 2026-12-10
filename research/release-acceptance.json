@@ -1,5 +1,5 @@
 {
-  "reviewedOn": "2026-12-04",
+  "reviewedOn": "2026-12-11",
   "openIssues": {
     "9": "Divider release acceptance",
     "10": "Control parity and performance",
@@ -8,10 +8,10 @@
     "31": "Popover, tooltip and dialogs",
     "33": "Menus and pickers",
     "39": "Drag, drop and file triggers",
-    "280": "Match Divider straight-body placement at fractional origins",
+    "220": "Collection ActionBar clipping, focus and accessibility",
+    "221": "NumberField focus and input modality",
     "299": "Match Breadcrumbs inline and overflow items across resize",
-    "325": "Match indicator label layout in a full-size native window",
-    "327": "Verify outgoing X11 file moves and links with an independent file manager"
+    "340": "Windows Switch redraw latency"
   },
   "availableTargets": [
     "windows-winit",
@@ -100,13 +100,13 @@
         "areas": [
           "visual"
         ],
-        "remaining": "The shifted 2× light L sample paints an eight-device-pixel straight section one pixel below the native rounded Rectangle. Cap coverage also differs between renderers.",
-        "check": "Measure both edges in device pixels on both axes across five scales, shift each axis independently, and repeat with a nested parent. Keep aligned and short swatches as controls.",
+        "remaining": "Stock Slint still translates the shifted 2× light L sample by one device pixel. Rounded caps retain their original rasterization. At 1.25×, the optional coverage change reduced Windows redraws from 79.65 to 66.29 per second for 8,192 moving dividers.",
+        "check": "Compare stock and prepared edges at shifted origins. Retest on projected Wayland, keep the short swatches and integer scales as controls, and measure high-density redraws separately from presentation.",
         "issues": [
-          9,
-          280
+          9
         ],
-        "source": "docs/divider.md#rounded-cap-rasterization"
+        "source": "docs/divider.md#fractional-edge-coverage",
+        "observed": "The optional software renderer matched placement on 1,440 long swatches. It brought all 24,588 fractional straight-edge samples within two levels per color channel of Chromium. The coverage runs used Windows, private headless Weston and WSLg XWayland."
       }
     ],
     "button": [
@@ -144,14 +144,13 @@
           "motion",
           "accessibility"
         ],
-        "remaining": "Label metrics and stock Meter semantics differ. Full-size Wayland layout and physical frame presentation remain open.",
-        "check": "Compare formatted value text and label baselines at matched widths, including a full-size Wayland window. Measure physical presentation separately.",
+        "remaining": "Label wrapping and baseline positions can differ from Chromium. Stock Meter exposes the progress indicator role. Physical presentation timing is unmeasured.",
+        "check": "Compare side labels and long unbroken values at matched font metrics and widths. Repeat the decorated Wayland accessibility probe and measure physical presentation separately.",
         "issues": [
-          10,
-          325
+          10
         ],
-        "observed": "Pinned Chromium and three packaged native paths verified continuous indeterminate cycles across preference changes. The native fixture tested explicit stationary and host-bound modes, idle drivers and accessible range values through eight lifecycle stages. On both WSLg paths, notifications from the installed Fedora portal reached the UI thread and rendered indicators stopped and restarted according to their configured policy.",
-        "source": "docs/linux-indicator-portal.md#observed-on-2026-12-04"
+        "observed": "Windows and both WSLg paths exercised 52 indicator cases in a 1088×1264 window at scale 1. The Wayland AT-SPI label check passed in a frameless window after a decorated-window connection reset. Both WSLg paths also delivered Fedora portal changes to the motion drivers.",
+        "source": "docs/indicators-verification.md#native-platform-results"
       }
     ],
     "text-fields": [
@@ -247,6 +246,26 @@
         "issues": [
           10
         ]
+      },
+      {
+        "id": "switch-windows-redraw",
+        "title": "Windows Switch redraw latency",
+        "areas": [
+          "performance"
+        ],
+        "entries": [
+          "Switch"
+        ],
+        "targets": [
+          "windows-winit"
+        ],
+        "issues": [
+          340
+        ],
+        "observed": "In one stress run, 156.959 ms elapsed between desktop observations of markers 87 and 91. The callback for marker 91 began 146.660 ms after posting started.",
+        "remaining": "The long callback wait has no confirmed cause. Desktop sampling does not measure the time at which pixels became visible on the display.",
+        "check": "Replay sustained and mixed input with the archived settings. Capture scheduler activity around a recurrence, preserve unmatched images and distinguish callback delay from presentation.",
+        "source": "docs/performance-switch-tail.md#archived-tail"
       }
     ],
     "content": [
@@ -303,8 +322,10 @@
           "visual",
           "input"
         ],
-        "remaining": "The current model examples use keyed rows and a narrow slot vocabulary. Host routing, coarse input, forced colors and native browser-style context actions remain limited.",
-        "check": "Replay the actions fixture with narrow and coarse profiles. Check press and release outside, links with keyboard modifiers and middle-click, and chosen host routing. Compare full-row layouts and forced-color focus."
+        "remaining": "OS high-contrast settings, coarse input and native context actions need separate checks. The examples expose a limited set of keyed slots.",
+        "check": "Compare narrow and coarse rows under system contrast settings. Test release outside, modifier clicks and middle-click with a host route handler.",
+        "observed": "Windows and both WSLg clients verified the injected system palette, partial palette fallback, disabled selection and pending states in both color schemes. Link and LinkButton matched their paired states.",
+        "source": "docs/action-system-palette.md#reproduction"
       },
       {
         "id": "action-announcements",
@@ -321,7 +342,19 @@
           "SegmentedControlItem",
           "ToggleButton",
           "ToggleButtonGroup"
-        ]
+        ],
+        "issues": [10]
+      },
+      {
+        "id": "actionbar-clipped-providers",
+        "title": "ActionBar accessibility during exit",
+        "areas": ["accessibility", "motion", "input"],
+        "entries": ["ActionBar"],
+        "issues": [220],
+        "source": "docs/action-bar-stock-clipping.md#backend-boundary-and-remaining-differences",
+        "observed": "At 150 ms of the 200 ms exit, Chromium kept the clipped buttons discoverable and invokable through Windows UI Automation. Stock Slint omitted them from fresh queries. The optional adapter in PR #247 retained their identity and actions on Windows and both WSLg clients.",
+        "remaining": "That adapter reported the clipped nodes as onscreen. Stock discovery, offscreen state and provider actions under a covering modal need separate checks.",
+        "check": "Compare fresh and held providers before clipping, during exit, after reversal and after removal. Verify offscreen state, focus restoration, pointer rejection and modal isolation."
       }
     ],
     "disclosure": [
@@ -574,8 +607,26 @@
           "input",
           "accessibility"
         ],
-        "remaining": "Direct pointer focus can expose a different NumberField ring. Pressed thumb edges differ from the CSS perspective transform, and oriented range actions and locale values need broader real input/adapter evidence.",
+        "remaining": "Pressed thumb edges differ from the CSS perspective transform. Slider range actions, localized speech and physical editing still need broader desktop evidence.",
         "check": "Use physical pointer and keyboard in the archived fixture, including both range thumbs, disabled transitions, repeats, localized edits and a composition attempt. Compare coarse and forced-color profiles and record UIA/AT-SPI ranges and announcements."
+      },
+      {
+        "id": "numberfield-provider-focus",
+        "title": "NumberField stepper focus and modal isolation",
+        "areas": [
+          "input",
+          "accessibility"
+        ],
+        "entries": [
+          "NumberField"
+        ],
+        "issues": [
+          221
+        ],
+        "observed": "Stock and extended builds matched all 192 stepper checkpoints against Chromium DOM and accessibility tree observations. The Windows UI Automation and WSLg AT-SPI runs also passed 24 native modal checks. Direct focus preserved the value and callback count.",
+        "remaining": "Stock hosts must disable all background focus targets during a modal. Four stock outside-focus paint samples still require a host signal. Spoken output and physical input remain unverified.",
+        "check": "Use the strict provider comparison with both stepper directions and check the actual focus owner after a focus request, disable, departure, re-enable and modal close. Record speech separately.",
+        "source": "docs/numbers-verification.md#direct-focus-verification"
       }
     ],
     "colors": [
@@ -717,8 +768,8 @@
         "areas": [
           "input"
         ],
-        "remaining": "Independent file-manager Move and Link and physical native X11 input and presentation latency remain open.",
-        "check": "Exercise the public source against a separate file manager on disposable inputs. Verify destination content, symbolic links, the fate of each original and terminal cleanup. Repeat physical timing on a native desktop.",
+        "remaining": "Some projected trials missed the initial press or timed out before transfer. Other desktop file managers and physical input timing remain unverified.",
+        "check": "Repeat the projected trials with a second desktop receiver. Verify the starting pointer position, action negotiation, destination, original files and selection cleanup. Use a physical X11 desktop for latency measurements.",
         "targets": [
           "linux-wslg-xwayland"
         ],
@@ -727,11 +778,10 @@
           "DropZone"
         ],
         "issues": [
-          39,
-          327
+          39
         ],
         "source": "docs/transfer.md#local-platform-evidence",
-        "observed": "The same archived external source ran seven modes on WSLg XWayland and private Xvfb. The independent protocol peer exercised Copy, Move, Link, proxy routing, destination loss and timeout. A separate Thunar process copied both generated files with verified bytes on each server."
+        "observed": "Thunar 4.20.9 completed Copy, Move and Link on WSLg XWayland and private Xvfb. Copy retained the originals, Move preserved the inodes and bytes, and both symbolic links resolved to the intact sources. The source also passed the cancellation and cleanup checks."
       }
     ],
     "tables": [
