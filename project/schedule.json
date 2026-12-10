@@ -690,7 +690,7 @@
       "branch": "codex/menu-reopen-focus",
       "status": "implemented-with-gaps",
       "pr": 414,
-      "resume": "Review PR 414 for keyboard-ready root reopening and host-owned focus across press, context and long-press commands. Physical touch and pen coverage remains open."
+      "resume": "PR 414 verified 66 root menu cases, 24 animated paths and 32 reduced-motion paths per Windows and WSLg client. Resolve fresh Tab and callback focus differences. Check reverse Tab, system shortcuts, physical touch and pen input."
     },
     {
       "id": "navigation",
