@@ -60,8 +60,8 @@ class WindowsProvider:
             raise RuntimeError(f"UI Automation could not activate the fixture: {result}")
         return result is True
 
-    def lookup(self, name, title=HOST, slot=None):
-        result = self.command("lookup", window=title, name=name, slot=slot)
+    def lookup(self, name, title=HOST, slot=None, details=False):
+        result = self.command("lookup", window=title, name=name, slot=slot, details=details)
         return result if isinstance(result, dict) else None
 
     def invoke(self, name, title=HOST):
@@ -115,7 +115,7 @@ class LinuxProvider:
             window.clear_cache()
         return self.support.find(window, name)
 
-    def lookup(self, name, title=HOST, slot=None):
+    def lookup(self, name, title=HOST, slot=None, details=False):
         node = self.node(name, title)
         if node is None:
             return None
@@ -124,6 +124,11 @@ class LinuxProvider:
         result = self.atspi.describe(node)
         result.update(focused="focused" in result["states"], modal="modal" in result["states"],
                       invoke=node.get_n_actions() == 1)
+        if details:
+            extents = node.get_extents(self.atspi.Atspi.CoordType.WINDOW)
+            result.update(runtimeId=node.path, focusable="focusable" in result["states"],
+                          enabled="enabled" in result["states"], offscreen="showing" not in result["states"],
+                          bounds={key: getattr(extents, key) for key in ("x", "y", "width", "height")})
         return result
 
     def invoke(self, name, title=HOST):
@@ -138,7 +143,7 @@ class LinuxProvider:
             return error.message
 
 
-def exercise(process, directory, provider, profile):
+def exercise(process, directory, provider, profile, require_offscreen):
     state_path = directory / "state.json"
     extended = profile == "extended"
 
@@ -179,8 +184,9 @@ def exercise(process, directory, provider, profile):
     def held(slot):
         return {method: provider.request(slot, method) for method in ("invoke", "focus")}
 
-    def toolbar():
-        return {name: result for name in (COPY, CLEAR, COUNT) if (result := provider.lookup(name)) is not None}
+    def toolbar(details=False):
+        return {name: result for name in (COPY, CLEAR, COUNT)
+                if (result := provider.lookup(name, details=details)) is not None}
 
     def assert_counter(label, baseline):
         time.sleep(0.18)
@@ -192,6 +198,50 @@ def exercise(process, directory, provider, profile):
     wait("sibling window", lambda: provider.window(SIBLING))
     wait("host foreground", provider.activate)
     absent(COPY)
+    clipping = None
+    if require_offscreen:
+        invoke(SELECT)
+        app("selected toolbar before clipping", lambda data: data["shown"])
+        node(COPY, "before-clipping")
+        assert provider.request("before-clipping", "focus") is True
+        focus(COPY)
+        visible = toolbar(details=True)
+        assert set(visible) == {COPY, CLEAR, COUNT} and not any(
+            item["offscreen"] for item in visible.values()), visible
+        ordinary = provider.lookup(OPEN, details=True)
+        assert ordinary and not ordinary["offscreen"], ordinary
+        invoke(CLEAR)
+        sample = app("clipped toolbar", lambda data: data["presented"] and not data["shown"]
+                     and data["exitMs"] >= 150 * SLOWDOWN)
+        clipped = toolbar(details=True)
+        assert set(clipped) == set(visible), clipped
+        for name, item in clipped.items():
+            assert item["offscreen"] and item["runtimeId"] == visible[name]["runtimeId"], (name, item)
+            for axis in ("width", "height"):
+                assert item["bounds"][axis] == visible[name]["bounds"][axis] > 0, (name, item)
+            assert item["bounds"]["y"] > visible[name]["bounds"]["y"], (name, item)
+            if "states" in item:
+                assert "visible" in item["states"], (name, item)
+        assert clipped[COPY]["focused"], clipped
+        for name in (COPY, CLEAR):
+            assert all(clipped[name][field] for field in ("enabled", "focusable", "invoke")), clipped
+        assert ordinary == provider.lookup(OPEN, details=True), ordinary
+        before_copy = snapshot()["copies"]
+        assert provider.request("before-clipping", "invoke") is True
+        app("held offscreen Copy callback", lambda data: data["copies"] == before_copy + 1)
+        invoke(SELECT)
+        app("reversal accepted", lambda data: data["shown"] and data["presented"])
+
+        def reentered():
+            current = toolbar(details=True)
+            assert set(current) == set(visible), current
+            assert all(item["runtimeId"] == visible[name]["runtimeId"] for name, item in current.items()), current
+            return current if all(not item["offscreen"] for item in current.values()) else None
+
+        reversed_nodes = wait("retained toolbar re-entered", reentered)
+        focus(COPY)
+        clipping = {"before": visible, "at": clipped, "exitMs": sample["exitMs"],
+                    "ordinaryButton": ordinary, "afterReversal": reversed_nodes}
     profiles = {}
     for after_removal in (False, True):
         phase = "after-removal" if after_removal else "before-removal"
@@ -252,7 +302,10 @@ def exercise(process, directory, provider, profile):
         focus(OPEN)
         current = toolbar()
         if extended and not after_removal:
-            current = wait("uncovered retained toolbar", lambda: (data := toolbar()) and len(data) == 3 and data, timeout=1.5)
+            current = wait("uncovered retained toolbar",
+                           lambda: (data := toolbar(details=require_offscreen)) and len(data) == 3 and data, timeout=1.5)
+            if require_offscreen:
+                assert all(item["offscreen"] for item in current.values()), current
             before_uncovered = snapshot()["copies"]
             invoke(COPY)
             app("restored late Copy callback", lambda data: data["copies"] == before_uncovered + 1
@@ -277,7 +330,8 @@ def exercise(process, directory, provider, profile):
             "held": after_held, "freshCoveredInvoke": fresh, "activeCounters": modal_and_sibling,
             "late": late, "restored": restored, "restoredToolbar": current, "stale": stale, "final": final,
         }
-    return {"provider": provider.name, "animationSlowdown": SLOWDOWN, "profile": profile, "scenarios": profiles}
+    return {"provider": provider.name, "animationSlowdown": SLOWDOWN, "profile": profile,
+            "offscreen": clipping, "scenarios": profiles}
 
 
 def main():
@@ -286,7 +340,10 @@ def main():
     parser.add_argument("executable", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--profile", choices=("stock", "extended"), required=True)
+    parser.add_argument("--require-offscreen", action="store_true")
     args = parser.parse_args()
+    if args.require_offscreen and args.profile != "extended":
+        parser.error("--require-offscreen requires the extended profile")
     args.output = args.output.resolve()
     args.output.mkdir(parents=True)
     executable = str(args.executable.resolve())
@@ -298,7 +355,7 @@ def main():
             try:
                 provider = WindowsProvider(process, args.output)
                 try:
-                    result = exercise(process, args.output, provider, args.profile)
+                    result = exercise(process, args.output, provider, args.profile, args.require_offscreen)
                 finally:
                     provider.close()
             finally:
@@ -322,7 +379,8 @@ def main():
             def inspect(process, _nodes, _expected):
                 nonlocal result
                 try:
-                    result = exercise(process, args.output, LinuxProvider(process, support, foreground), args.profile)
+                    result = exercise(process, args.output, LinuxProvider(process, support, foreground),
+                                      args.profile, args.require_offscreen)
                 finally:
                     (args.output / "quit").touch()
 
