@@ -636,9 +636,9 @@
       "issue": 31,
       "owner": "overlays",
       "branch": "codex/overlay-reduced-motion",
-      "status": "in-progress",
+      "status": "implemented-with-gaps",
       "pr": 400,
-      "resume": "Draft PR 400 verifies interrupted overlay motion and focus against pinned Chromium and audited consumers on Windows and projected WSLg Wayland and XWayland. Awaiting root review. Issue 31 remains open."
+      "resume": "PR 400 checked the local override and theme snapshot during entry and exit on all three available clients. A platform setting alone does not settle a running animation. Physical timing and OS preference changes remain unverified."
     },
     {
       "id": "collections",

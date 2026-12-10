@@ -646,13 +646,15 @@ The comparison asserts interior and backdrop samples. Typography, warning glyphs
 
 ### Overlay exit timing and reversal
 
-Retained exit paint and normal-motion samples cover selected widths and scales. Fedora release latency, 2×, decorated Wayland and physical presentation remain open.
+**Recorded evidence** On Win32 and both WSLg protocols, Dialog, Popover and Tooltip reached the requested endpoint in the first sampled frame after an application motion override. Clearing it kept the endpoint stable. The pinned browser continued animating under reduced motion.
+
+A Slint platform preference alone suppresses new transitions but does not end an active one. Physical system changes, Fedora release latency, 2×, decorated Wayland and physical presentation remain open.
 
 **Reproduce** Replay the retained exit marker and reversal probes on both projected protocols at 2× with a release build. Record the style, client frame and display endpoints separately.
 
 **Entries** `Dialog`, `DialogContainer`, `DialogTrigger`, `Popover`, `AlertDialog`, `CustomDialog`, `FullscreenDialog`.
 
-**Areas** motion, performance. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](overlays.md#retained-exit-paint) · [#31](https://github.com/recelilious/chrovelleaf/issues/31)
+**Areas** motion, performance. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](overlays.md#overlay-motion-preferences) · [#31](https://github.com/recelilious/chrovelleaf/issues/31)
 
 ## Checkboxes, switches and radios
 

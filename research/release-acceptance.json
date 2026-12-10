@@ -448,11 +448,12 @@
       {
         "id": "overlay-exit-timing",
         "title": "Overlay exit timing and reversal",
+        "observed": "On Win32 and both WSLg protocols, Dialog, Popover and Tooltip reached the requested endpoint in the first sampled frame after an application motion override. Clearing it kept the endpoint stable. The pinned browser continued animating under reduced motion.",
         "areas": [
           "motion",
           "performance"
         ],
-        "remaining": "Retained exit paint and normal-motion samples cover selected widths and scales. Fedora release latency, 2×, decorated Wayland and physical presentation remain open.",
+        "remaining": "A Slint platform preference alone suppresses new transitions but does not end an active one. Physical system changes, Fedora release latency, 2×, decorated Wayland and physical presentation remain open.",
         "check": "Replay the retained exit marker and reversal probes on both projected protocols at 2× with a release build. Record the style, client frame and display endpoints separately.",
         "entries": [
           "Dialog",
@@ -466,7 +467,7 @@
         "issues": [
           31
         ],
-        "source": "docs/overlays.md#retained-exit-paint"
+        "source": "docs/overlays.md#overlay-motion-preferences"
       }
     ],
     "collections": [
