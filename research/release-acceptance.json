@@ -536,7 +536,7 @@
           "input",
           "accessibility"
         ],
-        "observed": "Packaged Breadcrumbs compared 252 inline width samples per client, mirrored separators, arrow openers, disabled options and group behavior, Escape focus and routing after live resize. Windows and both WSLg protocols also matched 40 open-folder boundary scenarios per client, including held arrows and Tab. Chromium and archived native probes isolated four held-font startup differences at 600 px on all three clients.",
+        "observed": "Packaged Breadcrumbs compared 252 inline width samples per client, mirrored separators, disabled behavior and live resize. Windows and both WSLg protocols each matched 88 same-font RTL samples and 40 keyboard boundary scenarios. A height-only resize restored the Chromium suffix in all four held-font startup cases at 600 px. The native layout and measurements stayed stable through local font registration and height-only resize.",
         "remaining": "The browser can move the current crumb into the folder when an unrelated document font finishes loading. The native public contract exposes layout and font settings without the browser's font-ready event. The native tree uses available roles and a host navigation policy.",
         "check": "Keep the held-font mount cases open in #299 and rerun them if a corresponding native readiness event becomes available. Record current, selected, collapsed and removal semantics during desktop assistive-technology navigation.",
         "issues": [

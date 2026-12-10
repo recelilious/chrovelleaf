@@ -198,6 +198,33 @@ node tools/compare-breadcrumb-folder-boundaries.mjs "$out/browser/folder-boundar
 
 Use the protected Fedora build and desktop steps from the [intrinsic width check](#folder-keyboard-and-resize). Pass `--folder-boundaries` after the native report directory, and pass `--frameless` for Wayland. Supply each resulting `folder-boundaries-native.json` as an additional comparator argument.
 
+### RTL typeface and rounding boundaries
+
+The earlier mixed-font width sweep used Arial in the native fixture. The independent Chromium observer read the actual font behind the CSS stack using `CSS.getPlatformFontsForNode`. On the Windows development host, pinned S2 rendered the English labels under the Arabic locale with Microsoft YaHei UI. With the English locale the same RTL fixture used Arial. The probe kept the direction RTL in both cases, sampled every logical pixel near each boundary and read the width of every inert browser row.
+
+| RTL profile | Resolved face | Chromium first width with two inline suffix items | Original native width with the same face |
+| --- | --- | ---: | ---: |
+| M, four items, Arabic locale | Microsoft YaHei UI | 224 px | 226 px |
+| M, four items, English locale | Arial | 217 px | 219 px |
+| L, six items, Arabic locale | Microsoft YaHei UI | 262 px | 265 px |
+| L, six items, English locale | Arial | 251 px | 253 px |
+
+The original native code rounded the already ceiled Slint caption width with its separator. The new measurement keeps subpixel precision until it rounds the whole row. Measuring the caption at 32× recovered the Chromium row rounding in all four profiles. At 16× the L Arial current caption still measured 52.5 px, compared with Chromium's 52.46875 px. The rendered caption keeps its ordinary font size. [S2 locale font rules](https://github.com/adobe/react-spectrum/blob/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2/style/spectrum-theme.ts#L619) · [Slint text layout](https://github.com/slint-ui/slint/blob/v1.19.1/internal/core/items/text.rs)
+
+On 2026-12-11, Windows 11 build 26200 and Fedora 44 WSLg Wayland and XWayland each matched all 88 focused samples using the audited `4a904de` archive (SHA-256 `3ec7993df145af72de67e19b07c6ab519b785a003b6d4eab6e236270f5f591de`). At widths of 220 and 260 px, changing only the host font binding from Arial to Microsoft YaHei UI moved the expected ancestor into the folder without firing an activation. Each client passed the 40 keyboard boundary scenarios. The original matrix still matched 250 of 252 samples per client when the browser and native used different fonts in the RTL profiles.
+
+```powershell
+$out = "$shared/.project-local/navigation/breadcrumb-font-readiness"
+node "$shared/tools/quota/quota.mjs" gate $shared
+node reference/breadcrumb-intrinsic.mjs "$shared/reference" "$out/browser-rtl" --rtl-fonts
+cargo build -j 2 --locked --manifest-path "$out/archive/fixture/Cargo.toml" --features mount-font-probe --example breadcrumb-intrinsic
+& "$shared/tools/with-desktop.ps1" -Program "$env:CARGO_TARGET_DIR/debug/examples/breadcrumb-intrinsic.exe" `
+  -ArgumentList @("$out/native-windows-rtl", '--rtl-fonts')
+node tools/compare-breadcrumb-rtl-fonts.mjs "$out/browser-rtl/rtl-fonts.json" "$out/native-windows-rtl/rtl-fonts-native.json"
+```
+
+For WSLg, use the guarded per-protocol build with `mount-font-probe` and include the Windows host font files in the test invocation with repeatable `--rtl-font-file <path>` options. The comparison uses `arial.ttf`, `arialbd.ttf`, `msyh.ttc` and `msyhbd.ttc` from the host's font directory. The files stay outside the distribution archive. Wayland configured an `xdg_toplevel` and committed a `wl_shm` buffer. XWayland mapped an `IsViewable` process-owned window. The `wayland-rtl-protocol/wayland.receipt.json` and `x11-rtl-protocol/x11.receipt.json` receipts under the private font-readiness evidence directory record software rendering and exit 0.
+
 ### Mount and font-ready boundary
 
 The separate mount observer captured the first DOM mutations, the first locator snapshot, layout with the font still loading, font completion and the settled trail. It tested M and L at actual list widths of 200 and 600 px. The fixture used a real local font load under a separate font name, held its response on the loopback server, and kept the crumb typeface and measured row widths the same. It covered six items already present at mount and a model assigned after mount, on either side of font completion.
@@ -209,22 +236,23 @@ The separate mount observer captured the first DOM mutations, the first locator 
 | Font held, items assigned before completion | Home, folder, Summary, Details | Home, folder | Home, folder, Summary, Details |
 | Items assigned after the held font completes | Empty | Home, folder, Summary, Details | Home, folder, Summary, Details |
 
-In the two held-font cases with populated data at 600 px, the browser moved Summary and Details into the folder at font completion. The first opened folder contained k1–k5, including Details. Details activated through its ordinary folder route. A live resize back to 600 px brought both items inline and left k1–k3 in the folder. The native mount probe opened the folder before any resize and measured k1–k3. Both fixtures separately reopened it after the resize. At 200 px all four populated cases kept Details inline and k1–k4 in the folder. A mutation trace can show Home and the folder before the measured suffix is applied. Mutation records identify DOM changes.
+In the two held-font cases with populated data at 600 px, the browser moved Summary and Details into the folder at font completion. The first opened folder contained k1–k5, including Details. Details activated through its ordinary folder route. Increasing only the actual list height by 8 px brought both items inline at the same width. The instrumented pinned callback wrote suffix count 0 with the initial empty collection when the font became ready. The resize observer then wrote 2 with the populated collection. The subsequent width sweep also left k1–k3 in the folder. The native mount probe opened the folder before any resize and measured k1–k3. Both fixtures separately reopened it after adjusting width. At 200 px all four populated cases kept Details inline and k1–k4 in the folder. A mutation trace can show Home and the folder before the measured suffix is applied. Mutation records identify DOM changes.
 
-The archived mount probe read the public counts before show, immediately after show, after its first software snapshot, immediately on either side of a successful unrelated font registration, after host model assignment and after resize. The optional consumer feature exercises Slint's Rust `fontique_012::shared_collection().register_fonts(...)` API, which returns the registered families synchronously to its caller. The Breadcrumbs component can observe the model, width and host `ContentSettings.font-family` binding. Slint's public `WindowEvent` provides no font-ready notification. Windows, WSLg Wayland and XWayland produced the same layout on either side of registration. An unrelated pending document font changes the Chromium result while all these control inputs and intrinsic row widths remain identical. The four held-font cases at 600 px remain open in [#299](https://github.com/recelilious/chrovelleaf/issues/299). [Slint Rust font registration](https://github.com/slint-ui/slint/blob/v1.19.1/api/rs/lib.rs) · [Slint window events](https://github.com/slint-ui/slint/blob/v1.19.1/internal/core/platform.rs)
+The archived mount probe read the public counts before show, immediately after show, after its first software snapshot, immediately on either side of a successful unrelated font registration, after host model assignment and after resize. The optional consumer feature exercises Slint's Rust `fontique_012::shared_collection().register_fonts(...)` API, which returns the registered families synchronously to its caller. The Breadcrumbs component can observe the model, width and host `ContentSettings.font-family` binding. Slint's public `WindowEvent` provides no font-ready notification. On 2026-12-11, Windows, WSLg Wayland and XWayland each replayed all 16 cases from the same audited archive and measured unchanged preferred widths on either side of registration. The native layout and folder keys also stayed constant through the height-only resize. An unrelated pending document font changes the Chromium result while these control inputs and intrinsic row widths stay identical. The four held-font cases at 600 px remain open in [#299](https://github.com/recelilious/chrovelleaf/issues/299). [Slint Rust font registration](https://github.com/slint-ui/slint/blob/v1.19.1/api/rs/lib.rs) · [Slint window events](https://github.com/slint-ui/slint/blob/v1.19.1/internal/core/platform.rs)
 
-An earlier WSLg mount replay completed its layout assertions before the protocol harness saw a periodic software frame report. The fixture keeps its first window mapped after recording the timing observations. Both WSLg clients produced software frames and exited 0 using the current archive. The mount receipts are `wayland-mount-review-protocol/wayland.receipt.json` and `x11-mount-review-protocol/x11.receipt.json` under the private evidence directory.
+The fixture keeps its first window mapped after recording the timing observations so that the protocol harness can observe a software frame. The revised mount receipts are `wayland-mount-protocol/wayland.receipt.json` and `x11-mount-protocol/x11.receipt.json` under the private font-readiness evidence directory. Both record exit 0. The same directory has separate `wayland-boundaries-protocol`, `x11-boundaries-protocol`, `wayland-width-protocol` and `x11-width-protocol` receipts for the retained regressions.
 
 These width, keyboard and mount probes have no results for macOS, standalone Linux or desktop assistive technology.
 
-Use a local font file for the browser probe and a different installed face from the trail's Arial for the native registration probe. The font files stay on the development host.
+Use the same unrelated local face for the browser font load and native registration. This pair uses Consolas for that face and Arial for the trail. The instrumented Chromium run separately records the triggering callback. The font files stay on the development host.
 
 ```powershell
-node reference/breadcrumb-intrinsic.mjs "$shared/reference" "$out/browser-mount" --mount "$env:SystemRoot/Fonts/arial.ttf"
-cargo build -j 2 --locked --manifest-path "$out/package/fixture/Cargo.toml" --features mount-font-probe --example breadcrumb-intrinsic
+node reference/breadcrumb-intrinsic.mjs "$shared/reference" "$out/browser-mount" --mount "$env:SystemRoot/Fonts/consola.ttf"
+node reference/breadcrumb-intrinsic.mjs "$shared/reference" "$out/browser-mount-trace" --mount "$env:SystemRoot/Fonts/consola.ttf" --trace-renderer
+cargo build -j 2 --locked --manifest-path "$out/archive/fixture/Cargo.toml" --features mount-font-probe --example breadcrumb-intrinsic
 & "$shared/tools/with-desktop.ps1" -Program "$env:CARGO_TARGET_DIR/debug/examples/breadcrumb-intrinsic.exe" `
   -ArgumentList @("$out/native-windows-mount", '--mount', "$env:SystemRoot/Fonts/consola.ttf")
-node tools/compare-breadcrumb-mount.mjs "$out/browser-mount/mount.json" "$out/native-windows-mount/mount-native.json"
+node tools/compare-breadcrumb-mount.mjs "$out/browser-mount/mount.json" "$out/native-windows-mount/mount-native.json" "$out/browser-mount-trace/mount.json"
 ```
 
 ## Known differences

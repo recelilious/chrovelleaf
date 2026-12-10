@@ -28,8 +28,8 @@ const width = Number(query.get('width') ?? 600);
 const host = document.getElementById('app');
 host.style.width = width + 'px';
 function trail(items) {
-  return <Provider locale={rtl ? 'ar' : 'en-US'} background="base"
-    UNSAFE_style={{'--s2-font-family-sans': 'Arial'}}
+  return <Provider locale={query.get('locale') ?? (rtl ? 'ar' : 'en-US')} background="base"
+    UNSAFE_style={{'--s2-font-family-sans': 'Arial', ...(query.has('locale') ? {direction: rtl ? 'rtl' : 'ltr'} : {})}}
     router={{navigate(value) {record('route', value);}}}>
     {query.has('folder-keys') && <button id="before" style={{position: 'absolute', top: 300}}>Before breadcrumbs</button>}
     <Breadcrumbs aria-label="Location" size={query.get('size') ?? 'M'}
