@@ -1,0 +1,13 @@
+{
+  "modes": ["press", "context", "long-press"],
+  "reopens": ["exiting", "closed"],
+  "keys": {
+    "down-enter": ["ArrowDown", "Enter"],
+    "up-escape": ["ArrowUp", "Escape"],
+    "enter": ["Enter"],
+    "escape": ["Escape"],
+    "tab": ["Tab"],
+    "tab-escape": ["Tab", "Escape"]
+  },
+  "host": ["action", "exit"]
+}

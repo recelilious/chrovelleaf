@@ -212,6 +212,33 @@ function TriggerModes() {
     </Anchor>);
 }
 
+function ReopenFocusMenu() {
+  const mode = params.get('reopen-focus');
+  const trigger = {press: 'press', context: 'contextMenu', 'long-press': 'longPress'}[mode];
+  window.reopenFocusOpen = false;
+  return <>
+    <Anchor x={48} y={48}><ActionButton id="before">Before</ActionButton></Anchor>
+    <Anchor x={174} y={48}>
+      <MenuTrigger trigger={trigger} onOpenChange={open => {
+        window.reopenFocusOpen = open;
+        trace.push(['open', open]);
+      }}>
+        <ActionButton id="reopen-trigger" UNSAFE_style={{width: 120}}>Commands</ActionButton>
+        <Menu onAction={key => {
+          action(key);
+          if (params.get('host-focus') === 'action') document.getElementById('after').focus();
+        }} UNSAFE_style={{width: 180}}>
+          <MenuItem id="alpha">Alpha</MenuItem>
+          <MenuItem id="blocked" isDisabled>Blocked</MenuItem>
+          <MenuItem id="bravo">Bravo</MenuItem>
+          <MenuItem id="charlie">Charlie</MenuItem>
+        </Menu>
+      </MenuTrigger>
+    </Anchor>
+    <Anchor x={326} y={48}><ActionButton id="after">After</ActionButton></Anchor>
+  </>;
+}
+
 function Geometry() {
   const y = geometry === 'top' ? 16 : 378;
   return <>
@@ -270,7 +297,8 @@ function LayoutExamples() {
 createRoot(document.getElementById('app')).render(
   <Provider locale={params.get('option-locale') ?? (params.has('rtl') ? 'ar' : 'en-US')} background="base"
     UNSAFE_style={{width: 640, height: params.has('layout') ? 390 : 470, fontFamily: 'Arial'}}>
-    {params.has('trajectory') ? <Anchor x={Number(params.get('trajectory'))} y={44}><TrajectoryMenu /></Anchor> :
+    {params.has('reopen-focus') ? <ReopenFocusMenu /> :
+      params.has('trajectory') ? <Anchor x={Number(params.get('trajectory'))} y={44}><TrajectoryMenu /></Anchor> :
       params.has('submenu-endpoint') ? <Anchor x={14} y={40}><SubmenuEndpoint /></Anchor> :
       params.has('virtual-rows') ? <Anchor x={24} y={24}><LargeOptions /></Anchor> :
       params.has('async-kind') ? <Anchor x={24} y={24}>

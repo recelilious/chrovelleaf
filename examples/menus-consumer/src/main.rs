@@ -9,6 +9,7 @@ mod menu_motion_routing;
 mod model_work;
 mod nested_menus;
 mod pointer_trajectory;
+mod reopen_focus;
 mod trigger_modes;
 mod verify;
 mod virtual_rows;
@@ -82,6 +83,12 @@ fn main() -> Result<(), slint::PlatformError> {
     }
     if flags.iter().any(|argument| argument == "--motion-routing") {
         return menu_motion_routing::run(
+            directory.expect("artifact directory").into(),
+            flags.iter().any(|argument| argument == "--frameless"),
+        );
+    }
+    if flags.iter().any(|argument| argument == "--reopen-focus") {
+        return reopen_focus::run(
             directory.expect("artifact directory").into(),
             flags.iter().any(|argument| argument == "--frameless"),
         );

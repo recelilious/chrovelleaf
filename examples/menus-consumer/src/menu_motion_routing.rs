@@ -45,7 +45,7 @@ fn label(item: &ItemRc) -> String {
         .map_or_else(String::new, |label| label.to_string())
 }
 
-fn ancestor_opacity(item: &ItemRc) -> f32 {
+pub(crate) fn ancestor_opacity(item: &ItemRc) -> f32 {
     let mut product = 1.;
     let mut current = Some(item.clone());
     while let Some(item) = current {
@@ -60,7 +60,7 @@ fn ancestor_opacity(item: &ItemRc) -> f32 {
     product
 }
 
-fn focus_label(item: &ItemRc) -> String {
+pub(crate) fn focus_label(item: &ItemRc) -> String {
     if let Some(list) = owner(item, |item| item.accessible_role() == AccessibleRole::List) {
         if let Some(delegate) = accessible_focus_delegate_position(&list)
             .and_then(|offset| accessible_descendents(&list).nth(offset))
