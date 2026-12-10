@@ -61,6 +61,13 @@
     "paletteSource": "Application injection through ChrovelleafTheme.system-preferences",
     "roles": {"linkText": "#18afdc", "highlight": "#e66a24", "grayText": "#c54be7"},
     "input": "Slint WindowEvent dispatch plus local UIA or AT-SPI action requests",
+    "wslgHost": "Fedora 44, WSL2 kernel 6.6.114.1, WSLg 1.0.73",
+    "wslgComparisonReportSha256": {
+      "light-ltr-fine": "b46d601d3e7460da0c38b131071e69409f8e86faa4de7b39a10728f1b54c232b",
+      "light-rtl-coarse": "6d561cc89a8e15d71d0f85e343d119709441a738caf26ea4ff8b2083d61521f9",
+      "dark-ltr-fine": "49a94bd4d8f2bd35d2b29e2be338fa4bacc19a6a0a28fae3ecdb78ce073a3fab",
+      "dark-rtl-coarse": "bb91d4f627d984cff9d62826954dbc6ab5d0bd5fbf1495f63a63d072f7f91475"
+    },
     "checks": ["The pre-change archive leaves Link text, underline and focus ink at ordinary colors even with all Link roles present.", "The candidate draws the correct distinct roles, keeps quiet underline policy, and preserves ordinary pixels when forced colors are inactive.", "Removing LinkText, Highlight, or GrayText changes only the affected paint. Fully unavailable roles restore ordinary paint.", "Switching and restoring roles leaves focus, geometry, held Control+Enter and navigation count intact. Release invokes one route with the original modifier and target.", "Ordinary frames and matching LinkButton regions are byte-identical between baseline and candidate."]
   },
   "platforms": {
@@ -85,11 +92,47 @@
       "paletteChangeInvokes": 0,
       "liveHighContrastBeforeAndAfter": false,
       "externalActionsSelfTestPassed": true
+    },
+    "linux-wslg-wayland": {
+      "status": "compared",
+      "dpr": 1,
+      "fixtureRevision": "d9c8fa7376b6befaebab66bb0efecc9429acfcea",
+      "baselineExecutableSha256": "638df9951ab97784def04137384ca41b1a2460c78bac3f2717b64c58bef5698a",
+      "candidateExecutableSha256": "c611726523e4d7d3d4a0ce4d92dcf0100ed629717700e8f91728cccb9b0e07fd",
+      "externalLockSha256": "6786d6d273c6215b5b05562156eb84c7575b215ce0fdf62bc119c6b750c23b38",
+      "provider": "AT-SPI on an isolated bus, Button fallback",
+      "providerSha256": "78ca1504683ede8a71e6e3d8d72ec0ec068e6450a234ab5520952f97586cd5cf",
+      "heldHandleInvokedAfterPaletteChanges": true,
+      "providerRoutes": 2,
+      "providerActionOnlyInvokes": 1,
+      "paletteChangeInvokes": 0,
+      "projectedSocket": "/mnt/wslg/runtime-dir/wayland-0",
+      "frame": "Configured xdg_toplevel and committed wl_shm buffer, with a private runtime socket alias and a frameless test window.",
+      "firstFramedAttempt": "The Wayland client lost its connection with Broken pipe. The successful replay used a frameless fixture and private environment.",
+      "firstFramedAttemptLogSha256": "cc22052168f62d984cc67bab2921a694bc5d555fd6a7ff719d1ca2ccbd4c052e"
+    },
+    "linux-wslg-xwayland": {
+      "status": "compared",
+      "dpr": 1,
+      "baselineExecutableSha256": "be424789bbfbac9b54f0cd29d0b02b353e6d289e900335dc7212a2c074605026",
+      "candidateExecutableSha256": "24c6c991a13990e0560afbc5ec945e5507aaa07f7c37f4f588f13d9e1b79d873",
+      "externalLockSha256": "6786d6d273c6215b5b05562156eb84c7575b215ce0fdf62bc119c6b750c23b38",
+      "provider": "AT-SPI on an isolated bus, Button fallback",
+      "providerSha256": "fae1a23a5e363caf57354f76e7c7db03c008f85507535beae38b8f7813937e03",
+      "priorProviderSha256": "cf17c92bd3a566683c5db745c129c035034c1fa8574d92c941f6a251721c3ce4",
+      "heldHandleInvokedAfterPaletteChanges": true,
+      "providerRoutes": 2,
+      "providerActionOnlyInvokes": 1,
+      "paletteChangeInvokes": 0,
+      "projectedSocket": "/mnt/wslg/.X11-unix/X0",
+      "frame": "The PID-only replay returned Map State: IsViewable for an X11 window whose _NET_WM_PID equaled the packaged fixture process.",
+      "firstMappingAttempt": "The pre-action mapping check did not observe a mapped window. A post-action check found the viewable window owned by the fixture PID.",
+      "firstMappingAttemptLogSha256": "732849c32471983c545094b2cab3fbeceb91d39c35f357adf54151e47933a205"
     }
   },
   "limits": [
     "Chromium temporarily uses CanvasText for the action-only span during a live forced-color transition. The native Link applies the stable LinkText role immediately.",
-    "The browser plain standalone action-only span lacks the default underline. The native Link preserves its existing standalone underline rule.",
+    "The browser plain standalone action-only span lacks the default underline. The native Link preserves its existing standalone underline rule. Issue 378 tracks that difference and the transition paint.",
     "Disabled Link is a native extension, and Slint exposes the native Link as a named Button. No browser parity claim is made for these semantics.",
     "Live forced-color changes, macOS, physical Linux, screen-reader speech and presentation timing were outside the run."
   ]

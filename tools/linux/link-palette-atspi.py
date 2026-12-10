@@ -9,7 +9,7 @@ import tempfile
 import time
 
 import atspi
-from smoke import mapped_x11_window, query, session
+from smoke import mapped_x11_window, session
 
 
 def rule(name, enabled=True):
@@ -62,11 +62,8 @@ if __name__ == "__main__":
             while not mapping and time.monotonic() < deadline:
                 mapping = mapped_x11_window(environment, process.pid)
                 if not mapping:
-                    window = query(environment, "xwininfo", "-name", "Chrovelleaf Link palette")
-                    if "Map State: IsViewable" in window:
-                        mapping = "Chrovelleaf Link palette: IsViewable by title"
-                if not mapping:
                     time.sleep(0.1)
+            assert mapping, "No viewable X11 window owned by the Link palette fixture PID"
             result["mappedWindow"] = mapping
 
     with tempfile.TemporaryDirectory(prefix="link-palette-atspi-") as temp:
