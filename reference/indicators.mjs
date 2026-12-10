@@ -59,6 +59,9 @@ try {
     const page = await context.newPage();
     await page.goto(origin);
     await page.addStyleTag({content: `:root { --s2-font-family-sans: ${JSON.stringify(font)}; }`});
+    if (forced) {
+      await page.addStyleTag({content: '#app > div { margin-block: 4px; }'});
+    }
     await page.getByRole('meter').first().waitFor();
     await page.evaluate(() => {
       const probe = document.createElement('div');
@@ -194,6 +197,11 @@ try {
     const {cases} = report;
     if (forced) {
       const {palette} = report;
+      report.paletteArgument = ['Canvas', 'CanvasText', 'ButtonFace', 'ButtonText'].map(role => {
+        const rgb = /^rgb\((\d+), (\d+), (\d+)\)$/.exec(palette[role]);
+        assert(rgb, `Expected an sRGB system color for ${role}`);
+        return rgb.slice(1).map(channel => Number(channel).toString(16).padStart(2, '0')).join('');
+      }).join(',');
       assert.equal(palette.Background, palette.Canvas);
       for (const [id, controls] of Object.entries(cases)) {
         for (const control of controls) {

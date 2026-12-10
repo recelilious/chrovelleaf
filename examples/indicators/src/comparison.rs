@@ -18,6 +18,33 @@ const CELL_HEIGHT: usize = 92;
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 type Snapshot = SharedPixelBuffer<Rgba8Pixel>;
 
+pub fn parse_palette(input: &str) -> Result<ChrovelleafSystemColors> {
+    let colors: Vec<_> = input
+        .split(',')
+        .map(|hex| {
+            if hex.len() != 6 {
+                return Err("expected six hex digits for each indicator color".into());
+            }
+            let rgb = u32::from_str_radix(hex, 16)?;
+            Ok(slint::Color::from_rgb_u8(
+                (rgb >> 16) as u8,
+                (rgb >> 8) as u8,
+                rgb as u8,
+            ))
+        })
+        .collect::<Result<_>>()?;
+    let [canvas, canvas_text, button_face, button_text] = colors.as_slice() else {
+        return Err("expected Canvas, CanvasText, ButtonFace and ButtonText".into());
+    };
+    Ok(ChrovelleafSystemColors {
+        canvas: *canvas,
+        canvas_text: *canvas_text,
+        button_face: *button_face,
+        button_text: *button_text,
+        ..ChrovelleafSystemColors::default()
+    })
+}
+
 fn advance(ms: u64) {
     mock_elapsed_time(Duration::from_millis(ms));
 }
@@ -83,8 +110,13 @@ pub fn capture_winit(
     font: &str,
     ambient: Option<(&str, f32)>,
     full: bool,
+    palette: Option<ChrovelleafSystemColors>,
 ) -> Result<()> {
-    if !PROFILES.contains(&profile) {
+    if matches!(profile, "forced" | "forced-coarse") {
+        if !full || palette.is_none() {
+            return Err("forced color comparisons require a full-size window and a palette".into());
+        }
+    } else if !PROFILES.contains(&profile) || palette.is_some() {
         return Err(format!("Unknown indicator comparison profile: {profile}").into());
     }
     slint::BackendSelector::new()
@@ -113,7 +145,7 @@ pub fn capture_winit(
                 let window = weak.unwrap();
                 print_font_metrics(&window);
                 let capture = if full {
-                    capture_full(&window, &folder, &profile, &all)
+                    capture_full(&window, &folder, &profile, &all, palette)
                 } else {
                     capture_rows(&window, &folder, &profile)
                 };
@@ -153,6 +185,7 @@ fn capture_full(
     folder: &Path,
     profile: &str,
     all: &[Sample],
+    palette: Option<ChrovelleafSystemColors>,
 ) -> Result<()> {
     let content = window.window().size();
     let scale = window.window().scale_factor();
@@ -160,6 +193,9 @@ fn capture_full(
         "Winit content {}×{} at scale {scale}",
         content.width, content.height
     );
+    if let Some(colors) = &palette {
+        set_palette(window, SystemForcedColorMode::Active, colors.clone());
+    }
     let frames = capture_profile(window, profile, all, MATRIX_COLUMNS)?;
     for frame in &frames {
         assert_eq!(
@@ -176,10 +212,100 @@ fn capture_full(
         x + 208 <= content.width as usize && y + CELL_HEIGHT <= content.height as usize
     }));
     write_frames(folder, profile, &frames)?;
+    if let Some(colors) = palette {
+        capture_palette_changes(window, folder, profile, all, &frames, colors)?;
+    }
     println!(
         "Verified native {profile} profile at {MATRIX_WIDTH}×{MATRIX_HEIGHT} with {} states",
         all.len()
     );
+    Ok(())
+}
+
+fn capture_palette_changes(
+    window: &IndicatorWindow,
+    folder: &Path,
+    profile: &str,
+    all: &[Sample],
+    frames: &[Snapshot],
+    colors: ChrovelleafSystemColors,
+) -> Result<()> {
+    use SystemForcedColorMode::{Active, Inactive, Unknown};
+    let assert_cells = |left: &Snapshot, right: &Snapshot, stage: &str| {
+        for (index, sample) in all.iter().enumerate() {
+            assert!(
+                crop(left, index, MATRIX_COLUMNS) == crop(right, index, MATRIX_COLUMNS),
+                "{} changed during {stage}",
+                sample.name
+            );
+        }
+    };
+    window.set_stop_indeterminate(true);
+    advance(0);
+    window.set_stop_indeterminate(false);
+    advance(0);
+    advance(300);
+    assert_cells(&snapshot(window), &frames[2], "browser palette at 300 ms");
+    set_palette(window, Inactive, ChrovelleafSystemColors::default());
+    let regular = snapshot(window);
+    set_palette(window, Unknown, ChrovelleafSystemColors::default());
+    assert_cells(
+        &snapshot(window),
+        &regular,
+        "unavailable system preferences",
+    );
+    set_palette(window, Active, ChrovelleafSystemColors::default());
+    assert_cells(
+        &snapshot(window),
+        &regular,
+        "active mode with missing palette",
+    );
+    set_palette(window, Inactive, synthetic_palette());
+    assert_cells(
+        &snapshot(window),
+        &regular,
+        "inactive mode with a supplied palette",
+    );
+    set_palette(window, Active, synthetic_palette());
+    let synthetic = snapshot(window);
+    write_ppm(
+        &folder.join(format!("native-{profile}-synthetic-300.ppm")),
+        &synthetic,
+    )?;
+    set_palette(window, Active, colors.clone());
+    assert_cells(
+        &snapshot(window),
+        &frames[2],
+        "restored browser palette at 300 ms",
+    );
+    set_palette(window, Active, synthetic_palette());
+    advance(200);
+    let synthetic = snapshot(window);
+    assert!(window.window().has_active_animations());
+    write_ppm(
+        &folder.join(format!("native-{profile}-synthetic-500.ppm")),
+        &synthetic,
+    )?;
+    set_palette(window, Active, colors);
+    assert_cells(
+        &snapshot(window),
+        &frames[3],
+        "restored browser palette at 500 ms",
+    );
+    set_palette(window, Inactive, ChrovelleafSystemColors::default());
+    let resumed = snapshot(window);
+    for (index, sample) in all
+        .iter()
+        .enumerate()
+        .filter(|(_, sample)| !sample.indeterminate)
+    {
+        assert!(
+            crop(&regular, index, MATRIX_COLUMNS) == crop(&resumed, index, MATRIX_COLUMNS),
+            "{} changed after restoring ordinary colors",
+            sample.name
+        );
+    }
+    println!("Palette replay: checked missing and inactive data, synthetic and browser roles, ordinary restoration and 300 → 500 ms phase");
     Ok(())
 }
 
@@ -223,7 +349,7 @@ fn create_window(
     let window = IndicatorWindow::new()?;
     let theme = window.global::<ChrovelleafTheme>();
     theme.set_dark(profile == "dark");
-    theme.set_coarse_input(profile == "coarse");
+    theme.set_coarse_input(matches!(profile, "coarse" | "forced-coarse"));
     window.invoke_set_system_reduced(profile == "reduced");
     theme.set_font_family(font.into());
     if let Some((family, size)) = ambient {

@@ -55,22 +55,40 @@ def inspect_wrapped(_process, nodes, _rules):
     print(json.dumps({"wrappedLabels": readings}))
 
 
+def inspect_forced(process, nodes, rules):
+    inspect_wrapped(process, nodes, rules)
+    determinate = []
+    for name, description, value in [("Capacity", "7 of 20 GB", 35), ("Indexing", "50%", 50)]:
+        matches = [node for node in nodes if node.get_role().value_nick == "progress-bar"
+                   and node.get_name() == name and node.get_description() == description]
+        if not matches:
+            raise RuntimeError(f"No forced palette {name} with description {description!r}")
+        determinate.extend(progress_value(node, ([0, value, 100], description)) for node in matches)
+    moving = [node for node in nodes if node.get_role().value_nick == "progress-bar"
+              and node.get_name() in ("Indexing", "Transfer") and "indeterminate" in atspi.describe(node)["states"]]
+    if len(moving) != 4:
+        raise RuntimeError("Expected four indeterminate indicators under the active palette")
+    print(json.dumps({"forcedNumeric": determinate, "forcedIndeterminate": [progress_value(node, (None, "")) for node in moving]}))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("protocol", choices=("wayland", "x11"))
     parser.add_argument("executable", type=Path)
-    parser.add_argument("--wrapped-labels", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--wrapped-labels", action="store_true")
+    mode.add_argument("--forced-palette", action="store_true")
     args = parser.parse_args()
     args.client = [str(args.executable)]
     args.activate = None
     with tempfile.TemporaryDirectory(prefix="chrovelleaf-progress-atspi-") as directory:
         runtime = Path(directory)
         args.expected = runtime / "expected.json"
-        if args.wrapped_labels:
-            args.client.append("--wrapped-label-semantics")
+        if args.wrapped_labels or args.forced_palette:
+            args.client.append("--forced-palette-semantics" if args.forced_palette else "--wrapped-label-semantics")
             rules = [{"name": name, "count": count} for name, count in WRAPPED_LABEL_COUNTS.items()]
             rules += [{**rule, "role": "progress-bar", "requiredStates": ["visible", "showing"]} for rule in rules]
-            callback = inspect_wrapped
+            callback = inspect_forced if args.forced_palette else inspect_wrapped
         else:
             args.client.append("--lifecycle-semantics")
             rules = [{"name": BUTTON, "role": "button", "count": 1}]

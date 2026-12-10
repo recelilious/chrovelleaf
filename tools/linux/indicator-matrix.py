@@ -92,7 +92,10 @@ def main():
     parser.add_argument("output", type=Path, help="local directory for captures and logs")
     parser.add_argument("--archive", type=Path, help="build a new external consumer from this crate and run AT-SPI")
     parser.add_argument("--full-size", action="store_true", help="request one continuous winit surface for every case")
+    parser.add_argument("--forced", action="store_true", help="compare the Chromium forced palette and replay native palette changes")
     args = parser.parse_args()
+    if args.forced and not args.full_size:
+        parser.error("--forced requires --full-size")
     protocol = args.protocol
     root = Path(__file__).resolve().parents[2]
     output = args.output.resolve()
@@ -111,8 +114,9 @@ def main():
     run("npm", "ci", "--no-audit", "--no-fund", cwd=ref)
     run("npx", "playwright", "install", "chromium", "--only-shell", cwd=ref)
     font = "Liberation Sans"
-    run("node", ref / "indicators.mjs", browser, font)
-    ambient = json.loads((browser / "reference-indicators.json").read_text())["profiles"]["light"]["ambient"]
+    run("node", ref / "indicators.mjs", browser, font, *(["--forced"] if args.forced else []))
+    profiles = json.loads((browser / "reference-indicators.json").read_text())["profiles"]
+    ambient = next(iter(profiles.values()))["ambient"]
     require(len(ambient["platformFonts"]) == 1, "Expected a single platform font for the Chromium ambient probe")
     fonts = font, ambient["platformFonts"][0]["familyName"], str(ambient["fontSize"])
 
@@ -139,8 +143,9 @@ def main():
         "--no-default-features", "--features", f"{protocol},comparison", cwd=root, env=env)
     executable = target / "debug/chrovelleaf-indicators-example"
 
-    for profile in ("light", "dark", "coarse", "reduced"):
-        trace, contents = capture(executable, protocol, native, profile, fonts, env, args.full_size, x11_viewport)
+    for profile, report in profiles.items():
+        arguments = (*fonts, report["paletteArgument"]) if args.forced else fonts
+        trace, contents = capture(executable, protocol, native, profile, arguments, env, args.full_size, x11_viewport)
         socket = next((line for line in trace.read_text().splitlines()
                        if line.endswith("= 0") and (str(endpoint) in line or str(projected) in line)), None)
         require(socket, f"Missing successful WSLg socket connection for {profile}")
@@ -154,13 +159,16 @@ def main():
         if profile == "light":
             lifecycle = next(line for line in contents.splitlines() if line.startswith("Lifecycle:"))
             print(lifecycle)
+        if args.forced:
+            replay = next(line for line in contents.splitlines() if line.startswith("Palette replay:"))
+            print(replay)
     run("node", ref / "compare-indicators.mjs", native, browser)
     if args.archive:
         with (native / "progress-atspi.jsonl").open("w") as log:
             run("python3", "-B", root / "tools/linux/progress-lifecycle-atspi.py", protocol, executable, stdout=log)
         with (native / "indicator-label-atspi.jsonl").open("w") as log:
-            run("python3", "-B", root / "tools/linux/progress-lifecycle-atspi.py", protocol, executable,
-                "--wrapped-labels", stdout=log)
+            mode = "--forced-palette" if args.forced else "--wrapped-labels"
+            run("python3", "-B", root / "tools/linux/progress-lifecycle-atspi.py", protocol, executable, mode, stdout=log)
 
 
 if __name__ == "__main__":

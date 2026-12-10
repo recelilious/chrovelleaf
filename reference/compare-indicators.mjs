@@ -159,6 +159,98 @@ function scanBar(read, origin, example, trackColor, fillColor, native = false) {
   return {track: track.length, start: track[0], fill: fill.length, fillStart: fill[0], ...vertical};
 }
 
+function scanOutlinedBar(read, [ox, oy], example, trackColor, ink, backdrop, label) {
+  const [x, y, width, height] = example.track;
+  const pixel = (x, y) => read(ox + x, oy + y);
+  const containsInk = (x, y) => distance(pixel(x, y), ink) <= distance(ink, backdrop) * 0.62
+    && distance(pixel(x, y), ink) < distance(pixel(x, y), trackColor) * 1.35;
+  const side = width < example.size[0] - 8;
+  const left = Math.max(-2, Math.floor(x) - (side ? 14 : 2));
+  const right = Math.min(Math.ceil(example.size[0]) + 1, Math.ceil(x + width) + (side ? 14 : 1));
+  const edge = row => {
+    let start = left;
+    let best = {start, length: 0};
+    for (let px = left; px <= right; px++) {
+      if (!containsInk(px, row)) {
+        start = px + 1;
+      } else if (px - start + 1 > best.length) {
+        best = {start, length: px - start + 1};
+      }
+    }
+    return best;
+  };
+  let best;
+  for (let top = Math.floor(y) - 6; top <= Math.ceil(y) + 4; top++) {
+    for (const thickness of new Set([Math.floor(height), Math.ceil(height)])) {
+      const upper = edge(top);
+      const lower = edge(top + thickness + 1);
+      const score = Math.min(upper.length, lower.length);
+      if (!best || score > best.score) best = {upper, lower, score, top, thickness};
+    }
+  }
+  const {upper, lower, score, top, thickness} = best;
+  assert(score >= width - (side ? 14 : 0) - height - 5 && score >= 3, `${label} upper/lower outline: ${score}`);
+  const middle = top + 1 + Math.floor(thickness / 2);
+  // The top and bottom runs end where the rounded caps begin. Search across
+  // the cap width for their exterior sides on the center row.
+  const start = Math.min(upper.start, lower.start);
+  const end = Math.max(upper.start + upper.length, lower.start + lower.length) - 1;
+  const reach = Math.ceil(height / 2) + 1;
+  const edges = Array.from({length: 2 * reach + 1}, (_, i) => i - reach);
+  const first = edges.map(offset => start + offset).find(px => containsInk(px, middle));
+  const last = edges.map(offset => end - offset).find(px => containsInk(px, middle));
+  assert(first !== undefined && last !== undefined && first < last, `${label} missing rounded end outlines`);
+  // Ignore the outline's one exterior pixel; cap antialiasing can share
+  // the adjacent pixel with the foreground.
+  const interior = Array.from({length: last - first - 1}, (_, i) => first + i + 1);
+  const filled = interior.filter(px => near(pixel(px, middle), ink, 45));
+  const track = interior.filter(px => near(pixel(px, middle), trackColor, 14));
+  assert(interior.length - filled.length - track.length <= 6, `${label} unexpected color inside track`);
+  for (const px of [first - 2, last + 2]) {
+    assert(near(pixel(px, middle), backdrop, 14), `${label} fill escaped the rounded track`);
+  }
+  return {track: interior.length, start: first + 1, fill: filled.length, fillStart: filled[0],
+    top: top + 1, thickness, outline: score, face: track.length};
+}
+
+function scanOutlinedCircle(read, [ox, oy], empty, [ex, ey], example, ink, backdrop) {
+  const [diameter] = example.size;
+  const center = diameter / 2;
+  const radius = center - parseFloat(example.stroke) / 2;
+  const contrast = distance(ink, backdrop);
+  const filled = [];
+  for (let i = 0; i < 72; i++) {
+    const angle = i * Math.PI / 36;
+    filled.push([0, -0.32, 0.32].some(offset => {
+      const x = center + (radius + offset) * Math.sin(angle);
+      const y = center - (radius + offset) * Math.cos(angle);
+      const pixel = read(ox + x, oy + y);
+      return distance(pixel, backdrop) - distance(empty(ex + x, ey + y), backdrop) > contrast * 0.27;
+    }));
+  }
+  let outline = 0;
+  let paint = 0;
+  for (let y = 0; y < diameter; y++) {
+    for (let x = 0; x < diameter; x++) {
+      const depth = distance(read(ox + x, oy + y), backdrop) / contrast;
+      if (depth > 0.9) paint++;
+      const radial = Math.hypot(x + 0.5 - center, y + 0.5 - center);
+      if (Math.abs(radial - radius) <= parseFloat(example.stroke) / 2 + 1) outline += depth;
+    }
+  }
+  return {filled, outline, paint};
+}
+
+function omitOutline(read, [ox, oy], band, backdrop) {
+  if (!band) return read;
+  return (x, y) => {
+    const dx = Math.floor(x) - Math.floor(ox);
+    const dy = Math.floor(y) - Math.floor(oy);
+    return dx >= band.start - 1 && dx <= band.start + band.track
+      && dy >= band.top - 1 && dy <= band.top + band.thickness ? backdrop : read(x, y);
+  };
+}
+
 function scanCircle(read, origin, example, trackColor, fillColor, backdrop) {
   const [diameter] = example.size;
   const width = Number.parseFloat(example.stroke);
@@ -192,11 +284,13 @@ function scanCircle(read, origin, example, trackColor, fillColor, backdrop) {
 
 const results = {};
 const states = [];
-for (const [profile, {cases}] of Object.entries(reference.profiles)) {
+for (const [profile, {cases, palette}] of Object.entries(reference.profiles)) {
   if (profileFilter && profile !== profileFilter) continue;
   const summary = {linearSamples: 0, circleSamples: 0, labelsCompared: 0, maxLinearTrackWidthDelta: 0,
     maxLinearFillWidthDelta: 0, maxLinearStrokeDelta: 0, maxLinearVerticalOffset: 0,
     maxCircleStrokeDelta: 0, maxCircleAngularSampleDelta: 0};
+  const emptyBrowser = palette && png(`reference-${profile}-0.png`);
+  const emptyNative = palette && ppm(`native-${profile}-0.ppm`);
   for (const phase of [0, 150, 300, 500, 750, 999, 1000, 1300]) {
     const native = ppm(`native-${profile}-${phase}.ppm`);
     const browser = png(`reference-${profile}-${phase}.png`);
@@ -208,11 +302,17 @@ for (const [profile, {cases}] of Object.entries(reference.profiles)) {
         assert(position, `Missing native case ${id}`);
         const shade = /^(white|auto-dark)$/.test(name) ? 34 : /^(black|auto-light)$/.test(name) ? 238
           : profile === 'dark' ? 17 : 255;
-        const backdrop = [shade, shade, shade];
+        const backdrop = palette ? rendered(palette.Canvas) : [shade, shade, shade];
         const track = rendered(example.trackColor, backdrop);
         const fill = rendered(example.fillColor, track);
         const label = `${profile}/${id}/${phase}ms`;
+        const browserBand = palette && !example.stroke
+          ? scanOutlinedBar(browser, example.origin, example, track, fill, backdrop, `${label}/Chromium`) : null;
+        const nativeBand = palette && !example.stroke
+          ? scanOutlinedBar(native, position, example, track, fill, backdrop, `${label}/native`) : null;
         if (phase === 0) {
+          const browserText = omitOutline(browser, example.origin, browserBand, backdrop);
+          const nativeText = omitOutline(native, position, nativeBand, backdrop);
           for (const [i, text] of example.labels.entries()) {
             const meterValue = i === 1 && ['meter-narrow', 'meter-wrap-rtl'].includes(name);
             const wrappedTop = ['bar-narrow-top', 'bar-wrap2-rtl', 'bar-wrap3-top', 'bar-wrap3-rtl'].includes(name);
@@ -220,14 +320,14 @@ for (const [profile, {cases}] of Object.entries(reference.profiles)) {
             const clippedLabel = i === 0 && name === 'bar-long-token';
             const wrapProbe = meterValue || narrowBarLabel;
             const browserBottom = wrapProbe ? Math.ceil(text.rect[1] + text.rect[3]) : undefined;
-            const a = labelInk(browser, example.origin, text, backdrop, browserBottom);
+            const a = labelInk(browserText, example.origin, text, backdrop, browserBottom);
             const nativeBottom = wrapProbe ? 91 : clippedLabel ? Math.floor(example.track[1]) - 1 : undefined;
-            const b = labelInk(native, position, text, backdrop, nativeBottom);
+            const b = labelInk(nativeText, position, text, backdrop, nativeBottom);
             assert(a.ink >= 3 && b.ink >= 3, `${label} missing label ink for ${text.text}: ${a.ink}/${b.ink}`);
             if (wrapProbe) {
               assert.equal(b.lines, text.lines, `${label} narrow text lines for ${text.text}`);
             }
-            if (narrowBarLabel && wrappedTop) {
+            if (narrowBarLabel && wrappedTop && !palette) {
               const browserLines = a.runs.filter(run => run[3] - run[1] >= 3);
               const nativeLines = b.runs.filter(run => run[3] - run[1] >= 3);
               assert.equal(browserLines.length, text.lines, `${label} Chromium text rows`);
@@ -244,7 +344,7 @@ for (const [profile, {cases}] of Object.entries(reference.profiles)) {
               assert.equal(b.lines, 1, `${label} keeps the native label on one line`);
               const gapWidth = example.labels[1].rect[0] - columnEnd;
               const gap = {...text, rect: [columnEnd + 8, 0, gapWidth - 10, text.rect[3]]};
-              assert.equal(labelInk(native, position, gap, backdrop, nativeBottom).ink, 0,
+              assert.equal(labelInk(nativeText, position, gap, backdrop, nativeBottom).ink, 0,
                 `${label} keeps native text out of the column gap`);
             }
             const baselineCase = wrappedTop || ['bar-S', 'bar-M', 'bar-L', 'bar-XL', 'bar-side',
@@ -273,7 +373,27 @@ for (const [profile, {cases}] of Object.entries(reference.profiles)) {
           }
         }
 
-        if (example.stroke) {
+        if (palette && example.stroke) {
+          const zero = Object.keys(cases).find(key => /^circle-[SML]-0$/.test(key)
+            && cases[key][0].size[0] === example.size[0]);
+          assert(zero, `${label} missing empty circle of the same size`);
+          const a = scanOutlinedCircle(browser, example.origin, emptyBrowser, cases[zero][0].origin, example, fill, backdrop);
+          const b = scanOutlinedCircle(native, position, emptyNative, origins.get(zero), example, fill, backdrop);
+          const mismatch = a.filled.filter((hit, i) => hit !== b.filled[i]).length;
+          const outline = Math.abs(a.outline - b.outline) / (Math.PI * (example.size[0] - parseFloat(example.stroke)));
+          assert(a.outline > example.size[0] && b.outline > example.size[0], `${label} missing painted circle outline`);
+          assert(outline <= 0.25 && mismatch <= 7,
+            `${label} outlined circle coverage and angular delta: ${outline.toFixed(2)}/${mismatch}`);
+          if (example.value === '0' || example.value === '100') {
+            const expected = example.value === '0' ? 0 : 70;
+            assert(a.filled.filter(Boolean).length >= expected && b.filled.filter(Boolean).length >= expected,
+              `${label} endpoint coverage`);
+          }
+          summary.circleSamples++;
+          summary.maxCircleAngularSampleDelta = Math.max(summary.maxCircleAngularSampleDelta, mismatch);
+          summary.maxCircleOutlineInkDelta = Math.max(summary.maxCircleOutlineInkDelta ?? 0, +outline.toFixed(2));
+          states.push({profile, id, phase, angularMismatch: mismatch, chromiumOutlineInk: a.outline, nativeOutlineInk: b.outline});
+        } else if (example.stroke) {
           const a = scanCircle(browser, example.origin, example, track, fill, backdrop);
           const b = scanCircle(native, position, example, track, fill, backdrop);
           const mismatch = a.filled.filter((hit, i) => hit !== b.filled[i]).length;
@@ -286,8 +406,8 @@ for (const [profile, {cases}] of Object.entries(reference.profiles)) {
           assert(a.coverage >= 70 && b.coverage >= 70, `${label} circle track coverage: ${a.coverage} vs ${b.coverage}`);
           assert(mismatch <= 7 && stroke <= 2, `${label} circle angular/stroke delta: ${mismatch}/${stroke}`);
         } else {
-          const a = scanBar(browser, example.origin, example, track, fill);
-          const b = scanBar(native, position, example, track, fill, true);
+          const a = browserBand ?? scanBar(browser, example.origin, example, track, fill);
+          const b = nativeBand ?? scanBar(native, position, example, track, fill, true);
           const trackDelta = Math.abs(a.track - b.track);
           const fillDelta = Math.abs(a.fill - b.fill);
           const strokeDelta = Math.abs(a.thickness - b.thickness);
