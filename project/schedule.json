@@ -353,7 +353,7 @@
       "title": "Audit licenses, platform coverage and clean downstream distribution",
       "owner": "root",
       "branch": "codex/bundle-guide-links",
-      "pr": null,
+      "pr": 409,
       "needs": [
         "families",
         "linux",
@@ -395,7 +395,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Audit packaged sources and third-party material, validate a standalone consumer on all target platforms, record known differences and release readiness.",
-      "resume": "Keep release bundle links usable outside the repository. Resolve local guide links at the tooling revision and reject missing files and headings during assembly."
+      "resume": "PR 409 verified Adobe credits and pinned guide links in both bundles, byte-identical across Windows and Fedora using 5bff9c5 tools and 74803fd sources. Rebuild for the next candidate. Finish signed host runs and keep macOS and physical Linux desktop checks open."
     },
     {
       "id": "press",
