@@ -6,6 +6,7 @@ import {tmpdir} from 'node:os';
 import {basename, dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {parseArgs} from 'node:util';
+import {bundleGuide} from './bundle-guide.mjs';
 import {cachedRegistryArchives, prepareSources, registrySources} from './sources.mjs';
 import {bundledCrate, bundledFiles, bundleName, digest, format, treeDigest} from './workspace.mjs';
 
@@ -47,16 +48,18 @@ try {
     let source;
     if (file === bundledCrate) source = sourceBytes;
     else if (file === 'source-audit.json') source = audit;
-    else if (file.startsWith('licenses/slint/')) {
+    else if (file === 'README.md') {
+      source = Buffer.from(bundleGuide(toolRevision, path => git(root, ['show', toolRevision + ':' + path]).toString('utf8')));
+    } else if (file.startsWith('licenses/slint/')) {
       source = readFileSync(join(prepared, 'vendor', compiler, 'LICENSES', basename(file)));
     } else {
-      source = git(root, ['show', `${toolRevision}:${file === 'README.md' ? 'docs/extended-workspace.md' : file}`]);
+      source = git(root, ['show', toolRevision + ':' + file]);
     }
     mkdirSync(dirname(path), {recursive: true});
     writeFileSync(path, source);
     return [file, digest(source)];
   }));
-  const manifest = {format, sourceRevision, preparedSha256: treeDigest(prepared), sources, files,
+  const manifest = {format, sourceRevision, toolRevision, preparedSha256: treeDigest(prepared), sources, files,
     ...(dividerPlacement ? {dividerPlacement: true} : {})};
   writeFileSync(join(bundle, 'bundle.json'), JSON.stringify(manifest, null, 2) + '\n');
   const packed = join(scratch, bundleName);
