@@ -493,13 +493,13 @@ Run the example with `cargo run --locked --manifest-path examples/menus-consumer
 
 ### Menu layout, motion and physical touch
 
-**Recorded evidence** At M and scale 1, nested Slint layouts and positioned menu hosts matched the locked Picker and ComboBox geometry. Windows and both WSLg clients each passed six animated and eight reduced-motion paths at four submenu placements. Entering rows accepted input, exiting rows rejected it and a reversed exit preserved the focused child. After an animated command, focus returned to the trigger once the menu disappeared.
+**Recorded evidence** At M and scale 1, nested layouts and positioned hosts matched Picker and ComboBox geometry. Windows and both WSLg clients each passed 24 animated and 32 reduced-motion submenu paths. Each client also ran 66 root menu traces. Reopening an ordinary or context menu during exit leaves no active row. Tab restores the previous row, and hovering or clicking a row resumes input. Closing preserves a successful transfer of focus to the host.
 
-When a pointer reopened the root during exit, native focus moved to the first item and Chromium focused the document body. The first sample of restored trigger focus arrived earlier on native clients. Physical touch and pen input, the native touch tray, context and long-press animation, and outside-click routing remain open.
+During interrupted reopening, the native panel owns focus while Chromium focuses the document body. From a fresh menu, native Tab continues to the next host control while Chromium retains focus. Chromium can block focus changes inside the action callback. The native trigger regained focus earlier in the sampled animated runs. Reverse Tab during recovery, system shortcuts, physical touch and pen input, the touch tray and outside-click routing need more coverage.
 
-**Reproduce** Exercise physical touch hold and cancellation, outside presses, deep pointer traversal and interrupted transitions across sizes, scales, rich slots and long labels.
+**Reproduce** Compare Tab in both directions, focus held across shortcuts and outside presses, physical hold and cancellation, and deep pointer traversal across sizes, scales, rich slots and long labels.
 
-**Areas** visual, input, motion. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](menus-verification.md#animated-submenu-routing-comparison) · [#33](https://github.com/recelilious/chrovelleaf/issues/33)
+**Areas** visual, input, motion. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](menus-verification.md#root-menu-reopening-and-focus-ownership) · [#33](https://github.com/recelilious/chrovelleaf/issues/33)
 
 ### Editable menu loading and long result lists
 

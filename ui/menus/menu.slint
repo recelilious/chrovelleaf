@@ -88,6 +88,9 @@ export component Menu inherits MenuStyle {
     private property <string> search-prefix;
     private property <bool> search-active;
     private property <bool> scrolling-under-pointer;
+    private property <bool> awaiting-reopen-input;
+    private property <string> reopen-row;
+    private property <bool> reopen-tab-down;
 
     accessible-role: AccessibleRole.list;
     accessible-label: root.accessible-name;
@@ -137,6 +140,7 @@ export component Menu inherits MenuStyle {
     }
 
     public function take-focus(key: string, move: MenuMovement, keyboard: bool) {
+        root.awaiting-reopen-input = false;
         root.keyboard-focus = keyboard;
         root.focused-key = MenuLogic.navigate(root.displayed, key, move, "", root.wrap-navigation);
         if (!root.virtual-focus && root.interactive) { scope.focus(); }
@@ -148,9 +152,16 @@ export component Menu inherits MenuStyle {
     }
 
     public function focus-panel(keyboard: bool) {
+        root.awaiting-reopen-input = false;
         root.keyboard-focus = keyboard;
         root.focused-key = "";
         if (!root.virtual-focus && root.interactive) { scope.focus(); }
+    }
+
+    public function focus-interrupted-panel(key: string) {
+        root.focus-panel(false);
+        root.reopen-row = key;
+        root.awaiting-reopen-input = true;
     }
 
     public function clear-highlight() { root.focused-key = ""; }
@@ -164,6 +175,7 @@ export component Menu inherits MenuStyle {
         if (index < 0 || !root.interactive) { return; }
         let row = root.displayed[index];
         if (!row.enabled || row.kind == MenuRowKind.section) { return; }
+        root.awaiting-reopen-input = false;
         root.focused-key = key;
         if (row.kind == MenuRowKind.submenu || row.kind == MenuRowKind.unavailable) {
             root.branch-requested(key, keyboard-key != "");
@@ -183,6 +195,7 @@ export component Menu inherits MenuStyle {
     function hover-row(index: int) {
         let row = root.displayed[index];
         if (!root.interactive || root.pointer-protected || !row.enabled || row.kind == MenuRowKind.section) { return; }
+        root.awaiting-reopen-input = false;
         root.keyboard-focus = false;
         root.focused-key = row.key;
         if (root.cascade-pointer) { scope.focus(); }
@@ -228,7 +241,13 @@ export component Menu inherits MenuStyle {
         if (root.interactive && root.keyboard-focus && root.focused-key != "") { root.reveal-focused(); }
     }
     changed scroll-range => { list.content-y = clamp(list.content-y, -root.scroll-range, 0px); }
-    changed interactive => { if (root.option-section-gaps && !root.interactive) { list.content-y = 0px; } }
+    changed interactive => {
+        if (!root.interactive) {
+            root.awaiting-reopen-input = false;
+            root.reopen-tab-down = false;
+            if (root.option-section-gaps) { list.content-y = 0px; }
+        }
+    }
 
     Timer {
         interval: 1ms;
@@ -256,11 +275,24 @@ export component Menu inherits MenuStyle {
             root.armed-key = "";
             root.armed-row = "";
             root.search-active = false;
+            root.reopen-tab-down = false;
             if (root.hold-focus && !root.interactive) { root.held-focus-lost(); }
         }
 
         key-pressed(event) => {
-            if (!root.interactive || event.modifiers.alt || event.modifiers.control || event.modifiers.meta) { return reject; }
+            if (!root.interactive) { return reject; }
+            if (root.reopen-tab-down && event.text == Key.Tab) { return accept; }
+            if (root.awaiting-reopen-input) {
+                // Keep key dispatch in the popup while the interrupted focus path waits for Tab or a row hit.
+                if (event.text == Key.Tab && !event.repeat && !event.modifiers.alt
+                    && !event.modifiers.control && !event.modifiers.meta && !event.modifiers.shift) {
+                    root.reopen-tab-down = true;
+                    if (root.reopen-row == "") { root.focus-panel(true); }
+                    else { root.take-focus(root.reopen-row, MenuMovement.keep, true); }
+                }
+                return accept;
+            }
+            if (event.modifiers.alt || event.modifiers.control || event.modifiers.meta) { return reject; }
             root.keyboard-used();
             if (event.text == Key.DownArrow || event.text == Key.UpArrow) {
                 root.move-focus(event.text == Key.DownArrow ? MenuMovement.next : MenuMovement.previous);
@@ -293,6 +325,11 @@ export component Menu inherits MenuStyle {
         }
 
         key-released(event) => {
+            if (root.reopen-tab-down && event.text == Key.Tab) {
+                root.reopen-tab-down = false;
+                return accept;
+            }
+            if (root.awaiting-reopen-input) { return accept; }
             if (root.interactive && event.text == root.armed-key) {
                 let key = root.armed-row;
                 root.armed-key = "";

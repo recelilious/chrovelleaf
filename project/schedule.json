@@ -687,10 +687,10 @@
       "acceptance": "Open/close, disabled item skipping, nested keyboard navigation, popover layout, filtering, IME and focus restoration.",
       "issue": 33,
       "owner": "menus",
-      "branch": "codex/menu-motion-routing",
+      "branch": "codex/menu-reopen-focus",
       "status": "implemented-with-gaps",
-      "pr": 408,
-      "resume": "PR 408 verified 24 animated and 32 reduced-motion paths on each of Windows and both WSLg clients. Investigate pointer reopening focus, restoration timing, context and long-press animation, physical touch and pen input."
+      "pr": 414,
+      "resume": "PR 414 verified 66 root menu cases, 24 animated paths and 32 reduced-motion paths per Windows and WSLg client. Resolve fresh Tab and callback focus differences. Check reverse Tab, system shortcuts, physical touch and pen input."
     },
     {
       "id": "navigation",
