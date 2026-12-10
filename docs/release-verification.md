@@ -14,7 +14,9 @@ The [development revision](https://github.com/recelilious/chrovelleaf/tree/ebcbc
 
 The [retained stock check](#run-a-retained-stock-build) used a separate Cargo application with registry Slint 1.19.1. Windows, WSLg Wayland and WSLg XWayland produced the same lockfile and ordered page log. Each native application mounted 136 components, checked the Collection row and exited after rendering all 20 pages. Two Windows processes ran the same executable. Substituting the valid crate from `74803fd` failed before launch. Wayland acknowledged a committed frame and XWayland reported a viewable window.
 
-Both extended profiles passed the Windows workspace tests. These results cover the recorded clients and leave physical Linux and macOS desktop validation open.
+Both extended profiles passed the Windows workspace tests. The stock build, the extended build and the extended build with software Divider placement rendered the same 20 pages on Windows and both WSLg clients. Fedora also ran all three profiles on isolated Weston 15.0.1 (headless, Pixman) and X.Org Xvfb 21.1.26 displays. All six runs produced the expected page sequence and exited successfully.
+
+Fedora compared all 173 extracted files with the retained crate before running locked, offline Cargo checks for Intel and Apple Silicon macOS. The public API example, native preferences example and library with all features passed on both targets. These checks cover compilation only. Physical Linux and macOS desktop validation remains open.
 
 ## Integrated archive at 055c014
 
@@ -395,6 +397,11 @@ for backend in wayland x11; do
     "$outside/build-$backend" "$outside/live-$backend" "$backend" || exit 1
 done
 ```
+
+The retained build requires a clean Git revision in `.cargo_vcs_info.json`.
+If Cargo omitted it, package from a clean checkout that the build host's
+Git and Cargo can both read. The general inventory audit also accepts
+source exports without Git metadata.
 
 The build audits a private copy of the archive and checks the staged
 application's build and runtime dependencies. Both must resolve to the
