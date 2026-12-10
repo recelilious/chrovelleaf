@@ -67,7 +67,7 @@ try {
     $rawOffscreen = $select.GetCurrentPropertyValue($automation::IsOffscreenProperty, $true)
     $ordinary = @{
         offscreen = $select.Current.IsOffscreen
-        offscreenExplicit = if ($rawOffscreen -ne $automation::NotSupported) { [bool]$rawOffscreen }
+        offscreenExplicit = if ($rawOffscreen -is [bool]) { $rawOffscreen }
     }
     (Get-Invoke $select).Invoke()
     $null = Wait-Element 'Collection bar open'

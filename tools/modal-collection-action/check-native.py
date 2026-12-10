@@ -195,10 +195,10 @@ def exercise(process, directory, provider, profile, require_offscreen):
         assert actual and actual["copies"] == baseline, (label, baseline, actual)
         return actual
 
-    def set_selection(selected):
-        pending = directory / "selection-request.tmp"
-        pending.write_text("select" if selected else "clear", encoding="ascii")
-        pending.replace(directory / "selection-request")
+    def request_fixture(operation):
+        pending = directory / "fixture-request.tmp"
+        pending.write_text(operation, encoding="ascii")
+        pending.replace(directory / "fixture-request")
 
     wait("host window", lambda: provider.window(HOST))
     wait("sibling window", lambda: provider.window(SIBLING))
@@ -210,13 +210,24 @@ def exercise(process, directory, provider, profile, require_offscreen):
         app("selected toolbar before clipping", lambda data: data["shown"])
         node(COPY, "before-clipping")
         assert provider.request("before-clipping", "focus") is True
+        focus_source = "provider"
+        if provider.name == "AT-SPI":
+            try:
+                wait("initial provider focus on Copy", lambda: (item := provider.lookup(COPY)) and item["focused"],
+                     timeout=1)
+            except RuntimeError:
+                assert process.poll() is None
+                request_fixture("focus-copy")
+                focus_source = "directed Tab"
         focus(COPY)
         visible = toolbar(details=True)
         assert set(visible) == {COPY, CLEAR, COUNT} and not any(
             item["offscreen"] for item in visible.values()), visible
         ordinary = provider.lookup(OPEN, details=True)
         assert ordinary and not ordinary["offscreen"], ordinary
-        set_selection(False)
+        if provider.name == "UI Automation":
+            assert ordinary["offscreenExplicit"] is None, ordinary
+        request_fixture("clear")
         sample = app("clipped toolbar", lambda data: data["presented"] and not data["shown"]
                      and data["exitMs"] >= 150 * SLOWDOWN)
         clipped = toolbar(details=True)
@@ -228,11 +239,13 @@ def exercise(process, directory, provider, profile, require_offscreen):
             assert item["bounds"]["y"] > visible[name]["bounds"]["y"], (name, item)
             if "states" in item:
                 assert "visible" in item["states"], (name, item)
+            else:
+                assert item["offscreenExplicit"] is True, (name, item)
         assert clipped[COPY]["focused"], clipped
         for name in (COPY, CLEAR):
             assert all(clipped[name][field] for field in ("enabled", "focusable", "invoke")), clipped
         assert ordinary == provider.lookup(OPEN, details=True), ordinary
-        set_selection(True)
+        request_fixture("select")
         app("reversal accepted", lambda data: data["shown"] and data["presented"])
 
         def reentered():
@@ -248,7 +261,7 @@ def exercise(process, directory, provider, profile, require_offscreen):
             return current and all(item["bounds"] == visible[name]["bounds"] for name, item in current.items())
 
         wait("reversal settled at the original bounds", at_original_bounds, timeout=35)
-        clipping = {"before": visible, "at": clipped, "exitMs": sample["exitMs"],
+        clipping = {"before": visible, "at": clipped, "exitMs": sample["exitMs"], "focusSource": focus_source,
                     "ordinaryButton": ordinary, "afterReversal": reversed_nodes}
     profiles = {}
     for after_removal in (False, True):

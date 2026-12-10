@@ -81,7 +81,7 @@ function Invoke-Request($Request) {
         $result.focusable = $node.Current.IsKeyboardFocusable
         if (!$Browser) {
             $rawOffscreen = $node.GetCurrentPropertyValue($uia::IsOffscreenProperty, $true)
-            $result.offscreenExplicit = if ($rawOffscreen -ne $uia::NotSupported) { [bool]$rawOffscreen }
+            $result.offscreenExplicit = if ($rawOffscreen -is [bool]) { $rawOffscreen }
         }
         $result.bounds = if (!$bounds.IsEmpty) {
             @{ x = $bounds.X; y = $bounds.Y; width = $bounds.Width; height = $bounds.Height }
