@@ -4,6 +4,14 @@ use crate::{
     trigger_modes::{key, pointer, pointer_move, wait},
     MenuLogic, MenuRow, MenuRowKind, NestedMenuWindow, OverlayAnchor,
 };
+use i_slint_core::{
+    accessibility::{
+        accessible_descendents, accessible_focus_delegate_position, AccessibleStringProperty,
+    },
+    item_tree::{visit_items, ItemRc, ItemVisitorResult, TraversalOrder},
+    items::AccessibleRole,
+    window::WindowInner,
+};
 use serde_json::{json, Value};
 use slint::{
     platform::{Key, PointerEventButton},
@@ -62,6 +70,31 @@ fn click(window: &Window, (x, y): Point) {
 
 fn rect(bounds: &OverlayAnchor) -> Value {
     json!({"x":bounds.x,"y":bounds.y,"width":bounds.width,"height":bounds.height})
+}
+
+fn focused_label(window: &Window) -> String {
+    let tree = WindowInner::from_pub(window).component();
+    let mut label = String::new();
+    visit_items(
+        &tree,
+        TraversalOrder::BackToFront,
+        |tree, _, index, _| {
+            let item = ItemRc::new(tree.clone(), index);
+            if item.accessible_role() == AccessibleRole::List && item.is_visible() {
+                if let Some(position) = accessible_focus_delegate_position(&item) {
+                    if let Some(node) = accessible_descendents(&item).nth(position) {
+                        label = node
+                            .accessible_string_property(AccessibleStringProperty::Label)
+                            .map_or_else(String::new, |name| name.to_string());
+                        return ItemVisitorResult::Abort;
+                    }
+                }
+            }
+            ItemVisitorResult::Continue(())
+        },
+        (),
+    );
+    label
 }
 
 async fn scenario(ui: &NestedMenuWindow, x: f32, steps: &[Value]) -> Value {
@@ -161,7 +194,8 @@ async fn scenario(ui: &NestedMenuWindow, x: f32, steps: &[Value]) -> Value {
             ]
         };
         trace.push(
-            json!({"step":step,"branch":branch,"focus":ui.get_focused_key().as_str(),
+            json!({"step":step,"branch":branch,"focusedLabel":focused_label(window),
+            "focus":ui.get_focused_key().as_str(),
             "triggerFocused":ui.get_trigger_focused(),"actions":actions}),
         );
     }
