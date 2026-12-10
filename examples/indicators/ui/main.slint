@@ -33,6 +33,7 @@ export component IndicatorWindow inherits Window {
     in property <bool> lifecycle;
     in property <bool> compact;
     in property <bool> row-matrix;
+    in property <bool> frameless;
     out property <bool> after-focused: after.has-focus;
     public function focus-before() { before.focus(); }
     public function set-system-reduced(reduce: bool) {
@@ -47,7 +48,7 @@ export component IndicatorWindow inherits Window {
     private property <int> columns: row-matrix ? 3 : 4;
     width: compact || row-matrix ? 656px : 872px;
     height: compact || row-matrix ? 162px : 1264px;
-    no-frame: row-matrix;
+    no-frame: row-matrix || frameless;
     title: "Chrovelleaf indicator examples";
     background: ChrovelleafTheme.dark ? #111 : #fff;
 

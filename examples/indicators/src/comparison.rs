@@ -59,7 +59,7 @@ pub fn capture(folder: &Path) -> Result<()> {
     let all = samples();
     write_origins(folder, &all, MATRIX_COLUMNS)?;
     for profile in PROFILES {
-        let window = create_window(profile, "Segoe UI", &all, false)?;
+        let window = create_window(profile, "Segoe UI", &all, false, false)?;
         let frames = capture_profile(&window, profile, &all, MATRIX_COLUMNS)?;
         write_frames(folder, profile, &frames)?;
         window.hide()?;
@@ -68,7 +68,7 @@ pub fn capture(folder: &Path) -> Result<()> {
     Ok(())
 }
 
-pub fn capture_winit(folder: &Path, profile: &str, font: &str) -> Result<()> {
+pub fn capture_winit(folder: &Path, profile: &str, font: &str, full: bool) -> Result<()> {
     if !PROFILES.contains(&profile) {
         return Err(format!("Unknown indicator comparison profile: {profile}").into());
     }
@@ -78,7 +78,13 @@ pub fn capture_winit(folder: &Path, profile: &str, font: &str) -> Result<()> {
         .select()?;
     let all = samples();
     write_origins(folder, &all, MATRIX_COLUMNS)?;
-    let window = create_window(profile, font, &all[..ROW_SIZE], true)?;
+    let initial = if full { &all } else { &all[..ROW_SIZE] };
+    println!(
+        "Requesting {} frameless winit logical pixels for PID {}",
+        if full { "872×1264" } else { "656×162" },
+        std::process::id()
+    );
+    let window = create_window(profile, font, initial, !full, true)?;
     let weak = window.as_weak();
     let folder = folder.to_owned();
     let profile = profile.to_owned();
@@ -90,7 +96,12 @@ pub fn capture_winit(folder: &Path, profile: &str, font: &str) -> Result<()> {
         slint::Timer::single_shot(Duration::from_secs(1), move || {
             slint::invoke_from_event_loop(move || {
                 let window = weak.unwrap();
-                let outcome = capture_rows(&window, &folder, &profile).and_then(|()| {
+                let capture = if full {
+                    capture_full(&window, &folder, &profile, &all)
+                } else {
+                    capture_rows(&window, &folder, &profile)
+                };
+                let outcome = capture.and_then(|()| {
                     window.hide()?;
                     Ok(())
                 });
@@ -106,6 +117,41 @@ pub fn capture_winit(folder: &Path, profile: &str, font: &str) -> Result<()> {
         .unwrap()
         .take()
         .ok_or("winit comparison did not finish")??;
+    Ok(())
+}
+
+fn capture_full(
+    window: &IndicatorWindow,
+    folder: &Path,
+    profile: &str,
+    all: &[Sample],
+) -> Result<()> {
+    let content = window.window().size();
+    let scale = window.window().scale_factor();
+    println!(
+        "Winit content {}×{} at scale {scale}",
+        content.width, content.height
+    );
+    let frames = capture_profile(window, profile, all, MATRIX_COLUMNS)?;
+    for frame in &frames {
+        assert_eq!(
+            (frame.width(), frame.height()),
+            (content.width, content.height)
+        );
+        assert_eq!(
+            (frame.width(), frame.height()),
+            (MATRIX_WIDTH, MATRIX_HEIGHT)
+        );
+    }
+    assert!((0..all.len()).all(|index| {
+        let (x, y) = origin(index, MATRIX_COLUMNS);
+        x + 208 <= content.width as usize && y + 80 <= content.height as usize
+    }));
+    write_frames(folder, profile, &frames)?;
+    println!(
+        "Verified native {profile} profile at {MATRIX_WIDTH}×{MATRIX_HEIGHT} with {} states",
+        all.len()
+    );
     Ok(())
 }
 
@@ -143,6 +189,7 @@ fn create_window(
     font: &str,
     all: &[Sample],
     row_matrix: bool,
+    frameless: bool,
 ) -> Result<IndicatorWindow> {
     let window = IndicatorWindow::new()?;
     let theme = window.global::<ChrovelleafTheme>();
@@ -151,6 +198,7 @@ fn create_window(
     window.invoke_set_system_reduced(profile == "reduced");
     theme.set_font_family(font.into());
     window.set_row_matrix(row_matrix);
+    window.set_frameless(frameless);
     window.set_samples(Rc::new(slint::VecModel::from(all.to_vec())).into());
     window.show()?;
     Ok(window)

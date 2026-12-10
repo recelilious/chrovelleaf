@@ -9,6 +9,8 @@ const referenceFolder = process.argv[3] ?? folder;
 const file = name => readFileSync(join(folder, name));
 const referenceFile = name => readFileSync(join(referenceFolder, name));
 const reference = JSON.parse(referenceFile('reference-indicators.json'));
+const profileFilter = process.argv[4];
+if (profileFilter) assert(Object.hasOwn(reference.profiles, profileFilter), `Unknown profile ${profileFilter}`);
 const origins = new Map(file('native-origins.tsv').toString().trim().split(/\r?\n/).map(line => {
   const [id, x, y] = line.split('\t');
   return [id, [Number(x), Number(y)]];
@@ -23,6 +25,9 @@ function pixels(data, width, channels) {
 
 function png(name) {
   const image = PNG.sync.read(referenceFile(name));
+  if (reference.viewport) {
+    assert.deepEqual([image.width, image.height], [reference.viewport.width, reference.viewport.height]);
+  }
   return pixels(image.data, image.width, 4);
 }
 
@@ -30,7 +35,13 @@ function ppm(name) {
   const bytes = file(name);
   const header = /^P6\n(\d+) (\d+)\n255\n/.exec(bytes.subarray(0, 100).toString('ascii'));
   assert(header);
-  return pixels(bytes.subarray(header[0].length), Number(header[1]), 3);
+  const width = Number(header[1]);
+  const height = Number(header[2]);
+  assert.equal(bytes.length, header[0].length + width * height * 3, 'Complete PPM viewport');
+  for (const [x, y] of origins.values()) {
+    assert(x >= 0 && y >= 0 && x + 208 <= width && y + 80 <= height, 'Case is inside the captured viewport');
+  }
+  return pixels(bytes.subarray(header[0].length), width, 3);
 }
 
 function blend(color, base, alpha) {
@@ -49,27 +60,50 @@ function rendered(css, base) {
 const distance = (a, b) => Math.max(...a.map((channel, i) => Math.abs(channel - b[i])));
 const near = (pixel, color, tolerance) => distance(pixel, color) <= tolerance;
 
-function labelInk(read, [ox, oy], label, backdrop, wrapProbe = false) {
+function labelInk(read, [ox, oy], label, backdrop, inspectHeight) {
   const [x, y, width, height] = label.rect;
   const fontLine = /\/ ([\d.]+)px/.exec(label.font);
   const color = rendered(label.color, backdrop);
   const line = fontLine ? Number(fontLine[1]) : height;
   let ink = 0;
   let lines = 0;
+  let left = Infinity;
+  let right = -1;
+  let top = Infinity;
+  let bottomInk = -1;
+  const runs = [];
   let lastPaintedRow = -10;
-  const bottom = wrapProbe ? 79 : Math.ceil(y + Math.min(height, line));
+  const bottom = inspectHeight ?? Math.ceil(y + Math.min(height, line));
   for (let py = Math.max(0, Math.floor(y) - 2); py < bottom; py++) {
     let rowInk = 0;
+    let rowLeft = Infinity;
+    let rowRight = -1;
     for (let px = Math.max(0, Math.floor(x) - 5); px < Math.ceil(x + width); px++) {
-      if (near(read(ox + px, oy + py), color, 42)) rowInk++;
+      if (near(read(ox + px, oy + py), color, 42)) {
+        rowInk++;
+        left = Math.min(left, px);
+        right = Math.max(right, px);
+        top = Math.min(top, py);
+        bottomInk = py;
+        rowLeft = Math.min(rowLeft, px);
+        rowRight = Math.max(rowRight, px);
+      }
     }
     ink += rowInk;
     if (rowInk >= 2) {
-      if (py - lastPaintedRow > 4) lines++;
+      if (py - lastPaintedRow > 4) {
+        lines++;
+        runs.push([rowLeft, py, rowRight, py]);
+      } else {
+        const run = runs.at(-1);
+        run[0] = Math.min(run[0], rowLeft);
+        run[2] = Math.max(run[2], rowRight);
+        run[3] = py;
+      }
       lastPaintedRow = py;
     }
   }
-  return {ink, lines};
+  return {ink, lines, bounds: ink ? [left, top, right, bottomInk] : null, runs};
 }
 
 function scanBar(read, origin, example, trackColor, fillColor, native = false) {
@@ -97,7 +131,7 @@ function scanBar(read, origin, example, trackColor, fillColor, native = false) {
   }
   // Subpixel glyph edges can coincide with the track gray. Search for the
   // longest horizontal run near the expected track and measure its offset.
-  const firstRow = Math.max(0, Math.floor(y) - (native ? 6 : 1));
+  const firstRow = Math.max(0, Math.floor(y) - (native ? 10 : 1));
   const endRow = Math.min(Math.ceil(heightWithLabels) + (native ? 4 : 0),
     Math.ceil(y + height) + (native ? 6 : 0));
   const expectedCenter = y + height / 2;
@@ -159,6 +193,7 @@ function scanCircle(read, origin, example, trackColor, fillColor, backdrop) {
 const results = {};
 const states = [];
 for (const [profile, {cases}] of Object.entries(reference.profiles)) {
+  if (profileFilter && profile !== profileFilter) continue;
   const summary = {linearSamples: 0, circleSamples: 0, labelsCompared: 0, maxLinearTrackWidthDelta: 0,
     maxLinearFillWidthDelta: 0, maxLinearStrokeDelta: 0, maxLinearVerticalOffset: 0,
     maxCircleStrokeDelta: 0, maxCircleAngularSampleDelta: 0};
@@ -179,14 +214,50 @@ for (const [profile, {cases}] of Object.entries(reference.profiles)) {
         const label = `${profile}/${id}/${phase}ms`;
         if (phase === 0) {
           for (const [i, text] of example.labels.entries()) {
-            const wrapProbe = i === 1 && ['meter-narrow', 'meter-wrap-rtl'].includes(name);
-            const a = labelInk(browser, example.origin, text, backdrop);
-            const b = labelInk(native, position, text, backdrop, wrapProbe);
+            const meterValue = i === 1 && ['meter-narrow', 'meter-wrap-rtl'].includes(name);
+            const narrowBarLabel = i === 0 && ['bar-narrow-rtl', 'bar-narrow-top'].includes(name);
+            const clippedLabel = i === 0 && name === 'bar-long-token';
+            const wrapProbe = meterValue || narrowBarLabel;
+            const browserBottom = wrapProbe ? Math.ceil(text.rect[1] + text.rect[3]) : undefined;
+            const a = labelInk(browser, example.origin, text, backdrop, browserBottom);
+            const nativeBottom = wrapProbe ? 79 : clippedLabel ? Math.floor(example.track[1]) - 1 : undefined;
+            const b = labelInk(native, position, text, backdrop, nativeBottom);
             assert(a.ink >= 3 && b.ink >= 3, `${label} missing label ink for ${text.text}: ${a.ink}/${b.ink}`);
             if (wrapProbe) {
-              assert.equal(b.lines, text.lines, `${label} narrow Meter value lines`);
-              states.push({profile, id, phase, browserTextLines: text.lines, nativeTextLines: b.lines});
+              assert.equal(b.lines, text.lines, `${label} narrow text lines for ${text.text}`);
             }
+            if (clippedLabel) {
+              const columnEnd = text.rect[0] + text.rect[2];
+              const [textStart, , textWidth] = text.boxes[0];
+              assert(textStart + textWidth > columnEnd, `${label} expected Chromium overflow`);
+              assert.equal(b.lines, 1, `${label} keeps the native label on one line`);
+              const gapWidth = example.labels[1].rect[0] - columnEnd;
+              const gap = {...text, rect: [columnEnd + 8, 0, gapWidth - 10, text.rect[3]]};
+              assert.equal(labelInk(native, position, gap, backdrop, nativeBottom).ink, 0,
+                `${label} keeps native text out of the column gap`);
+            }
+            const baselineCase = ['bar-S', 'bar-M', 'bar-L', 'bar-XL', 'bar-side', 'bar-side-rtl',
+              'meter-narrow', 'meter-wrap-rtl', 'bar-narrow-top', 'bar-narrow-rtl'].includes(name);
+            const firstInkOffset = b.runs[0]?.[1] - a.runs[0]?.[1];
+            if (baselineCase) {
+              assert(Math.abs(firstInkOffset) <= 5, `${label} first text row offset for ${text.text}: ${firstInkOffset}`);
+            }
+            if (meterValue && text.lines > 1) {
+              const inlineStart = text.rect[0] === 0 ? 2 : 0;
+              // A separated dot from a thresholded glyph is not another text line.
+              const browserLines = a.runs.filter(run => run[3] - run[1] >= 3);
+              const nativeLines = b.runs.filter(run => run[3] - run[1] >= 3);
+              assert.equal(browserLines.length, text.lines, `${label} visible Chromium value lines`);
+              assert.equal(nativeLines.length, text.lines, `${label} visible native value lines`);
+              for (const [line, run] of nativeLines.entries()) {
+                const edgeDelta = Math.abs(run[inlineStart] - browserLines[line][inlineStart]);
+                assert(edgeDelta <= 5,
+                  `${label} wrapped value line ${line + 1} inline-start delta: ${edgeDelta} (${browserLines[line]} vs ${run})`);
+              }
+            }
+            states.push({profile, id, phase, labelIndex: i, browserTextLines: text.lines, nativeTextLines: b.lines,
+              browserBaseline: text.baseline, baselineMethod: text.baselineMethod, firstInkOffset,
+              browserInkBounds: a.bounds, nativeInkBounds: b.bounds, chromiumLines: a.runs, nativeLines: b.runs});
             summary.labelsCompared++;
           }
         }
@@ -219,8 +290,11 @@ for (const [profile, {cases}] of Object.entries(reference.profiles)) {
           const side = a.track < example.size[0] - 8;
           const tolerance = side ? 14 : 3;
           const startDelta = a.fill && b.fill ? Math.abs(a.fillStart - b.fillStart) : 0;
+          // The browser's inherited field-label strut can add one extra gap
+          // when the top label wraps. Its text lines are checked separately.
+          const verticalTolerance = name === 'bar-narrow-top' ? 7 : 5;
           assert(a.track > 0 && b.track > 0 && trackDelta <= tolerance &&
-            fillDelta <= tolerance && strokeDelta <= 2 && startDelta <= tolerance && verticalOffset <= 5,
+            fillDelta <= tolerance && strokeDelta <= 2 && startDelta <= tolerance && verticalOffset <= verticalTolerance,
           `${label} linear pixel geometry: ${JSON.stringify(a)} vs ${JSON.stringify(b)}`);
         }
       }

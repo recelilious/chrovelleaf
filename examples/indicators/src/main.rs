@@ -158,6 +158,24 @@ fn samples() -> Vec<Sample> {
             rtl: true,
             ..meter("meter-wrap-rtl", MeterVariant::Informative)
         },
+        Sample {
+            label: "Downloading archive files".into(),
+            width: 156.,
+            ..bar("bar-narrow-top", 35.)
+        },
+        Sample {
+            label: "Downloading archive files".into(),
+            value_text: "35%".into(),
+            width: 206.,
+            side: true,
+            rtl: true,
+            ..bar("bar-narrow-rtl", 35.)
+        },
+        Sample {
+            label: "SynchronizingArchiveFiles".into(),
+            width: 120.,
+            ..bar("bar-long-token", 35.)
+        },
     ]);
     samples
 }
@@ -172,8 +190,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     #[cfg(feature = "comparison")]
     if let [command, folder, profile, font] = args.as_slice() {
-        if command == "--compare-winit" {
-            return comparison::capture_winit(folder.as_ref(), profile, font);
+        if matches!(command.as_str(), "--compare-winit" | "--compare-winit-full") {
+            return comparison::capture_winit(
+                folder.as_ref(),
+                profile,
+                font,
+                command == "--compare-winit-full",
+            );
         }
     }
     slint::BackendSelector::new()
