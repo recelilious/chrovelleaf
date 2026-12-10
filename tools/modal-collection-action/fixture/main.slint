@@ -22,6 +22,16 @@ export component MainWindow inherits Window {
     private property <int> selected-count;
     private property <bool> instant-entry: true;
 
+    public function set-fixture-selection(selected: bool) {
+        if (selected) {
+            if (!root.presented) { root.instant-entry = true; }
+            root.selected-count = 1;
+        } else {
+            root.instant-entry = false;
+            root.selected-count = 0;
+        }
+    }
+
     OverlayFocusHost {
         modal-active: root.modal-open;
         focus-request(request) => { modal.handle-focus-request(request); }
@@ -34,10 +44,7 @@ export component MainWindow inherits Window {
                 x: 20px;
                 y: 16px;
                 text: "Select one";
-                activated => {
-                    if (!root.presented) { root.instant-entry = true; }
-                    root.selected-count = 1;
-                }
+                activated => { root.set-fixture-selection(true); }
             }
             opener := Button {
                 x: 142px;
@@ -79,10 +86,7 @@ export component MainWindow inherits Window {
                             if (self.presented && !self.shown) { root.exiting-copies += 1; }
                         }
                     }
-                    clear-selection => {
-                        root.instant-entry = false;
-                        root.selected-count = 0;
-                    }
+                    clear-selection => { root.set-fixture-selection(false); }
                     restore-focus => { origin.focus(); }
                 }
             }

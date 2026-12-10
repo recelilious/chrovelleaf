@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+use slint::platform::{Key, PointerEventButton, WindowEvent};
 use slint::{ComponentHandle, ModelRc, Timer, TimerMode, VecModel};
 use std::{
     error::Error,
@@ -42,9 +43,10 @@ fn main() -> Result<(), Box<dyn Error>> {
     });
     let receipt = directory.join("state.json");
     let command = directory.join("quit");
+    let fixture_request = directory.join("fixture-request");
     let mut exit_started: Option<Instant> = None;
     let timer = Timer::default();
-    Timer::single_shot(Duration::from_secs(100), || {
+    Timer::single_shot(Duration::from_secs(180), || {
         slint::quit_event_loop().expect("timed fixture shutdown");
     });
     timer.start(TimerMode::Repeated, Duration::from_millis(23), move || {
@@ -52,6 +54,35 @@ fn main() -> Result<(), Box<dyn Error>> {
         if command.is_file() {
             slint::quit_event_loop().expect("requested fixture shutdown");
             return;
+        }
+        if let Ok(request) = fs::read_to_string(&fixture_request) {
+            fs::remove_file(&fixture_request).expect("consume fixture request");
+            match request.as_str() {
+                "select" => main.invoke_set_fixture_selection(true),
+                "clear" => main.invoke_set_fixture_selection(false),
+                "focus-copy" => {
+                    // Press within Copy and release outside to focus it without invoking.
+                    let button = PointerEventButton::Left;
+                    let position = slint::LogicalPosition::new(350., 246.);
+                    main.window().dispatch_event(WindowEvent::PointerMoved { position });
+                    main.window().dispatch_event(WindowEvent::PointerPressed {
+                        position,
+                        button,
+                    });
+                    let outside = slint::LogicalPosition::new(1., 1.);
+                    main.window().dispatch_event(WindowEvent::PointerMoved { position: outside });
+                    main.window().dispatch_event(WindowEvent::PointerReleased {
+                        position: outside,
+                        button,
+                    });
+                }
+                "activate-focused" => {
+                    let enter = slint::SharedString::from(char::from(Key::Return));
+                    main.window().dispatch_event(WindowEvent::KeyPressed { text: enter.clone() });
+                    main.window().dispatch_event(WindowEvent::KeyReleased { text: enter });
+                }
+                _ => panic!("unknown fixture request"),
+            }
         }
         let shown = main.get_shown();
         let presented = main.get_presented();

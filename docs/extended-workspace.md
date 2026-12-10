@@ -37,6 +37,8 @@ The prepared NumberField observes an accepted focus move elsewhere in its native
 
 ## Redistribution records
 
+The offscreen ActionBar adapter uses nine pinned registry inputs, or ten when Divider software placement is also selected. These include the core `accesskit` archive and its three patched companion crates. Preparation retains the Apache, MIT and Chromium-derived notices in all four prepared AccessKit directories. The real-bundle workspace test checks each notice against its pinned bytes. See the [offscreen ActionBar fixture](action-bar-offscreen.md).
+
 Keep the exact release bundle and its digest, the workspace lock and build configuration, the input archive identities, the prepared source and modification notices, and the license texts applicable to the resulting application. Select the upstream Slint license that covers the distribution and supply any corresponding source and attribution it requires. The bundle's reviewed deltas and pinned inputs reconstruct the modified dependencies. Retain the application's own source and build instructions with any corresponding-source distribution. [Cargo patch behavior](https://doc.rust-lang.org/cargo/reference/overriding-dependencies.html#the-patch-section)
 
 ## Opt-in Divider software placement
