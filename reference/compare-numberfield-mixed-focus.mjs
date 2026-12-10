@@ -43,7 +43,6 @@ if (automaticOutsideFocus) {
 let matched = 0;
 let lifecycleStates = 0;
 let standaloneOutsideWitnesses = 0;
-let nativeStepperFocusDifferences = 0;
 for (const [theme, outline, focusedBorder, idleBorder] of [
   ['light', '75,117,255', '19,19,19', '218,218,218'],
   ['dark', '64,105,253', '242,242,242', '57,57,57']
@@ -115,14 +114,12 @@ for (const [theme, outline, focusedBorder, idleBorder] of [
         assert.deepEqual(expectedPaint, [retained ? 2 : 0, retained ? focusedBorder : idleBorder, 0, idleBorder],
           `${label} Chromium retained paint transition`);
       }
-      const nativeClearsStepper = ['stepper-only', 'disable-after-editor-stepper'].includes(scenario)
-        && ['disable', 'enable'].includes(action);
-      if (nativeClearsStepper) {
-        assert.deepEqual([owners[expected.active], active], ['increase', 'body'], `${label} disabled stepper focus`);
-        nativeStepperFocusDifferences++;
-      } else {
-        assert.equal(active, owners[expected.active], `${label} focus owner`);
+      if (automaticOutsideFocus && ['stepper-only', 'disable-after-editor-stepper'].includes(scenario)
+          && ['disable', 'enable'].includes(action)) {
+        assert.deepEqual([owners[expected.active], expected.amount.focused, expected.peer.focused],
+          ['increase', true, false], `${label} Chromium retained stepper focus`);
       }
+      assert.equal(active, owners[expected.active], `${label} focus owner`);
       if (!automaticOutsideFocus && ['outside-unreported', 'outside-and-clear'].includes(action)) {
         assert.equal(expectedPaint[0], 0, `${label} Chromium clears on outside focus`);
         assert.equal(nativePaint[0], 2, `${label} standalone paint remains`);
@@ -138,12 +135,12 @@ for (const [theme, outline, focusedBorder, idleBorder] of [
   assert.equal(index, lifecycle.length, `${theme} lifecycle row count`);
 }
 if (automaticOutsideFocus) {
-  assert.deepEqual([matched, lifecycleStates, standaloneOutsideWitnesses, nativeStepperFocusDifferences],
-    [70, 100, 0, 8], 'Strict outside-focus comparison totals');
+  assert.deepEqual([matched, lifecycleStates, standaloneOutsideWitnesses],
+    [70, 100, 0], 'Strict outside-focus comparison totals');
 }
 console.log(`NumberField mixed focus: ${matched} matching states and two native forward-focus witnesses.`);
 if (browser.paintLifecycle) {
-  console.log(`NumberField paint lifecycle: ${lifecycleStates} matching frames, ${standaloneOutsideWitnesses} standalone outside-focus witnesses, ${nativeStepperFocusDifferences} native stepper focus differences.`);
+  console.log(`NumberField paint lifecycle: ${lifecycleStates} matching frames, ${standaloneOutsideWitnesses} standalone outside-focus witnesses, 0 native stepper focus differences.`);
 }
 
 if (winitLog) {

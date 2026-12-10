@@ -47,7 +47,7 @@ function makeEvidence() {
           && ['disable', 'enable'].includes(action);
         const retained = scenario.startsWith('outside-') && action === 'enable';
         const sibling = scenario === 'outside-signal' && ['outside-unreported', 'notify'].includes(action);
-        rows.push([scenario, action, sibling ? 'after' : 'body', retained ? 2 : 0,
+        rows.push([scenario, action, stepper ? 'increase' : sibling ? 'after' : 'body', retained ? 2 : 0,
           (retained ? focusedBorder : idleBorder).join(), 0, idleBorder.join()]);
         return {
           action, active: stepper ? 'div' : sibling ? 'button' : 'body',
@@ -88,7 +88,27 @@ function rejects(result, message) {
 test('strict mode accepts a complete capture with both outside-focus paths', t => {
   const result = compare(t, makeEvidence());
   assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /100 matching frames, 0 standalone outside-focus witnesses, 8 native stepper focus differences/);
+  assert.match(result.stdout, /100 matching frames, 0 standalone outside-focus witnesses, 0 native stepper focus differences/);
+});
+
+test('strict mode rejects cleared or changed native stepper focus with identical paint', t => {
+  for (const [action, owner] of [['disable', 'body'], ['enable', 'peer-increase']]) {
+    const evidence = makeEvidence();
+    evidence.native['native-paint-lifecycle-light.tsv']
+      .find(row => row[0] === 'stepper-only' && row[1] === action)[2] = owner;
+    rejects(compare(t, evidence), /light stepper-only\/.*focus owner/);
+  }
+});
+
+test('strict mode needs Chromium to witness focus retention independently of the native capture', t => {
+  const evidence = makeEvidence();
+  evidence.native['native-paint-lifecycle-dark.tsv']
+    .find(row => row[0] === 'disable-after-editor-stepper' && row[1] === 'disable')[2] = 'body';
+  const omitted = evidence.browser.paintLifecycle.dark['disable-after-editor-stepper']
+    .find(frame => frame.action === 'disable');
+  omitted.active = 'body';
+  omitted.amount.focused = false;
+  rejects(compare(t, evidence), /Chromium retained stepper focus/);
 });
 
 test('strict mode rejects missing lifecycle evidence and ordinary mode accepts the legacy capture', t => {
