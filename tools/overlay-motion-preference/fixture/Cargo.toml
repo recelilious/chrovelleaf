@@ -1,0 +1,18 @@
+[package]
+name = "overlay-motion-preference"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[features]
+default = ["slint/backend-winit"]
+wayland = ["slint/backend-winit-wayland"]
+x11 = ["slint/backend-winit-x11"]
+
+[dependencies]
+slint = { version = "=1.19.1", default-features = false, features = ["std", "compat-1-2", "renderer-software"] }
+i-slint-core = "=1.19.1"
+
+[build-dependencies]
+chrovelleaf = { path = "../chrovelleaf-0.1.0", default-features = false }
+slint-build = "=1.19.1"
