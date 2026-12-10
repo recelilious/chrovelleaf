@@ -46,7 +46,7 @@ node tools/check-consumer-package.mjs --archive "$archive" \
 
 The verifier audits and extracts the supplied archive, rewrites the standalone fixture's Chrovelleaf dependency to the extracted crate, and builds with the fixture lockfile. It selects one Slint winit protocol per build. The existing `--linux-servers … --divider-reference …` form still runs the separate Divider comparison.
 
-The existing private-server probe requires a socket connection, window evidence, software frames, and a clean client exit. The public API fixture checks the expected page count and the `Collection` row key. Each page passes a snapshot pixel assertion before the fixture prints its marker and advances. The final assertion counts 136 unique component instances. `Collection` is a data binding, bringing the total to 137 scoped imports.
+The private-server probe requires a socket connection, window evidence, software frames and a clean client exit. The current public API fixture checks a snapshot marker and the initialization events from the actual controls on each page. It requires 136 unique component instances. ListView reads the row key from its bound `Collection`, bringing the total to 137 scoped imports. Older runs checked the page markers and counted names in the generated page model.
 
 ## Local results
 

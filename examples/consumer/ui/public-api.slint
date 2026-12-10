@@ -164,11 +164,12 @@ export component PublicApiWindow inherits Window {
     height: 490px;
     no-frame: true;
     background: #ffffff;
-    in property <int> active-page;
+    // Let the host register its observer before constructing the first page.
+    in property <int> active-page: -1;
+    callback mounted(int, string, string);
     private property <Collection> model: { rows: [
         {key: "smoke-row", label: "Collection model row", text-value: "Collection model row"},
     ] };
-    out property <string> collection-key: model.rows[0].key;
     out property <[ConsumerPage]> pages: [
         {family: "divider", components: ["Divider"], marker: #315070},
         {family: "button", components: ["Button"], marker: #355371},
@@ -194,7 +195,7 @@ export component PublicApiWindow inherits Window {
 
     Text {
         x: 12px; y: 12px; color: #222222; font-size: 16px;
-        text: "Public API · " + root.pages[root.active-page].family;
+        text: root.active-page < 0 ? "" : "Public API · " + root.pages[root.active-page].family;
     }
 
     if active-page == 0: Rectangle {
@@ -204,6 +205,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "Divider";
             PublicDivider {
+                init => { root.mounted(0, "Divider", ""); }
             }
         }
     }
@@ -215,6 +217,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "Button";
             PublicButton {
+                init => { root.mounted(1, "Button", ""); }
             }
         }
     }
@@ -226,6 +229,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "Meter";
             PublicMeter {
+                init => { root.mounted(2, "Meter", ""); }
             }
         }
         ProbeTile {
@@ -233,6 +237,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "ProgressBar";
             PublicProgressBar {
+                init => { root.mounted(2, "ProgressBar", ""); }
             }
         }
         ProbeTile {
@@ -240,6 +245,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "ProgressCircle";
             PublicProgressCircle {
+                init => { root.mounted(2, "ProgressCircle", ""); }
             }
         }
     }
@@ -251,6 +257,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "Form";
             PublicForm {
+                init => { root.mounted(3, "Form", ""); }
             }
         }
         ProbeTile {
@@ -258,6 +265,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "SearchField";
             PublicSearchField {
+                init => { root.mounted(3, "SearchField", ""); }
             }
         }
         ProbeTile {
@@ -265,6 +273,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "TextArea";
             PublicTextArea {
+                init => { root.mounted(3, "TextArea", ""); }
             }
         }
         ProbeTile {
@@ -272,6 +281,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "TextField";
             PublicTextField {
+                init => { root.mounted(3, "TextField", ""); }
             }
         }
     }
@@ -283,6 +293,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "Checkbox";
             PublicCheckbox {
+                init => { root.mounted(4, "Checkbox", ""); }
             }
         }
         ProbeTile {
@@ -290,6 +301,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "CheckboxGroup";
             PublicCheckboxGroup {
+                init => { root.mounted(4, "CheckboxGroup", ""); }
             }
         }
         ProbeTile {
@@ -297,6 +309,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "Radio";
             PublicRadio {
+                init => { root.mounted(4, "Radio", ""); }
             }
         }
         ProbeTile {
@@ -304,6 +317,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "RadioGroup";
             PublicRadioGroup {
+                init => { root.mounted(4, "RadioGroup", ""); }
             }
         }
         ProbeTile {
@@ -311,6 +325,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "Switch";
             PublicSwitch {
+                init => { root.mounted(4, "Switch", ""); }
             }
         }
     }
@@ -322,6 +337,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "CenterBaseline";
             PublicCenterBaseline {
+                init => { root.mounted(5, "CenterBaseline", ""); }
             }
         }
         ProbeTile {
@@ -329,6 +345,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "Content";
             PublicContent {
+                init => { root.mounted(5, "Content", ""); }
             }
         }
         ProbeTile {
@@ -336,6 +353,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "Footer";
             PublicFooter {
+                init => { root.mounted(5, "Footer", ""); }
             }
         }
         ProbeTile {
@@ -343,6 +361,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "Header";
             PublicHeader {
+                init => { root.mounted(5, "Header", ""); }
             }
         }
         ProbeTile {
@@ -350,6 +369,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "Heading";
             PublicHeading {
+                init => { root.mounted(5, "Heading", ""); }
             }
         }
         ProbeTile {
@@ -357,6 +377,7 @@ export component PublicApiWindow inherits Window {
             y: 187px;
             label: "Keyboard";
             PublicKeyboard {
+                init => { root.mounted(5, "Keyboard", ""); }
             }
         }
         ProbeTile {
@@ -364,6 +385,7 @@ export component PublicApiWindow inherits Window {
             y: 187px;
             label: "LabeledValue";
             PublicLabeledValue {
+                init => { root.mounted(5, "LabeledValue", ""); }
             }
         }
         ProbeTile {
@@ -371,6 +393,7 @@ export component PublicApiWindow inherits Window {
             y: 187px;
             label: "Provider";
             PublicProvider {
+                init => { root.mounted(5, "Provider", ""); }
             }
         }
         ProbeTile {
@@ -378,6 +401,7 @@ export component PublicApiWindow inherits Window {
             y: 187px;
             label: "Text";
             PublicText {
+                init => { root.mounted(5, "Text", ""); }
             }
         }
     }
@@ -389,6 +413,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "Avatar";
             PublicAvatar {
+                init => { root.mounted(6, "Avatar", ""); }
             }
         }
         ProbeTile {
@@ -396,6 +421,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "AvatarGroup";
             PublicAvatarGroup {
+                init => { root.mounted(6, "AvatarGroup", ""); }
             }
         }
         ProbeTile {
@@ -403,6 +429,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "Badge";
             PublicBadge {
+                init => { root.mounted(6, "Badge", ""); }
             }
         }
         ProbeTile {
@@ -410,6 +437,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "IllustratedMessage";
             PublicIllustratedMessage {
+                init => { root.mounted(6, "IllustratedMessage", ""); }
             }
         }
         ProbeTile {
@@ -417,6 +445,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "Image";
             PublicImage {
+                init => { root.mounted(6, "Image", ""); }
             }
         }
         ProbeTile {
@@ -424,6 +453,7 @@ export component PublicApiWindow inherits Window {
             y: 187px;
             label: "ImageCoordinator";
             PublicImageCoordinator {
+                init => { root.mounted(6, "ImageCoordinator", ""); }
             }
         }
         ProbeTile {
@@ -431,6 +461,7 @@ export component PublicApiWindow inherits Window {
             y: 187px;
             label: "NotificationBadge";
             PublicNotificationBadge {
+                init => { root.mounted(6, "NotificationBadge", ""); }
             }
         }
         ProbeTile {
@@ -438,6 +469,7 @@ export component PublicApiWindow inherits Window {
             y: 187px;
             label: "Skeleton";
             PublicSkeleton {
+                init => { root.mounted(6, "Skeleton", ""); }
             }
         }
         ProbeTile {
@@ -445,6 +477,7 @@ export component PublicApiWindow inherits Window {
             y: 187px;
             label: "SkeletonCollection";
             PublicSkeletonCollection {
+                init => { root.mounted(6, "SkeletonCollection", ""); }
             }
         }
         ProbeTile {
@@ -452,6 +485,7 @@ export component PublicApiWindow inherits Window {
             y: 187px;
             label: "StatusLight";
             PublicStatusLight {
+                init => { root.mounted(6, "StatusLight", ""); }
             }
         }
     }
@@ -463,6 +497,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "ActionBar";
             PublicActionBar {
+                init => { root.mounted(7, "ActionBar", ""); }
             }
         }
         ProbeTile {
@@ -470,6 +505,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "ActionButton";
             PublicActionButton {
+                init => { root.mounted(7, "ActionButton", ""); }
             }
         }
         ProbeTile {
@@ -477,6 +513,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "ActionButtonGroup";
             PublicActionButtonGroup {
+                init => { root.mounted(7, "ActionButtonGroup", ""); }
             }
         }
         ProbeTile {
@@ -484,6 +521,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "ButtonGroup";
             PublicButtonGroup {
+                init => { root.mounted(7, "ButtonGroup", ""); }
             }
         }
         ProbeTile {
@@ -491,6 +529,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "CloseButton";
             PublicCloseButton {
+                init => { root.mounted(7, "CloseButton", ""); }
             }
         }
         ProbeTile {
@@ -498,6 +537,7 @@ export component PublicApiWindow inherits Window {
             y: 187px;
             label: "Link";
             PublicLink {
+                init => { root.mounted(7, "Link", ""); }
             }
         }
         ProbeTile {
@@ -505,6 +545,7 @@ export component PublicApiWindow inherits Window {
             y: 187px;
             label: "LinkButton";
             PublicLinkButton {
+                init => { root.mounted(7, "LinkButton", ""); }
             }
         }
         ProbeTile {
@@ -512,6 +553,7 @@ export component PublicApiWindow inherits Window {
             y: 187px;
             label: "SegmentedControl";
             PublicSegmentedControl {
+                init => { root.mounted(7, "SegmentedControl", ""); }
             }
         }
         ProbeTile {
@@ -519,6 +561,7 @@ export component PublicApiWindow inherits Window {
             y: 187px;
             label: "SegmentedControlItem";
             PublicSegmentedControlItem {
+                init => { root.mounted(7, "SegmentedControlItem", ""); }
             }
         }
         ProbeTile {
@@ -526,6 +569,7 @@ export component PublicApiWindow inherits Window {
             y: 187px;
             label: "ToggleButton";
             PublicToggleButton {
+                init => { root.mounted(7, "ToggleButton", ""); }
             }
         }
         ProbeTile {
@@ -533,6 +577,7 @@ export component PublicApiWindow inherits Window {
             y: 332px;
             label: "ToggleButtonGroup";
             PublicToggleButtonGroup {
+                init => { root.mounted(7, "ToggleButtonGroup", ""); }
             }
         }
     }
@@ -544,6 +589,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "Accordion";
             PublicAccordion {
+                init => { root.mounted(8, "Accordion", ""); }
             }
         }
         ProbeTile {
@@ -551,6 +597,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "AccordionItem";
             PublicAccordionItem {
+                init => { root.mounted(8, "AccordionItem", ""); }
             }
         }
         ProbeTile {
@@ -558,6 +605,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "AccordionItemHeader";
             PublicAccordionItemHeader {
+                init => { root.mounted(8, "AccordionItemHeader", ""); }
             }
         }
         ProbeTile {
@@ -565,6 +613,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "AccordionItemPanel";
             PublicAccordionItemPanel {
+                init => { root.mounted(8, "AccordionItemPanel", ""); }
             }
         }
         ProbeTile {
@@ -572,6 +621,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "AccordionItemTitle";
             PublicAccordionItemTitle {
+                init => { root.mounted(8, "AccordionItemTitle", ""); }
             }
         }
         ProbeTile {
@@ -579,6 +629,7 @@ export component PublicApiWindow inherits Window {
             y: 187px;
             label: "Disclosure";
             PublicDisclosure {
+                init => { root.mounted(8, "Disclosure", ""); }
             }
         }
         ProbeTile {
@@ -586,6 +637,7 @@ export component PublicApiWindow inherits Window {
             y: 187px;
             label: "DisclosureHeader";
             PublicDisclosureHeader {
+                init => { root.mounted(8, "DisclosureHeader", ""); }
             }
         }
         ProbeTile {
@@ -593,6 +645,7 @@ export component PublicApiWindow inherits Window {
             y: 187px;
             label: "DisclosurePanel";
             PublicDisclosurePanel {
+                init => { root.mounted(8, "DisclosurePanel", ""); }
             }
         }
         ProbeTile {
@@ -600,6 +653,7 @@ export component PublicApiWindow inherits Window {
             y: 187px;
             label: "DisclosureTitle";
             PublicDisclosureTitle {
+                init => { root.mounted(8, "DisclosureTitle", ""); }
             }
         }
         ProbeTile {
@@ -607,6 +661,7 @@ export component PublicApiWindow inherits Window {
             y: 187px;
             label: "Tab";
             PublicTab {
+                init => { root.mounted(8, "Tab", ""); }
             }
         }
         ProbeTile {
@@ -614,6 +669,7 @@ export component PublicApiWindow inherits Window {
             y: 332px;
             label: "TabList";
             PublicTabList {
+                init => { root.mounted(8, "TabList", ""); }
             }
         }
         ProbeTile {
@@ -621,6 +677,7 @@ export component PublicApiWindow inherits Window {
             y: 332px;
             label: "TabPanel";
             PublicTabPanel {
+                init => { root.mounted(8, "TabPanel", ""); }
             }
         }
         ProbeTile {
@@ -628,6 +685,7 @@ export component PublicApiWindow inherits Window {
             y: 332px;
             label: "Tabs";
             PublicTabs {
+                init => { root.mounted(8, "Tabs", ""); }
             }
         }
     }
@@ -639,6 +697,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "AlertDialog";
             PublicAlertDialog {
+                init => { root.mounted(9, "AlertDialog", ""); }
             }
         }
         ProbeTile {
@@ -646,6 +705,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "ContextualHelp";
             PublicContextualHelp {
+                init => { root.mounted(9, "ContextualHelp", ""); }
             }
         }
         ProbeTile {
@@ -653,6 +713,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "ContextualHelpPopover";
             PublicContextualHelpPopover {
+                init => { root.mounted(9, "ContextualHelpPopover", ""); }
             }
         }
         ProbeTile {
@@ -660,6 +721,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "CustomDialog";
             PublicCustomDialog {
+                init => { root.mounted(9, "CustomDialog", ""); }
             }
         }
         ProbeTile {
@@ -667,6 +729,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "Dialog";
             PublicDialog {
+                init => { root.mounted(9, "Dialog", ""); }
             }
         }
         ProbeTile {
@@ -674,6 +737,7 @@ export component PublicApiWindow inherits Window {
             y: 187px;
             label: "DialogContainer";
             PublicDialogContainer {
+                init => { root.mounted(9, "DialogContainer", ""); }
             }
         }
         ProbeTile {
@@ -681,6 +745,7 @@ export component PublicApiWindow inherits Window {
             y: 187px;
             label: "DialogTrigger";
             PublicDialogTrigger {
+                init => { root.mounted(9, "DialogTrigger", ""); }
             }
         }
         ProbeTile {
@@ -688,6 +753,7 @@ export component PublicApiWindow inherits Window {
             y: 187px;
             label: "FullscreenDialog";
             PublicFullscreenDialog {
+                init => { root.mounted(9, "FullscreenDialog", ""); }
             }
         }
         ProbeTile {
@@ -695,6 +761,7 @@ export component PublicApiWindow inherits Window {
             y: 187px;
             label: "Popover";
             PublicPopover {
+                init => { root.mounted(9, "Popover", ""); }
             }
         }
         ProbeTile {
@@ -702,6 +769,7 @@ export component PublicApiWindow inherits Window {
             y: 187px;
             label: "Tooltip";
             PublicTooltip {
+                init => { root.mounted(9, "Tooltip", ""); }
             }
         }
         ProbeTile {
@@ -709,6 +777,7 @@ export component PublicApiWindow inherits Window {
             y: 332px;
             label: "TooltipTrigger";
             PublicTooltipTrigger {
+                init => { root.mounted(9, "TooltipTrigger", ""); }
             }
         }
     }
@@ -721,6 +790,7 @@ export component PublicApiWindow inherits Window {
             label: "ListView";
             PublicListView {
                 collection: root.model;
+                init => { root.mounted(10, "ListView", self.collection.rows[0].key); }
             }
         }
         ProbeTile {
@@ -728,6 +798,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "ListViewItem";
             PublicListViewItem {
+                init => { root.mounted(10, "ListViewItem", ""); }
             }
         }
     }
@@ -739,6 +810,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "ActionMenu";
             PublicActionMenu {
+                init => { root.mounted(11, "ActionMenu", ""); }
             }
         }
         ProbeTile {
@@ -746,6 +818,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "Autocomplete";
             PublicAutocomplete {
+                init => { root.mounted(11, "Autocomplete", ""); }
             }
         }
         ProbeTile {
@@ -753,6 +826,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "ComboBox";
             PublicComboBox {
+                init => { root.mounted(11, "ComboBox", ""); }
             }
         }
         ProbeTile {
@@ -760,6 +834,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "ComboBoxItem";
             PublicComboBoxItem {
+                init => { root.mounted(11, "ComboBoxItem", ""); }
             }
         }
         ProbeTile {
@@ -767,6 +842,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "ComboBoxSection";
             PublicComboBoxSection {
+                init => { root.mounted(11, "ComboBoxSection", ""); }
             }
         }
         ProbeTile {
@@ -774,6 +850,7 @@ export component PublicApiWindow inherits Window {
             y: 187px;
             label: "Menu";
             PublicMenu {
+                init => { root.mounted(11, "Menu", ""); }
             }
         }
         ProbeTile {
@@ -781,6 +858,7 @@ export component PublicApiWindow inherits Window {
             y: 187px;
             label: "MenuItem";
             PublicMenuItem {
+                init => { root.mounted(11, "MenuItem", ""); }
             }
         }
         ProbeTile {
@@ -788,6 +866,7 @@ export component PublicApiWindow inherits Window {
             y: 187px;
             label: "MenuSection";
             PublicMenuSection {
+                init => { root.mounted(11, "MenuSection", ""); }
             }
         }
         ProbeTile {
@@ -795,6 +874,7 @@ export component PublicApiWindow inherits Window {
             y: 187px;
             label: "MenuTrigger";
             PublicMenuTrigger {
+                init => { root.mounted(11, "MenuTrigger", ""); }
             }
         }
         ProbeTile {
@@ -802,6 +882,7 @@ export component PublicApiWindow inherits Window {
             y: 187px;
             label: "Picker";
             PublicPicker {
+                init => { root.mounted(11, "Picker", ""); }
             }
         }
         ProbeTile {
@@ -809,6 +890,7 @@ export component PublicApiWindow inherits Window {
             y: 332px;
             label: "PickerItem";
             PublicPickerItem {
+                init => { root.mounted(11, "PickerItem", ""); }
             }
         }
         ProbeTile {
@@ -816,6 +898,7 @@ export component PublicApiWindow inherits Window {
             y: 332px;
             label: "PickerSection";
             PublicPickerSection {
+                init => { root.mounted(11, "PickerSection", ""); }
             }
         }
         ProbeTile {
@@ -823,6 +906,7 @@ export component PublicApiWindow inherits Window {
             y: 332px;
             label: "SubmenuTrigger";
             PublicSubmenuTrigger {
+                init => { root.mounted(11, "SubmenuTrigger", ""); }
             }
         }
         ProbeTile {
@@ -830,6 +914,7 @@ export component PublicApiWindow inherits Window {
             y: 332px;
             label: "UnavailableMenuItemTrigger";
             PublicUnavailableMenuItemTrigger {
+                init => { root.mounted(11, "UnavailableMenuItemTrigger", ""); }
             }
         }
     }
@@ -841,6 +926,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "Breadcrumb";
             PublicBreadcrumb {
+                init => { root.mounted(12, "Breadcrumb", ""); }
             }
         }
         ProbeTile {
@@ -848,6 +934,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "Breadcrumbs";
             PublicBreadcrumbs {
+                init => { root.mounted(12, "Breadcrumbs", ""); }
             }
         }
         ProbeTile {
@@ -855,6 +942,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "SideNav";
             PublicSideNav {
+                init => { root.mounted(12, "SideNav", ""); }
             }
         }
         ProbeTile {
@@ -862,6 +950,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "SideNavHeader";
             PublicSideNavHeader {
+                init => { root.mounted(12, "SideNavHeader", ""); }
             }
         }
         ProbeTile {
@@ -869,6 +958,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "SideNavItem";
             PublicSideNavItem {
+                init => { root.mounted(12, "SideNavItem", ""); }
             }
         }
         ProbeTile {
@@ -876,6 +966,7 @@ export component PublicApiWindow inherits Window {
             y: 187px;
             label: "SideNavItemContent";
             PublicSideNavItemContent {
+                init => { root.mounted(12, "SideNavItemContent", ""); }
             }
         }
         ProbeTile {
@@ -883,6 +974,7 @@ export component PublicApiWindow inherits Window {
             y: 187px;
             label: "SideNavItemLink";
             PublicSideNavItemLink {
+                init => { root.mounted(12, "SideNavItemLink", ""); }
             }
         }
         ProbeTile {
@@ -890,6 +982,7 @@ export component PublicApiWindow inherits Window {
             y: 187px;
             label: "SideNavPanel";
             PublicSideNavPanel {
+                init => { root.mounted(12, "SideNavPanel", ""); }
             }
         }
         ProbeTile {
@@ -897,6 +990,7 @@ export component PublicApiWindow inherits Window {
             y: 187px;
             label: "SideNavSection";
             PublicSideNavSection {
+                init => { root.mounted(12, "SideNavSection", ""); }
             }
         }
         ProbeTile {
@@ -904,6 +998,7 @@ export component PublicApiWindow inherits Window {
             y: 187px;
             label: "Tag";
             PublicTag {
+                init => { root.mounted(12, "Tag", ""); }
             }
         }
         ProbeTile {
@@ -911,6 +1006,7 @@ export component PublicApiWindow inherits Window {
             y: 332px;
             label: "TagGroup";
             PublicTagGroup {
+                init => { root.mounted(12, "TagGroup", ""); }
             }
         }
     }
@@ -922,6 +1018,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "NumberField";
             PublicNumberField {
+                init => { root.mounted(13, "NumberField", ""); }
             }
         }
         ProbeTile {
@@ -929,6 +1026,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "RangeSlider";
             PublicRangeSlider {
+                init => { root.mounted(13, "RangeSlider", ""); }
             }
         }
         ProbeTile {
@@ -936,6 +1034,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "Slider";
             PublicSlider {
+                init => { root.mounted(13, "Slider", ""); }
             }
         }
     }
@@ -947,6 +1046,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "ColorArea";
             PublicColorArea {
+                init => { root.mounted(14, "ColorArea", ""); }
             }
         }
         ProbeTile {
@@ -954,6 +1054,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "ColorField";
             PublicColorField {
+                init => { root.mounted(14, "ColorField", ""); }
             }
         }
         ProbeTile {
@@ -961,6 +1062,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "ColorSlider";
             PublicColorSlider {
+                init => { root.mounted(14, "ColorSlider", ""); }
             }
         }
         ProbeTile {
@@ -968,6 +1070,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "ColorSwatch";
             PublicColorSwatch {
+                init => { root.mounted(14, "ColorSwatch", ""); }
             }
         }
         ProbeTile {
@@ -975,6 +1078,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "ColorSwatchPicker";
             PublicColorSwatchPicker {
+                init => { root.mounted(14, "ColorSwatchPicker", ""); }
             }
         }
         ProbeTile {
@@ -982,6 +1086,7 @@ export component PublicApiWindow inherits Window {
             y: 187px;
             label: "ColorWheel";
             PublicColorWheel {
+                init => { root.mounted(14, "ColorWheel", ""); }
             }
         }
     }
@@ -993,6 +1098,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "Calendar";
             PublicCalendar {
+                init => { root.mounted(15, "Calendar", ""); }
             }
         }
         ProbeTile {
@@ -1000,6 +1106,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "DateField";
             PublicDateField {
+                init => { root.mounted(15, "DateField", ""); }
             }
         }
         ProbeTile {
@@ -1007,6 +1114,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "DatePicker";
             PublicDatePicker {
+                init => { root.mounted(15, "DatePicker", ""); }
             }
         }
         ProbeTile {
@@ -1014,6 +1122,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "DateRangePicker";
             PublicDateRangePicker {
+                init => { root.mounted(15, "DateRangePicker", ""); }
             }
         }
         ProbeTile {
@@ -1021,6 +1130,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "RangeCalendar";
             PublicRangeCalendar {
+                init => { root.mounted(15, "RangeCalendar", ""); }
             }
         }
         ProbeTile {
@@ -1028,6 +1138,7 @@ export component PublicApiWindow inherits Window {
             y: 187px;
             label: "TimeField";
             PublicTimeField {
+                init => { root.mounted(15, "TimeField", ""); }
             }
         }
     }
@@ -1039,6 +1150,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "AssetCard";
             PublicAssetCard {
+                init => { root.mounted(16, "AssetCard", ""); }
             }
         }
         ProbeTile {
@@ -1046,6 +1158,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "Card";
             PublicCard {
+                init => { root.mounted(16, "Card", ""); }
             }
         }
         ProbeTile {
@@ -1053,6 +1166,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "CardPreview";
             PublicCardPreview {
+                init => { root.mounted(16, "CardPreview", ""); }
             }
         }
         ProbeTile {
@@ -1060,6 +1174,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "CardView";
             PublicCardView {
+                init => { root.mounted(16, "CardView", ""); }
             }
         }
         ProbeTile {
@@ -1067,6 +1182,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "CollectionCardPreview";
             PublicCollectionCardPreview {
+                init => { root.mounted(16, "CollectionCardPreview", ""); }
             }
         }
         ProbeTile {
@@ -1074,6 +1190,7 @@ export component PublicApiWindow inherits Window {
             y: 187px;
             label: "ProductCard";
             PublicProductCard {
+                init => { root.mounted(16, "ProductCard", ""); }
             }
         }
         ProbeTile {
@@ -1081,6 +1198,7 @@ export component PublicApiWindow inherits Window {
             y: 187px;
             label: "SelectBox";
             PublicSelectBox {
+                init => { root.mounted(16, "SelectBox", ""); }
             }
         }
         ProbeTile {
@@ -1088,6 +1206,7 @@ export component PublicApiWindow inherits Window {
             y: 187px;
             label: "SelectBoxGroup";
             PublicSelectBoxGroup {
+                init => { root.mounted(16, "SelectBoxGroup", ""); }
             }
         }
         ProbeTile {
@@ -1095,6 +1214,7 @@ export component PublicApiWindow inherits Window {
             y: 187px;
             label: "UserCard";
             PublicUserCard {
+                init => { root.mounted(16, "UserCard", ""); }
             }
         }
     }
@@ -1106,6 +1226,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "DragPreview";
             PublicDragPreview {
+                init => { root.mounted(17, "DragPreview", ""); }
             }
         }
         ProbeTile {
@@ -1113,6 +1234,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "DropZone";
             PublicDropZone {
+                init => { root.mounted(17, "DropZone", ""); }
             }
         }
         ProbeTile {
@@ -1120,6 +1242,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "FileTrigger";
             PublicFileTrigger {
+                init => { root.mounted(17, "FileTrigger", ""); }
             }
         }
     }
@@ -1131,6 +1254,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "Cell";
             PublicCell {
+                init => { root.mounted(18, "Cell", ""); }
             }
         }
         ProbeTile {
@@ -1138,6 +1262,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "Column";
             PublicColumn {
+                init => { root.mounted(18, "Column", ""); }
             }
         }
         ProbeTile {
@@ -1145,6 +1270,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "EditableCell";
             PublicEditableCell {
+                init => { root.mounted(18, "EditableCell", ""); }
             }
         }
         ProbeTile {
@@ -1152,6 +1278,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "Row";
             PublicRow {
+                init => { root.mounted(18, "Row", ""); }
             }
         }
         ProbeTile {
@@ -1159,6 +1286,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "TableBody";
             PublicTableBody {
+                init => { root.mounted(18, "TableBody", ""); }
             }
         }
         ProbeTile {
@@ -1166,6 +1294,7 @@ export component PublicApiWindow inherits Window {
             y: 187px;
             label: "TableFooter";
             PublicTableFooter {
+                init => { root.mounted(18, "TableFooter", ""); }
             }
         }
         ProbeTile {
@@ -1173,6 +1302,7 @@ export component PublicApiWindow inherits Window {
             y: 187px;
             label: "TableHeader";
             PublicTableHeader {
+                init => { root.mounted(18, "TableHeader", ""); }
             }
         }
         ProbeTile {
@@ -1180,6 +1310,7 @@ export component PublicApiWindow inherits Window {
             y: 187px;
             label: "TableView";
             PublicTableView {
+                init => { root.mounted(18, "TableView", ""); }
             }
         }
         ProbeTile {
@@ -1187,6 +1318,7 @@ export component PublicApiWindow inherits Window {
             y: 187px;
             label: "TreeView";
             PublicTreeView {
+                init => { root.mounted(18, "TreeView", ""); }
             }
         }
         ProbeTile {
@@ -1194,6 +1326,7 @@ export component PublicApiWindow inherits Window {
             y: 187px;
             label: "TreeViewItem";
             PublicTreeViewItem {
+                init => { root.mounted(18, "TreeViewItem", ""); }
             }
         }
         ProbeTile {
@@ -1201,6 +1334,7 @@ export component PublicApiWindow inherits Window {
             y: 332px;
             label: "TreeViewItemContent";
             PublicTreeViewItemContent {
+                init => { root.mounted(18, "TreeViewItemContent", ""); }
             }
         }
         ProbeTile {
@@ -1208,6 +1342,7 @@ export component PublicApiWindow inherits Window {
             y: 332px;
             label: "TreeViewLoadMoreItem";
             PublicTreeViewLoadMoreItem {
+                init => { root.mounted(18, "TreeViewLoadMoreItem", ""); }
             }
         }
     }
@@ -1219,6 +1354,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "InlineAlert";
             PublicInlineAlert {
+                init => { root.mounted(19, "InlineAlert", ""); }
             }
         }
         ProbeTile {
@@ -1226,6 +1362,7 @@ export component PublicApiWindow inherits Window {
             y: 42px;
             label: "ToastContainer";
             PublicToastContainer {
+                init => { root.mounted(19, "ToastContainer", ""); }
             }
         }
     }

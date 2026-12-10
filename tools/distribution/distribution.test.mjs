@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { cargoExecutable, checkPublicPages, parseConsumerOptions, selectExecutable, verifyConsumer } from './consumer.mjs';
+import { cargoExecutable, checkPublicPages, parseConsumerOptions, runFixture, selectExecutable, verifyConsumer } from './consumer.mjs';
 import { checkMembers, checkPackagedGuides, checkProvenance } from './inventory.mjs';
 import { relocateManifest } from './manifest.mjs';
 
@@ -184,6 +184,13 @@ test('packaged WSLg runs can retain protocol records independently of client exi
   }
   assert.throws(() => parseConsumerOptions(['--wslg', '--wslg-logs='], 'linux'), /new directory/);
   assert.throws(() => parseConsumerOptions(['--linux-servers='], 'linux'), /new directory/);
+});
+
+test('a direct public-api run cannot exit successfully without completing the family sequence', () => {
+  for (const code of ['', 'console.log("fixture: all 136 component instances mounted and Collection data verified")']) {
+    const options = parseConsumerOptions(['--run', '--example', 'public-api', '--features', 'public-api', '--', '-e', code]);
+    assert.throws(() => runFixture(root, root, options, null, options.target, process.execPath), /ordered public-api/);
+  }
 });
 
 test('a completed public-api log covers each family once in order and checks the data model', () => {
