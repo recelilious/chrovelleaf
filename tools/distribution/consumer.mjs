@@ -315,9 +315,11 @@ function buildFixture(root, options, scratch, archiveRoot) {
   }
 }
 
-function runFixture(root, consumer, options, protocol, selection, executable) {
+export function runFixture(root, consumer, options, protocol, selection, executable) {
   const smoke = selection.kind === 'bin' ? defaultArgs.get(selection.name) : undefined;
   const args = options.fixtureArgs ?? smoke?.(protocol) ?? [];
+  const publicApi = options.fixture === 'consumer' && selection.kind === 'example' && selection.name === 'public-api';
+  let directLog;
   if (options.buttonOutput) {
     command('python3', ['-B', join(root, 'tools/linux/capture-button.py'),
       protocol, resolve(options.buttonOutput), executable], consumer);
@@ -328,13 +330,16 @@ function runFixture(root, consumer, options, protocol, selection, executable) {
     const logs = options.wslgLogs ? ['--logs', resolve(options.wslgLogs, protocol)] : [];
     command('python3', ['-B', join(root, 'tools/linux/smoke.py'), ...completion, ...logs, protocol, '--', executable, ...args], consumer);
   } else if (options.launch) {
-    command(executable, args, consumer, {env: {...process.env, SLINT_BACKEND: 'winit-software'}});
+    directLog = command(executable, args, consumer, {
+      env: {...process.env, SLINT_BACKEND: 'winit-software'}, capture: publicApi,
+    });
+    if (publicApi) process.stdout.write(directLog);
   }
   // A first-frame probe can stop before the example visits the remaining pages.
   const logs = options.linuxServers || (options.requireExit && options.wslgLogs);
-  if (logs && options.fixture === 'consumer' && selection.kind === 'example' && selection.name === 'public-api') {
+  if (publicApi && (logs || directLog != null)) {
     const {tasks} = JSON.parse(readFileSync(join(root, 'project/schedule.json'), 'utf8'));
-    checkPublicPages(tasks, readFileSync(resolve(logs, protocol, protocol + '.log'), 'utf8'));
+    checkPublicPages(tasks, directLog ?? readFileSync(resolve(logs, protocol, protocol + '.log'), 'utf8'));
   }
 }
 

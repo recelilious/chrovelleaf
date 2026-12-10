@@ -10,14 +10,20 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .select()?;
 
     let window = PublicApiWindow::new()?;
-    assert_eq!(window.get_collection_key(), "smoke-row");
     let pages = window.get_pages();
     assert_eq!(pages.row_count(), 20, "all public API pages");
+    let mounted = Rc::new(RefCell::new(Vec::new()));
+    let events = Rc::clone(&mounted);
+    window.on_mounted(move |page, name, key| {
+        events.borrow_mut().push((page, name, key));
+    });
+    window.set_active_page(0);
     let visited = Rc::new(RefCell::new(BTreeSet::new()));
     let timer = Rc::new(Timer::default());
     let weak_window = window.as_weak();
     let weak_timer = Rc::downgrade(&timer);
     let names = Rc::clone(&visited);
+    let observed = Rc::clone(&mounted);
 
     window.show()?;
     timer.start(TimerMode::Repeated, Duration::from_millis(75), move || {
@@ -43,14 +49,27 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             page.family
         );
 
+        let mut actual = BTreeSet::new();
+        for (owner, name, key) in observed.borrow_mut().drain(..) {
+            assert_eq!(owner, index as i32, "wrong page for {name}");
+            if name == "ListView" {
+                assert_eq!(key, "smoke-row", "ListView must receive the Collection");
+            }
+            assert!(
+                actual.insert(name.clone()),
+                "duplicate initialization: {name}"
+            );
+        }
+        let expected: BTreeSet<_> = page.components.iter().collect();
+        assert_eq!(actual, expected, "initialized controls on {}", page.family);
         let mut seen = names.borrow_mut();
-        for name in page.components.iter() {
+        for name in &actual {
             assert!(seen.insert(name.clone()), "duplicate instance: {name}");
         }
         println!(
             "fixture: {} page rendered with {} component instances",
             page.family,
-            page.components.row_count()
+            actual.len()
         );
 
         let next = index + 1;
@@ -64,6 +83,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     });
 
     slint::run_event_loop()?;
+    assert!(
+        mounted.borrow().is_empty(),
+        "unexpected late initialization"
+    );
     assert_eq!(
         visited.borrow().len(),
         136,

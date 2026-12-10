@@ -259,10 +259,17 @@ For an executable or installer, retain the build-specific license inventory and 
 The public consumer imports all 137 names from the locked upstream scope through
 `@chrovelleaf`. It instantiates 136 components and binds `Collection` as a Slint
 struct whose row model feeds a ListView. One window activates 20 family pages in
-sequence. The client samples a software-rendered marker inside each active page,
-checks the Collection row key, and exits successfully only after it has visited
-every component once. These checks cover public import, construction and frame
-rendering. Family-specific interaction, accessibility and appearance evidence
+sequence. Each imported control reports its own name and page from its Slint
+`init` handler. The ListView also reports the first row key from its bound
+`collection`. After a software snapshot, the host checks the page marker and
+compares the observed names with the expected set. A missing, duplicate,
+late or misplaced initialization fails the run. The archive verifier checks
+the page order and final model assertion on direct runs and retained full
+Linux runs.
+
+These checks cover public import, construction and page rendering. The marker
+does not establish that every child is visible. Family-specific interaction,
+accessibility and appearance evidence
 remains in the coverage matrix. Browser reference comparisons, interaction
 parity, and physical Linux presentation require separate tests.
 
@@ -282,7 +289,10 @@ distribution inventory correspond to the archived source.
 On a graphical Windows desktop, run the consumer through all pages.
 
 ```powershell
-node tools/check-consumer-package.mjs --example public-api --features public-api --run
+./tools/with-desktop.ps1 -Program node -ArgumentList @(
+    'tools/check-consumer-package.mjs', '--example', 'public-api',
+    '--features', 'public-api', '--run'
+)
 ```
 
 Queue the two Fedora WSLg runs from Windows. `--require-exit` keeps the WSLg
@@ -297,6 +307,20 @@ work without focus. Keep packaging and builds outside the desktop mutex. Use
 
 Regenerate the fixture with `node tools/generate-public-consumer.mjs` when the
 upstream inventory or family assignments change.
+
+### Individual initialization check at 1bf899d
+
+The revised consumer ran against the source archive from `1bf899d` (SHA-256
+`e975d97312a9f4efb58239a165fc38f1c91cb22f917a783f8f5404e1e76fea4d`).
+Windows ran stock Slint, the extended build and the extended build with the
+optional Divider placement patch from that revision. Fedora ran the stock
+client on WSLg Wayland, WSLg XWayland, private headless Weston and Xvfb.
+All seven winit/software runs completed 20 pages with 136 initializations
+and the expected ListView row key. In a separate Windows run, replacing
+only the Divider with an empty rectangle preserved the page marker and
+inventory. The host rejected the empty set of initialized controls on that
+page. Earlier snapshots that counted page declarations provide evidence of
+page rendering only, without individual initialization records.
 
 ### Audited candidate
 
