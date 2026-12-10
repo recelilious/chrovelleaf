@@ -13,11 +13,13 @@ export component LinkPaletteWindow inherits Window {
     title: "Chrovelleaf Link palette";
     preferred-width: 420px;
     preferred-height: 318px;
+    no-frame: frameless;
     default-font-family: "Arial";
     background: ChrovelleafTheme.dark ? #161616 : #fafafa;
 
     in property <bool> coarse;
     in property <bool> rtl;
+    in property <bool> frameless;
     in property <string> provider-palette;
     out property <[LinkSampleBounds]> samples: [primary.bounds, secondary.bounds, quiet-link.bounds,
         white-link.bounds, black-link.bounds, disabled-link.bounds, auto-light.bounds, auto-dark.bounds];

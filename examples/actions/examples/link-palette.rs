@@ -351,6 +351,11 @@ impl Probe<'_> {
 fn main() -> Result<(), Box<dyn Error>> {
     let args: Vec<_> = std::env::args().skip(1).collect();
     let ui = LinkPaletteWindow::new()?;
+    ui.set_frameless(cfg!(all(
+        target_os = "linux",
+        feature = "wayland",
+        not(feature = "x11")
+    )));
     ui.window().set_size(LogicalSize::new(420., 318.));
     if args == ["--accessibility"] {
         ui.set_provider_palette("Full injected palette".into());

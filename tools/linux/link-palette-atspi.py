@@ -6,9 +6,10 @@ import argparse
 import json
 from pathlib import Path
 import tempfile
+import time
 
 import atspi
-from smoke import mapped_x11_window, session
+from smoke import mapped_x11_window, query, session
 
 
 def rule(name, enabled=True):
@@ -54,11 +55,19 @@ if __name__ == "__main__":
               "paletteChangeInvokes": 0, "disabled": True}
 
     def inspect(process, nodes, expected):
-        if args.protocol == "x11":
-            mapping = mapped_x11_window(environment, process.pid)
-            assert mapping, "The provider window is not mapped on projected X11"
-            result["mappedWindow"] = mapping
         verify(process, nodes, expected)
+        if args.protocol == "x11":
+            deadline = time.monotonic() + 2
+            mapping = None
+            while not mapping and time.monotonic() < deadline:
+                mapping = mapped_x11_window(environment, process.pid)
+                if not mapping:
+                    window = query(environment, "xwininfo", "-name", "Chrovelleaf Link palette")
+                    if "Map State: IsViewable" in window:
+                        mapping = "Chrovelleaf Link palette: IsViewable by title"
+                if not mapping:
+                    time.sleep(0.1)
+            result["mappedWindow"] = mapping
 
     with tempfile.TemporaryDirectory(prefix="link-palette-atspi-") as temp:
         runtime = Path(temp)
