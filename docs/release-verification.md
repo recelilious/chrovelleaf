@@ -295,6 +295,8 @@ runs. With `--wslg --require-exit` the verifier reads the client log before
 cleanup. Add `--wslg-logs DIRECTORY` to keep the evidence. The
 [offscreen CI check](local-ci.md#run-the-public-consumer-without-a-desktop)
 runs the same page assertions without opening a native window.
+For the optional runtime, use the [extended source bundle check](extended-workspace-verification.md#render-all-public-imports-from-an-extended-bundle)
+to verify the prepared dependencies and render the same pages in a separate application.
 
 These checks cover public import, construction and page rendering. The marker
 does not establish that every child is visible. Family-specific interaction,
