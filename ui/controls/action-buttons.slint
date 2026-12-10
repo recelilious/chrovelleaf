@@ -13,6 +13,18 @@ export enum ActionSize { xs, s, m, l, xl }
 export enum ActionOrientation { horizontal, vertical }
 export enum ActionDensity { regular, compact }
 
+export global ActionSystemPaint {
+    pure function segment-marker(enabled: bool) -> color {
+        let fill = enabled ? ChrovelleafTheme.highlight : ChrovelleafTheme.gray-text;
+        return ChrovelleafTheme.forced-colors && ChrovelleafTheme.highlight-text.alpha > 0 ? fill : transparent;
+    }
+
+    pure function focus-ring(ordinary: color) -> color {
+        return ChrovelleafTheme.forced-colors && ChrovelleafTheme.highlight.alpha > 0
+            ? ChrovelleafTheme.highlight : ordinary;
+    }
+}
+
 export component ActionSurface inherits Pressable {
     in property <StaticColor> static-color: StaticColor.none;
     in property <color> container-color: dark ? SpectrumTokens.background-base-color-dark : SpectrumTokens.background-base-color-light;
@@ -70,6 +82,8 @@ export component ActionFace inherits ActionSurface {
     in property <bool> overlay-open;
     in property <bool> selected-appearance;
     in property <bool> segment;
+    in property <bool> segment-in-group;
+    in property <bool> system-segment-tray;
     in property <bool> compact;
     in property <bool> first: true;
     in property <bool> last: true;
@@ -88,6 +102,18 @@ export component ActionFace inherits ActionSurface {
     private property <bool> progress-visible;
     private property <bool> use-forced-progress-palette: ChrovelleafTheme.forced-colors
         && ChrovelleafTheme.canvas.alpha > 0 && ChrovelleafTheme.button-text.alpha > 0;
+    private property <bool> selected-toggle: self.selected-appearance && !self.visually-disabled && !self.segment;
+    private property <color> system-fill: self.segment
+        ? (self.selected-appearance ? ActionSystemPaint.segment-marker(self.enabled) : ChrovelleafTheme.canvas)
+        : self.selected-toggle ? ChrovelleafTheme.highlight : ChrovelleafTheme.button-face;
+    private property <color> system-ink: (self.segment && self.selected-appearance) || self.selected-toggle
+        ? ChrovelleafTheme.highlight-text
+        : self.visually-disabled ? ChrovelleafTheme.gray-text : ChrovelleafTheme.button-text;
+    private property <bool> use-system-palette: ChrovelleafTheme.forced-colors && self.system-fill.alpha > 0
+        && (self.progress-visible ? self.use-forced-progress-palette : self.system-ink.alpha > 0)
+        && (!self.segment-in-group || self.selected-appearance || self.system-segment-tray);
+    private property <color> ordinary-fill: fill-color();
+    private property <color> ordinary-ink: text-color();
     private property <duration> pending-start;
     private property <int> weight: segment ? 400 : 500;
 
@@ -99,6 +125,7 @@ export component ActionFace inherits ActionSurface {
     horizontal-stretch: 0;
     vertical-stretch: 0;
     accessible-label: self.accessible-name == "" ? text : self.accessible-name;
+    animate ordinary-fill, ordinary-ink { duration: root.transition-duration; easing: cubic-bezier(0.45, 0, 0.4, 1); }
 
     init => { pending-start = animation-tick(); }
 
@@ -134,11 +161,11 @@ export component ActionFace inherits ActionSurface {
             ? root.last : root.right-to-left ? root.last : root.first) ? root.corner : 0px;
         border-bottom-right-radius: !root.compact || (root.orientation == ActionOrientation.vertical
             ? root.last : root.right-to-left ? root.first : root.last) ? root.corner : 0px;
-        background: root.fill-color();
-        animate background { duration: root.transition-duration; easing: cubic-bezier(0.45, 0, 0.4, 1); }
+        background: !root.use-system-palette ? root.ordinary-fill
+            : root.segment && (root.segment-in-group || !root.selected-appearance) ? transparent : root.system-fill;
 
         if root.focus-visible: ActionFocusRing {
-            ink: root.ring-color;
+            ink: ActionSystemPaint.focus-ring(root.ring-color);
             corner: root.corner;
             scale: root.segment ? 1 : root.scale;
             face-width: face.width;
@@ -148,14 +175,13 @@ export component ActionFace inherits ActionSurface {
 
     label := Rectangle {
         private property <length> available: max(0px, root.width - 2 * root.inset - root.icon-slot);
-        private property <color> ink: root.text-color();
+        private property <color> ink: root.use-system-palette ? root.system-ink : root.ordinary-ink;
         width: (root.has-icon && !root.has-text ? root.metrics.line
             : min(measurement.preferred-width, self.available) + root.icon-slot) * root.scale;
         height: root.height * root.scale;
         x: (root.width - self.width) / 2;
         y: (root.height - self.height) / 2;
         visible: !root.progress-visible;
-        animate ink { duration: root.transition-duration; easing: cubic-bezier(0.45, 0, 0.4, 1); }
 
         if root.has-icon: Image {
             accessible-role: none;
@@ -266,6 +292,17 @@ export component CloseButton inherits ActionSurface {
     accessible-name: @tr("Dismiss");
     private property <int> size-index: size == ControlSize.s ? 1 : size == ControlSize.m ? 2 : size == ControlSize.l ? 3 : 4;
     private property <length> extent: SpectrumActionStyles.metrics[(self.coarse-input ? 5 : 0) + size-index].extent;
+    private property <bool> active-face: self.enabled && self.active;
+    private property <color> ordinary-fill: !self.active-face ? transparent : self.has-static-color
+        ? self.overlay-ink.with-alpha(SpectrumActionStyles.static-active) : self.palette.surface-active;
+    private property <color> ordinary-ink: self.has-static-color
+        ? (self.enabled ? self.overlay-ink : self.overlay-ink.with-alpha(SpectrumActionStyles.static-disabled))
+        : !self.enabled ? self.palette.disabled : self.active ? self.palette.neutral-active : self.palette.neutral;
+    private property <color> system-ink: self.enabled ? ChrovelleafTheme.button-text : ChrovelleafTheme.gray-text;
+    private property <color> system-backing: self.active-face ? ChrovelleafTheme.button-face : ChrovelleafTheme.canvas;
+    private property <bool> use-system-palette: ChrovelleafTheme.forced-colors
+        && self.system-ink.alpha > 0 && self.system-backing.alpha > 0;
+    animate ordinary-fill { duration: root.transition-duration; easing: cubic-bezier(0.45, 0, 0.4, 1); }
     min-width: self.extent;
     min-height: self.extent;
     max-width: self.extent;
@@ -279,9 +316,7 @@ export component CloseButton inherits ActionSurface {
         x: (root.width - self.width) / 2;
         y: (root.height - self.height) / 2;
         border-radius: self.width / 2;
-        background: !root.enabled || !root.active ? transparent : root.has-static-color
-            ? root.overlay-ink.with-alpha(SpectrumActionStyles.static-active) : root.palette.surface-active;
-        animate background { duration: root.transition-duration; easing: cubic-bezier(0.45, 0, 0.4, 1); }
+        background: !root.use-system-palette ? root.ordinary-fill : root.active-face ? root.system-backing : transparent;
 
         SpectrumGlyph {
             kind: SpectrumGlyphKind.cross;
@@ -292,12 +327,10 @@ export component CloseButton inherits ActionSurface {
                 * (root.coarse-input ? 1.25 : 1) * root.scale;
             x: (face.width - self.width) / 2;
             y: (face.height - self.height) / 2;
-            foreground: root.has-static-color
-                ? (root.enabled ? root.overlay-ink : root.overlay-ink.with-alpha(SpectrumActionStyles.static-disabled))
-                : !root.enabled ? root.palette.disabled : root.active ? root.palette.neutral-active : root.palette.neutral;
+            foreground: root.use-system-palette ? root.system-ink : root.ordinary-ink;
         }
         if root.focus-visible: ActionFocusRing {
-            ink: root.ring-color;
+            ink: ActionSystemPaint.focus-ring(root.ring-color);
             corner: face.border-radius;
             scale: root.scale;
             face-width: face.width;
