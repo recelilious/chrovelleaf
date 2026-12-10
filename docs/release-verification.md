@@ -14,6 +14,10 @@ The Windows registry dry run reproduced the source bytes and stopped before uplo
 
 The first Wayland attempt lacked the session's runtime directory. A [process-local socket link](linux-wslg.md#missing-wayland-runtime-directory) reached the original WSLg compositor. The first private X11 server timed out before the client started. A fresh Xvfb instance passed the same readiness and client checks. These observations cover software rendering in the specified environments. Physical Linux displays and compositor timing remain unverified.
 
+Fedora also ran locked Cargo checks against the extracted package for `aarch64-apple-darwin` and `x86_64-apple-darwin`. Both targets passed the public API and preferences examples and the library's all-feature check. These checks did not link or launch a macOS application. macOS remains unsupported.
+
+The separate Fedora CI run stopped in the offscreen ActionBar test. The sample scheduled for 80 ms into entry showed the resting position at 218 px. A 250 ms host delay reproduced the failure on Windows. [Issue #375](https://github.com/recelilious/chrovelleaf/issues/375) tracks the fixture timing and its regression checks.
+
 [Reproduce the packages](distribution.md#reproduce-the-same-source-archive-on-windows-and-fedora) · [Run the external application](linux-public-consumer.md#keep-the-archive-and-display-records-together) · [Prepare the extended workspace](extended-workspace.md)
 
 ## Combined archive check at 490af7a

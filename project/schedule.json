@@ -393,7 +393,7 @@
         "colorwheel-continuous-ramp"
       ],
       "status": "in-progress",
-      "pr": 368,
+      "pr": 373,
       "acceptance": "Audit packaged sources and third-party material, validate a standalone consumer on all target platforms, record known differences and release readiness.",
       "resume": "Preview 7 is public. At d91eba7 the 173-member source and two extended profiles match across hosts. Win32 and four Fedora paths passed the public application. Check the frozen 99-entry plans separately and repeat on a new candidate before release."
     },
