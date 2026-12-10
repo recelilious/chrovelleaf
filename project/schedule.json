@@ -689,8 +689,8 @@
       "owner": "menus",
       "branch": "codex/menu-motion-routing",
       "status": "implemented-with-gaps",
-      "pr": null,
-      "resume": "Follow PR 402 with animated submenu traversal, interruption, and actual trigger focus timing. Compare locked Chromium to the packaged window and retain the original reduced-motion paths."
+      "pr": 408,
+      "resume": "Review PR 408 for animated submenu traversal, interrupted exits and trigger focus restoration. PR 402 covered reduced-motion mouse routing. Device-level touch and pen work remains open."
     },
     {
       "id": "navigation",
