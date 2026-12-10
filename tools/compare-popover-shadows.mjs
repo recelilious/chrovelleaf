@@ -5,8 +5,10 @@ import {readFileSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 
 const {PNG} = createRequire(new URL('../reference/package.json', import.meta.url))('pngjs');
-const [reference, before, after, output] = process.argv.slice(2);
-assert(reference && before && after && output, 'Usage: node tools/compare-popover-shadows.mjs BROWSER BEFORE AFTER REPORT');
+const args = process.argv.slice(2);
+const check = args.includes('--check');
+const [reference, before, after, output] = args.filter(arg => arg !== '--check');
+assert(reference && before && after && output, 'Usage: node tools/compare-popover-shadows.mjs BROWSER BEFORE AFTER REPORT [--check]');
 const {cases, viewport} = JSON.parse(readFileSync(join(reference, 'browser.json')));
 assert.equal(Object.keys(cases).length, 104);
 const csv = (directory, file) => readFileSync(join(directory, file), 'utf8').trim().split(/\r?\n/).slice(1)
@@ -85,12 +87,16 @@ function describe(browser, native, dpr, bg, paint) {
 }
 
 const results = {};
+let unchangedControls = 0;
 for (const [id, state] of Object.entries(cases)) {
   const [theme, scale, backdrop, placement, variant] = id.split('-');
   const dpr = Number(scale);
   const original = readFileSync(join(before, id + '.rgba'));
   const current = readFileSync(join(after, id + '.rgba'));
-  if (variant !== 'shown') assert(original.equals(current), `Hidden-arrow or Tooltip control paint changed for ${id}`);
+  if (variant !== 'shown') {
+    assert(original.equals(current), `Hidden-arrow or Tooltip control paint changed for ${id}`);
+    unchangedControls++;
+  }
   if (variant === 'control') continue;
   const {side, panel} = currentGeometry.get(id);
   assert.equal(side, state.placement, id);
@@ -109,6 +115,8 @@ for (const [id, state] of Object.entries(cases)) {
   const [web, stock, candidate] = [png.data, original, current].map(data => raster(data, dpr));
   const background = backdrop === 'neutral' ? 128 : theme === 'light' ? 255 : 17;
   for (const pixel of [web, stock, candidate]) assert.equal(pixel(620, 20), background, id);
+  const fill = pixel => pixel(panel[0] + panel[2] / 2, panel[1] + panel[3] / 2);
+  assert.equal(fill(candidate), fill(stock), `Panel fill changed for ${id}`);
   const paint = backdrop === 'neutral' && variant === 'shown' ? theme === 'light' ? v => v > 192 : v => v < 80 : null;
   const [pinned, previous, next] = [web, stock, candidate].map(pixel => anchored(pixel, panel, side, center));
   const measure = actual => describe(pinned, actual, dpr, background, paint);
@@ -145,5 +153,14 @@ for (const backdrop of ['neutral', 'application']) {
   }
 }
 const snapshotMicroseconds = {before: summarize(before), after: summarize(after)};
-writeFileSync(output, JSON.stringify({groups, snapshotMicroseconds, results}, null, 2) + '\n');
-console.log(JSON.stringify({groups, snapshotMicroseconds}, null, 2));
+assert.equal(unchangedControls, 56);
+writeFileSync(output, JSON.stringify({unchangedControls, groups, snapshotMicroseconds, results}, null, 2) + '\n');
+if (check) {
+  const centerError = result => Math.abs(result.tipDarkening.browser - result.tipDarkening.native);
+  for (const backdrop of ['neutral', 'application']) {
+    const {before, after} = groups[`${backdrop}-all`];
+    assert(centerError(after) < 0.5 * centerError(before), `Arrow tip contrast should improve on ${backdrop}`);
+    if (backdrop === 'neutral') assert(after.distalError < before.distalError, 'Neutral distal shadow error should improve');
+  }
+}
+console.log(JSON.stringify({unchangedControls, groups, snapshotMicroseconds}, null, 2));
