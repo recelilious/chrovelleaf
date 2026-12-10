@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {sha256} from './inventory.mjs';
-import {auditEnvironment, verifyDryRun, verifyRebuild, verifySourceEndings} from './reproduce.mjs';
+import {sha256, verifySourceEndings} from './inventory.mjs';
+import {auditEnvironment, verifyDryRun, verifyRebuild} from './reproduce.mjs';
 
 const revision = 'e'.repeat(40);
 const bytes = Buffer.from('a retained source package');

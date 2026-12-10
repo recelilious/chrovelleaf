@@ -6,7 +6,7 @@ import {
 import { tmpdir } from 'node:os';
 import { isAbsolute, join, relative, resolve } from 'node:path';
 import { isDeepStrictEqual, parseArgs } from 'node:util';
-import { inspectArchive, sha256 } from './inventory.mjs';
+import { inspectArchive, inventoryPaths, sha256, verifySourceEndings } from './inventory.mjs';
 import { relocateManifest } from './manifest.mjs';
 
 const preferencesFeature = 'native-preferences';
@@ -235,6 +235,10 @@ function hasReviewedDependencies(pkg, policy, defaults = []) {
 }
 
 export function verifyConsumer(root, options) {
+  // Cargo reads working-tree bytes even when Git considers a CRLF file clean.
+  if (options.saveArchive && !options.archive && existsSync(join(root, '.git'))) {
+    verifySourceEndings(inventoryPaths(root), command('git', ['ls-files', '--eol', '-z'], root, {capture: true}));
+  }
   const pkg = packageMetadata(root);
   const archiveRoot = `${pkg.name}-${pkg.version}`;
   const archiveName = archiveRoot + '.crate';
