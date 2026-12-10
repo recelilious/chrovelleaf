@@ -352,8 +352,8 @@
       "issue": 11,
       "title": "Audit licenses, platform coverage and clean downstream distribution",
       "owner": "root",
-      "branch": "codex/native-public-imports",
-      "pr": 404,
+      "branch": "codex/bundle-guide-links",
+      "pr": null,
       "needs": [
         "families",
         "linux",
@@ -395,7 +395,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Audit packaged sources and third-party material, validate a standalone consumer on all target platforms, record known differences and release readiness.",
-      "resume": "PR 404 verified all 137 imports from the 364b59b source package in nine native clients and relaunched the six extended binaries with frame and process checks. Finish the independent signed host plans for 364b59b. Keep native Linux and macOS display checks open."
+      "resume": "Keep release bundle links usable outside the repository. Resolve local guide links at the tooling revision and reject missing files and headings during assembly."
     },
     {
       "id": "press",
