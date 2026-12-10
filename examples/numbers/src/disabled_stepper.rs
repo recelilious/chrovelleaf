@@ -228,10 +228,13 @@ pub(super) fn capture_departures(output: &Path, frameless: bool, isolated: bool)
                 } else {
                     app.set_show_field(false);
                 }
+                // Let the renderer update the conditional field's item tree before reading focus.
+                w.take_snapshot()?;
                 advance(isolated, 32);
                 mark("disappeared", "BODY");
                 app.set_hide_stepper(false);
                 app.set_show_field(true);
+                w.take_snapshot()?;
                 advance(isolated, 32);
                 mark("restored", "BODY");
                 app.set_disabled(false);
