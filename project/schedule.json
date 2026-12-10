@@ -316,8 +316,8 @@
       "issue": 10,
       "title": "Deliver remaining native control families and performance evidence",
       "owner": "root",
-      "branch": "codex/divider-coverage-contract",
-      "pr": 391,
+      "branch": "codex/acceptance-host-evidence",
+      "pr": null,
       "needs": [
         "coverage",
         "divider",
@@ -345,7 +345,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Split the remaining surface into dependency-ordered family PRs, match public behavior, provide examples and local verification per control; collect frame, latency, scrolling and idle evidence.",
-      "resume": "Continue disabled NumberField focus in issue 221 and shared action paint in 384. Review the fractional Divider regression in 389 against the pinned coverage contract before adopting a renderer change."
+      "resume": "Reconcile the acceptance index with completed placement, indicator, transfer and action evidence. Verify that the referenced issue set matches the open work on GitHub."
     },
     {
       "id": "release",
