@@ -96,10 +96,11 @@ for (const theme of themes) {
       assert.deepEqual([browser.width, browser.height], [stride, view.height * scale], stem);
       assert.equal(old.length, browser.data.length, stem);
       assert.equal(shipped.length, old.length, stem);
-      if (stock || profile.name === 'aligned' || profile.short) {
+      const preserved = profile.short || (profile.name === 'aligned' && (stock || Number.isInteger(scale)));
+      if (stock || preserved) {
         assert(shipped.equals(old), stem + ' preserves the native raster');
       }
-      if (profile.name === 'aligned' || profile.short) {
+      if (preserved) {
         preservedFrames++;
       }
       if (profile.short) continue;
@@ -127,7 +128,7 @@ for (const theme of themes) {
         assertPlacement(reference, browserEdges, label + '/Chromium');
         assertPlacement(before,
           [layoutMinor, layoutMinor + thickness].map(value => round(value * scale)), label + '/unsnapped');
-        if (!stock) assertPlacement(after, softwareEdges, label + '/Divider');
+        if (!stock) assertPlacement(after, browserEdges, label + '/Divider');
 
         // At integer scales both logical cap endpoints land exactly on device edges.
         // The footprint checks their extents independently of coverage inside those caps.
@@ -151,7 +152,7 @@ for (const theme of themes) {
         if (!stock && theme === 'light' && scale === 2 && sample.size === 'L' && sample.fill === 'regular' &&
             profile.name === (horizontal ? 'shift-y' : 'shift-x')) {
           const translated = trace(shipped, ink.native, 1);
-          assert.throws(() => assertPlacement(translated, softwareEdges, label),
+          assert.throws(() => assertPlacement(translated, browserEdges, label),
             /straight-body edge placement/, label + ' must reject an injected one-device-pixel translation');
           translationNegatives++;
           examples[sample.orientation] = {

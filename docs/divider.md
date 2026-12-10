@@ -274,7 +274,7 @@ captures independent 0.5 px X and Y shifts and nested layout offsets totaling
 0.375 px X and 0.625 px Y. The nested profile adds 0.375 px to the major span
 to exercise far-edge rounding. The browser recorder saves measured CSS bounds
 alongside the PNGs. The straight-body probe converts cross-section coverage
-to physical edges and checks native placement against the nearest device
+to physical edges and checks the prepared placement against the fractional
 edges of measured Chromium coverage. It also checks the half-coverage cap
 footprint at integer scales, and rejects a one-device-pixel translation of
 the native 2× straight section in both orientations.
@@ -282,17 +282,17 @@ the native 2× straight section in both orientations.
 | Scale | Long swatches with a wrong straight device edge, stock → prepared (out of 288) | Worst straight-body sRGB channel difference, stock → prepared |
 | --- | ---: | ---: |
 | 1 | 0 → 0 | 1 → 1 |
-| 1.25 | 84 → 0 | 55 → 55 |
-| 1.5 | 144 → 0 | 217 → 109 |
+| 1.25 | 84 → 0 | 55 → 2 |
+| 1.5 | 144 → 0 | 217 → 2 |
 | 2 | 144 → 0 | 217 → 1 |
 | 3 | 144 → 0 | 217 → 1 |
 
-The five-scale software sweep verified 1,440 long swatches and preserved 20 full
-aligned and short snapshots byte for byte. The cap antialiasing differences
-reported for the original aligned 2× matrix still apply. At 1.25× and 1.5×,
-Chromium blends partial edge pixels and the Slint software straight band is
-device-pixel quantized. In these samples the largest remaining inferred
-edge difference was 0.5152 device px, including 8-bit coverage estimation.
+The five-scale software sweep verified 1,440 long swatches. Every short
+snapshot and every aligned integer-scale snapshot remained byte-exact. The
+aligned fractional-scale long snapshots now include partial straight edges.
+The inherited cap antialiasing differences still apply. The largest inferred
+straight-edge differences were 0.0344 device px at 1.25× and 0.0152 device px
+at 1.5×, including 8-bit coverage estimation.
 This comparison covers axis-aligned layout. Transformed or composited
 ancestors and physical per-monitor scale changes remain untested.
 
@@ -333,28 +333,83 @@ clipped sibling crops between the two builds.
 
 ### Fractional edge coverage
 
-[Issue 389](https://github.com/recelilious/chrovelleaf/issues/389) tracks the remaining straight-edge error in the optional software renderer. The placement test checks the nearest device edge. The [coverage comparison](https://github.com/recelilious/chrovelleaf/blob/main/tools/compare-divider-coverage.mjs) checks the color of each pixel along the straight section, including one clear pixel on either side. It omits the two rounded ends, one guard pixel beside each end and the 2.75 px short controls. Keep the cap and placement checks above.
+[Issue 389](https://github.com/recelilious/chrovelleaf/issues/389) covers
+fractional straight-edge paint in the optional software renderer. For the
+marked Divider the renderer uses the existing rounded-rectangle path on
+the two caps and disjoint coverage spans across the straight body. Each
+span scales the premultiplied channels and alpha together before compositing.
+The existing integer and rounded ancestor clips apply to those spans.
+Integer scales, short Dividers and unmarked items keep their previous paths.
+
+The [coverage comparison](https://github.com/recelilious/chrovelleaf/blob/main/tools/compare-divider-coverage.mjs)
+checks pixel color along the straight section, including one clear pixel on
+either side in the cross axis. It starts at the first whole device pixel
+beyond each cap and includes the full straight span between them. The
+rounded ends and 2.75 px short controls are outside this pixel comparison.
 
 Use the browser and prepared native frames from the placement procedure. The first command reproduces the known defect in the [PR 287](https://github.com/recelilious/chrovelleaf/pull/287) build. The second checks a candidate and fails if **any** sampled channel differs from Chromium by more than two levels out of 255.
 
 ```powershell
-node tools/compare-divider-coverage.mjs "$out/browser" "$out/archived" "$out/baseline.json" --baseline
+node tools/compare-divider-coverage.mjs "$out/browser" "$out/pr287" "$out/baseline.json" --baseline
 node tools/compare-divider-coverage.mjs "$out/browser" "$out/candidate" "$out/coverage.json"
+node tools/compare-divider-coverage-scope.mjs "$out/pr287" "$out/candidate" "$out/scope.json"
 ```
 
 The test rounds both logical edges of the measured S2 box before scaling. For a device pixel spanning `[i, i + 1]` and a band spanning `[a, b]`, the covered fraction is `max(0, min(i + 1, b) - max(i, a))`. The model interpolates between the backdrop and an aligned 2× solid sample in sRGB. The sample already includes the opacity of a static overlay. Applying that opacity a second time would make the line too faint. The native check compares directly with Chromium pixels.
 
 Chromium 141.0.7390.37 regenerated all 101 reference files byte for byte. The retained Windows and Fedora Wayland and X11 software buffers from PR 287 produced identical reports across 1,440 long swatches. Every partially covered pixel failed the two-level limit in that build. Every other sampled pixel passed.
 
-| Scale | Partial pixels | Largest model error | Largest native error |
+| Scale | Partial pixels | Largest model error | Largest native error, PR 287 → coverage fix |
 | --- | ---: | ---: | ---: |
-| 1×, 2× and 3× | 0 | 0 | 1 |
-| 1.25× | 12,396 | 2 | 55 |
-| 1.5× | 11,040 | 1 | 109 |
+| 1×, 2× and 3× | 0 | 0 | 1 → 1 |
+| 1.25× | 13,068 | 2 | 55 → 2 |
+| 1.5× | 11,520 | 1 | 109 → 2 |
 
 For example, a light horizontal L line starting at 8.5 logical px begins at 13.5 device px at 1.5×. Chromium painted its first straight row with RGB (147, 147, 147). The verifier rejected an erased edge, a solid edge and a one-row translation in separate negative controls. These are offscreen measurements.
 
+The scope comparison also checks all pixels against the retained prepared
+frames. The expected changes are limited to the straight partial-edge spans.
+Use `divider-placement-snapshot OUTPUT 128 1.5 --clip-probe` to exercise
+translucent Dividers under rectangular and rounded clips. Append `--lines`
+to exercise the software renderer's scanline path. Both modes compare
+reused-buffer frames with a full render after phase changes.
+Pass the resulting folders to
+`node tools/compare-divider-coverage-clips.mjs 1.5 BUFFER SCANLINES`
+to check both axes against the expected clipped and composited colors.
+
+Windows and both Fedora software builds returned identical full-span coverage
+reports. All 24,588 partial pixels passed the two-level channel limit. The pixel
+scope check preserved 84 of 100 retained PR 287 frames byte for byte and found
+changes only in the long straight partial-edge spans of the other 16. Both
+buffer and scanline probes passed with rectangular and rounded clips at 1.25×
+and 1.5×.
+
+For the coverage cost comparison, both external apps use the same package
+archive and extended sources. The baseline uses the PR 287 software renderer.
+The candidate adds fractional paint. The workload alternates a common parent's
+X and Y offsets between 0 and 0.5 logical px, alternates dark and light ink, and
+requests an update every 6 ms. Each profile ran twice in baseline, candidate,
+candidate, baseline order. Live samples are four seconds. Offscreen numbers
+average the per-run median reused-buffer render times over 46 measured updates.
+
+| Window path, 8,192 instances | Scale | Reused-buffer render, baseline → candidate | Winit redraws/s, baseline → candidate |
+| --- | ---: | ---: | ---: |
+| Windows winit/software | 1.25× | 10.37 → 12.57 ms | 79.65 → 66.29 |
+| Windows winit/software | 1.5× | 11.01 → 12.12 ms | 80.08 → 72.33 |
+| Fedora Wayland, private Weston | 1.25× | 7.53 → 9.13 ms | 60.00 → 60.00 |
+| Fedora Wayland, private Weston | 1.5× | 7.56 → 8.64 ms | 60.00 → 60.00 |
+| Fedora WSLg XWayland | 1.25× | 7.26 → 9.01 ms | 43.60 → 40.02 |
+| Fedora WSLg XWayland | 1.5× | 7.04 → 8.78 ms | 42.28 → 40.48 |
+
+At 128 instances, median render time increased by 0.025–0.032 ms and redraw
+rates stayed within 1%. The fixed 60 Hz private Weston output reached its
+compositor pacing limit. These timings cover software redraws. Physical
+presentation, GPU rendering, macOS and physical per-monitor scale changes
+were outside the coverage experiment.
+
 ### External client results
+
+These are the placement-only opt-in measurements from PR 287.
 
 Windows and the Fedora Wayland-only and X11-only software builds produced
 byte-identical five-scale placement reports. Reused-buffer frames matched full

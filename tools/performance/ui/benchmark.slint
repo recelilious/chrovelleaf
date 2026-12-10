@@ -1,4 +1,4 @@
-import { Collection, CollectionEvent, CollectionSelectionMode, Divider, ListView } from "@chrovelleaf";
+import { Collection, CollectionEvent, CollectionSelectionMode, Divider, DividerOrientation, ListView, StaticColor } from "@chrovelleaf";
 import { PopoverProbeWindow, OverlayExitCapture } from "popover.slint";
 export { PopoverProbeWindow, OverlayExitCapture }
 
@@ -14,6 +14,7 @@ export component BenchmarkWindow inherits Window {
     in property <length> row-offset;
     in property <bool> phase;
     in property <bool> move-population;
+    in property <bool> fractional-clip-probe;
 
     Rectangle {
         x: root.move-population && root.phase ? 0.5px : 0px;
@@ -52,6 +53,44 @@ export component BenchmarkWindow inherits Window {
             height: 5px;
             border-radius: 2px;
             background: #fc3a;
+        }
+    }
+
+    if root.fractional-clip-probe: Rectangle {
+        x: 984px;
+        y: 66px;
+        width: 14px;
+        height: 14px;
+        border-radius: 3px;
+        clip: true;
+        background: #182838;
+
+        Rectangle {
+            opacity: 0.75;
+            Divider {
+                x: -4px;
+                y: root.phase ? 2.5px : 1.5px;
+                width: 22px;
+                height: 2px;
+                static-color: StaticColor.white;
+            }
+        }
+    }
+
+    if root.fractional-clip-probe: Rectangle {
+        x: 986px;
+        y: 86px;
+        width: 12px;
+        height: 14px;
+        clip: true;
+        background: #c8b8a8;
+        Divider {
+            x: root.phase ? 2.5px : 1.5px;
+            y: -4px;
+            width: 2px;
+            height: 22px;
+            orientation: DividerOrientation.vertical;
+            static-color: StaticColor.black;
         }
     }
 

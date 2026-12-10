@@ -1799,10 +1799,11 @@
       "issue": 389,
       "owner": "divider",
       "branch": "codex/divider-edge-coverage",
+      "pr": 393,
       "needs": ["divider-fractional-placement"],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Match fractional straight-body coverage on both axes and all colors with no extra paint on translucent pixels. Preserve stock behavior, integer scale output, short controls, rounded caps and damage. Check Windows and Fedora software rendering and measure cost.",
-      "resume": "Use the pinned Chromium comparison in docs/divider.md. Reproduce the two fractional failures on the prepared build before changing the opt-in renderer."
+      "resume": "PR 393 matched all 24,588 partial body pixels within two levels per channel on Windows, private Weston and WSLg XWayland. Preserve the opt-in boundary and monitor the measured high-density redraw cost in docs/divider.md."
     },
     {
       "id": "editable-menu-virtualization",

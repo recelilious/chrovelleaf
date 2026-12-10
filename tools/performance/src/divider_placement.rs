@@ -3,11 +3,13 @@
 use crate::BenchmarkWindow;
 use serde_json::json;
 use slint::platform::{
-    software_renderer::{MinimalSoftwareWindow, PremultipliedRgbaColor, RepaintBufferType},
+    software_renderer::{
+        LineBufferProvider, MinimalSoftwareWindow, PremultipliedRgbaColor, RepaintBufferType,
+    },
     Platform, WindowAdapter, WindowEvent,
 };
 use slint::{ComponentHandle, PhysicalSize};
-use std::{error::Error, fs, path::PathBuf, rc::Rc, time::Instant};
+use std::{error::Error, fs, ops::Range, path::PathBuf, rc::Rc, time::Instant};
 
 const WIDTH: usize = 2000;
 const HEIGHT: usize = 1280;
@@ -16,6 +18,25 @@ struct Offscreen(Rc<MinimalSoftwareWindow>);
 impl Platform for Offscreen {
     fn create_window_adapter(&self) -> Result<Rc<dyn WindowAdapter>, slint::PlatformError> {
         Ok(self.0.clone())
+    }
+}
+
+struct Scanlines<'a> {
+    buffer: &'a mut [PremultipliedRgbaColor],
+    width: usize,
+}
+
+impl LineBufferProvider for Scanlines<'_> {
+    type TargetPixel = PremultipliedRgbaColor;
+
+    fn process_line(
+        &mut self,
+        line: usize,
+        range: Range<usize>,
+        render: impl FnOnce(&mut [Self::TargetPixel]),
+    ) {
+        let start = line * self.width;
+        render(&mut self.buffer[start + range.start..start + range.end]);
     }
 }
 
@@ -28,18 +49,38 @@ pub fn render_reused() -> Result<(), Box<dyn Error>> {
         .to_string_lossy()
         .parse::<i32>()?;
     assert!(matches!(count, 128 | 8192));
+    let scale = args
+        .next()
+        .map(|scale| scale.to_string_lossy().parse::<f32>())
+        .transpose()?
+        .unwrap_or(2.0);
+    assert!(matches!(scale, 1.25 | 1.5 | 2.0));
+    let mut lines = false;
+    let mut clip_probe = false;
+    for flag in args {
+        match flag.to_str() {
+            Some("--lines") => lines = true,
+            Some("--clip-probe") => clip_probe = true,
+            _ => return Err("expected --lines or --clip-probe".into()),
+        }
+    }
+    let width = (WIDTH as f32 * scale / 2.0) as usize;
+    let height = (HEIGHT as f32 * scale / 2.0) as usize;
     fs::create_dir_all(&out)?;
     let adapter = MinimalSoftwareWindow::new(RepaintBufferType::ReusedBuffer);
     slint::platform::set_platform(Box::new(Offscreen(adapter.clone())))?;
     let ui = BenchmarkWindow::new()?;
     ui.set_population_count(count);
     ui.set_move_population(true);
+    ui.set_fractional_clip_probe(clip_probe);
     let window = ui.window();
     ui.show()?;
-    window.dispatch_event(WindowEvent::ScaleFactorChanged { scale_factor: 2.0 });
-    assert_eq!(window.scale_factor(), 2.0);
-    window.set_size(PhysicalSize::new(WIDTH as u32, HEIGHT as u32));
-    let mut buffer = vec![PremultipliedRgbaColor::default(); WIDTH * HEIGHT];
+    window.dispatch_event(WindowEvent::ScaleFactorChanged {
+        scale_factor: scale,
+    });
+    assert_eq!(window.scale_factor(), scale);
+    window.set_size(PhysicalSize::new(width as u32, height as u32));
+    let mut buffer = vec![PremultipliedRgbaColor::default(); width * height];
     let mut rows = Vec::new();
     for frame in 0..50 {
         let phase = frame % 2 == 1;
@@ -47,14 +88,21 @@ pub fn render_reused() -> Result<(), Box<dyn Error>> {
         ui.set_phase(phase);
         let start_draw = Instant::now();
         assert!(adapter.draw_if_needed(|renderer| {
-            renderer.render(&mut buffer, WIDTH);
+            if lines {
+                renderer.render_by_line(Scanlines {
+                    buffer: &mut buffer,
+                    width,
+                });
+            } else {
+                renderer.render(&mut buffer, width);
+            }
         }));
         let end_draw = Instant::now();
         if frame < 2 || frame >= 48 {
             let snapshot = window.take_snapshot()?;
             assert_eq!(
                 (snapshot.width(), snapshot.height()),
-                (WIDTH as u32, HEIGHT as u32)
+                (width as u32, height as u32)
             );
             for (index, (p, rgba)) in buffer
                 .iter()
@@ -65,8 +113,8 @@ pub fn render_reused() -> Result<(), Box<dyn Error>> {
                     [p.red, p.green, p.blue, p.alpha],
                     rgba,
                     "reused buffer differs at ({},{}) in phase {phase}",
-                    index % WIDTH,
-                    index / WIDTH
+                    index % width,
+                    index / width
                 );
             }
             if frame < 2 {
