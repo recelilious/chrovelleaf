@@ -2080,9 +2080,10 @@
       "owner": "root",
       "branch": "codex/release-serde-refresh",
       "needs": ["distribution", "release-licenses"],
-      "status": "in-progress",
+      "status": "done",
+      "pr": 344,
       "acceptance": "Verify registry digests and grants, limit changes to affected dependency entries and the fixture pin, and exercise an external consumer and an online publication dry run.",
-      "resume": "Check the replacement archives and use locked dependency resolution for every affected manifest."
+      "resume": "Verified all 23 affected lockfiles, six registry archives and both license texts. Windows and Fedora produced identical standard and extended archives at fe836cf. Both registry dry runs and the packaged Windows locale fixture passed."
     }
   ],
   "reviews": [
