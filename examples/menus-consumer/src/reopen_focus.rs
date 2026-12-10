@@ -18,7 +18,7 @@ use slint::{
 };
 use std::{cell::RefCell, fs, path::PathBuf, rc::Rc, time::Instant};
 
-type Actions = RefCell<Vec<(Instant, String)>>;
+type Events = RefCell<Vec<(Instant, String, String)>>;
 const TRIGGER: (f32, f32) = (234., 64.);
 
 struct FocusOwners {
@@ -70,7 +70,7 @@ impl FocusOwners {
 struct Probe<'a> {
     ui: &'a ReopenFocusWindow,
     owners: &'a FocusOwners,
-    actions: &'a Actions,
+    events: &'a Events,
     start: Instant,
     marks: Map<String, Value>,
     frames: Vec<Value>,
@@ -121,7 +121,7 @@ impl Probe<'_> {
             "exiting":!open && opacity.is_some_and(|opacity| opacity > 0.),
             "focus":self.owners.name(focus.as_ref()),
             "activeKey":(!active.is_empty()).then_some(active.as_str()),
-            "actions":self.actions.borrow().iter().map(|(_, key)| key).collect::<Vec<_>>(),
+            "actions":self.events.borrow().iter().filter(|(_, kind, _)| kind == "action").map(|(_, _, key)| key).collect::<Vec<_>>(),
         })
     }
 
@@ -193,7 +193,7 @@ async fn open(probe: &mut Probe<'_>, mode: MenuTriggerMode, prefix: &str) {
 async fn observe(
     ui: &ReopenFocusWindow,
     owners: &FocusOwners,
-    actions: &Actions,
+    events: &Events,
     mode: MenuTriggerMode,
     phase: &str,
     keys: &[Value],
@@ -202,7 +202,7 @@ async fn observe(
     let mut probe = Probe {
         ui,
         owners,
-        actions,
+        events,
         start: Instant::now(),
         marks: Map::new(),
         frames: Vec::new(),
@@ -212,7 +212,7 @@ async fn observe(
     ui.set_mode(mode);
     ui.set_focus_on_action(phase == "action");
     ui.invoke_focus_before();
-    actions.borrow_mut().clear();
+    events.borrow_mut().clear();
     probe.start = Instant::now();
     probe.frames.clear();
 
@@ -255,18 +255,33 @@ async fn observe(
         probe.mark("reopened");
         for input in keys {
             let name = input.as_str().unwrap();
-            key(
-                ui.window(),
-                match name {
-                    "ArrowDown" => Key::DownArrow,
-                    "ArrowUp" => Key::UpArrow,
-                    "Enter" => Key::Return,
-                    "Escape" => Key::Escape,
-                    "Tab" => Key::Tab,
-                    _ => unreachable!("unrecognized fixture key"),
-                },
-                None,
-            );
+            let bounds = ui.get_popup();
+            let row = |index: f32| {
+                (
+                    bounds.x + bounds.width / 2.,
+                    bounds.y + 8. + (index + 0.5) * 32.,
+                )
+            };
+            match name {
+                "Hover Alpha" => {
+                    let (x, y) = row(0.);
+                    pointer_move(ui.window(), x, y);
+                }
+                "Click Charlie" => click(ui.window(), row(3.)),
+                _ => key(
+                    ui.window(),
+                    match name {
+                        "ArrowDown" => Key::DownArrow,
+                        "ArrowUp" => Key::UpArrow,
+                        "Enter" => Key::Return,
+                        "Escape" => Key::Escape,
+                        "Tab" => Key::Tab,
+                        "F2" => Key::F2,
+                        _ => unreachable!("unrecognized fixture key"),
+                    },
+                    None,
+                ),
+            }
             wait(12).await;
             probe.mark(name);
         }
@@ -279,11 +294,11 @@ async fn observe(
         })
         .await;
     probe.mark("stable");
-    let events: Vec<_> = actions
+    let events: Vec<_> = events
         .borrow()
         .iter()
-        .map(|(at, key)| {
-            json!({"type":"action", "key":key,
+        .map(|(at, kind, key)| {
+            json!({"type":kind, "key":key,
         "at":at.duration_since(probe.start).as_secs_f64() * 1000.})
         })
         .collect();
@@ -294,12 +309,17 @@ pub(crate) fn run(directory: PathBuf, frameless: bool) -> Result<(), PlatformErr
     let app = ReopenFocusWindow::new()?;
     app.set_frameless(frameless);
     install_menu_logic(app.global::<MenuLogic>());
-    let actions = Rc::new(Actions::default());
-    let observed = actions.clone();
+    let events = Rc::new(Events::default());
+    let observed = events.clone();
     app.on_observed_action(move |key| {
         observed
             .borrow_mut()
-            .push((Instant::now(), key.to_string()))
+            .push((Instant::now(), "action".into(), key.to_string()))
+    });
+    let host = events.clone();
+    app.on_host_key(move |kind, key| {
+        host.borrow_mut()
+            .push((Instant::now(), kind.to_string(), key.to_string()))
     });
     let weak = app.as_weak();
     slint::spawn_local(async move {
@@ -323,7 +343,7 @@ pub(crate) fn run(directory: PathBuf, frameless: bool) -> Result<(), PlatformErr
                     report["reopenFocus"][name][phase][label] = observe(
                         &app,
                         &owners,
-                        &actions,
+                        &events,
                         mode,
                         phase,
                         keys.as_array().unwrap(),
@@ -334,7 +354,7 @@ pub(crate) fn run(directory: PathBuf, frameless: bool) -> Result<(), PlatformErr
             for points in plan["host"].as_array().unwrap() {
                 let phase = points.as_str().unwrap();
                 report["reopenFocus"][name]["host"][phase] =
-                    observe(&app, &owners, &actions, mode, phase, &[]).await;
+                    observe(&app, &owners, &events, mode, phase, &[]).await;
             }
             fs::write(
                 directory.join("observed.json"),

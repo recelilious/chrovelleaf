@@ -118,7 +118,9 @@ async function observe(page, origin, mode, timing, keys, host) {
     await paint(page);
     await mark(page, 'reopened');
     for (const key of keys) {
-      await page.keyboard.press(key);
+      if (key === 'Hover Alpha') await page.getByRole('menuitem', {name: 'Alpha'}).hover();
+      else if (key === 'Click Charlie') await page.getByRole('menuitem', {name: 'Charlie'}).click();
+      else await page.keyboard.press(key);
       await paint(page);
       await mark(page, key);
     }

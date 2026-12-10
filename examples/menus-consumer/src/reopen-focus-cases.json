@@ -7,7 +7,11 @@
     "enter": ["Enter"],
     "escape": ["Escape"],
     "tab": ["Tab"],
-    "tab-escape": ["Tab", "Escape"]
+    "tab-escape": ["Tab", "Escape"],
+    "tab-down-enter": ["Tab", "ArrowDown", "Enter"],
+    "hover-down-enter": ["Hover Alpha", "ArrowDown", "Enter"],
+    "click": ["Click Charlie"],
+    "shortcut": ["F2"]
   },
   "host": ["action", "exit"]
 }

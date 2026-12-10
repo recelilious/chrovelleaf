@@ -9,6 +9,7 @@ export component ReopenFocusWindow inherits Window {
     out property <string> active-key: commands.focused-key;
     out property <OverlayAnchor> popup: commands.popup-bounds;
     callback observed-action(string);
+    callback host-key(string, string);
 
     width: 640px;
     height: 420px;
@@ -22,32 +23,46 @@ export component ReopenFocusWindow inherits Window {
     public function focus-trigger() { commands.focus-trigger(); }
     public function dismiss() { commands.dismiss(); }
 
-    before := ActionButton {
-        x: 48px; y: 48px; width: 74px; height: 32px;
-        text: "Before";
-    }
-
-    commands := MenuTrigger {
-        trigger-mode: root.mode;
-        trigger-x: 174px; trigger-y: 48px; trigger-width: 120px;
-        trigger-text: "Commands";
-        menu-width: 180px;
-        reduced-motion: false;
-        coarse-input: false;
-        rows: [
-            { key: "alpha", label: "Alpha", enabled: true },
-            { key: "blocked", label: "Blocked" },
-            { key: "bravo", label: "Bravo", enabled: true },
-            { key: "charlie", label: "Charlie", enabled: true },
-        ];
-        action(key) => {
-            root.observed-action(key);
-            if (root.focus-on-action) { after.focus(); }
+    FocusScope {
+        width: parent.width; height: parent.height;
+        focus-on-click: false;
+        focus-on-tab-navigation: false;
+        key-pressed(event) => {
+            root.host-key("host-keydown", event.text);
+            return reject;
         }
-    }
+        key-released(event) => {
+            root.host-key("host-keyup", event.text);
+            return reject;
+        }
 
-    after := ActionButton {
-        x: 326px; y: 48px; width: 74px; height: 32px;
-        text: "After";
+        before := ActionButton {
+            x: 48px; y: 48px; width: 74px; height: 32px;
+            text: "Before";
+        }
+
+        commands := MenuTrigger {
+            trigger-mode: root.mode;
+            trigger-x: 174px; trigger-y: 48px; trigger-width: 120px;
+            trigger-text: "Commands";
+            menu-width: 180px;
+            reduced-motion: false;
+            coarse-input: false;
+            rows: [
+                { key: "alpha", label: "Alpha", enabled: true },
+                { key: "blocked", label: "Blocked" },
+                { key: "bravo", label: "Bravo", enabled: true },
+                { key: "charlie", label: "Charlie", enabled: true },
+            ];
+            action(key) => {
+                root.observed-action(key);
+                if (root.focus-on-action) { after.focus(); }
+            }
+        }
+
+        after := ActionButton {
+            x: 326px; y: 48px; width: 74px; height: 32px;
+            text: "After";
+        }
     }
 }
