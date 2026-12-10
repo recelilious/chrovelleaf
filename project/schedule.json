@@ -317,6 +317,7 @@
       "title": "Deliver remaining native control families and performance evidence",
       "owner": "root",
       "branch": "codex/stepper-focus-contract",
+      "pr": 382,
       "needs": [
         "coverage",
         "divider",
@@ -2232,6 +2233,7 @@
       "title": "Compare standalone Link underlines and interrupted palette transitions",
       "owner": "actions",
       "branch": "codex/link-presentation-parity",
+      "pr": 381,
       "needs": ["link-system-palette"],
       "status": "in-progress",
       "acceptance": "Compare action-only spans with anchors across presentations and input states, verify live and interrupted color changes, and preserve keyboard focus, navigation, activation and LinkButton on Windows and both WSLg clients.",
