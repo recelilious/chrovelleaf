@@ -44,13 +44,16 @@ test('standard and specialized fixtures use the same combined native semantics',
   assert.match(bridge, /node\.set_column_count\(count\)/);
   assert.match(bridge, /node\.set_level\(level\)/);
   assert.match(bridge, /"alertdialog" => Some\(Role::AlertDialog\)/);
-  assert.match(bridge, /if !item\.is_visible_to_accessibility\(\)/);
+  assert.match(bridge, /if item\.retain_accessibility_when_clipped\(\) \{\s*node\.set_offscreen\(\);/);
+  assert.match(staged('vendor/accesskit-0.25.2/src/lib.rs'), /\(Offscreen, is_offscreen, set_offscreen, clear_offscreen\)/);
+  assert.match(staged('vendor/accesskit_windows-0.35.2/src/node.rs'), /UIA_IsOffscreenPropertyId, offscreen/);
+  assert.match(staged('vendor/accesskit_atspi_common-0.21.1/src/node.rs'), /!state\.data\(\)\.is_offscreen\(\)/);
   assert.match(staged('chrovelleaf-0.1.0/ui/controls/disclosure.slint'), /accessible-disclosure-part: "title"/);
   assert.match(staged('chrovelleaf-0.1.0/ui/controls/table-view.slint'), /accessible-column-count: column-count/);
   assert.match(staged('chrovelleaf-0.1.0/ui/controls/tree-view.slint'), /accessible-tree-level: max\(1, item\.level\)/);
   assert.match(staged('chrovelleaf-0.1.0/ui/controls/text-fields.slint'), /accessible-form-invalid: root\.is-invalid/);
   assert.match(staged('chrovelleaf-0.1.0/ui/controls/table-parts.slint'), /accessible-focusable-table-cell: root\.cell-focus-enabled/);
-  assert.match(staged('chrovelleaf-0.1.0/ui/controls/action-bar.slint'), /keep-clipped-accessibility: root\.presented && !root\.shown;/);
+  assert.match(staged('chrovelleaf-0.1.0/ui/controls/action-bar.slint'), /keep-clipped-accessibility: root\.retain-clipped-actions;/);
   assert.match(staged('chrovelleaf-0.1.0/ui/controls/action-groups.slint'), /accessible-expose-when-clipped: root\.styling\.keep-clipped-accessibility;/);
   assert.match(staged('chrovelleaf-0.1.0/ui/overlays/popovers.slint'), /live-content-exit: true/);
   assert.match(staged('chrovelleaf-0.1.0/ui/overlays/layer.slint'), /accessible-modal: root\.modal && root\.open && root\.active-layer/);

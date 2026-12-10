@@ -60,8 +60,8 @@ class WindowsProvider:
             raise RuntimeError(f"UI Automation could not activate the fixture: {result}")
         return result is True
 
-    def lookup(self, name, title=HOST, slot=None):
-        result = self.command("lookup", window=title, name=name, slot=slot)
+    def lookup(self, name, title=HOST, slot=None, details=False):
+        result = self.command("lookup", window=title, name=name, slot=slot, details=details)
         return result if isinstance(result, dict) else None
 
     def invoke(self, name, title=HOST):
@@ -91,12 +91,13 @@ def linux_support():
 class LinuxProvider:
     name = "AT-SPI"
 
-    def __init__(self, client, support, foreground):
+    def __init__(self, client, support, foreground, x11_environment=None):
         self.client = client
         self.support = support
         self.foreground = foreground
         self.atspi = support.atspi
         self.retained = {}
+        self.x11_environment = x11_environment
 
     def window(self, title):
         return self.support.window(self.client, title)
@@ -109,21 +110,54 @@ class LinuxProvider:
                 return True
         return self.foreground(HOST)
 
+    def x11(self, *args):
+        if self.x11_environment is None:
+            return None
+        try:
+            return subprocess.check_output(["xdotool", *args], env=self.x11_environment,
+                                           text=True, stderr=subprocess.DEVNULL, timeout=3).strip()
+        except (OSError, subprocess.SubprocessError):
+            return None
+
+    def focus_observation(self):
+        def states(title):
+            window = self.window(title)
+            if window is None:
+                return None
+            window.clear_cache()
+            return self.atspi.describe(window)["states"]
+
+        copy = self.lookup(COPY)
+        observation = {"host": states(HOST), "sibling": states(SIBLING), "copy": copy}
+        if self.x11_environment is not None:
+            ids = (self.x11("search", "--onlyvisible", "--all", "--pid", str(self.client.pid),
+                            "--name", f"^{HOST}$") or "").splitlines()
+            observation["x11"] = {"hostWindow": ids[0] if len(ids) == 1 else None,
+                                  "activeWindow": self.x11("getactivewindow"),
+                                  "focusedWindow": self.x11("getwindowfocus")}
+        return observation
+
     def node(self, name, title):
         window = self.window(title)
         if window:
             window.clear_cache()
         return self.support.find(window, name)
 
-    def lookup(self, name, title=HOST, slot=None):
+    def lookup(self, name, title=HOST, slot=None, details=False):
         node = self.node(name, title)
         if node is None:
             return None
         if slot:
             self.retained[slot] = node
+        node.clear_cache()
         result = self.atspi.describe(node)
         result.update(focused="focused" in result["states"], modal="modal" in result["states"],
                       invoke=node.get_n_actions() == 1)
+        if details:
+            extents = node.get_extents(self.atspi.Atspi.CoordType.WINDOW)
+            result.update(runtimeId=node.path, focusable="focusable" in result["states"],
+                          enabled="enabled" in result["states"], offscreen="showing" not in result["states"],
+                          bounds={key: getattr(extents, key) for key in ("x", "y", "width", "height")})
         return result
 
     def invoke(self, name, title=HOST):
@@ -138,7 +172,7 @@ class LinuxProvider:
             return error.message
 
 
-def exercise(process, directory, provider, profile):
+def exercise(process, directory, provider, profile, require_offscreen, diagnose_keyboard_focus):
     state_path = directory / "state.json"
     extended = profile == "extended"
 
@@ -179,8 +213,9 @@ def exercise(process, directory, provider, profile):
     def held(slot):
         return {method: provider.request(slot, method) for method in ("invoke", "focus")}
 
-    def toolbar():
-        return {name: result for name in (COPY, CLEAR, COUNT) if (result := provider.lookup(name)) is not None}
+    def toolbar(details=False):
+        return {name: result for name in (COPY, CLEAR, COUNT)
+                if (result := provider.lookup(name, details=details)) is not None}
 
     def assert_counter(label, baseline):
         time.sleep(0.18)
@@ -188,10 +223,136 @@ def exercise(process, directory, provider, profile):
         assert actual and actual["copies"] == baseline, (label, baseline, actual)
         return actual
 
+    def request_fixture(operation):
+        pending = directory / "fixture-request.tmp"
+        pending.write_text(operation, encoding="ascii")
+        pending.replace(directory / "fixture-request")
+
+    def verify_copy_keyboard(label):
+        before = snapshot()["copies"]
+        request_fixture("activate-focused")
+        app(label, lambda data: data["copies"] == before + 1)
+
     wait("host window", lambda: provider.window(HOST))
     wait("sibling window", lambda: provider.window(SIBLING))
     wait("host foreground", provider.activate)
     absent(COPY)
+    clipping = None
+    if require_offscreen:
+        invoke(SELECT)
+        app("selected toolbar before clipping", lambda data: data["shown"])
+        initially_unfocused = node(COPY, "before-clipping")
+        assert not initially_unfocused["focused"], initially_unfocused
+        focus_source = "provider"
+        provider_focus_confirmed = True
+        if provider.name == "AT-SPI":
+            before_activation = provider.focus_observation()
+            x11 = before_activation.get("x11")
+            if x11 and x11["hostWindow"] and x11["hostWindow"] != x11["focusedWindow"]:
+                provider.x11("windowactivate", "--sync", x11["hostWindow"])
+                wait("host foreground before provider focus", provider.activate)
+            before_request = provider.focus_observation()
+            assert before_request["copy"] and not before_request["copy"]["focused"], before_request
+            response = provider.request("before-clipping", "focus")
+            try:
+                assert response is True, response
+                wait("initial provider focus on Copy", lambda: (item := provider.lookup(COPY)) and item["focused"],
+                     timeout=3)
+            except (AssertionError, RuntimeError):
+                provider_focus_confirmed = False
+            finally:
+                focus_observation = {"beforeHostActivation": before_activation,
+                                     "beforeGrabFocus": before_request, "accepted": response,
+                                     "afterGrabFocus": provider.focus_observation(),
+                                     "providerFocusConfirmed": provider_focus_confirmed}
+                (directory / "focus-observation.json").write_text(
+                    json.dumps(focus_observation, indent=2) + "\n", encoding="utf-8")
+            if not provider_focus_confirmed:
+                if not diagnose_keyboard_focus:
+                    raise RuntimeError(f"Copy provider focus was not observed: {focus_observation}")
+                assert process.poll() is None
+                before_focus = snapshot()["copies"]
+                request_fixture("focus-copy")
+                wait("directed focus request consumed", lambda: not (directory / "fixture-request").exists())
+                assert snapshot()["copies"] == before_focus
+                focus_source = "directed pointer"
+        else:
+            assert provider.request("before-clipping", "focus") is True
+        if not provider_focus_confirmed:
+            verify_copy_keyboard("keyboard activation before clipping")
+        else:
+            focus(COPY)
+        visible = toolbar(details=True)
+        assert set(visible) == {COPY, CLEAR, COUNT} and not any(
+            item["offscreen"] for item in visible.values()), visible
+        ordinary = provider.lookup(OPEN, details=True)
+        assert ordinary and not ordinary["offscreen"], ordinary
+        if provider.name == "UI Automation":
+            assert ordinary["offscreenExplicit"] is None, ordinary
+        request_fixture("clear")
+        sample = app("clipped toolbar", lambda data: data["presented"] and not data["shown"]
+                     and data["exitMs"] >= 150 * SLOWDOWN)
+        clipped = toolbar(details=True)
+        assert set(clipped) == set(visible), clipped
+        # The opener sits at y=16 and the collection viewport ends at y=282 at scale 1.
+        clip_bottom = ordinary["bounds"]["y"] - 16 + 282
+        for name, item in clipped.items():
+            assert item["offscreen"] and item["runtimeId"] == visible[name]["runtimeId"], (name, item)
+            for axis in ("width", "height"):
+                assert item["bounds"][axis] == visible[name]["bounds"][axis] > 0, (name, item)
+            assert visible[name]["bounds"]["y"] < clip_bottom <= item["bounds"]["y"], (name, item)
+            if "states" in item:
+                assert "visible" in item["states"], (name, item)
+            else:
+                assert item["offscreenExplicit"] is True, (name, item)
+        if not provider_focus_confirmed:
+            verify_copy_keyboard("keyboard activation while fully clipped")
+        else:
+            assert clipped[COPY]["focused"], clipped
+        for name in (COPY, CLEAR):
+            assert all(clipped[name][field] for field in ("enabled", "focusable", "invoke")), clipped
+        assert ordinary == provider.lookup(OPEN, details=True), ordinary
+        request_fixture("select")
+        app("reversal accepted", lambda data: data["shown"] and data["presented"])
+
+        def reentered():
+            current = toolbar(details=True)
+            assert set(current) == set(visible), current
+            assert all(item["runtimeId"] == visible[name]["runtimeId"] for name, item in current.items()), current
+            return current if all(not item["offscreen"] for item in current.values()) else None
+
+        reversed_nodes = wait("retained toolbar re-entered", reentered)
+        if not provider_focus_confirmed:
+            verify_copy_keyboard("keyboard activation after re-entry")
+        else:
+            focus(COPY)
+
+        def at_original_bounds():
+            current = reentered()
+            return current and all(item["bounds"] == visible[name]["bounds"] for name, item in current.items())
+
+        wait("reversal settled at the original bounds", at_original_bounds, timeout=35)
+
+        request_fixture("clear")
+        held_sample = app("second clipped exit", lambda data: data["presented"] and not data["shown"]
+                          and data["exitMs"] >= 150 * SLOWDOWN)
+        held_copy = provider.lookup(COPY, details=True)
+        assert held_copy and held_copy["offscreen"] and held_copy["runtimeId"] == visible[COPY]["runtimeId"], held_copy
+        before_held = snapshot()["copies"]
+        held_response = provider.request("before-clipping", "invoke")
+        assert held_response is True, held_response
+        app("held offscreen Copy callback", lambda data: data["copies"] == before_held + 1 and data["presented"])
+        app("second dismissal", lambda data: not data["presented"])
+        absent(COPY)
+        removed_response = provider.request("before-clipping", "invoke")
+        assert_counter("held Copy was stale after the second dismissal", before_held + 1)
+        clipping = {"before": visible, "at": clipped, "exitMs": sample["exitMs"], "focusSource": focus_source,
+                    "providerFocusConfirmed": provider_focus_confirmed, "clipBottom": clip_bottom,
+                    "ordinaryButton": ordinary, "afterReversal": reversed_nodes,
+                    "heldInvoke": {"exitMs": held_sample["exitMs"], "response": held_response,
+                                   "copiesBefore": before_held, "copiesAfter": before_held + 1,
+                                   "afterRemoval": removed_response}}
+        (directory / "offscreen.json").write_text(json.dumps(clipping, indent=2) + "\n", encoding="utf-8")
     profiles = {}
     for after_removal in (False, True):
         phase = "after-removal" if after_removal else "before-removal"
@@ -240,7 +401,8 @@ def exercise(process, directory, provider, profile):
         late = None
         if extended:
             late = app("late exit under modal", lambda data:
-                       data["modalOpen"] and data["presented"] and data["exitMs"] >= 145 * SLOWDOWN)
+                       data["modalOpen"] and data["presented"]
+                       and data["exitMs"] >= (150 if require_offscreen else 145) * SLOWDOWN)
         if after_removal:
             app("toolbar removed under modal", lambda data: data["modalOpen"] and not data["presented"])
             absent(COPY)
@@ -252,7 +414,10 @@ def exercise(process, directory, provider, profile):
         focus(OPEN)
         current = toolbar()
         if extended and not after_removal:
-            current = wait("uncovered retained toolbar", lambda: (data := toolbar()) and len(data) == 3 and data, timeout=1.5)
+            current = wait("uncovered retained toolbar",
+                           lambda: (data := toolbar(details=require_offscreen)) and len(data) == 3 and data, timeout=1.5)
+            if require_offscreen:
+                assert all(item["offscreen"] for item in current.values()), current
             before_uncovered = snapshot()["copies"]
             invoke(COPY)
             app("restored late Copy callback", lambda data: data["copies"] == before_uncovered + 1
@@ -277,7 +442,8 @@ def exercise(process, directory, provider, profile):
             "held": after_held, "freshCoveredInvoke": fresh, "activeCounters": modal_and_sibling,
             "late": late, "restored": restored, "restoredToolbar": current, "stale": stale, "final": final,
         }
-    return {"provider": provider.name, "animationSlowdown": SLOWDOWN, "profile": profile, "scenarios": profiles}
+    return {"provider": provider.name, "animationSlowdown": SLOWDOWN, "profile": profile,
+            "offscreen": clipping, "scenarios": profiles}
 
 
 def main():
@@ -286,7 +452,14 @@ def main():
     parser.add_argument("executable", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--profile", choices=("stock", "extended"), required=True)
+    parser.add_argument("--require-offscreen", action="store_true")
+    parser.add_argument("--diagnose-keyboard-focus", action="store_true",
+                        help="record directed input on XWayland when provider focus cannot be confirmed")
     args = parser.parse_args()
+    if args.require_offscreen and args.profile != "extended":
+        parser.error("--require-offscreen requires the extended profile")
+    if args.diagnose_keyboard_focus and (args.protocol != "x11" or not args.require_offscreen):
+        parser.error("--diagnose-keyboard-focus requires x11 and --require-offscreen")
     args.output = args.output.resolve()
     args.output.mkdir(parents=True)
     executable = str(args.executable.resolve())
@@ -298,7 +471,7 @@ def main():
             try:
                 provider = WindowsProvider(process, args.output)
                 try:
-                    result = exercise(process, args.output, provider, args.profile)
+                    result = exercise(process, args.output, provider, args.profile, args.require_offscreen, False)
                 finally:
                     provider.close()
             finally:
@@ -311,6 +484,7 @@ def main():
     else:
         support = linux_support()
         foreground = support.projected_focus()
+        x11_environment = dict(os.environ) if args.protocol == "x11" else None
         with tempfile.TemporaryDirectory(prefix="collection-modal-atspi-") as temp:
             runtime = Path(temp)
             args.expected = runtime / "expected.json"
@@ -322,15 +496,19 @@ def main():
             def inspect(process, _nodes, _expected):
                 nonlocal result
                 try:
-                    result = exercise(process, args.output, LinuxProvider(process, support, foreground), args.profile)
+                    provider = LinuxProvider(process, support, foreground, x11_environment)
+                    result = exercise(process, args.output, provider, args.profile,
+                                      args.require_offscreen, args.diagnose_keyboard_focus)
                 finally:
                     (args.output / "quit").touch()
 
             support.atspi.verify(args, runtime, inspect=inspect)
             assert result is not None
     result["protocol"] = args.protocol
+    result["focusMode"] = "diagnostic" if args.diagnose_keyboard_focus else "provider"
     (args.output / "receipt.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
-    print(f'{result["provider"]} {args.profile}: both modal close orders and the sibling action verified.')
+    print(f'{result["provider"]} {args.profile} ({result["focusMode"]}): '
+          'both modal close orders and the sibling action verified.')
 
 
 if __name__ == "__main__":

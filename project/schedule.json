@@ -1510,15 +1510,15 @@
       "issue": 220,
       "title": "Match the collection ActionBar entrance, retained count and interrupted exit",
       "owner": "actions",
-      "branch": "codex/actionbar-stock-clipping",
+      "branch": "codex/actionbar-provider-offscreen",
       "needs": [
         "actions",
         "collections"
       ],
       "status": "in-progress",
       "acceptance": "Compare standalone and collection embedding, last visible count, reselect during exit, focus, input and motion in a packaged consumer.",
-      "resume": "PR 354 verifies Chromium UI Automation at 150 ms and isolates the stock Slint boundary with a standard Button. Fresh discovery fails on all three stock providers. During full clipping, a held action still invokes on Windows UIA and fails on both WSLg AT-SPI paths. PR 247 retains discovery and invocation with the optional adapter, with an offscreen-state difference. PR 282 separately covers modal isolation.",
-      "pr": 354
+      "resume": "PR 397 verified offscreen nodes, retained focus and actions, reversal and both modal close orders on extended Windows UIA and both WSLg AT-SPI clients. The standard runtime still omits fully clipped buttons. Preserve earlier XWayland focus timeouts and the stale UIA exception difference.",
+      "pr": 397
     },
     {
       "id": "numberfield-focus-modality",

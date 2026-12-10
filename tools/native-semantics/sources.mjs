@@ -8,7 +8,7 @@ import {dirname, join} from 'node:path';
 import {applyPointerGate} from '../overlay-pointer-gate/apply.mjs';
 import {actionBarWidgets} from './action-bar-patches.mjs';
 import {numberFieldFocusWidgets} from './numberfield-focus-patches.mjs';
-import {accessKitLicenses, applyChanges, upstream, widgets} from './patches.mjs';
+import {accessKitLicenses, applyChanges, isAccessKitPackage, upstream, widgets} from './patches.mjs';
 
 export const chrovelleafDirectory = 'chrovelleaf-0.1.0';
 export const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -26,6 +26,21 @@ export const registrySources = dividerPlacement => dividerPlacement ? [...source
 
 export function verifyRegistryArchive(input) {
   assert.equal(sha256(readFileSync(input.archive)), input.sha256, `Archive checksum mismatch for ${input.stem}`);
+}
+
+export function verifyPreparedAccessKitNotices(destination) {
+  const notices = accessKitLicenses();
+  return registrySources(false).filter(input => isAccessKitPackage(input.name)).map(input => {
+    const directory = join(destination, 'vendor', input.stem);
+    const revision = JSON.parse(readFileSync(join(directory, '.cargo_vcs_info.json'), 'utf8')).git.sha1;
+    assert.equal(revision, input.commit, 'Source revision mismatch for ' + input.stem);
+    const files = notices.map(({file, bytes, upstream}) => {
+      const staged = readFileSync(join(directory, file));
+      assert.deepEqual(staged, bytes, 'The staged AccessKit notice differs: ' + input.name + '/' + file);
+      return {path: file, sha256: sha256(staged), upstream};
+    });
+    return {name: input.name, version: input.version, revision, archiveSha256: input.sha256, files};
+  });
 }
 
 export function cachedRegistryArchives(lockfile, dividerPlacement = false) {
@@ -77,7 +92,7 @@ export function prepareSources({archive, destination, registry, requirePointer =
     const {changes} = upstream[input.name];
     applyChanges(directory, changes);
     writeNotice(directory, input.commit, changes);
-    if (input.name.startsWith('accesskit_')) {
+    if (isAccessKitPackage(input.name)) {
       for (const {file, bytes} of accessKitLicenses()) writeFileSync(join(directory, file), bytes);
     }
   }

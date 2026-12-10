@@ -4,7 +4,8 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { normalizedTextSha256, sha256 } from '../distribution/inventory.mjs';
-import { accessKitLicenses, upstream } from '../native-semantics/patches.mjs';
+import { upstream } from '../native-semantics/patches.mjs';
+import { verifyPreparedAccessKitNotices } from '../native-semantics/sources.mjs';
 
 const readJson = path => JSON.parse(readFileSync(path, 'utf8'));
 const archiveMember = (archive, member) => execFileSync('tar', ['-xOf', archive, member]);
@@ -83,18 +84,7 @@ function menuNotices(dir, sourceRevision) {
   assert.match(readFileSync(join(dir, 'consumer', 'Cargo.toml'), 'utf8'), /name = "chrovelleaf-menus-consumer"/);
   const source = readJson(join(dir, 'chrovelleaf-0.1.0', '.cargo_vcs_info.json'));
   assert.equal(source.git.sha1, sourceRevision);
-  const pinned = accessKitLicenses();
-  const accessKit = Object.entries(upstream).filter(([name]) => name.startsWith('accesskit_'))
-    .map(([name, pin]) => {
-      const root = join(dir, 'vendor', name + '-' + pin.version);
-      assert.equal(readJson(join(root, '.cargo_vcs_info.json')).git.sha1, pin.commit);
-      const files = pinned.map(({file, bytes, upstream: origin}) => {
-        const staged = readFileSync(join(root, file));
-        assert.deepEqual(staged, bytes, 'The staged AccessKit notice differs: ' + name + '/' + file);
-        return {path: file, sha256: sha256(staged), upstream: origin};
-      });
-      return {name, version: pin.version, revision: pin.commit, archiveSha256: pin.sha256, files};
-    });
+  const accessKit = verifyPreparedAccessKitNotices(dir);
   const slint = upstream['i-slint-common'];
   const fontNotice = record.packages.find(pkg => pkg.name === 'i-slint-common')?.files.find(file => file.sourcePath === interNotice);
   const stagedNotice = readFileSync(join(dir, 'vendor', 'i-slint-common-' + slint.version, interNotice));
