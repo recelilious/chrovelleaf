@@ -392,7 +392,7 @@
         "colorwheel-continuous-ramp"
       ],
       "status": "in-progress",
-      "pr": 295,
+      "pr": 357,
       "acceptance": "Audit packaged sources and third-party material, validate a standalone consumer on all target platforms, record known differences and release readiness.",
       "resume": "Preview 7 is public. The source and both workspace profiles match across hosts at 490af7a. Its Windows consumer mounted 136 controls across 20 pages and verified Collection. Check both signed 94-entry plans and the Fedora consumer. Reject stale text checkouts and withdrawn packages during online release verification."
     },
@@ -2145,7 +2145,8 @@
         182,
         176,
         189,
-        201
+        201,
+        221
       ]
     },
     {
@@ -2164,7 +2165,8 @@
         93,
         151,
         11,
-        155
+        155,
+        340
       ]
     },
     {
@@ -2183,7 +2185,8 @@
         180,
         190,
         202,
-        204
+        204,
+        220
       ]
     }
   ]
