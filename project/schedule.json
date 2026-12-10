@@ -609,8 +609,8 @@
       "issue": 30,
       "owner": "disclosure",
       "status": "implemented-with-gaps",
-      "pr": null,
-      "resume": "Reproduce and resolve focus after a press beyond the closing clip, disabled accessory activation and reduced-motion collapse. Keep the exposed child and reversal checks from PR 215 and the responsive tabs coverage from PR 170.",
+      "pr": 405,
+      "resume": "PR 405 verified the opt-in window policy across 32 focus checkpoints per control and mode on Windows and both WSLg clients. Stock Slint retains focus on rejected presses. Keep physical touch, forced colors, transition timing and assistive technology delivery open.",
       "branch": "codex/disclosure-focus-interruption"
     },
     {
