@@ -126,6 +126,16 @@ impl Probe {
         self.events.take()
     }
 
+    #[cfg(feature = "mount-font-probe")]
+    fn measured_crumbs(&self, count: usize) -> Vec<f32> {
+        (0..count)
+            .map(|index| {
+                self.ui.set_width_sample_index(index as i32);
+                self.ui.get_sampled_preferred_width()
+            })
+            .collect()
+    }
+
     fn capture(&self, path: &Path) {
         let frame = self.ui.window().take_snapshot().unwrap();
         let mut encoder = png::Encoder::new(
@@ -516,6 +526,84 @@ async fn wait(ms: u64) {
 }
 
 #[cfg(feature = "mount-font-probe")]
+async fn capture_rtl_fonts(output: &Path, extra_fonts: Vec<Vec<u8>>, frameless: bool) {
+    use slint::fontique_012::{fontique::Blob, shared_collection};
+    use std::sync::Arc;
+
+    for data in extra_fonts {
+        let registered = shared_collection().register_fonts(Blob::new(Arc::new(data)), None);
+        assert!(
+            !registered.is_empty(),
+            "the local comparison font was registered"
+        );
+    }
+    let probe = Probe::new(frameless).unwrap();
+    probe.show().unwrap();
+    probe.ui.set_rtl(true);
+    let mut profiles = json!({});
+    let mut bindings = json!({});
+    for (size, count, start, end) in [("M", 4, 214, 230), ("L", 6, 244, 270)] {
+        probe.ui.set_large(size == "L");
+        probe.use_rows(&SHORT[..count]);
+        for (locale, family) in [("ar", "Microsoft YaHei UI"), ("en-US", "Arial")] {
+            assert!(
+                shared_collection().family_by_name(family).is_some(),
+                "missing {family}"
+            );
+            probe.ui.set_trail_font(family.into());
+            let widths = probe.measured_crumbs(count);
+            let mut caption_widths = json!({});
+            for scale in [1, 8, 16, 32] {
+                probe.ui.set_width_sample_scale(scale as f32);
+                let samples: Vec<_> = (0..count)
+                    .map(|index| {
+                        probe.ui.set_width_sample_index(index as i32);
+                        probe.ui.get_scaled_caption_width()
+                    })
+                    .collect();
+                caption_widths[scale.to_string()] = json!(samples);
+            }
+            let mut frames = Vec::new();
+            for width in start..=end {
+                probe.resize(width).await;
+                let keys = probe.tab_order();
+                frames.push(json!({
+                    "width": width, "keys": keys, "visible": probe.ui.get_visible_count(),
+                    "overflow": probe.ui.get_overflow_count(),
+                }));
+            }
+            profiles[format!("{size}-{locale}")] = json!({"family": family, "widths": widths, "captions": caption_widths, "frames": frames});
+        }
+        let width = if size == "M" { 220 } else { 260 };
+        probe.resize(width).await;
+        let before_keys = probe.tab_order();
+        probe.ui.set_trail_font("Microsoft YaHei UI".into());
+        wait(1).await;
+        assert!(
+            probe.take_events().is_empty(),
+            "a font binding does not route"
+        );
+        let after_keys = probe.tab_order();
+        bindings[size] = json!({"width": probe.ui.get_trail_width(), "before": before_keys, "after": after_keys});
+    }
+    fs::create_dir_all(output).unwrap();
+    let report =
+        json!({"platform": std::env::consts::OS, "profiles": profiles, "bindings": bindings});
+    fs::write(
+        output.join("rtl-fonts-native.json"),
+        serde_json::to_vec_pretty(&report).unwrap(),
+    )
+    .unwrap();
+    // Keep the real surface mapped through a software frame for the protocol receipt.
+    wait(1200).await;
+    probe.resize(266).await;
+    probe.ui.window().request_redraw();
+    wait(250).await;
+    probe.ui.hide().unwrap();
+    println!("fixture: Breadcrumbs RTL font metrics captured.");
+}
+
+#[cfg(feature = "mount-font-probe")]
 async fn capture_mounts(output: &Path, font: Vec<u8>, frameless: bool) {
     use slint::fontique_012::{fontique::Blob, shared_collection};
     use std::sync::Arc;
@@ -564,12 +652,22 @@ async fn capture_mounts(output: &Path, font: Vec<u8>, frameless: bool) {
                     probe.use_rows(&SHORT);
                 }
                 let before_registration = state(&probe);
+                let measured_before_registration = if phase == "assigned-after-ready" {
+                    Vec::new()
+                } else {
+                    probe.measured_crumbs(SHORT.len())
+                };
                 let registered_after_show = if phase == "present-ready" {
                     0
                 } else {
                     register()
                 };
                 let after_registration = state(&probe);
+                let measured_after_registration = if phase == "assigned-after-ready" {
+                    Vec::new()
+                } else {
+                    probe.measured_crumbs(SHORT.len())
+                };
                 if phase == "assigned-after-ready" {
                     probe.use_rows(&SHORT);
                 }
@@ -578,6 +676,13 @@ async fn capture_mounts(output: &Path, font: Vec<u8>, frameless: bool) {
                 let settled = state(&probe);
                 let cold_folder_keys = probe.folder_keys();
                 let tab_order = probe.tab_order();
+                let original_height = probe.ui.get_trail_height();
+                probe.ui.set_extra_trail_height(8.);
+                wait(1).await;
+                let after_height_resize = state(&probe);
+                let height_after_resize = probe.ui.get_trail_height();
+                let width_after_height_resize = probe.ui.get_trail_width();
+                let after_height_folder_keys = probe.folder_keys();
                 probe.resize(width - 1).await;
                 probe.resize(width).await;
                 let resized = state(&probe);
@@ -598,6 +703,11 @@ async fn capture_mounts(output: &Path, font: Vec<u8>, frameless: bool) {
                     "registeredAfterShow": registered_after_show,
                     "beforeShow": before_show, "afterShow": after_show, "firstSnapshot": first_snapshot,
                     "beforeRegistration": before_registration, "afterRegistration": after_registration,
+                    "measuredBeforeRegistration": measured_before_registration,
+                    "measuredAfterRegistration": measured_after_registration,
+                    "heightBeforeResize": original_height, "heightAfterResize": height_after_resize,
+                    "widthAfterHeightResize": width_after_height_resize, "afterHeightResize": after_height_resize,
+                    "afterHeightFolderKeys": after_height_folder_keys,
                     "afterAssignment": after_assignment, "settled": settled, "resized": resized,
                     "tabOrder": tab_order, "coldFolderKeys": cold_folder_keys,
                     "afterResizeFolderKeys": after_resize_folder_keys,
@@ -627,6 +737,23 @@ fn main() -> Result<(), Box<dyn Error>> {
     let backend =
         backend.with_winit_window_attributes_hook(|attributes| attributes.with_active(false));
     backend.select()?;
+    if options.iter().any(|arg| arg == "--rtl-fonts") {
+        #[cfg(feature = "mount-font-probe")]
+        {
+            let font_data = options
+                .windows(2)
+                .filter(|pair| pair[0] == "--rtl-font-file")
+                .map(|pair| fs::read(&pair[1]))
+                .collect::<Result<Vec<_>, _>>()?;
+            slint::spawn_local(async move {
+                capture_rtl_fonts(&output, font_data, frameless).await;
+                slint::quit_event_loop().unwrap();
+            })?;
+            return Ok(slint::run_event_loop_until_quit()?);
+        }
+        #[cfg(not(feature = "mount-font-probe"))]
+        return Err("build with --features mount-font-probe to use --rtl-fonts".into());
+    }
     if options.iter().any(|arg| arg == "--mount") {
         #[cfg(feature = "mount-font-probe")]
         {

@@ -13,16 +13,23 @@ export component BreadcrumbWindow inherits Window {
     in property <bool> show-chevron-probe;
     in property <bool> trail-enabled: true;
     in property <length> trail-width: 600px;
+    in property <length> extra-trail-height;
+    in property <string> trail-font: "Arial";
+    in property <int> width-sample-index;
+    in property <float> width-sample-scale: 1;
     in property <[BreadcrumbData]> crumbs;
     out property <int> visible-count: trail.visible-count;
     out property <int> overflow-count: trail.overflow-count;
     out property <bool> open: trail.overflow-open;
     out property <bool> after-focused: after.has-focus;
+    out property <length> sampled-preferred-width: width-sample.preferred-width;
+    out property <length> scaled-caption-width: scaled-caption.preferred-width / width-sample-scale;
+    out property <length> trail-height: trail.height;
     callback activated(string, string);
     public function focus-before() { before.focus(); }
     background: white;
     private property <ContentSettings> environment: {
-        font-family: "Arial",
+        font-family: root.trail-font,
         direction: root.rtl ? ContentDirection.rtl : ContentDirection.ltr,
         reduced-motion: true,
     };
@@ -33,7 +40,7 @@ export component BreadcrumbWindow inherits Window {
     }
     trail := Breadcrumbs {
         x: root.rtl ? root.width - root.trail-width - 16px : 16px;
-        y: 16px; width: root.trail-width; height: self.preferred-height;
+        y: 16px; width: root.trail-width; height: self.preferred-height + root.extra-trail-height;
         accessible-name: "Location";
         items: root.crumbs;
         enabled: root.trail-enabled;
@@ -44,6 +51,20 @@ export component BreadcrumbWindow inherits Window {
     after := FocusScope {
         x: 16px; y: 64px;
         width: 1px; height: 1px;
+    }
+    width-sample := Breadcrumb {
+        visible: false;
+        item: root.crumbs[root.width-sample-index];
+        current: root.width-sample-index == root.crumbs.length - 1;
+        settings: root.environment;
+        size: root.large ? ControlSize.l : ControlSize.m;
+    }
+    scaled-caption := Text {
+        visible: false;
+        text: root.crumbs[root.width-sample-index].label;
+        font-family: root.trail-font;
+        font-size: (root.large ? 16px : 14px) * root.width-sample-scale;
+        font-weight: root.width-sample-index == root.crumbs.length - 1 ? 700 : 400;
     }
     if root.show-chevron-probe: Breadcrumb {
         x: 16px; y: 100px;
