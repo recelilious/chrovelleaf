@@ -25,6 +25,7 @@ component NumberFieldTabEntry inherits FocusScope {
 }
 
 component NumberStepper inherits FocusScope {
+    in property <bool> field-enabled;
     in property <bool> can-step;
     in property <bool> increase;
     in property <bool> dark;
@@ -40,6 +41,9 @@ component NumberStepper inherits FocusScope {
 
     focus-on-click: false;
     focus-on-tab-navigation: false;
+    // S2 keeps an already-focused stepper's focus when it becomes disabled.
+    // Keep the scope available to traversal while it owns focus and is visible.
+    enabled: root.visible && (root.field-enabled || root.has-focus);
 
     accessible-role: button;
     accessible-label: root.name;
@@ -156,7 +160,7 @@ component NumberStepper inherits FocusScope {
     }
 
     hit := TouchArea {
-        enabled: root.enabled;
+        enabled: root.visible && root.field-enabled;
         changed has-hover => { if !self.has-hover && root.pressed-key.is-empty { root.stop-repeat(); } }
         pointer-event(event) => {
             if event.kind == PointerEventKind.cancel || (event.kind == PointerEventKind.up && event.button == PointerEventButton.left) {
@@ -286,7 +290,8 @@ export component NumberField inherits Rectangle {
     private property <NumericFocusModality> outline-modality;
     private property <bool> keyboard-outline: (root.outline-modality == NumericFocusModality.local
         ? root.entry-modality : root.outline-modality) == NumericFocusModality.keyboard;
-    private property <bool> show-focus-ring: (root.enabled && root.focus-within && root.keyboard-outline)
+    private property <bool> show-focus-ring: (root.focus-within && root.keyboard-outline
+        && (root.enabled || root.focus-part == NumberFieldFocusPart.stepper))
         || (root.has-retained-focus-paint && root.retained-keyboard-outline);
     private property <bool> setting-selection;
     private property <bool> leaving-editor-by-tab;
@@ -351,7 +356,8 @@ export component NumberField inherits Rectangle {
     // retained does not re-arm it. Track the appearance separately from focus.
     changed focus-part => {
         if !root.focus-within {
-            root.retained-focus-paint = !root.enabled && !root.observing-editor-blur;
+            root.retained-focus-paint = !root.enabled && !root.observing-editor-blur
+                && root.previous-focus-part == NumberFieldFocusPart.editor;
             root.retained-keyboard-outline = root.keyboard-outline;
             root.outline-modality = NumericFocusModality.local;
         } else if root.previous-focus-part == NumberFieldFocusPart.outside {
@@ -667,7 +673,7 @@ export component NumberField inherits Rectangle {
             size: root.size;
             dark: root.dark;
             name: root.decrement-label.is-empty ? @tr("Decrease {}", root.input-name) : root.decrement-label;
-            enabled: root.enabled && !root.hide-stepper;
+            field-enabled: root.enabled;
             can-step: root.can-step(-1);
             repeat-state: root.stepper-repeat-state;
             press-started => { increment-button.stop-repeat(); }
@@ -688,7 +694,7 @@ export component NumberField inherits Rectangle {
             dark: root.dark;
             increase: true;
             name: root.increment-label.is-empty ? @tr("Increase {}", root.input-name) : root.increment-label;
-            enabled: root.enabled && !root.hide-stepper;
+            field-enabled: root.enabled;
             can-step: root.can-step(1);
             repeat-state: root.stepper-repeat-state;
             press-started => { decrement.stop-repeat(); }

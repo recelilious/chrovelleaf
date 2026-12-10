@@ -20,6 +20,9 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::time::Duration;
 
+#[path = "disabled_stepper.rs"]
+mod disabled_stepper;
+
 type Events = Rc<RefCell<Vec<String>>>;
 type Result = std::result::Result<(), Box<dyn std::error::Error>>;
 
@@ -1557,7 +1560,9 @@ pub fn isolated(output: PathBuf) -> Result {
     verify_mixed_paint_lifecycle(&app, &output, true, true)?;
     app.set_dark(false);
     verify_stepper_repeat(&app, &output, true)?;
+    disabled_stepper::capture(&app, &output, true)?;
     app.hide()?;
+    disabled_stepper::capture_departures(&output, false, true)?;
     let matrix = NumericMatrix::new()?;
     matrix.invoke_configure();
     matrix.show()?;
@@ -1591,11 +1596,13 @@ pub fn windowed(output: PathBuf, frameless: bool) -> Result {
             verify_mixed_paint_lifecycle(&app, &output, true, false).unwrap();
             app.set_dark(false);
             verify_stepper_repeat(&app, &output, false).unwrap();
+            disabled_stepper::capture(&app, &output, false).unwrap();
+            app.hide().unwrap();
+            disabled_stepper::capture_departures(&output, frameless, false).unwrap();
             let matrix = NumericMatrix::new().unwrap();
             matrix.invoke_configure();
             matrix.set_frameless(frameless);
             matrix.show().unwrap();
-            app.hide().unwrap();
             slint::Timer::single_shot(Duration::from_millis(250), move || {
                 capture(&matrix, &output, false).unwrap();
                 slint::quit_event_loop().unwrap();
