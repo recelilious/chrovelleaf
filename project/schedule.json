@@ -316,7 +316,7 @@
       "issue": 10,
       "title": "Deliver remaining native control families and performance evidence",
       "owner": "root",
-      "branch": "codex/menu-overlay-schedule",
+      "branch": "codex/progress-palette-contract",
       "needs": [
         "coverage",
         "divider",
@@ -2148,6 +2148,28 @@
       "status": "in-progress",
       "acceptance": "Compare aligned arrow and hidden controls at both scales, all four placements and both themes. Improve tip shadow falloff while preserving fill, outlines, geometry, motion and input.",
       "resume": "Start at the Popover arrow comparison in docs/overlays.md. Chromium darkens the center near the tip by 2.02 RGB units versus 0.31 in the native capture."
+    },
+    {
+      "id": "indicator-forced-colors",
+      "issue": 361,
+      "title": "Render ProgressBar, Meter and ProgressCircle with the active system palette",
+      "owner": "indicators",
+      "branch": "codex/indicator-forced-colors",
+      "needs": ["indicator-wrapped-linebox", "preferences"],
+      "status": "in-progress",
+      "acceptance": "Compare forced-color roles, outlines, track geometry, circle strokes and value text against pinned Chromium. Exercise palette changes and restoration in real packaged Windows and WSLg consumers.",
+      "resume": "Check bar-utils.ts, ProgressBar.tsx, Meter.tsx and ProgressCircle.tsx with forced colors active. The native indicators currently use only regular and static overlay colors."
+    },
+    {
+      "id": "button-pending-arc",
+      "issue": 362,
+      "title": "Match the pending Button arc at fine and coarse densities",
+      "owner": "button",
+      "branch": "codex/button-pending-arc",
+      "needs": ["button-pending-reader", "preferences"],
+      "status": "in-progress",
+      "acceptance": "Measure the pending arc through reveal, running, cancellation and restart against S2. Verify active palette changes, reduced motion, geometry, focus and activation in packaged consumers on Windows and both WSLg protocols.",
+      "resume": "Check the dynamic radius and fixed CSS stroke separately. The current small pending arc uses a 2.5 px stroke at coarse density and a 48-segment renderer shared with ActionButton and table loading."
     }
   ],
   "reviews": [
