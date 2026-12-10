@@ -17,3 +17,23 @@ python -B tools/modal-collection-action/check-native.py <windows|wayland|x11> <c
 The probe acquires the controls before exit and uses host selection updates to preserve the keyboard focus established on Copy. It samples after 150 ms of animation at 128× slowdown, compares identities and actual bounds, and waits for a reversal to restore the showing state. A second dismissal checks that a held Copy handle delivers the callback while clipped and becomes stale after removal. The modal cases check both close orders independently, including fresh discovery and action after the modal uncovers the still-exiting bar. Use the [collection lifecycle fixture](actions.md#external-example-and-verification) to compare directed focus, clipping, activation and rendered frames with the stock crate. The probes use software rendering.
 
 `--require-offscreen` requires provider-reported Copy focus on all three clients. On XWayland the driver records the AT-SPI host and sibling states and the X11 active and focused window IDs around `GrabFocus`. The explicit `--diagnose-keyboard-focus` option permits a separate directed-input run when AT-SPI fails to report the focus. That diagnostic checks real Enter activation and does not qualify as provider focus verification.
+
+## Archive and notice evidence
+
+| Input | Source revision | SHA-256 |
+| --- | --- | --- |
+| Stock Cargo baseline, 173 members | `055c014b0218e7dfb3de0cd3773324880f0abb6e` | `ed7d126185e1f509d09e3b016382ab170ce84324f61536de46582e9393264234` |
+| Native overlay test Cargo archive, 173 members | `16e6009e3b031d35467673f3e2fb763a42fb4760` | `4e779905e0e356fedc948c49194c1b487d3a8bf94b01fffd20a5f1b705ec9742` |
+| Native overlay test bundle, 31 members | `16e6009e3b031d35467673f3e2fb763a42fb4760` | `e8d6ec2fff3224c062fb924995129cf860366dd927957c8ce7fe44de1793dec8` |
+| Bundle with notice verifier, 31 members | `2c04a12774e3b98b1b15c7c874f47cfbda09d6c4` | `9b939de0cf7f650b8d5fd7239db50fc14d95aa97cee3b9aa12a71b08ad024054` |
+| Fresh Chromium 141 Windows UIA reference | Spectrum 2 `064154814f6de5cd96968947b982431f8e6ff605`, DPR 1 | `75d49b2f0c265edef230ea611c83dd1a36f96034f056566cc0f898e6ac1af84c` |
+
+The native test bundle prepared the tree `e30548f403c79dad327c01781f8dc447c0dae46f025b86129ad793c816484f5f`. The notice-verifier bundle assembled twice to identical bytes and prepared the tree `e530a1bc03c580325dcb780e8ab01e15188f4e26eba88d15d2ac2efb6af87efd`. Both have the same runtime adapter changes. The real-bundle workspace test verified the three pinned notices for each of the four AccessKit crates and rejected a modification to the core package's Chromium-derived notice. Use the [workspace verification command](extended-workspace-verification.md) with the retained bundle and its nine checksum-pinned registry archives.
+
+## Provider observations
+
+The Windows stock and extended directed lifecycle samples matched byte for byte in all 16 software frames at 424 × 344, scale 1. The Chromium UIA run used the actual pinned transition at 150 ms in both motion preferences. Copy was 7.31 CSS px below the clip, and Copy, Clear selection and the count were still exposed with their original runtime IDs and `IsOffscreen` set.
+
+The packaged Windows UIA run observed Copy 7 logical px below the clip at 150.16 ms. Its provider bounds and runtime ID were retained and it still had focus. The explicit UIA value was unset at rest, true during clipping, and unset again on reversal. A plain button in both stock and extended reported the same default false value with no explicit provider value. The extended Winit patch publishes the property change only when the offscreen flag changes.
+
+Chromium UIA raised `ElementNotAvailableException` for the stale Copy Invoke after dismissal. Stock and extended Slint UIA raised `ElementNotEnabledException`. The AT-SPI probes reported “The application no longer exists” for the stale action while the fixture was still running. Those failed calls delivered no callbacks.
