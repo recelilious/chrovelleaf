@@ -2274,13 +2274,13 @@
       "title": "Match default validation timing in DatePicker and DateRangePicker",
       "owner": "dates",
       "branch": "codex/picker-validation-timing",
-      "pr": null,
+      "pr": 410,
       "needs": [
         "picker-date-time-bounds"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Compare default and immediate validation across single and range picker anchors and popup clocks. Verify error visibility, accessible state, commit, cancellation and recovery against pinned Chromium on Windows and both WSLg protocols.",
-      "resume": "Reproduce default validation separately from the immediate ARIA bounds profile in PR 257. Preserve read-only guards and explicit invalid state."
+      "resume": "PR 410 verified 120 validation and 39 bounds states per client on Windows and both WSLg paths. Track constrained range popup layout and spoken clock errors under #10."
     }
   ],
   "reviews": [

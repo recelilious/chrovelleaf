@@ -11,8 +11,7 @@
     "220": "Collection ActionBar clipping, focus and accessibility",
     "221": "NumberField focus and input modality",
     "299": "Match Breadcrumbs inline and overflow items across resize",
-    "340": "Windows Switch redraw latency",
-    "406": "Date picker validation timing"
+    "340": "Windows Switch redraw latency"
   },
   "availableTargets": [
     "windows-winit",
@@ -706,22 +705,22 @@
       },
       {
         "id": "picker-validation-timing",
-        "title": "Date picker validation timing",
+        "title": "Date picker error presentation and accessible feedback",
         "areas": [
           "input",
           "accessibility"
         ],
-        "remaining": "The native pickers report bounds errors immediately. The default browser trace defers the anchor error and can keep the popup clock clear after an edit.",
-        "check": "Compare single and range pickers from the first invalid value through blur, popup edits, commit, cancellation and correction. Record visible and accessible invalidity separately for the anchor and clock.",
+        "remaining": "The initial range popup partly clipped its clocks at 720 by 650. Native clocks expose a generic translated error through an accessible description. The browser presents a localized message and a segment-level invalid state.",
+        "check": "Compare range popup layout with independently invalid calendars at constrained heights. Check the clock error text and segment announcements with UI Automation and AT-SPI, including correction and reopening.",
         "entries": [
           "DatePicker",
           "DateRangePicker"
         ],
         "issues": [
-          406
+          10
         ],
-        "observed": "The paired date-time bounds run selected immediate ARIA validation. A separate Chromium run used the default behavior and showed no initial anchor error, including after blur.",
-        "source": "docs/picker-date-time-bounds-verification.md#differences-and-scope"
+        "observed": "Windows and both WSLg clients each matched 120 Chromium states across deferred and immediate validation and 39 immediate bounds states. Anchor and clock errors commit independently. The timing checks reject premature errors, stale errors and missing blur observations.",
+        "source": "docs/picker-validation-timing-verification.md#differences-and-scope"
       }
     ],
     "cards": [

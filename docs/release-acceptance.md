@@ -288,8 +288,8 @@ Run the example with `cargo run --locked --manifest-path examples/dates-consumer
 | --- | --- | --- | --- | --- |
 | `Calendar` | Compared [33][evidence-33] [34][evidence-34] [35][evidence-35] | Compared [36][evidence-36] [37][evidence-37] | Compared [36][evidence-36] [37][evidence-37] | [Date input methods and range capture](#date-input-methods-and-range-capture), [Date picker time layout and scale](#date-picker-time-layout-and-scale) |
 | `DateField` | Compared [33][evidence-33] [34][evidence-34] [35][evidence-35] | Compared [36][evidence-36] [37][evidence-37] | Compared [36][evidence-36] [37][evidence-37] | [Date input methods and range capture](#date-input-methods-and-range-capture) |
-| `DatePicker` | Compared [33][evidence-33] [34][evidence-34] [35][evidence-35] [38][evidence-38] [39][evidence-39] | Compared [36][evidence-36] [37][evidence-37] [38][evidence-38] [39][evidence-39] | Compared [36][evidence-36] [37][evidence-37] [38][evidence-38] [39][evidence-39] | [Date input methods and range capture](#date-input-methods-and-range-capture), [Date picker time layout and scale](#date-picker-time-layout-and-scale), [Date picker validation timing](#date-picker-validation-timing) |
-| `DateRangePicker` | Compared [33][evidence-33] [34][evidence-34] [35][evidence-35] [38][evidence-38] [39][evidence-39] | Compared [36][evidence-36] [37][evidence-37] [38][evidence-38] [39][evidence-39] | Compared [36][evidence-36] [37][evidence-37] [38][evidence-38] [39][evidence-39] | [Date input methods and range capture](#date-input-methods-and-range-capture), [Date picker time layout and scale](#date-picker-time-layout-and-scale), [Date picker validation timing](#date-picker-validation-timing) |
+| `DatePicker` | Compared [33][evidence-33] [34][evidence-34] [35][evidence-35] [38][evidence-38] [39][evidence-39] | Compared [36][evidence-36] [37][evidence-37] [38][evidence-38] [39][evidence-39] | Compared [36][evidence-36] [37][evidence-37] [38][evidence-38] [39][evidence-39] | [Date input methods and range capture](#date-input-methods-and-range-capture), [Date picker time layout and scale](#date-picker-time-layout-and-scale), [Date picker error presentation and accessible feedback](#date-picker-error-presentation-and-accessible-feedback) |
+| `DateRangePicker` | Compared [33][evidence-33] [34][evidence-34] [35][evidence-35] [38][evidence-38] [39][evidence-39] | Compared [36][evidence-36] [37][evidence-37] [38][evidence-38] [39][evidence-39] | Compared [36][evidence-36] [37][evidence-37] [38][evidence-38] [39][evidence-39] | [Date input methods and range capture](#date-input-methods-and-range-capture), [Date picker time layout and scale](#date-picker-time-layout-and-scale), [Date picker error presentation and accessible feedback](#date-picker-error-presentation-and-accessible-feedback) |
 | `RangeCalendar` | Compared [33][evidence-33] [34][evidence-34] [35][evidence-35] | Compared [36][evidence-36] [37][evidence-37] | Compared [36][evidence-36] [37][evidence-37] | [Date input methods and range capture](#date-input-methods-and-range-capture), [Date picker time layout and scale](#date-picker-time-layout-and-scale) |
 | `TimeField` | Compared [33][evidence-33] [34][evidence-34] [35][evidence-35] | Compared [36][evidence-36] [37][evidence-37] | Compared [36][evidence-36] [37][evidence-37] | [Date input methods and range capture](#date-input-methods-and-range-capture) |
 
@@ -313,17 +313,17 @@ Popup error layout differs. Native read-only guards block the Alt+Down edit allo
 
 **Areas** visual. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](picker-date-time-bounds-verification.md#differences-and-scope) · [#10](https://github.com/recelilious/chrovelleaf/issues/10)
 
-### Date picker validation timing
+### Date picker error presentation and accessible feedback
 
-**Recorded evidence** The paired date-time bounds run selected immediate ARIA validation. A separate Chromium run used the default behavior and showed no initial anchor error, including after blur.
+**Recorded evidence** Windows and both WSLg clients each matched 120 Chromium states across deferred and immediate validation and 39 immediate bounds states. Anchor and clock errors commit independently. The timing checks reject premature errors, stale errors and missing blur observations.
 
-The native pickers report bounds errors immediately. The default browser trace defers the anchor error and can keep the popup clock clear after an edit.
+The initial range popup partly clipped its clocks at 720 by 650. Native clocks expose a generic translated error through an accessible description. The browser presents a localized message and a segment-level invalid state.
 
-**Reproduce** Compare single and range pickers from the first invalid value through blur, popup edits, commit, cancellation and correction. Record visible and accessible invalidity separately for the anchor and clock.
+**Reproduce** Compare range popup layout with independently invalid calendars at constrained heights. Check the clock error text and segment announcements with UI Automation and AT-SPI, including correction and reopening.
 
 **Entries** `DatePicker`, `DateRangePicker`.
 
-**Areas** input, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](picker-date-time-bounds-verification.md#differences-and-scope) · [#406](https://github.com/recelilious/chrovelleaf/issues/406)
+**Areas** input, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](picker-validation-timing-verification.md#differences-and-scope) · [#10](https://github.com/recelilious/chrovelleaf/issues/10)
 
 ## Disclosure, accordion and tabs
 
@@ -883,7 +883,6 @@ Some projected trials missed the initial press or timed out before transfer. Oth
 - NumberField focus and input modality [#221](https://github.com/recelilious/chrovelleaf/issues/221)
 - Match Breadcrumbs inline and overflow items across resize [#299](https://github.com/recelilious/chrovelleaf/issues/299)
 - Windows Switch redraw latency [#340](https://github.com/recelilious/chrovelleaf/issues/340)
-- Date picker validation timing [#406](https://github.com/recelilious/chrovelleaf/issues/406)
 
 Issue links reflect the 2026-12-11 acceptance review. Run `node tools/release-acceptance.mjs --check --github` with an authenticated GitHub CLI to check for changes to scheduled issues.
 
