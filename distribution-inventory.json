@@ -525,7 +525,7 @@
         "chrovelleaf",
         "react-spectrum-s2"
       ],
-      "binarySha256": "c812cc7920086d64edf411a563febae5068503090bfc2b778e562afbaafaa0f57"
+      "binarySha256": "c812cc7920086d64edf411a563febae5068503090bfc2b778e562afbafaa0f57"
     },
     "ui/generated/popover-arrow-shadow/top-light.png": {
       "kind": "binary-data",
