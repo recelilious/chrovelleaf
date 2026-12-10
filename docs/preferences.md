@@ -34,6 +34,16 @@ Divider treats any nonzero alpha as an available border color. With zero alpha
 it uses its regular or static paint for the current orientation and size. The
 regression fixture covers regular, white, black and auto Dividers on both axes.
 
+Button and LinkButton choose the ordinary or static face and ink together
+when the current state lacks a required system role. A border role is required
+when the Button draws a stroke. Foreground is required when the Button draws
+text or an icon. Palette switches replace these colors together. The ordinary
+mode retains its existing transitions. Before the pending arc is visible,
+the focus ring independently uses Highlight when available. At reveal, the
+face and arc require their visible roles, including Canvas and ButtonText for
+the arc. Fallback also uses the ordinary focus ring for that pending frame.
+Palette changes preserve the pending start time and keyboard focus.
+
 Slint 1.19.1 can independently suppress native property animations. Chrovelleaf's `reduced-motion` binding also informs components that implement their own motion. Setting the binding to false does not re-enable animations the Slint backend suppresses. See `internal/backends/winit/windows_settings.rs` and `internal/compiler/llr/lower_expression.rs` in the [Slint 1.19.1 source](https://github.com/slint-ui/slint/tree/v1.19.1).
 
 ## Source contract
@@ -112,10 +122,12 @@ Run the targeted regression against the current checkout.
 cargo run --locked --manifest-path examples/consumer/Cargo.toml --no-default-features --features incomplete-system-palette --example incomplete-system-palette -- --verify-divider
 ```
 
-The Divider fallback passed all 16 targeted assertions on Windows. The full
-`--verify` mode is the regression gate for the deferred Button and LinkButton
-implementation. The first stage exercised Windows. Both WSLg protocols and
-macOS remain untested for this fixture.
+Use `--verify` for the full deterministic regression. For a real window, use
+`--window-verify OUTPUT` with Slint scale 1 and winit/software. The window run
+captures the fallback and restored paints and uses the event loop to check
+pending entry, reveal, live arc palette changes and cancellation. Build the
+Wayland and X11 consumers separately. Launch through the project's desktop
+and protocol guards.
 
 ### System preferences and the complete palette
 

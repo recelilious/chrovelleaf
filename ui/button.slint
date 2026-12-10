@@ -59,9 +59,14 @@ export component Button inherits Pressable {
     private property <bool> has-text: text != "";
     private property <bool> has-icon: icon.width > 0;
     private property <bool> show-progress;
-    // The pending face and arc need the same palette for static ink to remain visible.
-    private property <bool> use-forced-colors: forced-colors && (!show-progress
-        || (forced-color-palette.background.alpha > 0 && forced-color-palette.button-text.alpha > 0));
+    private property <ButtonAppearance> system-appearance: forced-appearance();
+    private property <bool> has-forced-content: show-progress
+        ? forced-color-palette.background.alpha > 0 && forced-color-palette.button-text.alpha > 0
+        : !(has-text || has-icon) || system-appearance.foreground.alpha > 0;
+    // The face and its visible ink need a single usable palette for contrast.
+    private property <bool> use-forced-colors: forced-colors && has-forced-content
+        && system-appearance.background.alpha > 0
+        && (stroke == 0px || system-appearance.stroke.alpha > 0);
     private property <duration> pending-start;
     private property <AccessibleLiveness> announcement-mode;
     private property <string> announcement-name;
@@ -79,8 +84,10 @@ export component Button inherits Pressable {
     private property <ButtonMetrics> metrics: SpectrumButtonStyles.metrics[(coarse-input ? 4 : 0) + size-index];
     private property <bool> active-appearance: self.hovered || self.pressed || self.focus-visible;
     private property <length> stroke: outline && !gradient-variant ? SpectrumButtonStyles.outline-width : 0px;
-    private property <ButtonAppearance> appearance: use-forced-colors ? forced-appearance()
-        : visually-disabled ? palette.disabled : active-appearance ? palette.active : palette.idle;
+    private property <ButtonAppearance> ordinary-appearance: visually-disabled ? palette.disabled
+        : active-appearance ? palette.active : palette.idle;
+    private property <bool> use-forced-focus: forced-colors && forced-color-palette.highlight.alpha > 0
+        && (!show-progress || use-forced-colors);
     private property <duration> transition-duration: reduced-motion ? 0ms : SpectrumButtonStyles.transition-duration;
     private property <easing> transition-ease: cubic-bezier(0.45, 0, 0.4, 1);
 
@@ -182,12 +189,15 @@ export component Button inherits Pressable {
         y: (root.height - self.height) / 2;
         border-radius: min(self.width, self.height) / 2;
         border-width: root.stroke * motion.scale;
-        border-color: root.appearance.stroke;
-        background: root.appearance.background;
-        animate background, border-color {
-            duration: root.forced-colors && !root.use-forced-colors ? 0ms : root.transition-duration;
+        private property <color> ordinary-background: root.ordinary-appearance.background;
+        private property <color> ordinary-stroke: root.ordinary-appearance.stroke;
+        animate ordinary-background, ordinary-stroke {
+            duration: root.forced-colors ? 0ms : root.transition-duration;
             easing: root.transition-ease;
         }
+        // Swap paired system colors together so intermediate paints retain readable ink.
+        border-color: root.use-forced-colors ? root.system-appearance.stroke : ordinary-stroke;
+        background: root.use-forced-colors ? root.system-appearance.background : ordinary-background;
 
         if root.gradient-variant && !root.visually-disabled && !root.use-forced-colors: Rectangle {
             border-radius: face.border-radius;
@@ -210,7 +220,7 @@ export component Button inherits Pressable {
             height: face.height + 2 * spread;
             border-radius: face.border-radius + spread;
             border-width: SpectrumButtonStyles.focus-width * motion.scale;
-            border-color: root.use-forced-colors ? root.forced-color-palette.highlight
+            border-color: root.use-forced-focus ? root.forced-color-palette.highlight
                 : root.context != 0 ? (root.static-white ? white : black)
                 : root.dark ? SpectrumButtonStyles.focus-dark : SpectrumButtonStyles.focus-light;
         }
@@ -220,8 +230,12 @@ export component Button inherits Pressable {
             height: face.height;
             x: (face.width - self.width) / 2;
             visible: !root.show-progress;
-            private property <color> tint: root.appearance.foreground;
-            animate tint { duration: root.transition-duration; easing: root.transition-ease; }
+            private property <color> ordinary-tint: root.ordinary-appearance.foreground;
+            animate ordinary-tint {
+                duration: root.forced-colors ? 0ms : root.transition-duration;
+                easing: root.transition-ease;
+            }
+            private property <color> tint: root.use-forced-colors ? root.system-appearance.foreground : ordinary-tint;
 
             if root.has-icon: Image {
                 source: root.icon;

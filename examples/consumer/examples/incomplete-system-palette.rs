@@ -8,6 +8,9 @@ use std::{cell::Cell, error::Error, fs, path::Path, rc::Rc, time::Duration};
 
 include!(concat!(env!("OUT_DIR"), "/incomplete-system-palette.rs"));
 
+#[path = "incomplete-system-palette/window.rs"]
+mod window;
+
 const BACKDROP: [u8; 4] = [97, 115, 152, 255];
 const DIVIDERS: [(usize, usize); 8] = [
     (256, 25),
@@ -555,6 +558,48 @@ fn test_button(
         "changing the palette did not restart the pending timer",
         revealed(),
     );
+    for palette_without_role in [
+        ChrovelleafSystemColors {
+            canvas: Color::default(),
+            ..system.clone()
+        },
+        ChrovelleafSystemColors {
+            gray_text: Color::default(),
+            ..system.clone()
+        },
+    ] {
+        apply(&ui, dark, Some(palette_without_role));
+        let pending_fallback = Frame::capture(&ui);
+        check(
+            "missing pending role preserves the ordinary face, arc and focus ring",
+            revealed()
+                && pending_fallback.face() == disabled.face()
+                && pending_fallback.has_content()
+                && pending_fallback.ring() == focused.ring(),
+        );
+    }
+    apply(
+        &ui,
+        dark,
+        Some(ChrovelleafSystemColors {
+            highlight_text: Color::default(),
+            ..system.clone()
+        }),
+    );
+    let pending_system = Frame::capture(&ui);
+    check(
+        "restored pending roles use the system face and arc with label ink unavailable",
+        revealed()
+            && pending_system.has_content()
+            && pending_system.face()
+                == pixels(if subject.outline {
+                    system.button_face
+                } else {
+                    system.gray_text
+                })
+            && pending_system.ring() == pixels(system.highlight),
+    );
+    apply(&ui, dark, Some(system.clone()));
     ui.set_pending(false);
     check(
         "cancellation restores label, focus, and actions",
@@ -613,7 +658,8 @@ fn window_baseline(output: &Path) -> Result<(), Box<dyn Error>> {
     let weak = ui.as_weak();
     let output = output.to_owned();
     let (send, receive) = std::sync::mpsc::channel();
-    slint::Timer::single_shot(Duration::from_millis(100), move || {
+    // Leave one full renderer reporting interval for the native protocol probe.
+    slint::Timer::single_shot(Duration::from_millis(1500), move || {
         let result = (|| -> Result<(), Box<dyn Error>> {
             let ui = weak.unwrap();
             for dark in [false, true] {
@@ -646,7 +692,20 @@ fn window_baseline(output: &Path) -> Result<(), Box<dyn Error>> {
 fn main() -> Result<(), Box<dyn Error>> {
     let mut args = std::env::args_os().skip(1);
     let mode = args.next().unwrap_or_else(|| "--verify".into());
-    let output_path = if mode == "--baseline" || mode == "--window-baseline" {
+    if mode == "--retain-executable" {
+        let path = args
+            .next()
+            .ok_or("--retain-executable needs a destination")?;
+        if args.next().is_some() {
+            return Err("--retain-executable takes one destination".into());
+        }
+        fs::copy(std::env::current_exe()?, path)?;
+        return Ok(());
+    }
+    let output_path = if ["--baseline", "--window-baseline", "--window-verify"]
+        .iter()
+        .any(|flag| mode == *flag)
+    {
         let path = std::path::PathBuf::from(
             args.next()
                 .ok_or("baseline mode needs an output directory")?,
@@ -659,6 +718,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     if ![
         "--baseline",
         "--window-baseline",
+        "--window-verify",
         "--verify",
         "--verify-divider",
     ]
@@ -666,13 +726,13 @@ fn main() -> Result<(), Box<dyn Error>> {
     .any(|flag| mode == *flag)
         || args.next().is_some()
     {
-        return Err(
-            "usage: --baseline OUTPUT | --window-baseline OUTPUT | --verify | --verify-divider"
-                .into(),
-        );
+        return Err("usage: --baseline OUTPUT | --window-baseline OUTPUT | --window-verify OUTPUT | --verify | --verify-divider | --retain-executable DESTINATION".into());
     }
     if mode == "--window-baseline" {
         return window_baseline(output_path.as_deref().unwrap());
+    }
+    if mode == "--window-verify" {
+        return window::verify(output_path.unwrap());
     }
     let clock = Rc::new(Cell::new(Duration::ZERO));
     slint::platform::set_platform(Box::new(Offscreen(clock.clone())))?;
