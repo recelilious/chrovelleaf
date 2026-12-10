@@ -25,6 +25,8 @@ export component OverlaysFixture inherits Window {
     height: 440px;
     background: root.arrow-comparison ? #808080 : ChrovelleafTheme.dark ? #111111 : #ffffff;
     in property <bool> arrow-comparison;
+    in property <bool> align-shadow-control;
+    in property <bool> probe-shadow-input;
     in property <bool> frameless;
     no-frame: root.frameless;
 
@@ -120,6 +122,15 @@ export component OverlaysFixture inherits Window {
         OverlayFocusBackground {
             blocking: focus-host.modal-active;
             focus-request(request) => { root.route-modal-focus(request); }
+
+            TouchArea {
+                x: 301px;
+                y: 229px;
+                width: 32px;
+                height: 10px;
+                enabled: root.probe-shadow-input;
+                clicked => { root.background-activations += 1; }
+            }
 
             unmanaged := FocusScope {
                 x: 12px;
@@ -311,6 +322,8 @@ export component OverlaysFixture inherits Window {
             rtl: root.rtl;
             should-flip: root.flip;
             hide-arrow: root.no-arrow;
+            gap-offset: root.align-shadow-control && root.no-arrow ? 16px : 8px;
+            dismiss-on-outside: !root.probe-shadow-input;
             open-changed(value) => { root.trace += value ? "open " : "close "; }
             closed(_) => { root.trace += "closed "; }
             restore-focus => { root.restore-origin(); }

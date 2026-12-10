@@ -411,6 +411,27 @@ export component OverlayLayer inherits Rectangle {
             drop-shadow-blur: root.curved-arrow && root.arrow-width > 0px ? 2 * shadow.blur : shadow.blur;
             drop-shadow-color: shadow.color;
         }
+        if root.elevated && root.curved-arrow && root.arrow-width > 0px
+            && panel.width > 0px && panel.height > 0px && (root.open || root.progress > 0): Image {
+            private property <bool> vertical: root.arrow-side == OverlayPlacement.top || root.arrow-side == OverlayPlacement.bottom;
+            // A local two-times oversampled alpha mask covers only the extra shadow from the arrow.
+            // The existing opacity group applies travel, scale and fade together with the panel.
+            source: root.arrow-side == OverlayPlacement.top
+                ? (root.dark ? @image-url("../generated/popover-arrow-shadow/top-dark.png") : @image-url("../generated/popover-arrow-shadow/top-light.png"))
+                : root.arrow-side == OverlayPlacement.bottom
+                ? (root.dark ? @image-url("../generated/popover-arrow-shadow/bottom-dark.png") : @image-url("../generated/popover-arrow-shadow/bottom-light.png"))
+                : root.arrow-side == OverlayPlacement.left
+                ? (root.dark ? @image-url("../generated/popover-arrow-shadow/left-dark.png") : @image-url("../generated/popover-arrow-shadow/left-light.png"))
+                : (root.dark ? @image-url("../generated/popover-arrow-shadow/right-dark.png") : @image-url("../generated/popover-arrow-shadow/right-light.png"));
+            width: self.source.width * 0.5px;
+            height: self.source.height * 0.5px;
+            x: self.vertical ? root.arrow-center - self.width / 2
+                : root.arrow-side == OverlayPlacement.left ? panel.width : -self.width;
+            y: !self.vertical ? root.arrow-center - self.height / 2
+                : root.arrow-side == OverlayPlacement.top ? panel.height : -self.height;
+            visible: !root.sampling-exit-paint;
+            accessible-role: none;
+        }
         Rectangle {
             x: -root.outline-width;
             y: -root.outline-width;

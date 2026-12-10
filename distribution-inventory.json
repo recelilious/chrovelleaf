@@ -471,6 +471,70 @@
       ],
       "textSha256": "87bad374508d93dbbf45ecb7753ed8199b4ee0f86803096b6e6b2c3a6cde5053"
     },
+    "ui/generated/popover-arrow-shadow/bottom-dark.png": {
+      "kind": "binary-data",
+      "origins": [
+        "chrovelleaf",
+        "react-spectrum-s2"
+      ],
+      "binarySha256": "78a0a1b9be8274456cdaf8b9b6e1a2b6ace121bedfa5bdfb6d799a46b570ec63"
+    },
+    "ui/generated/popover-arrow-shadow/bottom-light.png": {
+      "kind": "binary-data",
+      "origins": [
+        "chrovelleaf",
+        "react-spectrum-s2"
+      ],
+      "binarySha256": "0eea11f864b0fc3481e3b2bf8cb566934523ee6227e7fb52d0fcc65c9f6b32ae"
+    },
+    "ui/generated/popover-arrow-shadow/left-dark.png": {
+      "kind": "binary-data",
+      "origins": [
+        "chrovelleaf",
+        "react-spectrum-s2"
+      ],
+      "binarySha256": "06e609f1c2696edd43338095ba25092c0a8c40d7e005ddd7f1d64d8bd21630ff"
+    },
+    "ui/generated/popover-arrow-shadow/left-light.png": {
+      "kind": "binary-data",
+      "origins": [
+        "chrovelleaf",
+        "react-spectrum-s2"
+      ],
+      "binarySha256": "069b8b9812c8c9433ba446cecf0240c98aebcde6b66384900c86a37188af6364"
+    },
+    "ui/generated/popover-arrow-shadow/right-dark.png": {
+      "kind": "binary-data",
+      "origins": [
+        "chrovelleaf",
+        "react-spectrum-s2"
+      ],
+      "binarySha256": "4afc4907f1551dbd17d2937697fac0ed97b19e9bb3b994422832d02f251415dd"
+    },
+    "ui/generated/popover-arrow-shadow/right-light.png": {
+      "kind": "binary-data",
+      "origins": [
+        "chrovelleaf",
+        "react-spectrum-s2"
+      ],
+      "binarySha256": "c5db0bb01115aff11da2823686e7359fc30a3095f53f1c52513d161c7d963580"
+    },
+    "ui/generated/popover-arrow-shadow/top-dark.png": {
+      "kind": "binary-data",
+      "origins": [
+        "chrovelleaf",
+        "react-spectrum-s2"
+      ],
+      "binarySha256": "c812cc7920086d64edf411a563febae5068503090bfc2b778e562afbaafaa0f57"
+    },
+    "ui/generated/popover-arrow-shadow/top-light.png": {
+      "kind": "binary-data",
+      "origins": [
+        "chrovelleaf",
+        "react-spectrum-s2"
+      ],
+      "binarySha256": "d3edd1f882d430ff80d35e8c156b2ea45f0c2c6f1fb1d08761db97895e9bb778"
+    },
     "ui/generated/preference-colors.slint": {
       "kind": "derived-design-data",
       "origins": [

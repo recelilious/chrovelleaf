@@ -1264,6 +1264,18 @@ async fn verify(ui: &OverlaysFixture) {
     ui.set_rtl(false);
     ui.set_aligned_start(false);
     ui.set_no_arrow(false);
+    ui.set_probe_shadow_input(true);
+    ui.set_popover_open(true);
+    wait(25).await;
+    let before = ui.get_background_activations();
+    let past_tip = ui.get_top_edge() - 11.0;
+    pointer(ui, 317.0, past_tip, Some(true), Left);
+    pointer(ui, 317.0, past_tip, Some(false), Left);
+    assert_eq!(ui.get_background_activations(), before + 1);
+    assert!(ui.get_popover_open());
+    ui.set_popover_open(false);
+    ui.set_probe_shadow_input(false);
+    println!("popover: pointer crosses the shadow beyond the arrow tip");
     wait(25).await;
     ui.global::<ChrovelleafTheme>().set_reduced_motion(false);
     wait(20).await;
@@ -1540,6 +1552,86 @@ async fn capture(
     Ok(())
 }
 
+async fn capture_arrow_shadows(ui: &OverlaysFixture, output: &Path) -> Result<(), Box<dyn Error>> {
+    fs::create_dir_all(output)?;
+    let scale = ui.window().scale_factor();
+    let mut geometry = String::from("theme,scale,backdrop,case,arrow,side,x,y,width,height\n");
+    let mut cost = String::from("scale,arrow,sample,microseconds\n");
+    ui.set_align_shadow_control(true);
+    ui.global::<ChrovelleafTheme>().set_reduced_motion(true);
+    for (theme, dark) in [("light", false), ("dark", true)] {
+        ui.global::<ChrovelleafTheme>().set_dark(dark);
+        for (backdrop, neutral) in [("neutral", true), ("application", false)] {
+            ui.set_arrow_comparison(neutral);
+            for (name, placement, x, y) in [
+                ("top", OverlayPlacement::Top, 282., 196.),
+                ("bottom", OverlayPlacement::Bottom, 282., 196.),
+                ("left", OverlayPlacement::Left, 490., 196.),
+                ("right", OverlayPlacement::Right, 80., 196.),
+                ("corner", OverlayPlacement::Bottom, 0., 196.),
+                ("flip", OverlayPlacement::Top, 282., 12.),
+                ("tooltip", OverlayPlacement::Top, 282., 196.),
+            ] {
+                let tooltip = name == "tooltip";
+                ui.set_scenario(if tooltip { 8 } else { 4 });
+                ui.set_placement(placement);
+                ui.set_anchor_x(x);
+                ui.set_anchor_y(y);
+                let variants: &[&str] = if tooltip {
+                    &["control"]
+                } else {
+                    &["shown", "hidden"]
+                };
+                for arrow in variants {
+                    ui.set_no_arrow(*arrow == "hidden");
+                    ui.invoke_show_case();
+                    wait(45).await;
+                    let snapshot = ui.window().take_snapshot()?;
+                    assert_eq!(
+                        (snapshot.width(), snapshot.height()),
+                        ((640. * scale) as u32, (440. * scale) as u32)
+                    );
+                    fs::write(
+                        output.join(format!("{theme}-{scale}-{backdrop}-{name}-{arrow}.rgba")),
+                        snapshot.as_bytes(),
+                    )?;
+                    let panel = ui.get_surface_bounds();
+                    let side = if tooltip {
+                        placement
+                    } else {
+                        ui.get_actual_placement()
+                    };
+                    geometry.push_str(&format!(
+                        "{theme},{scale},{backdrop},{name},{arrow},{side:?},{},{},{},{}\n",
+                        panel.x, panel.y, panel.width, panel.height
+                    ));
+                    if dark && neutral && name == "bottom" {
+                        for sample in 0..80 {
+                            let start = std::time::Instant::now();
+                            let frame = ui.window().take_snapshot()?;
+                            let micros = start.elapsed().as_secs_f64() * 1_000_000.;
+                            std::hint::black_box(frame);
+                            if sample >= 16 {
+                                cost.push_str(&format!("{scale},{arrow},{sample},{micros:.3}\n"));
+                            }
+                        }
+                    }
+                    ui.set_popover_open(false);
+                    ui.set_tooltip_open(false);
+                    ui.invoke_focus_before();
+                }
+            }
+        }
+    }
+    fs::write(
+        output.join(format!("shadow-geometry-{scale}.csv")),
+        geometry,
+    )?;
+    fs::write(output.join(format!("shadow-cost-{scale}.csv")), cost)?;
+    println!("captured arrow shadow, controls and snapshot cost at scale {scale}");
+    Ok(())
+}
+
 fn main() -> Result<(), Box<dyn Error>> {
     let mut args = std::env::args().skip(1).peekable();
     let frameless = args.next_if(|arg| arg == "--frameless").is_some();
@@ -1745,7 +1837,12 @@ fn main() -> Result<(), Box<dyn Error>> {
             )
             .await
             .expect("capture overlay fixture"),
-            _ => panic!("expected --probe, --verify, --verify-headless, --capture <directory> or --capture-arrows <directory>"),
+            Some("--capture-arrow-shadows") => {
+                capture_arrow_shadows(&ui, Path::new(&args.next().expect("capture directory")))
+                    .await
+                    .expect("capture arrow shadow fixture");
+            }
+            _ => panic!("expected --probe, --verify, --verify-headless, --capture, --capture-arrows or --capture-arrow-shadows"),
         }
         slint::quit_event_loop().expect("quit overlay fixture");
     })?;
