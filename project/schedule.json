@@ -1517,8 +1517,8 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare standalone and collection embedding, last visible count, reselect during exit, focus, input and motion in a packaged consumer.",
-      "resume": "Resolve the prepared provider offscreen-state gap for clipped exiting bars shown by PRs 247 and 354. Preserve activation, identity, clipping, dismissal and modal isolation. Keep stock limitations explicit.",
-      "pr": null
+      "resume": "PR 397 verified offscreen nodes, retained focus and actions, reversal and both modal close orders on extended Windows UIA and both WSLg AT-SPI clients. The standard runtime still omits fully clipped buttons. Preserve earlier XWayland focus timeouts and the stale UIA exception difference.",
+      "pr": 397
     },
     {
       "id": "numberfield-focus-modality",
