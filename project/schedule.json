@@ -353,7 +353,7 @@
       "title": "Audit licenses, platform coverage and clean downstream distribution",
       "owner": "root",
       "branch": "codex/public-api-ci",
-      "pr": null,
+      "pr": 396,
       "needs": [
         "families",
         "linux",
@@ -395,7 +395,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Audit packaged sources and third-party material, validate a standalone consumer on all target platforms, record known differences and release readiness.",
-      "resume": "Run the archived public consumer through every page on each CI host. Keep the real winit protocol checks separate from offscreen initialization evidence."
+      "resume": "PR 396 adds the offscreen consumer to both host plans. Record the full signed runs on the merged revision. See the 055c014 archive results for cross-host reproduction and seven winit runs. Native macOS remains unverified."
     },
     {
       "id": "press",

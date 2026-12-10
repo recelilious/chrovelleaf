@@ -22,6 +22,8 @@ The external [public consumer](#downstream-public-api-smoke) completed all 20 pa
 | Fedora 44 via WSLg | Stock winit/software on Wayland and XWayland. The projected sockets, Wayland buffer commit or visible X11 window, software frames and successful exit were verified. |
 | Fedora 44 with private displays | The same two stock executables ran on headless Weston 15.0.1 with Pixman and X.Org Xvfb 21.1.26. Weston acknowledged a frame and Xvfb mapped the client window. |
 
+Fedora also ran locked, offline `cargo check` for Apple Silicon and Intel macOS targets against the extracted crate. The public API example, native preferences example and library with all features passed on both targets. No macOS executable was linked or run. macOS remains unsupported.
+
 These runs check construction and page rendering. They do not establish per-control visual parity, assistive technology behavior or physical display timing.
 
 ## Windows quick start at c287df8
