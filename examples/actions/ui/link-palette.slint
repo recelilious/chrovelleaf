@@ -21,11 +21,23 @@ export component LinkPaletteWindow inherits Window {
     in property <bool> rtl;
     in property <bool> frameless;
     in property <string> provider-palette;
+    in property <bool> sample-inline;
+    in property <bool> sample-quiet;
+    in property <bool> sample-secondary;
+    in property <bool> sample-regular;
+    in property <string> sample-href;
     out property <[LinkSampleBounds]> samples: [primary.bounds, secondary.bounds, quiet-link.bounds,
         white-link.bounds, black-link.bounds, disabled-link.bounds, auto-light.bounds, auto-dark.bounds];
     out property <bool> quiet-focused: quiet-link.focused;
     out property <bool> quiet-focus-visible: quiet-link.focus-visible;
     out property <bool> quiet-pressed: quiet-link.pressed;
+    out property <bool> sample-focus-visible: white-link.focus-visible;
+    out property <bool> sample-pressed: white-link.pressed;
+    out property <color> sample-idle-ink: !sample-regular ? white
+        : sample-secondary ? white-link.palette.neutral : white-link.palette.link;
+    out property <color> sample-active-ink: !sample-regular ? white
+        : sample-secondary ? white-link.palette.neutral-active : white-link.palette.link-active;
+    out property <int> sample-activations;
     out property <int> routes;
     out property <int> actions;
     out property <int> button-routes;
@@ -44,7 +56,7 @@ export component LinkPaletteWindow inherits Window {
     }
 
     // The ordinary static samples paint on their own contrasting surfaces.
-    Rectangle { x: 220px; y: 74px; width: 168px; height: 46px; background: #303030; }
+    Rectangle { x: 220px; y: 74px; width: 168px; height: 46px; background: root.sample-regular ? transparent : #303030; }
     Rectangle { x: 26px; y: 128px; width: 168px; height: 46px; background: #e0e0e0; }
     Rectangle { x: 26px; y: 182px; width: 168px; height: 46px; background: #e0e0e0; }
     Rectangle { x: 220px; y: 182px; width: 168px; height: 46px; background: #303030; }
@@ -85,10 +97,16 @@ export component LinkPaletteWindow inherits Window {
     white-link := Sample {
         x: 232px; y: 86px;
         text: "Static white";
-        static-color: StaticColor.white;
-        standalone: true;
+        static-color: root.sample-regular ? StaticColor.none : StaticColor.white;
+        variant: root.sample-secondary ? LinkVariant.secondary : LinkVariant.primary;
+        standalone: !root.sample-inline;
+        quiet: root.sample-quiet;
+        href: root.sample-href;
+        target: "_blank";
         coarse-input: root.coarse;
         right-to-left: root.rtl;
+        navigate(href, target, keys) => { root.record-route(href, target, keys); }
+        activated => { root.sample-activations += 1; }
     }
     black-link := Sample {
         x: 38px; y: 140px;
