@@ -63,8 +63,10 @@ fn main() -> Result<(), Box<dyn Error>> {
                 "focus-copy" => {
                     // Press within Copy and release outside to focus it without invoking.
                     let button = PointerEventButton::Left;
+                    let position = slint::LogicalPosition::new(350., 246.);
+                    main.window().dispatch_event(WindowEvent::PointerMoved { position });
                     main.window().dispatch_event(WindowEvent::PointerPressed {
-                        position: slint::LogicalPosition::new(350., 246.),
+                        position,
                         button,
                     });
                     let outside = slint::LogicalPosition::new(1., 1.);
