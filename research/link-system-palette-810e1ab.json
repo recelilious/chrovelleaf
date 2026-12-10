@@ -1,0 +1,93 @@
+{
+  "issue": 370,
+  "checkedOn": "2026-12-11",
+  "guide": "docs/link-system-palette.md",
+  "fixtureRevision": "dfed741c1a573ae3d48a4fc4a182abe3e8a462bc",
+  "archives": {
+    "baseline": {
+      "sourceRevision": "e1fefe55241797486c7b1caa957a9291c09b0de1",
+      "sha256": "b9612a93ff3d19108f6a8a2fe799d813718496fae6b8e6a8f64027da96b643a4",
+      "members": 173
+    },
+    "candidate": {
+      "sourceRevision": "810e1ab02925bb85eb1c60735b8b75de0006bdf7",
+      "sha256": "bda772af550f45089c10db741ec9c862a72c0d82b0d29db98814a74c8f9743ae",
+      "members": 173
+    }
+  },
+  "profiles": ["light-ltr-fine", "light-rtl-coarse", "dark-ltr-fine", "dark-rtl-coarse"],
+  "browser": {
+    "fixture": "reference/link-palette.mjs",
+    "engine": "Chromium 141.0.7390.37",
+    "viewportCssPx": [420, 318],
+    "dpr": 2,
+    "spectrumRevision": "064154814f6de5cd96968947b982431f8e6ff605",
+    "reactAriaRevision": "740c6c5c4a717ca8c82fc4d15d199f6166cd42dc",
+    "sourcePaths": ["src/Link.tsx", "dist/private/Link.css"],
+    "paletteSource": "Playwright forced-colors emulation on Windows",
+    "light": {"linkText": "#00009f", "highlight": "#37006e", "canvasText": "#000000"},
+    "dark": {"linkText": "#ffff00", "highlight": "#1aebff", "canvasText": "#ffffff"},
+    "paintedHrefTextAndUnderline": "LinkText",
+    "settledActionOnlyForeground": "LinkText",
+    "paintedFocusOutline": "Highlight",
+    "pairs": ["primary-inline", "secondary-inline", "primary-standalone", "secondary-standalone", "primary-quiet-static", "secondary-quiet-static"],
+    "liveSwitch": {
+      "colorTransitionDurationMs": 150,
+      "frozenAtMs": 75,
+      "paintedHrefForeground": "LinkText",
+      "paintedActionOnlyForeground": "CanvasText",
+      "settledHrefForeground": "LinkText",
+      "settledActionOnlyForeground": "LinkText",
+      "interruptedReentryDurationMs": 92.053,
+      "interruptedReentrySampleMs": 46.027,
+      "interruptedActionOnlyForeground": "CanvasText",
+      "focusPreserved": true,
+      "pressesFromPaletteChange": 0
+    },
+    "plainStandaloneUnderline": {"href": true, "actionOnly": false, "checkedInOrdinaryAndForcedColors": true, "sameWhenKeyboardFocused": true},
+    "decorationColorCaveat": "Early computed text-decoration-color kept an ordinary accent or neutral color for the sampled inline links. Screenshot pixels used the forced role.",
+    "earlyUnsequencedCaptureSha256": "cb7961b6abe09d22742a5fb069863b1b0c095a749d02232144a4ecbcdc969e10",
+    "forcedMountPairCaptureSha256": "58880a1a91de8db1e08fd9cc0158db71f3380f688d2dd7253c90b1b866d066d5",
+    "controlledPhaseCaptureSha256": "af0a805778e26b622846f47f5979c58835725ee57b99adf6f043f58292237d6f"
+  },
+  "native": {
+    "fixture": "examples/actions --example link-palette",
+    "slint": "1.19.1",
+    "renderer": "winit/software",
+    "viewportLogicalPx": [420, 318],
+    "paletteSource": "Application injection through ChrovelleafTheme.system-preferences",
+    "roles": {"linkText": "#18afdc", "highlight": "#e66a24", "grayText": "#c54be7"},
+    "input": "Slint WindowEvent dispatch plus local UIA or AT-SPI action requests",
+    "checks": ["The pre-change archive leaves Link text, underline and focus ink at ordinary colors even with all Link roles present.", "The candidate draws the correct distinct roles, keeps quiet underline policy, and preserves ordinary pixels when forced colors are inactive.", "Removing LinkText, Highlight, or GrayText changes only the affected paint. Fully unavailable roles restore ordinary paint.", "Switching and restoring roles leaves focus, geometry, held Control+Enter and navigation count intact. Release invokes one route with the original modifier and target.", "Ordinary frames and matching LinkButton regions are byte-identical between baseline and candidate."]
+  },
+  "platforms": {
+    "windows-winit": {
+      "status": "compared",
+      "host": "Windows 11 build 26200",
+      "dpr": 1,
+      "baselineExecutableSha256": "40780bbe9791747f14f48509ad9d173926d5ea70dad9080685903e1c7aaf1b90",
+      "candidateExecutableSha256": "7ed379edcbad4729c47cee4314d1c63280985aadbd2e0e7692ed25e881226905",
+      "externalLockSha256": "6786d6d273c6215b5b05562156eb84c7575b215ce0fdf62bc119c6b750c23b38",
+      "comparisonsSha256": {
+        "light-ltr-fine": "cbcbbbc010f842550d796e60df5a8257e3741254ef449961b40c597e282f322b",
+        "light-rtl-coarse": "3ee77b6a88c8b796d3d1f3e5f33a0355f8db4ce2e9117d1428797cbd5b689369",
+        "dark-ltr-fine": "831ce66befe6defdd5e988b703a7964bcd9cbf7e388db672339f5d9a86e51039",
+        "dark-rtl-coarse": "a0cd737b7286f07b8f38e92b1b6f444ef0964e5a408c0eab305444d47c129bb7"
+      },
+      "provider": "Windows UI Automation, Button fallback",
+      "providerSha256": "7dacde5ed5777f3fa4490a2da869f0d8ddaa46b7c1a38b98357626f8549cecda",
+      "stableRuntimeIdAcrossPaletteChanges": true,
+      "providerRoutes": 2,
+      "providerActionOnlyInvokes": 1,
+      "paletteChangeInvokes": 0,
+      "liveHighContrastBeforeAndAfter": false,
+      "externalActionsSelfTestPassed": true
+    }
+  },
+  "limits": [
+    "Chromium temporarily uses CanvasText for the action-only span during a live forced-color transition. The native Link applies the stable LinkText role immediately.",
+    "The browser plain standalone action-only span lacks the default underline. The native Link preserves its existing standalone underline rule.",
+    "Disabled Link is a native extension, and Slint exposes the native Link as a named Button. No browser parity claim is made for these semantics.",
+    "Live forced-color changes, macOS, physical Linux, screen-reader speech and presentation timing were outside the run."
+  ]
+}

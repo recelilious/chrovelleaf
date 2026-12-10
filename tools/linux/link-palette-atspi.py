@@ -8,7 +8,7 @@ from pathlib import Path
 import tempfile
 
 import atspi
-from smoke import session
+from smoke import mapped_x11_window, session
 
 
 def rule(name, enabled=True):
@@ -47,7 +47,19 @@ if __name__ == "__main__":
     parser.add_argument("fixture", type=Path)
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
-    _, endpoint, _ = session(args.protocol)
+    environment, endpoint, projected = session(args.protocol)
+    result = {"provider": "AT-SPI", "protocol": args.protocol, "endpoint": str(endpoint),
+              "projected": str(projected), "palette": "host-injected", "role": "button",
+              "heldHandleInvokedAfterPaletteChanges": True, "routes": 2, "actionOnlyInvokes": 1,
+              "paletteChangeInvokes": 0, "disabled": True}
+
+    def inspect(process, nodes, expected):
+        if args.protocol == "x11":
+            mapping = mapped_x11_window(environment, process.pid)
+            assert mapping, "The provider window is not mapped on projected X11"
+            result["mappedWindow"] = mapping
+        verify(process, nodes, expected)
+
     with tempfile.TemporaryDirectory(prefix="link-palette-atspi-") as temp:
         runtime = Path(temp)
         args.expected = runtime / "expected.json"
@@ -56,8 +68,5 @@ if __name__ == "__main__":
                                              rule("Disabled inline link", False)]), encoding="utf-8")
         args.activate = None
         args.client = [str(args.fixture.resolve()), "--accessibility"]
-        atspi.verify(args, runtime, inspect=verify)
-    result = {"provider": "AT-SPI", "protocol": args.protocol, "endpoint": str(endpoint),
-              "palette": "host-injected", "role": "button", "heldHandleInvokedAfterPaletteChanges": True,
-              "routes": 2, "actionOnlyInvokes": 1, "paletteChangeInvokes": 0, "disabled": True}
+        atspi.verify(args, runtime, inspect=inspect)
     args.output.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
