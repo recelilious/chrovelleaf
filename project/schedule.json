@@ -352,8 +352,8 @@
       "issue": 11,
       "title": "Audit licenses, platform coverage and clean downstream distribution",
       "owner": "root",
-      "branch": "codex/preference-palette-contract",
-      "pr": 403,
+      "branch": "codex/native-public-imports",
+      "pr": null,
       "needs": [
         "families",
         "linux",
@@ -395,7 +395,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Audit packaged sources and third-party material, validate a standalone consumer on all target platforms, record known differences and release readiness.",
-      "resume": "PR 403 checks both missing and restored ButtonText after the prior Windows run stopped at case 73. Direct and packaged Chromium comparisons passed. Repeat signed host checks from the corrected integration commit, preserving earlier evidence."
+      "resume": "Follow PR 403 with a native launch check for each audited extended public consumer on Windows and both WSLg protocols. Bind the observed frames and page sequence to the earlier offline build."
     },
     {
       "id": "press",

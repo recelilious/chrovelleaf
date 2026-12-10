@@ -63,9 +63,63 @@ dependencies on Chrovelleaf. The bundle verifier checks the prepared tree,
 compiler and runtime graph before Cargo builds the locked example offline.
 The example draws into a software buffer. The runner checks the ordered page
 log and final data assertion before writing `receipt.json`. Keep that receipt
-with `pages.log`, the staged lockfile and the executable. The receipt names
-the compiled backend. Use the [native launch checks](release-verification.md#downstream-public-api-smoke)
-to test a real display connection, window and presentation path.
+with `pages.log`, the staged lockfile and the executable.
+
+### Launch the same executable on a desktop
+
+Use the output you just built locally. The launcher checks the bundle manifest,
+lockfile, offscreen page log and executable against the build receipt. These
+hashes detect a changed file. They cannot authenticate a downloaded executable.
+Choose a fresh log directory for each run. No Cargo rebuild is involved.
+
+On Windows, run the following command from the development checkout with
+PowerShell 7 on `PATH`. The probe observes the client process's visible window,
+checks the software renderer's frame report and waits for a successful exit.
+
+```powershell
+& ./tools/with-desktop.ps1 -Program node -ArgumentList @(
+    'tools/native-semantics/launch-public-api.mjs',
+    "$outside/release", "$outside/public-win", "$outside/live-win"
+)
+```
+
+On Fedora WSLg, run the following commands in the
+[serialized desktop session](desktop-tests.md). Set `outside` to the same
+Linux directory as in the build step. The [Linux probes](linux-public-consumer.md)
+check the projected socket and trace the executable. Wayland requires a frame
+callback for a committed top-level buffer. X11 requires the XWAYLAND extension
+and a viewable window belonging to the client.
+
+```sh
+for backend in wayland x11; do
+  node tools/native-semantics/launch-public-api.mjs "$outside/release" \
+    "$outside/public-$backend" "$outside/live-$backend" "$backend" || exit 1
+done
+```
+
+Each successful run writes `native.json` alongside the local logs after the
+client reports a positive frame rate, renders all 20 pages in order, checks
+the Collection row and exits successfully. Keep raw logs local. For the
+standard package use the [standalone consumer checks](release-verification.md#downstream-public-api-smoke).
+
+### Integrated check at 364b59b
+
+On December 11, 2026, Windows 11 and Fedora 44 WSL2 produced identical files
+from [364b59b](https://github.com/recelilious/chrovelleaf/commit/364b59ba8e7b36ab49d9af79cff377c3b5a68ae4).
+The standard package and both extended configurations each completed the
+offscreen and native checks on Windows, WSLg Wayland and WSLg XWayland.
+The six extended executables also passed the launch procedure above.
+
+| Source artifact | SHA-256 |
+| --- | --- |
+| Standard Cargo archive, 173 files | `68338d7d7a1202549393a94bb51bcff864ef2e1c3724a4a28cd78aa69fea39b8` |
+| Extended bundle | `25b5029af8bb6b4d4758fadcd8bad39442f4b2c17750b1a2b0472da940cbcd32` |
+| Extended bundle with optional Divider placement | `5d6391f2bc1a4bb4b4a246e4dfe26a67378be415e670d2ae5568f5aa1766efaa` |
+
+The nine clients used winit and software rendering. These observations establish
+import, initialization and native rendering. Per-control visual comparisons,
+input behavior and display latency require separate checks. Native Linux
+desktops and macOS were outside this run.
 
 ## Merged release candidate
 
