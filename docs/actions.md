@@ -24,9 +24,23 @@ The model-based groups let the Slint library own keyboard focus, disabled skips,
 
 The pinned `src/Link.tsx` specifies LinkText for the foreground and Highlight for the focus outline in forced colors. Compare both the computed styles and painted text, underline and outline with Chromium. Check inline and standalone links, both variants, static colors and both color schemes. Inline links keep their underline. A quiet standalone link reveals it on hover or visible keyboard focus.
 
+Separate a live mode switch from a page that starts in forced colors. In Chromium 141, changing an existing inline link from ordinary to forced colors starts a 150 ms CSS color transition. With the transition paused at 149 ms, the action-only `span` still reports CanvasText while the `a` with an href reports LinkText. At 150 ms both report LinkText. This boundary held for both variants in light and dark with reduced motion requested. Pair controls with the same text and styling, sample both sides of the boundary, and check the settled pixels independently.
+
 Use the effective `ChrovelleafTheme` roles. Distinguish LinkText and Highlight with an injected palette. Check the native disabled extension separately from the public S2 states. When forced colors are inactive or a required role is transparent, preserve readable ordinary or static paint. Verify missing roles separately and restore the palette with the link focused and while pressed. Keep the focus owner, geometry, modifier keys, accessible name and navigation count unchanged. A palette update must never invoke navigation.
 
 The [Link comparison task](https://github.com/recelilious/chrovelleaf/issues/370) includes both directions, fine and coarse input, href and action-only links and an ordinary-mode regression. Use LinkButton as a separate Button-style control. Report host-injected colors separately from browser emulation and live system preferences.
+
+### Paired Link cases
+
+The pinned [Link source](https://github.com/adobe/react-spectrum/blob/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2/src/Link.tsx) declares an underline by default. Chromium 141 renders the following pairs differently when the standalone element changes. These observations define the [follow-up comparison](https://github.com/recelilious/chrovelleaf/issues/378). The current native control still underlines both non-quiet standalone forms.
+
+| Presentation | Anchor with an href | Action-only span |
+| --- | --- | --- |
+| Inline | Underlined | Underlined |
+| Standalone, non-quiet | Underlined at rest and on forced-color keyboard focus | No underline at rest or on forced-color keyboard focus |
+| Standalone, quiet | Underline on hover or keyboard focus | Underline on hover or keyboard focus |
+
+Keep the label, callback, scheme, variant and static color identical within each pair. Compare the decoration pixels separately from the text and focus ring in ordinary and forced colors. Include hover, press and keyboard focus. Reverse the color transition at its midpoint and measure the new duration before sampling again. Check that changing the palette alone emits no action and preserves focus. Releasing a held activation must deliver the original modifiers exactly once.
 
 ## Input and platform contract
 
@@ -60,11 +74,15 @@ The standalone browser replay uses a 384 × 220 CSS px clipping host with bottom
 
 Each native platform needs its own evidence before a comparison claim. See [the platform record](https://github.com/recelilious/chrovelleaf/blob/main/research/actions-platforms.json).
 
+The pending ActionButton arc uses its line height for the diameter and retains a 2 px stroke across densities. A complete host ButtonText and Canvas pair supplies its forced-color outline, foreground and track. If either role is unavailable, the progress arc uses the ordinary light, dark or static palette. [Pending arc comparison](https://github.com/recelilious/chrovelleaf/blob/main/docs/button-pending-arc.md)
+
 ## External example and verification
 
 `cargo run --locked --manifest-path examples/actions/Cargo.toml` opens the action example. The program prints keyed activations, selection events and route requests. The distribution runner audits the file inventory and compiles the example against the extracted crate. Pass `--self-test` to the example through the runner to exercise both schemes offscreen. The crate carries the generated styles and the existing Spectrum license files. The browser and native verification fixtures stay in the repository.
 
 The [collection fixture](https://github.com/recelilious/chrovelleaf/blob/main/examples/actions/ui/collection-lifecycle.slint) composes the public ListView and ActionBar. Its `--collection-lifecycle <directory>` mode opens a native window and dispatches events to that window. It captures entry, open labels, exit, reversal and dismissal, checks the rendered label and clipping, and exercises focus, keyboard and pointer activation while the bar moves. `--self-test` also runs the lifecycle assertions offscreen. Use `tools/with-desktop.ps1` for the Windows window run. On WSLg, build before taking the desktop lock and invoke `python3 -B tools/linux/capture-actions.py <wayland|x11> <directory> <executable> --collection-lifecycle` through the Fedora launcher with `-Desktop`. The [platform record](https://github.com/recelilious/chrovelleaf/blob/main/research/actions-platforms.json) includes the collection runs.
+
+Use `--collection-offscreen <directory>` to save the same 16 samples without a desktop. During this sequence, Slint and the dismissal check share a clock that advances only between scripted steps. Entry is sampled at 80 ms, exit at 78 ms and keyboard activation at 133 ms into a second dismissal. To reproduce [the slow-host regression](https://github.com/recelilious/chrovelleaf/issues/375), compare the frame hashes before and after inserting a 250 ms sleep immediately after the `entry-start` capture in a disposable copy of the fixture. All 16 files should match on the same host. Use the native window mode to measure elapsed time on a real display.
 
 Build the actions fixture with `--features native-preferences` to exercise the system preference bridge. On Windows, run `tools/check-action-bar-system-motion.ps1 -Fixture <executable> -OutputDirectory <directory>` through the desktop wrapper. It reads the original Animation effects setting, temporarily disables it for the session, and restores it after the run. The WSLg counterpart runs `uv run --no-project --with dbus-next==0.2.3 python3 -B tools/linux/preferences-portal.py <executable> --action-bar <wayland|x11> --output <directory>` through the Fedora desktop launcher with `-Desktop`. The fixture receives reduced motion through the Settings portal on a disposable session bus. Each run checks the full-speed default exit and the separate explicit opt-out in the same Provider.
 

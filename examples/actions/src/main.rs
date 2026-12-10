@@ -3,13 +3,13 @@ use slint::platform::{
     update_timers_and_animations, Key, Platform, PointerEventButton, WindowAdapter, WindowEvent,
 };
 use slint::{ComponentHandle, LogicalPosition, LogicalSize, Model, SharedString, VecModel};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::error::Error;
 use std::fs::{self, File};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 slint::include_modules!();
 
@@ -17,9 +17,25 @@ mod collection_lifecycle;
 
 type Events = Rc<RefCell<Vec<String>>>;
 
-struct Offscreen;
+#[derive(Clone)]
+struct FixtureClock {
+    origin: Instant,
+    sample: Rc<Cell<Option<Duration>>>,
+}
+
+impl FixtureClock {
+    fn now(&self) -> Duration {
+        self.sample.get().unwrap_or_else(|| self.origin.elapsed())
+    }
+}
+
+struct Offscreen(FixtureClock);
 
 impl Platform for Offscreen {
+    fn duration_since_start(&self) -> Duration {
+        self.0.now()
+    }
+
     fn create_window_adapter(&self) -> Result<Rc<dyn WindowAdapter>, slint::PlatformError> {
         Ok(MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer))
     }
@@ -428,8 +444,12 @@ fn main() -> Result<(), Box<dyn Error>> {
         .is_some_and(|arg| arg == "--collection-offscreen");
     let offscreen =
         self_test || collection_offscreen || args.first().is_some_and(|arg| arg == "--offscreen");
+    let clock = FixtureClock {
+        origin: Instant::now(),
+        sample: Rc::default(),
+    };
     if offscreen {
-        slint::platform::set_platform(Box::new(Offscreen))?;
+        slint::platform::set_platform(Box::new(Offscreen(clock.clone())))?;
     }
     if self_test {
         for dark in [false, true] {
@@ -445,14 +465,14 @@ fn main() -> Result<(), Box<dyn Error>> {
             .verify()?;
             ui.hide()?;
         }
-        return collection_lifecycle::run(true, None);
+        return collection_lifecycle::run(clock, true, None);
     }
     if let [flag, directory] = args.as_slice() {
         if matches!(
             flag.as_str(),
             "--collection-lifecycle" | "--collection-offscreen"
         ) {
-            return collection_lifecycle::run(collection_offscreen, Some(directory.into()));
+            return collection_lifecycle::run(clock, collection_offscreen, Some(directory.into()));
         }
     }
     let ui = ActionsWindow::new()?;

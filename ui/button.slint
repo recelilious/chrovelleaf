@@ -59,6 +59,10 @@ export component Button inherits Pressable {
     private property <bool> has-text: text != "";
     private property <bool> has-icon: icon.width > 0;
     private property <bool> show-progress;
+    // The pending face and arc need the same palette for static ink to remain visible.
+    private property <bool> use-forced-colors: forced-colors && (!show-progress
+        || (forced-color-palette.background.alpha > 0 && forced-color-palette.button-text.alpha > 0));
+    private property <duration> pending-start;
     private property <AccessibleLiveness> announcement-mode;
     private property <string> announcement-name;
     private property <bool> visually-disabled: !self.enabled || show-progress;
@@ -75,7 +79,7 @@ export component Button inherits Pressable {
     private property <ButtonMetrics> metrics: SpectrumButtonStyles.metrics[(coarse-input ? 4 : 0) + size-index];
     private property <bool> active-appearance: self.hovered || self.pressed || self.focus-visible;
     private property <length> stroke: outline && !gradient-variant ? SpectrumButtonStyles.outline-width : 0px;
-    private property <ButtonAppearance> appearance: forced-colors ? forced-appearance()
+    private property <ButtonAppearance> appearance: use-forced-colors ? forced-appearance()
         : visually-disabled ? palette.disabled : active-appearance ? palette.active : palette.idle;
     private property <duration> transition-duration: reduced-motion ? 0ms : SpectrumButtonStyles.transition-duration;
     private property <easing> transition-ease: cubic-bezier(0.45, 0, 0.4, 1);
@@ -103,8 +107,11 @@ export component Button inherits Pressable {
                 foreground: visually-disabled ? p.highlight-text : p.button-face, stroke: border };
     }
 
+    init => { pending-start = animation-tick(); }
+
     changed pending => {
-        if (!self.pending) { show-progress = false; }
+        if (self.pending) { pending-start = animation-tick(); }
+        else { show-progress = false; }
         if (self.enabled && self.has-focus) {
             // AccessKit sends a live update when the named Button's liveness changes.
             announcement-name = self.accessible-label;
@@ -177,9 +184,12 @@ export component Button inherits Pressable {
         border-width: root.stroke * motion.scale;
         border-color: root.appearance.stroke;
         background: root.appearance.background;
-        animate background, border-color { duration: root.transition-duration; easing: root.transition-ease; }
+        animate background, border-color {
+            duration: root.forced-colors && !root.use-forced-colors ? 0ms : root.transition-duration;
+            easing: root.transition-ease;
+        }
 
-        if root.gradient-variant && !root.visually-disabled && !root.forced-colors: Rectangle {
+        if root.gradient-variant && !root.visually-disabled && !root.use-forced-colors: Rectangle {
             border-radius: face.border-radius;
             private property <ButtonGradient> gradient: root.variant == ButtonVariant.premium
                 ? (root.active-appearance ? SpectrumButtonStyles.premium-active : SpectrumButtonStyles.premium-idle)
@@ -200,7 +210,7 @@ export component Button inherits Pressable {
             height: face.height + 2 * spread;
             border-radius: face.border-radius + spread;
             border-width: SpectrumButtonStyles.focus-width * motion.scale;
-            border-color: root.forced-colors ? root.forced-color-palette.highlight
+            border-color: root.use-forced-colors ? root.forced-color-palette.highlight
                 : root.context != 0 ? (root.static-white ? white : black)
                 : root.dark ? SpectrumButtonStyles.focus-dark : SpectrumButtonStyles.focus-light;
         }
@@ -250,12 +260,15 @@ export component Button inherits Pressable {
             height: self.width;
             x: (face.width - self.width) / 2;
             y: (face.height - self.height) / 2;
-            stroke: (root.coarse-input ? 2.5px : 2px) * motion.scale;
+            cycle-start: root.pending-start;
+            stroke: 2px * motion.scale;
+            track-stroke: (root.use-forced-colors ? 1px : 2px) * motion.scale;
             label: root.pending-label;
-            track: root.forced-colors ? root.forced-color-palette.background
+            outline: root.use-forced-colors ? root.forced-color-palette.button-text : transparent;
+            track: root.use-forced-colors ? root.forced-color-palette.background
                 : root.context == 0 ? (root.dark ? SpectrumButtonStyles.progress-track-dark : SpectrumButtonStyles.progress-track-light)
                 : root.static-white ? SpectrumButtonStyles.progress-track-white : SpectrumButtonStyles.progress-track-black;
-            indicator: root.forced-colors ? root.forced-color-palette.button-text
+            indicator: root.use-forced-colors ? root.forced-color-palette.button-text
                 : root.context == 0 ? (root.dark ? SpectrumButtonStyles.progress-indicator-dark : SpectrumButtonStyles.progress-indicator-light)
                 : root.static-white ? SpectrumButtonStyles.progress-indicator-white : SpectrumButtonStyles.progress-indicator-black;
             reduced-motion: root.reduced-motion;
