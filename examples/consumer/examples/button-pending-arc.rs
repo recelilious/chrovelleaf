@@ -56,6 +56,16 @@ fn samples() -> ModelRc<PendingArcSample> {
     ModelRc::new(VecModel::from(entries))
 }
 
+fn rgb(value: u32) -> Color {
+    Color::from_argb_encoded(0xff000000 | value)
+}
+
+enum MissingRole {
+    Both,
+    Canvas,
+    ButtonText,
+}
+
 struct Capture {
     app: PendingArcWindow,
     output: PathBuf,
@@ -79,31 +89,76 @@ impl Capture {
     }
 
     fn palette(&self, dark: bool, forced: Option<(u32, u32)>) {
-        let color = |rgb| Color::from_argb_encoded(0xff000000 | rgb);
-        let theme = self.app.global::<ChrovelleafTheme>();
-        self.app.set_dark(dark);
-        self.app.set_face(color(
-            forced.map_or(if dark { 0x121212 } else { 0xffffff }, |(_, canvas)| canvas),
-        ));
-        theme.set_system_preferences(if let Some((ink, canvas)) = forced {
-            ChrovelleafSystemPreferences {
-                forced_color_mode: SystemForcedColorMode::Active,
-                colors: ChrovelleafSystemColors {
-                    button_border: color(ink),
-                    button_face: color(canvas),
-                    button_text: color(ink),
-                    canvas: color(canvas),
-                    canvas_text: color(ink),
-                    gray_text: color(ink),
-                    highlight: color(ink),
-                    highlight_text: color(canvas),
+        self.preferences(
+            dark,
+            forced.map(|(ink, canvas)| {
+                let ink = rgb(ink);
+                let canvas = rgb(canvas);
+                ChrovelleafSystemColors {
+                    button_border: ink,
+                    button_face: canvas,
+                    button_text: ink,
+                    canvas,
+                    canvas_text: ink,
+                    gray_text: ink,
+                    highlight: ink,
+                    highlight_text: canvas,
                     ..Default::default()
+                }
+            }),
+        );
+    }
+
+    fn incomplete_palette(&self, dark: bool, missing: MissingRole) {
+        let colors = if matches!(missing, MissingRole::Both) {
+            ChrovelleafSystemColors::default()
+        } else {
+            let ink = rgb(0xe2275b);
+            let canvas = rgb(0x1e73ac);
+            ChrovelleafSystemColors {
+                button_border: ink,
+                button_face: canvas,
+                button_text: if matches!(missing, MissingRole::ButtonText) {
+                    Color::default()
+                } else {
+                    ink
                 },
+                canvas: if matches!(missing, MissingRole::Canvas) {
+                    Color::default()
+                } else {
+                    canvas
+                },
+                canvas_text: ink,
+                gray_text: rgb(0xffffff),
+                highlight: ink,
+                highlight_text: canvas,
                 ..Default::default()
             }
-        } else {
-            ChrovelleafSystemPreferences::default()
-        });
+        };
+        self.preferences(dark, Some(colors));
+    }
+
+    fn preferences(&self, dark: bool, colors: Option<ChrovelleafSystemColors>) {
+        self.app.set_dark(dark);
+        // Keep the host backdrop in its ordinary scheme when it has no usable contrast pair.
+        let face = colors
+            .as_ref()
+            .filter(|roles| roles.button_text.alpha() > 0 && roles.canvas.alpha() > 0)
+            .map_or_else(
+                || rgb(if dark { 0x121212 } else { 0xffffff }),
+                |roles| roles.canvas,
+            );
+        self.app.set_face(face);
+        self.app
+            .global::<ChrovelleafTheme>()
+            .set_system_preferences(colors.map_or_else(
+                ChrovelleafSystemPreferences::default,
+                |colors| ChrovelleafSystemPreferences {
+                    forced_color_mode: SystemForcedColorMode::Active,
+                    colors,
+                    ..Default::default()
+                },
+            ));
     }
 
     fn frame(&self, name: &str, visible: bool) {
@@ -246,7 +301,36 @@ const STEPS: &[Step] = &[
     (40, |f| f.frame("still", true)),
     (175, |f| {
         f.frame("still-later", true);
+        f.incomplete_palette(false, MissingRole::Both);
+    }),
+    (35, |f| {
+        f.frame("missing-both", true);
+        f.incomplete_palette(false, MissingRole::Canvas);
+    }),
+    (35, |f| {
+        f.frame("missing-canvas", true);
+        f.incomplete_palette(false, MissingRole::ButtonText);
+    }),
+    (35, |f| {
+        f.frame("missing-button-text", true);
+        f.incomplete_palette(true, MissingRole::ButtonText);
+    }),
+    (35, |f| {
+        f.frame("missing-dark", true);
+        f.app.set_explicit_button_palette(true);
+    }),
+    (35, |f| {
+        f.frame("caller-palette", true);
+        f.app.set_explicit_button_palette(false);
         f.app.set_stationary(false);
+    }),
+    (35, |f| {
+        f.frame("missing-running", true);
+        f.palette(false, Some((0xe2275b, 0x1e73ac)));
+    }),
+    (35, |f| {
+        f.frame("restored-running", true);
+        f.palette(false, None);
     }),
     (35, |f| {
         f.frame("resumed", true);

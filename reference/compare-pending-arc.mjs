@@ -121,6 +121,28 @@ const motionFrames = ['reveal', 'phase-1150', 'phase-1300', 'phase-1500', 'phase
   'dark-running', 'forced-dark-running', 'forced-light-running', 'resumed', 'restart'];
 const cssTimes = [1000, 1150, 1300, 1500, 1750, 1999, 2000];
 const movingPalettes = {'dark-running': 'dark', 'forced-dark-running': 'forced-dark', 'forced-light-running': 'forced-light'};
+const paletteTransitions = [
+  ['missing-both', 'reveal'],
+  ['missing-canvas', 'reveal'],
+  ['missing-button-text', 'reveal'],
+  ['missing-dark', 'dark-still'],
+  ['caller-palette', 'dark-still'],
+  ['missing-running', 'dark-still', true],
+  ['restored-running', 'reveal', true],
+];
+
+function captionDelta(frame, row) {
+  const [x, y] = center(row);
+  const backdrop = pixel(frame, x + 2.5, y);
+  let delta = 0;
+  for (let dy = -2; dy <= 2; dy += .5) {
+    for (let dx = -2; dx <= 2; dx += .5) {
+      delta = Math.max(delta, maxDelta(pixel(frame, x + dx, y + dy), backdrop));
+    }
+  }
+  return delta;
+}
+
 const results = [];
 for (const density of ['fine', 'coarse']) {
   const chromium = read(join(browserDirectory, 'browser-' + density + '.json'));
@@ -135,7 +157,7 @@ for (const density of ['fine', 'coarse']) {
   const report = {density, geometry: 0, referencePhases: 0, movingArcs: 0, movingPixelPairs: 0, forcedPixels: 0,
     minimumMaskAgreement: 1, minimumMaskWithinOnePx: 1,
     maxRegularColorDelta: 0, maxStaticColorDelta: 0, maxForcedColorDelta: 0,
-    maxRotationError: 0, maxSweepError: 0, actualMs: {}};
+    maxRotationError: 0, maxSweepError: 0, paletteTransitions: {}, actualMs: {}};
 
   for (const time of cssTimes) {
     const name = time === 1000 ? 'reveal' : 'phase-' + time;
@@ -287,6 +309,58 @@ for (const density of ['fine', 'coarse']) {
     const radius = (row.width - 2) / 2;
     assert(maxDelta(ringPixel(synthetic, row, radius, -45), [226, 39, 91]) <= 8, row.name + ' synthetic ButtonText');
     assert(maxDelta(ringPixel(synthetic, row, radius, 90), [30, 115, 172]) <= 8, row.name + ' synthetic Canvas');
+  }
+  const hidden = pixels(native('hidden'));
+  for (const id of ['regular-button-s', 'regular-action-xs']) {
+    const row = still.arcs.find(row => row.name === id + '-pending');
+    assert(captionDelta(hidden, row) >= 30, density + '/' + id + ' caption before the reveal');
+  }
+  let previous = still;
+  for (const [name, browserName, running] of paletteTransitions) {
+    const frame = pixels(native(name));
+    const controls = chromium.frames[browserName].controls;
+    assert.equal(controls.length, 27, 'Reference covers each palette, family and size.');
+    assert.deepEqual(frame.arcs.map(row => row.name).sort(),
+      [...controls.map(control => control.id + '-pending'), 'table-pending'].sort(),
+      density + '/' + name + ' retains all named progress nodes');
+    assert.equal(frame.focus, 'regular-button-s', name + ' retains focus');
+    assert.equal(frame.activations, 1, name + ' retains activation count');
+    assert(frame.animationMs > previous.animationMs && frame.ms > previous.ms, name + ' keeps the pending clock');
+    previous = frame;
+    const expectedPhase = running ? motion(frame.animationMs) : {rotation: -90, sweep: .25};
+    const metrics = {controls: 0, minContrast: 255, maxPaintDelta: 0, maxCaptionDelta: 0, animationMs: frame.animationMs};
+    for (const {id, svg, circles: [, track, ink]} of controls) {
+      const label = density + '/' + name + '/' + id;
+      const row = frame.arcs.find(arc => arc.name === id + '-pending');
+      const explicit = name === 'caller-palette' && id === 'regular-button-s';
+      const restored = name === 'restored-running';
+      const forced = explicit || restored;
+      verifyRadius(row, svg.width, 2, forced ? 1 : 2, label);
+      const observed = pathMotion(row);
+      assert(angularError(observed.rotation, expectedPhase.rotation) <= .05
+        && Math.abs(observed.sweep - expectedPhase.sweep) <= .0005, label + ' uses the existing pending phase');
+
+      const backdrop = pixel(frame, ...center(row));
+      const expectedTrack = explicit ? [32, 92, 136] : restored ? [30, 115, 172] : over(color(track.stroke), backdrop);
+      const expectedInk = explicit ? [236, 107, 37] : restored ? [226, 39, 91] : over(color(ink.stroke), expectedTrack);
+      const radius = (row.width - row.stroke) / 2;
+      const middle = observed.rotation + 180 * observed.sweep;
+      const gap = middle + 180;
+      const arcError = centerlineError(frame, row, radius, middle, expectedInk);
+      const gapError = centerlineError(frame, row, radius, gap, expectedTrack);
+      assert(arcError <= (forced || id.startsWith('regular') ? 12 : 20),
+        label + ' paints the expected arc (delta ' + arcError + ')');
+      assert(gapError <= (restored ? 48 : 12), label + ' paints the expected track (delta ' + gapError + ')');
+      const contrast = maxDelta(ringPixel(frame, row, radius, middle), ringPixel(frame, row, radius, gap));
+      assert(contrast >= 25, label + ' has visible progress (arc versus gap RGB delta ' + contrast + ')');
+      const caption = captionDelta(frame, row);
+      assert(caption <= 2, label + ' hides the caption without hiding progress (inner RGB delta ' + caption + ')');
+      metrics.controls++;
+      metrics.minContrast = Math.min(metrics.minContrast, contrast);
+      metrics.maxPaintDelta = Math.max(metrics.maxPaintDelta, arcError, gapError);
+      metrics.maxCaptionDelta = Math.max(metrics.maxCaptionDelta, caption);
+    }
+    report.paletteTransitions[name] = metrics;
   }
   const reduced = chromium.frames['motion-pref'];
   assert(reduced.controls.every(control => control.durations.length === 2), 'Chromium retains its CSS animations with reduced-motion media.');
