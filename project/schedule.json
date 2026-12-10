@@ -352,8 +352,8 @@
       "issue": 11,
       "title": "Audit licenses, platform coverage and clean downstream distribution",
       "owner": "root",
-      "branch": "codex/archive-guide-links",
-      "pr": 383,
+      "branch": "codex/quickstart-archive-check",
+      "pr": null,
       "needs": [
         "families",
         "linux",
@@ -395,7 +395,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Audit packaged sources and third-party material, validate a standalone consumer on all target platforms, record known differences and release readiness.",
-      "resume": "The d91eba7 Windows plan finished with 92 passes and seven skips. Retain the first Fedora failure and verify the signed resume. Run the guide check and the archive audit on the next integrated candidate."
+      "resume": "Verified both signed d91eba7 plans including the Fedora resume and the c287df8 Windows archive guide. Repeat both host plans and consumer checks on one integrated revision after the palette and NumberField changes."
     },
     {
       "id": "press",

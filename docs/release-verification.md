@@ -1,5 +1,13 @@
 # Release verification
 
+## Windows quick start at c287df8
+
+The [development snapshot](https://github.com/recelilious/chrovelleaf/tree/c287df81fa5d2493015cc54375a151784f2f3526) produced a 173-file Cargo archive on Windows 11. It measured 817,125 bytes with SHA-256 `1409e37e28b0058d290f64017a381abcb73b9c98c561fb3ff4be42615fda42c2`. For preview 7, use the checksums on the [release page](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-preview.7).
+
+A fresh external application used the code blocks from the packaged quick start and the documented path dependency. Cargo metadata confirmed that the build dependency resolved to the extracted crate. The locked offline build used Slint 1.19.1, winit and the software renderer.
+
+The [Windows probe](build.md#verify-the-first-window-on-windows) verified keyboard focus and a stable UI Automation identity as **Save** changed to **Saved**. A separate run confirmed the application was in the foreground before sending a simulated Space through the Windows input queue. Both runs used UI Automation to focus the button. They did not test physical keyboard input or traversal with Tab.
+
 ## Integrated archive at d91eba7
 
 The [source revision](https://github.com/recelilious/chrovelleaf/tree/d91eba7a39fd5804c53cf066157b5a0534c69f88) includes the Popover arrow masks, ComboBox lookup changes and progress palette support. It also includes the NumberField focus patch in the optional workspace. Windows 11 and Fedora 44 produced byte-identical files and identical source audit reports. The crate contains 173 files, including eight generated arrow masks attributed to Chrovelleaf and React Spectrum 2.
@@ -16,7 +24,14 @@ The first Wayland attempt lacked the session's runtime directory. A [process-loc
 
 Fedora also ran locked Cargo checks against the extracted package for `aarch64-apple-darwin` and `x86_64-apple-darwin`. Both targets passed the public API and preferences examples and the library's all-feature check. These checks did not link or launch a macOS application. macOS remains unsupported.
 
-The signed Windows CI record for this revision contains 92 passing checks and seven skips across the 99-entry plan. The first Fedora run stopped in the offscreen ActionBar test. The sample scheduled for 80 ms into entry showed the resting position at 218 px. A 250 ms host delay reproduced the failure on Windows.
+Both signed local CI records cover the same 99-entry plan.
+
+| Host | Passed | Skipped | Run history |
+| --- | ---: | ---: | --- |
+| Windows 11 | 92 | 7 | Completed in one run |
+| Fedora 44 | 80 | 19 | Resumed after 32 recorded entries and reran the failed check |
+
+The first Fedora run stopped in the offscreen ActionBar test. The sample scheduled for 80 ms into entry showed the resting position at 218 px. A 250 ms host delay reproduced the failure on Windows. The Fedora resume passed on the original revision, which still had this timing sensitivity.
 
 The [subsequent fixture fix](https://github.com/recelilious/chrovelleaf/pull/377) controls the clock during offscreen collection checks. Against this archive, all 16 frames matched with and without the injected delay on each host. The native Windows run retained wall-clock timing and accepted keyboard activation 135 ms into dismissal. These regression checks used the updated fixture outside the original CI run.
 
